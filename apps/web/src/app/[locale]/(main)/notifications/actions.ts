@@ -24,7 +24,7 @@ export async function getNotifications() {
     _id: n._id.toString(),
     recipientId: n.recipientId.toString(),
     createdAt: n.createdAt.toISOString(),
-    updatedAt: n.updatedAt.toISOString()
+    updatedAt: n.updatedAt.toISOString(),
   }))
 }
 
@@ -45,8 +45,5 @@ export async function markAllAsRead() {
   const user = await User.findOne({ clerkId: authUser.clerkId })
   if (!user) return
 
-  await Notification.updateMany(
-    { recipientId: user._id, read: false },
-    { read: true }
-  )
+  await Notification.updateMany({ recipientId: user._id, read: false }, { read: true })
 }

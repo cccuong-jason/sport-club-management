@@ -1,12 +1,8 @@
-import { AppSidebar } from "@/components/app-sidebar"
-import { getAuthUser } from "@/lib/auth-user"
-import { redirect } from "next/navigation"
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar"
-import { Separator } from "@/components/ui/separator"
+import { AppSidebar } from '@/components/app-sidebar'
+import { getAuthUser } from '@/lib/auth-user'
+import { redirect } from 'next/navigation'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { Separator } from '@/components/ui/separator'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -14,9 +10,9 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
+} from '@/components/ui/breadcrumb'
 
-import { NotificationCenter } from "@/components/notifications/NotificationCenter"
+import { NotificationCenter } from '@/components/notifications/NotificationCenter'
 
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
   const user = await getAuthUser()
@@ -52,9 +48,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
           </div>
           <NotificationCenter />
         </header>
-        <div className="flex flex-1 flex-col gap-4 p-4">
-          {children}
-        </div>
+        <div className="flex flex-1 flex-col gap-4 p-4">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   )

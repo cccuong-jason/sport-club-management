@@ -34,7 +34,8 @@ export async function submitVote(matchId: string, formData: FormData) {
   }
 
   const parsed = VoteSchema.safeParse(vote)
-  if (!parsed.success) return { success: false, message: 'Invalid vote data: ' + parsed.error.issues[0].message }
+  if (!parsed.success)
+    return { success: false, message: 'Invalid vote data: ' + parsed.error.issues[0].message }
 
   if ([parsed.data.first, parsed.data.second, parsed.data.third].includes(String(voter._id))) {
     return { success: false, message: 'Cannot vote for yourself' }
@@ -45,7 +46,7 @@ export async function submitVote(matchId: string, formData: FormData) {
   await Vote.updateOne(
     { matchId, voterId: voter._id },
     { selectionsEnc: enc, reasons: [], otherReason: '' },
-    { upsert: true }
+    { upsert: true },
   )
 
   revalidatePath(`/voting/${matchId}`)
@@ -59,7 +60,7 @@ export async function announceResults(matchId: string) {
   await connectDB()
   const event = await Event.findById(matchId).lean<any>()
   const votes = await Vote.find({ matchId }).lean<any>()
-  const decoded: Array<{ playerId: string, placement: 1 | 2 | 3 }> = []
+  const decoded: Array<{ playerId: string; placement: 1 | 2 | 3 }> = []
 
   for (const v of votes) {
     try {
@@ -84,7 +85,7 @@ export async function announceResults(matchId: string) {
         'all',
         `MVP Results announced for ${event?.title || 'Match'}. Winner: ${winnerUser?.name || 'Unknown'}`,
         'success',
-        `/voting/${matchId}`
+        `/voting/${matchId}`,
       )
     } catch (error) {
       console.error('Failed to send MVP results notifications:', error)

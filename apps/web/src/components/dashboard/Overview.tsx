@@ -1,6 +1,6 @@
-"use client"
+'use client'
 
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts"
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts'
 
 interface OverviewProps {
   data: { name: string; total: number }[]
@@ -24,16 +24,11 @@ export function Overview({ data }: OverviewProps) {
           axisLine={false}
           tickFormatter={(value) => `${value}`}
         />
-        <Tooltip 
+        <Tooltip
           cursor={{ fill: 'transparent' }}
           contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))' }}
         />
-        <Bar
-          dataKey="total"
-          fill="currentColor"
-          radius={[4, 4, 0, 0]}
-          className="fill-primary"
-        />
+        <Bar dataKey="total" fill="currentColor" radius={[4, 4, 0, 0]} className="fill-primary" />
       </BarChart>
     </ResponsiveContainer>
   )

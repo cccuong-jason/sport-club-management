@@ -111,11 +111,11 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          selector: "ImportDeclaration[source.value!=/^(zod|\\.{1,2}\\/.*)$/]",
+          selector: 'ImportDeclaration[source.value!=/^(zod|\\.{1,2}\\/.*)$/]',
           message: '@scm/contract imports only zod (and its own files).',
         },
         {
-          selector: "ExportAllDeclaration[source.value!=/^\\.{1,2}\\/.*$/]",
+          selector: 'ExportAllDeclaration[source.value!=/^\\.{1,2}\\/.*$/]',
           message: '@scm/contract re-exports only its own files.',
         },
       ],
@@ -125,8 +125,14 @@ export default tseslint.config(
     files: ['packages/core/**'],
     rules: {
       'no-restricted-imports': restrict([
-        { group: ['@scm/web', '@scm/web/*', '@scm/api', '@scm/api/*'], message: 'core never imports apps.' },
-        { group: ['next', 'next/*', 'react', 'react-dom', 'react/*', '@clerk/*', 'hono', 'hono/*'], message: 'core is framework-free.' },
+        {
+          group: ['@scm/web', '@scm/web/*', '@scm/api', '@scm/api/*'],
+          message: 'core never imports apps.',
+        },
+        {
+          group: ['next', 'next/*', 'react', 'react-dom', 'react/*', '@clerk/*', 'hono', 'hono/*'],
+          message: 'core is framework-free.',
+        },
         { group: ['**/apps/**'], message: 'core never imports apps.' },
         { group: ['@scm/contract/*'], message: "Import '@scm/contract' (public entry)." },
       ]),
@@ -138,7 +144,10 @@ export default tseslint.config(
       'no-restricted-imports': restrict([
         { group: ['@scm/web', '@scm/web/*', '**/apps/web/**'], message: 'api never imports web.' },
         { group: ['next', 'next/*', 'react', 'react-dom'], message: 'api is not a React app.' },
-        { group: ['@scm/core/src/*', '@scm/contract/*', '**/packages/**'], message: 'Use package entries, not deep paths.' },
+        {
+          group: ['@scm/core/src/*', '@scm/contract/*', '**/packages/**'],
+          message: 'Use package entries, not deep paths.',
+        },
       ]),
     },
   },

@@ -3,13 +3,13 @@ import { Attendance } from '@/models/Attendance'
 import { User } from '@/models/User'
 import { getAuthUser } from '@/lib/auth-user'
 import { isAdmin } from '@scm/core'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 
 async function computeAttendance() {
   await connectDB()
   const users = await User.find().lean<any>()
   const records = await Attendance.find().lean<any>()
-  const byUser: Record<string, { total: number, present: number }> = {}
+  const byUser: Record<string, { total: number; present: number }> = {}
   for (const u of users) byUser[String(u._id)] = { total: 0, present: 0 }
   for (const r of records) {
     const id = String(r.userId)
@@ -17,14 +17,18 @@ async function computeAttendance() {
     byUser[id].total += 1
     if (r.status === 'present') byUser[id].present += 1
   }
-  const entries = users.map((u: any) => ({
-    userId: String(u._id),
-    name: u.name,
-    email: u.email,
-    percent: byUser[String(u._id)].total ? Math.round((byUser[String(u._id)].present / byUser[String(u._id)].total) * 100) : 0,
-    total: byUser[String(u._id)].total,
-    present: byUser[String(u._id)].present
-  })).sort((a: any, b: any) => b.percent - a.percent)
+  const entries = users
+    .map((u: any) => ({
+      userId: String(u._id),
+      name: u.name,
+      email: u.email,
+      percent: byUser[String(u._id)].total
+        ? Math.round((byUser[String(u._id)].present / byUser[String(u._id)].total) * 100)
+        : 0,
+      total: byUser[String(u._id)].total,
+      present: byUser[String(u._id)].present,
+    }))
+    .sort((a: any, b: any) => b.percent - a.percent)
   return entries
 }
 
@@ -52,15 +56,22 @@ export default async function AttendanceReportPage() {
                 <span>Stats</span>
               </div>
               {entries.map((e: any, idx: number) => (
-                <div key={e.userId} className="flex items-center justify-between p-3 text-sm hover:bg-muted/50 transition-colors">
+                <div
+                  key={e.userId}
+                  className="flex items-center justify-between p-3 text-sm hover:bg-muted/50 transition-colors"
+                >
                   <div className="flex flex-col">
-                    <span className="font-medium">#{idx + 1} {e.name}</span>
+                    <span className="font-medium">
+                      #{idx + 1} {e.name}
+                    </span>
                     <span className="text-xs text-muted-foreground">{e.email}</span>
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <div className="font-medium">{e.percent}%</div>
-                      <div className="text-xs text-muted-foreground">{e.present}/{e.total} sessions</div>
+                      <div className="text-xs text-muted-foreground">
+                        {e.present}/{e.total} sessions
+                      </div>
                     </div>
                     <div className="w-16 h-2 bg-muted rounded-full overflow-hidden">
                       <div

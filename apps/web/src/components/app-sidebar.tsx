@@ -1,6 +1,6 @@
-"use client"
+'use client'
 
-import * as React from "react"
+import * as React from 'react'
 import {
   Calendar,
   ChevronUp,
@@ -12,14 +12,14 @@ import {
   BarChart,
   LogOut,
   CreditCard,
-  User
-} from "lucide-react"
-import { useUser, useClerk } from "@clerk/nextjs"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { setClubContextAction } from "@/app/[locale]/(main)/settings/actions"
-import { type AuthUser, type ClubMembership } from "@/lib/auth-user"
-import { ChevronsUpDown, Check } from "lucide-react"
+  User,
+} from 'lucide-react'
+import { useUser, useClerk } from '@clerk/nextjs'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { setClubContextAction } from '@/app/[locale]/(main)/settings/actions'
+import { type AuthUser, type ClubMembership } from '@/lib/auth-user'
+import { ChevronsUpDown, Check } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -32,14 +32,14 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
-} from "@/components/ui/sidebar"
+} from '@/components/ui/sidebar'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+} from '@/components/ui/dropdown-menu'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 
 export function AppSidebar({ authUser }: { authUser: AuthUser }) {
   const { user } = useUser()
@@ -47,14 +47,14 @@ export function AppSidebar({ authUser }: { authUser: AuthUser }) {
   const pathname = usePathname()
 
   const items = [
-    { title: "Bảng điều khiển", url: "/dashboard", icon: LayoutDashboard },
-    { title: "Đội bóng", url: "/team", icon: Users },
-    { title: "Sự kiện", url: "/events", icon: Trophy },
-    { title: "Mùa giải", url: "/seasons", icon: List },
-    { title: "Lịch", url: "/calendar", icon: Calendar },
-    { title: "Bình chọn", url: "/voting", icon: CreditCard },
-    { title: "Quỹ", url: "/funds", icon: Wallet },
-    { title: "Báo cáo", url: "/reports/attendance", icon: BarChart },
+    { title: 'Bảng điều khiển', url: '/dashboard', icon: LayoutDashboard },
+    { title: 'Đội bóng', url: '/team', icon: Users },
+    { title: 'Sự kiện', url: '/events', icon: Trophy },
+    { title: 'Mùa giải', url: '/seasons', icon: List },
+    { title: 'Lịch', url: '/calendar', icon: Calendar },
+    { title: 'Bình chọn', url: '/voting', icon: CreditCard },
+    { title: 'Quỹ', url: '/funds', icon: Wallet },
+    { title: 'Báo cáo', url: '/reports/attendance', icon: BarChart },
   ]
 
   // Helper to check active state
@@ -76,8 +76,12 @@ export function AppSidebar({ authUser }: { authUser: AuthUser }) {
                 <Trophy className="size-4" />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold uppercase">{authUser?.activeClubName || "No Club Selected"}</span>
-                <span className="truncate text-xs capitalize">{authUser?.activeClubSport || "Select a club"}</span>
+                <span className="truncate font-semibold uppercase">
+                  {authUser?.activeClubName || 'No Club Selected'}
+                </span>
+                <span className="truncate text-xs capitalize">
+                  {authUser?.activeClubSport || 'Select a club'}
+                </span>
               </div>
               <ChevronsUpDown className="ml-auto size-4" />
             </SidebarMenuButton>
@@ -88,7 +92,9 @@ export function AppSidebar({ authUser }: { authUser: AuthUser }) {
             side="bottom"
             sideOffset={4}
           >
-            <div className="text-xs font-medium text-slate-500 px-2 py-1.5 uppercase">Switch Club</div>
+            <div className="text-xs font-medium text-slate-500 px-2 py-1.5 uppercase">
+              Switch Club
+            </div>
             {authUser.memberships.map((membership: ClubMembership) => (
               <DropdownMenuItem
                 key={membership.clubId}
@@ -100,7 +106,9 @@ export function AppSidebar({ authUser }: { authUser: AuthUser }) {
                 </div>
                 <div className="flex flex-col flex-1">
                   <span className="text-sm font-semibold">{membership.clubName}</span>
-                  <span className="text-xs text-muted-foreground capitalize">{membership.sport} • {membership.role}</span>
+                  <span className="text-xs text-muted-foreground capitalize">
+                    {membership.sport} • {membership.role}
+                  </span>
                 </div>
                 {membership.clubId === authUser.activeClubId && (
                   <Check className="size-4 text-primary ml-auto" />
@@ -137,22 +145,21 @@ export function AppSidebar({ authUser }: { authUser: AuthUser }) {
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton className="h-12">
                   <Avatar className="h-8 w-8 rounded-lg">
-                    <AvatarImage src={user?.imageUrl || ""} alt={user?.fullName || ""} />
+                    <AvatarImage src={user?.imageUrl || ''} alt={user?.fullName || ''} />
                     <AvatarFallback className="rounded-lg">
                       {user?.fullName?.charAt(0).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-semibold">{user?.fullName}</span>
-                    <span className="truncate text-xs">{user?.primaryEmailAddress?.emailAddress}</span>
+                    <span className="truncate text-xs">
+                      {user?.primaryEmailAddress?.emailAddress}
+                    </span>
                   </div>
                   <ChevronUp className="ml-auto" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent
-                side="top"
-                className="w-[--radix-popper-anchor-width]"
-              >
+              <DropdownMenuContent side="top" className="w-[--radix-popper-anchor-width]">
                 <DropdownMenuItem asChild>
                   <Link href="/profile">
                     <User className="mr-2 h-4 w-4" />

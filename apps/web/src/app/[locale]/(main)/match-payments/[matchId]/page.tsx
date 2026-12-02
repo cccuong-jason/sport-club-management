@@ -20,19 +20,27 @@ export default async function MatchPaymentsPage(props: { params: Promise<{ match
   const match = await Event.findById(matchId).lean<any>()
   if (!match || match.type !== 'match') redirect('/events')
 
-  const users = await User.find().lean<any>().then(users => users.map((u: any) => ({
-    ...u,
-    _id: u._id.toString(),
-    createdAt: u.createdAt?.toISOString(),
-    updatedAt: u.updatedAt?.toISOString()
-  })))
-  const payments = await MatchPayment.find({ matchId }).lean<any>().then(pmts => pmts.map((p: any) => ({
-    ...p,
-    _id: p._id.toString(),
-    userId: p.userId.toString(),
-    requestedAt: p.requestedAt?.toISOString(),
-    confirmedAt: p.confirmedAt?.toISOString()
-  })))
+  const users = await User.find()
+    .lean<any>()
+    .then((users) =>
+      users.map((u: any) => ({
+        ...u,
+        _id: u._id.toString(),
+        createdAt: u.createdAt?.toISOString(),
+        updatedAt: u.updatedAt?.toISOString(),
+      })),
+    )
+  const payments = await MatchPayment.find({ matchId })
+    .lean<any>()
+    .then((pmts) =>
+      pmts.map((p: any) => ({
+        ...p,
+        _id: p._id.toString(),
+        userId: p.userId.toString(),
+        requestedAt: p.requestedAt?.toISOString(),
+        confirmedAt: p.confirmedAt?.toISOString(),
+      })),
+    )
   const byUser: Record<string, any> = {}
   for (const p of payments) byUser[String(p.userId)] = p
 
@@ -50,7 +58,9 @@ export default async function MatchPaymentsPage(props: { params: Promise<{ match
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Match Payments</h1>
-          <p className="text-muted-foreground">{match.title} - {new Date(match.date).toLocaleDateString()}</p>
+          <p className="text-muted-foreground">
+            {match.title} - {new Date(match.date).toLocaleDateString()}
+          </p>
         </div>
         <div className="text-right">
           <div className="text-sm text-muted-foreground">Match ID</div>
@@ -102,9 +112,7 @@ export default async function MatchPaymentsPage(props: { params: Promise<{ match
       </div>
 
       {/* Member Payment Section */}
-      {!isUserAdmin && (
-        <PaymentForm matchId={matchId} />
-      )}
+      {!isUserAdmin && <PaymentForm matchId={matchId} />}
 
       {/* Payment List */}
       <Card>

@@ -4,8 +4,20 @@ import { assignPenalty } from '@/app/[locale]/(main)/funds/actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { AlertTriangle } from 'lucide-react'
@@ -26,7 +38,9 @@ export function AssignPenaltyForm({ members }: { members: any[] }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="destructive"><AlertTriangle className="mr-2 h-4 w-4" /> Gán phạt</Button>
+        <Button variant="destructive">
+          <AlertTriangle className="mr-2 h-4 w-4" /> Gán phạt
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -41,7 +55,9 @@ export function AssignPenaltyForm({ members }: { members: any[] }) {
               </SelectTrigger>
               <SelectContent>
                 {members.map((m) => (
-                  <SelectItem key={m._id} value={m._id}>{m.name}</SelectItem>
+                  <SelectItem key={m._id} value={m._id}>
+                    {m.name}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -54,7 +70,9 @@ export function AssignPenaltyForm({ members }: { members: any[] }) {
             <Label>Số tiền phạt ($)</Label>
             <Input name="amount" type="number" step="0.01" required />
           </div>
-          <Button type="submit" variant="destructive" className="w-full">Gán phạt</Button>
+          <Button type="submit" variant="destructive" className="w-full">
+            Gán phạt
+          </Button>
         </form>
       </DialogContent>
     </Dialog>

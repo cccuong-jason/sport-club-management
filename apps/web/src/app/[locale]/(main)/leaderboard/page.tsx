@@ -12,7 +12,7 @@ async function compute(from?: Date, to?: Date) {
   await connectDB()
   const users = await User.find().lean<any>()
   const votes = await Vote.find().lean<any>()
-  const decoded: Array<{ playerId: string, placement: 1 | 2 | 3 }> = []
+  const decoded: Array<{ playerId: string; placement: 1 | 2 | 3 }> = []
   for (const v of votes) {
     const d = JSON.parse(decryptSelections(v.selectionsEnc))
     decoded.push({ playerId: d.first, placement: 1 })
@@ -29,19 +29,27 @@ async function compute(from?: Date, to?: Date) {
     const id = String(a.userId)
     attendanceTallies[id] = (attendanceTallies[id] || 0) + attendancePoint(a.status)
   }
-  const combined = voteTallies.map(v => ({
+  const combined = voteTallies.map((v) => ({
     playerId: v.playerId,
     total: v.total + (attendanceTallies[v.playerId] || 0),
     firsts: v.firsts,
     seconds: v.seconds,
     thirds: v.thirds,
     mvpPoints: v.total,
-    attendancePoints: attendanceTallies[v.playerId] || 0
+    attendancePoints: attendanceTallies[v.playerId] || 0,
   }))
   for (const u of users) {
     const id = String(u._id)
-    if (!combined.find(c => c.playerId === id)) {
-      combined.push({ playerId: id, total: attendanceTallies[id] || 0, firsts: 0, seconds: 0, thirds: 0, mvpPoints: 0, attendancePoints: attendanceTallies[id] || 0 })
+    if (!combined.find((c) => c.playerId === id)) {
+      combined.push({
+        playerId: id,
+        total: attendanceTallies[id] || 0,
+        firsts: 0,
+        seconds: 0,
+        thirds: 0,
+        mvpPoints: 0,
+        attendancePoints: attendanceTallies[id] || 0,
+      })
     }
   }
   return { users, entries: sortWithTiebreakers(combined) }
@@ -88,16 +96,23 @@ export default async function LeaderboardPage() {
                 <div key={e.playerId} className="p-6 hover:bg-gray-50 transition-colors">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-4">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold ${idx === 0 ? 'bg-gradient-to-r from-yellow-400 to-yellow-600' :
-                          idx === 1 ? 'bg-gradient-to-r from-gray-300 to-gray-500' :
-                            idx === 2 ? 'bg-gradient-to-r from-orange-400 to-orange-600' :
-                              'bg-gradient-to-r from-blue-400 to-blue-600'
-                        }`}>
+                      <div
+                        className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold ${
+                          idx === 0
+                            ? 'bg-gradient-to-r from-yellow-400 to-yellow-600'
+                            : idx === 1
+                              ? 'bg-gradient-to-r from-gray-300 to-gray-500'
+                              : idx === 2
+                                ? 'bg-gradient-to-r from-orange-400 to-orange-600'
+                                : 'bg-gradient-to-r from-blue-400 to-blue-600'
+                        }`}
+                      >
                         {idx + 1}
                       </div>
                       <div>
                         <div className="font-semibold text-gray-900">
-                          {users.find((u: any) => String(u._id) === e.playerId)?.name || 'Unknown Player'}
+                          {users.find((u: any) => String(u._id) === e.playerId)?.name ||
+                            'Unknown Player'}
                         </div>
                         <div className="text-sm text-gray-500">
                           MVP: {e.mvpPoints} pts • Attendance: {e.attendancePoints} pts

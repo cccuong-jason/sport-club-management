@@ -1,14 +1,17 @@
 import mongoose, { Schema, model } from 'mongoose'
 
-const UserSchema = new Schema({
-  clerkId: { type: String, unique: true, sparse: true },
-  name: { type: String, required: true },
-  email: { type: String, required: true, unique: true },
-  position: String,
-  phoneNumber: String,
-  dateOfBirth: Date,
-  photoUrl: String,
-}, { timestamps: true })
+const UserSchema = new Schema(
+  {
+    clerkId: { type: String, unique: true, sparse: true },
+    name: { type: String, required: true },
+    email: { type: String, required: true, unique: true },
+    position: String,
+    phoneNumber: String,
+    dateOfBirth: Date,
+    photoUrl: String,
+  },
+  { timestamps: true },
+)
 
 export type IUser = {
   _id: string

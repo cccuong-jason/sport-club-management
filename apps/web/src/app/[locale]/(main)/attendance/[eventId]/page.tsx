@@ -17,12 +17,16 @@ export default async function AttendancePage(props: { params: Promise<{ eventId:
   await connectDB()
 
   const event = await (await import('@/models/Event')).Event.findById(eventId).lean<any>()
-  const users = await User.find().lean<any>().then(users => users.map((u: any) => ({
-    ...u,
-    _id: u._id.toString(),
-    createdAt: u.createdAt?.toISOString(),
-    updatedAt: u.updatedAt?.toISOString()
-  })))
+  const users = await User.find()
+    .lean<any>()
+    .then((users) =>
+      users.map((u: any) => ({
+        ...u,
+        _id: u._id.toString(),
+        createdAt: u.createdAt?.toISOString(),
+        updatedAt: u.updatedAt?.toISOString(),
+      })),
+    )
   const records = await Attendance.find({ eventId }).lean<any>()
   const byUser: Record<string, any> = {}
   for (const r of records) byUser[String(r.userId)] = r
@@ -31,7 +35,7 @@ export default async function AttendancePage(props: { params: Promise<{ eventId:
     present: records.filter((r: any) => r.status === 'present').length,
     absent: records.filter((r: any) => r.status === 'absent').length,
     unexpected: records.filter((r: any) => r.status === 'unexpected').length,
-    total: users.length
+    total: users.length,
   }
 
   return (
@@ -40,7 +44,9 @@ export default async function AttendancePage(props: { params: Promise<{ eventId:
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Attendance</h1>
           {event && (
-            <p className="text-muted-foreground">{event.title} - {new Date(event.date).toLocaleDateString()}</p>
+            <p className="text-muted-foreground">
+              {event.title} - {new Date(event.date).toLocaleDateString()}
+            </p>
           )}
         </div>
         <div className="text-right">

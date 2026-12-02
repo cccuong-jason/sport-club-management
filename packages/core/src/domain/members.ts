@@ -15,9 +15,7 @@ export function getEligibleClubMemberIds(
   if (!clubId) return []
   return Array.from(
     new Set(
-      memberships
-        .filter((m) => m.clubId === clubId && m.status === 'active')
-        .map((m) => m.userId),
+      memberships.filter((m) => m.clubId === clubId && m.status === 'active').map((m) => m.userId),
     ),
   )
 }

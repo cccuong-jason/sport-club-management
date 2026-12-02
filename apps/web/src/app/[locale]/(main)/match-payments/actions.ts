@@ -26,9 +26,9 @@ export async function markPaid(matchId: string, formData: FormData) {
         amount,
         status: 'pending',
         reference: reference || `Payment by ${user.name}`,
-        requestedAt: new Date()
+        requestedAt: new Date(),
       },
-      { upsert: true }
+      { upsert: true },
     )
     revalidatePath(`/match-payments/${matchId}`)
     return { success: true, message: 'Payment marked as pending' }
@@ -57,8 +57,8 @@ export async function confirmPayment(matchId: string, formData: FormData) {
         status: 'paid',
         confirmedBy: authUser?.mongoId,
         confirmedAt: new Date(),
-        adminNote
-      }
+        adminNote,
+      },
     )
 
     // Create fund transaction for confirmed payment
@@ -69,7 +69,7 @@ export async function confirmPayment(matchId: string, formData: FormData) {
       date: new Date(),
       reason: `Match payment: ${match.title}`,
       createdBy: authUser?.mongoId,
-      memberId: userId
+      memberId: userId,
     })
 
     // Send payment confirmation notification
@@ -78,7 +78,7 @@ export async function confirmPayment(matchId: string, formData: FormData) {
         [userId],
         `Payment confirmed for ${match.title}: $${amount}`,
         'success',
-        `/match-payments/${matchId}`
+        `/match-payments/${matchId}`,
       )
     } catch (error) {
       console.error('Failed to send payment confirmation notification:', error)
@@ -105,15 +105,15 @@ export async function rejectPayment(matchId: string, formData: FormData) {
         status: 'rejected',
         confirmedBy: authUser?.mongoId,
         confirmedAt: new Date(),
-        adminNote
-      }
+        adminNote,
+      },
     )
 
     await createNotification(
       [userId],
       `Payment rejected for match. Note: ${adminNote}`,
       'warning',
-      `/match-payments/${matchId}`
+      `/match-payments/${matchId}`,
     )
 
     revalidatePath(`/match-payments/${matchId}`)

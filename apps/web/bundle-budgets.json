@@ -2,8 +2,5 @@
   "$comment": "First-load JS budgets in KB (gzip), per DESIGN.md. Public = marketing/SEO pages (landing, later venue pages). Auth (sign-in/up) and signed-in screens are app pages. Checked by scripts/check-bundle-size.mjs after `next build`.",
   "publicKb": 120,
   "appKb": 180,
-  "publicRoutes": [
-    "/_not-found",
-    "/[locale]"
-  ]
+  "publicRoutes": ["/_not-found", "/[locale]"]
 }

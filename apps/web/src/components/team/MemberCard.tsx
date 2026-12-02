@@ -1,9 +1,34 @@
 'use client'
 
-import { setRole, removeMember, setStatus, updateMemberDetails, requestLeaveClub, approveTransfer } from '@/app/[locale]/(main)/team/actions'
+import {
+  setRole,
+  removeMember,
+  setStatus,
+  updateMemberDetails,
+  requestLeaveClub,
+  approveTransfer,
+} from '@/app/[locale]/(main)/team/actions'
 import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Trash2, Crown, User, Shirt, CheckCircle, XCircle, AlertTriangle, Pencil, Clock, LogOut, CheckSquare } from 'lucide-react'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Trash2,
+  Crown,
+  User,
+  Shirt,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  Pencil,
+  Clock,
+  LogOut,
+  CheckSquare,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -13,7 +38,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useState } from 'react'
@@ -73,7 +98,11 @@ export function MemberCard({ member, isAdmin, currentUserId }: Props) {
   }
 
   const handleLeave = async () => {
-    if (confirm(`Bạn có chắc chắn muốn rời câu lạc bộ không? Bạn phải đợi 7 ngày hoặc chờ Admin duyệt.`)) {
+    if (
+      confirm(
+        `Bạn có chắc chắn muốn rời câu lạc bộ không? Bạn phải đợi 7 ngày hoặc chờ Admin duyệt.`,
+      )
+    ) {
       const result = await requestLeaveClub()
       if (result?.success) {
         toast.success(result.message)
@@ -106,48 +135,87 @@ export function MemberCard({ member, isAdmin, currentUserId }: Props) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center flex-wrap gap-1.5">
             <h3 className="font-semibold truncate">{member.name}</h3>
-            <span className={`px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 ${member.role === 'admin'
-              ? 'bg-emerald-100 text-emerald-800'
-              : 'bg-slate-100 text-slate-800'
-              }`}>
-              {member.role === 'admin' ? <><Crown className="h-3 w-3" /> Quản trị viên</> : <><User className="h-3 w-3" /> Thành viên</>}
+            <span
+              className={`px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 ${
+                member.role === 'admin'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-slate-100 text-slate-800'
+              }`}
+            >
+              {member.role === 'admin' ? (
+                <>
+                  <Crown className="h-3 w-3" /> Quản trị viên
+                </>
+              ) : (
+                <>
+                  <User className="h-3 w-3" /> Thành viên
+                </>
+              )}
             </span>
-            <span className={`px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 ${member.status === 'active' ? 'bg-green-100 text-green-800' :
-              member.status === 'unavailable' ? 'bg-yellow-100 text-yellow-800' :
-                member.status === 'leaving' ? 'bg-orange-100 text-orange-800' :
-                  member.status === 'pending_approval' ? 'bg-blue-100 text-blue-800' :
-                    'bg-red-100 text-red-800'
-              }`}>
-              {member.status === 'active' ? <CheckCircle className="h-3 w-3" /> :
-                member.status === 'unavailable' ? <AlertTriangle className="h-3 w-3" /> :
-                  member.status === 'leaving' ? <LogOut className="h-3 w-3" /> :
-                    member.status === 'pending_approval' ? <Clock className="h-3 w-3" /> :
-                      <XCircle className="h-3 w-3" />}
+            <span
+              className={`px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 ${
+                member.status === 'active'
+                  ? 'bg-green-100 text-green-800'
+                  : member.status === 'unavailable'
+                    ? 'bg-yellow-100 text-yellow-800'
+                    : member.status === 'leaving'
+                      ? 'bg-orange-100 text-orange-800'
+                      : member.status === 'pending_approval'
+                        ? 'bg-blue-100 text-blue-800'
+                        : 'bg-red-100 text-red-800'
+              }`}
+            >
+              {member.status === 'active' ? (
+                <CheckCircle className="h-3 w-3" />
+              ) : member.status === 'unavailable' ? (
+                <AlertTriangle className="h-3 w-3" />
+              ) : member.status === 'leaving' ? (
+                <LogOut className="h-3 w-3" />
+              ) : member.status === 'pending_approval' ? (
+                <Clock className="h-3 w-3" />
+              ) : (
+                <XCircle className="h-3 w-3" />
+              )}
               <span className="capitalize">
-                {member.status === 'active' ? 'Hoạt động' :
-                  member.status === 'unavailable' ? 'Tạm vắng' :
-                    member.status === 'leaving' ? 'Xin rời đội' :
-                      member.status === 'pending_approval' ? 'Chờ duyệt' :
-                        'Không hoạt động'}
+                {member.status === 'active'
+                  ? 'Hoạt động'
+                  : member.status === 'unavailable'
+                    ? 'Tạm vắng'
+                    : member.status === 'leaving'
+                      ? 'Xin rời đội'
+                      : member.status === 'pending_approval'
+                        ? 'Chờ duyệt'
+                        : 'Không hoạt động'}
               </span>
             </span>
           </div>
           <p className="text-sm text-muted-foreground">{member.email}</p>
           {member.position && (
-            <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1"><Shirt className="h-3 w-3" /> {member.position}</p>
+            <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1">
+              <Shirt className="h-3 w-3" /> {member.position}
+            </p>
           )}
         </div>
       </div>
 
       <div className="flex items-center gap-2">
         {isSelf && !isAdmin && !isLeaving && (
-          <Button variant="outline" size="sm" onClick={handleLeave} className="text-orange-600 border-orange-200 hover:bg-orange-50 hover:text-orange-700">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleLeave}
+            className="text-orange-600 border-orange-200 hover:bg-orange-50 hover:text-orange-700"
+          >
             <LogOut className="h-4 w-4 mr-2" /> Rời đội
           </Button>
         )}
 
         {isAdmin && isLeaving && (
-          <Button size="sm" onClick={handleApproveTransfer} className="bg-orange-600 hover:bg-orange-700">
+          <Button
+            size="sm"
+            onClick={handleApproveTransfer}
+            className="bg-orange-600 hover:bg-orange-700"
+          >
             <CheckSquare className="h-4 w-4 mr-2" /> Duyệt Rời Đội
           </Button>
         )}
@@ -189,9 +257,7 @@ export function MemberCard({ member, isAdmin, currentUserId }: Props) {
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Chỉnh sửa thông tin</DialogTitle>
-                  <DialogDescription>
-                    Cập nhật thông tin cho {member.name}.
-                  </DialogDescription>
+                  <DialogDescription>Cập nhật thông tin cho {member.name}.</DialogDescription>
                 </DialogHeader>
                 <form action={handleUpdateDetails}>
                   <input type="hidden" name="userId" value={member._id} />
@@ -200,19 +266,34 @@ export function MemberCard({ member, isAdmin, currentUserId }: Props) {
                       <Label htmlFor="name" className="text-right">
                         Tên
                       </Label>
-                      <Input id="name" name="name" defaultValue={member.name} className="col-span-3" />
+                      <Input
+                        id="name"
+                        name="name"
+                        defaultValue={member.name}
+                        className="col-span-3"
+                      />
                     </div>
                     <div className="grid grid-cols-4 items-center gap-4">
                       <Label htmlFor="email" className="text-right">
                         Email
                       </Label>
-                      <Input id="email" name="email" defaultValue={member.email} className="col-span-3" />
+                      <Input
+                        id="email"
+                        name="email"
+                        defaultValue={member.email}
+                        className="col-span-3"
+                      />
                     </div>
                     <div className="grid grid-cols-4 items-center gap-4">
                       <Label htmlFor="position" className="text-right">
                         Vị trí
                       </Label>
-                      <Input id="position" name="position" defaultValue={member.position} className="col-span-3" />
+                      <Input
+                        id="position"
+                        name="position"
+                        defaultValue={member.position}
+                        className="col-span-3"
+                      />
                     </div>
                   </div>
                   <DialogFooter>
@@ -222,12 +303,7 @@ export function MemberCard({ member, isAdmin, currentUserId }: Props) {
               </DialogContent>
             </Dialog>
 
-            <Button
-              variant="destructive"
-              size="icon"
-              className="h-8 w-8"
-              onClick={handleRemove}
-            >
+            <Button variant="destructive" size="icon" className="h-8 w-8" onClick={handleRemove}>
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>

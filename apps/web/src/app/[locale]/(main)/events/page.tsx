@@ -25,7 +25,7 @@ async function getSeasons(clubId?: string) {
     ...s,
     _id: s._id.toString(),
     startDate: s.startDate.toISOString(),
-    endDate: s.endDate.toISOString()
+    endDate: s.endDate.toISOString(),
   }))
 }
 

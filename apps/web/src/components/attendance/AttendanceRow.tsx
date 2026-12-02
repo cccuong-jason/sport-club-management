@@ -1,7 +1,13 @@
 'use client'
 
 import { setOne } from '@/app/[locale]/(main)/attendance/actions'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { CheckCircle, XCircle, AlertTriangle, HelpCircle } from 'lucide-react'
 import { TableRow, TableCell } from '@/components/ui/table'
@@ -16,7 +22,7 @@ interface Props {
 export function AttendanceRow({ eventId, user, status }: Props) {
   const [optimisticStatus, setOptimisticStatus] = useOptimistic(
     status,
-    (state, newStatus: string) => newStatus
+    (state, newStatus: string) => newStatus,
   )
 
   const handleStatusChange = (val: string) => {
@@ -32,19 +38,43 @@ export function AttendanceRow({ eventId, user, status }: Props) {
 
   const getStatusColor = (s: string) => {
     switch (s) {
-      case 'present': return 'bg-green-100 text-green-800'
-      case 'absent': return 'bg-red-100 text-red-800'
-      case 'unexpected': return 'bg-yellow-100 text-yellow-800'
-      default: return 'bg-gray-100 text-gray-800'
+      case 'present':
+        return 'bg-green-100 text-green-800'
+      case 'absent':
+        return 'bg-red-100 text-red-800'
+      case 'unexpected':
+        return 'bg-yellow-100 text-yellow-800'
+      default:
+        return 'bg-gray-100 text-gray-800'
     }
   }
 
   const getStatusLabel = (s: string) => {
     switch (s) {
-      case 'present': return <div className="flex items-center gap-1"><CheckCircle className="h-3 w-3" /> Present</div>
-      case 'absent': return <div className="flex items-center gap-1"><XCircle className="h-3 w-3" /> Absent</div>
-      case 'unexpected': return <div className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> Unexpected</div>
-      default: return <div className="flex items-center gap-1"><HelpCircle className="h-3 w-3" /> Not Marked</div>
+      case 'present':
+        return (
+          <div className="flex items-center gap-1">
+            <CheckCircle className="h-3 w-3" /> Present
+          </div>
+        )
+      case 'absent':
+        return (
+          <div className="flex items-center gap-1">
+            <XCircle className="h-3 w-3" /> Absent
+          </div>
+        )
+      case 'unexpected':
+        return (
+          <div className="flex items-center gap-1">
+            <AlertTriangle className="h-3 w-3" /> Unexpected
+          </div>
+        )
+      default:
+        return (
+          <div className="flex items-center gap-1">
+            <HelpCircle className="h-3 w-3" /> Not Marked
+          </div>
+        )
     }
   }
 
@@ -61,9 +91,11 @@ export function AttendanceRow({ eventId, user, status }: Props) {
           </div>
         </div>
       </TableCell>
-      
+
       <TableCell>
-        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(optimisticStatus)}`}>
+        <span
+          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(optimisticStatus)}`}
+        >
           {getStatusLabel(optimisticStatus)}
         </span>
       </TableCell>
@@ -71,7 +103,10 @@ export function AttendanceRow({ eventId, user, status }: Props) {
       <TableCell className="text-right">
         <div className="flex justify-end">
           <div className="w-[140px]">
-            <Select value={optimisticStatus === 'not-marked' ? undefined : optimisticStatus} onValueChange={handleStatusChange}>
+            <Select
+              value={optimisticStatus === 'not-marked' ? undefined : optimisticStatus}
+              onValueChange={handleStatusChange}
+            >
               <SelectTrigger className="h-8">
                 <SelectValue placeholder="Mark status" />
               </SelectTrigger>

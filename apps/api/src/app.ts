@@ -10,7 +10,11 @@ export function createApp() {
   const app = new Hono()
 
   app.get(routes.health.path, (c) =>
-    reply(c, HealthResponse, { status: 'ok', version: API_VERSION, time: new Date().toISOString() }),
+    reply(c, HealthResponse, {
+      status: 'ok',
+      version: API_VERSION,
+      time: new Date().toISOString(),
+    }),
   )
 
   app.get('/openapi.json', (c) =>

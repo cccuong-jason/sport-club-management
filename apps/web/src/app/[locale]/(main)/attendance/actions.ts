@@ -13,7 +13,11 @@ export async function markAll(eventId: string, status: 'present' | 'absent' | 'u
   await connectDB()
   const all = await User.find().lean<any>()
   for (const u of all) {
-    await Attendance.updateOne({ eventId, userId: u._id }, { status, markedBy: null }, { upsert: true })
+    await Attendance.updateOne(
+      { eventId, userId: u._id },
+      { status, markedBy: null },
+      { upsert: true },
+    )
   }
   revalidatePath(`/attendance/${eventId}`)
 }

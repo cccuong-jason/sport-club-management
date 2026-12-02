@@ -30,7 +30,7 @@ export async function createEvent(formData: FormData) {
         location: String(formData.get('location') || ''),
         seasonId,
       },
-      { clubId: authUser.activeClubId, userId: authUser.mongoId }
+      { clubId: authUser.activeClubId, userId: authUser.mongoId },
     )
 
     const event = await Event.create(payload)
@@ -41,7 +41,7 @@ export async function createEvent(formData: FormData) {
         'all',
         `New ${event.type} scheduled: ${event.title} on ${event.date.toLocaleDateString()}`,
         'info',
-        `/events`
+        `/events`,
       )
     } catch (error) {
       console.error('Failed to send notifications:', error)
@@ -51,6 +51,9 @@ export async function createEvent(formData: FormData) {
     return { success: true, message: 'Event created successfully' }
   } catch (error) {
     console.error(error)
-    return { success: false, message: error instanceof Error ? error.message : 'Failed to create event' }
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : 'Failed to create event',
+    }
   }
 }

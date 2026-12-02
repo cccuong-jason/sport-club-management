@@ -20,18 +20,28 @@ export default async function VotingPage(props: { params: Promise<{ matchId: str
   await connectDB()
   const event = await Event.findById(matchId).lean<any>()
   if (!event) return <main className="p-6">Invalid event</main>
-  const members = await User.find().lean<any>().then(users => users.map((u: any) => ({
-    ...u,
-    _id: u._id.toString(),
-    createdAt: u.createdAt?.toISOString(),
-    updatedAt: u.updatedAt?.toISOString()
-  })))
-  const voter = await User.findOne({ clerkId: authUser.clerkId }).lean<any>().then((u: any) => u ? ({
-    ...u,
-    _id: u._id.toString(),
-    createdAt: u.createdAt?.toISOString(),
-    updatedAt: u.updatedAt?.toISOString()
-  }) : null)
+  const members = await User.find()
+    .lean<any>()
+    .then((users) =>
+      users.map((u: any) => ({
+        ...u,
+        _id: u._id.toString(),
+        createdAt: u.createdAt?.toISOString(),
+        updatedAt: u.updatedAt?.toISOString(),
+      })),
+    )
+  const voter = await User.findOne({ clerkId: authUser.clerkId })
+    .lean<any>()
+    .then((u: any) =>
+      u
+        ? {
+            ...u,
+            _id: u._id.toString(),
+            createdAt: u.createdAt?.toISOString(),
+            updatedAt: u.updatedAt?.toISOString(),
+          }
+        : null,
+    )
 
   const hasVoted = voter ? await Vote.exists({ matchId, voterId: voter._id }) : false
   const isUserAdmin = isAdmin(authUser.role)
@@ -40,7 +50,7 @@ export default async function VotingPage(props: { params: Promise<{ matchId: str
     'use server'
     await connectDB()
     const votes = await Vote.find({ matchId }).lean<any>()
-    const decoded: Array<{ playerId: string, placement: 1 | 2 | 3 }> = []
+    const decoded: Array<{ playerId: string; placement: 1 | 2 | 3 }> = []
     for (const v of votes) {
       try {
         const obj = JSON.parse(decryptSelections(v.selectionsEnc))
@@ -75,7 +85,7 @@ export default async function VotingPage(props: { params: Promise<{ matchId: str
         _id: v._id.toString(),
         voterName: v.voterId?.name || 'Unknown',
         voterEmail: v.voterId?.email,
-        selections
+        selections,
       }
     })
   }
@@ -95,12 +105,21 @@ export default async function VotingPage(props: { params: Promise<{ matchId: str
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">MVP Voting</h1>
-          <p className="text-muted-foreground">{event.title} - {new Date(event.date).toLocaleDateString()}</p>
+          <p className="text-muted-foreground">
+            {event.title} - {new Date(event.date).toLocaleDateString()}
+          </p>
         </div>
         {showResults && (
           <div className="text-right">
             <div className="text-sm text-muted-foreground">Total Votes</div>
-            <div className="text-2xl font-bold text-primary">{results?.length ? results.reduce((acc: number, r: any) => acc + r.firsts + r.seconds + r.thirds, 0) / 3 : 0}</div>
+            <div className="text-2xl font-bold text-primary">
+              {results?.length
+                ? results.reduce(
+                    (acc: number, r: any) => acc + r.firsts + r.seconds + r.thirds,
+                    0,
+                  ) / 3
+                : 0}
+            </div>
           </div>
         )}
       </div>
@@ -141,18 +160,28 @@ export default async function VotingPage(props: { params: Promise<{ matchId: str
             ) : (
               <div className="space-y-4">
                 {results.map((r: any, index) => (
-                  <div key={r.playerId} className="flex items-center justify-between p-4 rounded-lg border hover:bg-muted/50 transition-colors">
+                  <div
+                    key={r.playerId}
+                    className="flex items-center justify-between p-4 rounded-lg border hover:bg-muted/50 transition-colors"
+                  >
                     <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold shadow-sm ${index === 0 ? 'bg-yellow-500' :
-                          index === 1 ? 'bg-gray-400' :
-                            index === 2 ? 'bg-orange-600' :
-                              'bg-slate-400'
-                        }`}>
+                      <div
+                        className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold shadow-sm ${
+                          index === 0
+                            ? 'bg-yellow-500'
+                            : index === 1
+                              ? 'bg-gray-400'
+                              : index === 2
+                                ? 'bg-orange-600'
+                                : 'bg-slate-400'
+                        }`}
+                      >
                         {index < 3 ? <Medal className="h-4 w-4" /> : index + 1}
                       </div>
                       <div>
                         <div className="font-semibold">
-                          {members.find((m: any) => String(m._id) === r.playerId)?.name || r.playerId}
+                          {members.find((m: any) => String(m._id) === r.playerId)?.name ||
+                            r.playerId}
                         </div>
                         <div className="text-sm text-muted-foreground">
                           {r.firsts} firsts, {r.seconds} seconds, {r.thirds} thirds
@@ -186,9 +215,15 @@ export default async function VotingPage(props: { params: Promise<{ matchId: str
           <CardContent className="pt-6">
             <div className="space-y-4">
               {detailedVotes.map((vote: any) => {
-                const p1 = members.find((m: any) => String(m._id) === vote.selections.first)?.name || 'Unknown'
-                const p2 = members.find((m: any) => String(m._id) === vote.selections.second)?.name || 'Unknown'
-                const p3 = members.find((m: any) => String(m._id) === vote.selections.third)?.name || 'Unknown'
+                const p1 =
+                  members.find((m: any) => String(m._id) === vote.selections.first)?.name ||
+                  'Unknown'
+                const p2 =
+                  members.find((m: any) => String(m._id) === vote.selections.second)?.name ||
+                  'Unknown'
+                const p3 =
+                  members.find((m: any) => String(m._id) === vote.selections.third)?.name ||
+                  'Unknown'
 
                 return (
                   <div key={vote._id} className="p-4 rounded-lg border bg-muted/20">

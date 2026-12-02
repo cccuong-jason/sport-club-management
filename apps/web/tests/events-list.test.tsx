@@ -50,13 +50,7 @@ vi.mock('@/components/ui/select', async () => {
     SelectTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     SelectValue: ({ placeholder }: { placeholder: string }) => <span>{placeholder}</span>,
     SelectContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-    SelectItem: ({
-      value,
-      children,
-    }: {
-      value: string
-      children: React.ReactNode
-    }) => {
+    SelectItem: ({ value, children }: { value: string; children: React.ReactNode }) => {
       const context = ReactModule.useContext(SelectContext)
       return (
         <button type="button" onClick={() => context.onValueChange?.(value)}>
@@ -116,19 +110,12 @@ test('filters events by search term, type, and status', async () => {
 })
 
 test('shows match-specific actions and fallback location text', () => {
-  render(
-    <EventsList
-      events={[{ ...events[1], location: undefined }]}
-    />
-  )
+  render(<EventsList events={[{ ...events[1], location: undefined }]} />)
 
-  expect(screen.getByRole('link', { name: 'Bình chọn MVP' })).toHaveAttribute(
-    'href',
-    '/voting/2'
-  )
+  expect(screen.getByRole('link', { name: 'Bình chọn MVP' })).toHaveAttribute('href', '/voting/2')
   expect(screen.getByRole('link', { name: 'Thanh toán' })).toHaveAttribute(
     'href',
-    '/match-payments/2'
+    '/match-payments/2',
   )
   expect(screen.getByText('Chưa xác định')).toBeInTheDocument()
 })

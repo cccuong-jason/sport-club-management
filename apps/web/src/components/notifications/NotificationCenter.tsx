@@ -2,14 +2,14 @@
 
 import { Bell } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useEffect, useState } from 'react'
-import { getNotifications, markAsRead, markAllAsRead } from '@/app/[locale]/(main)/notifications/actions'
+import {
+  getNotifications,
+  markAsRead,
+  markAllAsRead,
+} from '@/app/[locale]/(main)/notifications/actions'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
 import { formatDistanceToNow } from 'date-fns'
@@ -43,13 +43,13 @@ export function NotificationCenter() {
 
   const handleMarkRead = async (id: string) => {
     await markAsRead(id)
-    setNotifications(prev => prev.map(n => n._id === id ? { ...n, read: true } : n))
-    setUnreadCount(prev => Math.max(0, prev - 1))
+    setNotifications((prev) => prev.map((n) => (n._id === id ? { ...n, read: true } : n)))
+    setUnreadCount((prev) => Math.max(0, prev - 1))
   }
 
   const handleMarkAllRead = async () => {
     await markAllAsRead()
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })))
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
     setUnreadCount(0)
   }
 
@@ -68,31 +68,38 @@ export function NotificationCenter() {
         <div className="flex items-center justify-between p-4 border-b">
           <h4 className="font-semibold leading-none">Notifications</h4>
           {unreadCount > 0 && (
-            <Button variant="ghost" size="sm" className="h-auto px-2 text-xs" onClick={handleMarkAllRead}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-auto px-2 text-xs"
+              onClick={handleMarkAllRead}
+            >
               Mark all read
             </Button>
           )}
         </div>
         <ScrollArea className="h-[300px]">
           {notifications.length === 0 ? (
-            <div className="p-4 text-center text-sm text-muted-foreground">
-              No notifications
-            </div>
+            <div className="p-4 text-center text-sm text-muted-foreground">No notifications</div>
           ) : (
             <div className="grid gap-1">
               {notifications.map((notification) => (
                 <div
                   key={notification._id}
                   className={cn(
-                    "flex flex-col gap-1 p-4 transition-colors hover:bg-muted/50",
-                    !notification.read && "bg-muted/20 border-l-2 border-primary"
+                    'flex flex-col gap-1 p-4 transition-colors hover:bg-muted/50',
+                    !notification.read && 'bg-muted/20 border-l-2 border-primary',
                   )}
                   onClick={() => !notification.read && handleMarkRead(notification._id)}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-medium leading-none">
                       {notification.link ? (
-                        <Link href={notification.link} className="hover:underline" onClick={() => setIsOpen(false)}>
+                        <Link
+                          href={notification.link}
+                          className="hover:underline"
+                          onClick={() => setIsOpen(false)}
+                        >
                           {notification.message}
                         </Link>
                       ) : (

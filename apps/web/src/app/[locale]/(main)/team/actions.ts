@@ -9,7 +9,8 @@ import { revalidatePath } from 'next/cache'
 
 export async function addMember(formData: FormData) {
   const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role) || !authUser?.activeClubId) return { success: false, message: 'Unauthorized' }
+  if (!isAdmin(authUser?.role) || !authUser?.activeClubId)
+    return { success: false, message: 'Unauthorized' }
   await connectDB()
   const name = String(formData.get('name') || '')
   const email = String(formData.get('email') || '')
@@ -26,14 +27,17 @@ export async function addMember(formData: FormData) {
       })
     }
 
-    const existingMember = await ClubMember.findOne({ userId: user._id, clubId: authUser.activeClubId })
+    const existingMember = await ClubMember.findOne({
+      userId: user._id,
+      clubId: authUser.activeClubId,
+    })
     if (existingMember) return { success: false, message: 'User is already in this club' }
 
     await ClubMember.create({
       userId: user._id,
       clubId: authUser.activeClubId,
       role: 'member',
-      status: 'active'
+      status: 'active',
     })
 
     revalidatePath('/team')
@@ -46,7 +50,8 @@ export async function addMember(formData: FormData) {
 
 export async function setRole(formData: FormData) {
   const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role) || !authUser?.activeClubId) return { success: false, message: 'Unauthorized' }
+  if (!isAdmin(authUser?.role) || !authUser?.activeClubId)
+    return { success: false, message: 'Unauthorized' }
   await connectDB()
   const memberId = String(formData.get('userId')) // refers to User._id
   const role = String(formData.get('role')) as 'admin' | 'member'
@@ -62,10 +67,12 @@ export async function setRole(formData: FormData) {
 
 export async function setStatus(formData: FormData) {
   const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role) || !authUser?.activeClubId) return { success: false, message: 'Unauthorized' }
+  if (!isAdmin(authUser?.role) || !authUser?.activeClubId)
+    return { success: false, message: 'Unauthorized' }
   await connectDB()
   const memberId = String(formData.get('userId'))
-  const status = String(formData.get('status')) as 'active' | 'inactive' | 'pending_approval' | 'leaving'
+  const status = String(formData.get('status')) as
+    'active' | 'inactive' | 'pending_approval' | 'leaving'
 
   try {
     await ClubMember.updateOne({ userId: memberId, clubId: authUser.activeClubId }, { status })
@@ -87,10 +94,7 @@ export async function updateMemberDetails(formData: FormData) {
   const position = String(formData.get('position') || '')
 
   try {
-    await User.updateOne(
-      { _id: userId },
-      { name, email, position }
-    )
+    await User.updateOne({ _id: userId }, { name, email, position })
     revalidatePath('/team')
     return { success: true, message: 'Member details updated successfully' }
   } catch (error) {
@@ -100,7 +104,8 @@ export async function updateMemberDetails(formData: FormData) {
 
 export async function removeMember(userId: string) {
   const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role) || !authUser?.activeClubId) return { success: false, message: 'Unauthorized' }
+  if (!isAdmin(authUser?.role) || !authUser?.activeClubId)
+    return { success: false, message: 'Unauthorized' }
   await connectDB()
 
   try {
@@ -120,11 +125,15 @@ export async function requestLeaveClub() {
   try {
     await ClubMember.updateOne(
       { userId: authUser.mongoId, clubId: authUser.activeClubId },
-      { status: 'leaving', leaveRequestedAt: new Date() }
+      { status: 'leaving', leaveRequestedAt: new Date() },
     )
     revalidatePath('/team')
     revalidatePath('/dashboard')
-    return { success: true, message: 'Leave request submitted successfully. Waiting for admin approval or 7-day auto-release.' }
+    return {
+      success: true,
+      message:
+        'Leave request submitted successfully. Waiting for admin approval or 7-day auto-release.',
+    }
   } catch (error) {
     return { success: false, message: 'Failed to request leave' }
   }
@@ -132,7 +141,8 @@ export async function requestLeaveClub() {
 
 export async function approveTransfer(userId: string) {
   const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role) || !authUser?.activeClubId) return { success: false, message: 'Unauthorized' }
+  if (!isAdmin(authUser?.role) || !authUser?.activeClubId)
+    return { success: false, message: 'Unauthorized' }
   await connectDB()
 
   try {
@@ -143,5 +153,3 @@ export async function approveTransfer(userId: string) {
     return { success: false, message: 'Failed to approve transfer' }
   }
 }
-
-

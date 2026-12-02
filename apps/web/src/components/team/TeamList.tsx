@@ -14,24 +14,27 @@ interface TeamListProps {
 }
 
 export function TeamList({ members, isAdmin, currentUserId }: TeamListProps) {
-  const [searchTerm, setSearchTerm] = useState("")
+  const [searchTerm, setSearchTerm] = useState('')
 
-  const filteredMembers = members.filter(m =>
-    m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    m.email.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredMembers = members.filter(
+    (m) =>
+      m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      m.email.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
-  const adminMembers = filteredMembers.filter(m => m.role === 'admin')
-  const regularMembers = filteredMembers.filter(m => m.role === 'member')
+  const adminMembers = filteredMembers.filter((m) => m.role === 'admin')
+  const regularMembers = filteredMembers.filter((m) => m.role === 'member')
   const totalMembers = members.length
-  const adminCount = members.filter(m => m.role === 'admin').length
+  const adminCount = members.filter((m) => m.role === 'admin').length
 
   return (
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Danh sách thành viên</h1>
-          <p className="text-muted-foreground mt-1">{totalMembers} thành viên • {adminCount} quản trị viên</p>
+          <p className="text-muted-foreground mt-1">
+            {totalMembers} thành viên • {adminCount} quản trị viên
+          </p>
         </div>
         <div className="flex items-center gap-2 w-full md:w-auto">
           <div className="relative flex-1 md:w-64">
@@ -60,7 +63,12 @@ export function TeamList({ members, isAdmin, currentUserId }: TeamListProps) {
             {adminMembers.length > 0 ? (
               <div className="divide-y">
                 {adminMembers.map((m) => (
-                  <MemberCard key={m._id} member={m} isAdmin={isAdmin} currentUserId={currentUserId} />
+                  <MemberCard
+                    key={m._id}
+                    member={m}
+                    isAdmin={isAdmin}
+                    currentUserId={currentUserId}
+                  />
                 ))}
               </div>
             ) : (
@@ -82,7 +90,12 @@ export function TeamList({ members, isAdmin, currentUserId }: TeamListProps) {
             {regularMembers.length > 0 ? (
               <div className="divide-y">
                 {regularMembers.map((m) => (
-                  <MemberCard key={m._id} member={m} isAdmin={isAdmin} currentUserId={currentUserId} />
+                  <MemberCard
+                    key={m._id}
+                    member={m}
+                    isAdmin={isAdmin}
+                    currentUserId={currentUserId}
+                  />
                 ))}
               </div>
             ) : (

@@ -34,7 +34,7 @@ export async function addTransaction(formData: FormData) {
       category,
       reason,
       memberId,
-      createdBy: authUser?.mongoId
+      createdBy: authUser?.mongoId,
     })
 
     revalidatePath('/funds')
@@ -64,16 +64,16 @@ export async function createMonthlyFund(formData: FormData) {
       title,
       amount,
       dueDate,
-      createdBy: authUser?.mongoId
+      createdBy: authUser?.mongoId,
     })
 
     // 2. Assign to all ACTIVE members
     const members = await User.find({ status: 'active', role: 'member' }).select('_id')
-    const records = members.map(m => ({
+    const records = members.map((m) => ({
       requestId: request._id,
       userId: m._id,
       amount,
-      status: 'unpaid'
+      status: 'unpaid',
     }))
 
     if (records.length > 0) {
@@ -84,7 +84,7 @@ export async function createMonthlyFund(formData: FormData) {
         'all',
         `New Monthly Fund: ${title} ($${amount}). Due: ${dueDate.toLocaleDateString()}`,
         'info',
-        '/funds?tab=monthly'
+        '/funds?tab=monthly',
       )
     }
 
@@ -115,21 +115,21 @@ export async function assignPenalty(formData: FormData) {
       amount,
       dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // Due in 7 days by default
       targetUserId: userId,
-      createdBy: authUser?.mongoId
+      createdBy: authUser?.mongoId,
     })
 
     await PaymentRecord.create({
       requestId: request._id,
       userId,
       amount,
-      status: 'unpaid'
+      status: 'unpaid',
     })
 
     await createNotification(
       [userId],
       `You have been fined: ${reason} ($${amount})`,
       'warning',
-      '/funds?tab=penalties'
+      '/funds?tab=penalties',
     )
 
     revalidatePath('/funds')
@@ -160,7 +160,7 @@ export async function markRecordAsPaid(recordId: string) {
       category: record.requestId.type === 'monthly' ? 'Monthly Fee' : 'Penalty',
       reason: `${record.requestId.title}`,
       memberId: record.userId,
-      createdBy: authUser?.mongoId
+      createdBy: authUser?.mongoId,
     })
 
     // 2. Update Record
@@ -173,7 +173,7 @@ export async function markRecordAsPaid(recordId: string) {
       [record.userId.toString()],
       `Payment received: ${record.requestId.title}`,
       'success',
-      '/funds'
+      '/funds',
     )
 
     revalidatePath('/funds')
@@ -193,14 +193,14 @@ export async function sendReminders(requestId: string) {
     const request = await PaymentRequest.findById(requestId)
     const unpaidRecords = await PaymentRecord.find({ requestId, status: 'unpaid' })
 
-    const userIds = unpaidRecords.map(r => r.userId.toString())
+    const userIds = unpaidRecords.map((r) => r.userId.toString())
 
     if (userIds.length > 0) {
       await createNotification(
         userIds,
         `Reminder: Please pay ${request.title} ($${request.amount})`,
         'warning',
-        '/funds'
+        '/funds',
       )
     }
 

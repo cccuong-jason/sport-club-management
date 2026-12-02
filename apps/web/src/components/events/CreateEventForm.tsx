@@ -5,7 +5,13 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
@@ -42,7 +48,7 @@ export function CreateEventForm({ seasons = [] }: { seasons?: any[] }) {
               <Label htmlFor="title">Tiêu đề</Label>
               <Input name="title" placeholder="Tiêu đề sự kiện" required />
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="type">Loại</Label>
               <Select name="type" defaultValue="training">
@@ -65,14 +71,14 @@ export function CreateEventForm({ seasons = [] }: { seasons?: any[] }) {
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
-                      variant={"outline"}
+                      variant={'outline'}
                       className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !date && "text-muted-foreground"
+                        'w-full justify-start text-left font-normal',
+                        !date && 'text-muted-foreground',
                       )}
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {date ? format(date, "PPP", { locale: vi }) : <span>Chọn ngày</span>}
+                      {date ? format(date, 'PPP', { locale: vi }) : <span>Chọn ngày</span>}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0">
@@ -90,22 +96,22 @@ export function CreateEventForm({ seasons = [] }: { seasons?: any[] }) {
 
               {/* Start Time */}
               <div className="w-full md:w-32">
-                <Input 
-                  name="startTime" 
-                  type="time" 
-                  placeholder="Bắt đầu" 
-                  required 
+                <Input
+                  name="startTime"
+                  type="time"
+                  placeholder="Bắt đầu"
+                  required
                   className="w-full"
                 />
               </div>
 
               {/* End Time */}
               <div className="w-full md:w-32">
-                <Input 
-                  name="endTime" 
-                  type="time" 
-                  placeholder="Kết thúc" 
-                  required 
+                <Input
+                  name="endTime"
+                  type="time"
+                  placeholder="Kết thúc"
+                  required
                   className="w-full"
                 />
               </div>

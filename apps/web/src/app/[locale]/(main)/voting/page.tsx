@@ -3,7 +3,14 @@ import { Event } from '@/models/Event'
 import { Vote } from '@/models/Vote'
 import { getAuthUser } from '@/lib/auth-user'
 import { isAdmin } from '@scm/core'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardFooter,
+} from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Calendar, MapPin, ExternalLink, Vote as VoteIcon, Trophy, Dumbbell } from 'lucide-react'
@@ -13,24 +20,26 @@ async function listMatchEvents() {
   await connectDB()
   // Find events of type 'match' or 'training'
   const events = await Event.find({
-    type: { $in: ['match', 'training'] }
-  }).sort({ date: -1 }).lean<any>()
+    type: { $in: ['match', 'training'] },
+  })
+    .sort({ date: -1 })
+    .lean<any>()
   return events.map((m: any) => ({
     ...m,
     _id: m._id.toString(),
     date: m.date.toISOString(),
     teamId: m.teamId?.toString(),
-    seasonId: m.seasonId?.toString()
+    seasonId: m.seasonId?.toString(),
   }))
 }
 
 async function getVoteCounts() {
   await connectDB()
-  const votes = await Vote.aggregate([
-    { $group: { _id: '$matchId', count: { $sum: 1 } } }
-  ])
+  const votes = await Vote.aggregate([{ $group: { _id: '$matchId', count: { $sum: 1 } } }])
   const map: Record<string, number> = {}
-  votes.forEach((v: any) => { map[v._id.toString()] = v.count })
+  votes.forEach((v: any) => {
+    map[v._id.toString()] = v.count
+  })
   return map
 }
 
@@ -57,13 +66,19 @@ export default async function VotingDashboardPage() {
               <CardHeader>
                 <div className="flex justify-between items-start">
                   <CardTitle className="text-xl line-clamp-1 flex items-center gap-2">
-                    {match.type === 'match' ? <Trophy className="h-5 w-5 text-yellow-600" /> : <Dumbbell className="h-5 w-5 text-blue-600" />}
+                    {match.type === 'match' ? (
+                      <Trophy className="h-5 w-5 text-yellow-600" />
+                    ) : (
+                      <Dumbbell className="h-5 w-5 text-blue-600" />
+                    )}
                     {match.title}
                   </CardTitle>
                   {isPast ? (
                     <Badge variant="secondary">Ended</Badge>
                   ) : (
-                    <Badge variant="default" className="bg-green-600">Active</Badge>
+                    <Badge variant="default" className="bg-green-600">
+                      Active
+                    </Badge>
                   )}
                 </div>
                 <CardDescription className="flex items-center gap-2 mt-1">

@@ -22,10 +22,14 @@ export function PaymentRow({ matchId, user, payment, isAdmin, isCurrentUser }: P
 
   const getStatusColor = (s: string) => {
     switch (s) {
-      case 'paid': return 'bg-emerald-100 text-emerald-800'
-      case 'pending': return 'bg-amber-100 text-amber-800'
-      case 'rejected': return 'bg-red-100 text-red-800'
-      default: return 'bg-slate-100 text-slate-800'
+      case 'paid':
+        return 'bg-emerald-100 text-emerald-800'
+      case 'pending':
+        return 'bg-amber-100 text-amber-800'
+      case 'rejected':
+        return 'bg-red-100 text-red-800'
+      default:
+        return 'bg-slate-100 text-slate-800'
     }
   }
 
@@ -34,7 +38,7 @@ export function PaymentRow({ matchId, user, payment, isAdmin, isCurrentUser }: P
     fd.append('userId', user._id)
     fd.append('amount', String(amount))
     fd.append('adminNote', adminNote)
-    
+
     const result = await confirmPayment(matchId, fd)
     if (result?.success) {
       toast.success(result.message)
@@ -47,7 +51,7 @@ export function PaymentRow({ matchId, user, payment, isAdmin, isCurrentUser }: P
     const fd = new FormData()
     fd.append('userId', user._id)
     fd.append('adminNote', adminNote)
-    
+
     const result = await rejectPayment(matchId, fd)
     if (result?.success) {
       toast.success(result.message)
@@ -65,35 +69,41 @@ export function PaymentRow({ matchId, user, payment, isAdmin, isCurrentUser }: P
         <div>
           <div className="font-medium flex items-center gap-2">
             {user.name}
-            {isCurrentUser && <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">You</span>}
+            {isCurrentUser && (
+              <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">
+                You
+              </span>
+            )}
           </div>
           <div className="text-sm text-muted-foreground">
             {payment?.reference || 'No reference provided'}
           </div>
         </div>
       </div>
-      
+
       <div className="flex items-center space-x-4">
         <div className="text-right">
-          <div className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(status)}`}>
+          <div
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(status)}`}
+          >
             {status}
           </div>
-          {amount > 0 && (
-            <div className="text-sm font-bold mt-1">
-              ${amount.toFixed(2)}
-            </div>
-          )}
+          {amount > 0 && <div className="text-sm font-bold mt-1">${amount.toFixed(2)}</div>}
         </div>
-        
+
         {isAdmin && status === 'pending' && (
           <div className="flex items-center space-x-2">
-            <Input 
-              placeholder="Admin note" 
+            <Input
+              placeholder="Admin note"
               className="h-8 w-32"
               value={adminNote}
               onChange={(e) => setAdminNote(e.target.value)}
             />
-            <Button size="sm" onClick={handleConfirm} className="bg-emerald-600 hover:bg-emerald-700 h-8 w-8 p-0">
+            <Button
+              size="sm"
+              onClick={handleConfirm}
+              className="bg-emerald-600 hover:bg-emerald-700 h-8 w-8 p-0"
+            >
               <Check className="h-4 w-4" />
             </Button>
             <Button size="sm" variant="destructive" onClick={handleReject} className="h-8 w-8 p-0">

@@ -121,7 +121,10 @@ test('LandingHeader swaps between sign-in and dashboard actions', () => {
 test('Landing auth CTAs fall back to links when Clerk is disabled', () => {
   const { rerender } = render(<LandingHeader userId={null} authEnabled={false} />)
 
-  expect(screen.getAllByRole('link', { name: 'Get started' })[0]).toHaveAttribute('href', '/sign-in')
+  expect(screen.getAllByRole('link', { name: 'Get started' })[0]).toHaveAttribute(
+    'href',
+    '/sign-in',
+  )
 
   rerender(<HeroSection userId={null} authEnabled={false} />)
   expect(screen.getByRole('link', { name: 'Get started free' })).toHaveAttribute('href', '/sign-in')
@@ -153,7 +156,7 @@ test('HowItWorksSection, ShowcasesSection, and TestimonialsSection render core c
       <HowItWorksSection />
       <ShowcasesSection />
       <TestimonialsSection />
-    </>
+    </>,
   )
 
   expect(screen.getByText('Three steps')).toBeInTheDocument()
@@ -197,13 +200,13 @@ test('SocialProofBar animates the counters to the final totals', async () => {
   render(<SocialProofBar />)
 
   expect(
-    await screen.findByText((_, element) => element?.textContent === '500+')
+    await screen.findByText((_, element) => element?.textContent === '500+'),
   ).toBeInTheDocument()
   expect(
-    await screen.findByText((_, element) => element?.textContent === '2000+')
+    await screen.findByText((_, element) => element?.textContent === '2000+'),
   ).toBeInTheDocument()
   expect(
-    await screen.findByText((_, element) => element?.textContent === '$50k+')
+    await screen.findByText((_, element) => element?.textContent === '$50k+'),
   ).toBeInTheDocument()
 })
 
@@ -211,10 +214,7 @@ test('Footer renders navigation and sign-up links', () => {
   render(<Footer />)
 
   expect(screen.getByText('Built for clubs')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: /Create account/i })).toHaveAttribute(
-    'href',
-    '/sign-up'
-  )
+  expect(screen.getByRole('link', { name: /Create account/i })).toHaveAttribute('href', '/sign-up')
 
   const nav = screen.getByRole('link', { name: 'Support' }).closest('nav')
   expect(nav).not.toBeNull()
@@ -224,6 +224,6 @@ test('Footer renders navigation and sign-up links', () => {
   expect(within(nav).getByRole('link', { name: 'Twitter' })).toHaveAttribute('href', '#')
   expect(within(nav).getByRole('link', { name: 'Support' })).toHaveAttribute(
     'href',
-    'mailto:contact@goalz.com'
+    'mailto:contact@goalz.com',
   )
 })

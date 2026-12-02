@@ -4,7 +4,13 @@ import { createMonthlyFund } from '@/app/[locale]/(main)/funds/actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
@@ -25,7 +31,9 @@ export function CreateMonthlyFundForm() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button><Plus className="mr-2 h-4 w-4" /> Tạo quỹ tháng mới</Button>
+        <Button>
+          <Plus className="mr-2 h-4 w-4" /> Tạo quỹ tháng mới
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -44,7 +52,9 @@ export function CreateMonthlyFundForm() {
             <Label>Hạn nộp</Label>
             <Input name="dueDate" type="date" required />
           </div>
-          <Button type="submit" className="w-full">Tạo & Gán cho tất cả</Button>
+          <Button type="submit" className="w-full">
+            Tạo & Gán cho tất cả
+          </Button>
         </form>
       </DialogContent>
     </Dialog>

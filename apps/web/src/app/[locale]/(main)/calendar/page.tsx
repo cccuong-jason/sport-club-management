@@ -1,7 +1,16 @@
 import { connectDB } from '@/lib/db'
 import { Event } from '@/models/Event'
-import { addDays, startOfMonth, endOfMonth, startOfWeek, endOfWeek, isSameDay, isToday, isSameMonth } from 'date-fns'
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  addDays,
+  startOfMonth,
+  endOfMonth,
+  startOfWeek,
+  endOfWeek,
+  isSameDay,
+  isToday,
+  isSameMonth,
+} from 'date-fns'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 
@@ -32,41 +41,48 @@ export default async function CalendarPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{today.toLocaleString('default', { month: 'long', year: 'numeric' })}</CardTitle>
+          <CardTitle>
+            {today.toLocaleString('default', { month: 'long', year: 'numeric' })}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-7 gap-px bg-muted rounded-lg overflow-hidden border">
             {weekDays.map((day) => (
-              <div key={day} className="bg-background p-2 text-center text-sm font-semibold text-muted-foreground">
+              <div
+                key={day}
+                className="bg-background p-2 text-center text-sm font-semibold text-muted-foreground"
+              >
                 {day}
               </div>
             ))}
             {days.map((d, idx) => {
               const dayEvents = events.filter((e: any) => isSameDay(new Date(e.date), d))
               return (
-                <div 
-                  key={idx} 
+                <div
+                  key={idx}
                   className={cn(
-                    "min-h-[120px] bg-background p-2 transition-colors hover:bg-muted/50",
-                    !isSameMonth(d, today) && "bg-muted/20 text-muted-foreground"
+                    'min-h-[120px] bg-background p-2 transition-colors hover:bg-muted/50',
+                    !isSameMonth(d, today) && 'bg-muted/20 text-muted-foreground',
                   )}
                 >
-                  <div className={cn(
-                    "mb-2 font-medium text-sm w-6 h-6 flex items-center justify-center rounded-full",
-                    isToday(d) && "bg-primary text-primary-foreground"
-                  )}>
+                  <div
+                    className={cn(
+                      'mb-2 font-medium text-sm w-6 h-6 flex items-center justify-center rounded-full',
+                      isToday(d) && 'bg-primary text-primary-foreground',
+                    )}
+                  >
                     {d.getDate()}
                   </div>
                   <div className="space-y-1">
                     {dayEvents.map((e: any) => (
-                      <Link 
+                      <Link
                         key={e._id}
                         href={`/events/${e._id}`}
                         className={cn(
-                          "block text-xs p-1 rounded truncate",
-                          e.type === 'match' 
-                            ? "bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-300" 
-                            : "bg-blue-100 text-blue-800 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-300"
+                          'block text-xs p-1 rounded truncate',
+                          e.type === 'match'
+                            ? 'bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-300'
+                            : 'bg-blue-100 text-blue-800 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-300',
                         )}
                       >
                         {e.type === 'match' ? '⚽' : '🏃'} {e.title}

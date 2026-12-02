@@ -19,7 +19,7 @@ export async function createSeason(formData: FormData) {
       startDate: String(formData.get('startDate') || ''),
       endDate: String(formData.get('endDate') || ''),
     },
-    { clubId: authUser.activeClubId, userId: authUser.mongoId }
+    { clubId: authUser.activeClubId, userId: authUser.mongoId },
   )
 
   await Season.create(payload)

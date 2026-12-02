@@ -17,9 +17,9 @@ export default function RemoveMemberButton({ memberName, removeAction }: RemoveM
 
 function SubmitButton({ memberName }: { memberName: string }) {
   const { pending } = useFormStatus()
-  
+
   return (
-    <button 
+    <button
       type="submit"
       disabled={pending}
       className="rounded-md px-3 py-2 text-red-600 hover:bg-red-50 transition-colors text-sm font-medium disabled:opacity-50"

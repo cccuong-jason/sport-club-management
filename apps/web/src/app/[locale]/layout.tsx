@@ -1,13 +1,11 @@
 import '../globals.css'
 import { Anton, Be_Vietnam_Pro } from 'next/font/google'
 import type { ReactNode } from 'react'
-import {
-  ClerkProvider,
-} from "@clerk/nextjs"
+import { ClerkProvider } from '@clerk/nextjs'
 
 import { Toaster } from '@/components/ui/sonner'
 
-import { ThemeProvider } from "@/components/theme-provider"
+import { ThemeProvider } from '@/components/theme-provider'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from 'next-intl/server'
 import { isClerkConfigured } from '@/lib/clerk-env'
@@ -28,14 +26,14 @@ const body = Be_Vietnam_Pro({
 
 export default async function RootLayout({
   children,
-  params
+  params,
 }: {
-  children: ReactNode,
+  children: ReactNode
   params: Promise<{ locale: string }>
 }) {
-  const resolvedParams = await params;
-  const locale = resolvedParams.locale;
-  const messages = await getMessages();
+  const resolvedParams = await params
+  const locale = resolvedParams.locale
+  const messages = await getMessages()
   const clerkConfigured = isClerkConfigured()
 
   return (

@@ -5,7 +5,13 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { toast } from 'sonner'
 import { useRef } from 'react'
 
@@ -48,14 +54,19 @@ export function AddTransactionForm({ members }: { members: any[] }) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="date">Ngày</Label>
-              <Input name="date" type="date" defaultValue={new Date().toISOString().split('T')[0]} required />
+              <Input
+                name="date"
+                type="date"
+                defaultValue={new Date().toISOString().split('T')[0]}
+                required
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="category">Danh mục</Label>
               <Input name="category" placeholder="VD: Quỹ tháng, Dụng cụ" />
             </div>
           </div>
-          
+
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="reason">Mô tả / Lý do</Label>

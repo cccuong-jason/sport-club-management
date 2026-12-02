@@ -46,17 +46,14 @@ export async function updateProfile(formData: FormData) {
       name,
       position,
       phoneNumber,
-      dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null
+      dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
     }
 
     if (photoUrl) {
       updateData.photoUrl = photoUrl
     }
 
-    await User.updateOne(
-      { clerkId: authUser.clerkId },
-      updateData
-    )
+    await User.updateOne({ clerkId: authUser.clerkId }, updateData)
     revalidatePath('/profile')
     return { success: true, message: 'Profile updated successfully' }
   } catch (error) {

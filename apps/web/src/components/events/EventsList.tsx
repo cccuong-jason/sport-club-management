@@ -1,12 +1,25 @@
-"use client"
+'use client'
 
-import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
+import { useState } from 'react'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardFooter,
+} from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { CalendarDays, MapPin, Clock, Trophy, Dumbbell, Search } from 'lucide-react'
-import Link from "next/link"
+import Link from 'next/link'
 
 interface Event {
   _id: string
@@ -23,25 +36,26 @@ interface EventsListProps {
 }
 
 export function EventsList({ events }: EventsListProps) {
-  const [searchTerm, setSearchTerm] = useState("")
-  const [typeFilter, setTypeFilter] = useState("all")
-  const [statusFilter, setStatusFilter] = useState("all")
+  const [searchTerm, setSearchTerm] = useState('')
+  const [typeFilter, setTypeFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('all')
 
-  const filteredEvents = events.filter(event => {
-    const matchesSearch = event.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          (event.location && event.location.toLowerCase().includes(searchTerm.toLowerCase()))
-    
-    const matchesType = typeFilter === "all" || event.type === typeFilter
-    
+  const filteredEvents = events.filter((event) => {
+    const matchesSearch =
+      event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (event.location && event.location.toLowerCase().includes(searchTerm.toLowerCase()))
+
+    const matchesType = typeFilter === 'all' || event.type === typeFilter
+
     const eventDate = new Date(event.date)
     const now = new Date()
     // Reset time for date comparison
     now.setHours(0, 0, 0, 0)
-    
+
     let matchesStatus = true
-    if (statusFilter === "upcoming") {
+    if (statusFilter === 'upcoming') {
       matchesStatus = eventDate >= now
-    } else if (statusFilter === "past") {
+    } else if (statusFilter === 'past') {
       matchesStatus = eventDate < now
     }
 
@@ -97,7 +111,15 @@ export function EventsList({ events }: EventsListProps) {
                   <div className="space-y-1">
                     <CardTitle className="text-xl">{e.title}</CardTitle>
                     <CardDescription className="capitalize flex items-center gap-1">
-                      {e.type === 'match' ? <><Trophy className="h-4 w-4" /> Trận đấu</> : <><Dumbbell className="h-4 w-4" /> Tập luyện</>}
+                      {e.type === 'match' ? (
+                        <>
+                          <Trophy className="h-4 w-4" /> Trận đấu
+                        </>
+                      ) : (
+                        <>
+                          <Dumbbell className="h-4 w-4" /> Tập luyện
+                        </>
+                      )}
                     </CardDescription>
                   </div>
                 </div>
@@ -109,7 +131,9 @@ export function EventsList({ events }: EventsListProps) {
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Clock className="h-4 w-4" />
-                  <span>{e.startTime} - {e.endTime}</span>
+                  <span>
+                    {e.startTime} - {e.endTime}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <MapPin className="h-4 w-4" />

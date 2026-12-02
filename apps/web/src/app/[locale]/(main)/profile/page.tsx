@@ -18,7 +18,7 @@ export default async function ProfilePage() {
     _id: user._id.toString(),
     createdAt: user.createdAt?.toISOString(),
     updatedAt: user.updatedAt?.toISOString(),
-    dateOfBirth: user.dateOfBirth?.toISOString()
+    dateOfBirth: user.dateOfBirth?.toISOString(),
   }
 
   return (

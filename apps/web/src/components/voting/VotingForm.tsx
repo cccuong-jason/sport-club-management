@@ -4,7 +4,13 @@ import { submitVote } from '@/app/[locale]/(main)/voting/actions'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import {
@@ -15,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
+} from '@/components/ui/dialog'
 import { useState } from 'react'
 import { Medal } from 'lucide-react'
 import { toast } from 'sonner'
@@ -27,12 +33,12 @@ interface Props {
 }
 
 const REASON_OPTIONS = [
-  "Phòng ngự chắc chắn (cản phá, cắt bóng, phá bóng giải nguy, tranh chấp tay đôi) | Hậu vệ",
-  "Cứu thua xuất sắc | Thủ môn",
-  "Tinh thần thi đấu xuất sắc, truyền cảm hứng cho đội",
-  "Sáng tạo và kỹ thuật (Qua người, rê dắt thành công, tạo đột biến)",
-  "Đam mê kiến tạo (Tạo ra nhiều cơ hội thành bàn, kiến tạo thành bàn)",
-  "Nòng súng chủ lực (Ghi nhiều bàn thắng giúp đội chiến thắng)"
+  'Phòng ngự chắc chắn (cản phá, cắt bóng, phá bóng giải nguy, tranh chấp tay đôi) | Hậu vệ',
+  'Cứu thua xuất sắc | Thủ môn',
+  'Tinh thần thi đấu xuất sắc, truyền cảm hứng cho đội',
+  'Sáng tạo và kỹ thuật (Qua người, rê dắt thành công, tạo đột biến)',
+  'Đam mê kiến tạo (Tạo ra nhiều cơ hội thành bàn, kiến tạo thành bàn)',
+  'Nòng súng chủ lực (Ghi nhiều bàn thắng giúp đội chiến thắng)',
 ]
 
 interface SectionState {
@@ -42,32 +48,36 @@ interface SectionState {
 }
 
 export function VotingForm({ matchId, members, voterId }: Props) {
-  const eligible = members.filter(m => String(m._id) !== voterId && m.status === 'active')
-  
+  const eligible = members.filter((m) => String(m._id) !== voterId && m.status === 'active')
+
   const [votes, setVotes] = useState<{
-    first: SectionState,
-    second: SectionState,
+    first: SectionState
+    second: SectionState
     third: SectionState
   }>({
     first: { playerId: '', reasons: [], otherReason: '' },
     second: { playerId: '', reasons: [], otherReason: '' },
-    third: { playerId: '', reasons: [], otherReason: '' }
+    third: { playerId: '', reasons: [], otherReason: '' },
   })
 
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
 
-  const updateVote = (rank: 'first'|'second'|'third', field: keyof SectionState, value: any) => {
-    setVotes(prev => ({
+  const updateVote = (
+    rank: 'first' | 'second' | 'third',
+    field: keyof SectionState,
+    value: any,
+  ) => {
+    setVotes((prev) => ({
       ...prev,
-      [rank]: { ...prev[rank], [field]: value }
+      [rank]: { ...prev[rank], [field]: value },
     }))
   }
 
-  const toggleReason = (rank: 'first'|'second'|'third', reason: string) => {
-    setVotes(prev => {
+  const toggleReason = (rank: 'first' | 'second' | 'third', reason: string) => {
+    setVotes((prev) => {
       const currentReasons = prev[rank].reasons
       const newReasons = currentReasons.includes(reason)
-        ? currentReasons.filter(r => r !== reason)
+        ? currentReasons.filter((r) => r !== reason)
         : [...currentReasons, reason]
       return { ...prev, [rank]: { ...prev[rank], reasons: newReasons } }
     })
@@ -93,7 +103,7 @@ export function VotingForm({ matchId, members, voterId }: Props) {
 
     // Manually construct FormData since we're using complex state
     const data = new FormData()
-    
+
     data.append('first', votes.first.playerId)
     data.append('firstReasons', JSON.stringify(votes.first.reasons))
     data.append('firstOtherReason', votes.first.otherReason)
@@ -117,7 +127,7 @@ export function VotingForm({ matchId, members, voterId }: Props) {
   }
 
   // Get list of already selected players (excluding current section's selection)
-  const getDisabledPlayers = (currentRank: 'first'|'second'|'third') => {
+  const getDisabledPlayers = (currentRank: 'first' | 'second' | 'third') => {
     const selected = []
     if (currentRank !== 'first' && votes.first.playerId) selected.push(votes.first.playerId)
     if (currentRank !== 'second' && votes.second.playerId) selected.push(votes.second.playerId)
@@ -125,7 +135,12 @@ export function VotingForm({ matchId, members, voterId }: Props) {
     return selected
   }
 
-  const renderSection = (rank: 'first'|'second'|'third', title: string, points: number, colorClass: string) => {
+  const renderSection = (
+    rank: 'first' | 'second' | 'third',
+    title: string,
+    points: number,
+    colorClass: string,
+  ) => {
     const state = votes[rank]
     const disabledPlayers = getDisabledPlayers(rank)
 
@@ -133,22 +148,22 @@ export function VotingForm({ matchId, members, voterId }: Props) {
       <div className="border rounded-lg p-6 space-y-4 bg-card">
         <div className="flex items-center gap-2 mb-2">
           <Medal className={`h-5 w-5 ${colorClass}`} />
-          <h3 className="font-semibold text-lg">{title} <span className="text-sm font-normal text-muted-foreground">({points} points)</span></h3>
+          <h3 className="font-semibold text-lg">
+            {title}{' '}
+            <span className="text-sm font-normal text-muted-foreground">({points} points)</span>
+          </h3>
         </div>
-        
+
         <div className="space-y-2">
           <Label>Chọn cầu thủ *</Label>
-          <Select 
-            value={state.playerId} 
-            onValueChange={(val) => updateVote(rank, 'playerId', val)}
-          >
+          <Select value={state.playerId} onValueChange={(val) => updateVote(rank, 'playerId', val)}>
             <SelectTrigger>
               <SelectValue placeholder="Select player..." />
             </SelectTrigger>
             <SelectContent>
               {eligible.map((m) => (
-                <SelectItem 
-                  key={m._id} 
+                <SelectItem
+                  key={m._id}
                   value={String(m._id)}
                   disabled={disabledPlayers.includes(String(m._id))}
                   className={disabledPlayers.includes(String(m._id)) ? 'opacity-50' : ''}
@@ -165,26 +180,31 @@ export function VotingForm({ matchId, members, voterId }: Props) {
           <div className="space-y-2">
             {REASON_OPTIONS.map((reason) => (
               <div key={reason} className="flex items-start space-x-2">
-                <Checkbox 
+                <Checkbox
                   id={`${rank}-${reason}`}
                   checked={state.reasons.includes(reason)}
                   onCheckedChange={() => toggleReason(rank, reason)}
                 />
-                <Label htmlFor={`${rank}-${reason}`} className="text-sm font-normal cursor-pointer leading-snug">
+                <Label
+                  htmlFor={`${rank}-${reason}`}
+                  className="text-sm font-normal cursor-pointer leading-snug"
+                >
                   {reason}
                 </Label>
               </div>
             ))}
             <div className="flex items-center space-x-2 pt-1">
-              <Checkbox 
+              <Checkbox
                 id={`${rank}-other`}
                 checked={!!state.otherReason}
                 onCheckedChange={(checked) => {
                   if (!checked) updateVote(rank, 'otherReason', '')
                 }}
               />
-              <Label htmlFor={`${rank}-other`} className="text-sm font-normal whitespace-nowrap">Mục khác:</Label>
-              <Input 
+              <Label htmlFor={`${rank}-other`} className="text-sm font-normal whitespace-nowrap">
+                Mục khác:
+              </Label>
+              <Input
                 className="h-8 border-0 border-b rounded-none focus-visible:ring-0 px-0"
                 placeholder="Nhập lý do khác..."
                 value={state.otherReason}
@@ -203,8 +223,9 @@ export function VotingForm({ matchId, members, voterId }: Props) {
         <CardTitle>Bình chọn MVP</CardTitle>
         <CardDescription>
           Vui lòng bình chọn cho 3 cầu thủ xuất sắc nhất trận đấu.
-          <br/>
-          Lưu ý: Bạn không thể tự bầu chọn cho chính mình và mỗi cầu thủ chỉ được chọn cho một hạng mục.
+          <br />
+          Lưu ý: Bạn không thể tự bầu chọn cho chính mình và mỗi cầu thủ chỉ được chọn cho một hạng
+          mục.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -215,17 +236,22 @@ export function VotingForm({ matchId, members, voterId }: Props) {
 
           <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
             <DialogTrigger asChild>
-              <Button type="button" className="w-full text-lg py-6">Gửi Bình Chọn</Button>
+              <Button type="button" className="w-full text-lg py-6">
+                Gửi Bình Chọn
+              </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Xác nhận bình chọn</DialogTitle>
                 <DialogDescription>
-                  Bạn có chắc chắn muốn gửi bình chọn này không? Bạn sẽ không thể thay đổi sau khi gửi.
+                  Bạn có chắc chắn muốn gửi bình chọn này không? Bạn sẽ không thể thay đổi sau khi
+                  gửi.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setIsConfirmOpen(false)}>Hủy</Button>
+                <Button variant="outline" onClick={() => setIsConfirmOpen(false)}>
+                  Hủy
+                </Button>
                 <Button onClick={() => handleSubmit()}>Xác nhận & Gửi</Button>
               </DialogFooter>
             </DialogContent>

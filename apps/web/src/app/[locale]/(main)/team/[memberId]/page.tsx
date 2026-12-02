@@ -35,8 +35,18 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
       {canEdit && (
         <form className="rounded-lg border bg-white p-4 shadow-sm" action={updateMember}>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <input name="position" placeholder="Position" defaultValue={member.position || ''} className="rounded border p-2" />
-            <input name="phoneNumber" placeholder="Contact" defaultValue={member.phoneNumber || ''} className="rounded border p-2" />
+            <input
+              name="position"
+              placeholder="Position"
+              defaultValue={member.position || ''}
+              className="rounded border p-2"
+            />
+            <input
+              name="phoneNumber"
+              placeholder="Contact"
+              defaultValue={member.phoneNumber || ''}
+              className="rounded border p-2"
+            />
           </div>
           <div className="mt-3">
             <button className="rounded bg-blue-600 px-4 py-2 text-white">Save</button>

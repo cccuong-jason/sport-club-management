@@ -52,18 +52,23 @@ export function ProfileForm({ user }: ProfileFormProps) {
           <div className="flex flex-col items-center space-y-4">
             <Avatar className="h-24 w-24">
               <AvatarImage src={previewUrl || ''} alt={user.name} />
-              <AvatarFallback className="text-2xl">{user.name.charAt(0).toUpperCase()}</AvatarFallback>
+              <AvatarFallback className="text-2xl">
+                {user.name.charAt(0).toUpperCase()}
+              </AvatarFallback>
             </Avatar>
             <div className="flex items-center gap-2">
-              <Label htmlFor="avatar" className="cursor-pointer text-sm text-blue-600 hover:underline">
+              <Label
+                htmlFor="avatar"
+                className="cursor-pointer text-sm text-blue-600 hover:underline"
+              >
                 Change Avatar
               </Label>
-              <Input 
-                id="avatar" 
-                name="avatar" 
-                type="file" 
-                accept="image/*" 
-                className="hidden" 
+              <Input
+                id="avatar"
+                name="avatar"
+                type="file"
+                accept="image/*"
+                className="hidden"
                 onChange={handleFileChange}
               />
             </div>
@@ -88,10 +93,12 @@ export function ProfileForm({ user }: ProfileFormProps) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="dateOfBirth">Date of Birth</Label>
-              <Input 
-                name="dateOfBirth" 
-                type="date" 
-                defaultValue={user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : ''} 
+              <Input
+                name="dateOfBirth"
+                type="date"
+                defaultValue={
+                  user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : ''
+                }
               />
             </div>
           </div>

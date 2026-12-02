@@ -4,17 +4,16 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import React from 'react'
 
 declare global {
-   
   var __TEST_INTL__: {
     locale: string
     translate: (key: string) => string
   }
-   
+
   var __TEST_ROUTER__: {
     pathname: string
     replace: ReturnType<typeof vi.fn>
   }
-   
+
   var __TEST_THEME__: {
     theme: string
     setTheme: ReturnType<typeof vi.fn>
@@ -99,10 +98,8 @@ vi.mock('next/link', () => ({
 }))
 
 vi.mock('next-intl', () => ({
-  useTranslations:
-    (namespace?: string) =>
-    (key: string) =>
-      globalThis.__TEST_INTL__.translate(namespace ? `${namespace}.${key}` : key),
+  useTranslations: (namespace?: string) => (key: string) =>
+    globalThis.__TEST_INTL__.translate(namespace ? `${namespace}.${key}` : key),
   useLocale: () => globalThis.__TEST_INTL__.locale,
 }))
 
@@ -159,7 +156,7 @@ vi.mock('framer-motion', async () => {
               viewport?: unknown
               whileInView?: unknown
             },
-            ref
+            ref,
           ) =>
             ReactModule.createElement(
               tag,
@@ -167,10 +164,10 @@ vi.mock('framer-motion', async () => {
                 ref,
                 ...props,
               },
-              children
-            )
+              children,
+            ),
         ),
-    }
+    },
   )
 
   return {

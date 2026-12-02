@@ -15,13 +15,7 @@ vi.mock('@/components/ui/tabs', async () => {
   })
 
   return {
-    Tabs: ({
-      defaultValue,
-      children,
-    }: {
-      defaultValue: string
-      children: React.ReactNode
-    }) => {
+    Tabs: ({ defaultValue, children }: { defaultValue: string; children: React.ReactNode }) => {
       const [value, setValue] = ReactModule.useState(defaultValue)
       return (
         <TabsContext.Provider value={{ value, setValue }}>
@@ -30,13 +24,7 @@ vi.mock('@/components/ui/tabs', async () => {
       )
     },
     TabsList: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-    TabsTrigger: ({
-      value,
-      children,
-    }: {
-      value: string
-      children: React.ReactNode
-    }) => {
+    TabsTrigger: ({ value, children }: { value: string; children: React.ReactNode }) => {
       const context = ReactModule.useContext(TabsContext)
       return (
         <button type="button" onClick={() => context.setValue(value)}>
@@ -44,13 +32,7 @@ vi.mock('@/components/ui/tabs', async () => {
         </button>
       )
     },
-    TabsContent: ({
-      value,
-      children,
-    }: {
-      value: string
-      children: React.ReactNode
-    }) => {
+    TabsContent: ({ value, children }: { value: string; children: React.ReactNode }) => {
       const context = ReactModule.useContext(TabsContext)
       return context.value === value ? <div>{children}</div> : null
     },
@@ -83,7 +65,7 @@ test('FundsTabs switches between content panes', async () => {
       overview={<div>Overview panel</div>}
       monthly={<div>Monthly panel</div>}
       penalties={<div>Penalty panel</div>}
-    />
+    />,
   )
 
   expect(screen.getByText('Overview panel')).toBeInTheDocument()
@@ -103,7 +85,7 @@ test('TeamList groups members, filters by search, and shows the admin tools', as
         { _id: '1', name: 'Alice', email: 'alice@example.com', role: 'admin' },
         { _id: '2', name: 'Bob', email: 'bob@example.com', role: 'member' },
       ]}
-    />
+    />,
   )
 
   expect(screen.getByText('2 thành viên • 1 quản trị viên')).toBeInTheDocument()
@@ -122,7 +104,7 @@ test('TeamList hides admin tools for regular members', () => {
       isAdmin={false}
       currentUserId="2"
       members={[{ _id: '2', name: 'Bob', email: 'bob@example.com', role: 'member' }]}
-    />
+    />,
   )
 
   expect(screen.queryByText('Add member form')).not.toBeInTheDocument()

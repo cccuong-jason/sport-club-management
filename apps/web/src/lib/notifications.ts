@@ -6,7 +6,7 @@ export async function createNotification(
   recipientIds: string[] | 'all',
   message: string,
   type: 'info' | 'success' | 'warning' = 'info',
-  link?: string
+  link?: string,
 ) {
   await connectDB()
 
@@ -15,20 +15,20 @@ export async function createNotification(
   if (recipientIds === 'all') {
     // Notify all users regardless of status for now, to ensure delivery during testing
     const users = await User.find({}).select('_id')
-    targets = users.map(u => u._id.toString())
+    targets = users.map((u) => u._id.toString())
   } else {
     targets = recipientIds
   }
 
   if (targets.length === 0) return
 
-  const notifications = targets.map(id => ({
+  const notifications = targets.map((id) => ({
     recipientId: id,
     message,
     type,
     link,
     read: false,
-    createdAt: new Date()
+    createdAt: new Date(),
   }))
 
   await Notification.insertMany(notifications)

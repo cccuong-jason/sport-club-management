@@ -15,7 +15,6 @@ export const VoteInput = z
     thirdOtherReason: z.string().optional(),
   })
   .refine((v) => v.first !== v.second && v.first !== v.third && v.second !== v.third, {
-    message:
-      'Selections must be unique. You cannot select the same player for multiple ranks.',
+    message: 'Selections must be unique. You cannot select the same player for multiple ranks.',
   })
 export type VoteInput = z.infer<typeof VoteInput>

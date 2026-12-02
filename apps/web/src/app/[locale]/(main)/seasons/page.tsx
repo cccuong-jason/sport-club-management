@@ -9,10 +9,10 @@ import { ClubMember } from '@/models/ClubMember'
 import { decryptSelections } from '@scm/core'
 import { tallyVotes, sortWithTiebreakers, attendancePoint } from '@scm/core'
 import { getEligibleClubMemberIds } from '@scm/core'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { createSeason } from './actions'
 
 async function listSeasons(clubId?: string) {
@@ -28,7 +28,9 @@ export default async function SeasonsPage() {
     <main className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Seasons</h1>
-        <p className="text-muted-foreground">Manage competitive seasons and view historical leaderboards.</p>
+        <p className="text-muted-foreground">
+          Manage competitive seasons and view historical leaderboards.
+        </p>
       </div>
 
       {isAdmin(authUser?.role) && <CreateSeasonForm />}
@@ -52,7 +54,9 @@ function CreateSeasonForm() {
     <Card>
       <CardHeader>
         <CardTitle>Create New Season</CardTitle>
-        <CardDescription>Define a new time range for tracking points and MVP stats.</CardDescription>
+        <CardDescription>
+          Define a new time range for tracking points and MVP stats.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form action={createSeason} className="space-y-4">
@@ -86,7 +90,7 @@ async function computeLeaderboard(from: Date, to: Date, clubId?: string) {
       userId: String(membership.userId),
       status: membership.status,
     })),
-    clubId
+    clubId,
   )
 
   if (eligibleUserIds.length === 0) {
@@ -95,7 +99,7 @@ async function computeLeaderboard(from: Date, to: Date, clubId?: string) {
 
   const users = await User.find({ _id: { $in: eligibleUserIds } }).lean<any>()
   const votes = await Vote.find(clubId ? { clubId } : {}).lean<any>()
-  const decoded: Array<{ playerId: string, placement: 1 | 2 | 3 }> = []
+  const decoded: Array<{ playerId: string; placement: 1 | 2 | 3 }> = []
   for (const v of votes) {
     try {
       const d = JSON.parse(decryptSelections(v.selectionsEnc))
@@ -103,8 +107,8 @@ async function computeLeaderboard(from: Date, to: Date, clubId?: string) {
       if (eligibleUserIds.includes(d.second)) decoded.push({ playerId: d.second, placement: 2 })
       if (eligibleUserIds.includes(d.third)) decoded.push({ playerId: d.third, placement: 3 })
     } catch {
-            // Undecryptable vote: skip it rather than fail the page.
-          }
+      // Undecryptable vote: skip it rather than fail the page.
+    }
   }
   const voteTallies = tallyVotes(decoded)
   const attendance = await Attendance.find(clubId ? { clubId } : {}).lean<any>()
@@ -118,25 +122,27 @@ async function computeLeaderboard(from: Date, to: Date, clubId?: string) {
     attendanceTallies[id] = (attendanceTallies[id] || 0) + attendancePoint(a.status)
   }
 
-  const combined = voteTallies.map(v => ({
+  const combined = voteTallies.map((v) => ({
     playerId: v.playerId,
     total: v.total + (attendanceTallies[v.playerId] ? attendanceTallies[v.playerId] / 4 : 0),
     firsts: v.firsts,
     seconds: v.seconds,
     thirds: v.thirds,
     mvpPoints: v.total,
-    attendancePoints: attendanceTallies[v.playerId] || 0
+    attendancePoints: attendanceTallies[v.playerId] || 0,
   }))
 
   for (const u of users) {
     const id = String(u._id)
-    if (!combined.find(c => c.playerId === id)) {
+    if (!combined.find((c) => c.playerId === id)) {
       combined.push({
         playerId: id,
         total: attendanceTallies[id] ? attendanceTallies[id] / 4 : 0,
-        firsts: 0, seconds: 0, thirds: 0,
+        firsts: 0,
+        seconds: 0,
+        thirds: 0,
         mvpPoints: 0,
-        attendancePoints: attendanceTallies[id] || 0
+        attendancePoints: attendanceTallies[id] || 0,
       })
     }
   }
@@ -147,7 +153,7 @@ async function Leaderboard({ season }: { season: any }) {
   const { users, entries } = await computeLeaderboard(
     new Date(season.startDate),
     new Date(season.endDate),
-    String(season.clubId)
+    String(season.clubId),
   )
   return (
     <div className="mt-4 rounded-md border bg-white overflow-hidden">
@@ -167,7 +173,9 @@ async function Leaderboard({ season }: { season: any }) {
           <tbody className="divide-y">
             {entries.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-4 text-center text-muted-foreground">No data recorded for this period.</td>
+                <td colSpan={7} className="p-4 text-center text-muted-foreground">
+                  No data recorded for this period.
+                </td>
               </tr>
             )}
             {entries.map((e: any) => (
@@ -180,7 +188,9 @@ async function Leaderboard({ season }: { season: any }) {
                 <td className="px-4 py-3 text-right">0</td>
                 <td className="px-4 py-3 text-right">0</td>
                 <td className="px-4 py-3 text-right">{e.mvpPoints}</td>
-                <td className="px-4 py-3 text-right font-bold bg-green-100">{e.total.toFixed(1).replace('.0', '')}</td>
+                <td className="px-4 py-3 text-right font-bold bg-green-100">
+                  {e.total.toFixed(1).replace('.0', '')}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -197,7 +207,8 @@ function SeasonRow({ season }: { season: any }) {
         <div className="flex items-center justify-between">
           <CardTitle>{season.name}</CardTitle>
           <span className="text-sm text-muted-foreground bg-muted px-2 py-1 rounded">
-            {new Date(season.startDate).toLocaleDateString()} — {new Date(season.endDate).toLocaleDateString()}
+            {new Date(season.startDate).toLocaleDateString()} —{' '}
+            {new Date(season.endDate).toLocaleDateString()}
           </span>
         </div>
       </CardHeader>

@@ -20,7 +20,7 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
   const rsvpCounts = {
     yes: allRsvps.filter((r: any) => r.status === 'yes').length,
     no: allRsvps.filter((r: any) => r.status === 'no').length,
-    maybe: allRsvps.filter((r: any) => r.status === 'maybe').length
+    maybe: allRsvps.filter((r: any) => r.status === 'maybe').length,
   }
 
   async function rsvp(formData: FormData) {
@@ -74,20 +74,32 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
             <div className="space-y-4">
               <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                 <span className="font-medium">Current Status:</span>
-                <span className={`px-3 py-1 rounded-full text-sm font-medium ${myRsvp.status === 'yes' ? 'bg-green-100 text-green-800' :
-                    myRsvp.status === 'no' ? 'bg-red-100 text-red-800' :
-                      'bg-yellow-100 text-yellow-800'
-                  }`}>
-                  {myRsvp.status === 'yes' ? '✅ Going' :
-                    myRsvp.status === 'no' ? '❌ Not Going' :
-                      '⚠️ Maybe'}
+                <span
+                  className={`px-3 py-1 rounded-full text-sm font-medium ${
+                    myRsvp.status === 'yes'
+                      ? 'bg-green-100 text-green-800'
+                      : myRsvp.status === 'no'
+                        ? 'bg-red-100 text-red-800'
+                        : 'bg-yellow-100 text-yellow-800'
+                  }`}
+                >
+                  {myRsvp.status === 'yes'
+                    ? '✅ Going'
+                    : myRsvp.status === 'no'
+                      ? '❌ Not Going'
+                      : '⚠️ Maybe'}
                 </span>
               </div>
 
               <form action={rsvp} className="space-y-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Change your response:</label>
-                  <select name="status" className="w-full rounded-md border border-gray-300 p-3 focus:ring-blue-500 focus:border-blue-500">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Change your response:
+                  </label>
+                  <select
+                    name="status"
+                    className="w-full rounded-md border border-gray-300 p-3 focus:ring-blue-500 focus:border-blue-500"
+                  >
                     <option value="yes">✅ Going</option>
                     <option value="no">❌ Not Going</option>
                     <option value="maybe">⚠️ Maybe</option>
@@ -101,8 +113,13 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
           ) : (
             <form action={rsvp} className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Will you attend?</label>
-                <select name="status" className="w-full rounded-md border border-gray-300 p-3 focus:ring-blue-500 focus:border-blue-500">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Will you attend?
+                </label>
+                <select
+                  name="status"
+                  className="w-full rounded-md border border-gray-300 p-3 focus:ring-blue-500 focus:border-blue-500"
+                >
                   <option value="yes">✅ Going</option>
                   <option value="no">❌ Not Going</option>
                   <option value="maybe">⚠️ Maybe</option>
