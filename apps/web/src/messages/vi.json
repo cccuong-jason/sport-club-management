@@ -1,4 +1,8 @@
 {
+  "Meta": {
+    "title": "Quản lý CLB bóng đá phủi",
+    "description": "Điểm danh, quỹ đội, tiền phạt, phí trận và bình chọn MVP cho đội bóng của bạn."
+  },
   "Landing": {
     "Header": {
       "about": "Giới thiệu",

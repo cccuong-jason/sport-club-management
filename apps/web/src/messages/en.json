@@ -1,4 +1,8 @@
 {
+  "Meta": {
+    "title": "Amateur football club manager",
+    "description": "Attendance, club funds, fines, match fees and MVP votes for your team."
+  },
   "Landing": {
     "Header": {
       "howItWorks": "How It Works",

@@ -36,7 +36,7 @@ export function LandingHeader({
 
         {/* Desktop Navigation - Pill Shape */}
         <nav className="hidden lg:flex items-center justify-center absolute left-1/2 -translate-x-1/2 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-full px-8 py-3">
-          <ul className="flex items-center gap-10 text-sm font-bold tracking-[0.1em] uppercase text-zinc-500 dark:text-zinc-400 font-heading">
+          <ul className="flex items-center gap-10 text-sm font-bold tracking-[0.1em] uppercase text-muted-foreground font-heading">
             <li>
               <Link
                 href="#how-it-works"
@@ -71,7 +71,7 @@ export function LandingHeader({
           {userId ? (
             <Button
               asChild
-              className="bg-primary text-white hover:bg-zinc-900 dark:text-black dark:hover:bg-white font-bold px-6 rounded-none uppercase tracking-wider text-sm transition-colors border border-transparent hover:border-zinc-200"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 font-bold px-6 rounded-none uppercase tracking-wider text-sm transition-colors border border-transparent hover:border-zinc-200"
             >
               <Link href="/dashboard">{t('dashboard')}</Link>
             </Button>
@@ -164,7 +164,7 @@ function UnauthenticatedCta({
   fullWidth?: boolean
   authEnabled?: boolean
 }) {
-  const className = `${fullWidth ? 'w-full ' : ''}bg-primary text-white hover:bg-zinc-900 dark:text-black dark:hover:bg-white font-bold rounded-none uppercase tracking-wider ${size === 'lg' ? 'px-6 text-lg ' : 'px-6 text-sm '}transition-colors border border-transparent hover:border-zinc-200`
+  const className = `${fullWidth ? 'w-full ' : ''}bg-primary text-primary-foreground hover:bg-primary/90 font-bold rounded-none uppercase tracking-wider ${size === 'lg' ? 'px-6 text-lg ' : 'px-6 text-sm '}transition-colors border border-transparent hover:border-zinc-200`
 
   if (authEnabled) {
     return (

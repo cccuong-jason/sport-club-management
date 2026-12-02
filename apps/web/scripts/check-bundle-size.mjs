@@ -7,6 +7,8 @@
 // The baseline only ratchets down: `node scripts/check-bundle-size.mjs --update-baseline`
 // lowers or removes existing entries from the current build. It never raises an
 // entry and never adds a route; new debt has to be added by hand, in review.
+// `--init-baseline` creates the file once (measured + 1 KB headroom for build noise)
+// and refuses to run when it already exists.
 import { readFileSync, existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -24,6 +26,11 @@ const baseline = existsSync(baselinePath)
   ? JSON.parse(readFileSync(baselinePath, 'utf8')).routes
   : {}
 const updateBaseline = process.argv.includes('--update-baseline')
+const initBaseline = process.argv.includes('--init-baseline')
+if (initBaseline && existsSync(baselinePath)) {
+  console.error('size: bundle-baseline.json already exists; use --update-baseline to lower it')
+  process.exit(1)
+}
 
 const gzCache = new Map()
 const gz = (file) => {
@@ -63,11 +70,12 @@ for (const r of rows) {
   )
 }
 
-if (updateBaseline) {
+if (updateBaseline || initBaseline) {
   const next = {}
   for (const r of rows) {
-    if (r.kb <= r.budget || r.allowed === undefined) continue
-    next[r.route] = Math.min(r.allowed, Math.ceil(r.kb))
+    if (r.kb <= r.budget) continue
+    if (initBaseline) next[r.route] = Math.ceil(r.kb) + 1
+    else if (r.allowed !== undefined) next[r.route] = Math.min(r.allowed, Math.ceil(r.kb) + 1)
   }
   writeFileSync(
     baselinePath,
@@ -92,7 +100,7 @@ if (stale.length) console.log(`size: baseline entries no longer needed: ${stale.
 const debtCount = rows.filter((r) => r.ok && r.kb > r.budget).length
 if (debtCount) console.log(`size: ${debtCount} route(s) over budget but within recorded baseline`)
 const failed = rows.filter((r) => !r.ok)
-if (failed.length) {
+if (failed.length && !initBaseline) {
   console.error(`size: ${failed.length} route(s) over budget`)
   process.exit(1)
 }

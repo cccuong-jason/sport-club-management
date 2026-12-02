@@ -1,0 +1,31 @@
+# Architecture Decision Records
+
+One file per decision, numbered, never rewritten. To change a decision, add a new ADR that
+supersedes the old one and update the old one's status line.
+
+| #    | Decision                                                        | Status   |
+| ---- | --------------------------------------------------------------- | -------- |
+| 0001 | [Monorepo: pnpm workspaces + Turborepo](0001-monorepo-pnpm-turborepo.md) | Accepted |
+| 0002 | [Web on Next.js 15 + React 19, calling core on the server](0002-web-next15-react19.md) | Accepted |
+| 0003 | [API: Hono on Node, Zod-parsed bodies, problem+json errors](0003-api-hono-problem-json.md) | Accepted |
+| 0004 | [Contract: Zod schemas are the API, OpenAPI is generated](0004-contract-zod-openapi.md) | Accepted |
+| 0005 | [Core: domain logic and tenant-scoped repositories](0005-core-tenant-scoped-repositories.md) | Accepted |
+| 0006 | [Database: PostgreSQL + Drizzle, RLS on club_id, money as integer VND](0006-postgres-drizzle-rls.md) | Accepted |
+| 0007 | [Testing: Vitest, real-Postgres integration tests, Playwright + axe](0007-testing-strategy.md) | Accepted |
+| 0008 | [Files: Cloudflare R2 behind a storage interface](0008-file-storage-r2.md) | Accepted |
+| 0009 | [Auth stays Clerk; remove legacy auth and personal data we do not need](0009-auth-clerk-and-pii.md) | Accepted |
+| 0010 | [Observability: Sentry + PostHog, no-op without keys](0010-observability.md) | Accepted |
+| 0011 | [Design tokens and performance budgets enforced in CI](0011-tokens-and-budgets.md) | Accepted |
+
+Template:
+
+```md
+# NNNN. Title
+
+- Status: Proposed | Accepted | Superseded by NNNN
+- Date: YYYY-MM-DD
+
+## Context
+## Decision
+## Consequences
+```

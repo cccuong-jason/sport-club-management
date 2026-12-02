@@ -14,6 +14,7 @@
   --pitch: 152 58% 22%;
   --pitch-foreground: 0 0% 100%;
   --pitch-muted: 152 35% 30%;
+  --pitch-ink: 152 58% 24%; /* brand-green text on the current surface (>= 4.5:1) */
   --line: 0 0% 100%;
   --action: 84 81% 44%;
   --action-foreground: 150 40% 7%;
@@ -77,6 +78,7 @@
 .dark {
   --pitch: 152 50% 14%;
   --pitch-muted: 152 35% 20%;
+  --pitch-ink: 150 45% 62%;
   --action: 84 81% 50%;
   --action-ink: 84 81% 55%;
   --danger: 6 85% 64%;

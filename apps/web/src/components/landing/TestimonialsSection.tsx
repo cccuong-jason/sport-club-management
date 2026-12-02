@@ -41,7 +41,7 @@ export function TestimonialsSection() {
     >
       <div className="container mx-auto px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center mb-20">
-          <h2 className="text-sm font-bold leading-7 text-primary font-heading uppercase tracking-[0.2em] mb-4">
+          <h2 className="text-sm font-bold leading-7 text-pitch-ink font-heading uppercase tracking-[0.2em] mb-4">
             {t('title')}
           </h2>
           <p className="mt-2 text-4xl font-black tracking-tighter text-zinc-900 dark:text-white sm:text-6xl font-heading uppercase">

@@ -108,7 +108,7 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="relative z-10 text-center py-4 bg-zinc-100 dark:bg-zinc-950 text-zinc-500 dark:text-zinc-600 text-[10px] tracking-widest font-bold uppercase w-full">
+      <div className="relative z-10 text-center py-4 bg-muted text-muted-foreground text-[11px] tracking-widest font-bold uppercase w-full">
         {t('copyright')}
       </div>
     </footer>

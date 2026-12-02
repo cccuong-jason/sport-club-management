@@ -49,7 +49,7 @@ export function FeaturesDeepDive() {
     <section id="features" className="bg-zinc-50 dark:bg-zinc-950 py-24 sm:py-32">
       <div className="container mx-auto px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center mb-16">
-          <h2 className="text-sm font-bold leading-7 text-primary font-heading uppercase tracking-[0.2em] mb-4">
+          <h2 className="text-sm font-bold leading-7 text-pitch-ink font-heading uppercase tracking-[0.2em] mb-4">
             {t('title')}
           </h2>
           <p className="mt-2 text-4xl font-black tracking-tighter text-zinc-900 dark:text-white sm:text-6xl font-heading uppercase">
@@ -131,7 +131,7 @@ export function FeaturesDeepDive() {
                               <div className="w-2 h-2 rounded-full bg-primary" />
                               <div className="w-20 h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full" />
                             </div>
-                            <div className="text-xs font-bold text-primary px-2 py-1 bg-primary/10 rounded">
+                            <div className="text-xs font-bold text-pitch-ink px-2 py-1 bg-pitch/10 rounded">
                               {t('mockups.inOut')}
                             </div>
                           </div>
@@ -140,16 +140,16 @@ export function FeaturesDeepDive() {
                               <div className="w-2 h-2 rounded-full bg-emerald-500" />
                               <div className="w-24 h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full" />
                             </div>
-                            <div className="text-xs font-bold text-zinc-500">
+                            <div className="text-xs font-bold text-muted-foreground">
                               {t('mockups.pending')}
                             </div>
                           </div>
-                          <div className="w-full h-12 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg flex items-center px-4 justify-between opacity-50">
+                          <div className="w-full h-12 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg flex items-center px-4 justify-between">
                             <div className="flex gap-2 items-center">
                               <div className="w-2 h-2 rounded-full bg-red-500" />
                               <div className="w-16 h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full" />
                             </div>
-                            <div className="text-xs font-bold text-red-500">{t('mockups.out')}</div>
+                            <div className="text-xs font-bold text-danger">{t('mockups.out')}</div>
                           </div>
                         </>
                       )}

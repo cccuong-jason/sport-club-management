@@ -76,7 +76,7 @@ export async function sendEventInvitation(
   const html = getEmailTemplate(
     'Event Invitation',
     content,
-    `${process.env.NEXTAUTH_URL}/events/${eventId}`,
+    `${process.env.NEXT_PUBLIC_APP_URL}/events/${eventId}`,
     'View Event & RSVP',
   )
   await sendEventNotification(to, `You're invited: ${eventName}`, html)
@@ -103,7 +103,7 @@ export async function sendEventReminder(
   const html = getEmailTemplate(
     'Event Reminder',
     content,
-    `${process.env.NEXTAUTH_URL}/events/${eventId}`,
+    `${process.env.NEXT_PUBLIC_APP_URL}/events/${eventId}`,
     'View Event Details',
   )
   await sendEventNotification(to, `Reminder: ${eventName} is coming up!`, html)
@@ -130,7 +130,7 @@ export async function sendPaymentConfirmation(
   const html = getEmailTemplate(
     'Payment Confirmation',
     content,
-    `${process.env.NEXTAUTH_URL}/match-payments/${matchId}`,
+    `${process.env.NEXT_PUBLIC_APP_URL}/match-payments/${matchId}`,
     'View Match Details',
   )
   await sendEventNotification(to, `Payment ${paymentStatus}: ${matchTitle}`, html)
@@ -157,7 +157,7 @@ export async function sendMVPResults(
   const html = getEmailTemplate(
     'MVP Results',
     content,
-    `${process.env.NEXTAUTH_URL}/matches/${matchId}`,
+    `${process.env.NEXT_PUBLIC_APP_URL}/matches/${matchId}`,
     'View Full Results',
   )
   await sendEventNotification(to, `MVP Results: ${matchTitle}`, html)
@@ -185,7 +185,7 @@ export async function sendFundUpdate(
   const html = getEmailTemplate(
     'Fund Update',
     content,
-    `${process.env.NEXTAUTH_URL}/funds`,
+    `${process.env.NEXT_PUBLIC_APP_URL}/funds`,
     'View Fund Details',
   )
   await sendEventNotification(to, `Fund ${updateType}: $${amount.toFixed(2)}`, html)
@@ -210,7 +210,7 @@ export async function sendTeamAnnouncement(
   const html = getEmailTemplate(
     'Team Announcement',
     content,
-    `${process.env.NEXTAUTH_URL}/teams/${teamId}`,
+    `${process.env.NEXT_PUBLIC_APP_URL}/teams/${teamId}`,
     'View Team Page',
   )
   await sendEventNotification(to, `Team Announcement: ${teamName}`, html)
@@ -236,7 +236,7 @@ export async function sendWelcomeEmail(to: string, userName: string) {
   const html = getEmailTemplate(
     'Welcome',
     content,
-    `${process.env.NEXTAUTH_URL}/events`,
+    `${process.env.NEXT_PUBLIC_APP_URL}/events`,
     'Explore Events',
   )
   await sendEventNotification(to, 'Welcome to our Football Club!', html)

@@ -7,7 +7,8 @@ import { Toaster } from '@/components/ui/sonner'
 
 import { ThemeProvider } from '@/components/theme-provider'
 import { NextIntlClientProvider } from 'next-intl'
-import { getMessages } from 'next-intl/server'
+import { getMessages, getTranslations } from 'next-intl/server'
+import type { Metadata } from 'next'
 import { isClerkConfigured } from '@/lib/clerk-env'
 
 const display = Anton({
@@ -23,6 +24,19 @@ const body = Be_Vietnam_Pro({
   variable: '--font-body',
   display: 'swap',
 })
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}): Promise<Metadata> {
+  const { locale } = await params
+  const t = await getTranslations({ locale, namespace: 'Meta' })
+  return {
+    title: { default: t('title'), template: `%s · ${t('title')}` },
+    description: t('description'),
+  }
+}
 
 export default async function RootLayout({
   children,

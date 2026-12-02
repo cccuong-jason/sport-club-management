@@ -7,6 +7,9 @@ export default defineConfig({
   platform: 'node',
   sourcemap: true,
   clean: true,
-  // Workspace packages ship TypeScript source, so they are bundled in.
-  noExternal: [/^@scm\//],
+  // One self-contained file: the container image needs no node_modules.
+  noExternal: [/.*/],
+  banner: {
+    js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);",
+  },
 })

@@ -16,6 +16,7 @@ export default {
           DEFAULT: token('pitch'),
           foreground: token('pitch-foreground'),
           muted: token('pitch-muted'),
+          ink: token('pitch-ink'),
         },
         line: token('line'),
         action: {
