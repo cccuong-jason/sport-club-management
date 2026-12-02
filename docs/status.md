@@ -4,7 +4,33 @@ _Last updated: 2026-12-03_
 
 ## Where we are
 
-**GĐ0 (foundation), PR 1 of 3: harness.** Branch `revamp/p0-harness`.
+**GĐ0 (foundation), PR 2 of 3: data.** Branch `revamp/p0-data` (stacked on `revamp/p0-harness`).
+
+Done in PR 2:
+
+- Drizzle schema for the current domain: users, clubs, club_members, seasons, events, rsvps,
+  attendance, votes, fund_transactions, match_payments, payment_requests, payment_records,
+  notifications. Every club-owned table has `club_id NOT NULL`, RLS enabled and forced, and a
+  `club_id = app_club_id()` policy (`packages/core/drizzle/0001_rls.sql`). Children reference
+  parents by `(id, club_id)`. Money is `bigint` VND with `> 0` checks; "paid" without a ledger
+  entry is impossible by constraint. No `passwordHash`, no `citizenId`, no unused `teams` table.
+- Repositories in `packages/core/src/repositories` (clubs, members, events/seasons/RSVP,
+  attendance, votes, funds, match payments, notifications, users). All tenant access goes
+  through `withClub`/`withUser` (`SET LOCAL ROLE scm_app` + transaction-local club/user).
+  Money-moving writes are one transaction with the settled row locked.
+- MVP ballots now use AES-256-GCM (authenticated); legacy CBC ballots remain readable.
+- Integration tests on PGlite (no Docker on the build machine): 61 tenant-isolation cases (one
+  per exported repository function, enforced by a meta-test, plus raw RLS checks and a
+  byte-for-byte check that club B is untouched) and 16 behaviour tests (atomic confirmation
+  under a double click, last-admin guard, one club per sport, vote rules, standings). A mutation
+  check (RLS role skipped + one filter removed) makes 6 of them fail, as it should.
+- docker-compose: `postgis/postgis:17-3.5-alpine` (Postgres 17, PostGIS 3.5) with scram password
+  auth, required `POSTGRES_PASSWORD`, published on 127.0.0.1 only; PostGIS, pg_trgm, unaccent
+  enabled at init; a one-off `migrate` service. Mongo removed.
+- Mongo data check: see "Open questions".
+
+Note: until PR 3 the web app still uses Mongoose, so `docker compose up` brings up Postgres and
+the web container, but the web app's data screens need PR 3.
 
 Done in PR 1:
 
@@ -24,12 +50,10 @@ Done in PR 1:
 
 ## Next
 
-1. **PR 2 (`revamp/p0-data`)**: Drizzle schema for the current domain, RLS on `club_id`,
-   repositories in core, cross-tenant integration tests; Postgres in docker-compose, Mongo removed.
-2. **PR 3 (`revamp/p0-features`)**: port every page/action from Mongoose to core and fix the bugs
+1. **PR 3 (`revamp/p0-features`)**: port every page/action from Mongoose to core and fix the bugs
    from the analysis report; VND formatting; remove fake KPIs/stats/testimonials and emoji icons;
    uploads via storage; Playwright smoke at 390px and 1440px.
-3. Then GĐ1 (see `roadmap.md`).
+2. Then GĐ1 (see `roadmap.md`).
 
 ## Known debt (tracked, shrinking)
 
@@ -50,4 +74,5 @@ Done in PR 1:
 | Hosting for web, API and Postgres | Not chosen. Docker images for web and api build from the root `Dockerfile`; Vercel config kept for web | Any container host or Vercel works; nothing provider-specific in code |
 | Sentry and PostHog plans/accounts | Free tiers when keys are added; EU PostHog host | Env vars only; SDKs are no-ops without keys |
 | File storage provider | Cloudflare R2 (S3 API), local disk in dev | Storage interface; any S3-compatible store is an adapter swap |
-| Old Mongo data | Checked in PR 2 | |
+| Is there real data in MongoDB? | Checked on the build machine (PR 2): no MongoDB listening on 27017/27018, no Mongo/database env vars, and the only `MONGODB_URI` values are the committed local defaults (`mongo`, `127.0.0.1`). The compose volume `mongo_data` could not be inspected (no Docker access) and any hosted deployment's env (e.g. Vercel) is not visible from here. **No migration script written.** If a production Mongo exists, say so and a one-off script will map it onto the new schema. | A script reads Mongo and writes through the repositories; nothing else changes |
+| Production database host | Not chosen; any Postgres 16+ with PostGIS works (Neon, Supabase, RDS, self-hosted). The login role must be granted `scm_app` | Connection string only |

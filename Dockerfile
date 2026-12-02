@@ -2,6 +2,7 @@
 # Multi-target build for the monorepo.
 #   docker build --target web -t scm-web .
 #   docker build --target api -t scm-api .
+#   docker build --target migrate -t scm-migrate .
 
 FROM node:22-alpine AS base
 RUN apk add --no-cache libc6-compat && corepack enable
@@ -19,6 +20,12 @@ RUN pnpm install --frozen-lockfile
 FROM deps AS build
 COPY . .
 RUN pnpm turbo run build --filter=@scm/web --filter=@scm/api
+
+# One-off: apply database migrations (docker compose runs it before the app).
+FROM deps AS migrate
+COPY packages/core packages/core
+COPY packages/contract packages/contract
+CMD ["pnpm", "--filter", "@scm/core", "db:migrate"]
 
 FROM node:22-alpine AS web
 WORKDIR /app

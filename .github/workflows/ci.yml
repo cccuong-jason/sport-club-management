@@ -33,6 +33,19 @@ jobs:
           path: packages/core/coverage
           if-no-files-found: ignore
 
+  integration:
+    name: integration (Postgres via PGlite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:integration
+
   e2e:
     name: e2e (Playwright + axe)
     runs-on: ubuntu-latest
