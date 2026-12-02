@@ -1,14 +1,14 @@
 import { connectDB } from '@/lib/db'
 import { Season } from '@/models/Season'
 import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@/lib/rbac'
+import { isAdmin } from '@scm/core'
 import { User } from '@/models/User'
 import { Vote } from '@/models/Vote'
 import { Attendance } from '@/models/Attendance'
 import { ClubMember } from '@/models/ClubMember'
-import { decryptSelections } from '@/lib/crypto'
-import { tallyVotes, sortWithTiebreakers, attendancePoint } from '@/lib/scoring'
-import { getEligibleClubMemberIds } from '@/lib/leaderboard'
+import { decryptSelections } from '@scm/core'
+import { tallyVotes, sortWithTiebreakers, attendancePoint } from '@scm/core'
+import { getEligibleClubMemberIds } from '@scm/core'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -102,7 +102,9 @@ async function computeLeaderboard(from: Date, to: Date, clubId?: string) {
       if (eligibleUserIds.includes(d.first)) decoded.push({ playerId: d.first, placement: 1 })
       if (eligibleUserIds.includes(d.second)) decoded.push({ playerId: d.second, placement: 2 })
       if (eligibleUserIds.includes(d.third)) decoded.push({ playerId: d.third, placement: 3 })
-    } catch { }
+    } catch {
+            // Undecryptable vote: skip it rather than fail the page.
+          }
   }
   const voteTallies = tallyVotes(decoded)
   const attendance = await Attendance.find(clubId ? { clubId } : {}).lean<any>()
@@ -168,7 +170,7 @@ async function Leaderboard({ season }: { season: any }) {
                 <td colSpan={7} className="p-4 text-center text-muted-foreground">No data recorded for this period.</td>
               </tr>
             )}
-            {entries.map((e: any, idx: number) => (
+            {entries.map((e: any) => (
               <tr key={e.playerId} className="hover:bg-muted/50">
                 <td className="px-4 py-3 font-medium">
                   {users.find((u: any) => String(u._id) === e.playerId)?.name || e.playerId}

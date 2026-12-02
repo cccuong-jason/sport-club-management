@@ -1,4 +1,5 @@
 import '../globals.css'
+import { Anton, Be_Vietnam_Pro } from 'next/font/google'
 import type { ReactNode } from 'react'
 import {
   ClerkProvider,
@@ -10,6 +11,20 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from 'next-intl/server'
 import { isClerkConfigured } from '@/lib/clerk-env'
+
+const display = Anton({
+  subsets: ['latin', 'vietnamese'],
+  weight: '400',
+  variable: '--font-display',
+  display: 'swap',
+})
+
+const body = Be_Vietnam_Pro({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-body',
+  display: 'swap',
+})
 
 export default async function RootLayout({
   children,
@@ -24,7 +39,7 @@ export default async function RootLayout({
   const clerkConfigured = isClerkConfigured()
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
       <body className="min-h-screen bg-background text-foreground font-sans antialiased">
         {clerkConfigured ? (
           <ClerkProvider>

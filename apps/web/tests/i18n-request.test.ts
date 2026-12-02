@@ -1,18 +1,18 @@
-jest.mock('next-intl/routing', () => ({
+vi.mock('next-intl/routing', () => ({
   defineRouting: (config: unknown) => config,
 }))
 
-jest.mock('next-intl/navigation', () => ({
+vi.mock('next-intl/navigation', () => ({
   createNavigation: (routing: unknown) => ({
     Link: 'a',
-    redirect: jest.fn(),
-    usePathname: jest.fn(),
-    useRouter: jest.fn(),
+    redirect: vi.fn(),
+    usePathname: vi.fn(),
+    useRouter: vi.fn(),
     routing,
   }),
 }))
 
-jest.mock('next-intl/server', () => ({
+vi.mock('next-intl/server', () => ({
   getRequestConfig: (factory: unknown) => factory,
 }))
 

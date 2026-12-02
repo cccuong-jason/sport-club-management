@@ -4,10 +4,10 @@ import { connectDB } from '@/lib/db'
 import { Vote } from '@/models/Vote'
 import { User } from '@/models/User'
 import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@/lib/rbac'
-import { VoteSchema } from '@/lib/validators'
-import { encryptSelections, decryptSelections } from '@/lib/crypto'
-import { tallyVotes, sortWithTiebreakers } from '@/lib/scoring'
+import { isAdmin } from '@scm/core'
+import { VoteInput as VoteSchema } from '@scm/contract'
+import { encryptSelections, decryptSelections } from '@scm/core'
+import { tallyVotes, sortWithTiebreakers } from '@scm/core'
 import { revalidatePath } from 'next/cache'
 import { Event } from '@/models/Event'
 import { createNotification } from '@/lib/notifications'
@@ -34,7 +34,7 @@ export async function submitVote(matchId: string, formData: FormData) {
   }
 
   const parsed = VoteSchema.safeParse(vote)
-  if (!parsed.success) return { success: false, message: 'Invalid vote data: ' + parsed.error.errors[0].message }
+  if (!parsed.success) return { success: false, message: 'Invalid vote data: ' + parsed.error.issues[0].message }
 
   if ([parsed.data.first, parsed.data.second, parsed.data.third].includes(String(voter._id))) {
     return { success: false, message: 'Cannot vote for yourself' }

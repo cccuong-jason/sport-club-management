@@ -17,7 +17,6 @@ export async function updateProfile(formData: FormData) {
   const position = String(formData.get('position') || '')
   const phoneNumber = String(formData.get('phoneNumber') || '')
   const dateOfBirth = String(formData.get('dateOfBirth') || '')
-  const citizenId = String(formData.get('citizenId') || '')
 
   const file = formData.get('avatar') as File
   let photoUrl = undefined
@@ -47,8 +46,7 @@ export async function updateProfile(formData: FormData) {
       name,
       position,
       phoneNumber,
-      dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
-      citizenId
+      dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null
     }
 
     if (photoUrl) {

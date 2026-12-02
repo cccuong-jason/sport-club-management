@@ -4,7 +4,7 @@ import { User } from '@/models/User'
 import { PaymentRequest } from '@/models/PaymentRequest'
 import { PaymentRecord } from '@/models/PaymentRecord'
 import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@/lib/rbac'
+import { isAdmin } from '@scm/core'
 import { AddTransactionForm } from '@/components/funds/AddTransactionForm'
 import { FundsTabs } from '@/components/funds/FundsTabs'
 import { MonthlyFundsList } from '@/components/funds/MonthlyFundsList'
@@ -76,7 +76,7 @@ async function getMonthlyFunds() {
 
 async function getPenalties(userId?: string) {
   await connectDB()
-  let query: any = { type: 'penalty' }
+  const query: any = { type: 'penalty' }
 
   const requests = await PaymentRequest.find(query).sort({ createdAt: -1 }).lean<any>()
 

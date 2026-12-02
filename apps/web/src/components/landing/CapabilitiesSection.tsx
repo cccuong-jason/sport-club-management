@@ -85,7 +85,7 @@ export function CapabilitiesSection() {
                                 {/* The massive stacked text */}
                                 <motion.h2
                                     className={`text-[12vw] sm:text-[10vw] font-black uppercase tracking-tighter font-heading leading-[0.85] transition-all duration-500 ease-out inline-block
-                                        ${isHovered ? 'text-primary drop-shadow-[0_0_30px_rgba(209,242,209,0.3)]' :
+                                        ${isHovered ? 'text-primary drop-shadow-glow' :
                                             isOtherHovered ? 'text-zinc-200 dark:text-zinc-900 blur-[2px]' : 'text-zinc-800 dark:text-zinc-200'}
                                     `}
                                 >
@@ -126,7 +126,7 @@ export function CapabilitiesSection() {
                             x: cursorX,
                             y: cursorY,
                         }}
-                        className="fixed top-0 left-0 w-[120px] h-[40px] bg-primary rounded-full flex items-center justify-center gap-1 z-50 pointer-events-none shadow-[0_0_20px_rgba(209,242,209,0.4)]"
+                        className="fixed top-0 left-0 w-[120px] h-[40px] bg-primary rounded-full flex items-center justify-center gap-1 z-50 pointer-events-none shadow-glow"
                     >
                         <span className="text-black text-[10px] font-black uppercase tracking-widest">
                             {t('viewMore')}

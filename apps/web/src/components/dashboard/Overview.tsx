@@ -12,13 +12,13 @@ export function Overview({ data }: OverviewProps) {
       <BarChart data={data}>
         <XAxis
           dataKey="name"
-          stroke="#888888"
+          stroke="hsl(var(--muted-foreground))"
           fontSize={12}
           tickLine={false}
           axisLine={false}
         />
         <YAxis
-          stroke="#888888"
+          stroke="hsl(var(--muted-foreground))"
           fontSize={12}
           tickLine={false}
           axisLine={false}
@@ -26,7 +26,7 @@ export function Overview({ data }: OverviewProps) {
         />
         <Tooltip 
           cursor={{ fill: 'transparent' }}
-          contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0' }}
+          contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))' }}
         />
         <Bar
           dataKey="total"

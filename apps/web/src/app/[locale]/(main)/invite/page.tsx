@@ -1,5 +1,5 @@
 import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@/lib/rbac'
+import { isAdmin } from '@scm/core'
 import { connectDB } from '@/lib/db'
 import { User } from '@/models/User'
 import { revalidatePath } from 'next/cache'

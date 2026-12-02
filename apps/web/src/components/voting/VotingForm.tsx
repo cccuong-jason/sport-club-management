@@ -73,7 +73,7 @@ export function VotingForm({ matchId, members, voterId }: Props) {
     })
   }
 
-  const handleSubmit = async (formData: FormData) => {
+  const handleSubmit = async () => {
     // Validate that all 3 players are selected
     if (!votes.first.playerId || !votes.second.playerId || !votes.third.playerId) {
       toast.error('Please select a player for all 3 ranks')
@@ -226,7 +226,7 @@ export function VotingForm({ matchId, members, voterId }: Props) {
               </DialogHeader>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsConfirmOpen(false)}>Hủy</Button>
-                <Button onClick={() => handleSubmit(new FormData())}>Xác nhận & Gửi</Button>
+                <Button onClick={() => handleSubmit()}>Xác nhận & Gửi</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>

@@ -3,9 +3,9 @@ import { Vote } from '@/models/Vote'
 import { Attendance } from '@/models/Attendance'
 import { User } from '@/models/User'
 import { Season } from '@/models/Season'
-import { decryptSelections } from '@/lib/crypto'
-import { tallyVotes, sortWithTiebreakers, attendancePoint } from '@/lib/scoring'
-import { isAdmin } from '@/lib/rbac'
+import { decryptSelections } from '@scm/core'
+import { tallyVotes, sortWithTiebreakers, attendancePoint } from '@scm/core'
+import { isAdmin } from '@scm/core'
 import { getAuthUser } from '@/lib/auth-user'
 
 async function compute(from?: Date, to?: Date) {

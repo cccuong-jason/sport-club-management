@@ -1,0 +1,11 @@
+node_modules
+.next
+.turbo
+dist
+coverage
+pnpm-lock.yaml
+playwright-report
+test-results
+**/drizzle/meta
+apps/web/public
+*.md

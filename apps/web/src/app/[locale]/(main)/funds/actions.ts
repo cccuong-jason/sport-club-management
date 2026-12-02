@@ -6,7 +6,7 @@ import { PaymentRecord } from '@/models/PaymentRecord'
 import { User } from '@/models/User'
 import { FundTransaction } from '@/models/FundTransaction'
 import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@/lib/rbac'
+import { isAdmin } from '@scm/core'
 import { revalidatePath } from 'next/cache'
 import { createNotification } from '@/lib/notifications'
 

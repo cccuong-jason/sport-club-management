@@ -1,7 +1,6 @@
 'use client'
 
-import { motion, useScroll, useTransform } from 'framer-motion'
-import Image from 'next/image'
+import { motion } from 'framer-motion'
 import { UserPlus, Calendar, CreditCard } from 'lucide-react'
 import { useRef } from 'react'
 
@@ -31,13 +30,6 @@ export function HowItWorksSection() {
             icon: CreditCard,
         },
     ]
-    const { scrollYProgress } = useScroll({
-        target: sectionRef,
-        offset: ["start end", "end start"]
-    })
-
-    // Parallax logic for the illustration
-    const illustrationY = useTransform(scrollYProgress, [0, 1], ["-20%", "20%"])
 
     return (
         <section ref={sectionRef} id="how-it-works" className="py-24 sm:py-32 bg-white dark:bg-zinc-950 overflow-hidden relative">
@@ -84,9 +76,9 @@ export function HowItWorksSection() {
                                 />
                                 <defs>
                                     <linearGradient id="gradient-line" x1="0%" y1="0%" x2="100%" y2="0%">
-                                        <stop offset="0%" stopColor="rgba(209,242,209,0.1)" />
-                                        <stop offset="50%" stopColor="rgba(209,242,209,0.5)" />
-                                        <stop offset="100%" stopColor="rgba(209,242,209,0.1)" />
+                                        <stop offset="0%" stopColor="hsl(var(--glow) / 0.1)" />
+                                        <stop offset="50%" stopColor="hsl(var(--glow) / 0.5)" />
+                                        <stop offset="100%" stopColor="hsl(var(--glow) / 0.1)" />
                                     </linearGradient>
                                 </defs>
                             </svg>
@@ -113,7 +105,7 @@ export function HowItWorksSection() {
                             <motion.div
                                 animate={{ y: [5, -5, 5] }}
                                 transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-                                className="w-72 bg-white dark:bg-zinc-950 border border-primary/40 rounded-2xl p-6 shadow-[0_0_30px_rgba(209,242,209,0.1)] relative z-10 -mt-32"
+                                className="w-72 bg-white dark:bg-zinc-950 border border-primary/40 rounded-2xl p-6 shadow-glow relative z-10 -mt-32"
                             >
                                 <div className="flex justify-between items-center mb-6">
                                     <div className="w-24 h-5 bg-zinc-200 dark:bg-zinc-800 rounded-full" />

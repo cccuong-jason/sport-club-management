@@ -2,7 +2,6 @@ import { auth, currentUser } from '@clerk/nextjs/server'
 import { connectDB } from '@/lib/db'
 import { User } from '@/models/User'
 import { ClubMember } from '@/models/ClubMember'
-import { Club } from '@/models/Club'
 import { cookies } from 'next/headers'
 import { isClerkConfigured } from '@/lib/clerk-env'
 
@@ -92,13 +91,11 @@ export async function getAuthUser(): Promise<AuthUser | null> {
     // Apply 7-day auto-release rule for 'leaving' members
     const now = new Date()
     const autoReleaseThreshold = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-    let hasCleanups = false
 
     membershipsDb = membershipsDb.filter(m => {
         if (m.status === 'leaving' && m.leaveRequestedAt && new Date(m.leaveRequestedAt) < autoReleaseThreshold) {
             // Member has been waiting for more than 7 days, auto-release them asynchronously
             ClubMember.findByIdAndDelete(m._id).exec().catch(console.error)
-            hasCleanups = true
             return false // Remove them from current session array
         }
         return true

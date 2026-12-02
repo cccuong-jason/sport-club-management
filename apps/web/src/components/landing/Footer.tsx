@@ -29,7 +29,7 @@ export function Footer() {
                     {t('sloganTop')}
                 </span>
 
-                <h2 className="text-[12vw] sm:text-[10vw] font-black tracking-tighter text-primary font-heading uppercase leading-[0.85] text-center filter drop-shadow-[0_4px_10px_rgba(209,242,209,0.3)]">
+                <h2 className="text-[12vw] sm:text-[10vw] font-black tracking-tighter text-primary font-heading uppercase leading-[0.85] text-center filter drop-shadow-glow">
                     <span dangerouslySetInnerHTML={{ __html: t('sloganMain') }} />
                 </h2>
 

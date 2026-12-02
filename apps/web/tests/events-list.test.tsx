@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EventsList } from '@/components/events/EventsList'
 
-jest.mock('@/components/ui/card', () => ({
+vi.mock('@/components/ui/card', () => ({
   Card: ({ children }: { children: React.ReactNode }) => <article>{children}</article>,
   CardHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   CardTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
@@ -12,7 +12,7 @@ jest.mock('@/components/ui/card', () => ({
   CardFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
-jest.mock('@/components/ui/button', () => ({
+vi.mock('@/components/ui/button', () => ({
   Button: ({
     asChild,
     children,
@@ -22,12 +22,12 @@ jest.mock('@/components/ui/button', () => ({
   }) => (asChild ? children : <button type="button">{children}</button>),
 }))
 
-jest.mock('@/components/ui/input', () => ({
+vi.mock('@/components/ui/input', () => ({
   Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
 }))
 
-jest.mock('@/components/ui/select', () => {
-  const ReactModule = require('react') as typeof React
+vi.mock('@/components/ui/select', async () => {
+  const ReactModule = await vi.importActual<typeof React>('react')
   const SelectContext = ReactModule.createContext<{
     value: string
     onValueChange?: (value: string) => void
@@ -89,15 +89,15 @@ const events = [
 ]
 
 beforeEach(() => {
-  jest.useFakeTimers().setSystemTime(new Date('2026-03-20T00:00:00.000Z'))
+  vi.useFakeTimers({ toFake: ['Date'] }).setSystemTime(new Date('2026-03-20T00:00:00.000Z'))
 })
 
 afterEach(() => {
-  jest.useRealTimers()
+  vi.useRealTimers()
 })
 
 test('filters events by search term, type, and status', async () => {
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+  const user = userEvent.setup()
   render(<EventsList events={events} />)
 
   expect(screen.getByText('Morning Training')).toBeInTheDocument()

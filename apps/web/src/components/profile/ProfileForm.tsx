@@ -17,7 +17,6 @@ interface ProfileFormProps {
     position?: string
     phoneNumber?: string
     dateOfBirth?: string
-    citizenId?: string
     photoUrl?: string
   }
 }
@@ -94,10 +93,6 @@ export function ProfileForm({ user }: ProfileFormProps) {
                 type="date" 
                 defaultValue={user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : ''} 
               />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="citizenId">Citizen ID</Label>
-              <Input name="citizenId" defaultValue={user.citizenId} placeholder="ID Number" />
             </div>
           </div>
           <Button type="submit">Save Changes</Button>

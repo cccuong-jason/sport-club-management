@@ -2,12 +2,10 @@
 
 import { getAuthUser } from "@/lib/auth-user"
 import { connectDB } from "@/lib/db"
-import { User } from "@/models/User"
 import { Club } from "@/models/Club"
 import { ClubMember } from "@/models/ClubMember"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
-import mongoose from "mongoose"
 
 function generateInviteCode() {
     return Math.random().toString(36).substring(2, 8).toUpperCase()

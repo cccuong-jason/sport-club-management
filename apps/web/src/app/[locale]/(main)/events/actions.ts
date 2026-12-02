@@ -2,16 +2,17 @@
 
 import { connectDB } from '@/lib/db'
 import { Event } from '@/models/Event'
-import { User } from '@/models/User'
 import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@/lib/rbac'
+import { isAdmin } from '@scm/core'
 import { revalidatePath } from 'next/cache'
 import { createNotification } from '@/lib/notifications'
-import { buildEventCreateInput } from '@/lib/events'
+import { buildEventCreateInput } from '@scm/core'
 
 export async function createEvent(formData: FormData) {
   const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role)) return { success: false, message: 'Unauthorized' }
+  if (!authUser?.activeClubId || !isAdmin(authUser.role)) {
+    return { success: false, message: 'Unauthorized' }
+  }
 
   let seasonId = String(formData.get('seasonId') || '')
   if (seasonId === 'none') seasonId = ''
@@ -29,7 +30,7 @@ export async function createEvent(formData: FormData) {
         location: String(formData.get('location') || ''),
         seasonId,
       },
-      authUser!
+      { clubId: authUser.activeClubId, userId: authUser.mongoId }
     )
 
     const event = await Event.create(payload)

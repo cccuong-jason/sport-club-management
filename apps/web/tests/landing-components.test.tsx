@@ -10,15 +10,15 @@ import { ShowcasesSection } from '@/components/landing/ShowcasesSection'
 import { SocialProofBar } from '@/components/landing/SocialProofBar'
 import { TestimonialsSection } from '@/components/landing/TestimonialsSection'
 
-jest.mock('@/components/LanguageSwitcher', () => ({
+vi.mock('@/components/LanguageSwitcher', () => ({
   LanguageSwitcher: () => <div>Language switcher</div>,
 }))
 
-jest.mock('@/components/mode-toggle', () => ({
+vi.mock('@/components/mode-toggle', () => ({
   ModeToggle: () => <div>Theme toggle</div>,
 }))
 
-jest.mock('@/components/ui/sheet', () => ({
+vi.mock('@/components/ui/sheet', () => ({
   Sheet: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SheetTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SheetContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,

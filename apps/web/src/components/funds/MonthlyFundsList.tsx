@@ -1,12 +1,11 @@
 'use client'
 
 import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { CheckCircle, XCircle, Bell, Calendar, Search } from "lucide-react"
+import { CheckCircle, Bell, Calendar, Search } from "lucide-react"
 import { markRecordAsPaid, sendReminders } from "@/app/[locale]/(main)/funds/actions"
 import { toast } from "sonner"
 import { CreateMonthlyFundForm } from "./CreateMonthlyFundForm"

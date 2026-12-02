@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { CalendarDays, MapPin, Clock, Trophy, Dumbbell, Search, Filter } from 'lucide-react'
+import { CalendarDays, MapPin, Clock, Trophy, Dumbbell, Search } from 'lucide-react'
 import Link from "next/link"
 
 interface Event {

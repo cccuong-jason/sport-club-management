@@ -4,9 +4,8 @@ import { connectDB } from '@/lib/db'
 import { User } from '@/models/User'
 import { ClubMember } from '@/models/ClubMember'
 import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@/lib/rbac'
+import { isAdmin } from '@scm/core'
 import { revalidatePath } from 'next/cache'
-import bcrypt from 'bcryptjs'
 
 export async function addMember(formData: FormData) {
   const authUser = await getAuthUser()
@@ -20,12 +19,10 @@ export async function addMember(formData: FormData) {
   try {
     let user = await User.findOne({ email })
     if (!user) {
-      const hashedPassword = await bcrypt.hash('123456', 10)
       user = await User.create({
         name,
         email,
         position,
-        passwordHash: hashedPassword
       })
     }
 

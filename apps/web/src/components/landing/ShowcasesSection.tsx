@@ -1,7 +1,6 @@
 'use client'
 
-import { motion, useMotionValue, useSpring, useTransform, Variants } from 'framer-motion'
-import Image from 'next/image'
+import { motion, useMotionValue, useSpring, useTransform, type Variants } from 'framer-motion'
 import { useRef } from 'react'
 
 // Removed static showcases array

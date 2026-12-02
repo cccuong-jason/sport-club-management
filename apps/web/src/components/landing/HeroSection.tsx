@@ -1,6 +1,6 @@
 'use client'
 
-import { motion, Variants, useScroll, useTransform } from 'framer-motion'
+import { motion, type Variants, useScroll, useTransform } from 'framer-motion'
 import { SignInButton } from '@clerk/nextjs'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
@@ -24,7 +24,6 @@ export function HeroSection({
 
     // Parallax logic: y2 moves up faster, y1 moves down
     const y1 = useTransform(scrollYProgress, [0, 1], ["0%", "50%"])
-    const y2 = useTransform(scrollYProgress, [0, 1], ["0%", "-50%"])
 
     // Parent stagger variant
     const containerVariants: Variants = {
@@ -140,7 +139,7 @@ export function HeroSection({
                             <motion.div
                                 animate={{ y: [-20, 20, -20], rotateX: [10, 15, 10], rotateY: [-15, -10, -15] }}
                                 transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-                                className="relative w-full max-w-[700px] aspect-[4/3] bg-white/90 dark:bg-zinc-950/90 backdrop-blur-xl border border-zinc-200/50 dark:border-zinc-700/50 rounded-2xl shadow-[0_30px_60px_rgba(0,0,0,0.15)] dark:shadow-[0_30px_60px_rgba(0,0,0,0.6)] overflow-hidden flex flex-col"
+                                className="relative w-full max-w-[700px] aspect-[4/3] bg-white/90 dark:bg-zinc-950/90 backdrop-blur-xl border border-zinc-200/50 dark:border-zinc-700/50 rounded-2xl shadow-float overflow-hidden flex flex-col"
                             >
                                 {/* Top Bar (Header) */}
                                 <div className="h-12 w-full border-b border-zinc-200/50 dark:border-zinc-800/50 bg-zinc-50 dark:bg-zinc-900/50 flex items-center px-4 gap-4">
@@ -199,7 +198,7 @@ export function HeroSection({
                             <motion.div
                                 animate={{ y: [-15, 15, -15] }}
                                 transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-                                className="absolute z-30 bottom-10 -right-4 w-[180px] h-[360px] bg-white/90 dark:bg-zinc-950/90 backdrop-blur-xl border border-zinc-300/50 dark:border-zinc-700/50 rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] p-2 translate-z-20 rotate-y-[-10deg] rotate-x-[5deg]"
+                                className="absolute z-30 bottom-10 -right-4 w-[180px] h-[360px] bg-white/90 dark:bg-zinc-950/90 backdrop-blur-xl border border-zinc-300/50 dark:border-zinc-700/50 rounded-[2rem] shadow-float p-2 translate-z-20 rotate-y-[-10deg] rotate-x-[5deg]"
                             >
                                 <div className="w-full h-full border border-zinc-200 dark:border-zinc-800 rounded-[1.5rem] overflow-hidden flex flex-col bg-zinc-50 dark:bg-zinc-900">
                                     <div className="h-6 w-full flex justify-center pt-2">

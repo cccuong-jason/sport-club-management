@@ -1,10 +1,11 @@
+import type * as ReactDom from 'react-dom'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useFormStatus } from 'react-dom'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { ModeToggle } from '@/components/mode-toggle'
 
-jest.mock('@/components/ui/dropdown-menu', () => ({
+vi.mock('@/components/ui/dropdown-menu', () => ({
   DropdownMenu: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -59,17 +60,17 @@ test('ModeToggle flips from light to dark and back', async () => {
   expect(globalThis.__TEST_THEME__.setTheme).toHaveBeenLastCalledWith('light')
 })
 
-jest.mock('react-dom', () => ({
-  ...jest.requireActual('react-dom'),
-  useFormStatus: jest.fn(() => ({ pending: false })),
+vi.mock('react-dom', async () => ({
+  ...(await vi.importActual<typeof ReactDom>('react-dom')),
+  useFormStatus: vi.fn(() => ({ pending: false })),
 }))
 
 test('RemoveMemberButton blocks submit when confirmation is declined', async () => {
   const RemoveMemberButton = (await import('@/components/RemoveMemberButton')).default
-  const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false)
-  const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+  const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
-  render(<RemoveMemberButton memberName="Alex" removeAction={jest.fn()} />)
+  render(<RemoveMemberButton memberName="Alex" removeAction={vi.fn()} />)
 
   const event = new MouseEvent('click', { bubbles: true, cancelable: true })
   fireEvent(screen.getByRole('button', { name: 'Remove' }), event)
@@ -81,11 +82,11 @@ test('RemoveMemberButton blocks submit when confirmation is declined', async () 
 })
 
 test('RemoveMemberButton shows a pending label while submitting', async () => {
-  ;(useFormStatus as jest.Mock).mockReturnValueOnce({ pending: true })
+  ;(useFormStatus as unknown as ReturnType<typeof vi.fn>).mockReturnValueOnce({ pending: true })
   const RemoveMemberButton = (await import('@/components/RemoveMemberButton')).default
-  const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+  const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
-  render(<RemoveMemberButton memberName="Alex" removeAction={jest.fn()} />)
+  render(<RemoveMemberButton memberName="Alex" removeAction={vi.fn()} />)
 
   expect(screen.getByRole('button', { name: 'Removing...' })).toBeDisabled()
   consoleSpy.mockRestore()

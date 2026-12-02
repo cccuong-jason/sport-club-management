@@ -1,21 +1,23 @@
-import '@testing-library/jest-dom'
+import '@testing-library/jest-dom/vitest'
+import { cleanup } from '@testing-library/react'
+import { afterEach, beforeEach, vi } from 'vitest'
 import React from 'react'
 
 declare global {
-  // eslint-disable-next-line no-var
+   
   var __TEST_INTL__: {
     locale: string
     translate: (key: string) => string
   }
-  // eslint-disable-next-line no-var
+   
   var __TEST_ROUTER__: {
     pathname: string
-    replace: jest.Mock
+    replace: ReturnType<typeof vi.fn>
   }
-  // eslint-disable-next-line no-var
+   
   var __TEST_THEME__: {
     theme: string
-    setTheme: jest.Mock
+    setTheme: ReturnType<typeof vi.fn>
   }
 }
 
@@ -26,12 +28,12 @@ const intlState = {
 
 const routerState = {
   pathname: '/current-path',
-  replace: jest.fn(),
+  replace: vi.fn(),
 }
 
 const themeState = {
   theme: 'light',
-  setTheme: jest.fn(),
+  setTheme: vi.fn(),
 }
 
 Object.assign(globalThis, {
@@ -42,15 +44,15 @@ Object.assign(globalThis, {
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: jest.fn().mockImplementation((query: string) => ({
+  value: vi.fn().mockImplementation((query: string) => ({
     matches: false,
     media: query,
     onchange: null,
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-    addListener: jest.fn(),
-    removeListener: jest.fn(),
-    dispatchEvent: jest.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
   })),
 })
 
@@ -60,13 +62,13 @@ window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
   callback(rafTick)
   return rafTick
 }) as typeof window.requestAnimationFrame
-window.cancelAnimationFrame = jest.fn()
-Element.prototype.scrollIntoView = jest.fn()
+window.cancelAnimationFrame = vi.fn()
+Element.prototype.scrollIntoView = vi.fn()
 
 class MockObserver {
-  observe = jest.fn()
-  unobserve = jest.fn()
-  disconnect = jest.fn()
+  observe = vi.fn()
+  unobserve = vi.fn()
+  disconnect = vi.fn()
 }
 
 Object.assign(globalThis, {
@@ -74,7 +76,7 @@ Object.assign(globalThis, {
   IntersectionObserver: MockObserver,
 })
 
-jest.mock('next/image', () => ({
+vi.mock('next/image', () => ({
   __esModule: true,
   default: ({
     fill: _fill,
@@ -86,7 +88,7 @@ jest.mock('next/image', () => ({
   }) => React.createElement('img', props),
 }))
 
-jest.mock('next/link', () => ({
+vi.mock('next/link', () => ({
   __esModule: true,
   default: ({
     href,
@@ -96,7 +98,7 @@ jest.mock('next/link', () => ({
     React.createElement('a', { href, ...props }, children),
 }))
 
-jest.mock('next-intl', () => ({
+vi.mock('next-intl', () => ({
   useTranslations:
     (namespace?: string) =>
     (key: string) =>
@@ -104,16 +106,16 @@ jest.mock('next-intl', () => ({
   useLocale: () => globalThis.__TEST_INTL__.locale,
 }))
 
-jest.mock('next-themes', () => ({
+vi.mock('next-themes', () => ({
   useTheme: () => globalThis.__TEST_THEME__,
 }))
 
-jest.mock('@clerk/nextjs', () => ({
+vi.mock('@clerk/nextjs', () => ({
   SignInButton: ({ children }: { children: React.ReactNode }) =>
     React.createElement('div', { 'data-testid': 'sign-in-button' }, children),
 }))
 
-jest.mock('@/i18n/routing', () => ({
+vi.mock('@/i18n/routing', () => ({
   useRouter: () => globalThis.__TEST_ROUTER__,
   usePathname: () => globalThis.__TEST_ROUTER__.pathname,
   Link: ({
@@ -128,8 +130,8 @@ jest.mock('@/i18n/routing', () => ({
   },
 }))
 
-jest.mock('framer-motion', () => {
-  const ReactModule = require('react') as typeof React
+vi.mock('framer-motion', async () => {
+  const ReactModule = await vi.importActual<typeof React>('react')
 
   const motion = new Proxy(
     {},
@@ -179,7 +181,7 @@ jest.mock('framer-motion', () => {
     useTransform: (_value: unknown, _input: unknown, output: unknown[]) => output[0],
     useMotionValue: (initial: number) => ({
       get: () => initial,
-      set: jest.fn(),
+      set: vi.fn(),
     }),
     useSpring: (value: unknown) => value,
   }
@@ -193,4 +195,8 @@ beforeEach(() => {
   globalThis.__TEST_THEME__.theme = 'light'
   globalThis.__TEST_THEME__.setTheme.mockReset()
   rafTick = 0
+})
+
+afterEach(() => {
+  cleanup()
 })

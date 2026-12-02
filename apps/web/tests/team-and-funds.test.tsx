@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { FundsTabs } from '@/components/funds/FundsTabs'
 import { TeamList } from '@/components/team/TeamList'
 
-jest.mock('@/components/ui/tabs', () => {
-  const ReactModule = require('react') as typeof React
+vi.mock('@/components/ui/tabs', async () => {
+  const ReactModule = await vi.importActual<typeof React>('react')
   const TabsContext = ReactModule.createContext<{
     value: string
     setValue: (value: string) => void
@@ -57,22 +57,22 @@ jest.mock('@/components/ui/tabs', () => {
   }
 })
 
-jest.mock('@/components/ui/card', () => ({
+vi.mock('@/components/ui/card', () => ({
   Card: ({ children }: { children: React.ReactNode }) => <section>{children}</section>,
   CardHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   CardTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
   CardContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
-jest.mock('@/components/ui/input', () => ({
+vi.mock('@/components/ui/input', () => ({
   Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
 }))
 
-jest.mock('@/components/team/MemberCard', () => ({
+vi.mock('@/components/team/MemberCard', () => ({
   MemberCard: ({ member }: { member: { name: string } }) => <div>{member.name}</div>,
 }))
 
-jest.mock('@/components/team/AddMemberForm', () => ({
+vi.mock('@/components/team/AddMemberForm', () => ({
   AddMemberForm: () => <div>Add member form</div>,
 }))
 

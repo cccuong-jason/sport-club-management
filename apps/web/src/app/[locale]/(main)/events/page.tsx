@@ -2,7 +2,7 @@ import { connectDB } from '@/lib/db'
 import { Event } from '@/models/Event'
 import { Season } from '@/models/Season'
 import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@/lib/rbac'
+import { isAdmin } from '@scm/core'
 import { CreateEventForm } from '@/components/events/CreateEventForm'
 import { EventsList } from '@/components/events/EventsList'
 

@@ -3,15 +3,15 @@ import { Vote } from '@/models/Vote'
 import { Event } from '@/models/Event'
 import { User } from '@/models/User'
 import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@/lib/rbac'
-import { decryptSelections } from '@/lib/crypto'
-import { tallyVotes, sortWithTiebreakers } from '@/lib/scoring'
+import { isAdmin } from '@scm/core'
+import { decryptSelections } from '@scm/core'
+import { tallyVotes, sortWithTiebreakers } from '@scm/core'
 import { redirect } from 'next/navigation'
 import { VotingForm } from '@/components/voting/VotingForm'
 import { announceResults } from '@/app/[locale]/(main)/voting/actions'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Medal, Eye, EyeOff } from 'lucide-react'
+import { Medal, Eye } from 'lucide-react'
 
 export default async function VotingPage(props: { params: Promise<{ matchId: string }> }) {
   const { matchId } = await props.params
@@ -47,7 +47,9 @@ export default async function VotingPage(props: { params: Promise<{ matchId: str
         if (obj.first) decoded.push({ playerId: obj.first, placement: 1 })
         if (obj.second) decoded.push({ playerId: obj.second, placement: 2 })
         if (obj.third) decoded.push({ playerId: obj.third, placement: 3 })
-      } catch { }
+      } catch {
+        // Undecryptable vote (key rotated or corrupt): skip it rather than fail the page.
+      }
     }
     const tallied = tallyVotes(decoded)
     return sortWithTiebreakers(tallied)
@@ -65,7 +67,9 @@ export default async function VotingPage(props: { params: Promise<{ matchId: str
       let selections = { first: '', second: '', third: '' }
       try {
         selections = JSON.parse(decryptSelections(v.selectionsEnc))
-      } catch { }
+      } catch {
+        // Undecryptable vote (key rotated or corrupt): skip it rather than fail the page.
+      }
 
       return {
         _id: v._id.toString(),

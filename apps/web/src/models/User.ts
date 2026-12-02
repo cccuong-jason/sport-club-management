@@ -7,9 +7,7 @@ const UserSchema = new Schema({
   position: String,
   phoneNumber: String,
   dateOfBirth: Date,
-  citizenId: String,
   photoUrl: String,
-  passwordHash: String,
 }, { timestamps: true })
 
 export type IUser = {
@@ -20,7 +18,6 @@ export type IUser = {
   position?: string
   phoneNumber?: string
   dateOfBirth?: Date
-  citizenId?: string
   photoUrl?: string
 }
 

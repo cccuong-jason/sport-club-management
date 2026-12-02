@@ -3,13 +3,13 @@
 import { revalidatePath } from 'next/cache'
 import { connectDB } from '@/lib/db'
 import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@/lib/rbac'
+import { isAdmin } from '@scm/core'
 import { Season } from '@/models/Season'
-import { buildSeasonCreateInput } from '@/lib/seasons'
+import { buildSeasonCreateInput } from '@scm/core'
 
 export async function createSeason(formData: FormData) {
   const authUser = await getAuthUser()
-  if (!authUser || !isAdmin(authUser.role)) return
+  if (!authUser?.activeClubId || !isAdmin(authUser.role)) return
 
   await connectDB()
 
@@ -19,7 +19,7 @@ export async function createSeason(formData: FormData) {
       startDate: String(formData.get('startDate') || ''),
       endDate: String(formData.get('endDate') || ''),
     },
-    authUser
+    { clubId: authUser.activeClubId, userId: authUser.mongoId }
   )
 
   await Season.create(payload)

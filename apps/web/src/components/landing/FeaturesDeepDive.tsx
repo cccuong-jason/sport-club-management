@@ -69,7 +69,7 @@ export function FeaturesDeepDive() {
                                     onClick={() => setActiveTab(tab.id)}
                                     className={`
                                         relative flex items-center justify-center gap-3 px-8 py-4 rounded-none font-bold text-sm tracking-wider uppercase transition-all duration-300 border
-                                        ${isActive ? 'text-zinc-950 bg-primary border-primary shadow-[4px_4px_0px_rgba(0,0,0,0.1)] dark:shadow-[4px_4px_0px_#ffffff]' : 'text-zinc-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-white hover:border-zinc-300 dark:hover:border-zinc-700'}
+                                        ${isActive ? 'text-zinc-950 bg-primary border-primary shadow-offset' : 'text-zinc-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-white hover:border-zinc-300 dark:hover:border-zinc-700'}
                                     `}
                                 >
                                     <tab.icon className="h-5 w-5" />

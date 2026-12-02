@@ -1,7 +1,7 @@
 import { connectDB } from '@/lib/db'
-import { User, IUser } from '@/models/User'
+import { User, type IUser } from '@/models/User'
 import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@/lib/rbac'
+import { isAdmin } from '@scm/core'
 import { notFound, redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 

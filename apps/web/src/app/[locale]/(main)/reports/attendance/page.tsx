@@ -2,7 +2,7 @@ import { connectDB } from '@/lib/db'
 import { Attendance } from '@/models/Attendance'
 import { User } from '@/models/User'
 import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@/lib/rbac'
+import { isAdmin } from '@scm/core'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 
 async function computeAttendance() {
