@@ -1,5 +1,5 @@
 import { SeasonInput } from '@scm/contract'
-import { DomainError, type ClubContext } from './context'
+import { DomainError, type ClubScope } from './context'
 
 export type SeasonFormInput = { name: string; startDate: string; endDate: string }
 
@@ -15,6 +15,6 @@ export function validateSeasonFormInput(input: SeasonFormInput) {
   }
 }
 
-export function buildSeasonCreateInput(input: SeasonFormInput, ctx: ClubContext) {
+export function buildSeasonCreateInput(input: SeasonFormInput, ctx: ClubScope) {
   return { ...validateSeasonFormInput(input), clubId: ctx.clubId, createdBy: ctx.userId }
 }

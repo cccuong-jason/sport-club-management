@@ -1,5 +1,5 @@
 import { EventInput } from '@scm/contract'
-import { DomainError, type ClubContext } from './context'
+import { DomainError, type ClubScope } from './context'
 
 export type EventFormInput = {
   title: string
@@ -18,7 +18,7 @@ export function validateEventFormInput(input: EventFormInput) {
   return { ...parsed.data, date, seasonId: parsed.data.seasonId ?? null }
 }
 
-export function buildEventCreateInput(input: EventFormInput, ctx: ClubContext) {
+export function buildEventCreateInput(input: EventFormInput, ctx: ClubScope) {
   const parsed = validateEventFormInput(input)
   return { ...parsed, clubId: ctx.clubId, createdBy: ctx.userId }
 }
