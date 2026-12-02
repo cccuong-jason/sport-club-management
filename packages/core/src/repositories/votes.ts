@@ -13,7 +13,14 @@ import { decryptSelections, encryptSelections } from '../security/vote-crypto'
 import { assertId, notFound, requireAdmin } from './guards'
 import { activeMemberIds, assertActiveMembers } from './members'
 
-export type Ballot = { first: string; second: string; third: string }
+export type Rank = 'first' | 'second' | 'third'
+export type Ballot = {
+  first: string
+  second: string
+  third: string
+  /** Why each pick was made (free text / preset reasons). Encrypted with the picks. */
+  reasons?: Partial<Record<Rank, string[]>>
+}
 
 export type MvpResult = {
   playerId: string
@@ -77,7 +84,14 @@ export async function submitVote(db: Database, ctx: ClubContext, matchId: string
         clubId: ctx.clubId,
         matchId: id,
         voterId: ctx.userId,
-        selectionsEnc: encryptSelections(JSON.stringify(ballot)),
+        selectionsEnc: encryptSelections(
+          JSON.stringify({
+            first: ballot.first,
+            second: ballot.second,
+            third: ballot.third,
+            reasons: ballot.reasons ?? {},
+          }),
+        ),
       })
       .onConflictDoNothing()
       .returning({ id: votes.id })

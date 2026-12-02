@@ -167,6 +167,10 @@ const cases: Record<string, () => Promise<void>> = {
     const r = await repos.markAllAttendance(t.db, adminCtx(A), A.trainingId, 'present')
     expect(r.marked).toBe(4) // A's admin + 3 active members; never B's, never pending
   },
+  recentEventAttendance: async () => {
+    const r = await repos.recentEventAttendance(t.db, adminCtx(A), { now: new Date('2027-01-01') })
+    expect(r.map((e) => e.eventId).sort()).toEqual([A.trainingId, A.matchId].sort())
+  },
   attendanceReport: async () => {
     const r = await repos.attendanceReport(t.db, adminCtx(A))
     expect(r.rows.map((x) => x.userId).sort()).toEqual([A.admin, A.m1, A.m2, A.m3].sort())
