@@ -7,7 +7,6 @@
     "Header": {
       "howItWorks": "How It Works",
       "features": "Features",
-      "testimonials": "Testimonials",
       "dashboard": "Dashboard →",
       "getStarted": "Get Started →"
     },
@@ -30,11 +29,6 @@
         "updated": "Match fees updated",
         "next": "Next Match"
       }
-    },
-    "SocialProof": {
-      "matches": "Matches Played",
-      "players": "Active Players",
-      "funds": "Funds Managed"
     },
     "HowItWorks": {
       "title": "Clear Path to the Pitch",
@@ -104,46 +98,6 @@
         "pending": "PENDING",
         "out": "OUT",
         "clubBalance": "Club Balance"
-      }
-    },
-    "Showcases": {
-      "heading1": "Proven",
-      "heading2": "Results.",
-      "description": "Management systems that deliver tangible improvements to your club's efficiency, turnout, and financial health.",
-      "items": {
-        "attendance": {
-          "title": "ATTENDANCE VISIBILITY",
-          "description": "Clubs report perfect visibility into who is showing up to match days."
-        },
-        "time": {
-          "title": "TIME SAVED",
-          "description": "Average time saved per week by managers cutting out WhatsApp chasing."
-        },
-        "finance": {
-          "title": "FEE RECOVERY",
-          "description": "Increase in recovered match fees through transparent digital ledgers."
-        }
-      }
-    },
-    "Testimonials": {
-      "title": "Player Feedback",
-      "heading": "Built for the game.",
-      "items": {
-        "1": {
-          "body": "This app transformed how we run Sunday League. We used to chase people down on WhatsApp for subs and attendance. Now it's completely automated.",
-          "author": "Marcus T.",
-          "role": "Club Manager"
-        },
-        "2": {
-          "body": "Finally, a clean interface for amateur sports. It looks professional, and our players actually enjoy checking the app to see who is coming to training.",
-          "author": "Sarah Jenkins",
-          "role": "Team Captain"
-        },
-        "3": {
-          "body": "The finance tracking alone makes it worth it. Knowing exactly who has paid match fees and what our remaining pitch budget is saves me hours of headache.",
-          "author": "David Chen",
-          "role": "Treasurer"
-        }
       }
     },
     "FinalCta": {

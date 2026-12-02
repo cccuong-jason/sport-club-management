@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { CalendarDays, DollarSign, Users, Activity } from 'lucide-react'
+import { motion, AnimatePresence } from './motion'
+import { CalendarDays, Wallet, Users, Activity } from 'lucide-react'
 
 import { useTranslations } from 'next-intl'
 
@@ -21,7 +21,7 @@ export function FeaturesDeepDive() {
     {
       id: 'finance',
       title: t('tabs.finance.title'),
-      icon: DollarSign,
+      icon: Wallet,
       heading: t('tabs.finance.heading'),
       content: t('tabs.finance.content'),
     },

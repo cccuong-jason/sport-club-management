@@ -1,6 +1,6 @@
 'use client'
 
-import { motion } from 'framer-motion'
+import { motion } from './motion'
 import { UserPlus, Calendar, CreditCard } from 'lucide-react'
 import { useRef } from 'react'
 

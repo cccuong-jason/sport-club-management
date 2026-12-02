@@ -1,22 +1,14 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { SignInButton } from '@clerk/nextjs'
+import { motion } from './motion'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { Menu } from 'lucide-react'
 import { ModeToggle } from '@/components/mode-toggle'
 import { useTranslations } from 'next-intl'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
 
-export function LandingHeader({
-  userId,
-  authEnabled = true,
-}: {
-  userId: string | null
-  authEnabled?: boolean
-}) {
+export function LandingHeader({ userId }: { userId: string | null }) {
   const t = useTranslations('Landing.Header')
 
   return (
@@ -36,7 +28,7 @@ export function LandingHeader({
 
         {/* Desktop Navigation - Pill Shape */}
         <nav className="hidden lg:flex items-center justify-center absolute left-1/2 -translate-x-1/2 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-full px-8 py-3">
-          <ul className="flex items-center gap-10 text-sm font-bold tracking-[0.1em] uppercase text-muted-foreground font-heading">
+          <ul className="flex items-center gap-10 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             <li>
               <Link
                 href="#how-it-works"
@@ -51,14 +43,6 @@ export function LandingHeader({
                 className="hover:text-zinc-900 dark:hover:text-white transition-colors"
               >
                 {t('features')}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="#testimonials"
-                className="hover:text-zinc-900 dark:hover:text-white transition-colors"
-              >
-                {t('testimonials')}
               </Link>
             </li>
           </ul>
@@ -76,7 +60,7 @@ export function LandingHeader({
               <Link href="/dashboard">{t('dashboard')}</Link>
             </Button>
           ) : (
-            <UnauthenticatedCta label={t('getStarted')} authEnabled={authEnabled} />
+            <UnauthenticatedCta label={t('getStarted')} />
           )}
         </div>
 
@@ -84,20 +68,14 @@ export function LandingHeader({
         <div className="lg:hidden flex items-center gap-2">
           <LanguageSwitcher />
           <ModeToggle />
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-zinc-900 dark:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              >
-                <Menu className="h-6 w-6" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent
-              side="right"
-              className="bg-white dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 p-6 flex flex-col justify-between"
+          <details className="group relative">
+            <summary
+              className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-md hover:bg-muted [&::-webkit-details-marker]:hidden"
+              aria-label="Menu"
             >
+              <Menu className="h-6 w-6" aria-hidden />
+            </summary>
+            <div className="fixed inset-x-0 top-16 z-50 flex flex-col justify-between gap-8 border-b bg-background p-6 shadow-float">
               <nav className="mt-12">
                 <ul className="flex flex-col gap-6 text-2xl font-black tracking-tighter uppercase text-zinc-600 dark:text-zinc-400 font-heading">
                   <li>
@@ -116,14 +94,6 @@ export function LandingHeader({
                       {t('features')}
                     </Link>
                   </li>
-                  <li>
-                    <Link
-                      href="#testimonials"
-                      className="text-zinc-900 dark:text-white hover:text-primary dark:hover:text-primary transition-colors block"
-                    >
-                      {t('testimonials')}
-                    </Link>
-                  </li>
                 </ul>
               </nav>
 
@@ -137,16 +107,11 @@ export function LandingHeader({
                     <Link href="/dashboard">{t('dashboard')}</Link>
                   </Button>
                 ) : (
-                  <UnauthenticatedCta
-                    label={t('getStarted')}
-                    size="lg"
-                    fullWidth
-                    authEnabled={authEnabled}
-                  />
+                  <UnauthenticatedCta label={t('getStarted')} size="lg" fullWidth />
                 )}
               </div>
-            </SheetContent>
-          </Sheet>
+            </div>
+          </details>
         </div>
       </div>
     </motion.header>
@@ -157,24 +122,12 @@ function UnauthenticatedCta({
   label,
   size,
   fullWidth = false,
-  authEnabled = true,
 }: {
   label: string
   size?: 'default' | 'lg'
   fullWidth?: boolean
-  authEnabled?: boolean
 }) {
   const className = `${fullWidth ? 'w-full ' : ''}bg-primary text-primary-foreground hover:bg-primary/90 font-bold rounded-none uppercase tracking-wider ${size === 'lg' ? 'px-6 text-lg ' : 'px-6 text-sm '}transition-colors border border-transparent hover:border-zinc-200`
-
-  if (authEnabled) {
-    return (
-      <SignInButton mode="modal" forceRedirectUrl="/dashboard">
-        <Button size={size} className={className}>
-          {label}
-        </Button>
-      </SignInButton>
-    )
-  }
 
   return (
     <Button asChild size={size} className={className}>

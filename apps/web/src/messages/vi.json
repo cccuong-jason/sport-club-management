@@ -8,7 +8,6 @@
       "about": "Giới thiệu",
       "features": "Tính Năng",
       "howItWorks": "Cách Hoạt Động",
-      "testimonials": "Đánh Giá",
       "dashboard": "Bảng điều khiển →",
       "getStarted": "Bắt đầu →"
     },
@@ -31,11 +30,6 @@
         "updated": "Đã cập nhật phí trận đấu",
         "next": "Trận đấu tiếp theo"
       }
-    },
-    "SocialProof": {
-      "matches": "Trận đấu",
-      "players": "Cầu thủ",
-      "funds": "Quỹ quản lý"
     },
     "HowItWorks": {
       "title": "Con đường rõ ràng ra sân",
@@ -105,46 +99,6 @@
         "pending": "CHỜ DUYỆT",
         "out": "VẮNG",
         "clubBalance": "Số Dư CLB"
-      }
-    },
-    "Showcases": {
-      "heading1": "Thành Quả",
-      "heading2": "Thực Tế.",
-      "description": "Hệ thống quản lý mang lại những cải thiện rõ rệt cho hiệu quả, sự tham gia và sức khỏe tài chính của câu lạc bộ.",
-      "items": {
-        "attendance": {
-          "title": "TỶ LỆ THAM GIA",
-          "description": "Các câu lạc bộ báo cáo khả năng kiểm soát hoàn hảo về những người có mặt trong ngày thi đấu."
-        },
-        "time": {
-          "title": "THỜI GIAN TIẾT KIỆM",
-          "description": "Thời gian trung bình tiết kiệm mỗi tuần của các nhà quản lý nhờ cắt giảm việc chạy theo tin nhắn."
-        },
-        "finance": {
-          "title": "THU HỒI PHÍ",
-          "description": "Sự gia tăng trong việc thu hồi phí trận đấu thông qua sổ cái kỹ thuật số minh bạch."
-        }
-      }
-    },
-    "Testimonials": {
-      "title": "Đánh giá từ cầu thủ",
-      "heading": "Dành cho sân cỏ.",
-      "items": {
-        "1": {
-          "body": "Ứng dụng này đã thay đổi cách chúng tôi điều hành. Chúng tôi từng phải chạy theo mọi người trên nhóm chat để thu tiền và điểm danh. Bây giờ nó hoàn toàn tự động.",
-          "author": "Minh T.",
-          "role": "Quản Lý CLB"
-        },
-        "2": {
-          "body": "Cuối cùng cũng có một giao diện sạch sẽ cho thể thao nghiệp dư. Nó trông chuyên nghiệp và các cầu thủ của chúng tôi thực sự thích kiểm tra ứng dụng.",
-          "author": "Hoàng Yến",
-          "role": "Đội Trưởng"
-        },
-        "3": {
-          "body": "Chỉ riêng việc theo dõi tài chính thôi đã đáng giá rồi. Biết chính xác ai đã trả phí trận đấu và ngân sách sân bóng còn lại là bao nhiêu giúp tôi tiết kiệm hàng giờ.",
-          "author": "Thành Trần",
-          "role": "Thủ Quỹ"
-        }
       }
     },
     "FinalCta": {
