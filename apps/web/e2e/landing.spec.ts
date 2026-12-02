@@ -17,9 +17,10 @@ test('landing has no horizontal scroll', async ({ page }) => {
 })
 
 test('landing passes axe (serious/critical)', async ({ page }) => {
-  // Known: the legacy landing still has contrast failures (decorative lime text, a fake stat).
-  // Phase 0 PR 3 rewrites it; when this starts passing, Playwright fails it: delete this line.
-  test.fail(true, 'legacy landing contrast, fixed by the PR 3 landing rewrite')
+  // Known: the legacy landing still has contrast failures (decorative lime text on dark sections).
+  // The server-component landing rewrite (docs/status.md) fixes it; when this starts passing,
+  // Playwright fails it: delete this line.
+  test.fail(true, 'legacy landing contrast, fixed by the landing rewrite follow-up')
   await page.goto('/vi')
   await expectNoSeriousA11yViolations(page)
 })

@@ -1,7 +1,25 @@
 import { defineConfig, devices } from '@playwright/test'
 
+import { fileURLToPath } from 'node:url'
+
 const PORT = Number(process.env.E2E_PORT ?? 3100)
-const baseURL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${PORT}`
+// localhost, not 127.0.0.1: Next builds absolute redirects with "localhost".
+const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`
+const dataDir = fileURLToPath(new URL('../../.data/', import.meta.url))
+
+/**
+ * Self-contained server for e2e: a seeded PGlite database and test sign-in
+ * (lib/server/test-auth.ts). Clerk must not be configured for this run.
+ */
+const serverEnv = {
+  DATABASE_URL: `pglite://${dataDir}e2e-db`,
+  LOCAL_UPLOADS_DIR: `${dataDir}e2e-uploads`,
+  SCM_TEST_AUTH: '1',
+  SCM_TEST_AUTH_SECRET: 'e2e-only-secret-not-for-production',
+  VOTE_ENC_KEY: 'e2e-vote-key',
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: '',
+  CLERK_SECRET_KEY: '',
+}
 
 /**
  * E2E runs against a production build (`pnpm build` first). Two viewports
@@ -9,7 +27,9 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${PORT}`
  */
 export default defineConfig({
   testDir: './e2e',
-  fullyParallel: true,
+  // One embedded database behind one server: run serially.
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
@@ -35,9 +55,10 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `pnpm exec next start -p ${PORT} -H 127.0.0.1`,
+        command: `pnpm exec tsx e2e/seed.ts && pnpm exec next start -p ${PORT} -H localhost`,
+        env: serverEnv,
         url: baseURL,
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: false,
         timeout: 60_000,
       },
 })

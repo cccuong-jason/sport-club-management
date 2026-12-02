@@ -21,7 +21,14 @@ no tests.
   CI service container) variant is a follow-up when a Docker-backed run is wanted; nothing in the
   tests is PGlite-specific apart from `test/helpers/db.ts`.
 - **E2E:** Playwright against a production build at 390px and 1440px, with axe checks
-  (serious/critical WCAG A/AA violations fail). Smoke tests cover the main flows.
+  (serious/critical WCAG A/AA violations fail). Smoke tests cover the main flows (dashboard,
+  team, create event + RSVP, dues paid, match-fee report, admin-only guard).
+  The e2e server is self-contained: `e2e/seed.ts` builds a PGlite database (real migrations +
+  a demo club) and the app signs users in through a **test-only auth mode**
+  (`apps/web/src/lib/server/test-auth.ts`): an HMAC-signed cookie set by `/api/test-auth`,
+  active only when `SCM_TEST_AUTH=1`, a secret is set **and Clerk is not configured**. A
+  deployment with Clerk keys can never use it; without Clerk keys there is no real sign-in to
+  shadow. Real Clerk flows need Clerk testing tokens and a dev instance (follow-up).
 - `pnpm verify` runs unit tests; integration and e2e run as separate CI jobs.
 
 ## Consequences
