@@ -62,7 +62,7 @@ Done in PR 1:
 | 18 routes over the first-load JS budget (landing 284 KB vs 120; dashboard 369 KB vs 180; root layout alone ~176 KB) | `apps/web/bundle-baseline.json` | PR 3 and follow-ups: Clerk provider off public pages, no framer-motion on landing, Recharts and the date picker lazy or replaced |
 | Files still using `any` (Mongoose pages) | `LEGACY_ANY_FILES` in `eslint.config.mjs` | PR 3 |
 | Mongoose models and `lib/db.ts` | `LEGACY_MONGOOSE_FILES` in `eslint.config.mjs` | PR 3 |
-| Landing axe contrast failures | `e2e/landing.spec.ts` (`test.fail`) | PR 3 landing rewrite |
+| Landing axe contrast failures | `e2e/landing.spec.ts` (`test.skip`) | PR 3 |
 | Tailwind palette classes (`bg-zinc-*`, `text-blue-*`) instead of tokens | many components | Replaced as files are touched |
 | Dashboard strings not in `messages/*.json` | `(main)/**` | PR 3 and follow-ups |
 
