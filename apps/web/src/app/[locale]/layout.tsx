@@ -1,15 +1,11 @@
 import '../globals.css'
 import { Anton, Be_Vietnam_Pro } from 'next/font/google'
 import type { ReactNode } from 'react'
-import { ClerkProvider } from '@clerk/nextjs'
-
-import { Toaster } from '@/components/ui/sonner'
 
 import { ThemeProvider } from '@/components/theme-provider'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
-import { isClerkConfigured } from '@/lib/clerk-env'
 
 const display = Anton({
   subsets: ['latin', 'vietnamese'],
@@ -48,38 +44,20 @@ export default async function RootLayout({
   const resolvedParams = await params
   const locale = resolvedParams.locale
   const messages = await getMessages()
-  const clerkConfigured = isClerkConfigured()
 
   return (
     <html lang={locale} className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
       <body className="min-h-screen bg-background text-foreground font-sans antialiased">
-        {clerkConfigured ? (
-          <ClerkProvider>
-            <NextIntlClientProvider messages={messages}>
-              <ThemeProvider
-                attribute="class"
-                defaultTheme="system"
-                enableSystem
-                disableTransitionOnChange
-              >
-                {children}
-                <Toaster />
-              </ThemeProvider>
-            </NextIntlClientProvider>
-          </ClerkProvider>
-        ) : (
-          <NextIntlClientProvider messages={messages}>
-            <ThemeProvider
-              attribute="class"
-              defaultTheme="system"
-              enableSystem
-              disableTransitionOnChange
-            >
-              {children}
-              <Toaster />
-            </ThemeProvider>
-          </NextIntlClientProvider>
-        )}
+        <NextIntlClientProvider messages={messages}>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+            {children}
+          </ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   )

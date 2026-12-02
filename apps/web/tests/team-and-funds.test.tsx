@@ -82,8 +82,22 @@ test('TeamList groups members, filters by search, and shows the admin tools', as
       isAdmin
       currentUserId="1"
       members={[
-        { _id: '1', name: 'Alice', email: 'alice@example.com', role: 'admin' },
-        { _id: '2', name: 'Bob', email: 'bob@example.com', role: 'member' },
+        {
+          userId: '1',
+          name: 'Alice',
+          position: 'Thủ môn',
+          photoUrl: null,
+          role: 'admin',
+          status: 'active',
+        },
+        {
+          userId: '2',
+          name: 'Bob',
+          position: 'Tiền đạo',
+          photoUrl: null,
+          role: 'member',
+          status: 'active',
+        },
       ]}
     />,
   )
@@ -93,7 +107,7 @@ test('TeamList groups members, filters by search, and shows the admin tools', as
   expect(screen.getByText('Alice')).toBeInTheDocument()
   expect(screen.getByText('Bob')).toBeInTheDocument()
 
-  await user.type(screen.getByPlaceholderText('Tìm kiếm thành viên...'), 'alice')
+  await user.type(screen.getByPlaceholderText('Tìm kiếm thành viên...'), 'thủ môn')
   expect(screen.getByText('Alice')).toBeInTheDocument()
   expect(screen.getByText('Không tìm thấy cầu thủ nào.')).toBeInTheDocument()
 })
@@ -103,7 +117,16 @@ test('TeamList hides admin tools for regular members', () => {
     <TeamList
       isAdmin={false}
       currentUserId="2"
-      members={[{ _id: '2', name: 'Bob', email: 'bob@example.com', role: 'member' }]}
+      members={[
+        {
+          userId: '2',
+          name: 'Bob',
+          position: null,
+          photoUrl: null,
+          role: 'member',
+          status: 'active',
+        },
+      ]}
     />,
   )
 

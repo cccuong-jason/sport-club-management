@@ -1,220 +1,103 @@
-import { connectDB } from '@/lib/db'
-import { Season } from '@/models/Season'
-import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@scm/core'
-import { User } from '@/models/User'
-import { Vote } from '@/models/Vote'
-import { Attendance } from '@/models/Attendance'
-import { ClubMember } from '@/models/ClubMember'
-import { decryptSelections } from '@scm/core'
-import { tallyVotes, sortWithTiebreakers, attendancePoint } from '@scm/core'
-import { getEligibleClubMemberIds } from '@scm/core'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { createSeason } from './actions'
+import { SCORING, listSeasons, seasonStandings } from '@scm/core'
+import { CreateSeasonForm } from '@/components/seasons/CreateSeasonForm'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Link } from '@/i18n/routing'
+import { formatDate } from '@/lib/format'
+import { getDb } from '@/lib/server/db'
+import { requireClub } from '@/lib/server/session'
+import { cn } from '@/lib/utils'
 
-async function listSeasons(clubId?: string) {
-  await connectDB()
-  if (!clubId) return []
-  return Season.find({ clubId }).sort({ startDate: -1 }).lean<any>()
-}
+const fmt = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
 
-export default async function SeasonsPage() {
-  const authUser = await getAuthUser()
-  const seasons = await listSeasons(authUser?.activeClubId)
+export default async function SeasonsPage(props: { searchParams: Promise<{ season?: string }> }) {
+  const { season: seasonParam } = await props.searchParams
+  const { ctx } = await requireClub()
+  const db = await getDb()
+  const seasons = await listSeasons(db, ctx)
+  const selected = seasons.find((s) => s.id === seasonParam) ?? null
+  const rows = await seasonStandings(db, ctx, selected?.id ?? null)
+
   return (
-    <main className="space-y-8">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Seasons</h1>
+        <h1 className="font-heading text-3xl uppercase">Mùa giải & bảng xếp hạng</h1>
         <p className="text-muted-foreground">
-          Manage competitive seasons and view historical leaderboards.
+          Điểm = điểm MVP (hạng 1/2/3 = {SCORING.placement[1]}/{SCORING.placement[2]}/
+          {SCORING.placement[3]}) + điểm chuyên cần (có mặt = {SCORING.attendance.present} ÷{' '}
+          {SCORING.seasonAttendanceDivisor}).
         </p>
       </div>
 
-      {isAdmin(authUser?.role) && <CreateSeasonForm />}
+      {ctx.role === 'admin' && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Tạo mùa giải</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <CreateSeasonForm />
+          </CardContent>
+        </Card>
+      )}
 
-      <div className="grid grid-cols-1 gap-6">
-        {seasons.map((s: any) => (
-          <SeasonRow key={s._id} season={s} />
-        ))}
-        {seasons.length === 0 && (
-          <div className="text-center py-10 text-muted-foreground bg-white rounded-lg border border-dashed">
-            No seasons created yet.
-          </div>
-        )}
-      </div>
-    </main>
-  )
-}
-
-function CreateSeasonForm() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Create New Season</CardTitle>
-        <CardDescription>
-          Define a new time range for tracking points and MVP stats.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form action={createSeason} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="space-y-2">
-              <Label htmlFor="name">Season Name</Label>
-              <Input name="name" id="name" placeholder="e.g. Summer 2025" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="startDate">Start Date</Label>
-              <Input name="startDate" id="startDate" type="date" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="endDate">End Date</Label>
-              <Input name="endDate" id="endDate" type="date" required />
-            </div>
-          </div>
-          <Button type="submit">Create Season</Button>
-        </form>
-      </CardContent>
-    </Card>
-  )
-}
-
-async function computeLeaderboard(from: Date, to: Date, clubId?: string) {
-  await connectDB()
-  const memberships = await ClubMember.find().lean<any[]>()
-  const eligibleUserIds = getEligibleClubMemberIds(
-    memberships.map((membership) => ({
-      clubId: String(membership.clubId),
-      userId: String(membership.userId),
-      status: membership.status,
-    })),
-    clubId,
-  )
-
-  if (eligibleUserIds.length === 0) {
-    return { users: [], entries: [] }
-  }
-
-  const users = await User.find({ _id: { $in: eligibleUserIds } }).lean<any>()
-  const votes = await Vote.find(clubId ? { clubId } : {}).lean<any>()
-  const decoded: Array<{ playerId: string; placement: 1 | 2 | 3 }> = []
-  for (const v of votes) {
-    try {
-      const d = JSON.parse(decryptSelections(v.selectionsEnc))
-      if (eligibleUserIds.includes(d.first)) decoded.push({ playerId: d.first, placement: 1 })
-      if (eligibleUserIds.includes(d.second)) decoded.push({ playerId: d.second, placement: 2 })
-      if (eligibleUserIds.includes(d.third)) decoded.push({ playerId: d.third, placement: 3 })
-    } catch {
-      // Undecryptable vote: skip it rather than fail the page.
-    }
-  }
-  const voteTallies = tallyVotes(decoded)
-  const attendance = await Attendance.find(clubId ? { clubId } : {}).lean<any>()
-  const attendanceTallies: Record<string, number> = {}
-  for (const a of attendance) {
-    const created = new Date(a.createdAt)
-    if (from && created < from) continue
-    if (to && created > to) continue
-    const id = String(a.userId)
-    if (!eligibleUserIds.includes(id)) continue
-    attendanceTallies[id] = (attendanceTallies[id] || 0) + attendancePoint(a.status)
-  }
-
-  const combined = voteTallies.map((v) => ({
-    playerId: v.playerId,
-    total: v.total + (attendanceTallies[v.playerId] ? attendanceTallies[v.playerId] / 4 : 0),
-    firsts: v.firsts,
-    seconds: v.seconds,
-    thirds: v.thirds,
-    mvpPoints: v.total,
-    attendancePoints: attendanceTallies[v.playerId] || 0,
-  }))
-
-  for (const u of users) {
-    const id = String(u._id)
-    if (!combined.find((c) => c.playerId === id)) {
-      combined.push({
-        playerId: id,
-        total: attendanceTallies[id] ? attendanceTallies[id] / 4 : 0,
-        firsts: 0,
-        seconds: 0,
-        thirds: 0,
-        mvpPoints: 0,
-        attendancePoints: attendanceTallies[id] || 0,
-      })
-    }
-  }
-  return { users, entries: sortWithTiebreakers(combined) }
-}
-
-async function Leaderboard({ season }: { season: any }) {
-  const { users, entries } = await computeLeaderboard(
-    new Date(season.startDate),
-    new Date(season.endDate),
-    String(season.clubId),
-  )
-  return (
-    <div className="mt-4 rounded-md border bg-white overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-blue-800 text-white">
-            <tr>
-              <th className="px-4 py-3 text-left font-bold">Name</th>
-              <th className="px-4 py-3 text-right font-bold">Chuyên cần</th>
-              <th className="px-4 py-3 text-right font-bold">Thái độ thi đấu</th>
-              <th className="px-4 py-3 text-right font-bold">Tiến bộ cá nhân</th>
-              <th className="px-4 py-3 text-right font-bold">Đóng góp ngoài sân</th>
-              <th className="px-4 py-3 text-right font-bold">MVP</th>
-              <th className="px-4 py-3 text-right font-bold bg-green-200 text-black">Điểm</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {entries.length === 0 && (
-              <tr>
-                <td colSpan={7} className="p-4 text-center text-muted-foreground">
-                  No data recorded for this period.
-                </td>
-              </tr>
+      <nav className="flex flex-wrap gap-2" aria-label="Chọn mùa giải">
+        {[{ id: '', name: 'Tất cả' }, ...seasons].map((s) => (
+          <Link
+            key={s.id || 'all'}
+            href={s.id ? `/seasons?season=${s.id}` : '/seasons'}
+            aria-current={(selected?.id ?? '') === s.id ? 'page' : undefined}
+            className={cn(
+              'rounded-full border px-3 py-1.5 text-sm',
+              (selected?.id ?? '') === s.id
+                ? 'border-action bg-action text-action-foreground'
+                : 'hover:bg-muted',
             )}
-            {entries.map((e: any) => (
-              <tr key={e.playerId} className="hover:bg-muted/50">
-                <td className="px-4 py-3 font-medium">
-                  {users.find((u: any) => String(u._id) === e.playerId)?.name || e.playerId}
-                </td>
-                <td className="px-4 py-3 text-right">{e.attendancePoints}</td>
-                <td className="px-4 py-3 text-right">0</td>
-                <td className="px-4 py-3 text-right">0</td>
-                <td className="px-4 py-3 text-right">0</td>
-                <td className="px-4 py-3 text-right">{e.mvpPoints}</td>
-                <td className="px-4 py-3 text-right font-bold bg-green-100">
-                  {e.total.toFixed(1).replace('.0', '')}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  )
-}
+          >
+            {s.name}
+          </Link>
+        ))}
+      </nav>
+      {selected && (
+        <p className="text-sm text-muted-foreground">
+          {formatDate(selected.startDate)} – {formatDate(selected.endDate)}
+        </p>
+      )}
 
-function SeasonRow({ season }: { season: any }) {
-  return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle>{season.name}</CardTitle>
-          <span className="text-sm text-muted-foreground bg-muted px-2 py-1 rounded">
-            {new Date(season.startDate).toLocaleDateString()} —{' '}
-            {new Date(season.endDate).toLocaleDateString()}
-          </span>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <Leaderboard season={season} />
-      </CardContent>
-    </Card>
+      <Card>
+        <CardContent className="overflow-x-auto p-0">
+          {rows.length === 0 ? (
+            <p className="p-6 text-muted-foreground">Chưa có thành viên đang hoạt động.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="border-b bg-muted/50 text-left">
+                <tr>
+                  <th className="px-3 py-2 font-semibold">#</th>
+                  <th className="px-3 py-2 font-semibold">Cầu thủ</th>
+                  <th className="px-3 py-2 text-right font-semibold">MVP</th>
+                  <th className="px-3 py-2 text-right font-semibold">Có mặt</th>
+                  <th className="px-3 py-2 text-right font-semibold">Chuyên cần</th>
+                  <th className="px-3 py-2 text-right font-semibold">Tổng</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {rows.map((r, i) => (
+                  <tr key={r.userId}>
+                    <td className="px-3 py-2 font-heading text-lg">{i + 1}</td>
+                    <td className="px-3 py-2 font-medium">{r.name}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{r.mvpPoints}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{r.present}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {fmt.format(r.attendancePoints)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                      {fmt.format(r.total)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   )
 }

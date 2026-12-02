@@ -19,23 +19,26 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { CalendarDays, MapPin, Clock, Trophy, Dumbbell, Search } from 'lucide-react'
-import Link from 'next/link'
+import { Link } from '@/i18n/routing'
+import { formatDate } from '@/lib/format'
 
-interface Event {
-  _id: string
+export interface EventListItem {
+  id: string
   title: string
   type: 'match' | 'training'
+  /** ISO timestamp */
   date: string
-  startTime: string
-  endTime: string
-  location?: string
+  startTime: string | null
+  endTime: string | null
+  location?: string | null
 }
 
 interface EventsListProps {
-  events: Event[]
+  events: EventListItem[]
+  isAdmin?: boolean
 }
 
-export function EventsList({ events }: EventsListProps) {
+export function EventsList({ events, isAdmin = false }: EventsListProps) {
   const [searchTerm, setSearchTerm] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -105,7 +108,7 @@ export function EventsList({ events }: EventsListProps) {
           </div>
         ) : (
           filteredEvents.map((e) => (
-            <Card key={e._id} className="flex flex-col">
+            <Card key={e.id} className="flex flex-col">
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="space-y-1">
@@ -126,31 +129,36 @@ export function EventsList({ events }: EventsListProps) {
               </CardHeader>
               <CardContent className="flex-1 space-y-2 text-sm">
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <CalendarDays className="h-4 w-4" />
-                  <span>{new Date(e.date).toLocaleDateString('vi-VN')}</span>
+                  <CalendarDays className="h-4 w-4" aria-hidden />
+                  <span>{formatDate(e.date, { weekday: true })}</span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Clock className="h-4 w-4" />
+                  <Clock className="h-4 w-4" aria-hidden />
                   <span>
                     {e.startTime} - {e.endTime}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <MapPin className="h-4 w-4" />
+                  <MapPin className="h-4 w-4" aria-hidden />
                   <span>{e.location || 'Chưa xác định'}</span>
                 </div>
               </CardContent>
               <CardFooter className="flex flex-wrap gap-2 pt-4 border-t">
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={`/attendance/${e._id}`}>Điểm danh</Link>
+                <Button size="sm" asChild>
+                  <Link href={`/events/${e.id}`}>Chi tiết</Link>
                 </Button>
+                {isAdmin && (
+                  <Button variant="outline" size="sm" asChild>
+                    <Link href={`/attendance/${e.id}`}>Điểm danh</Link>
+                  </Button>
+                )}
                 {e.type === 'match' && (
                   <>
                     <Button variant="outline" size="sm" asChild>
-                      <Link href={`/voting/${e._id}`}>Bình chọn MVP</Link>
+                      <Link href={`/voting/${e.id}`}>Bình chọn MVP</Link>
                     </Button>
                     <Button variant="outline" size="sm" asChild>
-                      <Link href={`/match-payments/${e._id}`}>Thanh toán</Link>
+                      <Link href={`/match-payments/${e.id}`}>Thanh toán</Link>
                     </Button>
                   </>
                 )}

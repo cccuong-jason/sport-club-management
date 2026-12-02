@@ -5,52 +5,6 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import scm from './tooling/eslint/scm-plugin.mjs'
 
-/**
- * Files that still use `any` from the Mongoose era. They are rewritten on top
- * of @scm/core repositories in phase 0 PR 3, which must empty this list.
- * Do not add to it.
- */
-const LEGACY_ANY_FILES = [
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/attendance/actions.ts',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/attendance/\\[eventId\\]/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/calendar/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/dashboard/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/events/\\[eventId\\]/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/events/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/funds/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/leaderboard/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/match-payments/actions.ts',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/match-payments/\\[matchId\\]/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/notifications/actions.ts',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/profile/actions.ts',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/profile/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/reports/attendance/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/seasons/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/team/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/voting/actions.ts',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/voting/\\[matchId\\]/page.tsx',
-  'apps/web/src/app/\\[locale\\]/\\(main\\)/voting/page.tsx',
-  'apps/web/src/app/\\[locale\\]/onboarding/actions.ts',
-  'apps/web/src/app/\\[locale\\]/onboarding/SearchClubForm.tsx',
-  'apps/web/src/components/dashboard/RecentSales.tsx',
-  'apps/web/src/components/events/CreateEventForm.tsx',
-  'apps/web/src/components/funds/AddTransactionForm.tsx',
-  'apps/web/src/components/funds/AssignPenaltyForm.tsx',
-  'apps/web/src/components/funds/MonthlyFundsList.tsx',
-  'apps/web/src/components/funds/PenaltiesList.tsx',
-  'apps/web/src/components/match-payments/PaymentRow.tsx',
-  'apps/web/src/components/notifications/NotificationCenter.tsx',
-  'apps/web/src/components/team/MemberCard.tsx',
-  'apps/web/src/components/team/TeamList.tsx',
-  'apps/web/src/components/voting/VotingForm.tsx',
-  'apps/web/src/i18n/request.ts',
-  'apps/web/src/lib/auth-user.ts',
-  'apps/web/src/lib/db.ts',
-]
-
-/** Mongoose models and connection, deleted in phase 0 PR 3. Do not add to it. */
-const LEGACY_MONGOOSE_FILES = ['apps/web/src/models/**', 'apps/web/src/lib/db.ts']
-
 const restrict = (patterns) => ['error', { patterns }]
 
 const WEB_IMPORT_RULES = [
@@ -153,17 +107,12 @@ export default tseslint.config(
   },
   {
     files: ['apps/web/**'],
-    ignores: LEGACY_MONGOOSE_FILES,
     rules: {
       'no-restricted-imports': restrict([
         ...WEB_IMPORT_RULES,
         { group: ['mongoose'], message: 'Data access goes through @scm/core repositories.' },
       ]),
     },
-  },
-  {
-    files: LEGACY_MONGOOSE_FILES,
-    rules: { 'no-restricted-imports': restrict(WEB_IMPORT_RULES) },
   },
 
   // ---- Web app -----------------------------------------------------------
@@ -188,9 +137,5 @@ export default tseslint.config(
   {
     files: ['apps/web/tests/**', 'apps/web/e2e/**', 'apps/web/src/**/*.test.*'],
     rules: { 'scm/no-color-literals': 'off' },
-  },
-  {
-    files: LEGACY_ANY_FILES,
-    rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
 )

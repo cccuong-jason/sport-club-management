@@ -1,100 +1,116 @@
-import { connectDB } from '@/lib/db'
-import { Event } from '@/models/Event'
 import {
   addDays,
-  startOfMonth,
+  addMonths,
   endOfMonth,
-  startOfWeek,
   endOfWeek,
-  isSameDay,
-  isToday,
+  format,
   isSameMonth,
+  startOfMonth,
+  startOfWeek,
 } from 'date-fns'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import Link from 'next/link'
+import { ChevronLeft, ChevronRight, Dumbbell, Trophy } from 'lucide-react'
+import { listEvents } from '@scm/core'
+import { Button } from '@/components/ui/button'
+import { Link } from '@/i18n/routing'
+import { getDb } from '@/lib/server/db'
+import { requireClub } from '@/lib/server/session'
 import { cn } from '@/lib/utils'
 
-async function getMonthEvents(date = new Date()) {
-  await connectDB()
-  const start = startOfMonth(date)
-  const end = endOfMonth(date)
-  const items = await Event.find({ date: { $gte: start, $lte: end } }).lean<any>()
-  return items
-}
+const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+const dayKey = (d: Date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(d)
 
-export default async function CalendarPage() {
-  const today = new Date()
-  const events = await getMonthEvents(today)
-  const start = startOfWeek(startOfMonth(today), { weekStartsOn: 1 })
-  const end = endOfWeek(endOfMonth(today), { weekStartsOn: 1 })
+export default async function CalendarPage(props: { searchParams: Promise<{ m?: string }> }) {
+  const { m } = await props.searchParams
+  const { ctx } = await requireClub()
+  const month = /^\d{4}-\d{2}$/.test(m ?? '') ? new Date(`${m}-01T00:00:00`) : new Date()
+  const gridStart = startOfWeek(startOfMonth(month), { weekStartsOn: 1 })
+  const gridEnd = endOfWeek(endOfMonth(month), { weekStartsOn: 1 })
+  const events = await listEvents(await getDb(), ctx, {
+    from: addDays(gridStart, -1),
+    to: addDays(gridEnd, 1),
+  })
+  const byDay = new Map<string, typeof events>()
+  for (const e of events) {
+    const k = dayKey(e.startsAt)
+    byDay.set(k, [...(byDay.get(k) ?? []), e])
+  }
   const days: Date[] = []
-  for (let d = start; d <= end; d = addDays(d, 1)) days.push(d)
-
-  const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  for (let d = gridStart; d <= gridEnd; d = addDays(d, 1)) days.push(d)
+  const todayKey = dayKey(new Date())
+  const title = new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(month)
 
   return (
-    <main className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Calendar</h1>
-        <p className="text-muted-foreground">Schedule view of all training sessions and matches.</p>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="font-heading text-3xl uppercase">Lịch</h1>
+        <div className="flex items-center gap-1">
+          <Button variant="outline" size="icon" asChild>
+            <Link
+              href={`/calendar?m=${format(addMonths(month, -1), 'yyyy-MM')}`}
+              aria-label="Tháng trước"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <span className="min-w-36 text-center font-semibold capitalize">{title}</span>
+          <Button variant="outline" size="icon" asChild>
+            <Link
+              href={`/calendar?m=${format(addMonths(month, 1), 'yyyy-MM')}`}
+              aria-label="Tháng sau"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {today.toLocaleString('default', { month: 'long', year: 'numeric' })}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-7 gap-px bg-muted rounded-lg overflow-hidden border">
-            {weekDays.map((day) => (
-              <div
-                key={day}
-                className="bg-background p-2 text-center text-sm font-semibold text-muted-foreground"
-              >
-                {day}
-              </div>
-            ))}
-            {days.map((d, idx) => {
-              const dayEvents = events.filter((e: any) => isSameDay(new Date(e.date), d))
-              return (
-                <div
-                  key={idx}
-                  className={cn(
-                    'min-h-[120px] bg-background p-2 transition-colors hover:bg-muted/50',
-                    !isSameMonth(d, today) && 'bg-muted/20 text-muted-foreground',
-                  )}
-                >
-                  <div
-                    className={cn(
-                      'mb-2 font-medium text-sm w-6 h-6 flex items-center justify-center rounded-full',
-                      isToday(d) && 'bg-primary text-primary-foreground',
-                    )}
-                  >
-                    {d.getDate()}
-                  </div>
-                  <div className="space-y-1">
-                    {dayEvents.map((e: any) => (
-                      <Link
-                        key={e._id}
-                        href={`/events/${e._id}`}
-                        className={cn(
-                          'block text-xs p-1 rounded truncate',
-                          e.type === 'match'
-                            ? 'bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-300'
-                            : 'bg-blue-100 text-blue-800 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-300',
-                        )}
-                      >
-                        {e.type === 'match' ? '⚽' : '🏃'} {e.title}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )
-            })}
+      <div className="grid grid-cols-7 overflow-hidden rounded-lg border text-sm">
+        {WEEKDAYS.map((w) => (
+          <div key={w} className="border-b bg-muted px-1 py-2 text-center text-xs font-semibold">
+            {w}
           </div>
-        </CardContent>
-      </Card>
-    </main>
+        ))}
+        {days.map((d) => {
+          const k = format(d, 'yyyy-MM-dd')
+          const items = byDay.get(k) ?? []
+          return (
+            <div
+              key={k}
+              className={cn(
+                'min-h-16 border-b border-r p-1 sm:min-h-24',
+                !isSameMonth(d, month) && 'bg-muted/40 text-muted-foreground',
+              )}
+            >
+              <div
+                className={cn(
+                  'mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs',
+                  k === todayKey && 'bg-action font-bold text-action-foreground',
+                )}
+              >
+                {d.getDate()}
+              </div>
+              <ul className="space-y-1">
+                {items.map((e) => (
+                  <li key={e.id}>
+                    <Link
+                      href={`/events/${e.id}`}
+                      className="flex items-center gap-1 truncate rounded bg-pitch/10 px-1 py-0.5 text-xs hover:bg-pitch/20"
+                    >
+                      {e.type === 'match' ? (
+                        <Trophy className="h-3 w-3 shrink-0" aria-label="Trận đấu" />
+                      ) : (
+                        <Dumbbell className="h-3 w-3 shrink-0" aria-label="Buổi tập" />
+                      )}
+                      <span className="hidden truncate sm:inline">{e.title}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })}
+      </div>
+    </div>
   )
 }

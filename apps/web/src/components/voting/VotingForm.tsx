@@ -28,8 +28,8 @@ import { toast } from 'sonner'
 
 interface Props {
   matchId: string
-  members: any[]
-  voterId: string
+  /** Active members the voter may pick (already excludes the voter). */
+  members: Array<{ userId: string; name: string }>
 }
 
 const REASON_OPTIONS = [
@@ -47,8 +47,8 @@ interface SectionState {
   otherReason: string
 }
 
-export function VotingForm({ matchId, members, voterId }: Props) {
-  const eligible = members.filter((m) => String(m._id) !== voterId && m.status === 'active')
+export function VotingForm({ matchId, members }: Props) {
+  const eligible = members
 
   const [votes, setVotes] = useState<{
     first: SectionState
@@ -65,7 +65,7 @@ export function VotingForm({ matchId, members, voterId }: Props) {
   const updateVote = (
     rank: 'first' | 'second' | 'third',
     field: keyof SectionState,
-    value: any,
+    value: string | string[],
   ) => {
     setVotes((prev) => ({
       ...prev,
@@ -86,7 +86,7 @@ export function VotingForm({ matchId, members, voterId }: Props) {
   const handleSubmit = async () => {
     // Validate that all 3 players are selected
     if (!votes.first.playerId || !votes.second.playerId || !votes.third.playerId) {
-      toast.error('Please select a player for all 3 ranks')
+      toast.error('Hãy chọn đủ 3 cầu thủ')
       return
     }
 
@@ -96,7 +96,7 @@ export function VotingForm({ matchId, members, voterId }: Props) {
       votes.first.playerId === votes.third.playerId ||
       votes.second.playerId === votes.third.playerId
     ) {
-      toast.error('You must select different players for each rank')
+      toast.error('Mỗi hạng phải là một cầu thủ khác nhau')
       setIsConfirmOpen(false)
       return
     }
@@ -121,7 +121,7 @@ export function VotingForm({ matchId, members, voterId }: Props) {
       toast.success(result.message)
       setIsConfirmOpen(false)
     } else {
-      toast.error(result?.message || 'Failed to submit vote')
+      toast.error(result?.message || 'Gửi phiếu thất bại')
       setIsConfirmOpen(false)
     }
   }
@@ -163,12 +163,12 @@ export function VotingForm({ matchId, members, voterId }: Props) {
             <SelectContent>
               {eligible.map((m) => (
                 <SelectItem
-                  key={m._id}
-                  value={String(m._id)}
-                  disabled={disabledPlayers.includes(String(m._id))}
-                  className={disabledPlayers.includes(String(m._id)) ? 'opacity-50' : ''}
+                  key={m.userId}
+                  value={m.userId}
+                  disabled={disabledPlayers.includes(m.userId)}
+                  className={disabledPlayers.includes(m.userId) ? 'opacity-50' : ''}
                 >
-                  {m.name} {disabledPlayers.includes(String(m._id)) ? '(Selected)' : ''}
+                  {m.name} {disabledPlayers.includes(m.userId) ? '(đã chọn)' : ''}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -230,9 +230,9 @@ export function VotingForm({ matchId, members, voterId }: Props) {
       </CardHeader>
       <CardContent>
         <form className="space-y-8">
-          {renderSection('first', 'MVP Hạng 1', 3, 'text-yellow-500')}
-          {renderSection('second', 'MVP Hạng 2', 2, 'text-gray-400')}
-          {renderSection('third', 'MVP Hạng 3', 1, 'text-orange-600')}
+          {renderSection('first', 'MVP Hạng 1', 3, 'text-warning')}
+          {renderSection('second', 'MVP Hạng 2', 2, 'text-muted-foreground')}
+          {renderSection('third', 'MVP Hạng 3', 1, 'text-pitch-ink')}
 
           <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
             <DialogTrigger asChild>

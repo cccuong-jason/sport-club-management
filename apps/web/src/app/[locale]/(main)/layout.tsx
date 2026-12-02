@@ -1,55 +1,36 @@
 import { AppSidebar } from '@/components/app-sidebar'
-import { getAuthUser } from '@/lib/auth-user'
-import { redirect } from 'next/navigation'
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
-import { Separator } from '@/components/ui/separator'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
-
+import { AppProviders } from '@/components/providers/AppProviders'
 import { NotificationCenter } from '@/components/notifications/NotificationCenter'
+import { Separator } from '@/components/ui/separator'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { isClerkConfigured } from '@/lib/clerk-env'
+import { requireClub } from '@/lib/server/session'
 
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
-  const user = await getAuthUser()
-  if (!user) {
-    redirect('/')
-  }
-  if (user?.status === 'onboarding') {
-    redirect('/onboarding')
-  }
-  if (user?.status === 'pending_approval') {
-    redirect('/onboarding/pending')
-  }
+  const { session, ctx } = await requireClub()
 
   return (
-    <SidebarProvider>
-      <AppSidebar authUser={user!} />
-      <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center justify-between border-b px-4 bg-background sticky top-0 z-10">
-          <div className="flex items-center gap-2">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mr-2 h-4" />
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard">Club</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator className="hidden md:block" />
-                <BreadcrumbItem>
-                  <BreadcrumbPage>Management</BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
-          </div>
-          <NotificationCenter />
-        </header>
-        <div className="flex flex-1 flex-col gap-4 p-4">{children}</div>
-      </SidebarInset>
-    </SidebarProvider>
+    <AppProviders>
+      <SidebarProvider>
+        <AppSidebar
+          activeClubId={ctx.clubId}
+          isAdmin={ctx.role === 'admin'}
+          memberships={session.memberships}
+          user={{ name: session.name, email: session.email, photoUrl: session.photoUrl }}
+          authMode={isClerkConfigured() ? 'clerk' : 'test'}
+        />
+        <SidebarInset>
+          <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b bg-background px-4">
+            <div className="flex min-w-0 items-center gap-2">
+              <SidebarTrigger className="-ml-1" aria-label="Mở menu" />
+              <Separator orientation="vertical" className="mr-2 h-4" />
+              <span className="truncate text-sm font-semibold">{session.activeClub?.clubName}</span>
+            </div>
+            <NotificationCenter />
+          </header>
+          <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">{children}</div>
+        </SidebarInset>
+      </SidebarProvider>
+    </AppProviders>
   )
 }

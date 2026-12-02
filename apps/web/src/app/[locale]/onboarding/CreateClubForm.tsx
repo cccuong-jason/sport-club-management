@@ -1,100 +1,57 @@
 'use client'
 
-import { useState } from 'react'
 import { useTransition } from 'react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { ArrowLeft } from 'lucide-react'
+import { Label } from '@/components/ui/label'
+import { SPORT_LABELS } from '@/lib/format'
 import { createClubAction } from './actions'
-import { toast } from 'sonner'
 
 export function CreateClubForm({ onBack }: { onBack: () => void }) {
-  const [isPending, startTransition] = useTransition()
-  const [error, setError] = useState('')
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setError('')
-
-    const formData = new FormData(e.currentTarget)
-    startTransition(async () => {
-      const res = await createClubAction(formData)
-      if (res && !res.success) {
-        setError(res.message)
-        toast.error(res.message)
-      }
-    })
-  }
-
+  const [pending, start] = useTransition()
   return (
-    <div className="w-full max-w-md mx-auto text-left animate-in fade-in slide-in-from-right-4 duration-300">
-      <button
-        onClick={onBack}
-        className="flex items-center text-sm text-slate-500 hover:text-slate-900 transition-colors mb-6"
-      >
-        <ArrowLeft className="mr-1 h-4 w-4" /> Back to options
-      </button>
-
-      <h2 className="text-2xl font-bold font-heading mb-2 text-slate-900">Create a New Club</h2>
-      <p className="text-slate-600 mb-6 font-sans">Set up your workspace and invite members.</p>
-
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-4 bg-white p-6 rounded-xl border object-contain border-slate-200 shadow-sm"
-      >
-        {error && (
-          <div className="p-3 bg-red-50 text-red-600 rounded-md text-sm border border-red-100">
-            {error}
-          </div>
-        )}
-
-        <div className="space-y-2">
-          <label htmlFor="name" className="text-sm font-semibold text-slate-700">
-            Club Name
-          </label>
-          <Input
-            id="name"
-            name="name"
-            placeholder="e.g. Hanoi FC"
-            required
-            minLength={3}
-            className="h-12"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <label htmlFor="sport" className="text-sm font-semibold text-slate-700">
-            Primary Sport
-          </label>
-          <Select name="sport" required>
-            <SelectTrigger className="h-12">
-              <SelectValue placeholder="Select sport" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="football">Football / Soccer</SelectItem>
-              <SelectItem value="basketball">Basketball</SelectItem>
-              <SelectItem value="volleyball">Volleyball</SelectItem>
-              <SelectItem value="tennis">Tennis</SelectItem>
-              <SelectItem value="other">Other</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <Button
-          type="submit"
-          className="w-full h-12 mt-4 text-base font-semibold"
-          disabled={isPending}
+    <form
+      action={(fd) =>
+        start(async () => {
+          const r = await createClubAction(fd)
+          if (r && !r.success) toast.error(r.message)
+        })
+      }
+      className="space-y-4 rounded-xl border bg-card p-6 text-left"
+    >
+      <div className="space-y-1">
+        <Label htmlFor="club-name">Tên CLB</Label>
+        <Input id="club-name" name="name" placeholder="VD: FC Bến Nghé" required minLength={3} />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="club-sport">Môn thể thao</Label>
+        <select
+          id="club-sport"
+          name="sport"
+          required
+          defaultValue="football"
+          className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
         >
-          {isPending ? 'Creating Space...' : 'Create Club'}
+          {Object.entries(SPORT_LABELS).map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="club-desc">Giới thiệu (tuỳ chọn)</Label>
+        <Input id="club-desc" name="description" placeholder="Đá sân 7 tối thứ 3, quận 1" />
+      </div>
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" onClick={onBack}>
+          Quay lại
         </Button>
-      </form>
-    </div>
+        <Button type="submit" disabled={pending} className="flex-1">
+          {pending ? 'Đang tạo...' : 'Tạo CLB'}
+        </Button>
+      </div>
+    </form>
   )
 }

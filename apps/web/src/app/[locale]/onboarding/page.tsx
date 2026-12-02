@@ -1,37 +1,20 @@
-import { UserButton } from '@clerk/nextjs'
-import { getAuthUser } from '@/lib/auth-user'
 import { redirect } from 'next/navigation'
+import { requireSession } from '@/lib/server/session'
 import { OnboardingOptions } from './OnboardingOptions'
 
 export default async function OnboardingPage() {
-  const user = await getAuthUser()
-
-  if (!user) {
-    redirect('/')
-  }
-
-  // Protect routes based on role advancement
-  if (user.status === 'active') {
-    redirect('/dashboard')
-  }
-  if (user.status === 'pending_approval') {
-    redirect('/onboarding/pending')
-  }
+  const session = await requireSession()
+  const hasActive = session.memberships.some((m) => m.status === 'active')
+  const pending = session.memberships.some((m) => m.status === 'pending_approval')
+  if (!hasActive && pending) redirect('/onboarding/pending')
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-6 bg-slate-50">
-      <div className="absolute top-6 right-6">
-        <UserButton />
-      </div>
-
-      <div className="max-w-4xl w-full text-center space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl font-heading">
-          Welcome to the Club.
-        </h1>
-        <p className="text-lg leading-7 text-slate-600 font-sans max-w-2xl mx-auto">
-          Before we drop you into the dashboard, tell us how you&apos;ll be using the platform.
+    <main className="flex min-h-screen flex-col items-center justify-center bg-muted/40 p-4">
+      <div className="w-full max-w-3xl space-y-6 text-center">
+        <h1 className="font-heading text-4xl uppercase sm:text-5xl">Chào mừng</h1>
+        <p className="mx-auto max-w-xl text-muted-foreground">
+          Bạn tham gia với vai trò nào? Có thể tạo hoặc tham gia thêm CLB khác sau.
         </p>
-
         <OnboardingOptions />
       </div>
     </main>

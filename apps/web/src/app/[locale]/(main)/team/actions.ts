@@ -1,155 +1,96 @@
 'use server'
 
-import { connectDB } from '@/lib/db'
-import { User } from '@/models/User'
-import { ClubMember } from '@/models/ClubMember'
-import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@scm/core'
 import { revalidatePath } from 'next/cache'
+import {
+  addMemberByEmail,
+  approveLeave,
+  removeMember as removeMemberRepo,
+  requestLeave,
+  setMemberRole,
+  setMemberStatus,
+  updateMemberProfile,
+} from '@scm/core'
+import { clubAction, str } from '@/lib/server/action'
+
+const done = <T>(r: T) => {
+  revalidatePath('/team')
+  return r
+}
 
 export async function addMember(formData: FormData) {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role) || !authUser?.activeClubId)
-    return { success: false, message: 'Unauthorized' }
-  await connectDB()
-  const name = String(formData.get('name') || '')
-  const email = String(formData.get('email') || '')
-  const position = String(formData.get('position') || '')
-  if (!email || !name) return { success: false, message: 'Missing name or email' }
-
-  try {
-    let user = await User.findOne({ email })
-    if (!user) {
-      user = await User.create({
-        name,
-        email,
-        position,
-      })
-    }
-
-    const existingMember = await ClubMember.findOne({
-      userId: user._id,
-      clubId: authUser.activeClubId,
-    })
-    if (existingMember) return { success: false, message: 'User is already in this club' }
-
-    await ClubMember.create({
-      userId: user._id,
-      clubId: authUser.activeClubId,
-      role: 'member',
-      status: 'active',
-    })
-
-    revalidatePath('/team')
-    return { success: true, message: 'Member added to club' }
-  } catch (error) {
-    console.error(error)
-    return { success: false, message: 'Failed to add member' }
-  }
+  return done(
+    await clubAction(
+      (db, ctx) =>
+        addMemberByEmail(db, ctx, {
+          name: str(formData, 'name'),
+          email: str(formData, 'email'),
+          position: str(formData, 'position') || null,
+        }),
+      {
+        success: 'Đã thêm thành viên vào CLB',
+        conflict: 'Người này đã là thành viên của CLB',
+        validation_failed: 'Cần họ tên và email hợp lệ',
+      },
+    ),
+  )
 }
 
 export async function setRole(formData: FormData) {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role) || !authUser?.activeClubId)
-    return { success: false, message: 'Unauthorized' }
-  await connectDB()
-  const memberId = String(formData.get('userId')) // refers to User._id
-  const role = String(formData.get('role')) as 'admin' | 'member'
-
-  try {
-    await ClubMember.updateOne({ userId: memberId, clubId: authUser.activeClubId }, { role })
-    revalidatePath('/team')
-    return { success: true, message: 'Role updated successfully' }
-  } catch (error) {
-    return { success: false, message: 'Failed to update role' }
-  }
+  const role = str(formData, 'role') === 'admin' ? 'admin' : 'member'
+  return done(
+    await clubAction((db, ctx) => setMemberRole(db, ctx, str(formData, 'userId'), role), {
+      success: 'Đã cập nhật vai trò',
+      conflict: 'CLB cần ít nhất một quản trị viên',
+    }),
+  )
 }
 
 export async function setStatus(formData: FormData) {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role) || !authUser?.activeClubId)
-    return { success: false, message: 'Unauthorized' }
-  await connectDB()
-  const memberId = String(formData.get('userId'))
-  const status = String(formData.get('status')) as
-    'active' | 'inactive' | 'pending_approval' | 'leaving'
-
-  try {
-    await ClubMember.updateOne({ userId: memberId, clubId: authUser.activeClubId }, { status })
-    revalidatePath('/team')
-    return { success: true, message: 'Status updated successfully' }
-  } catch (error) {
-    return { success: false, message: 'Failed to update status' }
-  }
+  const status = str(formData, 'status') === 'inactive' ? 'inactive' : 'active'
+  return done(
+    await clubAction((db, ctx) => setMemberStatus(db, ctx, str(formData, 'userId'), status), {
+      success: status === 'active' ? 'Đã duyệt / kích hoạt thành viên' : 'Đã tạm ngưng thành viên',
+      conflict: 'CLB cần ít nhất một quản trị viên đang hoạt động',
+    }),
+  )
 }
 
+/** Name and position only, for a member of the active club. Email belongs to the sign-in provider. */
 export async function updateMemberDetails(formData: FormData) {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role)) return { success: false, message: 'Unauthorized' }
-  await connectDB()
-
-  const userId = String(formData.get('userId'))
-  const name = String(formData.get('name') || '')
-  const email = String(formData.get('email') || '')
-  const position = String(formData.get('position') || '')
-
-  try {
-    await User.updateOne({ _id: userId }, { name, email, position })
-    revalidatePath('/team')
-    return { success: true, message: 'Member details updated successfully' }
-  } catch (error) {
-    return { success: false, message: 'Failed to update member details' }
-  }
+  return done(
+    await clubAction(
+      (db, ctx) =>
+        updateMemberProfile(db, ctx, str(formData, 'userId'), {
+          name: str(formData, 'name') || undefined,
+          position: str(formData, 'position') || null,
+        }),
+      { success: 'Đã cập nhật thông tin' },
+    ),
+  )
 }
 
 export async function removeMember(userId: string) {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role) || !authUser?.activeClubId)
-    return { success: false, message: 'Unauthorized' }
-  await connectDB()
-
-  try {
-    await ClubMember.findOneAndDelete({ userId, clubId: authUser.activeClubId })
-    revalidatePath('/team')
-    return { success: true, message: 'Member removed from club successfully' }
-  } catch (error) {
-    return { success: false, message: 'Failed to remove member' }
-  }
+  return done(
+    await clubAction((db, ctx) => removeMemberRepo(db, ctx, userId), {
+      success: 'Đã xoá thành viên khỏi CLB',
+      conflict: 'Không thể xoá quản trị viên cuối cùng',
+    }),
+  )
 }
 
 export async function requestLeaveClub() {
-  const authUser = await getAuthUser()
-  if (!authUser || !authUser.activeClubId) return { success: false, message: 'Not authenticated' }
-  await connectDB()
-
-  try {
-    await ClubMember.updateOne(
-      { userId: authUser.mongoId, clubId: authUser.activeClubId },
-      { status: 'leaving', leaveRequestedAt: new Date() },
-    )
-    revalidatePath('/team')
-    revalidatePath('/dashboard')
-    return {
-      success: true,
-      message:
-        'Leave request submitted successfully. Waiting for admin approval or 7-day auto-release.',
-    }
-  } catch (error) {
-    return { success: false, message: 'Failed to request leave' }
-  }
+  return done(
+    await clubAction((db, ctx) => requestLeave(db, ctx), {
+      success: 'Đã gửi yêu cầu rời CLB. Sẽ tự động rời sau 7 ngày nếu chưa được duyệt.',
+      conflict: 'Quản trị viên cuối cùng không thể rời CLB',
+    }),
+  )
 }
 
 export async function approveTransfer(userId: string) {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role) || !authUser?.activeClubId)
-    return { success: false, message: 'Unauthorized' }
-  await connectDB()
-
-  try {
-    await ClubMember.findOneAndDelete({ userId, clubId: authUser.activeClubId })
-    revalidatePath('/team')
-    return { success: true, message: 'Transfer approved and member removed from club.' }
-  } catch (error) {
-    return { success: false, message: 'Failed to approve transfer' }
-  }
+  return done(
+    await clubAction((db, ctx) => approveLeave(db, ctx, userId), {
+      success: 'Đã duyệt yêu cầu rời CLB',
+    }),
+  )
 }

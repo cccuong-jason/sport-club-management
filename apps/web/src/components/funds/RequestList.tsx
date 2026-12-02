@@ -1,0 +1,120 @@
+'use client'
+
+import { Bell, CalendarDays, Check } from 'lucide-react'
+import { markRecordAsPaid, sendReminders, waive } from '@/app/[locale]/(main)/funds/actions'
+import { Button } from '@/components/ui/button'
+import { formatDate, formatVnd } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import type { FundRequest } from './types'
+import { useAction } from './useAction'
+
+const STATUS = { unpaid: 'Chưa nộp', paid: 'Đã nộp', waived: 'Được miễn' } as const
+
+/** Monthly dues or fines: one block per request, one row per member. */
+export function RequestList({
+  requests,
+  isAdmin,
+  empty,
+}: {
+  requests: FundRequest[]
+  isAdmin: boolean
+  empty: string
+}) {
+  const { pending, run } = useAction()
+  if (requests.length === 0)
+    return <p className="py-6 text-center text-muted-foreground">{empty}</p>
+  return (
+    <div className="space-y-4">
+      {requests.map((req) => {
+        const paid = req.records.filter((r) => r.status === 'paid').length
+        const open = req.records.filter((r) => r.status === 'unpaid').length
+        const pct = req.records.length ? Math.round((paid / req.records.length) * 100) : 0
+        return (
+          <section key={req.id} className="rounded-lg border bg-card p-4" aria-label={req.title}>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 className="font-semibold">{req.title}</h3>
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <span className="tabular-nums">{formatVnd(req.amount)}</span>
+                  {req.dueDate && (
+                    <>
+                      <CalendarDays className="h-3 w-3" aria-hidden /> hạn {formatDate(req.dueDate)}
+                    </>
+                  )}
+                </p>
+              </div>
+              <div className="text-right text-sm">
+                <p className="font-medium">
+                  {paid}/{req.records.length} đã nộp
+                </p>
+                <div
+                  className="mt-1 h-2 w-32 overflow-hidden rounded-full bg-muted"
+                  role="progressbar"
+                  aria-valuenow={pct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`Tiến độ thu ${req.title}`}
+                >
+                  <div className="h-full bg-success" style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+            </div>
+            {isAdmin && open > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                disabled={pending}
+                onClick={() => run(() => sendReminders(req.id))}
+              >
+                <Bell className="mr-2 h-3 w-3" aria-hidden /> Nhắc {open} người chưa nộp
+              </Button>
+            )}
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {req.records.map((rec) => (
+                <li
+                  key={rec.id}
+                  className="flex items-center justify-between gap-2 rounded-md border bg-background p-2 text-sm"
+                >
+                  <span className={cn(rec.status !== 'unpaid' && 'text-muted-foreground')}>
+                    {rec.name}
+                  </span>
+                  {isAdmin && rec.status === 'unpaid' ? (
+                    <span className="flex gap-1">
+                      <Button
+                        size="sm"
+                        className="h-8"
+                        disabled={pending}
+                        onClick={() => run(() => markRecordAsPaid(rec.id))}
+                      >
+                        <Check className="mr-1 h-3 w-3" aria-hidden /> Đã nộp
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8"
+                        disabled={pending}
+                        onClick={() => run(() => waive(rec.id))}
+                      >
+                        Miễn
+                      </Button>
+                    </span>
+                  ) : (
+                    <span
+                      className={cn(
+                        'text-xs font-medium',
+                        rec.status === 'unpaid' ? 'text-danger' : 'text-muted-foreground',
+                      )}
+                    >
+                      {STATUS[rec.status]}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })}
+    </div>
+  )
+}

@@ -1,62 +1,39 @@
 'use client'
 
+import { useRef } from 'react'
 import { createMonthlyFund } from '@/app/[locale]/(main)/funds/actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import { useState } from 'react'
-import { toast } from 'sonner'
-import { Plus } from 'lucide-react'
+import { MoneyField } from './MoneyField'
+import { useAction } from './useAction'
 
 export function CreateMonthlyFundForm() {
-  const [open, setOpen] = useState(false)
-
-  const handleSubmit = async (formData: FormData) => {
-    const result = await createMonthlyFund(formData)
-    if (result?.success) {
-      toast.success(result.message)
-      setOpen(false)
-    } else {
-      toast.error(result?.message || 'Tạo quỹ thất bại')
-    }
-  }
-
+  const ref = useRef<HTMLFormElement>(null)
+  const { pending, run } = useAction()
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" /> Tạo quỹ tháng mới
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Tạo quỹ hàng tháng</DialogTitle>
-        </DialogHeader>
-        <form action={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label>Tiêu đề</Label>
-            <Input name="title" placeholder="VD: Quỹ tháng 10/2023" required />
-          </div>
-          <div className="space-y-2">
-            <Label>Số tiền mỗi thành viên ($)</Label>
-            <Input name="amount" type="number" step="0.01" required />
-          </div>
-          <div className="space-y-2">
-            <Label>Hạn nộp</Label>
-            <Input name="dueDate" type="date" required />
-          </div>
-          <Button type="submit" className="w-full">
-            Tạo & Gán cho tất cả
-          </Button>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <form
+      ref={ref}
+      action={(fd) =>
+        run(
+          () => createMonthlyFund(fd),
+          () => ref.current?.reset(),
+        )
+      }
+      className="grid gap-3 rounded-lg border p-4 sm:grid-cols-4 sm:items-end"
+    >
+      <div className="space-y-1 sm:col-span-2">
+        <Label htmlFor="mf-title">Tên đợt thu</Label>
+        <Input id="mf-title" name="title" placeholder="VD: Quỹ tháng 12/2026" required />
+      </div>
+      <MoneyField id="mf-amount" label="Mỗi người (VND)" />
+      <div className="space-y-1">
+        <Label htmlFor="mf-due">Hạn nộp</Label>
+        <Input id="mf-due" name="dueDate" type="date" />
+      </div>
+      <Button type="submit" disabled={pending} className="sm:col-span-4 sm:w-fit">
+        Tạo đợt thu cho cả đội
+      </Button>
+    </form>
   )
 }

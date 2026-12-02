@@ -1,211 +1,130 @@
 'use server'
 
-import { connectDB } from '@/lib/db'
-import { PaymentRequest } from '@/models/PaymentRequest'
-import { PaymentRecord } from '@/models/PaymentRecord'
-import { User } from '@/models/User'
-import { FundTransaction } from '@/models/FundTransaction'
-import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@scm/core'
 import { revalidatePath } from 'next/cache'
-import { createNotification } from '@/lib/notifications'
+import {
+  DomainError,
+  addTransaction as addTransactionRepo,
+  assignPenalty as assignPenaltyRepo,
+  createMonthlyFund as createMonthlyFundRepo,
+  listPaymentRequests,
+  markRecordPaid,
+  notify,
+  parseVnd,
+  waiveRecord,
+} from '@scm/core'
+import { formatVnd } from '@/lib/format'
+import { clubAction, str } from '@/lib/server/action'
 
-// --- Transactions ---
+function amountOf(formData: FormData) {
+  const n = parseVnd(str(formData, 'amount'))
+  if (n === null) throw new DomainError('validation_failed', 'Invalid amount')
+  return n
+}
+
+const AMOUNT_MSG = 'Số tiền phải là số nguyên dương (VND)'
 
 export async function addTransaction(formData: FormData) {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role)) return { success: false, message: 'Unauthorized' }
-
-  await connectDB()
-
-  const type = String(formData.get('type'))
-  const amount = parseFloat(String(formData.get('amount')))
-  const date = new Date(String(formData.get('date')))
-  const category = String(formData.get('category'))
-  const reason = String(formData.get('reason'))
-  const memberIdRaw = String(formData.get('memberId'))
-  const memberId = memberIdRaw && memberIdRaw !== 'none' ? memberIdRaw : null
-
-  try {
-    await FundTransaction.create({
-      type,
-      amount,
-      date,
-      category,
-      reason,
-      memberId,
-      createdBy: authUser?.mongoId,
-    })
-
-    revalidatePath('/funds')
-    return { success: true, message: 'Transaction added successfully' }
-  } catch (error) {
-    console.error('Error adding transaction:', error)
-    return { success: false, message: 'Failed to add transaction' }
-  }
+  const r = await clubAction(
+    (db, ctx) =>
+      addTransactionRepo(db, ctx, {
+        type: str(formData, 'type') === 'expense' ? 'expense' : 'contribution',
+        amount: amountOf(formData),
+        occurredOn: str(formData, 'date') || undefined,
+        category: str(formData, 'category') || null,
+        reason: str(formData, 'reason') || null,
+        memberId: str(formData, 'memberId') || null,
+      }),
+    { success: 'Đã ghi giao dịch', validation_failed: AMOUNT_MSG },
+  )
+  revalidatePath('/funds')
+  return r
 }
-
-// --- Monthly Funds ---
 
 export async function createMonthlyFund(formData: FormData) {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role)) return { success: false, message: 'Unauthorized' }
-
-  await connectDB()
-
-  const title = String(formData.get('title')) // e.g., "October 2023 Fund"
-  const amount = parseFloat(String(formData.get('amount')))
-  const dueDate = new Date(String(formData.get('dueDate')))
-
-  try {
-    // 1. Create Request
-    const request = await PaymentRequest.create({
-      type: 'monthly',
-      title,
-      amount,
-      dueDate,
-      createdBy: authUser?.mongoId,
-    })
-
-    // 2. Assign to all ACTIVE members
-    const members = await User.find({ status: 'active', role: 'member' }).select('_id')
-    const records = members.map((m) => ({
-      requestId: request._id,
-      userId: m._id,
-      amount,
-      status: 'unpaid',
-    }))
-
-    if (records.length > 0) {
-      await PaymentRecord.insertMany(records)
-
-      // Notify all
-      await createNotification(
-        'all',
-        `New Monthly Fund: ${title} ($${amount}). Due: ${dueDate.toLocaleDateString()}`,
-        'info',
-        '/funds?tab=monthly',
-      )
-    }
-
-    revalidatePath('/funds')
-    return { success: true, message: 'Monthly fund created successfully' }
-  } catch (error) {
-    console.error(error)
-    return { success: false, message: 'Failed to create monthly fund' }
-  }
+  const r = await clubAction(
+    async (db, ctx) => {
+      const amount = amountOf(formData)
+      const title = str(formData, 'title')
+      await createMonthlyFundRepo(db, ctx, {
+        title,
+        amount,
+        dueDate: str(formData, 'dueDate') || null,
+      })
+      await notify(db, ctx, {
+        to: 'members',
+        message: `Quỹ mới: ${title}, ${formatVnd(amount)} mỗi người`,
+        link: '/funds',
+      })
+    },
+    { success: 'Đã tạo đợt thu quỹ cho thành viên đang hoạt động', validation_failed: AMOUNT_MSG },
+  )
+  revalidatePath('/funds')
+  return r
 }
-
-// --- Penalties ---
 
 export async function assignPenalty(formData: FormData) {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role)) return { success: false, message: 'Unauthorized' }
-
-  await connectDB()
-
-  const userId = String(formData.get('userId'))
-  const amount = parseFloat(String(formData.get('amount')))
-  const reason = String(formData.get('reason'))
-
-  try {
-    const request = await PaymentRequest.create({
-      type: 'penalty',
-      title: reason,
-      amount,
-      dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // Due in 7 days by default
-      targetUserId: userId,
-      createdBy: authUser?.mongoId,
-    })
-
-    await PaymentRecord.create({
-      requestId: request._id,
-      userId,
-      amount,
-      status: 'unpaid',
-    })
-
-    await createNotification(
-      [userId],
-      `You have been fined: ${reason} ($${amount})`,
-      'warning',
-      '/funds?tab=penalties',
-    )
-
-    revalidatePath('/funds')
-    return { success: true, message: 'Penalty assigned successfully' }
-  } catch (error) {
-    return { success: false, message: 'Failed to assign penalty' }
-  }
+  const r = await clubAction(
+    async (db, ctx) => {
+      const amount = amountOf(formData)
+      const userId = str(formData, 'userId')
+      const reason = str(formData, 'reason')
+      await assignPenaltyRepo(db, ctx, {
+        userId,
+        amount,
+        reason,
+        dueDate: str(formData, 'dueDate') || null,
+      })
+      await notify(db, ctx, {
+        to: [userId],
+        type: 'warning',
+        message: `Bạn bị phạt ${formatVnd(amount)}: ${reason}`,
+        link: '/funds',
+      })
+    },
+    { success: 'Đã ghi phạt', validation_failed: 'Cần thành viên, lý do và số tiền hợp lệ' },
+  )
+  revalidatePath('/funds')
+  return r
 }
 
-// --- Payments ---
-
+/** Ledger entry and record update in one transaction (see core markRecordPaid). */
 export async function markRecordAsPaid(recordId: string) {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role)) return { success: false, message: 'Unauthorized' }
-
-  await connectDB()
-
-  try {
-    const record = await PaymentRecord.findById(recordId).populate('requestId')
-    if (!record) return { success: false, message: 'Record not found' }
-    if (record.status === 'paid') return { success: false, message: 'Already paid' }
-
-    // 1. Create Fund Transaction (Revenue)
-    const transaction = await FundTransaction.create({
-      type: 'contribution',
-      amount: record.amount,
-      date: new Date(),
-      category: record.requestId.type === 'monthly' ? 'Monthly Fee' : 'Penalty',
-      reason: `${record.requestId.title}`,
-      memberId: record.userId,
-      createdBy: authUser?.mongoId,
-    })
-
-    // 2. Update Record
-    record.status = 'paid'
-    record.paidAt = new Date()
-    record.transactionId = transaction._id
-    await record.save()
-
-    await createNotification(
-      [record.userId.toString()],
-      `Payment received: ${record.requestId.title}`,
-      'success',
-      '/funds',
-    )
-
-    revalidatePath('/funds')
-    return { success: true, message: 'Marked as paid' }
-  } catch (error) {
-    return { success: false, message: 'Failed to mark as paid' }
-  }
+  const r = await clubAction((db, ctx) => markRecordPaid(db, ctx, recordId), {
+    success: 'Đã ghi nhận đã nộp',
+    conflict: 'Khoản này đã được xử lý',
+  })
+  revalidatePath('/funds')
+  return r
 }
 
+export async function waive(recordId: string) {
+  const r = await clubAction((db, ctx) => waiveRecord(db, ctx, recordId), {
+    success: 'Đã miễn khoản này',
+  })
+  revalidatePath('/funds')
+  return r
+}
+
+/** Reminds only this request's unpaid members, inside the active club. */
 export async function sendReminders(requestId: string) {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role)) return { success: false, message: 'Unauthorized' }
-
-  await connectDB()
-
-  try {
-    const request = await PaymentRequest.findById(requestId)
-    const unpaidRecords = await PaymentRecord.find({ requestId, status: 'unpaid' })
-
-    const userIds = unpaidRecords.map((r) => r.userId.toString())
-
-    if (userIds.length > 0) {
-      await createNotification(
-        userIds,
-        `Reminder: Please pay ${request.title} ($${request.amount})`,
-        'warning',
-        '/funds',
-      )
-    }
-
-    return { success: true, message: `Sent reminders to ${userIds.length} members` }
-  } catch (error) {
-    return { success: false, message: 'Failed to send reminders' }
-  }
+  return clubAction(
+    async (db, ctx) => {
+      if (ctx.role !== 'admin') throw new DomainError('forbidden', 'admin only')
+      const all = [
+        ...(await listPaymentRequests(db, ctx, 'monthly')),
+        ...(await listPaymentRequests(db, ctx, 'penalty')),
+      ]
+      const req = all.find((x) => x.id === requestId)
+      if (!req) throw new DomainError('not_found', 'request')
+      const unpaid = req.records.filter((r) => r.status === 'unpaid').map((r) => r.userId)
+      if (unpaid.length === 0) throw new DomainError('conflict', 'nobody to remind')
+      await notify(db, ctx, {
+        to: unpaid,
+        type: 'warning',
+        message: `Nhắc nộp: ${req.title} (${formatVnd(req.amount)})`,
+        link: '/funds',
+      })
+    },
+    { success: 'Đã gửi nhắc nhở', conflict: 'Mọi người đã nộp đủ' },
+  )
 }

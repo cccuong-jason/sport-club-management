@@ -1,49 +1,42 @@
 'use server'
 
-import { connectDB } from '@/lib/db'
-import { Notification } from '@/models/Notification'
-import { getAuthUser } from '@/lib/auth-user'
-import { User } from '@/models/User'
-import { revalidatePath } from 'next/cache'
+import {
+  listMyNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  type NotificationView,
+} from '@scm/core'
+import { getDb } from '@/lib/server/db'
+import { getSession } from '@/lib/server/session'
 
-export async function getNotifications() {
-  const authUser = await getAuthUser()
-  if (!authUser) return []
-
-  await connectDB()
-  const user = await User.findOne({ clerkId: authUser.clerkId })
-  if (!user) return []
-
-  const notifications = await Notification.find({ recipientId: user._id })
-    .sort({ createdAt: -1 })
-    .limit(20)
-    .lean()
-
-  return notifications.map((n: any) => ({
-    ...n,
-    _id: n._id.toString(),
-    recipientId: n.recipientId.toString(),
-    createdAt: n.createdAt.toISOString(),
-    updatedAt: n.updatedAt.toISOString(),
-  }))
+export type NotificationItem = Omit<NotificationView, 'readAt' | 'createdAt'> & {
+  read: boolean
+  createdAt: string
 }
 
-export async function markAsRead(notificationId: string) {
-  const authUser = await getAuthUser()
-  if (!authUser) return
+/** The caller's notifications in the active club. Never anyone else's. */
+export async function getNotifications(): Promise<{ items: NotificationItem[]; unread: number }> {
+  const session = await getSession()
+  if (!session?.ctx) return { items: [], unread: 0 }
+  const { items, unread } = await listMyNotifications(await getDb(), session.ctx, { limit: 30 })
+  return {
+    unread,
+    items: items.map(({ readAt, createdAt, ...n }) => ({
+      ...n,
+      read: readAt !== null,
+      createdAt: createdAt.toISOString(),
+    })),
+  }
+}
 
-  await connectDB()
-  await Notification.findByIdAndUpdate(notificationId, { read: true })
-  revalidatePath('/notifications') // Optional, mostly client-side state update
+export async function markAsRead(id: string) {
+  const session = await getSession()
+  if (!session?.ctx) return
+  await markNotificationRead(await getDb(), session.ctx, id).catch(() => undefined)
 }
 
 export async function markAllAsRead() {
-  const authUser = await getAuthUser()
-  if (!authUser) return
-
-  await connectDB()
-  const user = await User.findOne({ clerkId: authUser.clerkId })
-  if (!user) return
-
-  await Notification.updateMany({ recipientId: user._id, read: false }, { read: true })
+  const session = await getSession()
+  if (!session?.ctx) return
+  await markAllNotificationsRead(await getDb(), session.ctx)
 }

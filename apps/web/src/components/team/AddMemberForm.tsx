@@ -30,16 +30,22 @@ export function AddMemberForm() {
         <form ref={formRef} action={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Họ và tên *</Label>
-              <Input name="name" placeholder="Nhập họ và tên" required />
+              <Label htmlFor="add-name">Họ và tên *</Label>
+              <Input id="add-name" name="name" placeholder="Nhập họ và tên" required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Địa chỉ Email *</Label>
-              <Input name="email" type="email" placeholder="Nhập địa chỉ email" required />
+              <Label htmlFor="add-email">Email *</Label>
+              <Input
+                id="add-email"
+                name="email"
+                type="email"
+                placeholder="Nhập địa chỉ email"
+                required
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="position">Vị trí (Tùy chọn)</Label>
-              <Input name="position" placeholder="VD: Tiền đạo, Tiền vệ" />
+              <Label htmlFor="add-position">Vị trí (tuỳ chọn)</Label>
+              <Input id="add-position" name="position" placeholder="VD: Tiền đạo, Tiền vệ" />
             </div>
           </div>
           <Button type="submit">Thêm thành viên</Button>

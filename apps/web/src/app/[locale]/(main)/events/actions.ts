@@ -1,59 +1,57 @@
 'use server'
 
-import { connectDB } from '@/lib/db'
-import { Event } from '@/models/Event'
-import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@scm/core'
 import { revalidatePath } from 'next/cache'
-import { createNotification } from '@/lib/notifications'
-import { buildEventCreateInput } from '@scm/core'
+import {
+  DomainError,
+  createEvent as createEventRepo,
+  notifyInTx,
+  parseVnd,
+  setRsvp,
+  withClub,
+} from '@scm/core'
+import { clubAction, str } from '@/lib/server/action'
+import { formatDate } from '@/lib/format'
 
 export async function createEvent(formData: FormData) {
-  const authUser = await getAuthUser()
-  if (!authUser?.activeClubId || !isAdmin(authUser.role)) {
-    return { success: false, message: 'Unauthorized' }
-  }
-
-  let seasonId = String(formData.get('seasonId') || '')
-  if (seasonId === 'none') seasonId = ''
-
-  await connectDB()
-
-  try {
-    const payload = buildEventCreateInput(
-      {
-        title: String(formData.get('title') || ''),
-        type: String(formData.get('type') || 'training') as 'training' | 'match',
-        date: String(formData.get('date') || ''),
-        startTime: String(formData.get('startTime') || ''),
-        endTime: String(formData.get('endTime') || ''),
-        location: String(formData.get('location') || ''),
-        seasonId,
-      },
-      { clubId: authUser.activeClubId, userId: authUser.mongoId },
-    )
-
-    const event = await Event.create(payload)
-
-    // Send In-App Notification
-    try {
-      await createNotification(
-        'all',
-        `New ${event.type} scheduled: ${event.title} on ${event.date.toLocaleDateString()}`,
-        'info',
-        `/events`,
+  const fee = str(formData, 'matchFee')
+  const result = await clubAction(
+    async (db, ctx) => {
+      const matchFee = fee ? parseVnd(fee) : null
+      if (fee && matchFee === null) throw new DomainError('validation_failed', 'Invalid match fee')
+      const event = await createEventRepo(db, ctx, {
+        title: str(formData, 'title'),
+        type: str(formData, 'type') === 'match' ? 'match' : 'training',
+        date: str(formData, 'date'),
+        startTime: str(formData, 'startTime'),
+        endTime: str(formData, 'endTime'),
+        location: str(formData, 'location'),
+        seasonId: str(formData, 'seasonId') || null,
+        matchFee,
+      })
+      await withClub(db, ctx, (tx) =>
+        notifyInTx(tx, ctx.clubId, {
+          to: 'members',
+          exclude: [ctx.userId],
+          message: `${event.type === 'match' ? 'Trận đấu' : 'Buổi tập'} mới: ${event.title}, ${formatDate(event.startsAt, { weekday: true })}`,
+          link: `/events/${event.id}`,
+        }),
       )
-    } catch (error) {
-      console.error('Failed to send notifications:', error)
-    }
+    },
+    {
+      success: 'Đã tạo sự kiện',
+      validation_failed: 'Thông tin sự kiện chưa hợp lệ (tiêu đề, ngày, giờ HH:mm, địa điểm).',
+      not_found: 'Mùa giải không tồn tại',
+    },
+  )
+  revalidatePath('/events')
+  return result
+}
 
-    revalidatePath('/events')
-    return { success: true, message: 'Event created successfully' }
-  } catch (error) {
-    console.error(error)
-    return {
-      success: false,
-      message: error instanceof Error ? error.message : 'Failed to create event',
-    }
-  }
+export async function rsvpAction(eventId: string, status: 'yes' | 'no' | 'maybe') {
+  const result = await clubAction((db, ctx) => setRsvp(db, ctx, eventId, status), {
+    success: 'Đã ghi nhận phản hồi',
+    conflict: 'Sự kiện đã đóng đăng ký',
+  })
+  revalidatePath(`/events/${eventId}`)
+  return result
 }

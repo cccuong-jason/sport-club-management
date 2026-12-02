@@ -1,25 +1,23 @@
 'use client'
 
-import * as React from 'react'
 import {
+  BarChart,
   Calendar,
+  Check,
   ChevronUp,
+  ChevronsUpDown,
   LayoutDashboard,
+  ListOrdered,
+  LogOut,
+  Medal,
+  Trophy,
+  User,
   Users,
   Wallet,
-  Trophy,
-  List,
-  BarChart,
-  LogOut,
-  CreditCard,
-  User,
 } from 'lucide-react'
-import { useUser, useClerk } from '@clerk/nextjs'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { useClerk } from '@clerk/nextjs'
+import { Link, usePathname } from '@/i18n/routing'
 import { setClubContextAction } from '@/app/[locale]/(main)/settings/actions'
-import { type AuthUser, type ClubMembership } from '@/lib/auth-user'
-import { ChevronsUpDown, Check } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -40,28 +38,49 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { SPORT_LABELS } from '@/lib/format'
 
-export function AppSidebar({ authUser }: { authUser: AuthUser }) {
-  const { user } = useUser()
+export type SidebarMembership = {
+  clubId: string
+  clubName: string
+  sport: string
+  role: 'admin' | 'member'
+  status: string
+}
+
+export type SidebarProps = {
+  activeClubId: string
+  isAdmin: boolean
+  memberships: SidebarMembership[]
+  user: { name: string; email: string; photoUrl: string | null }
+  authMode: 'clerk' | 'test'
+}
+
+function ClerkSignOutItem() {
   const { signOut } = useClerk()
+  return (
+    <DropdownMenuItem onClick={() => signOut({ redirectUrl: '/' })}>
+      <LogOut className="mr-2 h-4 w-4" />
+      <span>Đăng xuất</span>
+    </DropdownMenuItem>
+  )
+}
+
+export function AppSidebar({ activeClubId, isAdmin, memberships, user, authMode }: SidebarProps) {
   const pathname = usePathname()
-
+  const active = memberships.find((m) => m.clubId === activeClubId)
   const items = [
-    { title: 'Bảng điều khiển', url: '/dashboard', icon: LayoutDashboard },
-    { title: 'Đội bóng', url: '/team', icon: Users },
+    { title: 'Tổng quan', url: '/dashboard', icon: LayoutDashboard },
+    { title: 'Thành viên', url: '/team', icon: Users },
     { title: 'Sự kiện', url: '/events', icon: Trophy },
-    { title: 'Mùa giải', url: '/seasons', icon: List },
     { title: 'Lịch', url: '/calendar', icon: Calendar },
-    { title: 'Bình chọn', url: '/voting', icon: CreditCard },
-    { title: 'Quỹ', url: '/funds', icon: Wallet },
-    { title: 'Báo cáo', url: '/reports/attendance', icon: BarChart },
+    { title: 'Bình chọn MVP', url: '/voting', icon: Medal },
+    { title: 'Mùa giải', url: '/seasons', icon: ListOrdered },
+    { title: 'Quỹ đội', url: '/funds', icon: Wallet },
+    ...(isAdmin ? [{ title: 'Báo cáo', url: '/reports/attendance', icon: BarChart }] : []),
   ]
-
-  // Helper to check active state
-  const isActive = (url: string) => {
-    if (url === '/dashboard') return pathname === url
-    return pathname?.startsWith(url)
-  }
+  const isActive = (url: string) =>
+    url === '/dashboard' ? pathname === url : pathname?.startsWith(url)
 
   return (
     <Sidebar>
@@ -72,18 +91,20 @@ export function AppSidebar({ authUser }: { authUser: AuthUser }) {
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Trophy className="size-4" />
+              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-action text-action-foreground">
+                <Trophy className="size-4" aria-hidden />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold uppercase">
-                  {authUser?.activeClubName || 'No Club Selected'}
+                <span className="truncate font-semibold">
+                  {active?.clubName ?? 'Chưa chọn CLB'}
                 </span>
-                <span className="truncate text-xs capitalize">
-                  {authUser?.activeClubSport || 'Select a club'}
+                <span className="truncate text-xs opacity-80">
+                  {active
+                    ? `${SPORT_LABELS[active.sport] ?? active.sport} · ${active.role === 'admin' ? 'Quản trị' : 'Thành viên'}`
+                    : ''}
                 </span>
               </div>
-              <ChevronsUpDown className="ml-auto size-4" />
+              <ChevronsUpDown className="ml-auto size-4" aria-hidden />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -92,29 +113,32 @@ export function AppSidebar({ authUser }: { authUser: AuthUser }) {
             side="bottom"
             sideOffset={4}
           >
-            <div className="text-xs font-medium text-slate-500 px-2 py-1.5 uppercase">
-              Switch Club
-            </div>
-            {authUser.memberships.map((membership: ClubMembership) => (
-              <DropdownMenuItem
-                key={membership.clubId}
-                onClick={() => setClubContextAction(membership.clubId)}
-                className="flex items-center gap-2 cursor-pointer p-2"
-              >
-                <div className="flex size-6 items-center justify-center rounded-sm border">
-                  <Trophy className="size-3 shrink-0" />
-                </div>
-                <div className="flex flex-col flex-1">
-                  <span className="text-sm font-semibold">{membership.clubName}</span>
-                  <span className="text-xs text-muted-foreground capitalize">
-                    {membership.sport} • {membership.role}
-                  </span>
-                </div>
-                {membership.clubId === authUser.activeClubId && (
-                  <Check className="size-4 text-primary ml-auto" />
-                )}
-              </DropdownMenuItem>
-            ))}
+            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Đổi CLB</div>
+            {memberships
+              .filter((m) => m.status === 'active')
+              .map((m) => (
+                <DropdownMenuItem
+                  key={m.clubId}
+                  onClick={() => setClubContextAction(m.clubId)}
+                  className="flex cursor-pointer items-center gap-2 p-2"
+                >
+                  <div className="flex flex-1 flex-col">
+                    <span className="text-sm font-semibold">{m.clubName}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {SPORT_LABELS[m.sport] ?? m.sport} ·{' '}
+                      {m.role === 'admin' ? 'Quản trị' : 'Thành viên'}
+                    </span>
+                  </div>
+                  {m.clubId === activeClubId && (
+                    <Check className="ml-auto size-4 text-action-ink" aria-label="Đang chọn" />
+                  )}
+                </DropdownMenuItem>
+              ))}
+            <DropdownMenuItem asChild>
+              <Link href="/onboarding" className="cursor-pointer p-2 text-sm">
+                Tạo hoặc tham gia CLB khác
+              </Link>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarHeader>
@@ -125,10 +149,10 @@ export function AppSidebar({ authUser }: { authUser: AuthUser }) {
           <SidebarGroupContent>
             <SidebarMenu>
               {items.map((item) => (
-                <SidebarMenuItem key={item.title}>
+                <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
                     <Link href={item.url}>
-                      <item.icon />
+                      <item.icon aria-hidden />
                       <span>{item.title}</span>
                     </Link>
                   </SidebarMenuButton>
@@ -145,31 +169,26 @@ export function AppSidebar({ authUser }: { authUser: AuthUser }) {
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton className="h-12">
                   <Avatar className="h-8 w-8 rounded-lg">
-                    <AvatarImage src={user?.imageUrl || ''} alt={user?.fullName || ''} />
-                    <AvatarFallback className="rounded-lg">
-                      {user?.fullName?.charAt(0).toUpperCase()}
+                    {user.photoUrl && <AvatarImage src={user.photoUrl} alt="" />}
+                    <AvatarFallback className="rounded-lg text-foreground">
+                      {user.name.charAt(0).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-semibold">{user?.fullName}</span>
-                    <span className="truncate text-xs">
-                      {user?.primaryEmailAddress?.emailAddress}
-                    </span>
+                    <span className="truncate font-semibold">{user.name}</span>
+                    <span className="truncate text-xs opacity-80">{user.email}</span>
                   </div>
-                  <ChevronUp className="ml-auto" />
+                  <ChevronUp className="ml-auto" aria-hidden />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" className="w-[--radix-popper-anchor-width]">
                 <DropdownMenuItem asChild>
                   <Link href="/profile">
-                    <User className="mr-2 h-4 w-4" />
+                    <User className="mr-2 h-4 w-4" aria-hidden />
                     <span>Hồ sơ</span>
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => signOut({ redirectUrl: '/' })}>
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Đăng xuất</span>
-                </DropdownMenuItem>
+                {authMode === 'clerk' && <ClerkSignOutItem />}
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarMenuItem>
