@@ -11,12 +11,12 @@ test('LanguageSwitcher navigates to the selected locale', async () => {
 
   render(<LanguageSwitcher />)
 
-  await user.click(screen.getByRole('button', { name: 'Tiếng Việt' }))
+  await user.click(screen.getByRole('button', { name: /Tiếng Việt/ }))
 
   expect(globalThis.__TEST_ROUTER__.replace).toHaveBeenCalledWith('/current-path', {
     locale: 'vi',
   })
-  expect(screen.getByRole('button', { name: 'English' })).toHaveClass('font-bold')
+  expect(screen.getByRole('button', { name: /English/ })).toHaveClass('font-bold')
 })
 
 test('LanguageSwitcher highlights the active Vietnamese locale', () => {
@@ -24,7 +24,7 @@ test('LanguageSwitcher highlights the active Vietnamese locale', () => {
 
   render(<LanguageSwitcher />)
 
-  expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toHaveClass('font-bold')
+  expect(screen.getByRole('button', { name: /Tiếng Việt/ })).toHaveClass('font-bold')
 })
 
 test('ModeToggle flips from light to dark and back', async () => {

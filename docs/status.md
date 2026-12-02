@@ -29,7 +29,8 @@ _Last updated: 2026-12-03_
   - Uploads: `Storage` interface in core, R2 adapter (S3 API via signed fetch) and local disk
     adapter served at `/files/...`.
   - E2E: Playwright smoke for the main flows at 390px and 1440px against a seeded PGlite
-    database with test-only sign-in (ADR 0007). Dashboard passes axe.
+    database with test-only sign-in (ADR 0007). Dashboard and landing pass axe (serious/critical)
+    at both widths.
   - Bundle: landing 284 → 150 KB, dashboard 369 → 243 KB (see debt).
 
 ## Next
@@ -45,12 +46,11 @@ _Last updated: 2026-12-03_
 | Item | Where | Plan |
 | ---- | ----- | ---- |
 | First-load JS over budget: landing 150 KB vs 120; every signed-in page ~241-259 KB vs 180. The signed-in floor is React+Next (~102 KB) + Clerk's provider (~37 KB chunk + its deps, ~70 KB total) + the shell (sidebar/dropdowns/popover ~60 KB). | `apps/web/bundle-baseline.json` (ratchet) | Landing: server components, no client i18n runtime. Shell: native `<details>` menus instead of Radix dropdown/popover/tooltip. **The 180 KB app budget is probably not reachable with Clerk's React provider on every page; owner decision below.** |
-| Landing still uses the static `motion` shim (no animation) and has axe contrast failures | `components/landing/motion.tsx`, `e2e/landing.spec.ts` (`test.fail`) | Landing rewrite |
+| Landing still uses the static `motion` shim (no animation yet) | `components/landing/motion.tsx` | Landing rewrite with CSS reveals |
 | Tailwind palette classes (`bg-zinc-*`) on the landing | `components/landing/*` | Landing rewrite |
 | Dashboard strings are Vietnamese in code, not in `messages/*.json` (English locale shows Vietnamese) | `(main)/**` | i18n pass |
 | Removed photo is still in git history | `public/uploads/…jpg` (pre-revamp commits) | History rewrite needs the owner (force push) |
 | No Docker-backed run of compose, images or a Testcontainers suite | | First CI run with Docker |
-| GitHub Actions did not start runs for PRs #8/#9 (no check suite at all; Actions enabled, workflow valid) | repo settings | Owner to check Actions settings / billing |
 
 ## Open questions (owner's call; cheapest reversible option picked meanwhile)
 

@@ -34,5 +34,6 @@ no tests.
 ## Consequences
 
 - Tests that touch data prove isolation between clubs.
-- Known axe failures may be marked `test.fail` with a reason; when fixed, the test flips and the
-  marker must be removed.
+- A known axe failure may be skipped with a reason (`test.skip`) and tracked in
+  `docs/status.md`; it is re-enabled by the change that fixes it. Not `test.fail`: whether axe
+  catches an animated element depends on timing, so an expected failure can pass in CI.

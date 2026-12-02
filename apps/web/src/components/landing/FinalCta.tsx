@@ -24,7 +24,7 @@ export function FinalCta({ userId }: { userId: string | null }) {
         >
           <h2 className="text-5xl font-black tracking-tighter text-zinc-900 dark:text-white sm:text-7xl font-heading mb-6 uppercase leading-[0.9]">
             {t('title1')} <br className="hidden sm:block" />
-            <span className="text-primary">{t('title2')}</span>
+            <span className="text-pitch-ink">{t('title2')}</span>
           </h2>
           <p className="text-xl leading-relaxed text-zinc-600 dark:text-zinc-400 font-sans mb-12 max-w-2xl mx-auto">
             {t('description')}

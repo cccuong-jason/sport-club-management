@@ -20,7 +20,7 @@ export function LanguageSwitcher() {
         <button
           key={l.code}
           type="button"
-          aria-label={l.label}
+          lang={l.code}
           aria-pressed={locale === l.code}
           onClick={() => router.replace(pathname, { locale: l.code })}
           className={cn(
@@ -31,6 +31,7 @@ export function LanguageSwitcher() {
           )}
         >
           {l.short}
+          <span className="sr-only"> {l.label}</span>
         </button>
       ))}
     </div>
