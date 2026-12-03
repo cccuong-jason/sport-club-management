@@ -1,0 +1,113 @@
+{
+  "$comment": "Crawl areas. bbox values are approximate hand-drawn boxes around the named area; replace them with official boundaries (polygon) when available. cellSizeKm sizes the grid used for Places text search (each query returns at most 60 places).",
+  "areas": [
+    {
+      "id": "hcmc-district-7",
+      "name": "District 7, Ho Chi Minh City",
+      "approximate": true,
+      "bbox": {
+        "south": 10.695,
+        "west": 106.688,
+        "north": 10.755,
+        "east": 106.758
+      },
+      "cellSizeKm": 1.5,
+      "recrawl": {
+        "osm": "0 3 * * 1",
+        "google_places": "0 4 1 * *",
+        "web_page": null
+      },
+      "seeds": []
+    },
+    {
+      "id": "hcmc-tan-binh",
+      "name": "Tan Binh, Ho Chi Minh City",
+      "approximate": true,
+      "bbox": {
+        "south": 10.78,
+        "west": 106.63,
+        "north": 10.83,
+        "east": 106.672
+      },
+      "cellSizeKm": 1.5,
+      "recrawl": {
+        "osm": "0 3 * * 1",
+        "google_places": null,
+        "web_page": null
+      },
+      "seeds": []
+    },
+    {
+      "id": "hcmc-thu-duc",
+      "name": "Thu Duc City, Ho Chi Minh City",
+      "approximate": true,
+      "bbox": {
+        "south": 10.75,
+        "west": 106.7,
+        "north": 10.9,
+        "east": 106.86
+      },
+      "cellSizeKm": 2,
+      "recrawl": {
+        "osm": "0 3 * * 1",
+        "google_places": null,
+        "web_page": null
+      },
+      "seeds": []
+    },
+    {
+      "id": "hcmc",
+      "name": "Ho Chi Minh City (inner districts)",
+      "approximate": true,
+      "bbox": {
+        "south": 10.7,
+        "west": 106.6,
+        "north": 10.88,
+        "east": 106.8
+      },
+      "cellSizeKm": 2,
+      "recrawl": {
+        "osm": "0 2 * * 1",
+        "google_places": null,
+        "web_page": null
+      },
+      "seeds": []
+    },
+    {
+      "id": "hanoi-cau-giay",
+      "name": "Cau Giay, Hanoi",
+      "approximate": true,
+      "bbox": {
+        "south": 21.01,
+        "west": 105.77,
+        "north": 21.05,
+        "east": 105.81
+      },
+      "cellSizeKm": 1.5,
+      "recrawl": {
+        "osm": "0 3 * * 1",
+        "google_places": null,
+        "web_page": null
+      },
+      "seeds": []
+    },
+    {
+      "id": "hanoi-dong-da",
+      "name": "Dong Da, Hanoi",
+      "approximate": true,
+      "bbox": {
+        "south": 21.0,
+        "west": 105.8,
+        "north": 21.03,
+        "east": 105.85
+      },
+      "cellSizeKm": 1.5,
+      "recrawl": {
+        "osm": "0 3 * * 1",
+        "google_places": null,
+        "web_page": null
+      },
+      "seeds": []
+    }
+  ]
+}

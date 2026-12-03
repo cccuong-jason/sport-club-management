@@ -1,0 +1,29 @@
+{
+  "$comment": "Hand-built Places API (New) Text Search responses with an IDs-only field mask, two pages.",
+  "pages": [
+    {
+      "places": [
+        {
+          "id": "ChIJfictionalPlaceId0001"
+        },
+        {
+          "id": "ChIJfictionalPlaceId0002"
+        }
+      ],
+      "nextPageToken": "page-2-token"
+    },
+    {
+      "places": [
+        {
+          "id": "ChIJfictionalPlaceId0002"
+        },
+        {
+          "id": "ChIJfictionalPlaceId0003"
+        },
+        {
+          "id": "bad id/../x"
+        }
+      ]
+    }
+  ]
+}

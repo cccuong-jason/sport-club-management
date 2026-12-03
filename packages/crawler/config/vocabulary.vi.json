@@ -1,0 +1,70 @@
+{
+  "$comment": "Words the normalizers recognise, folded (lowercase, no diacritics, d for d-stroke). Data, not code: extend here, not in the regexes.",
+  "money": {
+    "thousand": ["k", "nghin", "ngan", "ng"],
+    "million": ["tr", "trieu", "cu", "m"],
+    "currency": ["d", "dong", "vnd"]
+  },
+  "units": {
+    "hour": ["h", "gio", "tieng", "1h", "1 gio", "1 tieng", "60 phut", "60p"],
+    "match": ["tran", "tran dau", "ca", "kip", "90 phut", "90p", "1 tran"],
+    "day": ["ngay"],
+    "week": ["tuan"],
+    "month": ["thang"],
+    "year": ["nam"]
+  },
+  "time": {
+    "hourMarkers": ["h", "g", "gio"],
+    "pm": ["chieu", "toi"],
+    "am": ["sang", "trua"],
+    "night": ["dem", "khuya"]
+  },
+  "days": {
+    "prefixes": ["thu", "t"],
+    "names": {
+      "hai": 2,
+      "ba": 3,
+      "tu": 4,
+      "nam": 5,
+      "sau": 6,
+      "bay": 7
+    },
+    "sunday": ["cn", "chu nhat", "chunhat"],
+    "weekdays": ["ngay thuong", "trong tuan"],
+    "weekend": ["cuoi tuan"],
+    "everyDay": ["hang ngay", "ca tuan", "moi ngay", "tat ca cac ngay", "ca ngay trong tuan"],
+    "rangeSeparators": ["-", "den", "toi", "->", "~", "\u2013"]
+  },
+  "pitch": {
+    "pitchWords": ["san", "loai san"],
+    "playerWords": ["nguoi"],
+    "aliases": {
+      "futsal": "5"
+    },
+    "sizes": ["5", "7", "11"],
+    "otherSizes": ["3", "6", "8", "9"]
+  },
+  "surface": {
+    "$comment": "Folded phrases (lowercase, no diacritics) and OSM surface values per contract surface. Tried in this order.",
+    "artificial_grass": [
+      "co nhan tao",
+      "co tong hop",
+      "artificial grass",
+      "artificial turf",
+      "artificial_turf",
+      "turf"
+    ],
+    "natural_grass": ["co tu nhien", "co that", "natural grass", "grass"],
+    "hard_court": [
+      "be tong",
+      "xi mang",
+      "san cung",
+      "asphalt",
+      "concrete",
+      "tartan",
+      "acrylic",
+      "paving_stones",
+      "hard court"
+    ]
+  }
+}
