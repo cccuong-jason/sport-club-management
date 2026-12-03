@@ -1,82 +1,132 @@
-# Sport Club Management - UI/UX Design Guidelines
+# DESIGN.md
 
-## 1. Style Identity
-**Hybrid Approach:** 
-- **Public/Landing Pages (Goalz Aesthetic):** High-energy, athletic, and dynamic. Dark-themed with bold, high-contrast typography and vibrant lime/green accents to evoke a premium sports academy feel.
-- **Internal Dashboard (Flexfollio Aesthetic):** Professional, organized SaaS dashboard. Clean, card-based layouts with neutral backgrounds, prioritizing data density, usability, and functional components (tables, metric cards, sidebars).
+The design system for web (and, later, the Zalo Mini App and the Expo app). Tokens are the
+contract: `apps/web/src/styles/tokens.css` is the only file that defines colors, and lint rejects
+hex/rgb/hsl literals in components.
 
-## 2. Color Palette (Enforced)
-### Global / Brand
-- **Primary (Brand/Lime Green)**: `#84cc16` (Lime-500) or `#22c55e` (Emerald-500) — Used for primary actions, active states, and high-energy highlights.
-- **Destructive/Alerts**: `#ef4444` (Red-500)
+## 1. Idea
 
-### Public Pages (Dark Theme Preferred)
-- **Background**: `#09090b` (Zinc-950) or `#0f172a` (Slate-900)
-- **Surface/Cards**: `#18181b` (Zinc-900)
-- **Text Primary**: `#ffffff`
-- **Text Muted**: `#a1a1aa` (Zinc-400)
+The pitch at night: deep green turf, white line markings, floodlight lime on the things you can
+press. Public pages are dark and expressive; the club dashboard is light (dark optional) and
+functional. Vietnamese first: every layout is designed with Vietnamese strings, which run longer
+and carry stacked diacritics.
 
-### Internal Dashboard (Light Theme Preferred)
-- **Background**: `#f8fafc` (Slate-50)
-- **Surface/Cards**: `#ffffff` 
-- **Borders**: `#e2e8f0` (Slate-200)
-- **Text Primary**: `#0f172a` (Slate-900)
-- **Text Muted**: `#64748b` (Slate-500)
+## 2. Color tokens
+
+HSL channel triplets in CSS variables, used through Tailwind (`bg-pitch`, `text-action-ink`,
+`border-line/20`) or `hsl(var(--token))`.
+
+| Token                          | Light               | Dark                | Use                                                                 |
+| ------------------------------ | ------------------- | ------------------- | ------------------------------------------------------------------- |
+| `--pitch` / `-foreground`      | 152 58% 22% / white | 152 50% 14% / white | Brand surfaces: sidebar, landing hero, section bands, headers.      |
+| `--pitch-muted`                | 152 35% 30%         | 152 35% 20%         | Hover/active rows on pitch surfaces.                                |
+| `--line`                       | white               | white               | Pitch markings: rules, outlines, dividers on pitch surfaces.        |
+| `--action` / `-foreground`     | 84 81% 44% / ink    | 84 81% 50% / ink    | **Actions only**: primary buttons, active nav, toggles, focus ring. |
+| `--action-ink`                 | 86 80% 26%          | 84 81% 55%          | Lime text/links that must pass 4.5:1 on the current surface.        |
+| `--danger` / `-foreground`     | 6 72% 47% / white   | 6 85% 64% / ink     | **Errors only**: coral. Validation, destructive buttons, overdue.   |
+| `--success`, `--warning`       | green / amber       | green / amber       | Status badges (paid, pending). Never decorative.                    |
+| `--background`, `--foreground` | white / 150 30% 8%  | 155 45% 5% / 97%    | Page.                                                               |
+| `--card`, `--popover`          | white               | 155 38% 8%          | Raised surfaces.                                                    |
+| `--muted`, `--muted-foreground`| 140 14% 95% / 38%   | 155 25% 13% / 65%   | Secondary surfaces and text.                                        |
+| `--border`, `--input`          | 140 14% 88%         | 155 22% 17%         | Hairlines.                                                          |
+| `--chart-1..5`                 | pitch, action, teal, amber, danger | same, lifted | Charts, in that order.                                     |
+
+Rules:
+
+- **Lime is for actions.** If you cannot click it, it is not lime. Decorative highlights use
+  `pitch`, `line` or typography, not `action`.
+- **Coral is for errors.** Never for decoration, never for "hot" or "new".
+- shadcn aliases: `primary` = `action`, `destructive` = `danger`. Use the semantic names in new code.
+- Tailwind palette classes (`bg-zinc-900`, `text-blue-600`) are legacy. Replace them with tokens
+  when touching a file; do not add new ones.
+- Shadows and glows come from tokens too: `shadow-float`, `shadow-glow`, `shadow-offset`,
+  `drop-shadow-glow`.
+
+Contrast: body text >= 4.5:1, large text and UI parts >= 3:1, in both themes. axe runs in e2e.
 
 ## 3. Typography
-- **Headings (Public)**: `Outfit` — Bold (700) to Black (900), tight letter-spacing. Use uppercase for high-impact hero sections and primary section headers.
-- **Headings (Internal)**: `Outfit` — SemiBold (600) to Bold (700). Clean and readable for data grouping.
-- **Body**: `Work Sans` — Regular/Medium (400/500), 16px, 1.6 line-height. Use for paragraphs, descriptions, and data tables.
 
-## 4. Layout Architecture & Composition
+| Role    | Family                                                      | Use                                                      |
+| ------- | ----------------------------------------------------------- | -------------------------------------------------------- |
+| Display | **Anton** 400 (`font-heading`, `--font-display`)             | Hero lines, section titles, scoreboard numbers. Uppercase, tracking 0.04em. Never for body or anything under 20px. |
+| Body    | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`) | Everything else: UI, tables, forms, paragraphs.           |
 
-Our layouts rely heavily on modern CSS Grid, Flexbox, and overlapping elements to break out of the "boring box" look.
+- Both load through `next/font/google` with the `vietnamese` subset, `display: swap`, self-hosted
+  by Next (no request to Google at runtime).
+- Body 16px / 1.6 on public pages, 14-16px / 1.5 in the dashboard. Numbers in tables use
+  `tabular-nums`.
+- Check every heading with real Vietnamese ("THÀNH VIÊN", "QUỸ ĐỘI", "BÌNH CHỌN CẦU THỦ XUẤT SẮC"):
+  stacked marks must not clip; give display text `leading-[1.05]` or more.
 
-### Public Pages (Goalz-Inspired)
-- **Hero Sections:** Edge-to-edge layouts using `h-screen` or `min-h-[80vh]`. Use `absolute` positioning for background imagery/video, with a dark gradient overlay (`bg-gradient-to-t from-zinc-950/90 to-transparent`) to ensure text legibility.
-- **Asymmetric Grids:** Break the standard 50/50 split. Use grid layouts like `grid-cols-12` where text takes up 5 columns (`col-span-5`) and visuals take up 7 columns (`col-span-7`).
-- **Sticky Pillars:** In long scrolling sections, use `sticky top-24` on the text/header column while the adjacent column (e.g., feature cards or program details) scrolls normally.
-- **Overlapping Elements:** Floating cards or statistics should break container boundaries. For example, use negative margins (`-mt-16`) or absolute positioning to pull elements up over the hero section's bottom edge.
-- **Containers:** Keep text constrained for readability (`max-w-2xl`), but let images and background layers bleed to the edges of the parent grid.
+## 4. Light and dark
 
-### Internal Dashboard (Flexfollio-Inspired)
-- **App Shell:** 
-  - **Sidebar:** `w-64 fixed inset-y-0 left-0 z-50 overflow-y-auto border-r border-slate-200 bg-white`.
-  - **Main Content:** `ml-64 flex-1 flex flex-col min-h-screen bg-slate-50`.
-- **Top Header:** `sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200 h-16 flex items-center`.
-- **Dash Grids:** Use CSS Grid for metric cards: `grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4`.
-- **Data Tables:** Wrap tables in an `overflow-x-auto` container with a white background, rounded corners (`rounded-xl`), and a subtle border. Use `sticky top-0` on `<th>` elements for long tables.
+- `next-themes` toggles `.dark` on `<html>`; default follows the system.
+- Public pages are designed dark-first, the dashboard light-first; both must work in both themes.
+- Only tokens change between themes. If a component needs `dark:` overrides for color, the token
+  is missing; add it to `tokens.css` instead.
 
-## 5. Motion & Animation System
+## 5. Layout
 
-Animations must look intentional, premium, and silky smooth. We rely heavily on `framer-motion`.
+- Mobile first. Design at 390px, then 1440px. No horizontal scroll at 390px.
+- Touch targets >= 44x44px. Primary actions reachable by thumb on mobile (bottom of the card or a
+  sticky bar).
+- Dashboard: sidebar on the pitch (`bg-sidebar`), content on `background`, cards on `card`.
+  Tables scroll horizontally inside their card, never the page.
+- Money: integer VND, `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`
+  (`150.000 ₫`). Never `$`, never decimals.
+- Dates: `vi-VN` (`T7, 14/12`), 24h times.
 
-### 5.1 Public Pages (High-Energy & Athletic)
-- **Scroll Reveals (Viewport Triggered):** Elements must not just fade in; they should slide and reveal.
-  - Setup: `initial={{ opacity: 0, y: 40, rotateX: 10 }}`
-  - Animate: `whileInView={{ opacity: 1, y: 0, rotateX: 0 }}`
-  - Transition: `transition={{ duration: 0.6, type: "spring", bounce: 0.2 }}`
-- **Staggered Children:** When revealing a list of items (e.g., features, coaches), use `variants` to stagger the delay.
-  - Parent: `transition: { staggerChildren: 0.1 }`
-- **Text Reveal (Masking):** For main headlines, treat each line as a bounded box (`overflow-hidden`), and slide the text up from `y: "100%"` to `y: "0%"`.
-- **Parallax Enhancements:** Background images or large typographic background elements should have a slight `useScroll` translation mapping.
-- **Magnetic Buttons:** Primary CTAs can utilize a slight magnetic hover effect where the button interpolates towards the mouse pointer.
+## 6. Motion
 
-### 5.2 Internal Dashboard (Smooth & Functional)
-- **Micro-Interactions:** 
-  - **Tabs/Navigation:** Use Framer Motion's `layoutId` to animate active tab indicators. This creates a fluid sliding effect between active states.
-  - **Hover Elevation:** Cards and rows should feel tactile. Instead of framer-motion, use Tailwind: `transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-200/50`.
-- **State Changes:** When data updates or items are deleted, use `AnimatePresence` with `layout` props to smoothly collapse white space rather than snapping abruptly.
-- **Skeletons:** Data fetching should show pulsing skeletons (`animate-pulse bg-slate-200`) mapped to the exact layout structure, avoiding layout jumps when data arrives.
-- **Dialogs & Drawers:** 
-  - Drawers slide from the right: `initial={{ x: "100%" }} animate={{ x: 0 }}` with a spring transition.
-  - Modals scale up slightly: `initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}`.
+- **Public pages: CSS transitions/animations and the View Transitions API only.** No animation
+  runtime (framer-motion) on public pages; it costs first-load JS and INP. Scroll reveals use
+  CSS (`@starting-style`, `animation-timeline: view()` where supported) and degrade to no motion.
+- **Dashboard:** CSS transitions for hover/press/expand (`duration-fast` 120ms, `duration-base`
+  200ms, `ease-out`). Radix data-state animations for dialogs and sheets. Skeletons match the
+  final layout so nothing jumps (CLS).
+- **One celebration moment:** the MVP result reveal after a match. It may be expressive (confetti,
+  scoreboard flip). Nothing else celebrates.
+- `prefers-reduced-motion: reduce` sets all durations to 0 (done in `tokens.css`); every animation
+  must still make sense without motion.
 
-## 6. Pre-Delivery Checklist
-Before completing any UI task, verify:
-- [ ] Aesthetic aligns with the context (Dark/Athletic for Public, Light/Clean for Admin).
-- [ ] No emojis are used as functional icons.
-- [ ] Modals and dialogs are accessible and trap focus.
-- [ ] Contrast ratios meet accessibility standards (> 4.5:1).
-- [ ] Layout is responsive across mobile (flex-col) and desktop (grid).
-- [ ] Hover and active states are present with appropriate transitions.
+## 7. Performance budgets
+
+Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthouse mobile (lab).
+
+| Metric                         | Budget                    |
+| ------------------------------ | ------------------------- |
+| LCP (p75, mobile)              | <= 2.0 s                  |
+| INP (p75)                      | <= 200 ms                 |
+| CLS (p75)                      | <= 0.05                   |
+| First-load JS, public pages    | <= 120 KB gzip            |
+| First-load JS, app pages       | <= 180 KB gzip            |
+
+- First-load JS is enforced in `pnpm verify` by `apps/web/scripts/check-bundle-size.mjs`
+  (page chunks + every ancestor layout, gzip). Budgets: `apps/web/bundle-budgets.json`.
+  Public = marketing/SEO pages (landing, later venue pages); auth and signed-in screens are app pages.
+- Routes that were already over budget when the check landed are listed in
+  `apps/web/bundle-baseline.json`. They may not grow, and the list only shrinks
+  (`node scripts/check-bundle-size.mjs --update-baseline`). New routes must meet the budget.
+- Levers, in order: keep components on the server; no client providers on public pages that they
+  do not need (Clerk belongs to signed-in routes); lazy-load heavy widgets (charts, date pickers);
+  native inputs over JS pickers; images through `next/image` with explicit sizes.
+
+## 8. Components and icons
+
+- Primitives: shadcn/ui (Radix) in `apps/web/src/components/ui`. Extend them; do not fork ad hoc
+  markup.
+- Icons: `lucide-react`. **No emoji as icons**, anywhere.
+- Empty states say what to do next, with one action. Errors say what happened and how to fix it,
+  in coral, next to the field.
+- No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or
+  nothing.
+
+## 9. Checklist before handing off UI
+
+- [ ] Tokens only; lint is clean.
+- [ ] 390px and 1440px, light and dark, checked in the running app.
+- [ ] Vietnamese copy in place and not clipped.
+- [ ] Keyboard: focus visible (lime ring), order sensible, dialogs trap focus.
+- [ ] axe: no serious or critical violations.
+- [ ] Bundle check passes; nothing new on the client that could stay on the server.
+- [ ] Reduced motion respected.

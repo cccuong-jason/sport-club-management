@@ -1,0 +1,43 @@
+import { connectDB } from '@/lib/db'
+import { ClubMember } from '@/models/ClubMember'
+import { getAuthUser } from '@/lib/auth-user'
+import { isAdmin } from '@scm/core'
+import { TeamList } from '@/components/team/TeamList'
+
+async function listMembers(clubId: string) {
+  await connectDB()
+  const memberships = await ClubMember.find({ clubId })
+    .populate<{ userId: any }>('userId')
+    .lean<any[]>()
+
+  return memberships
+    .map((m) => {
+      const u = m.userId
+      if (!u) return null
+      return {
+        ...u,
+        _id: u._id.toString(),
+        role: m.role,
+        status: m.status,
+        createdAt: u.createdAt?.toISOString(),
+        updatedAt: u.updatedAt?.toISOString(),
+      }
+    })
+    .filter(Boolean)
+}
+
+export default async function TeamPage() {
+  const authUser = await getAuthUser()
+  if (!authUser || !authUser.activeClubId)
+    return <main className="p-6">Vui lòng chọn hoặc tham gia một câu lạc bộ.</main>
+
+  const members = await listMembers(authUser.activeClubId)
+  const isUserAdmin = isAdmin(authUser.role)
+  const currentUserId = authUser.mongoId
+
+  return (
+    <main>
+      <TeamList members={members} isAdmin={isUserAdmin} currentUserId={currentUserId} />
+    </main>
+  )
+}

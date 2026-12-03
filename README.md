@@ -1,42 +1,38 @@
 # sport-club-management
 
-## Unified workflow
+Club management for amateur football in Vietnam: attendance and RSVP, club funds, fines and match
+fees in VND, anonymous MVP votes, season tables.
 
-This repository now includes a root `Makefile` so the common workflows stay consistent across Windows, macOS, and Linux.
-Use GNU Make from Git Bash, WSL, MSYS2, Homebrew, or your system package manager.
+- Working agreement, layer rules, commands, Definition of Done: [CLAUDE.md](CLAUDE.md)
+- Design system and performance budgets: [DESIGN.md](DESIGN.md)
+- Where we are and what is next: [docs/status.md](docs/status.md), [docs/roadmap.md](docs/roadmap.md)
+- Decisions: [docs/adr](docs/adr)
 
-### Core commands
+## Quick start
 
 ```bash
-make help
-make install
-make dev
-make verify
+corepack enable            # or: npm i -g pnpm@10
+pnpm install
+cp .env.example .env.local # Clerk keys optional; without them sign-in shows a setup notice
+pnpm dev                   # web http://localhost:3000, api http://127.0.0.1:4000
+pnpm verify                # what CI runs; must exit 0
 ```
 
-### Container commands
+Requires Node >= 22.12.
 
-```bash
-make docker-build
-make docker-up
-make docker-ps
-make docker-logs
-make docker-down
+## Layout
+
+```
+apps/web            Next.js 15 + React 19 (public pages + club dashboard)
+apps/api            Hono API for the Zalo Mini App and Expo app
+packages/core       domain logic + tenant-scoped repositories
+packages/contract   Zod schemas (the API contract) + OpenAPI generation
+docs/               status, roadmap, ADRs
 ```
 
-## Container environment behavior
-
-The compose stack now ships with committed defaults in `.env.docker`, so `docker compose up --build` works even when `.env.local` does not exist.
-
-- `.env.docker` provides safe local container defaults for Mongo, app URLs, and a development vote encryption key.
-- `.env.local` is optional and overrides those values when present.
-- Clerk is optional for container boot. If `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` are not set, the app starts in fallback mode and sign-in or sign-up pages show a configuration notice instead of crashing.
-
-## Local auth override
-
-If you want the full authentication flow inside the container or local app, add real Clerk keys to `.env.local`:
+## Containers
 
 ```bash
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_...
-CLERK_SECRET_KEY=sk_...
+docker compose up --build   # web on :3000
+docker build --target api -t scm-api .
 ```

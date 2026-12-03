@@ -1,0 +1,113 @@
+/*
+ * Design tokens: the only place colors are defined (see DESIGN.md).
+ * Values are HSL channel triplets so Tailwind can apply opacity
+ * (bg-action/80). Components never use raw hex/rgb/hsl values; lint enforces it.
+ *
+ * Palette
+ *   pitch   deep pitch green, brand surfaces (sidebar, hero, headers)
+ *   line    pitch-marking white, rules and outlines on pitch surfaces
+ *   action  lime, interactive elements only (primary buttons, focus ring, active nav)
+ *   danger  coral, errors and destructive actions only
+ */
+:root {
+  /* brand */
+  --pitch: 152 58% 22%;
+  --pitch-foreground: 0 0% 100%;
+  --pitch-muted: 152 35% 30%;
+  --pitch-ink: 152 58% 24%; /* brand-green text on the current surface (>= 4.5:1) */
+  --line: 0 0% 100%;
+  --action: 84 81% 44%;
+  --action-foreground: 150 40% 7%;
+  --action-ink: 86 80% 26%; /* lime dark enough for text on light surfaces (>= 4.5:1) */
+  --danger: 6 72% 47%;
+  --danger-foreground: 0 0% 100%;
+  --success: 152 58% 30%;
+  --warning: 38 92% 42%;
+
+  /* surfaces (light, functional dashboard) */
+  --background: 0 0% 100%;
+  --foreground: 150 30% 8%;
+  --card: 0 0% 100%;
+  --card-foreground: 150 30% 8%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 150 30% 8%;
+  --muted: 140 14% 95%;
+  --muted-foreground: 150 10% 38%;
+  --border: 140 14% 88%;
+  --input: 140 14% 88%;
+  --ring: var(--action-ink);
+  --shadow: 150 40% 7%;
+  --glow: var(--action);
+
+  /* shadcn aliases: primary == action, destructive == danger */
+  --primary: var(--action);
+  --primary-foreground: var(--action-foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--danger-foreground);
+
+  /* charts: pitch-first sequence */
+  --chart-1: var(--pitch);
+  --chart-2: var(--action);
+  --chart-3: 190 45% 35%;
+  --chart-4: 38 92% 50%;
+  --chart-5: var(--danger);
+
+  /* sidebar sits on the pitch */
+  --sidebar-background: var(--pitch);
+  --sidebar-foreground: var(--pitch-foreground);
+  --sidebar-primary: var(--action);
+  --sidebar-primary-foreground: var(--action-foreground);
+  --sidebar-accent: var(--pitch-muted);
+  --sidebar-accent-foreground: var(--pitch-foreground);
+  --sidebar-border: 152 40% 28%;
+  --sidebar-ring: var(--action);
+
+  --radius: 0.5rem;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 400ms;
+}
+
+.dark {
+  --pitch: 152 50% 14%;
+  --pitch-muted: 152 35% 20%;
+  --pitch-ink: 150 45% 62%;
+  --action: 84 81% 50%;
+  --action-ink: 84 81% 55%;
+  --danger: 6 85% 64%;
+  --danger-foreground: 150 40% 7%;
+  --success: 152 50% 45%;
+  --warning: 38 92% 55%;
+
+  --background: 155 45% 5%;
+  --foreground: 0 0% 97%;
+  --card: 155 38% 8%;
+  --card-foreground: 0 0% 97%;
+  --popover: 155 38% 8%;
+  --popover-foreground: 0 0% 97%;
+  --muted: 155 25% 13%;
+  --muted-foreground: 150 8% 65%;
+  --border: 155 22% 17%;
+  --input: 155 22% 17%;
+  --shadow: 0 0% 0%;
+
+  --chart-3: 190 50% 50%;
+  --chart-4: 38 92% 60%;
+
+  --sidebar-border: 155 22% 17%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}

@@ -1,50 +1,39 @@
+PNPM ?= pnpm
 COMPOSE ?= docker compose
-NPM ?= npm
-APP_SERVICE ?= app
 
 .DEFAULT_GOAL := help
-
-.PHONY: help install dev build start lint test verify docker-build docker-up docker-down docker-logs docker-ps docker-restart docker-shell
+.PHONY: help install dev build test verify e2e docker-build docker-up docker-down docker-logs
 
 help:
-	@echo Available targets:
-	@echo   install        Install Node dependencies
-	@echo   dev            Start the local Next.js dev server
-	@echo   build          Build the Next.js app
-	@echo   start          Start the built Next.js app
-	@echo   lint           Run lint checks
-	@echo   test           Run Jest tests
-	@echo   verify         Run lint, test, and build
-	@echo   docker-build   Build the application container image
-	@echo   docker-up      Start the full container stack in the background
-	@echo   docker-down    Stop the full container stack
-	@echo   docker-logs    Tail app container logs
-	@echo   docker-ps      Show running compose services
-	@echo   docker-restart Recreate the full container stack
-	@echo   docker-shell   Open a shell in the app container
+	@echo "install       pnpm install"
+	@echo "dev           web on :3000, api on :4000"
+	@echo "build         build every workspace"
+	@echo "test          unit tests in every workspace"
+	@echo "verify        format, typecheck, lint, test, build, bundle size (what CI runs)"
+	@echo "e2e           Playwright + axe against a production build of web"
+	@echo "docker-build  build container images"
+	@echo "docker-up     start the compose stack"
+	@echo "docker-down   stop the compose stack"
+	@echo "docker-logs   tail logs"
 
 install:
-	$(NPM) ci
+	$(PNPM) install
 
 dev:
-	$(NPM) run dev
+	$(PNPM) dev
 
 build:
-	$(NPM) run build
-
-start:
-	$(NPM) run start
-
-lint:
-	$(NPM) run lint
+	$(PNPM) build
 
 test:
-	$(NPM) test
+	$(PNPM) test
 
 verify:
-	$(NPM) run lint
-	$(NPM) test
-	$(NPM) run build
+	$(PNPM) verify
+
+e2e:
+	$(PNPM) --filter @scm/web build
+	$(PNPM) e2e
 
 docker-build:
 	$(COMPOSE) build
@@ -56,14 +45,4 @@ docker-down:
 	$(COMPOSE) down --remove-orphans
 
 docker-logs:
-	$(COMPOSE) logs -f $(APP_SERVICE)
-
-docker-ps:
-	$(COMPOSE) ps
-
-docker-restart:
-	$(COMPOSE) down --remove-orphans
-	$(COMPOSE) up --build -d
-
-docker-shell:
-	$(COMPOSE) exec $(APP_SERVICE) sh
+	$(COMPOSE) logs -f
