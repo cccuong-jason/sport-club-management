@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { BRAND, HealthResponse, buildOpenApiDocument, routes } from '@scm/contract'
 import { noopVenueObservationSink } from '@scm/core'
 import { disabledAuthenticator } from './auth'
+import { mountDiscoveryRoutes, type DiscoveryDeps } from './discovery'
 import { mountMatchRoutes, type MatchDeps } from './matches'
 import { HttpProblem, toProblem } from './problem'
 import { mountSettlementRoutes } from './settlement'
@@ -12,7 +13,7 @@ import { mountVenueRoutes, type VenueDeps } from './venues'
 export const API_VERSION = '0.1.0'
 
 /** What the app needs from the outside world. Tests pass fakes; index.ts the real ones. */
-export type AppDeps = MatchDeps & Pick<VenueDeps, 'internalAuth'>
+export type AppDeps = MatchDeps & Pick<VenueDeps, 'internalAuth'> & Pick<DiscoveryDeps, 'limiters'>
 
 export function createApp(deps: Partial<AppDeps> = {}) {
   const app = new Hono()
@@ -42,6 +43,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
   })
   mountMatchRoutes(app, resolved)
   mountSettlementRoutes(app, { ...resolved, internalAuth: deps.internalAuth })
+  mountDiscoveryRoutes(app, { ...resolved, limiters: deps.limiters })
 
   app.notFound(() => {
     throw new HttpProblem('not_found')

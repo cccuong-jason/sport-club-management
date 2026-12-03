@@ -13,12 +13,20 @@ import { getTableConfig, PgTable, type PgEnum } from 'drizzle-orm/pg-core'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import * as crawlerSchema from '../src/db/crawler-schema'
 import * as coreSchema from '../src/db/schema'
+import * as discoverySchema from '../src/db/schema-discovery'
 import * as matchesSchema from '../src/db/schema-matches'
 import * as settlementSchema from '../src/db/schema-settlement'
 import * as venueSchema from '../src/db/venue-schema'
 import { createTestDb, type TestDb } from './helpers/db'
 
-const modules = [coreSchema, venueSchema, crawlerSchema, matchesSchema, settlementSchema]
+const modules = [
+  coreSchema,
+  venueSchema,
+  crawlerSchema,
+  matchesSchema,
+  settlementSchema,
+  discoverySchema,
+]
 const exported = modules.flatMap((mod) => Object.values(mod) as unknown[])
 const tables = [...new Set(exported.filter((x): x is PgTable => is(x, PgTable)))]
 const enums = [
@@ -31,6 +39,15 @@ const enums = [
 
 /** Tables that exist on purpose without a Drizzle declaration (extensions, the migration log). */
 const NOT_DRIZZLE = new Set(['spatial_ref_sys'])
+
+/**
+ * Indexes that only a custom migration creates, by table: expression indexes another domain
+ * adds to a table it does not own (the owner's schema file stays untouched). Each must exist.
+ */
+const CUSTOM_INDEXES: Record<string, string[]> = {
+  // Discovery (ADR 0027, migration 0016): partial GiST on the pitch point of open public posts.
+  match_posts: ['match_posts_discovery_geo'],
+}
 
 /** drizzle's SQL type spelling -> Postgres format_type spelling. */
 function normalizeType(t: string): string {
@@ -140,7 +157,9 @@ describe('migrations from zero match the Drizzle schema', () => {
           partial: i.config.where !== undefined,
         }))
         .sort((a, b) => a.name.localeCompare(b.name))
-      expect(db).toEqual(expected)
+      const custom = CUSTOM_INDEXES[name] ?? []
+      expect(db.map((i) => i.name)).toEqual(expect.arrayContaining(custom))
+      expect(db.filter((i) => !custom.includes(i.name))).toEqual(expected)
     })
   })
 })

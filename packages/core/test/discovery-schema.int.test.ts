@@ -1,0 +1,66 @@
+/**
+ * Discovery schema checks that complement `schema-drift.int.test.ts`:
+ *
+ * 1. Snapshot level: given every schema file, drizzle-kit would generate no new migration on
+ *    top of the last committed snapshot (a schema file changed without `pnpm db:generate`, or
+ *    a snapshot was edited by hand).
+ * 2. The discovery tables (club-owned and read models) have RLS enabled and forced.
+ */
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { generateDrizzleJson, generateMigration, type DrizzleSnapshotJSON } from 'drizzle-kit/api'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import * as crawler from '../src/db/crawler-schema'
+import { MIGRATIONS_FOLDER } from '../src/db/migrate'
+import * as core from '../src/db/schema'
+import * as discovery from '../src/db/schema-discovery'
+import * as matches from '../src/db/schema-matches'
+import * as settlement from '../src/db/schema-settlement'
+import * as venue from '../src/db/venue-schema'
+import { createTestDb, type TestDb } from './helpers/db'
+
+const modules = { ...core, ...venue, ...crawler, ...matches, ...settlement, ...discovery }
+
+let t: TestDb
+
+beforeAll(async () => {
+  t = await createTestDb()
+}, 120_000)
+
+afterAll(async () => {
+  await t?.close()
+})
+
+function lastSnapshot(): DrizzleSnapshotJSON {
+  const dir = join(MIGRATIONS_FOLDER, 'meta')
+  const last = readdirSync(dir)
+    .filter((f) => /^\d{4}_snapshot\.json$/.test(f))
+    .sort()
+    .at(-1)!
+  return JSON.parse(readFileSync(join(dir, last), 'utf8')) as DrizzleSnapshotJSON
+}
+
+describe('discovery schema', () => {
+  test('the schema files match the last migration snapshot', async () => {
+    const prev = lastSnapshot()
+    const cur = generateDrizzleJson(modules, prev.id)
+    expect(await generateMigration(prev, cur)).toEqual([])
+  })
+
+  test('every discovery table has forced RLS', async () => {
+    const rows = (
+      await t.client.query<{
+        relname: string
+        relrowsecurity: boolean
+        relforcerowsecurity: boolean
+      }>(
+        `select relname, relrowsecurity, relforcerowsecurity from pg_class
+         where relname = any($1::text[])`,
+        [[...discovery.DISCOVERY_CLUB_TABLES, ...discovery.DISCOVERY_READ_MODELS]],
+      )
+    ).rows
+    expect(rows).toHaveLength(4)
+    for (const r of rows)
+      expect([r.relname, r.relrowsecurity, r.relforcerowsecurity]).toEqual([r.relname, true, true])
+  })
+})

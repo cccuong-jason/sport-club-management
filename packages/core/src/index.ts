@@ -10,6 +10,8 @@ export { createDatabase } from './db/postgres'
 export * as schema from './db/schema'
 export * from './storage'
 export * from './venue-truth'
+export * from './discovery'
+export * as discoverySchema from './db/schema-discovery'
 // Same constant in both pure domains (matches and venue truth); one name at the root.
 export { DAY_MS } from './domain'
 export * as venueSchema from './db/venue-schema'

@@ -4,6 +4,7 @@ import { HealthResponse } from './health'
 import { venueRoutes } from './venue-routes'
 import { matchRoutes } from './matches-routes'
 import { settlementRoutes } from './settlement-routes'
+import { discoveryRoutes } from './discovery-routes'
 
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
@@ -47,6 +48,7 @@ export const routes = {
   ...venueRoutes,
   ...matchRoutes,
   ...settlementRoutes,
+  ...discoveryRoutes,
 } satisfies Record<string, RouteDef>
 
 export type RouteName = keyof typeof routes

@@ -8,6 +8,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   forbidden: 403,
   not_found: 404,
   conflict: 409,
+  too_many_requests: 429,
   internal: 500,
 }
 
@@ -18,6 +19,7 @@ const TITLE_BY_CODE: Record<ErrorCode, string> = {
   forbidden: 'Forbidden',
   not_found: 'Not found',
   conflict: 'Conflict',
+  too_many_requests: 'Too many requests',
   internal: 'Internal server error',
 }
 
