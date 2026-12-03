@@ -88,41 +88,27 @@
         "attendance_user_id_users_id_fk": {
           "name": "attendance_user_id_users_id_fk",
           "tableFrom": "attendance",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "attendance_marked_by_users_id_fk": {
           "name": "attendance_marked_by_users_id_fk",
           "tableFrom": "attendance",
-          "columnsFrom": [
-            "marked_by"
-          ],
+          "columnsFrom": ["marked_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "attendance_event_fk": {
           "name": "attendance_event_fk",
           "tableFrom": "attendance",
-          "columnsFrom": [
-            "event_id",
-            "club_id"
-          ],
+          "columnsFrom": ["event_id", "club_id"],
           "tableTo": "events",
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
+          "columnsTo": ["id", "club_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -131,10 +117,7 @@
       "uniqueConstraints": {
         "attendance_event_user_key": {
           "name": "attendance_event_user_key",
-          "columns": [
-            "event_id",
-            "user_id"
-          ],
+          "columns": ["event_id", "user_id"],
           "nullsNotDistinct": false
         }
       },
@@ -223,26 +206,18 @@
         "club_members_club_id_clubs_id_fk": {
           "name": "club_members_club_id_clubs_id_fk",
           "tableFrom": "club_members",
-          "columnsFrom": [
-            "club_id"
-          ],
+          "columnsFrom": ["club_id"],
           "tableTo": "clubs",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "club_members_user_id_users_id_fk": {
           "name": "club_members_user_id_users_id_fk",
           "tableFrom": "club_members",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -251,10 +226,7 @@
       "uniqueConstraints": {
         "club_members_club_user_key": {
           "name": "club_members_club_user_key",
-          "columns": [
-            "club_id",
-            "user_id"
-          ],
+          "columns": ["club_id", "user_id"],
           "nullsNotDistinct": false
         }
       },
@@ -353,13 +325,9 @@
         "clubs_created_by_users_id_fk": {
           "name": "clubs_created_by_users_id_fk",
           "tableFrom": "clubs",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -368,9 +336,7 @@
       "uniqueConstraints": {
         "clubs_invite_code_unique": {
           "name": "clubs_invite_code_unique",
-          "columns": [
-            "invite_code"
-          ],
+          "columns": ["invite_code"],
           "nullsNotDistinct": false
         }
       },
@@ -499,41 +465,27 @@
         "events_club_id_clubs_id_fk": {
           "name": "events_club_id_clubs_id_fk",
           "tableFrom": "events",
-          "columnsFrom": [
-            "club_id"
-          ],
+          "columnsFrom": ["club_id"],
           "tableTo": "clubs",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "events_created_by_users_id_fk": {
           "name": "events_created_by_users_id_fk",
           "tableFrom": "events",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "events_season_fk": {
           "name": "events_season_fk",
           "tableFrom": "events",
-          "columnsFrom": [
-            "season_id",
-            "club_id"
-          ],
+          "columnsFrom": ["season_id", "club_id"],
           "tableTo": "seasons",
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
+          "columnsTo": ["id", "club_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -542,10 +494,7 @@
       "uniqueConstraints": {
         "events_id_club_key": {
           "name": "events_id_club_key",
-          "columns": [
-            "id",
-            "club_id"
-          ],
+          "columns": ["id", "club_id"],
           "nullsNotDistinct": false
         }
       },
@@ -653,39 +602,27 @@
         "fund_transactions_club_id_clubs_id_fk": {
           "name": "fund_transactions_club_id_clubs_id_fk",
           "tableFrom": "fund_transactions",
-          "columnsFrom": [
-            "club_id"
-          ],
+          "columnsFrom": ["club_id"],
           "tableTo": "clubs",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "fund_transactions_member_id_users_id_fk": {
           "name": "fund_transactions_member_id_users_id_fk",
           "tableFrom": "fund_transactions",
-          "columnsFrom": [
-            "member_id"
-          ],
+          "columnsFrom": ["member_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "fund_transactions_created_by_users_id_fk": {
           "name": "fund_transactions_created_by_users_id_fk",
           "tableFrom": "fund_transactions",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -694,10 +631,7 @@
       "uniqueConstraints": {
         "fund_transactions_id_club_key": {
           "name": "fund_transactions_id_club_key",
-          "columns": [
-            "id",
-            "club_id"
-          ],
+          "columns": ["id", "club_id"],
           "nullsNotDistinct": false
         }
       },
@@ -825,56 +759,36 @@
         "match_payments_user_id_users_id_fk": {
           "name": "match_payments_user_id_users_id_fk",
           "tableFrom": "match_payments",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "match_payments_confirmed_by_users_id_fk": {
           "name": "match_payments_confirmed_by_users_id_fk",
           "tableFrom": "match_payments",
-          "columnsFrom": [
-            "confirmed_by"
-          ],
+          "columnsFrom": ["confirmed_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "match_payments_match_fk": {
           "name": "match_payments_match_fk",
           "tableFrom": "match_payments",
-          "columnsFrom": [
-            "match_id",
-            "club_id"
-          ],
+          "columnsFrom": ["match_id", "club_id"],
           "tableTo": "events",
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
+          "columnsTo": ["id", "club_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "match_payments_transaction_fk": {
           "name": "match_payments_transaction_fk",
           "tableFrom": "match_payments",
-          "columnsFrom": [
-            "transaction_id",
-            "club_id"
-          ],
+          "columnsFrom": ["transaction_id", "club_id"],
           "tableTo": "fund_transactions",
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
+          "columnsTo": ["id", "club_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -883,10 +797,7 @@
       "uniqueConstraints": {
         "match_payments_match_user_key": {
           "name": "match_payments_match_user_key",
-          "columns": [
-            "match_id",
-            "user_id"
-          ],
+          "columns": ["match_id", "user_id"],
           "nullsNotDistinct": false
         }
       },
@@ -993,26 +904,18 @@
         "notifications_club_id_clubs_id_fk": {
           "name": "notifications_club_id_clubs_id_fk",
           "tableFrom": "notifications",
-          "columnsFrom": [
-            "club_id"
-          ],
+          "columnsFrom": ["club_id"],
           "tableTo": "clubs",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "notifications_recipient_id_users_id_fk": {
           "name": "notifications_recipient_id_users_id_fk",
           "tableFrom": "notifications",
-          "columnsFrom": [
-            "recipient_id"
-          ],
+          "columnsFrom": ["recipient_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1120,43 +1023,27 @@
         "payment_records_user_id_users_id_fk": {
           "name": "payment_records_user_id_users_id_fk",
           "tableFrom": "payment_records",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "payment_records_request_fk": {
           "name": "payment_records_request_fk",
           "tableFrom": "payment_records",
-          "columnsFrom": [
-            "request_id",
-            "club_id"
-          ],
+          "columnsFrom": ["request_id", "club_id"],
           "tableTo": "payment_requests",
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
+          "columnsTo": ["id", "club_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "payment_records_transaction_fk": {
           "name": "payment_records_transaction_fk",
           "tableFrom": "payment_records",
-          "columnsFrom": [
-            "transaction_id",
-            "club_id"
-          ],
+          "columnsFrom": ["transaction_id", "club_id"],
           "tableTo": "fund_transactions",
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
+          "columnsTo": ["id", "club_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1165,10 +1052,7 @@
       "uniqueConstraints": {
         "payment_records_request_user_key": {
           "name": "payment_records_request_user_key",
-          "columns": [
-            "request_id",
-            "user_id"
-          ],
+          "columns": ["request_id", "user_id"],
           "nullsNotDistinct": false
         }
       },
@@ -1288,39 +1172,27 @@
         "payment_requests_club_id_clubs_id_fk": {
           "name": "payment_requests_club_id_clubs_id_fk",
           "tableFrom": "payment_requests",
-          "columnsFrom": [
-            "club_id"
-          ],
+          "columnsFrom": ["club_id"],
           "tableTo": "clubs",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "payment_requests_target_user_id_users_id_fk": {
           "name": "payment_requests_target_user_id_users_id_fk",
           "tableFrom": "payment_requests",
-          "columnsFrom": [
-            "target_user_id"
-          ],
+          "columnsFrom": ["target_user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "payment_requests_created_by_users_id_fk": {
           "name": "payment_requests_created_by_users_id_fk",
           "tableFrom": "payment_requests",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -1329,10 +1201,7 @@
       "uniqueConstraints": {
         "payment_requests_id_club_key": {
           "name": "payment_requests_id_club_key",
-          "columns": [
-            "id",
-            "club_id"
-          ],
+          "columns": ["id", "club_id"],
           "nullsNotDistinct": false
         }
       },
@@ -1423,28 +1292,18 @@
         "rsvps_user_id_users_id_fk": {
           "name": "rsvps_user_id_users_id_fk",
           "tableFrom": "rsvps",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "rsvps_event_fk": {
           "name": "rsvps_event_fk",
           "tableFrom": "rsvps",
-          "columnsFrom": [
-            "event_id",
-            "club_id"
-          ],
+          "columnsFrom": ["event_id", "club_id"],
           "tableTo": "events",
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
+          "columnsTo": ["id", "club_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1453,10 +1312,7 @@
       "uniqueConstraints": {
         "rsvps_event_user_key": {
           "name": "rsvps_event_user_key",
-          "columns": [
-            "event_id",
-            "user_id"
-          ],
+          "columns": ["event_id", "user_id"],
           "nullsNotDistinct": false
         }
       },
@@ -1540,26 +1396,18 @@
         "seasons_club_id_clubs_id_fk": {
           "name": "seasons_club_id_clubs_id_fk",
           "tableFrom": "seasons",
-          "columnsFrom": [
-            "club_id"
-          ],
+          "columnsFrom": ["club_id"],
           "tableTo": "clubs",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "seasons_created_by_users_id_fk": {
           "name": "seasons_created_by_users_id_fk",
           "tableFrom": "seasons",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -1568,10 +1416,7 @@
       "uniqueConstraints": {
         "seasons_id_club_key": {
           "name": "seasons_id_club_key",
-          "columns": [
-            "id",
-            "club_id"
-          ],
+          "columns": ["id", "club_id"],
           "nullsNotDistinct": false
         }
       },
@@ -1658,16 +1503,12 @@
       "uniqueConstraints": {
         "users_clerk_id_unique": {
           "name": "users_clerk_id_unique",
-          "columns": [
-            "clerk_id"
-          ],
+          "columns": ["clerk_id"],
           "nullsNotDistinct": false
         },
         "users_email_key": {
           "name": "users_email_key",
-          "columns": [
-            "email"
-          ],
+          "columns": ["email"],
           "nullsNotDistinct": false
         }
       },
@@ -1739,28 +1580,18 @@
         "votes_voter_id_users_id_fk": {
           "name": "votes_voter_id_users_id_fk",
           "tableFrom": "votes",
-          "columnsFrom": [
-            "voter_id"
-          ],
+          "columnsFrom": ["voter_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "votes_match_fk": {
           "name": "votes_match_fk",
           "tableFrom": "votes",
-          "columnsFrom": [
-            "match_id",
-            "club_id"
-          ],
+          "columnsFrom": ["match_id", "club_id"],
           "tableTo": "events",
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
+          "columnsTo": ["id", "club_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1769,10 +1600,7 @@
       "uniqueConstraints": {
         "votes_match_voter_key": {
           "name": "votes_match_voter_key",
-          "columns": [
-            "match_id",
-            "voter_id"
-          ],
+          "columns": ["match_id", "voter_id"],
           "nullsNotDistinct": false
         }
       },
@@ -1785,99 +1613,57 @@
     "public.attendance_status": {
       "name": "attendance_status",
       "schema": "public",
-      "values": [
-        "present",
-        "absent",
-        "unexpected"
-      ]
+      "values": ["present", "absent", "unexpected"]
     },
     "public.event_type": {
       "name": "event_type",
       "schema": "public",
-      "values": [
-        "training",
-        "match"
-      ]
+      "values": ["training", "match"]
     },
     "public.fund_transaction_type": {
       "name": "fund_transaction_type",
       "schema": "public",
-      "values": [
-        "contribution",
-        "expense"
-      ]
+      "values": ["contribution", "expense"]
     },
     "public.match_payment_status": {
       "name": "match_payment_status",
       "schema": "public",
-      "values": [
-        "pending",
-        "paid",
-        "overdue",
-        "rejected"
-      ]
+      "values": ["pending", "paid", "overdue", "rejected"]
     },
     "public.member_role": {
       "name": "member_role",
       "schema": "public",
-      "values": [
-        "admin",
-        "member"
-      ]
+      "values": ["admin", "member"]
     },
     "public.member_status": {
       "name": "member_status",
       "schema": "public",
-      "values": [
-        "active",
-        "inactive",
-        "pending_approval",
-        "leaving"
-      ]
+      "values": ["active", "inactive", "pending_approval", "leaving"]
     },
     "public.notification_type": {
       "name": "notification_type",
       "schema": "public",
-      "values": [
-        "info",
-        "success",
-        "warning"
-      ]
+      "values": ["info", "success", "warning"]
     },
     "public.payment_record_status": {
       "name": "payment_record_status",
       "schema": "public",
-      "values": [
-        "unpaid",
-        "paid",
-        "waived"
-      ]
+      "values": ["unpaid", "paid", "waived"]
     },
     "public.payment_request_status": {
       "name": "payment_request_status",
       "schema": "public",
-      "values": [
-        "active",
-        "closed"
-      ]
+      "values": ["active", "closed"]
     },
     "public.payment_request_type": {
       "name": "payment_request_type",
       "schema": "public",
-      "values": [
-        "monthly",
-        "penalty",
-        "custom"
-      ]
+      "values": ["monthly", "penalty", "custom"]
     },
     "public.rsvp_status": {
       "name": "rsvp_status",
       "schema": "public",
-      "values": [
-        "yes",
-        "no",
-        "maybe"
-      ]
+      "values": ["yes", "no", "maybe"]
     },
     "public.sport": {
       "name": "sport",

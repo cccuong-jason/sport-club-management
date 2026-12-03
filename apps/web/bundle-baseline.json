@@ -5,7 +5,7 @@
     "/[locale]/(main)/attendance/[eventId]": 245,
     "/[locale]/(main)/calendar": 243,
     "/[locale]/(main)/dashboard": 243,
-    "/[locale]/(main)/events": 256,
+    "/[locale]/(main)/events": 255,
     "/[locale]/(main)/events/[eventId]": 244,
     "/[locale]/(main)/funds": 250,
     "/[locale]/(main)/invite": 243,
@@ -17,6 +17,6 @@
     "/[locale]/(main)/team": 248,
     "/[locale]/(main)/team/[memberId]": 244,
     "/[locale]/(main)/voting": 243,
-    "/[locale]/(main)/voting/[matchId]": 259
+    "/[locale]/(main)/voting/[matchId]": 258
   }
 }

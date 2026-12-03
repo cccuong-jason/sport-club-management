@@ -6,6 +6,7 @@ import {
   date,
   foreignKey,
   index,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -385,7 +386,10 @@ export const notifications = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     type: notificationTypeEnum('type').notNull().default('info'),
-    message: text('message').notNull(),
+    /** Message key under `Notifications` in the web messages files; text is rendered per locale. */
+    messageKey: text('message_key').notNull(),
+    /** Values for the message (`amount` is integer VND). */
+    params: jsonb('params').$type<Record<string, string | number>>().notNull().default({}),
     link: text('link'),
     readAt: timestamp('read_at', { withTimezone: true }),
     createdAt: createdAt(),

@@ -67,7 +67,7 @@ async function seed(name: string): Promise<Club> {
     date: '2026-03-01',
     startTime: '18:00',
     endTime: '20:00',
-    location: 'Sân A',
+    location: 'Pitch A',
     seasonId: season.id,
   })
   const match = await repos.createEvent(t.db, admin_, {
@@ -76,7 +76,7 @@ async function seed(name: string): Promise<Club> {
     date: '2026-03-08',
     startTime: '18:00',
     endTime: '20:00',
-    location: 'Sân B',
+    location: 'Pitch B',
     seasonId: season.id,
     matchFee: 100_000,
   })
@@ -85,12 +85,16 @@ async function seed(name: string): Promise<Club> {
   await repos.submitVote(t.db, member, match.id, { first: admin, second: m2!, third: m3! })
   await repos.reportMatchPayment(t.db, member, match.id, { amount: 100_000, reference: 'CK123' })
   const payments = await repos.listMatchPayments(t.db, admin_, match.id)
-  await repos.addTransaction(t.db, admin_, { type: 'expense', amount: 500_000, reason: 'Thuê sân' })
-  await repos.createMonthlyFund(t.db, admin_, { title: 'Quỹ tháng 3', amount: 200_000 })
-  await repos.assignPenalty(t.db, admin_, { userId: m2!, amount: 50_000, reason: 'Đi muộn' })
+  await repos.addTransaction(t.db, admin_, {
+    type: 'expense',
+    amount: 500_000,
+    reason: 'Pitch rental',
+  })
+  await repos.createMonthlyFund(t.db, admin_, { title: 'March fund', amount: 200_000 })
+  await repos.assignPenalty(t.db, admin_, { userId: m2!, amount: 50_000, reason: 'Late' })
   const monthly = await repos.listPaymentRequests(t.db, admin_, 'monthly')
   const penalties = await repos.listPaymentRequests(t.db, admin_, 'penalty')
-  await repos.notify(t.db, admin_, { to: 'members', message: `${name} hello` })
+  await repos.notify(t.db, admin_, { to: 'members', messageKey: 'test', params: { name } })
   const notes = await repos.listMyNotifications(t.db, member)
 
   return {
@@ -245,7 +249,7 @@ const cases: Record<string, () => Promise<void>> = {
         date: '2026-04-01',
         startTime: '18:00',
         endTime: '19:00',
-        location: 'Sân X',
+        location: 'Pitch X',
         seasonId: B.seasonId,
       }),
     ).rejects.toMatchObject(notFound)
@@ -286,7 +290,7 @@ const cases: Record<string, () => Promise<void>> = {
     expect(
       r.every((x) => x.memberId === null || [A.admin, A.m1, A.m2, A.m3].includes(x.memberId)),
     ).toBe(true)
-    expect(r.some((x) => x.reason === 'Thuê sân')).toBe(true)
+    expect(r.some((x) => x.reason === 'Pitch rental')).toBe(true)
     expect(r.length).toBeLessThanOrEqual(await countRows(t, 'fund_transactions', A.id))
   },
   fundSummary: async () => {
@@ -301,7 +305,7 @@ const cases: Record<string, () => Promise<void>> = {
   },
   createMonthlyFund: async () => {
     const r = await repos.createMonthlyFund(t.db, adminCtx(A), {
-      title: 'Quỹ tháng 4',
+      title: 'April fund',
       amount: 200_000,
     })
     expect(r.members).toBe(4)
@@ -410,19 +414,19 @@ const cases: Record<string, () => Promise<void>> = {
   // ---- notifications
   notifyInTx: async () => {
     const n = await withClub(t.db, adminCtx(A), (tx) =>
-      repos.notifyInTx(tx, A.id, { to: [A.m1, B.m1], message: 'targeted' }),
+      repos.notifyInTx(tx, A.id, { to: [A.m1, B.m1], messageKey: 'targeted' }),
     )
     expect(n).toBe(1) // B's member is filtered out
     // Writing into B from A's transaction is refused by RLS.
     await expect(
       withClub(t.db, adminCtx(A), (tx) =>
-        repos.notifyInTx(tx, B.id, { to: 'members', message: 'x' }),
+        repos.notifyInTx(tx, B.id, { to: 'members', messageKey: 'x' }),
       ),
     ).resolves.toBe(0)
   },
   notify: async () => {
     const before = await countRows(t, 'notifications', B.id)
-    await repos.notify(t.db, adminCtx(A), { to: 'members', message: 'Alpha only' })
+    await repos.notify(t.db, adminCtx(A), { to: 'members', messageKey: 'alphaOnly' })
     expect(await countRows(t, 'notifications', B.id)).toBe(before)
   },
   listMyNotifications: async () => {
@@ -464,7 +468,7 @@ const cases: Record<string, () => Promise<void>> = {
     expect(p.id).toBe(A.m1)
   },
   updateOwnProfile: async () => {
-    const p = await repos.updateOwnProfile(t.db, { userId: A.m1 }, { position: 'Tiền đạo' })
+    const p = await repos.updateOwnProfile(t.db, { userId: A.m1 }, { position: 'Striker' })
     expect(p.id).toBe(A.m1)
   },
 

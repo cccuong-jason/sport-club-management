@@ -1,8 +1,8 @@
 # Roadmap
 
-Phases are named GĐ (giai đoạn). Each phase ends with something real users can trust.
+Phases are numbered Phase 0 to Phase 3. Each phase ends with something real users can trust.
 
-## GĐ0: Foundation (in progress)
+## Phase 0: Foundation (done)
 
 Make the current product correct and safe before adding anything.
 
@@ -16,31 +16,31 @@ Make the current product correct and safe before adding anything.
 Exit: a club can run a season (events, RSVP, attendance, funds, fees, MVP) with data that no other
 club can see, and `pnpm verify` + integration + e2e are green.
 
-## GĐ1: Trusted venues
+## Phase 1: Trusted venues
 
 Players search for a pitch, see real information, and trust it.
 
-- Crawler for public venue listings (sân bóng đá mini, sân 7, sân 11) with source attribution and
+- Crawler for public venue listings (mini 5-a-side, 7-a-side and 11-a-side pitches) with source attribution and
   freshness; dedupe with PostGIS distance and pg_trgm + unaccent name matching.
 - Venue pages: location, pitch types, prices by time slot, photos, contact (Zalo/phone), last
   verified date. Public, fast (public-page budgets), indexed.
 - Search by district and distance, filters by pitch size and price.
-- Report-wrong-info flow; venue claims come in GĐ3.
+- Report-wrong-info flow; venue claims come in Phase 3.
 
 Exit: venue pages for at least one city with verified data and LCP <= 2.0 s on mobile.
 
-## GĐ2: Trusted matches
+## Phase 2: Trusted matches
 
-Find an opponent (kèo), agree, and show up.
+Find an opponent (a match post, "keo" in Vietnamese), agree, and show up.
 
-- Match posts (kèo): time, venue, level, cost split; accept/decline; chat link.
+- Match posts: time, venue, level, cost split; accept/decline; chat link.
 - Deposit via VietQR: generated QR per match with a reference code; mark received; refund rules.
 - Reputation: show-up rate, cancellations, fair play, from both sides of a match.
-- Zalo Mini App client on `apps/api` (auth, kèo list, accept, deposit QR, notifications).
+- Zalo Mini App client on `apps/api` (auth, match post list, accept, deposit QR, notifications).
 
 Exit: clubs arrange and play matches with deposits held and reputation visible.
 
-## GĐ3: Venue owners + native app
+## Phase 3: Venue owners + native app
 
 - Venue owner accounts: claim a venue, manage slots and prices, accept bookings.
 - Expo (React Native) app on `apps/api` with push notifications.

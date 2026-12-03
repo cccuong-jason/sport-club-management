@@ -11,7 +11,7 @@ const asStatus = (s: string): AttendanceStatus =>
 /** Marks every active member of the active club. Nobody outside it. */
 export async function markAll(eventId: string, status: string) {
   const r = await clubAction((db, ctx) => markAllAttendance(db, ctx, eventId, asStatus(status)), {
-    success: 'Đã điểm danh cả đội',
+    success: 'attendanceAllMarked',
   })
   revalidatePath(`/attendance/${eventId}`)
   return r
@@ -20,7 +20,7 @@ export async function markAll(eventId: string, status: string) {
 export async function setOne(eventId: string, userId: string, status: string) {
   const r = await clubAction(
     (db, ctx) => markAttendance(db, ctx, eventId, userId, asStatus(status)),
-    { success: 'Đã cập nhật' },
+    { success: 'attendanceUpdated' },
   )
   revalidatePath(`/attendance/${eventId}`)
   return r

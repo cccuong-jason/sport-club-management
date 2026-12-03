@@ -1,14 +1,13 @@
 'use client'
 
 import { Bell, CalendarDays, Check } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { markRecordAsPaid, sendReminders, waive } from '@/app/[locale]/(main)/funds/actions'
 import { Button } from '@/components/ui/button'
 import { formatDate, formatVnd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { FundRequest } from './types'
-import { useAction } from './useAction'
-
-const STATUS = { unpaid: 'Chưa nộp', paid: 'Đã nộp', waived: 'Được miễn' } as const
+import { useAction } from '@/hooks/use-action'
 
 /** Monthly dues or fines: one block per request, one row per member. */
 export function RequestList({
@@ -21,6 +20,9 @@ export function RequestList({
   empty: string
 }) {
   const { pending, run } = useAction()
+  const t = useTranslations('Funds.requests')
+  const tf = useTranslations('Funds')
+  const locale = useLocale()
   if (requests.length === 0)
     return <p className="py-6 text-center text-muted-foreground">{empty}</p>
   return (
@@ -38,22 +40,21 @@ export function RequestList({
                   <span className="tabular-nums">{formatVnd(req.amount)}</span>
                   {req.dueDate && (
                     <>
-                      <CalendarDays className="h-3 w-3" aria-hidden /> hạn {formatDate(req.dueDate)}
+                      <CalendarDays className="h-3 w-3" aria-hidden />{' '}
+                      {tf('due', { date: formatDate(req.dueDate, locale) })}
                     </>
                   )}
                 </p>
               </div>
               <div className="text-right text-sm">
-                <p className="font-medium">
-                  {paid}/{req.records.length} đã nộp
-                </p>
+                <p className="font-medium">{t('paidCount', { paid, total: req.records.length })}</p>
                 <div
                   className="mt-1 h-2 w-32 overflow-hidden rounded-full bg-muted"
                   role="progressbar"
                   aria-valuenow={pct}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  aria-label={`Tiến độ thu ${req.title}`}
+                  aria-label={t('progress', { title: req.title })}
                 >
                   <div className="h-full bg-success" style={{ width: `${pct}%` }} />
                 </div>
@@ -67,7 +68,7 @@ export function RequestList({
                 disabled={pending}
                 onClick={() => run(() => sendReminders(req.id))}
               >
-                <Bell className="mr-2 h-3 w-3" aria-hidden /> Nhắc {open} người chưa nộp
+                <Bell className="mr-2 h-3 w-3" aria-hidden /> {t('remind', { count: open })}
               </Button>
             )}
             <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -87,7 +88,7 @@ export function RequestList({
                         disabled={pending}
                         onClick={() => run(() => markRecordAsPaid(rec.id))}
                       >
-                        <Check className="mr-1 h-3 w-3" aria-hidden /> Đã nộp
+                        <Check className="mr-1 h-3 w-3" aria-hidden /> {t('markPaid')}
                       </Button>
                       <Button
                         size="sm"
@@ -96,7 +97,7 @@ export function RequestList({
                         disabled={pending}
                         onClick={() => run(() => waive(rec.id))}
                       >
-                        Miễn
+                        {t('waive')}
                       </Button>
                     </span>
                   ) : (
@@ -106,7 +107,7 @@ export function RequestList({
                         rec.status === 'unpaid' ? 'text-danger' : 'text-muted-foreground',
                       )}
                     >
-                      {STATUS[rec.status]}
+                      {t(`status.${rec.status}`)}
                     </span>
                   )}
                 </li>

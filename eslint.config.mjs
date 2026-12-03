@@ -49,6 +49,8 @@ export default tseslint.config(
         },
       ],
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
+      // Code is English; Vietnamese copy lives only in apps/web/src/messages/*.json.
+      'scm/no-vietnamese': 'error',
     },
   },
   {

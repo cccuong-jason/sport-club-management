@@ -14,12 +14,12 @@ const member = (i: number) => ctxOf(club, m[i]!, 'member')
 
 async function newMatch(fee = 120_000) {
   return repos.createEvent(t.db, adminCtx(), {
-    title: 'Giao hữu',
+    title: 'Friendly',
     type: 'match',
     date: '2026-05-10',
     startTime: '19:00',
     endTime: '21:00',
-    location: 'Sân Chảo Lửa',
+    location: 'Chao Lua pitch',
     matchFee: fee,
   })
 }
@@ -78,8 +78,11 @@ describe('match payments', () => {
         code: 'forbidden',
       },
     )
-    await repos.rejectMatchPayment(t.db, adminCtx(), payments[0]!.id, 'Không thấy giao dịch')
-    await repos.reportMatchPayment(t.db, member(1), match.id, { amount: 120_000, reference: 'lại' })
+    await repos.rejectMatchPayment(t.db, adminCtx(), payments[0]!.id, 'Transfer not found')
+    await repos.reportMatchPayment(t.db, member(1), match.id, {
+      amount: 120_000,
+      reference: 'again',
+    })
     const again = await repos.listMatchPayments(t.db, adminCtx(), match.id)
     expect(again.payments[0]).toMatchObject({ status: 'pending', adminNote: null })
   })
@@ -94,12 +97,12 @@ describe('match payments', () => {
 
   test('training sessions do not take match payments', async () => {
     const training = await repos.createEvent(t.db, adminCtx(), {
-      title: 'Tập',
+      title: 'Training',
       type: 'training',
       date: '2026-05-11',
       startTime: '18:00',
       endTime: '19:30',
-      location: 'Sân',
+      location: 'Pitch',
     })
     await expect(
       repos.reportMatchPayment(t.db, member(0), training.id, { amount: 1000 }),
@@ -110,7 +113,7 @@ describe('match payments', () => {
 describe('dues and fines', () => {
   test('monthly fund creates a record per active member; paying is once and atomic', async () => {
     const { requestId, members } = await repos.createMonthlyFund(t.db, adminCtx(), {
-      title: 'Quỹ tháng 5',
+      title: 'May fund',
       amount: 150_000,
     })
     expect(members).toBe(5)
@@ -132,7 +135,7 @@ describe('dues and fines', () => {
     const { recordId } = await repos.assignPenalty(t.db, adminCtx(), {
       userId: m[3]!,
       amount: 20_000,
-      reason: 'Vắng không báo',
+      reason: 'No-show',
     })
     const dues = await repos.myOpenDues(t.db, member(3))
     const due = dues.find((d) => d.recordId === recordId)!
@@ -149,7 +152,7 @@ describe('dues and fines', () => {
     await repos.addTransaction(t.db, adminCtx(), {
       type: 'expense',
       amount: 1_500_000,
-      reason: 'Sân',
+      reason: 'Pitch',
     })
     const s = await repos.fundSummary(t.db, adminCtx())
     expect(s.balance).toBe(s.totalIn - s.totalOut)
@@ -211,7 +214,7 @@ describe('membership', () => {
       t.db,
       { userId: founder },
       {
-        name: 'Hà Nội Futsal',
+        name: 'Hanoi Futsal',
         sport: 'futsal',
       },
     )
@@ -272,17 +275,17 @@ describe('MVP votes and standings', () => {
 
   test('season standings combine MVP points and scaled attendance for active members', async () => {
     const season = await repos.createSeason(t.db, adminCtx(), {
-      name: 'Mùa 2027',
+      name: 'Season 2027',
       startDate: '2027-01-01',
       endDate: '2027-12-31',
     })
     const e = await repos.createEvent(t.db, adminCtx(), {
-      title: 'Trận mùa mới',
+      title: 'New season match',
       type: 'match',
       date: '2027-02-01',
       startTime: '19:00',
       endTime: '21:00',
-      location: 'Sân',
+      location: 'Pitch',
       seasonId: season.id,
     })
     await repos.markAllAttendance(t.db, adminCtx(), e.id, 'present')
@@ -298,9 +301,17 @@ describe('notifications', () => {
   test("'members' reaches active members of this club only", async () => {
     const pending = await seedUser(t, 'Pending')
     await seedMember(t, club, pending, 'pending_approval')
-    const n = await repos.notify(t.db, adminCtx(), { to: 'members', message: 'Lịch đá thứ 7' })
+    const n = await repos.notify(t.db, adminCtx(), {
+      to: 'members',
+      messageKey: 'fundCreated',
+      params: { title: 'May fund', amount: 200_000 },
+    })
     expect(n).toBe(5) // admin + 4 active; the pending member gets nothing
     const mine = await repos.listMyNotifications(t.db, member(0))
+    expect(mine.items[0]).toMatchObject({
+      messageKey: 'fundCreated',
+      params: { title: 'May fund', amount: 200_000 },
+    })
     expect(mine.unread).toBeGreaterThan(0)
     await repos.markAllNotificationsRead(t.db, member(0))
     expect((await repos.listMyNotifications(t.db, member(0))).unread).toBe(0)

@@ -5,7 +5,7 @@
 export function parseVnd(raw: unknown): number | null {
   if (typeof raw === 'number') return Number.isSafeInteger(raw) && raw > 0 ? raw : null
   if (typeof raw !== 'string') return null
-  const digits = raw.replace(/[\s.,₫đ]/gi, '')
+  const digits = raw.replace(/[\s.,\u20ab\u0111]/gi, '')
   if (!/^\d+$/.test(digits)) return null
   const n = Number(digits)
   return Number.isSafeInteger(n) && n > 0 ? n : null

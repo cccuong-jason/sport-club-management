@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { Check, Crown, LogOut, Pencil, Shirt, Trash2, User } from 'lucide-react'
-import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 import {
   approveTransfer,
   removeMember,
@@ -23,16 +23,9 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { useActionToast } from '@/hooks/use-action'
+import type { ActionResult } from '@/lib/action-result'
 import type { TeamMember } from './types'
-
-const STATUS_LABEL: Record<TeamMember['status'], string> = {
-  active: 'Hoạt động',
-  inactive: 'Tạm ngưng',
-  pending_approval: 'Chờ duyệt',
-  leaving: 'Xin rời đội',
-}
-
-type Result = { success: boolean; message: string }
 
 export function MemberCard({
   member,
@@ -46,15 +39,16 @@ export function MemberCard({
   const [editOpen, setEditOpen] = useState(false)
   const [pending, startTransition] = useTransition()
   const isSelf = member.userId === currentUserId
+  const t = useTranslations('Team')
+  const tRole = useTranslations('Shell.roles')
+  const show = useActionToast()
 
-  const run = (fn: () => Promise<Result>, confirmText?: string, after?: () => void) => {
+  const run = (fn: () => Promise<ActionResult>, confirmText?: string, after?: () => void) => {
     if (confirmText && !confirm(confirmText)) return
     startTransition(async () => {
       const r = await fn()
-      if (r.success) {
-        toast.success(r.message)
-        after?.()
-      } else toast.error(r.message)
+      show(r)
+      if (r.success) after?.()
     })
   }
   const form = (fields: Record<string, string>) => {
@@ -81,11 +75,11 @@ export function MemberCard({
               ) : (
                 <User className="h-3 w-3" aria-hidden />
               )}
-              {member.role === 'admin' ? 'Quản trị' : 'Thành viên'}
+              {tRole(member.role === 'admin' ? 'admin' : 'member')}
             </span>
             {member.status !== 'active' && (
               <span className="rounded-full border px-2 py-0.5 text-xs font-medium">
-                {STATUS_LABEL[member.status]}
+                {t(`status.${member.status}`)}
               </span>
             )}
           </div>
@@ -103,14 +97,9 @@ export function MemberCard({
             variant="outline"
             size="sm"
             disabled={pending}
-            onClick={() =>
-              run(
-                requestLeaveClub,
-                'Rời CLB? Yêu cầu sẽ tự duyệt sau 7 ngày nếu quản trị viên chưa xử lý.',
-              )
-            }
+            onClick={() => run(requestLeaveClub, t('card.confirmLeave'))}
           >
-            <LogOut className="mr-1 h-4 w-4" aria-hidden /> Rời đội
+            <LogOut className="mr-1 h-4 w-4" aria-hidden /> {t('card.leave')}
           </Button>
         )}
         {isAdmin && member.status === 'pending_approval' && (
@@ -119,7 +108,7 @@ export function MemberCard({
             disabled={pending}
             onClick={() => run(() => setStatus(form({ userId: member.userId, status: 'active' })))}
           >
-            <Check className="mr-1 h-4 w-4" aria-hidden /> Duyệt
+            <Check className="mr-1 h-4 w-4" aria-hidden /> {t('card.approve')}
           </Button>
         )}
         {isAdmin && member.status === 'leaving' && (
@@ -128,10 +117,13 @@ export function MemberCard({
             variant="outline"
             disabled={pending}
             onClick={() =>
-              run(() => approveTransfer(member.userId), `Duyệt cho ${member.name} rời CLB?`)
+              run(
+                () => approveTransfer(member.userId),
+                t('card.confirmApproveLeave', { name: member.name }),
+              )
             }
           >
-            Duyệt rời đội
+            {t('card.approveLeave')}
           </Button>
         )}
         {isAdmin && member.status === 'active' && !isSelf && (
@@ -150,19 +142,23 @@ export function MemberCard({
               )
             }
           >
-            {member.role === 'admin' ? 'Bỏ quyền quản trị' : 'Cấp quyền quản trị'}
+            {member.role === 'admin' ? t('card.revokeAdmin') : t('card.grantAdmin')}
           </Button>
         )}
         {isAdmin && (
           <Dialog open={editOpen} onOpenChange={setEditOpen}>
             <DialogTrigger asChild>
-              <Button size="icon" variant="ghost" aria-label={`Sửa thông tin ${member.name}`}>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={t('card.editLabel', { name: member.name })}
+              >
                 <Pencil className="h-4 w-4" />
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Sửa thông tin thành viên</DialogTitle>
+                <DialogTitle>{t('card.editTitle')}</DialogTitle>
               </DialogHeader>
               <form
                 action={(fd) =>
@@ -176,7 +172,7 @@ export function MemberCard({
               >
                 <input type="hidden" name="userId" value={member.userId} />
                 <div className="space-y-2">
-                  <Label htmlFor={`name-${member.userId}`}>Họ và tên</Label>
+                  <Label htmlFor={`name-${member.userId}`}>{t('card.name')}</Label>
                   <Input
                     id={`name-${member.userId}`}
                     name="name"
@@ -185,17 +181,17 @@ export function MemberCard({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor={`pos-${member.userId}`}>Vị trí</Label>
+                  <Label htmlFor={`pos-${member.userId}`}>{t('card.position')}</Label>
                   <Input
                     id={`pos-${member.userId}`}
                     name="position"
                     defaultValue={member.position ?? ''}
-                    placeholder="VD: Tiền đạo"
+                    placeholder={t('card.positionPlaceholder')}
                   />
                 </div>
                 <DialogFooter>
                   <Button type="submit" disabled={pending}>
-                    Lưu
+                    {t('card.save')}
                   </Button>
                 </DialogFooter>
               </form>
@@ -207,9 +203,11 @@ export function MemberCard({
             size="icon"
             variant="ghost"
             className="text-danger hover:text-danger"
-            aria-label={`Xoá ${member.name} khỏi CLB`}
+            aria-label={t('card.removeLabel', { name: member.name })}
             disabled={pending}
-            onClick={() => run(() => removeMember(member.userId), `Xoá ${member.name} khỏi CLB?`)}
+            onClick={() =>
+              run(() => removeMember(member.userId), t('card.confirmRemove', { name: member.name }))
+            }
           >
             <Trash2 className="h-4 w-4" />
           </Button>

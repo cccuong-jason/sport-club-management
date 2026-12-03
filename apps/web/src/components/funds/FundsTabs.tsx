@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 interface Props {
@@ -9,12 +10,13 @@ interface Props {
 }
 
 export function FundsTabs({ overview, monthly, penalties }: Props) {
+  const t = useTranslations('Funds.tabs')
   return (
     <Tabs defaultValue="overview" className="space-y-4">
       <TabsList>
-        <TabsTrigger value="overview">Tổng quan</TabsTrigger>
-        <TabsTrigger value="monthly">Quỹ hàng tháng</TabsTrigger>
-        <TabsTrigger value="penalties">Tiền phạt</TabsTrigger>
+        <TabsTrigger value="overview">{t('overview')}</TabsTrigger>
+        <TabsTrigger value="monthly">{t('monthly')}</TabsTrigger>
+        <TabsTrigger value="penalties">{t('penalties')}</TabsTrigger>
       </TabsList>
       <TabsContent value="overview" className="space-y-4">
         {overview}

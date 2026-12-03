@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { AppSidebar } from '@/components/app-sidebar'
 import { AppProviders } from '@/components/providers/AppProviders'
 import { NotificationCenter } from '@/components/notifications/NotificationCenter'
@@ -8,6 +9,7 @@ import { requireClub } from '@/lib/server/session'
 
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
   const { session, ctx } = await requireClub()
+  const t = await getTranslations('Shell')
 
   return (
     <AppProviders>
@@ -22,7 +24,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         <SidebarInset>
           <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b bg-background px-4">
             <div className="flex min-w-0 items-center gap-2">
-              <SidebarTrigger className="-ml-1" aria-label="Mở menu" />
+              <SidebarTrigger className="-ml-1" aria-label={t('openMenu')} />
               <Separator orientation="vertical" className="mr-2 h-4" />
               <span className="truncate text-sm font-semibold">{session.activeClub?.clubName}</span>
             </div>

@@ -22,9 +22,9 @@ export async function markPaid(matchId: string, formData: FormData) {
       })
     },
     {
-      success: 'Đã gửi, chờ quản trị viên xác nhận',
-      validation_failed: 'Số tiền phải là số nguyên dương (VND)',
-      conflict: 'Khoản phí này đã được xác nhận',
+      success: 'matchPaymentsReported',
+      validation_failed: 'matchPaymentsAmountInvalid',
+      conflict: 'matchPaymentsAlreadyConfirmed',
     },
   )
   revalidatePath(`/match-payments/${matchId}`)
@@ -34,8 +34,8 @@ export async function markPaid(matchId: string, formData: FormData) {
 /** Status and ledger entry change together, in one transaction. */
 export async function confirmPayment(matchId: string, paymentId: string) {
   const r = await clubAction((db, ctx) => confirmMatchPayment(db, ctx, paymentId), {
-    success: 'Đã xác nhận và ghi vào quỹ',
-    conflict: 'Khoản này đã được xử lý',
+    success: 'matchPaymentsConfirmed',
+    conflict: 'matchPaymentsAlreadyHandled',
   })
   revalidatePath(`/match-payments/${matchId}`)
   revalidatePath('/funds')
@@ -44,7 +44,7 @@ export async function confirmPayment(matchId: string, paymentId: string) {
 
 export async function rejectPayment(matchId: string, paymentId: string, note: string) {
   const r = await clubAction((db, ctx) => rejectMatchPayment(db, ctx, paymentId, note), {
-    success: 'Đã từ chối',
+    success: 'matchPaymentsRejected',
   })
   revalidatePath(`/match-payments/${matchId}`)
   return r

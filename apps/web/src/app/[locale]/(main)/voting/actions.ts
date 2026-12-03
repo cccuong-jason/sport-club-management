@@ -2,14 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 import { VoteInput } from '@scm/contract'
-import {
-  DomainError,
-  getEvent,
-  matchResults,
-  notify,
-  submitVote as submitVoteRepo,
-} from '@scm/core'
-import { clubAction } from '@/lib/server/action'
+import { DomainError, getEvent, matchResults, submitVote as submitVoteRepo } from '@scm/core'
+import { clubAction, fail } from '@/lib/server/action'
+import { notify } from '@/lib/server/notify'
 
 function reasons(list: unknown, other: string | undefined) {
   const arr = Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : []
@@ -35,7 +30,7 @@ export async function submitVote(matchId: string, formData: FormData) {
     thirdReasons: json('thirdReasons'),
     thirdOtherReason: String(formData.get('thirdOtherReason') ?? ''),
   })
-  if (!parsed.success) return { success: false, message: 'Hãy chọn 3 cầu thủ khác nhau.' }
+  if (!parsed.success) return fail('votingPickThree')
   const v = parsed.data
   const r = await clubAction(
     (db, ctx) =>
@@ -50,10 +45,10 @@ export async function submitVote(matchId: string, formData: FormData) {
         },
       }),
     {
-      success: 'Đã gửi phiếu bầu',
-      conflict: 'Bạn đã bầu cho trận này rồi',
-      validation_failed: 'Không thể tự bầu cho mình; hãy chọn 3 cầu thủ khác nhau.',
-      not_found: 'Cầu thủ hoặc trận đấu không hợp lệ',
+      success: 'votingSubmitted',
+      conflict: 'votingAlreadyVoted',
+      validation_failed: 'votingInvalid',
+      not_found: 'votingNotFound',
     },
   )
   revalidatePath(`/voting/${matchId}`)
@@ -74,11 +69,12 @@ export async function announceResults(matchId: string) {
       await notify(db, ctx, {
         to: 'members',
         type: 'success',
-        message: `MVP trận ${event.title}: ${winner.name}`,
+        messageKey: 'votingMvp',
+        params: { match: event.title, player: winner.name },
         link: `/voting/${matchId}`,
       })
     },
-    { success: 'Đã công bố kết quả cho cả đội', conflict: 'Chưa có phiếu bầu nào' },
+    { success: 'votingAnnounced', conflict: 'votingNoVotes' },
   )
   revalidatePath(`/voting/${matchId}`)
   return r

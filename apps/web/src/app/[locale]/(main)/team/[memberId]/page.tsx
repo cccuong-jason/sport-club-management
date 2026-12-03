@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { DomainError, getMember } from '@scm/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,11 +17,13 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
     throw e
   })
   const photo = fileUrl(member.photoKey)
+  const t = await getTranslations('Team.profile')
+  const locale = await getLocale()
 
   return (
     <div className="mx-auto w-full max-w-xl space-y-4">
       <Link href="/team" className="text-sm text-muted-foreground hover:underline">
-        ← Thành viên
+        ← {t('back')}
       </Link>
       <Card>
         <CardHeader className="flex flex-row items-center gap-4">
@@ -33,20 +36,20 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
           <div>
             <CardTitle>{member.name}</CardTitle>
             <p className="text-sm text-muted-foreground">
-              {member.role === 'admin' ? 'Quản trị viên' : 'Thành viên'} · tham gia{' '}
-              {formatDate(member.joinedAt)}
+              {t(member.role === 'admin' ? 'roleAdmin' : 'roleMember')} ·{' '}
+              {t('joined', { date: formatDate(member.joinedAt, locale) })}
             </p>
           </div>
         </CardHeader>
         <CardContent>
           <dl className="grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
-            <dt className="text-muted-foreground">Vị trí</dt>
+            <dt className="text-muted-foreground">{t('position')}</dt>
             <dd>{member.position ?? '—'}</dd>
             {member.email !== null && (
               <>
-                <dt className="text-muted-foreground">Email</dt>
+                <dt className="text-muted-foreground">{t('email')}</dt>
                 <dd className="break-all">{member.email}</dd>
-                <dt className="text-muted-foreground">Điện thoại</dt>
+                <dt className="text-muted-foreground">{t('phone')}</dt>
                 <dd>{member.phoneNumber ?? '—'}</dd>
               </>
             )}

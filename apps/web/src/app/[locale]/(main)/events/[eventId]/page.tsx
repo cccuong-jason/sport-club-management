@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { CalendarDays, Clock, MapPin, Wallet } from 'lucide-react'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { DomainError, getEvent, listRsvps } from '@scm/core'
 import { RsvpButtons } from '@/components/events/RsvpButtons'
 import { Button } from '@/components/ui/button'
@@ -8,8 +9,6 @@ import { Link } from '@/i18n/routing'
 import { formatDate, formatVnd } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
-
-const RSVP_LABEL = { yes: 'Tham gia', maybe: 'Chưa chắc', no: 'Vắng' } as const
 
 export default async function EventDetail(props: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await props.params
@@ -21,23 +20,25 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
   })
   const rsvps = await listRsvps(db, ctx, eventId)
   const isMatch = event.type === 'match'
+  const t = await getTranslations('Events')
+  const locale = await getLocale()
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <Link href="/events" className="text-sm text-muted-foreground hover:underline">
-        ← Sự kiện
+        {t('back')}
       </Link>
       <Card>
         <CardHeader>
           <p className="text-xs font-semibold uppercase tracking-wide text-pitch-ink">
-            {isMatch ? 'Trận đấu' : 'Buổi tập'}
+            {t(`detailType.${event.type}`)}
           </p>
           <CardTitle className="text-2xl">{event.title}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <p className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden />
-            {formatDate(event.startsAt, { weekday: true })}
+            {formatDate(event.startsAt, locale, { weekday: true })}
           </p>
           <p className="flex items-center gap-2">
             <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
@@ -45,12 +46,12 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
           </p>
           <p className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden />
-            {event.location ?? 'Chưa xác định'}
+            {event.location ?? t('locationUnknown')}
           </p>
           {event.matchFee !== null && (
             <p className="flex items-center gap-2">
               <Wallet className="h-4 w-4 text-muted-foreground" aria-hidden />
-              Phí trận: {formatVnd(event.matchFee)} / người
+              {t('matchFee', { amount: formatVnd(event.matchFee) })}
             </p>
           )}
         </CardContent>
@@ -58,33 +59,28 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Bạn có tham gia?</CardTitle>
+          <CardTitle className="text-lg">{t('rsvpTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <RsvpButtons eventId={event.id} current={event.myRsvp} open={event.rsvpOpen} />
-          {!event.rsvpOpen && (
-            <p className="text-sm text-muted-foreground">Sự kiện đã đóng đăng ký.</p>
-          )}
-          <p className="text-sm text-muted-foreground">
-            {event.rsvpCounts.yes} tham gia · {event.rsvpCounts.maybe} chưa chắc ·{' '}
-            {event.rsvpCounts.no} vắng
-          </p>
+          {!event.rsvpOpen && <p className="text-sm text-muted-foreground">{t('rsvpClosed')}</p>}
+          <p className="text-sm text-muted-foreground">{t('rsvpCounts', event.rsvpCounts)}</p>
         </CardContent>
       </Card>
 
       <div className="flex flex-wrap gap-2">
         {ctx.role === 'admin' && (
           <Button variant="outline" asChild>
-            <Link href={`/attendance/${event.id}`}>Điểm danh</Link>
+            <Link href={`/attendance/${event.id}`}>{t('links.attendance')}</Link>
           </Button>
         )}
         {isMatch && (
           <>
             <Button variant="outline" asChild>
-              <Link href={`/voting/${event.id}`}>Bình chọn MVP</Link>
+              <Link href={`/voting/${event.id}`}>{t('links.voting')}</Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link href={`/match-payments/${event.id}`}>Phí trận</Link>
+              <Link href={`/match-payments/${event.id}`}>{t('links.matchFee')}</Link>
             </Button>
           </>
         )}
@@ -92,17 +88,17 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Phản hồi ({rsvps.length})</CardTitle>
+          <CardTitle className="text-lg">{t('responses', { count: rsvps.length })}</CardTitle>
         </CardHeader>
         <CardContent>
           {rsvps.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Chưa có ai phản hồi.</p>
+            <p className="text-sm text-muted-foreground">{t('noResponses')}</p>
           ) : (
             <ul className="divide-y">
               {rsvps.map((r) => (
                 <li key={r.userId} className="flex items-center justify-between py-2 text-sm">
                   <span>{r.name}</span>
-                  <span className="text-muted-foreground">{RSVP_LABEL[r.status]}</span>
+                  <span className="text-muted-foreground">{t(`rsvp.${r.status}`)}</span>
                 </li>
               ))}
             </ul>

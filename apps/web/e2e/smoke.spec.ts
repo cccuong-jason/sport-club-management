@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
+import { formatVnd } from '../src/lib/format'
+import { msg, msgRe } from './messages'
+
+// Copy comes from the messages files (vi is the default locale), never hardcoded here.
+const vi = (key: string, values?: Record<string, string | number>) => msg('vi', key, values)
+const viRe = (key: string) => msgRe('vi', key)
 
 /** Test-only sign-in; see src/lib/server/test-auth.ts. */
 async function signIn(page: Page, as: 'e2e_admin' | 'e2e_member', next = '/vi/dashboard') {
@@ -14,9 +20,9 @@ async function open(page: Page, path: string, heading: RegExp) {
 
 test('admin dashboard shows real numbers in VND and passes axe', async ({ page }) => {
   await signIn(page, 'e2e_admin')
-  await expect(page.getByRole('heading', { level: 1, name: /tổng quan/i })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: viRe('Dashboard.title') })).toBeVisible()
   const main = page.locator('main')
-  await expect(main).toContainText('₫')
+  await expect(main).toContainText('\u20ab')
   await expect(main).not.toContainText('$')
   await expect(main).toContainText('5') // active members: admin + 4 players
   await expectNoSeriousA11yViolations(page)
@@ -24,65 +30,87 @@ test('admin dashboard shows real numbers in VND and passes axe', async ({ page }
 
 test('team list shows members without contact details', async ({ page }) => {
   await signIn(page, 'e2e_admin')
-  await open(page, '/team', /thành viên/i)
-  await expect(page.getByText('Nguyễn Văn An')).toBeVisible()
+  await open(page, '/team', viRe('Team.list.title'))
+  await expect(page.getByText('Nguyen Van An')).toBeVisible()
   await expect(page.locator('main')).not.toContainText('@e2e.test')
 })
 
 test('admin creates an event; a member RSVPs to it', async ({ page, browser }, info) => {
-  const title = `Đá giao lưu ${info.project.name}`
+  const title = `Friendly ${info.project.name}`
   await signIn(page, 'e2e_admin')
-  await open(page, '/events', /sự kiện/i)
-  await page.getByLabel('Tiêu đề').fill(title)
-  await page.getByLabel('Loại').selectOption('match')
-  await page.getByLabel('Ngày').fill('2027-02-06')
-  await page.getByLabel('Địa điểm').fill('Sân Tao Đàn')
-  await page.getByLabel(/phí trận/i).fill('120.000')
-  await page.getByRole('button', { name: 'Tạo sự kiện' }).click()
-  await expect(page.getByText('Đã tạo sự kiện')).toBeVisible()
+  await open(page, '/events', viRe('Events.title'))
+  await page.getByLabel(vi('Events.form.eventTitle')).fill(title)
+  await page.getByLabel(vi('Events.form.type')).selectOption('match')
+  await page.getByLabel(vi('Events.form.date')).fill('2027-02-06')
+  await page.getByLabel(vi('Events.form.location')).fill('Tao Dan pitch')
+  await page.getByLabel(vi('Events.form.fee')).fill('120.000')
+  await page.getByRole('button', { name: vi('Events.form.submit') }).click()
+  await expect(page.getByText(vi('Actions.eventsCreated'))).toBeVisible()
   await expect(page.getByText(title)).toBeVisible()
 
   const member = await browser.newPage({ viewport: page.viewportSize() ?? undefined })
   await signIn(member, 'e2e_member', '/vi/events')
   await member
     .locator('.flex-col', { hasText: title })
-    .filter({ has: member.getByRole('link', { name: 'Chi tiết' }) })
+    .filter({ has: member.getByRole('link', { name: vi('Events.links.details') }) })
     .last()
-    .getByRole('link', { name: 'Chi tiết' })
+    .getByRole('link', { name: vi('Events.links.details') })
     .click()
   await expect(member.getByText(title).first()).toBeVisible()
-  await expect(member.getByText('120.000 ₫ / người', { exact: false })).toBeVisible()
-  await member.getByRole('button', { name: 'Tham gia' }).click()
-  await expect(member.getByText(/1 tham gia/)).toBeVisible()
+  await expect(
+    member.getByText(vi('Events.matchFee', { amount: formatVnd(120_000) }), { exact: false }),
+  ).toBeVisible()
+  await member.getByRole('button', { name: vi('Events.rsvp.yes') }).click()
+  await expect(member.getByText(vi('Events.rsvpCounts', { yes: 1, maybe: 0, no: 0 }))).toBeVisible()
+
+  // The new-event notification is stored as a key + params and rendered in the reader's locale.
+  await member.goto('/en/events')
+  await member.getByRole('button', { name: msg('en', 'Notifications.title') }).click()
+  const popover = member.getByRole('dialog')
+  await expect(popover).toContainText(
+    msg('en', 'Notifications.messages.eventsCreated', { type: 'match', title }),
+  )
+  await expect(popover).not.toContainText(msg('en', 'Notifications.messages.legacy'))
   await member.close()
 })
 
 test('funds: admin marks monthly dues paid; balance updates', async ({ page }) => {
   await signIn(page, 'e2e_admin')
-  await open(page, '/funds', /quỹ đội/i)
-  await page.getByRole('tab', { name: 'Quỹ hàng tháng' }).click()
-  const fund = page.getByRole('region', { name: 'Quỹ tháng 12/2026' })
-  await expect(fund).toContainText('200.000 ₫')
-  await fund.getByRole('button', { name: 'Đã nộp' }).first().click()
-  await expect(page.getByText('Đã ghi nhận đã nộp')).toBeVisible()
-  await page.getByRole('tab', { name: 'Tổng quan' }).click()
-  await expect(page.locator('main')).toContainText('200.000 ₫')
+  await open(page, '/funds', viRe('Funds.title'))
+  await page.getByRole('tab', { name: vi('Funds.tabs.monthly') }).click()
+  const fund = page.getByRole('region', { name: 'December 2026 fund' })
+  await expect(fund).toContainText(formatVnd(200_000))
+  await fund
+    .getByRole('button', { name: vi('Funds.requests.markPaid') })
+    .first()
+    .click()
+  await expect(page.getByText(vi('Actions.fundsMarkedPaid'))).toBeVisible()
+  await page.getByRole('tab', { name: vi('Funds.tabs.overview') }).click()
+  await expect(page.locator('main')).toContainText(formatVnd(200_000))
 })
 
 test('member opens a past match from voting and reports the match fee', async ({ page }) => {
   await signIn(page, 'e2e_member', '/vi/voting')
-  await expect(page.getByRole('heading', { level: 1, name: /bình chọn mvp/i })).toBeVisible()
-  await page.getByText('Giao hữu với FC Thảo Điền').click()
-  await expect(page.getByRole('heading', { level: 1, name: /giao hữu/i })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: viRe('Voting.title') })).toBeVisible()
+  await page.getByText('Friendly vs FC Thao Dien').click()
+  await expect(
+    page.getByRole('heading', { level: 1, name: /friendly vs fc thao dien/i }),
+  ).toBeVisible()
 
   const url = page.url()
   const matchId = url.split('/').pop()!
   await page.goto(`/vi/match-payments/${matchId}`)
-  await expect(page.getByRole('heading', { level: 1, name: /phí trận/i })).toBeVisible()
-  await page.getByLabel(/mã\/nội dung/i).fill('MB 0001 An tien san')
-  await page.getByRole('button', { name: /tôi đã chuyển tiền|gửi lại/i }).click()
-  await expect(page.getByText(/chờ quản trị viên xác nhận/)).toBeVisible()
-  await expect(page.locator('main')).toContainText('100.000 ₫')
+  await expect(
+    page.getByRole('heading', { level: 1, name: viRe('MatchPayments.title') }),
+  ).toBeVisible()
+  await page.getByLabel(viRe('MatchPayments.referenceLabel')).fill('MB 0001 An tien san')
+  await page
+    .getByRole('button', {
+      name: new RegExp(`${vi('MatchPayments.iPaid')}|${vi('MatchPayments.resend')}`, 'i'),
+    })
+    .click()
+  await expect(page.getByText(vi('Actions.matchPaymentsReported'))).toBeVisible()
+  await expect(page.locator('main')).toContainText(formatVnd(100_000))
 })
 
 test('a member cannot open admin-only screens', async ({ page }) => {
@@ -92,7 +120,7 @@ test('a member cannot open admin-only screens', async ({ page }) => {
 
 test('no horizontal scroll on the dashboard', async ({ page }) => {
   await signIn(page, 'e2e_admin')
-  await expect(page.getByRole('heading', { level: 1, name: /tổng quan/i })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: viRe('Dashboard.title') })).toBeVisible()
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )

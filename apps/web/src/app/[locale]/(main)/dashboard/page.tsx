@@ -1,4 +1,5 @@
 import { CalendarDays, Receipt, Users, Wallet } from 'lucide-react'
+import { getLocale, getTranslations } from 'next-intl/server'
 import {
   fundSummary,
   listEvents,
@@ -9,7 +10,7 @@ import {
 } from '@scm/core'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Link } from '@/i18n/routing'
-import { formatDate, formatVnd } from '@/lib/format'
+import { formatDate, formatDayMonth, formatVnd } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
 import { cn } from '@/lib/utils'
@@ -49,6 +50,8 @@ function Kpi({
 export default async function DashboardPage() {
   const { session, ctx } = await requireClub()
   const db = await getDb()
+  const t = await getTranslations('Dashboard')
+  const locale = await getLocale()
   const now = new Date()
   const [summary, members, upcoming, recent, transactions, dues] = await Promise.all([
     fundSummary(db, ctx),
@@ -64,33 +67,30 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-heading text-3xl uppercase">Tổng quan</h1>
-        <p className="text-muted-foreground">Chào {session.name}.</p>
+        <h1 className="font-heading text-3xl uppercase">{t('title')}</h1>
+        <p className="text-muted-foreground">{t('greeting', { name: session.name })}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi title="Số dư quỹ" value={formatVnd(summary.balance)} icon={Wallet} href="/funds" />
+        <Kpi title={t('balance')} value={formatVnd(summary.balance)} icon={Wallet} href="/funds" />
+        <Kpi title={t('activeMembers')} value={String(members.length)} icon={Users} href="/team" />
         <Kpi
-          title="Thành viên hoạt động"
-          value={String(members.length)}
-          icon={Users}
-          href="/team"
-        />
-        <Kpi
-          title="Sự kiện sắp tới"
+          title={t('upcomingEvents')}
           value={String(upcoming.length)}
           hint={
             upcoming[0]
-              ? `Gần nhất: ${formatDate(upcoming[0].startsAt, { weekday: true })}`
+              ? t('nextEvent', {
+                  date: formatDate(upcoming[0].startsAt, locale, { weekday: true }),
+                })
               : undefined
           }
           icon={CalendarDays}
           href="/events"
         />
         <Kpi
-          title="Bạn cần nộp"
+          title={t('youOwe')}
           value={formatVnd(owed)}
-          hint={dues.length ? `${dues.length} khoản` : 'Không còn khoản nào'}
+          hint={dues.length ? t('dueCount', { count: dues.length }) : t('noDues')}
           icon={Receipt}
           href="/funds"
         />
@@ -99,20 +99,20 @@ export default async function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-7">
         <Card className="lg:col-span-4">
           <CardHeader>
-            <CardTitle className="text-lg">Có mặt ở các buổi gần đây</CardTitle>
+            <CardTitle className="text-lg">{t('recentAttendance')}</CardTitle>
           </CardHeader>
           <CardContent>
             {recent.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Chưa có buổi nào đã diễn ra.</p>
+              <p className="text-sm text-muted-foreground">{t('noPastEvents')}</p>
             ) : (
-              <ul className="space-y-2" aria-label="Số người có mặt theo buổi">
+              <ul className="space-y-2" aria-label={t('attendanceChartLabel')}>
                 {recent.map((r) => (
                   <li
                     key={r.eventId}
                     className="grid grid-cols-[6rem_1fr_2.5rem] items-center gap-2 text-sm"
                   >
                     <span className="truncate text-muted-foreground" title={r.title}>
-                      {formatDate(r.startsAt).slice(0, 5)}
+                      {formatDayMonth(r.startsAt, locale)}
                     </span>
                     <span className="h-3 overflow-hidden rounded-full bg-muted">
                       <span
@@ -129,15 +129,15 @@ export default async function DashboardPage() {
         </Card>
         <Card className="lg:col-span-3">
           <CardHeader>
-            <CardTitle className="text-lg">Sắp tới</CardTitle>
+            <CardTitle className="text-lg">{t('upcoming')}</CardTitle>
           </CardHeader>
           <CardContent>
             {upcoming.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Chưa có lịch.{' '}
+                {t('noSchedule')}{' '}
                 {ctx.role === 'admin' && (
                   <Link href="/events" className="text-action-ink underline">
-                    Tạo sự kiện
+                    {t('createEvent')}
                   </Link>
                 )}
               </p>
@@ -151,7 +151,7 @@ export default async function DashboardPage() {
                     >
                       <span className="truncate font-medium">{e.title}</span>
                       <span className="shrink-0 text-muted-foreground">
-                        {formatDate(e.startsAt, { weekday: true })}
+                        {formatDate(e.startsAt, locale, { weekday: true })}
                       </span>
                     </Link>
                   </li>
@@ -164,29 +164,31 @@ export default async function DashboardPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Giao dịch gần đây</CardTitle>
+          <CardTitle className="text-lg">{t('recentTransactions')}</CardTitle>
         </CardHeader>
         <CardContent>
           {transactions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Chưa có giao dịch.</p>
+            <p className="text-sm text-muted-foreground">{t('noTransactions')}</p>
           ) : (
             <ul className="divide-y text-sm">
-              {transactions.map((t) => (
-                <li key={t.id} className="flex items-center justify-between gap-2 py-2">
+              {transactions.map((tx) => (
+                <li key={tx.id} className="flex items-center justify-between gap-2 py-2">
                   <span className="min-w-0 truncate">
-                    {t.reason ?? t.category ?? (t.type === 'expense' ? 'Chi' : 'Thu')}
-                    {t.memberName ? (
-                      <span className="text-muted-foreground"> · {t.memberName}</span>
+                    {tx.reason ??
+                      tx.category ??
+                      (tx.type === 'expense' ? t('expense') : t('income'))}
+                    {tx.memberName ? (
+                      <span className="text-muted-foreground"> · {tx.memberName}</span>
                     ) : null}
                   </span>
                   <span
                     className={cn(
                       'shrink-0 font-semibold tabular-nums',
-                      t.type === 'expense' ? 'text-danger' : 'text-success',
+                      tx.type === 'expense' ? 'text-danger' : 'text-success',
                     )}
                   >
-                    {t.type === 'expense' ? '−' : '+'}
-                    {formatVnd(t.amount)}
+                    {tx.type === 'expense' ? '−' : '+'}
+                    {formatVnd(tx.amount)}
                   </span>
                 </li>
               ))}

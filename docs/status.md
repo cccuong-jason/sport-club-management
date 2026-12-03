@@ -4,8 +4,8 @@ _Last updated: 2026-12-03_
 
 ## Where we are
 
-**GĐ0 (foundation) is merged to `main`:** #8 (harness), #9 (data), #10 (features), each with a
-merge commit. The product's working name is **Sân Chuẩn** (ADR 0012).
+**Phase 0 (foundation) is merged to `main`:** #8 (harness), #9 (data), #10 (features), each with a
+merge commit. The product's working name is San Chuan (`san-chuan`, ADR 0012).
 
 - **PR 1, harness:** monorepo (web, api, core, contract), `pnpm verify`, lint layer rules, tokens,
   CLAUDE.md/DESIGN.md/ADRs, React 19, Vitest, Sentry/PostHog no-op wiring.
@@ -37,14 +37,21 @@ merge commit. The product's working name is **Sân Chuẩn** (ADR 0012).
   (`packages/contract/src/brand.ts`) and localized copy in `messages/*.json`; app JS budget set to
   a 240 KB ceiling with a 180 KB goal.
 
+- **No Vietnamese in code** (`chore/no-vietnamese-in-code`, ADR 0013): every user-facing string
+  is in `messages/{vi,en}.json` (English locale complete); actions return codes, notifications
+  store a key + params (migrations 0002/0003); brand display name is `Brand.name`; phases are
+  "Phase 0..3". Enforced by `scm/no-vietnamese` and `scripts/check-no-vietnamese.mjs` in
+  `pnpm verify`; a unit test keeps vi/en keys identical. The next-intl client runtime is one
+  shared chunk, which lowered most signed-in pages by about 1.5 KB.
+
 ## Decided (owner, 2026-12-03)
 
-| Topic | Decision |
-| ----- | -------- |
-| Product name | **Sân Chuẩn** (`san-chuan`), "Sân đáng tin, kèo đáng tin." Working name pending a domain and trademark check (ADR 0012). Package scope stays `@scm/*`. |
-| First-load JS budgets | Public pages 120 KB gz. Signed-in app pages: 240 KB gz ceiling for now (Clerk provider cost), goal 180 KB once the shell is slimmed (DESIGN.md §7, `bundle-budgets.json`). |
-| MongoDB data | No production data was found, so **no migration script**. Mongo is gone from the code. |
-| Hosting | Undecided until GĐ1 needs it. Recommendation on record: web on Vercel; API, workers and Postgres (PostGIS) on one container provider. |
+| Topic                 | Decision                                                                                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Product name          | San Chuan (`san-chuan`); display name and tagline are `Brand.name` / `Brand.tagline` in the messages files (ADR 0013). Working name pending a domain and trademark check (ADR 0012). Package scope stays `@scm/*`. |
+| First-load JS budgets | Public pages 120 KB gz. Signed-in app pages: 240 KB gz ceiling for now (Clerk provider cost), goal 180 KB once the shell is slimmed (DESIGN.md §7, `bundle-budgets.json`).                                         |
+| MongoDB data          | No production data was found, so **no migration script**. Mongo is gone from the code.                                                                                                                             |
+| Hosting               | Undecided until Phase 1 needs it. Recommendation on record: web on Vercel; API, workers and Postgres (PostGIS) on one container provider.                                                                          |
 
 ## Owner actions
 
@@ -60,23 +67,22 @@ These are outside the code and need the owner's accounts or authority:
 1. Owner actions above (Vercel settings).
 2. Landing rewrite as server components with CSS reveals (finishes the motion rule, clears the
    landing axe debt, and should bring the landing under 120 KB).
-3. App shell weight (see debt), then GĐ1 (see `roadmap.md`).
+3. App shell weight (see debt), then Phase 1 (see `roadmap.md`).
 
 ## Known debt (tracked, shrinking)
 
-| Item | Where | Plan |
-| ---- | ----- | ---- |
-| First-load JS over budget: landing 148 KB vs 120; 16 signed-in pages 241-257 KB vs the 240 KB ceiling (goal 180). The signed-in floor is React+Next (~102 KB) + Clerk's provider (~37 KB chunk + its deps, ~70 KB total) + the shell (sidebar/dropdowns/popover ~60 KB). | `apps/web/bundle-baseline.json` (ratchet) | Landing: server components, no client i18n runtime. Shell: native `<details>` menus instead of Radix dropdown/popover/tooltip, which should bring every app page under 240 and toward 180. |
-| Landing still uses the static `motion` shim (no animation yet) | `components/landing/motion.tsx` | Landing rewrite with CSS reveals |
-| Tailwind palette classes (`bg-zinc-*`) on the landing | `components/landing/*` | Landing rewrite |
-| Dashboard strings are Vietnamese in code, not in `messages/*.json` (English locale shows Vietnamese) | `(main)/**` | i18n pass |
-| Removed photo is still in git history | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2 |
-| No Docker-backed run of compose, images or a Testcontainers suite | | First CI run with Docker |
+| Item                                                                                                                                                                                                                                                                     | Where                                      | Plan                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| First-load JS over budget: landing 148 KB vs 120; 16 signed-in pages 241-257 KB vs the 240 KB ceiling (goal 180). The signed-in floor is React+Next (~102 KB) + Clerk's provider (~37 KB chunk + its deps, ~70 KB total) + the shell (sidebar/dropdowns/popover ~60 KB). | `apps/web/bundle-baseline.json` (ratchet)  | Landing: server components, no client i18n runtime. Shell: native `<details>` menus instead of Radix dropdown/popover/tooltip, which should bring every app page under 240 and toward 180. |
+| Landing still uses the static `motion` shim (no animation yet)                                                                                                                                                                                                           | `components/landing/motion.tsx`            | Landing rewrite with CSS reveals                                                                                                                                                           |
+| Tailwind palette classes (`bg-zinc-*`) on the landing                                                                                                                                                                                                                    | `components/landing/*`                     | Landing rewrite                                                                                                                                                                            |
+| Removed photo is still in git history                                                                                                                                                                                                                                    | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2                                                                                                                                                                             |
+| No Docker-backed run of compose, images or a Testcontainers suite                                                                                                                                                                                                        |                                            | First CI run with Docker                                                                                                                                                                   |
 
 ## Open questions (owner's call; cheapest reversible option picked meanwhile)
 
-| Question | Picked for now | Why it is reversible |
-| -------- | -------------- | -------------------- |
-| Sentry and PostHog plans/accounts | Free tiers when keys are added; EU PostHog host | Env vars only; SDKs are no-ops without keys |
-| File storage provider | Cloudflare R2 (S3 API), local disk in dev | Storage interface; any S3-compatible store is an adapter swap |
-| Production database host | Not chosen (hosting recommendation under Decided); any Postgres 16+ with PostGIS works (Neon, Supabase, RDS, self-hosted). The login role must be granted `scm_app` | Connection string only |
+| Question                          | Picked for now                                                                                                                                                      | Why it is reversible                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Sentry and PostHog plans/accounts | Free tiers when keys are added; EU PostHog host                                                                                                                     | Env vars only; SDKs are no-ops without keys                   |
+| File storage provider             | Cloudflare R2 (S3 API), local disk in dev                                                                                                                           | Storage interface; any S3-compatible store is an adapter swap |
+| Production database host          | Not chosen (hosting recommendation under Decided); any Postgres 16+ with PostGIS works (Neon, Supabase, RDS, self-hosted). The login role must be granted `scm_app` | Connection string only                                        |

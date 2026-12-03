@@ -24,6 +24,22 @@ const nextConfig = {
       bodySizeLimit: '5mb',
     },
   },
+  webpack(config, { isServer }) {
+    // Every page renders translated text, so the next-intl client runtime (use-intl, its ICU
+    // formatter and the navigation helpers) is one shared chunk loaded once with the root layout. Without this,
+    // webpack splits the small navigation helpers off and copies them into every page chunk.
+    const splitChunks = config.optimization?.splitChunks
+    if (!isServer && splitChunks && splitChunks.cacheGroups) {
+      splitChunks.cacheGroups.nextIntl = {
+        test: /[\\/]node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?(?:next-intl|use-intl|intl-messageformat|@formatjs[\\/][^\\/]+|icu-minify)[\\/]/,
+        name: 'next-intl',
+        chunks: 'all',
+        priority: 50,
+        enforce: true,
+      }
+    }
+    return config
+  },
 }
 
 export default withNextIntl(nextConfig)

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { DomainError, listMatchPayments } from '@scm/core'
 import { MatchPaymentPanel } from '@/components/match-payments/MatchPaymentPanel'
 import { Link } from '@/i18n/routing'
@@ -17,6 +18,7 @@ export default async function MatchPaymentsPage(props: { params: Promise<{ match
   })
   const paid = data.payments.filter((p) => p.status === 'paid')
   const collected = paid.reduce((n, p) => n + p.amount, 0)
+  const t = await getTranslations('MatchPayments')
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
@@ -24,10 +26,12 @@ export default async function MatchPaymentsPage(props: { params: Promise<{ match
         ← {data.match.title}
       </Link>
       <div>
-        <h1 className="font-heading text-3xl uppercase">Phí trận</h1>
+        <h1 className="font-heading text-3xl uppercase">{t('title')}</h1>
         <p className="text-muted-foreground">
-          {data.match.matchFee !== null ? `${formatVnd(data.match.matchFee)} / người · ` : ''}
-          {paid.length} đã xác nhận · đã thu {formatVnd(collected)}
+          {data.match.matchFee !== null
+            ? `${t('perPerson', { fee: formatVnd(data.match.matchFee) })} · `
+            : ''}
+          {t('summary', { count: paid.length, collected: formatVnd(collected) })}
         </p>
       </div>
       <MatchPaymentPanel

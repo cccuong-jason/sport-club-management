@@ -7,6 +7,7 @@ import {
   listMembers,
   matchResults,
 } from '@scm/core'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { AnnounceButton } from '@/components/voting/AnnounceButton'
 import { VotingForm } from '@/components/voting/VotingForm'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -25,6 +26,8 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
   })
   if (event.type !== 'match') notFound()
   const isAdmin = ctx.role === 'admin'
+  const t = await getTranslations('Voting')
+  const locale = await getLocale()
   const voted = await hasVoted(db, ctx, matchId)
   const showResults = voted || isAdmin
   const [members, results, ballots] = await Promise.all([
@@ -38,11 +41,13 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <Link href="/voting" className="text-sm text-muted-foreground hover:underline">
-        ← Bình chọn MVP
+        {t('back')}
       </Link>
       <div>
         <h1 className="font-heading text-3xl uppercase">{event.title}</h1>
-        <p className="text-muted-foreground">{formatDate(event.startsAt, { weekday: true })}</p>
+        <p className="text-muted-foreground">
+          {formatDate(event.startsAt, locale, { weekday: true })}
+        </p>
       </div>
 
       {!voted && (
@@ -57,12 +62,12 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
       {results && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <CardTitle className="text-lg">Kết quả ({results.ballots} phiếu)</CardTitle>
+            <CardTitle className="text-lg">{t('results', { count: results.ballots })}</CardTitle>
             {isAdmin && results.ranking.length > 0 && <AnnounceButton matchId={matchId} />}
           </CardHeader>
           <CardContent>
             {results.ranking.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Chưa có phiếu bầu.</p>
+              <p className="text-sm text-muted-foreground">{t('noVotes')}</p>
             ) : (
               <ol className="divide-y">
                 {results.ranking.map((r, i) => (
@@ -70,16 +75,13 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
                     <span className="w-6 text-center font-heading text-xl">{i + 1}</span>
                     <span className="flex-1 font-medium">{r.name}</span>
                     <span className="text-sm tabular-nums text-muted-foreground">
-                      {r.total} điểm · {r.firsts}/{r.seconds}/{r.thirds}
+                      {t('points', { total: r.total })} · {r.firsts}/{r.seconds}/{r.thirds}
                     </span>
                   </li>
                 ))}
               </ol>
             )}
-            <p className="mt-3 text-xs text-muted-foreground">
-              Hạng 1 = 3 điểm, hạng 2 = 2 điểm, hạng 3 = 1 điểm. Hoà điểm xét số lần hạng 1, rồi
-              hạng 2, rồi hạng 3.
-            </p>
+            <p className="mt-3 text-xs text-muted-foreground">{t('scoringRule')}</p>
           </CardContent>
         </Card>
       )}
@@ -87,7 +89,7 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
       {isAdmin && ballots.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Chi tiết phiếu (chỉ quản trị viên)</CardTitle>
+            <CardTitle className="text-lg">{t('ballotsTitle')}</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="divide-y text-sm">
@@ -100,7 +102,7 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
                       {nameOf.get(b.ballot.second) ?? '?'} · 3. {nameOf.get(b.ballot.third) ?? '?'}
                     </p>
                   ) : (
-                    <p className="text-muted-foreground">Không giải mã được phiếu này.</p>
+                    <p className="text-muted-foreground">{t('ballotUnreadable')}</p>
                   )}
                 </li>
               ))}

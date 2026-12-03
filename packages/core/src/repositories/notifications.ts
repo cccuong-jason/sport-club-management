@@ -6,10 +6,15 @@ import { assertId, notFound } from './guards'
 
 export type NotificationType = (typeof notifications.$inferSelect)['type']
 
+/** Values for a notification message. `amount` is integer VND. */
+export type NotificationParams = Record<string, string | number>
+
 export type NotificationView = {
   id: string
   type: NotificationType
-  message: string
+  /** Key under `Notifications.messages` in the web messages files; clients render it per locale. */
+  messageKey: string
+  params: NotificationParams
   link: string | null
   readAt: Date | null
   createdAt: Date
@@ -25,7 +30,9 @@ export async function notifyInTx(
   clubId: string,
   input: {
     to: 'members' | string[]
-    message: string
+    /** Message key, never display text: clients render it in the reader's locale. */
+    messageKey: string
+    params?: NotificationParams
     type?: NotificationType
     link?: string | null
     exclude?: string[]
@@ -49,7 +56,8 @@ export async function notifyInTx(
       clubId,
       recipientId,
       type: input.type ?? 'info',
-      message: input.message,
+      messageKey: input.messageKey,
+      params: input.params ?? {},
       link: input.link ?? null,
     })),
   )
@@ -78,7 +86,8 @@ export async function listMyNotifications(
       .select({
         id: notifications.id,
         type: notifications.type,
-        message: notifications.message,
+        messageKey: notifications.messageKey,
+        params: notifications.params,
         link: notifications.link,
         readAt: notifications.readAt,
         createdAt: notifications.createdAt,

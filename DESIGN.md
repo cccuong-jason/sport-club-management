@@ -16,20 +16,20 @@ and carry stacked diacritics.
 HSL channel triplets in CSS variables, used through Tailwind (`bg-pitch`, `text-action-ink`,
 `border-line/20`) or `hsl(var(--token))`.
 
-| Token                          | Light               | Dark                | Use                                                                 |
-| ------------------------------ | ------------------- | ------------------- | ------------------------------------------------------------------- |
-| `--pitch` / `-foreground`      | 152 58% 22% / white | 152 50% 14% / white | Brand surfaces: sidebar, landing hero, section bands, headers.      |
-| `--pitch-muted`                | 152 35% 30%         | 152 35% 20%         | Hover/active rows on pitch surfaces.                                |
-| `--line`                       | white               | white               | Pitch markings: rules, outlines, dividers on pitch surfaces.        |
-| `--action` / `-foreground`     | 84 81% 44% / ink    | 84 81% 50% / ink    | **Actions only**: primary buttons, active nav, toggles, focus ring. |
-| `--action-ink`                 | 86 80% 26%          | 84 81% 55%          | Lime text/links that must pass 4.5:1 on the current surface.        |
-| `--danger` / `-foreground`     | 6 72% 47% / white   | 6 85% 64% / ink     | **Errors only**: coral. Validation, destructive buttons, overdue.   |
-| `--success`, `--warning`       | green / amber       | green / amber       | Status badges (paid, pending). Never decorative.                    |
-| `--background`, `--foreground` | white / 150 30% 8%  | 155 45% 5% / 97%    | Page.                                                               |
-| `--card`, `--popover`          | white               | 155 38% 8%          | Raised surfaces.                                                    |
-| `--muted`, `--muted-foreground`| 140 14% 95% / 38%   | 155 25% 13% / 65%   | Secondary surfaces and text.                                        |
-| `--border`, `--input`          | 140 14% 88%         | 155 22% 17%         | Hairlines.                                                          |
-| `--chart-1..5`                 | pitch, action, teal, amber, danger | same, lifted | Charts, in that order.                                     |
+| Token                           | Light                              | Dark                | Use                                                                 |
+| ------------------------------- | ---------------------------------- | ------------------- | ------------------------------------------------------------------- |
+| `--pitch` / `-foreground`       | 152 58% 22% / white                | 152 50% 14% / white | Brand surfaces: sidebar, landing hero, section bands, headers.      |
+| `--pitch-muted`                 | 152 35% 30%                        | 152 35% 20%         | Hover/active rows on pitch surfaces.                                |
+| `--line`                        | white                              | white               | Pitch markings: rules, outlines, dividers on pitch surfaces.        |
+| `--action` / `-foreground`      | 84 81% 44% / ink                   | 84 81% 50% / ink    | **Actions only**: primary buttons, active nav, toggles, focus ring. |
+| `--action-ink`                  | 86 80% 26%                         | 84 81% 55%          | Lime text/links that must pass 4.5:1 on the current surface.        |
+| `--danger` / `-foreground`      | 6 72% 47% / white                  | 6 85% 64% / ink     | **Errors only**: coral. Validation, destructive buttons, overdue.   |
+| `--success`, `--warning`        | green / amber                      | green / amber       | Status badges (paid, pending). Never decorative.                    |
+| `--background`, `--foreground`  | white / 150 30% 8%                 | 155 45% 5% / 97%    | Page.                                                               |
+| `--card`, `--popover`           | white                              | 155 38% 8%          | Raised surfaces.                                                    |
+| `--muted`, `--muted-foreground` | 140 14% 95% / 38%                  | 155 25% 13% / 65%   | Secondary surfaces and text.                                        |
+| `--border`, `--input`           | 140 14% 88%                        | 155 22% 17%         | Hairlines.                                                          |
+| `--chart-1..5`                  | pitch, action, teal, amber, danger | same, lifted        | Charts, in that order.                                              |
 
 Rules:
 
@@ -46,16 +46,17 @@ Contrast: body text >= 4.5:1, large text and UI parts >= 3:1, in both themes. ax
 
 ## 3. Typography
 
-| Role    | Family                                                      | Use                                                      |
-| ------- | ----------------------------------------------------------- | -------------------------------------------------------- |
-| Display | **Anton** 400 (`font-heading`, `--font-display`)             | Hero lines, section titles, scoreboard numbers. Uppercase, tracking 0.04em. Never for body or anything under 20px. |
-| Body    | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`) | Everything else: UI, tables, forms, paragraphs.           |
+| Role    | Family                                                          | Use                                                                                                                |
+| ------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Display | **Anton** 400 (`font-heading`, `--font-display`)                | Hero lines, section titles, scoreboard numbers. Uppercase, tracking 0.04em. Never for body or anything under 20px. |
+| Body    | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`) | Everything else: UI, tables, forms, paragraphs.                                                                    |
 
 - Both load through `next/font/google` with the `vietnamese` subset, `display: swap`, self-hosted
   by Next (no request to Google at runtime).
 - Body 16px / 1.6 on public pages, 14-16px / 1.5 in the dashboard. Numbers in tables use
   `tabular-nums`.
-- Check every heading with real Vietnamese ("THÀNH VIÊN", "QUỸ ĐỘI", "BÌNH CHỌN CẦU THỦ XUẤT SẮC"):
+- Check every heading with real Vietnamese copy from `messages/vi.json` (for example
+  `Team.title`, `Funds.title`, the voting headings), which stacks diacritics above and below:
   stacked marks must not clip; give display text `leading-[1.05]` or more.
 
 ## 4. Light and dark
@@ -93,13 +94,13 @@ Contrast: body text >= 4.5:1, large text and UI parts >= 3:1, in both themes. ax
 
 Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthouse mobile (lab).
 
-| Metric                         | Budget                    |
-| ------------------------------ | ------------------------- |
-| LCP (p75, mobile)              | <= 2.0 s                  |
-| INP (p75)                      | <= 200 ms                 |
-| CLS (p75)                      | <= 0.05                   |
-| First-load JS, public pages    | <= 120 KB gzip            |
-| First-load JS, app pages       | <= 240 KB gzip (goal 180) |
+| Metric                      | Budget                    |
+| --------------------------- | ------------------------- |
+| LCP (p75, mobile)           | <= 2.0 s                  |
+| INP (p75)                   | <= 200 ms                 |
+| CLS (p75)                   | <= 0.05                   |
+| First-load JS, public pages | <= 120 KB gzip            |
+| First-load JS, app pages    | <= 240 KB gzip (goal 180) |
 
 - First-load JS is enforced in `pnpm verify` by `apps/web/scripts/check-bundle-size.mjs`
   (page chunks + every ancestor layout, gzip). Budgets: `apps/web/bundle-budgets.json`.

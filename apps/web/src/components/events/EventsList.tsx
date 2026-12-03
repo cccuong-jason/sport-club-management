@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   Card,
   CardContent,
@@ -39,6 +40,8 @@ interface EventsListProps {
 }
 
 export function EventsList({ events, isAdmin = false }: EventsListProps) {
+  const t = useTranslations('Events')
+  const locale = useLocale()
   const [searchTerm, setSearchTerm] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -71,7 +74,7 @@ export function EventsList({ events, isAdmin = false }: EventsListProps) {
         <div className="relative flex-1">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Tìm kiếm sự kiện..."
+            placeholder={t('list.search')}
             className="pl-8"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -80,22 +83,22 @@ export function EventsList({ events, isAdmin = false }: EventsListProps) {
         <div className="flex gap-2">
           <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger className="w-[140px]">
-              <SelectValue placeholder="Loại sự kiện" />
+              <SelectValue placeholder={t('list.typePlaceholder')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tất cả loại</SelectItem>
-              <SelectItem value="match">Trận đấu</SelectItem>
-              <SelectItem value="training">Tập luyện</SelectItem>
+              <SelectItem value="all">{t('list.allTypes')}</SelectItem>
+              <SelectItem value="match">{t('type.match')}</SelectItem>
+              <SelectItem value="training">{t('type.training')}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-[140px]">
-              <SelectValue placeholder="Trạng thái" />
+              <SelectValue placeholder={t('list.statusPlaceholder')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tất cả thời gian</SelectItem>
-              <SelectItem value="upcoming">Sắp tới</SelectItem>
-              <SelectItem value="past">Đã qua</SelectItem>
+              <SelectItem value="all">{t('list.allTime')}</SelectItem>
+              <SelectItem value="upcoming">{t('list.upcoming')}</SelectItem>
+              <SelectItem value="past">{t('list.past')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -104,7 +107,7 @@ export function EventsList({ events, isAdmin = false }: EventsListProps) {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {filteredEvents.length === 0 ? (
           <div className="col-span-full text-center text-muted-foreground py-8">
-            Không tìm thấy sự kiện nào.
+            {t('list.empty')}
           </div>
         ) : (
           filteredEvents.map((e) => (
@@ -116,11 +119,11 @@ export function EventsList({ events, isAdmin = false }: EventsListProps) {
                     <CardDescription className="capitalize flex items-center gap-1">
                       {e.type === 'match' ? (
                         <>
-                          <Trophy className="h-4 w-4" /> Trận đấu
+                          <Trophy className="h-4 w-4" /> {t('type.match')}
                         </>
                       ) : (
                         <>
-                          <Dumbbell className="h-4 w-4" /> Tập luyện
+                          <Dumbbell className="h-4 w-4" /> {t('type.training')}
                         </>
                       )}
                     </CardDescription>
@@ -130,7 +133,7 @@ export function EventsList({ events, isAdmin = false }: EventsListProps) {
               <CardContent className="flex-1 space-y-2 text-sm">
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <CalendarDays className="h-4 w-4" aria-hidden />
-                  <span>{formatDate(e.date, { weekday: true })}</span>
+                  <span>{formatDate(e.date, locale, { weekday: true })}</span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Clock className="h-4 w-4" aria-hidden />
@@ -140,25 +143,25 @@ export function EventsList({ events, isAdmin = false }: EventsListProps) {
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <MapPin className="h-4 w-4" aria-hidden />
-                  <span>{e.location || 'Chưa xác định'}</span>
+                  <span>{e.location || t('locationUnknown')}</span>
                 </div>
               </CardContent>
               <CardFooter className="flex flex-wrap gap-2 pt-4 border-t">
                 <Button size="sm" asChild>
-                  <Link href={`/events/${e.id}`}>Chi tiết</Link>
+                  <Link href={`/events/${e.id}`}>{t('links.details')}</Link>
                 </Button>
                 {isAdmin && (
                   <Button variant="outline" size="sm" asChild>
-                    <Link href={`/attendance/${e.id}`}>Điểm danh</Link>
+                    <Link href={`/attendance/${e.id}`}>{t('links.attendance')}</Link>
                   </Button>
                 )}
                 {e.type === 'match' && (
                   <>
                     <Button variant="outline" size="sm" asChild>
-                      <Link href={`/voting/${e.id}`}>Bình chọn MVP</Link>
+                      <Link href={`/voting/${e.id}`}>{t('links.voting')}</Link>
                     </Button>
                     <Button variant="outline" size="sm" asChild>
-                      <Link href={`/match-payments/${e.id}`}>Thanh toán</Link>
+                      <Link href={`/match-payments/${e.id}`}>{t('links.payments')}</Link>
                     </Button>
                   </>
                 )}
