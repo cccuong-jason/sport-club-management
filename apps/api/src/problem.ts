@@ -21,12 +21,17 @@ const TITLE_BY_CODE: Record<ErrorCode, string> = {
   internal: 'Internal server error',
 }
 
-/** Throw this from a handler to answer with application/problem+json. */
+/**
+ * Throw this from a handler to answer with application/problem+json.
+ * `problemCode` replaces the generic code in the body with a specific one
+ * (e.g. `webhook_unauthorized`) while `code` still decides the status.
+ */
 export class HttpProblem extends Error {
   constructor(
     readonly code: ErrorCode,
     readonly detail?: string,
     readonly errors?: Problem['errors'],
+    readonly problemCode?: string,
   ) {
     super(detail ?? TITLE_BY_CODE[code])
     this.name = 'HttpProblem'
@@ -45,7 +50,12 @@ export function problemFor(code: ErrorCode, extra: Partial<Problem> = {}): Probl
 
 export function toProblem(err: unknown, instance?: string): Problem {
   if (err instanceof HttpProblem) {
-    return problemFor(err.code, { detail: err.detail, errors: err.errors, instance })
+    return problemFor(err.code, {
+      detail: err.detail,
+      errors: err.errors,
+      instance,
+      ...(err.problemCode ? { code: err.problemCode } : {}),
+    })
   }
   if (err instanceof ZodError) {
     return problemFor('validation_failed', {
@@ -57,7 +67,10 @@ export function toProblem(err: unknown, instance?: string): Problem {
     const code = err.code as ErrorCode
     if (code in STATUS_BY_CODE && code !== 'internal') {
       const detail = err instanceof Error ? err.message : undefined
-      return problemFor(code, { detail, instance })
+      // Domain errors may carry a specific machine code (e.g. MatchError: `match_not_open`).
+      const specific =
+        'problemCode' in err && typeof err.problemCode === 'string' ? { code: err.problemCode } : {}
+      return problemFor(code, { detail, instance, ...specific })
     }
   }
   return problemFor('internal', { instance })

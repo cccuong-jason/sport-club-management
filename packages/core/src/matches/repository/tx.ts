@@ -1,0 +1,60 @@
+import { sql } from 'drizzle-orm'
+import { withClub, type Database, type Tx } from '../../db/client'
+import type { ClubContext } from '../../domain/context'
+
+/** withClub, plus the share token that makes an open post visible to its holder. */
+export function withMatchClub<T>(
+  db: Database,
+  ctx: ClubContext,
+  fn: (tx: Tx) => PromiseLike<T>,
+  shareToken?: string,
+): Promise<T> {
+  return withClub(db, ctx, async (tx) => {
+    if (shareToken) await tx.execute(sql`select set_config('app.share_token', ${shareToken}, true)`)
+    return fn(tx)
+  })
+}
+
+/**
+ * A club's context without a user: webhooks from that club's payment provider,
+ * after the provider key is checked. Same RLS as any member of the club.
+ */
+export function withClubSystem<T>(
+  db: Database,
+  clubId: string,
+  fn: (tx: Tx) => PromiseLike<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`set local role scm_app`)
+    await tx.execute(
+      sql`select set_config('app.club_id', ${clubId}, true), set_config('app.user_id', '', true)`,
+    )
+    return fn(tx)
+  })
+}
+
+/** No club, no user: only an open post whose share token is presented is visible. */
+export function withShareToken<T>(
+  db: Database,
+  shareToken: string,
+  fn: (tx: Tx) => PromiseLike<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`set local role scm_app`)
+    await tx.execute(
+      sql`select set_config('app.club_id', '', true), set_config('app.user_id', '', true), set_config('app.share_token', ${shareToken}, true)`,
+    )
+    return fn(tx)
+  })
+}
+
+export function isUniqueViolation(e: unknown): boolean {
+  for (
+    let cur: unknown = e;
+    cur && typeof cur === 'object';
+    cur = (cur as { cause?: unknown }).cause
+  ) {
+    if ((cur as { code?: unknown }).code === '23505') return true
+  }
+  return false
+}

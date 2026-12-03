@@ -4,6 +4,7 @@
  * exported apart from src/repositories, whose isolation suite covers club-owned data.
  */
 export { ingestCandidate, type IngestOptions } from './ingest'
+export { recordVenueObservations } from './observe'
 export {
   CLAIM_MINUTES,
   TASK_SOURCE,

@@ -25,6 +25,11 @@ supersedes the old one and update the old one's status line.
 | 0018 | [Crawler: queue pipeline on pg-boss, run log, idempotency, own role](0018-crawler-pipeline-and-queue.md) | Accepted |
 | 0019 | [LLM extraction: raw strings, deterministic normalizers, cost guard](0019-llm-extraction.md) | Accepted |
 | 0020 | [Crawl sources: what we fetch, how politely, and what we keep](0020-crawl-sources-and-terms.md) | Accepted |
+| 0021 | [Matches: rows shared by exactly two clubs](0021-matches-cross-club-tenancy.md) | Accepted |
+| 0022 | [Deposits are paid directly to the other side; we only read notifications](0022-deposits-direct-to-payee.md) | Accepted (legal review pending) |
+| 0023 | [Team reputation: Glicko-2, recency-weighted reliability, Bayesian fair play](0023-team-reputation.md) | Accepted |
+| 0024 | [Match lifecycle: pure state machine, lazy deadlines, two-sided results](0024-match-lifecycle.md) | Accepted |
+| 0025 | [API authentication: Clerk session tokens behind an Authenticator](0025-api-bearer-auth.md) | Accepted |
 
 Template:
 

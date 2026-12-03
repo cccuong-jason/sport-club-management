@@ -6,6 +6,7 @@ import type { Database } from '../../src/db/client'
 import { MIGRATIONS_FOLDER } from '../../src/db/migrate'
 import { pgliteExtensions } from '../../src/db/pglite'
 import * as schema from '../../src/db/schema'
+import { venues } from '../../src/db/venue-schema'
 import type { ClubContext } from '../../src/domain/context'
 
 /**
@@ -55,6 +56,15 @@ export async function seedClub(
     .insert(schema.clubMembers)
     .values({ clubId: c!.id, userId: adminId, role: 'admin', status: 'active' })
   return c!.id
+}
+
+/** A bare directory venue with a fixed id (no observations yet). */
+export async function seedVenue(t: TestDb, id: string, name = 'Seeded Pitch') {
+  await t.raw
+    .insert(venues)
+    .values({ id, slug: `seeded-${id.slice(0, 8)}`, displayName: name })
+    .onConflictDoNothing()
+  return id
 }
 
 export async function seedMember(

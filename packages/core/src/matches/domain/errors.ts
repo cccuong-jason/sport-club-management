@@ -1,0 +1,44 @@
+import type { MatchProblemCode } from '@scm/contract'
+import { DomainError } from '../../domain/context'
+
+const BASE: Record<MatchProblemCode, DomainError['code']> = {
+  match_not_open: 'conflict',
+  match_not_draft: 'conflict',
+  match_not_confirmed: 'conflict',
+  match_already_started: 'conflict',
+  match_not_started: 'conflict',
+  match_finished: 'conflict',
+  accept_window_closed: 'conflict',
+  own_match: 'conflict',
+  not_a_participant: 'forbidden',
+  not_host: 'forbidden',
+  deposit_deadline_passed: 'conflict',
+  deposit_not_pending: 'conflict',
+  not_deposit_payee: 'forbidden',
+  payment_account_required: 'conflict',
+  result_already_proposed: 'conflict',
+  no_result_to_confirm: 'conflict',
+  cannot_confirm_own_result: 'forbidden',
+  rating_window_closed: 'conflict',
+  already_rated: 'conflict',
+  checkin_window_closed: 'conflict',
+  checkin_too_far: 'forbidden',
+  checkin_inaccurate: 'validation_failed',
+  already_checked_in: 'conflict',
+  webhook_unauthorized: 'forbidden',
+  invalid_transition: 'conflict',
+}
+
+/**
+ * A refusal by the match rules. `code` is the generic class (HTTP status);
+ * `problemCode` is the specific machine code clients switch on.
+ */
+export class MatchError extends DomainError {
+  constructor(
+    readonly problemCode: MatchProblemCode,
+    message: string = problemCode,
+  ) {
+    super(BASE[problemCode], message)
+    this.name = 'MatchError'
+  }
+}
