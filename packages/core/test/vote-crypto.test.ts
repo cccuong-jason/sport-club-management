@@ -12,9 +12,11 @@ afterEach(() => {
 })
 
 test('encrypt/decrypt roundtrip', () => {
-  const plain = JSON.stringify({ first: 'u1', second: 'u2', third: 'u3' })
+  // Long, distinctive ids: a short id like 'u1' can appear in random base64 by chance.
+  const ids = ['member-7f3c9a21', 'member-b80e44d5', 'member-c2a91f60']
+  const plain = JSON.stringify({ first: ids[0], second: ids[1], third: ids[2] })
   const enc = encryptSelections(plain)
-  expect(enc).not.toContain('u1')
+  for (const id of ids) expect(enc).not.toContain(id)
   expect(decryptSelections(enc)).toBe(plain)
 })
 
