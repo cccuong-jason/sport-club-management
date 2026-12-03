@@ -113,6 +113,12 @@ const obs = <F extends ObservationField, V extends z.ZodType>(field: F, value: V
 
 const shortText = z.string().trim().min(1).max(300)
 
+/**
+ * Photos are shown publicly by their original URL (owner decision, ADR 0015), so only an
+ * absolute http(s) URL is accepted: no storage keys, data: or javascript: URLs.
+ */
+const photoUrl = z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).max(2048)
+
 export const observationInput = z.discriminatedUnion('field', [
   obs('name', shortText),
   obs('address', z.string().trim().min(1).max(500)),
@@ -128,7 +134,7 @@ export const observationInput = z.discriminatedUnion('field', [
   obs('lighting', z.boolean()),
   obs('parking', z.boolean()),
   obs('status', venueOperatingStatus),
-  obs('photo', z.string().trim().min(1).max(2048)),
+  obs('photo', photoUrl),
 ])
 export type ObservationInput = z.infer<typeof observationInput>
 

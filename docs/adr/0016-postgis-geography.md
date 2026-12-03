@@ -16,7 +16,7 @@ lat/lng numerics plus a geohash column.
   `@electric-sql/pglite` 0.6.1 (same publisher, same day). No fallback is needed.
 - `venues.location` is `geography(Point, 4326)` with a GiST index; queries use `ST_DWithin`,
   `ST_Distance` and the `&&` box operator, and read coordinates with `ST_Y/ST_X`.
-- Migration `0002_venue_extensions` runs `CREATE EXTENSION IF NOT EXISTS postgis`. The dev image
+- Migration `0004_venue_extensions` runs `CREATE EXTENSION IF NOT EXISTS postgis`. The dev image
   already ships it; managed Postgres providers (Neon, Supabase, RDS, Cloud SQL) let the database
   owner create it. Migrations run as the owner.
 - PGlite instances load the extension at construction (`pgliteExtensions()` in

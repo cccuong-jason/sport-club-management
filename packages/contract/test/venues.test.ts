@@ -69,6 +69,18 @@ describe('venue ingest contract', () => {
         .success,
     ).toBe(true)
   })
+  test('photos must be absolute http(s) URLs', () => {
+    const photo = (value: unknown) =>
+      observationInput.safeParse({ ...meta, field: 'photo', value }).success
+    expect(photo('https://cdn.example.com/venues/1.jpg')).toBe(true)
+    expect(photo('http://example.com/a.png')).toBe(true)
+    expect(photo('snapshots/abc.jpg')).toBe(false)
+    expect(photo('')).toBe(false)
+    expect(photo('javascript:alert(1)')).toBe(false)
+    expect(photo('data:image/png;base64,AAAA')).toBe(false)
+    expect(photo('ftp://example.com/a.jpg')).toBe(false)
+    expect(photo(`https://example.com/${'a'.repeat(2048)}`)).toBe(false)
+  })
   test('a candidate needs a name', () => {
     const base = { source: 'osm', sourceRef: 'node/1', fetchedAt: meta.fetchedAt }
     expect(
