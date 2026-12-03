@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { channelsFromEnv } from '@scm/core'
 import { DEFAULT_LIMITS } from '@scm/crawler'
 
 /*
@@ -69,6 +70,17 @@ export const WorkerEnv = z.object({
   VERIFICATION_SCHEDULE: flag(true),
   ZALO_ZNS_ACCESS_TOKEN: optionalString,
   ZALO_ZNS_TEMPLATES: optionalString,
+  // Notifications (ADR 0029). A channel without its keys fails its deliveries
+  // with channel_not_configured; in-app notifications need nothing.
+  NOTIFICATIONS: flag(true),
+  NOTIFY_TICK_SECONDS: positiveInt(5),
+  VAPID_PUBLIC_KEY: optionalString,
+  VAPID_PRIVATE_KEY: optionalString,
+  VAPID_SUBJECT: optionalString,
+  // ZALO_ZNS_ACCESS_TOKEN and ZALO_ZNS_TEMPLATES (above) are shared with venue verification.
+  POSTMARK_SERVER_TOKEN: optionalString,
+  NOTIFY_EMAIL_FROM: optionalString,
+  POSTMARK_MESSAGE_STREAM: optionalString,
 })
 export type WorkerEnv = z.infer<typeof WorkerEnv>
 
@@ -99,5 +111,6 @@ export function describeConfig(e: WorkerEnv) {
       maxLlmTokensPerRun: e.CRAWL_MAX_LLM_TOKENS_PER_RUN,
       runDeadlineMinutes: e.CRAWL_RUN_DEADLINE_MINUTES,
     },
+    notifications: e.NOTIFICATIONS ? channelsFromEnv(e).describe : false,
   }
 }

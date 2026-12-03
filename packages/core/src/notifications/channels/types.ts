@@ -1,0 +1,93 @@
+import type { ExternalChannelKind, NotificationCategory } from '@scm/contract'
+import type { SendOutcome } from '../domain/backoff'
+import type { NotificationParams } from '../domain/types'
+
+export type PushTarget = { id: string; endpoint: string; p256dh: string; auth: string }
+
+/** Everything a channel needs to send one message. Content is a key + params, never text. */
+export type OutboundNotification = {
+  deliveryId: string
+  attempt: number
+  channel: ExternalChannelKind
+  clubId: string
+  notificationId: string
+  category: NotificationCategory
+  /** Key under Notifications.messages; `digest` for a summary. */
+  messageKey: string
+  params: NotificationParams
+  link: string | null
+  timeCritical: boolean
+  /** Providers may drop the message after this instant. */
+  expiresAt: Date | null
+  recipient: {
+    userId: string
+    email: string | null
+    phone: string | null
+    push: PushTarget[]
+  }
+}
+
+/** A channel's report: the outcome plus web push subscriptions it learned about. */
+export type ChannelResult = SendOutcome & {
+  /** Subscriptions the push service says are gone (404/410): the worker deletes them. */
+  goneSubscriptionIds?: string[]
+  /** Subscriptions that accepted the message. */
+  deliveredSubscriptionIds?: string[]
+}
+
+/**
+ * One transport (web push, Zalo ZNS, email). `send` never throws for provider
+ * problems: it classifies them into a DeliveryErrorCode. A real adapter
+ * without its keys answers `channel_not_configured` (permanent).
+ */
+export interface NotificationChannel {
+  readonly kind: ExternalChannelKind
+  readonly configured: boolean
+  send(message: OutboundNotification): Promise<ChannelResult>
+}
+
+export type ChannelRegistry = Record<ExternalChannelKind, NotificationChannel>
+
+/** Minimal fetch, injectable for fixture-based tests. */
+export type FetchLike = (
+  url: string,
+  init: {
+    method: string
+    headers: Record<string, string>
+    body?: string | Uint8Array
+    signal?: AbortSignal
+  },
+) => Promise<{
+  status: number
+  headers: { get(name: string): string | null }
+  text(): Promise<string>
+}>
+
+/** Retry-After (seconds or HTTP date) in ms, or null. */
+export function retryAfterMs(value: string | null, now: Date = new Date()): number | null {
+  if (!value) return null
+  const s = Number(value)
+  if (Number.isFinite(s) && s >= 0) return Math.round(s * 1000)
+  const at = Date.parse(value)
+  return Number.isNaN(at) ? null : Math.max(0, at - now.getTime())
+}
+
+/** Classifies a thrown fetch error. */
+export function networkFailure(e: unknown): ChannelResult {
+  const name = e instanceof Error ? e.name : ''
+  return {
+    ok: false,
+    code: name === 'AbortError' || name === 'TimeoutError' ? 'timeout' : 'network_error',
+  }
+}
+
+/** Generic HTTP status classification shared by the adapters. */
+export function classifyHttpStatus(status: number, retryAfter: number | null): ChannelResult {
+  if (status >= 200 && status < 300) return { ok: true }
+  if (status === 429) return { ok: false, code: 'rate_limited', retryAfterMs: retryAfter }
+  if (status === 408) return { ok: false, code: 'timeout' }
+  if (status >= 500) return { ok: false, code: 'provider_unavailable', retryAfterMs: retryAfter }
+  if (status === 401 || status === 403) return { ok: false, code: 'channel_not_configured' }
+  if (status === 404 || status === 410) return { ok: false, code: 'invalid_address' }
+  return { ok: false, code: 'rejected' }
+}

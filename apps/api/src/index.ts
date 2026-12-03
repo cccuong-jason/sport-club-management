@@ -54,6 +54,8 @@ serve(
       internalAuth: internal.auth,
       messenger,
       claimCodeSecret: process.env.VENUE_CLAIM_CODE_SECRET,
+      // Public by design: browsers need it to subscribe. The private key stays in the worker.
+      vapidPublicKey: process.env.VAPID_PUBLIC_KEY || null,
       ...(db ? { venueSink: venueTruthObservationSink(db) } : {}),
     }).fetch,
     port,

@@ -72,6 +72,11 @@ import {
   type SettlementWaiverDto,
 } from './settlement'
 import { isUniqueViolation, withMatchClub, withShareToken } from './tx'
+import {
+  publishDepositPaid,
+  publishMatchAccepted,
+  publishMatchClosed,
+} from '../../notifications/producers/matches'
 
 type PostRow = typeof matchPosts.$inferSelect
 type DepositRow = typeof deposits.$inferSelect
@@ -367,6 +372,7 @@ async function closeMatch(
     .set({ status: terminal, closedAt: now, lateCancel, cancelReason: opts.cancelReason ?? null })
     .where(eq(matchPosts.id, r.id))
     .returning()
+  await publishMatchClosed(tx, updated!, terminal, lateCancel, now, result)
 
   await settleClosedMatch(tx, updated!, terminal, lateCancel, now, opts.actor)
 
@@ -428,6 +434,7 @@ export async function markDepositPaid(
       confirmedBy: how.confirmedBy ?? null,
     })
     .where(and(eq(deposits.id, depositId), eq(deposits.status, 'pending')))
+  await publishDepositPaid(tx, match, depositId, how.paidAt)
   const [open] = await tx
     .select({ n: sql<number>`count(*)::int` })
     .from(deposits)
@@ -718,6 +725,7 @@ export async function acceptMatchPost(
           dueAt: dueAt!,
         })
       }
+      await publishMatchAccepted(tx, accepted, payers, now)
       return buildView(tx, ctx, accepted, now)
     },
     shareToken,

@@ -4,6 +4,7 @@ import { noopVenueObservationSink } from '@scm/core'
 import { disabledAuthenticator } from './auth'
 import { mountDiscoveryRoutes, type DiscoveryDeps } from './discovery'
 import { mountMatchRoutes, type MatchDeps } from './matches'
+import { mountNotificationRoutes, type NotificationDeps } from './notifications'
 import { HttpProblem, toProblem } from './problem'
 import { mountSettlementRoutes } from './settlement'
 import { reply } from './respond'
@@ -17,7 +18,8 @@ export const API_VERSION = '0.1.0'
 export type AppDeps = MatchDeps &
   Pick<VenueDeps, 'internalAuth'> &
   Pick<DiscoveryDeps, 'limiters'> &
-  Pick<VerificationDeps, 'messenger' | 'claimCodeSecret'>
+  Pick<VerificationDeps, 'messenger' | 'claimCodeSecret'> &
+  Pick<NotificationDeps, 'vapidPublicKey'>
 
 export function createApp(deps: Partial<AppDeps> = {}) {
   const app = new Hono()
@@ -26,6 +28,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     auth: deps.auth ?? disabledAuthenticator,
     venueSink: deps.venueSink ?? noopVenueObservationSink,
     now: deps.now ?? (() => new Date()),
+    vapidPublicKey: deps.vapidPublicKey ?? null,
   }
 
   app.get(routes.health.path, (c) =>
@@ -54,6 +57,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     messenger: deps.messenger,
     claimCodeSecret: deps.claimCodeSecret,
   })
+  mountNotificationRoutes(app, resolved)
 
   app.notFound(() => {
     throw new HttpProblem('not_found')

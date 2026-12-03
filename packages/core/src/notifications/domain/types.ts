@@ -1,0 +1,60 @@
+import type {
+  DomainEventCode,
+  DomainEventParamsOf,
+  ExternalChannelKind,
+  NotificationCategory,
+} from '@scm/contract'
+
+/** An event as read back from the outbox, params parsed by its code. */
+export type StoredEvent<C extends DomainEventCode = DomainEventCode> = {
+  [K in C]: {
+    id: string
+    code: K
+    params: DomainEventParamsOf<K>
+    audienceClubIds: string[]
+    subjectType: string
+    subjectId: string
+    dedupeKey: string
+    occurredAt: Date
+    actorUserId: string | null
+  }
+}[C]
+
+/** Values for a notification message. `amount` and `*Amount` are integer VND. */
+export type { NotificationParams } from '../../repositories/notifications'
+import type { NotificationParams } from '../../repositories/notifications'
+
+export type NotificationKind = 'info' | 'success' | 'warning'
+
+/** A member of a club who should hear about an event, with their role there. */
+export type Recipient = { clubId: string; userId: string; role: 'admin' | 'member' }
+
+/** One in-app notification to write. */
+export type PlannedNotification = {
+  id: string
+  clubId: string
+  recipientId: string
+  eventId: string
+  category: NotificationCategory
+  type: NotificationKind
+  messageKey: string
+  params: NotificationParams
+  link: string | null
+  dedupeKey: string
+}
+
+/** One external copy of a notification to send later. */
+export type PlannedDelivery = {
+  id: string
+  notificationId: string
+  clubId: string
+  recipientId: string
+  channel: ExternalChannelKind
+  category: NotificationCategory
+  timeCritical: boolean
+  digestible: boolean
+  /** Not before this instant (burst window, quiet hours). */
+  notBefore: Date
+  /** Useless after this instant (a reminder for a passed deadline). */
+  expiresAt: Date | null
+}

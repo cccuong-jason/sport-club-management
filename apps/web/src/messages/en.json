@@ -221,7 +221,20 @@
       "votingMvp": "MVP of {match}: {player}",
       "fundsMonthlyCreated": "New dues: {title}, {amount} per member",
       "fundsPenaltyAssigned": "You were fined {amount}: {reason}",
-      "fundsReminder": "Payment reminder: {title} ({amount})"
+      "fundsReminder": "Payment reminder: {title} ({amount})",
+      "matchAccepted": "Match confirmed with {opponent} at {venue}{depositDue, select, 1 {. Your team owes a deposit} other {}}",
+      "matchDepositReceived": "{opponent} paid the deposit for the match at {venue}",
+      "matchDepositConfirmed": "Your deposit for the match with {opponent} at {venue} is confirmed",
+      "matchCancelled": "{byUs, select, 1 {Your team cancelled} other {{opponent} cancelled}} the match at {venue}{lateCancel, select, 1 { (late cancellation)} other {}}",
+      "matchExpired": "Your match post at {venue} expired without an opponent",
+      "matchResultConfirmed": "Result confirmed against {opponent}: {ourScore} - {theirScore}",
+      "matchNoShowConfirmed": "{absentSide, select, us {Your team was recorded as a no-show} other {{opponent} was recorded as a no-show}} for the match at {venue}",
+      "matchDepositDueSoon": "Deposit for the match with {opponent} is due in 2 hours",
+      "matchStartingSoon": "Match with {opponent} at {venue} starts in 3 hours",
+      "matchResultConfirmationDue": "Confirm the result of the match with {opponent}",
+      "venueStatusChanged": "{venue}: {to, select, verified {now verified} multi_source {confirmed by several sources} possibly_closed {may have closed} owner_claimed {claimed by its owner} other {status changed}}",
+      "obligationOverdue": "A payment of {amount} is overdue",
+      "digest": "{count, plural, one {# new update} other {# new updates}}{category, select, matches { about matches} payments { about payments} reminders { (reminders)} venues { about venues} club { from your club} other {}}"
     }
   },
   "Sports": {

@@ -1,7 +1,8 @@
-import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { withClub, type Database, type Tx } from '../db/client'
 import { clubMembers, notifications } from '../db/schema'
-import type { ClubContext } from '../domain/context'
+import { DomainError, type ClubContext } from '../domain/context'
+import { decodeCursor, encodeCursor } from '../notifications/domain/cursor'
 import { assertId, notFound } from './guards'
 
 export type NotificationType = (typeof notifications.$inferSelect)['type']
@@ -12,6 +13,8 @@ export type NotificationParams = Record<string, string | number>
 export type NotificationView = {
   id: string
   type: NotificationType
+  /** Null for notifications written before categories existed (ADR 0029). */
+  category: string | null
   /** Key under `Notifications.messages` in the web messages files; clients render it per locale. */
   messageKey: string
   params: NotificationParams
@@ -86,6 +89,7 @@ export async function listMyNotifications(
       .select({
         id: notifications.id,
         type: notifications.type,
+        category: notifications.category,
         messageKey: notifications.messageKey,
         params: notifications.params,
         link: notifications.link,
@@ -104,13 +108,13 @@ export async function listMyNotifications(
   })
 }
 
-/** Marks one of the acting user's own notifications as read. */
+/** Marks one of the acting user's own notifications as read. Idempotent: the first read time stays. */
 export async function markNotificationRead(db: Database, ctx: ClubContext, id: string) {
   const nid = assertId(id, 'Notification')
   await withClub(db, ctx, async (tx) => {
     const r = await tx
       .update(notifications)
-      .set({ readAt: new Date() })
+      .set({ readAt: sql`coalesce(${notifications.readAt}, now())` })
       .where(
         and(
           eq(notifications.clubId, ctx.clubId),
@@ -124,9 +128,9 @@ export async function markNotificationRead(db: Database, ctx: ClubContext, id: s
 }
 
 /** Marks all of the acting user's notifications in this club as read. Nobody else's. */
-export async function markAllNotificationsRead(db: Database, ctx: ClubContext) {
-  await withClub(db, ctx, (tx) =>
-    tx
+export async function markAllNotificationsRead(db: Database, ctx: ClubContext): Promise<number> {
+  return withClub(db, ctx, async (tx) => {
+    const r = await tx
       .update(notifications)
       .set({ readAt: new Date() })
       .where(
@@ -135,6 +139,68 @@ export async function markAllNotificationsRead(db: Database, ctx: ClubContext) {
           eq(notifications.recipientId, ctx.userId),
           isNull(notifications.readAt),
         ),
-      ),
-  )
+      )
+      .returning({ id: notifications.id })
+    return r.length
+  })
+}
+
+/**
+ * A page of the acting user's notifications in this club, newest first, with
+ * a keyset cursor (created_at, id) and the unread count. A cursor that this
+ * code did not make is a validation error.
+ */
+export async function listNotificationsPage(
+  db: Database,
+  ctx: ClubContext,
+  opts: { limit?: number; cursor?: string; unreadOnly?: boolean } = {},
+): Promise<{ items: NotificationView[]; unread: number; nextCursor: string | null }> {
+  const limit = Math.min(Math.max(opts.limit ?? 20, 1), 100)
+  const cursor = opts.cursor === undefined ? null : decodeCursor(opts.cursor)
+  if (opts.cursor !== undefined && !cursor) {
+    throw new DomainError('validation_failed', 'Invalid cursor')
+  }
+  return withClub(db, ctx, async (tx) => {
+    const mine = and(
+      eq(notifications.clubId, ctx.clubId),
+      eq(notifications.recipientId, ctx.userId),
+    )
+    const rows = await tx
+      .select({
+        id: notifications.id,
+        type: notifications.type,
+        category: notifications.category,
+        messageKey: notifications.messageKey,
+        params: notifications.params,
+        link: notifications.link,
+        readAt: notifications.readAt,
+        createdAt: notifications.createdAt,
+      })
+      .from(notifications)
+      .where(
+        and(
+          mine,
+          opts.unreadOnly ? isNull(notifications.readAt) : undefined,
+          cursor
+            ? or(
+                lt(notifications.createdAt, cursor.createdAt),
+                and(eq(notifications.createdAt, cursor.createdAt), lt(notifications.id, cursor.id)),
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(desc(notifications.createdAt), desc(notifications.id))
+      .limit(limit + 1)
+    const items = rows.slice(0, limit)
+    const last = items[items.length - 1]
+    const [u] = await tx
+      .select({ n: count() })
+      .from(notifications)
+      .where(and(mine, isNull(notifications.readAt)))
+    return {
+      items,
+      unread: u?.n ?? 0,
+      nextCursor: rows.length > limit && last ? encodeCursor(last) : null,
+    }
+  })
 }

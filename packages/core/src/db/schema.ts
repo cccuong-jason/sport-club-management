@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 
@@ -393,8 +394,24 @@ export const notifications = pgTable(
     link: text('link'),
     readAt: timestamp('read_at', { withTimezone: true }),
     createdAt: createdAt(),
+    /** Notification category (ADR 0029); null for notifications written before it existed. */
+    category: text('category'),
+    /** The domain event that caused it, when one did. */
+    eventId: uuid('event_id'),
+    /** One notification per (club, recipient, dedupe key): replays never notify twice. */
+    dedupeKey: text('dedupe_key'),
   },
-  (t) => [index('notifications_recipient_idx').on(t.clubId, t.recipientId, t.createdAt)],
+  (t) => [
+    index('notifications_recipient_idx').on(t.clubId, t.recipientId, t.createdAt),
+    unique('notifications_id_club_key').on(t.id, t.clubId),
+    uniqueIndex('notifications_dedupe_idx')
+      .on(t.clubId, t.recipientId, t.dedupeKey)
+      .where(sql`${t.dedupeKey} is not null`),
+    check(
+      'notifications_category_ck',
+      sql`${t.category} is null or ${t.category} in ('matches', 'payments', 'reminders', 'venues', 'club')`,
+    ),
+  ],
 )
 
 /** Club-owned tables. The RLS migration and the isolation test both iterate this list. */

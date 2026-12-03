@@ -15,6 +15,8 @@ import { MIGRATIONS_FOLDER } from '../src/db/migrate'
 import * as core from '../src/db/schema'
 import * as discovery from '../src/db/schema-discovery'
 import * as matches from '../src/db/schema-matches'
+import * as notification from '../src/db/notification-schema'
+import * as outbox from '../src/db/outbox-schema'
 import * as settlement from '../src/db/schema-settlement'
 import * as venue from '../src/db/venue-schema'
 import * as verification from '../src/db/venue-verification-schema'
@@ -28,6 +30,8 @@ const modules = {
   ...settlement,
   ...discovery,
   ...verification,
+  ...outbox,
+  ...notification,
 }
 
 let t: TestDb

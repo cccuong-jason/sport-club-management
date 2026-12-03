@@ -13,6 +13,8 @@ export default defineConfig({
         'src/matches/domain/**',
         'src/discovery/domain/**',
         'src/venue-verification/domain/**',
+        'src/notifications/domain/**',
+        'src/notifications/channels/**',
       ],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
     },

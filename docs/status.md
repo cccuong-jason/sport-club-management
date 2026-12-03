@@ -91,6 +91,17 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   reliability weights, a burst detector and review holds. Contract + API + a worker tick every
   10 minutes; Zalo ZNS behind `VenueMessenger` (503 with a code without keys). Migrations
   0017-0018.
+- **Domain events and notification delivery** (`feat/core-notifications`, ADR 0029): a
+  transactional outbox (`domain_events`, `publishEvent` in the producer's transaction; one line
+  each in match accept, deposit paid, match closed and venue status change), a dispatcher with
+  idempotent consumers (role `scm_notifier`), per-user preferences per category and channel, quiet
+  hours in Asia/Ho_Chi_Minh (deferral; time-critical reminders bypass them), digests, and
+  deliveries with leases, retries with backoff, permanent-failure codes and per-channel rate
+  limits. Channels: in-app, web push (VAPID), Zalo ZNS and email (Postmark), fakes in tests; a
+  channel without keys fails with `channel_not_configured`. Reminders (deposit due in 2 h, kick-off
+  in 3 h, confirm the result) are rows plus delayed pg-boss jobs in `apps/worker`
+  (`NOTIFICATIONS`), cancelled or no-ops when the state changed. API: inbox, read, read-all,
+  preferences, push subscriptions, VAPID key, venue follows. Migrations 0019-0020.
 
 ## In progress
 
@@ -134,6 +145,10 @@ These are outside the code and need the owner's accounts or authority:
    role gets none of these.
 4. **Overpass:** set `OVERPASS_URL` to an instance the project may use (overpass-api.de answered
    HTTP 406 to the dev host).
+5. **Notification channels** (ADR 0029): VAPID keys (`npx web-push generate-vapid-keys`) for
+   web push; a Zalo OA with an approved ZNS template per message key (`ZALO_ZNS_TEMPLATES`) and an
+   access token (refresh still to build); a Postmark server with templates `scm-<messageKey>`.
+   The worker's login role must also be allowed to `SET ROLE scm_notifier`.
 
 ## Next
 
@@ -159,6 +174,8 @@ These are outside the code and need the owner's accounts or authority:
 | A send that succeeds before a failed commit can be repeated | `sendInquiry`, `requestClaim` | Outbox, or de-duplicate by ZNS `tracking_id` (ADR 0028) |
 | `venues.owner_claimed` stays set when the owner's account is deleted | `venue_claims` cascade | Recompute hook on user deletion |
 | Existing venue tables use pg enums and UUIDv4 (ADR 0028 uses text + CHECK and UUIDv7) | `venue-schema.ts` | Separate migration |
+| Notification params with dates render as raw ISO in the web inbox (messages avoid them for now) | `apps/web/src/lib/message-values.ts` | Format `*At` params like `amount` |
+| No retention jobs yet for `domain_events`, delivery attempts and finished deliveries | ADR 0029 | Monthly partitions and cleanup once volume needs it |
 
 ## Open questions (owner's call; cheapest reversible option picked meanwhile)
 

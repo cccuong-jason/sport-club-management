@@ -134,6 +134,20 @@
       "when": 1796319866250,
       "tag": "0018_venue_verification_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796320792438,
+      "tag": "0019_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796320793054,
+      "tag": "0020_notifications_rls",
+      "breakpoints": true
     }
   ]
 }

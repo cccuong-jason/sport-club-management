@@ -11,6 +11,8 @@ export default defineConfig({
     './src/db/schema-settlement.ts',
     './src/db/schema-discovery.ts',
     './src/db/venue-verification-schema.ts',
+    './src/db/outbox-schema.ts',
+    './src/db/notification-schema.ts',
   ],
   out: './drizzle',
   dbCredentials: { url: process.env.DATABASE_URL ?? 'postgres://localhost:5432/scm' },
