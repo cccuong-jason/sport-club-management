@@ -19,6 +19,8 @@ Code knows only `BRAND.id` (`packages/contract/src/brand.ts`); the display name 
 | ------------------- | --------------- | ---------------------------------------------------------------------------------------- | ----------------------------- |
 | `apps/web`          | `@scm/web`      | Next.js 15 App Router, React 19. Public pages and the club dashboard.                    | `@scm/core`, `@scm/contract`  |
 | `apps/api`          | `@scm/api`      | Hono on Node. HTTP API for the Zalo Mini App and the Expo app (later phases).            | `@scm/core`, `@scm/contract`  |
+| `apps/worker`        | `@scm/worker`   | Crawl worker: pg-boss queues, run log, recrawl schedules, `crawl` CLI (ADR 0019).               | `@scm/core`, `@scm/crawler`, `@scm/contract` |
+| `packages/crawler`   | `@scm/crawler`  | Crawl pipeline, sources, normalizers, LLM extraction. No database: interfaces only.            | `@scm/contract`, its own deps      |
 | `packages/core`     | `@scm/core`     | Domain logic and repositories. Every repository is scoped to one club.                   | `@scm/contract`, its own deps |
 | `packages/contract` | `@scm/contract` | Zod schemas = the API contract. Generates OpenAPI (`pnpm --filter @scm/contract build`). | `zod` only                    |
 | `tooling/eslint`    | (not a package) | Local lint rules (`no-color-literals`, `client-no-server-core`).                         |                               |
@@ -33,6 +35,8 @@ apps/api ──┘          ▲                    ▲
 ```
 
 - `web -> core/contract`, `api -> core/contract`, `core -> contract`. Nothing imports `apps/*`.
+- `worker -> core/crawler/contract`, `crawler -> contract`. Core never imports the crawler, and the
+  crawler never imports core (the worker adapts core's crawler store to the crawler's interfaces).
 - Server components and server actions in `apps/web` call `@scm/core` directly. They do not go
   through `apps/api`. Mobile clients (Zalo Mini App, Expo) go through `apps/api`.
 - `'use client'` files may import `@scm/core/domain` (pure, isomorphic) but never `@scm/core`
@@ -56,6 +60,7 @@ All from the repo root. Node >= 22.12, pnpm 10 (`corepack enable` or `npm i -g p
 | `pnpm db:generate`                         | Generate a migration from `packages/core/src/db/schema.ts` (drizzle-kit).                             |
 | `pnpm db:migrate`                          | Apply migrations to `DATABASE_URL`.                                                                   |
 | `POSTGRES_PASSWORD=… docker compose up db` | Local Postgres (PostGIS image) on 127.0.0.1:5432.                                                     |
+| `pnpm --filter @scm/worker crawl --area <id> --source osm --dry-run` | One crawl run in-process on an in-memory database; prints the run's counts. |
 | `pnpm e2e`                                 | Playwright + axe against a production build of web (`pnpm build` first).                              |
 | `pnpm format`                              | Prettier write.                                                                                       |
 | `pnpm --filter @scm/web <script>`          | Run one workspace's script.                                                                           |
