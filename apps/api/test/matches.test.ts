@@ -13,7 +13,7 @@ import {
   buildOpenApiDocument,
   matchRoutes,
 } from '@scm/contract'
-import { InMemoryVenueObservationSink, schema, type Database } from '@scm/core'
+import { InMemoryVenueObservationSink, schema, venueSchema, type Database } from '@scm/core'
 import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
 import { createApp } from '../src/app'
@@ -113,6 +113,9 @@ beforeAll(async () => {
   host = await seedClub('host')
   guest = await seedClub('guest')
   outsider = await seedClub('outsider')
+  await db
+    .insert(venueSchema.venues)
+    .values({ id: postBody.venueId, slug: 'pitch-5', displayName: postBody.venueName })
   app = createApp({ db, auth, venueSink: sink, now: () => clock })
 })
 

@@ -1,4 +1,4 @@
-# 0017. Match lifecycle: pure state machine, lazy deadlines, two-sided results
+# 0024. Match lifecycle: pure state machine, lazy deadlines, two-sided results
 
 - Status: Accepted (Decided by owner, 3 Dec 2026)
 - Date: 2026-12-03

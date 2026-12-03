@@ -1,4 +1,4 @@
-# 0016. Team reputation: Glicko-2 level, recency-weighted reliability, Bayesian fair play
+# 0023. Team reputation: Glicko-2 level, recency-weighted reliability, Bayesian fair play
 
 - Status: Accepted
 - Date: 2026-12-03
@@ -8,7 +8,7 @@
 A club deciding whether to accept a match wants three answers about the other team: will they show
 up, will they play fair, are they our level? Teams play a few matches a month at most, at irregular
 intervals, against a sparse set of opponents. New teams have no history and must not look extreme.
-And a club may not read other clubs' matches (ADR 0014), so reputation cannot be recomputed by the
+And a club may not read other clubs' matches (ADR 0021), so reputation cannot be recomputed by the
 reader from raw history.
 
 ## Decision

@@ -49,7 +49,7 @@ export function validateCheckin(
  * for a match booked at the venue. The venue directory decides what to do with
  * it (confirm the pin, refresh "last verified").
  */
-export type VenueObservation = {
+export type CheckinObservation = {
   venueId: string
   source: 'player_checkin'
   observedAt: Date
@@ -61,16 +61,16 @@ export type VenueObservation = {
 }
 
 export interface VenueObservationSink {
-  record(observation: VenueObservation): Promise<void>
+  record(observation: CheckinObservation): Promise<void>
 }
 
-/** Drops observations; the default until the venue directory is wired. */
+/** Drops observations: the API's default when it has no database. */
 export const noopVenueObservationSink: VenueObservationSink = { record: async () => {} }
 
 /** Keeps observations in memory (tests, local demos). */
 export class InMemoryVenueObservationSink implements VenueObservationSink {
-  readonly items: VenueObservation[] = []
-  async record(observation: VenueObservation) {
+  readonly items: CheckinObservation[] = []
+  async record(observation: CheckinObservation) {
     this.items.push(observation)
   }
 }

@@ -1,4 +1,4 @@
-# 0015. Deposits are paid directly to the other side; we only read notifications
+# 0022. Deposits are paid directly to the other side; we only read notifications
 
 - Status: Accepted (Decided by owner, 3 Dec 2026). Legal review required before real money.
 - Date: 2026-12-03

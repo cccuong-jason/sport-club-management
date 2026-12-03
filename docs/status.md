@@ -73,9 +73,10 @@ a time and a decaying confidence; the public sees a computed fact plus its trust
 - **Phase 2 core, matches** (`feat/core-matches`, in review): match posts with share links,
   acceptance, deposits paid directly to the other club via VietQR, SePay reconciliation,
   check-in, two-sided results, fair play and team reputation (Glicko-2). Contract + API only, no
-  UI. Cross-club tenancy in ADR 0014, payment boundary in ADR 0015 (legal review required before
-  real money),
-  reputation in ADR 0016, lifecycle in ADR 0017, API auth in ADR 0018.
+  UI. Cross-club tenancy in ADR 0021, payment boundary in ADR 0022 (legal review required before
+  real money), reputation in ADR 0023, lifecycle in ADR 0024, API auth in ADR 0025.
+  `match_posts.venue_id` references `venues.id`; a check-in at a directory venue becomes a
+  `player_checkin` location observation in venue truth (one source per match).
 
 ## Decided (owner, 2026-12-03)
 
@@ -88,8 +89,8 @@ a time and a decaying confidence; the public sees a computed fact plus its trust
 | Venue photos | Shown publicly by their original public URL; no re-hosting for now (ADR 0015). |
 | Venue phone and Zalo | Shown publicly on the venue detail, not in lists (ADR 0015). |
 | Venue operator access | Bearer tokens are temporary; operator access moves to Clerk roles when the operator UI exists (ADR 0015). |
-| Match deposits | The guest pays its deposit to the host by direct transfer; the platform holds no money (ADR 0015). **Legal review required before real money** (not waived). |
-| Match deadlines | Accepting closes 3 h before kick-off; deposit due within 24 h of acceptance; a cancel within 24 h before kick-off is late; a result auto-confirms 48 h after the match (ADR 0017). |
+| Match deposits | The guest pays its deposit to the host by direct transfer; the platform holds no money (ADR 0022). **Legal review required before real money** (not waived). |
+| Match deadlines | Accepting closes 3 h before kick-off; deposit due within 24 h of acceptance; a cancel within 24 h before kick-off is late; a result auto-confirms 48 h after the match (ADR 0024). |
 | Hosting               | Undecided until Phase 1 needs it. Recommendation on record: web on Vercel; API, workers and Postgres (PostGIS) on one container provider.                                                                          |
 
 ## Owner actions
@@ -117,7 +118,6 @@ These are outside the code and need the owner's accounts or authority:
 | Tailwind palette classes (`bg-zinc-*`) on the landing                                                                                                                                                                                                                    | `components/landing/*`                     | Landing rewrite                                                                                                                                                                            |
 | Removed photo is still in git history                                                                                                                                                                                                                                    | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2                                                                                                                                                                             |
 | No Docker-backed run of compose, images or a Testcontainers suite                                                                                                                                                                                                        |                                            | First CI run with Docker                                                                                                                                                                   |
-| `match_posts.venue_id` has no foreign key yet | `schema-matches.ts` | Add once the venue directory table is on `main` |
 | Match deadlines apply lazily (on access); no sweeper job | `matches/repository` | Worker calling `applyTimeouts` when `apps/worker` exists |
 | API users must have signed in on the web once (no sign-up through the API) | `apps/api/src/auth.ts` | Create the user from the Clerk token on first call |
 | Refunds are recorded as owed, not confirmed by the payer | deposits | "Refund received" by the payer, reputation signal when missing |

@@ -17,9 +17,10 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { clubs, users } from './schema'
+import { venues } from './venue-schema'
 
 /*
- * Matches between two clubs (Phase 2). Tenancy (ADR 0014, drizzle/0003_matches_rls.sql):
+ * Matches between two clubs (Phase 2). Tenancy (ADR 0021, drizzle/0010_matches_rls.sql):
  *
  * - match_posts: owned by the host club (club_id). Readable by the guest once
  *   it accepted (guest_club_id), and, while open, by anyone when public or by
@@ -114,8 +115,8 @@ export const matchPosts = pgTable(
     status: matchStatusEnum('status').notNull().default('draft'),
     visibility: matchVisibilityEnum('visibility').notNull().default('unlisted'),
     shareToken: text('share_token').notNull().unique(),
-    /** Venue directory id; FK added once the venues table lands (Task A). */
-    venueId: uuid('venue_id'),
+    /** Venue directory id (venue truth, ADR 0014), when the pitch is a known venue. */
+    venueId: uuid('venue_id').references(() => venues.id, { onDelete: 'set null' }),
     venueName: text('venue_name').notNull(),
     venueAddress: text('venue_address'),
     venueLat: doublePrecision('venue_lat'),
@@ -381,7 +382,7 @@ export const checkins = pgTable(
   ],
 )
 
-/** Incrementally maintained reputation (ADR 0016). Public read. */
+/** Incrementally maintained reputation (ADR 0023). Public read. */
 export const teamReputations = pgTable('team_reputations', {
   clubId: uuid('club_id')
     .primaryKey()

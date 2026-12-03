@@ -11,7 +11,15 @@ import { withClub } from '../src/db/client'
 import { MATCH_SHARED_TABLES, MATCH_TENANT_TABLES } from '../src/db/schema-matches'
 import { InMemoryVenueObservationSink } from '../src/matches/domain'
 import * as repos from '../src/matches/repository'
-import { createTestDb, ctxOf, firstRow, seedClub, seedUser, type TestDb } from './helpers/db'
+import {
+  createTestDb,
+  ctxOf,
+  firstRow,
+  seedClub,
+  seedUser,
+  seedVenue,
+  type TestDb,
+} from './helpers/db'
 
 let t: TestDb
 const H = 3_600_000
@@ -106,6 +114,7 @@ beforeAll(async () => {
   A = await seed('Alpha', '1111111')
   B = await seed('Bravo', '2222222')
   C = await seed('Charlie', '3333333')
+  await seedVenue(t, post().venueId)
 
   const d = await repos.createMatchPost(t.db, ctx(B), post(), at(0))
   await repos.openMatchPost(t.db, ctx(B), d.id, at(0))

@@ -1,4 +1,4 @@
-# 0014. Matches: rows shared by exactly two clubs
+# 0021. Matches: rows shared by exactly two clubs
 
 - Status: Accepted
 - Date: 2026-12-03
@@ -14,7 +14,7 @@ whoever holds its share link, or by everyone if it is listed publicly.
 ## Decision
 
 - `match_posts.club_id` is the host. `guest_club_id` is set when a club accepts.
-- Policies on `match_posts` (`drizzle/0003_matches_rls.sql`):
+- Policies on `match_posts` (`drizzle/0010_matches_rls.sql`):
   - host: all operations where `club_id = app_club_id()`;
   - guest: select and update where `guest_club_id = app_club_id()`;
   - open post: select where `status = 'open'` and (`visibility = 'public'` or

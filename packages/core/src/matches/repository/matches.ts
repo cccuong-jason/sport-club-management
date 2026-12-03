@@ -17,6 +17,7 @@ import {
 import { and, asc, desc, eq, inArray, ne, or, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import { clubs } from '../../db/schema'
+import { venues } from '../../db/venue-schema'
 import {
   checkins,
   deposits,
@@ -435,6 +436,14 @@ export async function createMatchPost(
       .from(paymentAccounts)
       .where(eq(paymentAccounts.clubId, ctx.clubId))
     if (input.depositAmount > 0 && !account) throw new MatchError('payment_account_required')
+    if (input.venueId) {
+      // Venues are public rows (scm_app may read them); an unknown id is a 404, not an FK error.
+      const [venue] = await tx
+        .select({ id: venues.id })
+        .from(venues)
+        .where(eq(venues.id, input.venueId))
+      if (!venue) throw notFound('Venue')
+    }
     const startsAt = new Date(input.startsAt)
     if (startsAt <= now) throw new MatchError('match_already_started')
     const [row] = await tx

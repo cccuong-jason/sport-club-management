@@ -1,5 +1,5 @@
 import { serve } from '@hono/node-server'
-import { createDatabase, type Database } from '@scm/core'
+import { createDatabase, venueTruthObservationSink, type Database } from '@scm/core'
 import { createApp } from './app'
 import { clerkAuthenticator, disabledAuthenticator } from './auth'
 import { internalAuthFromEnv } from './internal-auth'
@@ -36,7 +36,17 @@ const port = Number(process.env.PORT ?? 4000)
 const hostname = process.env.HOST ?? '127.0.0.1'
 
 serve(
-  { fetch: createApp({ db, auth, internalAuth: internal.auth }).fetch, port, hostname },
+  {
+    fetch: createApp({
+      db,
+      auth,
+      internalAuth: internal.auth,
+      ...(db ? { venueSink: venueTruthObservationSink(db) } : {}),
+    }).fetch,
+    port,
+    hostname,
+  },
   (info) => {
-  console.log(`api listening on http://${info.address}:${info.port}`)
-})
+    console.log(`api listening on http://${info.address}:${info.port}`)
+  },
+)

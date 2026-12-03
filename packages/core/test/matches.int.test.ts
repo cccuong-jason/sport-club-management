@@ -10,7 +10,17 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { deposits as depositsTable } from '../src/db/schema-matches'
 import { hasValidCrc, InMemoryVenueObservationSink, parseTlv } from '../src/matches/domain'
 import * as m from '../src/matches/repository'
-import { createTestDb, ctxOf, seedClub, seedMember, seedUser, type TestDb } from './helpers/db'
+import { observations } from '../src/db/venue-schema'
+import { venueTruthObservationSink } from '../src/matches/venue-sink'
+import {
+  createTestDb,
+  ctxOf,
+  seedClub,
+  seedMember,
+  seedUser,
+  seedVenue,
+  type TestDb,
+} from './helpers/db'
 
 let t: TestDb
 const H = 3_600_000
@@ -34,8 +44,9 @@ const admin = (c: Club) => ctxOf(c.id, c.admin, 'admin')
 const member = (c: Club) => ctxOf(c.id, c.member, 'member')
 
 const pitch = { lat: 10.7769, lng: 106.7009 }
+const VENUE_ID = '7d0c4bde-3f2a-4c55-9a51-111111111111'
 const post = (over: Partial<MatchPostInput> = {}): MatchPostInput => ({
-  venueId: '7d0c4bde-3f2a-4c55-9a51-111111111111',
+  venueId: VENUE_ID,
   venueName: 'Pitch 7, District 1',
   venueLocation: pitch,
   startsAt: at(KICKOFF_H).toISOString(),
@@ -103,6 +114,7 @@ beforeAll(async () => {
   host = await club('Host')
   guest = await club('Guest')
   third = await club('Third')
+  await seedVenue(t, VENUE_ID)
   await m.setPaymentAccount(t.db, admin(host), ACCOUNT_H)
 })
 
@@ -440,6 +452,46 @@ describe('match day', () => {
     await expect(
       m.checkInToMatch(t.db, admin(guest), c.id, { ...pitch, accuracyM: 5 }, broken, kickoff),
     ).resolves.toMatchObject({ distanceM: 0 })
+  })
+
+  test('check-ins reach venue truth as one player_checkin source per match', async () => {
+    const c = await confirmedMatch()
+    const kickoff = at(KICKOFF_H)
+    const sink = venueTruthObservationSink(t.db)
+    await m.checkInToMatch(t.db, member(guest), c.id, { ...pitch, accuracyM: 8 }, sink, kickoff)
+    await m.checkInToMatch(t.db, admin(host), c.id, { ...pitch, accuracyM: 4 }, sink, kickoff)
+    const rows = await t.raw
+      .select({
+        field: observations.field,
+        source: observations.source,
+        sourceRef: observations.sourceRef,
+        sourceFamily: observations.sourceFamily,
+        reporterUserId: observations.reporterUserId,
+      })
+      .from(observations)
+      .where(eq(observations.sourceRef, `match:${c.id}`))
+    expect(rows).toHaveLength(2)
+    for (const r of rows) {
+      expect(r).toMatchObject({
+        field: 'location',
+        source: 'player_checkin',
+        sourceFamily: `player_checkin:match:${c.id}`,
+        reporterUserId: null,
+      })
+    }
+  })
+
+  test('a post may only point at a known venue', async () => {
+    await expect(
+      m.createMatchPost(
+        t.db,
+        admin(host),
+        post({ venueId: '7d0c4bde-3f2a-4c55-9a51-999999999999' }),
+        at(0),
+      ),
+    ).rejects.toMatchObject({ code: 'not_found' })
+    const noVenue = await m.createMatchPost(t.db, admin(host), post({ venueId: null }), at(0))
+    expect(noVenue.venue.venueId).toBeNull()
   })
 
   test('check-in is refused before the match is confirmed', async () => {

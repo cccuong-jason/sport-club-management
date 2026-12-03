@@ -5,7 +5,7 @@ import { Id, MoneyVnd, PositiveMoneyVnd } from './common'
  * Matches between two clubs (Phase 2): a host club posts a match, another club
  * accepts it, both sides commit deposits paid directly to the other side's bank
  * account (VietQR), and the result feeds each team's reputation.
- * The platform never holds money (ADR 0015).
+ * The platform never holds money (ADR 0022).
  */
 
 export const MatchStatus = z.enum([
@@ -26,8 +26,8 @@ export type MatchStatus = z.infer<typeof MatchStatus>
 export const MatchVisibility = z.enum(['public', 'unlisted'])
 export type MatchVisibility = z.infer<typeof MatchVisibility>
 
-export const PitchType = z.enum(['five_a_side', 'seven_a_side', 'eleven_a_side', 'futsal'])
-export type PitchType = z.infer<typeof PitchType>
+export const MatchPitchType = z.enum(['five_a_side', 'seven_a_side', 'eleven_a_side', 'futsal'])
+export type MatchPitchType = z.infer<typeof MatchPitchType>
 
 /** Who pays the pitch fee. loser_pays splits evenly on a draw. */
 export const FeeSplitRule = z.enum(['split_even', 'host_pays', 'guest_pays', 'loser_pays'])
@@ -124,7 +124,7 @@ export const MatchPostInput = z
     venueLocation: GeoPoint.nullish(),
     startsAt: z.iso.datetime({ offset: true }),
     endsAt: z.iso.datetime({ offset: true }),
-    pitchType: PitchType,
+    pitchType: MatchPitchType,
     levelMin: LevelBand,
     levelMax: LevelBand,
     feeSplit: FeeSplitRule,
@@ -133,13 +133,13 @@ export const MatchPostInput = z
     /** Deposit each committing side pays; 0 means no deposit. */
     depositAmount: MoneyVnd,
     /**
-     * The guest always pays its deposit to the host (owner decision, ADR 0015). When true the
+     * The guest always pays its deposit to the host (owner decision, ADR 0022). When true the
      * host also pays a deposit, to the guest's account.
      */
     hostDeposit: z.boolean().default(false),
     /**
      * Cancelling within this many hours of kick-off forfeits the canceller's deposit.
-     * Default 24 = core `MATCH_RULES.lateCancelDefaultHours` (owner decision, ADR 0017).
+     * Default 24 = core `MATCH_RULES.lateCancelDefaultHours` (owner decision, ADR 0024).
      */
     lateCancelHours: z.number().int().min(0).max(72).default(24),
     visibility: MatchVisibility.default('unlisted'),
@@ -224,7 +224,7 @@ export const MatchPostPublic = z.object({
   venue: MatchVenue,
   startsAt: TimestampOut,
   endsAt: TimestampOut,
-  pitchType: PitchType,
+  pitchType: MatchPitchType,
   levelMin: LevelBand,
   levelMax: LevelBand,
   feeSplit: FeeSplitRule,

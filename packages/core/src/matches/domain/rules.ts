@@ -3,7 +3,7 @@
  * the tests agree. Durations are in the unit their name says.
  *
  * Accept cut-off, deposit window, late cancel and result auto-confirmation were
- * decided by the owner on 3 Dec 2026 (ADR 0017).
+ * decided by the owner on 3 Dec 2026 (ADR 0024).
  */
 export const MATCH_RULES = {
   /** Accepting a match closes this long before kick-off (with or without a deposit). */
