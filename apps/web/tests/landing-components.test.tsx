@@ -1,5 +1,6 @@
 import React from 'react'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { BRAND } from '@scm/contract'
 import { CapabilitiesSection } from '@/components/landing/CapabilitiesSection'
 import { FinalCta } from '@/components/landing/FinalCta'
 import { Footer } from '@/components/landing/Footer'
@@ -66,9 +67,8 @@ beforeEach(() => {
     'Landing.Footer.quotes.3': 'Everyone aligned.',
     'Landing.Footer.nav.features': 'Features',
     'Landing.Footer.nav.howItWorks': 'How it works',
-    'Landing.Footer.nav.twitter': 'Twitter',
-    'Landing.Footer.nav.support': 'Support',
-    'Landing.Footer.copyright': 'Copyright Goalz',
+    'Landing.Footer.copyright': 'All rights reserved',
+    'Meta.tagline': 'Pitches you can trust.',
   }
 
   globalThis.__TEST_INTL__.translate = (key: string) => translations[key] ?? key
@@ -76,6 +76,7 @@ beforeEach(() => {
 
 test('LandingHeader swaps between sign-in and dashboard actions', () => {
   const { rerender } = render(<LandingHeader userId={null} />)
+  expect(screen.getByRole('link', { name: BRAND.name })).toHaveAttribute('href', '/')
 
   expect(screen.getAllByText('How it works')).toHaveLength(2)
   expect(screen.getAllByText('Language switcher')).toHaveLength(2)
@@ -150,14 +151,9 @@ test('Footer renders navigation and sign-up links', () => {
   expect(screen.getByText('Built for clubs')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /Create account/i })).toHaveAttribute('href', '/sign-up')
 
-  const nav = screen.getByRole('link', { name: 'Support' }).closest('nav')
-  expect(nav).not.toBeNull()
-  if (!nav) {
-    throw new Error('Expected footer support nav')
-  }
-  expect(within(nav).getByRole('link', { name: 'Twitter' })).toHaveAttribute('href', '#')
-  expect(within(nav).getByRole('link', { name: 'Support' })).toHaveAttribute(
-    'href',
-    'mailto:contact@goalz.com',
-  )
+  expect(screen.getByRole('link', { name: BRAND.name })).toHaveAttribute('href', '/')
+  expect(screen.getByText('Pitches you can trust.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Features' })).toHaveAttribute('href', '#features')
+  expect(document.querySelector('a[href^="mailto:"]')).toBeNull()
+  expect(document.querySelector('a[href="#"]')).toBeNull()
 })

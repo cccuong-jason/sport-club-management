@@ -104,4 +104,12 @@ if (failed.length && !initBaseline) {
   console.error(`size: ${failed.length} route(s) over budget`)
   process.exit(1)
 }
+if (budgets.appGoalKb !== undefined) {
+  const overGoal = rows.filter((r) => r.kind === 'app' && r.kb > budgets.appGoalKb).length
+  if (overGoal) {
+    console.log(
+      `size: ${overGoal} app route(s) above the ${budgets.appGoalKb} KB goal (ceiling ${budgets.appKb} KB; not enforced)`,
+    )
+  }
+}
 console.log(`size: ${rows.length} routes checked, none grew past budget or baseline`)

@@ -99,11 +99,14 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 | INP (p75)                      | <= 200 ms                 |
 | CLS (p75)                      | <= 0.05                   |
 | First-load JS, public pages    | <= 120 KB gzip            |
-| First-load JS, app pages       | <= 180 KB gzip            |
+| First-load JS, app pages       | <= 240 KB gzip (goal 180) |
 
 - First-load JS is enforced in `pnpm verify` by `apps/web/scripts/check-bundle-size.mjs`
   (page chunks + every ancestor layout, gzip). Budgets: `apps/web/bundle-budgets.json`.
   Public = marketing/SEO pages (landing, later venue pages); auth and signed-in screens are app pages.
+- App pages: 240 KB is the enforced ceiling while Clerk's React provider (~70 KB) sits on every
+  signed-in page. 180 KB is the goal once the shell is slimmed (`appGoalKb`; the check reports
+  routes above it). Lower `appKb` toward the goal as routes get there; never raise it.
 - Routes that were already over budget when the check landed are listed in
   `apps/web/bundle-baseline.json`. They may not grow, and the list only shrinks
   (`node scripts/check-bundle-size.mjs --update-baseline`). New routes must meet the budget.

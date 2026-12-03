@@ -9,6 +9,10 @@ Club management for amateur football in Vietnam (đá phủi): attendance and RS
 penalties and match fees in VND, anonymous MVP votes, season tables. Vietnamese first (`vi` is
 the default locale), English second.
 
+Working product name: **Sân Chuẩn** (slug `san-chuan`), pending a domain/trademark check (ADR 0012).
+The name exists only as `BRAND` in `packages/contract/src/brand.ts`; never write it as a literal in code
+or messages (messages take it as the `{brand}` value).
+
 ## Workspaces
 
 | Path                 | Package         | What it is                                                                                     | May import                         |

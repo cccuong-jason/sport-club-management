@@ -4,8 +4,8 @@ _Last updated: 2026-12-03_
 
 ## Where we are
 
-**GĐ0 (foundation) is code-complete in three stacked PRs:** `revamp/p0-harness` (#8) →
-`revamp/p0-data` (#9) → `revamp/p0-features`. None merged yet.
+**GĐ0 (foundation) is merged to `main`:** #8 (harness), #9 (data), #10 (features), each with a
+merge commit. The product's working name is **Sân Chuẩn** (ADR 0012).
 
 - **PR 1, harness:** monorepo (web, api, core, contract), `pnpm verify`, lint layer rules, tokens,
   CLAUDE.md/DESIGN.md/ADRs, React 19, Vitest, Sentry/PostHog no-op wiring.
@@ -32,11 +32,32 @@ _Last updated: 2026-12-03_
     database with test-only sign-in (ADR 0007). Dashboard and landing pass axe (serious/critical)
     at both widths.
   - Bundle: landing 284 → 150 KB, dashboard 369 → 243 KB (see debt).
+- **Rename and owner decisions** (`chore/rename-and-decisions`): template/legacy names removed
+  (the design template's logo text and mail address, a dead Twitter link); the name lives in `BRAND`
+  (`packages/contract/src/brand.ts`) and localized copy in `messages/*.json`; app JS budget set to
+  a 240 KB ceiling with a 180 KB goal.
+
+## Decided (owner, 2026-12-03)
+
+| Topic | Decision |
+| ----- | -------- |
+| Product name | **Sân Chuẩn** (`san-chuan`), "Sân đáng tin, kèo đáng tin." Working name pending a domain and trademark check (ADR 0012). Package scope stays `@scm/*`. |
+| First-load JS budgets | Public pages 120 KB gz. Signed-in app pages: 240 KB gz ceiling for now (Clerk provider cost), goal 180 KB once the shell is slimmed (DESIGN.md §7, `bundle-budgets.json`). |
+| MongoDB data | No production data was found, so **no migration script**. Mongo is gone from the code. |
+| Hosting | Undecided until GĐ1 needs it. Recommendation on record: web on Vercel; API, workers and Postgres (PostGIS) on one container provider. |
+
+## Owner actions
+
+These are outside the code and need the owner's accounts or authority:
+
+1. **Vercel:** rename the project (it still carries the old team name) and set Root Directory to `apps/web`. Preview
+   deploys fail until Root Directory is set.
+2. **Git history:** the removed personal photo is still in pre-revamp history. Removing it needs a
+   history rewrite and a force push; the owner decides separately.
 
 ## Next
 
-1. Owner review of #8 → #9 → PR 3, in that order. Vercel project needs Root Directory
-   `apps/web` (the preview deploy fails until then).
+1. Owner actions above (Vercel settings).
 2. Landing rewrite as server components with CSS reveals (finishes the motion rule, clears the
    landing axe debt, and should bring the landing under 120 KB).
 3. App shell weight (see debt), then GĐ1 (see `roadmap.md`).
@@ -45,21 +66,17 @@ _Last updated: 2026-12-03_
 
 | Item | Where | Plan |
 | ---- | ----- | ---- |
-| First-load JS over budget: landing 150 KB vs 120; every signed-in page ~241-259 KB vs 180. The signed-in floor is React+Next (~102 KB) + Clerk's provider (~37 KB chunk + its deps, ~70 KB total) + the shell (sidebar/dropdowns/popover ~60 KB). | `apps/web/bundle-baseline.json` (ratchet) | Landing: server components, no client i18n runtime. Shell: native `<details>` menus instead of Radix dropdown/popover/tooltip. **The 180 KB app budget is probably not reachable with Clerk's React provider on every page; owner decision below.** |
+| First-load JS over budget: landing 148 KB vs 120; 16 signed-in pages 241-257 KB vs the 240 KB ceiling (goal 180). The signed-in floor is React+Next (~102 KB) + Clerk's provider (~37 KB chunk + its deps, ~70 KB total) + the shell (sidebar/dropdowns/popover ~60 KB). | `apps/web/bundle-baseline.json` (ratchet) | Landing: server components, no client i18n runtime. Shell: native `<details>` menus instead of Radix dropdown/popover/tooltip, which should bring every app page under 240 and toward 180. |
 | Landing still uses the static `motion` shim (no animation yet) | `components/landing/motion.tsx` | Landing rewrite with CSS reveals |
 | Tailwind palette classes (`bg-zinc-*`) on the landing | `components/landing/*` | Landing rewrite |
 | Dashboard strings are Vietnamese in code, not in `messages/*.json` (English locale shows Vietnamese) | `(main)/**` | i18n pass |
-| Removed photo is still in git history | `public/uploads/…jpg` (pre-revamp commits) | History rewrite needs the owner (force push) |
+| Removed photo is still in git history | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2 |
 | No Docker-backed run of compose, images or a Testcontainers suite | | First CI run with Docker |
 
 ## Open questions (owner's call; cheapest reversible option picked meanwhile)
 
 | Question | Picked for now | Why it is reversible |
 | -------- | -------------- | -------------------- |
-| Product name and brand (landing still says "GOALZ.", the name of the template the design was modelled on; the Vercel project is called `egoist-fc`) | Neutral page titles ("Quản lý CLB bóng đá phủi"); package scope `@scm/*`; logo text unchanged until decided | Strings in `messages/*.json` and one header component |
-| Hosting for web, API and Postgres | Not chosen. Docker images for web and api build from the root `Dockerfile`; Vercel config kept for web | Any container host or Vercel works; nothing provider-specific in code |
 | Sentry and PostHog plans/accounts | Free tiers when keys are added; EU PostHog host | Env vars only; SDKs are no-ops without keys |
 | File storage provider | Cloudflare R2 (S3 API), local disk in dev | Storage interface; any S3-compatible store is an adapter swap |
-| Is there real data in MongoDB? | Checked on the build machine (PR 2): no MongoDB listening on 27017/27018, no Mongo/database env vars, and the only `MONGODB_URI` values are the committed local defaults (`mongo`, `127.0.0.1`). The compose volume `mongo_data` could not be inspected (no Docker access) and any hosted deployment's env (e.g. Vercel) is not visible from here. **No migration script written.** If a production Mongo exists, say so and a one-off script will map it onto the new schema. | A script reads Mongo and writes through the repositories; nothing else changes |
-| First-load JS budget for signed-in pages (180 KB) vs Clerk's provider (~70 KB) | Kept the budget; recorded the gap in the baseline | Raise the app budget to ~240 KB, or keep 180 and plan a lighter auth client |
-| Production database host | Not chosen; any Postgres 16+ with PostGIS works (Neon, Supabase, RDS, self-hosted). The login role must be granted `scm_app` | Connection string only |
+| Production database host | Not chosen (hosting recommendation under Decided); any Postgres 16+ with PostGIS works (Neon, Supabase, RDS, self-hosted). The login role must be granted `scm_app` | Connection string only |

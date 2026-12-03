@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { HealthResponse, buildOpenApiDocument, routes } from '@scm/contract'
+import { BRAND, HealthResponse, buildOpenApiDocument, routes } from '@scm/contract'
 import { HttpProblem, toProblem } from './problem'
 import { reply } from './respond'
 import { reportError } from './observability'
@@ -18,7 +18,7 @@ export function createApp() {
   )
 
   app.get('/openapi.json', (c) =>
-    c.json(buildOpenApiDocument({ title: 'Sport Club Management API', version: API_VERSION })),
+    c.json(buildOpenApiDocument({ title: `${BRAND.name} API`, version: API_VERSION })),
   )
 
   app.notFound(() => {

@@ -7,6 +7,7 @@ import { Menu } from 'lucide-react'
 import { ModeToggle } from '@/components/mode-toggle'
 import { useTranslations } from 'next-intl'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { BRAND } from '@scm/contract'
 
 export function LandingHeader({ userId }: { userId: string | null }) {
   const t = useTranslations('Landing.Header')
@@ -22,7 +23,7 @@ export function LandingHeader({ userId }: { userId: string | null }) {
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 group">
           <span className="text-3xl font-black tracking-tighter text-zinc-900 dark:text-white font-heading group-hover:text-primary transition-colors">
-            GOALZ.
+            {BRAND.name}
           </span>
         </Link>
 

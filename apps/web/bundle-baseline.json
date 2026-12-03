@@ -17,7 +17,6 @@
     "/[locale]/(main)/team": 248,
     "/[locale]/(main)/team/[memberId]": 244,
     "/[locale]/(main)/voting": 243,
-    "/[locale]/(main)/voting/[matchId]": 259,
-    "/[locale]/onboarding": 193
+    "/[locale]/(main)/voting/[matchId]": 259
   }
 }

@@ -22,3 +22,7 @@ fonts did not match the code, and nothing measured bundle size.
 
 - Phase 0 PR 3 (feature port) is expected to remove most baseline entries.
 - Web vitals (LCP, INP, CLS) are budgets in DESIGN.md; field measurement arrives with PostHog/Sentry.
+- Amended 2026-12-03 (owner decision): the signed-in app budget is a **240 KB ceiling** for now,
+  because Clerk's React provider costs about 70 KB on every app page. The goal stays **180 KB**
+  once the app shell is slimmed (`appGoalKb` in `bundle-budgets.json`, reported but not enforced).
+  Public pages keep 120 KB.
