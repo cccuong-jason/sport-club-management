@@ -116,6 +116,11 @@ export const VenueListResponse = z.object({
 })
 export type VenueListResponse = z.infer<typeof VenueListResponse>
 
+/**
+ * One computed fact. Public by design (owner decisions, ADR 0015): `photo` values are the
+ * original public image URL (not re-hosted); `phone` and `zalo` are business contact details
+ * shown on the venue detail only, never in lists.
+ */
 export const VenueFact = z.object({
   field: observationField,
   /** Distinguishes several facts of one field (price slots, photos); null otherwise. */

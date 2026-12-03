@@ -34,8 +34,10 @@ leaves a duplicate.
      canonical JSON of the normalized value (E.164 phones, sorted sets, trimmed text).
   5. Facts of the touched fields, the status and the confidence are recomputed (ADR 0014).
 - Name similarity: accent-folded (including the d with stroke), generic pitch words and district
-  names removed, then pg_trgm-style trigram similarity. The stop lists are accent-folded matching
-  data, not user-facing text.
+  names removed, then pg_trgm-style trigram similarity. The stop lists (generic pitch words, place
+  names, administrative unit words, address noise) are accent-folded matching data, not
+  user-facing text. They live in `packages/core/config/venue-name-matching.vi.json`, loaded and
+  checked (folded ASCII only) by `normalize.ts`, so no Vietnamese words sit in code.
 - Verification answers enter through the same observation path with source `zalo_inquiry`,
   `player_checkin` or `operator` and `sourceRef = verification_task:<id>`.
 

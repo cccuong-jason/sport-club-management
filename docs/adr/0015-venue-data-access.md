@@ -1,6 +1,6 @@
 # 0015. Venue data access: global tables, a writer role, internal tokens
 
-- Status: Accepted
+- Status: Accepted (Decided by owner, 3 Dec 2026)
 - Date: 2026-12-03
 
 ## Context
@@ -39,9 +39,20 @@ it. Tenancy is the wrong question; privilege is the right one.
 - Deployment: the API/worker login role must be granted `scm_venue_writer`; the web app's role
   must not be (web only reads venues).
 
+## Owner decisions (3 Dec 2026)
+
+- **Photos** are shown publicly by their original public URL (the `photo` fact value). We do not
+  re-host them for now; `evidenceKey` (our stored copy, if any) is never exposed.
+- **Venue phone and Zalo** are business contact details and are shown publicly on the venue
+  detail (`GET /venues/{slug}`). Lists (`GET /venues`) do not include them.
+- **The operator token is temporary.** `INTERNAL_OPERATOR_TOKENS` stays only until the operator
+  UI exists; then operator access moves to Clerk roles and `VenueActor.id` becomes a user id.
+
 ## Consequences
 
 - Public responses are built from public tables only, so they cannot leak evidence keys or
   reporter ids even by mistake in a query.
-- Operator identity is a token label for now. When operators get real accounts (Clerk org role or
-  similar), the token map becomes a lookup and `VenueActor.id` becomes a user id.
+- Operator identity is a token label for now (temporary, decided above). When the operator UI
+  ships, operator access moves to Clerk roles and the token map is removed.
+- If a photo URL dies, the fact keeps pointing at it until a newer observation replaces it or it
+  decays; re-hosting would need a new decision (licence and storage cost).

@@ -1,6 +1,6 @@
 # 0014. Venue truth: observations, decaying confidence, computed facts
 
-- Status: Accepted
+- Status: Accepted (Decided by owner, 3 Dec 2026)
 - Date: 2026-12-03
 
 ## Context
@@ -45,6 +45,14 @@ that and cannot say how sure we are.
   be calibrated against verification outcomes later; every function takes a config.
 - A **daily recompute** (`recomputeVenueTruth`, `pnpm --filter @scm/core venues:recompute`)
   rescores every venue so confidences decay and statuses lapse without new observations.
+
+## Owner decisions (3 Dec 2026)
+
+- A venue stays `verified` for **90 days** after its last strong observation (a Zalo inquiry,
+  player check-in, owner or operator observation): `verifiedWithinDays: 90`.
+- A venue becomes `possibly_closed` after **365 days** with no activity (no observation from any
+  source): `inactiveAfterDays: 365`.
+- The other numbers in `DEFAULT_VENUE_TRUTH_CONFIG` stay starting values to be calibrated.
 
 ## Consequences
 

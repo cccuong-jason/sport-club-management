@@ -15,18 +15,18 @@ import {
 
 // Accented inputs are built from code points so source files stay ASCII (project rule).
 const cp = (...points: number[]) => String.fromCodePoint(...points)
-const SAN_BONG = `S${cp(0xe2)}n b${cp(0xf3)}ng` // "pitch" with diacritics
-const DUC = `${cp(0x110)}${cp(0x1ee9)}c` // capital D with stroke + u with horn and acute
+const PITCH_WORDS_ACCENTED = `S${cp(0xe2)}n b${cp(0xf3)}ng` // "pitch" with diacritics
+const NAME_ACCENTED = `${cp(0x110)}${cp(0x1ee9)}c` // capital D with stroke + u with horn and acute
 
 describe('foldAccents', () => {
   test('strips diacritics and the d with stroke', () => {
-    expect(foldAccents(`${SAN_BONG} ${DUC} Huy`)).toBe('san bong duc huy')
+    expect(foldAccents(`${PITCH_WORDS_ACCENTED} ${NAME_ACCENTED} Huy`)).toBe('san bong duc huy')
   })
 })
 
 describe('normalizeVenueName', () => {
   test('drops generic pitch words, punctuation and district names', () => {
-    expect(normalizeVenueName(`${SAN_BONG} Hoa Mai - Q.7`)).toBe('hoa mai')
+    expect(normalizeVenueName(`${PITCH_WORDS_ACCENTED} Hoa Mai - Q.7`)).toBe('hoa mai')
     expect(normalizeVenueName('San co nhan tao Hoa Mai Binh Thanh')).toBe('hoa mai')
     expect(normalizeVenueName('SAN BONG DA MINI HOA MAI (Quan 12)')).toBe('hoa mai')
     expect(normalizeVenueName('Hoa Mai Football Pitch, District 1')).toBe('hoa mai')
@@ -41,7 +41,9 @@ describe('normalizeVenueName', () => {
 
 describe('name similarity', () => {
   test('is accent and generic-word insensitive', () => {
-    expect(nameSimilarity(`${SAN_BONG} ${DUC} Huy`, 'San co nhan tao Duc Huy')).toBe(1)
+    expect(
+      nameSimilarity(`${PITCH_WORDS_ACCENTED} ${NAME_ACCENTED} Huy`, 'San co nhan tao Duc Huy'),
+    ).toBe(1)
   })
   test('is low for different names', () => {
     expect(nameSimilarity('San bong Hoa Mai', 'San bong Phuong Nam')).toBeLessThan(0.2)
@@ -102,7 +104,7 @@ describe('misc normalizers', () => {
     expect(normalizeWebsite('http://[bad')).toBe('http://[bad')
   })
   test('slugify folds accents and falls back to "venue"', () => {
-    expect(slugify(`${SAN_BONG} ${DUC} Huy!`)).toBe('san-bong-duc-huy')
+    expect(slugify(`${PITCH_WORDS_ACCENTED} ${NAME_ACCENTED} Huy!`)).toBe('san-bong-duc-huy')
     expect(slugify('!!!')).toBe('venue')
     expect(slugify('a'.repeat(100), 10)).toBe('aaaaaaaaaa')
   })

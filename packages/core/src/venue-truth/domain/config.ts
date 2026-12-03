@@ -14,9 +14,9 @@ export type VenueTruthConfig = {
   halfLifeDays: Record<ObservationField, number>
   /** Sources that count as a first-hand check of the venue. */
   verifyingSources: readonly SourceKind[]
-  /** A venue is `verified` when a verifying source saw it within this many days. */
+  /** A venue is `verified` when a verifying source saw it within this many days (owner: 90). */
   verifiedWithinDays: number
-  /** No observation at all for this long is a `possibly_closed` signal. */
+  /** No observation at all for this long is a `possibly_closed` signal (owner: 365). */
   inactiveAfterDays: number
   /** Failed calls in a row before the phone counts as unreachable. */
   unreachableLimit: number
@@ -89,6 +89,7 @@ export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
     photo: 365,
   },
   verifyingSources: ['zalo_inquiry', 'player_checkin', 'owner', 'operator'],
+  // Decided by owner, 3 Dec 2026 (ADR 0014). Not a calibration value.
   verifiedWithinDays: 90,
   inactiveAfterDays: 365,
   unreachableLimit: 3,
