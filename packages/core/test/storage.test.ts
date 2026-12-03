@@ -44,3 +44,11 @@ test('local storage round-trips and refuses path traversal', async () => {
   await s.delete(key)
   expect(await s.get(key)).toBeNull()
 })
+
+test('local storage keeps crawler documents with their content type', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'scm-docs-'))
+  const s = localStorage(root)
+  await s.put('crawl/osm/abc123.json', new TextEncoder().encode('{}'), 'application/json')
+  expect((await s.get('crawl/osm/abc123.json'))?.contentType).toBe('application/json')
+  await expect(s.put('crawl/osm/abc.exe', new Uint8Array([1]), 'x')).rejects.toThrow()
+})

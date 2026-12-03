@@ -1,0 +1,93 @@
+{
+  "$comment": "Hand-built fixture in the Overpass API JSON format (out center meta). Fictional venues. user/uid/changeset are present on purpose: the adapter must drop them.",
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-01T10:00:00Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "way",
+      "id": 1001,
+      "timestamp": "2025-06-10T08:30:00Z",
+      "version": 3,
+      "changeset": 555,
+      "user": "some_mapper",
+      "uid": 42,
+      "center": {
+        "lat": 10.7301,
+        "lon": 106.7202
+      },
+      "tags": {
+        "leisure": "pitch",
+        "sport": "soccer",
+        "name": "Alpha Football Pitch",
+        "surface": "artificial_turf",
+        "lit": "yes",
+        "phone": "0912 345 678;(028) 3823 4567",
+        "opening_hours": "Mo-Fr 06:00-22:00; Sa,Su 05:00-23:00",
+        "addr:housenumber": "12",
+        "addr:street": "Example Street",
+        "addr:district": "District 7",
+        "addr:city": "Ho Chi Minh City"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2002,
+      "lat": 10.7123,
+      "lon": 106.7011,
+      "timestamp": "2024-01-02T03:04:05Z",
+      "version": 1,
+      "changeset": 556,
+      "user": "another_mapper",
+      "uid": 43,
+      "tags": {
+        "leisure": "pitch",
+        "sport": "futsal",
+        "name:vi": "Beta Futsal",
+        "phone": "1900 1234",
+        "website": "https://beta-futsal.example"
+      }
+    },
+    {
+      "type": "way",
+      "id": 3003,
+      "timestamp": "2023-05-05T05:05:05Z",
+      "version": 2,
+      "changeset": 557,
+      "user": "x",
+      "uid": 44,
+      "center": {
+        "lat": 10.74,
+        "lon": 106.73
+      },
+      "tags": {
+        "leisure": "pitch",
+        "sport": "soccer"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 4004,
+      "timestamp": "2026-02-02T02:02:02Z",
+      "version": 5,
+      "changeset": 558,
+      "user": "y",
+      "uid": 45,
+      "center": {
+        "lat": 10.7444,
+        "lon": 106.7444
+      },
+      "tags": {
+        "leisure": "sports_centre",
+        "sport": "soccer;basketball",
+        "name": "Gamma Sports Centre",
+        "contact:facebook": "https://facebook.com/gamma.example",
+        "opening_hours": "PH off",
+        "lit": "maybe"
+      }
+    }
+  ]
+}

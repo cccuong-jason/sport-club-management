@@ -82,15 +82,61 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': restrict([
         {
-          group: ['@scm/web', '@scm/web/*', '@scm/api', '@scm/api/*'],
+          group: ['@scm/web', '@scm/web/*', '@scm/api', '@scm/api/*', '@scm/worker'],
           message: 'core never imports apps.',
         },
+        { group: ['@scm/crawler', '@scm/crawler/*'], message: 'core never imports the crawler.' },
         {
           group: ['next', 'next/*', 'react', 'react-dom', 'react/*', '@clerk/*', 'hono', 'hono/*'],
           message: 'core is framework-free.',
         },
         { group: ['**/apps/**'], message: 'core never imports apps.' },
         { group: ['@scm/contract/*'], message: "Import '@scm/contract' (public entry)." },
+      ]),
+    },
+  },
+  {
+    // The crawler is pure pipeline logic behind interfaces; apps/worker binds it to
+    // @scm/core (database, storage) and pg-boss.
+    files: ['packages/crawler/**'],
+    rules: {
+      'no-restricted-imports': restrict([
+        {
+          group: ['@scm/core', '@scm/core/*'],
+          message: 'crawler is database-free; apps/worker adapts @scm/core to its interfaces.',
+        },
+        {
+          group: ['@scm/web', '@scm/web/*', '@scm/api', '@scm/api/*', '@scm/worker', '**/apps/**'],
+          message: 'packages never import apps.',
+        },
+        {
+          group: ['next', 'next/*', 'react', 'react-dom', 'react/*', '@clerk/*', 'hono', 'hono/*'],
+          message: 'crawler is framework-free.',
+        },
+        { group: ['@scm/contract/*'], message: "Import '@scm/contract' (public entry)." },
+      ]),
+    },
+  },
+  {
+    files: ['apps/worker/**'],
+    rules: {
+      'no-restricted-imports': restrict([
+        {
+          group: [
+            '@scm/web',
+            '@scm/web/*',
+            '@scm/api',
+            '@scm/api/*',
+            '**/apps/web/**',
+            '**/apps/api/**',
+          ],
+          message: 'worker never imports other apps.',
+        },
+        { group: ['next', 'next/*', 'react', 'react-dom'], message: 'worker is not a React app.' },
+        {
+          group: ['@scm/core/src/*', '@scm/crawler/src/*', '@scm/contract/*', '**/packages/**'],
+          message: 'Use package entries, not deep paths.',
+        },
       ]),
     },
   },

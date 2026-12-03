@@ -1,0 +1,247 @@
+import type { SourceKind } from '@scm/contract'
+
+/*
+ * What the pipeline needs from the outside world, as interfaces. The worker
+ * implements them on Postgres (@scm/core/crawler) and Storage; tests and the
+ * dry run use the in-memory versions below.
+ */
+
+export type CrawlSourceKind = Extract<
+  SourceKind,
+  'google_places' | 'osm' | 'web_page' | 'facebook_page' | 'tiktok' | 'directory_site'
+>
+
+export type RunInfo = {
+  id: string
+  areaId: string
+  source: CrawlSourceKind
+  dryRun: boolean
+  status: 'running' | 'succeeded' | 'failed' | 'stopped'
+  deadlineAt: string
+  jobsPending: number
+  /** Skip and error counts by code. */
+  reasons: Record<string, number>
+  /** Jobs that failed for good, and candidates handed to a sink. */
+  errors: number
+  emitted: number
+}
+
+export type RunDelta = Partial<{
+  discovered: number
+  pagesFetched: number
+  snapshots: number
+  extracted: number
+  candidates: number
+  emitted: number
+  skipped: number
+  errors: number
+  jobsPending: number
+}> & { outcomes?: Record<string, number>; reasons?: Record<string, number> }
+
+export type SnapshotMeta = {
+  key: string
+  runId: string | null
+  source: CrawlSourceKind
+  sourceRef: string
+  url: string | null
+  /** osm-overpass | places-details | html | image */
+  kind: string
+  contentType: string
+  byteSize: number
+  sha256: string
+  httpStatus: number | null
+  fetchedAt: string
+  publishedAt: string | null
+  related: string[]
+}
+
+export interface CrawlStore {
+  createRun(input: {
+    areaId: string
+    source: CrawlSourceKind
+    trigger: 'cli' | 'schedule' | 'api'
+    dryRun: boolean
+    maxPages: number
+    maxLlmTokens: number
+    deadlineAt: Date
+  }): Promise<RunInfo>
+  getRun(runId: string): Promise<RunInfo | null>
+  bump(runId: string, delta: RunDelta): Promise<void>
+  /** Cost guard: one page from the run's budget; false when spent. */
+  reservePage(runId: string): Promise<boolean>
+  /** Cost guard: reserve an upper bound of LLM tokens; false when it would exceed the budget. */
+  reserveTokens(runId: string, estimate: number): Promise<boolean>
+  settleTokens(
+    runId: string,
+    s: { estimate: number; inputTokens: number; outputTokens: number },
+  ): Promise<void>
+  finishRun(
+    runId: string,
+    status: 'succeeded' | 'failed' | 'stopped',
+    reason?: string | null,
+  ): Promise<boolean>
+  saveSnapshot(meta: SnapshotMeta): Promise<void>
+  getSnapshot(key: string): Promise<SnapshotMeta | null>
+  isJobDone(key: string): Promise<boolean>
+  markJobDone(input: {
+    key: string
+    queue: string
+    runId: string | null
+    outcome: string | null
+  }): Promise<boolean>
+}
+
+/** Raw bytes by key. @scm/core's Storage satisfies this. */
+export interface BlobStore {
+  put(key: string, bytes: Uint8Array, contentType: string): Promise<void>
+  get(key: string): Promise<{ bytes: Uint8Array; contentType: string } | null>
+}
+
+/** Per-host spacing shared by all workers: returns ms to wait before the request. */
+export interface HostLimiter {
+  reserve(host: string, intervalMs: number): Promise<number>
+}
+
+// ---------------------------------------------------------------------------
+// In-memory implementations (tests, dry runs without a database)
+
+type MemRun = Omit<RunInfo, 'errors' | 'emitted'> & {
+  counters: Record<string, number>
+  outcomes: Record<string, number>
+  maxPages: number
+  maxLlmTokens: number
+  pagesFetched: number
+  llmTokens: number
+  llmReserved: number
+  llmCalls: number
+  stopReason: string | null
+}
+
+export function memoryCrawlStore() {
+  const runs = new Map<string, MemRun>()
+  const snapshots = new Map<string, SnapshotMeta>()
+  const done = new Map<string, string | null>()
+  let seq = 0
+  const info = (r: MemRun): RunInfo => ({
+    id: r.id,
+    areaId: r.areaId,
+    source: r.source,
+    dryRun: r.dryRun,
+    status: r.status,
+    deadlineAt: r.deadlineAt,
+    jobsPending: r.jobsPending,
+    reasons: { ...r.reasons },
+    errors: r.counters.errors ?? 0,
+    emitted: r.counters.emitted ?? 0,
+  })
+  const store: CrawlStore & { runs: Map<string, MemRun> } = {
+    runs,
+    async createRun(input) {
+      const id = `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`
+      const r: MemRun = {
+        id,
+        areaId: input.areaId,
+        source: input.source,
+        dryRun: input.dryRun,
+        status: 'running',
+        deadlineAt: input.deadlineAt.toISOString(),
+        jobsPending: 0,
+        counters: {},
+        outcomes: {},
+        reasons: {},
+        maxPages: input.maxPages,
+        maxLlmTokens: input.maxLlmTokens,
+        pagesFetched: 0,
+        llmTokens: 0,
+        llmReserved: 0,
+        llmCalls: 0,
+        stopReason: null,
+      }
+      runs.set(id, r)
+      return info(r)
+    },
+    async getRun(id) {
+      const r = runs.get(id)
+      return r ? info(r) : null
+    },
+    async bump(id, delta) {
+      const r = runs.get(id)
+      if (!r) return
+      const { outcomes = {}, reasons = {}, jobsPending, ...counters } = delta
+      if (jobsPending) r.jobsPending = Math.max(0, r.jobsPending + jobsPending)
+      for (const [k, v] of Object.entries(counters)) r.counters[k] = (r.counters[k] ?? 0) + v
+      for (const [k, v] of Object.entries(outcomes)) r.outcomes[k] = (r.outcomes[k] ?? 0) + v
+      for (const [k, v] of Object.entries(reasons)) r.reasons[k] = (r.reasons[k] ?? 0) + v
+    },
+    async reservePage(id) {
+      const r = runs.get(id)
+      if (!r || r.status !== 'running' || r.pagesFetched >= r.maxPages) return false
+      r.pagesFetched++
+      return true
+    },
+    async reserveTokens(id, estimate) {
+      const r = runs.get(id)
+      if (!r || r.status !== 'running') return false
+      if (r.llmTokens + r.llmReserved + estimate > r.maxLlmTokens) return false
+      r.llmReserved += estimate
+      return true
+    },
+    async settleTokens(id, s) {
+      const r = runs.get(id)
+      if (!r) return
+      r.llmReserved = Math.max(0, r.llmReserved - s.estimate)
+      r.llmTokens += s.inputTokens + s.outputTokens
+      r.llmCalls++
+    },
+    async finishRun(id, status, reason = null) {
+      const r = runs.get(id)
+      if (!r || r.status !== 'running') return false
+      r.status = status
+      r.stopReason = reason
+      return true
+    },
+    async saveSnapshot(meta) {
+      // Like the database: the first fetch of these bytes is kept; the run is the latest.
+      const first = snapshots.get(meta.key)
+      snapshots.set(meta.key, first ? { ...first, runId: meta.runId } : meta)
+    },
+    async getSnapshot(key) {
+      return snapshots.get(key) ?? null
+    },
+    async isJobDone(key) {
+      return done.has(key)
+    },
+    async markJobDone({ key, outcome }) {
+      if (done.has(key)) return false
+      done.set(key, outcome)
+      return true
+    },
+  }
+  return store
+}
+
+export function memoryBlobStore(): BlobStore & { size(): number } {
+  const blobs = new Map<string, { bytes: Uint8Array; contentType: string }>()
+  return {
+    async put(key, bytes, contentType) {
+      blobs.set(key, { bytes, contentType })
+    },
+    async get(key) {
+      return blobs.get(key) ?? null
+    },
+    size: () => blobs.size,
+  }
+}
+
+/** Spaces requests per host inside one process. */
+export function memoryHostLimiter(now: () => number = Date.now): HostLimiter {
+  const next = new Map<string, number>()
+  return {
+    async reserve(host, intervalMs) {
+      const t = now()
+      const slot = Math.max(next.get(host) ?? t, t)
+      next.set(host, slot + intervalMs)
+      return slot - t
+    },
+  }
+}

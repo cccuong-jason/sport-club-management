@@ -9,7 +9,8 @@
     "./venue-truth": "./src/venue-truth/domain/index.ts",
     "./migrate": "./src/db/migrate.ts",
     "./pglite": "./src/db/pglite.ts",
-    "./venue-fixtures": "./src/venue-truth/fixtures.ts"
+    "./venue-fixtures": "./src/venue-truth/fixtures.ts",
+    "./crawler": "./src/crawler/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

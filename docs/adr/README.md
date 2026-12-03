@@ -22,6 +22,9 @@ supersedes the old one and update the old one's status line.
 | 0015 | [Venue data access: global tables, a writer role, internal tokens](0015-venue-data-access.md) | Accepted |
 | 0016 | [PostGIS geography for venue locations, in Postgres and PGlite](0016-postgis-geography.md) | Accepted |
 | 0017 | [Venue ingest: idempotent observations and conservative entity resolution](0017-venue-ingest-and-resolution.md) | Accepted |
+| 0018 | [Crawler: queue pipeline on pg-boss, run log, idempotency, own role](0018-crawler-pipeline-and-queue.md) | Accepted |
+| 0019 | [LLM extraction: raw strings, deterministic normalizers, cost guard](0019-llm-extraction.md) | Accepted |
+| 0020 | [Crawl sources: what we fetch, how politely, and what we keep](0020-crawl-sources-and-terms.md) | Accepted |
 
 Template:
 

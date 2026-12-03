@@ -1,0 +1,136 @@
+{
+  "$comment": "Hand-built fixture in the Places API (New) Place Details format. Fictional place. Review authors and texts are present on purpose: the adapter must drop them.",
+  "id": "ChIJfictionalPlaceId0001",
+  "displayName": {
+    "text": "Delta Pitch",
+    "languageCode": "en"
+  },
+  "formattedAddress": "34 Example Road, District 7, Ho Chi Minh City, Vietnam",
+  "location": {
+    "latitude": 10.7333,
+    "longitude": 106.7111
+  },
+  "nationalPhoneNumber": "0903 123 456",
+  "internationalPhoneNumber": "+84 903 123 456",
+  "websiteUri": "https://delta-pitch.example/gia-san",
+  "googleMapsUri": "https://maps.google.com/?cid=1",
+  "businessStatus": "OPERATIONAL",
+  "userRatingCount": 87,
+  "types": ["sports_complex", "point_of_interest"],
+  "regularOpeningHours": {
+    "openNow": true,
+    "periods": [
+      {
+        "open": {
+          "day": 1,
+          "hour": 5,
+          "minute": 0
+        },
+        "close": {
+          "day": 1,
+          "hour": 23,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 2,
+          "hour": 5,
+          "minute": 0
+        },
+        "close": {
+          "day": 2,
+          "hour": 23,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 3,
+          "hour": 5,
+          "minute": 0
+        },
+        "close": {
+          "day": 3,
+          "hour": 23,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 4,
+          "hour": 5,
+          "minute": 0
+        },
+        "close": {
+          "day": 4,
+          "hour": 23,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 5,
+          "hour": 5,
+          "minute": 0
+        },
+        "close": {
+          "day": 5,
+          "hour": 23,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 6,
+          "hour": 5,
+          "minute": 0
+        },
+        "close": {
+          "day": 0,
+          "hour": 1,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 0,
+          "hour": 5,
+          "minute": 0
+        },
+        "close": {
+          "day": 0,
+          "hour": 23,
+          "minute": 30
+        }
+      }
+    ],
+    "weekdayDescriptions": ["Monday: 5:00 AM - 11:00 PM"]
+  },
+  "reviews": [
+    {
+      "name": "places/x/reviews/1",
+      "rating": 5,
+      "publishTime": "2026-11-20T10:00:00Z",
+      "text": {
+        "text": "Great pitch"
+      },
+      "authorAttribution": {
+        "displayName": "Some Person",
+        "uri": "https://maps.google.com/u/1",
+        "photoUri": "https://x"
+      }
+    },
+    {
+      "name": "places/x/reviews/2",
+      "rating": 3,
+      "publishTime": "2025-01-05T10:00:00Z",
+      "text": {
+        "text": "OK"
+      },
+      "authorAttribution": {
+        "displayName": "Another Person"
+      }
+    }
+  ]
+}

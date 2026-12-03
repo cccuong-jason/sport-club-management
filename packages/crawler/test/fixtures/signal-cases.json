@@ -1,0 +1,114 @@
+{
+  "$comment": "Vietnamese post texts as data fixtures; ids are English.",
+  "cases": [
+    {
+      "id": "transfer",
+      "input": "C\u1ea7n sang nh\u01b0\u1ee3ng s\u00e2n b\u00f3ng mini 2 s\u00e2n 7, gi\u00e1 th\u01b0\u01a1ng l\u01b0\u1ee3ng",
+      "expected": [
+        {
+          "code": "transfer",
+          "status": "closed"
+        }
+      ]
+    },
+    {
+      "id": "transfer-no-diacritics",
+      "input": "can sang nhuong san bong gap",
+      "expected": [
+        {
+          "code": "transfer",
+          "status": "closed"
+        }
+      ]
+    },
+    {
+      "id": "liquidation",
+      "input": "Thanh l\u00fd to\u00e0n b\u1ed9 c\u1ecf nh\u00e2n t\u1ea1o v\u00e0 khung th\u00e0nh",
+      "expected": [
+        {
+          "code": "liquidation",
+          "status": "closed"
+        }
+      ]
+    },
+    {
+      "id": "closure",
+      "input": "S\u00e2n ch\u00ednh th\u1ee9c \u0111\u00f3ng c\u1eeda t\u1eeb th\u00e1ng 12, c\u1ea3m \u01a1n anh em",
+      "expected": [
+        {
+          "code": "closure",
+          "status": "closed"
+        }
+      ]
+    },
+    {
+      "id": "stopped-operating",
+      "input": "S\u00e2n \u0111\u00e3 ng\u1eebng ho\u1ea1t \u0111\u1ed9ng",
+      "expected": [
+        {
+          "code": "closure",
+          "status": "closed"
+        }
+      ]
+    },
+    {
+      "id": "temporary",
+      "input": "S\u00e2n t\u1ea1m \u0111\u00f3ng c\u1eeda \u0111\u1ec3 thay c\u1ecf m\u1edbi",
+      "expected": [
+        {
+          "code": "temporary_closure",
+          "status": "temporarily_closed"
+        }
+      ]
+    },
+    {
+      "id": "tet-break",
+      "input": "Th\u00f4ng b\u00e1o: s\u00e2n ngh\u1ec9 T\u1ebft t\u1eeb 28 \u0111\u1ebfn m\u00f9ng 5",
+      "expected": [
+        {
+          "code": "temporary_closure",
+          "status": "temporarily_closed"
+        }
+      ]
+    },
+    {
+      "id": "closing-time-is-not-closure",
+      "input": "M\u1edf c\u1eeda 5h, \u0111\u00f3ng c\u1eeda l\u00fac 23h h\u00e0ng ng\u00e0y",
+      "expected": []
+    },
+    {
+      "id": "closing-time-short",
+      "input": "\u0111\u00f3ng c\u1eeda 22h30",
+      "expected": []
+    },
+    {
+      "id": "negated",
+      "input": "S\u00e2n kh\u00f4ng \u0111\u00f3ng c\u1eeda d\u1ecbp l\u1ec5, anh em c\u1ee9 \u0111\u1eb7t",
+      "expected": []
+    },
+    {
+      "id": "still-open",
+      "input": "T\u1ebft v\u1eabn m\u1edf, kh\u00f4ng ngh\u1ec9",
+      "expected": []
+    },
+    {
+      "id": "normal-post",
+      "input": "S\u00e2n 7 ng\u01b0\u1eddi, c\u1ecf m\u1edbi, gi\u00e1 650k/h, li\u00ean h\u1ec7 0912345678",
+      "expected": []
+    },
+    {
+      "id": "transfer-and-closure",
+      "input": "\u0110\u00f3ng c\u1eeda v\u0129nh vi\u1ec5n, sang nh\u01b0\u1ee3ng l\u1ea1i s\u00e2n",
+      "expected": [
+        {
+          "code": "transfer",
+          "status": "closed"
+        },
+        {
+          "code": "closure",
+          "status": "closed"
+        }
+      ]
+    }
+  ]
+}

@@ -63,6 +63,14 @@ a time and a decaying confidence; the public sees a computed fact plus its trust
   operator screen for the verify queue and resolution reviews, Zalo inquiry adapter, calibrating
   the priors against verification outcomes.
 
+## In progress: Phase 1
+
+- **Crawler pipeline** (`feat/core-crawler`, ADRs 0018-0020): `packages/crawler` (sources,
+  normalizers, LLM extraction, pipeline) and `apps/worker` (pg-boss queue, run log, CLI). Sources:
+  `osm`, `google_places` (needs a key), `web_page`; social and directory sources are stubs. Hands
+  candidates to the venue truth service through `POST /internal/ingest` (Task A). Try it:
+  `pnpm --filter @scm/worker crawl --area hcmc-district-7 --source osm --dry-run`.
+
 ## Decided (owner, 2026-12-03)
 
 | Topic                 | Decision                                                                                                                                                                                                           |

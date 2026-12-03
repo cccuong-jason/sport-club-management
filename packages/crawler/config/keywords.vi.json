@@ -1,0 +1,48 @@
+{
+  "$comment": "Search input data in Vietnamese. Phrases under signals and imageHints are matched against folded text (lowercase, diacritics removed, d for d-stroke), so write them folded.",
+  "search": {
+    "google_places": [
+      "s\u00e2n b\u00f3ng \u0111\u00e1",
+      "s\u00e2n b\u00f3ng \u0111\u00e1 mini",
+      "s\u00e2n b\u00f3ng c\u1ecf nh\u00e2n t\u1ea1o",
+      "s\u00e2n b\u00f3ng \u0111\u00e1 7 ng\u01b0\u1eddi",
+      "s\u00e2n b\u00f3ng \u0111\u00e1 11 ng\u01b0\u1eddi",
+      "s\u00e2n futsal"
+    ]
+  },
+  "signals": {
+    "status": [
+      {
+        "code": "temporary_closure",
+        "status": "temporarily_closed",
+        "phrases": [
+          "tam dong cua",
+          "tam nghi",
+          "tam ngung hoat dong",
+          "tam ngung",
+          "nghi tet",
+          "dang sua chua san",
+          "bao tri san"
+        ]
+      },
+      {
+        "code": "transfer",
+        "status": "closed",
+        "phrases": ["sang nhuong", "can sang lai", "can sang san", "sang lai san", "nhuong lai san"]
+      },
+      {
+        "code": "liquidation",
+        "status": "closed",
+        "phrases": ["thanh ly"]
+      },
+      {
+        "code": "closure",
+        "status": "closed",
+        "phrases": ["dong cua vinh vien", "ngung hoat dong", "ngung kinh doanh", "dong cua"]
+      }
+    ],
+    "negations": ["khong", "chua", "se khong", "khong he", "van mo", "khong phai"],
+    "timeAfterWithin": 14
+  },
+  "imageHints": ["bang gia", "bang-gia", "banggia", "gia san", "gia-san", "giasan", "price"]
+}

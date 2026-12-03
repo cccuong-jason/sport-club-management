@@ -1,0 +1,752 @@
+{
+  "$comment": "Inputs are real-world style Vietnamese data fixtures; ids are English.",
+  "phone": [
+    {
+      "id": "mobile-spaced",
+      "input": "0912 345 678",
+      "expected": "+84912345678"
+    },
+    {
+      "id": "mobile-dotted",
+      "input": "0912.345.678",
+      "expected": "+84912345678"
+    },
+    {
+      "id": "mobile-dashed",
+      "input": "091-234-5678",
+      "expected": "+84912345678"
+    },
+    {
+      "id": "mobile-plus84",
+      "input": "+84 912 345 678",
+      "expected": "+84912345678"
+    },
+    {
+      "id": "mobile-84-no-plus",
+      "input": "84912345678",
+      "expected": "+84912345678"
+    },
+    {
+      "id": "mobile-0084",
+      "input": "0084 912 345 678",
+      "expected": "+84912345678"
+    },
+    {
+      "id": "mobile-plus84-with-trunk-zero",
+      "input": "+84 0912 345 678",
+      "expected": "+84912345678"
+    },
+    {
+      "id": "mobile-no-trunk-zero",
+      "input": "912345678",
+      "expected": "+84912345678"
+    },
+    {
+      "id": "mobile-03x",
+      "input": "0389 123 456",
+      "expected": "+84389123456"
+    },
+    {
+      "id": "mobile-05x",
+      "input": "0567 123 456",
+      "expected": "+84567123456"
+    },
+    {
+      "id": "mobile-07x",
+      "input": "0707.123.456",
+      "expected": "+84707123456"
+    },
+    {
+      "id": "mobile-08x",
+      "input": "0868123456",
+      "expected": "+84868123456"
+    },
+    {
+      "id": "old-0168",
+      "input": "01682 345 678",
+      "expected": "+84382345678"
+    },
+    {
+      "id": "old-0120",
+      "input": "0120 123 4567",
+      "expected": "+84701234567"
+    },
+    {
+      "id": "old-0199",
+      "input": "01991234567",
+      "expected": "+84591234567"
+    },
+    {
+      "id": "landline-hcmc",
+      "input": "(028) 3823 4567",
+      "expected": "+842838234567"
+    },
+    {
+      "id": "landline-hanoi",
+      "input": "024 3826 1234",
+      "expected": "+842438261234"
+    },
+    {
+      "id": "landline-3-digit-area",
+      "input": "0236 3821 234",
+      "expected": "+842363821234"
+    },
+    {
+      "id": "hotline-1900",
+      "input": "1900 1234",
+      "expected": null
+    },
+    {
+      "id": "hotline-1800",
+      "input": "1800 6789",
+      "expected": null
+    },
+    {
+      "id": "too-short",
+      "input": "0912 345",
+      "expected": null
+    },
+    {
+      "id": "too-long",
+      "input": "0912 345 678 9",
+      "expected": null
+    },
+    {
+      "id": "bad-prefix",
+      "input": "0612 345 678",
+      "expected": null
+    },
+    {
+      "id": "other-country",
+      "input": "+1 415 555 0100",
+      "expected": null
+    },
+    {
+      "id": "empty",
+      "input": "",
+      "expected": null
+    }
+  ],
+  "findPhones": [
+    {
+      "id": "two-numbers-in-text",
+      "input": "Li\u00ean h\u1ec7 \u0111\u1eb7t s\u00e2n: 0912.345.678 ho\u1eb7c (028) 3823 4567 - Zalo 0912345678",
+      "expected": ["+84912345678", "+842838234567"]
+    },
+    {
+      "id": "price-not-phone",
+      "input": "Gi\u00e1 s\u00e2n 7: 650.000\u0111/h, khung 17h-22h",
+      "expected": []
+    }
+  ],
+  "amount": [
+    {
+      "id": "k",
+      "input": "650k",
+      "expected": {
+        "amountVnd": 650000,
+        "amountMaxVnd": null,
+        "unit": null,
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "k-per-hour",
+      "input": "650k/h",
+      "expected": {
+        "amountVnd": 650000,
+        "amountMaxVnd": null,
+        "unit": "hour",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "dotted-dong-per-hour",
+      "input": "650.000\u0111/h",
+      "expected": {
+        "amountVnd": 650000,
+        "amountMaxVnd": null,
+        "unit": "hour",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "comma-vnd-per-gio",
+      "input": "650,000 VND/gi\u1edd",
+      "expected": {
+        "amountVnd": 650000,
+        "amountMaxVnd": null,
+        "unit": "hour",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "spaced-thousands",
+      "input": "650 000 \u0111\u1ed3ng / 1 gi\u1edd",
+      "expected": {
+        "amountVnd": 650000,
+        "amountMaxVnd": null,
+        "unit": "hour",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "per-tieng",
+      "input": "400k/ti\u1ebfng",
+      "expected": {
+        "amountVnd": 400000,
+        "amountMaxVnd": null,
+        "unit": "hour",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "million-tail-month",
+      "input": "6tr5/th\u00e1ng",
+      "expected": {
+        "amountVnd": 6500000,
+        "amountMaxVnd": null,
+        "unit": "month",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "million-tail-match",
+      "input": "1tr2/tr\u1eadn",
+      "expected": {
+        "amountVnd": 1200000,
+        "amountMaxVnd": null,
+        "unit": "match",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "million-two-digit-tail",
+      "input": "1tr25/tr\u1eadn",
+      "expected": {
+        "amountVnd": 1250000,
+        "amountMaxVnd": null,
+        "unit": "match",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "million-decimal-comma",
+      "input": "1,5 tri\u1ec7u/th\u00e1ng",
+      "expected": {
+        "amountVnd": 1500000,
+        "amountMaxVnd": null,
+        "unit": "month",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "million-decimal-dot",
+      "input": "1.5tr",
+      "expected": {
+        "amountVnd": 1500000,
+        "amountMaxVnd": null,
+        "unit": null,
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "full-dotted",
+      "input": "1.200.000\u0111",
+      "expected": {
+        "amountVnd": 1200000,
+        "amountMaxVnd": null,
+        "unit": null,
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "ninety-minutes-is-match",
+      "input": "300k/90 ph\u00fat",
+      "expected": {
+        "amountVnd": 300000,
+        "amountMaxVnd": null,
+        "unit": "match",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "per-ca",
+      "input": "350k/ca",
+      "expected": {
+        "amountVnd": 350000,
+        "amountMaxVnd": null,
+        "unit": "match",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "range",
+      "input": "500-700k",
+      "expected": {
+        "amountVnd": 500000,
+        "amountMaxVnd": 700000,
+        "unit": null,
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "range-with-unit",
+      "input": "500k - 700k/h",
+      "expected": {
+        "amountVnd": 500000,
+        "amountMaxVnd": 700000,
+        "unit": "hour",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "bare-board-number",
+      "input": "250",
+      "expected": {
+        "amountVnd": 250000,
+        "amountMaxVnd": null,
+        "unit": null,
+        "implicitThousands": true
+      }
+    },
+    {
+      "id": "per-day",
+      "input": "2tr/ng\u00e0y",
+      "expected": {
+        "amountVnd": 2000000,
+        "amountMaxVnd": null,
+        "unit": "day",
+        "implicitThousands": false
+      }
+    },
+    {
+      "id": "no-price",
+      "input": "Li\u00ean h\u1ec7 \u0111\u1ec3 bi\u1ebft gi\u00e1",
+      "expected": null
+    }
+  ],
+  "timeRange": [
+    {
+      "id": "h-h",
+      "input": "5h-17h",
+      "expected": {
+        "from": "05:00",
+        "to": "17:00"
+      }
+    },
+    {
+      "id": "h-minutes",
+      "input": "17h30 - 22h",
+      "expected": {
+        "from": "17:30",
+        "to": "22:00"
+      }
+    },
+    {
+      "id": "colon",
+      "input": "17:00-22:00",
+      "expected": {
+        "from": "17:00",
+        "to": "22:00"
+      }
+    },
+    {
+      "id": "marker-on-end-only",
+      "input": "5-17h",
+      "expected": {
+        "from": "05:00",
+        "to": "17:00"
+      }
+    },
+    {
+      "id": "to-midnight-24h",
+      "input": "22h - 24h",
+      "expected": {
+        "from": "22:00",
+        "to": "24:00"
+      }
+    },
+    {
+      "id": "to-midnight-0h",
+      "input": "18h-0h",
+      "expected": {
+        "from": "18:00",
+        "to": "24:00"
+      }
+    },
+    {
+      "id": "overnight-cut",
+      "input": "22h-2h",
+      "expected": {
+        "from": "22:00",
+        "to": "24:00"
+      }
+    },
+    {
+      "id": "gio-words",
+      "input": "t\u1eeb 6 gi\u1edd \u0111\u1ebfn 22 gi\u1edd",
+      "expected": {
+        "from": "06:00",
+        "to": "22:00"
+      }
+    },
+    {
+      "id": "afternoon-evening",
+      "input": "5h chi\u1ec1u - 10h t\u1ed1i",
+      "expected": {
+        "from": "17:00",
+        "to": "22:00"
+      }
+    },
+    {
+      "id": "period-on-end-only",
+      "input": "5-10h t\u1ed1i",
+      "expected": {
+        "from": "17:00",
+        "to": "22:00"
+      }
+    },
+    {
+      "id": "g-marker",
+      "input": "6g-23g",
+      "expected": {
+        "from": "06:00",
+        "to": "23:00"
+      }
+    },
+    {
+      "id": "price-range-not-time",
+      "input": "500-700k",
+      "expected": null
+    },
+    {
+      "id": "bare-numbers-not-time",
+      "input": "s\u00e2n 5-7",
+      "expected": null
+    },
+    {
+      "id": "invalid-minutes",
+      "input": "17h75-22h",
+      "expected": null
+    }
+  ],
+  "days": [
+    {
+      "id": "t2-t6",
+      "input": "T2-T6",
+      "expected": [1, 2, 3, 4, 5]
+    },
+    {
+      "id": "thu2-6",
+      "input": "Th\u1ee9 2-6",
+      "expected": [1, 2, 3, 4, 5]
+    },
+    {
+      "id": "t7-cn",
+      "input": "T7, CN",
+      "expected": [0, 6]
+    },
+    {
+      "id": "thu7-chunhat",
+      "input": "th\u1ee9 7 - ch\u1ee7 nh\u1eadt",
+      "expected": [0, 6]
+    },
+    {
+      "id": "words",
+      "input": "th\u1ee9 hai \u0111\u1ebfn th\u1ee9 s\u00e1u",
+      "expected": [1, 2, 3, 4, 5]
+    },
+    {
+      "id": "weekdays-phrase",
+      "input": "Ng\u00e0y th\u01b0\u1eddng",
+      "expected": [1, 2, 3, 4, 5]
+    },
+    {
+      "id": "weekend-phrase",
+      "input": "Cu\u1ed1i tu\u1ea7n",
+      "expected": [0, 6]
+    },
+    {
+      "id": "every-day",
+      "input": "H\u00e0ng ng\u00e0y",
+      "expected": [0, 1, 2, 3, 4, 5, 6]
+    },
+    {
+      "id": "mon-to-sun",
+      "input": "Th\u1ee9 2 - Ch\u1ee7 nh\u1eadt",
+      "expected": [0, 1, 2, 3, 4, 5, 6]
+    },
+    {
+      "id": "wrap-around",
+      "input": "T6-T2",
+      "expected": [0, 1, 5, 6]
+    },
+    {
+      "id": "single",
+      "input": "Th\u1ee9 4",
+      "expected": [3]
+    },
+    {
+      "id": "none",
+      "input": "S\u00e2n 7 ng\u01b0\u1eddi",
+      "expected": null
+    }
+  ],
+  "pitch": [
+    {
+      "id": "san-5",
+      "input": "S\u00e2n 5",
+      "expected": ["5"]
+    },
+    {
+      "id": "san-7-nguoi",
+      "input": "s\u00e2n 7 ng\u01b0\u1eddi",
+      "expected": ["7"]
+    },
+    {
+      "id": "eleven-players",
+      "input": "S\u00e2n 11 ng\u01b0\u1eddi ti\u00eau chu\u1ea9n",
+      "expected": ["11"]
+    },
+    {
+      "id": "no-diacritics",
+      "input": "san 7",
+      "expected": ["7"]
+    },
+    {
+      "id": "players-only",
+      "input": "\u0110\u00e1 5 ng\u01b0\u1eddi",
+      "expected": ["5"]
+    },
+    {
+      "id": "futsal",
+      "input": "S\u00e2n Futsal trong nh\u00e0",
+      "expected": ["5"]
+    },
+    {
+      "id": "several",
+      "input": "C\u00f3 s\u00e2n 5, s\u00e2n 7 v\u00e0 s\u00e2n 11",
+      "expected": ["5", "7", "11"]
+    },
+    {
+      "id": "nine-is-other",
+      "input": "S\u00e2n 9 ng\u01b0\u1eddi",
+      "expected": ["other"]
+    },
+    {
+      "id": "none",
+      "input": "S\u00e2n c\u1ecf nh\u00e2n t\u1ea1o \u0111\u1eb9p",
+      "expected": []
+    }
+  ],
+  "priceLine": [
+    {
+      "id": "full-line",
+      "input": "S\u00e2n 7 - T2-T6 - 17h-22h: 650k/h",
+      "expected": {
+        "pitchTypes": ["7"],
+        "dayType": "weekday",
+        "from": "17:00",
+        "to": "22:00",
+        "hasTime": true,
+        "amount": {
+          "amountVnd": 650000,
+          "amountMaxVnd": null,
+          "unit": "hour",
+          "implicitThousands": false
+        }
+      }
+    },
+    {
+      "id": "weekend-five",
+      "input": "S\u00e2n 5 (T7, CN) 6h - 17h gi\u00e1 300.000\u0111",
+      "expected": {
+        "pitchTypes": ["5"],
+        "dayType": "weekend",
+        "from": "06:00",
+        "to": "17:00",
+        "hasTime": true,
+        "amount": {
+          "amountVnd": 300000,
+          "amountMaxVnd": null,
+          "unit": null,
+          "implicitThousands": false
+        }
+      }
+    },
+    {
+      "id": "no-time",
+      "input": "S\u00e2n 11 ng\u01b0\u1eddi: 1tr2/tr\u1eadn",
+      "expected": {
+        "pitchTypes": ["11"],
+        "dayType": "any",
+        "from": "00:00",
+        "to": "24:00",
+        "hasTime": false,
+        "amount": {
+          "amountVnd": 1200000,
+          "amountMaxVnd": null,
+          "unit": "match",
+          "implicitThousands": false
+        }
+      }
+    },
+    {
+      "id": "board-bare-number",
+      "input": "17h - 22h ....... 450",
+      "expected": {
+        "pitchTypes": [],
+        "dayType": "any",
+        "from": "17:00",
+        "to": "22:00",
+        "hasTime": true,
+        "amount": {
+          "amountVnd": 450000,
+          "amountMaxVnd": null,
+          "unit": null,
+          "implicitThousands": true
+        }
+      }
+    },
+    {
+      "id": "monthly-contract",
+      "input": "Thu\u00ea s\u00e2n 7 c\u1ed1 \u0111\u1ecbnh 6tr5/th\u00e1ng",
+      "expected": {
+        "pitchTypes": ["7"],
+        "dayType": "any",
+        "from": "00:00",
+        "to": "24:00",
+        "hasTime": false,
+        "amount": {
+          "amountVnd": 6500000,
+          "amountMaxVnd": null,
+          "unit": "month",
+          "implicitThousands": false
+        }
+      }
+    },
+    {
+      "id": "no-price",
+      "input": "S\u00e2n 7 - T2-T6 - 17h-22h",
+      "expected": null
+    }
+  ],
+  "openingHours": [
+    {
+      "id": "every-day",
+      "input": "M\u1edf c\u1eeda 5h - 23h h\u00e0ng ng\u00e0y",
+      "expected": [
+        {
+          "days": [0, 1, 2, 3, 4, 5, 6],
+          "open": "05:00",
+          "close": "23:00"
+        }
+      ]
+    },
+    {
+      "id": "no-days-means-every-day",
+      "input": "6:00 - 22:30",
+      "expected": [
+        {
+          "days": [0, 1, 2, 3, 4, 5, 6],
+          "open": "06:00",
+          "close": "22:30"
+        }
+      ]
+    },
+    {
+      "id": "split",
+      "input": "T2-T6: 6h-22h; T7, CN: 5h-23h",
+      "expected": [
+        {
+          "days": [1, 2, 3, 4, 5],
+          "open": "06:00",
+          "close": "22:00"
+        },
+        {
+          "days": [0, 6],
+          "open": "05:00",
+          "close": "23:00"
+        }
+      ]
+    },
+    {
+      "id": "none",
+      "input": "Li\u00ean h\u1ec7",
+      "expected": null
+    }
+  ],
+  "osmOpeningHours": [
+    {
+      "id": "always",
+      "input": "24/7",
+      "expected": [
+        {
+          "days": [0, 1, 2, 3, 4, 5, 6],
+          "open": "00:00",
+          "close": "24:00"
+        }
+      ]
+    },
+    {
+      "id": "simple",
+      "input": "Mo-Su 05:00-23:00",
+      "expected": [
+        {
+          "days": [0, 1, 2, 3, 4, 5, 6],
+          "open": "05:00",
+          "close": "23:00"
+        }
+      ]
+    },
+    {
+      "id": "two-rules",
+      "input": "Mo-Fr 06:00-22:00; Sa,Su 05:00-23:00",
+      "expected": [
+        {
+          "days": [1, 2, 3, 4, 5],
+          "open": "06:00",
+          "close": "22:00"
+        },
+        {
+          "days": [0, 6],
+          "open": "05:00",
+          "close": "23:00"
+        }
+      ]
+    },
+    {
+      "id": "no-days",
+      "input": "05:30-24:00",
+      "expected": [
+        {
+          "days": [0, 1, 2, 3, 4, 5, 6],
+          "open": "05:30",
+          "close": "24:00"
+        }
+      ]
+    },
+    {
+      "id": "two-spans",
+      "input": "Mo-Su 05:00-11:00,14:00-23:00",
+      "expected": [
+        {
+          "days": [0, 1, 2, 3, 4, 5, 6],
+          "open": "05:00",
+          "close": "11:00"
+        },
+        {
+          "days": [0, 1, 2, 3, 4, 5, 6],
+          "open": "14:00",
+          "close": "23:00"
+        }
+      ]
+    },
+    {
+      "id": "holidays-unsupported",
+      "input": "Mo-Fr 06:00-22:00; PH off",
+      "expected": null
+    }
+  ]
+}

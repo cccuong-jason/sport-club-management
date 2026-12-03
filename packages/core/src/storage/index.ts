@@ -54,7 +54,14 @@ export function prepareImageUpload(prefix: string, bytes: Uint8Array) {
   return { key: `${prefix}/${randomUUID()}.${IMAGE_TYPES[type]}`, contentType: type }
 }
 
-const KEY = /^[a-z0-9-]+(\/[a-z0-9-]+)*\.(jpg|png|webp)$/
+/** Content types of non-image files kept in storage (crawler snapshots). */
+export const DOCUMENT_TYPES = {
+  'text/html': 'html',
+  'application/json': 'json',
+  'text/plain': 'txt',
+} as const
+
+const KEY = /^[a-z0-9-]+(\/[a-z0-9-]+)*\.(jpg|png|webp|html|json|txt)$/
 
 function assertKey(key: string) {
   if (!KEY.test(key)) throw new DomainError('not_found', 'File not found')
@@ -80,7 +87,7 @@ export function localStorage(root: string, publicPath = '/files'): Storage {
         const bytes = await readFile(p)
         const ext = key.split('.').pop()
         const contentType =
-          (Object.entries(IMAGE_TYPES).find(([, e]) => e === ext)?.[0] as ImageType) ??
+          Object.entries({ ...IMAGE_TYPES, ...DOCUMENT_TYPES }).find(([, e]) => e === ext)?.[0] ??
           'application/octet-stream'
         return { bytes, contentType }
       } catch {

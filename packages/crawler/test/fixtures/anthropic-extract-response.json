@@ -1,0 +1,27 @@
+{
+  "$comment": "Messages API response in the shape the API returns for client.messages.parse with structured output (Claude Haiku 5.5, adaptive thinking on by default, display omitted). Hand-built: no API key was used to record it.",
+  "id": "msg_fixture_extract_01",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "fixture-signature"
+    },
+    {
+      "type": "text",
+      "text": "{\"isVenuePage\": true, \"postDate\": \"2026-11-15\", \"venues\": [{\"name\": \"S\u00e2n b\u00f3ng Epsilon\", \"address\": \"56 Example Street, District 7\", \"phones\": [\"0912.345.678\"], \"zalo\": [\"0912.345.678\"], \"website\": null, \"prices\": [{\"text\": \"S\u00e2n 7 - T2-T6 17h-22h 650k/h\", \"pitch\": \"S\u00e2n 7\", \"days\": \"T2-T6\", \"time\": \"17h-22h\", \"amount\": \"650k/h\"}, {\"text\": \"S\u00e2n 5 - T7, CN 6h-17h 300.000\u0111/h\", \"pitch\": \"S\u00e2n 5\", \"days\": \"T7, CN\", \"time\": \"6h-17h\", \"amount\": \"300.000\u0111/h\"}, {\"text\": \"Thu\u00ea c\u1ed1 \u0111\u1ecbnh s\u00e2n 7 6tr5/th\u00e1ng\", \"pitch\": \"s\u00e2n 7\", \"days\": null, \"time\": null, \"amount\": \"6tr5/th\u00e1ng\"}, {\"text\": \"S\u00e2n 7 cu\u1ed1i tu\u1ea7n 17h-22h 750k/h (b\u1ea3ng gi\u00e1 \u1ea3nh)\", \"pitch\": \"S\u00e2n 7\", \"days\": \"cu\u1ed1i tu\u1ea7n\", \"time\": \"17h-22h\", \"amount\": \"750k/h\"}], \"openingHours\": \"M\u1edf c\u1eeda 5h - 23h h\u00e0ng ng\u00e0y\", \"pitchTypes\": [\"S\u00e2n 7\", \"S\u00e2n 5\"], \"pitchCount\": 3, \"surface\": \"c\u1ecf nh\u00e2n t\u1ea1o\", \"lighting\": true, \"parking\": null, \"statusNotice\": null, \"confidence\": 0.9}]}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 2300,
+    "output_tokens": 640,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0
+  }
+}
