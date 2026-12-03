@@ -1,12 +1,14 @@
 {
+  "Brand": {
+    "name": "Sân Chuẩn",
+    "tagline": "Sân đáng tin, kèo đáng tin."
+  },
   "Meta": {
     "title": "Quản lý CLB bóng đá phủi",
-    "description": "Điểm danh, quỹ đội, tiền phạt, phí trận và bình chọn MVP cho đội bóng của bạn.",
-    "tagline": "Sân đáng tin, kèo đáng tin."
+    "description": "Điểm danh, quỹ đội, tiền phạt, phí trận và bình chọn MVP cho đội bóng của bạn."
   },
   "Landing": {
     "Header": {
-      "about": "Giới thiệu",
       "features": "Tính Năng",
       "howItWorks": "Cách Hoạt Động",
       "dashboard": "Bảng điều khiển →",
@@ -30,6 +32,23 @@
         "payment": "Đã nhận thanh toán",
         "updated": "Đã cập nhật phí trận đấu",
         "next": "Trận đấu tiếp theo"
+      },
+      "mockup": {
+        "attendance": {
+          "label": "Điểm danh",
+          "value": "18/22",
+          "trend": "Thứ 7"
+        },
+        "fund": {
+          "label": "Quỹ đội",
+          "value": "4,2 tr ₫",
+          "trend": "+250k ₫"
+        },
+        "upcoming": {
+          "label": "Sắp tới",
+          "value": "Giao hữu",
+          "trend": "CN"
+        }
       }
     },
     "HowItWorks": {
@@ -123,6 +142,502 @@
         "howItWorks": "CÁCH HOẠT ĐỘNG"
       },
       "copyright": "© {brand}. Giữ toàn quyền."
+    }
+  },
+  "Common": {
+    "save": "Lưu",
+    "cancel": "Hủy"
+  },
+  "Actions": {
+    "validationFailed": "Dữ liệu chưa hợp lệ.",
+    "forbidden": "Bạn không có quyền thực hiện thao tác này.",
+    "notFound": "Không tìm thấy dữ liệu.",
+    "conflict": "Thao tác bị trùng hoặc không còn hợp lệ.",
+    "unexpected": "Có lỗi xảy ra, vui lòng thử lại.",
+    "eventsCreated": "Đã tạo sự kiện",
+    "eventsInvalid": "Thông tin sự kiện chưa hợp lệ (tiêu đề, ngày, giờ HH:mm, địa điểm).",
+    "eventsSeasonNotFound": "Mùa giải không tồn tại",
+    "eventsRsvpSaved": "Đã ghi nhận phản hồi",
+    "eventsRsvpClosed": "Sự kiện đã đóng đăng ký",
+    "attendanceAllMarked": "Đã điểm danh cả đội",
+    "attendanceUpdated": "Đã cập nhật",
+    "votingPickThree": "Hãy chọn 3 cầu thủ khác nhau.",
+    "votingSubmitted": "Đã gửi phiếu bầu",
+    "votingAlreadyVoted": "Bạn đã bầu cho trận này rồi",
+    "votingInvalid": "Không thể tự bầu cho mình; hãy chọn 3 cầu thủ khác nhau.",
+    "votingNotFound": "Cầu thủ hoặc trận đấu không hợp lệ",
+    "votingAnnounced": "Đã công bố kết quả cho cả đội",
+    "votingNoVotes": "Chưa có phiếu bầu nào",
+    "fundsTransactionAdded": "Đã ghi giao dịch",
+    "fundsAmountInvalid": "Số tiền phải là số nguyên dương (VND)",
+    "fundsMonthlyCreated": "Đã tạo đợt thu quỹ cho thành viên đang hoạt động",
+    "fundsPenaltyAssigned": "Đã ghi phạt",
+    "fundsPenaltyInvalid": "Cần thành viên, lý do và số tiền hợp lệ",
+    "fundsMarkedPaid": "Đã ghi nhận đã nộp",
+    "fundsAlreadyHandled": "Khoản này đã được xử lý",
+    "fundsWaived": "Đã miễn khoản này",
+    "fundsRemindersSent": "Đã gửi nhắc nhở",
+    "fundsNobodyToRemind": "Mọi người đã nộp đủ",
+    "matchPaymentsReported": "Đã gửi, chờ quản trị viên xác nhận",
+    "matchPaymentsAmountInvalid": "Số tiền phải là số nguyên dương (VND)",
+    "matchPaymentsAlreadyConfirmed": "Khoản phí này đã được xác nhận",
+    "matchPaymentsConfirmed": "Đã xác nhận và ghi vào quỹ",
+    "matchPaymentsAlreadyHandled": "Khoản này đã được xử lý",
+    "matchPaymentsRejected": "Đã từ chối",
+    "seasonsCreated": "Đã tạo mùa giải",
+    "seasonsInvalid": "Cần tên mùa giải và ngày kết thúc không trước ngày bắt đầu",
+    "teamMemberAdded": "Đã thêm thành viên vào CLB",
+    "teamAlreadyMember": "Người này đã là thành viên của CLB",
+    "teamNameEmailRequired": "Cần họ tên và email hợp lệ",
+    "teamRoleUpdated": "Đã cập nhật vai trò",
+    "teamNeedsAdmin": "CLB cần ít nhất một quản trị viên",
+    "teamMemberActivated": "Đã duyệt / kích hoạt thành viên",
+    "teamMemberSuspended": "Đã tạm ngưng thành viên",
+    "teamNeedsActiveAdmin": "CLB cần ít nhất một quản trị viên đang hoạt động",
+    "teamDetailsUpdated": "Đã cập nhật thông tin",
+    "teamMemberRemoved": "Đã xoá thành viên khỏi CLB",
+    "teamLastAdminRemove": "Không thể xoá quản trị viên cuối cùng",
+    "teamLeaveRequested": "Đã gửi yêu cầu rời CLB. Sẽ tự động rời sau 7 ngày nếu chưa được duyệt.",
+    "teamLastAdminLeave": "Quản trị viên cuối cùng không thể rời CLB",
+    "teamLeaveApproved": "Đã duyệt yêu cầu rời CLB",
+    "profileSaved": "Đã lưu hồ sơ",
+    "profileAvatarInvalid": "Ảnh đại diện phải là JPEG, PNG hoặc WebP, tối đa 2 MB",
+    "profileSaveFailed": "Không lưu được hồ sơ",
+    "onboardingNameTooShort": "Tên CLB cần ít nhất 3 ký tự.",
+    "onboardingSportRequired": "Hãy chọn môn thể thao.",
+    "onboardingSameSportClub": "Bạn đã ở trong một CLB cùng môn. Hãy rời CLB đó trước.",
+    "onboardingCreateFailed": "Không tạo được CLB, vui lòng thử lại.",
+    "onboardingJoinSameSport": "Bạn đã ở (hoặc đang chờ duyệt) một CLB cùng môn.",
+    "onboardingClubNotFound": "Không tìm thấy CLB.",
+    "onboardingJoinFailed": "Không gửi được yêu cầu."
+  },
+  "Notifications": {
+    "title": "Thông báo",
+    "markAllRead": "Đánh dấu đã đọc",
+    "empty": "Chưa có thông báo",
+    "messages": {
+      "legacy": "Thông báo cũ",
+      "eventsCreated": "{type, select, match {Trận đấu} other {Buổi tập}} mới: {title}",
+      "votingMvp": "MVP trận {match}: {player}",
+      "fundsMonthlyCreated": "Quỹ mới: {title}, {amount} mỗi người",
+      "fundsPenaltyAssigned": "Bạn bị phạt {amount}: {reason}",
+      "fundsReminder": "Nhắc nộp: {title} ({amount})"
+    }
+  },
+  "Sports": {
+    "football": "Bóng đá",
+    "futsal": "Futsal",
+    "basketball": "Bóng rổ",
+    "volleyball": "Bóng chuyền",
+    "badminton": "Cầu lông",
+    "tennis": "Quần vợt",
+    "pickleball": "Pickleball",
+    "other": "Khác"
+  },
+  "Events": {
+    "title": "Sự kiện",
+    "subtitle": "Trận đấu và buổi tập của CLB.",
+    "back": "← Sự kiện",
+    "type": {
+      "match": "Trận đấu",
+      "training": "Tập luyện"
+    },
+    "detailType": {
+      "match": "Trận đấu",
+      "training": "Buổi tập"
+    },
+    "locationUnknown": "Chưa xác định",
+    "matchFee": "Phí trận: {amount} / người",
+    "rsvpTitle": "Bạn có tham gia?",
+    "rsvpClosed": "Sự kiện đã đóng đăng ký.",
+    "rsvpCounts": "{yes} tham gia · {maybe} chưa chắc · {no} vắng",
+    "rsvpGroup": "Phản hồi tham gia",
+    "rsvp": {
+      "yes": "Tham gia",
+      "maybe": "Chưa chắc",
+      "no": "Vắng"
+    },
+    "responses": "Phản hồi ({count})",
+    "noResponses": "Chưa có ai phản hồi.",
+    "links": {
+      "details": "Chi tiết",
+      "attendance": "Điểm danh",
+      "voting": "Bình chọn MVP",
+      "payments": "Thanh toán",
+      "matchFee": "Phí trận"
+    },
+    "list": {
+      "search": "Tìm kiếm sự kiện...",
+      "typePlaceholder": "Loại sự kiện",
+      "allTypes": "Tất cả loại",
+      "statusPlaceholder": "Trạng thái",
+      "allTime": "Tất cả thời gian",
+      "upcoming": "Sắp tới",
+      "past": "Đã qua",
+      "empty": "Không tìm thấy sự kiện nào."
+    },
+    "form": {
+      "title": "Tạo sự kiện",
+      "eventTitle": "Tiêu đề",
+      "eventTitlePlaceholder": "VD: Giao hữu với FC Bến Nghé",
+      "type": "Loại",
+      "date": "Ngày",
+      "start": "Bắt đầu",
+      "end": "Kết thúc",
+      "location": "Địa điểm",
+      "locationPlaceholder": "Sân hoặc địa chỉ",
+      "season": "Mùa giải (tuỳ chọn)",
+      "noSeason": "Không thuộc mùa giải",
+      "fee": "Phí trận mỗi người (VND, chỉ với trận đấu)",
+      "feePlaceholder": "VD: 100000",
+      "submit": "Tạo sự kiện",
+      "submitting": "Đang tạo..."
+    }
+  },
+  "Attendance": {
+    "title": "Điểm danh",
+    "noMembers": "CLB chưa có thành viên đang hoạt động.",
+    "allPresent": "Tất cả có mặt",
+    "status": {
+      "present": "Có mặt",
+      "absent": "Vắng",
+      "unexpected": "Vắng không báo"
+    },
+    "counts": "{present} có mặt · {absent} vắng · {unexpected} vắng không báo · {unmarked} chưa điểm danh",
+    "rowGroup": "Điểm danh {name}"
+  },
+  "Voting": {
+    "title": "Bình chọn MVP",
+    "subtitle": "Chọn 3 cầu thủ xuất sắc nhất sau mỗi trận. Phiếu được mã hoá; đồng đội không thấy bạn bầu ai.",
+    "noMatches": "Chưa có trận đấu nào đã diễn ra.",
+    "back": "← Bình chọn MVP",
+    "results": "Kết quả ({count} phiếu)",
+    "noVotes": "Chưa có phiếu bầu.",
+    "points": "{total} điểm",
+    "scoringRule": "Hạng 1 = 3 điểm, hạng 2 = 2 điểm, hạng 3 = 1 điểm. Hoà điểm xét số lần hạng 1, rồi hạng 2, rồi hạng 3.",
+    "ballotsTitle": "Chi tiết phiếu (chỉ quản trị viên)",
+    "ballotUnreadable": "Không giải mã được phiếu này.",
+    "announce": "Công bố kết quả",
+    "form": {
+      "title": "Bình chọn MVP",
+      "description": "Vui lòng bình chọn cho 3 cầu thủ xuất sắc nhất trận đấu.",
+      "note": "Lưu ý: Bạn không thể tự bầu chọn cho chính mình và mỗi cầu thủ chỉ được chọn cho một hạng mục.",
+      "rank": {
+        "first": "MVP Hạng 1",
+        "second": "MVP Hạng 2",
+        "third": "MVP Hạng 3"
+      },
+      "rankPoints": "({points} điểm)",
+      "pickPlayer": "Chọn cầu thủ *",
+      "pickPlaceholder": "Chọn cầu thủ...",
+      "alreadyPicked": "(đã chọn)",
+      "reasonQuestion": "Lý do bạn chọn cầu thủ này cho {rank}? *",
+      "reasons": {
+        "defending": "Phòng ngự chắc chắn (cản phá, cắt bóng, phá bóng giải nguy, tranh chấp tay đôi) | Hậu vệ",
+        "saves": "Cứu thua xuất sắc | Thủ môn",
+        "spirit": "Tinh thần thi đấu xuất sắc, truyền cảm hứng cho đội",
+        "skill": "Sáng tạo và kỹ thuật (Qua người, rê dắt thành công, tạo đột biến)",
+        "playmaking": "Đam mê kiến tạo (Tạo ra nhiều cơ hội thành bàn, kiến tạo thành bàn)",
+        "scoring": "Nòng súng chủ lực (Ghi nhiều bàn thắng giúp đội chiến thắng)"
+      },
+      "other": "Mục khác:",
+      "otherPlaceholder": "Nhập lý do khác...",
+      "submit": "Gửi Bình Chọn",
+      "confirmTitle": "Xác nhận bình chọn",
+      "confirmDescription": "Bạn có chắc chắn muốn gửi bình chọn này không? Bạn sẽ không thể thay đổi sau khi gửi.",
+      "cancel": "Hủy",
+      "confirm": "Xác nhận & Gửi",
+      "pickThree": "Hãy chọn đủ 3 cầu thủ",
+      "distinct": "Mỗi hạng phải là một cầu thủ khác nhau"
+    }
+  },
+  "Funds": {
+    "title": "Quỹ đội",
+    "balance": "Số dư quỹ",
+    "totalIn": "Tổng thu",
+    "totalOut": "Tổng chi",
+    "myDues": "Khoản bạn cần nộp",
+    "due": "hạn {date}",
+    "recordTitle": "Ghi thu / chi",
+    "recentTitle": "Giao dịch gần đây",
+    "noTransactions": "Chưa có giao dịch.",
+    "income": "Thu",
+    "expense": "Chi",
+    "topContributors": "Đóng góp nhiều nhất",
+    "noContributors": "Chưa có khoản thu nào gắn thành viên.",
+    "noMonthly": "Chưa có đợt thu quỹ nào.",
+    "noPenalties": "Chưa có khoản phạt nào.",
+    "tabs": {
+      "overview": "Tổng quan",
+      "monthly": "Quỹ hàng tháng",
+      "penalties": "Tiền phạt"
+    },
+    "money": {
+      "amount": "Số tiền (VND)",
+      "placeholder": "VD: 150000"
+    },
+    "transactionForm": {
+      "type": "Loại",
+      "date": "Ngày",
+      "category": "Hạng mục",
+      "categoryPlaceholder": "VD: Tiền sân, nước, áo",
+      "member": "Thành viên (khoản thu)",
+      "noMember": "Không gắn thành viên",
+      "note": "Ghi chú",
+      "submit": "Ghi giao dịch"
+    },
+    "penaltyForm": {
+      "member": "Thành viên",
+      "chooseMember": "Chọn thành viên",
+      "reason": "Lý do",
+      "reasonPlaceholder": "VD: Đi muộn",
+      "dueDate": "Hạn nộp (mặc định 7 ngày)",
+      "submit": "Ghi phạt"
+    },
+    "monthlyForm": {
+      "title": "Tên đợt thu",
+      "titlePlaceholder": "VD: Quỹ tháng 12/2026",
+      "perMember": "Mỗi người (VND)",
+      "dueDate": "Hạn nộp",
+      "submit": "Tạo đợt thu cho cả đội"
+    },
+    "requests": {
+      "status": {
+        "unpaid": "Chưa nộp",
+        "paid": "Đã nộp",
+        "waived": "Được miễn"
+      },
+      "paidCount": "{paid}/{total} đã nộp",
+      "progress": "Tiến độ thu {title}",
+      "remind": "Nhắc {count} người chưa nộp",
+      "markPaid": "Đã nộp",
+      "waive": "Miễn"
+    }
+  },
+  "MatchPayments": {
+    "title": "Phí trận",
+    "perPerson": "{fee} / người",
+    "summary": "{count} đã xác nhận · đã thu {collected}",
+    "status": {
+      "pending": "Chờ xác nhận",
+      "paid": "Đã xác nhận",
+      "overdue": "Quá hạn",
+      "rejected": "Bị từ chối"
+    },
+    "amountLabel": "Số tiền đã chuyển (VND)",
+    "referenceLabel": "Mã/nội dung chuyển khoản",
+    "referencePlaceholder": "VD: MB 1234 Tuan tien san",
+    "resend": "Gửi lại",
+    "iPaid": "Tôi đã chuyển tiền",
+    "rejectedWithNote": "Bị từ chối: {note}",
+    "empty": "Chưa ai báo đã nộp.",
+    "confirm": "Xác nhận",
+    "reject": "Từ chối",
+    "rejectPrompt": "Lý do từ chối?"
+  },
+  "Seasons": {
+    "title": "Mùa giải & bảng xếp hạng",
+    "scoring": "Điểm = điểm MVP (hạng 1/2/3 = {first}/{second}/{third}) + điểm chuyên cần (có mặt = {present} ÷ {divisor}).",
+    "createTitle": "Tạo mùa giải",
+    "chooseSeason": "Chọn mùa giải",
+    "all": "Tất cả",
+    "noMembers": "Chưa có thành viên đang hoạt động.",
+    "columns": {
+      "player": "Cầu thủ",
+      "mvp": "MVP",
+      "present": "Có mặt",
+      "attendance": "Chuyên cần",
+      "total": "Tổng"
+    },
+    "form": {
+      "name": "Tên mùa giải",
+      "namePlaceholder": "VD: Mùa xuân 2027",
+      "start": "Bắt đầu",
+      "end": "Kết thúc",
+      "submit": "Tạo mùa giải"
+    }
+  },
+  "Calendar": {
+    "title": "Lịch",
+    "previousMonth": "Tháng trước",
+    "nextMonth": "Tháng sau",
+    "match": "Trận đấu",
+    "training": "Buổi tập",
+    "weekdays": {
+      "mon": "T2",
+      "tue": "T3",
+      "wed": "T4",
+      "thu": "T5",
+      "fri": "T6",
+      "sat": "T7",
+      "sun": "CN"
+    }
+  },
+  "Reports": {
+    "attendance": {
+      "title": "Báo cáo điểm danh",
+      "summary": "{events} sự kiện · thành viên đang hoạt động của CLB",
+      "empty": "Chưa có dữ liệu.",
+      "columns": {
+        "member": "Thành viên",
+        "present": "Có mặt",
+        "absent": "Vắng",
+        "unexpected": "Vắng không báo",
+        "rate": "Tỉ lệ"
+      }
+    }
+  },
+  "Team": {
+    "status": {
+      "active": "Hoạt động",
+      "inactive": "Tạm ngưng",
+      "pending_approval": "Chờ duyệt",
+      "leaving": "Xin rời đội"
+    },
+    "card": {
+      "confirmLeave": "Rời CLB? Yêu cầu sẽ tự duyệt sau 7 ngày nếu quản trị viên chưa xử lý.",
+      "leave": "Rời đội",
+      "approve": "Duyệt",
+      "confirmApproveLeave": "Duyệt cho {name} rời CLB?",
+      "approveLeave": "Duyệt rời đội",
+      "revokeAdmin": "Bỏ quyền quản trị",
+      "grantAdmin": "Cấp quyền quản trị",
+      "editLabel": "Sửa thông tin {name}",
+      "editTitle": "Sửa thông tin thành viên",
+      "name": "Họ và tên",
+      "position": "Vị trí",
+      "positionPlaceholder": "VD: Tiền đạo",
+      "save": "Lưu",
+      "removeLabel": "Xoá {name} khỏi CLB",
+      "confirmRemove": "Xoá {name} khỏi CLB?"
+    },
+    "list": {
+      "title": "Thành viên",
+      "summary": "{active} thành viên • {admins} quản trị viên",
+      "searchLabel": "Tìm thành viên",
+      "searchPlaceholder": "Tìm kiếm thành viên...",
+      "pending": "Yêu cầu tham gia",
+      "admins": "Ban quản lý",
+      "noAdmins": "Không tìm thấy quản trị viên.",
+      "players": "Cầu thủ",
+      "noPlayers": "Không tìm thấy cầu thủ nào."
+    },
+    "add": {
+      "title": "Thêm thành viên mới",
+      "name": "Họ và tên *",
+      "namePlaceholder": "Nhập họ và tên",
+      "email": "Email *",
+      "emailPlaceholder": "Nhập địa chỉ email",
+      "position": "Vị trí (tuỳ chọn)",
+      "positionPlaceholder": "VD: Tiền đạo, Tiền vệ",
+      "submit": "Thêm thành viên"
+    },
+    "profile": {
+      "back": "Thành viên",
+      "roleAdmin": "Quản trị viên",
+      "roleMember": "Thành viên",
+      "joined": "tham gia {date}",
+      "position": "Vị trí",
+      "email": "Email",
+      "phone": "Điện thoại"
+    }
+  },
+  "Shell": {
+    "roles": {
+      "admin": "Quản trị",
+      "member": "Thành viên"
+    },
+    "openMenu": "Mở menu",
+    "signOut": "Đăng xuất",
+    "nav": {
+      "dashboard": "Tổng quan",
+      "team": "Thành viên",
+      "events": "Sự kiện",
+      "calendar": "Lịch",
+      "voting": "Bình chọn MVP",
+      "seasons": "Mùa giải",
+      "funds": "Quỹ đội",
+      "reports": "Báo cáo"
+    },
+    "noClub": "Chưa chọn CLB",
+    "switchClub": "Đổi CLB",
+    "selected": "Đang chọn",
+    "createOrJoin": "Tạo hoặc tham gia CLB khác",
+    "menu": "Menu",
+    "profile": "Hồ sơ",
+    "language": {
+      "label": "Ngôn ngữ",
+      "vi": "Tiếng Việt",
+      "en": "English"
+    }
+  },
+  "Profile": {
+    "title": "Hồ sơ của tôi",
+    "form": {
+      "title": "Thông tin cá nhân",
+      "avatar": "Ảnh đại diện",
+      "avatarHint": "JPEG, PNG hoặc WebP, tối đa 2 MB.",
+      "name": "Họ và tên",
+      "email": "Email (quản lý bởi tài khoản đăng nhập)",
+      "position": "Vị trí",
+      "phone": "Số điện thoại (chỉ quản trị viên CLB thấy)",
+      "dateOfBirth": "Ngày sinh",
+      "saving": "Đang lưu...",
+      "save": "Lưu thay đổi"
+    }
+  },
+  "Dashboard": {
+    "title": "Tổng quan",
+    "greeting": "Chào {name}.",
+    "balance": "Số dư quỹ",
+    "activeMembers": "Thành viên hoạt động",
+    "upcomingEvents": "Sự kiện sắp tới",
+    "nextEvent": "Gần nhất: {date}",
+    "youOwe": "Bạn cần nộp",
+    "dueCount": "{count} khoản",
+    "noDues": "Không còn khoản nào",
+    "recentAttendance": "Có mặt ở các buổi gần đây",
+    "noPastEvents": "Chưa có buổi nào đã diễn ra.",
+    "attendanceChartLabel": "Số người có mặt theo buổi",
+    "upcoming": "Sắp tới",
+    "noSchedule": "Chưa có lịch.",
+    "createEvent": "Tạo sự kiện",
+    "recentTransactions": "Giao dịch gần đây",
+    "noTransactions": "Chưa có giao dịch.",
+    "expense": "Chi",
+    "income": "Thu"
+  },
+  "Onboarding": {
+    "title": "Chào mừng",
+    "intro": "Bạn tham gia với vai trò nào? Có thể tạo hoặc tham gia thêm CLB khác sau.",
+    "options": {
+      "player": "Tôi là cầu thủ",
+      "playerHint": "Tìm CLB của bạn và gửi yêu cầu tham gia.",
+      "manager": "Tôi quản lý đội",
+      "managerHint": "Tạo CLB mới, bạn sẽ là quản trị viên."
+    },
+    "create": {
+      "name": "Tên CLB",
+      "namePlaceholder": "VD: FC Bến Nghé",
+      "sport": "Môn thể thao",
+      "description": "Giới thiệu (tuỳ chọn)",
+      "descriptionPlaceholder": "Đá sân 7 tối thứ 3, quận 1",
+      "back": "Quay lại",
+      "creating": "Đang tạo...",
+      "submit": "Tạo CLB"
+    },
+    "search": {
+      "nameLabel": "Tên CLB",
+      "placeholder": "Tìm theo tên CLB...",
+      "sportLabel": "Môn thể thao",
+      "allSports": "Tất cả môn",
+      "join": "Xin tham gia",
+      "empty": "Không tìm thấy CLB công khai nào.",
+      "back": "Quay lại"
+    },
+    "pending": {
+      "title": "Đang chờ duyệt",
+      "body": "Yêu cầu tham gia {clubs} đã được gửi tới quản trị viên. Bạn sẽ vào được bảng điều khiển ngay khi được duyệt."
     }
   }
 }

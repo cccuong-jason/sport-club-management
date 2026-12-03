@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Clock, Search, Shield, Users } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -58,6 +59,7 @@ function Group({
 }
 
 export function TeamList({ members, isAdmin, currentUserId }: TeamListProps) {
+  const t = useTranslations('Team.list')
   const [searchTerm, setSearchTerm] = useState('')
   const q = searchTerm.trim().toLowerCase()
   const filtered = members.filter(
@@ -73,16 +75,16 @@ export function TeamList({ members, isAdmin, currentUserId }: TeamListProps) {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
-          <h1 className="font-heading text-3xl uppercase">Thành viên</h1>
+          <h1 className="font-heading text-3xl uppercase">{t('title')}</h1>
           <p className="mt-1 text-muted-foreground">
-            {activeCount} thành viên • {adminCount} quản trị viên
+            {t('summary', { active: activeCount, admins: adminCount })}
           </p>
         </div>
         <div className="relative w-full md:w-64">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden />
           <Input
-            aria-label="Tìm thành viên"
-            placeholder="Tìm kiếm thành viên..."
+            aria-label={t('searchLabel')}
+            placeholder={t('searchPlaceholder')}
             className="pl-8"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -94,7 +96,7 @@ export function TeamList({ members, isAdmin, currentUserId }: TeamListProps) {
 
       {isAdmin && pending.length > 0 && (
         <Group
-          title="Yêu cầu tham gia"
+          title={t('pending')}
           icon={Clock}
           members={pending}
           empty=""
@@ -105,18 +107,18 @@ export function TeamList({ members, isAdmin, currentUserId }: TeamListProps) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Group
-          title="Ban quản lý"
+          title={t('admins')}
           icon={Shield}
           members={admins}
-          empty="Không tìm thấy quản trị viên."
+          empty={t('noAdmins')}
           isAdmin={isAdmin}
           currentUserId={currentUserId}
         />
         <Group
-          title="Cầu thủ"
+          title={t('players')}
           icon={Users}
           members={players}
-          empty="Không tìm thấy cầu thủ nào."
+          empty={t('noPlayers')}
           isAdmin={isAdmin}
           currentUserId={currentUserId}
         />

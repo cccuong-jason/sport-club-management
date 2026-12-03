@@ -1,21 +1,26 @@
 'use client'
 
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { usePathname, useRouter } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 
 const LOCALES = [
-  { code: 'vi', short: 'VI', label: 'Tiếng Việt' },
-  { code: 'en', short: 'EN', label: 'English' },
+  { code: 'vi', short: 'VI' },
+  { code: 'en', short: 'EN' },
 ] as const
 
 /** Two plain buttons: no dropdown runtime on public pages. */
 export function LanguageSwitcher() {
   const locale = useLocale()
+  const t = useTranslations('Shell.language')
   const router = useRouter()
   const pathname = usePathname()
   return (
-    <div className="flex items-center rounded-md border text-xs" role="group" aria-label="Ngôn ngữ">
+    <div
+      className="flex items-center rounded-md border text-xs"
+      role="group"
+      aria-label={t('label')}
+    >
       {LOCALES.map((l) => (
         <button
           key={l.code}
@@ -31,7 +36,7 @@ export function LanguageSwitcher() {
           )}
         >
           {l.short}
-          <span className="sr-only"> {l.label}</span>
+          <span className="sr-only"> {t(l.code)}</span>
         </button>
       ))}
     </div>

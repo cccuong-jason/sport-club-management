@@ -2,12 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { DomainError, getOwnProfile, prepareImageUpload, updateOwnProfile } from '@scm/core'
-import { str } from '@/lib/server/action'
+import { fail, str, type ActionResult } from '@/lib/server/action'
 import { getDb } from '@/lib/server/db'
 import { requireSession } from '@/lib/server/session'
 import { getStorage } from '@/lib/server/storage'
 
-export async function updateProfile(formData: FormData) {
+export async function updateProfile(formData: FormData): Promise<ActionResult> {
   const session = await requireSession()
   const db = await getDb()
   try {
@@ -37,18 +37,12 @@ export async function updateProfile(formData: FormData) {
         .delete(previous)
         .catch(() => undefined)
     revalidatePath('/', 'layout')
-    return { success: true, message: 'Đã lưu hồ sơ' }
+    return { success: true, code: 'profileSaved' }
   } catch (err) {
     if (err instanceof DomainError) {
-      return {
-        success: false,
-        message:
-          err.code === 'validation_failed'
-            ? 'Ảnh đại diện phải là JPEG, PNG hoặc WebP, tối đa 2 MB'
-            : 'Không lưu được hồ sơ',
-      }
+      return fail(err.code === 'validation_failed' ? 'profileAvatarInvalid' : 'profileSaveFailed')
     }
     console.error('[profile]', err)
-    return { success: false, message: 'Có lỗi xảy ra, vui lòng thử lại.' }
+    return fail('unexpected')
   }
 }

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { DomainError, getAttendanceSheet, getEvent } from '@scm/core'
 import { AttendanceSheet } from '@/components/attendance/AttendanceSheet'
 import { Link } from '@/i18n/routing'
@@ -15,6 +16,8 @@ export default async function AttendancePage(props: { params: Promise<{ eventId:
     throw e
   })
   const rows = await getAttendanceSheet(db, ctx, eventId)
+  const t = await getTranslations('Attendance')
+  const locale = await getLocale()
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
@@ -22,13 +25,13 @@ export default async function AttendancePage(props: { params: Promise<{ eventId:
         ← {event.title}
       </Link>
       <div>
-        <h1 className="font-heading text-3xl uppercase">Điểm danh</h1>
+        <h1 className="font-heading text-3xl uppercase">{t('title')}</h1>
         <p className="text-muted-foreground">
-          {event.title} · {formatDate(event.startsAt, { weekday: true })}
+          {event.title} · {formatDate(event.startsAt, locale, { weekday: true })}
         </p>
       </div>
       {rows.length === 0 ? (
-        <p className="text-muted-foreground">CLB chưa có thành viên đang hoạt động.</p>
+        <p className="text-muted-foreground">{t('noMembers')}</p>
       ) : (
         <AttendanceSheet
           eventId={event.id}

@@ -6,7 +6,6 @@ import { ThemeProvider } from '@/components/theme-provider'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
-import { BRAND } from '@scm/contract'
 
 const display = Anton({
   subsets: ['latin', 'vietnamese'],
@@ -29,9 +28,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: 'Meta' })
+  const brand = (await getTranslations({ locale, namespace: 'Brand' }))('name')
   return {
-    applicationName: BRAND.name,
-    title: { default: `${BRAND.name} · ${t('title')}`, template: `%s · ${BRAND.name}` },
+    applicationName: brand,
+    title: { default: `${brand} · ${t('title')}`, template: `%s · ${brand}` },
     description: t('description'),
   }
 }

@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useTransition } from 'react'
 import { Search } from 'lucide-react'
-import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
+import { useActionToast } from '@/hooks/use-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { SPORT_LABELS } from '@/lib/format'
+import { SPORTS, isSport } from '@/lib/format'
 import { joinClubAction, searchClubsAction } from './actions'
 
 type Club = { id: string; name: string; sport: string }
@@ -16,9 +17,12 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
   const [results, setResults] = useState<Club[]>([])
   const [searching, setSearching] = useState(false)
   const [joining, start] = useTransition()
+  const t = useTranslations('Onboarding.search')
+  const tSport = useTranslations('Sports')
+  const show = useActionToast()
 
   useEffect(() => {
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       setSearching(true)
       try {
         const r = await searchClubsAction(query, sport === 'all' ? undefined : sport)
@@ -27,7 +31,7 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
         setSearching(false)
       }
     }, 350)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [query, sport])
 
   return (
@@ -36,23 +40,23 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden />
           <Input
-            aria-label="Tên CLB"
-            placeholder="Tìm theo tên CLB..."
+            aria-label={t('nameLabel')}
+            placeholder={t('placeholder')}
             className="h-11 pl-9"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
         <select
-          aria-label="Môn thể thao"
+          aria-label={t('sportLabel')}
           value={sport}
           onChange={(e) => setSport(e.target.value)}
           className="h-11 rounded-md border border-input bg-background px-3 text-sm"
         >
-          <option value="all">Tất cả môn</option>
-          {Object.entries(SPORT_LABELS).map(([v, l]) => (
+          <option value="all">{t('allSports')}</option>
+          {SPORTS.map((v) => (
             <option key={v} value={v}>
-              {l}
+              {tSport(v)}
             </option>
           ))}
         </select>
@@ -65,29 +69,31 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
           >
             <div>
               <p className="font-semibold">{c.name}</p>
-              <p className="text-xs text-muted-foreground">{SPORT_LABELS[c.sport] ?? c.sport}</p>
+              <p className="text-xs text-muted-foreground">
+                {isSport(c.sport) ? tSport(c.sport) : c.sport}
+              </p>
             </div>
             <Button
               disabled={joining}
               onClick={() =>
                 start(async () => {
                   const r = await joinClubAction(c.id)
-                  if (r && !r.success) toast.error(r.message)
+                  if (r && !r.success) show(r)
                 })
               }
             >
-              Xin tham gia
+              {t('join')}
             </Button>
           </li>
         ))}
       </ul>
       {!searching && results.length === 0 && (
         <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
-          Không tìm thấy CLB công khai nào.
+          {t('empty')}
         </p>
       )}
       <Button variant="outline" onClick={onBack}>
-        Quay lại
+        {t('back')}
       </Button>
     </div>
   )

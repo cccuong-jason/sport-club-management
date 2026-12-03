@@ -13,8 +13,8 @@ export async function createSeason(formData: FormData) {
         endDate: str(formData, 'endDate'),
       }),
     {
-      success: 'Đã tạo mùa giải',
-      validation_failed: 'Cần tên mùa giải và ngày kết thúc không trước ngày bắt đầu',
+      success: 'seasonsCreated',
+      validation_failed: 'seasonsInvalid',
     },
   )
   revalidatePath('/seasons')

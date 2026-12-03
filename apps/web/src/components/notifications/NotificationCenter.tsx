@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   getNotifications,
   markAsRead,
@@ -14,11 +15,21 @@ import {
 import { cn } from '@/lib/utils'
 import { Link } from '@/i18n/routing'
 import { formatRelative } from '@/lib/format'
+import { messageValues } from '@/lib/message-values'
+import type { NotificationKey } from '@/lib/action-result'
 
 export function NotificationCenter() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [isOpen, setIsOpen] = useState(false)
+  const t = useTranslations('Notifications')
+  const locale = useLocale()
+
+  /** Stored keys from an older release fall back to a generic line. */
+  const text = (n: NotificationItem) => {
+    const key = `messages.${n.messageKey}` as `messages.${NotificationKey}`
+    return t.has(key) ? t(key, messageValues(n.params)) : t('messages.legacy')
+  }
 
   const fetchNotifications = async () => {
     const data = await getNotifications()
@@ -53,12 +64,12 @@ export function NotificationCenter() {
           {unreadCount > 0 && (
             <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-danger ring-2 ring-background" />
           )}
-          <span className="sr-only">Thông báo</span>
+          <span className="sr-only">{t('title')}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-0" align="end">
         <div className="flex items-center justify-between p-4 border-b">
-          <h4 className="font-semibold leading-none">Thông báo</h4>
+          <h4 className="font-semibold leading-none">{t('title')}</h4>
           {unreadCount > 0 && (
             <Button
               variant="ghost"
@@ -66,13 +77,13 @@ export function NotificationCenter() {
               className="h-auto px-2 text-xs"
               onClick={handleMarkAllRead}
             >
-              Đánh dấu đã đọc
+              {t('markAllRead')}
             </Button>
           )}
         </div>
         <ScrollArea className="h-[300px]">
           {notifications.length === 0 ? (
-            <div className="p-4 text-center text-sm text-muted-foreground">Chưa có thông báo</div>
+            <div className="p-4 text-center text-sm text-muted-foreground">{t('empty')}</div>
           ) : (
             <div className="grid gap-1">
               {notifications.map((notification) => (
@@ -92,10 +103,10 @@ export function NotificationCenter() {
                           className="hover:underline"
                           onClick={() => setIsOpen(false)}
                         >
-                          {notification.message}
+                          {text(notification)}
                         </Link>
                       ) : (
-                        notification.message
+                        text(notification)
                       )}
                     </p>
                     {!notification.read && (
@@ -103,7 +114,7 @@ export function NotificationCenter() {
                     )}
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    {formatRelative(notification.createdAt)}
+                    {formatRelative(notification.createdAt, locale)}
                   </span>
                 </div>
               ))}

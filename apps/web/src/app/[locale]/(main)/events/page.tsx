@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { listEvents, listSeasons } from '@scm/core'
 import { CreateEventForm } from '@/components/events/CreateEventForm'
 import { EventsList } from '@/components/events/EventsList'
@@ -9,12 +10,13 @@ export default async function EventsPage() {
   const db = await getDb()
   const [events, seasons] = await Promise.all([listEvents(db, ctx), listSeasons(db, ctx)])
   const isAdmin = ctx.role === 'admin'
+  const t = await getTranslations('Events')
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-heading text-3xl uppercase">Sự kiện</h1>
-        <p className="text-muted-foreground">Trận đấu và buổi tập của CLB.</p>
+        <h1 className="font-heading text-3xl uppercase">{t('title')}</h1>
+        <p className="text-muted-foreground">{t('subtitle')}</p>
       </div>
       {isAdmin && <CreateEventForm seasons={seasons.map((s) => ({ id: s.id, name: s.name }))} />}
       <EventsList

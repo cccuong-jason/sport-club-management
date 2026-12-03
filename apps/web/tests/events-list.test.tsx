@@ -97,25 +97,28 @@ test('filters events by search term, type, and status', async () => {
   expect(screen.getByText('Morning Training')).toBeInTheDocument()
   expect(screen.getByText('Cup Match')).toBeInTheDocument()
 
-  await user.type(screen.getByPlaceholderText('Tìm kiếm sự kiện...'), 'cup')
+  await user.type(screen.getByPlaceholderText('Events.list.search'), 'cup')
   expect(screen.queryByText('Morning Training')).not.toBeInTheDocument()
   expect(screen.getByText('Cup Match')).toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: 'Tập luyện' }))
-  expect(screen.getByText('Không tìm thấy sự kiện nào.')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Events.type.training' }))
+  expect(screen.getByText('Events.list.empty')).toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: 'Tất cả loại' }))
-  await user.click(screen.getByRole('button', { name: 'Đã qua' }))
+  await user.click(screen.getByRole('button', { name: 'Events.list.allTypes' }))
+  await user.click(screen.getByRole('button', { name: 'Events.list.past' }))
   expect(screen.getByText('Cup Match')).toBeInTheDocument()
 })
 
 test('shows match-specific actions and fallback location text', () => {
   render(<EventsList events={[{ ...events[1], location: undefined }]} />)
 
-  expect(screen.getByRole('link', { name: 'Bình chọn MVP' })).toHaveAttribute('href', '/voting/2')
-  expect(screen.getByRole('link', { name: 'Thanh toán' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Events.links.voting' })).toHaveAttribute(
+    'href',
+    '/voting/2',
+  )
+  expect(screen.getByRole('link', { name: 'Events.links.payments' })).toHaveAttribute(
     'href',
     '/match-payments/2',
   )
-  expect(screen.getByText('Chưa xác định')).toBeInTheDocument()
+  expect(screen.getByText('Events.locationUnknown')).toBeInTheDocument()
 })

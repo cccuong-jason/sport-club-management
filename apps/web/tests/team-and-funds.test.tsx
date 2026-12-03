@@ -69,9 +69,9 @@ test('FundsTabs switches between content panes', async () => {
   )
 
   expect(screen.getByText('Overview panel')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Quỹ hàng tháng' }))
+  await user.click(screen.getByRole('button', { name: 'Funds.tabs.monthly' }))
   expect(screen.getByText('Monthly panel')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Tiền phạt' }))
+  await user.click(screen.getByRole('button', { name: 'Funds.tabs.penalties' }))
   expect(screen.getByText('Penalty panel')).toBeInTheDocument()
 })
 
@@ -85,7 +85,7 @@ test('TeamList groups members, filters by search, and shows the admin tools', as
         {
           userId: '1',
           name: 'Alice',
-          position: 'Thủ môn',
+          position: 'Goalkeeper',
           photoUrl: null,
           role: 'admin',
           status: 'active',
@@ -93,7 +93,7 @@ test('TeamList groups members, filters by search, and shows the admin tools', as
         {
           userId: '2',
           name: 'Bob',
-          position: 'Tiền đạo',
+          position: 'Striker',
           photoUrl: null,
           role: 'member',
           status: 'active',
@@ -102,14 +102,14 @@ test('TeamList groups members, filters by search, and shows the admin tools', as
     />,
   )
 
-  expect(screen.getByText('2 thành viên • 1 quản trị viên')).toBeInTheDocument()
+  expect(screen.getByText('Team.list.summary')).toBeInTheDocument()
   expect(screen.getByText('Add member form')).toBeInTheDocument()
   expect(screen.getByText('Alice')).toBeInTheDocument()
   expect(screen.getByText('Bob')).toBeInTheDocument()
 
-  await user.type(screen.getByPlaceholderText('Tìm kiếm thành viên...'), 'thủ môn')
+  await user.type(screen.getByPlaceholderText('Team.list.searchPlaceholder'), 'goalkeeper')
   expect(screen.getByText('Alice')).toBeInTheDocument()
-  expect(screen.getByText('Không tìm thấy cầu thủ nào.')).toBeInTheDocument()
+  expect(screen.getByText('Team.list.noPlayers')).toBeInTheDocument()
 })
 
 test('TeamList hides admin tools for regular members', () => {

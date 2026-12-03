@@ -1,5 +1,7 @@
 // Local lint rules for this repo. Kept tiny and dependency-free.
 
+import { hasVietnamese } from '../vietnamese.mjs'
+
 const HEX = /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})(?![0-9a-z_-])/i
 // Color functions are allowed only when they wrap a token: hsl(var(--action)).
 const COLOR_FN = /(?<![a-z])(?:rgba?|hsla?|oklch|oklab|hwb|lab|lch)\(\s*(?!var\()/i
@@ -75,9 +77,54 @@ const clientNoServerCore = {
   },
 }
 
+/**
+ * Code is English. Vietnamese (user-facing copy) lives only in apps/web/src/messages/*.json
+ * and reaches the UI through next-intl. Checks strings, template literals, JSX text,
+ * identifiers and comments.
+ */
+const noVietnamese = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Disallow Vietnamese text in source files' },
+    schema: [],
+    messages: {
+      vi: 'Vietnamese in {{kind}}. Put user-facing copy in apps/web/src/messages/{vi,en}.json and use next-intl; write code and comments in English.',
+    },
+  },
+  create(context) {
+    const report = (node, kind, text) => {
+      if (hasVietnamese(text)) context.report({ node, messageId: 'vi', data: { kind } })
+    }
+    return {
+      Program() {
+        for (const c of context.sourceCode.getAllComments()) {
+          if (hasVietnamese(c.value))
+            context.report({ loc: c.loc, messageId: 'vi', data: { kind: 'a comment' } })
+        }
+      },
+      Literal(node) {
+        report(node, 'a string literal', node.raw ?? String(node.value))
+      },
+      TemplateElement(node) {
+        report(node, 'a template literal', node.value.raw)
+      },
+      JSXText(node) {
+        report(node, 'JSX text', node.value)
+      },
+      Identifier(node) {
+        report(node, 'an identifier', node.name)
+      },
+      JSXIdentifier(node) {
+        report(node, 'an identifier', node.name)
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: 'eslint-plugin-scm' },
   rules: {
+    'no-vietnamese': noVietnamese,
     'no-color-literals': noColorLiterals,
     'client-no-server-core': clientNoServerCore,
   },

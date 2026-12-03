@@ -15,6 +15,20 @@
       "when": 1796238392288,
       "tag": "0001_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796270248977,
+      "tag": "0002_notification_message_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796270249496,
+      "tag": "0003_drop_notification_message",
+      "breakpoints": true
     }
   ]
 }

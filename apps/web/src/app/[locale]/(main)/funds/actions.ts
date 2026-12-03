@@ -8,20 +8,17 @@ import {
   createMonthlyFund as createMonthlyFundRepo,
   listPaymentRequests,
   markRecordPaid,
-  notify,
   parseVnd,
   waiveRecord,
 } from '@scm/core'
-import { formatVnd } from '@/lib/format'
 import { clubAction, str } from '@/lib/server/action'
+import { notify } from '@/lib/server/notify'
 
 function amountOf(formData: FormData) {
   const n = parseVnd(str(formData, 'amount'))
   if (n === null) throw new DomainError('validation_failed', 'Invalid amount')
   return n
 }
-
-const AMOUNT_MSG = 'Số tiền phải là số nguyên dương (VND)'
 
 export async function addTransaction(formData: FormData) {
   const r = await clubAction(
@@ -34,7 +31,7 @@ export async function addTransaction(formData: FormData) {
         reason: str(formData, 'reason') || null,
         memberId: str(formData, 'memberId') || null,
       }),
-    { success: 'Đã ghi giao dịch', validation_failed: AMOUNT_MSG },
+    { success: 'fundsTransactionAdded', validation_failed: 'fundsAmountInvalid' },
   )
   revalidatePath('/funds')
   return r
@@ -52,11 +49,12 @@ export async function createMonthlyFund(formData: FormData) {
       })
       await notify(db, ctx, {
         to: 'members',
-        message: `Quỹ mới: ${title}, ${formatVnd(amount)} mỗi người`,
+        messageKey: 'fundsMonthlyCreated',
+        params: { title, amount },
         link: '/funds',
       })
     },
-    { success: 'Đã tạo đợt thu quỹ cho thành viên đang hoạt động', validation_failed: AMOUNT_MSG },
+    { success: 'fundsMonthlyCreated', validation_failed: 'fundsAmountInvalid' },
   )
   revalidatePath('/funds')
   return r
@@ -77,11 +75,12 @@ export async function assignPenalty(formData: FormData) {
       await notify(db, ctx, {
         to: [userId],
         type: 'warning',
-        message: `Bạn bị phạt ${formatVnd(amount)}: ${reason}`,
+        messageKey: 'fundsPenaltyAssigned',
+        params: { amount, reason },
         link: '/funds',
       })
     },
-    { success: 'Đã ghi phạt', validation_failed: 'Cần thành viên, lý do và số tiền hợp lệ' },
+    { success: 'fundsPenaltyAssigned', validation_failed: 'fundsPenaltyInvalid' },
   )
   revalidatePath('/funds')
   return r
@@ -90,8 +89,8 @@ export async function assignPenalty(formData: FormData) {
 /** Ledger entry and record update in one transaction (see core markRecordPaid). */
 export async function markRecordAsPaid(recordId: string) {
   const r = await clubAction((db, ctx) => markRecordPaid(db, ctx, recordId), {
-    success: 'Đã ghi nhận đã nộp',
-    conflict: 'Khoản này đã được xử lý',
+    success: 'fundsMarkedPaid',
+    conflict: 'fundsAlreadyHandled',
   })
   revalidatePath('/funds')
   return r
@@ -99,7 +98,7 @@ export async function markRecordAsPaid(recordId: string) {
 
 export async function waive(recordId: string) {
   const r = await clubAction((db, ctx) => waiveRecord(db, ctx, recordId), {
-    success: 'Đã miễn khoản này',
+    success: 'fundsWaived',
   })
   revalidatePath('/funds')
   return r
@@ -121,10 +120,11 @@ export async function sendReminders(requestId: string) {
       await notify(db, ctx, {
         to: unpaid,
         type: 'warning',
-        message: `Nhắc nộp: ${req.title} (${formatVnd(req.amount)})`,
+        messageKey: 'fundsReminder',
+        params: { title: req.title, amount: req.amount },
         link: '/funds',
       })
     },
-    { success: 'Đã gửi nhắc nhở', conflict: 'Mọi người đã nộp đủ' },
+    { success: 'fundsRemindersSent', conflict: 'fundsNobodyToRemind' },
   )
 }

@@ -27,9 +27,9 @@ export async function addMember(formData: FormData) {
           position: str(formData, 'position') || null,
         }),
       {
-        success: 'Đã thêm thành viên vào CLB',
-        conflict: 'Người này đã là thành viên của CLB',
-        validation_failed: 'Cần họ tên và email hợp lệ',
+        success: 'teamMemberAdded',
+        conflict: 'teamAlreadyMember',
+        validation_failed: 'teamNameEmailRequired',
       },
     ),
   )
@@ -39,8 +39,8 @@ export async function setRole(formData: FormData) {
   const role = str(formData, 'role') === 'admin' ? 'admin' : 'member'
   return done(
     await clubAction((db, ctx) => setMemberRole(db, ctx, str(formData, 'userId'), role), {
-      success: 'Đã cập nhật vai trò',
-      conflict: 'CLB cần ít nhất một quản trị viên',
+      success: 'teamRoleUpdated',
+      conflict: 'teamNeedsAdmin',
     }),
   )
 }
@@ -49,8 +49,8 @@ export async function setStatus(formData: FormData) {
   const status = str(formData, 'status') === 'inactive' ? 'inactive' : 'active'
   return done(
     await clubAction((db, ctx) => setMemberStatus(db, ctx, str(formData, 'userId'), status), {
-      success: status === 'active' ? 'Đã duyệt / kích hoạt thành viên' : 'Đã tạm ngưng thành viên',
-      conflict: 'CLB cần ít nhất một quản trị viên đang hoạt động',
+      success: status === 'active' ? 'teamMemberActivated' : 'teamMemberSuspended',
+      conflict: 'teamNeedsActiveAdmin',
     }),
   )
 }
@@ -64,7 +64,7 @@ export async function updateMemberDetails(formData: FormData) {
           name: str(formData, 'name') || undefined,
           position: str(formData, 'position') || null,
         }),
-      { success: 'Đã cập nhật thông tin' },
+      { success: 'teamDetailsUpdated' },
     ),
   )
 }
@@ -72,8 +72,8 @@ export async function updateMemberDetails(formData: FormData) {
 export async function removeMember(userId: string) {
   return done(
     await clubAction((db, ctx) => removeMemberRepo(db, ctx, userId), {
-      success: 'Đã xoá thành viên khỏi CLB',
-      conflict: 'Không thể xoá quản trị viên cuối cùng',
+      success: 'teamMemberRemoved',
+      conflict: 'teamLastAdminRemove',
     }),
   )
 }
@@ -81,8 +81,8 @@ export async function removeMember(userId: string) {
 export async function requestLeaveClub() {
   return done(
     await clubAction((db, ctx) => requestLeave(db, ctx), {
-      success: 'Đã gửi yêu cầu rời CLB. Sẽ tự động rời sau 7 ngày nếu chưa được duyệt.',
-      conflict: 'Quản trị viên cuối cùng không thể rời CLB',
+      success: 'teamLeaveRequested',
+      conflict: 'teamLastAdminLeave',
     }),
   )
 }
@@ -90,7 +90,7 @@ export async function requestLeaveClub() {
 export async function approveTransfer(userId: string) {
   return done(
     await clubAction((db, ctx) => approveLeave(db, ctx, userId), {
-      success: 'Đã duyệt yêu cầu rời CLB',
+      success: 'teamLeaveApproved',
     }),
   )
 }

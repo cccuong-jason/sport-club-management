@@ -5,7 +5,7 @@ test('parseVnd accepts integer dong in common Vietnamese spellings', () => {
   expect(parseVnd('150000')).toBe(150000)
   expect(parseVnd('150.000')).toBe(150000)
   expect(parseVnd('1,500,000 ₫')).toBe(1500000)
-  expect(parseVnd('200.000đ')).toBe(200000)
+  expect(parseVnd('200.000\u0111')).toBe(200000)
   expect(parseVnd(50000)).toBe(50000)
 })
 

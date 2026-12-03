@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { DomainError, createClub, requestToJoin, searchPublicClubs, type Sport } from '@scm/core'
+import { fail, type ActionResult } from '@/lib/server/action'
 import { getDb } from '@/lib/server/db'
 import { ACTIVE_CLUB_COOKIE, requireSession } from '@/lib/server/session'
 
@@ -19,12 +20,12 @@ const SPORTS: Sport[] = [
 ]
 const asSport = (s: unknown): Sport | null => (SPORTS.includes(s as Sport) ? (s as Sport) : null)
 
-export async function createClubAction(formData: FormData) {
+export async function createClubAction(formData: FormData): Promise<ActionResult> {
   const session = await requireSession()
   const name = String(formData.get('name') ?? '').trim()
   const sport = asSport(formData.get('sport'))
-  if (name.length < 3) return { success: false, message: 'Tên CLB cần ít nhất 3 ký tự.' }
-  if (!sport) return { success: false, message: 'Hãy chọn môn thể thao.' }
+  if (name.length < 3) return fail('onboardingNameTooShort')
+  if (!sport) return fail('onboardingSportRequired')
   let clubId: string
   try {
     ;({ clubId } = await createClub(
@@ -38,10 +39,10 @@ export async function createClubAction(formData: FormData) {
     ))
   } catch (err) {
     if (err instanceof DomainError && err.code === 'conflict') {
-      return { success: false, message: 'Bạn đã ở trong một CLB cùng môn. Hãy rời CLB đó trước.' }
+      return fail('onboardingSameSportClub')
     }
     console.error('[createClub]', err)
-    return { success: false, message: 'Không tạo được CLB, vui lòng thử lại.' }
+    return fail('onboardingCreateFailed')
   }
   ;(await cookies()).set(ACTIVE_CLUB_COOKIE, clubId, {
     path: '/',
@@ -68,22 +69,16 @@ export async function searchClubsAction(query: string, sport?: string) {
   return { success: true, clubs: clubs.map((c) => ({ id: c.id, name: c.name, sport: c.sport })) }
 }
 
-export async function joinClubAction(clubId: string) {
+export async function joinClubAction(clubId: string): Promise<ActionResult> {
   const session = await requireSession()
   try {
     await requestToJoin(await getDb(), { userId: session.userId }, clubId)
   } catch (err) {
     if (err instanceof DomainError) {
-      return {
-        success: false,
-        message:
-          err.code === 'conflict'
-            ? 'Bạn đã ở (hoặc đang chờ duyệt) một CLB cùng môn.'
-            : 'Không tìm thấy CLB.',
-      }
+      return fail(err.code === 'conflict' ? 'onboardingJoinSameSport' : 'onboardingClubNotFound')
     }
     console.error('[joinClub]', err)
-    return { success: false, message: 'Không gửi được yêu cầu.' }
+    return fail('onboardingJoinFailed')
   }
   revalidatePath('/', 'layout')
   redirect('/onboarding/pending')

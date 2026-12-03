@@ -5,11 +5,10 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ArrowRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { BRAND } from '@scm/contract'
 
 export function Footer() {
   const t = useTranslations('Landing.Footer')
-  const tMeta = useTranslations('Meta')
+  const tBrand = useTranslations('Brand')
 
   return (
     <footer className="relative bg-zinc-50 dark:bg-zinc-950 overflow-hidden w-full h-[800px] flex flex-col justify-end">
@@ -73,10 +72,10 @@ export function Footer() {
         <div className="flex flex-col items-center gap-1 md:items-start">
           <Link href="/" className="flex items-center gap-2 group">
             <span className="text-2xl font-black tracking-tighter text-zinc-900 dark:text-white font-heading group-hover:text-primary transition-colors">
-              {BRAND.name}
+              {tBrand('name')}
             </span>
           </Link>
-          <p className="text-sm text-muted-foreground">{tMeta('tagline')}</p>
+          <p className="text-sm text-muted-foreground">{tBrand('tagline')}</p>
         </div>
 
         {/* Pill navigation lists */}
@@ -99,7 +98,7 @@ export function Footer() {
       </div>
 
       <div className="relative z-10 text-center py-4 bg-muted text-muted-foreground text-[11px] tracking-widest font-bold uppercase w-full">
-        {t('copyright', { brand: BRAND.name })}
+        {t('copyright', { brand: tBrand('name') })}
       </div>
     </footer>
   )

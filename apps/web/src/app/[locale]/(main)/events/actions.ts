@@ -1,16 +1,9 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import {
-  DomainError,
-  createEvent as createEventRepo,
-  notifyInTx,
-  parseVnd,
-  setRsvp,
-  withClub,
-} from '@scm/core'
+import { DomainError, createEvent as createEventRepo, parseVnd, setRsvp, withClub } from '@scm/core'
 import { clubAction, str } from '@/lib/server/action'
-import { formatDate } from '@/lib/format'
+import { notifyInTx } from '@/lib/server/notify'
 
 export async function createEvent(formData: FormData) {
   const fee = str(formData, 'matchFee')
@@ -32,15 +25,16 @@ export async function createEvent(formData: FormData) {
         notifyInTx(tx, ctx.clubId, {
           to: 'members',
           exclude: [ctx.userId],
-          message: `${event.type === 'match' ? 'Trận đấu' : 'Buổi tập'} mới: ${event.title}, ${formatDate(event.startsAt, { weekday: true })}`,
+          messageKey: 'eventsCreated',
+          params: { type: event.type, title: event.title },
           link: `/events/${event.id}`,
         }),
       )
     },
     {
-      success: 'Đã tạo sự kiện',
-      validation_failed: 'Thông tin sự kiện chưa hợp lệ (tiêu đề, ngày, giờ HH:mm, địa điểm).',
-      not_found: 'Mùa giải không tồn tại',
+      success: 'eventsCreated',
+      validation_failed: 'eventsInvalid',
+      not_found: 'eventsSeasonNotFound',
     },
   )
   revalidatePath('/events')
@@ -49,8 +43,8 @@ export async function createEvent(formData: FormData) {
 
 export async function rsvpAction(eventId: string, status: 'yes' | 'no' | 'maybe') {
   const result = await clubAction((db, ctx) => setRsvp(db, ctx, eventId, status), {
-    success: 'Đã ghi nhận phản hồi',
-    conflict: 'Sự kiện đã đóng đăng ký',
+    success: 'eventsRsvpSaved',
+    conflict: 'eventsRsvpClosed',
   })
   revalidatePath(`/events/${eventId}`)
   return result

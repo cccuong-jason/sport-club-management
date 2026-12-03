@@ -1,22 +1,21 @@
 'use client'
 
 import { useOptimistic, useTransition } from 'react'
-import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 import { markAll, setOne } from '@/app/[locale]/(main)/attendance/actions'
 import { Button } from '@/components/ui/button'
+import { useActionToast } from '@/hooks/use-action'
 import { cn } from '@/lib/utils'
 
 type Status = 'present' | 'absent' | 'unexpected'
 export type SheetRow = { userId: string; name: string; status: Status | null }
 
-const LABEL: Record<Status, string> = {
-  present: 'Có mặt',
-  absent: 'Vắng',
-  unexpected: 'Vắng không báo',
-}
+const STATUSES: Status[] = ['present', 'absent', 'unexpected']
 
 export function AttendanceSheet({ eventId, rows }: { eventId: string; rows: SheetRow[] }) {
   const [pending, startTransition] = useTransition()
+  const t = useTranslations('Attendance')
+  const show = useActionToast()
   const [optimistic, apply] = useOptimistic(
     rows,
     (state, change: { userId?: string; status: Status }) =>
@@ -33,18 +32,20 @@ export function AttendanceSheet({ eventId, rows }: { eventId: string; rows: Shee
     startTransition(async () => {
       apply({ userId, status })
       const r = userId ? await setOne(eventId, userId, status) : await markAll(eventId, status)
-      if (!r.success) toast.error(r.message)
+      if (!r.success) show(r)
     })
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" disabled={pending} onClick={() => set('present')}>
-          Tất cả có mặt
+          {t('allPresent')}
         </Button>
         <p className="ml-auto text-sm text-muted-foreground" aria-live="polite">
-          {counts.present} có mặt · {counts.absent} vắng · {counts.unexpected} vắng không báo ·{' '}
-          {optimistic.length - counts.present - counts.absent - counts.unexpected} chưa điểm danh
+          {t('counts', {
+            ...counts,
+            unmarked: optimistic.length - counts.present - counts.absent - counts.unexpected,
+          })}
         </p>
       </div>
       <ul className="divide-y rounded-lg border">
@@ -54,8 +55,12 @@ export function AttendanceSheet({ eventId, rows }: { eventId: string; rows: Shee
             className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"
           >
             <span className="font-medium">{r.name}</span>
-            <div className="grid grid-cols-3 gap-1" role="group" aria-label={`Điểm danh ${r.name}`}>
-              {(Object.keys(LABEL) as Status[]).map((s) => (
+            <div
+              className="grid grid-cols-3 gap-1"
+              role="group"
+              aria-label={t('rowGroup', { name: r.name })}
+            >
+              {STATUSES.map((s) => (
                 <button
                   key={s}
                   type="button"
@@ -71,7 +76,7 @@ export function AttendanceSheet({ eventId, rows }: { eventId: string; rows: Shee
                       : 'bg-background hover:bg-muted',
                   )}
                 >
-                  {LABEL[s]}
+                  {t(`status.${s}`)}
                 </button>
               ))}
             </div>

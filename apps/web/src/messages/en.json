@@ -1,8 +1,11 @@
 {
+  "Brand": {
+    "name": "Sân Chuẩn",
+    "tagline": "Pitches you can trust. Games you can count on."
+  },
   "Meta": {
     "title": "Amateur football club manager",
-    "description": "Attendance, club funds, fines, match fees and MVP votes for your team.",
-    "tagline": "Pitches you can trust. Games you can count on."
+    "description": "Attendance, club funds, fines, match fees and MVP votes for your team."
   },
   "Landing": {
     "Header": {
@@ -29,6 +32,23 @@
         "payment": "Payment Received",
         "updated": "Match fees updated",
         "next": "Next Match"
+      },
+      "mockup": {
+        "attendance": {
+          "label": "Attendance",
+          "value": "18/22",
+          "trend": "Sat"
+        },
+        "fund": {
+          "label": "Club fund",
+          "value": "4.2M ₫",
+          "trend": "+250k ₫"
+        },
+        "upcoming": {
+          "label": "Next up",
+          "value": "Friendly",
+          "trend": "Sun"
+        }
       }
     },
     "HowItWorks": {
@@ -122,6 +142,502 @@
         "howItWorks": "HOW IT WORKS"
       },
       "copyright": "© {brand}. All rights reserved."
+    }
+  },
+  "Common": {
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "Actions": {
+    "validationFailed": "Some of the data is not valid.",
+    "forbidden": "You are not allowed to do this.",
+    "notFound": "Not found.",
+    "conflict": "This was already done or is no longer valid.",
+    "unexpected": "Something went wrong. Please try again.",
+    "eventsCreated": "Event created",
+    "eventsInvalid": "The event details are not valid (title, date, time as HH:mm, location).",
+    "eventsSeasonNotFound": "That season does not exist",
+    "eventsRsvpSaved": "Response saved",
+    "eventsRsvpClosed": "RSVPs for this event are closed",
+    "attendanceAllMarked": "Attendance marked for the whole team",
+    "attendanceUpdated": "Updated",
+    "votingPickThree": "Pick 3 different players.",
+    "votingSubmitted": "Vote submitted",
+    "votingAlreadyVoted": "You have already voted for this match",
+    "votingInvalid": "You cannot vote for yourself; pick 3 different players.",
+    "votingNotFound": "Invalid player or match",
+    "votingAnnounced": "Results announced to the team",
+    "votingNoVotes": "No votes yet",
+    "fundsTransactionAdded": "Transaction recorded",
+    "fundsAmountInvalid": "The amount must be a positive whole number (VND)",
+    "fundsMonthlyCreated": "Dues collection created for active members",
+    "fundsPenaltyAssigned": "Fine recorded",
+    "fundsPenaltyInvalid": "A member, a reason and a valid amount are required",
+    "fundsMarkedPaid": "Marked as paid",
+    "fundsAlreadyHandled": "This item has already been handled",
+    "fundsWaived": "Item waived",
+    "fundsRemindersSent": "Reminders sent",
+    "fundsNobodyToRemind": "Everyone has paid",
+    "matchPaymentsReported": "Sent. Waiting for an admin to confirm",
+    "matchPaymentsAmountInvalid": "The amount must be a positive whole number (VND)",
+    "matchPaymentsAlreadyConfirmed": "This fee has already been confirmed",
+    "matchPaymentsConfirmed": "Confirmed and added to the fund",
+    "matchPaymentsAlreadyHandled": "This item has already been handled",
+    "matchPaymentsRejected": "Rejected",
+    "seasonsCreated": "Season created",
+    "seasonsInvalid": "A season needs a name and an end date that is not before its start date",
+    "teamMemberAdded": "Member added to the club",
+    "teamAlreadyMember": "This person is already a member of the club",
+    "teamNameEmailRequired": "A name and a valid email are required",
+    "teamRoleUpdated": "Role updated",
+    "teamNeedsAdmin": "The club needs at least one admin",
+    "teamMemberActivated": "Member approved / activated",
+    "teamMemberSuspended": "Member suspended",
+    "teamNeedsActiveAdmin": "The club needs at least one active admin",
+    "teamDetailsUpdated": "Details updated",
+    "teamMemberRemoved": "Member removed from the club",
+    "teamLastAdminRemove": "The last admin cannot be removed",
+    "teamLeaveRequested": "Leave request sent. You will leave automatically after 7 days if it is not approved.",
+    "teamLastAdminLeave": "The last admin cannot leave the club",
+    "teamLeaveApproved": "Leave request approved",
+    "profileSaved": "Profile saved",
+    "profileAvatarInvalid": "The profile photo must be JPEG, PNG or WebP, at most 2 MB",
+    "profileSaveFailed": "Could not save the profile",
+    "onboardingNameTooShort": "The club name needs at least 3 characters.",
+    "onboardingSportRequired": "Choose a sport.",
+    "onboardingSameSportClub": "You are already in a club for this sport. Leave that club first.",
+    "onboardingCreateFailed": "Could not create the club. Please try again.",
+    "onboardingJoinSameSport": "You are already in (or waiting to join) a club for this sport.",
+    "onboardingClubNotFound": "Club not found.",
+    "onboardingJoinFailed": "Could not send the request."
+  },
+  "Notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications yet",
+    "messages": {
+      "legacy": "Older notification",
+      "eventsCreated": "New {type, select, match {match} other {training session}}: {title}",
+      "votingMvp": "MVP of {match}: {player}",
+      "fundsMonthlyCreated": "New dues: {title}, {amount} per member",
+      "fundsPenaltyAssigned": "You were fined {amount}: {reason}",
+      "fundsReminder": "Payment reminder: {title} ({amount})"
+    }
+  },
+  "Sports": {
+    "football": "Football",
+    "futsal": "Futsal",
+    "basketball": "Basketball",
+    "volleyball": "Volleyball",
+    "badminton": "Badminton",
+    "tennis": "Tennis",
+    "pickleball": "Pickleball",
+    "other": "Other"
+  },
+  "Events": {
+    "title": "Events",
+    "subtitle": "The club's matches and training sessions.",
+    "back": "← Events",
+    "type": {
+      "match": "Match",
+      "training": "Training"
+    },
+    "detailType": {
+      "match": "Match",
+      "training": "Training session"
+    },
+    "locationUnknown": "Not set",
+    "matchFee": "Match fee: {amount} per player",
+    "rsvpTitle": "Are you in?",
+    "rsvpClosed": "RSVPs for this event are closed.",
+    "rsvpCounts": "{yes} in · {maybe} maybe · {no} out",
+    "rsvpGroup": "Your RSVP",
+    "rsvp": {
+      "yes": "In",
+      "maybe": "Maybe",
+      "no": "Out"
+    },
+    "responses": "Responses ({count})",
+    "noResponses": "No responses yet.",
+    "links": {
+      "details": "Details",
+      "attendance": "Attendance",
+      "voting": "MVP vote",
+      "payments": "Payments",
+      "matchFee": "Match fee"
+    },
+    "list": {
+      "search": "Search events...",
+      "typePlaceholder": "Event type",
+      "allTypes": "All types",
+      "statusPlaceholder": "Status",
+      "allTime": "Any time",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "empty": "No events found."
+    },
+    "form": {
+      "title": "Create event",
+      "eventTitle": "Title",
+      "eventTitlePlaceholder": "e.g. Friendly vs FC Ben Nghe",
+      "type": "Type",
+      "date": "Date",
+      "start": "Start",
+      "end": "End",
+      "location": "Location",
+      "locationPlaceholder": "Pitch or address",
+      "season": "Season (optional)",
+      "noSeason": "No season",
+      "fee": "Match fee per player (VND, matches only)",
+      "feePlaceholder": "e.g. 100000",
+      "submit": "Create event",
+      "submitting": "Creating..."
+    }
+  },
+  "Attendance": {
+    "title": "Attendance",
+    "noMembers": "The club has no active members yet.",
+    "allPresent": "Everyone present",
+    "status": {
+      "present": "Present",
+      "absent": "Absent",
+      "unexpected": "No-show"
+    },
+    "counts": "{present} present · {absent} absent · {unexpected} no-show · {unmarked} not marked",
+    "rowGroup": "Attendance for {name}"
+  },
+  "Voting": {
+    "title": "MVP vote",
+    "subtitle": "Pick the 3 best players after each match. Ballots are encrypted; teammates cannot see who you voted for.",
+    "noMatches": "No matches have been played yet.",
+    "back": "← MVP vote",
+    "results": "Results ({count, plural, one {# ballot} other {# ballots}})",
+    "noVotes": "No votes yet.",
+    "points": "{total, plural, one {# point} other {# points}}",
+    "scoringRule": "1st = 3 points, 2nd = 2 points, 3rd = 1 point. Ties are broken by the number of 1st places, then 2nd, then 3rd.",
+    "ballotsTitle": "Ballot details (admins only)",
+    "ballotUnreadable": "This ballot could not be decrypted.",
+    "announce": "Announce results",
+    "form": {
+      "title": "MVP vote",
+      "description": "Vote for the 3 best players of the match.",
+      "note": "Note: you cannot vote for yourself, and each player can be picked for one place only.",
+      "rank": {
+        "first": "MVP 1st place",
+        "second": "MVP 2nd place",
+        "third": "MVP 3rd place"
+      },
+      "rankPoints": "({points, plural, one {# point} other {# points}})",
+      "pickPlayer": "Pick a player *",
+      "pickPlaceholder": "Select player...",
+      "alreadyPicked": "(already picked)",
+      "reasonQuestion": "Why did you pick this player for {rank}? *",
+      "reasons": {
+        "defending": "Solid defending (blocks, interceptions, clearances, duels) | Defender",
+        "saves": "Outstanding saves | Goalkeeper",
+        "spirit": "Outstanding fighting spirit, inspired the team",
+        "skill": "Creativity and technique (beating players, dribbling, moments of magic)",
+        "playmaking": "Playmaking (created many chances, assists)",
+        "scoring": "Main goal threat (scored the goals that won the game)"
+      },
+      "other": "Other:",
+      "otherPlaceholder": "Enter another reason...",
+      "submit": "Submit vote",
+      "confirmTitle": "Confirm your vote",
+      "confirmDescription": "Are you sure you want to submit this vote? You cannot change it afterwards.",
+      "cancel": "Cancel",
+      "confirm": "Confirm & submit",
+      "pickThree": "Pick all 3 players",
+      "distinct": "Each place must be a different player"
+    }
+  },
+  "Funds": {
+    "title": "Club funds",
+    "balance": "Fund balance",
+    "totalIn": "Total income",
+    "totalOut": "Total expenses",
+    "myDues": "What you owe",
+    "due": "due {date}",
+    "recordTitle": "Record income / expense",
+    "recentTitle": "Recent transactions",
+    "noTransactions": "No transactions yet.",
+    "income": "Income",
+    "expense": "Expense",
+    "topContributors": "Top contributors",
+    "noContributors": "No income linked to a member yet.",
+    "noMonthly": "No dues collections yet.",
+    "noPenalties": "No fines yet.",
+    "tabs": {
+      "overview": "Overview",
+      "monthly": "Monthly dues",
+      "penalties": "Fines"
+    },
+    "money": {
+      "amount": "Amount (VND)",
+      "placeholder": "e.g. 150000"
+    },
+    "transactionForm": {
+      "type": "Type",
+      "date": "Date",
+      "category": "Category",
+      "categoryPlaceholder": "e.g. Pitch fee, water, shirts",
+      "member": "Member (for income)",
+      "noMember": "No member",
+      "note": "Note",
+      "submit": "Record transaction"
+    },
+    "penaltyForm": {
+      "member": "Member",
+      "chooseMember": "Choose a member",
+      "reason": "Reason",
+      "reasonPlaceholder": "e.g. Late",
+      "dueDate": "Due date (7 days if empty)",
+      "submit": "Record fine"
+    },
+    "monthlyForm": {
+      "title": "Collection name",
+      "titlePlaceholder": "e.g. Dues 12/2026",
+      "perMember": "Per member (VND)",
+      "dueDate": "Due date",
+      "submit": "Create a collection for the whole team"
+    },
+    "requests": {
+      "status": {
+        "unpaid": "Unpaid",
+        "paid": "Paid",
+        "waived": "Waived"
+      },
+      "paidCount": "{paid}/{total} paid",
+      "progress": "Collection progress for {title}",
+      "remind": "Remind {count, plural, one {# member} other {# members}} who have not paid",
+      "markPaid": "Paid",
+      "waive": "Waive"
+    }
+  },
+  "MatchPayments": {
+    "title": "Match fees",
+    "perPerson": "{fee} / person",
+    "summary": "{count} confirmed · {collected} collected",
+    "status": {
+      "pending": "Awaiting confirmation",
+      "paid": "Confirmed",
+      "overdue": "Overdue",
+      "rejected": "Rejected"
+    },
+    "amountLabel": "Amount transferred (VND)",
+    "referenceLabel": "Transfer reference or note",
+    "referencePlaceholder": "e.g. MB 1234 Tuan pitch fee",
+    "resend": "Send again",
+    "iPaid": "I have paid",
+    "rejectedWithNote": "Rejected: {note}",
+    "empty": "Nobody has reported a payment yet.",
+    "confirm": "Confirm",
+    "reject": "Reject",
+    "rejectPrompt": "Reason for rejecting?"
+  },
+  "Seasons": {
+    "title": "Seasons & standings",
+    "scoring": "Points = MVP points (1st/2nd/3rd = {first}/{second}/{third}) + attendance points (present = {present} ÷ {divisor}).",
+    "createTitle": "Create a season",
+    "chooseSeason": "Choose a season",
+    "all": "All",
+    "noMembers": "No active members yet.",
+    "columns": {
+      "player": "Player",
+      "mvp": "MVP",
+      "present": "Present",
+      "attendance": "Attendance",
+      "total": "Total"
+    },
+    "form": {
+      "name": "Season name",
+      "namePlaceholder": "e.g. Spring 2027",
+      "start": "Start",
+      "end": "End",
+      "submit": "Create season"
+    }
+  },
+  "Calendar": {
+    "title": "Calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "match": "Match",
+    "training": "Training",
+    "weekdays": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    }
+  },
+  "Reports": {
+    "attendance": {
+      "title": "Attendance report",
+      "summary": "{events, plural, one {# event} other {# events}} · active club members",
+      "empty": "No data yet.",
+      "columns": {
+        "member": "Member",
+        "present": "Present",
+        "absent": "Absent",
+        "unexpected": "No-show",
+        "rate": "Rate"
+      }
+    }
+  },
+  "Team": {
+    "status": {
+      "active": "Active",
+      "inactive": "Suspended",
+      "pending_approval": "Pending approval",
+      "leaving": "Leaving"
+    },
+    "card": {
+      "confirmLeave": "Leave the club? The request is approved automatically after 7 days if no admin handles it.",
+      "leave": "Leave team",
+      "approve": "Approve",
+      "confirmApproveLeave": "Let {name} leave the club?",
+      "approveLeave": "Approve leaving",
+      "revokeAdmin": "Remove admin rights",
+      "grantAdmin": "Make admin",
+      "editLabel": "Edit {name}",
+      "editTitle": "Edit member details",
+      "name": "Full name",
+      "position": "Position",
+      "positionPlaceholder": "E.g. Striker",
+      "save": "Save",
+      "removeLabel": "Remove {name} from the club",
+      "confirmRemove": "Remove {name} from the club?"
+    },
+    "list": {
+      "title": "Members",
+      "summary": "{active, plural, one {# member} other {# members}} • {admins, plural, one {# admin} other {# admins}}",
+      "searchLabel": "Search members",
+      "searchPlaceholder": "Search members...",
+      "pending": "Join requests",
+      "admins": "Admins",
+      "noAdmins": "No admins found.",
+      "players": "Players",
+      "noPlayers": "No players found."
+    },
+    "add": {
+      "title": "Add a new member",
+      "name": "Full name *",
+      "namePlaceholder": "Enter a full name",
+      "email": "Email *",
+      "emailPlaceholder": "Enter an email address",
+      "position": "Position (optional)",
+      "positionPlaceholder": "E.g. Striker, Midfielder",
+      "submit": "Add member"
+    },
+    "profile": {
+      "back": "Members",
+      "roleAdmin": "Admin",
+      "roleMember": "Member",
+      "joined": "joined {date}",
+      "position": "Position",
+      "email": "Email",
+      "phone": "Phone"
+    }
+  },
+  "Shell": {
+    "roles": {
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "openMenu": "Open menu",
+    "signOut": "Sign out",
+    "nav": {
+      "dashboard": "Overview",
+      "team": "Members",
+      "events": "Events",
+      "calendar": "Calendar",
+      "voting": "MVP voting",
+      "seasons": "Seasons",
+      "funds": "Club funds",
+      "reports": "Reports"
+    },
+    "noClub": "No club selected",
+    "switchClub": "Switch club",
+    "selected": "Selected",
+    "createOrJoin": "Create or join another club",
+    "menu": "Menu",
+    "profile": "Profile",
+    "language": {
+      "label": "Language",
+      "vi": "Tiếng Việt",
+      "en": "English"
+    }
+  },
+  "Profile": {
+    "title": "My profile",
+    "form": {
+      "title": "Personal details",
+      "avatar": "Profile photo",
+      "avatarHint": "JPEG, PNG or WebP, at most 2 MB.",
+      "name": "Full name",
+      "email": "Email (managed by your sign-in account)",
+      "position": "Position",
+      "phone": "Phone number (only club admins can see it)",
+      "dateOfBirth": "Date of birth",
+      "saving": "Saving...",
+      "save": "Save changes"
+    }
+  },
+  "Dashboard": {
+    "title": "Overview",
+    "greeting": "Hi {name}.",
+    "balance": "Fund balance",
+    "activeMembers": "Active members",
+    "upcomingEvents": "Upcoming events",
+    "nextEvent": "Next: {date}",
+    "youOwe": "You owe",
+    "dueCount": "{count, plural, one {# item} other {# items}}",
+    "noDues": "Nothing left to pay",
+    "recentAttendance": "Attendance at recent sessions",
+    "noPastEvents": "No sessions have taken place yet.",
+    "attendanceChartLabel": "Players present per session",
+    "upcoming": "Coming up",
+    "noSchedule": "Nothing scheduled yet.",
+    "createEvent": "Create an event",
+    "recentTransactions": "Recent transactions",
+    "noTransactions": "No transactions yet.",
+    "expense": "Expense",
+    "income": "Income"
+  },
+  "Onboarding": {
+    "title": "Welcome",
+    "intro": "How are you joining? You can create or join more clubs later.",
+    "options": {
+      "player": "I'm a player",
+      "playerHint": "Find your club and ask to join.",
+      "manager": "I manage a team",
+      "managerHint": "Create a new club; you will be its admin."
+    },
+    "create": {
+      "name": "Club name",
+      "namePlaceholder": "E.g. FC Ben Nghe",
+      "sport": "Sport",
+      "description": "About (optional)",
+      "descriptionPlaceholder": "7-a-side on Tuesday evenings, District 1",
+      "back": "Back",
+      "creating": "Creating...",
+      "submit": "Create club"
+    },
+    "search": {
+      "nameLabel": "Club name",
+      "placeholder": "Search by club name...",
+      "sportLabel": "Sport",
+      "allSports": "All sports",
+      "join": "Ask to join",
+      "empty": "No public clubs found.",
+      "back": "Back"
+    },
+    "pending": {
+      "title": "Waiting for approval",
+      "body": "Your request to join {clubs} was sent to the admins. You can open the dashboard as soon as it is approved."
     }
   }
 }

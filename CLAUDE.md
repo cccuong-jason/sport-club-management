@@ -5,23 +5,23 @@ Read `docs/status.md` first (where we are, what is next), then the ADRs in `docs
 
 ## Product in one line
 
-Club management for amateur football in Vietnam (đá phủi): attendance and RSVP, club funds,
+Club management for amateur football in Vietnam ("da phui"): attendance and RSVP, club funds,
 penalties and match fees in VND, anonymous MVP votes, season tables. Vietnamese first (`vi` is
 the default locale), English second.
 
-Working product name: **Sân Chuẩn** (slug `san-chuan`), pending a domain/trademark check (ADR 0012).
-The name exists only as `BRAND` in `packages/contract/src/brand.ts`; never write it as a literal in code
-or messages (messages take it as the `{brand}` value).
+Working product name: San Chuan (id `san-chuan`), pending a domain/trademark check (ADR 0012).
+Code knows only `BRAND.id` (`packages/contract/src/brand.ts`); the display name and tagline are the
+`Brand.name` / `Brand.tagline` messages (ADR 0013). Other messages take the name as the `{brand}` value.
 
 ## Workspaces
 
-| Path                 | Package         | What it is                                                                                     | May import                         |
-| -------------------- | --------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `apps/web`           | `@scm/web`      | Next.js 15 App Router, React 19. Public pages and the club dashboard.                          | `@scm/core`, `@scm/contract`       |
-| `apps/api`           | `@scm/api`      | Hono on Node. HTTP API for the Zalo Mini App and the Expo app (later phases).                   | `@scm/core`, `@scm/contract`       |
-| `packages/core`      | `@scm/core`     | Domain logic and repositories. Every repository is scoped to one club.                          | `@scm/contract`, its own deps      |
-| `packages/contract`  | `@scm/contract` | Zod schemas = the API contract. Generates OpenAPI (`pnpm --filter @scm/contract build`).        | `zod` only                         |
-| `tooling/eslint`     | (not a package) | Local lint rules (`no-color-literals`, `client-no-server-core`).                               |                                    |
+| Path                | Package         | What it is                                                                               | May import                    |
+| ------------------- | --------------- | ---------------------------------------------------------------------------------------- | ----------------------------- |
+| `apps/web`          | `@scm/web`      | Next.js 15 App Router, React 19. Public pages and the club dashboard.                    | `@scm/core`, `@scm/contract`  |
+| `apps/api`          | `@scm/api`      | Hono on Node. HTTP API for the Zalo Mini App and the Expo app (later phases).            | `@scm/core`, `@scm/contract`  |
+| `packages/core`     | `@scm/core`     | Domain logic and repositories. Every repository is scoped to one club.                   | `@scm/contract`, its own deps |
+| `packages/contract` | `@scm/contract` | Zod schemas = the API contract. Generates OpenAPI (`pnpm --filter @scm/contract build`). | `zod` only                    |
+| `tooling/eslint`    | (not a package) | Local lint rules (`no-color-literals`, `client-no-server-core`).                         |                               |
 
 ### Layer rule
 
@@ -46,23 +46,23 @@ not a lint problem: move the code, do not disable the rule.
 
 All from the repo root. Node >= 22.12, pnpm 10 (`corepack enable` or `npm i -g pnpm@10`).
 
-| Command                          | What it does                                                                                    |
-| -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `pnpm install`                   | Install all workspaces.                                                                          |
-| `pnpm dev`                       | Web on :3000 and API on :4000 (Turborepo).                                                       |
-| `pnpm verify`                    | Format check, typecheck, lint, unit tests, build, bundle-size check, in every workspace. Must exit 0. |
-| `pnpm test`                      | Unit tests (Vitest) in every workspace.                                                          |
-| `pnpm test:integration`          | Integration tests against a real Postgres (PGlite in-process; see ADR 0007).                     |
-| `pnpm db:generate`               | Generate a migration from `packages/core/src/db/schema.ts` (drizzle-kit).                        |
-| `pnpm db:migrate`                | Apply migrations to `DATABASE_URL`.                                                              |
-| `POSTGRES_PASSWORD=… docker compose up db` | Local Postgres (PostGIS image) on 127.0.0.1:5432.                                       |
-| `pnpm e2e`                       | Playwright + axe against a production build of web (`pnpm build` first).                         |
-| `pnpm format`                    | Prettier write.                                                                                  |
-| `pnpm --filter @scm/web <script>` | Run one workspace's script.                                                                      |
+| Command                                    | What it does                                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `pnpm install`                             | Install all workspaces.                                                                               |
+| `pnpm dev`                                 | Web on :3000 and API on :4000 (Turborepo).                                                            |
+| `pnpm verify`                              | Format check, typecheck, lint, unit tests, build, bundle-size check, in every workspace. Must exit 0. |
+| `pnpm test`                                | Unit tests (Vitest) in every workspace.                                                               |
+| `pnpm test:integration`                    | Integration tests against a real Postgres (PGlite in-process; see ADR 0007).                          |
+| `pnpm db:generate`                         | Generate a migration from `packages/core/src/db/schema.ts` (drizzle-kit).                             |
+| `pnpm db:migrate`                          | Apply migrations to `DATABASE_URL`.                                                                   |
+| `POSTGRES_PASSWORD=… docker compose up db` | Local Postgres (PostGIS image) on 127.0.0.1:5432.                                                     |
+| `pnpm e2e`                                 | Playwright + axe against a production build of web (`pnpm build` first).                              |
+| `pnpm format`                              | Prettier write.                                                                                       |
+| `pnpm --filter @scm/web <script>`          | Run one workspace's script.                                                                           |
 
 Server code in `apps/web` gets the database with `getDb()` and the caller with
 `requireClub()` / `requireAdmin()` (`apps/web/src/lib/server/`); server actions wrap their body
-in `clubAction()`. Uploads go through `getStorage()` (R2 or local disk) after
+in `clubAction()` and return a result code (a key under `Actions`), never a sentence. Uploads go through `getStorage()` (R2 or local disk) after
 `prepareImageUpload()` validated the bytes.
 
 Env: copy `.env.example` to `.env.local` at the repo root. Web and API both read it. Without
@@ -80,7 +80,8 @@ A change is done when all of these hold:
 4. UI changes: checked in the running app at 390px and 1440px, light and dark; Playwright smoke
    updated if a main flow changed; no new axe serious/critical violations; bundle budgets hold
    (`apps/web/bundle-budgets.json`; the baseline in `bundle-baseline.json` may only go down).
-5. User-facing strings are in `apps/web/src/messages/{vi,en}.json`; Vietnamese is complete.
+5. User-facing strings are in `apps/web/src/messages/{vi,en}.json` (same keys in both; Vietnamese is
+   complete) and nowhere else. No Vietnamese anywhere outside those two files (ADR 0013).
 6. Money is integer VND end to end and displayed with `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`.
 7. `docs/status.md` is updated if the change moves the plan; a new decision gets an ADR.
 8. Conventional Commit messages (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `build:`).
@@ -92,6 +93,11 @@ A change is done when all of these hold:
   not the first.
 - **Never put hex/rgb/hsl colors in components.** Use tokens from `apps/web/src/styles/tokens.css`
   through Tailwind classes or `var(--token)`. Lint enforces it.
+- **Never write Vietnamese in code.** Identifiers, comments, strings, slugs, file names, tests,
+  docs, commit messages and phase names ("Phase 0..3") are English. Vietnamese lives only in
+  `apps/web/src/messages/vi.json` (English twin in `en.json`), read through next-intl. Actions and
+  the API return codes; notifications store a message key + params. Lint (`scm/no-vietnamese`)
+  and `scripts/check-no-vietnamese.mjs` (in `pnpm verify`) enforce it (ADR 0013).
 - **Never use `any`.** Use `unknown` and narrow, or write the type. (A short legacy list in
   `eslint.config.mjs` is being emptied; never add to it.)
 - **Never push to `main`.** Work on a branch, open a PR, let CI run.
@@ -134,6 +140,21 @@ A change is done when all of these hold:
 5. Add a case per exported function to `packages/core/test/tenant-isolation.int.test.ts`
    (club A's context aimed at club B's ids must fail or return nothing). The suite fails if an
    exported repository function has no case, and checks club B's rows are unchanged at the end.
+
+### New user-facing text
+
+1. Add the key to `apps/web/src/messages/vi.json` and the same key to `en.json` (a unit test
+   fails on differing key sets or ICU arguments; `t()` keys are type-checked against `en.json`).
+2. Server components: `const t = await getTranslations('Ns')`; client components:
+   `useTranslations('Ns')`. Dates: `formatDate(d, locale)` with `getLocale()` / `useLocale()`.
+3. Server action messages: a flat key under `Actions`, returned via
+   `clubAction(body, { success: 'areaThingDone', conflict: '...' })` or `fail('code')`; the
+   client shows it with `useAction` / `useActionToast` (`apps/web/src/hooks/use-action.ts`).
+   Values named `amount` / `*Amount` are integer VND and get formatted for display.
+4. Notifications: `notify(db, ctx, { messageKey, params })` from `@/lib/server/notify` with a key
+   under `Notifications.messages`. Never store rendered text.
+5. Tests assert message keys (the unit-test mock renders `Namespace.key`); e2e reads expected
+   copy from the messages files.
 
 ## UI validation (agents)
 

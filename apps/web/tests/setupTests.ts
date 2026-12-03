@@ -97,9 +97,15 @@ vi.mock('next/link', () => ({
     React.createElement('a', { href, ...props }, children),
 }))
 
+// Components render message keys ("Events.title") unless a test sets `translate`.
+// Assertions use keys or the messages files, never hardcoded copy.
 vi.mock('next-intl', () => ({
-  useTranslations: (namespace?: string) => (key: string) =>
-    globalThis.__TEST_INTL__.translate(namespace ? `${namespace}.${key}` : key),
+  useTranslations: (namespace?: string) => {
+    const full = (key: string) => (namespace ? `${namespace}.${key}` : key)
+    const t = (key: string, _values?: Record<string, unknown>) =>
+      globalThis.__TEST_INTL__.translate(full(key))
+    return Object.assign(t, { has: () => true, rich: t, markup: t, raw: t })
+  },
   useLocale: () => globalThis.__TEST_INTL__.locale,
 }))
 

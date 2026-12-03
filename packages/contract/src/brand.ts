@@ -1,12 +1,11 @@
 /**
- * Product name, in one place. "Sân Chuẩn" is a working name pending a domain and
- * trademark check (docs/adr/0012-working-product-name.md); a rename is a change to
- * this file only. Localized copy (tagline, page titles) lives in
- * apps/web/src/messages/{vi,en}.json and receives the name as the `{brand}` value.
+ * Product identity, in one place. The product has a working name pending a domain and
+ * trademark check (docs/adr/0012-working-product-name.md). Code only knows the ASCII id;
+ * the display name and tagline are user-facing text and live in the web messages files
+ * (`Brand.name`, `Brand.tagline` in apps/web/src/messages/{vi,en}.json). A rename changes
+ * this id and those two messages.
  */
 export const BRAND = {
-  /** Display name, Vietnamese with diacritics. */
-  name: 'Sân Chuẩn',
-  /** ASCII slug for identifiers, file names and URLs. */
-  slug: 'san-chuan',
+  /** ASCII id for identifiers, file names, URLs and machine-facing titles. */
+  id: 'san-chuan',
 } as const

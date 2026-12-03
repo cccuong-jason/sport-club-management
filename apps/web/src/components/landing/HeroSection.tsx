@@ -189,25 +189,27 @@ export function HeroSection({ userId }: { userId: string | null }) {
                   <div className="col-span-2 space-y-6">
                     {/* Top Stats */}
                     <div className="grid grid-cols-3 gap-4">
-                      {[
-                        // Illustration of the dashboard, not a claim: neutral sample values in VND.
-                        { label: 'Điểm danh', value: '18/22', trend: 'Thứ 7' },
-                        { label: 'Quỹ đội', value: '4,2 tr ₫', trend: '+250k ₫' },
-                        { label: 'Sắp tới', value: 'Giao hữu', trend: 'CN' },
-                      ].map((stat, i) => (
-                        <div
-                          key={i}
-                          className="bg-zinc-50/80 dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800/80 rounded-xl p-4 flex flex-col gap-2"
-                        >
-                          <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">
-                            {stat.label}
+                      {/* Illustration of the dashboard, not a claim: neutral sample values in VND. */}
+                      {(['attendance', 'fund', 'upcoming'] as const)
+                        .map((k) => ({
+                          label: t(`mockup.${k}.label`),
+                          value: t(`mockup.${k}.value`),
+                          trend: t(`mockup.${k}.trend`),
+                        }))
+                        .map((stat, i) => (
+                          <div
+                            key={i}
+                            className="bg-zinc-50/80 dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800/80 rounded-xl p-4 flex flex-col gap-2"
+                          >
+                            <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">
+                              {stat.label}
+                            </div>
+                            <div className="text-2xl font-black text-zinc-900 dark:text-white">
+                              {stat.value}
+                            </div>
+                            <div className="text-xs text-primary font-bold">{stat.trend}</div>
                           </div>
-                          <div className="text-2xl font-black text-zinc-900 dark:text-white">
-                            {stat.value}
-                          </div>
-                          <div className="text-xs text-primary font-bold">{stat.trend}</div>
-                        </div>
-                      ))}
+                        ))}
                     </div>
                     {/* Chart Area */}
                     <div className="bg-zinc-50/80 dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800/80 rounded-xl flex-1 h-48 p-4 flex flex-col justify-end gap-2">

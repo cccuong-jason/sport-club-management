@@ -24,7 +24,9 @@ import {
 } from '@/components/ui/dialog'
 import { useState } from 'react'
 import { Medal } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
+import { useActionToast } from '@/hooks/use-action'
 
 interface Props {
   matchId: string
@@ -32,14 +34,8 @@ interface Props {
   members: Array<{ userId: string; name: string }>
 }
 
-const REASON_OPTIONS = [
-  'Phòng ngự chắc chắn (cản phá, cắt bóng, phá bóng giải nguy, tranh chấp tay đôi) | Hậu vệ',
-  'Cứu thua xuất sắc | Thủ môn',
-  'Tinh thần thi đấu xuất sắc, truyền cảm hứng cho đội',
-  'Sáng tạo và kỹ thuật (Qua người, rê dắt thành công, tạo đột biến)',
-  'Đam mê kiến tạo (Tạo ra nhiều cơ hội thành bàn, kiến tạo thành bàn)',
-  'Nòng súng chủ lực (Ghi nhiều bàn thắng giúp đội chiến thắng)',
-]
+/** Preset reasons. The ballot stores these ids; labels are `Voting.form.reasons.<id>`. */
+const REASON_OPTIONS = ['defending', 'saves', 'spirit', 'skill', 'playmaking', 'scoring'] as const
 
 interface SectionState {
   playerId: string
@@ -49,6 +45,8 @@ interface SectionState {
 
 export function VotingForm({ matchId, members }: Props) {
   const eligible = members
+  const t = useTranslations('Voting.form')
+  const show = useActionToast()
 
   const [votes, setVotes] = useState<{
     first: SectionState
@@ -86,7 +84,7 @@ export function VotingForm({ matchId, members }: Props) {
   const handleSubmit = async () => {
     // Validate that all 3 players are selected
     if (!votes.first.playerId || !votes.second.playerId || !votes.third.playerId) {
-      toast.error('Hãy chọn đủ 3 cầu thủ')
+      toast.error(t('pickThree'))
       return
     }
 
@@ -96,7 +94,7 @@ export function VotingForm({ matchId, members }: Props) {
       votes.first.playerId === votes.third.playerId ||
       votes.second.playerId === votes.third.playerId
     ) {
-      toast.error('Mỗi hạng phải là một cầu thủ khác nhau')
+      toast.error(t('distinct'))
       setIsConfirmOpen(false)
       return
     }
@@ -117,13 +115,8 @@ export function VotingForm({ matchId, members }: Props) {
     data.append('thirdOtherReason', votes.third.otherReason)
 
     const result = await submitVote(matchId, data)
-    if (result?.success) {
-      toast.success(result.message)
-      setIsConfirmOpen(false)
-    } else {
-      toast.error(result?.message || 'Gửi phiếu thất bại')
-      setIsConfirmOpen(false)
-    }
+    show(result)
+    setIsConfirmOpen(false)
   }
 
   // Get list of already selected players (excluding current section's selection)
@@ -137,12 +130,12 @@ export function VotingForm({ matchId, members }: Props) {
 
   const renderSection = (
     rank: 'first' | 'second' | 'third',
-    title: string,
     points: number,
     colorClass: string,
   ) => {
     const state = votes[rank]
     const disabledPlayers = getDisabledPlayers(rank)
+    const title = t(`rank.${rank}`)
 
     return (
       <div className="border rounded-lg p-6 space-y-4 bg-card">
@@ -150,15 +143,17 @@ export function VotingForm({ matchId, members }: Props) {
           <Medal className={`h-5 w-5 ${colorClass}`} />
           <h3 className="font-semibold text-lg">
             {title}{' '}
-            <span className="text-sm font-normal text-muted-foreground">({points} points)</span>
+            <span className="text-sm font-normal text-muted-foreground">
+              {t('rankPoints', { points })}
+            </span>
           </h3>
         </div>
 
         <div className="space-y-2">
-          <Label>Chọn cầu thủ *</Label>
+          <Label>{t('pickPlayer')}</Label>
           <Select value={state.playerId} onValueChange={(val) => updateVote(rank, 'playerId', val)}>
             <SelectTrigger>
-              <SelectValue placeholder="Select player..." />
+              <SelectValue placeholder={t('pickPlaceholder')} />
             </SelectTrigger>
             <SelectContent>
               {eligible.map((m) => (
@@ -168,7 +163,7 @@ export function VotingForm({ matchId, members }: Props) {
                   disabled={disabledPlayers.includes(m.userId)}
                   className={disabledPlayers.includes(m.userId) ? 'opacity-50' : ''}
                 >
-                  {m.name} {disabledPlayers.includes(m.userId) ? '(đã chọn)' : ''}
+                  {m.name} {disabledPlayers.includes(m.userId) ? t('alreadyPicked') : ''}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -176,7 +171,7 @@ export function VotingForm({ matchId, members }: Props) {
         </div>
 
         <div className="space-y-3 pt-2">
-          <Label className="text-base">Lý do bạn chọn cầu thủ này cho {title}? *</Label>
+          <Label className="text-base">{t('reasonQuestion', { rank: title })}</Label>
           <div className="space-y-2">
             {REASON_OPTIONS.map((reason) => (
               <div key={reason} className="flex items-start space-x-2">
@@ -189,7 +184,7 @@ export function VotingForm({ matchId, members }: Props) {
                   htmlFor={`${rank}-${reason}`}
                   className="text-sm font-normal cursor-pointer leading-snug"
                 >
-                  {reason}
+                  {t(`reasons.${reason}`)}
                 </Label>
               </div>
             ))}
@@ -202,11 +197,11 @@ export function VotingForm({ matchId, members }: Props) {
                 }}
               />
               <Label htmlFor={`${rank}-other`} className="text-sm font-normal whitespace-nowrap">
-                Mục khác:
+                {t('other')}
               </Label>
               <Input
                 className="h-8 border-0 border-b rounded-none focus-visible:ring-0 px-0"
-                placeholder="Nhập lý do khác..."
+                placeholder={t('otherPlaceholder')}
                 value={state.otherReason}
                 onChange={(e) => updateVote(rank, 'otherReason', e.target.value)}
               />
@@ -220,39 +215,35 @@ export function VotingForm({ matchId, members }: Props) {
   return (
     <Card className="max-w-4xl mx-auto">
       <CardHeader>
-        <CardTitle>Bình chọn MVP</CardTitle>
+        <CardTitle>{t('title')}</CardTitle>
         <CardDescription>
-          Vui lòng bình chọn cho 3 cầu thủ xuất sắc nhất trận đấu.
+          {t('description')}
           <br />
-          Lưu ý: Bạn không thể tự bầu chọn cho chính mình và mỗi cầu thủ chỉ được chọn cho một hạng
-          mục.
+          {t('note')}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form className="space-y-8">
-          {renderSection('first', 'MVP Hạng 1', 3, 'text-warning')}
-          {renderSection('second', 'MVP Hạng 2', 2, 'text-muted-foreground')}
-          {renderSection('third', 'MVP Hạng 3', 1, 'text-pitch-ink')}
+          {renderSection('first', 3, 'text-warning')}
+          {renderSection('second', 2, 'text-muted-foreground')}
+          {renderSection('third', 1, 'text-pitch-ink')}
 
           <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
             <DialogTrigger asChild>
               <Button type="button" className="w-full text-lg py-6">
-                Gửi Bình Chọn
+                {t('submit')}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Xác nhận bình chọn</DialogTitle>
-                <DialogDescription>
-                  Bạn có chắc chắn muốn gửi bình chọn này không? Bạn sẽ không thể thay đổi sau khi
-                  gửi.
-                </DialogDescription>
+                <DialogTitle>{t('confirmTitle')}</DialogTitle>
+                <DialogDescription>{t('confirmDescription')}</DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsConfirmOpen(false)}>
-                  Hủy
+                  {t('cancel')}
                 </Button>
-                <Button onClick={() => handleSubmit()}>Xác nhận & Gửi</Button>
+                <Button onClick={() => handleSubmit()}>{t('confirm')}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>

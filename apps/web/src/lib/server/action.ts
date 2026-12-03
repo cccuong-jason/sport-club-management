@@ -3,35 +3,46 @@ import { DomainError } from '@scm/core'
 import { getDb } from './db'
 import { requireClub } from './session'
 import type { ClubContext, Database } from '@scm/core'
+import type { ActionCode, ActionResult, ActionValues } from '@/lib/action-result'
 
-export type ActionResult = { success: boolean; message: string }
+export type { ActionCode, ActionResult, ActionValues } from '@/lib/action-result'
 
-const DEFAULT_MESSAGES: Record<DomainError['code'], string> = {
-  validation_failed: 'Dữ liệu chưa hợp lệ.',
-  forbidden: 'Bạn không có quyền thực hiện thao tác này.',
-  not_found: 'Không tìm thấy dữ liệu.',
-  conflict: 'Thao tác bị trùng hoặc không còn hợp lệ.',
+const DEFAULT_CODES: Record<DomainError['code'], ActionCode> = {
+  validation_failed: 'validationFailed',
+  forbidden: 'forbidden',
+  not_found: 'notFound',
+  conflict: 'conflict',
+}
+
+/** A result for a check that fails before any domain call. */
+export function fail(code: ActionCode, values?: ActionValues): ActionResult {
+  return { success: false, code, values }
 }
 
 /**
  * Runs a server action body for the active club and turns domain errors into a
- * user-facing result. Unexpected errors are logged and answered generically.
+ * result code. The client renders the code from the messages files in the
+ * reader's locale. Unexpected errors are logged and answered generically.
  */
-export async function clubAction(
-  body: (db: Database, ctx: ClubContext) => Promise<unknown>,
-  messages: { success: string } & Partial<Record<DomainError['code'], string>>,
+export async function clubAction<T>(
+  body: (db: Database, ctx: ClubContext) => Promise<T>,
+  codes: {
+    success: ActionCode
+    /** Values for the success message, from the body's return value. */
+    successValues?: (result: T) => ActionValues
+  } & Partial<Record<DomainError['code'], ActionCode>>,
 ): Promise<ActionResult> {
   const { ctx } = await requireClub()
   const db = await getDb()
   try {
-    await body(db, ctx)
-    return { success: true, message: messages.success }
+    const result = await body(db, ctx)
+    return { success: true, code: codes.success, values: codes.successValues?.(result) }
   } catch (err) {
     if (err instanceof DomainError) {
-      return { success: false, message: messages[err.code] ?? DEFAULT_MESSAGES[err.code] }
+      return { success: false, code: codes[err.code] ?? DEFAULT_CODES[err.code] }
     }
     console.error('[action]', err)
-    return { success: false, message: 'Có lỗi xảy ra, vui lòng thử lại.' }
+    return { success: false, code: 'unexpected' }
   }
 }
 

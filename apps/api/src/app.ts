@@ -18,7 +18,7 @@ export function createApp() {
   )
 
   app.get('/openapi.json', (c) =>
-    c.json(buildOpenApiDocument({ title: `${BRAND.name} API`, version: API_VERSION })),
+    c.json(buildOpenApiDocument({ title: `${BRAND.id} API`, version: API_VERSION })),
   )
 
   app.notFound(() => {

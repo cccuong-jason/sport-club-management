@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useTransition } from 'react'
-import { toast } from 'sonner'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   confirmPayment,
   markPaid,
@@ -10,6 +10,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useActionToast } from '@/hooks/use-action'
+import type { ActionResult } from '@/lib/action-result'
 import { formatDateTime, formatVnd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -22,13 +24,6 @@ export type PaymentItem = {
   reference: string | null
   adminNote: string | null
   requestedAt: string | null
-}
-
-const STATUS = {
-  pending: 'Chờ xác nhận',
-  paid: 'Đã xác nhận',
-  overdue: 'Quá hạn',
-  rejected: 'Bị từ chối',
 }
 
 export function MatchPaymentPanel({
@@ -47,11 +42,12 @@ export function MatchPaymentPanel({
   const [pending, start] = useTransition()
   const formRef = useRef<HTMLFormElement>(null)
   const mine = payments.find((p) => p.userId === currentUserId)
-  const run = (fn: () => Promise<{ success: boolean; message: string }>) =>
+  const t = useTranslations('MatchPayments')
+  const locale = useLocale()
+  const show = useActionToast()
+  const run = (fn: () => Promise<ActionResult>) =>
     start(async () => {
-      const r = await fn()
-      if (r.success) toast.success(r.message)
-      else toast.error(r.message)
+      show(await fn())
     })
 
   return (
@@ -63,7 +59,7 @@ export function MatchPaymentPanel({
           className="grid gap-3 rounded-lg border p-4 sm:grid-cols-3 sm:items-end"
         >
           <div className="space-y-1">
-            <Label htmlFor="mp-amount">Số tiền đã chuyển (VND)</Label>
+            <Label htmlFor="mp-amount">{t('amountLabel')}</Label>
             <Input
               id="mp-amount"
               name="amount"
@@ -73,20 +69,22 @@ export function MatchPaymentPanel({
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="mp-ref">Mã/nội dung chuyển khoản</Label>
-            <Input id="mp-ref" name="reference" placeholder="VD: MB 1234 Tuan tien san" />
+            <Label htmlFor="mp-ref">{t('referenceLabel')}</Label>
+            <Input id="mp-ref" name="reference" placeholder={t('referencePlaceholder')} />
           </div>
           <Button type="submit" disabled={pending}>
-            {mine ? 'Gửi lại' : 'Tôi đã chuyển tiền'}
+            {mine ? t('resend') : t('iPaid')}
           </Button>
           {mine?.status === 'rejected' && mine.adminNote && (
-            <p className="text-sm text-danger sm:col-span-3">Bị từ chối: {mine.adminNote}</p>
+            <p className="text-sm text-danger sm:col-span-3">
+              {t('rejectedWithNote', { note: mine.adminNote })}
+            </p>
           )}
         </form>
       )}
 
       {payments.length === 0 ? (
-        <p className="text-muted-foreground">Chưa ai báo đã nộp.</p>
+        <p className="text-muted-foreground">{t('empty')}</p>
       ) : (
         <ul className="divide-y rounded-lg border">
           {payments.map((p) => (
@@ -96,7 +94,7 @@ export function MatchPaymentPanel({
                 <p className="text-xs text-muted-foreground">
                   {formatVnd(p.amount)}
                   {p.reference ? ` · ${p.reference}` : ''}
-                  {p.requestedAt ? ` · ${formatDateTime(p.requestedAt)}` : ''}
+                  {p.requestedAt ? ` · ${formatDateTime(p.requestedAt, locale)}` : ''}
                 </p>
               </div>
               <span
@@ -106,7 +104,7 @@ export function MatchPaymentPanel({
                   p.status === 'rejected' && 'text-danger',
                 )}
               >
-                {STATUS[p.status]}
+                {t(`status.${p.status}`)}
               </span>
               {isAdmin && p.status === 'pending' && (
                 <span className="flex gap-1">
@@ -115,18 +113,18 @@ export function MatchPaymentPanel({
                     disabled={pending}
                     onClick={() => run(() => confirmPayment(matchId, p.id))}
                   >
-                    Xác nhận
+                    {t('confirm')}
                   </Button>
                   <Button
                     size="sm"
                     variant="outline"
                     disabled={pending}
                     onClick={() => {
-                      const note = prompt('Lý do từ chối?') ?? ''
+                      const note = prompt(t('rejectPrompt')) ?? ''
                       run(() => rejectPayment(matchId, p.id, note))
                     }}
                   >
-                    Từ chối
+                    {t('reject')}
                   </Button>
                 </span>
               )}

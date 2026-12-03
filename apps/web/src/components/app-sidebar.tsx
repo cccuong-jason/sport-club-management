@@ -16,6 +16,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { useClerk } from '@clerk/nextjs'
+import { useTranslations } from 'next-intl'
 import { Link, usePathname } from '@/i18n/routing'
 import { setClubContextAction } from '@/app/[locale]/(main)/settings/actions'
 import {
@@ -38,7 +39,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { SPORT_LABELS } from '@/lib/format'
+import { isSport } from '@/lib/format'
 
 export type SidebarMembership = {
   clubId: string
@@ -58,26 +59,31 @@ export type SidebarProps = {
 
 function ClerkSignOutItem() {
   const { signOut } = useClerk()
+  const t = useTranslations('Shell')
   return (
     <DropdownMenuItem onClick={() => signOut({ redirectUrl: '/' })}>
       <LogOut className="mr-2 h-4 w-4" />
-      <span>Đăng xuất</span>
+      <span>{t('signOut')}</span>
     </DropdownMenuItem>
   )
 }
 
 export function AppSidebar({ activeClubId, isAdmin, memberships, user, authMode }: SidebarProps) {
   const pathname = usePathname()
+  const t = useTranslations('Shell')
+  const tSport = useTranslations('Sports')
+  const sportLabel = (s: string) => (isSport(s) ? tSport(s) : s)
+  const roleLabel = (r: 'admin' | 'member') => t(`roles.${r}`)
   const active = memberships.find((m) => m.clubId === activeClubId)
   const items = [
-    { title: 'Tổng quan', url: '/dashboard', icon: LayoutDashboard },
-    { title: 'Thành viên', url: '/team', icon: Users },
-    { title: 'Sự kiện', url: '/events', icon: Trophy },
-    { title: 'Lịch', url: '/calendar', icon: Calendar },
-    { title: 'Bình chọn MVP', url: '/voting', icon: Medal },
-    { title: 'Mùa giải', url: '/seasons', icon: ListOrdered },
-    { title: 'Quỹ đội', url: '/funds', icon: Wallet },
-    ...(isAdmin ? [{ title: 'Báo cáo', url: '/reports/attendance', icon: BarChart }] : []),
+    { title: t('nav.dashboard'), url: '/dashboard', icon: LayoutDashboard },
+    { title: t('nav.team'), url: '/team', icon: Users },
+    { title: t('nav.events'), url: '/events', icon: Trophy },
+    { title: t('nav.calendar'), url: '/calendar', icon: Calendar },
+    { title: t('nav.voting'), url: '/voting', icon: Medal },
+    { title: t('nav.seasons'), url: '/seasons', icon: ListOrdered },
+    { title: t('nav.funds'), url: '/funds', icon: Wallet },
+    ...(isAdmin ? [{ title: t('nav.reports'), url: '/reports/attendance', icon: BarChart }] : []),
   ]
   const isActive = (url: string) =>
     url === '/dashboard' ? pathname === url : pathname?.startsWith(url)
@@ -95,13 +101,9 @@ export function AppSidebar({ activeClubId, isAdmin, memberships, user, authMode 
                 <Trophy className="size-4" aria-hidden />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">
-                  {active?.clubName ?? 'Chưa chọn CLB'}
-                </span>
+                <span className="truncate font-semibold">{active?.clubName ?? t('noClub')}</span>
                 <span className="truncate text-xs opacity-80">
-                  {active
-                    ? `${SPORT_LABELS[active.sport] ?? active.sport} · ${active.role === 'admin' ? 'Quản trị' : 'Thành viên'}`
-                    : ''}
+                  {active ? `${sportLabel(active.sport)} · ${roleLabel(active.role)}` : ''}
                 </span>
               </div>
               <ChevronsUpDown className="ml-auto size-4" aria-hidden />
@@ -113,7 +115,9 @@ export function AppSidebar({ activeClubId, isAdmin, memberships, user, authMode 
             side="bottom"
             sideOffset={4}
           >
-            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Đổi CLB</div>
+            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+              {t('switchClub')}
+            </div>
             {memberships
               .filter((m) => m.status === 'active')
               .map((m) => (
@@ -125,18 +129,17 @@ export function AppSidebar({ activeClubId, isAdmin, memberships, user, authMode 
                   <div className="flex flex-1 flex-col">
                     <span className="text-sm font-semibold">{m.clubName}</span>
                     <span className="text-xs text-muted-foreground">
-                      {SPORT_LABELS[m.sport] ?? m.sport} ·{' '}
-                      {m.role === 'admin' ? 'Quản trị' : 'Thành viên'}
+                      {sportLabel(m.sport)} · {roleLabel(m.role)}
                     </span>
                   </div>
                   {m.clubId === activeClubId && (
-                    <Check className="ml-auto size-4 text-action-ink" aria-label="Đang chọn" />
+                    <Check className="ml-auto size-4 text-action-ink" aria-label={t('selected')} />
                   )}
                 </DropdownMenuItem>
               ))}
             <DropdownMenuItem asChild>
               <Link href="/onboarding" className="cursor-pointer p-2 text-sm">
-                Tạo hoặc tham gia CLB khác
+                {t('createOrJoin')}
               </Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -145,7 +148,7 @@ export function AppSidebar({ activeClubId, isAdmin, memberships, user, authMode 
       <SidebarSeparator />
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Menu</SidebarGroupLabel>
+          <SidebarGroupLabel>{t('menu')}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {items.map((item) => (
@@ -185,7 +188,7 @@ export function AppSidebar({ activeClubId, isAdmin, memberships, user, authMode 
                 <DropdownMenuItem asChild>
                   <Link href="/profile">
                     <User className="mr-2 h-4 w-4" aria-hidden />
-                    <span>Hồ sơ</span>
+                    <span>{t('profile')}</span>
                   </Link>
                 </DropdownMenuItem>
                 {authMode === 'clerk' && <ClerkSignOutItem />}

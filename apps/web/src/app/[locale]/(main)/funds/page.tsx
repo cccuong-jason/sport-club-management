@@ -1,4 +1,5 @@
 import { ArrowDownRight, ArrowUpRight, Wallet } from 'lucide-react'
+import { getLocale, getTranslations } from 'next-intl/server'
 import {
   fundSummary,
   listMembers,
@@ -46,13 +47,15 @@ export default async function FundsPage() {
     myOpenDues(db, ctx),
   ])
   const memberOptions = members.map((m) => ({ userId: m.userId, name: m.name }))
+  const t = await getTranslations('Funds')
+  const locale = await getLocale()
 
   const overview = (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="bg-pitch text-pitch-foreground">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Số dư quỹ</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('balance')}</CardTitle>
             <Wallet className="h-4 w-4" aria-hidden />
           </CardHeader>
           <CardContent>
@@ -61,7 +64,7 @@ export default async function FundsPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Tổng thu</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('totalIn')}</CardTitle>
             <ArrowDownRight className="h-4 w-4 text-success" aria-hidden />
           </CardHeader>
           <CardContent>
@@ -70,7 +73,7 @@ export default async function FundsPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Tổng chi</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('totalOut')}</CardTitle>
             <ArrowUpRight className="h-4 w-4 text-danger" aria-hidden />
           </CardHeader>
           <CardContent>
@@ -82,7 +85,7 @@ export default async function FundsPage() {
       {myDues.length > 0 && (
         <Card className="border-danger/40">
           <CardHeader>
-            <CardTitle className="text-lg">Khoản bạn cần nộp</CardTitle>
+            <CardTitle className="text-lg">{t('myDues')}</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="divide-y text-sm">
@@ -91,7 +94,10 @@ export default async function FundsPage() {
                   <span>
                     {d.title}
                     {d.dueDate && (
-                      <span className="text-muted-foreground"> · hạn {formatDate(d.dueDate)}</span>
+                      <span className="text-muted-foreground">
+                        {' · '}
+                        {t('due', { date: formatDate(d.dueDate, locale) })}
+                      </span>
                     )}
                   </span>
                   <span className="font-semibold tabular-nums">{formatVnd(d.amount)}</span>
@@ -105,7 +111,7 @@ export default async function FundsPage() {
       {isAdmin && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Ghi thu / chi</CardTitle>
+            <CardTitle className="text-lg">{t('recordTitle')}</CardTitle>
           </CardHeader>
           <CardContent>
             <AddTransactionForm members={memberOptions} />
@@ -116,32 +122,34 @@ export default async function FundsPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-lg">Giao dịch gần đây</CardTitle>
+            <CardTitle className="text-lg">{t('recentTitle')}</CardTitle>
           </CardHeader>
           <CardContent>
             {transactions.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Chưa có giao dịch.</p>
+              <p className="text-sm text-muted-foreground">{t('noTransactions')}</p>
             ) : (
               <ul className="divide-y text-sm">
-                {transactions.map((t) => (
-                  <li key={t.id} className="flex items-center justify-between gap-2 py-2">
+                {transactions.map((tx) => (
+                  <li key={tx.id} className="flex items-center justify-between gap-2 py-2">
                     <div className="min-w-0">
                       <p className="truncate font-medium">
-                        {t.reason ?? t.category ?? (t.type === 'expense' ? 'Chi' : 'Thu')}
+                        {tx.reason ??
+                          tx.category ??
+                          (tx.type === 'expense' ? t('expense') : t('income'))}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {formatDate(t.occurredOn)}
-                        {t.memberName ? ` · ${t.memberName}` : ''}
+                        {formatDate(tx.occurredOn, locale)}
+                        {tx.memberName ? ` · ${tx.memberName}` : ''}
                       </p>
                     </div>
                     <span
                       className={cn(
                         'shrink-0 font-semibold tabular-nums',
-                        t.type === 'expense' ? 'text-danger' : 'text-success',
+                        tx.type === 'expense' ? 'text-danger' : 'text-success',
                       )}
                     >
-                      {t.type === 'expense' ? '−' : '+'}
-                      {formatVnd(t.amount)}
+                      {tx.type === 'expense' ? '−' : '+'}
+                      {formatVnd(tx.amount)}
                     </span>
                   </li>
                 ))}
@@ -151,11 +159,11 @@ export default async function FundsPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Đóng góp nhiều nhất</CardTitle>
+            <CardTitle className="text-lg">{t('topContributors')}</CardTitle>
           </CardHeader>
           <CardContent>
             {summary.topContributors.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Chưa có khoản thu nào gắn thành viên.</p>
+              <p className="text-sm text-muted-foreground">{t('noContributors')}</p>
             ) : (
               <ol className="space-y-2 text-sm">
                 {summary.topContributors.map((c) => (
@@ -174,17 +182,13 @@ export default async function FundsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="font-heading text-3xl uppercase">Quỹ đội</h1>
+      <h1 className="font-heading text-3xl uppercase">{t('title')}</h1>
       <FundsTabs
         overview={overview}
         monthly={
           <div className="space-y-4">
             {isAdmin && <CreateMonthlyFundForm />}
-            <RequestList
-              requests={monthly.map(toView)}
-              isAdmin={isAdmin}
-              empty="Chưa có đợt thu quỹ nào."
-            />
+            <RequestList requests={monthly.map(toView)} isAdmin={isAdmin} empty={t('noMonthly')} />
           </div>
         }
         penalties={
@@ -193,7 +197,7 @@ export default async function FundsPage() {
             <RequestList
               requests={penalties.map(toView)}
               isAdmin={isAdmin}
-              empty="Chưa có khoản phạt nào."
+              empty={t('noPenalties')}
             />
           </div>
         }

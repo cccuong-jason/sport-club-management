@@ -1,6 +1,6 @@
-# 0012. Working product name: Sân Chuẩn
+# 0012. Working product name: San Chuan
 
-- Status: Accepted
+- Status: Accepted, amended by [0013](0013-english-only-code.md) (where the name lives)
 - Date: 2026-12-03
 
 ## Context
@@ -11,24 +11,26 @@ misleading. The owner has picked a name, but neither the domain nor a trademark 
 
 ## Decision
 
-- Working product name: **Sân Chuẩn** (ASCII slug `san-chuan`). Positioning line:
-  "Sân đáng tin, kèo đáng tin." (en: "Pitches you can trust. Games you can count on.").
+- Working product name: **San Chuan** (written here without diacritics; ASCII id `san-chuan`).
+  The display name with diacritics and the positioning line are user-facing text and live only in
+  the messages files as `Brand.name` and `Brand.tagline` (en tagline: "Pitches you can trust.
+  Games you can count on.").
 - It is a **working name pending a domain and trademark check**. Until that check passes, nothing
   outside the repo depends on it (no domain, no store listing, no package scope).
-- The name lives in one place: `BRAND` in `packages/contract/src/brand.ts` (`name`, `slug`).
-  `@scm/contract` is the lowest layer, so web, api and core can all read it; the package is
-  marked `sideEffects: false` so a client component that imports `BRAND` does not pull in the
-  Zod schemas.
-- Localized copy that mentions the product (tagline, page titles, copyright line) lives in
-  `apps/web/src/messages/{vi,en}.json` and gets the name as the `{brand}` value or by
-  composition in code, never as a literal.
+- Code knows only the ASCII id: `BRAND.id` in `packages/contract/src/brand.ts`, used for
+  identifiers and machine-facing titles (the OpenAPI title is `san-chuan API`). `@scm/contract` is
+  the lowest layer, so web, api and core can all read it.
+- The display name and tagline are `Brand.name` and `Brand.tagline` in
+  `apps/web/src/messages/{vi,en}.json` (amended by ADR 0013; originally `BRAND.name` in code).
+  Localized copy that mentions the product (page titles, copyright line) gets the name as the
+  `{brand}` value or by composition with `t('Brand.name')`, never as a literal.
 - Package scope stays `@scm/*`; the repo and root package keep the descriptive name
   `sport-club-management`. Neither is user facing.
 - No contact address is shown until the product has its own domain.
 
 ## Consequences
 
-- A rename is a one-file change to `brand.ts` (plus the tagline in `messages/*.json` if the
-  positioning changes). A test checks that the slug is the ASCII form of the name.
+- A rename changes `BRAND.id` and `Brand.name` (plus `Brand.tagline` if the positioning
+  changes) in both messages files. A test checks that the id is an ASCII slug.
 - The Vercel project rename is an owner action in the Vercel dashboard; it is not
   in the code.

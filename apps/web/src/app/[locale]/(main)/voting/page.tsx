@@ -1,4 +1,5 @@
 import { Medal } from 'lucide-react'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { listEvents } from '@scm/core'
 import { Card, CardContent } from '@/components/ui/card'
 import { Link } from '@/i18n/routing'
@@ -11,18 +12,17 @@ export default async function VotingPage() {
   const matches = (
     await listEvents(await getDb(), ctx, { type: 'match', to: new Date() })
   ).reverse()
+  const t = await getTranslations('Voting')
+  const locale = await getLocale()
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-heading text-3xl uppercase">Bình chọn MVP</h1>
-        <p className="text-muted-foreground">
-          Chọn 3 cầu thủ xuất sắc nhất sau mỗi trận. Phiếu được mã hoá; đồng đội không thấy bạn bầu
-          ai.
-        </p>
+        <h1 className="font-heading text-3xl uppercase">{t('title')}</h1>
+        <p className="text-muted-foreground">{t('subtitle')}</p>
       </div>
       {matches.length === 0 ? (
-        <p className="text-muted-foreground">Chưa có trận đấu nào đã diễn ra.</p>
+        <p className="text-muted-foreground">{t('noMatches')}</p>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {matches.map((m) => (
@@ -34,7 +34,7 @@ export default async function VotingPage() {
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{m.title}</p>
                       <p className="text-sm text-muted-foreground">
-                        {formatDate(m.startsAt, { weekday: true })}
+                        {formatDate(m.startsAt, locale, { weekday: true })}
                       </p>
                     </div>
                   </CardContent>
