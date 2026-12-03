@@ -30,6 +30,7 @@ supersedes the old one and update the old one's status line.
 | 0023 | [Team reputation: Glicko-2, recency-weighted reliability, Bayesian fair play](0023-team-reputation.md) | Accepted |
 | 0024 | [Match lifecycle: pure state machine, lazy deadlines, two-sided results](0024-match-lifecycle.md) | Accepted |
 | 0025 | [API authentication: Clerk session tokens behind an Authenticator](0025-api-bearer-auth.md) | Accepted |
+| 0026 | [Deposit commitment under Civil Code Art. 328](0026-deposit-commitment-art-328.md) | Accepted (legal review pending before real money) |
 
 Template:
 

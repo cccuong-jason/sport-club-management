@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-04_
 
 ## Where we are
 
@@ -73,6 +73,15 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   other club via VietQR, SePay reconciliation, check-in, two-sided results, fair play and team
   reputation (Glicko-2). `match_posts.venue_id` references `venues.id`; a check-in at a directory
   venue becomes a `player_checkin` location observation in venue truth (one source per match).
+- **Match hold deposit under Civil Code Art. 328** (`feat/match-deposit-art328`, ADR 0026):
+  `hostDeposit` removed; one guest deposit commits both sides (guest fault: forfeit; host fault:
+  double refund; otherwise refund). Refunds are `settlement_obligations` the creditor confirms,
+  with disputes (reason codes, frozen reputation effects, operator resolution), mutual and
+  no-fault waivers, an append-only `match_events` log, and a separate `flagged` settlement signal
+  in `TeamReputation`. pg-boss deadline sweeper in `apps/worker` (`MATCH_SWEEPER`): closes
+  acceptance, expires unpaid deposits, auto-confirms results and marks obligations overdue.
+  Migrations 0011-0013 (expand, RLS, contract). **Legal review pending before real money.**
+  Open for the owner: the result-based `loser_pays` pitch-fee split (ADR 0026, follow-ups).
 
 ## Decided (owner, 2026-12-03)
 
@@ -85,7 +94,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 | Venue photos | Shown publicly by their original public URL; no re-hosting for now (ADR 0015). |
 | Venue phone and Zalo | Shown publicly on the venue detail, not in lists (ADR 0015). |
 | Venue operator access | Bearer tokens are temporary; operator access moves to Clerk roles when the operator UI exists (ADR 0015). |
-| Match deposits | Deposits go by direct transfer to the other side; the platform holds no money (ADR 0022). Deposits from both sides are wanted, so the `hostDeposit` option stays. **Legal research is ongoing; legal review required before real money** (not waived). |
+| Match deposits | The guest pays its deposit to the host by direct transfer; the platform holds no money (ADR 0022). One deposit binds both sides under Civil Code Art. 328: guest fault forfeits it, host fault owes a double refund, never based on the result (ADR 0026; supersedes the earlier "`hostDeposit` stays" entry: one deposit already binds both sides). **Legal review required before real money** (not waived). |
 | Match deadlines | Accepting closes 3 h before kick-off; deposit due within 24 h of acceptance; a cancel within 24 h before kick-off is late; a result auto-confirms 48 h after the match (ADR 0024). |
 | Hosting               | Undecided until Phase 1 needs it. Recommendation on record: web on Vercel; API, workers and Postgres (PostGIS) on one container provider.                                                                          |
 
@@ -99,14 +108,15 @@ These are outside the code and need the owner's accounts or authority:
    history rewrite and a force push; the owner decides separately.
 3. **Database roles at deploy:** the API's login role must be allowed to `SET ROLE scm_venue_writer`
    (internal ingest and check-in observations); the worker's login role must be allowed to
-   `SET ROLE scm_crawler`; the web role gets neither.
+   `SET ROLE scm_crawler`, `scm_app` and `scm_match_system` (deadline sweeper, ADR 0026); the web
+   role gets none of these.
 4. **Overpass:** set `OVERPASS_URL` to an instance the project may use (overpass-api.de answered
    HTTP 406 to the dev host).
 
 ## Next
 
 1. Owner actions above (Vercel settings, database roles, Overpass endpoint).
-2. Schedule the venue recompute and the match deadline sweep (`applyTimeouts`) in `apps/worker`.
+2. Schedule the venue recompute in `apps/worker` (the match deadline sweeper runs there already).
 3. Operator screen for the verify queue and resolution reviews; first venue pages in the web app.
 4. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
 5. App shell weight (see debt).
@@ -120,9 +130,7 @@ These are outside the code and need the owner's accounts or authority:
 | Tailwind palette classes (`bg-zinc-*`) on the landing                                                                                                                                                                                                                    | `components/landing/*`                     | Landing rewrite                                                                                                                                                                            |
 | Removed photo is still in git history                                                                                                                                                                                                                                    | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2                                                                                                                                                                             |
 | No Docker-backed run of compose, images or a Testcontainers suite                                                                                                                                                                                                        |                                            | First CI run with Docker                                                                                                                                                                   |
-| Match deadlines apply lazily (on access); no sweeper job | `matches/repository` | Schedule `applyTimeouts` in `apps/worker` (Next 2) |
 | API users must have signed in on the web once (no sign-up through the API) | `apps/api/src/auth.ts` | Create the user from the Clerk token on first call |
-| Refunds are recorded as owed, not confirmed by the payer | deposits | "Refund received" by the payer, reputation signal when missing |
 | Disputed results wait for one side to accept the other's version | match results | Staff resolution flow |
 
 ## Open questions (owner's call; cheapest reversible option picked meanwhile)
@@ -132,4 +140,6 @@ These are outside the code and need the owner's accounts or authority:
 | Sentry and PostHog plans/accounts | Free tiers when keys are added; EU PostHog host                                                                                                                     | Env vars only; SDKs are no-ops without keys                   |
 | File storage provider             | Cloudflare R2 (S3 API), local disk in dev                                                                                                                           | Storage interface; any S3-compatible store is an adapter swap |
 | Venue truth priors, half-lives and tolerances | Starting values in `DEFAULT_VENUE_TRUTH_CONFIG` (ADR 0014) | Config only; recompute applies new values |
+| `loser_pays` pitch-fee split depends on the score | Kept as is; flagged in ADR 0026 (owner wants nothing to pay based on who wins) | Remove the enum value with an expand/contract migration |
+| Settlement due window and sweep cadence | 72 h to refund, sweep every minute (ADR 0026) | `MATCH_RULES.obligationDueHours`, `MATCH_SWEEP_CRON` |
 | Production database host | Not chosen (hosting recommendation under Decided); any Postgres 16+ with PostGIS works (Neon, Supabase, RDS, self-hosted). The login role must be granted `scm_app` | Connection string only |

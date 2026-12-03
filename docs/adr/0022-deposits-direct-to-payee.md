@@ -2,6 +2,8 @@
 
 - Status: Accepted (Decided by owner, 3 Dec 2026). Legal review required before real money.
 - Date: 2026-12-03
+- Amended by: [0026](0026-deposit-commitment-art-328.md) (the reciprocal `hostDeposit` is removed;
+  outcomes follow Civil Code Art. 328 with refund obligations)
 
 ## Context
 
@@ -18,14 +20,14 @@ non-cash payments. We do not want, and cannot get at this stage, such a licence.
 ## Owner decision (3 Dec 2026)
 
 - **The guest team pays the deposit to the host team**, by direct bank transfer. The platform
-  holds no money at any point. The opt-in reciprocal deposit (`hostDeposit`, off by default) is
-  unchanged and follows the same direct-transfer rule.
+  holds no money at any point. (The opt-in reciprocal deposit `hostDeposit` was removed by ADR
+  0026: under Civil Code Art. 328 one deposit binds both sides.)
 
 ## Decision
 
 - **The platform never receives, holds, pools or moves money.** Each deposit is a bank transfer from
   the payer club straight to the other club's own account. Default: the guest pays the host (who
-  booked the pitch). With `hostDeposit`, the host also pays the guest. There is no platform account
+  booked the pitch). There is no platform account
   in the flow, and no balance or wallet in the data model.
 - We generate a **VietQR** (EMVCo merchant-presented QR, NAPAS profile, `QRIBFTTA`) with the
   payee's BIN and account, the exact amount and a reference code. It is a convenience for the payer's
@@ -52,8 +54,8 @@ non-cash payments. We do not want, and cannot get at this stage, such a licence.
 ## Consequences
 
 - No licence, no custody, no chargebacks, no float: the legal and operational surface stays small.
-- Refunds depend on the payee's good faith. Failing to refund should feed reputation (follow-up:
-  "refund confirmed" by the payer, and a reputation signal when it is missing).
+- Refunds depend on the payee's good faith. ADR 0026 tracks every refund as an obligation the
+  creditor confirms, and an unpaid one past due flags the debtor's reputation.
 - **Legal review required before real money** (not waived by the owner decision): this ADR
   records the design intent (direct payee-to-payee transfers, the platform only generating QR
   codes and reading the payee's own notifications), not a legal opinion on Decree 52/2024/ND-CP.

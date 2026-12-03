@@ -27,6 +27,16 @@ const BASE: Record<MatchProblemCode, DomainError['code']> = {
   already_checked_in: 'conflict',
   webhook_unauthorized: 'forbidden',
   invalid_transition: 'conflict',
+  obligation_not_pending: 'conflict',
+  obligation_not_disputed: 'conflict',
+  not_obligation_debtor: 'forbidden',
+  not_obligation_creditor: 'forbidden',
+  dispute_reason_not_allowed: 'forbidden',
+  resolution_not_allowed: 'forbidden',
+  no_penalty_to_waive: 'conflict',
+  waiver_already_proposed: 'conflict',
+  no_waiver_to_answer: 'conflict',
+  cannot_answer_own_waiver: 'forbidden',
 }
 
 /**

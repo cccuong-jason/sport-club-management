@@ -8,6 +8,7 @@ export default defineConfig({
     './src/db/venue-schema.ts',
     './src/db/crawler-schema.ts',
     './src/db/schema-matches.ts',
+    './src/db/schema-settlement.ts',
   ],
   out: './drizzle',
   dbCredentials: { url: process.env.DATABASE_URL ?? 'postgres://localhost:5432/scm' },

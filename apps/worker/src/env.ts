@@ -57,6 +57,14 @@ export const WorkerEnv = z.object({
   CRAWL_R2_BUCKET: optionalString,
   CRAWL_R2_ACCESS_KEY_ID: optionalString,
   CRAWL_R2_SECRET_ACCESS_KEY: optionalString,
+  /** The match deadline sweeper (ADR 0026): on by default. */
+  MATCH_SWEEPER: flag(true),
+  /** Cron of the sweeper's scan (Asia/Ho_Chi_Minh), five fields. */
+  MATCH_SWEEP_CRON: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v.trim() : '* * * * *'))
+    .refine((v) => v.split(/\s+/).length === 5, 'expected a five-field cron'),
 })
 export type WorkerEnv = z.infer<typeof WorkerEnv>
 
@@ -80,6 +88,7 @@ export function describeConfig(e: WorkerEnv) {
     ingestToken: Boolean(e.INTERNAL_SERVICE_TOKEN),
     respectRobots: e.CRAWLER_RESPECT_ROBOTS,
     snapshots: e.CRAWL_R2_BUCKET ? 'r2' : 'disk',
+    matchSweeper: e.MATCH_SWEEPER,
     limits: {
       maxPagesPerRun: e.CRAWL_MAX_PAGES_PER_RUN,
       maxLlmTokensPerRun: e.CRAWL_MAX_LLM_TOKENS_PER_RUN,

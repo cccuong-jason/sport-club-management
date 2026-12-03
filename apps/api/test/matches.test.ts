@@ -238,6 +238,18 @@ describe('the match flow over HTTP', () => {
       'own_match',
     )
     clock = new Date(T0.getTime() + 1 * H)
+    // With a deposit, the guest needs a receiving account first (refunds are paid there).
+    await problem(
+      await call('POST', `/v1/clubs/${guest.id}/match-acceptances`, guest.admin, { shareToken }),
+      409,
+      'payment_account_required',
+    )
+    const acct = await call('PUT', `/v1/clubs/${guest.id}/payment-account`, guest.admin, {
+      bankBin: '970416',
+      accountNumber: '257678859',
+      accountName: 'GUEST ADMIN',
+    })
+    expect(acct.status).toBe(200)
     const res = await call('POST', `/v1/clubs/${guest.id}/match-acceptances`, guest.admin, {
       shareToken,
     })

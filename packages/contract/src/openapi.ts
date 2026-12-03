@@ -45,7 +45,8 @@ export function buildOpenApiDocument(info: { title: string; version: string }) {
     }
     if (r.body) {
       op.requestBody = {
-        required: true,
+        // A body schema with a default (e.g. the cancel reason) may be omitted.
+        required: !r.body.safeParse(undefined).success,
         content: { 'application/json': { schema: schemaOf(r.body) } },
       }
     }

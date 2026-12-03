@@ -11,10 +11,12 @@ import {
   levelBand,
   rateMatch,
   reliabilityRates,
+  removeReliability as removeReliabilityState,
   REPUTATION,
   type ReliabilityKind,
   type ReliabilityState,
 } from '../domain/reputation'
+import type { SettlementReputationDelta } from '../domain/settlement'
 
 type Row = typeof teamReputations.$inferSelect
 
@@ -36,6 +38,7 @@ export type TeamReputationView = {
     ratedMatches: number
     provisional: boolean
   }
+  settlement: { overdue: number; flagged: boolean; settled: number; settledLate: number }
   updatedAt: Date | null
 }
 
@@ -70,6 +73,12 @@ export function toReputationView(clubId: string, r: Row | null): TeamReputationV
       ratedMatches: rated,
       provisional: isProvisionalLevel(deviation, rated),
     },
+    settlement: {
+      overdue: r?.obligationsOverdue ?? 0,
+      flagged: (r?.obligationsOverdue ?? 0) > 0,
+      settled: r?.obligationsSettled ?? 0,
+      settledLate: r?.obligationsSettledLate ?? 0,
+    },
     updatedAt: r?.updatedAt ?? null,
   }
 }
@@ -99,7 +108,10 @@ async function lockReputation(tx: Tx, clubId: string): Promise<Row> {
 
 export async function recordReliability(tx: Tx, clubId: string, kind: ReliabilityKind, at: Date) {
   const r = await lockReputation(tx, clubId)
-  const next = addReliability(reliabilityOf(r), kind, at)
+  await writeReliability(tx, clubId, addReliability(reliabilityOf(r), kind, at))
+}
+
+async function writeReliability(tx: Tx, clubId: string, next: ReliabilityState) {
   await tx
     .update(teamReputations)
     .set({
@@ -110,6 +122,34 @@ export async function recordReliability(tx: Tx, clubId: string, kind: Reliabilit
       matches: next.matches,
       noShows: next.noShows,
       lateCancels: next.lateCancels,
+    })
+    .where(eq(teamReputations.clubId, clubId))
+}
+
+/** Takes an excused no-show or late cancel back out (no-fault waiver, ADR 0026). */
+export async function removeReliability(
+  tx: Tx,
+  clubId: string,
+  kind: Exclude<ReliabilityKind, 'showed'>,
+  at: Date,
+) {
+  const r = await lockReputation(tx, clubId)
+  await writeReliability(tx, clubId, removeReliabilityState(reliabilityOf(r), kind, at))
+}
+
+/** Applies a settlement transition to the debtor's record (ADR 0026). */
+export async function recordSettlementDelta(
+  tx: Tx,
+  clubId: string,
+  delta: SettlementReputationDelta,
+) {
+  await lockReputation(tx, clubId)
+  await tx
+    .update(teamReputations)
+    .set({
+      obligationsOverdue: sql`${teamReputations.obligationsOverdue} + ${delta.overdue}`,
+      obligationsSettled: sql`${teamReputations.obligationsSettled} + ${delta.settled}`,
+      obligationsSettledLate: sql`${teamReputations.obligationsSettledLate} + ${delta.settledLate}`,
     })
     .where(eq(teamReputations.clubId, clubId))
 }
