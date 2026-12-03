@@ -1,4 +1,4 @@
-# 0013. Matches: rows shared by exactly two clubs
+# 0014. Matches: rows shared by exactly two clubs
 
 - Status: Accepted
 - Date: 2026-12-03

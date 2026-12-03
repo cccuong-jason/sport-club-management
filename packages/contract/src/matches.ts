@@ -5,7 +5,7 @@ import { Id, MoneyVnd, PositiveMoneyVnd } from './common'
  * Matches between two clubs (Phase 2): a host club posts a match, another club
  * accepts it, both sides commit deposits paid directly to the other side's bank
  * account (VietQR), and the result feeds each team's reputation.
- * The platform never holds money (ADR 0014).
+ * The platform never holds money (ADR 0015).
  */
 
 export const MatchStatus = z.enum([

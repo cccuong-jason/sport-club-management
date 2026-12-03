@@ -1,4 +1,4 @@
-# 0017. API authentication: Clerk session tokens behind an Authenticator interface
+# 0018. API authentication: Clerk session tokens behind an Authenticator interface
 
 - Status: Accepted
 - Date: 2026-12-03

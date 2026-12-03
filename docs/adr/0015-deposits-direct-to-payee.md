@@ -1,4 +1,4 @@
-# 0014. Deposits are paid directly to the other side; we only read notifications
+# 0015. Deposits are paid directly to the other side; we only read notifications
 
 - Status: Accepted (legal review pending, see Consequences)
 - Date: 2026-12-03

@@ -4,7 +4,7 @@ import type { IncomingTransaction } from './domain/reconciliation'
 
 /**
  * A payment provider that reports bank transactions on a club's own receiving
- * account (ADR 0014: money goes straight to the payee; we only read the
+ * account (ADR 0015: money goes straight to the payee; we only read the
  * notifications). One adapter per provider; SePay is the first.
  */
 export interface PaymentProvider {

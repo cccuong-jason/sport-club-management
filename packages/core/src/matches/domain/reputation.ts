@@ -2,7 +2,7 @@ import { DAY_MS } from './rules'
 
 /*
  * Team reputation, maintained incrementally when a match ends so that no
- * club ever needs to read another club's match history (ADR 0015):
+ * club ever needs to read another club's match history (ADR 0016):
  * - reliability: recency-weighted no-show and late-cancel rates;
  * - fair play: Bayesian average of opponents' 1..5 ratings;
  * - level: Glicko-2 rating from played results.

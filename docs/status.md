@@ -73,8 +73,8 @@ a time and a decaying confidence; the public sees a computed fact plus its trust
 - **Phase 2 core, matches** (`feat/core-matches`, in review): match posts with share links,
   acceptance, deposits paid directly to the other club via VietQR, SePay reconciliation,
   check-in, two-sided results, fair play and team reputation (Glicko-2). Contract + API only, no
-  UI. Cross-club tenancy in ADR 0013, payment boundary in ADR 0014 (legal review pending),
-  reputation in ADR 0015, lifecycle in ADR 0016, API auth in ADR 0017.
+  UI. Cross-club tenancy in ADR 0014, payment boundary in ADR 0015 (legal review pending),
+  reputation in ADR 0016, lifecycle in ADR 0017, API auth in ADR 0018.
 
 ## Decided (owner, 2026-12-03)
 

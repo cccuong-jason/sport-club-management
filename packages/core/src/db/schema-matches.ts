@@ -19,7 +19,7 @@ import {
 import { clubs, users } from './schema'
 
 /*
- * Matches between two clubs (Phase 2). Tenancy (ADR 0013, drizzle/0003_matches_rls.sql):
+ * Matches between two clubs (Phase 2). Tenancy (ADR 0014, drizzle/0003_matches_rls.sql):
  *
  * - match_posts: owned by the host club (club_id). Readable by the guest once
  *   it accepted (guest_club_id), and, while open, by anyone when public or by
@@ -381,7 +381,7 @@ export const checkins = pgTable(
   ],
 )
 
-/** Incrementally maintained reputation (ADR 0015). Public read. */
+/** Incrementally maintained reputation (ADR 0016). Public read. */
 export const teamReputations = pgTable('team_reputations', {
   clubId: uuid('club_id')
     .primaryKey()
