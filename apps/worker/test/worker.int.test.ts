@@ -75,7 +75,7 @@ describe('worker on PGlite with pg-boss', () => {
       return Response.json({ venueId: `v${posted.length}`, outcome: 'created' })
     }
     rt = await start(
-      { INGEST_URL: 'http://ingest.test', INTERNAL_API_TOKEN: 'token-not-real' },
+      { INGEST_URL: 'http://ingest.test', INTERNAL_SERVICE_TOKEN: 'token-not-real' },
       overpass,
       ingest,
     )

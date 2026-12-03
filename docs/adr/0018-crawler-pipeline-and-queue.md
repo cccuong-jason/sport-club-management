@@ -1,4 +1,4 @@
-# 0019. Crawler: queue pipeline on pg-boss, run log, idempotency, its own database role
+# 0018. Crawler: queue pipeline on pg-boss, run log, idempotency, its own database role
 
 - Status: Accepted
 - Date: 2026-12-03
@@ -61,5 +61,5 @@ without double effects and must leave a record of what each run did.
   once (the same owner role that runs migrations).
 - A job lost by the queue beyond its retries leaves `jobs_pending` above zero; the run then ends
   at its deadline with reason `deadline`. That is visible, not silent.
-- Migrations `0002_crawler.sql` / `0003_crawler_rls.sql` were generated on top of `main`; other
-  Phase 1/2 branches also add migrations, so whichever merges later regenerates its numbers.
+- The crawler tables and their grants are migrations `0007_crawler.sql` / `0008_crawler_rls.sql`
+  (after the venue truth migrations 0004-0006).

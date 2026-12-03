@@ -50,6 +50,20 @@
       "when": 1796315484947,
       "tag": "0006_venue_truth_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796315663954,
+      "tag": "0007_crawler",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796315664462,
+      "tag": "0008_crawler_rls",
+      "breakpoints": true
     }
   ]
 }

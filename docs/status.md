@@ -65,7 +65,7 @@ a time and a decaying confidence; the public sees a computed fact plus its trust
 
 ## In progress: Phase 1
 
-- **Crawler pipeline** (`feat/core-crawler`, ADRs 0019-0021): `packages/crawler` (sources,
+- **Crawler pipeline** (`feat/core-crawler`, ADRs 0018-0020): `packages/crawler` (sources,
   normalizers, LLM extraction, pipeline) and `apps/worker` (pg-boss queue, run log, CLI). Sources:
   `osm`, `google_places` (needs a key), `web_page`; social and directory sources are stubs. Hands
   candidates to the venue truth service through `POST /internal/ingest` (Task A). Try it:

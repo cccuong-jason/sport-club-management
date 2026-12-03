@@ -143,7 +143,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     sink: env.INGEST_URL
       ? httpIngestSink({
           baseUrl: env.INGEST_URL,
-          token: env.INTERNAL_API_TOKEN,
+          token: env.INTERNAL_SERVICE_TOKEN,
           fetch: opts.ingestFetch,
         })
       : notConfiguredSink,

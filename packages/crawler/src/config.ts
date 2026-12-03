@@ -4,7 +4,7 @@ import type { PipelineLimits } from './pipeline'
 import type { CrawlSourceKind } from './store'
 
 /** Product token in the User-Agent and for robots.txt groups. No personal data. */
-export const CRAWLER_AGENT = `${BRAND.slug}-crawler`
+export const CRAWLER_AGENT = `${BRAND.id}-crawler`
 export const CRAWLER_VERSION = '0.1'
 
 /** Generic User-Agent; an optional project URL lets site owners reach us without naming anyone. */

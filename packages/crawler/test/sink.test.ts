@@ -37,6 +37,20 @@ describe('httpIngestSink', () => {
     expect(JSON.parse(String(call.init!.body))).toEqual(candidate)
   })
 
+  test('accepts the service response for a candidate held for review', async () => {
+    const f = fakeFetch(() =>
+      json({
+        outcome: 'ambiguous',
+        venueId: null,
+        slug: null,
+        insertedObservations: 0,
+        reviewId: '00000000-0000-4000-8000-000000000001',
+      }),
+    )
+    const sink = httpIngestSink({ baseUrl: 'http://api.test', token: TOKEN, fetch: f })
+    expect(await sink.ingest(candidate)).toEqual({ venueId: null, outcome: 'ambiguous' })
+  })
+
   test('an invalid candidate is never sent', async () => {
     const f = fakeFetch(() => json({}))
     const sink = httpIngestSink({ baseUrl: 'http://api.test', token: TOKEN, fetch: f })

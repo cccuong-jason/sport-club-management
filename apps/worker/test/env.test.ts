@@ -23,7 +23,7 @@ describe('worker env', () => {
       DATABASE_URL: 'postgres://u:p@localhost/db',
       ANTHROPIC_API_KEY: SECRET,
       GOOGLE_PLACES_API_KEY: SECRET,
-      INTERNAL_API_TOKEN: SECRET,
+      INTERNAL_SERVICE_TOKEN: SECRET,
       INGEST_URL: 'http://localhost:4000',
       CRAWLER_RESPECT_ROBOTS: 'false',
       CRAWL_MAX_PAGES_PER_RUN: '50',

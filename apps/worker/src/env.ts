@@ -44,7 +44,7 @@ export const WorkerEnv = z.object({
   ANTHROPIC_MODEL: optionalString,
   GOOGLE_PLACES_API_KEY: optionalString,
   INGEST_URL: optionalUrl,
-  INTERNAL_API_TOKEN: optionalString,
+  INTERNAL_SERVICE_TOKEN: optionalString,
   OVERPASS_URL: optionalUrl,
   CRAWLER_CONTACT_URL: optionalUrl,
   CRAWLER_RESPECT_ROBOTS: flag(true),
@@ -77,7 +77,7 @@ export function describeConfig(e: WorkerEnv) {
     googlePlaces: Boolean(e.GOOGLE_PLACES_API_KEY),
     llmExtractor: Boolean(e.ANTHROPIC_API_KEY),
     ingest: Boolean(e.INGEST_URL),
-    ingestToken: Boolean(e.INTERNAL_API_TOKEN),
+    ingestToken: Boolean(e.INTERNAL_SERVICE_TOKEN),
     respectRobots: e.CRAWLER_RESPECT_ROBOTS,
     snapshots: e.CRAWL_R2_BUCKET ? 'r2' : 'disk',
     limits: {

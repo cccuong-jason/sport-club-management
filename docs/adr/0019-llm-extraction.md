@@ -1,4 +1,4 @@
-# 0020. LLM extraction: raw strings from the model, deterministic normalizers, cost guard
+# 0019. LLM extraction: raw strings from the model, deterministic normalizers, cost guard
 
 - Status: Accepted
 - Date: 2026-12-03

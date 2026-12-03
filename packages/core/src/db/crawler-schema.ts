@@ -14,7 +14,7 @@ import {
 /*
  * Crawler bookkeeping (Phase 1). Global, not club-owned: these tables hold no
  * club data and no personal data. They are written only by the worker, which
- * runs its queries as the role scm_crawler (drizzle/0003_crawler_rls.sql).
+ * runs its queries as the role scm_crawler (drizzle/0008_crawler_rls.sql).
  * The application role scm_app has no grants on them, and RLS is forced with a
  * policy for scm_crawler only, so web and api code cannot read or write them.
  *

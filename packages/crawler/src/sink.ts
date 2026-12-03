@@ -8,7 +8,14 @@ import type { FetchLike } from './http'
  * (POST /internal/ingest), or memory in tests and dry runs.
  */
 
-export const IngestResult = z.object({ venueId: z.string().min(1), outcome: z.string().min(1) })
+/**
+ * The part of the ingest response the crawler uses (`IngestResponse` in @scm/contract has more).
+ * `venueId` is null when the service holds the candidate for review (`ambiguous`).
+ */
+export const IngestResult = z.object({
+  venueId: z.string().min(1).nullable(),
+  outcome: z.string().min(1),
+})
 export type IngestResult = z.infer<typeof IngestResult>
 
 export interface IngestSink {

@@ -1,4 +1,4 @@
-# 0021. Crawl sources: what we fetch, how politely, and what we keep
+# 0020. Crawl sources: what we fetch, how politely, and what we keep
 
 - Status: Accepted
 - Date: 2026-12-03
