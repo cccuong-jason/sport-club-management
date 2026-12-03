@@ -15,6 +15,7 @@ describe('worker env', () => {
       respectRobots: true,
       snapshots: 'disk',
       matchSweeper: true,
+      venueMessenger: false,
       limits: { maxPagesPerRun: 500, maxLlmTokensPerRun: 300_000, runDeadlineMinutes: 180 },
     })
     expect(e.MATCH_SWEEP_CRON).toBe('* * * * *')

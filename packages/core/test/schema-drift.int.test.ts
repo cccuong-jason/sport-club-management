@@ -17,6 +17,7 @@ import * as discoverySchema from '../src/db/schema-discovery'
 import * as matchesSchema from '../src/db/schema-matches'
 import * as settlementSchema from '../src/db/schema-settlement'
 import * as venueSchema from '../src/db/venue-schema'
+import * as verificationSchema from '../src/db/venue-verification-schema'
 import { createTestDb, type TestDb } from './helpers/db'
 
 const modules = [
@@ -26,6 +27,7 @@ const modules = [
   matchesSchema,
   settlementSchema,
   discoverySchema,
+  verificationSchema,
 ]
 const exported = modules.flatMap((mod) => Object.values(mod) as unknown[])
 const tables = [...new Set(exported.filter((x): x is PgTable => is(x, PgTable)))]

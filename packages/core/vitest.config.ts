@@ -12,6 +12,7 @@ export default defineConfig({
         'src/venue-truth/domain/**',
         'src/matches/domain/**',
         'src/discovery/domain/**',
+        'src/venue-verification/domain/**',
       ],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
     },

@@ -93,6 +93,8 @@ export const venues = pgTable(
     demandWeight: real('demand_weight').notNull().default(1),
     /** Failed contact attempts in a row (Zalo inquiries). */
     phoneUnreachableCount: integer('phone_unreachable_count').notNull().default(0),
+    /** A verified owner claim exists (maintained by venue verification, ADR 0028). */
+    ownerClaimed: boolean('owner_claimed').notNull().default(false),
     lastVerifiedAt: tstz('last_verified_at'),
     lastActivityAt: tstz('last_activity_at'),
     createdAt: createdAt(),

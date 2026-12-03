@@ -64,6 +64,10 @@ export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
     player_checkin: 0.75,
     owner: 0.9,
     operator: 0.95,
+    // Remote verification (ADR 0028): an inquiry answered by the venue itself is strong;
+    // a player report is weak on its own (its weight also scales with the reporter).
+    operator_inquiry: 0.9,
+    player_report: 0.3,
   },
   sourceFieldPriors: {
     google_places: { location: 0.9, name: 0.8, phone: 0.75, price: 0.4 },
@@ -88,7 +92,7 @@ export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
     status: 45,
     photo: 365,
   },
-  verifyingSources: ['zalo_inquiry', 'player_checkin', 'owner', 'operator'],
+  verifyingSources: ['zalo_inquiry', 'player_checkin', 'owner', 'operator', 'operator_inquiry'],
   // Decided by owner, 3 Dec 2026 (ADR 0014). Not a calibration value.
   verifiedWithinDays: 90,
   inactiveAfterDays: 365,

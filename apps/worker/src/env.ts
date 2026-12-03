@@ -65,6 +65,10 @@ export const WorkerEnv = z.object({
     .optional()
     .transform((v) => (v ? v.trim() : '* * * * *'))
     .refine((v) => v.split(/\s+/).length === 5, 'expected a five-field cron'),
+  // Remote venue verification (ADR 0028): the tick runs always; sending needs ZNS.
+  VERIFICATION_SCHEDULE: flag(true),
+  ZALO_ZNS_ACCESS_TOKEN: optionalString,
+  ZALO_ZNS_TEMPLATES: optionalString,
 })
 export type WorkerEnv = z.infer<typeof WorkerEnv>
 
@@ -89,6 +93,7 @@ export function describeConfig(e: WorkerEnv) {
     respectRobots: e.CRAWLER_RESPECT_ROBOTS,
     snapshots: e.CRAWL_R2_BUCKET ? 'r2' : 'disk',
     matchSweeper: e.MATCH_SWEEPER,
+    venueMessenger: Boolean(e.ZALO_ZNS_ACCESS_TOKEN),
     limits: {
       maxPagesPerRun: e.CRAWL_MAX_PAGES_PER_RUN,
       maxLlmTokensPerRun: e.CRAWL_MAX_LLM_TOKENS_PER_RUN,

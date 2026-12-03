@@ -639,5 +639,18 @@
       "title": "Đang chờ duyệt",
       "body": "Yêu cầu tham gia {clubs} đã được gửi tới quản trị viên. Bạn sẽ vào được bảng điều khiển ngay khi được duyệt."
     }
+  },
+  "VenueInquiry": {
+    "confirmDetails": {
+      "v1": "Xin chào {venueName}! Chúng tôi đang cập nhật thông tin sân cho người chơi. Sân còn hoạt động không? Giá thuê theo giờ (sân 5, sân 7) và giờ mở cửa hiện nay thế nào? Xin cảm ơn!"
+    },
+    "confirmStatus": {
+      "v1": "Xin chào {venueName}! Sân hiện còn hoạt động không? Xin cảm ơn!"
+    }
+  },
+  "VenueClaim": {
+    "codeMessage": {
+      "v1": "Mã xác nhận quyền quản lý {venueName}: {code}. Mã có hiệu lực trong {minutes} phút. Không chia sẻ mã này với ai."
+    }
   }
 }

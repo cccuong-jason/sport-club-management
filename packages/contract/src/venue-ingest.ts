@@ -17,6 +17,10 @@ export const sourceKind = z.enum([
   'player_checkin',
   'owner',
   'operator',
+  /** An operator's Zalo/SMS/phone inquiry to the venue (remote verification, ADR 0028). */
+  'operator_inquiry',
+  /** A signed-in player's report ("closed", "wrong price"...); low weight (ADR 0028). */
+  'player_report',
 ])
 export type SourceKind = z.infer<typeof sourceKind>
 

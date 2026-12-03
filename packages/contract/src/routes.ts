@@ -2,6 +2,7 @@ import type { z } from 'zod'
 import { Problem } from './common'
 import { HealthResponse } from './health'
 import { venueRoutes } from './venue-routes'
+import { venueVerificationRoutes } from './venue-verification-routes'
 import { matchRoutes } from './matches-routes'
 import { settlementRoutes } from './settlement-routes'
 import { discoveryRoutes } from './discovery-routes'
@@ -46,6 +47,7 @@ export const routes = {
     },
   },
   ...venueRoutes,
+  ...venueVerificationRoutes,
   ...matchRoutes,
   ...settlementRoutes,
   ...discoveryRoutes,

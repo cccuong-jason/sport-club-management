@@ -13,7 +13,8 @@ import { observationField, pitchType, sourceKind } from './venue-ingest'
  * - multi_source: at least two independent sources agree on where it is.
  * - unverified: one source, or sources that do not agree.
  * - possibly_closed: closure reports, an unreachable phone, or no recent activity.
- * - owner_claimed: Phase 3 (owner accounts); never derived yet.
+ * - owner_claimed: a signed-in owner proved control of the venue's listed Zalo or phone (ADR 0028);
+ *   ranks below possibly_closed and above verified.
  */
 export const VenueStatus = z.enum([
   'verified',

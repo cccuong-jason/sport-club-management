@@ -32,6 +32,7 @@ supersedes the old one and update the old one's status line.
 | 0025 | [API authentication: Clerk session tokens behind an Authenticator](0025-api-bearer-auth.md) | Accepted |
 | 0026 | [Deposit commitment under Civil Code Art. 328](0026-deposit-commitment-art-328.md) | Accepted (legal review pending before real money) |
 | 0027 | [Discovery: venue search read model, open-match discovery, opponent suggestions](0027-discovery-read-side.md) | Accepted |
+| 0028 | [Remote venue verification: inquiries, owner claims, player reports](0028-remote-venue-verification.md) | Accepted |
 
 Template:
 

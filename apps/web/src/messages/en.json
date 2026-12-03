@@ -639,5 +639,18 @@
       "title": "Waiting for approval",
       "body": "Your request to join {clubs} was sent to the admins. You can open the dashboard as soon as it is approved."
     }
+  },
+  "VenueInquiry": {
+    "confirmDetails": {
+      "v1": "Hello {venueName}! We are updating pitch information for players. Is the venue still open? What are the current hourly prices (5-a-side, 7-a-side) and opening hours? Thank you!"
+    },
+    "confirmStatus": {
+      "v1": "Hello {venueName}! Is the venue still open? Thank you!"
+    }
+  },
+  "VenueClaim": {
+    "codeMessage": {
+      "v1": "Your code to manage {venueName}: {code}. It expires in {minutes} minutes. Do not share it with anyone."
+    }
   }
 }

@@ -12,6 +12,8 @@ export * from './storage'
 export * from './venue-truth'
 export * from './discovery'
 export * as discoverySchema from './db/schema-discovery'
+export * from './venue-verification'
+export * as venueVerificationSchema from './db/venue-verification-schema'
 // Same constant in both pure domains (matches and venue truth); one name at the root.
 export { DAY_MS } from './domain'
 export * as venueSchema from './db/venue-schema'
