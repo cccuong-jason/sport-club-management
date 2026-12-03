@@ -1,0 +1,264 @@
+import { z } from 'zod'
+import { Id } from './common'
+import { VenueStatus } from './venues'
+
+/*
+ * Domain events and notifications (ADR 0029).
+ *
+ * A domain event says that something happened, as a code plus typed params.
+ * It never carries a sentence: clients render notifications from a message key
+ * and params in the reader's locale (ADR 0013).
+ */
+
+const IsoInstant = z.iso.datetime({ offset: true })
+
+/** Every event code. Mirrored by the CHECK constraint on domain_events.code (parity test). */
+export const DomainEventCode = z.enum([
+  'match.accepted',
+  'match.deposit_paid',
+  'match.cancelled',
+  'match.expired',
+  'match.result_confirmed',
+  'match.deposit_due_soon',
+  'match.starting_soon',
+  'match.result_confirmation_due',
+  'venue.status_changed',
+  'obligation.overdue',
+])
+export type DomainEventCode = z.infer<typeof DomainEventCode>
+
+/** Club names are not carried: the dispatcher reads current names when it writes notifications. */
+const MatchParties = z.object({
+  matchId: Id,
+  hostClubId: Id,
+  guestClubId: Id,
+  venueName: z.string().min(1).max(300),
+  startsAt: IsoInstant,
+  endsAt: IsoInstant,
+})
+
+/** Typed params of every event code. */
+export const DomainEventParams = {
+  'match.accepted': MatchParties.extend({
+    venueId: Id.nullable(),
+    /** Clubs that owe a deposit (empty when the match has none). */
+    depositPayerClubIds: z.array(Id).max(2),
+    depositDueAt: IsoInstant.nullable(),
+  }),
+  'match.deposit_paid': MatchParties.extend({
+    depositId: Id,
+    payerClubId: Id,
+    payeeClubId: Id,
+    paidAt: IsoInstant,
+  }),
+  'match.cancelled': MatchParties.extend({
+    cancelledByClubId: Id,
+    lateCancel: z.boolean(),
+  }),
+  'match.expired': MatchParties.extend({ guestClubId: Id.nullable() }),
+  'match.result_confirmed': MatchParties.extend({
+    outcome: z.enum(['played', 'no_show_host', 'no_show_guest']),
+    hostScore: z.number().int().min(0).max(99).nullable(),
+    guestScore: z.number().int().min(0).max(99).nullable(),
+  }),
+  'match.deposit_due_soon': MatchParties.extend({
+    payerClubId: Id,
+    depositDueAt: IsoInstant,
+  }),
+  'match.starting_soon': MatchParties,
+  'match.result_confirmation_due': MatchParties,
+  'venue.status_changed': z.object({
+    venueId: Id,
+    venueName: z.string().min(1).max(300),
+    from: VenueStatus,
+    to: VenueStatus,
+  }),
+  'obligation.overdue': z.object({
+    clubId: Id,
+    obligationId: Id,
+    userId: Id,
+    /** Integer VND. */
+    amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    dueAt: IsoInstant,
+  }),
+} satisfies Record<DomainEventCode, z.ZodObject>
+
+export type DomainEventParamsOf<C extends DomainEventCode> = z.infer<(typeof DomainEventParams)[C]>
+
+/** What a producer hands to the outbox. */
+export type DomainEventInput = {
+  [C in DomainEventCode]: {
+    code: C
+    params: DomainEventParamsOf<C>
+    /** Clubs the event concerns. The writer must be one of them (RLS). */
+    audienceClubIds: string[]
+    /** The aggregate the event is about, e.g. ('match', matchId). */
+    subject: { type: 'match' | 'venue' | 'obligation'; id: string }
+    /** Same key, same event: a replayed write never produces a second event. */
+    dedupeKey: string
+    occurredAt: Date
+    /** The user who caused it, when one did (never notified about their own action). */
+    actorUserId?: string | null
+  }
+}[DomainEventCode]
+
+/** Parses an event's params by its code; throws ZodError when they do not match. */
+export function parseDomainEventParams<C extends DomainEventCode>(
+  code: C,
+  params: unknown,
+): DomainEventParamsOf<C> {
+  return DomainEventParams[code].parse(params) as DomainEventParamsOf<C>
+}
+
+/** Groups users can switch on or off per channel. */
+export const NotificationCategory = z.enum(['matches', 'payments', 'reminders', 'venues', 'club'])
+export type NotificationCategory = z.infer<typeof NotificationCategory>
+
+/**
+ * Where a notification goes. `in_app` is the notification record itself (the inbox) and is
+ * always on; the others are copies sent through a provider.
+ */
+export const NotificationChannelKind = z.enum(['in_app', 'web_push', 'zalo', 'email'])
+export type NotificationChannelKind = z.infer<typeof NotificationChannelKind>
+
+export const ExternalChannelKind = NotificationChannelKind.exclude(['in_app'])
+export type ExternalChannelKind = z.infer<typeof ExternalChannelKind>
+
+/** Delivery states. Mirrored by a CHECK constraint (parity test). */
+export const DeliveryStatus = z.enum([
+  'pending',
+  'sending',
+  'sent',
+  'failed',
+  'cancelled',
+  'digested',
+])
+export type DeliveryStatus = z.infer<typeof DeliveryStatus>
+
+/** Why a delivery attempt did not succeed. Stable codes, never provider text. */
+export const DeliveryErrorCode = z.enum([
+  'channel_not_configured',
+  'template_not_configured',
+  'no_address',
+  'invalid_address',
+  'subscription_gone',
+  'rejected',
+  'rate_limited',
+  'provider_unavailable',
+  'timeout',
+  'network_error',
+  'retries_exhausted',
+  'expired',
+  'unknown',
+])
+export type DeliveryErrorCode = z.infer<typeof DeliveryErrorCode>
+
+export const NotificationErrorCode = z.enum(['preferences_version_conflict', 'not_following'])
+export type NotificationErrorCode = z.infer<typeof NotificationErrorCode>
+
+// ---------------------------------------------------------------------------
+// API
+
+const NotificationParamValue = z.union([z.string(), z.number()])
+
+export const NotificationItem = z.object({
+  id: Id,
+  type: z.enum(['info', 'success', 'warning']),
+  category: NotificationCategory.nullable(),
+  /** Key under `Notifications.messages` in the web messages files. */
+  messageKey: z.string(),
+  /** Message values; `amount` and `*Amount` are integer VND. */
+  params: z.record(z.string(), NotificationParamValue),
+  link: z.string().nullable(),
+  readAt: IsoInstant.nullable(),
+  createdAt: IsoInstant,
+})
+export type NotificationItem = z.infer<typeof NotificationItem>
+
+export const NotificationListQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  /** Cursor from the previous page (`nextCursor`). */
+  cursor: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,200}$/)
+    .optional(),
+  unreadOnly: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+})
+export type NotificationListQuery = z.infer<typeof NotificationListQuery>
+
+export const NotificationPage = z.object({
+  items: z.array(NotificationItem),
+  unread: z.number().int().nonnegative(),
+  nextCursor: z.string().nullable(),
+})
+export type NotificationPage = z.infer<typeof NotificationPage>
+
+export const MarkAllReadResponse = z.object({ updated: z.number().int().nonnegative() })
+
+/** Minutes after local midnight in Asia/Ho_Chi_Minh, as HH:mm. */
+const LocalTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:mm')
+
+export const QuietHours = z
+  .object({ start: LocalTime, end: LocalTime })
+  .refine((q) => q.start !== q.end, { message: 'start and end must differ', path: ['end'] })
+export type QuietHours = z.infer<typeof QuietHours>
+
+export const ChannelPreference = z.object({
+  category: NotificationCategory,
+  channel: ExternalChannelKind,
+  enabled: z.boolean(),
+})
+export type ChannelPreference = z.infer<typeof ChannelPreference>
+
+export const NotificationPreferences = z.object({
+  /** One entry for every category x external channel. In-app is always on. */
+  channels: z.array(ChannelPreference),
+  /** Interrupting channels wait until the end of quiet hours (time zone Asia/Ho_Chi_Minh). */
+  quietHours: QuietHours.nullable(),
+  /** Bursts of updates are sent as one summary per channel. */
+  digest: z.boolean(),
+  /** Pass it back on PUT; a stale version is 409 `preferences_version_conflict`. */
+  version: z.number().int().nonnegative(),
+})
+export type NotificationPreferences = z.infer<typeof NotificationPreferences>
+
+export const UpdateNotificationPreferences = z.object({
+  /** Only the listed pairs change. */
+  channels: z.array(ChannelPreference).max(40).default([]),
+  /** Omit to keep; null turns quiet hours off. */
+  quietHours: QuietHours.nullable().optional(),
+  digest: z.boolean().optional(),
+  /** Optimistic concurrency: the version this update was based on. */
+  version: z.number().int().nonnegative().optional(),
+})
+export type UpdateNotificationPreferences = z.infer<typeof UpdateNotificationPreferences>
+
+const base64url = z.string().regex(/^[A-Za-z0-9_-]+={0,2}$/)
+
+/** A browser PushSubscription as `subscription.toJSON()` gives it. */
+export const PushSubscriptionInput = z.object({
+  endpoint: z
+    .url({ protocol: /^https$/ })
+    .max(2048)
+    .refine((u) => !/\s/.test(u), 'Invalid endpoint'),
+  expirationTime: z.number().int().nonnegative().nullable().optional(),
+  keys: z.object({
+    p256dh: base64url.min(80).max(120),
+    auth: base64url.min(16).max(40),
+  }),
+})
+export type PushSubscriptionInput = z.infer<typeof PushSubscriptionInput>
+
+export const PushSubscriptionView = z.object({ id: Id, createdAt: IsoInstant })
+export type PushSubscriptionView = z.infer<typeof PushSubscriptionView>
+
+export const VapidKeyResponse = z.object({
+  /** Application server key for PushManager.subscribe(); null when web push is not configured. */
+  publicKey: z.string().nullable(),
+})
+
+export const VenueFollowView = z.object({ venueId: Id, createdAt: IsoInstant })
+export const VenueFollowList = z.object({ items: z.array(VenueFollowView) })

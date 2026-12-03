@@ -1,10 +1,12 @@
 import { fileURLToPath } from 'node:url'
 import { PgBoss, fromPglite } from 'pg-boss'
 import {
+  channelsFromEnv,
   createDatabase,
   localStorage,
   messengerFromEnv,
   s3Storage,
+  type ChannelRegistry,
   type Database,
   type VenueMessenger,
 } from '@scm/core'
@@ -32,6 +34,7 @@ import {
   type PipelineLimits,
 } from '@scm/crawler'
 import type { WorkerEnv } from './env'
+import { startNotifications } from './notify'
 import { bossEnqueuer, createQueues, registerWorkers } from './queue'
 import { pgCrawlStore, pgHostLimiter, storageBlobStore } from './store'
 import { registerVerification, replyInterpreter } from './verification'
@@ -51,6 +54,10 @@ export type RuntimeOptions = {
   pollingIntervalSeconds?: number
   /** Outbound venue messages; default from env (Zalo ZNS, or none). */
   messenger?: VenueMessenger
+  /** Notification channels; default from env (fakes in tests). */
+  channels?: ChannelRegistry
+  /** Clock for the notification jobs (tests). */
+  now?: () => Date
   log?: (event: Record<string, unknown>) => void
 }
 
@@ -193,6 +200,15 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     { db, messenger, interpreter: replyInterpreter(llm), log },
     { pollingIntervalSeconds: opts.pollingIntervalSeconds },
   )
+  const notify = env.NOTIFICATIONS
+    ? await startNotifications(db, boss, {
+        channels: opts.channels ?? channelsFromEnv(env).channels,
+        tickSeconds: env.NOTIFY_TICK_SECONDS,
+        pollingIntervalSeconds: opts.pollingIntervalSeconds,
+        now: opts.now,
+        log,
+      })
+    : null
 
   return {
     db,
@@ -202,6 +218,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     areas,
     dryRunSink: dry,
     async stop() {
+      notify?.stop()
       await boss.stop({ graceful: true, timeout: 10_000 })
     },
   }

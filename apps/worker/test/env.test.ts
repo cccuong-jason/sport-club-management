@@ -17,6 +17,13 @@ describe('worker env', () => {
       matchSweeper: true,
       venueMessenger: false,
       limits: { maxPagesPerRun: 500, maxLlmTokensPerRun: 300_000, runDeadlineMinutes: 180 },
+      notifications: {
+        web_push: false,
+        zalo: false,
+        zaloTemplates: 0,
+        zaloTemplatesInvalid: false,
+        email: false,
+      },
     })
     expect(e.MATCH_SWEEP_CRON).toBe('* * * * *')
   })
@@ -43,6 +50,11 @@ describe('worker env', () => {
       INGEST_URL: 'http://localhost:4000',
       CRAWLER_RESPECT_ROBOTS: 'false',
       CRAWL_MAX_PAGES_PER_RUN: '50',
+      ZALO_ZNS_ACCESS_TOKEN: SECRET,
+      ZALO_ZNS_TEMPLATES: 'matchAccepted=301234',
+      POSTMARK_SERVER_TOKEN: SECRET,
+      NOTIFY_EMAIL_FROM: 'noreply@example.test',
+      VAPID_PRIVATE_KEY: SECRET,
     })
     const d = describeConfig(e)
     expect(d).toMatchObject({
@@ -52,8 +64,24 @@ describe('worker env', () => {
       respectRobots: false,
     })
     expect(d.limits.maxPagesPerRun).toBe(50)
+    // VAPID needs all three values; a private key alone leaves push off.
+    expect(d.notifications).toMatchObject({
+      web_push: false,
+      zalo: true,
+      zaloTemplates: 1,
+      email: true,
+    })
     expect(JSON.stringify(d)).not.toContain(SECRET)
     expect(JSON.stringify(d)).not.toContain('u:p')
+  })
+
+  test('notifications can be switched off; the tick must be a positive integer', () => {
+    const off = loadEnv({ DATABASE_URL: 'pglite://memory', NOTIFICATIONS: 'false' })
+    expect(describeConfig(off).notifications).toBe(false)
+    expect(loadEnv({ DATABASE_URL: 'pglite://memory' }).NOTIFY_TICK_SECONDS).toBe(5)
+    expect(() => loadEnv({ DATABASE_URL: 'pglite://memory', NOTIFY_TICK_SECONDS: '0' })).toThrow(
+      /NOTIFY_TICK_SECONDS/,
+    )
   })
 
   test('errors name the variables, never their values', () => {

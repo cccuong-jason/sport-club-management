@@ -3,6 +3,7 @@ import type { ObservationField } from '@scm/contract'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { Tx } from '../../db/client'
 import { observations, venueFacts, venues } from '../../db/venue-schema'
+import { publishVenueStatusChanged } from '../../notifications/producers/venues'
 import {
   canonicalJson,
   computeVenueTruth,
@@ -113,6 +114,7 @@ export async function recomputeVenue(
     })
     .where(eq(venues.id, venueId))
 
+  await publishVenueStatusChanged(tx, venueId, name, venue.status, truth.status, now)
   return { facts: write.length, statusBefore: venue.status, truth }
 }
 

@@ -17,3 +17,4 @@ export * as venueVerificationSchema from './db/venue-verification-schema'
 // Same constant in both pure domains (matches and venue truth); one name at the root.
 export { DAY_MS } from './domain'
 export * as venueSchema from './db/venue-schema'
+export * from './notifications'

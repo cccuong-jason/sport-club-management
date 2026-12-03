@@ -33,6 +33,7 @@ supersedes the old one and update the old one's status line.
 | 0026 | [Deposit commitment under Civil Code Art. 328](0026-deposit-commitment-art-328.md) | Accepted (legal review pending before real money) |
 | 0027 | [Discovery: venue search read model, open-match discovery, opponent suggestions](0027-discovery-read-side.md) | Accepted |
 | 0028 | [Remote venue verification: inquiries, owner claims, player reports](0028-remote-venue-verification.md) | Accepted |
+| 0029 | [Domain events and notification delivery](0029-domain-events-and-notification-delivery.md) | Accepted |
 
 Template:
 

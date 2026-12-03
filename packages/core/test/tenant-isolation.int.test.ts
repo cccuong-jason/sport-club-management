@@ -443,6 +443,14 @@ const cases: Record<string, () => Promise<void>> = {
       repos.markNotificationRead(t.db, memberCtx(A), other.items[0]!.id),
     ).rejects.toMatchObject(notFound)
   },
+  listNotificationsPage: async () => {
+    const r = await repos.listNotificationsPage(t.db, memberCtx(A), { limit: 100 })
+    expect(r.items.map((n) => n.id)).not.toContain(B.notificationId)
+    // Club A's member pointed at club B (not a member there): RLS shows nothing.
+    const cross = await repos.listNotificationsPage(t.db, ctxOf(B.id, A.m1), { limit: 100 })
+    expect(cross.items).toEqual([])
+    expect(cross.unread).toBe(0)
+  },
   markAllNotificationsRead: async () => {
     await repos.markAllNotificationsRead(t.db, memberCtx(A))
     const other = await repos.listMyNotifications(t.db, ctxOf(A.id, A.m2))
