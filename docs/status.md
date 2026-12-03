@@ -73,7 +73,8 @@ a time and a decaying confidence; the public sees a computed fact plus its trust
 - **Phase 2 core, matches** (`feat/core-matches`, in review): match posts with share links,
   acceptance, deposits paid directly to the other club via VietQR, SePay reconciliation,
   check-in, two-sided results, fair play and team reputation (Glicko-2). Contract + API only, no
-  UI. Cross-club tenancy in ADR 0014, payment boundary in ADR 0015 (legal review pending),
+  UI. Cross-club tenancy in ADR 0014, payment boundary in ADR 0015 (legal review required before
+  real money),
   reputation in ADR 0016, lifecycle in ADR 0017, API auth in ADR 0018.
 
 ## Decided (owner, 2026-12-03)
@@ -87,6 +88,8 @@ a time and a decaying confidence; the public sees a computed fact plus its trust
 | Venue photos | Shown publicly by their original public URL; no re-hosting for now (ADR 0015). |
 | Venue phone and Zalo | Shown publicly on the venue detail, not in lists (ADR 0015). |
 | Venue operator access | Bearer tokens are temporary; operator access moves to Clerk roles when the operator UI exists (ADR 0015). |
+| Match deposits | The guest pays its deposit to the host by direct transfer; the platform holds no money (ADR 0015). **Legal review required before real money** (not waived). |
+| Match deadlines | Accepting closes 3 h before kick-off; deposit due within 24 h of acceptance; a cancel within 24 h before kick-off is late; a result auto-confirms 48 h after the match (ADR 0017). |
 | Hosting               | Undecided until Phase 1 needs it. Recommendation on record: web on Vercel; API, workers and Postgres (PostGIS) on one container provider.                                                                          |
 
 ## Owner actions

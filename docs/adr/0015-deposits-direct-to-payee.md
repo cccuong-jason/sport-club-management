@@ -1,6 +1,6 @@
 # 0015. Deposits are paid directly to the other side; we only read notifications
 
-- Status: Accepted (legal review pending, see Consequences)
+- Status: Accepted (Decided by owner, 3 Dec 2026). Legal review required before real money.
 - Date: 2026-12-03
 
 ## Context
@@ -10,6 +10,16 @@ amateur football is a deposit transferred to the organiser. Holding that money o
 make the platform a payment intermediary. In Vietnam, payment intermediary services (collection and
 payment support, e-wallets, switching) need a State Bank licence under Decree 52/2024/ND-CP on
 non-cash payments. We do not want, and cannot get at this stage, such a licence.
+
+> **Legal review required before real money.** No real deposit may flow through the product
+> until a lawyer has reviewed this design against Decree 52/2024/ND-CP. The owner's decision
+> below does not waive this.
+
+## Owner decision (3 Dec 2026)
+
+- **The guest team pays the deposit to the host team**, by direct bank transfer. The platform
+  holds no money at any point. The opt-in reciprocal deposit (`hostDeposit`, off by default) is
+  unchanged and follows the same direct-transfer rule.
 
 ## Decision
 
@@ -44,9 +54,9 @@ non-cash payments. We do not want, and cannot get at this stage, such a licence.
 - No licence, no custody, no chargebacks, no float: the legal and operational surface stays small.
 - Refunds depend on the payee's good faith. Failing to refund should feed reputation (follow-up:
   "refund confirmed" by the payer, and a reputation signal when it is missing).
-- **Legal review is still needed** before launch: this ADR records the design intent (direct
-  payee-to-payee transfers, the platform only generating QR codes and reading the payee's own
-  notifications), not a legal opinion on Decree 52/2024/ND-CP. The SePay relationship is between the
-  club and SePay.
+- **Legal review required before real money** (not waived by the owner decision): this ADR
+  records the design intent (direct payee-to-payee transfers, the platform only generating QR
+  codes and reading the payee's own notifications), not a legal opinion on Decree 52/2024/ND-CP.
+  The SePay relationship is between the club and SePay.
 - SePay's HMAC signature mode and other providers (Casso, bank Open APIs) are further adapters
   behind the same interface.

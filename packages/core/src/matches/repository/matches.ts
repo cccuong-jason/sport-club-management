@@ -295,7 +295,7 @@ export async function applyTimeouts(tx: Tx, r: PostRow, now: Date): Promise<Post
   if (r.status === 'confirmed') {
     const [res] = await tx.select().from(matchResults).where(eq(matchResults.matchId, r.id))
     const proposal = toProposal(res)
-    if (proposal && autoConfirmDue(proposal, now)) {
+    if (proposal && autoConfirmDue(proposal, r.endsAt, now)) {
       await tx
         .update(matchResults)
         .set({ confirmedAt: now, confirmedBy: 'auto' })
@@ -710,8 +710,8 @@ export async function cancelMatch(
 /**
  * Reports the result. The first report is a proposal; the same report from
  * the other side confirms it; a different one replaces it and marks the
- * result disputed. An unanswered, undisputed proposal is confirmed after
- * MATCH_RULES.resultConfirmHours.
+ * result disputed. An unanswered, undisputed proposal is confirmed
+ * MATCH_RULES.resultConfirmHours after the match ends (or after the report, if later).
  */
 export async function reportMatchResult(
   db: Database,

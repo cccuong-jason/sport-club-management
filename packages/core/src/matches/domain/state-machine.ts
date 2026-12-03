@@ -6,7 +6,7 @@ import type {
   MatchSide,
   MatchStatus,
 } from '@scm/contract'
-import { HOUR_MS, MATCH_RULES, MINUTE_MS } from './rules'
+import { HOUR_MS, MATCH_RULES } from './rules'
 
 /*
  * The match lifecycle as a pure function: given the facts of a match, who is
@@ -70,12 +70,9 @@ export function depositPayers(m: Pick<MatchFacts, 'depositAmount' | 'hostDeposit
   return m.hostDeposit ? ['guest', 'host'] : ['guest']
 }
 
-/** Last moment another club may accept: leaves time to pay the deposit before kick-off. */
-export function acceptBy(m: Pick<MatchFacts, 'startsAt' | 'depositAmount'>): Date {
-  const lead = requiresDeposit(m)
-    ? MATCH_RULES.depositCutoffBeforeStartHours * HOUR_MS
-    : MATCH_RULES.acceptCutoffBeforeStartMinutes * MINUTE_MS
-  return new Date(m.startsAt.getTime() - lead)
+/** Last moment another club may accept (the same cut-off with or without a deposit). */
+export function acceptBy(m: Pick<MatchFacts, 'startsAt'>): Date {
+  return new Date(m.startsAt.getTime() - MATCH_RULES.acceptCutoffBeforeStartHours * HOUR_MS)
 }
 
 /** Deposits are due a fixed window after acceptance, but never later than the cut-off before kick-off. */
@@ -275,11 +272,12 @@ export function applyResultReport(
   }
 }
 
-/** An undisputed proposal nobody answered becomes final after the confirmation window. */
-export function autoConfirmDue(p: ResultProposal | null, now: Date): boolean {
-  return (
-    !!p &&
-    !p.disputed &&
-    now.getTime() >= p.proposedAt.getTime() + MATCH_RULES.resultConfirmHours * HOUR_MS
-  )
+/**
+ * An undisputed proposal nobody answered becomes final 48 h after the match ends.
+ * A report filed after the end still gives the other side the full window.
+ */
+export function autoConfirmDue(p: ResultProposal | null, endsAt: Date, now: Date): boolean {
+  if (!p || p.disputed) return false
+  const from = Math.max(endsAt.getTime(), p.proposedAt.getTime())
+  return now.getTime() >= from + MATCH_RULES.resultConfirmHours * HOUR_MS
 }

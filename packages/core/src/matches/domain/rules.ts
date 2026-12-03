@@ -1,15 +1,24 @@
 /**
  * Timing and threshold rules for matches. One place, so the API, the docs and
  * the tests agree. Durations are in the unit their name says.
+ *
+ * Accept cut-off, deposit window, late cancel and result auto-confirmation were
+ * decided by the owner on 3 Dec 2026 (ADR 0017).
  */
 export const MATCH_RULES = {
+  /** Accepting a match closes this long before kick-off (with or without a deposit). */
+  acceptCutoffBeforeStartHours: 3,
   /** A deposit is due this long after acceptance... */
   depositWindowHours: 24,
   /** ...but never later than this long before kick-off. */
   depositCutoffBeforeStartHours: 3,
-  /** Without a deposit, acceptance closes this long before kick-off. */
-  acceptCutoffBeforeStartMinutes: 60,
-  /** An unanswered result proposal is confirmed automatically after this long. */
+  /**
+   * Default late-cancel window: cancelling a confirmed match this close to kick-off
+   * forfeits the canceller's deposit. Mirrored by the contract and DB defaults of
+   * `lateCancelHours` (a unit test keeps the contract in step).
+   */
+  lateCancelDefaultHours: 24,
+  /** An undisputed result is confirmed automatically this long after the match ends. */
   resultConfirmHours: 48,
   /** Fair-play ratings are accepted for this long after the match ends. */
   ratingWindowDays: 7,

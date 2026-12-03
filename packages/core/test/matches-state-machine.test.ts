@@ -1,4 +1,4 @@
-import type { MatchStatus } from '@scm/contract'
+import { MatchPostInput, type MatchStatus } from '@scm/contract'
 import { describe, expect, test } from 'vitest'
 import {
   acceptBy,
@@ -12,6 +12,7 @@ import {
   feeShares,
   isTerminal,
   lateCancelFrom,
+  MATCH_RULES,
   settledDepositStatus,
   TERMINAL_STATUSES,
   type MatchActor,
@@ -132,9 +133,16 @@ describe('refusal codes', () => {
 })
 
 describe('deadlines', () => {
-  test('acceptance closes 3h before kick-off with a deposit, 1h without', () => {
+  test('acceptance closes 3h before kick-off, with or without a deposit', () => {
     expect(acceptBy(match())).toEqual(at(-3))
-    expect(acceptBy(match({ depositAmount: 0 }))).toEqual(at(-1))
+    expect(acceptBy(match({ depositAmount: 0 }))).toEqual(at(-3))
+    expect(decide(match({ depositAmount: 0 }), 'outsider', { type: 'accept' }, at(-3.01)).ok).toBe(
+      true,
+    )
+    expect(decide(match({ depositAmount: 0 }), 'outsider', { type: 'accept' }, at(-3))).toEqual({
+      ok: false,
+      code: 'accept_window_closed',
+    })
     const m = match()
     expect(decide(m, 'outsider', { type: 'accept' }, at(-3.01)).ok).toBe(true)
     expect(decide(m, 'outsider', { type: 'accept' }, at(-3))).toEqual({
@@ -287,11 +295,24 @@ describe('result reports', () => {
     })
   })
 
-  test('auto-confirm after 48h, never when disputed', () => {
+  test('auto-confirm 48h after the match ends, never when disputed', () => {
+    const ends = at(1.5)
     const p: ResultProposal = { ...played, proposedBy: 'host', proposedAt: t0, disputed: false }
-    expect(autoConfirmDue(null, at(100))).toBe(false)
-    expect(autoConfirmDue(p, at(49))).toBe(false)
-    expect(autoConfirmDue(p, at(50))).toBe(true)
-    expect(autoConfirmDue({ ...p, disputed: true }, at(500))).toBe(false)
+    expect(autoConfirmDue(null, ends, at(100))).toBe(false)
+    // reported during the match: the clock starts at the end of the match
+    const during: ResultProposal = { ...p, proposedAt: at(0.5) }
+    expect(autoConfirmDue(during, ends, at(49.49))).toBe(false)
+    expect(autoConfirmDue(during, ends, at(49.5))).toBe(true)
+    // reported after the end: the other side still gets the full window
+    expect(autoConfirmDue(p, ends, at(49))).toBe(false)
+    expect(autoConfirmDue(p, ends, at(50))).toBe(true)
+    expect(autoConfirmDue({ ...p, disputed: true }, ends, at(500))).toBe(false)
+  })
+
+  test('the default late-cancel window matches the contract default', () => {
+    expect(MATCH_RULES.lateCancelDefaultHours).toBe(24)
+    expect(MatchPostInput.shape.lateCancelHours.parse(undefined)).toBe(
+      MATCH_RULES.lateCancelDefaultHours,
+    )
   })
 })

@@ -132,9 +132,15 @@ export const MatchPostInput = z
     pitchFee: PositiveMoneyVnd.nullish(),
     /** Deposit each committing side pays; 0 means no deposit. */
     depositAmount: MoneyVnd,
-    /** When true the host also pays a deposit, to the guest's account. */
+    /**
+     * The guest always pays its deposit to the host (owner decision, ADR 0015). When true the
+     * host also pays a deposit, to the guest's account.
+     */
     hostDeposit: z.boolean().default(false),
-    /** Cancelling within this many hours of kick-off forfeits the canceller's deposit. */
+    /**
+     * Cancelling within this many hours of kick-off forfeits the canceller's deposit.
+     * Default 24 = core `MATCH_RULES.lateCancelDefaultHours` (owner decision, ADR 0017).
+     */
     lateCancelHours: z.number().int().min(0).max(72).default(24),
     visibility: MatchVisibility.default('unlisted'),
     note: z.string().trim().max(500).nullish(),
