@@ -38,7 +38,6 @@ export type MatchFacts = {
   startsAt: Date
   endsAt: Date
   depositAmount: number
-  hostDeposit: boolean
   lateCancelHours: number
   depositDueAt: Date | null
 }
@@ -64,10 +63,12 @@ export function requiresDeposit(m: Pick<MatchFacts, 'depositAmount'>): boolean {
   return m.depositAmount > 0
 }
 
-/** Sides that owe a deposit once the match is accepted. */
-export function depositPayers(m: Pick<MatchFacts, 'depositAmount' | 'hostDeposit'>): MatchSide[] {
-  if (!requiresDeposit(m)) return []
-  return m.hostDeposit ? ['guest', 'host'] : ['guest']
+/**
+ * Sides that owe a deposit once the match is accepted: only the guest, to the
+ * host. The host's commitment is the Art. 328(2) double refund (ADR 0026).
+ */
+export function depositPayers(m: Pick<MatchFacts, 'depositAmount'>): MatchSide[] {
+  return requiresDeposit(m) ? ['guest'] : []
 }
 
 /** Last moment another club may accept (the same cut-off with or without a deposit). */
@@ -85,7 +86,7 @@ export function depositDueAt(acceptedAt: Date, startsAt: Date): Date {
   )
 }
 
-/** From this moment a cancellation of a confirmed match forfeits the canceller's deposit. */
+/** From this moment a cancellation of a confirmed match is a late cancel (penalty applies). */
 export function lateCancelFrom(m: Pick<MatchFacts, 'startsAt' | 'lateCancelHours'>): Date {
   return new Date(m.startsAt.getTime() - m.lateCancelHours * HOUR_MS)
 }
@@ -149,40 +150,15 @@ export function dueTimeout(m: MatchFacts, now: Date): MatchCommand | null {
 }
 
 // ---------------------------------------------------------------------------
-// Deposits at the end of a match
-
-/** refund: the payee returns it. forfeit: the payee (the other side) keeps it. */
-export type DepositOutcome = 'refund' | 'forfeit'
+// Deposits at the end of a match (amounts and obligations: settlement.ts)
 
 /**
- * Who loses their deposit: the side that did not show up, or the side that
- * cancelled a confirmed match inside the late-cancel window. Everyone else is
- * refunded. Deposits never go to the platform.
+ * Status of the deposit row after settlement: an unpaid deposit is simply
+ * waived; a paid one is refunded (by an obligation) or kept by the host.
  */
-export function depositOutcome(
-  terminal: TerminalStatus,
-  payer: MatchSide,
-  lateCancel: boolean,
-): DepositOutcome {
-  switch (terminal) {
-    case 'no_show_host':
-      return payer === 'host' ? 'forfeit' : 'refund'
-    case 'no_show_guest':
-      return payer === 'guest' ? 'forfeit' : 'refund'
-    case 'cancelled_by_host':
-      return lateCancel && payer === 'host' ? 'forfeit' : 'refund'
-    case 'cancelled_by_guest':
-      return lateCancel && payer === 'guest' ? 'forfeit' : 'refund'
-    case 'played':
-    case 'expired':
-      return 'refund'
-  }
-}
-
-/** Status of a deposit after settlement: an unpaid deposit is simply waived. */
 export function settledDepositStatus(
   current: DepositStatus,
-  outcome: DepositOutcome,
+  outcome: 'refund' | 'forfeit',
 ): DepositStatus {
   if (current === 'pending') return 'waived'
   if (current === 'paid') return outcome === 'forfeit' ? 'forfeited' : 'refunded'

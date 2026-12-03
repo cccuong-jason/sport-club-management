@@ -22,6 +22,7 @@ import {
   WebhookKeyIssued,
 } from './matches'
 import type { RouteDef } from './routes'
+import { CancelMatchInput } from './settlement'
 
 const ClubParams = z.object({ clubId: Id })
 const MatchParams = z.object({ clubId: Id, matchId: Id })
@@ -136,10 +137,12 @@ export const matchRoutes = {
     method: 'post',
     path: '/v1/clubs/{clubId}/matches/{matchId}/cancel',
     operationId: 'cancelMatch',
-    summary: 'Cancel as host or guest; a late cancel forfeits your deposit',
+    summary:
+      'Cancel as host or guest (optional reason); a late cancel carries the Art. 328 penalty',
     tags: ['matches'],
     auth: 'user',
     params: MatchParams,
+    body: CancelMatchInput,
     responses: { 200: { description: 'Cancelled', schema: MatchView }, ...ruleProblems },
   },
   reportMatchResult: {

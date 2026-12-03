@@ -2,6 +2,8 @@
 
 - Status: Accepted (Decided by owner, 3 Dec 2026)
 - Date: 2026-12-03
+- Amended by: [0026](0026-deposit-commitment-art-328.md) (the deadline sweeper exists; deposit
+  outcomes and refunds follow Art. 328)
 
 ## Context
 
@@ -26,8 +28,9 @@ no-show.
     (`lateCancelDefaultHours`, the default of the per-match `lateCancelHours`);
   - a result **auto-confirms 48 h after the match** (`resultConfirmHours`), see below.
 - **Lazy timeouts.** Expiry and auto-confirmation take effect the next time anyone touches the match
-  (read, write or webhook), under the match row lock, with `now` passed in. A sweeper job can later
-  call the same code; nothing depends on it running.
+  (read, write or webhook), under the match row lock, with `now` passed in. The deadline sweeper
+  (ADR 0026, pg-boss in `apps/worker`) calls the same code every minute, so deadlines also apply
+  when nobody looks.
 - **Results are two-sided.** The first report is a proposal; the same report from the other side
   confirms it; a different report replaces it and marks it disputed. An undisputed proposal is
   confirmed automatically 48 h after the match ends (or 48 h after the report, if it came later,
@@ -42,5 +45,5 @@ no-show.
 ## Consequences
 
 - Clients can switch on codes; all rules live in one tested function.
-- A match nobody looks at stays in its last state in the database until touched; reports that list
-  matches across clubs (none yet) must apply the same timeouts or run the sweeper first.
+- With the sweeper running, a match nobody looks at reaches its deadline state within a minute;
+  without it, it stays in its last state until touched.

@@ -9,6 +9,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { withClub } from '../src/db/client'
 import { MATCH_SHARED_TABLES, MATCH_TENANT_TABLES } from '../src/db/schema-matches'
+import { SETTLEMENT_SHARED_TABLES } from '../src/db/schema-settlement'
 import { InMemoryVenueObservationSink } from '../src/matches/domain'
 import * as repos from '../src/matches/repository'
 import {
@@ -39,6 +40,9 @@ let bOpen: { id: string; shareToken: string }
 let bDraft: { id: string; shareToken: string }
 /** A hosts, B is the guest: A's legitimate view of a shared match. */
 let ab: { id: string }
+/** B–C matches that ended: played (refund owed by B) and a late host cancel (double refund). */
+let bcPlayed: { id: string; obligationId: string }
+let bcLate: { id: string; obligationId: string }
 
 const ctx = (c: Club) => ctxOf(c.id, c.admin, 'admin')
 const notFound = { code: 'not_found' }
@@ -54,7 +58,6 @@ const post = (over: Record<string, unknown> = {}) => ({
   levelMax: 5,
   feeSplit: 'split_even' as const,
   depositAmount: 100_000,
-  hostDeposit: true,
   ...over,
 })
 
@@ -91,9 +94,9 @@ async function fingerprint() {
   }
   for (const table of MATCH_TENANT_TABLES)
     queries[table] = `select * from ${table} where club_id in ${ids}`
-  for (const table of MATCH_SHARED_TABLES) {
+  for (const table of [...MATCH_SHARED_TABLES, ...SETTLEMENT_SHARED_TABLES]) {
     queries[table] =
-      `select * from ${table} where host_club_id in ${ids} and guest_club_id in ${ids}`
+      `select * from ${table} where host_club_id in ${ids} and (guest_club_id in ${ids} or guest_club_id is null)`
   }
   const out: Record<string, string> = {}
   for (const [name, q] of Object.entries(queries)) {
@@ -153,15 +156,27 @@ beforeAll(async () => {
   const dr = await repos.createMatchPost(t.db, ctx(B), post(), at(0))
   bDraft = { id: dr.id, shareToken: dr.shareToken }
 
-  const a = await repos.createMatchPost(
-    t.db,
-    ctx(A),
-    post({ depositAmount: 0, hostDeposit: false }),
-    at(0),
-  )
+  const a = await repos.createMatchPost(t.db, ctx(A), post({ depositAmount: 0 }), at(0))
   await repos.openMatchPost(t.db, ctx(A), a.id, at(0))
   await repos.acceptMatchPost(t.db, ctx(B), a.shareToken, at(1))
   ab = { id: a.id }
+
+  // Two ended B–C matches with obligations, events and a waiver proposal.
+  const confirmedBc = async () => {
+    const m = await repos.createMatchPost(t.db, ctx(B), post(), at(0))
+    await repos.openMatchPost(t.db, ctx(B), m.id, at(0))
+    const acc = await repos.acceptMatchPost(t.db, ctx(C), m.shareToken, at(1))
+    await repos.confirmDepositReceived(t.db, ctx(B), m.id, acc.deposits[0]!.id, at(2))
+    return m.id
+  }
+  const played = await confirmedBc()
+  const score = { outcome: 'played' as const, hostScore: 2, guestScore: 2 }
+  await repos.reportMatchResult(t.db, ctx(B), played, score, at(KICKOFF + 2))
+  const pv = await repos.reportMatchResult(t.db, ctx(C), played, score, at(KICKOFF + 2))
+  bcPlayed = { id: played, obligationId: pv.obligations[0]!.id }
+  const late = await confirmedBc()
+  const lv = await repos.cancelMatch(t.db, ctx(B), late, at(KICKOFF - 2), { reason: 'weather' })
+  bcLate = { id: late, obligationId: lv.obligations[0]!.id }
 
   before = await fingerprint()
 })
@@ -174,12 +189,7 @@ const now = at(KICKOFF + 3)
 
 const cases: Record<string, () => Promise<void>> = {
   createMatchPost: async () => {
-    const mine = await repos.createMatchPost(
-      t.db,
-      ctx(A),
-      post({ depositAmount: 0, hostDeposit: false }),
-      at(0),
-    )
+    const mine = await repos.createMatchPost(t.db, ctx(A), post({ depositAmount: 0 }), at(0))
     expect(mine.hostClubId).toBe(A.id)
   },
   openMatchPost: async () => {
@@ -305,8 +315,77 @@ const cases: Record<string, () => Promise<void>> = {
       'fairPlay',
       'level',
       'reliability',
+      'settlement',
       'updatedAt',
     ])
+    // Counts only: no amounts, no counterparties.
+    expect(Object.keys(rep.settlement).sort()).toEqual([
+      'flagged',
+      'overdue',
+      'settled',
+      'settledLate',
+    ])
+  },
+  listObligations: async () => {
+    const mine = await repos.listObligations(t.db, ctx(A), {}, now)
+    const ids = mine.map((o) => o.id)
+    for (const other of [bcPlayed.obligationId, bcLate.obligationId]) {
+      expect(ids).not.toContain(other)
+    }
+    expect(mine.every((o) => o.debtorClubId === A.id || o.creditorClubId === A.id)).toBe(true)
+  },
+  getObligation: async () => {
+    for (const id of [bcPlayed.obligationId, bcLate.obligationId]) {
+      await expect(repos.getObligation(t.db, ctx(A), id, now)).rejects.toMatchObject(notFound)
+    }
+  },
+  markObligationPaid: async () => {
+    await expect(
+      repos.markObligationPaid(t.db, ctx(A), bcPlayed.obligationId, {}, now),
+    ).rejects.toMatchObject(notFound)
+  },
+  confirmObligationReceipt: async () => {
+    await expect(
+      repos.confirmObligationReceipt(t.db, ctx(A), bcPlayed.obligationId, now),
+    ).rejects.toMatchObject(notFound)
+  },
+  openObligationDispute: async () => {
+    await expect(
+      repos.openObligationDispute(t.db, ctx(A), bcLate.obligationId, { reason: 'other' }, now),
+    ).rejects.toMatchObject(notFound)
+  },
+  resolveObligationDispute: async () => {
+    await expect(
+      repos.resolveObligationDispute(
+        t.db,
+        ctx(A),
+        bcLate.obligationId,
+        { outcome: 'written_off' },
+        now,
+      ),
+    ).rejects.toMatchObject(notFound)
+  },
+  writeOffObligation: async () => {
+    await expect(
+      repos.writeOffObligation(t.db, ctx(A), bcPlayed.obligationId, now),
+    ).rejects.toMatchObject(notFound)
+  },
+  proposeSettlementWaiver: async () => {
+    await expect(
+      repos.proposeSettlementWaiver(t.db, ctx(A), bcLate.id, { reason: 'mutual_agreement' }, now),
+    ).rejects.toMatchObject(notFound)
+  },
+  answerSettlementWaiver: async () => {
+    await expect(
+      repos.answerSettlementWaiver(t.db, ctx(A), bcLate.id, { accept: true }, now),
+    ).rejects.toMatchObject(notFound)
+  },
+  listMatchEvents: async () => {
+    for (const id of [bcPlayed.id, bcLate.id, bc.id]) {
+      await expect(repos.listMatchEvents(t.db, ctx(A), id)).rejects.toMatchObject(notFound)
+    }
+    // A reads its own match's log (empty: nothing happened yet).
+    expect(await repos.listMatchEvents(t.db, ctx(A), ab.id)).toEqual([])
   },
 }
 
@@ -410,14 +489,89 @@ describe('matches tenancy: club A versus the B–C match', () => {
     ).resolves.toBe(0)
   })
 
+  test('RLS: A cannot read or write B–C settlement rows, nor forge their events', async () => {
+    for (const table of SETTLEMENT_SHARED_TABLES) {
+      const r = await asA<{ n: number }>(
+        `select count(*)::int as n from ${table} where match_id in ('${bcPlayed.id}', '${bcLate.id}')`,
+      )
+      expect(r.n).toBe(0)
+    }
+    const upd = await withClub(t.db, ctx(A), (tx) =>
+      tx.execute(
+        sql.raw(
+          `update settlement_obligations set status = 'written_off' where id = '${bcLate.obligationId}' returning id`,
+        ),
+      ),
+    )
+    expect((upd as { rows: unknown[] }).rows).toHaveLength(0)
+    // An event naming A as host of B–C's match: refused (the match is not A's).
+    await expect(
+      withClub(t.db, ctx(A), (tx) =>
+        tx.execute(
+          sql.raw(
+            `insert into match_events (id, match_id, host_club_id, guest_club_id, code, actor, at)
+             values (gen_random_uuid(), '${bcPlayed.id}', '${A.id}', '${C.id}', 'settlement_receipt_confirmed', 'host', now())`,
+          ),
+        ),
+      ),
+    ).rejects.toSatisfy(rlsError)
+    // An obligation forged onto B–C with A as a party: refused by RLS and the composite FK.
+    await expect(
+      withClub(t.db, ctx(A), (tx) =>
+        tx.execute(
+          sql.raw(
+            `insert into settlement_obligations (id, match_id, host_club_id, guest_club_id, debtor_club_id, creditor_club_id, kind, reason, amount, reference_code, due_at)
+             values (gen_random_uuid(), '${bcPlayed.id}', '${B.id}', '${A.id}', '${B.id}', '${A.id}', 'refund', 'match_played', 1, 'RFFORGED00', now())`,
+          ),
+        ),
+      ),
+    ).rejects.toSatisfy(rlsError)
+  })
+
+  test('the event log is append-only, even for the parties', async () => {
+    await expect(
+      withClub(t.db, ctx(B), (tx) =>
+        tx.execute(sql.raw(`update match_events set code = 'settlement_receipt_confirmed'`)),
+      ),
+    ).rejects.toThrow()
+    const del = withClub(t.db, ctx(B), (tx) =>
+      tx.execute(sql.raw(`delete from match_events where match_id = '${bcPlayed.id}'`)),
+    )
+    await expect(del).rejects.toThrow()
+  })
+
+  test('the sweeper role reads deadline columns only and writes nothing', async () => {
+    const asSystem = (q: string) =>
+      t.db.transaction(async (tx) => {
+        await tx.execute(sql`set local role scm_match_system`)
+        return tx.execute(sql.raw(q))
+      })
+    await expect(
+      asSystem(`select id, status, due_at from settlement_obligations`),
+    ).resolves.toBeTruthy()
+    for (const q of [
+      `select amount from settlement_obligations`,
+      `select reference_code from settlement_obligations`,
+      `select venue_name from match_posts`,
+      `select payee_account_number from match_posts`,
+      `select host_score from match_results`,
+      `select * from deposits`,
+      `select * from payment_accounts`,
+      `select * from match_events`,
+      `update match_posts set status = 'expired'`,
+      `update settlement_obligations set overdue_at = now()`,
+    ]) {
+      await expect(asSystem(q), q).rejects.toSatisfy((e: unknown) =>
+        /permission denied/.test(
+          String((e as { cause?: Error }).cause?.message ?? (e as Error).message),
+        ),
+      )
+    }
+  })
+
   test('trigger: the guest is set once, only by the accepting club itself', async () => {
     // A (host of its own open post) cannot pull C in as guest.
-    const own = await repos.createMatchPost(
-      t.db,
-      ctx(A),
-      post({ depositAmount: 0, hostDeposit: false }),
-      at(0),
-    )
+    const own = await repos.createMatchPost(t.db, ctx(A), post({ depositAmount: 0 }), at(0))
     await repos.openMatchPost(t.db, ctx(A), own.id, at(0))
     await expect(
       withClub(t.db, ctx(A), (tx) =>

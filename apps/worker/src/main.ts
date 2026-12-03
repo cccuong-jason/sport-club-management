@@ -1,4 +1,5 @@
 import { describeConfig, loadEnv } from './env'
+import { startMatchSweeper } from './match-sweeper'
 import { scheduleRecrawls } from './queue'
 import { createRuntime } from './runtime'
 
@@ -16,6 +17,10 @@ log({ event: 'config', ...describeConfig(config) })
 const rt = await createRuntime(config, { log })
 if (config.CRAWL_SCHEDULES) {
   log({ event: 'schedules', count: await scheduleRecrawls(rt.boss, rt.areas) })
+}
+if (config.MATCH_SWEEPER) {
+  await startMatchSweeper(rt.boss, rt.db, { cron: config.MATCH_SWEEP_CRON, log })
+  log({ event: 'match_sweeper_started', cron: config.MATCH_SWEEP_CRON })
 }
 log({ event: 'worker_started' })
 

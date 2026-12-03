@@ -129,7 +129,6 @@ export const matchPosts = pgTable(
     feeSplit: feeSplitEnum('fee_split').notNull(),
     pitchFee: vnd('pitch_fee'),
     depositAmount: vnd('deposit_amount').notNull().default(0),
-    hostDeposit: boolean('host_deposit').notNull().default(false),
     lateCancelHours: smallint('late_cancel_hours').notNull().default(24),
     note: text('note'),
     /** Host's receiving account, snapshotted when the post is created. */
@@ -143,6 +142,8 @@ export const matchPosts = pgTable(
     closedAt: ts('closed_at'),
     /** Set when a confirmed match was cancelled inside the late-cancel window. */
     lateCancel: boolean('late_cancel').notNull().default(false),
+    /** Why a cancelled match was cancelled (team_decision | weather | venue_closed). */
+    cancelReason: text('cancel_reason', { enum: ['team_decision', 'weather', 'venue_closed'] }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -158,7 +159,17 @@ export const matchPosts = pgTable(
     ),
     check('match_posts_pitch_fee_ck', sql`${t.pitchFee} is null or ${t.pitchFee} > 0`),
     check('match_posts_deposit_ck', sql`${t.depositAmount} >= 0`),
-    check('match_posts_host_deposit_ck', sql`not ${t.hostDeposit} or ${t.depositAmount} > 0`),
+    check(
+      'match_posts_cancel_reason_ck',
+      sql`${t.cancelReason} is null or (${t.cancelReason} in ('team_decision', 'weather', 'venue_closed') and ${t.status} in ('cancelled_by_host', 'cancelled_by_guest'))`,
+    ),
+    // Deadline sweeper (ADR 0026): posts still open to acceptance, and unpaid deposits.
+    index('match_posts_accept_sweep_idx')
+      .on(t.startsAt)
+      .where(sql`${t.status} in ('draft', 'open')`),
+    index('match_posts_deposit_sweep_idx')
+      .on(t.depositDueAt)
+      .where(sql`${t.status} = 'pending_deposit'`),
     check('match_posts_late_cancel_ck', sql`${t.lateCancelHours} between 0 and 72`),
     check(
       'match_posts_payee_ck',
@@ -312,6 +323,10 @@ export const matchResults = pgTable(
   },
   (t) => [
     unique('match_results_match_key').on(t.matchId),
+    // Deadline sweeper: open, undisputed proposals waiting for auto-confirmation.
+    index('match_results_auto_confirm_idx')
+      .on(t.proposedAt)
+      .where(sql`${t.confirmedAt} is null and not ${t.disputed}`),
     foreignKey({
       name: 'match_results_match_fk',
       columns: [t.matchId, t.hostClubId, t.guestClubId],
@@ -383,26 +398,39 @@ export const checkins = pgTable(
 )
 
 /** Incrementally maintained reputation (ADR 0023). Public read. */
-export const teamReputations = pgTable('team_reputations', {
-  clubId: uuid('club_id')
-    .primaryKey()
-    .references(() => clubs.id, { onDelete: 'cascade' }),
-  weightTotal: doublePrecision('weight_total').notNull().default(0),
-  weightNoShow: doublePrecision('weight_no_show').notNull().default(0),
-  weightLateCancel: doublePrecision('weight_late_cancel').notNull().default(0),
-  decayedAt: ts('decayed_at'),
-  matches: integer('matches').notNull().default(0),
-  noShows: integer('no_shows').notNull().default(0),
-  lateCancels: integer('late_cancels').notNull().default(0),
-  fairPlaySum: integer('fair_play_sum').notNull().default(0),
-  fairPlayCount: integer('fair_play_count').notNull().default(0),
-  rating: doublePrecision('rating').notNull().default(1500),
-  ratingDeviation: doublePrecision('rating_deviation').notNull().default(350),
-  volatility: doublePrecision('volatility').notNull().default(0.06),
-  ratedMatches: integer('rated_matches').notNull().default(0),
-  lastRatedAt: ts('last_rated_at'),
-  updatedAt: updatedAt(),
-})
+export const teamReputations = pgTable(
+  'team_reputations',
+  {
+    clubId: uuid('club_id')
+      .primaryKey()
+      .references(() => clubs.id, { onDelete: 'cascade' }),
+    weightTotal: doublePrecision('weight_total').notNull().default(0),
+    weightNoShow: doublePrecision('weight_no_show').notNull().default(0),
+    weightLateCancel: doublePrecision('weight_late_cancel').notNull().default(0),
+    decayedAt: ts('decayed_at'),
+    matches: integer('matches').notNull().default(0),
+    noShows: integer('no_shows').notNull().default(0),
+    lateCancels: integer('late_cancels').notNull().default(0),
+    fairPlaySum: integer('fair_play_sum').notNull().default(0),
+    fairPlayCount: integer('fair_play_count').notNull().default(0),
+    rating: doublePrecision('rating').notNull().default(1500),
+    ratingDeviation: doublePrecision('rating_deviation').notNull().default(350),
+    volatility: doublePrecision('volatility').notNull().default(0.06),
+    ratedMatches: integer('rated_matches').notNull().default(0),
+    lastRatedAt: ts('last_rated_at'),
+    /** Settlement record (ADR 0026): obligations unpaid past due now, settled, settled late. */
+    obligationsOverdue: integer('obligations_overdue').notNull().default(0),
+    obligationsSettled: integer('obligations_settled').notNull().default(0),
+    obligationsSettledLate: integer('obligations_settled_late').notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      'team_reputations_settlement_ck',
+      sql`${t.obligationsOverdue} >= 0 and ${t.obligationsSettled} >= 0 and ${t.obligationsSettledLate} between 0 and ${t.obligationsSettled}`,
+    ),
+  ],
+)
 
 /** Plain tenant tables of the matches domain (RLS: club_id = app_club_id()). */
 export const MATCH_TENANT_TABLES = ['payment_accounts', 'bank_transactions', 'checkins'] as const

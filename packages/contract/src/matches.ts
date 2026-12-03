@@ -1,10 +1,15 @@
 import { z } from 'zod'
 import { Id, MoneyVnd, PositiveMoneyVnd } from './common'
+import { BankAccount, MatchSide } from './match-parties'
+import { CancelReason, SettlementObligationView, SettlementWaiverView } from './settlement'
+
+export { BankAccount, MatchSide } from './match-parties'
 
 /*
  * Matches between two clubs (Phase 2): a host club posts a match, another club
- * accepts it, both sides commit deposits paid directly to the other side's bank
- * account (VietQR), and the result feeds each team's reputation.
+ * accepts it and pays the match hold deposit directly to the host's bank
+ * account (VietQR), and the result feeds each team's reputation. What either
+ * side owes afterwards follows Civil Code Art. 328 (settlement.ts, ADR 0026).
  * The platform never holds money (ADR 0022).
  */
 
@@ -36,9 +41,6 @@ export type FeeSplitRule = z.infer<typeof FeeSplitRule>
 /** Self-declared playing level, 1 (casual) to 5 (strong). */
 export const LevelBand = z.number().int().min(1).max(5)
 export type LevelBand = z.infer<typeof LevelBand>
-
-export const MatchSide = z.enum(['host', 'guest'])
-export type MatchSide = z.infer<typeof MatchSide>
 
 export const DepositStatus = z.enum(['pending', 'paid', 'refunded', 'forfeited', 'waived'])
 export type DepositStatus = z.infer<typeof DepositStatus>
@@ -87,6 +89,17 @@ export const MatchProblemCode = z.enum([
   'already_checked_in',
   'webhook_unauthorized',
   'invalid_transition',
+  // Settlement (ADR 0026)
+  'obligation_not_pending',
+  'obligation_not_disputed',
+  'not_obligation_debtor',
+  'not_obligation_creditor',
+  'dispute_reason_not_allowed',
+  'resolution_not_allowed',
+  'no_penalty_to_waive',
+  'waiver_already_proposed',
+  'no_waiver_to_answer',
+  'cannot_answer_own_waiver',
 ])
 export type MatchProblemCode = z.infer<typeof MatchProblemCode>
 
@@ -97,22 +110,6 @@ const Latitude = z.number().min(-90).max(90)
 const Longitude = z.number().min(-180).max(180)
 export const GeoPoint = z.object({ lat: Latitude, lng: Longitude })
 export type GeoPoint = z.infer<typeof GeoPoint>
-
-/**
- * A receiving bank account. bankBin is the 6-digit NAPAS acquirer id; the
- * account name is ASCII uppercase as banks print it (no accents).
- */
-export const BankAccount = z.object({
-  bankBin: z.string().regex(/^\d{6}$/, 'Expected a 6-digit bank BIN'),
-  accountNumber: z.string().regex(/^[0-9A-Za-z]{4,19}$/, 'Expected 4-19 letters or digits'),
-  accountName: z
-    .string()
-    .trim()
-    .min(2)
-    .max(50)
-    .regex(/^[A-Z0-9 .-]+$/, 'Uppercase ASCII letters, digits, spaces'),
-})
-export type BankAccount = z.infer<typeof BankAccount>
 
 export const MatchPostInput = z
   .object({
@@ -130,15 +127,13 @@ export const MatchPostInput = z
     feeSplit: FeeSplitRule,
     /** Total pitch rental, split by feeSplit. */
     pitchFee: PositiveMoneyVnd.nullish(),
-    /** Deposit each committing side pays; 0 means no deposit. */
+    /**
+     * Match hold deposit the guest pays to the host on acceptance; 0 means none. The host's
+     * commitment is the Art. 328(2) double refund if it fails to play (ADR 0026).
+     */
     depositAmount: MoneyVnd,
     /**
-     * The guest always pays its deposit to the host (owner decision, ADR 0022). When true the
-     * host also pays a deposit, to the guest's account.
-     */
-    hostDeposit: z.boolean().default(false),
-    /**
-     * Cancelling within this many hours of kick-off forfeits the canceller's deposit.
+     * Cancelling within this many hours of kick-off is a late cancel (penalty applies).
      * Default 24 = core `MATCH_RULES.lateCancelDefaultHours` (owner decision, ADR 0024).
      */
     lateCancelHours: z.number().int().min(0).max(72).default(24),
@@ -156,10 +151,6 @@ export const MatchPostInput = z
   .refine((v) => v.levelMin <= v.levelMax, {
     message: 'levelMin must not exceed levelMax',
     path: ['levelMax'],
-  })
-  .refine((v) => !v.hostDeposit || v.depositAmount > 0, {
-    message: 'hostDeposit needs a depositAmount',
-    path: ['hostDeposit'],
   })
 export type MatchPostInput = z.input<typeof MatchPostInput>
 
@@ -230,7 +221,6 @@ export const MatchPostPublic = z.object({
   feeSplit: FeeSplitRule,
   pitchFee: MoneyVnd.nullable(),
   depositAmount: MoneyVnd,
-  hostDeposit: z.boolean(),
   lateCancelHours: z.number().int(),
   visibility: MatchVisibility,
   note: z.string().nullable(),
@@ -278,15 +268,21 @@ export const MatchView = MatchPostPublic.extend({
   guestClubName: z.string().nullable(),
   acceptedAt: TimestampOut.nullable(),
   depositDueAt: TimestampOut.nullable(),
-  /** From this moment a cancellation forfeits the canceller's deposit. */
+  /** From this moment a cancellation of a confirmed match carries the penalty. */
   lateCancelFrom: TimestampOut,
   closedAt: TimestampOut.nullable(),
+  /** Set on a cancelled match. */
+  cancelReason: CancelReason.nullable(),
   deposits: z.array(DepositView),
   result: MatchResultView.nullable(),
   /** Pitch fee per side once the outcome is known (or for rules that do not depend on it). */
   feeShares: FeeShares.nullable(),
   /** Number of the viewer's own players who checked in. */
   myCheckins: z.number().int(),
+  /** What one club owes the other after the match ended (ADR 0026). */
+  obligations: z.array(SettlementObligationView),
+  /** A proposal to waive the penalty, and its answer. */
+  waiver: SettlementWaiverView.nullable(),
 })
 export type MatchView = z.input<typeof MatchView>
 
@@ -373,6 +369,17 @@ export const TeamReputation = z.object({
     noShowRate: z.number().min(0).max(1).nullable(),
     lateCancelRate: z.number().min(0).max(1).nullable(),
     lowSample: z.boolean(),
+  }),
+  /**
+   * Settlement record (ADR 0026), separate from the no-show rate. `flagged` while
+   * at least one obligation of the team is unpaid past its due time (disputed ones
+   * excepted); paying late clears the flag and counts in `settledLate`.
+   */
+  settlement: z.object({
+    overdue: z.number().int().nonnegative(),
+    flagged: z.boolean(),
+    settled: z.number().int().nonnegative(),
+    settledLate: z.number().int().nonnegative(),
   }),
   fairPlay: z.object({
     /** Bayesian average on 1..5; new teams start near the prior. */

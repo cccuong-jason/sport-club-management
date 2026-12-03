@@ -14,12 +14,17 @@ export const MATCH_RULES = {
   depositCutoffBeforeStartHours: 3,
   /**
    * Default late-cancel window: cancelling a confirmed match this close to kick-off
-   * forfeits the canceller's deposit. Mirrored by the contract and DB defaults of
+   * carries the Art. 328 penalty (guest: deposit kept by the host; host: double refund). Mirrored by the contract and DB defaults of
    * `lateCancelHours` (a unit test keeps the contract in step).
    */
   lateCancelDefaultHours: 24,
   /** An undisputed result is confirmed automatically this long after the match ends. */
   resultConfirmHours: 48,
+  /**
+   * A settlement obligation (refund or double refund) is due this long after the match
+   * ended or the waiver was accepted (ADR 0026; starting value, owner may tune).
+   */
+  obligationDueHours: 72,
   /** Fair-play ratings are accepted for this long after the match ends. */
   ratingWindowDays: 7,
   /** Check-in opens this long before kick-off and closes this long after the end. */

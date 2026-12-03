@@ -11,6 +11,8 @@
  */
 
 export const REFERENCE_PREFIX = 'DP'
+/** Prefix of settlement obligation references (refunds between the clubs, ADR 0026). */
+export const OBLIGATION_REFERENCE_PREFIX = 'RF'
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 const RANDOM_LENGTH = 8
 export const REFERENCE_LENGTH = REFERENCE_PREFIX.length + RANDOM_LENGTH + 1
@@ -33,10 +35,13 @@ export type RandomBytes = (length: number) => Uint8Array
 const cryptoRandom: RandomBytes = (length) =>
   globalThis.crypto.getRandomValues(new Uint8Array(length))
 
-export function generateReferenceCode(random: RandomBytes = cryptoRandom): string {
+export function generateReferenceCode(
+  random: RandomBytes = cryptoRandom,
+  prefix: string = REFERENCE_PREFIX,
+): string {
   // 256 is a multiple of 32, so masking keeps every symbol equally likely.
   const body = Array.from(random(RANDOM_LENGTH), (b) => ALPHABET[b & 31]).join('')
-  return REFERENCE_PREFIX + body + luhnCheckSymbol(body)
+  return prefix + body + luhnCheckSymbol(body)
 }
 
 export function isValidReferenceCode(code: string): boolean {

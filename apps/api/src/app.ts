@@ -4,6 +4,7 @@ import { noopVenueObservationSink } from '@scm/core'
 import { disabledAuthenticator } from './auth'
 import { mountMatchRoutes, type MatchDeps } from './matches'
 import { HttpProblem, toProblem } from './problem'
+import { mountSettlementRoutes } from './settlement'
 import { reply } from './respond'
 import { reportError } from './observability'
 import { mountVenueRoutes, type VenueDeps } from './venues'
@@ -40,6 +41,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     now: resolved.now,
   })
   mountMatchRoutes(app, resolved)
+  mountSettlementRoutes(app, { ...resolved, internalAuth: deps.internalAuth })
 
   app.notFound(() => {
     throw new HttpProblem('not_found')

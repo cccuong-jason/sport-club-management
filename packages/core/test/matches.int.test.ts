@@ -57,7 +57,6 @@ const post = (over: Partial<MatchPostInput> = {}): MatchPostInput => ({
   feeSplit: 'split_even',
   pitchFee: 600_000,
   depositAmount: 200_000,
-  hostDeposit: true,
   lateCancelHours: 24,
   visibility: 'unlisted',
   ...over,
@@ -77,12 +76,11 @@ async function acceptedMatch(over: Partial<MatchPostInput> = {}, acceptAt = at(1
   return m.acceptMatchPost(t.db, admin(guest), draft.shareToken, acceptAt)
 }
 
-/** Both deposits confirmed by hand -> confirmed. */
+/** The guest's deposit confirmed by the host by hand -> confirmed. */
 async function confirmedMatch(over: Partial<MatchPostInput> = {}) {
   const g = await acceptedMatch(over)
   for (const d of g.deposits) {
-    const payee = d.payeeClubId === host.id ? host : guest
-    await m.confirmDepositReceived(t.db, admin(payee), g.id, d.id, at(2))
+    await m.confirmDepositReceived(t.db, admin(host), g.id, d.id, at(2))
   }
   return m.getClubMatch(t.db, admin(host), g.id, at(2))
 }
@@ -198,7 +196,7 @@ describe('posting and sharing', () => {
 })
 
 describe('accepting', () => {
-  test('host deposit needs the guest account; the host cannot accept its own post', async () => {
+  test('a deposit needs the guest account (refunds go there); the host cannot accept its own post', async () => {
     const draft = await m.createMatchPost(t.db, admin(host), post(), at(0))
     await m.openMatchPost(t.db, admin(host), draft.id, at(0))
     await expect(
@@ -225,22 +223,23 @@ describe('accepting', () => {
       guestClubName: 'Guest FC',
       depositDueAt: at(25),
     })
-    expect(g.deposits).toHaveLength(2)
+    // Only the guest pays a deposit (Art. 328: the host's commitment is the double refund).
+    expect(g.deposits).toHaveLength(1)
+    expect(g.deposits[0]).toMatchObject({ payerSide: 'guest', payeeClubId: host.id })
   })
 
-  test('each side pays the other directly; the payer gets a VietQR, members see no bank details', async () => {
+  test('the guest pays the host directly; the payer gets a VietQR, members see no bank details', async () => {
     const g = await acceptedMatch()
-    const mine = g.deposits.find((d) => d.payerSide === 'guest')!
-    const theirs = g.deposits.find((d) => d.payerSide === 'host')!
+    expect(g.deposits).toHaveLength(1)
+    const mine = g.deposits[0]!
     expect(mine).toMatchObject({
+      payerSide: 'guest',
       payeeClubId: host.id,
       amount: 200_000,
       status: 'pending',
       payee: ACCOUNT_H,
     })
-    expect(theirs).toMatchObject({ payeeClubId: guest.id, payee: ACCOUNT_G, vietQr: null })
     expect(mine.referenceCode).toMatch(/^DP[0-9A-Z]{9}$/)
-    expect(mine.referenceCode).not.toBe(theirs.referenceCode)
     const qr = mine.vietQr!
     expect(hasValidCrc(qr)).toBe(true)
     const top = parseTlv(qr)
@@ -250,8 +249,10 @@ describe('accepting', () => {
 
     const asMember = await m.getClubMatch(t.db, member(guest), g.id, at(1))
     expect(asMember.deposits.every((d) => d.payee === null && d.vietQr === null)).toBe(true)
+    // The payee (host) sees the deposit, but no QR: it does not pay it.
     const hostView = await m.listMatchDeposits(t.db, admin(host), g.id, at(1))
-    expect(hostView.find((d) => d.payerSide === 'host')!.vietQr).not.toBeNull()
+    expect(hostView).toHaveLength(1)
+    expect(hostView[0]!.vietQr).toBeNull()
   })
 
   test('two clubs race for the same post: one wins', async () => {
@@ -268,7 +269,7 @@ describe('accepting', () => {
   })
 
   test('no deposit: accepted means confirmed', async () => {
-    const g = await acceptedMatch({ depositAmount: 0, hostDeposit: false })
+    const g = await acceptedMatch({ depositAmount: 0 })
     expect(g).toMatchObject({ status: 'confirmed', deposits: [], depositDueAt: null })
   })
 })
@@ -338,11 +339,8 @@ describe('deposits and reconciliation', () => {
     expect(twice.reason).toBe('deposit_not_pending')
 
     const view = await m.getClubMatch(t.db, admin(guest), g.id, at(2))
-    expect(view.status).toBe('pending_deposit') // host deposit still owed
-    expect(view.deposits.find((d) => d.payerSide === 'guest')).toMatchObject({
-      status: 'paid',
-      vietQr: null,
-    })
+    expect(view.status).toBe('confirmed') // the only deposit is in
+    expect(view.deposits[0]).toMatchObject({ status: 'paid', vietQr: null })
 
     const unmatched = await m.listBankTransactions(t.db, admin(host), 'unmatched')
     expect(unmatched.map((x) => x.providerTxId).sort()).toEqual(['10', '11', '13'])
@@ -353,24 +351,30 @@ describe('deposits and reconciliation', () => {
       .where(eq(depositsTable.id, guestDeposit.id))
     expect(row!.reconciledTxId).not.toBeNull()
 
-    // The guest confirms the host's deposit by hand: confirmed.
-    const hostDeposit = view.deposits.find((d) => d.payerSide === 'host')!
+    // Only the payee confirms by hand; a confirmed deposit cannot be confirmed again.
+    const other = await acceptedMatch()
     await expect(
-      m.confirmDepositReceived(t.db, admin(host), g.id, hostDeposit.id, at(3)),
+      m.confirmDepositReceived(t.db, admin(guest), other.id, other.deposits[0]!.id, at(3)),
     ).rejects.toMatchObject({
       problemCode: 'not_deposit_payee',
     })
-    const done = await m.confirmDepositReceived(t.db, admin(guest), g.id, hostDeposit.id, at(3))
+    const done = await m.confirmDepositReceived(
+      t.db,
+      admin(host),
+      other.id,
+      other.deposits[0]!.id,
+      at(3),
+    )
     expect(done.status).toBe('confirmed')
     await expect(
-      m.confirmDepositReceived(t.db, admin(guest), g.id, hostDeposit.id, at(3)),
+      m.confirmDepositReceived(t.db, admin(host), other.id, other.deposits[0]!.id, at(3)),
     ).rejects.toMatchObject({
       problemCode: 'deposit_not_pending',
     })
   })
 
   test('unpaid deposits expire the match; a late payment goes to manual review', async () => {
-    const g = await acceptedMatch({ hostDeposit: false })
+    const g = await acceptedMatch()
     const ref = g.deposits[0]!.referenceCode
     const late = await m.getClubMatch(t.db, admin(host), g.id, at(25))
     expect(late.status).toBe('expired')
@@ -533,7 +537,11 @@ describe('match day', () => {
     const played = await m.reportMatchResult(t.db, admin(guest), c.id, score, after)
     expect(played.status).toBe('played')
     expect(played.result).toMatchObject({ confirmedBy: 'guest' })
-    expect(played.deposits.map((d) => d.status)).toEqual(['refunded', 'refunded'])
+    expect(played.deposits.map((d) => d.status)).toEqual(['refunded'])
+    // The host owes the deposit back (a plain refund), whatever the score.
+    expect(played.obligations).toMatchObject([
+      { kind: 'refund', reason: 'match_played', amount: 200_000, debtorClubId: host.id },
+    ])
     expect(played.feeShares).toEqual({ host: 300_000, guest: 300_000 })
 
     const rep = await m.getTeamReputation(t.db, { userId: third.admin }, host.id)
@@ -603,8 +611,8 @@ describe('unhappy endings', () => {
     const final = await m.getClubMatch(t.db, admin(guest), c.id, at(KICKOFF_H + 50))
     expect(final.status).toBe('no_show_guest')
     expect(final.result).toMatchObject({ confirmedBy: 'auto' })
-    const byPayer = Object.fromEntries(final.deposits.map((d) => [d.payerSide, d.status]))
-    expect(byPayer).toEqual({ guest: 'forfeited', host: 'refunded' })
+    expect(final.deposits.map((d) => d.status)).toEqual(['forfeited'])
+    expect(final.obligations).toEqual([]) // the host keeps the deposit
     const rep = await m.getTeamReputation(t.db, { userId: host.admin }, guest.id)
     expect(rep.reliability.noShows).toBe(before.reliability.noShows + 1)
     expect(rep.reliability.noShowRate).toBeGreaterThan(0)
@@ -636,13 +644,13 @@ describe('unhappy endings', () => {
     expect(done.status).toBe('played')
   })
 
-  test('late cancel by the guest forfeits its deposit to the host', async () => {
+  test('late cancel by the guest: the host keeps the deposit', async () => {
     const before = await m.getTeamReputation(t.db, { userId: host.admin }, guest.id)
     const c = await confirmedMatch()
     const cancelled = await m.cancelMatch(t.db, admin(guest), c.id, at(KICKOFF_H - 10))
     expect(cancelled.status).toBe('cancelled_by_guest')
-    const byPayer = Object.fromEntries(cancelled.deposits.map((d) => [d.payerSide, d.status]))
-    expect(byPayer).toEqual({ guest: 'forfeited', host: 'refunded' })
+    expect(cancelled.deposits.map((d) => d.status)).toEqual(['forfeited'])
+    expect(cancelled.obligations).toEqual([])
     const rep = await m.getTeamReputation(t.db, { userId: host.admin }, guest.id)
     expect(rep.reliability.lateCancels).toBe(before.reliability.lateCancels + 1)
   })
@@ -652,6 +660,9 @@ describe('unhappy endings', () => {
     const cancelled = await m.cancelMatch(t.db, admin(host), c.id, at(10))
     expect(cancelled.status).toBe('cancelled_by_host')
     expect(cancelled.deposits.every((d) => d.status === 'refunded')).toBe(true)
+    expect(cancelled.obligations).toMatchObject([
+      { kind: 'refund', reason: 'cancelled_in_time', amount: 200_000 },
+    ])
     const draft = await m.createMatchPost(t.db, admin(host), post(), at(0))
     expect((await m.cancelMatch(t.db, admin(host), draft.id, at(0))).status).toBe(
       'cancelled_by_host',

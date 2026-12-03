@@ -5,6 +5,7 @@
  */
 export {
   acceptMatchPost,
+  answerSettlementWaiver,
   cancelMatch,
   checkInToMatch,
   confirmDepositReceived,
@@ -16,6 +17,7 @@ export {
   listMatchDeposits,
   listOpenMatchPosts,
   openMatchPost,
+  proposeSettlementWaiver,
   rateOpponent,
   reportMatchResult,
   type DepositDto,
@@ -34,3 +36,16 @@ export {
   type WebhookOutcome,
 } from './payments'
 export { getTeamReputation, type TeamReputationView } from './reputation'
+export {
+  confirmObligationReceipt,
+  getObligation,
+  listMatchEvents,
+  listObligations,
+  markObligationPaid,
+  openObligationDispute,
+  resolveObligationDispute,
+  writeOffObligation,
+  type MatchEventDto,
+  type SettlementObligationDto,
+  type SettlementWaiverDto,
+} from './settlement'

@@ -6,7 +6,6 @@ import {
   autoConfirmDue,
   decide,
   depositDueAt,
-  depositOutcome,
   depositPayers,
   dueTimeout,
   feeShares,
@@ -30,7 +29,6 @@ const match = (over: Partial<MatchFacts> = {}): MatchFacts => ({
   startsAt: START,
   endsAt: at(1.5),
   depositAmount: 200_000,
-  hostDeposit: false,
   lateCancelHours: 24,
   depositDueAt: null,
   ...over,
@@ -210,27 +208,9 @@ describe('deadlines', () => {
 describe('deposits', () => {
   test('who pays', () => {
     expect(depositPayers(match({ depositAmount: 0 }))).toEqual([])
+    // Only the guest pays; the host's commitment is the Art. 328 double refund (ADR 0026).
     expect(depositPayers(match())).toEqual(['guest'])
-    expect(depositPayers(match({ hostDeposit: true }))).toEqual(['guest', 'host'])
-  })
-
-  test('outcome per terminal state and payer', () => {
-    const table: Array<[(typeof TERMINAL_STATUSES)[number], boolean, string, string]> = [
-      ['played', false, 'refund', 'refund'],
-      ['expired', false, 'refund', 'refund'],
-      ['no_show_host', false, 'forfeit', 'refund'],
-      ['no_show_guest', false, 'refund', 'forfeit'],
-      ['cancelled_by_host', false, 'refund', 'refund'],
-      ['cancelled_by_host', true, 'forfeit', 'refund'],
-      ['cancelled_by_guest', false, 'refund', 'refund'],
-      ['cancelled_by_guest', true, 'refund', 'forfeit'],
-    ]
-    for (const [terminal, late, host, guest] of table) {
-      expect([
-        depositOutcome(terminal, 'host', late),
-        depositOutcome(terminal, 'guest', late),
-      ]).toEqual([host, guest])
-    }
+    expect(depositPayers(match({ depositAmount: 1 }))).toEqual(['guest'])
   })
 
   test('settlement: unpaid is waived, paid is refunded or forfeited, settled stays', () => {

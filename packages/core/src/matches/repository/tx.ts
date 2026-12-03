@@ -48,13 +48,15 @@ export function withShareToken<T>(
   })
 }
 
-export function isUniqueViolation(e: unknown): boolean {
+/** A unique violation, optionally of one named constraint (drizzle wraps the driver error). */
+export function isUniqueViolation(e: unknown, constraint?: string): boolean {
   for (
     let cur: unknown = e;
     cur && typeof cur === 'object';
     cur = (cur as { cause?: unknown }).cause
   ) {
-    if ((cur as { code?: unknown }).code === '23505') return true
+    const err = cur as { code?: unknown; constraint?: unknown }
+    if (err.code === '23505') return constraint === undefined || err.constraint === constraint
   }
   return false
 }

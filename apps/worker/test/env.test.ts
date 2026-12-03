@@ -14,8 +14,23 @@ describe('worker env', () => {
       ingestToken: false,
       respectRobots: true,
       snapshots: 'disk',
+      matchSweeper: true,
       limits: { maxPagesPerRun: 500, maxLlmTokensPerRun: 300_000, runDeadlineMinutes: 180 },
     })
+    expect(e.MATCH_SWEEP_CRON).toBe('* * * * *')
+  })
+
+  test('the match sweeper can be turned off and rescheduled; a bad cron is refused', () => {
+    const e = loadEnv({
+      DATABASE_URL: 'pglite://memory',
+      MATCH_SWEEPER: 'false',
+      MATCH_SWEEP_CRON: ' */5 * * * * ',
+    })
+    expect(e.MATCH_SWEEPER).toBe(false)
+    expect(e.MATCH_SWEEP_CRON).toBe('*/5 * * * *')
+    expect(() => loadEnv({ DATABASE_URL: 'pglite://memory', MATCH_SWEEP_CRON: 'often' })).toThrow(
+      /^Invalid worker configuration: MATCH_SWEEP_CRON$/,
+    )
   })
 
   test('the description says what is configured without the values', () => {

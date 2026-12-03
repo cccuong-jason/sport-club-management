@@ -137,7 +137,18 @@ export function mountMatchRoutes(app: Hono, deps: MatchDeps) {
     },
     cancelMatch: async (c) => {
       const { ctx, p } = await club(c, r.cancelMatch)
-      return send(c, MatchView, await cancelMatch(db(), ctx, p.matchId!, deps.now()))
+      // The body (a reason) is optional: no body means `team_decision`.
+      const raw = (await c.req.text()).trim()
+      let parsed: unknown = undefined
+      if (raw) {
+        try {
+          parsed = JSON.parse(raw)
+        } catch {
+          throw new HttpProblem('bad_request', 'Body must be JSON')
+        }
+      }
+      const input = r.cancelMatch.body.parse(parsed)
+      return send(c, MatchView, await cancelMatch(db(), ctx, p.matchId!, deps.now(), input))
     },
     reportMatchResult: async (c) => {
       const { ctx, p } = await club(c, r.reportMatchResult)

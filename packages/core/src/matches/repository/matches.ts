@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import type {
+  AnswerWaiverInput,
+  CancelMatchInput,
   CheckinInput,
   FairPlayInput,
   FairPlayTag,
@@ -7,8 +9,10 @@ import type {
   MatchResultInput,
   MatchSide,
   MatchStatus,
+  ProposeWaiverInput,
 } from '@scm/contract'
 import {
+  CancelMatchInput as CancelMatchInputSchema,
   FairPlayInput as FairPlayInputSchema,
   MatchPostInput as MatchPostInputSchema,
   MatchResultInput as MatchResultInputSchema,
@@ -43,14 +47,12 @@ import {
   autoConfirmDue,
   decide,
   depositDueAt,
-  depositOutcome,
   depositPayers,
   dueTimeout,
   feeShares,
   isTerminal,
   lateCancelFrom,
   otherSide,
-  settledDepositStatus,
   type MatchActor,
   type MatchCommand,
   type MatchFacts,
@@ -59,6 +61,16 @@ import {
 } from '../domain/state-machine'
 import { buildVietQr } from '../domain/vietqr'
 import { recordFairPlay, recordPlayedResult, recordReliability } from './reputation'
+import {
+  answerSettlementWaiver as answerWaiver,
+  appendMatchEvent,
+  proposeNoFaultAfterCancel,
+  proposeSettlementWaiver as proposeWaiver,
+  settleClosedMatch,
+  settlementOfMatch,
+  type SettlementObligationDto,
+  type SettlementWaiverDto,
+} from './settlement'
 import { isUniqueViolation, withMatchClub, withShareToken } from './tx'
 
 type PostRow = typeof matchPosts.$inferSelect
@@ -88,7 +100,6 @@ export type MatchPostPublicView = {
   feeSplit: PostRow['feeSplit']
   pitchFee: number | null
   depositAmount: number
-  hostDeposit: boolean
   lateCancelHours: number
   visibility: PostRow['visibility']
   note: string | null
@@ -128,10 +139,13 @@ export type MatchViewDto = MatchPostPublicView & {
   depositDueAt: Date | null
   lateCancelFrom: Date
   closedAt: Date | null
+  cancelReason: PostRow['cancelReason']
   deposits: DepositDto[]
   result: MatchResultDto | null
   feeShares: { host: number; guest: number } | null
   myCheckins: number
+  obligations: SettlementObligationDto[]
+  waiver: SettlementWaiverDto | null
 }
 
 const facts = (r: PostRow): MatchFacts => ({
@@ -139,7 +153,6 @@ const facts = (r: PostRow): MatchFacts => ({
   startsAt: r.startsAt,
   endsAt: r.endsAt,
   depositAmount: r.depositAmount,
-  hostDeposit: r.hostDeposit,
   lateCancelHours: r.lateCancelHours,
   depositDueAt: r.depositDueAt,
 })
@@ -166,7 +179,6 @@ function toPublic(r: PostRow): MatchPostPublicView {
     feeSplit: r.feeSplit,
     pitchFee: r.pitchFee,
     depositAmount: r.depositAmount,
-    hostDeposit: r.hostDeposit,
     lateCancelHours: r.lateCancelHours,
     visibility: r.visibility,
     note: r.note,
@@ -189,7 +201,12 @@ function toProposal(r: ResultRow | undefined): ResultProposal | null {
   }
 }
 
-async function buildView(tx: Tx, ctx: ClubContext, r: PostRow): Promise<MatchViewDto> {
+async function buildView(
+  tx: Tx,
+  ctx: ClubContext,
+  r: PostRow,
+  now: Date = new Date(),
+): Promise<MatchViewDto> {
   const side = sideOf(r, ctx.clubId)!
   // Sequential on purpose: one transaction is one connection.
   const parts = await tx.select().from(matchParticipants).where(eq(matchParticipants.matchId, r.id))
@@ -205,6 +222,7 @@ async function buildView(tx: Tx, ctx: ClubContext, r: PostRow): Promise<MatchVie
     .where(and(eq(checkins.clubId, ctx.clubId), eq(checkins.matchId, r.id)))
   const admin = ctx.role === 'admin'
   const final = result?.confirmedAt ? result : undefined
+  const settlement = await settlementOfMatch(tx, ctx, r.id, now)
   return {
     ...toPublic(r),
     viewerSide: side,
@@ -214,6 +232,7 @@ async function buildView(tx: Tx, ctx: ClubContext, r: PostRow): Promise<MatchVie
     depositDueAt: r.depositDueAt,
     lateCancelFrom: lateCancelFrom(facts(r)),
     closedAt: r.closedAt,
+    cancelReason: r.cancelReason,
     deposits: deps.map((d) => toDepositDto(d, side, admin)),
     result: result
       ? {
@@ -235,6 +254,8 @@ async function buildView(tx: Tx, ctx: ClubContext, r: PostRow): Promise<MatchVie
         : null,
     ),
     myCheckins: mine?.n ?? 0,
+    obligations: settlement.obligations,
+    waiver: settlement.waiver,
   }
 }
 
@@ -292,7 +313,16 @@ function decideOrThrow(r: PostRow, actor: MatchActor, cmd: MatchCommand, now: Da
  * job can call the same code later).
  */
 export async function applyTimeouts(tx: Tx, r: PostRow, now: Date): Promise<PostRow> {
-  if (dueTimeout(facts(r), now)) return closeMatch(tx, r, 'expired', false, now)
+  if (dueTimeout(facts(r), now)) {
+    const closed = await closeMatch(tx, r, 'expired', false, now, { actor: 'system' })
+    await appendMatchEvent(tx, closed, {
+      code: r.status === 'pending_deposit' ? 'match_deposit_expired' : 'match_acceptance_closed',
+      actor: 'system',
+      at: now,
+      params: { from: r.status },
+    })
+    return closed
+  }
   if (r.status === 'confirmed') {
     const [res] = await tx.select().from(matchResults).where(eq(matchResults.matchId, r.id))
     const proposal = toProposal(res)
@@ -301,34 +331,44 @@ export async function applyTimeouts(tx: Tx, r: PostRow, now: Date): Promise<Post
         .update(matchResults)
         .set({ confirmedAt: now, confirmedBy: 'auto' })
         .where(eq(matchResults.matchId, r.id))
-      return closeMatch(tx, r, proposal.outcome, false, now, proposal)
+      // The event comes first so the timeline reads: confirmed, then the obligation it created.
+      await appendMatchEvent(tx, r, {
+        code: 'match_result_auto_confirmed',
+        actor: 'system',
+        at: now,
+        params: { outcome: proposal.outcome, proposedBy: proposal.proposedBy },
+      })
+      return closeMatch(tx, r, proposal.outcome, false, now, { result: proposal, actor: 'system' })
     }
   }
   return r
 }
 
-/** Ends a match: status, deposit settlement and reputation, in the caller's transaction. */
+/**
+ * Ends a match: status, deposit settlement and obligations (Art. 328, ADR 0026)
+ * and reputation, in the caller's transaction. The score only feeds the level
+ * rating; it never changes who owes what.
+ */
 async function closeMatch(
   tx: Tx,
   r: PostRow,
   terminal: TerminalStatus,
   lateCancel: boolean,
   now: Date,
-  result?: Pick<ResultProposal, 'hostScore' | 'guestScore'>,
+  opts: {
+    actor: 'host' | 'guest' | 'system'
+    result?: Pick<ResultProposal, 'hostScore' | 'guestScore'>
+    cancelReason?: PostRow['cancelReason']
+  },
 ): Promise<PostRow> {
+  const result = opts.result
   const [updated] = await tx
     .update(matchPosts)
-    .set({ status: terminal, closedAt: now, lateCancel })
+    .set({ status: terminal, closedAt: now, lateCancel, cancelReason: opts.cancelReason ?? null })
     .where(eq(matchPosts.id, r.id))
     .returning()
 
-  const deps = await tx.select().from(deposits).where(eq(deposits.matchId, r.id)).for('update')
-  for (const d of deps) {
-    const status = settledDepositStatus(d.status, depositOutcome(terminal, d.payerSide, lateCancel))
-    if (status !== d.status) {
-      await tx.update(deposits).set({ status, settledAt: now }).where(eq(deposits.id, d.id))
-    }
-  }
+  await settleClosedMatch(tx, updated!, terminal, lateCancel, now, opts.actor)
 
   if (r.guestClubId) {
     const clubOf = (s: MatchSide) => (s === 'host' ? r.clubId : r.guestClubId!)
@@ -468,7 +508,6 @@ export async function createMatchPost(
         feeSplit: input.feeSplit,
         pitchFee: input.pitchFee ?? null,
         depositAmount: input.depositAmount,
-        hostDeposit: input.hostDeposit,
         lateCancelHours: input.lateCancelHours,
         note: input.note ?? null,
         payeeBankBin: input.depositAmount > 0 ? account!.bankBin : null,
@@ -476,7 +515,7 @@ export async function createMatchPost(
         payeeAccountName: input.depositAmount > 0 ? account!.accountName : null,
       })
       .returning()
-    return buildView(tx, ctx, row!)
+    return buildView(tx, ctx, row!, now)
   })
 }
 
@@ -497,7 +536,7 @@ export async function openMatchPost(
       .set({ status: d.next })
       .where(eq(matchPosts.id, id))
       .returning()
-    return buildView(tx, ctx, updated!)
+    return buildView(tx, ctx, updated!, now)
   })
 }
 
@@ -522,7 +561,7 @@ export async function listClubMatches(
     for (const r of rows) current.push(await applyTimeouts(tx, r, now))
     const wanted = current.filter((r) => ACTIVE.includes(r.status) === (scope === 'active'))
     const views: MatchViewDto[] = []
-    for (const r of wanted.slice(0, 100)) views.push(await buildView(tx, ctx, r))
+    for (const r of wanted.slice(0, 100)) views.push(await buildView(tx, ctx, r, now))
     return views
   })
 }
@@ -536,7 +575,7 @@ export async function getClubMatch(
   const id = assertId(matchId, 'Match')
   return withMatchClub(db, ctx, async (tx) => {
     const { row } = await loadForUpdate(tx, ctx, id, now)
-    return buildView(tx, ctx, row)
+    return buildView(tx, ctx, row, now)
   })
 }
 
@@ -620,7 +659,8 @@ export async function acceptMatchPost(
         .from(paymentAccounts)
         .where(eq(paymentAccounts.clubId, ctx.clubId))
       const payers = depositPayers(facts(row))
-      if (payers.includes('host') && !guestAccount) throw new MatchError('payment_account_required')
+      // Refunds and double refunds are paid to the guest's own account (ADR 0026).
+      if (payers.length > 0 && !guestAccount) throw new MatchError('payment_account_required')
 
       const dueAt = payers.length > 0 ? depositDueAt(now, row.startsAt) : null
       const [accepted] = await tx
@@ -665,32 +705,20 @@ export async function acceptMatchPost(
         },
       ])
       for (const payer of payers) {
-        // Each deposit goes to the other side's own account.
-        const payee =
-          payer === 'guest'
-            ? {
-                bankBin: hostPayee.bankBin!,
-                accountNumber: hostPayee.accountNumber!,
-                accountName: hostPayee.accountName!,
-              }
-            : {
-                bankBin: guestAccount!.bankBin,
-                accountNumber: guestAccount!.accountNumber,
-                accountName: guestAccount!.accountName,
-              }
+        // The guest's match hold deposit goes straight to the host's own account.
         await insertDeposit(tx, {
           ...parties,
           payerSide: payer,
-          payerClubId: payer === 'guest' ? ctx.clubId : row.clubId,
-          payeeClubId: payer === 'guest' ? row.clubId : ctx.clubId,
+          payerClubId: ctx.clubId,
+          payeeClubId: row.clubId,
           amount: row.depositAmount,
-          payeeBankBin: payee.bankBin,
-          payeeAccountNumber: payee.accountNumber,
-          payeeAccountName: payee.accountName,
+          payeeBankBin: hostPayee.bankBin!,
+          payeeAccountNumber: hostPayee.accountNumber!,
+          payeeAccountName: hostPayee.accountName!,
           dueAt: dueAt!,
         })
       }
-      return buildView(tx, ctx, accepted)
+      return buildView(tx, ctx, accepted, now)
     },
     shareToken,
   )
@@ -699,21 +727,58 @@ export async function acceptMatchPost(
 // ---------------------------------------------------------------------------
 // Either side
 
-/** Cancels as host or guest. Inside the late window a confirmed match forfeits your deposit. */
+/**
+ * Cancels as host or guest. Inside the late window a confirmed match carries the
+ * Art. 328 penalty; a weather or venue-closed reason proposes waiving it, which
+ * the other side confirms (ADR 0026).
+ */
 export async function cancelMatch(
   db: Database,
   ctx: ClubContext,
   matchId: string,
   now: Date = new Date(),
+  raw: CancelMatchInput = undefined,
 ): Promise<MatchViewDto> {
   requireAdmin(ctx)
   const id = assertId(matchId, 'Match')
+  const input = CancelMatchInputSchema.parse(raw)
   return withMatchClub(db, ctx, async (tx) => {
     const { row, side } = await loadForUpdate(tx, ctx, id, now)
     const d = decideOrThrow(row, side, { type: 'cancel' }, now)
-    const closed = await closeMatch(tx, row, d.next as TerminalStatus, d.lateCancel, now)
-    return buildView(tx, ctx, closed)
+    const closed = await closeMatch(tx, row, d.next as TerminalStatus, d.lateCancel, now, {
+      actor: side,
+      cancelReason: input.reason,
+    })
+    await proposeNoFaultAfterCancel(tx, ctx, closed, side, input.reason, now)
+    return buildView(tx, ctx, closed, now)
   })
+}
+
+const loadParticipant = (tx: Tx, ctx: ClubContext, matchId: string, now: Date) =>
+  loadForUpdate(tx, ctx, matchId, now)
+
+/** Proposes waiving the penalty of an ended match (mutual agreement, weather, venue closed). */
+export async function proposeSettlementWaiver(
+  db: Database,
+  ctx: ClubContext,
+  matchId: string,
+  raw: ProposeWaiverInput,
+  now: Date = new Date(),
+): Promise<MatchViewDto> {
+  await proposeWaiver(db, ctx, matchId, raw, now, loadParticipant)
+  return getClubMatch(db, ctx, matchId, now)
+}
+
+/** Accepts or declines the other side's waiver; accepting turns the penalty into a plain refund. */
+export async function answerSettlementWaiver(
+  db: Database,
+  ctx: ClubContext,
+  matchId: string,
+  raw: AnswerWaiverInput,
+  now: Date = new Date(),
+): Promise<MatchViewDto> {
+  await answerWaiver(db, ctx, matchId, raw, now, loadParticipant)
+  return getClubMatch(db, ctx, matchId, now)
 }
 
 /**
@@ -770,10 +835,13 @@ export async function reportMatchResult(
           .update(matchResults)
           .set({ confirmedAt: now, confirmedBy: side })
           .where(eq(matchResults.matchId, id))
-        current = await closeMatch(tx, row, report.outcome, false, now, report)
+        current = await closeMatch(tx, row, report.outcome, false, now, {
+          result: report,
+          actor: side,
+        })
         break
     }
-    return buildView(tx, ctx, current)
+    return buildView(tx, ctx, current, now)
   })
 }
 
@@ -802,8 +870,11 @@ export async function confirmMatchResult(
       .update(matchResults)
       .set({ confirmedAt: now, confirmedBy: side })
       .where(eq(matchResults.matchId, id))
-    const closed = await closeMatch(tx, row, proposal.outcome, false, now, proposal)
-    return buildView(tx, ctx, closed)
+    const closed = await closeMatch(tx, row, proposal.outcome, false, now, {
+      result: proposal,
+      actor: side,
+    })
+    return buildView(tx, ctx, closed, now)
   })
 }
 
@@ -948,7 +1019,7 @@ export async function confirmDepositReceived(
     if (d.status !== 'pending') throw new MatchError('deposit_not_pending')
     await markDepositPaid(tx, row, d.id, { paidAt: now, confirmedBy: ctx.userId })
     const [fresh] = await tx.select().from(matchPosts).where(eq(matchPosts.id, id))
-    return buildView(tx, ctx, fresh!)
+    return buildView(tx, ctx, fresh!, now)
   })
 }
 

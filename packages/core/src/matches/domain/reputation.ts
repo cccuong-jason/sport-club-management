@@ -86,6 +86,33 @@ export function addReliability(
   }
 }
 
+/**
+ * Takes one earlier observation back out (a no-fault waiver, ADR 0026). Decay
+ * is linear in the weights, so subtracting the observation's weight as of
+ * decayedAt is exact; tiny float residues are clamped at zero.
+ */
+export function removeReliability(
+  s: ReliabilityState,
+  kind: ReliabilityKind,
+  at: Date,
+): ReliabilityState {
+  if (s.matches === 0 || s.decayedAt === null) return s
+  if (kind === 'no_show' && s.noShows === 0) return s
+  if (kind === 'late_cancel' && s.lateCancels === 0) return s
+  const anchor = s.decayedAt.getTime()
+  const w = decay(Math.min(at.getTime(), anchor), anchor)
+  const clamp = (x: number) => (x < 1e-12 ? 0 : x)
+  return {
+    weightTotal: clamp(s.weightTotal - w),
+    weightNoShow: clamp(s.weightNoShow - (kind === 'no_show' ? w : 0)),
+    weightLateCancel: clamp(s.weightLateCancel - (kind === 'late_cancel' ? w : 0)),
+    decayedAt: s.decayedAt,
+    matches: s.matches - 1,
+    noShows: s.noShows - (kind === 'no_show' ? 1 : 0),
+    lateCancels: s.lateCancels - (kind === 'late_cancel' ? 1 : 0),
+  }
+}
+
 export function reliabilityRates(s: ReliabilityState) {
   if (s.weightTotal <= 0) return { noShowRate: null, lateCancelRate: null }
   return {
