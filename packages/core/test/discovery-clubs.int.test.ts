@@ -347,9 +347,11 @@ describe('searchOpenMatches (for a club)', () => {
       bandMax: 2,
       provisional: false,
     })
-    expect(r.items[0]!.levelFit).toEqual({ declaredBands: true, ratings: true })
-    expect(r.items[0]!.host.level).toMatchObject({ rating: 1350, bandMin: 1, bandMax: 3 })
-    expect(r.items[0]!.host.reliability).toEqual({ matches: 6, noShowRate: 0, lowSample: false })
+    // near and far start at the same time, so their order is by id: pick by id.
+    const near = r.items.find((i) => i.post.id === posts.near)!
+    expect(near.levelFit).toEqual({ declaredBands: true, ratings: true })
+    expect(near.host.level).toMatchObject({ rating: 1350, bandMin: 1, bandMax: 3 })
+    expect(near.host.reliability).toEqual({ matches: 6, noShowRate: 0, lowSample: false })
   })
 
   test('level=any keeps incompatible posts and says why they do not fit', async () => {
