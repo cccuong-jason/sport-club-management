@@ -117,7 +117,8 @@ beforeAll(async () => {
     .insert(venueSchema.venues)
     .values({ id: postBody.venueId, slug: 'pitch-5', displayName: postBody.venueName })
   app = createApp({ db, auth, venueSink: sink, now: () => clock })
-})
+  // PGlite with PostGIS and every migration: slow on shared CI runners (venues.test.ts too).
+}, 60_000)
 
 afterAll(async () => {
   await (db as unknown as { $client: { close(): Promise<void> } }).$client.close()
