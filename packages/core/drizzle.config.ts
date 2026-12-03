@@ -3,7 +3,8 @@ import { defineConfig } from 'drizzle-kit'
 export default defineConfig({
   dialect: 'postgresql',
   // One file per domain; add new schema files here.
-  schema: ['./src/db/schema.ts', './src/db/venue-schema.ts', './src/db/crawler-schema.ts'],
+  schema: ['./src/db/schema.ts', './src/db/venue-schema.ts', './src/db/crawler-schema.ts',
+    './src/db/schema-matches.ts',],
   out: './drizzle',
   dbCredentials: { url: process.env.DATABASE_URL ?? 'postgres://localhost:5432/scm' },
   strict: true,

@@ -1,6 +1,8 @@
 export * from './domain'
 export * from './security/vote-crypto'
 export * from './repositories'
+export * from './matches/payments'
+export * from './matches/repository'
 export { withClub, withUser, type Database, type Tx } from './db/client'
 export { createDatabase } from './db/postgres'
 export * as schema from './db/schema'

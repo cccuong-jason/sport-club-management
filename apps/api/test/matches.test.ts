@@ -1,0 +1,430 @@
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import {
+  CheckinView,
+  DepositList,
+  MatchList,
+  MatchPostList,
+  MatchPostPublic,
+  MatchView,
+  PaymentAccountView,
+  Problem,
+  TeamReputation,
+  WebhookKeyIssued,
+  buildOpenApiDocument,
+  matchRoutes,
+} from '@scm/contract'
+import { InMemoryVenueObservationSink, schema, type Database } from '@scm/core'
+import { migratePglite } from '@scm/core/migrate'
+import { createPgliteDatabase } from '@scm/core/pglite'
+import { createApp } from '../src/app'
+import type { Authenticator } from '../src/auth'
+
+/*
+ * The matches API end to end on PGlite (real migrations and RLS). A fake
+ * authenticator maps "Bearer user:<id>" to that user.
+ */
+
+let db: Database
+const T0 = new Date('2027-06-01T00:00:00Z')
+let clock = T0
+const H = 3_600_000
+const sink = new InMemoryVenueObservationSink()
+const auth: Authenticator = {
+  authenticate: async (h) =>
+    h?.startsWith('Bearer user:') ? { userId: h.slice('Bearer user:'.length) } : null,
+}
+let app: ReturnType<typeof createApp>
+
+type Club = { id: string; admin: string; member: string }
+let host: Club
+let guest: Club
+let outsider: Club
+
+async function seedClub(name: string): Promise<Club> {
+  const [admin, member] = await db
+    .insert(schema.users)
+    .values([
+      { name: `${name} admin`, email: `${name}.admin@example.test` },
+      { name: `${name} member`, email: `${name}.member@example.test` },
+    ])
+    .returning({ id: schema.users.id })
+  const [club] = await db
+    .insert(schema.clubs)
+    .values({
+      name: `${name} FC`,
+      sport: 'football',
+      inviteCode: `INV${name.toUpperCase()}`,
+      createdBy: admin!.id,
+    })
+    .returning({ id: schema.clubs.id })
+  await db.insert(schema.clubMembers).values([
+    { clubId: club!.id, userId: admin!.id, role: 'admin', status: 'active' },
+    { clubId: club!.id, userId: member!.id, role: 'member', status: 'active' },
+  ])
+  return { id: club!.id, admin: admin!.id, member: member!.id }
+}
+
+function call(
+  method: string,
+  path: string,
+  user?: string,
+  body?: unknown,
+  headers: Record<string, string> = {},
+) {
+  return app.request(path, {
+    method,
+    headers: {
+      ...(user ? { authorization: `Bearer user:${user}` } : {}),
+      ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+      ...headers,
+    },
+    body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+  })
+}
+
+async function problem(res: Response, status: number, code: string) {
+  expect(res.status).toBe(status)
+  expect(res.headers.get('content-type')).toBe('application/problem+json')
+  const p = Problem.parse(await res.json())
+  expect(p.code).toBe(code)
+  return p
+}
+
+const pitch = { lat: 10.7769, lng: 106.7009 }
+const kickoff = new Date(T0.getTime() + 100 * H)
+const postBody = {
+  venueName: 'Pitch 5',
+  venueId: '7d0c4bde-3f2a-4c55-9a51-333333333333',
+  venueLocation: pitch,
+  startsAt: kickoff.toISOString(),
+  endsAt: new Date(kickoff.getTime() + 1.5 * H).toISOString(),
+  pitchType: 'five_a_side',
+  levelMin: 2,
+  levelMax: 4,
+  feeSplit: 'loser_pays',
+  pitchFee: 500_000,
+  depositAmount: 150_000,
+  visibility: 'public',
+}
+
+beforeAll(async () => {
+  db = await createPgliteDatabase('pglite://memory')
+  await migratePglite(db)
+  host = await seedClub('host')
+  guest = await seedClub('guest')
+  outsider = await seedClub('outsider')
+  app = createApp({ db, auth, venueSink: sink, now: () => clock })
+})
+
+afterAll(async () => {
+  await (db as unknown as { $client: { close(): Promise<void> } }).$client.close()
+})
+
+describe('auth and tenancy', () => {
+  test('no or bad token: 401 unauthenticated', async () => {
+    await problem(await call('GET', `/v1/clubs/${host.id}/matches`), 401, 'unauthenticated')
+    await problem(
+      await call('GET', `/v1/clubs/${host.id}/matches`, undefined, undefined, {
+        authorization: 'Bearer nope',
+      }),
+      401,
+      'unauthenticated',
+    )
+    await problem(await call('GET', `/v1/teams/${host.id}/reputation`), 401, 'unauthenticated')
+  })
+
+  test("another club's path: 404 not_found", async () => {
+    await problem(await call('GET', `/v1/clubs/${host.id}/matches`, guest.admin), 404, 'not_found')
+    await problem(
+      await call('PUT', `/v1/clubs/${host.id}/payment-account`, guest.admin, {}),
+      404,
+      'not_found',
+    )
+  })
+
+  test('malformed ids and bodies: 400', async () => {
+    await problem(
+      await call('GET', `/v1/clubs/not-a-uuid/matches`, host.admin),
+      400,
+      'validation_failed',
+    )
+    await problem(
+      await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, '{oops'),
+      400,
+      'bad_request',
+    )
+    const p = await problem(
+      await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, {
+        ...postBody,
+        levelMin: 5,
+        levelMax: 1,
+      }),
+      400,
+      'validation_failed',
+    )
+    expect(p.errors?.[0]?.path).toBe('levelMax')
+  })
+
+  test('members are not admins: 403 forbidden', async () => {
+    await problem(
+      await call('POST', `/v1/clubs/${host.id}/matches`, host.member, postBody),
+      403,
+      'forbidden',
+    )
+  })
+})
+
+describe('the match flow over HTTP', () => {
+  let matchId = ''
+  let shareToken = ''
+
+  test('payment account, create, open', async () => {
+    await problem(
+      await call('GET', `/v1/clubs/${host.id}/payment-account`, host.admin),
+      404,
+      'not_found',
+    )
+    await problem(
+      await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, postBody),
+      409,
+      'payment_account_required',
+    )
+    const acct = await call('PUT', `/v1/clubs/${host.id}/payment-account`, host.admin, {
+      bankBin: '970436',
+      accountNumber: '0011001234567',
+      accountName: 'HOST CAPTAIN',
+    })
+    expect(acct.status).toBe(200)
+    expect(PaymentAccountView.parse(await acct.json()).sepayConnected).toBe(false)
+
+    const created = await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, postBody)
+    expect(created.status).toBe(201)
+    const draft = MatchView.parse(await created.json())
+    matchId = draft.id
+    shareToken = draft.shareToken
+    expect(draft.status).toBe('draft')
+
+    const opened = await call('POST', `/v1/clubs/${host.id}/matches/${matchId}/open`, host.admin)
+    expect(MatchView.parse(await opened.json()).status).toBe('open')
+    await problem(
+      await call('POST', `/v1/clubs/${host.id}/matches/${matchId}/open`, host.admin),
+      409,
+      'match_not_draft',
+    )
+  })
+
+  test('share link preview needs no sign-in; the feed shows it to other clubs', async () => {
+    const res = await call('GET', `/v1/match-posts/${shareToken}`)
+    expect(res.status).toBe(200)
+    const preview = MatchPostPublic.parse(await res.json())
+    expect(preview).toMatchObject({ id: matchId, hostClubName: 'host FC' })
+    expect(JSON.stringify(preview)).not.toContain('0011001234567')
+    await problem(await call('GET', `/v1/match-posts/xxxxxxxxxxxxxxxxxxxxxx`), 404, 'not_found')
+
+    const feed = MatchPostList.parse(
+      await (await call('GET', `/v1/clubs/${guest.id}/open-matches`, guest.member)).json(),
+    )
+    expect(feed.items.map((p) => p.id)).toContain(matchId)
+  })
+
+  test('accept: own post refused, guest wins, the third club is too late', async () => {
+    await problem(
+      await call('POST', `/v1/clubs/${host.id}/match-acceptances`, host.admin, { shareToken }),
+      409,
+      'own_match',
+    )
+    clock = new Date(T0.getTime() + 1 * H)
+    const res = await call('POST', `/v1/clubs/${guest.id}/match-acceptances`, guest.admin, {
+      shareToken,
+    })
+    expect(res.status).toBe(200)
+    const view = MatchView.parse(await res.json())
+    expect(view).toMatchObject({
+      status: 'pending_deposit',
+      viewerSide: 'guest',
+      guestClubName: 'guest FC',
+    })
+    await problem(
+      await call('POST', `/v1/clubs/${outsider.id}/match-acceptances`, outsider.admin, {
+        shareToken,
+      }),
+      404,
+      'not_found',
+    )
+    await problem(
+      await call('GET', `/v1/clubs/${outsider.id}/matches/${matchId}`, outsider.admin),
+      404,
+      'not_found',
+    )
+  })
+
+  test('deposit: VietQR for the payer, SePay webhook settles it', async () => {
+    const deps = DepositList.parse(
+      await (
+        await call('GET', `/v1/clubs/${guest.id}/matches/${matchId}/deposits`, guest.admin)
+      ).json(),
+    )
+    expect(deps.items).toHaveLength(1)
+    const d = deps.items[0]!
+    expect(d).toMatchObject({ payerSide: 'guest', amount: 150_000, status: 'pending' })
+    expect(d.vietQr).toMatch(/^000201010212/)
+    expect(d.vietQr).toContain(d.referenceCode)
+
+    const keyRes = await call('POST', `/v1/clubs/${host.id}/payment-account/sepay-key`, host.admin)
+    expect(keyRes.status).toBe(201)
+    const key = WebhookKeyIssued.parse(await keyRes.json())
+    const hook = (body: unknown, apiKey = key.apiKey) =>
+      call('POST', key.webhookPath, undefined, body, { authorization: `Apikey ${apiKey}` })
+    const tx = {
+      id: 7001,
+      gateway: 'Vietcombank',
+      transactionDate: '2027-06-01 08:30:00',
+      accountNumber: '0011001234567',
+      code: null,
+      content: `TRANSFER ${d.referenceCode} deposit`,
+      transferType: 'in',
+      transferAmount: 150_000,
+      accumulated: 0,
+      subAccount: '',
+      referenceCode: 'FT1',
+      description: '',
+    }
+    await problem(await hook(tx, 'wrong'), 401, 'webhook_unauthorized')
+    await problem(
+      await call('POST', `/v1/webhooks/sepay/${guest.id}`, undefined, tx, {
+        authorization: `Apikey ${key.apiKey}`,
+      }),
+      401,
+      'webhook_unauthorized',
+    )
+    await problem(await hook('{nope'), 400, 'validation_failed')
+    await problem(await hook({ ...tx, transferType: 'sideways' }), 400, 'validation_failed')
+
+    for (let i = 0; i < 2; i++) {
+      const ok = await hook(tx)
+      expect(ok.status).toBe(200)
+      expect(await ok.json()).toEqual({ success: true })
+    }
+    const view = MatchView.parse(
+      await (await call('GET', `/v1/clubs/${host.id}/matches/${matchId}`, host.member)).json(),
+    )
+    expect(view.status).toBe('confirmed')
+    expect(view.deposits[0]).toMatchObject({ status: 'paid', payee: null })
+
+    const txs = await call(
+      'GET',
+      `/v1/clubs/${host.id}/bank-transactions?status=matched`,
+      host.admin,
+    )
+    expect(((await txs.json()) as { items: unknown[] }).items).toHaveLength(1)
+  })
+
+  test('check-in, result, rating, reputation', async () => {
+    clock = kickoff
+    const res = await call(
+      'POST',
+      `/v1/clubs/${guest.id}/matches/${matchId}/checkins`,
+      guest.member,
+      {
+        ...pitch,
+        accuracyM: 8,
+      },
+    )
+    expect(res.status).toBe(201)
+    expect(CheckinView.parse(await res.json()).distanceM).toBe(0)
+    expect(sink.items).toHaveLength(1)
+    await problem(
+      await call('POST', `/v1/clubs/${guest.id}/matches/${matchId}/checkins`, guest.member, {
+        ...pitch,
+        accuracyM: 8,
+      }),
+      409,
+      'already_checked_in',
+    )
+
+    clock = new Date(kickoff.getTime() + 2 * H)
+    const score = { outcome: 'played', hostScore: 1, guestScore: 2 }
+    expect(
+      (await call('POST', `/v1/clubs/${host.id}/matches/${matchId}/result`, host.admin, score))
+        .status,
+    ).toBe(200)
+    await problem(
+      await call('POST', `/v1/clubs/${host.id}/matches/${matchId}/result/confirm`, host.admin),
+      403,
+      'cannot_confirm_own_result',
+    )
+    const done = MatchView.parse(
+      await (
+        await call('POST', `/v1/clubs/${guest.id}/matches/${matchId}/result/confirm`, guest.admin)
+      ).json(),
+    )
+    expect(done).toMatchObject({ status: 'played', feeShares: { host: 500_000, guest: 0 } })
+    expect(done.deposits[0]!.status).toBe('refunded')
+
+    const rated = await call(
+      'POST',
+      `/v1/clubs/${guest.id}/matches/${matchId}/rating`,
+      guest.admin,
+      {
+        score: 5,
+        tags: ['on_time'],
+      },
+    )
+    expect(rated.status).toBe(201)
+    await problem(
+      await call('POST', `/v1/clubs/${guest.id}/matches/${matchId}/rating`, guest.admin, {
+        score: 5,
+      }),
+      409,
+      'already_rated',
+    )
+
+    const rep = TeamReputation.parse(
+      await (await call('GET', `/v1/teams/${guest.id}/reputation`, outsider.member)).json(),
+    )
+    expect(rep.reliability.matches).toBe(1)
+    expect(rep.level.rating).toBeGreaterThan(1500)
+    await problem(
+      await call(
+        'GET',
+        `/v1/teams/00000000-0000-4000-8000-000000000000/reputation`,
+        outsider.member,
+      ),
+      404,
+      'not_found',
+    )
+
+    const past = MatchList.parse(
+      await (await call('GET', `/v1/clubs/${guest.id}/matches?scope=past`, guest.member)).json(),
+    )
+    expect(past.items.map((m) => m.id)).toContain(matchId)
+  })
+
+  test('cancel after kick-off is refused with a code', async () => {
+    await problem(
+      await call('POST', `/v1/clubs/${host.id}/matches/${matchId}/cancel`, host.admin),
+      409,
+      'invalid_transition',
+    )
+  })
+})
+
+describe('contract', () => {
+  test('every match route is in the OpenAPI document with problem responses', () => {
+    const doc = buildOpenApiDocument({ title: 't', version: '0' })
+    for (const r of Object.values(matchRoutes)) {
+      const op = (doc.paths[r.path] as Record<string, { responses: Record<string, unknown> }>)[
+        r.method
+      ]
+      expect(op, r.operationId).toBeDefined()
+      expect(Object.keys(op!.responses).some((s) => Number(s) >= 400)).toBe(true)
+    }
+  })
+
+  test('without a database, data routes answer problem+json 500', async () => {
+    const bare = createApp({ auth })
+    const res = await bare.request(`/v1/match-posts/${'x'.repeat(22)}`)
+    expect(res.status).toBe(500)
+    expect(Problem.parse(await res.json()).code).toBe('internal')
+  })
+})

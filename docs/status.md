@@ -70,6 +70,11 @@ a time and a decaying confidence; the public sees a computed fact plus its trust
   `osm`, `google_places` (needs a key), `web_page`; social and directory sources are stubs. Hands
   candidates to the venue truth service through `POST /internal/ingest` (Task A). Try it:
   `pnpm --filter @scm/worker crawl --area hcmc-district-7 --source osm --dry-run`.
+- **Phase 2 core, matches** (`feat/core-matches`, in review): match posts with share links,
+  acceptance, deposits paid directly to the other club via VietQR, SePay reconciliation,
+  check-in, two-sided results, fair play and team reputation (Glicko-2). Contract + API only, no
+  UI. Cross-club tenancy in ADR 0013, payment boundary in ADR 0014 (legal review pending),
+  reputation in ADR 0015, lifecycle in ADR 0016, API auth in ADR 0017.
 
 ## Decided (owner, 2026-12-03)
 
@@ -109,6 +114,11 @@ These are outside the code and need the owner's accounts or authority:
 | Tailwind palette classes (`bg-zinc-*`) on the landing                                                                                                                                                                                                                    | `components/landing/*`                     | Landing rewrite                                                                                                                                                                            |
 | Removed photo is still in git history                                                                                                                                                                                                                                    | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2                                                                                                                                                                             |
 | No Docker-backed run of compose, images or a Testcontainers suite                                                                                                                                                                                                        |                                            | First CI run with Docker                                                                                                                                                                   |
+| `match_posts.venue_id` has no foreign key yet | `schema-matches.ts` | Add once the venue directory table is on `main` |
+| Match deadlines apply lazily (on access); no sweeper job | `matches/repository` | Worker calling `applyTimeouts` when `apps/worker` exists |
+| API users must have signed in on the web once (no sign-up through the API) | `apps/api/src/auth.ts` | Create the user from the Clerk token on first call |
+| Refunds are recorded as owed, not confirmed by the payer | deposits | "Refund received" by the payer, reputation signal when missing |
+| Disputed results wait for one side to accept the other's version | match results | Staff resolution flow |
 
 ## Open questions (owner's call; cheapest reversible option picked meanwhile)
 

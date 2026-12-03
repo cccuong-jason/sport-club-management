@@ -1,5 +1,8 @@
 import { Hono } from 'hono'
 import { BRAND, HealthResponse, buildOpenApiDocument, routes } from '@scm/contract'
+import { noopVenueObservationSink } from '@scm/core'
+import { disabledAuthenticator } from './auth'
+import { mountMatchRoutes, type MatchDeps } from './matches'
 import { HttpProblem, toProblem } from './problem'
 import { reply } from './respond'
 import { reportError } from './observability'
@@ -7,10 +10,17 @@ import { mountVenueRoutes, type VenueDeps } from './venues'
 
 export const API_VERSION = '0.1.0'
 
-export type AppDeps = VenueDeps
+/** What the app needs from the outside world. Tests pass fakes; index.ts the real ones. */
+export type AppDeps = MatchDeps & Pick<VenueDeps, 'internalAuth'>
 
-export function createApp(deps: AppDeps = {}) {
+export function createApp(deps: Partial<AppDeps> = {}) {
   const app = new Hono()
+  const resolved: AppDeps = {
+    db: deps.db ?? null,
+    auth: deps.auth ?? disabledAuthenticator,
+    venueSink: deps.venueSink ?? noopVenueObservationSink,
+    now: deps.now ?? (() => new Date()),
+  }
 
   app.get(routes.health.path, (c) =>
     reply(c, HealthResponse, {
@@ -24,7 +34,12 @@ export function createApp(deps: AppDeps = {}) {
     c.json(buildOpenApiDocument({ title: `${BRAND.id} API`, version: API_VERSION })),
   )
 
-  mountVenueRoutes(app, deps)
+  mountVenueRoutes(app, {
+    db: resolved.db ?? undefined,
+    internalAuth: deps.internalAuth,
+    now: resolved.now,
+  })
+  mountMatchRoutes(app, resolved)
 
   app.notFound(() => {
     throw new HttpProblem('not_found')
