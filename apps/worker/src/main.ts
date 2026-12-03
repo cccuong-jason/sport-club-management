@@ -2,6 +2,7 @@ import { describeConfig, loadEnv } from './env'
 import { startMatchSweeper } from './match-sweeper'
 import { scheduleRecrawls } from './queue'
 import { createRuntime } from './runtime'
+import { scheduleVerification } from './verification'
 
 /*
  * The long-running crawl worker: works every crawl queue and owns the
@@ -21,6 +22,10 @@ if (config.CRAWL_SCHEDULES) {
 if (config.MATCH_SWEEPER) {
   await startMatchSweeper(rt.boss, rt.db, { cron: config.MATCH_SWEEP_CRON, log })
   log({ event: 'match_sweeper_started', cron: config.MATCH_SWEEP_CRON })
+}
+if (config.VERIFICATION_SCHEDULE) {
+  await scheduleVerification(rt.boss)
+  log({ event: 'verification_schedule', cron: 'every 10 minutes' })
 }
 log({ event: 'worker_started' })
 

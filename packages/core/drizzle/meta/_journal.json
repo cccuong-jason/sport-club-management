@@ -120,6 +120,20 @@
       "when": 1796319166098,
       "tag": "0016_discovery_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796319865339,
+      "tag": "0017_venue_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796319866250,
+      "tag": "0018_venue_verification_rls",
+      "breakpoints": true
     }
   ]
 }

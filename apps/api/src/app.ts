@@ -9,11 +9,15 @@ import { mountSettlementRoutes } from './settlement'
 import { reply } from './respond'
 import { reportError } from './observability'
 import { mountVenueRoutes, type VenueDeps } from './venues'
+import { mountVerificationRoutes, type VerificationDeps } from './venue-verification'
 
 export const API_VERSION = '0.1.0'
 
 /** What the app needs from the outside world. Tests pass fakes; index.ts the real ones. */
-export type AppDeps = MatchDeps & Pick<VenueDeps, 'internalAuth'> & Pick<DiscoveryDeps, 'limiters'>
+export type AppDeps = MatchDeps &
+  Pick<VenueDeps, 'internalAuth'> &
+  Pick<DiscoveryDeps, 'limiters'> &
+  Pick<VerificationDeps, 'messenger' | 'claimCodeSecret'>
 
 export function createApp(deps: Partial<AppDeps> = {}) {
   const app = new Hono()
@@ -44,6 +48,12 @@ export function createApp(deps: Partial<AppDeps> = {}) {
   mountMatchRoutes(app, resolved)
   mountSettlementRoutes(app, { ...resolved, internalAuth: deps.internalAuth })
   mountDiscoveryRoutes(app, { ...resolved, limiters: deps.limiters })
+  mountVerificationRoutes(app, {
+    ...resolved,
+    internalAuth: deps.internalAuth,
+    messenger: deps.messenger,
+    claimCodeSecret: deps.claimCodeSecret,
+  })
 
   app.notFound(() => {
     throw new HttpProblem('not_found')

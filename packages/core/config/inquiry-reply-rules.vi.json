@@ -1,0 +1,48 @@
+{
+  "$comment": "Phrases for the rules interpreter of inquiry replies (packages/core/src/venue-verification/domain/reply-rules.ts). Every entry is accent-folded, lowercase ASCII (letters, digits, single spaces). Matching data, not user-facing copy. Longer phrases win over shorter ones they contain.",
+  "wrongNumberPhrases": [
+    "nham so",
+    "sai so",
+    "nham nguoi",
+    "goi nham",
+    "khong phai san",
+    "khong phai so cua san",
+    "khong biet san nao",
+    "so nay khong phai"
+  ],
+  "closedPhrases": [
+    "dong cua",
+    "da dong",
+    "ngung hoat dong",
+    "ngung kinh doanh",
+    "nghi kinh doanh",
+    "khong con hoat dong",
+    "khong con kinh doanh",
+    "khong con san",
+    "giai the",
+    "sang nhuong",
+    "da ban san",
+    "pha san"
+  ],
+  "temporarilyClosedPhrases": [
+    "tam nghi",
+    "tam dong",
+    "tam ngung",
+    "dang sua chua",
+    "dang sua san",
+    "nghi tet"
+  ],
+  "confirmPhrases": [
+    "van hoat dong",
+    "con hoat dong",
+    "dang hoat dong",
+    "van mo",
+    "van mo cua",
+    "van con",
+    "van binh thuong",
+    "dung roi",
+    "dung vay",
+    "chinh xac"
+  ],
+  "negationWords": ["khong", "ko", "chua", "chang"]
+}

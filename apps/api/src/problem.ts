@@ -10,6 +10,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   conflict: 409,
   too_many_requests: 429,
   internal: 500,
+  unavailable: 503,
 }
 
 const TITLE_BY_CODE: Record<ErrorCode, string> = {
@@ -21,6 +22,7 @@ const TITLE_BY_CODE: Record<ErrorCode, string> = {
   conflict: 'Conflict',
   too_many_requests: 'Too many requests',
   internal: 'Internal server error',
+  unavailable: 'Service unavailable',
 }
 
 /**

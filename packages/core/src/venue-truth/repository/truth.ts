@@ -38,6 +38,7 @@ export async function recomputeVenue(
     .select({
       status: venues.status,
       phoneUnreachableCount: venues.phoneUnreachableCount,
+      ownerClaimed: venues.ownerClaimed,
       displayName: venues.displayName,
     })
     .from(venues)

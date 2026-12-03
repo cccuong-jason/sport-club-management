@@ -17,9 +17,18 @@ import * as discovery from '../src/db/schema-discovery'
 import * as matches from '../src/db/schema-matches'
 import * as settlement from '../src/db/schema-settlement'
 import * as venue from '../src/db/venue-schema'
+import * as verification from '../src/db/venue-verification-schema'
 import { createTestDb, type TestDb } from './helpers/db'
 
-const modules = { ...core, ...venue, ...crawler, ...matches, ...settlement, ...discovery }
+const modules = {
+  ...core,
+  ...venue,
+  ...crawler,
+  ...matches,
+  ...settlement,
+  ...discovery,
+  ...verification,
+}
 
 let t: TestDb
 

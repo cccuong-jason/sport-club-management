@@ -82,6 +82,15 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   acceptance, expires unpaid deposits, auto-confirms results and marks obligations overdue.
   Migrations 0011-0013 (expand, RLS, contract). **Legal review pending before real money.**
   Open for the owner: the result-based `loser_pays` pitch-fee split (ADR 0026, follow-ups).
+- **Remote venue verification** (`feat/core-venue-verification`, ADR 0028): works the verify queue
+  without visits. Operators send versioned Zalo/SMS inquiries (or log calls); replies are read by
+  rules, then the LLM extractor, and become `operator_inquiry` observations with evidence links;
+  3-day reply SLA with backoff retries. Owners claim a venue with a one-time code sent to its
+  listed contact (hashed, rate limited, conflicts to review); owner edits are `owner`
+  observations. Player reports are low-weight observations with account-age and learned
+  reliability weights, a burst detector and review holds. Contract + API + a worker tick every
+  10 minutes; Zalo ZNS behind `VenueMessenger` (503 with a code without keys). Migrations
+  0017-0018.
 
 ## In progress
 
@@ -146,6 +155,10 @@ These are outside the code and need the owner's accounts or authority:
 | No Docker-backed run of compose, images or a Testcontainers suite                                                                                                                                                                                                        |                                            | First CI run with Docker                                                                                                                                                                   |
 | API users must have signed in on the web once (no sign-up through the API) | `apps/api/src/auth.ts` | Create the user from the Clerk token on first call |
 | Disputed results wait for one side to accept the other's version | match results | Staff resolution flow |
+| Zalo reply webhook trusts the service token, not the provider signature | `POST /internal/venue-inquiries/replies` | Signature check in the webhook adapter (ADR 0028) |
+| A send that succeeds before a failed commit can be repeated | `sendInquiry`, `requestClaim` | Outbox, or de-duplicate by ZNS `tracking_id` (ADR 0028) |
+| `venues.owner_claimed` stays set when the owner's account is deleted | `venue_claims` cascade | Recompute hook on user deletion |
+| Existing venue tables use pg enums and UUIDv4 (ADR 0028 uses text + CHECK and UUIDv7) | `venue-schema.ts` | Separate migration |
 
 ## Open questions (owner's call; cheapest reversible option picked meanwhile)
 
@@ -156,4 +169,6 @@ These are outside the code and need the owner's accounts or authority:
 | Venue truth priors, half-lives and tolerances | Starting values in `DEFAULT_VENUE_TRUTH_CONFIG` (ADR 0014) | Config only; recompute applies new values |
 | `loser_pays` pitch-fee split depends on the score | Kept as is; flagged in ADR 0026 (owner wants nothing to pay based on who wins) | Remove the enum value with an expand/contract migration |
 | Settlement due window and sweep cadence | 72 h to refund, sweep every minute (ADR 0026) | `MATCH_RULES.obligationDueHours`, `MATCH_SWEEP_CRON` |
+| Inquiry SLA, retries, claim and report limits | Starting values in `DEFAULT_VENUE_VERIFICATION_CONFIG` (ADR 0028): 3-day reply SLA, 3 attempts, 15-minute codes, 10 reports a day | Config only |
+| Meaning of the inquiry status `closed_confirmed` | "Closed with answers recorded"; a venue closure is a `status` observation (ADR 0028) | Rename is a CHECK and enum change |
 | Production database host | Not chosen (hosting recommendation under Decided); any Postgres 16+ with PostGIS works (Neon, Supabase, RDS, self-hosted). The login role must be granted `scm_app` | Connection string only |

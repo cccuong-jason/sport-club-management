@@ -1,6 +1,13 @@
 import { fileURLToPath } from 'node:url'
 import { PgBoss, fromPglite } from 'pg-boss'
-import { createDatabase, localStorage, s3Storage, type Database } from '@scm/core'
+import {
+  createDatabase,
+  localStorage,
+  messengerFromEnv,
+  s3Storage,
+  type Database,
+  type VenueMessenger,
+} from '@scm/core'
 import { migratePglite } from '@scm/core/migrate'
 import { openPglite } from '@scm/core/pglite'
 import {
@@ -27,6 +34,7 @@ import {
 import type { WorkerEnv } from './env'
 import { bossEnqueuer, createQueues, registerWorkers } from './queue'
 import { pgCrawlStore, pgHostLimiter, storageBlobStore } from './store'
+import { registerVerification, replyInterpreter } from './verification'
 
 export type RuntimeOptions = {
   /** Outbound fetch for sources (tests replay fixtures through it). */
@@ -41,6 +49,8 @@ export type RuntimeOptions = {
   /** Cron schedules (long-running worker only). */
   schedules?: boolean
   pollingIntervalSeconds?: number
+  /** Outbound venue messages; default from env (Zalo ZNS, or none). */
+  messenger?: VenueMessenger
   log?: (event: Record<string, unknown>) => void
 }
 
@@ -119,6 +129,15 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     ...opts.limits,
   }
 
+  const llm = env.ANTHROPIC_API_KEY
+    ? anthropicExtractor({
+        apiKey: env.ANTHROPIC_API_KEY,
+        model: env.ANTHROPIC_MODEL,
+        fetch: opts.anthropicFetch,
+      })
+    : null
+  const extractor = llm ?? rulesExtractor()
+
   const pipeline = createPipeline({
     store,
     blobs: opts.blobs ?? snapshotStore(env),
@@ -133,13 +152,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         maxImageBytes: 3 * 1024 * 1024,
       },
     }),
-    extractor: env.ANTHROPIC_API_KEY
-      ? anthropicExtractor({
-          apiKey: env.ANTHROPIC_API_KEY,
-          model: env.ANTHROPIC_MODEL,
-          fetch: opts.anthropicFetch,
-        })
-      : rulesExtractor(),
+    extractor,
     sink: env.INGEST_URL
       ? httpIngestSink({
           baseUrl: env.INGEST_URL,
@@ -168,6 +181,18 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
   })
 
   await registerWorkers(boss, pipeline, { pollingIntervalSeconds: opts.pollingIntervalSeconds })
+  // Replies the rules cannot read go to the LLM extractor when one is configured.
+  const messenger =
+    opts.messenger ??
+    messengerFromEnv({
+      ZALO_ZNS_ACCESS_TOKEN: env.ZALO_ZNS_ACCESS_TOKEN,
+      ZALO_ZNS_TEMPLATES: env.ZALO_ZNS_TEMPLATES,
+    }).messenger
+  await registerVerification(
+    boss,
+    { db, messenger, interpreter: replyInterpreter(llm), log },
+    { pollingIntervalSeconds: opts.pollingIntervalSeconds },
+  )
 
   return {
     db,

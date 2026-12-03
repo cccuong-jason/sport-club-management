@@ -1,5 +1,10 @@
 import { serve } from '@hono/node-server'
-import { createDatabase, venueTruthObservationSink, type Database } from '@scm/core'
+import {
+  createDatabase,
+  messengerFromEnv,
+  venueTruthObservationSink,
+  type Database,
+} from '@scm/core'
 import { createApp } from './app'
 import { clerkAuthenticator, disabledAuthenticator } from './auth'
 import { internalAuthFromEnv } from './internal-auth'
@@ -32,6 +37,12 @@ const internal = internalAuthFromEnv()
 for (const name of internal.ignored) console.warn(`api: ignored ${name} (token shorter than 32)`)
 if (internal.configured === 0) console.warn('api: no internal tokens; /internal answers 401')
 
+const { messenger, configured: channels } = messengerFromEnv(process.env)
+if (channels.length === 0)
+  console.warn('api: no venue messenger configured; inquiries and claim codes answer 503')
+if (!process.env.VENUE_CLAIM_CODE_SECRET)
+  console.warn('api: VENUE_CLAIM_CODE_SECRET is not set; venue claims answer 503')
+
 const port = Number(process.env.PORT ?? 4000)
 const hostname = process.env.HOST ?? '127.0.0.1'
 
@@ -41,6 +52,8 @@ serve(
       db,
       auth,
       internalAuth: internal.auth,
+      messenger,
+      claimCodeSecret: process.env.VENUE_CLAIM_CODE_SECRET,
       ...(db ? { venueSink: venueTruthObservationSink(db) } : {}),
     }).fetch,
     port,
