@@ -1,7 +1,8 @@
 {
   "Meta": {
     "title": "Quản lý CLB bóng đá phủi",
-    "description": "Điểm danh, quỹ đội, tiền phạt, phí trận và bình chọn MVP cho đội bóng của bạn."
+    "description": "Điểm danh, quỹ đội, tiền phạt, phí trận và bình chọn MVP cho đội bóng của bạn.",
+    "tagline": "Sân đáng tin, kèo đáng tin."
   },
   "Landing": {
     "Header": {
@@ -119,11 +120,9 @@
       },
       "nav": {
         "features": "TÍNH NĂNG",
-        "howItWorks": "CÁCH HOẠT ĐỘNG",
-        "twitter": "TWITTER",
-        "support": "HỖ TRỢ"
+        "howItWorks": "CÁCH HOẠT ĐỘNG"
       },
-      "copyright": "©GOALZ. GIỮ TOÀN QUYỀN."
+      "copyright": "© {brand}. Giữ toàn quyền."
     }
   }
 }

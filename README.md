@@ -1,4 +1,7 @@
-# sport-club-management
+# Sân Chuẩn
+
+_Sân đáng tin, kèo đáng tin._ Working name, pending a domain and trademark check
+([ADR 0012](docs/adr/0012-working-product-name.md)); the repo keeps the name `sport-club-management`.
 
 Club management for amateur football in Vietnam: attendance and RSVP, club funds, fines and match
 fees in VND, anonymous MVP votes, season tables.

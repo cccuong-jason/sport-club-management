@@ -5,9 +5,11 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ArrowRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { BRAND } from '@scm/contract'
 
 export function Footer() {
   const t = useTranslations('Landing.Footer')
+  const tMeta = useTranslations('Meta')
 
   return (
     <footer className="relative bg-zinc-50 dark:bg-zinc-950 overflow-hidden w-full h-[800px] flex flex-col justify-end">
@@ -68,11 +70,14 @@ export function Footer() {
 
       {/* Actual Nav Bottom Strip */}
       <div className="relative z-10 container mx-auto px-6 py-6 flex flex-col md:flex-row items-center justify-between gap-6">
-        <Link href="/" className="flex items-center gap-2 group">
-          <span className="text-2xl font-black tracking-tighter text-zinc-900 dark:text-white font-heading group-hover:text-primary transition-colors">
-            GOALZ.
-          </span>
-        </Link>
+        <div className="flex flex-col items-center gap-1 md:items-start">
+          <Link href="/" className="flex items-center gap-2 group">
+            <span className="text-2xl font-black tracking-tighter text-zinc-900 dark:text-white font-heading group-hover:text-primary transition-colors">
+              {BRAND.name}
+            </span>
+          </Link>
+          <p className="text-sm text-muted-foreground">{tMeta('tagline')}</p>
+        </div>
 
         {/* Pill navigation lists */}
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -90,26 +95,11 @@ export function Footer() {
               {t('nav.howItWorks')}
             </Link>
           </nav>
-
-          <nav className="flex items-center bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800/80 rounded-sm">
-            <Link
-              href="#"
-              className="px-6 py-2 text-xs font-bold tracking-widest uppercase text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors border-r border-zinc-200/80 dark:border-zinc-800/80"
-            >
-              {t('nav.twitter')}
-            </Link>
-            <Link
-              href="mailto:contact@goalz.com"
-              className="px-6 py-2 text-xs font-bold tracking-widest uppercase text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors"
-            >
-              {t('nav.support')}
-            </Link>
-          </nav>
         </div>
       </div>
 
       <div className="relative z-10 text-center py-4 bg-muted text-muted-foreground text-[11px] tracking-widest font-bold uppercase w-full">
-        {t('copyright')}
+        {t('copyright', { brand: BRAND.name })}
       </div>
     </footer>
   )

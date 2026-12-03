@@ -119,7 +119,7 @@ export function CapabilitiesSection() {
         </div>
       </div>
 
-      {/* Custom Floating Cursor (Goalz Style) */}
+      {/* Custom floating cursor */}
       <AnimatePresence>
         {isHoveringSection && (
           <motion.div

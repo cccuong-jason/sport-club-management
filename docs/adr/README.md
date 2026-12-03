@@ -16,6 +16,7 @@ supersedes the old one and update the old one's status line.
 | 0009 | [Auth stays Clerk; remove legacy auth and personal data we do not need](0009-auth-clerk-and-pii.md) | Accepted |
 | 0010 | [Observability: Sentry + PostHog, no-op without keys](0010-observability.md) | Accepted |
 | 0011 | [Design tokens and performance budgets enforced in CI](0011-tokens-and-budgets.md) | Accepted |
+| 0012 | [Working product name: Sân Chuẩn](0012-working-product-name.md) | Accepted |
 
 Template:
 

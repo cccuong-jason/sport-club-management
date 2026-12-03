@@ -1,7 +1,8 @@
 {
   "Meta": {
     "title": "Amateur football club manager",
-    "description": "Attendance, club funds, fines, match fees and MVP votes for your team."
+    "description": "Attendance, club funds, fines, match fees and MVP votes for your team.",
+    "tagline": "Pitches you can trust. Games you can count on."
   },
   "Landing": {
     "Header": {
@@ -118,11 +119,9 @@
       },
       "nav": {
         "features": "FEATURES",
-        "howItWorks": "HOW IT WORKS",
-        "twitter": "TWITTER",
-        "support": "SUPPORT"
+        "howItWorks": "HOW IT WORKS"
       },
-      "copyright": "©GOALZ. ALL RIGHTS RESERVED."
+      "copyright": "© {brand}. All rights reserved."
     }
   }
 }
