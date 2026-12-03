@@ -30,8 +30,12 @@ export async function openPglite(url: string): Promise<{ db: Database; client: P
   return { db: drizzle(client, { schema }) as unknown as Database, client }
 }
 
-/** Extensions the migrations create (PostGIS for venues, migration 0004_venue_extensions). */
+/**
+ * Extensions the migrations create: PostGIS for venues (0004_venue_extensions) and
+ * pg_trgm for venue name search (0014_discovery_extensions).
+ */
 export async function pgliteExtensions() {
   const { postgis } = await import('@electric-sql/pglite-postgis')
-  return { postgis }
+  const { pg_trgm } = await import('@electric-sql/pglite/contrib/pg_trgm')
+  return { postgis, pg_trgm }
 }

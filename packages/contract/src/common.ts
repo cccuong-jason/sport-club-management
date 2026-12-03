@@ -45,6 +45,7 @@ export const ErrorCode = z.enum([
   'forbidden',
   'not_found',
   'conflict',
+  'too_many_requests',
   'internal',
 ])
 export type ErrorCode = z.infer<typeof ErrorCode>

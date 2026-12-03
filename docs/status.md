@@ -83,6 +83,19 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   Migrations 0011-0013 (expand, RLS, contract). **Legal review pending before real money.**
   Open for the owner: the result-based `loser_pays` pitch-fee split (ADR 0026, follow-ups).
 
+## In progress
+
+- **Discovery** (`feat/core-discovery`, ADR 0027, migrations 0014-0016): the read side. Venue search on a projection
+  (`venue_search`, `venue_search_prices`) with radius or map box, pitch type, open at a local time
+  (overnight hours handled), price of that slot, minimum trust, accent-insensitive name search
+  (`pg_trgm`) and a documented relevance score; open-match discovery with Glicko-2 level
+  compatibility and blocks both ways; opponent suggestions with reason codes; club discovery
+  profiles and blocks. Rate limits and cache headers on the public routes. Contract + API only,
+  no UI. Refresh the read model after ingest or recompute:
+  `pnpm --filter @scm/core discovery:refresh` (add `--all` to rebuild).
+  Next: a scheduler for the refresh (with the recompute's), a shared rate-limit store before
+  running several API instances, an unpaid-obligations signal for suggestions.
+
 ## Decided (owner, 2026-12-03)
 
 | Topic                 | Decision                                                                                                                                                                                                           |
@@ -116,7 +129,8 @@ These are outside the code and need the owner's accounts or authority:
 ## Next
 
 1. Owner actions above (Vercel settings, database roles, Overpass endpoint).
-2. Schedule the venue recompute in `apps/worker` (the match deadline sweeper runs there already).
+2. Schedule the venue recompute and the discovery refresh (`refreshVenueSearch`) in `apps/worker`
+   (the match deadline sweeper runs there already).
 3. Operator screen for the verify queue and resolution reviews; first venue pages in the web app.
 4. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
 5. App shell weight (see debt).

@@ -10,6 +10,7 @@
     "./migrate": "./src/db/migrate.ts",
     "./pglite": "./src/db/pglite.ts",
     "./venue-fixtures": "./src/venue-truth/fixtures.ts",
+    "./discovery": "./src/discovery/domain/index.ts",
     "./crawler": "./src/crawler/index.ts"
   },
   "scripts": {
@@ -20,7 +21,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=../../.env.local scripts/migrate.ts",
     "venues:recompute": "tsx --env-file-if-exists=../../.env.local scripts/venues.ts recompute",
-    "venues:seed": "tsx --env-file-if-exists=../../.env.local scripts/venues.ts seed"
+    "venues:seed": "tsx --env-file-if-exists=../../.env.local scripts/venues.ts seed",
+    "discovery:refresh": "tsx --env-file-if-exists=../../.env.local scripts/discovery.ts"
   },
   "dependencies": {
     "@scm/contract": "workspace:*",
