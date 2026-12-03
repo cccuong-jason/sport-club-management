@@ -1,0 +1,166 @@
+import { and, asc, eq, gte, lte, sql } from 'drizzle-orm'
+import { withClub, type Database, type Tx } from '../db/client'
+import { attendance, clubMembers, events, users } from '../db/schema'
+import type { ClubContext } from '../domain/context'
+import type { AttendanceStatus } from '../domain/scoring'
+import { assertId, notFound, requireAdmin } from './guards'
+import { activeMemberIds, assertActiveMembers } from './members'
+
+export type AttendanceRow = {
+  userId: string
+  name: string
+  photoKey: string | null
+  status: AttendanceStatus | null
+}
+
+async function assertEvent(tx: Tx, clubId: string, eventId: string) {
+  const [e] = await tx
+    .select({ id: events.id })
+    .from(events)
+    .where(and(eq(events.clubId, clubId), eq(events.id, eventId)))
+  if (!e) throw notFound('Event')
+}
+
+/** Active members of the club with their mark for this event (null = not marked yet). */
+export async function getAttendanceSheet(
+  db: Database,
+  ctx: ClubContext,
+  eventId: string,
+): Promise<AttendanceRow[]> {
+  const id = assertId(eventId, 'Event')
+  return withClub(db, ctx, async (tx) => {
+    await assertEvent(tx, ctx.clubId, id)
+    return tx
+      .select({
+        userId: clubMembers.userId,
+        name: users.name,
+        photoKey: users.photoKey,
+        status: attendance.status,
+      })
+      .from(clubMembers)
+      .innerJoin(users, eq(users.id, clubMembers.userId))
+      .leftJoin(
+        attendance,
+        and(
+          eq(attendance.clubId, clubMembers.clubId),
+          eq(attendance.eventId, id),
+          eq(attendance.userId, clubMembers.userId),
+        ),
+      )
+      .where(and(eq(clubMembers.clubId, ctx.clubId), eq(clubMembers.status, 'active')))
+      .orderBy(asc(users.name))
+  })
+}
+
+export async function markAttendance(
+  db: Database,
+  ctx: ClubContext,
+  eventId: string,
+  userId: string,
+  status: AttendanceStatus,
+) {
+  requireAdmin(ctx)
+  const id = assertId(eventId, 'Event')
+  const uid = assertId(userId, 'Member')
+  await withClub(db, ctx, async (tx) => {
+    await assertEvent(tx, ctx.clubId, id)
+    await assertActiveMembers(tx, ctx.clubId, [uid])
+    await tx
+      .insert(attendance)
+      .values({ clubId: ctx.clubId, eventId: id, userId: uid, status, markedBy: ctx.userId })
+      .onConflictDoUpdate({
+        target: [attendance.eventId, attendance.userId],
+        set: { status, markedBy: ctx.userId, updatedAt: sql`now()` },
+      })
+  })
+}
+
+/** Marks every active member of this club (and only them) with one status. */
+export async function markAllAttendance(
+  db: Database,
+  ctx: ClubContext,
+  eventId: string,
+  status: AttendanceStatus,
+): Promise<{ marked: number }> {
+  requireAdmin(ctx)
+  const id = assertId(eventId, 'Event')
+  return withClub(db, ctx, async (tx) => {
+    await assertEvent(tx, ctx.clubId, id)
+    const members = await activeMemberIds(tx, ctx.clubId)
+    if (members.length === 0) return { marked: 0 }
+    await tx
+      .insert(attendance)
+      .values(
+        members.map((userId) => ({
+          clubId: ctx.clubId,
+          eventId: id,
+          userId,
+          status,
+          markedBy: ctx.userId,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [attendance.eventId, attendance.userId],
+        set: { status, markedBy: ctx.userId, updatedAt: sql`now()` },
+      })
+    return { marked: members.length }
+  })
+}
+
+export type AttendanceReportRow = {
+  userId: string
+  name: string
+  present: number
+  absent: number
+  unexpected: number
+}
+
+/** Per-member counts over a date range, active members only. */
+export async function attendanceReport(
+  db: Database,
+  ctx: ClubContext,
+  range: { from?: Date; to?: Date } = {},
+): Promise<{ events: number; rows: AttendanceReportRow[] }> {
+  return withClub(db, ctx, async (tx) => {
+    const inRange = and(
+      eq(events.clubId, ctx.clubId),
+      range.from ? gte(events.startsAt, range.from) : undefined,
+      range.to ? lte(events.startsAt, range.to) : undefined,
+    )
+    const [{ n } = { n: 0 }] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(events)
+      .where(inRange)
+    const members = await tx
+      .select({ userId: clubMembers.userId, name: users.name })
+      .from(clubMembers)
+      .innerJoin(users, eq(users.id, clubMembers.userId))
+      .where(and(eq(clubMembers.clubId, ctx.clubId), eq(clubMembers.status, 'active')))
+      .orderBy(asc(users.name))
+    const counts = await tx
+      .select({
+        userId: attendance.userId,
+        present: sql<number>`count(*) filter (where ${attendance.status} = 'present')::int`,
+        absent: sql<number>`count(*) filter (where ${attendance.status} = 'absent')::int`,
+        unexpected: sql<number>`count(*) filter (where ${attendance.status} = 'unexpected')::int`,
+      })
+      .from(attendance)
+      .innerJoin(
+        events,
+        and(eq(events.id, attendance.eventId), eq(events.clubId, attendance.clubId)),
+      )
+      .where(and(eq(attendance.clubId, ctx.clubId), inRange))
+      .groupBy(attendance.userId)
+    const byUser = new Map(counts.map((c) => [c.userId, c]))
+    const rows = members.map((m) => {
+      const c = byUser.get(m.userId)
+      return {
+        ...m,
+        present: c?.present ?? 0,
+        absent: c?.absent ?? 0,
+        unexpected: c?.unexpected ?? 0,
+      }
+    })
+    return { events: n, rows }
+  })
+}

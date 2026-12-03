@@ -17,7 +17,9 @@
     "size": "turbo run size",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "prettier --check . && turbo run typecheck lint test build size --output-logs=errors-only"
+    "verify": "prettier --check . && turbo run typecheck lint test build size --output-logs=errors-only",
+    "db:migrate": "pnpm --filter @scm/core db:migrate",
+    "db:generate": "pnpm --filter @scm/core db:generate"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

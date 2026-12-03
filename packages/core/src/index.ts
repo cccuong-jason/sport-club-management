@@ -1,2 +1,6 @@
 export * from './domain'
 export * from './security/vote-crypto'
+export * from './repositories'
+export { withClub, withUser, type Database, type Tx } from './db/client'
+export { createDatabase } from './db/postgres'
+export * as schema from './db/schema'

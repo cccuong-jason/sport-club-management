@@ -48,7 +48,10 @@ All from the repo root. Node >= 22.12, pnpm 10 (`corepack enable` or `npm i -g p
 | `pnpm dev`                       | Web on :3000 and API on :4000 (Turborepo).                                                       |
 | `pnpm verify`                    | Format check, typecheck, lint, unit tests, build, bundle-size check, in every workspace. Must exit 0. |
 | `pnpm test`                      | Unit tests (Vitest) in every workspace.                                                          |
-| `pnpm test:integration`          | Integration tests against a real Postgres (see ADR 0007).                                       |
+| `pnpm test:integration`          | Integration tests against a real Postgres (PGlite in-process; see ADR 0007).                     |
+| `pnpm db:generate`               | Generate a migration from `packages/core/src/db/schema.ts` (drizzle-kit).                        |
+| `pnpm db:migrate`                | Apply migrations to `DATABASE_URL`.                                                              |
+| `POSTGRES_PASSWORD=… docker compose up db` | Local Postgres (PostGIS image) on 127.0.0.1:5432.                                       |
 | `pnpm e2e`                       | Playwright + axe against a production build of web (`pnpm build` first).                         |
 | `pnpm format`                    | Prettier write.                                                                                  |
 | `pnpm --filter @scm/web <script>` | Run one workspace's script.                                                                      |
@@ -108,16 +111,20 @@ A change is done when all of these hold:
 
 ### New repository (tenant-scoped)
 
-1. Table in `packages/core/src/db/schema.ts` with `club_id uuid not null references clubs(id)`
-   and an RLS policy on `club_id` (migration in `packages/core/drizzle/`).
+1. Table in `packages/core/src/db/schema.ts` with `club_id uuid not null`, child rows referencing
+   parents by `(id, club_id)`, and the table name added to `CLUB_OWNED_TABLES`.
+   `pnpm db:generate`, then a custom migration (`drizzle-kit generate --custom`) that enables and
+   forces RLS and adds the `club_id = app_club_id()` policy, like `drizzle/0001_rls.sql`.
 2. `packages/core/src/repositories/<name>.ts`: every exported function takes
-   `(db, ctx: ClubContext, ...)` and filters by `ctx.clubId` in SQL. No optional `clubId`, no
-   "all clubs" variant. Writes that move money run in one transaction.
+   `(db, ctx: ClubContext, ...)`, runs inside `withClub(db, ctx, tx => …)` and filters by
+   `ctx.clubId` in SQL. Ids from callers go through `assertId`. Admin-only functions call
+   `requireAdmin(ctx)`. No optional `clubId`, no "all clubs" variant. Writes that move money run
+   in that one transaction and lock the row they settle.
 3. Return plain DTOs (no ORM rows with extra columns). Strip PII the caller does not need.
-4. Add the repository to the cross-tenant integration suite
-   (`packages/core/test/tenant-isolation.int.test.ts`): seed club A and club B, prove every read
-   returns nothing from B and every write against B's ids fails.
-5. Export it from `packages/core/src/index.ts`.
+4. Export it from `packages/core/src/repositories/index.ts`.
+5. Add a case per exported function to `packages/core/test/tenant-isolation.int.test.ts`
+   (club A's context aimed at club B's ids must fail or return nothing). The suite fails if an
+   exported repository function has no case, and checks club B's rows are unchanged at the end.
 
 ## UI validation (agents)
 

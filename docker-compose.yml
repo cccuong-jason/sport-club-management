@@ -1,34 +1,58 @@
+# Local stack. Set POSTGRES_PASSWORD first, e.g. in a git-ignored .env next to this file:
+#   echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" > .env
+# Postgres is published on 127.0.0.1 only. Set POSTGRES_BIND to change that on purpose.
+
 services:
+  db:
+    container_name: scm-db
+    image: postgis/postgis:17-3.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: scm
+      POSTGRES_USER: scm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD (see the comment at the top of docker-compose.yml)}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
+    ports:
+      - '${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U scm -d scm']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgres://scm:${POSTGRES_PASSWORD}@db:5432/scm
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
   app:
-    container_name: sport-club-app
+    container_name: scm-web
     build:
       context: .
       dockerfile: Dockerfile
       target: web
     restart: unless-stopped
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     env_file:
       - .env.docker
       - path: .env.local
         required: false
+    environment:
+      DATABASE_URL: postgres://scm:${POSTGRES_PASSWORD}@db:5432/scm
     depends_on:
-      mongo:
-        condition: service_healthy
-
-  mongo:
-    container_name: football-club-mongo
-    image: mongo:latest
-    restart: unless-stopped
-    ports:
-      - '27018:27017'
-    volumes:
-      - mongo_data:/data/db
-    healthcheck:
-      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
-  mongo_data:
+  pg_data:

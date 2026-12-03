@@ -13,11 +13,13 @@ no tests.
 
 - **Unit:** Vitest in every workspace (`pnpm test`). `packages/core` has a coverage gate on its
   domain code; web tests use jsdom and Testing Library.
-- **Integration:** against a real Postgres, never mocks (`pnpm test:integration`). Testcontainers
-  when Docker is available; otherwise embedded Postgres (PGlite, Postgres compiled to WASM)
-  runs the same migrations and RLS policies in-process. The test helper picks Testcontainers when
-  `TEST_DATABASE=docker`, else PGlite. (The machine phase 0 was built on had no Docker access, so
-  PGlite is what ran there; CI on GitHub runners has Docker.)
+- **Integration:** against a real Postgres, never mocks (`pnpm test:integration`). The plan was
+  Testcontainers if Docker works; the machine phase 0 was built on has no Docker access, so the
+  suite uses **PGlite** (Postgres 17 compiled to WASM, in-process). It runs the real drizzle
+  migrations, including the RLS policies and the `scm_app` role, and `SET LOCAL ROLE` works, so
+  RLS is genuinely enforced in tests. CI runs the same PGlite suite. Adding a Testcontainers (or
+  CI service container) variant is a follow-up when a Docker-backed run is wanted; nothing in the
+  tests is PGlite-specific apart from `test/helpers/db.ts`.
 - **E2E:** Playwright against a production build at 390px and 1440px, with axe checks
   (serious/critical WCAG A/AA violations fail). Smoke tests cover the main flows.
 - `pnpm verify` runs unit tests; integration and e2e run as separate CI jobs.
