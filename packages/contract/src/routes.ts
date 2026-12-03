@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 import { Problem } from './common'
 import { HealthResponse } from './health'
+import { venueRoutes } from './venue-routes'
 
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
@@ -11,7 +12,8 @@ export type RouteDef = {
   operationId: string
   summary: string
   tags: string[]
-  auth: 'none' | 'user'
+  /** none: public; user: Clerk session; service/operator: internal bearer tokens. */
+  auth: 'none' | 'user' | 'service' | 'operator'
   params?: z.ZodObject
   query?: z.ZodObject
   body?: z.ZodType
@@ -40,6 +42,7 @@ export const routes = {
       500: problemResponses[500],
     },
   },
+  ...venueRoutes,
 } satisfies Record<string, RouteDef>
 
 export type RouteName = keyof typeof routes

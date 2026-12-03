@@ -91,6 +91,8 @@ A change is done when all of these hold:
 - **Never query without `clubId`.** Every repository function for club-owned data takes
   `clubId` as a required argument (`ClubContext`). Postgres RLS on `club_id` is the second wall,
   not the first.
+  Venue data is global, not club-owned: it goes through `withVenueReader` / `withVenueWriter`
+  and a `VenueActor` instead (ADR 0015); `observations` is append-only.
 - **Never put hex/rgb/hsl colors in components.** Use tokens from `apps/web/src/styles/tokens.css`
   through Tailwind classes or `var(--token)`. Lint enforces it.
 - **Never write Vietnamese in code.** Identifiers, comments, strings, slugs, file names, tests,

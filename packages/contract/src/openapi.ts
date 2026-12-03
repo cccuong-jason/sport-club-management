@@ -50,6 +50,10 @@ export function buildOpenApiDocument(info: { title: string; version: string }) {
       }
     }
     if (r.auth === 'user') op.security = [{ bearerAuth: [] }]
+    if (r.auth === 'service' || r.auth === 'operator') {
+      op.security = [{ internalToken: [] }]
+      op['x-required-role'] = r.auth
+    }
     paths[r.path] = { ...(paths[r.path] ?? {}), [r.method]: op }
   }
   return {
@@ -57,7 +61,14 @@ export function buildOpenApiDocument(info: { title: string; version: string }) {
     info,
     paths,
     components: {
-      securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+      securitySchemes: {
+        bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+        internalToken: {
+          type: 'http',
+          scheme: 'bearer',
+          description: 'Internal service or operator token (apps/api env)',
+        },
+      },
     },
   }
 }

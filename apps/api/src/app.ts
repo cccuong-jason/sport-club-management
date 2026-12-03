@@ -3,10 +3,13 @@ import { BRAND, HealthResponse, buildOpenApiDocument, routes } from '@scm/contra
 import { HttpProblem, toProblem } from './problem'
 import { reply } from './respond'
 import { reportError } from './observability'
+import { mountVenueRoutes, type VenueDeps } from './venues'
 
 export const API_VERSION = '0.1.0'
 
-export function createApp() {
+export type AppDeps = VenueDeps
+
+export function createApp(deps: AppDeps = {}) {
   const app = new Hono()
 
   app.get(routes.health.path, (c) =>
@@ -20,6 +23,8 @@ export function createApp() {
   app.get('/openapi.json', (c) =>
     c.json(buildOpenApiDocument({ title: `${BRAND.id} API`, version: API_VERSION })),
   )
+
+  mountVenueRoutes(app, deps)
 
   app.notFound(() => {
     throw new HttpProblem('not_found')

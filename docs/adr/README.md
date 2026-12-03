@@ -18,6 +18,10 @@ supersedes the old one and update the old one's status line.
 | 0011 | [Design tokens and performance budgets enforced in CI](0011-tokens-and-budgets.md)                   | Accepted                  |
 | 0012 | [Working product name: San Chuan](0012-working-product-name.md)                                      | Accepted, amended by 0013 |
 | 0013 | [Code is English; Vietnamese lives only in the message catalogs](0013-english-only-code.md)          | Accepted                  |
+| 0014 | [Venue truth: observations, decaying confidence, computed facts](0014-venue-truth-model.md) | Accepted |
+| 0015 | [Venue data access: global tables, a writer role, internal tokens](0015-venue-data-access.md) | Accepted |
+| 0016 | [PostGIS geography for venue locations, in Postgres and PGlite](0016-postgis-geography.md) | Accepted |
+| 0017 | [Venue ingest: idempotent observations and conservative entity resolution](0017-venue-ingest-and-resolution.md) | Accepted |
 
 Template:
 
