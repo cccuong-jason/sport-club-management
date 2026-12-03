@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm'
 import { withClub, type Database, type Tx } from '../db/client'
 import { attendance, clubMembers, events, users } from '../db/schema'
 import type { ClubContext } from '../domain/context'
@@ -162,5 +162,41 @@ export async function attendanceReport(
       }
     })
     return { events: n, rows }
+  })
+}
+
+export type EventAttendance = {
+  eventId: string
+  title: string
+  startsAt: Date
+  present: number
+  marked: number
+}
+
+/** Present/marked counts for the most recent past events, oldest first. */
+export async function recentEventAttendance(
+  db: Database,
+  ctx: ClubContext,
+  opts: { limit?: number; now?: Date } = {},
+): Promise<EventAttendance[]> {
+  return withClub(db, ctx, async (tx) => {
+    const rows = await tx
+      .select({
+        eventId: events.id,
+        title: events.title,
+        startsAt: events.startsAt,
+        present: sql<number>`count(${attendance.id}) filter (where ${attendance.status} = 'present')::int`,
+        marked: sql<number>`count(${attendance.id})::int`,
+      })
+      .from(events)
+      .leftJoin(
+        attendance,
+        and(eq(attendance.eventId, events.id), eq(attendance.clubId, events.clubId)),
+      )
+      .where(and(eq(events.clubId, ctx.clubId), lte(events.startsAt, opts.now ?? new Date())))
+      .groupBy(events.id, events.title, events.startsAt)
+      .orderBy(desc(events.startsAt))
+      .limit(Math.min(opts.limit ?? 5, 20))
+    return rows.reverse()
   })
 }

@@ -1,54 +1,39 @@
 'use client'
 
 import { useLocale } from 'next-intl'
-import { useRouter, usePathname } from '@/i18n/routing'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Button } from '@/components/ui/button'
-import { Globe } from 'lucide-react'
+import { usePathname, useRouter } from '@/i18n/routing'
+import { cn } from '@/lib/utils'
 
+const LOCALES = [
+  { code: 'vi', short: 'VI', label: 'Tiếng Việt' },
+  { code: 'en', short: 'EN', label: 'English' },
+] as const
+
+/** Two plain buttons: no dropdown runtime on public pages. */
 export function LanguageSwitcher() {
   const locale = useLocale()
   const router = useRouter()
   const pathname = usePathname()
-
-  const switchLocale = (newLocale: string) => {
-    router.replace(pathname, { locale: newLocale })
-  }
-
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+    <div className="flex items-center rounded-md border text-xs" role="group" aria-label="Ngôn ngữ">
+      {LOCALES.map((l) => (
+        <button
+          key={l.code}
+          type="button"
+          lang={l.code}
+          aria-pressed={locale === l.code}
+          onClick={() => router.replace(pathname, { locale: l.code })}
+          className={cn(
+            'min-h-9 min-w-9 px-2',
+            locale === l.code
+              ? 'font-bold text-foreground'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
         >
-          <Globe className="h-5 w-5" />
-          <span className="sr-only">Switch language</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800"
-      >
-        <DropdownMenuItem
-          onClick={() => switchLocale('vi')}
-          className={`cursor-pointer ${locale === 'vi' ? 'font-bold text-primary' : 'text-zinc-700 dark:text-zinc-300'}`}
-        >
-          Tiếng Việt
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => switchLocale('en')}
-          className={`cursor-pointer ${locale === 'en' ? 'font-bold text-primary' : 'text-zinc-700 dark:text-zinc-300'}`}
-        >
-          English
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          {l.short}
+          <span className="sr-only"> {l.label}</span>
+        </button>
+      ))}
+    </div>
   )
 }

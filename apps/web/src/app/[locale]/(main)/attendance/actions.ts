@@ -1,34 +1,27 @@
 'use server'
 
-import { connectDB } from '@/lib/db'
-import { Attendance } from '@/models/Attendance'
-import { User } from '@/models/User'
-import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@scm/core'
 import { revalidatePath } from 'next/cache'
+import { markAllAttendance, markAttendance, type AttendanceStatus } from '@scm/core'
+import { clubAction } from '@/lib/server/action'
 
-export async function markAll(eventId: string, status: 'present' | 'absent' | 'unexpected') {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role)) return
-  await connectDB()
-  const all = await User.find().lean<any>()
-  for (const u of all) {
-    await Attendance.updateOne(
-      { eventId, userId: u._id },
-      { status, markedBy: null },
-      { upsert: true },
-    )
-  }
+const STATUSES: AttendanceStatus[] = ['present', 'absent', 'unexpected']
+const asStatus = (s: string): AttendanceStatus =>
+  STATUSES.includes(s as AttendanceStatus) ? (s as AttendanceStatus) : 'present'
+
+/** Marks every active member of the active club. Nobody outside it. */
+export async function markAll(eventId: string, status: string) {
+  const r = await clubAction((db, ctx) => markAllAttendance(db, ctx, eventId, asStatus(status)), {
+    success: 'Đã điểm danh cả đội',
+  })
   revalidatePath(`/attendance/${eventId}`)
+  return r
 }
 
-export async function setOne(formData: FormData) {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role)) return
-  await connectDB()
-  const eventId = String(formData.get('eventId'))
-  const userId = String(formData.get('userId'))
-  const status = String(formData.get('status')) as 'present' | 'absent' | 'unexpected'
-  await Attendance.updateOne({ eventId, userId }, { status, markedBy: null }, { upsert: true })
+export async function setOne(eventId: string, userId: string, status: string) {
+  const r = await clubAction(
+    (db, ctx) => markAttendance(db, ctx, eventId, userId, asStatus(status)),
+    { success: 'Đã cập nhật' },
+  )
   revalidatePath(`/attendance/${eventId}`)
+  return r
 }

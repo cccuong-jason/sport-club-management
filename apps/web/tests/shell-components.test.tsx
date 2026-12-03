@@ -5,37 +5,18 @@ import { useFormStatus } from 'react-dom'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { ModeToggle } from '@/components/mode-toggle'
 
-vi.mock('@/components/ui/dropdown-menu', () => ({
-  DropdownMenu: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DropdownMenuItem: ({
-    children,
-    onClick,
-    className,
-  }: {
-    children: React.ReactNode
-    onClick?: () => void
-    className?: string
-  }) => (
-    <button type="button" onClick={onClick} className={className}>
-      {children}
-    </button>
-  ),
-}))
-
 test('LanguageSwitcher navigates to the selected locale', async () => {
   globalThis.__TEST_INTL__.locale = 'en'
   const user = userEvent.setup()
 
   render(<LanguageSwitcher />)
 
-  await user.click(screen.getByRole('button', { name: 'Tiếng Việt' }))
+  await user.click(screen.getByRole('button', { name: /Tiếng Việt/ }))
 
   expect(globalThis.__TEST_ROUTER__.replace).toHaveBeenCalledWith('/current-path', {
     locale: 'vi',
   })
-  expect(screen.getByRole('button', { name: 'English' })).toHaveClass('font-bold')
+  expect(screen.getByRole('button', { name: /English/ })).toHaveClass('font-bold')
 })
 
 test('LanguageSwitcher highlights the active Vietnamese locale', () => {
@@ -43,7 +24,7 @@ test('LanguageSwitcher highlights the active Vietnamese locale', () => {
 
   render(<LanguageSwitcher />)
 
-  expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toHaveClass('font-bold')
+  expect(screen.getByRole('button', { name: /Tiếng Việt/ })).toHaveClass('font-bold')
 })
 
 test('ModeToggle flips from light to dark and back', async () => {

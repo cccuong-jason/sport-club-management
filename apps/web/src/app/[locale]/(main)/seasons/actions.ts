@@ -1,27 +1,22 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { connectDB } from '@/lib/db'
-import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@scm/core'
-import { Season } from '@/models/Season'
-import { buildSeasonCreateInput } from '@scm/core'
+import { createSeason as createSeasonRepo } from '@scm/core'
+import { clubAction, str } from '@/lib/server/action'
 
 export async function createSeason(formData: FormData) {
-  const authUser = await getAuthUser()
-  if (!authUser?.activeClubId || !isAdmin(authUser.role)) return
-
-  await connectDB()
-
-  const payload = buildSeasonCreateInput(
+  const r = await clubAction(
+    (db, ctx) =>
+      createSeasonRepo(db, ctx, {
+        name: str(formData, 'name'),
+        startDate: str(formData, 'startDate'),
+        endDate: str(formData, 'endDate'),
+      }),
     {
-      name: String(formData.get('name') || ''),
-      startDate: String(formData.get('startDate') || ''),
-      endDate: String(formData.get('endDate') || ''),
+      success: 'Đã tạo mùa giải',
+      validation_failed: 'Cần tên mùa giải và ngày kết thúc không trước ngày bắt đầu',
     },
-    { clubId: authUser.activeClubId, userId: authUser.mongoId },
   )
-
-  await Season.create(payload)
   revalidatePath('/seasons')
+  return r
 }

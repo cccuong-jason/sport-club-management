@@ -1,6 +1,6 @@
 'use client'
 
-import { motion } from 'framer-motion'
+import { motion } from './motion'
 import { UserPlus, Calendar, CreditCard } from 'lucide-react'
 import { useRef } from 'react'
 
@@ -174,7 +174,7 @@ export function HowItWorksSection() {
                   <step.icon className="h-8 w-8" aria-hidden="true" />
                 </div>
                 <h3 className="text-2xl font-black text-zinc-900 dark:text-white font-heading mb-3 uppercase tracking-wide">
-                  <span className="text-primary mr-3 opacity-50">{step.id}</span>
+                  <span className="mr-3 text-pitch-ink">{step.id}</span>
                   {step.name}
                 </h3>
                 <p className="text-zinc-600 dark:text-zinc-400 font-sans leading-relaxed">

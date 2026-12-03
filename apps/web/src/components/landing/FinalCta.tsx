@@ -1,19 +1,12 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { SignInButton } from '@clerk/nextjs'
+import { motion } from './motion'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 
 import { useTranslations } from 'next-intl'
 
-export function FinalCta({
-  userId,
-  authEnabled = true,
-}: {
-  userId: string | null
-  authEnabled?: boolean
-}) {
+export function FinalCta({ userId }: { userId: string | null }) {
   const t = useTranslations('Landing.FinalCta')
 
   return (
@@ -31,7 +24,7 @@ export function FinalCta({
         >
           <h2 className="text-5xl font-black tracking-tighter text-zinc-900 dark:text-white sm:text-7xl font-heading mb-6 uppercase leading-[0.9]">
             {t('title1')} <br className="hidden sm:block" />
-            <span className="text-primary">{t('title2')}</span>
+            <span className="text-pitch-ink">{t('title2')}</span>
           </h2>
           <p className="text-xl leading-relaxed text-zinc-600 dark:text-zinc-400 font-sans mb-12 max-w-2xl mx-auto">
             {t('description')}
@@ -47,7 +40,7 @@ export function FinalCta({
                 <Link href="/dashboard">{t('dashboard')}</Link>
               </Button>
             ) : (
-              <UnauthenticatedFinalCta authEnabled={authEnabled} label={t('button')} />
+              <UnauthenticatedFinalCta label={t('button')} />
             )}
           </div>
         </motion.div>
@@ -56,20 +49,7 @@ export function FinalCta({
   )
 }
 
-function UnauthenticatedFinalCta({ authEnabled, label }: { authEnabled: boolean; label: string }) {
-  if (authEnabled) {
-    return (
-      <SignInButton mode="modal" forceRedirectUrl="/dashboard">
-        <Button
-          size="lg"
-          className="w-full sm:w-auto bg-primary text-black hover:bg-primary/90 font-black px-12 py-8 text-xl rounded-none transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/20 uppercase tracking-widest"
-        >
-          {label}
-        </Button>
-      </SignInButton>
-    )
-  }
-
+function UnauthenticatedFinalCta({ label }: { label: string }) {
   return (
     <Button
       asChild

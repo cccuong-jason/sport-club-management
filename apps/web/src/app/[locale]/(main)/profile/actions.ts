@@ -1,63 +1,54 @@
 'use server'
 
-import { connectDB } from '@/lib/db'
-import { User } from '@/models/User'
-import { getAuthUser } from '@/lib/auth-user'
 import { revalidatePath } from 'next/cache'
-import { writeFile, mkdir } from 'fs/promises'
-import { join } from 'path'
+import { DomainError, getOwnProfile, prepareImageUpload, updateOwnProfile } from '@scm/core'
+import { str } from '@/lib/server/action'
+import { getDb } from '@/lib/server/db'
+import { requireSession } from '@/lib/server/session'
+import { getStorage } from '@/lib/server/storage'
 
 export async function updateProfile(formData: FormData) {
-  const authUser = await getAuthUser()
-  if (!authUser) return { success: false, message: 'Not authenticated' }
-
-  await connectDB()
-
-  const name = String(formData.get('name') || '')
-  const position = String(formData.get('position') || '')
-  const phoneNumber = String(formData.get('phoneNumber') || '')
-  const dateOfBirth = String(formData.get('dateOfBirth') || '')
-
-  const file = formData.get('avatar') as File
-  let photoUrl = undefined
-
-  if (file && file.size > 0) {
-    try {
-      const bytes = await file.arrayBuffer()
-      const buffer = Buffer.from(bytes)
-
-      const uploadDir = join(process.cwd(), 'public/uploads')
-      await mkdir(uploadDir, { recursive: true })
-
-      const ext = file.name.split('.').pop() || 'jpg'
-      const filename = `${authUser.mongoId}-${Date.now()}.${ext}`
-      const filepath = join(uploadDir, filename)
-
-      await writeFile(filepath, buffer)
-      photoUrl = `/uploads/${filename}`
-    } catch (error) {
-      console.error('File upload failed:', error)
-      return { success: false, message: 'Failed to upload avatar' }
-    }
-  }
-
+  const session = await requireSession()
+  const db = await getDb()
   try {
-    const updateData: any = {
-      name,
-      position,
-      phoneNumber,
-      dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
+    let photoKey: string | undefined
+    const file = formData.get('avatar')
+    if (file instanceof File && file.size > 0) {
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      const { key, contentType } = prepareImageUpload(`avatars/${session.userId}`, bytes)
+      await getStorage().put(key, bytes, contentType)
+      photoKey = key
     }
-
-    if (photoUrl) {
-      updateData.photoUrl = photoUrl
+    const previous = (await getOwnProfile(db, { userId: session.userId })).photoKey
+    const dob = str(formData, 'dateOfBirth')
+    await updateOwnProfile(
+      db,
+      { userId: session.userId },
+      {
+        name: str(formData, 'name') || undefined,
+        position: str(formData, 'position') || null,
+        phoneNumber: str(formData, 'phoneNumber') || null,
+        dateOfBirth: /^\d{4}-\d{2}-\d{2}$/.test(dob) ? dob : null,
+        ...(photoKey ? { photoKey } : {}),
+      },
+    )
+    if (photoKey && previous)
+      await getStorage()
+        .delete(previous)
+        .catch(() => undefined)
+    revalidatePath('/', 'layout')
+    return { success: true, message: 'Đã lưu hồ sơ' }
+  } catch (err) {
+    if (err instanceof DomainError) {
+      return {
+        success: false,
+        message:
+          err.code === 'validation_failed'
+            ? 'Ảnh đại diện phải là JPEG, PNG hoặc WebP, tối đa 2 MB'
+            : 'Không lưu được hồ sơ',
+      }
     }
-
-    await User.updateOne({ clerkId: authUser.clerkId }, updateData)
-    revalidatePath('/profile')
-    return { success: true, message: 'Profile updated successfully' }
-  } catch (error) {
-    console.error(error)
-    return { success: false, message: 'Failed to update profile' }
+    console.error('[profile]', err)
+    return { success: false, message: 'Có lỗi xảy ra, vui lòng thử lại.' }
   }
 }

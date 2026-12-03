@@ -1,351 +1,171 @@
-import { connectDB } from '@/lib/db'
-import { FundTransaction } from '@/models/FundTransaction'
-import { User } from '@/models/User'
-import { PaymentRequest } from '@/models/PaymentRequest'
-import { PaymentRecord } from '@/models/PaymentRecord'
-import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@scm/core'
+import { ArrowDownRight, ArrowUpRight, Wallet } from 'lucide-react'
+import {
+  fundSummary,
+  listMembers,
+  listPaymentRequests,
+  listTransactions,
+  myOpenDues,
+  type PaymentRequestView,
+} from '@scm/core'
 import { AddTransactionForm } from '@/components/funds/AddTransactionForm'
+import { AssignPenaltyForm } from '@/components/funds/AssignPenaltyForm'
+import { CreateMonthlyFundForm } from '@/components/funds/CreateMonthlyFundForm'
 import { FundsTabs } from '@/components/funds/FundsTabs'
-import { MonthlyFundsList } from '@/components/funds/MonthlyFundsList'
-import { PenaltiesList } from '@/components/funds/PenaltiesList'
+import { RequestList } from '@/components/funds/RequestList'
+import type { FundRequest } from '@/components/funds/types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { DollarSign, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownLeft } from 'lucide-react'
+import { formatDate, formatVnd } from '@/lib/format'
+import { getDb } from '@/lib/server/db'
+import { requireClub } from '@/lib/server/session'
+import { cn } from '@/lib/utils'
 
-async function getMembers() {
-  await connectDB()
-  const members = await User.find({ status: 'active' }, '_id name').lean<any>()
-  return members.map((m: any) => ({ ...m, _id: m._id.toString() }))
-}
-
-async function listTransactions() {
-  await connectDB()
-  const items = await FundTransaction.find().sort({ date: -1 }).lean<any>()
-  return items.map((i: any) => ({
-    ...i,
-    _id: i._id.toString(),
-    memberId: i.memberId?.toString(),
-    date: i.date?.toISOString(),
-    createdAt: i.createdAt?.toISOString(),
-    updatedAt: i.updatedAt?.toISOString(),
-  }))
-}
-
-async function getMonthlyFunds() {
-  await connectDB()
-  const funds = await PaymentRequest.find({ type: 'monthly' }).sort({ dueDate: -1 }).lean<any>()
-
-  const fundsWithRecords = await Promise.all(
-    funds.map(async (f: any) => {
-      const records = await PaymentRecord.find({ requestId: f._id })
-        .populate('userId', 'name')
-        .lean<any>()
-
-      // Serialize records
-      const serializedRecords = records.map((r: any) => ({
-        _id: r._id.toString(),
-        requestId: r.requestId.toString(),
-        userId: {
-          _id: r.userId?._id.toString(),
-          name: r.userId?.name || 'Unknown',
-        },
-        amount: r.amount,
-        status: r.status,
-        paidAt: r.paidAt?.toISOString(),
-        transactionId: r.transactionId?.toString(),
-        createdAt: r.createdAt?.toISOString(),
-        updatedAt: r.updatedAt?.toISOString(),
-        userName: r.userId?.name || 'Unknown', // Keep for compatibility if used
-      }))
-
-      // Serialize fund request
-      return {
-        _id: f._id.toString(),
-        type: f.type,
-        title: f.title,
-        amount: f.amount,
-        dueDate: f.dueDate?.toISOString(),
-        status: f.status,
-        targetUserId: f.targetUserId?.toString(),
-        createdBy: f.createdBy?.toString(),
-        createdAt: f.createdAt?.toISOString(),
-        updatedAt: f.updatedAt?.toISOString(),
-        records: serializedRecords,
-      }
-    }),
-  )
-
-  return fundsWithRecords
-}
-
-async function getPenalties(userId?: string) {
-  await connectDB()
-  const query: any = { type: 'penalty' }
-
-  const requests = await PaymentRequest.find(query).sort({ createdAt: -1 }).lean<any>()
-
-  // For each penalty request, there should be one record (since we create them 1:1)
-  // But we need to fetch the status from the record
-  const penalties = await Promise.all(
-    requests.map(async (req: any) => {
-      const record = await PaymentRecord.findOne({ requestId: req._id })
-        .populate('userId', 'name')
-        .lean<any>()
-
-      if (!record) return null
-      if (userId && record.userId._id.toString() !== userId) return null
-
-      return {
-        _id: record._id.toString(), // Use record ID for actions
-        requestId: req._id.toString(),
-        reason: req.title,
-        amount: req.amount,
-        createdAt: req.createdAt?.toISOString(),
-        userName: record.userId?.name || 'Unknown',
-        status: record.status,
-      }
-    }),
-  )
-
-  return penalties.filter(Boolean)
-}
-
-async function getMemberContributions() {
-  await connectDB()
-  const contributions = await FundTransaction.aggregate([
-    { $match: { type: 'contribution' } },
-    {
-      $lookup: {
-        from: 'users',
-        localField: 'memberId',
-        foreignField: '_id',
-        as: 'member',
-      },
-    },
-    { $unwind: { path: '$member', preserveNullAndEmptyArrays: true } },
-    {
-      $group: {
-        _id: '$memberId',
-        memberName: { $first: { $ifNull: ['$member.name', 'Anonymous'] } },
-        total: { $sum: '$amount' },
-        count: { $sum: 1 },
-      },
-    },
-    { $sort: { total: -1 } },
-  ])
-  return contributions.map((c: any) => ({ ...c, _id: c._id?.toString() }))
-}
+const toView = (r: PaymentRequestView): FundRequest => ({
+  id: r.id,
+  title: r.title,
+  amount: r.amount,
+  dueDate: r.dueDate,
+  records: r.records.map((x) => ({
+    id: x.id,
+    userId: x.userId,
+    name: x.name,
+    amount: x.amount,
+    status: x.status,
+  })),
+})
 
 export default async function FundsPage() {
-  const authUser = await getAuthUser()
-  const isUserAdmin = isAdmin(authUser?.role)
-  const userId = authUser?.mongoId
+  const { ctx } = await requireClub()
+  const db = await getDb()
+  const isAdmin = ctx.role === 'admin'
+  const [summary, transactions, monthly, penalties, members, myDues] = await Promise.all([
+    fundSummary(db, ctx),
+    listTransactions(db, ctx, { limit: 30 }),
+    listPaymentRequests(db, ctx, 'monthly'),
+    listPaymentRequests(db, ctx, 'penalty'),
+    isAdmin ? listMembers(db, ctx, { statuses: ['active'] }) : Promise.resolve([]),
+    myOpenDues(db, ctx),
+  ])
+  const memberOptions = members.map((m) => ({ userId: m.userId, name: m.name }))
 
-  const items = await listTransactions()
-  const memberContributions = await getMemberContributions()
-  const members = await getMembers()
-  const monthlyFunds = await getMonthlyFunds()
-  const penalties = await getPenalties(isUserAdmin ? undefined : userId)
-
-  const balance = items.reduce(
-    (acc: number, t: any) => acc + (t.type === 'contribution' ? t.amount : -t.amount),
-    0,
-  )
-  const totalContributions = items
-    .filter((t: any) => t.type === 'contribution')
-    .reduce((acc: number, t: any) => acc + t.amount, 0)
-  const totalExpenses = items
-    .filter((t: any) => t.type === 'expense')
-    .reduce((acc: number, t: any) => acc + t.amount, 0)
-
-  // Get current user's contributions
-  const userContributions = items.filter(
-    (t: any) => t.type === 'contribution' && t.memberId?.toString() === userId,
-  )
-  const userTotalContribution = userContributions.reduce((acc: number, t: any) => acc + t.amount, 0)
-
-  const Overview = (
-    <div className="space-y-8">
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Tổng đóng góp</CardTitle>
-            <TrendingUp className="h-4 w-4 text-green-600" />
+  const overview = (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card className="bg-pitch text-pitch-foreground">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Số dư quỹ</CardTitle>
+            <Wallet className="h-4 w-4" aria-hidden />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
-              ${totalContributions.toFixed(2)}
-            </div>
+            <p className="font-heading text-3xl tabular-nums">{formatVnd(summary.balance)}</p>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Tổng chi tiêu</CardTitle>
-            <TrendingDown className="h-4 w-4 text-red-600" />
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Tổng thu</CardTitle>
+            <ArrowDownRight className="h-4 w-4 text-success" aria-hidden />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">${totalExpenses.toFixed(2)}</div>
+            <p className="text-2xl font-bold tabular-nums">{formatVnd(summary.totalIn)}</p>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Số dư hiện tại</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Tổng chi</CardTitle>
+            <ArrowUpRight className="h-4 w-4 text-danger" aria-hidden />
           </CardHeader>
           <CardContent>
-            <div
-              className={`text-2xl font-bold ${balance >= 0 ? 'text-green-600' : 'text-red-600'}`}
-            >
-              ${balance.toFixed(2)}
-            </div>
+            <p className="text-2xl font-bold tabular-nums">{formatVnd(summary.totalOut)}</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Personal Contribution Summary */}
-      {authUser && (
-        <Card>
+      {myDues.length > 0 && (
+        <Card className="border-danger/40">
           <CardHeader>
-            <CardTitle>Lịch sử đóng góp của bạn</CardTitle>
+            <CardTitle className="text-lg">Khoản bạn cần nộp</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <div className="text-sm font-medium text-muted-foreground">Tổng đóng góp</div>
-                <div className="text-2xl font-bold text-green-600">
-                  ${userTotalContribution.toFixed(2)}
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-sm font-medium text-muted-foreground">Số lần đóng góp</div>
-                <div className="text-2xl font-bold text-blue-600">{userContributions.length}</div>
-              </div>
-            </div>
-
-            {userContributions.length > 0 ? (
-              <div className="space-y-2 max-h-48 overflow-y-auto">
-                {userContributions.slice(0, 5).map((t: any) => (
-                  <div
-                    key={t._id}
-                    className="flex items-center justify-between p-3 rounded-lg border bg-muted/50"
-                  >
-                    <div>
-                      <div className="font-medium">{t.category || t.reason || 'Đóng góp'}</div>
-                      <div className="text-sm text-muted-foreground">
-                        {new Date(t.date).toLocaleDateString('vi-VN')}
-                      </div>
-                    </div>
-                    <div className="text-lg font-bold text-green-600">+${t.amount.toFixed(2)}</div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center text-muted-foreground py-4">
-                Chưa có đóng góp nào được ghi nhận
-              </div>
-            )}
+            <ul className="divide-y text-sm">
+              {myDues.map((d) => (
+                <li key={d.recordId} className="flex justify-between py-2">
+                  <span>
+                    {d.title}
+                    {d.dueDate && (
+                      <span className="text-muted-foreground"> · hạn {formatDate(d.dueDate)}</span>
+                    )}
+                  </span>
+                  <span className="font-semibold tabular-nums">{formatVnd(d.amount)}</span>
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
       )}
 
-      {isUserAdmin && <AddTransactionForm members={members} />}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="col-span-1">
+      {isAdmin && (
+        <Card>
           <CardHeader>
-            <CardTitle>Giao dịch gần đây</CardTitle>
+            <CardTitle className="text-lg">Ghi thu / chi</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2">
-              {items.length === 0 ? (
-                <div className="text-center text-muted-foreground py-4">Chưa có giao dịch nào</div>
-              ) : (
-                items.map((t: any) => {
-                  const member = members.find(
-                    (m: any) => m._id?.toString() === t.memberId?.toString(),
-                  )
-                  return (
-                    <div
-                      key={t._id}
-                      className="flex items-center justify-between p-4 rounded-lg border hover:bg-muted/50 transition-colors"
-                    >
-                      <div>
-                        <div className="flex items-center gap-2 font-medium">
-                          <span
-                            className={
-                              t.type === 'contribution' ? 'text-green-600' : 'text-red-600'
-                            }
-                          >
-                            {t.type === 'contribution' ? (
-                              <ArrowUpRight className="h-4 w-4" />
-                            ) : (
-                              <ArrowDownLeft className="h-4 w-4" />
-                            )}
-                          </span>
-                          {t.category || t.reason || 'Không có mô tả'}
-                        </div>
-                        <div className="text-sm text-muted-foreground mt-1">
-                          {new Date(t.date).toLocaleDateString('vi-VN')}
-                          {member && <span className="ml-1">• bởi {member.name}</span>}
-                        </div>
-                      </div>
-                      <div
-                        className={`text-lg font-bold ${
-                          t.type === 'contribution' ? 'text-green-600' : 'text-red-600'
-                        }`}
-                      >
-                        {t.type === 'contribution' ? '+' : '-'}${t.amount.toFixed(2)}
-                      </div>
-                    </div>
-                  )
-                })
-              )}
-            </div>
+            <AddTransactionForm members={memberOptions} />
           </CardContent>
         </Card>
+      )}
 
-        <Card className="col-span-1">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Thành viên đóng góp tích cực</CardTitle>
+            <CardTitle className="text-lg">Giao dịch gần đây</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {memberContributions.length === 0 ? (
-                <div className="text-center text-muted-foreground py-4">Chưa có đóng góp nào</div>
-              ) : (
-                memberContributions.slice(0, 5).map((contrib: any, index) => (
-                  <div
-                    key={contrib._id}
-                    className="flex items-center justify-between p-4 rounded-lg border hover:bg-muted/50 transition-colors"
-                  >
-                    <div className="flex items-center space-x-4">
-                      <div
-                        className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-sm ${
-                          index === 0
-                            ? 'bg-yellow-500'
-                            : index === 1
-                              ? 'bg-gray-400'
-                              : index === 2
-                                ? 'bg-orange-500'
-                                : 'bg-blue-500'
-                        }`}
-                      >
-                        {index + 1}
-                      </div>
-                      <div>
-                        <div className="font-medium">{contrib.memberName}</div>
-                        <div className="text-sm text-muted-foreground">
-                          {contrib.count} lần đóng góp
-                        </div>
-                      </div>
+            {transactions.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Chưa có giao dịch.</p>
+            ) : (
+              <ul className="divide-y text-sm">
+                {transactions.map((t) => (
+                  <li key={t.id} className="flex items-center justify-between gap-2 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">
+                        {t.reason ?? t.category ?? (t.type === 'expense' ? 'Chi' : 'Thu')}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDate(t.occurredOn)}
+                        {t.memberName ? ` · ${t.memberName}` : ''}
+                      </p>
                     </div>
-                    <div className="text-lg font-bold text-green-600">
-                      ${contrib.total.toFixed(2)}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
+                    <span
+                      className={cn(
+                        'shrink-0 font-semibold tabular-nums',
+                        t.type === 'expense' ? 'text-danger' : 'text-success',
+                      )}
+                    >
+                      {t.type === 'expense' ? '−' : '+'}
+                      {formatVnd(t.amount)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Đóng góp nhiều nhất</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {summary.topContributors.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Chưa có khoản thu nào gắn thành viên.</p>
+            ) : (
+              <ol className="space-y-2 text-sm">
+                {summary.topContributors.map((c) => (
+                  <li key={c.userId} className="flex justify-between">
+                    <span>{c.name}</span>
+                    <span className="tabular-nums">{formatVnd(c.total)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -353,17 +173,31 @@ export default async function FundsPage() {
   )
 
   return (
-    <main className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Quỹ đội bóng</h1>
-        <p className="text-muted-foreground">Quản lý tài chính, quỹ hàng tháng và tiền phạt.</p>
-      </div>
-
+    <div className="space-y-4">
+      <h1 className="font-heading text-3xl uppercase">Quỹ đội</h1>
       <FundsTabs
-        overview={Overview}
-        monthly={<MonthlyFundsList funds={monthlyFunds} isAdmin={isUserAdmin} />}
-        penalties={<PenaltiesList penalties={penalties} members={members} isAdmin={isUserAdmin} />}
+        overview={overview}
+        monthly={
+          <div className="space-y-4">
+            {isAdmin && <CreateMonthlyFundForm />}
+            <RequestList
+              requests={monthly.map(toView)}
+              isAdmin={isAdmin}
+              empty="Chưa có đợt thu quỹ nào."
+            />
+          </div>
+        }
+        penalties={
+          <div className="space-y-4">
+            {isAdmin && <AssignPenaltyForm members={memberOptions} />}
+            <RequestList
+              requests={penalties.map(toView)}
+              isAdmin={isAdmin}
+              empty="Chưa có khoản phạt nào."
+            />
+          </div>
+        }
       />
-    </main>
+    </div>
   )
 }

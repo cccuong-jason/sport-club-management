@@ -1,33 +1,25 @@
-import { connectDB } from '@/lib/db'
-import { User } from '@/models/User'
-import { getAuthUser } from '@/lib/auth-user'
-import { redirect } from 'next/navigation'
+import { getOwnProfile } from '@scm/core'
 import { ProfileForm } from '@/components/profile/ProfileForm'
+import { getDb } from '@/lib/server/db'
+import { requireSession } from '@/lib/server/session'
+import { fileUrl } from '@/lib/server/storage'
 
 export default async function ProfilePage() {
-  const authUser = await getAuthUser()
-  if (!authUser) redirect('/')
-
-  await connectDB()
-  const user = await User.findOne({ clerkId: authUser.clerkId }).lean<any>()
-
-  if (!user) return <div>User not found</div>
-
-  const serializedUser = {
-    ...user,
-    _id: user._id.toString(),
-    createdAt: user.createdAt?.toISOString(),
-    updatedAt: user.updatedAt?.toISOString(),
-    dateOfBirth: user.dateOfBirth?.toISOString(),
-  }
-
+  const session = await requireSession()
+  const p = await getOwnProfile(await getDb(), { userId: session.userId })
   return (
-    <main className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">My Profile</h1>
-        <p className="text-muted-foreground">Manage your personal information.</p>
-      </div>
-      <ProfileForm user={serializedUser} />
-    </main>
+    <div className="mx-auto w-full max-w-3xl space-y-4">
+      <h1 className="font-heading text-3xl uppercase">Hồ sơ của tôi</h1>
+      <ProfileForm
+        user={{
+          name: p.name,
+          email: p.email,
+          position: p.position,
+          phoneNumber: p.phoneNumber,
+          dateOfBirth: p.dateOfBirth,
+          photoUrl: fileUrl(p.photoKey),
+        }}
+      />
+    </div>
   )
 }

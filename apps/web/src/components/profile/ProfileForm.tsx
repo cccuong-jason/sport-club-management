@@ -1,108 +1,102 @@
 'use client'
 
+import { useState, useTransition } from 'react'
+import { toast } from 'sonner'
 import { updateProfile } from '@/app/[locale]/(main)/profile/actions'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { toast } from 'sonner'
-import { useRef, useState } from 'react'
 
-interface ProfileFormProps {
+export interface ProfileFormProps {
   user: {
-    _id: string
     name: string
     email: string
-    position?: string
-    phoneNumber?: string
-    dateOfBirth?: string
-    photoUrl?: string
+    position: string | null
+    phoneNumber: string | null
+    dateOfBirth: string | null
+    photoUrl: string | null
   }
 }
 
 export function ProfileForm({ user }: ProfileFormProps) {
-  const formRef = useRef<HTMLFormElement>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(user.photoUrl || null)
-
-  const handleSubmit = async (formData: FormData) => {
-    const result = await updateProfile(formData)
-    if (result?.success) {
-      toast.success(result.message)
-    } else {
-      toast.error(result?.message || 'Failed to update profile')
-    }
-  }
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      const url = URL.createObjectURL(file)
-      setPreviewUrl(url)
-    }
-  }
+  const [preview, setPreview] = useState<string | null>(user.photoUrl)
+  const [pending, start] = useTransition()
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Edit Profile</CardTitle>
+        <CardTitle>Thông tin cá nhân</CardTitle>
       </CardHeader>
       <CardContent>
-        <form ref={formRef} action={handleSubmit} className="space-y-6">
-          <div className="flex flex-col items-center space-y-4">
-            <Avatar className="h-24 w-24">
-              <AvatarImage src={previewUrl || ''} alt={user.name} />
-              <AvatarFallback className="text-2xl">
+        <form
+          action={(fd) =>
+            start(async () => {
+              const r = await updateProfile(fd)
+              if (r.success) toast.success(r.message)
+              else toast.error(r.message)
+            })
+          }
+          className="space-y-6"
+        >
+          <div className="flex items-center gap-4">
+            <Avatar className="h-20 w-20">
+              {preview && <AvatarImage src={preview} alt="" />}
+              <AvatarFallback className="bg-pitch text-2xl text-pitch-foreground">
                 {user.name.charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            <div className="flex items-center gap-2">
-              <Label
-                htmlFor="avatar"
-                className="cursor-pointer text-sm text-blue-600 hover:underline"
-              >
-                Change Avatar
-              </Label>
+            <div className="space-y-1">
+              <Label htmlFor="avatar">Ảnh đại diện</Label>
               <Input
                 id="avatar"
                 name="avatar"
                 type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleFileChange}
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) setPreview(URL.createObjectURL(f))
+                }}
               />
+              <p className="text-xs text-muted-foreground">JPEG, PNG hoặc WebP, tối đa 2 MB.</p>
             </div>
           </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
-              <Input name="name" defaultValue={user.name} required />
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor="pf-name">Họ và tên</Label>
+              <Input id="pf-name" name="name" defaultValue={user.name} required />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input name="email" defaultValue={user.email} disabled className="bg-muted" />
+            <div className="space-y-1">
+              <Label htmlFor="pf-email">Email (quản lý bởi tài khoản đăng nhập)</Label>
+              <Input id="pf-email" value={user.email} disabled readOnly />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="position">Position</Label>
-              <Input name="position" defaultValue={user.position} placeholder="e.g., Forward" />
+            <div className="space-y-1">
+              <Label htmlFor="pf-position">Vị trí</Label>
+              <Input id="pf-position" name="position" defaultValue={user.position ?? ''} />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="phoneNumber">Phone Number</Label>
-              <Input name="phoneNumber" defaultValue={user.phoneNumber} placeholder="0912345678" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="dateOfBirth">Date of Birth</Label>
+            <div className="space-y-1">
+              <Label htmlFor="pf-phone">Số điện thoại (chỉ quản trị viên CLB thấy)</Label>
               <Input
+                id="pf-phone"
+                name="phoneNumber"
+                type="tel"
+                defaultValue={user.phoneNumber ?? ''}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="pf-dob">Ngày sinh</Label>
+              <Input
+                id="pf-dob"
                 name="dateOfBirth"
                 type="date"
-                defaultValue={
-                  user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : ''
-                }
+                defaultValue={user.dateOfBirth ?? ''}
               />
             </div>
           </div>
-          <Button type="submit">Save Changes</Button>
+          <Button type="submit" disabled={pending}>
+            {pending ? 'Đang lưu...' : 'Lưu thay đổi'}
+          </Button>
         </form>
       </CardContent>
     </Card>

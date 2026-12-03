@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useEffect } from 'react'
-import { motion, useMotionValue, useSpring, AnimatePresence } from 'framer-motion'
+import { motion, useMotionValue, useSpring, AnimatePresence } from './motion'
 import { ArrowRight } from 'lucide-react'
 
 import { useTranslations } from 'next-intl'

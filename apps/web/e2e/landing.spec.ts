@@ -17,10 +17,6 @@ test('landing has no horizontal scroll', async ({ page }) => {
 })
 
 test('landing passes axe (serious/critical)', async ({ page }) => {
-  // Known: the legacy landing still has contrast failures, and whether axe catches them depends
-  // on animation timing (a test.fail marker passed on CI and failed locally). Skipped, not
-  // expected-to-fail, so the gate is deterministic; phase 0 PR 3 fixes the landing and enables it.
-  test.skip(true, 'legacy landing contrast; enabled in phase 0 PR 3')
   await page.goto('/vi')
   await expectNoSeriousA11yViolations(page)
 })

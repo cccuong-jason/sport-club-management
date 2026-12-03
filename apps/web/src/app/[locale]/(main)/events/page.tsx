@@ -1,51 +1,34 @@
-import { connectDB } from '@/lib/db'
-import { Event } from '@/models/Event'
-import { Season } from '@/models/Season'
-import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@scm/core'
+import { listEvents, listSeasons } from '@scm/core'
 import { CreateEventForm } from '@/components/events/CreateEventForm'
 import { EventsList } from '@/components/events/EventsList'
-
-async function listEvents(clubId?: string) {
-  await connectDB()
-  if (!clubId) return []
-  const items = await Event.find({ clubId }).sort({ date: -1 }).lean<any>()
-  return items.map((item: any) => ({
-    ...item,
-    _id: item._id.toString(),
-    date: item.date.toISOString(),
-  }))
-}
-
-async function getSeasons(clubId?: string) {
-  await connectDB()
-  if (!clubId) return []
-  const seasons = await Season.find({ clubId }).sort({ startDate: -1 }).lean<any>()
-  return seasons.map((s: any) => ({
-    ...s,
-    _id: s._id.toString(),
-    startDate: s.startDate.toISOString(),
-    endDate: s.endDate.toISOString(),
-  }))
-}
+import { getDb } from '@/lib/server/db'
+import { requireClub } from '@/lib/server/session'
 
 export default async function EventsPage() {
-  const authUser = await getAuthUser()
-  const events = await listEvents(authUser?.activeClubId)
-  const seasons = await getSeasons(authUser?.activeClubId)
+  const { ctx } = await requireClub()
+  const db = await getDb()
+  const [events, seasons] = await Promise.all([listEvents(db, ctx), listSeasons(db, ctx)])
+  const isAdmin = ctx.role === 'admin'
 
   return (
-    <main className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Sự kiện</h1>
-          <p className="text-muted-foreground">Các trận đấu và buổi tập sắp tới.</p>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-heading text-3xl uppercase">Sự kiện</h1>
+        <p className="text-muted-foreground">Trận đấu và buổi tập của CLB.</p>
       </div>
-
-      {isAdmin(authUser?.role) && <CreateEventForm seasons={seasons} />}
-
-      <EventsList events={events} />
-    </main>
+      {isAdmin && <CreateEventForm seasons={seasons.map((s) => ({ id: s.id, name: s.name }))} />}
+      <EventsList
+        isAdmin={isAdmin}
+        events={[...events].reverse().map((e) => ({
+          id: e.id,
+          title: e.title,
+          type: e.type,
+          date: e.startsAt.toISOString(),
+          startTime: e.startTime,
+          endTime: e.endTime,
+          location: e.location,
+        }))}
+      />
+    </div>
   )
 }

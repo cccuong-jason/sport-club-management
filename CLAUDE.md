@@ -56,6 +56,11 @@ All from the repo root. Node >= 22.12, pnpm 10 (`corepack enable` or `npm i -g p
 | `pnpm format`                    | Prettier write.                                                                                  |
 | `pnpm --filter @scm/web <script>` | Run one workspace's script.                                                                      |
 
+Server code in `apps/web` gets the database with `getDb()` and the caller with
+`requireClub()` / `requireAdmin()` (`apps/web/src/lib/server/`); server actions wrap their body
+in `clubAction()`. Uploads go through `getStorage()` (R2 or local disk) after
+`prepareImageUpload()` validated the bytes.
+
 Env: copy `.env.example` to `.env.local` at the repo root. Web and API both read it. Without
 Clerk keys the web app runs in fallback mode; without Sentry/PostHog keys observability is a no-op.
 

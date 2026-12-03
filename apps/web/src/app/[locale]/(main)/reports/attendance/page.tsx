@@ -1,94 +1,58 @@
-import { connectDB } from '@/lib/db'
-import { Attendance } from '@/models/Attendance'
-import { User } from '@/models/User'
-import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@scm/core'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-
-async function computeAttendance() {
-  await connectDB()
-  const users = await User.find().lean<any>()
-  const records = await Attendance.find().lean<any>()
-  const byUser: Record<string, { total: number; present: number }> = {}
-  for (const u of users) byUser[String(u._id)] = { total: 0, present: 0 }
-  for (const r of records) {
-    const id = String(r.userId)
-    if (!byUser[id]) byUser[id] = { total: 0, present: 0 }
-    byUser[id].total += 1
-    if (r.status === 'present') byUser[id].present += 1
-  }
-  const entries = users
-    .map((u: any) => ({
-      userId: String(u._id),
-      name: u.name,
-      email: u.email,
-      percent: byUser[String(u._id)].total
-        ? Math.round((byUser[String(u._id)].present / byUser[String(u._id)].total) * 100)
-        : 0,
-      total: byUser[String(u._id)].total,
-      present: byUser[String(u._id)].present,
-    }))
-    .sort((a: any, b: any) => b.percent - a.percent)
-  return entries
-}
+import { attendanceReport } from '@scm/core'
+import { Card, CardContent } from '@/components/ui/card'
+import { getDb } from '@/lib/server/db'
+import { requireAdmin } from '@/lib/server/session'
 
 export default async function AttendanceReportPage() {
-  const authUser = await getAuthUser()
-  if (!isAdmin(authUser?.role)) return <main className="p-6">Admins only</main>
-  const entries = await computeAttendance()
-  return (
-    <main className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Attendance Report</h1>
-        <p className="text-muted-foreground">Overall attendance statistics for all team members.</p>
-      </div>
+  const { ctx } = await requireAdmin()
+  const report = await attendanceReport(await getDb(), ctx)
+  const rows = report.rows
+    .map((r) => {
+      const marked = r.present + r.absent + r.unexpected
+      return { ...r, marked, rate: marked ? Math.round((r.present / marked) * 100) : null }
+    })
+    .sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1))
 
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="font-heading text-3xl uppercase">Báo cáo điểm danh</h1>
+        <p className="text-muted-foreground">
+          {report.events} sự kiện · thành viên đang hoạt động của CLB
+        </p>
+      </div>
       <Card>
-        <CardHeader>
-          <CardTitle>Member Attendance</CardTitle>
-          <CardDescription>Ranked by attendance percentage.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="rounded-md border">
-            <div className="grid grid-cols-1 divide-y">
-              <div className="flex items-center justify-between bg-muted p-3 text-sm font-medium text-muted-foreground">
-                <span>Member</span>
-                <span>Stats</span>
-              </div>
-              {entries.map((e: any, idx: number) => (
-                <div
-                  key={e.userId}
-                  className="flex items-center justify-between p-3 text-sm hover:bg-muted/50 transition-colors"
-                >
-                  <div className="flex flex-col">
-                    <span className="font-medium">
-                      #{idx + 1} {e.name}
-                    </span>
-                    <span className="text-xs text-muted-foreground">{e.email}</span>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <div className="font-medium">{e.percent}%</div>
-                      <div className="text-xs text-muted-foreground">
-                        {e.present}/{e.total} sessions
-                      </div>
-                    </div>
-                    <div className="w-16 h-2 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-primary transition-all"
-                        style={{ width: `${e.percent}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-              {entries.length === 0 && (
-                <div className="p-8 text-center text-muted-foreground">No members found.</div>
-              )}
-            </div>
-          </div>
+        <CardContent className="overflow-x-auto p-0">
+          {rows.length === 0 ? (
+            <p className="p-6 text-muted-foreground">Chưa có dữ liệu.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="border-b bg-muted/50 text-left">
+                <tr>
+                  <th className="px-3 py-2 font-semibold">Thành viên</th>
+                  <th className="px-3 py-2 text-right font-semibold">Có mặt</th>
+                  <th className="px-3 py-2 text-right font-semibold">Vắng</th>
+                  <th className="px-3 py-2 text-right font-semibold">Vắng không báo</th>
+                  <th className="px-3 py-2 text-right font-semibold">Tỉ lệ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {rows.map((r) => (
+                  <tr key={r.userId}>
+                    <td className="px-3 py-2 font-medium">{r.name}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{r.present}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{r.absent}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{r.unexpected}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {r.rate === null ? '—' : `${r.rate}%`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </CardContent>
       </Card>
-    </main>
+    </div>
   )
 }

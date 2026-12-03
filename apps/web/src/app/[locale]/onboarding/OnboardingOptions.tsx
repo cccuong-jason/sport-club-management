@@ -1,78 +1,30 @@
 'use client'
 
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { User, ShieldCheck } from 'lucide-react'
+import { Search, ShieldPlus } from 'lucide-react'
 import { CreateClubForm } from './CreateClubForm'
 import { SearchClubForm } from './SearchClubForm'
 
-type FlowState = 'select' | 'create' | 'search'
-
 export function OnboardingOptions() {
-  const [flow, setFlow] = useState<FlowState>('select')
-
-  if (flow === 'create') {
-    return <CreateClubForm onBack={() => setFlow('select')} />
-  }
-
-  if (flow === 'search') {
-    return <SearchClubForm onBack={() => setFlow('select')} />
-  }
-
+  const [mode, setMode] = useState<'choose' | 'create' | 'join'>('choose')
+  if (mode === 'create') return <CreateClubForm onBack={() => setMode('choose')} />
+  if (mode === 'join') return <SearchClubForm onBack={() => setMode('choose')} />
+  const card =
+    'flex flex-col items-start gap-3 rounded-2xl border bg-card p-6 text-left transition-colors duration-fast hover:border-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl mx-auto mt-8 text-left animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div
-        className="flex flex-col p-8 bg-white rounded-2xl shadow-sm border border-slate-200 hover:border-blue-300 hover:shadow-md transition-all duration-200 group cursor-pointer"
-        onClick={() => setFlow('search')}
-      >
-        <div className="h-14 w-14 bg-slate-50 rounded-full flex items-center justify-center text-slate-600 mb-6 border border-slate-100 group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:border-blue-100 transition-colors">
-          <User size={28} />
-        </div>
-        <h2 className="text-2xl font-bold font-heading mb-3 text-slate-900">I am a Player</h2>
-        <p className="text-slate-600 font-sans mb-8 leading-relaxed">
-          Search for your team using their club name. Once you find them, request to join and get
-          access to matches, RSVPs, and payments.
-        </p>
-        <div className="mt-auto">
-          <Button
-            size="lg"
-            className="w-full text-base font-semibold"
-            variant="outline"
-            onClick={(e) => {
-              e.stopPropagation()
-              setFlow('search')
-            }}
-          >
-            Find My Club
-          </Button>
-        </div>
-      </div>
-
-      <div
-        className="flex flex-col p-8 bg-white rounded-2xl shadow-sm border border-slate-200 hover:border-green-300 hover:shadow-md transition-all duration-200 group cursor-pointer"
-        onClick={() => setFlow('create')}
-      >
-        <div className="h-14 w-14 bg-slate-50 rounded-full flex items-center justify-center text-slate-600 mb-6 border border-slate-100 group-hover:bg-green-50 group-hover:text-emerald-600 group-hover:border-green-100 transition-colors">
-          <ShieldCheck size={28} />
-        </div>
-        <h2 className="text-2xl font-bold font-heading mb-3 text-slate-900">I am a Manager</h2>
-        <p className="text-slate-600 font-sans mb-8 leading-relaxed">
-          Create a new club space. You will become the primary administrator to manage players,
-          organize events, and track team finances.
-        </p>
-        <div className="mt-auto">
-          <Button
-            size="lg"
-            className="w-full text-base font-semibold text-white bg-primary hover:bg-primary/90"
-            onClick={(e) => {
-              e.stopPropagation()
-              setFlow('create')
-            }}
-          >
-            Create Club Space
-          </Button>
-        </div>
-      </div>
+    <div className="grid gap-4 md:grid-cols-2">
+      <button type="button" className={card} onClick={() => setMode('join')}>
+        <Search className="h-8 w-8 text-pitch-ink" aria-hidden />
+        <span className="text-lg font-semibold">Tôi là cầu thủ</span>
+        <span className="text-sm text-muted-foreground">
+          Tìm CLB của bạn và gửi yêu cầu tham gia.
+        </span>
+      </button>
+      <button type="button" className={card} onClick={() => setMode('create')}>
+        <ShieldPlus className="h-8 w-8 text-pitch-ink" aria-hidden />
+        <span className="text-lg font-semibold">Tôi quản lý đội</span>
+        <span className="text-sm text-muted-foreground">Tạo CLB mới, bạn sẽ là quản trị viên.</span>
+      </button>
     </div>
   )
 }

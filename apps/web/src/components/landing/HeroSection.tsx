@@ -1,20 +1,13 @@
 'use client'
 
-import { motion, type Variants, useScroll, useTransform } from 'framer-motion'
-import { SignInButton } from '@clerk/nextjs'
+import { motion, type Variants, useScroll, useTransform } from './motion'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRef } from 'react'
 import { useTranslations } from 'next-intl'
 
-export function HeroSection({
-  userId,
-  authEnabled = true,
-}: {
-  userId: string | null
-  authEnabled?: boolean
-}) {
+export function HeroSection({ userId }: { userId: string | null }) {
   const sectionRef = useRef<HTMLElement>(null)
   const t = useTranslations('Landing.Hero')
   const { scrollYProgress } = useScroll({
@@ -136,7 +129,7 @@ export function HeroSection({
                   <Link href="/dashboard">{t('returnToDashboard')}</Link>
                 </Button>
               ) : (
-                <UnauthenticatedHeroCta authEnabled={authEnabled} label={t('getStartedFree')} />
+                <UnauthenticatedHeroCta label={t('getStartedFree')} />
               )}
 
               <a
@@ -155,6 +148,7 @@ export function HeroSection({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             transition={{ duration: 0.9, type: 'spring', bounce: 0.3, delay: 0.4 }}
             className="hidden lg:block relative h-[700px] w-full lg:col-span-7 perspective-[1000px]"
+            aria-hidden="true"
           >
             <div className="absolute inset-0 flex items-center justify-center translate-z-0">
               {/* Base Dashboard Window */}
@@ -196,9 +190,10 @@ export function HeroSection({
                     {/* Top Stats */}
                     <div className="grid grid-cols-3 gap-4">
                       {[
-                        { label: 'Attendance', value: '95%', trend: '+5%' },
-                        { label: 'Treasury', value: '$4.2K', trend: '+$250' },
-                        { label: 'Upcoming', value: 'Vs United', trend: 'Tom.' },
+                        // Illustration of the dashboard, not a claim: neutral sample values in VND.
+                        { label: 'Điểm danh', value: '18/22', trend: 'Thứ 7' },
+                        { label: 'Quỹ đội', value: '4,2 tr ₫', trend: '+250k ₫' },
+                        { label: 'Sắp tới', value: 'Giao hữu', trend: 'CN' },
                       ].map((stat, i) => (
                         <div
                           key={i}
@@ -312,20 +307,7 @@ export function HeroSection({
   )
 }
 
-function UnauthenticatedHeroCta({ authEnabled, label }: { authEnabled: boolean; label: string }) {
-  if (authEnabled) {
-    return (
-      <SignInButton mode="modal" forceRedirectUrl="/dashboard">
-        <Button
-          size="lg"
-          className="w-full sm:w-auto bg-primary text-black hover:bg-primary/90 font-bold px-8 py-7 text-lg rounded-none transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/20"
-        >
-          {label}
-        </Button>
-      </SignInButton>
-    )
-  }
-
+function UnauthenticatedHeroCta({ label }: { label: string }) {
   return (
     <Button
       asChild

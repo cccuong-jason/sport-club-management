@@ -63,7 +63,7 @@ vi.mock('@/components/ui/select', async () => {
 
 const events = [
   {
-    _id: '1',
+    id: '1',
     title: 'Morning Training',
     type: 'training' as const,
     date: '2026-03-21T00:00:00.000Z',
@@ -72,7 +72,7 @@ const events = [
     location: 'Pitch A',
   },
   {
-    _id: '2',
+    id: '2',
     title: 'Cup Match',
     type: 'match' as const,
     date: '2026-03-18T00:00:00.000Z',

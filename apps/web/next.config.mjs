@@ -15,6 +15,8 @@ const nextConfig = {
   // Trace workspace packages into the standalone output.
   outputFileTracingRoot: repoRoot,
   transpilePackages: ['@scm/core', '@scm/contract'],
+  // Loaded at runtime only for DATABASE_URL=pglite:… (e2e, demos); never bundled.
+  serverExternalPackages: ['@electric-sql/pglite', 'postgres'],
   // Lint runs as its own `pnpm lint` step with the repo's flat config.
   eslint: { ignoreDuringBuilds: true },
   experimental: {

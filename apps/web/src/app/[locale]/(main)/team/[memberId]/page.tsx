@@ -1,58 +1,58 @@
-import { connectDB } from '@/lib/db'
-import { User, type IUser } from '@/models/User'
-import { getAuthUser } from '@/lib/auth-user'
-import { isAdmin } from '@scm/core'
-import { notFound, redirect } from 'next/navigation'
-import { revalidatePath } from 'next/cache'
+import { notFound } from 'next/navigation'
+import { DomainError, getMember } from '@scm/core'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Link } from '@/i18n/routing'
+import { formatDate } from '@/lib/format'
+import { getDb } from '@/lib/server/db'
+import { requireClub } from '@/lib/server/session'
+import { fileUrl } from '@/lib/server/storage'
 
 export default async function MemberProfile(props: { params: Promise<{ memberId: string }> }) {
   const { memberId } = await props.params
-  const authUser = await getAuthUser()
-  if (!authUser) redirect('/')
-  await connectDB()
-  const member = await User.findById(memberId).lean<IUser>()
-  if (!member) return notFound()
-  const canEdit = isAdmin(authUser?.role)
-  async function updateMember(formData: FormData) {
-    'use server'
-    const authUser = await getAuthUser()
-    if (!isAdmin(authUser?.role)) return
-    await connectDB()
-    const position = String(formData.get('position') || '')
-    const phoneNumber = String(formData.get('phoneNumber') || '')
-    await User.findByIdAndUpdate(memberId, { position, phoneNumber })
-    revalidatePath(`/team/${memberId}`)
-  }
+  const { ctx } = await requireClub()
+  const member = await getMember(await getDb(), ctx, memberId).catch((e) => {
+    if (e instanceof DomainError && e.code === 'not_found') notFound()
+    throw e
+  })
+  const photo = fileUrl(member.photoKey)
+
   return (
-    <main className="space-y-6">
-      <h1 className="text-2xl font-semibold">Member Profile</h1>
-      <div className="rounded-lg border bg-white p-4 shadow-sm">
-        <div className="font-medium">{member.name}</div>
-        <div className="text-sm text-gray-600">{member.email}</div>
-        <div className="text-sm text-gray-600">{member.position || '-'}</div>
-        <div className="text-sm text-gray-600">{member.phoneNumber || '-'}</div>
-      </div>
-      {canEdit && (
-        <form className="rounded-lg border bg-white p-4 shadow-sm" action={updateMember}>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <input
-              name="position"
-              placeholder="Position"
-              defaultValue={member.position || ''}
-              className="rounded border p-2"
-            />
-            <input
-              name="phoneNumber"
-              placeholder="Contact"
-              defaultValue={member.phoneNumber || ''}
-              className="rounded border p-2"
-            />
+    <div className="mx-auto w-full max-w-xl space-y-4">
+      <Link href="/team" className="text-sm text-muted-foreground hover:underline">
+        ← Thành viên
+      </Link>
+      <Card>
+        <CardHeader className="flex flex-row items-center gap-4">
+          <Avatar className="h-16 w-16">
+            {photo && <AvatarImage src={photo} alt="" />}
+            <AvatarFallback className="bg-pitch text-xl font-bold text-pitch-foreground">
+              {member.name.charAt(0).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div>
+            <CardTitle>{member.name}</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {member.role === 'admin' ? 'Quản trị viên' : 'Thành viên'} · tham gia{' '}
+              {formatDate(member.joinedAt)}
+            </p>
           </div>
-          <div className="mt-3">
-            <button className="rounded bg-blue-600 px-4 py-2 text-white">Save</button>
-          </div>
-        </form>
-      )}
-    </main>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
+            <dt className="text-muted-foreground">Vị trí</dt>
+            <dd>{member.position ?? '—'}</dd>
+            {member.email !== null && (
+              <>
+                <dt className="text-muted-foreground">Email</dt>
+                <dd className="break-all">{member.email}</dd>
+                <dt className="text-muted-foreground">Điện thoại</dt>
+                <dd>{member.phoneNumber ?? '—'}</dd>
+              </>
+            )}
+          </dl>
+        </CardContent>
+      </Card>
+    </div>
   )
 }
