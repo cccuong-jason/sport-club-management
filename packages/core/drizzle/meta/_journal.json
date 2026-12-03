@@ -29,6 +29,27 @@
       "when": 1796270249496,
       "tag": "0003_drop_notification_message",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796315480708,
+      "tag": "0004_venue_extensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796315481244,
+      "tag": "0005_venue_truth",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796315484947,
+      "tag": "0006_venue_truth_rls",
+      "breakpoints": true
     }
   ]
 }

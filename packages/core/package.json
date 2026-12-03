@@ -6,8 +6,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./domain": "./src/domain/index.ts",
+    "./venue-truth": "./src/venue-truth/domain/index.ts",
     "./migrate": "./src/db/migrate.ts",
-    "./pglite": "./src/db/pglite.ts"
+    "./pglite": "./src/db/pglite.ts",
+    "./venue-fixtures": "./src/venue-truth/fixtures.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -15,7 +17,9 @@
     "test": "vitest run --coverage",
     "test:integration": "vitest run -c vitest.int.config.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file-if-exists=../../.env.local scripts/migrate.ts"
+    "db:migrate": "tsx --env-file-if-exists=../../.env.local scripts/migrate.ts",
+    "venues:recompute": "tsx --env-file-if-exists=../../.env.local scripts/venues.ts recompute",
+    "venues:seed": "tsx --env-file-if-exists=../../.env.local scripts/venues.ts seed"
   },
   "dependencies": {
     "@scm/contract": "workspace:*",
@@ -26,6 +30,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-postgis": "0.3.1",
     "@types/node": "^22.7.5",
     "@vitest/coverage-v8": "5.1.2",
     "drizzle-kit": "0.31.11",

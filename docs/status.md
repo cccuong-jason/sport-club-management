@@ -44,6 +44,25 @@ merge commit. The product's working name is San Chuan (`san-chuan`, ADR 0012).
   `pnpm verify`; a unit test keeps vi/en keys identical. The next-intl client runtime is one
   shared chunk, which lowered most signed-in pages by about 1.5 KB.
 
+## Phase 1 in progress: venue truth core (`feat/core-venue-truth`)
+
+Core only, no UI. The system of record for venues: every fact is an observation with a source,
+a time and a decaying confidence; the public sees a computed fact plus its trust status.
+
+- Contract: shared ingest contract `venue-ingest.ts` (also used by the crawler task; adds one
+  optional field, `evidenceHash`), public `GET /venues` and `GET /venues/{slug}`, internal
+  `POST /internal/ingest` (service token) and `/internal/verify-queue*`,
+  `/internal/resolution-reviews` (operator tokens).
+- Core: pure scoring, independence, agreement, status and resolution in
+  `packages/core/src/venue-truth/domain` (unit tested, in the coverage gate); repositories for
+  ingest, reads, the verification queue, reviews and the daily recompute; PostGIS geography;
+  grants + RLS with a new `scm_venue_writer` role. ADRs 0014-0017.
+- Synthetic fixture district (30 venues, conflicting observations):
+  `pnpm --filter @scm/core venues:seed`; daily job: `pnpm --filter @scm/core venues:recompute`.
+- Next: crawler adapters feeding `/internal/ingest`, a scheduler for the recompute job, an
+  operator screen for the verify queue and resolution reviews, Zalo inquiry adapter, calibrating
+  the priors against verification outcomes.
+
 ## Decided (owner, 2026-12-03)
 
 | Topic                 | Decision                                                                                                                                                                                                           |
@@ -51,6 +70,10 @@ merge commit. The product's working name is San Chuan (`san-chuan`, ADR 0012).
 | Product name          | San Chuan (`san-chuan`); display name and tagline are `Brand.name` / `Brand.tagline` in the messages files (ADR 0013). Working name pending a domain and trademark check (ADR 0012). Package scope stays `@scm/*`. |
 | First-load JS budgets | Public pages 120 KB gz. Signed-in app pages: 240 KB gz ceiling for now (Clerk provider cost), goal 180 KB once the shell is slimmed (DESIGN.md §7, `bundle-budgets.json`).                                         |
 | MongoDB data          | No production data was found, so **no migration script**. Mongo is gone from the code.                                                                                                                             |
+| Venue status windows | `verified` lasts 90 days after the last strong observation; `possibly_closed` after 365 days with no activity (ADR 0014). |
+| Venue photos | Shown publicly by their original public URL; no re-hosting for now (ADR 0015). |
+| Venue phone and Zalo | Shown publicly on the venue detail, not in lists (ADR 0015). |
+| Venue operator access | Bearer tokens are temporary; operator access moves to Clerk roles when the operator UI exists (ADR 0015). |
 | Hosting               | Undecided until Phase 1 needs it. Recommendation on record: web on Vercel; API, workers and Postgres (PostGIS) on one container provider.                                                                          |
 
 ## Owner actions
@@ -85,4 +108,5 @@ These are outside the code and need the owner's accounts or authority:
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | Sentry and PostHog plans/accounts | Free tiers when keys are added; EU PostHog host                                                                                                                     | Env vars only; SDKs are no-ops without keys                   |
 | File storage provider             | Cloudflare R2 (S3 API), local disk in dev                                                                                                                           | Storage interface; any S3-compatible store is an adapter swap |
-| Production database host          | Not chosen (hosting recommendation under Decided); any Postgres 16+ with PostGIS works (Neon, Supabase, RDS, self-hosted). The login role must be granted `scm_app` | Connection string only                                        |
+| Venue truth priors, half-lives and tolerances | Starting values in `DEFAULT_VENUE_TRUTH_CONFIG` (ADR 0014) | Config only; recompute applies new values |
+| Production database host | Not chosen (hosting recommendation under Decided); any Postgres 16+ with PostGIS works (Neon, Supabase, RDS, self-hosted). The login role must be granted `scm_app` | Connection string only |

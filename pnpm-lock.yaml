@@ -78,6 +78,9 @@ importers:
       '@electric-sql/pglite':
         specifier: 0.6.1
         version: 0.6.1
+      '@electric-sql/pglite-postgis':
+        specifier: 0.3.1
+        version: 0.3.1(@electric-sql/pglite@0.6.1)
       '@next/env':
         specifier: 15.5.29
         version: 15.5.29
@@ -270,6 +273,9 @@ importers:
       '@electric-sql/pglite':
         specifier: 0.6.1
         version: 0.6.1
+      '@electric-sql/pglite-postgis':
+        specifier: 0.3.1
+        version: 0.3.1(@electric-sql/pglite@0.6.1)
       '@types/node':
         specifier: ^22.7.5
         version: 22.20.7
@@ -440,6 +446,11 @@ packages:
 
   '@drizzle-team/brocli@0.10.2':
     resolution: {integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==}
+
+  '@electric-sql/pglite-postgis@0.3.1':
+    resolution: {integrity: sha512-i8MuvJzss9/WzeRx76ztjNr8rrvmPCdkzgq0EBTXDQeuw2XkS1rdizIWul7JurGymdMgWfB7+oGQYZ688ouobQ==}
+    peerDependencies:
+      '@electric-sql/pglite': 0.6.1
 
   '@electric-sql/pglite@0.6.1':
     resolution: {integrity: sha512-vdKk6mgzw8uqouCyPa20eNhPafF1OI5LXTvdWBj2plJhDHT2j5ohDdVdZUClJrWwU5MZZB018z68qZec/JmjRw==}
@@ -4468,6 +4479,10 @@ snapshots:
   '@csstools/css-tokenizer@3.0.4': {}
 
   '@drizzle-team/brocli@0.10.2': {}
+
+  '@electric-sql/pglite-postgis@0.3.1(@electric-sql/pglite@0.6.1)':
+    dependencies:
+      '@electric-sql/pglite': 0.6.1
 
   '@electric-sql/pglite@0.6.1': {}
 

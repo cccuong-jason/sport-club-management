@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import type { Database } from '../../src/db/client'
 import { MIGRATIONS_FOLDER } from '../../src/db/migrate'
+import { pgliteExtensions } from '../../src/db/pglite'
 import * as schema from '../../src/db/schema'
 import type { ClubContext } from '../../src/domain/context'
 
@@ -13,7 +14,7 @@ import type { ClubContext } from '../../src/domain/context'
  * plays "migration owner"; repositories switch to scm_app per transaction.
  */
 export async function createTestDb() {
-  const client = new PGlite()
+  const client = new PGlite({ extensions: await pgliteExtensions() })
   const raw = drizzle(client, { schema })
   await migrate(raw, { migrationsFolder: MIGRATIONS_FOLDER })
   const db = raw as unknown as Database
