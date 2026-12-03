@@ -44,39 +44,35 @@ merge commit. The product's working name is San Chuan (`san-chuan`, ADR 0012).
   `pnpm verify`; a unit test keeps vi/en keys identical. The next-intl client runtime is one
   shared chunk, which lowered most signed-in pages by about 1.5 KB.
 
-## Phase 1 in progress: venue truth core (`feat/core-venue-truth`)
+## Phase 1 and Phase 2 cores merged (2026-12-03)
 
-Core only, no UI. The system of record for venues: every fact is an observation with a source,
-a time and a decaying confidence; the public sees a computed fact plus its trust status.
+Core, contract and API only; no UI yet. Squash-merged in this order, each rebased on the
+previous one, with migrations regenerated so `0000`-`0010` apply in order on a fresh database:
 
-- Contract: shared ingest contract `venue-ingest.ts` (also used by the crawler task; adds one
-  optional field, `evidenceHash`), public `GET /venues` and `GET /venues/{slug}`, internal
-  `POST /internal/ingest` (service token) and `/internal/verify-queue*`,
-  `/internal/resolution-reviews` (operator tokens).
-- Core: pure scoring, independence, agreement, status and resolution in
-  `packages/core/src/venue-truth/domain` (unit tested, in the coverage gate); repositories for
-  ingest, reads, the verification queue, reviews and the daily recompute; PostGIS geography;
-  grants + RLS with a new `scm_venue_writer` role. ADRs 0014-0017.
-- Synthetic fixture district (30 venues, conflicting observations):
+| PR  | Merge commit | What                                                                                                      |
+| --- | ------------ | --------------------------------------------------------------------------------------------------------- |
+| #12 | `341cc4d`    | No Vietnamese in code (ADR 0013); migrations 0002/0003                                                    |
+| #14 | `da0a5d7`    | Venue truth (ADRs 0014-0017); migrations 0004-0006                                                        |
+| #15 | `f149acc`    | Crawler pipeline and worker (ADRs 0018-0020); migrations 0007/0008                                        |
+| #13 | `a762942`    | Matches, deposits, team reputation (ADRs 0021-0025); migrations 0009/0010                                 |
+
+- **Venue truth** (#14): every fact is an observation with a source, a time and a decaying
+  confidence; the public sees a computed fact plus its trust status. Shared ingest contract
+  `venue-ingest.ts` (photos must be absolute http(s) URLs), public `GET /venues` and
+  `GET /venues/{slug}`, internal `POST /internal/ingest` (service token) and the verify queue and
+  resolution reviews (operator tokens). PostGIS geography; grants + RLS with the
+  `scm_venue_writer` role. Name-matching stop lists are data in
+  `packages/core/config/venue-name-matching.vi.json`. Fixture district:
   `pnpm --filter @scm/core venues:seed`; daily job: `pnpm --filter @scm/core venues:recompute`.
-- Next: crawler adapters feeding `/internal/ingest`, a scheduler for the recompute job, an
-  operator screen for the verify queue and resolution reviews, Zalo inquiry adapter, calibrating
-  the priors against verification outcomes.
-
-## In progress: Phase 1
-
-- **Crawler pipeline** (`feat/core-crawler`, ADRs 0018-0020): `packages/crawler` (sources,
-  normalizers, LLM extraction, pipeline) and `apps/worker` (pg-boss queue, run log, CLI). Sources:
-  `osm`, `google_places` (needs a key), `web_page`; social and directory sources are stubs. Hands
-  candidates to the venue truth service through `POST /internal/ingest` (Task A). Try it:
+- **Crawler** (#15): `packages/crawler` (sources, normalizers, LLM extraction, pipeline) and
+  `apps/worker` (pg-boss queue, run log, CLI, role `scm_crawler`). Sources: `osm`,
+  `google_places` (needs a key), `web_page`; social and directory sources are stubs. Candidates go
+  to `POST /internal/ingest` with `INTERNAL_SERVICE_TOKEN`, the same variable the API checks. Try it:
   `pnpm --filter @scm/worker crawl --area hcmc-district-7 --source osm --dry-run`.
-- **Phase 2 core, matches** (`feat/core-matches`, in review): match posts with share links,
-  acceptance, deposits paid directly to the other club via VietQR, SePay reconciliation,
-  check-in, two-sided results, fair play and team reputation (Glicko-2). Contract + API only, no
-  UI. Cross-club tenancy in ADR 0021, payment boundary in ADR 0022 (legal review required before
-  real money), reputation in ADR 0023, lifecycle in ADR 0024, API auth in ADR 0025.
-  `match_posts.venue_id` references `venues.id`; a check-in at a directory venue becomes a
-  `player_checkin` location observation in venue truth (one source per match).
+- **Matches** (#13): match posts with share links, acceptance, deposits paid directly to the
+  other club via VietQR, SePay reconciliation, check-in, two-sided results, fair play and team
+  reputation (Glicko-2). `match_posts.venue_id` references `venues.id`; a check-in at a directory
+  venue becomes a `player_checkin` location observation in venue truth (one source per match).
 
 ## Decided (owner, 2026-12-03)
 
@@ -89,7 +85,7 @@ a time and a decaying confidence; the public sees a computed fact plus its trust
 | Venue photos | Shown publicly by their original public URL; no re-hosting for now (ADR 0015). |
 | Venue phone and Zalo | Shown publicly on the venue detail, not in lists (ADR 0015). |
 | Venue operator access | Bearer tokens are temporary; operator access moves to Clerk roles when the operator UI exists (ADR 0015). |
-| Match deposits | The guest pays its deposit to the host by direct transfer; the platform holds no money (ADR 0022). **Legal review required before real money** (not waived). |
+| Match deposits | Deposits go by direct transfer to the other side; the platform holds no money (ADR 0022). Deposits from both sides are wanted, so the `hostDeposit` option stays. **Legal research is ongoing; legal review required before real money** (not waived). |
 | Match deadlines | Accepting closes 3 h before kick-off; deposit due within 24 h of acceptance; a cancel within 24 h before kick-off is late; a result auto-confirms 48 h after the match (ADR 0024). |
 | Hosting               | Undecided until Phase 1 needs it. Recommendation on record: web on Vercel; API, workers and Postgres (PostGIS) on one container provider.                                                                          |
 
@@ -101,13 +97,19 @@ These are outside the code and need the owner's accounts or authority:
    deploys fail until Root Directory is set.
 2. **Git history:** the removed personal photo is still in pre-revamp history. Removing it needs a
    history rewrite and a force push; the owner decides separately.
+3. **Database roles at deploy:** the API's login role must be allowed to `SET ROLE scm_venue_writer`
+   (internal ingest and check-in observations); the worker's login role must be allowed to
+   `SET ROLE scm_crawler`; the web role gets neither.
+4. **Overpass:** set `OVERPASS_URL` to an instance the project may use (overpass-api.de answered
+   HTTP 406 to the dev host).
 
 ## Next
 
-1. Owner actions above (Vercel settings).
-2. Landing rewrite as server components with CSS reveals (finishes the motion rule, clears the
-   landing axe debt, and should bring the landing under 120 KB).
-3. App shell weight (see debt), then Phase 1 (see `roadmap.md`).
+1. Owner actions above (Vercel settings, database roles, Overpass endpoint).
+2. Schedule the venue recompute and the match deadline sweep (`applyTimeouts`) in `apps/worker`.
+3. Operator screen for the verify queue and resolution reviews; first venue pages in the web app.
+4. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
+5. App shell weight (see debt).
 
 ## Known debt (tracked, shrinking)
 
@@ -118,7 +120,7 @@ These are outside the code and need the owner's accounts or authority:
 | Tailwind palette classes (`bg-zinc-*`) on the landing                                                                                                                                                                                                                    | `components/landing/*`                     | Landing rewrite                                                                                                                                                                            |
 | Removed photo is still in git history                                                                                                                                                                                                                                    | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2                                                                                                                                                                             |
 | No Docker-backed run of compose, images or a Testcontainers suite                                                                                                                                                                                                        |                                            | First CI run with Docker                                                                                                                                                                   |
-| Match deadlines apply lazily (on access); no sweeper job | `matches/repository` | Worker calling `applyTimeouts` when `apps/worker` exists |
+| Match deadlines apply lazily (on access); no sweeper job | `matches/repository` | Schedule `applyTimeouts` in `apps/worker` (Next 2) |
 | API users must have signed in on the web once (no sign-up through the API) | `apps/api/src/auth.ts` | Create the user from the Clerk token on first call |
 | Refunds are recorded as owed, not confirmed by the payer | deposits | "Refund received" by the payer, reputation signal when missing |
 | Disputed results wait for one side to accept the other's version | match results | Staff resolution flow |
