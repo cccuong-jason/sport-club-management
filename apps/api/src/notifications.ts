@@ -39,7 +39,7 @@ import {
 } from '@scm/core'
 import type { Authenticator } from './auth'
 import { HttpProblem } from './problem'
-import { fixedWindowLimiter, type RateLimiter } from './rate-limit'
+import { fixedWindowLimiter, sharedLimiter, type RateLimiter } from './rate-limit'
 import { reply } from './respond'
 
 export type NotificationDeps = {
@@ -116,8 +116,13 @@ export function mountNotificationRoutes(app: Hono, deps: NotificationDeps) {
   }
 
   const now = () => (deps.now ?? (() => new Date()))()
+  // One budget across API instances when there is a database (ADR 0031).
+  const testBudget = { limit: 5, windowMs: 10 * 60_000 }
   const testLimiter =
-    deps.testPushLimiter ?? fixedWindowLimiter({ limit: 5, windowMs: 10 * 60_000 })
+    deps.testPushLimiter ??
+    (deps.db
+      ? sharedLimiter(deps.db, { scope: 'push:test', ...testBudget })
+      : fixedWindowLimiter(testBudget))
 
   const r = notificationRoutes
   const handlers: Record<RouteName, (c: Context) => Promise<Response>> = {
@@ -158,7 +163,7 @@ export function mountNotificationRoutes(app: Hono, deps: NotificationDeps) {
     },
     sendTestPush: async (c) => {
       const me = await user(c)
-      const decision = testLimiter.take(`user:${me.userId}`, now().getTime())
+      const decision = await testLimiter.take(`user:${me.userId}`, now().getTime())
       if (!decision.allowed) {
         c.header('retry-after', String(Math.ceil(decision.resetMs / 1000)))
         throw new HttpProblem('too_many_requests')

@@ -2,6 +2,7 @@ import { PgBoss, fromPglite } from 'pg-boss'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import {
   acceptMatchPost,
+  effectiveJobs,
   cancelMatch,
   confirmDepositReceived,
   confirmObligationReceipt,
@@ -28,10 +29,10 @@ import {
   createMatchSweeper,
   MATCH_QUEUES,
   registerMatchSweeper,
-  scheduleMatchSweep,
   sweepKey,
   type MatchQueueName,
 } from '../src/match-sweeper'
+import { createScheduler, JOB_QUEUES } from '../src/scheduler'
 
 /*
  * The deadline sweeper on PGlite with a fake clock. Each deadline is checked
@@ -244,8 +245,19 @@ describe('deadline sweeper with a fake clock', () => {
       event: 'settlement_obligation_overdue',
     })
     expect((await tick(dueAt)).outcomes.map((x) => x.item.id)).not.toContain(o!.id)
-    const flagged = await getTeamReputation(db, { userId: guest.admin }, host.id)
-    expect(flagged.settlement).toMatchObject({ overdue: 1, flagged: true })
+    const flagged = await getTeamReputation(
+      db,
+      { userId: guest.admin },
+      host.id,
+      new Date(dueAt.getTime() + 3 * 24 * H + 1),
+    )
+    expect(flagged.settlement).toMatchObject({
+      overdue: 1,
+      flagged: true,
+      unpaidObligationsCount: 1,
+      oldestOverdueAt: dueAt,
+      oldestOverdueDays: 3,
+    })
 
     // The host pays late; the guest confirms: the flag clears, the record stays.
     await markObligationPaid(db, ctx(host), o!.id, { bankReference: 'FT2709' }, at(KICKOFF + 200))
@@ -255,7 +267,15 @@ describe('deadline sweeper with a fake clock', () => {
     const paid = await confirmObligationReceipt(db, ctx(guest), o!.id, at(KICKOFF + 201))
     expect(paid).toMatchObject({ status: 'paid_confirmed', settledLate: true })
     const rep = await getTeamReputation(db, { userId: guest.admin }, host.id)
-    expect(rep.settlement).toEqual({ overdue: 0, flagged: false, settled: 1, settledLate: 1 })
+    expect(rep.settlement).toEqual({
+      overdue: 0,
+      flagged: false,
+      settled: 1,
+      settledLate: 1,
+      unpaidObligationsCount: 0,
+      oldestOverdueAt: null,
+      oldestOverdueDays: null,
+    })
 
     const codes = (await listMatchEvents(db, ctx(host), id)).map((e) => e.code)
     expect(codes).toEqual([
@@ -351,9 +371,20 @@ describe('deadline sweeper on pg-boss', () => {
           (await boss.send(queue, data, { singletonKey: key })) !== null,
       })
       await registerMatchSweeper(boss, s, { pollingIntervalSeconds: 0.5 })
-      await scheduleMatchSweep(boss)
+      // The scan is the scheduler's match_sweep job, on the queue it always had.
+      const scheduler = createScheduler({
+        db,
+        boss,
+        jobs: effectiveJobs({ scheduler: true, disabled: [], crons: {} }),
+        handlers: { match_sweep: () => s.scan() },
+        now: () => acceptBy,
+      })
+      await scheduler.start({ schedule: true, pollingIntervalSeconds: 0.5 })
+      expect(JOB_QUEUES.match_sweep).toBe(MATCH_QUEUES.scan)
       const schedules = await boss.getSchedules()
-      expect(schedules.map((x) => x.name)).toContain(MATCH_QUEUES.scan)
+      expect(schedules.filter((x) => x.name === MATCH_QUEUES.scan)).toMatchObject([
+        { key: 'match_sweep', cron: '* * * * *', timezone: 'Asia/Ho_Chi_Minh' },
+      ])
       await boss.send(MATCH_QUEUES.scan, null)
 
       const deadline = Date.now() + 30_000

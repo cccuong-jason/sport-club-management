@@ -23,7 +23,8 @@ import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
 import { createApp } from '../src/app'
 import type { Authenticator } from '../src/auth'
-import { fixedWindowLimiter, type RateLimiter } from '../src/rate-limit'
+import { DISCOVERY_LIMITS, defaultDiscoveryLimiters } from '../src/discovery'
+import { fixedWindowLimiter, sharedLimiter, type RateLimiter } from '../src/rate-limit'
 
 /*
  * The discovery API end to end on PGlite (real migrations and RLS). A fake
@@ -564,6 +565,40 @@ describe('rate limits', () => {
         )
       ).status,
     ).toBe(200)
+  })
+})
+
+describe('shared rate limits', () => {
+  const venues = `/v1/discovery/venues?${qs({ lat: C.lat, lng: C.lng })}`
+  const shared = () => ({
+    anonymous: sharedLimiter(db, { scope: 'test:shared-anon', limit: 2, windowMs: 60_000 }),
+    user: sharedLimiter(db, { scope: 'test:shared-user', limit: 2, windowMs: 60_000 }),
+  })
+
+  test('two API instances draw from one budget per caller', async () => {
+    const one = appWith(shared())
+    const two = appWith(shared())
+    const ip = { 'x-forwarded-for': '5.5.5.5' }
+    const first = await call('GET', venues, undefined, undefined, ip, one)
+    expect(first.status).toBe(200)
+    expect(first.headers.get('ratelimit-remaining')).toBe('1')
+    expect((await call('GET', venues, undefined, undefined, ip, two)).status).toBe(200)
+    await problem(await call('GET', venues, undefined, undefined, ip, one), 429, 'rate_limited')
+    await problem(await call('GET', venues, undefined, undefined, ip, two), 429, 'rate_limited')
+    // Another address is untouched.
+    const other = { 'x-forwarded-for': '6.6.6.6' }
+    expect((await call('GET', venues, undefined, undefined, other, two)).status).toBe(200)
+  })
+
+  test('with a database and no limiters given, the defaults are the shared ones', async () => {
+    const a = createApp({ db, auth, now: () => NOW })
+    const ip = { 'x-forwarded-for': '7.7.7.7' }
+    const res = await call('GET', venues, undefined, undefined, ip, a)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('ratelimit-limit')).toBe(String(DISCOVERY_LIMITS.anonymous.limit))
+    // The same budget, seen from a second set of default limiters (another instance).
+    const again = await defaultDiscoveryLimiters(db).anonymous.take('ip:7.7.7.7', NOW.getTime())
+    expect(again.remaining).toBe(DISCOVERY_LIMITS.anonymous.limit - 2)
   })
 })
 

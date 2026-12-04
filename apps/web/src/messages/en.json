@@ -235,6 +235,8 @@
       "matchResultConfirmationDue": "Confirm the result of the match with {opponent}",
       "venueStatusChanged": "{venue}: {to, select, verified {now verified} multi_source {confirmed by several sources} possibly_closed {may have closed} owner_claimed {claimed by its owner} other {status changed}}",
       "obligationOverdue": "A payment of {amount} is overdue",
+      "settlementOverdueDebtor": "Your club's payment of {amount} to {club} is overdue",
+      "settlementOverdueCreditor": "{club} has not paid {amount} it owes your club, and it is overdue",
       "digest": "{count, plural, one {# new update} other {# new updates}}{category, select, matches { about matches} payments { about payments} reminders { (reminders)} venues { about venues} club { from your club} other {}}"
     }
   },

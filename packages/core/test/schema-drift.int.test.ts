@@ -16,6 +16,7 @@ import * as coreSchema from '../src/db/schema'
 import * as discoverySchema from '../src/db/schema-discovery'
 import * as matchesSchema from '../src/db/schema-matches'
 import * as notificationSchema from '../src/db/notification-schema'
+import * as opsSchema from '../src/db/schema-ops'
 import * as outboxSchema from '../src/db/outbox-schema'
 import * as settlementSchema from '../src/db/schema-settlement'
 import * as smsSchema from '../src/db/sms-schema'
@@ -34,6 +35,7 @@ const modules = [
   outboxSchema,
   notificationSchema,
   smsSchema,
+  opsSchema,
 ]
 const exported = modules.flatMap((mod) => Object.values(mod) as unknown[])
 const tables = [...new Set(exported.filter((x): x is PgTable => is(x, PgTable)))]

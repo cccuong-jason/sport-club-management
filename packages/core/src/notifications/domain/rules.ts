@@ -214,6 +214,28 @@ export const NOTIFICATION_RULES: { [C in DomainEventCode]: NotificationRule<C> }
     messageKey: () => 'obligationOverdue',
     params: (p) => ({ obligationId: p.obligationId, amount: p.amount, dueAt: p.dueAt }),
   }),
+  // Club to club (ADR 0031): both clubs' admins, each told from its own side.
+  'settlement.obligation_overdue': rule({
+    code: 'settlement.obligation_overdue',
+    category: 'payments',
+    type: 'warning',
+    recipients: [{ kind: 'audience', roles: 'admins' }],
+    excludeActor: false,
+    timeCritical: never,
+    digestible: false,
+    expiresAt: noExpiry,
+    messageKey: (p, clubId) =>
+      clubId === p.debtorClubId ? 'settlementOverdueDebtor' : 'settlementOverdueCreditor',
+    params: (p, clubId, names) => {
+      const other = clubId === p.debtorClubId ? p.creditorClubId : p.debtorClubId
+      return {
+        obligationId: p.obligationId,
+        matchId: p.matchId,
+        club: names.get(other) ?? '',
+        amount: p.amount,
+      }
+    },
+  }),
 }
 
 export function ruleFor<C extends DomainEventCode>(code: C): NotificationRule<C> {
@@ -234,5 +256,7 @@ export const RULE_MESSAGE_KEYS = [
   'matchResultConfirmationDue',
   'venueStatusChanged',
   'obligationOverdue',
+  'settlementOverdueDebtor',
+  'settlementOverdueCreditor',
   'digest',
 ] as const

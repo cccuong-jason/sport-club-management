@@ -35,12 +35,13 @@ describe('database CHECK lists mirror the contract enums', () => {
     for (const m of MinTrust.options) expect(VenueStatus.options).toContain(m)
   })
 
-  test('suggestion reasons are the four documented codes', () => {
+  test('suggestion reasons are the five documented codes', () => {
     expect(SuggestionReason.options).toEqual([
       'level_match',
       'nearby',
       'reliable',
       'recently_active',
+      'unpaid_obligation',
     ])
   })
 })

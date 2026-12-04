@@ -13,9 +13,9 @@ import {
 /*
  * The match deadline sweeper on pg-boss (ADR 0026).
  *
- * A cron job (`match-sweep-scan`, every minute by default, Asia/Ho_Chi_Minh)
- * finds every due deadline and enqueues one job per item on the queue of its
- * kind. The item jobs act through core's runSweepItem, which locks the row and
+ * The scan is the scheduler's `match_sweep` job (ADR 0031; queue `match-sweep-scan`,
+ * every minute by default, Asia/Ho_Chi_Minh): it finds every due deadline and
+ * enqueues one job per item on the queue of its kind. The item jobs act through core's runSweepItem, which locks the row and
  * re-checks the deadline against the clock, so a retry, a duplicate or an item
  * already handled lazily by a request changes nothing. Each queue uses the
  * `exclusive` policy with `<kind>:<id>` as singletonKey: one queued or active
@@ -41,9 +41,6 @@ export const MATCH_QUEUE_OPTIONS = {
   retryBackoff: true,
   expireInSeconds: 120,
 } as const
-
-export const MATCH_SWEEP_CRON = '* * * * *'
-export const MATCH_SWEEP_TZ = 'Asia/Ho_Chi_Minh'
 
 export const SweepJob = z.object({
   kind: z.enum(SWEEP_KINDS),
@@ -94,8 +91,9 @@ export function createMatchSweeper(deps: MatchSweeperDeps) {
 
 export type MatchSweeper = ReturnType<typeof createMatchSweeper>
 
+/** The item queues; the scan queue belongs to the scheduler. */
 export async function createMatchQueues(boss: PgBoss) {
-  for (const name of [MATCH_QUEUES.scan, ...ITEM_QUEUES]) {
+  for (const name of ITEM_QUEUES) {
     if (await boss.getQueue(name)) await boss.updateQueue(name, MATCH_QUEUE_OPTIONS)
     else await boss.createQueue(name, { policy: 'exclusive', ...MATCH_QUEUE_OPTIONS })
   }
@@ -105,15 +103,13 @@ export function bossMatchEnqueue(boss: PgBoss): MatchSweeperDeps['enqueue'] {
   return async (queue, data, key) => (await boss.send(queue, data, { singletonKey: key })) !== null
 }
 
+/** Workers for the item queues. */
 export async function registerMatchSweeper(
   boss: PgBoss,
   sweeper: MatchSweeper,
   opts: { pollingIntervalSeconds?: number } = {},
 ) {
   const pollingIntervalSeconds = opts.pollingIntervalSeconds ?? 2
-  await boss.work(MATCH_QUEUES.scan, { batchSize: 1, pollingIntervalSeconds }, async () => {
-    await sweeper.scan()
-  })
   for (const name of ITEM_QUEUES) {
     await boss.work(
       name,
@@ -125,21 +121,17 @@ export async function registerMatchSweeper(
   }
 }
 
-/** The recurring scan. The key makes re-registration on every start a no-op update. */
-export async function scheduleMatchSweep(boss: PgBoss, cron: string = MATCH_SWEEP_CRON) {
-  await boss.schedule(MATCH_QUEUES.scan, cron, null, { key: 'match-sweep', tz: MATCH_SWEEP_TZ })
-}
-
-/** Queues, workers and the schedule, for the long-running worker. */
-export async function startMatchSweeper(
+/**
+ * Item queues and their workers. The returned sweeper's scan() is the scheduler's
+ * match_sweep handler (with the scheduler's clock).
+ */
+export async function startMatchItems(
   boss: PgBoss,
   db: Database,
   opts: {
-    cron?: string
     now?: () => Date
     log?: (event: Record<string, unknown>) => void
     pollingIntervalSeconds?: number
-    schedule?: boolean
   } = {},
 ) {
   await createMatchQueues(boss)
@@ -150,6 +142,5 @@ export async function startMatchSweeper(
     log: opts.log,
   })
   await registerMatchSweeper(boss, sweeper, { pollingIntervalSeconds: opts.pollingIntervalSeconds })
-  if (opts.schedule ?? true) await scheduleMatchSweep(boss, opts.cron)
   return sweeper
 }

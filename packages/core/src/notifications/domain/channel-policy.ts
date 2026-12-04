@@ -55,6 +55,9 @@ export const CHANNEL_POLICY: Record<(typeof RULE_MESSAGE_KEYS)[number], KeyPolic
   matchResultConfirmationDue: normal,
   venueStatusChanged: low,
   obligationOverdue: normal,
+  // Club-to-club money past due (ADR 0031): admins act within days, no SMS cost.
+  settlementOverdueDebtor: normal,
+  settlementOverdueCreditor: normal,
   digest: low,
 }
 

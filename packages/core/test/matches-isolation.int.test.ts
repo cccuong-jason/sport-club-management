@@ -321,9 +321,12 @@ const cases: Record<string, () => Promise<void>> = {
     // Counts only: no amounts, no counterparties.
     expect(Object.keys(rep.settlement).sort()).toEqual([
       'flagged',
+      'oldestOverdueAt',
+      'oldestOverdueDays',
       'overdue',
       'settled',
       'settledLate',
+      'unpaidObligationsCount',
     ])
   },
   listObligations: async () => {

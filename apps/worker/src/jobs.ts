@@ -1,0 +1,103 @@
+import { fileURLToPath } from 'node:url'
+import type { JobName } from '@scm/contract'
+import {
+  cleanupRateLimitBuckets,
+  localStorage,
+  recomputeVenueTruth,
+  refreshVenueSearch,
+  runRetention,
+  s3Storage,
+  storageRetentionArchive,
+  type Database,
+  type RetentionArchive,
+  type RetentionConfig,
+  type VenueActor,
+} from '@scm/core'
+import type { WorkerEnv } from './env'
+import type { MatchSweeper } from './match-sweeper'
+import type { JobContext, JobHandler } from './scheduler'
+
+/*
+ * The scheduler's handlers for the jobs that are plain core calls (ADR 0031). The
+ * notification and verification handlers live with their runtimes (notify.ts,
+ * verification.ts). Every handler returns counters only.
+ */
+
+export const RECOMPUTE_ACTOR: VenueActor = { kind: 'service', id: 'venue-truth-recompute' }
+export const REFRESH_ACTOR: VenueActor = { kind: 'service', id: 'discovery-refresh' }
+
+export type CoreJobDeps = {
+  db: Database
+  sweeper: MatchSweeper
+  retention: RetentionConfig
+  archive: RetentionArchive | null
+  /** Queues one run of another job (the recompute queues a discovery refresh). */
+  kick: (job: JobName) => Promise<unknown>
+}
+
+export function coreJobHandlers(
+  deps: CoreJobDeps,
+): Record<
+  | 'venue_truth_recompute'
+  | 'discovery_refresh'
+  | 'match_sweep'
+  | 'retention'
+  | 'rate_limit_cleanup',
+  JobHandler
+> {
+  return {
+    async venue_truth_recompute({ now }: JobContext) {
+      const r = await recomputeVenueTruth(deps.db, RECOMPUTE_ACTOR, { now: now() })
+      // Decayed facts change the search rows: refresh them now rather than in 15 minutes.
+      if (r.venues > 0) await deps.kick('discovery_refresh')
+      return { venues: r.venues, facts: r.facts, statusChanges: r.statusChanges.length }
+    },
+    async discovery_refresh() {
+      return refreshVenueSearch(deps.db, REFRESH_ACTOR)
+    },
+    async match_sweep() {
+      return deps.sweeper.scan()
+    },
+    async retention({ now }: JobContext) {
+      return runRetention(deps.db, { now: now(), config: deps.retention, archive: deps.archive })
+    },
+    async rate_limit_cleanup({ now }: JobContext) {
+      return cleanupRateLimitBuckets(deps.db, { now: now() })
+    },
+  }
+}
+
+/** Raised at start when an archive is asked for without what it needs. */
+export class ArchiveConfigError extends Error {
+  constructor(readonly code: 'retention_archive_not_configured') {
+    super(code)
+    this.name = 'ArchiveConfigError'
+  }
+}
+
+const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
+
+/** The retention archive from env: none, a directory, or a private R2 bucket. */
+export function retentionArchiveFromEnv(env: WorkerEnv): RetentionArchive | null {
+  if (env.RETENTION_ARCHIVE === 'off') return null
+  if (env.RETENTION_ARCHIVE === 'disk') {
+    return storageRetentionArchive(
+      localStorage(env.RETENTION_ARCHIVE_DIR ?? `${REPO_ROOT}.data/retention`),
+    )
+  }
+  const { CRAWL_R2_ENDPOINT, CRAWL_R2_ACCESS_KEY_ID, CRAWL_R2_SECRET_ACCESS_KEY } = env
+  const bucket = env.RETENTION_R2_BUCKET
+  if (!CRAWL_R2_ENDPOINT || !CRAWL_R2_ACCESS_KEY_ID || !CRAWL_R2_SECRET_ACCESS_KEY || !bucket) {
+    throw new ArchiveConfigError('retention_archive_not_configured')
+  }
+  return storageRetentionArchive(
+    s3Storage({
+      endpoint: CRAWL_R2_ENDPOINT,
+      bucket,
+      accessKeyId: CRAWL_R2_ACCESS_KEY_ID,
+      secretAccessKey: CRAWL_R2_SECRET_ACCESS_KEY,
+      // Never served: the archive holds personal data until it is deleted.
+      publicBaseUrl: CRAWL_R2_ENDPOINT,
+    }),
+  )
+}

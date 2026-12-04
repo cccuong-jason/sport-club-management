@@ -101,7 +101,9 @@ const postBody = {
   pitchType: 'five_a_side',
   levelMin: 2,
   levelMax: 4,
-  feeSplit: 'loser_pays',
+  // Fixed shares agreed before the match; the result never moves them (ADR 0031).
+  feeSplit: 'custom',
+  customFeeShares: { host: 350_000, guest: 150_000 },
   pitchFee: 500_000,
   depositAmount: 150_000,
   visibility: 'public',
@@ -169,6 +171,29 @@ describe('auth and tenancy', () => {
     expect(p.errors?.[0]?.path).toBe('levelMax')
   })
 
+  test('a result-based split is gone; custom shares must be given and add up', async () => {
+    const post = (body: Record<string, unknown>) =>
+      call('POST', `/v1/clubs/${host.id}/matches`, host.admin, body)
+    const loser = await problem(
+      await post({ ...postBody, feeSplit: 'loser_pays', customFeeShares: undefined }),
+      400,
+      'validation_failed',
+    )
+    expect(loser.errors?.[0]?.path).toBe('feeSplit')
+    const missing = await problem(
+      await post({ ...postBody, customFeeShares: undefined }),
+      400,
+      'validation_failed',
+    )
+    expect(missing.errors?.[0]?.path).toBe('customFeeShares')
+    await problem(
+      await post({ ...postBody, customFeeShares: { host: 400_000, guest: 150_000 } }),
+      400,
+      'validation_failed',
+    )
+    await problem(await post({ ...postBody, feeSplit: 'host_pays' }), 400, 'validation_failed')
+  })
+
   test('members are not admins: 403 forbidden', async () => {
     await problem(
       await call('POST', `/v1/clubs/${host.id}/matches`, host.member, postBody),
@@ -221,7 +246,12 @@ describe('the match flow over HTTP', () => {
     const res = await call('GET', `/v1/match-posts/${shareToken}`)
     expect(res.status).toBe(200)
     const preview = MatchPostPublic.parse(await res.json())
-    expect(preview).toMatchObject({ id: matchId, hostClubName: 'host FC' })
+    expect(preview).toMatchObject({
+      id: matchId,
+      hostClubName: 'host FC',
+      // Known before anyone accepts: the guest sees what it will pay.
+      feeShares: { host: 350_000, guest: 150_000 },
+    })
     expect(JSON.stringify(preview)).not.toContain('0011001234567')
     await problem(await call('GET', `/v1/match-posts/xxxxxxxxxxxxxxxxxxxxxx`), 404, 'not_found')
 
@@ -374,7 +404,8 @@ describe('the match flow over HTTP', () => {
         await call('POST', `/v1/clubs/${guest.id}/matches/${matchId}/result/confirm`, guest.admin)
       ).json(),
     )
-    expect(done).toMatchObject({ status: 'played', feeShares: { host: 500_000, guest: 0 } })
+    // The host lost 1-2; the shares are the ones agreed in the post.
+    expect(done).toMatchObject({ status: 'played', feeShares: { host: 350_000, guest: 150_000 } })
     expect(done.deposits[0]!.status).toBe('refunded')
 
     const rated = await call(

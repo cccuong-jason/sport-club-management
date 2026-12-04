@@ -14,7 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { uuidv7 } from '../matches/domain/uuidv7'
-import { users } from './schema'
+import { clubs, users } from './schema'
 import { matchPosts } from './schema-matches'
 
 /*
@@ -264,3 +264,33 @@ export const SETTLEMENT_SHARED_TABLES = [
   'match_events',
   'settlement_waivers',
 ] as const
+
+/**
+ * Projection of flagged obligations (ADR 0031): one row while an obligation counts against
+ * its debtor (recorded overdue, still pending, not reported paid). It exists because a
+ * debtor's obligations from matches with other clubs are invisible under RLS in the
+ * transaction that changes one of them; team_reputations.obligations_overdue and
+ * oldest_overdue_at are recomputed from it. Public read (reputation); written only by a
+ * party of the obligation.
+ */
+export const teamUnpaidObligations = pgTable(
+  'team_unpaid_obligations',
+  {
+    obligationId: uuid('obligation_id').primaryKey(),
+    /** The debtor club. */
+    clubId: uuid('club_id')
+      .notNull()
+      .references(() => clubs.id, { onDelete: 'cascade' }),
+    overdueAt: ts('overdue_at').notNull(),
+  },
+  (t) => [
+    // Named explicitly: the generated name is longer than Postgres's 63 characters.
+    foreignKey({
+      name: 'team_unpaid_obligations_obligation_fk',
+      columns: [t.obligationId],
+      foreignColumns: [settlementObligations.id],
+    }).onDelete('cascade'),
+    // Count and oldest per debtor, under the reputation row lock.
+    index('team_unpaid_obligations_club_idx').on(t.clubId, t.overdueAt),
+  ],
+)

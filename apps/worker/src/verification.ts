@@ -1,4 +1,3 @@
-import type { PgBoss } from 'pg-boss'
 import type { ObservationField } from '@scm/contract'
 import {
   chainInterpreters,
@@ -15,18 +14,17 @@ import {
   type VenueMessenger,
 } from '@scm/core'
 import { pageToCandidates, type Extractor, type StoredDocument } from '@scm/crawler'
-import { SCHEDULE_TZ } from './queue'
+import { counters, JobError, type JobContext } from './scheduler'
 
 /*
- * Remote venue verification jobs (ADR 0028). One pg-boss queue runs a tick every ten
- * minutes in Asia/Ho_Chi_Minh: expire abandoned claims, time out unanswered inquiries
+ * Remote venue verification jobs (ADR 0028). The tick is the scheduler's
+ * `verification_tick` job (ADR 0031; every ten minutes in Asia/Ho_Chi_Minh): expire abandoned claims, time out unanswered inquiries
  * (scheduling retries), interpret new replies, queue venues worth asking and send what
  * is due inside the local send window. Every step is idempotent, so an overlapping or
  * repeated tick changes nothing twice.
  */
 
 export const VERIFICATION_QUEUE = 'venue-verification-tick'
-export const VERIFICATION_CRON = '*/10 * * * *'
 export const VERIFICATION_ACTOR: VenueActor = { kind: 'service', id: 'verification-worker' }
 
 /** Facts a venue's reply can answer (identity facts such as name or location are not). */
@@ -148,26 +146,15 @@ export async function runVerificationTick(deps: VerificationTickDeps) {
   return { ...result, failed }
 }
 
-/** The tick queue (one tick at a time) and its worker. */
-export async function registerVerification(
-  boss: PgBoss,
-  deps: VerificationTickDeps,
-  opts: { pollingIntervalSeconds?: number } = {},
-) {
-  const options = { policy: 'singleton' as const, retryLimit: 0, expireInSeconds: 15 * 60 }
-  if (!(await boss.getQueue(VERIFICATION_QUEUE))) {
-    await boss.createQueue(VERIFICATION_QUEUE, options)
+/**
+ * The scheduler handler: the tick's counters, flattened (`plan.queued`, `failed`). A tick
+ * with failed steps fails the run with `steps_failed`, after the other steps ran.
+ */
+export function verificationHandler(deps: Omit<VerificationTickDeps, 'now' | 'log'>) {
+  return async (ctx: JobContext) => {
+    const r = await runVerificationTick({ ...deps, now: ctx.now, log: ctx.log })
+    const result = counters(r)
+    if (r.failed.length > 0) throw new JobError('steps_failed', result)
+    return result
   }
-  await boss.work(
-    VERIFICATION_QUEUE,
-    { batchSize: 1, pollingIntervalSeconds: opts.pollingIntervalSeconds ?? 5 },
-    async () => {
-      await runVerificationTick(deps)
-    },
-  )
-}
-
-/** Every ten minutes, local time (long-running worker only). */
-export async function scheduleVerification(boss: PgBoss) {
-  await boss.schedule(VERIFICATION_QUEUE, VERIFICATION_CRON, {}, { tz: SCHEDULE_TZ })
 }

@@ -24,6 +24,7 @@ export const DomainEventCode = z.enum([
   'match.result_confirmation_due',
   'venue.status_changed',
   'obligation.overdue',
+  'settlement.obligation_overdue',
 ])
 export type DomainEventCode = z.infer<typeof DomainEventCode>
 
@@ -80,6 +81,22 @@ export const DomainEventParams = {
     /** Integer VND. */
     amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     dueAt: IsoInstant,
+  }),
+  /**
+   * A club-to-club settlement obligation (ADR 0026) passed its due time unpaid and the
+   * deadline sweeper recorded it overdue (ADR 0031). Audience: both clubs of the match.
+   */
+  'settlement.obligation_overdue': z.object({
+    obligationId: Id,
+    matchId: Id,
+    hostClubId: Id,
+    guestClubId: Id,
+    debtorClubId: Id,
+    creditorClubId: Id,
+    /** Integer VND. */
+    amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    dueAt: IsoInstant,
+    overdueAt: IsoInstant,
   }),
 } satisfies Record<DomainEventCode, z.ZodObject>
 

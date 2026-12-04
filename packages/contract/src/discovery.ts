@@ -220,7 +220,17 @@ export type OpenMatchResponse = z.input<typeof OpenMatchResponse>
 // ---------------------------------------------------------------------------
 // Opponent suggestions
 
-export const SuggestionReason = z.enum(['level_match', 'nearby', 'reliable', 'recently_active'])
+/**
+ * Why a club is suggested. `unpaid_obligation` is a warning, not a recommendation: the club
+ * has settlement obligations unpaid past due, which lowers its score (ADR 0031).
+ */
+export const SuggestionReason = z.enum([
+  'level_match',
+  'nearby',
+  'reliable',
+  'recently_active',
+  'unpaid_obligation',
+])
 export type SuggestionReason = z.infer<typeof SuggestionReason>
 
 export const OpponentQuery = z.object({
@@ -243,6 +253,11 @@ export const OpponentSuggestion = z.object({
     noShowRate: z.number().min(0).max(1).nullable(),
     lateCancelRate: z.number().min(0).max(1).nullable(),
     lowSample: z.boolean(),
+  }),
+  /** Settlement obligations unpaid past due (public reputation, ADR 0031). */
+  settlement: z.object({
+    unpaidObligationsCount: z.number().int().nonnegative(),
+    oldestOverdueDays: z.number().int().nonnegative().nullable(),
   }),
   /** Day precision. */
   lastActiveOn: z.iso.date().nullable(),

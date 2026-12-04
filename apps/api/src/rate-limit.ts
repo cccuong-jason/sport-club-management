@@ -1,26 +1,14 @@
 import type { Context } from 'hono'
+import { pgRateLimiter, type Database, type RateDecision, type RateLimiter } from '@scm/core'
 import { HttpProblem } from './problem'
 
-/** What one request costs against a key's budget. */
-export type RateDecision = {
-  allowed: boolean
-  limit: number
-  remaining: number
-  /** Milliseconds until the window resets. */
-  resetMs: number
-}
+export type { RateDecision, RateLimiter } from '@scm/core'
 
 /**
- * Per-key request budget. The in-memory limiter below is per process; behind several API
- * instances use a shared store (Redis, or Postgres) with the same interface (ADR 0027).
- */
-export interface RateLimiter {
-  take(key: string, now: number): RateDecision
-}
-
-/**
- * Fixed-window counter per key. Old windows are dropped lazily, and the map is capped
- * (oldest keys evicted first) so a flood of distinct keys cannot grow memory unbounded.
+ * Fixed-window counter per key, in process memory: for tests and an API without a
+ * database. Several instances need the shared limiter below. Old windows are dropped
+ * lazily, and the map is capped (oldest keys evicted first) so a flood of distinct keys
+ * cannot grow memory unbounded.
  */
 export function fixedWindowLimiter(opts: {
   limit: number
@@ -30,7 +18,7 @@ export function fixedWindowLimiter(opts: {
   const maxKeys = opts.maxKeys ?? 50_000
   const windows = new Map<string, { start: number; count: number }>()
   return {
-    take(key, now) {
+    async take(key, now) {
       let w = windows.get(key)
       if (!w || now - w.start >= opts.windowMs) {
         windows.delete(key)
@@ -51,6 +39,17 @@ export function fixedWindowLimiter(opts: {
       }
     },
   }
+}
+
+/**
+ * The shared limiter (ADR 0031): a sliding-window counter in Postgres, so every API
+ * instance draws from one budget per caller. Keys are stored hashed.
+ */
+export function sharedLimiter(
+  db: Database,
+  opts: { scope: string; limit: number; windowMs: number },
+): RateLimiter {
+  return pgRateLimiter(db, opts)
 }
 
 /** Signed-in users get their own budget; anonymous callers share one per address. */

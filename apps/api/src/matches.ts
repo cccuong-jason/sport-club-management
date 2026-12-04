@@ -236,7 +236,7 @@ export function mountMatchRoutes(app: Hono, deps: MatchDeps) {
     getTeamReputation: async (c) => {
       const who = await caller(c)
       const p = r.getTeamReputation.params.parse(c.req.param())
-      return send(c, TeamReputation, await getTeamReputation(db(), who, p.clubId))
+      return send(c, TeamReputation, await getTeamReputation(db(), who, p.clubId, deps.now()))
     },
   }
 

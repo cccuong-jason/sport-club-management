@@ -15,6 +15,7 @@ import { levelRange } from '../domain/level'
 import { compareSuggestions, evaluateOpponent } from '../domain/opponents'
 import { MIN_RADIUS_M, parseLimit } from '../domain/query'
 import { reliabilityOf, storedLevelOf, viewerLevel, type ReputationRow } from './open-matches'
+import { overdueDays } from '../../matches/repository/reputation'
 import { toDate, toNum } from './tx'
 
 type CandidateRow = ReputationRow & {
@@ -24,6 +25,8 @@ type CandidateRow = ReputationRow & {
   pitch_types: string[] | string
   dist: number
   last_active: Date | string | null
+  obligations_overdue: number | string | null
+  oldest_overdue_at: Date | string | null
 }
 
 function textArray(v: string[] | string): string[] {
@@ -90,7 +93,8 @@ export async function suggestOpponents(
             (select max(m.created_at) from match_posts m
               where m.club_id = p.club_id and m.status = 'open' and m.visibility = 'public')) as last_active,
           r.rating, r.rating_deviation, r.volatility, r.rated_matches, r.last_rated_at,
-          r.weight_total, r.weight_no_show, r.weight_late_cancel, r.matches
+          r.weight_total, r.weight_no_show, r.weight_late_cancel, r.matches,
+          r.obligations_overdue, r.oldest_overdue_at
         from club_discovery_profiles p
           cross join home
           join clubs c on c.id = p.club_id
@@ -111,6 +115,10 @@ export async function suggestOpponents(
       const rel = reliabilityOf(r)
       const lastActive = toDate(r.last_active)
       const distanceM = toNum(r.dist)
+      const unpaid = {
+        count: r.obligations_overdue === null ? 0 : toNum(r.obligations_overdue),
+        oldestOverdueAt: toDate(r.oldest_overdue_at),
+      }
       const e = evaluateOpponent(
         {
           distanceM,
@@ -123,6 +131,7 @@ export async function suggestOpponents(
           },
           reliability: rel,
           lastActiveAt: lastActive,
+          unpaid,
         },
         now,
         config.opponent,
@@ -144,6 +153,10 @@ export async function suggestOpponents(
           provisional: level.provisional,
         },
         reliability: rel,
+        settlement: {
+          unpaidObligationsCount: unpaid.count,
+          oldestOverdueDays: overdueDays(unpaid.count > 0 ? unpaid.oldestOverdueAt : null, now),
+        },
         lastActiveOn: lastActive ? lastActive.toISOString().slice(0, 10) : null,
         score: Math.round(e.score * 10000) / 10000,
         reasons: e.reasons,

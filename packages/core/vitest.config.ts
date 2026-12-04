@@ -19,6 +19,7 @@ export default defineConfig({
         'src/sms/providers/**',
         'src/sms/provider.ts',
         'src/sms/env.ts',
+        'src/ops/domain/**',
       ],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
     },

@@ -15,6 +15,7 @@ import {
   runVerificationTick,
   VERIFICATION_ACTOR,
   VERIFICATION_QUEUE,
+  verificationHandler,
 } from '../src/verification'
 
 /* The verification tick on PGlite: plan, send, time out, interpret; and through pg-boss. */
@@ -147,6 +148,34 @@ describe('verification tick', () => {
       code: 'Error',
     })
     expect(JSON.stringify(events)).not.toContain('boom')
+  })
+
+  test('as a scheduler job, a tick with a failed step fails with its counters', async () => {
+    const r = await start(fakeMessenger())
+    const broken: VenueMessenger = {
+      id: 'broken',
+      supports: () => {
+        throw new Error('boom')
+      },
+      send: async () => ({ ok: true, providerMessageId: 'x' }),
+    }
+    const ctx = { now: () => NOON, signal: new AbortController().signal, log: () => {} }
+    const failing = verificationHandler({
+      db: r.db,
+      messenger: broken,
+      interpreter: replyInterpreter(null),
+    })
+    await expect(failing(ctx)).rejects.toMatchObject({
+      name: 'JobError',
+      code: 'steps_failed',
+      result: { failed: 1, 'claims.expired': 0 },
+    })
+    const ok = verificationHandler({
+      db: r.db,
+      messenger: fakeMessenger(),
+      interpreter: replyInterpreter(null),
+    })
+    await expect(ok(ctx)).resolves.toMatchObject({ failed: 0, 'plan.queued': 0 })
   })
 
   test('the pg-boss queue runs a tick', async () => {
