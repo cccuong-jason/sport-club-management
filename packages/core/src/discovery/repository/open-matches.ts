@@ -11,7 +11,7 @@ import { withClub, type Database, type Tx } from '../../db/client'
 import type { ClubContext } from '../../domain/context'
 import { REPUTATION, reliabilityRates } from '../../matches/domain/reputation'
 import { MATCH_RULES } from '../../matches/domain/rules'
-import { acceptBy } from '../../matches/domain/state-machine'
+import { acceptBy, feeShares } from '../../matches/domain/state-machine'
 import { rowsOf } from '../../venue-truth/repository/tx'
 import { DEFAULT_DISCOVERY_CONFIG, type DiscoveryConfig } from '../domain/config'
 import { decodeCursor, encodeCursor, fingerprint } from '../domain/cursor'
@@ -126,6 +126,8 @@ type PostRow = ReputationRow & {
   level_max: number
   fee_split: OpenMatchItem['post']['feeSplit']
   pitch_fee: number | string | null
+  host_fee_share: number | string | null
+  guest_fee_share: number | string | null
   deposit_amount: number | string
   late_cancel_hours: number
   visibility: 'public'
@@ -235,7 +237,8 @@ export async function searchOpenMatches(
       await tx.execute(sql`
         select m.id, ${dist} as dist, m.share_token, m.status, m.club_id, m.host_club_name, m.venue_id,
           m.venue_name, m.venue_address, m.venue_lat, m.venue_lng, m.starts_at, m.ends_at, m.pitch_type,
-          m.level_min, m.level_max, m.fee_split, m.pitch_fee, m.deposit_amount,
+          m.level_min, m.level_max, m.fee_split, m.pitch_fee, m.host_fee_share, m.guest_fee_share,
+          m.deposit_amount,
           m.late_cancel_hours, m.visibility, m.note, ${startKey} as k_start, ${REP_COLUMNS}
         from match_posts m left join team_reputations r on r.club_id = m.club_id
         where ${sql.join(where, sql` and `)}
@@ -299,6 +302,13 @@ function toItem(
       levelMax: toNum(r.level_max),
       feeSplit: r.fee_split,
       pitchFee: r.pitch_fee === null ? null : toNum(r.pitch_fee),
+      feeShares: feeShares(
+        r.fee_split,
+        r.pitch_fee === null ? null : toNum(r.pitch_fee),
+        r.host_fee_share !== null && r.guest_fee_share !== null
+          ? { host: toNum(r.host_fee_share), guest: toNum(r.guest_fee_share) }
+          : null,
+      ),
       depositAmount: toNum(r.deposit_amount),
       lateCancelHours: toNum(r.late_cancel_hours),
       visibility: r.visibility,

@@ -25,7 +25,7 @@ import {
 } from '@scm/core'
 import type { Authenticator, Caller } from './auth'
 import { HttpProblem } from './problem'
-import { enforce, fixedWindowLimiter, rateKey, type RateLimiter } from './rate-limit'
+import { enforce, fixedWindowLimiter, rateKey, sharedLimiter, type RateLimiter } from './rate-limit'
 
 export type DiscoveryDeps = {
   db: Database | null
@@ -36,10 +36,25 @@ export type DiscoveryDeps = {
 }
 
 /** Anonymous: 60 searches a minute per address. Signed in: 120 a minute per user. */
-export const defaultDiscoveryLimiters = () => ({
-  anonymous: fixedWindowLimiter({ limit: 60, windowMs: 60_000 }),
-  user: fixedWindowLimiter({ limit: 120, windowMs: 60_000 }),
-})
+export const DISCOVERY_LIMITS = {
+  anonymous: { limit: 60, windowMs: 60_000 },
+  user: { limit: 120, windowMs: 60_000 },
+} as const
+
+/** Shared budgets when there is a database, per-process ones otherwise. */
+export const defaultDiscoveryLimiters = (db: Database | null = null) =>
+  db
+    ? {
+        anonymous: sharedLimiter(db, {
+          scope: 'discovery:anonymous',
+          ...DISCOVERY_LIMITS.anonymous,
+        }),
+        user: sharedLimiter(db, { scope: 'discovery:user', ...DISCOVERY_LIMITS.user }),
+      }
+    : {
+        anonymous: fixedWindowLimiter(DISCOVERY_LIMITS.anonymous),
+        user: fixedWindowLimiter(DISCOVERY_LIMITS.user),
+      }
 
 /** Public search results: shared caches may keep them briefly (the data changes slowly). */
 export const PUBLIC_SEARCH_CACHE = 'public, max-age=30, s-maxage=60, stale-while-revalidate=120'
@@ -77,7 +92,7 @@ function send<S extends z.ZodType>(c: Context, schema: S, value: unknown) {
 }
 
 export function mountDiscoveryRoutes(app: Hono, deps: DiscoveryDeps) {
-  const limiters = deps.limiters ?? defaultDiscoveryLimiters()
+  const limiters = deps.limiters ?? defaultDiscoveryLimiters(deps.db ?? null)
   const db = (): Database => {
     if (!deps.db) throw new HttpProblem('internal', 'Database is not configured')
     return deps.db
@@ -95,7 +110,7 @@ export function mountDiscoveryRoutes(app: Hono, deps: DiscoveryDeps) {
     const who = header ? await deps.auth.authenticate(header) : null
     enforce(
       c,
-      (who ? limiters.user : limiters.anonymous).take(
+      await (who ? limiters.user : limiters.anonymous).take(
         rateKey(c, who?.userId ?? null),
         deps.now().getTime(),
       ),
@@ -104,7 +119,9 @@ export function mountDiscoveryRoutes(app: Hono, deps: DiscoveryDeps) {
 
   async function club(c: Context, limited: boolean): Promise<ClubContext> {
     const who = await caller(c)
-    if (limited) enforce(c, limiters.user.take(rateKey(c, who.userId), deps.now().getTime()))
+    if (limited) {
+      enforce(c, await limiters.user.take(rateKey(c, who.userId), deps.now().getTime()))
+    }
     const clubId = c.req.param('clubId') ?? ''
     const { ctx } = await resolveClubContext(db(), who, clubId)
     if (!ctx || ctx.clubId !== clubId) throw new HttpProblem('not_found')

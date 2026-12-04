@@ -46,7 +46,8 @@ import {
 } from '../domain/settlement'
 import { isTerminal, settledDepositStatus, type TerminalStatus } from '../domain/state-machine'
 import { buildVietQr } from '../domain/vietqr'
-import { recordSettlementDelta, removeReliability } from './reputation'
+import { publishObligationOverdue } from '../../notifications/producers/settlement'
+import { recordSettlementDelta, removeReliability, type UnpaidObligationChange } from './reputation'
 import { isUniqueViolation, withMatchClub } from './tx'
 
 type PostRow = typeof matchPosts.$inferSelect
@@ -471,7 +472,16 @@ export async function applyObligationCommand(
   })
   const delta = settlementReputationDelta(before, d.next)
   if (delta.overdue !== 0 || delta.settled !== 0 || delta.settledLate !== 0) {
-    await recordSettlementDelta(tx, row.debtorClubId, delta)
+    const change: UnpaidObligationChange | null =
+      delta.overdue === 1
+        ? { type: 'flagged', obligationId: row.id, overdueAt: d.next.overdueAt ?? now }
+        : delta.overdue === -1
+          ? { type: 'cleared', obligationId: row.id }
+          : null
+    await recordSettlementDelta(tx, row.debtorClubId, delta, change)
+  }
+  if (d.event === 'settlement_obligation_overdue') {
+    await publishObligationOverdue(tx, updated, d.next.overdueAt ?? now)
   }
   return updated
 }

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { describeConfig, loadEnv } from '../src/env'
+import { effectiveJobs, memoryRetentionArchive } from '@scm/core'
+import { describeConfig, jobSwitches, loadEnv, retentionConfig } from '../src/env'
+import { ArchiveConfigError, retentionArchiveFromEnv } from '../src/jobs'
 
 const SECRET = 'sk-secret-value-not-real'
 
@@ -24,6 +26,18 @@ describe('worker env', () => {
         smsPerUserPerDay: 4,
         smsDailyBudget: 300,
         email: false,
+      },
+      scheduler: true,
+      jobsDisabled: [],
+      jobCrons: {},
+      retention: {
+        eventsDays: 395,
+        attemptsDays: 90,
+        deliveriesDays: 90,
+        jobRunsDays: 30,
+        batchSize: 1000,
+        maxBatches: 100,
+        archive: 'off',
       },
     })
     expect(e.MATCH_SWEEP_CRON).toBe('* * * * *')
@@ -123,5 +137,146 @@ describe('worker env', () => {
     } catch (e) {
       expect((e as Error).message).not.toContain(SECRET)
     }
+  })
+
+  describe('scheduler switches', () => {
+    const base = { DATABASE_URL: 'pglite://memory' }
+
+    test('defaults: every job on with its default cron', () => {
+      const s = jobSwitches(loadEnv(base))
+      expect(s).toEqual({ scheduler: true, disabled: [], crons: { match_sweep: '* * * * *' } })
+      expect(effectiveJobs(s).every((j) => j.enabled)).toBe(true)
+    })
+
+    test('JOBS_DISABLED and the older flags switch jobs off, without duplicates', () => {
+      const s = jobSwitches(
+        loadEnv({
+          ...base,
+          JOBS_DISABLED: ' retention, match_sweep ,retention',
+          MATCH_SWEEPER: 'false',
+          VERIFICATION_SCHEDULE: '0',
+          NOTIFICATIONS: 'false',
+        }),
+      )
+      expect([...s.disabled].sort()).toEqual([
+        'match_sweep',
+        'notify_deliver',
+        'notify_dispatch',
+        'notify_sweep',
+        'retention',
+        'verification_tick',
+      ])
+      const enabled = effectiveJobs(s)
+        .filter((j) => j.enabled)
+        .map((j) => j.name)
+      expect(enabled.sort()).toEqual([
+        'discovery_refresh',
+        'rate_limit_cleanup',
+        'venue_truth_recompute',
+      ])
+    })
+
+    test('SCHEDULER=false disables every job', () => {
+      const s = jobSwitches(loadEnv({ ...base, SCHEDULER: 'false' }))
+      expect(s.scheduler).toBe(false)
+      expect(effectiveJobs(s).some((j) => j.enabled)).toBe(false)
+      expect(describeConfig(loadEnv({ ...base, SCHEDULER: 'false' })).scheduler).toBe(false)
+    })
+
+    test('JOB_CRONS overrides crons; it wins over MATCH_SWEEP_CRON', () => {
+      const e = loadEnv({
+        ...base,
+        MATCH_SWEEP_CRON: '*/2 * * * *',
+        JOB_CRONS: 'retention=0 4 * * *; match_sweep = */3  * * * *',
+      })
+      expect(jobSwitches(e).crons).toEqual({ match_sweep: '*/3 * * * *', retention: '0 4 * * *' })
+      const jobs = effectiveJobs(jobSwitches(e))
+      expect(jobs.find((j) => j.name === 'retention')?.cron).toBe('0 4 * * *')
+      expect(jobs.find((j) => j.name === 'discovery_refresh')?.cron).toBe('*/15 * * * *')
+      expect(jobSwitches(loadEnv({ ...base, MATCH_SWEEP_CRON: '*/2 * * * *' })).crons).toEqual({
+        match_sweep: '*/2 * * * *',
+      })
+    })
+
+    test.each([
+      ['JOBS_DISABLED', 'retention,backups'],
+      ['JOB_CRONS', 'backups=0 1 * * *'],
+      ['JOB_CRONS', 'retention=often'],
+      ['JOB_CRONS', 'retention=0 1 * * *;retention=0 2 * * *'],
+      ['JOB_CRONS', 'retention'],
+    ])('%s=%s is refused, naming only the variable', (name, value) => {
+      expect(() => loadEnv({ ...base, [name]: value })).toThrow(
+        new RegExp(`^Invalid worker configuration: ${name}$`),
+      )
+    })
+  })
+
+  describe('retention', () => {
+    const base = { DATABASE_URL: 'pglite://memory' }
+
+    test('days come from the environment; the batch sizes stay', () => {
+      const e = loadEnv({
+        ...base,
+        RETENTION_EVENTS_DAYS: '400',
+        RETENTION_ATTEMPTS_DAYS: '30',
+        RETENTION_DELIVERIES_DAYS: '60',
+        RETENTION_JOB_RUNS_DAYS: '7',
+      })
+      expect(retentionConfig(e)).toEqual({
+        eventsDays: 400,
+        attemptsDays: 30,
+        deliveriesDays: 60,
+        jobRunsDays: 7,
+        batchSize: 1000,
+        maxBatches: 100,
+      })
+      expect(() => loadEnv({ ...base, RETENTION_JOB_RUNS_DAYS: '0' })).toThrow(
+        /RETENTION_JOB_RUNS_DAYS/,
+      )
+      expect(() => loadEnv({ ...base, RETENTION_ARCHIVE: 's3' })).toThrow(/RETENTION_ARCHIVE/)
+    })
+
+    test('the archive is off by default, on disk or in R2', () => {
+      expect(retentionArchiveFromEnv(loadEnv(base))).toBeNull()
+      expect(retentionArchiveFromEnv(loadEnv({ ...base, RETENTION_ARCHIVE: '' }))).toBeNull()
+      const disk = retentionArchiveFromEnv(
+        loadEnv({
+          ...base,
+          RETENTION_ARCHIVE: 'disk',
+          RETENTION_ARCHIVE_DIR: '/tmp/never-written',
+        }),
+      )
+      expect(typeof disk?.put).toBe('function')
+      expect(typeof memoryRetentionArchive().put).toBe('function')
+      const r2 = retentionArchiveFromEnv(
+        loadEnv({
+          ...base,
+          RETENTION_ARCHIVE: 'r2',
+          RETENTION_R2_BUCKET: 'scm-retention',
+          CRAWL_R2_ENDPOINT: 'https://r2.example.test',
+          CRAWL_R2_ACCESS_KEY_ID: SECRET,
+          CRAWL_R2_SECRET_ACCESS_KEY: SECRET,
+        }),
+      )
+      expect(typeof r2?.put).toBe('function')
+    })
+
+    test('R2 without its bucket or keys fails with a code, never a value', () => {
+      const e = loadEnv({
+        ...base,
+        RETENTION_ARCHIVE: 'r2',
+        CRAWL_R2_ENDPOINT: 'https://r2.example.test',
+        CRAWL_R2_ACCESS_KEY_ID: SECRET,
+      })
+      expect(() => retentionArchiveFromEnv(e)).toThrow(ArchiveConfigError)
+      try {
+        retentionArchiveFromEnv(e)
+      } catch (err) {
+        expect(err).toMatchObject({ code: 'retention_archive_not_configured' })
+        expect(String(err)).not.toContain(SECRET)
+      }
+      expect(describeConfig(e).retention.archive).toBe('r2')
+      expect(JSON.stringify(describeConfig(e))).not.toContain(SECRET)
+    })
   })
 })

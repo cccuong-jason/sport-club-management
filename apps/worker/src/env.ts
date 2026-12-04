@@ -1,5 +1,13 @@
 import { z } from 'zod'
-import { channelsFromEnv } from '@scm/core'
+import type { JobName } from '@scm/contract'
+import {
+  channelsFromEnv,
+  DEFAULT_RETENTION,
+  JobConfigError,
+  parseJobCrons,
+  parseJobList,
+  type JobSwitches,
+} from '@scm/core'
 import { DEFAULT_LIMITS } from '@scm/crawler'
 
 /*
@@ -38,6 +46,21 @@ const optionalUrl = z
   .union([z.literal(''), z.url({ protocol: /^https?$/ })])
   .optional()
   .transform((v) => (v ? v : undefined))
+
+/** A core parser as a field: its error code goes into the issue, the value never does. */
+const parsed = <T>(parse: (raw: string | undefined) => T) =>
+  z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      try {
+        return parse(v)
+      } catch (e) {
+        if (!(e instanceof JobConfigError)) throw e
+        ctx.addIssue({ code: 'custom', message: e.code })
+        return z.NEVER
+      }
+    })
 
 export const WorkerEnv = z.object({
   DATABASE_URL: z.string().regex(/^(postgres(ql)?|pglite):\/\//, 'postgres:// or pglite://'),
@@ -91,6 +114,24 @@ export const WorkerEnv = z.object({
   POSTMARK_SERVER_TOKEN: optionalString,
   NOTIFY_EMAIL_FROM: optionalString,
   POSTMARK_MESSAGE_STREAM: optionalString,
+  // The scheduler (ADR 0031): every periodic job, each with a lease and a run log.
+  SCHEDULER: flag(true),
+  /** Comma list of job names to switch off. */
+  JOBS_DISABLED: parsed(parseJobList),
+  /** `name=cron;name=cron`, five fields, Asia/Ho_Chi_Minh. */
+  JOB_CRONS: parsed(parseJobCrons),
+  RETENTION_EVENTS_DAYS: positiveInt(DEFAULT_RETENTION.eventsDays),
+  RETENTION_ATTEMPTS_DAYS: positiveInt(DEFAULT_RETENTION.attemptsDays),
+  RETENTION_DELIVERIES_DAYS: positiveInt(DEFAULT_RETENTION.deliveriesDays),
+  RETENTION_JOB_RUNS_DAYS: positiveInt(DEFAULT_RETENTION.jobRunsDays),
+  /** Where deleted rows are archived first: off (default), disk or r2. */
+  RETENTION_ARCHIVE: z
+    .enum(['off', 'disk', 'r2', ''])
+    .optional()
+    .transform((v) => v || 'off'),
+  RETENTION_ARCHIVE_DIR: optionalString,
+  /** Private bucket; endpoint and credentials are the CRAWL_R2_* ones. */
+  RETENTION_R2_BUCKET: optionalString,
 })
 export type WorkerEnv = z.infer<typeof WorkerEnv>
 
@@ -102,6 +143,34 @@ export function loadEnv(env: NodeJS.ProcessEnv): WorkerEnv {
     throw new Error(`Invalid worker configuration: ${names.join(', ')}`)
   }
   return r.data
+}
+
+/**
+ * The scheduler's switches. The older per-job flags keep working: each one that is off
+ * disables its jobs, and MATCH_SWEEP_CRON is the sweeper's cron unless JOB_CRONS sets it.
+ */
+export function jobSwitches(e: WorkerEnv): JobSwitches {
+  const disabled = new Set<JobName>(e.JOBS_DISABLED)
+  if (!e.MATCH_SWEEPER) disabled.add('match_sweep')
+  if (!e.VERIFICATION_SCHEDULE) disabled.add('verification_tick')
+  if (!e.NOTIFICATIONS) {
+    disabled.add('notify_dispatch').add('notify_deliver').add('notify_sweep')
+  }
+  return {
+    scheduler: e.SCHEDULER,
+    disabled: [...disabled],
+    crons: { match_sweep: e.MATCH_SWEEP_CRON, ...e.JOB_CRONS },
+  }
+}
+
+export function retentionConfig(e: WorkerEnv) {
+  return {
+    ...DEFAULT_RETENTION,
+    eventsDays: e.RETENTION_EVENTS_DAYS,
+    attemptsDays: e.RETENTION_ATTEMPTS_DAYS,
+    deliveriesDays: e.RETENTION_DELIVERIES_DAYS,
+    jobRunsDays: e.RETENTION_JOB_RUNS_DAYS,
+  }
 }
 
 /** What is configured, safe to print. */
@@ -122,5 +191,9 @@ export function describeConfig(e: WorkerEnv) {
       runDeadlineMinutes: e.CRAWL_RUN_DEADLINE_MINUTES,
     },
     notifications: e.NOTIFICATIONS ? channelsFromEnv(e).describe : false,
+    scheduler: e.SCHEDULER,
+    jobsDisabled: jobSwitches(e).disabled,
+    jobCrons: e.JOB_CRONS,
+    retention: { ...retentionConfig(e), archive: e.RETENTION_ARCHIVE },
   }
 }

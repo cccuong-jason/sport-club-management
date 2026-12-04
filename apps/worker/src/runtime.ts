@@ -1,13 +1,16 @@
 import { fileURLToPath } from 'node:url'
 import { PgBoss, fromPglite } from 'pg-boss'
+import type { JobName } from '@scm/contract'
 import {
   channelsFromEnv,
   createDatabase,
+  effectiveJobs,
   localStorage,
   messengerFromEnv,
   s3Storage,
   type ChannelRegistry,
   type Database,
+  type RetentionArchive,
   type VenueMessenger,
 } from '@scm/core'
 import { migratePglite } from '@scm/core/migrate'
@@ -33,11 +36,14 @@ import {
   type IngestSink,
   type PipelineLimits,
 } from '@scm/crawler'
-import type { WorkerEnv } from './env'
-import { startNotifications } from './notify'
+import { jobSwitches, retentionConfig, type WorkerEnv } from './env'
+import { coreJobHandlers, retentionArchiveFromEnv } from './jobs'
+import { startMatchItems } from './match-sweeper'
+import { notifyHandlers, startNotifications } from './notify'
 import { bossEnqueuer, createQueues, registerWorkers } from './queue'
+import { createScheduler } from './scheduler'
 import { pgCrawlStore, pgHostLimiter, storageBlobStore } from './store'
-import { registerVerification, replyInterpreter } from './verification'
+import { replyInterpreter, verificationHandler } from './verification'
 
 export type RuntimeOptions = {
   /** Outbound fetch for sources (tests replay fixtures through it). */
@@ -49,15 +55,19 @@ export type RuntimeOptions = {
   /** Snapshot store; default from env (R2 or disk), in memory for dry runs. */
   blobs?: BlobStore
   limits?: Partial<PipelineLimits>
-  /** Cron schedules (long-running worker only). */
+  /** Install the scheduler's cron entries (long-running worker only). */
   schedules?: boolean
   pollingIntervalSeconds?: number
   /** Outbound venue messages; default from env (Zalo ZNS, or none). */
   messenger?: VenueMessenger
   /** Notification channels; default from env (fakes in tests). */
   channels?: ChannelRegistry
-  /** Clock for the notification jobs (tests). */
+  /** Retention archive; default from env (RETENTION_ARCHIVE). */
+  archive?: RetentionArchive | null
+  /** Clock for the scheduled jobs (tests). */
   now?: () => Date
+  /** Lease holder name (tests run two schedulers in one process). */
+  holder?: string
   log?: (event: Record<string, unknown>) => void
 }
 
@@ -195,20 +205,48 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
       ZALO_ZNS_ACCESS_TOKEN: env.ZALO_ZNS_ACCESS_TOKEN,
       ZALO_ZNS_TEMPLATES: env.ZALO_ZNS_TEMPLATES,
     }).messenger
-  await registerVerification(
-    boss,
-    { db, messenger, interpreter: replyInterpreter(llm), log },
-    { pollingIntervalSeconds: opts.pollingIntervalSeconds },
-  )
+  const polling = { pollingIntervalSeconds: opts.pollingIntervalSeconds }
+  const sweeper = await startMatchItems(boss, db, { now: opts.now, log, ...polling })
   const fromEnv = env.NOTIFICATIONS ? channelsFromEnv(env) : null
+  // Handlers may queue other jobs; they only run after start(), when the scheduler exists.
+  const kick = (job: JobName) => scheduler.kick(job)
+  const scheduler = createScheduler({
+    db,
+    boss,
+    jobs: effectiveJobs(jobSwitches(env)),
+    handlers: {
+      ...coreJobHandlers({
+        db,
+        sweeper,
+        retention: retentionConfig(env),
+        archive: opts.archive === undefined ? retentionArchiveFromEnv(env) : opts.archive,
+        kick,
+      }),
+      verification_tick: verificationHandler({
+        db,
+        messenger,
+        interpreter: replyInterpreter(llm),
+      }),
+      ...(fromEnv
+        ? notifyHandlers(db, boss, {
+            channels: opts.channels ?? fromEnv.channels,
+            smsCaps: fromEnv.smsCaps,
+            kick,
+          })
+        : {}),
+    },
+    holder: opts.holder,
+    now: opts.now,
+    log,
+  })
+  await scheduler.start({ schedule: opts.schedules ?? false, ...polling })
   const notify = fromEnv
     ? await startNotifications(db, boss, {
-        channels: opts.channels ?? fromEnv.channels,
-        smsCaps: fromEnv.smsCaps,
+        kick,
         tickSeconds: env.NOTIFY_TICK_SECONDS,
-        pollingIntervalSeconds: opts.pollingIntervalSeconds,
         now: opts.now,
         log,
+        ...polling,
       })
     : null
 
@@ -217,6 +255,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     boss,
     store,
     pipeline,
+    scheduler,
     areas,
     dryRunSink: dry,
     async stop() {

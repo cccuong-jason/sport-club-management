@@ -78,4 +78,15 @@ export const SAMPLE_PARAMS: Record<DomainEventCode, unknown> = {
     dueAt: NOW.toISOString(),
   },
   'match.result_confirmed': { ...parties, outcome: 'played', hostScore: 3, guestScore: 1 },
+  'settlement.obligation_overdue': {
+    obligationId: DEPOSIT,
+    matchId: MATCH,
+    hostClubId: HOST,
+    guestClubId: GUEST,
+    debtorClubId: HOST,
+    creditorClubId: GUEST,
+    amount: 600_000,
+    dueAt: NOW.toISOString(),
+    overdueAt: NOW.toISOString(),
+  },
 }

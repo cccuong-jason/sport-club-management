@@ -11,6 +11,8 @@ export type OpponentInput = {
   candidate: { rating: number; interval: Interval; provisional: boolean }
   reliability: { matches: number; noShowRate: number | null; lateCancelRate: number | null }
   lastActiveAt: Date | null
+  /** Settlement obligations unpaid past due (ADR 0031); absent means none. */
+  unpaid?: { count: number; oldestOverdueAt: Date | null }
 }
 
 export type OpponentExclusion = 'too_far' | 'level_mismatch' | 'unreliable' | 'inactive'
@@ -20,7 +22,32 @@ export type OpponentEvaluation = {
   exclusions: OpponentExclusion[]
   score: number
   parts: { level: number; distance: number; reliability: number; activity: number }
+  /** Share of the score taken off for unpaid obligations (0 when none). */
+  penalty: number
   reasons: SuggestionReason[]
+}
+
+const WEEK_MS = 7 * DAY_MS
+
+const unpaidCount = (u: OpponentInput['unpaid']) =>
+  u && Number.isFinite(u.count) ? Math.max(0, Math.floor(u.count)) : 0
+
+/**
+ * Penalty for unpaid obligations (ADR 0031), in 0..max. Zero without any; otherwise
+ * base + perExtra per obligation beyond the first + perWeek per (fractional) week since
+ * the oldest went overdue. Never decreases with more obligations or an older one.
+ */
+export function unpaidPenalty(
+  unpaid: OpponentInput['unpaid'],
+  now: Date,
+  c: OpponentConfig['unpaidPenalty'] = DEFAULT_DISCOVERY_CONFIG.opponent.unpaidPenalty,
+): number {
+  const count = unpaidCount(unpaid)
+  if (count <= 0) return 0
+  const weeks = unpaid?.oldestOverdueAt
+    ? Math.max(0, (now.getTime() - unpaid.oldestOverdueAt.getTime()) / WEEK_MS)
+    : 0
+  return Math.min(c.max, Math.max(0, c.base + c.perExtra * (count - 1) + c.perWeek * weeks))
 }
 
 const clamp01 = (x: number) => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0)
@@ -37,6 +64,8 @@ function knownReliability(r: OpponentInput['reliability'], c: OpponentConfig) {
  *   Monotonic: closer, a smaller rating gap, fewer no-shows or late cancels, or more
  *   recent activity is never worse, all else equal (property-tested).
  * - Reasons: level_match, nearby, reliable, recently_active.
+ * - Unpaid obligations (ADR 0031): never excluded, but the score is multiplied by
+ *   1 - unpaidPenalty(), `unpaid_obligation` is added and `reliable` is withheld.
  */
 export function evaluateOpponent(
   o: OpponentInput,
@@ -68,20 +97,29 @@ export function evaluateOpponent(
     reasons.push('level_match')
   }
   if (o.distanceM <= c.nearbyM) reasons.push('nearby')
-  if (known && noShow <= c.reliableMaxNoShowRate && lateCancel <= c.reliableMaxLateCancelRate) {
+  const penalty = unpaidPenalty(o.unpaid, now, c.unpaidPenalty)
+  const hasUnpaid = unpaidCount(o.unpaid) > 0
+  if (
+    known &&
+    !hasUnpaid &&
+    noShow <= c.reliableMaxNoShowRate &&
+    lateCancel <= c.reliableMaxLateCancelRate
+  ) {
     reasons.push('reliable')
   }
   if (idleDays !== null && idleDays <= c.recentlyActiveDays) reasons.push('recently_active')
+  if (hasUnpaid) reasons.push('unpaid_obligation')
 
   const w = c.weights
-  const score = clamp01(
+  const base = clamp01(
     w.level * level + w.distance * distance + w.reliability * reliability + w.activity * activity,
   )
   return {
     eligible: exclusions.length === 0,
     exclusions,
-    score,
+    score: clamp01(base * (1 - penalty)),
     parts: { level, distance, reliability, activity },
+    penalty,
     reasons,
   }
 }

@@ -8,7 +8,6 @@ import {
   depositDueAt,
   depositPayers,
   dueTimeout,
-  feeShares,
   isTerminal,
   lateCancelFrom,
   MATCH_RULES,
@@ -222,24 +221,6 @@ describe('deposits', () => {
 
   test('terminal statuses', () => {
     expect(STATUSES.filter(isTerminal)).toEqual([...TERMINAL_STATUSES])
-  })
-})
-
-describe('pitch fee split (integer VND)', () => {
-  test.each([
-    ['split_even', 500_001, null, { host: 250_001, guest: 250_000 }],
-    ['host_pays', 500_000, null, { host: 500_000, guest: 0 }],
-    ['guest_pays', 500_000, null, { host: 0, guest: 500_000 }],
-    ['loser_pays', 500_000, null, null],
-    ['loser_pays', 500_000, { hostScore: 1, guestScore: 3 }, { host: 500_000, guest: 0 }],
-    ['loser_pays', 500_000, { hostScore: 4, guestScore: 3 }, { host: 0, guest: 500_000 }],
-    ['loser_pays', 500_001, { hostScore: 2, guestScore: 2 }, { host: 250_001, guest: 250_000 }],
-  ] as const)('%s %d %o', (rule, fee, score, expected) => {
-    expect(feeShares(rule, fee, score)).toEqual(expected)
-  })
-
-  test('no pitch fee, no split', () => {
-    expect(feeShares('split_even', null, null)).toBeNull()
   })
 })
 

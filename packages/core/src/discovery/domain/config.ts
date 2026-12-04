@@ -40,6 +40,12 @@ export type OpponentConfig = {
   inactiveDays: number
   /** At most this many nearby profiles are scored per request. */
   candidatePool: number
+  /**
+   * Unpaid settlement obligations (ADR 0031): the score is multiplied by 1 - penalty, with
+   * penalty = min(max, base + perExtra x (count - 1) + perWeek x weeks since the oldest
+   * went overdue). Zero without unpaid obligations.
+   */
+  unpaidPenalty: { base: number; perExtra: number; perWeek: number; max: number }
 }
 
 export type DiscoveryConfig = {
@@ -79,6 +85,7 @@ export const DEFAULT_DISCOVERY_CONFIG: DiscoveryConfig = {
     recentlyActiveDays: 30,
     inactiveDays: 180,
     candidatePool: 200,
+    unpaidPenalty: { base: 0.2, perExtra: 0.1, perWeek: 0.05, max: 0.6 },
   },
   levelIntervalK: 2,
   minFactConfidence: 0.1,

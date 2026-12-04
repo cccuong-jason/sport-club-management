@@ -113,6 +113,25 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   test-push API. The player Zalo adapter is deleted (Zalo still serves venue inquiries).
   Migrations 0021-0022 (role `scm_sms_reporter`).
 
+## Scheduler, ops and result-free fees (2026-12-04, ADR 0031)
+
+- **No fee share depends on the result:** `loser_pays` is gone (400 `validation_failed`); the
+  rules are `split_even`, `host_pays`, `guest_pays` and `custom` (fixed shares in the post that add
+  up to the pitch fee). Migration 0023 turns every `loser_pays` row into `split_even`, the enum
+  into text + CHECK. Shares are now on the public post.
+- **One scheduler** in `apps/worker`: venue recompute (daily, then a discovery refresh), discovery
+  refresh, match sweep, verification tick, notification dispatch/deliver/sweep, retention, rate-limit
+  cleanup. Each job is a pg-boss queue with one cron entry (Asia/Ho_Chi_Minh) and runs under a
+  lease in `scheduled_jobs` (single flight across workers, abandoned runs recorded), with a run log
+  in `job_runs`. Flags: `SCHEDULER`, `JOBS_DISABLED`, `JOB_CRONS` (older flags still work).
+  `GET /internal/jobs` (operator) and `GET /health/jobs` (503 when a job is late or failing).
+- **Unpaid obligations:** `settlement.obligation_overdue` notifies both clubs' admins; reputation
+  shows `unpaidObligationsCount` and the oldest overdue age; opponent suggestions lower the score
+  with the reason `unpaid_obligation`.
+- **Shared rate limiter** in Postgres (sliding window, hashed keys) for the discovery routes.
+- **Retention** of delivered outbox events, delivery attempts, finished deliveries and job runs,
+  with an optional archive (disk or R2). Migrations 0023-0024.
+
 ## In progress
 
 - **Discovery** (`feat/core-discovery`, ADR 0027, migrations 0014-0016): the read side. Venue search on a projection
@@ -123,8 +142,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   profiles and blocks. Rate limits and cache headers on the public routes. Contract + API only,
   no UI. Refresh the read model after ingest or recompute:
   `pnpm --filter @scm/core discovery:refresh` (add `--all` to rebuild).
-  Next: a scheduler for the refresh (with the recompute's), a shared rate-limit store before
-  running several API instances, an unpaid-obligations signal for suggestions.
+  The refresh, the shared rate limits and the unpaid-obligations signal landed with ADR 0031.
 
 ## Decided (owner, 2026-12-03)
 
@@ -138,6 +156,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 | Venue phone and Zalo | Shown publicly on the venue detail, not in lists (ADR 0015). |
 | Venue operator access | Bearer tokens are temporary; operator access moves to Clerk roles when the operator UI exists (ADR 0015). |
 | Match deposits | The guest pays its deposit to the host by direct transfer; the platform holds no money (ADR 0022). One deposit binds both sides under Civil Code Art. 328: guest fault forfeits it, host fault owes a double refund, never based on the result (ADR 0026; supersedes the earlier "`hostDeposit` stays" entry: one deposit already binds both sides). **Legal review required before real money** (not waived). |
+| Pitch fee split (2026-12-04) | No share may depend on the result: `loser_pays` removed, existing rows converted to an equal split; custom fixed shares agreed before the match are allowed (ADR 0031). |
 | Match deadlines | Accepting closes 3 h before kick-off; deposit due within 24 h of acceptance; a cancel within 24 h before kick-off is late; a result auto-confirms 48 h after the match (ADR 0024). |
 | Hosting               | Undecided until Phase 1 needs it. Recommendation on record: web on Vercel; API, workers and Postgres (PostGIS) on one container provider.                                                                          |
 
@@ -151,8 +170,9 @@ These are outside the code and need the owner's accounts or authority:
    history rewrite and a force push; the owner decides separately.
 3. **Database roles at deploy:** the API's login role must be allowed to `SET ROLE scm_venue_writer`
    (internal ingest and check-in observations); the worker's login role must be allowed to
-   `SET ROLE scm_crawler`, `scm_app` and `scm_match_system` (deadline sweeper, ADR 0026); the web
-   role gets none of these.
+   `SET ROLE scm_crawler`, `scm_app` and `scm_match_system` (deadline sweeper, ADR 0026), and
+   `scm_scheduler` and `scm_retention` (scheduler and retention, ADR 0031); the API's login role
+   also `scm_ops_reader` (job status routes). The web role gets none of these.
 4. **Overpass:** set `OVERPASS_URL` to an instance the project may use (overpass-api.de answered
    HTTP 406 to the dev host).
 5. **Notification channels** (ADR 0029, 0030): VAPID keys (`npx web-push generate-vapid-keys`)
@@ -169,8 +189,7 @@ These are outside the code and need the owner's accounts or authority:
 ## Next
 
 1. Owner actions above (Vercel settings, database roles, Overpass endpoint).
-2. Schedule the venue recompute and the discovery refresh (`refreshVenueSearch`) in `apps/worker`
-   (the match deadline sweeper runs there already).
+2. Point an uptime monitor at `GET /health/jobs` once the worker is deployed.
 3. Operator screen for the verify queue and resolution reviews; first venue pages in the web app.
 4. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
 5. App shell weight (see debt).
@@ -193,7 +212,9 @@ These are outside the code and need the owner's accounts or authority:
 | `venues.owner_claimed` stays set when the owner's account is deleted | `venue_claims` cascade | Recompute hook on user deletion |
 | Existing venue tables use pg enums and UUIDv4 (ADR 0028 uses text + CHECK and UUIDv7) | `venue-schema.ts` | Separate migration |
 | Notification params with dates render as raw ISO in the web inbox (messages avoid them for now) | `apps/web/src/lib/message-values.ts` | Format `*At` params like `amount` |
-| No retention jobs yet for `domain_events`, delivery attempts and finished deliveries | ADR 0029 | Monthly partitions and cleanup once volume needs it |
+| Retention deletes rows in batches; no partitions yet | ADR 0031 | Monthly partitions past ~10M rows or when a run outlasts its 10-minute lease |
+| The `loser_pays` conversion wrote no `match_events` row (no real matches existed) | migration 0023 | Add an audit row if real matches exist before it runs anywhere |
+| Only the discovery routes use the shared rate limiter | `apps/api` | Use `sharedLimiter` for any new public route |
 
 ## Open questions (owner's call; cheapest reversible option picked meanwhile)
 
@@ -202,7 +223,8 @@ These are outside the code and need the owner's accounts or authority:
 | Sentry and PostHog plans/accounts | Free tiers when keys are added; EU PostHog host                                                                                                                     | Env vars only; SDKs are no-ops without keys                   |
 | File storage provider             | Cloudflare R2 (S3 API), local disk in dev                                                                                                                           | Storage interface; any S3-compatible store is an adapter swap |
 | Venue truth priors, half-lives and tolerances | Starting values in `DEFAULT_VENUE_TRUTH_CONFIG` (ADR 0014) | Config only; recompute applies new values |
-| `loser_pays` pitch-fee split depends on the score | Kept as is; flagged in ADR 0026 (owner wants nothing to pay based on who wins) | Remove the enum value with an expand/contract migration |
+| Retention periods | Events 395 days, delivery attempts and finished deliveries 90, job runs 30; no archive (ADR 0031) | `RETENTION_*` env vars |
+| Unpaid-obligation penalty in suggestions | 0.2 base, +0.1 per extra obligation, +0.05 per week overdue, capped at 0.6 (ADR 0031) | `DEFAULT_DISCOVERY_CONFIG.opponent.unpaidPenalty` |
 | Settlement due window and sweep cadence | 72 h to refund, sweep every minute (ADR 0026) | `MATCH_RULES.obligationDueHours`, `MATCH_SWEEP_CRON` |
 | Inquiry SLA, retries, claim and report limits | Starting values in `DEFAULT_VENUE_VERIFICATION_CONFIG` (ADR 0028): 3-day reply SLA, 3 attempts, 15-minute codes, 10 reports a day | Config only |
 | SMS fallback delays and caps | 10-15 min after push; 4 SMS per user and 300 per platform per local day (ADR 0030) | Policy table and env only |

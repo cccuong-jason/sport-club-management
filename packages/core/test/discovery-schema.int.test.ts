@@ -16,6 +16,7 @@ import * as core from '../src/db/schema'
 import * as discovery from '../src/db/schema-discovery'
 import * as matches from '../src/db/schema-matches'
 import * as notification from '../src/db/notification-schema'
+import * as ops from '../src/db/schema-ops'
 import * as outbox from '../src/db/outbox-schema'
 import * as sms from '../src/db/sms-schema'
 import * as settlement from '../src/db/schema-settlement'
@@ -34,6 +35,7 @@ const modules = {
   ...outbox,
   ...notification,
   ...sms,
+  ...ops,
 }
 
 let t: TestDb

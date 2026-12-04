@@ -34,8 +34,11 @@ export type MatchVisibility = z.infer<typeof MatchVisibility>
 export const MatchPitchType = z.enum(['five_a_side', 'seven_a_side', 'eleven_a_side', 'futsal'])
 export type MatchPitchType = z.infer<typeof MatchPitchType>
 
-/** Who pays the pitch fee. loser_pays splits evenly on a draw. */
-export const FeeSplitRule = z.enum(['split_even', 'host_pays', 'guest_pays', 'loser_pays'])
+/**
+ * Who pays the pitch fee. Never depends on the match result (owner decision, 4 Dec 2026:
+ * Penal Code Art. 321 risk, ADR 0031). `custom`: fixed shares agreed in the post.
+ */
+export const FeeSplitRule = z.enum(['split_even', 'host_pays', 'guest_pays', 'custom'])
 export type FeeSplitRule = z.infer<typeof FeeSplitRule>
 
 /** Self-declared playing level, 1 (casual) to 5 (strong). */
@@ -127,6 +130,8 @@ export const MatchPostInput = z
     feeSplit: FeeSplitRule,
     /** Total pitch rental, split by feeSplit. */
     pitchFee: PositiveMoneyVnd.nullish(),
+    /** Required for feeSplit `custom` (and only then): fixed shares adding up to pitchFee. */
+    customFeeShares: z.object({ host: MoneyVnd, guest: MoneyVnd }).nullish(),
     /**
      * Match hold deposit the guest pays to the host on acceptance; 0 means none. The host's
      * commitment is the Art. 328(2) double refund if it fails to play (ADR 0026).
@@ -152,6 +157,16 @@ export const MatchPostInput = z
     message: 'levelMin must not exceed levelMax',
     path: ['levelMax'],
   })
+  .refine((v) => (v.feeSplit === 'custom') === (v.customFeeShares != null), {
+    message: 'customFeeShares is required for feeSplit custom and only then',
+    path: ['customFeeShares'],
+  })
+  .refine(
+    (v) =>
+      v.customFeeShares == null ||
+      (v.pitchFee != null && v.customFeeShares.host + v.customFeeShares.guest === v.pitchFee),
+    { message: 'customFeeShares must add up to pitchFee', path: ['customFeeShares'] },
+  )
 export type MatchPostInput = z.input<typeof MatchPostInput>
 
 export const AcceptMatchInput = z.object({ shareToken: z.string().min(16).max(64) })
@@ -205,6 +220,9 @@ export const MatchVenue = z.object({
   location: GeoPoint.nullable(),
 })
 
+/** Pitch fee per side (integer VND). */
+export const FeeShares = z.object({ host: MoneyVnd, guest: MoneyVnd })
+
 /** What anyone holding the share link sees. No bank details, no people. */
 export const MatchPostPublic = z.object({
   id: Id,
@@ -220,6 +238,8 @@ export const MatchPostPublic = z.object({
   levelMax: LevelBand,
   feeSplit: FeeSplitRule,
   pitchFee: MoneyVnd.nullable(),
+  /** Pitch fee per side, known from the post (it never depends on the result); null without a fee. */
+  feeShares: FeeShares.nullable(),
   depositAmount: MoneyVnd,
   lateCancelHours: z.number().int(),
   visibility: MatchVisibility,
@@ -259,8 +279,6 @@ export const MatchResultView = z.object({
 })
 export type MatchResultView = z.input<typeof MatchResultView>
 
-export const FeeShares = z.object({ host: MoneyVnd, guest: MoneyVnd })
-
 /** A match as one of its two participant clubs sees it. */
 export const MatchView = MatchPostPublic.extend({
   viewerSide: MatchSide,
@@ -275,8 +293,6 @@ export const MatchView = MatchPostPublic.extend({
   cancelReason: CancelReason.nullable(),
   deposits: z.array(DepositView),
   result: MatchResultView.nullable(),
-  /** Pitch fee per side once the outcome is known (or for rules that do not depend on it). */
-  feeShares: FeeShares.nullable(),
   /** Number of the viewer's own players who checked in. */
   myCheckins: z.number().int(),
   /** What one club owes the other after the match ended (ADR 0026). */
@@ -380,6 +396,12 @@ export const TeamReputation = z.object({
     flagged: z.boolean(),
     settled: z.number().int().nonnegative(),
     settledLate: z.number().int().nonnegative(),
+    /** Obligations unpaid past due now (same number as `overdue`; ADR 0031). */
+    unpaidObligationsCount: z.number().int().nonnegative(),
+    /** When the oldest of them went overdue; null when none. */
+    oldestOverdueAt: TimestampOut.nullable(),
+    /** Whole days since then, at the time of the response; null when none. */
+    oldestOverdueDays: z.number().int().nonnegative().nullable(),
   }),
   fairPlay: z.object({
     /** Bayesian average on 1..5; new teams start near the prior. */

@@ -104,6 +104,7 @@ export type MatchPostPublicView = {
   levelMax: number
   feeSplit: PostRow['feeSplit']
   pitchFee: number | null
+  feeShares: { host: number; guest: number } | null
   depositAmount: number
   lateCancelHours: number
   visibility: PostRow['visibility']
@@ -147,7 +148,6 @@ export type MatchViewDto = MatchPostPublicView & {
   cancelReason: PostRow['cancelReason']
   deposits: DepositDto[]
   result: MatchResultDto | null
-  feeShares: { host: number; guest: number } | null
   myCheckins: number
   obligations: SettlementObligationDto[]
   waiver: SettlementWaiverDto | null
@@ -161,6 +161,17 @@ const facts = (r: PostRow): MatchFacts => ({
   lateCancelHours: r.lateCancelHours,
   depositDueAt: r.depositDueAt,
 })
+
+/** Fee shares from the post's own terms (never from the result, ADR 0031). */
+export function postFeeShares(
+  r: Pick<PostRow, 'feeSplit' | 'pitchFee' | 'hostFeeShare' | 'guestFeeShare'>,
+) {
+  const custom =
+    r.hostFeeShare !== null && r.guestFeeShare !== null
+      ? { host: r.hostFeeShare, guest: r.guestFeeShare }
+      : null
+  return feeShares(r.feeSplit, r.pitchFee, custom)
+}
 
 function toPublic(r: PostRow): MatchPostPublicView {
   return {
@@ -183,6 +194,7 @@ function toPublic(r: PostRow): MatchPostPublicView {
     levelMax: r.levelMax,
     feeSplit: r.feeSplit,
     pitchFee: r.pitchFee,
+    feeShares: postFeeShares(r),
     depositAmount: r.depositAmount,
     lateCancelHours: r.lateCancelHours,
     visibility: r.visibility,
@@ -226,7 +238,6 @@ async function buildView(
     .from(checkins)
     .where(and(eq(checkins.clubId, ctx.clubId), eq(checkins.matchId, r.id)))
   const admin = ctx.role === 'admin'
-  const final = result?.confirmedAt ? result : undefined
   const settlement = await settlementOfMatch(tx, ctx, r.id, now)
   return {
     ...toPublic(r),
@@ -251,13 +262,6 @@ async function buildView(
           disputed: result.disputed,
         }
       : null,
-    feeShares: feeShares(
-      r.feeSplit,
-      r.pitchFee,
-      final?.outcome === 'played' && final.hostScore !== null && final.guestScore !== null
-        ? { hostScore: final.hostScore, guestScore: final.guestScore }
-        : null,
-    ),
     myCheckins: mine?.n ?? 0,
     obligations: settlement.obligations,
     waiver: settlement.waiver,
@@ -514,6 +518,8 @@ export async function createMatchPost(
         levelMax: input.levelMax,
         feeSplit: input.feeSplit,
         pitchFee: input.pitchFee ?? null,
+        hostFeeShare: input.feeSplit === 'custom' ? (input.customFeeShares?.host ?? null) : null,
+        guestFeeShare: input.feeSplit === 'custom' ? (input.customFeeShares?.guest ?? null) : null,
         depositAmount: input.depositAmount,
         lateCancelHours: input.lateCancelHours,
         note: input.note ?? null,

@@ -11,19 +11,21 @@ import {
   type ScheduledReminder,
   type SmsCaps,
 } from '@scm/core'
-import { SCHEDULE_TZ } from './queue'
+import type { JobName } from '@scm/contract'
+import type { JobContext, JobHandler } from './scheduler'
 
 /*
- * The notification runtime (ADR 0029) on pg-boss:
- * - notify-dispatch drains the outbox into notifications, deliveries and
+ * The notification runtime (ADR 0029) on pg-boss. Three of its jobs are the
+ * scheduler's (ADR 0031), each under a lease with a run log:
+ * - notify_dispatch drains the outbox into notifications, deliveries and
  *   reminders, and arms a delayed notify-reminder job per new reminder.
- * - notify-deliver sends due deliveries through the configured channels.
- * - notify-reminder fires one reminder at its time; a cancelled or late one is a no-op.
- * - notify-sweep fires reminders whose job was lost and re-arms upcoming ones.
- * Dispatch and deliver run on a cron floor (every minute) and on an
- * in-process tick; the `stately` policy keeps at most one queued and one
- * active job each, so ticks never pile up. Correctness never depends on pg-boss:
- * the outbox, deliveries and reminders are rows with their own state.
+ * - notify_deliver sends due deliveries through the configured channels.
+ * - notify_sweep fires reminders whose job was lost and re-arms upcoming ones.
+ * notify-reminder (one job per reminder, at its time) stays here: a cancelled or
+ * late reminder is a no-op. Dispatch and deliver run on a cron floor (every
+ * minute) and on an in-process tick that kicks their queues; the queues keep at
+ * most one queued job, so ticks never pile up. Correctness never depends on
+ * pg-boss: the outbox, deliveries and reminders are rows with their own state.
  */
 
 export const NOTIFY_QUEUES = {
@@ -32,20 +34,14 @@ export const NOTIFY_QUEUES = {
   reminder: 'notify-reminder',
   sweep: 'notify-sweep',
 } as const
-type NotifyQueue = (typeof NOTIFY_QUEUES)[keyof typeof NOTIFY_QUEUES]
 
-const QUEUE_SETUP: Record<NotifyQueue, Parameters<PgBoss['createQueue']>[1]> = {
-  'notify-dispatch': { policy: 'stately', retryLimit: 3, retryDelay: 5, expireInSeconds: 300 },
-  'notify-deliver': { policy: 'stately', retryLimit: 3, retryDelay: 5, expireInSeconds: 600 },
-  'notify-reminder': {
-    policy: 'exclusive',
-    retryLimit: 5,
-    retryDelay: 10,
-    retryBackoff: true,
-    expireInSeconds: 120,
-  },
-  'notify-sweep': { policy: 'stately', retryLimit: 1, expireInSeconds: 300 },
-}
+const REMINDER_QUEUE_OPTIONS = {
+  policy: 'exclusive',
+  retryLimit: 5,
+  retryDelay: 10,
+  retryBackoff: true,
+  expireInSeconds: 120,
+} as const
 
 /** Reminders are armed this far ahead by the sweep; dispatch arms new ones at once. */
 export const ARM_HORIZON_MS = 7 * 24 * 3_600_000
@@ -53,21 +49,16 @@ export const ARM_HORIZON_MS = 7 * 24 * 3_600_000
 const MAX_BATCHES = 20
 const BATCH = 100
 
+/** Queues one run of a scheduler job (no-op when one is already queued). */
+export type Kick = (job: JobName) => Promise<unknown>
+
 export type NotifyOptions = {
-  channels?: ChannelRegistry
-  /** SMS cost guards (ADR 0030); default from the core defaults. */
-  smsCaps?: SmsCaps
+  kick: Kick
   /** In-process tick for dispatch and deliver; 0 disables it (cron only). */
   tickSeconds?: number
   pollingIntervalSeconds?: number
   now?: () => Date
   log?: (event: Record<string, unknown>) => void
-}
-
-export async function createNotifyQueues(boss: PgBoss) {
-  for (const [name, options] of Object.entries(QUEUE_SETUP)) {
-    if (!(await boss.getQueue(name))) await boss.createQueue(name, options)
-  }
 }
 
 /** Gives every reminder a delayed job; a reminder already queued keeps its one job. */
@@ -84,90 +75,107 @@ export async function armReminders(boss: PgBoss, reminders: ScheduledReminder[])
   return armed
 }
 
-const kick = (boss: PgBoss, queue: NotifyQueue) => boss.send(queue, {})
+/** The scheduler handlers. Each stops between batches when its lease is lost. */
+export function notifyHandlers(
+  db: Database,
+  boss: PgBoss,
+  deps: {
+    channels?: ChannelRegistry
+    /** SMS cost guards (ADR 0030); default from the core defaults. */
+    smsCaps?: SmsCaps
+    kick: Kick
+  },
+): Record<'notify_dispatch' | 'notify_deliver' | 'notify_sweep', JobHandler> {
+  const channels = deps.channels ?? channelsFromEnv({}).channels
+  return {
+    async notify_dispatch({ now, signal }: JobContext) {
+      const total = {
+        events: 0,
+        notifications: 0,
+        deliveries: 0,
+        failed: 0,
+        armed: 0,
+        cancelled: 0,
+      }
+      for (let i = 0; i < MAX_BATCHES && !signal.aborted; i++) {
+        const r = await dispatchOutbox(db, { now: now(), limit: BATCH })
+        total.events += r.events
+        total.notifications += r.notifications
+        total.deliveries += r.deliveries
+        total.failed += r.failed
+        total.cancelled += r.remindersCancelled
+        total.armed += await armReminders(boss, r.remindersScheduled)
+        if (r.events + r.failed < BATCH) break
+      }
+      if (total.deliveries > 0) await deps.kick('notify_deliver')
+      return total
+    },
 
-export async function startNotifications(db: Database, boss: PgBoss, opts: NotifyOptions = {}) {
+    async notify_deliver({ now, signal }: JobContext) {
+      const total = {
+        sent: 0,
+        retried: 0,
+        failed: 0,
+        cancelled: 0,
+        digested: 0,
+        skipped: 0,
+        capped: 0,
+        rateLimited: 0,
+      }
+      for (let i = 0; i < MAX_BATCHES && !signal.aborted; i++) {
+        const r = await deliverDue(db, { channels, now, limit: BATCH, smsCaps: deps.smsCaps })
+        for (const k of Object.keys(total) as (keyof typeof total)[]) total[k] += r[k]
+        const handled =
+          r.sent + r.retried + r.failed + r.cancelled + r.digested + r.skipped + r.capped
+        if (handled < BATCH) break
+      }
+      return total
+    },
+
+    async notify_sweep({ now }: JobContext) {
+      const at = now()
+      const fired = await fireDueReminders(db, at)
+      const armed = await armReminders(
+        boss,
+        await upcomingReminders(db, new Date(at.getTime() + ARM_HORIZON_MS)),
+      )
+      if (fired.fired > 0) await deps.kick('notify_dispatch')
+      return { ...fired, armed }
+    },
+  }
+}
+
+/** The reminder queue and the in-process tick. */
+export async function startNotifications(db: Database, boss: PgBoss, opts: NotifyOptions) {
   const log = opts.log ?? (() => {})
   const now = opts.now ?? (() => new Date())
-  const channels = opts.channels ?? channelsFromEnv({}).channels
-  const polling = { pollingIntervalSeconds: opts.pollingIntervalSeconds ?? 2 }
-  await createNotifyQueues(boss)
-
-  await boss.work(NOTIFY_QUEUES.dispatch, { batchSize: 1, ...polling }, async () => {
-    let deliveries = 0
-    for (let i = 0; i < MAX_BATCHES; i++) {
-      const r = await dispatchOutbox(db, { now: now(), limit: BATCH })
-      deliveries += r.deliveries
-      await armReminders(boss, r.remindersScheduled)
-      if (r.events + r.failed > 0 || r.remindersCancelled > 0) {
-        log({
-          event: 'notify_dispatch',
-          events: r.events,
-          notifications: r.notifications,
-          deliveries: r.deliveries,
-          failed: r.failed,
-          remindersScheduled: r.remindersScheduled.length,
-          remindersCancelled: r.remindersCancelled,
-        })
-      }
-      if (r.events + r.failed < BATCH) break
-    }
-    if (deliveries > 0) await kick(boss, NOTIFY_QUEUES.deliver)
-  })
-
-  await boss.work(NOTIFY_QUEUES.deliver, { batchSize: 1, ...polling }, async () => {
-    for (let i = 0; i < MAX_BATCHES; i++) {
-      const r = await deliverDue(db, { channels, now, limit: BATCH, smsCaps: opts.smsCaps })
-      const handled =
-        r.sent + r.retried + r.failed + r.cancelled + r.digested + r.skipped + r.capped
-      if (handled + r.rateLimited > 0) log({ event: 'notify_deliver', ...r })
-      if (handled < BATCH) break
-    }
-  })
-
+  if (!(await boss.getQueue(NOTIFY_QUEUES.reminder))) {
+    await boss.createQueue(NOTIFY_QUEUES.reminder, REMINDER_QUEUE_OPTIONS)
+  }
   await boss.work<{ reminderId: string }>(
     NOTIFY_QUEUES.reminder,
-    { batchSize: 1, ...polling },
+    { batchSize: 1, pollingIntervalSeconds: opts.pollingIntervalSeconds ?? 2 },
     async ([job]) => {
       if (!job) return
       const result = await fireReminder(db, job.data.reminderId, now())
       log({ event: 'notify_reminder', result })
-      if (result === 'fired') await kick(boss, NOTIFY_QUEUES.dispatch)
+      if (result === 'fired') await opts.kick('notify_dispatch')
     },
   )
-
-  await boss.work(NOTIFY_QUEUES.sweep, { batchSize: 1, ...polling }, async () => {
-    const at = now()
-    const fired = await fireDueReminders(db, at)
-    const armed = await armReminders(
-      boss,
-      await upcomingReminders(db, new Date(at.getTime() + ARM_HORIZON_MS)),
-    )
-    if (fired.fired + fired.skipped + armed > 0) log({ event: 'notify_sweep', ...fired, armed })
-    if (fired.fired > 0) await kick(boss, NOTIFY_QUEUES.dispatch)
-  })
-
-  const tz = { tz: SCHEDULE_TZ }
-  await boss.schedule(NOTIFY_QUEUES.dispatch, '* * * * *', {}, tz)
-  await boss.schedule(NOTIFY_QUEUES.deliver, '* * * * *', {}, tz)
-  await boss.schedule(NOTIFY_QUEUES.sweep, '*/5 * * * *', {}, tz)
 
   const tickSeconds = opts.tickSeconds ?? 5
   const timer =
     tickSeconds > 0
       ? setInterval(() => {
-          void Promise.all([
-            kick(boss, NOTIFY_QUEUES.dispatch),
-            kick(boss, NOTIFY_QUEUES.deliver),
-          ]).catch((e: unknown) =>
-            log({ event: 'notify_tick_error', name: e instanceof Error ? e.name : 'unknown' }),
+          void Promise.all([opts.kick('notify_dispatch'), opts.kick('notify_deliver')]).catch(
+            (e: unknown) =>
+              log({ event: 'notify_tick_error', name: e instanceof Error ? e.name : 'unknown' }),
           )
         }, tickSeconds * 1000)
       : null
   timer?.unref()
 
   return {
-    channels,
     stop() {
       if (timer) clearInterval(timer)
     },

@@ -1,7 +1,8 @@
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { withUser, type Database, type Tx } from '../../db/client'
 import { clubs } from '../../db/schema'
 import { teamReputations } from '../../db/schema-matches'
+import { teamUnpaidObligations } from '../../db/schema-settlement'
 import type { UserContext } from '../../domain/context'
 import { assertId, notFound } from '../../repositories/guards'
 import {
@@ -38,13 +39,35 @@ export type TeamReputationView = {
     ratedMatches: number
     provisional: boolean
   }
-  settlement: { overdue: number; flagged: boolean; settled: number; settledLate: number }
+  settlement: {
+    overdue: number
+    flagged: boolean
+    settled: number
+    settledLate: number
+    /** Same number as `overdue`, under the name clients use (ADR 0031). */
+    unpaidObligationsCount: number
+    oldestOverdueAt: Date | null
+    /** Whole days since the oldest unpaid obligation went overdue, at `now`. */
+    oldestOverdueDays: number | null
+  }
   updatedAt: Date | null
+}
+
+const DAY_MS = 86_400_000
+
+/** Whole days from `since` to `now`, never negative; null without an instant. */
+export function overdueDays(since: Date | null, now: Date): number | null {
+  if (!since) return null
+  return Math.max(0, Math.floor((now.getTime() - since.getTime()) / DAY_MS))
 }
 
 const round = (n: number, digits: number) => Math.round(n * 10 ** digits) / 10 ** digits
 
-export function toReputationView(clubId: string, r: Row | null): TeamReputationView {
+export function toReputationView(
+  clubId: string,
+  r: Row | null,
+  now: Date = new Date(),
+): TeamReputationView {
   const s = reliabilityOf(r)
   const rates = reliabilityRates(s)
   const rating = r?.rating ?? REPUTATION.glickoInitialRating
@@ -78,6 +101,9 @@ export function toReputationView(clubId: string, r: Row | null): TeamReputationV
       flagged: (r?.obligationsOverdue ?? 0) > 0,
       settled: r?.obligationsSettled ?? 0,
       settledLate: r?.obligationsSettledLate ?? 0,
+      unpaidObligationsCount: r?.obligationsOverdue ?? 0,
+      oldestOverdueAt: r?.oldestOverdueAt ?? null,
+      oldestOverdueDays: overdueDays(r?.oldestOverdueAt ?? null, now),
     },
     updatedAt: r?.updatedAt ?? null,
   }
@@ -137,17 +163,52 @@ export async function removeReliability(
   await writeReliability(tx, clubId, removeReliabilityState(reliabilityOf(r), kind, at))
 }
 
-/** Applies a settlement transition to the debtor's record (ADR 0026). */
+/** How one transition changes the flagged-obligation projection (ADR 0031). */
+export type UnpaidObligationChange =
+  | { type: 'flagged'; obligationId: string; overdueAt: Date }
+  | { type: 'cleared'; obligationId: string }
+
+/**
+ * Applies a settlement transition to the debtor's record (ADR 0026, ADR 0031).
+ * Locks the debtor's reputation row first, so concurrent transitions of one debtor
+ * (from different matches) serialize; then updates the flagged-obligation projection
+ * and recomputes the unpaid count and the oldest overdue instant from it.
+ */
 export async function recordSettlementDelta(
   tx: Tx,
   clubId: string,
   delta: SettlementReputationDelta,
+  change: UnpaidObligationChange | null = null,
 ) {
   await lockReputation(tx, clubId)
+  if (change?.type === 'flagged') {
+    await tx
+      .insert(teamUnpaidObligations)
+      .values({ obligationId: change.obligationId, clubId, overdueAt: change.overdueAt })
+      .onConflictDoNothing()
+  } else if (change?.type === 'cleared') {
+    await tx
+      .delete(teamUnpaidObligations)
+      .where(
+        and(
+          eq(teamUnpaidObligations.obligationId, change.obligationId),
+          eq(teamUnpaidObligations.clubId, clubId),
+        ),
+      )
+  }
+  const [unpaid] = await tx
+    .select({
+      n: sql<number>`count(*)::int`,
+      oldest: sql<Date | string | null>`min(${teamUnpaidObligations.overdueAt})`,
+    })
+    .from(teamUnpaidObligations)
+    .where(eq(teamUnpaidObligations.clubId, clubId))
+  const oldest = unpaid?.oldest ?? null
   await tx
     .update(teamReputations)
     .set({
-      obligationsOverdue: sql`${teamReputations.obligationsOverdue} + ${delta.overdue}`,
+      obligationsOverdue: unpaid?.n ?? 0,
+      oldestOverdueAt: oldest === null ? null : new Date(oldest),
       obligationsSettled: sql`${teamReputations.obligationsSettled} + ${delta.settled}`,
       obligationsSettledLate: sql`${teamReputations.obligationsSettledLate} + ${delta.settledLate}`,
     })
@@ -222,6 +283,7 @@ export async function getTeamReputation(
   db: Database,
   user: UserContext,
   clubId: string,
+  now: Date = new Date(),
 ): Promise<TeamReputationView> {
   const id = assertId(clubId, 'Team')
   return withUser(db, user, async (tx) => {
@@ -230,6 +292,6 @@ export async function getTeamReputation(
       const [club] = await tx.select({ id: clubs.id }).from(clubs).where(eq(clubs.id, id))
       if (!club) throw notFound('Team')
     }
-    return toReputationView(id, row ?? null)
+    return toReputationView(id, row ?? null, now)
   })
 }

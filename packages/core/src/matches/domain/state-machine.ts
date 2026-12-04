@@ -172,31 +172,28 @@ export type FeeShares = { host: number; guest: number }
 
 /**
  * Splits the pitch fee (integer VND). On an odd amount the host, who booked
- * the pitch, carries the extra dong. loser_pays needs a score; a draw splits.
+ * the pitch, carries the extra dong. `custom` uses the shares fixed in the
+ * post. The match result is never an input (owner decision, ADR 0031): fee
+ * shares are known before kick-off.
  */
 export function feeShares(
   rule: FeeSplitRule,
   pitchFee: number | null,
-  score: { hostScore: number; guestScore: number } | null,
+  custom: FeeShares | null = null,
 ): FeeShares | null {
   if (pitchFee === null) return null
-  const even = (): FeeShares => {
-    const guest = Math.floor(pitchFee / 2)
-    return { host: pitchFee - guest, guest }
-  }
   switch (rule) {
-    case 'split_even':
-      return even()
+    case 'split_even': {
+      const guest = Math.floor(pitchFee / 2)
+      return { host: pitchFee - guest, guest }
+    }
     case 'host_pays':
       return { host: pitchFee, guest: 0 }
     case 'guest_pays':
       return { host: 0, guest: pitchFee }
-    case 'loser_pays':
-      if (!score) return null
-      if (score.hostScore === score.guestScore) return even()
-      return score.hostScore < score.guestScore
-        ? { host: pitchFee, guest: 0 }
-        : { host: 0, guest: pitchFee }
+    case 'custom':
+      // The database guarantees the shares exist and add up; a broken row shows no split.
+      return custom && custom.host + custom.guest === pitchFee ? { ...custom } : null
   }
 }
 

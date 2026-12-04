@@ -63,12 +63,11 @@ export const pitchTypeEnum = pgEnum('pitch_type', [
   'eleven_a_side',
   'futsal',
 ])
-export const feeSplitEnum = pgEnum('fee_split_rule', [
-  'split_even',
-  'host_pays',
-  'guest_pays',
-  'loser_pays',
-])
+/**
+ * Pitch fee split rules (text + CHECK, ADR 0031). Never result-based: `loser_pays`
+ * was removed and its rows became `split_even` (migration 0023).
+ */
+export const FEE_SPLIT_RULES = ['split_even', 'host_pays', 'guest_pays', 'custom'] as const
 export const matchSideEnum = pgEnum('match_side', ['host', 'guest'])
 export const depositStatusEnum = pgEnum('deposit_status', [
   'pending',
@@ -126,8 +125,11 @@ export const matchPosts = pgTable(
     pitchType: pitchTypeEnum('pitch_type').notNull(),
     levelMin: smallint('level_min').notNull(),
     levelMax: smallint('level_max').notNull(),
-    feeSplit: feeSplitEnum('fee_split').notNull(),
+    feeSplit: text('fee_split', { enum: FEE_SPLIT_RULES }).notNull(),
     pitchFee: vnd('pitch_fee'),
+    /** Fixed shares of a `custom` split, agreed in the post; null for every other rule. */
+    hostFeeShare: vnd('host_fee_share'),
+    guestFeeShare: vnd('guest_fee_share'),
     depositAmount: vnd('deposit_amount').notNull().default(0),
     lateCancelHours: smallint('late_cancel_hours').notNull().default(24),
     note: text('note'),
@@ -158,6 +160,18 @@ export const matchPosts = pgTable(
       sql`${t.levelMin} between 1 and 5 and ${t.levelMax} between 1 and 5 and ${t.levelMin} <= ${t.levelMax}`,
     ),
     check('match_posts_pitch_fee_ck', sql`${t.pitchFee} is null or ${t.pitchFee} > 0`),
+    check(
+      'match_posts_fee_split_ck',
+      sql.raw(`fee_split in (${FEE_SPLIT_RULES.map((r) => `'${r}'`).join(', ')})`),
+    ),
+    check(
+      'match_posts_fee_shares_ck',
+      sql`(${t.feeSplit} = 'custom') = (${t.hostFeeShare} is not null)
+        and (${t.hostFeeShare} is null) = (${t.guestFeeShare} is null)
+        and (${t.hostFeeShare} is null or (${t.pitchFee} is not null
+          and ${t.hostFeeShare} >= 0 and ${t.guestFeeShare} >= 0
+          and ${t.hostFeeShare} + ${t.guestFeeShare} = ${t.pitchFee}))`,
+    ),
     check('match_posts_deposit_ck', sql`${t.depositAmount} >= 0`),
     check(
       'match_posts_cancel_reason_ck',
@@ -422,9 +436,15 @@ export const teamReputations = pgTable(
     obligationsOverdue: integer('obligations_overdue').notNull().default(0),
     obligationsSettled: integer('obligations_settled').notNull().default(0),
     obligationsSettledLate: integer('obligations_settled_late').notNull().default(0),
+    /** Oldest overdue instant among the flagged obligations (ADR 0031); null when none. */
+    oldestOverdueAt: ts('oldest_overdue_at'),
     updatedAt: updatedAt(),
   },
   (t) => [
+    check(
+      'team_reputations_oldest_overdue_ck',
+      sql`(${t.obligationsOverdue} = 0) = (${t.oldestOverdueAt} is null)`,
+    ),
     check(
       'team_reputations_settlement_ck',
       sql`${t.obligationsOverdue} >= 0 and ${t.obligationsSettled} >= 0 and ${t.obligationsSettledLate} between 0 and ${t.obligationsSettled}`,

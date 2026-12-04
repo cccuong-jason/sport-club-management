@@ -5,6 +5,7 @@ import { disabledAuthenticator } from './auth'
 import { mountDiscoveryRoutes, type DiscoveryDeps } from './discovery'
 import { mountMatchRoutes, type MatchDeps } from './matches'
 import { mountNotificationRoutes, type NotificationDeps } from './notifications'
+import { mountOpsRoutes } from './ops'
 import { HttpProblem, toProblem } from './problem'
 import { mountSettlementRoutes } from './settlement'
 import { reply } from './respond'
@@ -64,6 +65,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     sms: deps.sms,
     testPushLimiter: deps.testPushLimiter,
   })
+  mountOpsRoutes(app, { ...resolved, internalAuth: deps.internalAuth })
 
   app.notFound(() => {
     throw new HttpProblem('not_found')
