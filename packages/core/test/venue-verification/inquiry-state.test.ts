@@ -25,6 +25,7 @@ const EVENTS: InquiryEvent[] = [
   { type: 'timeout' },
   ...VERDICTS.map((verdict) => ({ type: 'interpreted' as const, verdict })),
   ...InquiryOutcome.options.map((outcome) => ({ type: 'outcome' as const, outcome })),
+  { type: 'cancel' },
 ]
 
 const key = (e: InquiryEvent) =>
@@ -44,6 +45,7 @@ const EXPECTED: Record<string, Record<string, string>> = {
     'send_failed:not_on_channel': 'wrong_number',
     'send_failed:rejected': 'draft',
     'send_failed:unavailable': 'draft',
+    cancel: 'cancelled',
   },
   sent: {
     reply: 'replied',
@@ -51,6 +53,7 @@ const EXPECTED: Record<string, Record<string, string>> = {
     'outcome:answered': 'closed_confirmed',
     'outcome:wrong_number': 'wrong_number',
     'outcome:no_reply': 'no_reply',
+    cancel: 'cancelled',
   },
   replied: {
     reply: 'replied',
@@ -60,14 +63,17 @@ const EXPECTED: Record<string, Record<string, string>> = {
     'interpreted:unclear': 'replied',
     'outcome:answered': 'closed_confirmed',
     'outcome:wrong_number': 'wrong_number',
+    cancel: 'cancelled',
   },
   no_reply: {
     reply: 'replied',
     'outcome:answered': 'closed_confirmed',
     'outcome:wrong_number': 'wrong_number',
+    cancel: 'cancelled',
   },
   wrong_number: { reply: 'wrong_number' },
   closed_confirmed: { reply: 'closed_confirmed' },
+  cancelled: { reply: 'cancelled' },
 }
 
 describe('inquiry state machine', () => {
@@ -102,7 +108,7 @@ describe('inquiry state machine', () => {
 
   test('active and terminal sets', () => {
     expect(ACTIVE_INQUIRY).toEqual(['draft', 'sent'])
-    expect(TERMINAL_INQUIRY).toEqual(['wrong_number', 'closed_confirmed'])
+    expect(TERMINAL_INQUIRY).toEqual(['wrong_number', 'closed_confirmed', 'cancelled'])
     for (const s of STATUSES) {
       expect(isActiveInquiry(s)).toBe(ACTIVE_INQUIRY.includes(s))
       expect(isTerminalInquiry(s)).toBe(TERMINAL_INQUIRY.includes(s))

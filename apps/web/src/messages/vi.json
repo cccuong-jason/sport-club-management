@@ -662,6 +662,9 @@
     },
     "confirmStatus": {
       "v1": "Xin chào {venueName}! Sân hiện còn hoạt động không? Xin cảm ơn!"
+    },
+    "agentConversation": {
+      "v1": "Trò chuyện tự động với {venueName} để xác minh thông tin sân"
     }
   },
   "VenueClaim": {

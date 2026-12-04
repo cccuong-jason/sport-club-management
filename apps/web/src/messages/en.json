@@ -662,6 +662,9 @@
     },
     "confirmStatus": {
       "v1": "Hello {venueName}! Is the venue still open? Thank you!"
+    },
+    "agentConversation": {
+      "v1": "Automated conversation with {venueName} to verify its details"
     }
   },
   "VenueClaim": {

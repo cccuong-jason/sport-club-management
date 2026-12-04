@@ -29,6 +29,9 @@ const BASE: Record<VenueVerificationProblemCode, VerificationErrorClass> = {
   report_rate_limited: 'too_many_requests',
   report_duplicate: 'conflict',
   report_not_reviewable: 'conflict',
+  venue_do_not_contact: 'conflict',
+  agent_draft_not_pending: 'conflict',
+  agent_conversation_not_open: 'conflict',
 }
 
 /** The HTTP class (generic code) of each specific refusal. */

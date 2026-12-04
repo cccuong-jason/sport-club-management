@@ -36,6 +36,8 @@ export type MessageChannel = z.infer<typeof MessageChannel>
  * - no_reply: the reply deadline passed (a late reply may still arrive).
  * - wrong_number: the number does not belong to the venue (or cannot receive messages).
  * - closed_confirmed: finished; the answers are recorded as observations.
+ * - cancelled: withdrawn by the operator before any answer was recorded (ADR 0032: the
+ *   owner closes an agent conversation, or discards its opener).
  */
 export const InquiryStatus = z.enum([
   'draft',
@@ -44,11 +46,20 @@ export const InquiryStatus = z.enum([
   'no_reply',
   'wrong_number',
   'closed_confirmed',
+  'cancelled',
 ])
 export type InquiryStatus = z.infer<typeof InquiryStatus>
 
-/** Versioned question templates. The text lives in messages (`VenueInquiry.*`) and ZNS. */
-export const InquiryTemplateId = z.enum(['venue_confirm_details', 'venue_confirm_status'])
+/**
+ * Versioned question templates. The text lives in messages (`VenueInquiry.*`) and ZNS.
+ * `venue_agent_conversation` is a multi-turn conversation of the inquiry agent (ADR 0032):
+ * its text comes from the agent's message catalog, and the version is the catalog version.
+ */
+export const InquiryTemplateId = z.enum([
+  'venue_confirm_details',
+  'venue_confirm_status',
+  'venue_agent_conversation',
+])
 export type InquiryTemplateId = z.infer<typeof InquiryTemplateId>
 
 /** Structured answers a provider can send back (quick-reply buttons). */
@@ -170,6 +181,10 @@ export const VenueVerificationProblemCode = z.enum([
   'report_rate_limited',
   'report_duplicate',
   'report_not_reviewable',
+  // inquiry agent (ADR 0032)
+  'venue_do_not_contact',
+  'agent_draft_not_pending',
+  'agent_conversation_not_open',
 ])
 export type VenueVerificationProblemCode = z.infer<typeof VenueVerificationProblemCode>
 
@@ -250,7 +265,10 @@ export const InquiryList = z.object({ items: z.array(VenueInquiry) })
 export const CreateInquiryInput = z.object({
   venueSlug: VenueSlug,
   channel: MessageChannel,
-  templateId: InquiryTemplateId.default('venue_confirm_details'),
+  /** Agent conversations are started by the agent (ADR 0032), not by this route. */
+  templateId: InquiryTemplateId.exclude(['venue_agent_conversation']).default(
+    'venue_confirm_details',
+  ),
   /** Send right away (default) or keep it as a draft. */
   send: z.boolean().default(true),
 })

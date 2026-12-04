@@ -19,6 +19,11 @@ export type OutboundMessage = {
   params: Record<string, string | number>
   /** Our id for this send (inquiry id, claim code event): the provider's tracking id. */
   trackingId: string
+  /**
+   * The rendered text, for free-text transports (the inquiry agent's personal Zalo, ADR
+   * 0032). Template transports (ZNS) ignore it and send the approved template.
+   */
+  text?: string
 }
 
 export type SendResult =

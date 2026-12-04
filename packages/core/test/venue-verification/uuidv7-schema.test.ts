@@ -65,9 +65,10 @@ const allSql = readdirSync(MIGRATIONS)
 
 /** Values of the last CHECK named `name` in the migrations: `col in ('a', 'b')`. */
 function checkValues(name: string, column: string): string[] {
-  // A CHECK may span lines; it ends at the next constraint or the end of the table.
+  // A CHECK may span lines; it ends at the next constraint or the end of the table, or at the
+  // end of an `ALTER TABLE ... ADD CONSTRAINT` statement in a later migration (the last wins).
   const re = new RegExp(
-    `CONSTRAINT "${name}" CHECK \\(([\\s\\S]*?)\\)(?=,\\n\\tCONSTRAINT|\\n\\);)`,
+    `CONSTRAINT "${name}" CHECK \\(([\\s\\S]*?)\\)(?=,\\n\\tCONSTRAINT|\\n\\);|;)`,
     'g',
   )
   const matches = [...allSql.matchAll(re)]

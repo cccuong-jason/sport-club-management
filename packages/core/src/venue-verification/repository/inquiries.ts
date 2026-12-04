@@ -38,8 +38,10 @@ import {
   nextInquiryStatus,
   replyDueAt,
   replyObservations,
+  tryNextInquiryStatus,
   type InquiryReplyInterpreter,
   type InterpretedReply,
+  type SendFailure,
   type VenueVerificationConfig,
 } from '../domain'
 import { DAY_MS, HOUR_MS } from '../domain/config'
@@ -69,6 +71,9 @@ export type InquiryOptions = {
 }
 
 export type SendOptions = InquiryOptions & { messenger: VenueMessenger }
+
+/** The template id of inquiry agent conversations (ADR 0032): read turn by turn, not here. */
+export const AGENT_TEMPLATE_ID = 'venue_agent_conversation' as const
 
 /** Observations from inquiries carry this source and `sourceRef = venue_inquiry:<id>`. */
 export const INQUIRY_SOURCE = 'operator_inquiry' as const
@@ -159,6 +164,17 @@ async function activeInquiryExists(tx: Tx, venueId: string) {
   return Boolean(row)
 }
 
+/** The venue, or the contact it lists, asked not to be contacted (ADR 0032). */
+export async function isOptedOut(tx: Tx, venueId: string, phone: string | null) {
+  const rows = rowsOf<{ one: number }>(
+    await tx.execute(sql`
+      select 1 as one from venue_contact_optouts
+      where venue_id = ${venueId} or (${phone}::text is not null and phone = ${phone}::text)
+      limit 1`),
+  )
+  return rows.length > 0
+}
+
 async function attemptFor(tx: Tx, taskId: string) {
   const [c] = await tx
     .select({ n: count() })
@@ -171,6 +187,8 @@ type DraftInput = {
   venueId: string
   channel: 'zalo' | 'sms'
   templateId: InquiryTemplateId
+  /** Defaults to the template's current version. */
+  templateVersion?: number
   taskId: string
   attempt: number
 }
@@ -182,12 +200,15 @@ async function insertDraft(
   now: Date,
 ): Promise<string> {
   const venue = await venueById(tx, d.venueId)
-  const template = assertTemplateChannel(d.templateId, d.channel)
+  const template = assertTemplateChannel(d.templateId, d.channel, d.templateVersion)
   const recipient = await venueContact(tx, d.venueId, d.channel)
   if (!recipient) {
     throw new VerificationError('no_contact_for_channel', `Venue lists no contact for ${d.channel}`)
   }
   await lockKey(tx, `inquiry:${d.venueId}`)
+  if (await isOptedOut(tx, d.venueId, recipient)) {
+    throw new VerificationError('venue_do_not_contact', 'The venue asked not to be contacted')
+  }
   if (await activeInquiryExists(tx, d.venueId)) {
     throw new VerificationError('inquiry_active_exists', 'The venue already has an active inquiry')
   }
@@ -294,60 +315,84 @@ export async function sendInquiry(
       trackingId: inq.id,
     })
     if (sent.ok) {
-      const due = replyDueAt(now, cfg)
-      await tx
-        .update(venueInquiries)
-        .set({
-          status: 'sent',
-          sentAt: now,
-          replyDueAt: due,
-          providerMessageId: sent.providerMessageId,
-          updatedAt: now,
-        })
-        .where(eq(venueInquiries.id, inq.id))
-      await appendEvent(tx, {
-        venueId: inq.venueId,
-        subject: { inquiryId: inq.id },
-        kind: 'inquiry_sent',
-        actor,
-        statusFrom: status,
-        statusTo: 'sent',
-        payload: { messenger: opts.messenger.id, replyDueAt: due.toISOString() },
-        occurredAt: now,
-      })
-      await holdTask(tx, inq.taskId, actorLabel(actor), due, now)
+      await markSent(tx, actor, inq, sent.providerMessageId, opts.messenger.id, now, cfg)
       return { error: null }
     }
-    const next = nextInquiryStatus(status, { type: 'send_failed', reason: sent.reason })
-    await appendEvent(tx, {
-      venueId: inq.venueId,
-      subject: { inquiryId: inq.id },
-      kind: 'inquiry_send_failed',
-      actor,
-      statusFrom: status,
-      statusTo: next,
-      payload: {
-        reason: sent.reason,
-        providerCode: sent.providerCode ?? null,
-        messenger: opts.messenger.id,
-      },
-      occurredAt: now,
-    })
-    if (next === 'wrong_number') {
-      // The CHECK wants a send time on non-draft rows: the attempt time.
-      await tx
-        .update(venueInquiries)
-        .set({ status: next, sentAt: now, closedAt: now, updatedAt: now })
-        .where(eq(venueInquiries.id, inq.id))
-      await finishTask(tx, inq.taskId, 'unreachable', now)
-      await setUnreachable(tx, inq.venueId, 'increment')
-      await recompute(tx, inq.venueId, now, [], opts.truthConfig)
-      return { error: null }
-    }
-    return { error: 'messenger_unavailable' as const }
+    const next = await markSendFailed(tx, actor, inq, sent, opts.messenger.id, now, opts)
+    return next === 'wrong_number' ? { error: null } : { error: 'messenger_unavailable' as const }
   })
   if (result.error) throw new VerificationError(result.error, 'The messaging provider failed')
   return getInquirySummary(db, actor, inquiryId)
+}
+
+/** draft -> sent: the provider accepted the message; wait for a reply until the SLA. */
+async function markSent(
+  tx: Tx,
+  actor: VerificationActor,
+  inq: InquiryRow,
+  providerMessageId: string,
+  messengerId: string,
+  now: Date,
+  cfg: VenueVerificationConfig,
+) {
+  const status = inq.status as InquiryStatus
+  const next = nextInquiryStatus(status, { type: 'send_ok' })
+  const due = replyDueAt(now, cfg)
+  await tx
+    .update(venueInquiries)
+    .set({ status: next, sentAt: now, replyDueAt: due, providerMessageId, updatedAt: now })
+    .where(eq(venueInquiries.id, inq.id))
+  await appendEvent(tx, {
+    venueId: inq.venueId,
+    subject: { inquiryId: inq.id },
+    kind: 'inquiry_sent',
+    actor,
+    statusFrom: status,
+    statusTo: next,
+    payload: { messenger: messengerId, replyDueAt: due.toISOString() },
+    occurredAt: now,
+  })
+  await holdTask(tx, inq.taskId, actorLabel(actor), due, now)
+}
+
+/**
+ * A send failed: records it; a wrong number (or a number not on the channel) finishes the
+ * inquiry as `wrong_number` and counts against the contact. Returns the new status.
+ */
+async function markSendFailed(
+  tx: Tx,
+  actor: VerificationActor,
+  inq: InquiryRow,
+  failure: { reason: SendFailure; providerCode?: string | undefined },
+  messengerId: string,
+  now: Date,
+  opts: InquiryOptions,
+): Promise<InquiryStatus> {
+  const status = inq.status as InquiryStatus
+  const next = nextInquiryStatus(status, { type: 'send_failed', reason: failure.reason })
+  await appendEvent(tx, {
+    venueId: inq.venueId,
+    subject: { inquiryId: inq.id },
+    kind: 'inquiry_send_failed',
+    actor,
+    statusFrom: status,
+    statusTo: next,
+    payload: {
+      reason: failure.reason,
+      providerCode: failure.providerCode ?? null,
+      messenger: messengerId,
+    },
+    occurredAt: now,
+  })
+  if (next === 'wrong_number') {
+    // The CHECK wants a send time on non-draft rows: the attempt time.
+    await tx
+      .update(venueInquiries)
+      .set({ status: next, sentAt: now, closedAt: now, updatedAt: now })
+      .where(eq(venueInquiries.id, inq.id))
+    await applyWrongNumber(tx, inq, now, opts)
+  }
+  return next
 }
 
 /** Applies a finished outcome: observations, task, reachability, reports, recompute. */
@@ -673,6 +718,7 @@ export async function processInquiryReplies(
         from verification_events e
         join venue_inquiries i on i.id = e.inquiry_id
         where e.kind = 'inquiry_reply_received' and i.status = 'replied'
+          and i.template_id is distinct from ${AGENT_TEMPLATE_ID}
           and not exists (
             select 1 from verification_events x where x.idempotency_key = 'interpret:' || e.id::text)
         order by e.occurred_at asc
@@ -789,7 +835,7 @@ async function interpretInquiry(
 }
 
 /** Mirrors recordObservations' validation without touching the database. */
-function isValidAnswer(a: AnswerInput): boolean {
+export function isValidAnswer(a: AnswerInput): boolean {
   const probe = new Date(0).toISOString()
   return observationInput.safeParse({
     field: a.field,
@@ -878,9 +924,15 @@ export async function planInquiryTasks(
         where v.phone_unreachable_count < ${truthCfg.unreachableLimit}
           and (v.last_verified_at is null or v.last_verified_at < ${cooldown.toISOString()}::timestamptz)
           and exists (select 1 from venue_facts f where f.venue_id = v.id and f.field in ('phone', 'zalo'))
+          and not exists (select 1 from venue_contact_optouts o where o.venue_id = v.id)
           and not exists (
             select 1 from verification_tasks t
             where t.venue_id = v.id and t.kind = 'zalo_inquiry' and t.status in ('open', 'claimed'))
+          -- An agent conversation (ADR 0032) is a contact too: whatever its end, the venue is
+          -- not asked again before the cooldown.
+          and not exists (
+            select 1 from agent_conversations c
+            where c.venue_id = v.id and c.created_at > ${cooldown.toISOString()}::timestamptz)
         order by v.demand_weight * (1 - v.confidence) desc, v.id
         limit ${limit * 5}`),
     )
@@ -961,6 +1013,10 @@ export async function dispatchInquiries(
             and v.phone_unreachable_count < ${truthCfg.unreachableLimit}
             and not exists (
               select 1 from venue_inquiries q where q.venue_id = t.venue_id and q.status in ('draft', 'sent'))
+            and not exists (select 1 from venue_contact_optouts o where o.venue_id = t.venue_id)
+            and not exists (
+              select 1 from agent_conversations c
+              where c.venue_id = t.venue_id and c.status in ('active', 'needs_human'))
           order by t.priority desc, t.created_at asc
           limit 1
           for update of t skip locked`),
@@ -1078,4 +1134,212 @@ export function toEventDto(e: typeof verificationEvents.$inferSelect): Verificat
     occurredAt: iso(e.occurredAt)!,
     payload: e.payload as Record<string, unknown>,
   }
+}
+
+// ---------------------------------------------------------------------------
+// Inquiry operations for the inquiry agent (ADR 0032). The agent drives one inquiry per
+// conversation through the same state machine, events, SLA and observation path.
+
+export type AgentInquiryDraft = {
+  venueId: string
+  taskId: string
+  attempt: number
+  catalogVersion: number
+}
+
+/** Creates the agent conversation's inquiry (a draft on the zalo channel). */
+export async function createAgentInquiryDraft(
+  tx: Tx,
+  actor: VerificationActor,
+  d: AgentInquiryDraft,
+  now: Date,
+): Promise<{ inquiryId: string; recipient: string }> {
+  const inquiryId = await insertDraft(
+    tx,
+    actor,
+    {
+      venueId: d.venueId,
+      channel: 'zalo',
+      templateId: AGENT_TEMPLATE_ID,
+      templateVersion: d.catalogVersion,
+      taskId: d.taskId,
+      attempt: d.attempt,
+    },
+    now,
+  )
+  const inq = await loadInquiry(tx, inquiryId)
+  return { inquiryId, recipient: inq.recipient! }
+}
+
+/** The next attempt number of a task (1-based). */
+export const nextInquiryAttempt = attemptFor
+
+/** The agent's opener went out: draft -> sent (reply SLA, task hold). Locks the row. */
+export async function markAgentInquirySent(
+  tx: Tx,
+  actor: VerificationActor,
+  inquiryId: string,
+  providerMessageId: string,
+  messengerId: string,
+  now: Date,
+  cfg: VenueVerificationConfig = DEFAULT_VENUE_VERIFICATION_CONFIG,
+) {
+  const inq = await lockInquiry(tx, inquiryId)
+  if (inq.status !== 'draft') return
+  await markSent(tx, actor, inq, providerMessageId, messengerId, now, cfg)
+}
+
+/** The agent's opener could not reach the contact: draft -> wrong_number. */
+export async function markAgentInquiryUnreachable(
+  tx: Tx,
+  actor: VerificationActor,
+  inquiryId: string,
+  failure: { reason: SendFailure; providerCode?: string | undefined },
+  messengerId: string,
+  now: Date,
+  opts: InquiryOptions = {},
+) {
+  const inq = await lockInquiry(tx, inquiryId)
+  if (inq.status !== 'draft') return inq.status as InquiryStatus
+  return markSendFailed(tx, actor, inq, failure, messengerId, now, opts)
+}
+
+/**
+ * A venue message arrived for the agent's inquiry: sent / no_reply -> replied (a message
+ * to a finished inquiry is recorded and changes nothing). Idempotent on the provider id.
+ */
+export async function recordAgentInquiryReply(
+  tx: Tx,
+  actor: VerificationActor,
+  inquiryId: string,
+  reply: { providerReplyId: string; text: string; receivedAt: Date },
+  now: Date,
+): Promise<InquiryStatus> {
+  const inq = await lockInquiry(tx, inquiryId)
+  const status = inq.status as InquiryStatus
+  // A draft has not reached the venue; nothing to reply to yet.
+  if (status === 'draft') return status
+  const next = nextInquiryStatus(status, { type: 'reply' })
+  const eventId = await appendEvent(tx, {
+    venueId: inq.venueId,
+    subject: { inquiryId: inq.id },
+    kind: 'inquiry_reply_received',
+    actor,
+    statusFrom: status,
+    statusTo: next,
+    payload: { text: reply.text, quickReply: null, providerReplyId: reply.providerReplyId },
+    idempotencyKey: `reply:zalo:${reply.providerReplyId}`,
+    occurredAt: reply.receivedAt,
+  })
+  if (eventId && (next !== status || !inq.repliedAt)) {
+    await tx
+      .update(venueInquiries)
+      .set({ status: next, repliedAt: inq.repliedAt ?? reply.receivedAt, updatedAt: now })
+      .where(eq(venueInquiries.id, inq.id))
+  }
+  return next
+}
+
+/**
+ * Records facts the venue stated in one turn as `operator_inquiry` observations of the
+ * inquiry (evidence in verification_evidence), judges open reports against them and
+ * recomputes the venue. Returns the ids of the observations this call added.
+ */
+export async function recordAgentInquiryAnswers(
+  tx: Tx,
+  actor: VerificationActor,
+  inquiryId: string,
+  answers: readonly AnswerInput[],
+  extractor: string,
+  observedAt: Date,
+  now: Date,
+  opts: InquiryOptions = {},
+): Promise<string[]> {
+  const inq = await loadInquiry(tx, inquiryId)
+  const valid = answers.filter(isValidAnswer)
+  if (valid.length === 0) return []
+  const meta = {
+    source: INQUIRY_SOURCE,
+    sourceRef: inquirySourceRef(inq.id),
+    observedAt,
+    fetchedAt: now,
+    extractor,
+  }
+  const fields = await recordObservations(tx, inq.venueId, valid, meta, { inquiryId: inq.id })
+  await resolveReportsWithTruth(tx, actor, inq.venueId, valid, now, opts.config)
+  await recompute(tx, inq.venueId, now, fields, opts.truthConfig)
+  const rows = await tx
+    .select({ id: observations.id })
+    .from(observations)
+    .where(
+      and(
+        eq(observations.venueId, inq.venueId),
+        eq(observations.source, INQUIRY_SOURCE),
+        eq(observations.sourceRef, meta.sourceRef),
+        eq(observations.observedAt, observedAt),
+      ),
+    )
+  return rows.map((r) => r.id)
+}
+
+/**
+ * Ends the agent's inquiry:
+ * - answered: closed_confirmed (the facts are already recorded turn by turn); the task is
+ *   answered and the contact is reachable again;
+ * - wrong_number: as ADR 0028 (task unreachable, one more unreachable strike);
+ * - cancel: the owner withdrew it before any answer; the task is not applicable.
+ * A finished inquiry is left alone.
+ */
+export async function finishAgentInquiry(
+  tx: Tx,
+  actor: VerificationActor,
+  inquiryId: string,
+  how: 'answered' | 'wrong_number' | 'cancel',
+  now: Date,
+  opts: InquiryOptions = {},
+): Promise<InquiryStatus> {
+  const inq = await lockInquiry(tx, inquiryId)
+  const status = inq.status as InquiryStatus
+  const event =
+    how === 'cancel'
+      ? ({ type: 'cancel' } as const)
+      : status === 'replied'
+        ? ({
+            type: 'interpreted',
+            verdict: how === 'answered' ? 'confirmed' : 'wrong_number',
+          } as const)
+        : ({ type: 'outcome', outcome: how } as const)
+  const next = tryNextInquiryStatus(status, event)
+  if (next === null || next === status) return status
+  await tx
+    .update(venueInquiries)
+    .set({
+      status: next,
+      // The CHECK wants a send time on non-draft rows: a withdrawn draft never went out.
+      sentAt: inq.sentAt ?? now,
+      closedAt: now,
+      nextAttemptAt: null,
+      updatedAt: now,
+    })
+    .where(eq(venueInquiries.id, inq.id))
+  await appendEvent(tx, {
+    venueId: inq.venueId,
+    subject: { inquiryId: inq.id },
+    kind: 'inquiry_outcome_recorded',
+    actor,
+    statusFrom: status,
+    statusTo: next,
+    payload: { outcome: how, by: 'inquiry_agent' },
+    occurredAt: now,
+  })
+  if (next === 'wrong_number') {
+    await applyWrongNumber(tx, inq, now, opts)
+  } else if (next === 'closed_confirmed') {
+    await finishTask(tx, inq.taskId, 'answered', now)
+    await setUnreachable(tx, inq.venueId, 'reset')
+    await recompute(tx, inq.venueId, now, [], opts.truthConfig)
+  } else {
+    await finishTask(tx, inq.taskId, 'not_applicable', now)
+  }
+  return next
 }

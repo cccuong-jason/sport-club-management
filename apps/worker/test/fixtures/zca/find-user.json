@@ -1,0 +1,17 @@
+{
+  "found": {
+    "avatar": "https://example.invalid/avatar.jpg",
+    "cover": "",
+    "status": "",
+    "gender": 0,
+    "dob": 0,
+    "sdob": "",
+    "globalId": "G0000000000000000001",
+    "bizPkg": { "pkgId": 0 },
+    "uid": "7000000000000000001",
+    "zalo_name": "Venue Fixture",
+    "display_name": "Venue Fixture"
+  },
+  "notFoundData": null,
+  "notFoundError": { "message": "Not found", "code": 216 }
+}

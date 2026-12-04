@@ -39,6 +39,7 @@ export const JOB_QUEUES: Record<JobName, string> = {
   notify_sweep: 'notify-sweep',
   retention: 'ops-retention',
   rate_limit_cleanup: 'rate-limit-cleanup',
+  inquiry_agent_tick: 'inquiry-agent-tick',
 }
 
 /** Schedules earlier versions wrote under other keys; removed on start so nothing fires twice. */

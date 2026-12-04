@@ -98,6 +98,15 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: false,
     catchUp: false,
   },
+  // The inquiry agent (ADR 0032): one worker only; off unless INQUIRY_AGENT is set.
+  inquiry_agent_tick: {
+    name: 'inquiry_agent_tick',
+    cron: '* * * * *',
+    staleAfterSeconds: 5 * MINUTE,
+    leaseTtlSeconds: 10 * MINUTE,
+    logNoop: false,
+    catchUp: false,
+  },
 }
 
 export const JOB_NAMES = JobName.options
