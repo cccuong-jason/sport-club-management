@@ -9,6 +9,7 @@ import {
   type JobSwitches,
 } from '@scm/core'
 import { DEFAULT_LIMITS } from '@scm/crawler'
+import { hasZaloCredentials } from './zalo/credentials'
 
 /*
  * Worker configuration from the environment. Keys are optional: without them
@@ -132,6 +133,14 @@ export const WorkerEnv = z.object({
   RETENTION_ARCHIVE_DIR: optionalString,
   /** Private bucket; endpoint and credentials are the CRAWL_R2_* ones. */
   RETENTION_R2_BUCKET: optionalString,
+  // Inquiry agent over the owner's personal Zalo account (ADR 0032). Off by default; turn
+  // it on for exactly one worker. The kill switch stops all starts and sends at once.
+  INQUIRY_AGENT: flag(false),
+  INQUIRY_AGENT_KILL_SWITCH: flag(false),
+  ZALO_PERSONAL_CREDENTIALS_FILE: optionalString,
+  ZALO_PERSONAL_IMEI: optionalString,
+  ZALO_PERSONAL_COOKIE: optionalString,
+  ZALO_PERSONAL_USER_AGENT: optionalString,
 })
 export type WorkerEnv = z.infer<typeof WorkerEnv>
 
@@ -153,6 +162,7 @@ export function jobSwitches(e: WorkerEnv): JobSwitches {
   const disabled = new Set<JobName>(e.JOBS_DISABLED)
   if (!e.MATCH_SWEEPER) disabled.add('match_sweep')
   if (!e.VERIFICATION_SCHEDULE) disabled.add('verification_tick')
+  if (!e.INQUIRY_AGENT) disabled.add('inquiry_agent_tick')
   if (!e.NOTIFICATIONS) {
     disabled.add('notify_dispatch').add('notify_deliver').add('notify_sweep')
   }
@@ -195,5 +205,8 @@ export function describeConfig(e: WorkerEnv) {
     jobsDisabled: jobSwitches(e).disabled,
     jobCrons: e.JOB_CRONS,
     retention: { ...retentionConfig(e), archive: e.RETENTION_ARCHIVE },
+    inquiryAgent: e.INQUIRY_AGENT,
+    inquiryAgentKillSwitch: e.INQUIRY_AGENT_KILL_SWITCH,
+    zaloPersonalCredentials: hasZaloCredentials(e),
   }
 }

@@ -3,6 +3,7 @@ import { BRAND, HealthResponse, buildOpenApiDocument, routes } from '@scm/contra
 import { noopVenueObservationSink } from '@scm/core'
 import { disabledAuthenticator } from './auth'
 import { mountDiscoveryRoutes, type DiscoveryDeps } from './discovery'
+import { mountInquiryAgentRoutes, type InquiryAgentDeps } from './inquiry-agent'
 import { mountMatchRoutes, type MatchDeps } from './matches'
 import { mountNotificationRoutes, type NotificationDeps } from './notifications'
 import { mountOpsRoutes } from './ops'
@@ -20,7 +21,8 @@ export type AppDeps = MatchDeps &
   Pick<VenueDeps, 'internalAuth'> &
   Pick<DiscoveryDeps, 'limiters'> &
   Pick<VerificationDeps, 'messenger' | 'otp' | 'claimCodeSecret'> &
-  Pick<NotificationDeps, 'vapidPublicKey' | 'webPush' | 'sms' | 'testPushLimiter'>
+  Pick<NotificationDeps, 'vapidPublicKey' | 'webPush' | 'sms' | 'testPushLimiter'> &
+  Pick<InquiryAgentDeps, 'killSwitch'>
 
 export function createApp(deps: Partial<AppDeps> = {}) {
   const app = new Hono()
@@ -66,6 +68,12 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     testPushLimiter: deps.testPushLimiter,
   })
   mountOpsRoutes(app, { ...resolved, internalAuth: deps.internalAuth })
+  mountInquiryAgentRoutes(app, {
+    db: resolved.db,
+    internalAuth: deps.internalAuth,
+    killSwitch: deps.killSwitch,
+    now: resolved.now,
+  })
 
   app.notFound(() => {
     throw new HttpProblem('not_found')

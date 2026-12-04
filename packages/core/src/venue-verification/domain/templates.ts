@@ -44,6 +44,20 @@ export const INQUIRY_TEMPLATES: Record<InquiryTemplateId, TemplateDef> = {
       },
     },
   },
+  // Inquiry agent (ADR 0032): a multi-turn conversation over the owner's personal Zalo. The
+  // version is the agent catalog's version; the text sent is in the agent's transcript, and
+  // this message key only describes the inquiry for operators.
+  venue_agent_conversation: {
+    current: 1,
+    versions: {
+      1: {
+        messageKey: 'VenueInquiry.agentConversation.v1',
+        params: ['venueName'],
+        asks: ['status', 'pitch_types', 'price', 'opening_hours', 'phone'],
+        channels: ['zalo'],
+      },
+    },
+  },
 }
 
 /** The one-time claim code message (not an inquiry). */

@@ -1,0 +1,68 @@
+{
+  "$comment": "Message catalog of the venue inquiry agent (ADR 0032). Message templates: this file is the one place outside apps/web/src/messages where Vietnamese copy is allowed (tooling/vietnamese.mjs). Keys are fragment ids; each holds variants that rotate per conversation. Placeholders: {brand}, {venueName}. A wording change bumps version; sent messages record the version and the fragment#variant they used. Keep the English twin (inquiry-agent-messages.en.json) in step: same keys, variant counts and placeholders.",
+  "version": 1,
+  "locale": "vi",
+  "brand": "Sân Chuẩn",
+  "fragments": {
+    "greeting.first": [
+      "Dạ chào anh/chị ạ. Em nhắn từ {brand}, ứng dụng giúp các đội bóng phủi tìm sân. Bên em đang cập nhật thông tin sân {venueName} cho chính xác để anh em cầu thủ dễ tìm và liên hệ sân.",
+      "Chào anh/chị ạ, em bên {brand}, ứng dụng tìm sân cho các đội bóng phủi. Em đang cập nhật lại thông tin sân {venueName} để người chơi tìm sân được chính xác hơn."
+    ],
+    "greeting.followup": [
+      "Dạ em chào anh/chị, em bên {brand}. Mấy hôm trước em có nhắn hỏi thông tin sân {venueName} để cập nhật cho người chơi, anh/chị rảnh lúc nào trả lời giúp em với ạ.",
+      "Chào anh/chị ạ, em nhắn lại từ {brand} về thông tin sân {venueName}, mong anh/chị giúp em cập nhật cho đúng ạ."
+    ],
+    "ack.thanks": [
+      "Dạ em cảm ơn anh/chị ạ.",
+      "Dạ em ghi nhận rồi ạ, cảm ơn anh/chị.",
+      "Cảm ơn anh/chị nhiều ạ."
+    ],
+    "ask.operating": [
+      "Cho em hỏi sân mình hiện vẫn hoạt động bình thường không ạ?",
+      "Anh/chị cho em hỏi sân hiện còn hoạt động không ạ?"
+    ],
+    "ask.pitch_types": [
+      "Sân mình hiện có những loại sân nào ạ (sân 5, sân 7 hay sân 11)?",
+      "Bên mình đang có sân mấy người ạ (5, 7 hay 11)?"
+    ],
+    "ask.prices": [
+      "Giá thuê sân theo giờ hiện nay thế nào ạ? Nếu giá khác nhau theo khung giờ (ban ngày, buổi tối, cuối tuần) thì anh/chị cho em xin luôn nhé.",
+      "Anh/chị cho em xin giá thuê sân theo giờ với ạ, nếu giờ cao điểm có giá riêng thì cho em xin luôn ạ."
+    ],
+    "ask.opening_hours": [
+      "Sân mở cửa từ mấy giờ đến mấy giờ ạ?",
+      "Giờ hoạt động của sân là từ mấy giờ đến mấy giờ ạ?"
+    ],
+    "ask.booking_contact": [
+      "Người chơi muốn đặt sân thì liên hệ số này luôn được không ạ, hay có số khác ạ?",
+      "Để đặt sân thì người chơi liên hệ qua số này hay số nào khác ạ?"
+    ],
+    "closing.thanks": [
+      "Dạ em cảm ơn anh/chị đã dành thời gian ạ. Thông tin này giúp người chơi tìm sân {venueName} chính xác hơn. Chúc sân mình làm ăn thuận lợi ạ!",
+      "Em cảm ơn anh/chị nhiều ạ. Chúc anh/chị một ngày tốt lành ạ!"
+    ],
+    "closing.venue_closed": [
+      "Dạ em hiểu rồi ạ, em cảm ơn anh/chị đã báo cho em biết. Chúc anh/chị mọi điều tốt lành ạ.",
+      "Dạ em cảm ơn anh/chị đã cho em biết ạ. Chúc anh/chị nhiều sức khỏe ạ."
+    ],
+    "offscript.who_are_you": [
+      "Dạ em nhắn từ {brand}, ứng dụng giúp các đội bóng phủi tìm sân và xem thông tin sân. Tin nhắn này do hệ thống bên em gửi để xác nhận thông tin sân {venueName}. Em đã chuyển tin nhắn của anh/chị cho người phụ trách bên em ạ."
+    ],
+    "offscript.complaint": [
+      "Dạ em xin lỗi vì đã làm phiền anh/chị ạ. Em đã chuyển ý kiến của anh/chị cho người phụ trách bên em."
+    ],
+    "offscript.sales_pitch": [
+      "Dạ em cảm ơn anh/chị ạ. Em đã chuyển thông tin cho người phụ trách bên em."
+    ],
+    "offscript.money_or_deal": [
+      "Dạ phần này em không trao đổi được ạ, bên em chỉ nhắn để cập nhật thông tin sân cho người chơi. Em đã chuyển tin nhắn cho người phụ trách bên em ạ."
+    ],
+    "offscript.question": [
+      "Dạ câu này em xin phép chuyển cho người phụ trách bên em trả lời anh/chị ạ."
+    ],
+    "opt_out.ack": [
+      "Dạ em xin lỗi đã làm phiền anh/chị. Bên em sẽ không nhắn tin cho anh/chị nữa ạ."
+    ],
+    "wrong_number.apology": ["Dạ em xin lỗi, chắc em nhầm số ạ. Chúc anh/chị một ngày tốt lành ạ."]
+  }
+}

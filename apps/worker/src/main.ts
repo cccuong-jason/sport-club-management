@@ -17,6 +17,7 @@ const rt = await createRuntime(config, { log, schedules: true })
 if (config.CRAWL_SCHEDULES) {
   log({ event: 'schedules', count: await scheduleRecrawls(rt.boss, rt.areas) })
 }
+if (rt.agent) log({ event: 'inquiry_agent_running', killSwitch: config.INQUIRY_AGENT_KILL_SWITCH })
 log({ event: 'worker_started' })
 
 let stopping = false

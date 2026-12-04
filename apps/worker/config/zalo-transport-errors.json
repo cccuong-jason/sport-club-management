@@ -1,0 +1,11 @@
+{
+  "$comment": "How the zalo_personal transport classifies zca-js errors (ADR 0032). Only verified codes are listed: 216 is the 'no account for this phone' code findUser itself treats as not found (zca-js 2.3.0 src/apis/findUser). Every unlisted provider code counts as transient, so a few in a row pause the transport: the safe default. When the transcript shows a recurring code (send_failed entries carry it), add it here with where it was observed.",
+  "notFound": [216],
+  "blocked": [],
+  "rateLimited": [],
+  "authExpired": [],
+  "httpRateLimited": [429],
+  "httpAuthExpired": [401, 403],
+  "authMessages": ["cookie is not available", "user agent is not available", "invalid context"],
+  "pauseCloseCodes": [3000, 3003]
+}

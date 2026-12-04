@@ -1,0 +1,61 @@
+{
+  "$comment": "Message catalog of the venue inquiry agent (ADR 0032). Message templates: this file is the one place outside apps/web/src/messages where Vietnamese copy is allowed (tooling/vietnamese.mjs). Keys are fragment ids; each holds variants that rotate per conversation. Placeholders: {brand}, {venueName}. A wording change bumps version; sent messages record the version and the fragment#variant they used. Keep the English twin (inquiry-agent-messages.en.json) in step: same keys, variant counts and placeholders.",
+  "version": 1,
+  "locale": "en",
+  "fragments": {
+    "greeting.first": [
+      "Hello! I am messaging from {brand}, an app that helps amateur football teams find pitches. We are updating the details of {venueName} so players can find and contact the pitch easily.",
+      "Hello, this is {brand}, a pitch finder for amateur football teams. I am updating the details of {venueName} so players get accurate information."
+    ],
+    "greeting.followup": [
+      "Hello, this is {brand} again. A few days ago I asked about the details of {venueName} to update them for players; please answer when you have a moment.",
+      "Hello, I am writing again from {brand} about the details of {venueName}; I would be grateful for your help keeping them correct."
+    ],
+    "ack.thanks": ["Thank you.", "Noted, thank you.", "Thank you very much."],
+    "ask.operating": [
+      "May I ask whether the pitch is still operating as usual?",
+      "Could you tell me whether the pitch is still open?"
+    ],
+    "ask.pitch_types": [
+      "Which pitch sizes do you have (5-a-side, 7-a-side or 11-a-side)?",
+      "What size are your pitches (5, 7 or 11 players a side)?"
+    ],
+    "ask.prices": [
+      "What is the hourly rental price now? If prices differ by time band (daytime, evening, weekend), please share those too.",
+      "Could you share the hourly rental prices? If peak hours have their own price, please include it."
+    ],
+    "ask.opening_hours": [
+      "What time does the pitch open and close?",
+      "What are the pitch's opening hours?"
+    ],
+    "ask.booking_contact": [
+      "Can players book by contacting this number, or is there another number?",
+      "To book, should players contact this number or a different one?"
+    ],
+    "closing.thanks": [
+      "Thank you for your time. This helps players find {venueName} with accurate details. All the best to your business!",
+      "Thank you very much. Have a good day!"
+    ],
+    "closing.venue_closed": [
+      "I understand, thank you for letting me know. All the best to you.",
+      "Thank you for letting me know. Take care."
+    ],
+    "offscript.who_are_you": [
+      "I am messaging from {brand}, an app that helps amateur football teams find pitches and see pitch details. This message was sent by our system to confirm the details of {venueName}. I have passed your message to the person in charge on our side."
+    ],
+    "offscript.complaint": [
+      "I am sorry for the trouble. I have passed your feedback to the person in charge on our side."
+    ],
+    "offscript.sales_pitch": [
+      "Thank you. I have passed the information to the person in charge on our side."
+    ],
+    "offscript.money_or_deal": [
+      "I cannot discuss that, sorry; we only message to update pitch details for players. I have passed your message to the person in charge on our side."
+    ],
+    "offscript.question": [
+      "Let me pass this question to the person in charge on our side, who will answer you."
+    ],
+    "opt_out.ack": ["Sorry for the trouble. We will not message you again."],
+    "wrong_number.apology": ["Sorry, I must have the wrong number. Have a good day."]
+  }
+}

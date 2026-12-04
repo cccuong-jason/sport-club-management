@@ -22,3 +22,13 @@ export {
 export { rulesExtractor, RULES_EXTRACTOR } from './extract/rules'
 export { pageToCandidates, postDateIso } from './extract/to-candidates'
 export { PROMPT_VERSION } from './extract/prompt-v1'
+export {
+  anthropicConversationReader,
+  ConversationReading,
+  type AnthropicConversationReaderOptions,
+  type ConversationInput,
+  type ConversationLine,
+  type ConversationReader,
+  type ConversationResult,
+} from './extract/conversation'
+export { CONVERSATION_PROMPT_VERSION } from './extract/conversation-prompt-v1'

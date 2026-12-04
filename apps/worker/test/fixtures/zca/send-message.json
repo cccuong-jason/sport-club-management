@@ -1,0 +1,7 @@
+{
+  "ok": { "message": { "msgId": 7300000000001 }, "attachment": [] },
+  "noMessage": { "message": null, "attachment": [] },
+  "httpRateLimited": { "message": "Request failed with status code 429" },
+  "httpUnauthorized": { "message": "Request failed with status code 401" },
+  "apiError": { "message": "Unknown error", "code": 114 }
+}

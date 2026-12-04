@@ -28,7 +28,7 @@ describe('worker env', () => {
         email: false,
       },
       scheduler: true,
-      jobsDisabled: [],
+      jobsDisabled: ['inquiry_agent_tick'],
       jobCrons: {},
       retention: {
         eventsDays: 395,
@@ -39,6 +39,9 @@ describe('worker env', () => {
         maxBatches: 100,
         archive: 'off',
       },
+      inquiryAgent: false,
+      inquiryAgentKillSwitch: false,
+      zaloPersonalCredentials: false,
     })
     expect(e.MATCH_SWEEP_CRON).toBe('* * * * *')
   })
@@ -142,10 +145,20 @@ describe('worker env', () => {
   describe('scheduler switches', () => {
     const base = { DATABASE_URL: 'pglite://memory' }
 
-    test('defaults: every job on with its default cron', () => {
+    test('defaults: every job but the inquiry agent on with its default cron', () => {
       const s = jobSwitches(loadEnv(base))
-      expect(s).toEqual({ scheduler: true, disabled: [], crons: { match_sweep: '* * * * *' } })
-      expect(effectiveJobs(s).every((j) => j.enabled)).toBe(true)
+      expect(s).toEqual({
+        scheduler: true,
+        disabled: ['inquiry_agent_tick'],
+        crons: { match_sweep: '* * * * *' },
+      })
+      expect(
+        effectiveJobs(s)
+          .filter((j) => !j.enabled)
+          .map((j) => j.name),
+      ).toEqual(['inquiry_agent_tick'])
+      const on = jobSwitches(loadEnv({ ...base, INQUIRY_AGENT: 'true' }))
+      expect(effectiveJobs(on).every((j) => j.enabled)).toBe(true)
     })
 
     test('JOBS_DISABLED and the older flags switch jobs off, without duplicates', () => {
@@ -159,6 +172,7 @@ describe('worker env', () => {
         }),
       )
       expect([...s.disabled].sort()).toEqual([
+        'inquiry_agent_tick',
         'match_sweep',
         'notify_deliver',
         'notify_dispatch',
@@ -278,5 +292,38 @@ describe('worker env', () => {
       expect(describeConfig(e).retention.archive).toBe('r2')
       expect(JSON.stringify(describeConfig(e))).not.toContain(SECRET)
     })
+  })
+
+  test('the inquiry agent is off by default; credentials show as booleans only', () => {
+    const e = loadEnv({
+      DATABASE_URL: 'pglite://memory',
+      INQUIRY_AGENT: 'true',
+      INQUIRY_AGENT_KILL_SWITCH: '1',
+      ZALO_PERSONAL_IMEI: SECRET,
+      ZALO_PERSONAL_COOKIE: SECRET,
+      ZALO_PERSONAL_USER_AGENT: SECRET,
+    })
+    const d = describeConfig(e)
+    expect(d).toMatchObject({
+      inquiryAgent: true,
+      inquiryAgentKillSwitch: true,
+      zaloPersonalCredentials: true,
+    })
+    expect(JSON.stringify(d)).not.toContain(SECRET)
+    const file = describeConfig(
+      loadEnv({ DATABASE_URL: 'pglite://memory', ZALO_PERSONAL_CREDENTIALS_FILE: '/run/z.json' }),
+    )
+    expect(file.zaloPersonalCredentials).toBe(true)
+    expect(JSON.stringify(file)).not.toContain('/run/z.json')
+    // Two of three env values are not credentials.
+    const partial = loadEnv({
+      DATABASE_URL: 'pglite://memory',
+      ZALO_PERSONAL_IMEI: SECRET,
+      ZALO_PERSONAL_COOKIE: SECRET,
+    })
+    expect(describeConfig(partial).zaloPersonalCredentials).toBe(false)
+    expect(() => loadEnv({ DATABASE_URL: 'pglite://memory', INQUIRY_AGENT: 'yes' })).toThrow(
+      'INQUIRY_AGENT',
+    )
   })
 })

@@ -74,6 +74,8 @@ serve(
         privateKey: process.env.VAPID_PRIVATE_KEY,
         subject: process.env.VAPID_SUBJECT,
       },
+      // Shown in the inquiry agent's settings; the worker enforces it (ADR 0032).
+      killSwitch: ['true', '1'].includes(process.env.INQUIRY_AGENT_KILL_SWITCH ?? ''),
       ...(db ? { venueSink: venueTruthObservationSink(db) } : {}),
     }).fetch,
     port,

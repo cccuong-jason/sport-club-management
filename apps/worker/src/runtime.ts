@@ -16,6 +16,7 @@ import {
 import { migratePglite } from '@scm/core/migrate'
 import { openPglite } from '@scm/core/pglite'
 import {
+  anthropicConversationReader,
   anthropicExtractor,
   buildSources,
   createHttp,
@@ -37,6 +38,7 @@ import {
   type PipelineLimits,
 } from '@scm/crawler'
 import { jobSwitches, retentionConfig, type WorkerEnv } from './env'
+import { agentReader, startInquiryAgent } from './inquiry-agent'
 import { coreJobHandlers, retentionArchiveFromEnv } from './jobs'
 import { startMatchItems } from './match-sweeper'
 import { notifyHandlers, startNotifications } from './notify'
@@ -44,6 +46,8 @@ import { bossEnqueuer, createQueues, registerWorkers } from './queue'
 import { createScheduler } from './scheduler'
 import { pgCrawlStore, pgHostLimiter, storageBlobStore } from './store'
 import { replyInterpreter, verificationHandler } from './verification'
+import { loadZaloCredentials, type ZaloCredentials } from './zalo/credentials'
+import type { ZcaSession } from './zalo/transport'
 
 export type RuntimeOptions = {
   /** Outbound fetch for sources (tests replay fixtures through it). */
@@ -64,7 +68,11 @@ export type RuntimeOptions = {
   channels?: ChannelRegistry
   /** Retention archive; default from env (RETENTION_ARCHIVE). */
   archive?: RetentionArchive | null
-  /** Clock for the scheduled jobs (tests). */
+  /** Opens the personal Zalo session (tests pass a recorded fake; default zca-js). */
+  connectZalo?: (creds: ZaloCredentials) => Promise<ZcaSession>
+  /** Typing pauses of the inquiry agent (tests pass a no-op). */
+  sleep?: (ms: number) => Promise<void>
+  /** Clock for the notification jobs and the inquiry agent (tests). */
   now?: () => Date
   /** Lease holder name (tests run two schedulers in one process). */
   holder?: string
@@ -208,6 +216,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
   const polling = { pollingIntervalSeconds: opts.pollingIntervalSeconds }
   const sweeper = await startMatchItems(boss, db, { now: opts.now, log, ...polling })
   const fromEnv = env.NOTIFICATIONS ? channelsFromEnv(env) : null
+  // The agent's listener runs from here; its tick is the scheduler's inquiry_agent_tick job.
+  const agent = env.INQUIRY_AGENT ? await startAgent(env, db, opts, log) : null
   // Handlers may queue other jobs; they only run after start(), when the scheduler exists.
   const kick = (job: JobName) => scheduler.kick(job)
   const scheduler = createScheduler({
@@ -234,6 +244,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
             kick,
           })
         : {}),
+      ...(agent ? { inquiry_agent_tick: agent.job } : {}),
     },
     holder: opts.holder,
     now: opts.now,
@@ -258,13 +269,64 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     scheduler,
     areas,
     dryRunSink: dry,
+    agent,
     async stop() {
+      await agent?.stop()
       notify?.stop()
       await boss.stop({ graceful: true, timeout: 10_000 })
     },
   }
 }
 export type Runtime = Awaited<ReturnType<typeof createRuntime>>
+
+/**
+ * The inquiry agent (ADR 0032), when INQUIRY_AGENT is on: needs Zalo credentials; a missing
+ * or refused session leaves it off with a code (the rest of the worker runs on).
+ */
+async function startAgent(
+  env: WorkerEnv,
+  db: Database,
+  opts: RuntimeOptions,
+  log: (event: Record<string, unknown>) => void,
+) {
+  let creds: ZaloCredentials | null
+  try {
+    creds = loadZaloCredentials(env)
+  } catch (e) {
+    log({ event: 'inquiry_agent_off', code: (e as { code?: string }).code ?? 'unknown' })
+    return null
+  }
+  if (!creds) {
+    log({ event: 'inquiry_agent_off', code: 'zalo_credentials_missing' })
+    return null
+  }
+  let session: ZcaSession
+  try {
+    const connect =
+      opts.connectZalo ?? (async (c: ZaloCredentials) => (await import('./zalo/zca')).connectZca(c))
+    session = await connect(creds)
+  } catch (e) {
+    log({ event: 'inquiry_agent_off', code: 'zalo_login_failed', name: (e as Error).name })
+    return null
+  }
+  const llm = env.ANTHROPIC_API_KEY
+    ? anthropicConversationReader({
+        apiKey: env.ANTHROPIC_API_KEY,
+        model: env.ANTHROPIC_MODEL,
+        fetch: opts.anthropicFetch,
+      })
+    : null
+  log({ event: 'inquiry_agent_started', llmReader: Boolean(llm) })
+  return startInquiryAgent({
+    db,
+    session,
+    reader: agentReader(llm),
+    killSwitch: env.INQUIRY_AGENT_KILL_SWITCH,
+    now: opts.now,
+    sleep: opts.sleep,
+    log,
+  })
+}
 
 /** For dry runs: no disk writes for snapshots. */
 export { memoryBlobStore }

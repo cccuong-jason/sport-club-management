@@ -1,0 +1,74 @@
+[
+  {
+    "label": "venue text",
+    "type": 0,
+    "threadId": "7000000000000000001",
+    "isSelf": false,
+    "data": {
+      "msgId": "7400000000001",
+      "uidFrom": "7000000000000000001",
+      "ts": "1765080000000",
+      "content": "yes we are open"
+    }
+  },
+  {
+    "label": "owner on the phone",
+    "type": 0,
+    "threadId": "7000000000000000001",
+    "isSelf": true,
+    "data": {
+      "msgId": "7400000000002",
+      "uidFrom": "0",
+      "ts": "1765080060000",
+      "content": "owner here"
+    }
+  },
+  {
+    "label": "group message",
+    "type": 1,
+    "threadId": "8000000000000000001",
+    "isSelf": false,
+    "data": {
+      "msgId": "7400000000003",
+      "uidFrom": "7000000000000000009",
+      "ts": "1765080120000",
+      "content": "group chat"
+    }
+  },
+  {
+    "label": "sticker",
+    "type": 0,
+    "threadId": "7000000000000000001",
+    "isSelf": false,
+    "data": {
+      "msgId": "7400000000004",
+      "uidFrom": "7000000000000000001",
+      "ts": "1765080180000",
+      "content": { "id": 1, "catId": 2, "type": 7 }
+    }
+  },
+  {
+    "label": "blank text",
+    "type": 0,
+    "threadId": "7000000000000000001",
+    "isSelf": false,
+    "data": {
+      "msgId": "7400000000005",
+      "uidFrom": "7000000000000000001",
+      "ts": "1765080240000",
+      "content": "   "
+    }
+  },
+  {
+    "label": "bad timestamp",
+    "type": 0,
+    "threadId": "7000000000000000001",
+    "isSelf": false,
+    "data": {
+      "msgId": "7400000000006",
+      "uidFrom": "7000000000000000001",
+      "ts": "not-a-time",
+      "content": "hello"
+    }
+  }
+]

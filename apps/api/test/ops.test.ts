@@ -57,6 +57,7 @@ async function healthyAt(at: Date) {
       'notify_deliver',
       'notify_sweep',
       'rate_limit_cleanup',
+      'inquiry_agent_tick',
     ],
     crons: {},
   })
@@ -102,7 +103,7 @@ describe('GET /health/jobs', () => {
     expect(ok.headers.get('cache-control')).toBe('no-store')
     const body = JobsHealthResponse.parse(await ok.json())
     expect(body).toMatchObject({ status: 'ok', asOf: clock.toISOString() })
-    expect(body.counts).toMatchObject({ ok: 2, disabled: 7, late: 0, failing: 0 })
+    expect(body.counts).toMatchObject({ ok: 2, disabled: 8, late: 0, failing: 0 })
     // No job names or details in the public answer.
     expect(JSON.stringify(body)).not.toContain('match_sweep')
 
@@ -193,7 +194,7 @@ describe('GET /internal/jobs', () => {
     expect(res.headers.get('cache-control')).toBe('no-store')
     const body = JobStatusList.parse(await res.json())
     expect(body.asOf).toBe(clock.toISOString())
-    expect(body.items).toHaveLength(9)
+    expect(body.items).toHaveLength(10)
     const sweep = body.items.find((j) => j.job === 'match_sweep')!
     expect(sweep).toMatchObject({
       enabled: true,

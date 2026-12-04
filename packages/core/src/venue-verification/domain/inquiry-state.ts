@@ -10,8 +10,9 @@ import { VerificationError } from './errors'
  *     |                 |                    \--operator outcome--> closed_confirmed | wrong_number
  *     \--bad number--> wrong_number <--interpreted / operator-- (sent, replied)
  *
- * wrong_number and closed_confirmed are terminal: a reply to them is recorded as an event
- * and changes nothing.
+ * wrong_number, closed_confirmed and cancelled are terminal: a reply to them is recorded as
+ * an event and changes nothing. `cancel` (ADR 0032: the owner withdraws an agent
+ * conversation before any answer was recorded) ends any non-terminal inquiry.
  */
 
 export type ReplyVerdict = 'confirmed' | 'closed' | 'wrong_number' | 'unclear'
@@ -26,21 +27,27 @@ export type InquiryEvent =
   | { type: 'timeout' }
   | { type: 'interpreted'; verdict: ReplyVerdict }
   | { type: 'outcome'; outcome: InquiryOutcome }
+  | { type: 'cancel' }
 
 export const ACTIVE_INQUIRY: readonly InquiryStatus[] = ['draft', 'sent']
-export const TERMINAL_INQUIRY: readonly InquiryStatus[] = ['wrong_number', 'closed_confirmed']
+export const TERMINAL_INQUIRY: readonly InquiryStatus[] = [
+  'wrong_number',
+  'closed_confirmed',
+  'cancelled',
+]
 
 export const isActiveInquiry = (s: InquiryStatus) => ACTIVE_INQUIRY.includes(s)
 export const isTerminalInquiry = (s: InquiryStatus) => TERMINAL_INQUIRY.includes(s)
 
 /** Every allowed (from, to) pair, self-loops included. Tested against nextInquiryStatus. */
 export const INQUIRY_TRANSITIONS: Record<InquiryStatus, readonly InquiryStatus[]> = {
-  draft: ['draft', 'sent', 'wrong_number'],
-  sent: ['replied', 'no_reply', 'wrong_number', 'closed_confirmed'],
-  replied: ['replied', 'wrong_number', 'closed_confirmed'],
-  no_reply: ['replied', 'wrong_number', 'closed_confirmed'],
+  draft: ['draft', 'sent', 'wrong_number', 'cancelled'],
+  sent: ['replied', 'no_reply', 'wrong_number', 'closed_confirmed', 'cancelled'],
+  replied: ['replied', 'wrong_number', 'closed_confirmed', 'cancelled'],
+  no_reply: ['replied', 'wrong_number', 'closed_confirmed', 'cancelled'],
   wrong_number: ['wrong_number'],
   closed_confirmed: ['closed_confirmed'],
+  cancelled: ['cancelled'],
 }
 
 const wrongNumber = (r: SendFailure) => r === 'invalid_recipient' || r === 'not_on_channel'
@@ -56,6 +63,7 @@ export function tryNextInquiryStatus(
   status: InquiryStatus,
   event: InquiryEvent,
 ): InquiryStatus | null {
+  if (event.type === 'cancel') return isTerminalInquiry(status) ? null : 'cancelled'
   switch (status) {
     case 'draft':
       if (event.type === 'send_ok') return 'sent'
@@ -81,6 +89,7 @@ export function tryNextInquiryStatus(
       return null
     case 'wrong_number':
     case 'closed_confirmed':
+    case 'cancelled':
       return event.type === 'reply' ? status : null
   }
 }

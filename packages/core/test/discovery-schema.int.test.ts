@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { generateDrizzleJson, generateMigration, type DrizzleSnapshotJSON } from 'drizzle-kit/api'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import * as crawler from '../src/db/crawler-schema'
+import * as inquiryAgent from '../src/db/inquiry-agent-schema'
 import { MIGRATIONS_FOLDER } from '../src/db/migrate'
 import * as core from '../src/db/schema'
 import * as discovery from '../src/db/schema-discovery'
@@ -36,6 +37,7 @@ const modules = {
   ...notification,
   ...sms,
   ...ops,
+  ...inquiryAgent,
 }
 
 let t: TestDb

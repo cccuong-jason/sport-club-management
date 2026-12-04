@@ -128,11 +128,11 @@ export function anthropicExtractor(opts: AnthropicExtractorOptions): Extractor {
 /** Usage travels with errors so the run budget is still charged for failed calls. */
 export type UsageCarrier = { usage?: { inputTokens: number; outputTokens: number } }
 
-function withUsage(e: CrawlError, usage: { inputTokens: number; outputTokens: number }) {
+export function withUsage(e: CrawlError, usage: { inputTokens: number; outputTokens: number }) {
   return Object.assign(e, { usage }) as CrawlError & UsageCarrier
 }
 
-function toCrawlError(e: unknown): CrawlError {
+export function toCrawlError(e: unknown): CrawlError {
   if (e instanceof CrawlError) return e
   if (e instanceof Anthropic.RateLimitError) return new CrawlError('llm_rate_limited', true)
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {

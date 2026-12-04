@@ -1,0 +1,27 @@
+{
+  "$comment": "Messages API response in the shape client.messages.parse returns with structured output for the inquiry agent's conversation reader (Claude Haiku 5.5). Hand-built: no API key was used to record it.",
+  "id": "msg_fixture_conversation_01",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "fixture-signature"
+    },
+    {
+      "type": "text",
+      "text": "{\"intent\": \"answer\", \"venueStatus\": \"open\", \"statusNotice\": \"D\u1ea1 s\u00e2n v\u1eabn ho\u1ea1t \u0111\u1ed9ng b\u00ecnh th\u01b0\u1eddng \u1ea1\", \"pitchTypes\": [\"s\u00e2n 7\"], \"pitchCount\": 3, \"prices\": [{\"text\": \"s\u00e2n 7 t\u1ed1i 17h-22h 650k/h\", \"pitch\": \"s\u00e2n 7\", \"days\": null, \"time\": \"17h-22h\", \"amount\": \"650k/h\"}, {\"text\": \"ban ng\u00e0y 400k/h\", \"pitch\": null, \"days\": null, \"time\": null, \"amount\": \"400k/h\"}], \"openingHours\": \"5h - 23h\", \"phones\": [\"0912 345 678\"], \"zalo\": [], \"declined\": [], \"confidence\": 0.86}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1450,
+    "output_tokens": 210,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0
+  }
+}

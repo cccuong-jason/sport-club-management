@@ -134,6 +134,18 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Venue inquiry agent over a personal Zalo account** (`feat/zalo-inquiry-agent`, ADR 0032,
+  migrations 0025-0026): replaces ZNS for venue verification (owner decision 2026-12-04). A pure
+  conversation state machine asks five things (operating, pitch types, prices, hours, booking
+  contact) with catalog-only Vietnamese copy; the LLM (Haiku 5.5, `conversation-v1` prompt) only
+  reads replies. Answers become `operator_inquiry` observations with the venue messages as
+  evidence. Account safety: 08:00-20:30 local, 15 new contacts/day and 4/hour, 2-week warm-up,
+  human-like delays and typing, at most 2 unanswered messages, pause on block/rate limit/lost
+  session, kill switch in the database and env. `draft_only` (default) or `auto`; operator API to
+  list conversations, approve/edit/discard drafts, write, take over, resume, close, pause all.
+  Opt-out is permanent and enforced on every send path. zca-js 2.3.0 in `apps/worker`
+  (`docs/third-party.md`). No owner UI yet.
+
 - **Discovery** (`feat/core-discovery`, ADR 0027, migrations 0014-0016): the read side. Venue search on a projection
   (`venue_search`, `venue_search_prices`) with radius or map box, pitch type, open at a local time
   (overnight hours handled), price of that slot, minimum trust, accent-insensitive name search
@@ -158,6 +170,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 | Match deposits | The guest pays its deposit to the host by direct transfer; the platform holds no money (ADR 0022). One deposit binds both sides under Civil Code Art. 328: guest fault forfeits it, host fault owes a double refund, never based on the result (ADR 0026; supersedes the earlier "`hostDeposit` stays" entry: one deposit already binds both sides). **Legal review required before real money** (not waived). |
 | Pitch fee split (2026-12-04) | No share may depend on the result: `loser_pays` removed, existing rows converted to an equal split; custom fixed shares agreed before the match are allowed (ADR 0031). |
 | Match deadlines | Accepting closes 3 h before kick-off; deposit due within 24 h of acceptance; a cancel within 24 h before kick-off is late; a result auto-confirms 48 h after the match (ADR 0024). |
+| Venue inquiries | No ZNS / OA. An automated agent chats with venues from the owner's personal Zalo account; the owner accepts the terms-of-service risk. No voice bots; Zalo only for venue verification (2026-12-04, ADR 0032). |
 | Hosting               | Undecided until Phase 1 needs it. Recommendation on record: web on Vercel; API, workers and Postgres (PostGIS) on one container provider.                                                                          |
 
 ## Owner actions
@@ -185,6 +198,10 @@ These are outside the code and need the owner's accounts or authority:
    word; `SMS_WEBHOOK_TOKEN` (32+ characters) and `SMS_CALLBACK_BASE_URL` (the API's https
    URL); the API's login role granted `scm_sms_reporter`; `SMS_PER_USER_PER_DAY` and
    `SMS_DAILY_BUDGET` (defaults 4 and 300, about 156,000 VND a day at 520 VND per SMS).
+7. **Inquiry agent** (ADR 0032): `pnpm --filter @scm/worker zalo:login` on a trusted machine,
+   then `ZALO_PERSONAL_CREDENTIALS_FILE` and `INQUIRY_AGENT=true` on exactly one worker (whose
+   role may `SET ROLE scm_venue_writer`); set the warm-up start if the account is new to this;
+   read drafts in `draft_only` before switching to `auto`.
 
 ## Next
 
