@@ -6,8 +6,8 @@ export type RateLimit = { limit: number; windowMs: number }
 export const DEFAULT_RATE_LIMITS: Record<ExternalChannelKind, RateLimit> = {
   // Push services tolerate bursts; this protects our own egress.
   web_push: { limit: 600, windowMs: 60_000 },
-  // ZNS quotas are per Official Account and per day; stay well under a burst limit.
-  zalo: { limit: 60, windowMs: 60_000 },
+  // Brandname SMS: a burst guard for our egress; the daily cost guards are separate (ADR 0030).
+  sms: { limit: 60, windowMs: 60_000 },
   email: { limit: 120, windowMs: 60_000 },
 }
 

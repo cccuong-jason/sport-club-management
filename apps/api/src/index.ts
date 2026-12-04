@@ -2,6 +2,9 @@ import { serve } from '@hono/node-server'
 import {
   createDatabase,
   messengerFromEnv,
+  smsFromEnv,
+  smsOtpSender,
+  smsWebhookToken,
   venueTruthObservationSink,
   type Database,
 } from '@scm/core'
@@ -39,7 +42,14 @@ if (internal.configured === 0) console.warn('api: no internal tokens; /internal 
 
 const { messenger, configured: channels } = messengerFromEnv(process.env)
 if (channels.length === 0)
-  console.warn('api: no venue messenger configured; inquiries and claim codes answer 503')
+  console.warn('api: no venue messenger configured; venue inquiries answer 503')
+// SMS (ADR 0030): claim codes, and the delivery report webhook.
+const sms = smsFromEnv(process.env)
+if (!sms.provider.configured)
+  console.warn('api: no SMS provider configured; claim codes answer 503')
+const webhookToken = smsWebhookToken(process.env)
+if (!webhookToken)
+  console.warn('api: SMS_WEBHOOK_TOKEN is not set (>= 32 chars); SMS reports answer 503')
 if (!process.env.VENUE_CLAIM_CODE_SECRET)
   console.warn('api: VENUE_CLAIM_CODE_SECRET is not set; venue claims answer 503')
 
@@ -53,9 +63,17 @@ serve(
       auth,
       internalAuth: internal.auth,
       messenger,
+      otp: smsOtpSender({ provider: sms.provider, caps: sms.caps }),
+      sms: { provider: sms.provider, webhookToken },
       claimCodeSecret: process.env.VENUE_CLAIM_CODE_SECRET,
-      // Public by design: browsers need it to subscribe. The private key stays in the worker.
+      // Public by design: browsers need it to subscribe.
       vapidPublicKey: process.env.VAPID_PUBLIC_KEY || null,
+      // The test push signs with the private key too (ADR 0030); without it the test answers 503.
+      webPush: {
+        publicKey: process.env.VAPID_PUBLIC_KEY,
+        privateKey: process.env.VAPID_PRIVATE_KEY,
+        subject: process.env.VAPID_SUBJECT,
+      },
       ...(db ? { venueSink: venueTruthObservationSink(db) } : {}),
     }).fetch,
     port,

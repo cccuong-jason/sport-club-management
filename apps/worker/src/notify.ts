@@ -9,6 +9,7 @@ import {
   type ChannelRegistry,
   type Database,
   type ScheduledReminder,
+  type SmsCaps,
 } from '@scm/core'
 import { SCHEDULE_TZ } from './queue'
 
@@ -54,6 +55,8 @@ const BATCH = 100
 
 export type NotifyOptions = {
   channels?: ChannelRegistry
+  /** SMS cost guards (ADR 0030); default from the core defaults. */
+  smsCaps?: SmsCaps
   /** In-process tick for dispatch and deliver; 0 disables it (cron only). */
   tickSeconds?: number
   pollingIntervalSeconds?: number
@@ -114,8 +117,9 @@ export async function startNotifications(db: Database, boss: PgBoss, opts: Notif
 
   await boss.work(NOTIFY_QUEUES.deliver, { batchSize: 1, ...polling }, async () => {
     for (let i = 0; i < MAX_BATCHES; i++) {
-      const r = await deliverDue(db, { channels, now, limit: BATCH })
-      const handled = r.sent + r.retried + r.failed + r.cancelled + r.digested
+      const r = await deliverDue(db, { channels, now, limit: BATCH, smsCaps: opts.smsCaps })
+      const handled =
+        r.sent + r.retried + r.failed + r.cancelled + r.digested + r.skipped + r.capped
       if (handled + r.rateLimited > 0) log({ event: 'notify_deliver', ...r })
       if (handled < BATCH) break
     }

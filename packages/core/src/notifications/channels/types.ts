@@ -1,4 +1,9 @@
-import type { ExternalChannelKind, NotificationCategory } from '@scm/contract'
+import type {
+  ExternalChannelKind,
+  NotificationCategory,
+  NotificationCriticality,
+  SmsProviderId,
+} from '@scm/contract'
 import type { SendOutcome } from '../domain/backoff'
 import type { NotificationParams } from '../domain/types'
 
@@ -16,6 +21,8 @@ export type OutboundNotification = {
   messageKey: string
   params: NotificationParams
   link: string | null
+  /** From the message key's channel policy (ADR 0030): push urgency and TTL follow it. */
+  criticality: NotificationCriticality
   timeCritical: boolean
   /** Providers may drop the message after this instant. */
   expiresAt: Date | null
@@ -33,10 +40,18 @@ export type ChannelResult = SendOutcome & {
   goneSubscriptionIds?: string[]
   /** Subscriptions that accepted the message. */
   deliveredSubscriptionIds?: string[]
+  /** An SMS the provider accepted: recorded in sms_messages with the delivery. */
+  sms?: {
+    id: string
+    provider: SmsProviderId
+    providerMessageId: string | null
+    segments: number
+    to: string
+  }
 }
 
 /**
- * One transport (web push, Zalo ZNS, email). `send` never throws for provider
+ * One transport (web push, SMS, email). `send` never throws for provider
  * problems: it classifies them into a DeliveryErrorCode. A real adapter
  * without its keys answers `channel_not_configured` (permanent).
  */

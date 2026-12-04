@@ -1,0 +1,22 @@
+{
+  "$comment": "SMS templates (ADR 0030). Vietnamese without accents: plain GSM-7 SMS hold 160 characters, Unicode ones only 70. Keys are message keys. Each param has a maximum length in characters; params ending in At are instants shown as local HH:mm dd/MM. A test renders every template with every param at its maximum and checks the result is one GSM-7 segment. Carriers require brandname customer-care templates to be registered: register exactly this text (with the params as placeholders) before going live, and add a new key version instead of editing a registered text.",
+  "maxLength": 160,
+  "templates": {
+    "VenueClaim.codeMessage.v1": {
+      "text": "Ma xac nhan chu san {venueName}: {code}. Ma het han sau {minutes} phut. Khong chia se ma nay voi bat ky ai.",
+      "params": { "venueName": 40, "code": 6, "minutes": 3 }
+    },
+    "matchDepositDueSoon": {
+      "text": "Con 2 gio de chuyen coc tran voi {opponent} ({startsAt}). Qua han, tran co the bi huy. Mo ung dung de xem chi tiet.",
+      "params": { "opponent": 30, "startsAt": 11 }
+    },
+    "matchStartingSoon": {
+      "text": "Tran voi {opponent} tai {venue} bat dau luc {startsAt}. Hay co mat dung gio.",
+      "params": { "opponent": 30, "venue": 40, "startsAt": 11 }
+    },
+    "matchCancelled": {
+      "text": "Tran voi {opponent} tai {venue} luc {startsAt} da bi huy. Mo ung dung de xem chi tiet.",
+      "params": { "opponent": 30, "venue": 40, "startsAt": 11 }
+    }
+  }
+}

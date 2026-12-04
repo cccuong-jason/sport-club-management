@@ -66,7 +66,7 @@ export const WorkerEnv = z.object({
     .optional()
     .transform((v) => (v ? v.trim() : '* * * * *'))
     .refine((v) => v.split(/\s+/).length === 5, 'expected a five-field cron'),
-  // Remote venue verification (ADR 0028): the tick runs always; sending needs ZNS.
+  // Remote venue verification (ADR 0028): the tick runs always; inquiries need ZNS.
   VERIFICATION_SCHEDULE: flag(true),
   ZALO_ZNS_ACCESS_TOKEN: optionalString,
   ZALO_ZNS_TEMPLATES: optionalString,
@@ -77,7 +77,17 @@ export const WorkerEnv = z.object({
   VAPID_PUBLIC_KEY: optionalString,
   VAPID_PRIVATE_KEY: optionalString,
   VAPID_SUBJECT: optionalString,
-  // ZALO_ZNS_ACCESS_TOKEN and ZALO_ZNS_TEMPLATES (above) are shared with venue verification.
+  // SMS (ADR 0030): critical notifications only, with daily cost guards. Zalo is not a
+  // player channel; ZALO_ZNS_* above are for venue inquiries only.
+  SMS_PROVIDER: z.enum(['esms', 'none', '']).optional(),
+  ESMS_API_KEY: optionalString,
+  ESMS_SECRET_KEY: optionalString,
+  ESMS_BRANDNAME: optionalString,
+  ESMS_SANDBOX: flag(false).transform((v) => (v ? 'true' : 'false')),
+  SMS_CALLBACK_BASE_URL: optionalUrl,
+  SMS_WEBHOOK_TOKEN: optionalString,
+  SMS_PER_USER_PER_DAY: z.string().regex(/^\d*$/, 'expected a whole number').optional(),
+  SMS_DAILY_BUDGET: z.string().regex(/^\d*$/, 'expected a whole number').optional(),
   POSTMARK_SERVER_TOKEN: optionalString,
   NOTIFY_EMAIL_FROM: optionalString,
   POSTMARK_MESSAGE_STREAM: optionalString,

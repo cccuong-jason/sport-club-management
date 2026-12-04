@@ -34,6 +34,7 @@ supersedes the old one and update the old one's status line.
 | 0027 | [Discovery: venue search read model, open-match discovery, opponent suggestions](0027-discovery-read-side.md) | Accepted |
 | 0028 | [Remote venue verification: inquiries, owner claims, player reports](0028-remote-venue-verification.md) | Accepted |
 | 0029 | [Domain events and notification delivery](0029-domain-events-and-notification-delivery.md) | Accepted |
+| 0030 | [Player notification channels: web push first, SMS for critical messages and codes](0030-player-channels-webpush-sms.md) | Accepted |
 
 Template:
 

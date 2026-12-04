@@ -1,8 +1,10 @@
-import { ExternalChannelKind } from '@scm/contract'
+import type { ExternalChannelKind } from '@scm/contract'
+import { routeDeliveries } from './channel-policy'
 import type { ResolvedPreferences } from './preferences'
 import type { ClubNames, NotificationRule } from './rules'
-import { releaseAfterQuietHours } from './time'
 import type { PlannedDelivery, PlannedNotification, Recipient, StoredEvent } from './types'
+
+const NO_CHANNELS: ReadonlySet<ExternalChannelKind> = new Set()
 
 /** Digestible updates wait this long so a burst can be sent as one summary. */
 export const DIGEST_WINDOW_MS = 2 * 60_000
@@ -14,7 +16,7 @@ export type PlanInput = {
   /** Missing users get the defaults. */
   preferences: ReadonlyMap<string, ResolvedPreferences>
   defaults: ResolvedPreferences
-  /** External channels each user can be reached on (has a push subscription, a phone, an email). */
+  /** External channels each user can be reached on (push subscription, mobile number, email). */
   reachable: ReadonlyMap<string, ReadonlySet<ExternalChannelKind>>
   /** Current names of the clubs involved (for the opponent's name). */
   clubNames: ClubNames
@@ -75,24 +77,31 @@ export function planEvent(input: PlanInput): Plan {
     }
     notifications.push(n)
 
-    const reachable = input.reachable.get(who.userId)
     const digestible = r.digestible && prefs.digest && !timeCritical
     const earliest = digestible ? new Date(now.getTime() + DIGEST_WINDOW_MS) : now
-    const notBefore = timeCritical ? now : releaseAfterQuietHours(earliest, prefs.quiet)
-    if (expiresAt && notBefore.getTime() >= expiresAt.getTime()) continue
-    for (const channel of ExternalChannelKind.options) {
-      if (!prefs.enabled(r.category, channel) || !reachable?.has(channel)) continue
+    const routed = routeDeliveries({
+      messageKey: n.messageKey,
+      category: r.category,
+      timeCritical,
+      prefs,
+      reachable: input.reachable.get(who.userId) ?? NO_CHANNELS,
+      earliest,
+      expiresAt,
+    })
+    for (const d of routed) {
       deliveries.push({
         id: input.newId(),
         notificationId: n.id,
         clubId: who.clubId,
         recipientId: who.userId,
-        channel,
+        channel: d.channel,
         category: r.category,
         timeCritical,
-        digestible,
-        notBefore,
+        // SMS stands alone: a summary has no SMS template and would hide what it is for.
+        digestible: digestible && d.channel !== 'sms',
+        notBefore: d.notBefore,
         expiresAt,
+        fallbackWhen: d.fallbackWhen,
       })
     }
   }

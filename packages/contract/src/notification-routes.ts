@@ -7,12 +7,14 @@ import {
   NotificationPreferences,
   PushSubscriptionInput,
   PushSubscriptionView,
+  PushTestResult,
   UpdateNotificationPreferences,
   VapidKeyResponse,
   VenueFollowList,
   VenueFollowView,
 } from './notifications'
 import type { RouteDef } from './routes'
+import { SmsWebhookAck, SmsWebhookParams, SmsWebhookQuery } from './sms'
 
 const ClubParams = z.object({ clubId: Id })
 const NotificationParams = z.object({ clubId: Id, notificationId: Id })
@@ -118,6 +120,54 @@ export const notificationRoutes = {
       204: { description: 'Removed' },
       404: problem('Not found or not yours (`not_found`)'),
       ...userProblems,
+    },
+  },
+  sendTestPush: {
+    method: 'post',
+    path: '/v1/me/push-subscriptions/test',
+    operationId: 'sendTestPush',
+    summary: "Send a test notification to every one of the caller's browsers now",
+    tags: ['notifications'],
+    auth: 'user',
+    responses: {
+      200: { description: 'What the push services answered', schema: PushTestResult },
+      409: problem('The caller has no push subscription (`no_push_subscription`)'),
+      429: problem('Too many test pushes (`too_many_requests`)'),
+      503: problem('Web push is not configured (`channel_not_configured`)'),
+      ...userProblems,
+    },
+  },
+  acknowledgeNotification: {
+    method: 'post',
+    path: '/v1/clubs/{clubId}/notifications/{notificationId}/receipt',
+    operationId: 'acknowledgeNotification',
+    summary:
+      'The service worker showed this notification (idempotent); a pending SMS fallback is skipped',
+    tags: ['notifications'],
+    auth: 'user',
+    params: NotificationParams,
+    responses: { 204: { description: 'Recorded' }, ...clubProblems },
+  },
+  smsDeliveryReport: {
+    method: 'get',
+    path: '/v1/webhooks/sms/{provider}',
+    operationId: 'smsDeliveryReport',
+    summary:
+      'SMS delivery report callback (eSMS calls it with GET and query params; shared token in the query), idempotent per report',
+    tags: ['notifications'],
+    auth: 'none',
+    params: SmsWebhookParams,
+    query: SmsWebhookQuery,
+    responses: {
+      200: {
+        description: 'Recorded (replays are counted, not applied twice)',
+        schema: SmsWebhookAck,
+      },
+      400: problem('Not a delivery report of this provider (`webhook_malformed`)'),
+      401: problem('Missing or wrong token (`webhook_unauthorized`)'),
+      404: problem('Not the configured provider (`not_found`)'),
+      503: problem('SMS is not configured (`sms_not_configured`)'),
+      500: problem('Unexpected error'),
     },
   },
   getVapidPublicKey: {

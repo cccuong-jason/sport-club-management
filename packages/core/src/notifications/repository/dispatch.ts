@@ -1,5 +1,6 @@
 import {
   DomainEventCode,
+  vnMobileOrNull,
   type ExternalChannelKind,
   parseDomainEventParams,
   type DomainEventCode as Code,
@@ -189,7 +190,8 @@ async function loadReachability(
   for (const u of contact) {
     const s = new Set<ExternalChannelKind>()
     if (u.email) s.add('email')
-    if (u.phone) s.add('zalo')
+    // SMS reaches mobiles only; a landline or malformed number is not an address.
+    if (vnMobileOrNull(u.phone)) s.add('sms')
     out.set(u.id, s)
   }
   for (const p of push) out.get(p.userId)?.add('web_push')
@@ -333,6 +335,7 @@ export async function processEvent(
         notBefore: d.notBefore,
         nextAttemptAt: d.notBefore,
         expiresAt: d.expiresAt,
+        fallbackWhen: d.fallbackWhen,
       })),
     )
   }

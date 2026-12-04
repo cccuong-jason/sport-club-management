@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DomainEventCode, DomainEventParams } from '@scm/contract'
 import { describe, expect, test } from 'vitest'
-import { ruleFor, RULE_MESSAGE_KEYS } from '../../src/notifications/domain'
+import { CHANNEL_POLICY, ruleFor, RULE_MESSAGE_KEYS } from '../../src/notifications/domain'
+import { renderSms, smsTemplateKeys } from '../../src/sms/domain'
 import { GUEST, HOST, names, parties, SAMPLE_PARAMS } from './fixtures'
 
 const MESSAGES_DIR = join(__dirname, '..', '..', '..', '..', 'apps', 'web', 'src', 'messages')
@@ -71,5 +72,20 @@ describe('message catalogs', () => {
         expect(Object.keys(params), `${locale}.${key} uses {${arg}}`).toContain(arg)
       }
     }
+  })
+
+  test('every SMS template renders from what the rules produce (critical keys only)', () => {
+    const templated = new Set(smsTemplateKeys())
+    const seen = new Set<string>()
+    for (const { key, params } of produced()) {
+      if (!templated.has(key)) continue
+      seen.add(key)
+      const r = renderSms(key, params as Record<string, string | number>)
+      expect(r, key).toMatchObject({ ok: true, segments: 1 })
+    }
+    const critical = Object.entries(CHANNEL_POLICY)
+      .filter(([, p]) => p.sms)
+      .map(([k]) => k)
+    expect([...seen].sort()).toEqual(critical.sort())
   })
 })

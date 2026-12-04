@@ -1,5 +1,5 @@
-import type { ExternalChannelKind, NotificationCategory } from '@scm/contract'
-import { and, asc, desc, eq, inArray, lt, lte, or, sql } from 'drizzle-orm'
+import { ExternalChannelKind, type DeliveryStatus, type NotificationCategory } from '@scm/contract'
+import { and, asc, desc, eq, inArray, isNull, lt, lte, ne, or, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import {
   notificationDeliveries,
@@ -8,6 +8,10 @@ import {
   pushSubscriptions,
 } from '../../db/notification-schema'
 import { notifications, users } from '../../db/schema'
+import type { FallbackWhen } from '../../db/notification-schema'
+import { DEFAULT_SMS_CAPS, type SmsCaps } from '../../sms/domain/budget'
+import { recordSms, reserveSmsSlot } from '../../sms/repository/usage'
+import { criticalityOf, fallbackDecision } from '../domain/channel-policy'
 import {
   DEFAULT_RETRY_POLICIES,
   jitterFor,
@@ -36,6 +40,8 @@ export type DeliverOptions = {
   rateLimits?: Partial<Record<ExternalChannelKind, RateLimit>>
   /** Upper bound for one provider call. */
   sendTimeoutMs?: number
+  /** SMS cost guards per local day (ADR 0030). */
+  smsCaps?: SmsCaps
   newId?: () => string
 }
 
@@ -46,6 +52,10 @@ export type DeliverResult = {
   cancelled: number
   digested: number
   rateLimited: number
+  /** SMS fallbacks that were not needed (read, acknowledged or delivered by push). */
+  skipped: number
+  /** SMS refused by a cost guard (per-user cap or daily budget). */
+  capped: number
 }
 
 type DeliveryRow = typeof notificationDeliveries.$inferSelect
@@ -75,8 +85,19 @@ export async function reserveRateSlot(
   return rows.length > 0
 }
 
-/** Push targets of a user: only the latest registration of each endpoint. */
+/**
+ * Push targets of a user: one per device. A browser profile registered by two accounts in
+ * turn belongs to the latest one: older registrations of the user's endpoints by others, and
+ * the user's own registrations of endpoints someone else registered later, are deleted
+ * first, so no device gets one account's notifications after another account took it over.
+ */
 async function pushTargets(tx: Tx, userId: string): Promise<PushTarget[]> {
+  await tx.execute(sql`
+    delete from push_subscriptions old using push_subscriptions newer
+    where old.endpoint = newer.endpoint
+      and old.user_id <> newer.user_id
+      and old.created_at < newer.created_at
+      and (old.user_id = ${userId} or newer.user_id = ${userId})`)
   const rows = await tx
     .select({
       id: pushSubscriptions.id,
@@ -93,6 +114,39 @@ async function pushTargets(tx: Tx, userId: string): Promise<PushTarget[]> {
     )
     .orderBy(desc(pushSubscriptions.createdAt))
   return rows
+}
+
+/**
+ * Why a due SMS fallback is no longer needed, or null when it still goes out: the
+ * notification was read or its push shown (receipt), or (for `undelivered` fallbacks) a
+ * primary delivery was sent.
+ */
+async function fallbackNotNeeded(
+  tx: Tx,
+  row: DeliveryRow,
+  when: FallbackWhen,
+): Promise<'acknowledged' | 'primary_delivered' | null> {
+  const [n] = await tx
+    .select({ readAt: notifications.readAt, acknowledgedAt: notifications.acknowledgedAt })
+    .from(notifications)
+    .where(and(eq(notifications.id, row.notificationId), eq(notifications.clubId, row.clubId)))
+  const primaries = await tx
+    .select({ status: notificationDeliveries.status })
+    .from(notificationDeliveries)
+    .where(
+      and(
+        eq(notificationDeliveries.notificationId, row.notificationId),
+        ne(notificationDeliveries.id, row.id),
+        isNull(notificationDeliveries.fallbackWhen),
+      ),
+    )
+  const d = fallbackDecision({
+    when,
+    readAt: n?.readAt ?? null,
+    acknowledgedAt: n?.acknowledgedAt ?? null,
+    primaryStatuses: primaries.map((p) => p.status as DeliveryStatus),
+  })
+  return d.send ? null : d.reason
 }
 
 type Claimed = { message: OutboundNotification; row: DeliveryRow; items: number }
@@ -112,10 +166,13 @@ async function claimNext(
         and(
           eq(notificationDeliveries.status, 'pending'),
           lte(notificationDeliveries.nextAttemptAt, now),
+          // `zalo` rows are history (retired channel, ADR 0030); nothing sends them.
+          inArray(notificationDeliveries.channel, ExternalChannelKind.options),
         ),
         and(
           eq(notificationDeliveries.status, 'sending'),
           lt(notificationDeliveries.leaseUntil, now),
+          inArray(notificationDeliveries.channel, ExternalChannelKind.options),
         ),
       ),
     )
@@ -135,6 +192,18 @@ async function claimNext(
     return 'settled'
   }
 
+  if (row.fallbackWhen) {
+    const skip = await fallbackNotNeeded(tx, row, row.fallbackWhen as FallbackWhen)
+    if (skip) {
+      await tx
+        .update(notificationDeliveries)
+        .set({ status: 'cancelled', lastErrorCode: skip, leaseUntil: null, updatedAt: now })
+        .where(byId)
+      result.skipped++
+      return 'settled'
+    }
+  }
+
   const limit = opts.rateLimits?.[channel] ?? DEFAULT_RATE_LIMITS[channel]
   if (!(await reserveRateSlot(tx, channel, limit, now))) {
     await tx
@@ -148,6 +217,23 @@ async function claimNext(
       .where(byId)
     result.rateLimited++
     return 'settled'
+  }
+
+  if (channel === 'sms') {
+    // Every attempt that reaches the provider counts (a failed one may still be billed).
+    const refusal = await reserveSmsSlot(tx, {
+      at: now,
+      userId: row.recipientId,
+      caps: opts.smsCaps ?? DEFAULT_SMS_CAPS,
+    })
+    if (refusal) {
+      await tx
+        .update(notificationDeliveries)
+        .set({ status: 'failed', lastErrorCode: refusal, leaseUntil: null, updatedAt: now })
+        .where(byId)
+      result.capped++
+      return 'settled'
+    }
   }
 
   // A summary: due digestible siblings for the same person, channel and club.
@@ -243,6 +329,7 @@ async function claimNext(
       messageKey: digest ? 'digest' : (n?.messageKey ?? 'legacy'),
       params,
       link: digest ? null : (n?.link ?? null),
+      criticality: digest ? 'low' : criticalityOf(n?.messageKey ?? 'legacy'),
       timeCritical: row.timeCritical,
       expiresAt: row.expiresAt,
       recipient: {
@@ -357,6 +444,20 @@ async function settle(
         .where(byId)
       break
   }
+  if (outcome.ok && outcome.sms) {
+    await recordSms(tx, {
+      id: outcome.sms.id,
+      purpose: 'notification',
+      messageKey: message.messageKey,
+      provider: outcome.sms.provider,
+      providerMessageId: outcome.sms.providerMessageId,
+      to: outcome.sms.to,
+      segments: outcome.sms.segments,
+      at: finishedAt,
+      recipientUserId: row.recipientId,
+      deliveryId: row.id,
+    })
+  }
   if (outcome.goneSubscriptionIds?.length) {
     await tx
       .delete(pushSubscriptions)
@@ -388,6 +489,8 @@ export async function deliverDue(db: Database, opts: DeliverOptions): Promise<De
     cancelled: 0,
     digested: 0,
     rateLimited: 0,
+    skipped: 0,
+    capped: 0,
   }
   for (let i = 0; i < limit; i++) {
     const startedAt = clock()

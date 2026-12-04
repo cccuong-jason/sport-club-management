@@ -216,6 +216,7 @@
     "markAllRead": "Đánh dấu đã đọc",
     "empty": "Chưa có thông báo",
     "messages": {
+      "pushTest": "Thông báo thử: thiết bị này nhận được thông báo",
       "legacy": "Thông báo cũ",
       "eventsCreated": "{type, select, match {Trận đấu} other {Buổi tập}} mới: {title}",
       "votingMvp": "MVP trận {match}: {player}",

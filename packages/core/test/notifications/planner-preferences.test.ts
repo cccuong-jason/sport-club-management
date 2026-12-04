@@ -1,4 +1,4 @@
-import { ExternalChannelKind, NotificationCategory } from '@scm/contract'
+import { ExternalChannelKind, isPreferencePair, NotificationCategory } from '@scm/contract'
 import fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import {
@@ -21,7 +21,7 @@ import { ev, GUEST, HOST, names, NOW, parties, STARTS, VENUE } from './fixtures'
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const C = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
-const all = new Set<ExternalChannelKind>(['web_push', 'zalo', 'email'])
+const all = new Set<ExternalChannelKind>(['web_push', 'sms', 'email'])
 
 describe('preferences', () => {
   test('defaults when nothing is stored', () => {
@@ -31,7 +31,7 @@ describe('preferences', () => {
     expect(r.version).toBe(0)
     for (const cat of NotificationCategory.options) {
       for (const ch of ExternalChannelKind.options)
-        expect(r.enabled(cat, ch)).toBe(DEFAULT_CHANNELS[cat][ch])
+        expect(r.enabled(cat, ch)).toBe(isPreferencePair(cat, ch) && DEFAULT_CHANNELS[cat][ch])
     }
   })
 
@@ -43,7 +43,7 @@ describe('preferences', () => {
       version: 4,
     })
     expect(r.enabled('matches', 'email')).toBe(true)
-    expect(r.enabled('venues', 'zalo')).toBe(false)
+    expect(r.enabled('venues', 'sms')).toBe(false)
     expect(r.quiet).toBeNull()
     expect(r.digest).toBe(false)
     expect(r.version).toBe(4)
@@ -60,9 +60,14 @@ describe('preferences', () => {
 
   test('the view lists every pair once, in a stable order, and formats quiet hours', () => {
     const v = preferencesView(resolvePreferences([], null))
+    // Every category x channel pair, except SMS outside matches and reminders (ADR 0030).
     expect(v.channels).toHaveLength(
-      NotificationCategory.options.length * ExternalChannelKind.options.length,
+      NotificationCategory.options.length * ExternalChannelKind.options.length - 3,
     )
+    expect(v.channels.filter((c) => c.channel === 'sms').map((c) => c.category)).toEqual([
+      'matches',
+      'reminders',
+    ])
     expect(new Set(v.channels.map((c) => `${c.category}/${c.channel}`)).size).toBe(
       v.channels.length,
     )
@@ -103,13 +108,13 @@ describe('preferences', () => {
   test('duplicate pairs: the last one wins', () => {
     expect(
       dedupePreferenceChanges([
-        { category: 'matches', channel: 'zalo', enabled: true },
-        { category: 'venues', channel: 'zalo', enabled: true },
-        { category: 'matches', channel: 'zalo', enabled: false },
+        { category: 'matches', channel: 'sms', enabled: true },
+        { category: 'venues', channel: 'email', enabled: true },
+        { category: 'matches', channel: 'sms', enabled: false },
       ]),
     ).toEqual([
-      { category: 'matches', channel: 'zalo', enabled: false },
-      { category: 'venues', channel: 'zalo', enabled: true },
+      { category: 'matches', channel: 'sms', enabled: false },
+      { category: 'venues', channel: 'email', enabled: true },
     ])
   })
 })
@@ -145,7 +150,7 @@ describe('planning one event', () => {
     defaults: resolvePreferences([], null),
     reachable: new Map([
       [A, all],
-      [B, new Set<ExternalChannelKind>(['zalo'])],
+      [B, new Set<ExternalChannelKind>(['sms', 'email'])],
       [C, all],
     ]),
     clubNames: names,
@@ -169,12 +174,9 @@ describe('planning one event', () => {
     }
     expect(plan.notifications[0]!.params).toMatchObject({ opponent: 'Guest FC', depositDue: 0 })
     expect(plan.notifications[1]!.params).toMatchObject({ opponent: 'Host FC', depositDue: 1 })
-    // matches: push + zalo by default; email off; B can only be reached on Zalo.
-    expect(plan.deliveries.map((d) => `${d.recipientId}/${d.channel}`)).toEqual([
-      `${A}/web_push`,
-      `${A}/zalo`,
-      `${B}/zalo`,
-    ])
+    // An acceptance is not critical: push only (email is off by default), never SMS. B has no
+    // push subscription, so B gets the inbox only.
+    expect(plan.deliveries.map((d) => `${d.recipientId}/${d.channel}`)).toEqual([`${A}/web_push`])
     for (const d of plan.deliveries) {
       expect(d.notBefore).toEqual(NOW)
       expect(d.expiresAt).toEqual(STARTS)
@@ -204,9 +206,20 @@ describe('planning one event', () => {
     )
     expect(plan.deliveries.length).toBeGreaterThan(0)
     for (const d of plan.deliveries) {
-      expect(d.notBefore).toEqual(night)
+      // Push at once; with push, SMS is a fallback 10 minutes later (still inside quiet
+      // hours); B has no push subscription, so B's SMS goes at once.
+      const fallback = d.channel === 'sms' && d.recipientId !== B
+      expect(d.notBefore).toEqual(fallback ? new Date(night.getTime() + 10 * 60_000) : night)
+      expect(d.fallbackWhen).toBe(fallback ? 'unacknowledged' : null)
       expect(d.timeCritical).toBe(true)
     }
+    expect(plan.deliveries.map((d) => `${d.recipientId}/${d.channel}`)).toEqual([
+      `${A}/web_push`,
+      `${A}/sms`,
+      `${B}/sms`,
+      `${C}/web_push`,
+      `${C}/sms`,
+    ])
   })
 
   test('a delivery that could only go out after expiry is not planned (the in-app one is)', () => {
@@ -262,10 +275,19 @@ describe('planning one event', () => {
 
   test('per-user preferences switch channels off; unknown users get defaults; unreachable users get none', () => {
     const prefs = new Map([
-      [A, resolvePreferences([{ category: 'matches', channel: 'zalo', enabled: false }], null)],
+      [A, resolvePreferences([{ category: 'matches', channel: 'email', enabled: true }], null)],
     ])
     const plan = planEvent(base({ preferences: prefs, reachable: new Map([[A, all]]) }))
-    expect(plan.deliveries.map((d) => `${d.recipientId}/${d.channel}`)).toEqual([`${A}/web_push`])
+    expect(plan.deliveries.map((d) => `${d.recipientId}/${d.channel}`)).toEqual([
+      `${A}/web_push`,
+      `${A}/email`,
+    ])
+    const off = new Map([
+      [A, resolvePreferences([{ category: 'matches', channel: 'web_push', enabled: false }], null)],
+    ])
+    expect(
+      planEvent(base({ preferences: off, reachable: new Map([[A, all]]) })).deliveries,
+    ).toEqual([])
   })
 
   const recipientArb = fc.record({

@@ -17,6 +17,7 @@ import * as discovery from '../src/db/schema-discovery'
 import * as matches from '../src/db/schema-matches'
 import * as notification from '../src/db/notification-schema'
 import * as outbox from '../src/db/outbox-schema'
+import * as sms from '../src/db/sms-schema'
 import * as settlement from '../src/db/schema-settlement'
 import * as venue from '../src/db/venue-schema'
 import * as verification from '../src/db/venue-verification-schema'
@@ -32,6 +33,7 @@ const modules = {
   ...verification,
   ...outbox,
   ...notification,
+  ...sms,
 }
 
 let t: TestDb

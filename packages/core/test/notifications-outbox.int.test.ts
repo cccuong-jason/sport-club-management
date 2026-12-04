@@ -363,16 +363,15 @@ describe('dispatching an accepted match', () => {
         depositDue: n.clubId === guest.id ? 1 : 0,
       })
     }
-    // Zalo for those with a phone; push needs a subscription; email is off by default.
+    // Push needs a subscription, email is off by default, and an acceptance is not critical,
+    // so it never goes by SMS (ADR 0030): the inbox only.
     const ds = await t.raw
       .select()
       .from(notificationDeliveries)
       .where(
         sql`${notificationDeliveries.notificationId} in (select id from notifications where event_id = ${e!.id})`,
       )
-    expect(ds.map((d) => `${d.recipientId}/${d.channel}`).sort()).toEqual(
-      [`${host.admin}/zalo`, `${guest.member}/zalo`].sort(),
-    )
+    expect(ds).toEqual([])
     for (const d of ds) {
       expect(d.status).toBe('pending')
       expect(d.notBefore.toISOString()).toBe(at(1).toISOString()) // 11:00 local, not quiet hours

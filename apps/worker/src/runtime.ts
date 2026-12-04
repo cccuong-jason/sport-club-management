@@ -200,9 +200,11 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     { db, messenger, interpreter: replyInterpreter(llm), log },
     { pollingIntervalSeconds: opts.pollingIntervalSeconds },
   )
-  const notify = env.NOTIFICATIONS
+  const fromEnv = env.NOTIFICATIONS ? channelsFromEnv(env) : null
+  const notify = fromEnv
     ? await startNotifications(db, boss, {
-        channels: opts.channels ?? channelsFromEnv(env).channels,
+        channels: opts.channels ?? fromEnv.channels,
+        smsCaps: fromEnv.smsCaps,
         tickSeconds: env.NOTIFY_TICK_SECONDS,
         pollingIntervalSeconds: opts.pollingIntervalSeconds,
         now: opts.now,

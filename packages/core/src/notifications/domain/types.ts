@@ -1,3 +1,4 @@
+import type { FallbackWhen } from '../../db/notification-schema'
 import type {
   DomainEventCode,
   DomainEventParamsOf,
@@ -57,4 +58,6 @@ export type PlannedDelivery = {
   notBefore: Date
   /** Useless after this instant (a reminder for a passed deadline). */
   expiresAt: Date | null
+  /** An SMS fallback: sent only if still needed when due (ADR 0030). */
+  fallbackWhen: FallbackWhen | null
 }

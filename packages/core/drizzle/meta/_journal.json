@@ -148,6 +148,20 @@
       "when": 1796320793054,
       "tag": "0020_notifications_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796376702203,
+      "tag": "0021_channels_sms",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796376729107,
+      "tag": "0022_sms_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -5,12 +5,21 @@ import {
   NotificationPage,
   NotificationPreferences,
   PushSubscriptionView,
+  PushTestResult,
+  SmsWebhookAck,
+  SmsWebhookParams,
+  SmsWebhookQuery,
   VapidKeyResponse,
   VenueFollowList,
   VenueFollowView,
   notificationRoutes,
 } from '@scm/contract'
+import { timingSafeEqual } from 'node:crypto'
 import {
+  acknowledgeNotification,
+  applySmsDeliveryReports,
+  sendTestPush,
+  WebPushNotConfiguredError,
   followVenue,
   getNotificationPreferences,
   listNotificationsPage,
@@ -24,10 +33,13 @@ import {
   updateNotificationPreferences,
   type ClubContext,
   type Database,
+  type SmsProvider,
   type UserContext,
+  type WebPushConfig,
 } from '@scm/core'
 import type { Authenticator } from './auth'
 import { HttpProblem } from './problem'
+import { fixedWindowLimiter, type RateLimiter } from './rate-limit'
 import { reply } from './respond'
 
 export type NotificationDeps = {
@@ -35,6 +47,21 @@ export type NotificationDeps = {
   auth: Authenticator
   /** VAPID application server key for browsers; null when web push is not configured. */
   vapidPublicKey: string | null
+  /** Full VAPID keys for the test push (ADR 0030); without them it answers 503. */
+  webPush?: WebPushConfig
+  /** SMS delivery reports (ADR 0030); without a provider or token the webhook answers 503. */
+  sms?: { provider: SmsProvider; webhookToken: string | null } | null
+  /** Test pushes per user (default 5 per 10 minutes). */
+  testPushLimiter?: RateLimiter
+  now?: () => Date
+}
+
+/** Constant-time comparison of a presented token with the configured one. */
+export function tokenMatches(presented: string | undefined, expected: string): boolean {
+  if (!presented) return false
+  const a = Buffer.from(presented)
+  const b = Buffer.from(expected)
+  return a.length === b.length && timingSafeEqual(a, b)
 }
 
 type RouteName = keyof typeof notificationRoutes
@@ -88,6 +115,10 @@ export function mountNotificationRoutes(app: Hono, deps: NotificationDeps) {
     return schema.parse(raw)
   }
 
+  const now = () => (deps.now ?? (() => new Date()))()
+  const testLimiter =
+    deps.testPushLimiter ?? fixedWindowLimiter({ limit: 5, windowMs: 10 * 60_000 })
+
   const r = notificationRoutes
   const handlers: Record<RouteName, (c: Context) => Promise<Response>> = {
     listNotifications: async (c) => {
@@ -124,6 +155,56 @@ export function mountNotificationRoutes(app: Hono, deps: NotificationDeps) {
       const p = r.unregisterPushSubscription.params.parse(c.req.param())
       await unregisterPushSubscription(db(), me, p.subscriptionId)
       return c.body(null, 204)
+    },
+    sendTestPush: async (c) => {
+      const me = await user(c)
+      const decision = testLimiter.take(`user:${me.userId}`, now().getTime())
+      if (!decision.allowed) {
+        c.header('retry-after', String(Math.ceil(decision.resetMs / 1000)))
+        throw new HttpProblem('too_many_requests')
+      }
+      try {
+        return send(c, PushTestResult, await sendTestPush(db(), me, deps.webPush ?? {}, now()))
+      } catch (e) {
+        if (e instanceof WebPushNotConfiguredError) {
+          throw new HttpProblem('unavailable', e.message, undefined, 'channel_not_configured')
+        }
+        throw e
+      }
+    },
+    acknowledgeNotification: async (c) => {
+      const { ctx, p } = await club(c, r.acknowledgeNotification)
+      await acknowledgeNotification(db(), ctx, p.notificationId!)
+      return c.body(null, 204)
+    },
+    smsDeliveryReport: async (c) => {
+      const { provider } = SmsWebhookParams.parse(c.req.param())
+      const sms = deps.sms
+      if (!sms || !sms.webhookToken) {
+        throw new HttpProblem(
+          'unavailable',
+          'SMS is not configured',
+          undefined,
+          'sms_not_configured',
+        )
+      }
+      if (provider !== sms.provider.id) throw new HttpProblem('not_found')
+      const query = c.req.query()
+      const { token } = SmsWebhookQuery.parse({ token: query.token })
+      if (!tokenMatches(token, sms.webhookToken)) {
+        throw new HttpProblem('unauthenticated', undefined, undefined, 'webhook_unauthorized')
+      }
+      const { token: _token, ...rest } = query
+      const reports = sms.provider.parseReports({ body: null, query: rest })
+      if (!reports) {
+        throw new HttpProblem(
+          'bad_request',
+          'Not a delivery report',
+          undefined,
+          'webhook_malformed',
+        )
+      }
+      return send(c, SmsWebhookAck, await applySmsDeliveryReports(db(), provider, reports, now()))
     },
     getVapidPublicKey: async (c) => send(c, VapidKeyResponse, { publicKey: deps.vapidPublicKey }),
     listVenueFollows: async (c) => {

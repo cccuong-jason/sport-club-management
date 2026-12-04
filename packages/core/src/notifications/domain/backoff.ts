@@ -14,7 +14,8 @@ const MINUTE = 60_000
 
 export const DEFAULT_RETRY_POLICIES: Record<ExternalChannelKind, RetryPolicy> = {
   web_push: { baseMs: 30_000, capMs: 30 * MINUTE, maxAttempts: 5 },
-  zalo: { baseMs: MINUTE, capMs: 60 * MINUTE, maxAttempts: 6 },
+  // Critical messages: retry soon, give up early (they expire, and each try may cost).
+  sms: { baseMs: 30_000, capMs: 10 * MINUTE, maxAttempts: 4 },
   email: { baseMs: MINUTE, capMs: 60 * MINUTE, maxAttempts: 6 },
 }
 
@@ -31,6 +32,11 @@ const PERMANENT: ReadonlySet<DeliveryErrorCode> = new Set<DeliveryErrorCode>([
   'rejected',
   'retries_exhausted',
   'expired',
+  'payload_too_large',
+  'acknowledged',
+  'primary_delivered',
+  'sms_user_cap',
+  'sms_budget_exhausted',
 ])
 
 export function isPermanentFailure(code: DeliveryErrorCode): boolean {

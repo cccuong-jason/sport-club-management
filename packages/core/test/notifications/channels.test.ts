@@ -1,18 +1,22 @@
 import { createECDH, randomBytes } from 'node:crypto'
+import { WebPushPayload } from '@scm/contract'
 import { describe, expect, test } from 'vitest'
+import { fakeSmsProvider, parseSmsTemplates } from '../../src/sms'
 import {
   channelsFromEnv,
   classifyHttpStatus,
   FakeChannel,
   fakeChannels,
   networkFailure,
-  normalizeVnPhone,
-  parseZnsTemplates,
   postmarkEmailChannel,
+  buildPushPayload,
+  fanoutResult,
+  MAX_PUSH_PAYLOAD_BYTES,
+  pushTopic,
   pushTtlSeconds,
   retryAfterMs,
+  smsChannel,
   webPushChannel,
-  zaloZnsChannel,
   type FetchLike,
   type OutboundNotification,
 } from '../../src/notifications'
@@ -64,6 +68,7 @@ const msg = (over: Partial<OutboundNotification> = {}): OutboundNotification => 
   messageKey: 'matchAccepted',
   params: { opponent: 'Guest FC', amount: 200000 },
   link: null,
+  criticality: 'normal',
   timeCritical: false,
   expiresAt: null,
   recipient: { userId: 'u1', email: 'a@example.test', phone: '0912 345 678', push: [] },
@@ -127,7 +132,7 @@ describe('shared helpers', () => {
 
 describe('fake channels', () => {
   test('record messages and replay scripted outcomes in order', async () => {
-    const f = new FakeChannel('zalo').respond({ ok: false, code: 'timeout' }, () => ({
+    const f = new FakeChannel('sms').respond({ ok: false, code: 'timeout' }, () => ({
       ok: true,
       providerMessageId: 'x',
     }))
@@ -135,7 +140,7 @@ describe('fake channels', () => {
     expect(await f.send(msg())).toEqual({ ok: true, providerMessageId: 'x' })
     expect(await f.send(msg())).toEqual({ ok: true, providerMessageId: 'fake-3' })
     expect(f.sent).toHaveLength(3)
-    expect(Object.keys(fakeChannels()).sort()).toEqual(['email', 'web_push', 'zalo'])
+    expect(Object.keys(fakeChannels()).sort()).toEqual(['email', 'sms', 'web_push'])
   })
 })
 
@@ -228,7 +233,7 @@ describe('web push', () => {
     const r2 = await webPushChannel({ ...cfg, fetch: f2.fn }).send(
       msg({ recipient: { userId: 'u', email: null, phone: null, push: [target('a')] } }),
     )
-    expect(r2).toMatchObject({ ok: false, code: 'rejected' })
+    expect(r2).toMatchObject({ ok: false, code: 'payload_too_large' })
     const f3 = fixtureFetch(new TypeError('fetch failed'))
     const r3 = await webPushChannel({ ...cfg, fetch: f3.fn }).send(
       msg({ recipient: { userId: 'u', email: null, phone: null, push: [target('a')] } }),
@@ -254,130 +259,216 @@ describe('web push', () => {
       subject: 'mailto:x@y.z',
       fetch: f.fn,
     }).send(msg({ recipient: { userId: 'u', email: null, phone: null, push: [target('a')] } }))
-    expect(r2).toEqual({ ok: false, code: 'channel_not_configured' })
+    expect(r2).toMatchObject({ ok: false, code: 'channel_not_configured' })
     expect(f.calls).toHaveLength(0)
   })
 })
 
-describe('Zalo ZNS', () => {
-  const templates = { matchAccepted: '312345' }
+describe('web push hardening', () => {
+  const vapid = vapidKeys()
+  const cfg = { ...vapid, subject: 'mailto:ops@example.test' }
+  const NOW = new Date('2026-12-04T05:00:00Z')
+  const target = (id: string) => ({
+    id,
+    endpoint: `https://push.example.test/${id}`,
+    ...browserKeys(),
+  })
+  const base = {
+    notificationId: '01a23ce4-7997-7154-b723-ca97fa14a9b8',
+    clubId: null,
+    category: 'matches' as const,
+    messageKey: 'matchAccepted',
+    params: { opponent: 'Guest FC' },
+    link: '/matches/1',
+    receipt: false,
+  }
 
-  test('Vietnamese mobile numbers to 84xxxxxxxxx', () => {
-    expect(normalizeVnPhone('0912345678')).toBe('84912345678')
-    expect(normalizeVnPhone('+84 912 345 678')).toBe('84912345678')
-    expect(normalizeVnPhone('84-912-345-678')).toBe('84912345678')
-    expect(normalizeVnPhone('(091) 234.5678')).toBe('84912345678')
-    expect(normalizeVnPhone('0312345678')).toBe('84312345678')
-    expect(normalizeVnPhone('0212345678')).toBeNull() // landline prefix
-    expect(normalizeVnPhone('091234567')).toBeNull()
-    expect(normalizeVnPhone('+1 415 555 0100')).toBeNull()
-    expect(normalizeVnPhone(null)).toBeNull()
-    expect(normalizeVnPhone('')).toBeNull()
+  test('payload: full when it fits, schema-valid, tagged with the notification', () => {
+    const p = buildPushPayload(base)
+    expect(p?.minimal).toBe(false)
+    const parsed = WebPushPayload.parse(JSON.parse(p!.json))
+    expect(parsed).toMatchObject({
+      v: 1,
+      tag: base.notificationId,
+      params: base.params,
+      link: '/matches/1',
+    })
   })
 
-  test('refusals before any request', async () => {
+  test('payload: minimal without params or link when the full one is too big; null when even that is', () => {
+    const big = { ...base, params: { opponent: 'x'.repeat(MAX_PUSH_PAYLOAD_BYTES) } }
+    const p = buildPushPayload(big)
+    expect(p?.minimal).toBe(true)
+    expect(JSON.parse(p!.json)).toMatchObject({ minimal: true, params: {}, link: null })
+    expect(buildPushPayload(base, 50)).toBeNull()
+    // Multi-byte characters count as bytes, not characters.
+    const wide = { ...base, params: { opponent: String.fromCodePoint(0x1ea0).repeat(1300) } }
+    expect(buildPushPayload(wide)?.minimal).toBe(true)
+  })
+
+  test('topic: the notification id without dashes, at most 32 base64url characters', () => {
+    expect(pushTopic(base.notificationId)).toBe('01a23ce479977154b723ca97fa14a9b8')
+    expect(pushTopic('a'.repeat(40))).toHaveLength(32)
+    expect(pushTopic('a.b/c')).toBe('abc')
+  })
+
+  test('critical: high urgency, 4 h TTL ceiling, a Topic, a receipt request', async () => {
+    const f = fixtureFetch({ status: 201 })
+    await webPushChannel({ ...cfg, fetch: f.fn, now: () => NOW }).send(
+      msg({
+        messageKey: 'matchCancelled',
+        criticality: 'critical',
+        recipient: { userId: 'u', email: null, phone: null, push: [target('a')] },
+      }),
+    )
+    const h = f.calls[0]!.headers
+    expect(h.Urgency).toBe('high')
+    expect(Number(h.TTL)).toBe(4 * 3600)
+    expect(h.Topic).toBe('01a23ce479977154b723ca97fa14a9b8')
+  })
+
+  test('low: low urgency and a 3-day TTL ceiling; expiry shortens it', async () => {
+    const f = fixtureFetch({ status: 201 }, { status: 201 })
+    const c = webPushChannel({ ...cfg, fetch: f.fn, now: () => NOW })
+    await c.send(
+      msg({
+        criticality: 'low',
+        recipient: { userId: 'u', email: null, phone: null, push: [target('a')] },
+      }),
+    )
+    expect(f.calls[0]!.headers).toMatchObject({ Urgency: 'low', TTL: 3 * 24 * 3600 })
+    await c.send(
+      msg({
+        expiresAt: new Date(NOW.getTime() + 600_000),
+        recipient: { userId: 'u', email: null, phone: null, push: [target('b')] },
+      }),
+    )
+    expect(f.calls[1]!.headers).toMatchObject({ Urgency: 'normal', TTL: 600 })
+  })
+
+  test('an oversized notification is not sent at all', async () => {
     const f = fixtureFetch()
-    expect(await zaloZnsChannel({}).send(msg())).toEqual({
+    const r = await webPushChannel({ ...cfg, fetch: f.fn }).send(
+      msg({
+        notificationId: 'n'.repeat(MAX_PUSH_PAYLOAD_BYTES),
+        recipient: { userId: 'u', email: null, phone: null, push: [target('a')] },
+      }),
+    )
+    expect(r).toEqual({ ok: false, code: 'payload_too_large' })
+    expect(f.calls).toEqual([])
+  })
+
+  test('fan-out result: delivered wins, then retryable, then the first permanent, then gone', () => {
+    const extra = { goneSubscriptionIds: [], deliveredSubscriptionIds: [] }
+    expect(fanoutResult({ delivered: [], gone: [], failures: [], misconfigured: true })).toEqual({
       ok: false,
       code: 'channel_not_configured',
+      ...extra,
     })
     expect(
-      await zaloZnsChannel({ accessToken: async () => null, fetch: f.fn }).send(msg()),
-    ).toEqual({
+      fanoutResult({
+        delivered: [],
+        gone: [],
+        failures: [
+          { ok: false, code: 'rejected' },
+          { ok: false, code: 'invalid_address' },
+        ],
+        misconfigured: false,
+      }),
+    ).toEqual({ ok: false, code: 'rejected', ...extra })
+    expect(fanoutResult({ delivered: [], gone: [], failures: [], misconfigured: false })).toEqual({
       ok: false,
-      code: 'channel_not_configured',
+      code: 'subscription_gone',
+      ...extra,
     })
-    expect(await zaloZnsChannel({ accessToken: 't', fetch: f.fn }).send(msg())).toEqual({
-      ok: false,
-      code: 'template_not_configured',
+  })
+})
+
+describe('SMS channel', () => {
+  const sms = (over: Partial<OutboundNotification> = {}) =>
+    msg({
+      channel: 'sms',
+      messageKey: 'matchStartingSoon',
+      criticality: 'critical',
+      params: { opponent: 'Guest FC', venue: 'Pitch 7', startsAt: '2026-12-04T11:30:00Z' },
+      ...over,
     })
-    const c = zaloZnsChannel({ accessToken: 't', templates, fetch: f.fn })
-    expect(
-      await c.send(msg({ recipient: { userId: 'u', email: null, phone: null, push: [] } })),
-    ).toEqual({
-      ok: false,
-      code: 'no_address',
+
+  test('renders the template and sends to E.164 with the delivery id as request id', async () => {
+    const provider = fakeSmsProvider({ idPrefix: 'p' })
+    const r = await smsChannel({ provider }).send(sms())
+    expect(provider.sent).toEqual([
+      {
+        to: '+84912345678',
+        text: 'Tran voi Guest FC tai Pitch 7 bat dau luc 18:30 04/12. Hay co mat dung gio.',
+        requestId: '01a23ce4-7997-7154-b723-ca97fa14a9b7',
+      },
+    ])
+    expect(r).toEqual({
+      ok: true,
+      providerMessageId: 'p-1',
+      sms: {
+        id: '01a23ce4-7997-7154-b723-ca97fa14a9b7',
+        provider: 'fake',
+        providerMessageId: 'p-1',
+        segments: 1,
+        to: '+84912345678',
+      },
     })
-    expect(
-      await c.send(msg({ recipient: { userId: 'u', email: null, phone: '123', push: [] } })),
-    ).toEqual({
+  })
+
+  test('refusals before the provider: not configured, no number, landline, no template, bad params', async () => {
+    const provider = fakeSmsProvider()
+    const c = smsChannel({ provider })
+    const off = smsChannel({ provider: { ...provider, configured: false } })
+    expect(off.configured).toBe(false)
+    expect(await off.send(sms())).toEqual({ ok: false, code: 'channel_not_configured' })
+    const who = (phone: string | null) => ({ userId: 'u', email: null, phone, push: [] })
+    expect(await c.send(sms({ recipient: who(null) }))).toEqual({ ok: false, code: 'no_address' })
+    expect(await c.send(sms({ recipient: who('028 3822 1234') }))).toEqual({
       ok: false,
       code: 'invalid_address',
     })
-    expect(f.calls).toHaveLength(0)
-  })
-
-  test('sends the template with string params and the delivery id as tracking id', async () => {
-    const f = fixtureFetch({
-      status: 200,
-      body: JSON.stringify({ error: 0, message: 'Success', data: { msg_id: 'm-1' } }),
-    })
-    const c = zaloZnsChannel({ accessToken: async () => 'tok', templates, fetch: f.fn })
-    expect(c.configured).toBe(true)
-    expect(await c.send(msg({ channel: 'zalo' }))).toEqual({ ok: true, providerMessageId: 'm-1' })
-    const call = f.calls[0]!
-    expect(call.url).toBe('https://business.openapi.zalo.me/message/template')
-    expect(call.headers.access_token).toBe('tok')
-    expect(JSON.parse(call.body as string)).toEqual({
-      phone: '84912345678',
-      template_id: '312345',
-      template_data: { opponent: 'Guest FC', amount: '200000' },
-      tracking_id: '01a23ce4-7997-7154-b723-ca97fa14a9b7',
-    })
-  })
-
-  test('provider answers are classified', async () => {
-    const cases: Array<
-      [{ status: number; body?: string; headers?: Record<string, string> }, object]
-    > = [
-      [
-        { status: 200, body: '{"error":0,"data":{}}' },
-        { ok: true, providerMessageId: null },
-      ],
-      [
-        { status: 200, body: '{"error":-124}' },
-        { ok: false, code: 'channel_not_configured' },
-      ],
-      [
-        { status: 200, body: '{"error":-108}' },
-        { ok: false, code: 'invalid_address' },
-      ],
-      [
-        { status: 200, body: '{"error":-118}' },
-        { ok: false, code: 'invalid_address' },
-      ],
-      [
-        { status: 200, body: '{"error":-1}' },
-        { ok: false, code: 'provider_unavailable' },
-      ],
-      [
-        { status: 200, body: '{"error":-999}' },
-        { ok: false, code: 'rejected' },
-      ],
-      [
-        { status: 200, body: '{"message":"?"}' },
-        { ok: false, code: 'unknown' },
-      ],
-      [
-        { status: 200, body: 'not json' },
-        { ok: false, code: 'unknown' },
-      ],
-      [{ status: 502 }, { ok: false, code: 'provider_unavailable', retryAfterMs: null }],
-      [
-        { status: 429, headers: { 'retry-after': '60' } },
-        { ok: false, code: 'rate_limited', retryAfterMs: 60_000 },
-      ],
-    ]
-    for (const [res, expected] of cases) {
-      const f = fixtureFetch(res)
-      expect(
-        await zaloZnsChannel({ accessToken: 't', templates, fetch: f.fn }).send(msg()),
-      ).toEqual(expected)
-    }
-    const f = fixtureFetch(new TypeError('fetch failed'))
-    expect(await zaloZnsChannel({ accessToken: 't', templates, fetch: f.fn }).send(msg())).toEqual({
+    expect(await c.send(sms({ messageKey: 'matchAccepted' }))).toEqual({
       ok: false,
-      code: 'network_error',
+      code: 'template_not_configured',
+    })
+    expect(await c.send(sms({ params: {} }))).toEqual({ ok: false, code: 'rejected' })
+    expect(provider.sent).toEqual([])
+  })
+
+  test('custom templates are used', async () => {
+    const provider = fakeSmsProvider()
+    const templates = parseSmsTemplates({
+      maxLength: 160,
+      templates: { matchAccepted: { text: 'OK {opponent}', params: { opponent: 5 } } },
+    })
+    expect(
+      await smsChannel({ provider, templates }).send(sms({ messageKey: 'matchAccepted' })),
+    ).toMatchObject({ ok: true })
+    expect(provider.sent[0]!.text).toBe('OK Guest')
+  })
+
+  test.each([
+    ['not_configured', 'channel_not_configured'],
+    ['invalid_number', 'invalid_address'],
+    ['template_not_registered', 'template_not_configured'],
+    ['rejected', 'rejected'],
+    ['insufficient_balance', 'provider_unavailable'],
+    ['rate_limited', 'rate_limited'],
+    ['unavailable', 'provider_unavailable'],
+    ['timeout', 'timeout'],
+  ] as const)('provider failure %s is delivery error %s', async (failure, code) => {
+    const provider = fakeSmsProvider().respond({
+      ok: false,
+      failure,
+      providerCode: 'x',
+      retryAfterMs: failure === 'rate_limited' ? 5000 : undefined,
+    })
+    expect(await smsChannel({ provider }).send(sms())).toEqual({
+      ok: false,
+      code,
+      retryAfterMs: failure === 'rate_limited' ? 5000 : null,
     })
   })
 })
@@ -486,14 +577,17 @@ describe('email (Postmark templates)', () => {
 
 describe('registry from the environment', () => {
   test('nothing set: every real adapter exists and reports not configured', async () => {
-    const { channels, describe: d } = channelsFromEnv({})
+    const { channels, describe: d, smsCaps } = channelsFromEnv({})
     expect(d).toEqual({
       web_push: false,
-      zalo: false,
-      zaloTemplates: 0,
-      zaloTemplatesInvalid: false,
+      sms: false,
+      smsDeliveryReports: false,
+      smsPerUserPerDay: 4,
+      smsDailyBudget: 300,
       email: false,
     })
+    expect(smsCaps).toEqual({ perUserPerDay: 4, globalPerDay: 300 })
+    expect(Object.keys(channels).sort()).toEqual(['email', 'sms', 'web_push'])
     for (const c of Object.values(channels)) {
       expect(await c.send(msg())).toEqual({ ok: false, code: 'channel_not_configured' })
     }
@@ -501,37 +595,39 @@ describe('registry from the environment', () => {
 
   test('everything set: configured, and the summary never contains a secret', () => {
     const v = vapidKeys()
+    const token = 'sms-webhook-secret-token-0123456789abcdef'
     const env = {
       VAPID_PUBLIC_KEY: v.publicKey,
       VAPID_PRIVATE_KEY: v.privateKey,
       VAPID_SUBJECT: 'mailto:ops@example.test',
-      ZALO_ZNS_ACCESS_TOKEN: 'zalo-secret-token',
-      ZALO_ZNS_TEMPLATES: 'matchAccepted=1, digest=2,inquiry=9',
+      ESMS_API_KEY: 'esms-api-key-secret',
+      ESMS_SECRET_KEY: 'esms-secret-key-secret',
+      ESMS_BRANDNAME: 'SANCHUAN',
+      SMS_CALLBACK_BASE_URL: 'https://api.example.test/',
+      SMS_WEBHOOK_TOKEN: token,
+      SMS_PER_USER_PER_DAY: '2',
+      SMS_DAILY_BUDGET: '50',
       POSTMARK_SERVER_TOKEN: 'postmark-secret',
       NOTIFY_EMAIL_FROM: 'noreply@example.test',
     }
-    const { describe: d } = channelsFromEnv(env)
+    const { describe: d, smsCaps } = channelsFromEnv(env)
     expect(d).toEqual({
       web_push: true,
-      zalo: true,
-      zaloTemplates: 2,
-      zaloTemplatesInvalid: false,
+      sms: true,
+      smsDeliveryReports: true,
+      smsPerUserPerDay: 2,
+      smsDailyBudget: 50,
       email: true,
     })
+    expect(smsCaps).toEqual({ perUserPerDay: 2, globalPerDay: 50 })
     const text = JSON.stringify(d)
-    for (const secret of [v.privateKey, 'zalo-secret-token', 'postmark-secret'])
+    for (const secret of [
+      v.privateKey,
+      'esms-api-key-secret',
+      'esms-secret-key-secret',
+      token,
+      'postmark-secret',
+    ])
       expect(text).not.toContain(secret)
-  })
-
-  test('template map parsing', () => {
-    expect(parseZnsTemplates(undefined)).toEqual({ templates: {}, invalid: false })
-    expect(parseZnsTemplates('  ')).toEqual({ templates: {}, invalid: false })
-    expect(parseZnsTemplates('a=1, b = 2,')).toEqual({
-      templates: { a: '1', b: '2' },
-      invalid: false,
-    })
-    for (const bad of ['a', 'a=', '=1', 'a=1=2', 'a=1,b', '{"a":"1"}']) {
-      expect(parseZnsTemplates(bad)).toEqual({ templates: {}, invalid: true })
-    }
   })
 })
