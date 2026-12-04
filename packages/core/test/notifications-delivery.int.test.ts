@@ -80,7 +80,7 @@ async function seedDelivery(o: SeedOpts = {}) {
     clubId: club,
     notificationId: nid,
     recipientId: o.recipient ?? alice,
-    channel: o.channel ?? 'zalo',
+    channel: o.channel ?? 'email',
     category: o.category ?? 'matches',
     digestible: o.digestible ?? false,
     notBefore: o.dueAt ?? at(0),
@@ -134,8 +134,8 @@ describe('one delivery', () => {
     const later = await seedDelivery({ dueAt: at(10) })
     const r = await run(at(1))
     expect(r.sent).toBe(1)
-    expect(ch.zalo.sent).toHaveLength(1)
-    expect(ch.zalo.sent[0]).toMatchObject({
+    expect(ch.email.sent).toHaveLength(1)
+    expect(ch.email.sent[0]).toMatchObject({
       deliveryId: due,
       attempt: 1,
       messageKey: 'matchAccepted',
@@ -154,7 +154,7 @@ describe('one delivery', () => {
 
   test('a retryable failure backs off, then succeeds', async () => {
     const id = await seedDelivery()
-    ch.zalo.respond({ ok: false, code: 'provider_unavailable' })
+    ch.email.respond({ ok: false, code: 'provider_unavailable' })
     const r1 = await run(at(1))
     expect(r1.retried).toBe(1)
     const d1 = await delivery(id)
@@ -178,14 +178,14 @@ describe('one delivery', () => {
 
   test('a provider Retry-After longer than the backoff wins', async () => {
     const id = await seedDelivery()
-    ch.zalo.respond({ ok: false, code: 'rate_limited', retryAfterMs: 10 * MIN })
+    ch.email.respond({ ok: false, code: 'rate_limited', retryAfterMs: 10 * MIN })
     await run(at(1))
     expect((await delivery(id)).nextAttemptAt.toISOString()).toBe(at(11).toISOString())
   })
 
   test('a permanent failure stops at once', async () => {
     const id = await seedDelivery()
-    ch.zalo.respond({ ok: false, code: 'invalid_address' })
+    ch.email.respond({ ok: false, code: 'invalid_address' })
     expect((await run(at(1))).failed).toBe(1)
     expect(await delivery(id)).toMatchObject({ status: 'failed', lastErrorCode: 'invalid_address' })
     expect(await attempts(id)).toEqual([expect.objectContaining({ outcome: 'failed' })])
@@ -193,10 +193,10 @@ describe('one delivery', () => {
 
   test('retries run out after the policy’s attempts', async () => {
     const id = await seedDelivery()
-    ch.zalo.respond(
+    ch.email.respond(
       ...Array.from({ length: 5 }, () => ({ ok: false as const, code: 'timeout' as const })),
     )
-    const policies = { zalo: { baseMs: 1000, capMs: 1000, maxAttempts: 3 } }
+    const policies = { email: { baseMs: 1000, capMs: 1000, maxAttempts: 3 } }
     let now = at(1)
     for (let i = 0; i < 3; i++) {
       await run(now, { policies })
@@ -207,13 +207,13 @@ describe('one delivery', () => {
       lastErrorCode: 'retries_exhausted',
       attempts: 3,
     })
-    expect(ch.zalo.sent).toHaveLength(3)
+    expect(ch.email.sent).toHaveLength(3)
   })
 
   test('an expired delivery is cancelled without sending; a retry is not scheduled past expiry', async () => {
     const stale = await seedDelivery({ expiresAt: at(0) })
     const soon = await seedDelivery({ expiresAt: at(1.5) })
-    ch.zalo.respond({ ok: false, code: 'provider_unavailable' })
+    ch.email.respond({ ok: false, code: 'provider_unavailable' })
     const r = await run(at(1))
     expect(r.cancelled).toBe(1)
     expect(await delivery(stale)).toMatchObject({ status: 'cancelled', lastErrorCode: 'expired' })
@@ -223,7 +223,7 @@ describe('one delivery', () => {
 
   test('an adapter that throws or hangs is retried as unknown / timeout', async () => {
     const a = await seedDelivery()
-    ch.zalo.respond(() => {
+    ch.email.respond(() => {
       throw new Error('boom')
     })
     await run(at(1))
@@ -233,7 +233,7 @@ describe('one delivery', () => {
       .set({ status: 'cancelled' })
       .where(eq(notificationDeliveries.id, a))
     const b = await seedDelivery()
-    ch.zalo.respond(() => new Promise(() => {}))
+    ch.email.respond(() => new Promise(() => {}))
     await run(at(1), { sendTimeoutMs: 20 })
     expect(await delivery(b)).toMatchObject({ status: 'pending', lastErrorCode: 'timeout' })
   })
@@ -242,7 +242,7 @@ describe('one delivery', () => {
 describe('rate limits', () => {
   test('a full window moves the rest to the next window without counting an attempt', async () => {
     const ids = [await seedDelivery(), await seedDelivery({ recipient: bob }), await seedDelivery()]
-    const r = await run(at(1), { rateLimits: { zalo: { limit: 2, windowMs: MIN } } })
+    const r = await run(at(1), { rateLimits: { email: { limit: 2, windowMs: MIN } } })
     expect(r.sent).toBe(2)
     expect(r.rateLimited).toBe(1)
     const rows = await t.raw
@@ -254,10 +254,10 @@ describe('rate limits', () => {
     expect(waiting[0]!.attempts).toBe(0)
     expect(waiting[0]!.nextAttemptAt.toISOString()).toBe(at(2).toISOString())
     // Other channels have their own budget.
-    await seedDelivery({ channel: 'email' })
-    expect((await run(at(1), { rateLimits: { zalo: { limit: 2, windowMs: MIN } } })).sent).toBe(1)
+    await seedDelivery({ channel: 'sms' })
+    expect((await run(at(1), { rateLimits: { email: { limit: 2, windowMs: MIN } } })).sent).toBe(1)
     // Next window: the waiting one goes.
-    expect((await run(at(2), { rateLimits: { zalo: { limit: 2, windowMs: MIN } } })).sent).toBe(1)
+    expect((await run(at(2), { rateLimits: { email: { limit: 2, windowMs: MIN } } })).sent).toBe(1)
   })
 })
 
@@ -271,7 +271,7 @@ describe('digests', () => {
     const r = await run(at(1))
     expect(r.digested).toBe(2)
     expect(r.sent).toBe(3) // summary + urgent + bob's single
-    const summary = ch.zalo.sent.find((m) => m.messageKey === 'digest')!
+    const summary = ch.email.sent.find((m) => m.messageKey === 'digest')!
     expect(summary.params).toEqual({ count: 3, category: 'venues' })
     expect(summary.recipient.userId).toBe(alice)
     const lead = summary.deliveryId
@@ -282,18 +282,20 @@ describe('digests', () => {
       expect.objectContaining({ itemCount: 3, outcome: 'sent' }),
     ])
     expect((await delivery(urgent)).status).toBe('sent')
-    expect(ch.zalo.sent.find((m) => m.deliveryId === otherPerson)!.messageKey).toBe('matchAccepted')
+    expect(ch.email.sent.find((m) => m.deliveryId === otherPerson)!.messageKey).toBe(
+      'matchAccepted',
+    )
   })
 
   test('mixed categories are a "mixed" summary; a retried summary is resent as the same summary', async () => {
     await seedDelivery({ digestible: true, category: 'venues' })
     await seedDelivery({ digestible: true, category: 'payments' })
-    ch.zalo.respond({ ok: false, code: 'provider_unavailable' })
+    ch.email.respond({ ok: false, code: 'provider_unavailable' })
     await run(at(1))
-    expect(ch.zalo.sent[0]!.params).toEqual({ count: 2, category: 'mixed' })
+    expect(ch.email.sent[0]!.params).toEqual({ count: 2, category: 'mixed' })
     await run(at(5))
-    expect(ch.zalo.sent).toHaveLength(2)
-    expect(ch.zalo.sent[1]).toMatchObject({
+    expect(ch.email.sent).toHaveLength(2)
+    expect(ch.email.sent[1]).toMatchObject({
       messageKey: 'digest',
       attempt: 2,
       params: { count: 2 },
@@ -315,7 +317,7 @@ describe('leases and concurrency', () => {
 
   test('a worker that lost its lease does not overwrite the new owner', async () => {
     const id = await seedDelivery()
-    ch.zalo.respond(async () => {
+    ch.email.respond(async () => {
       // While this send is in flight, the lease runs out and another claim takes the row.
       await t.raw
         .update(notificationDeliveries)
@@ -335,8 +337,8 @@ describe('leases and concurrency', () => {
     )
     const [r1, r2] = await Promise.all([run(at(1)), run(at(1))])
     expect(r1.sent + r2.sent).toBe(8)
-    expect(new Set(ch.zalo.sent.map((m) => m.deliveryId))).toEqual(new Set(ids))
-    expect(ch.zalo.sent).toHaveLength(8)
+    expect(new Set(ch.email.sent.map((m) => m.deliveryId))).toEqual(new Set(ids))
+    expect(ch.email.sent).toHaveLength(8)
   })
 })
 
@@ -365,6 +367,13 @@ describe('web push subscriptions', () => {
     }))
     await run(at(1))
     expect(ch.web_push.sent[0]!.recipient.push.map((p) => p.id)).toEqual([a2.id])
+    // Alice's registration of the browser Bob took over is deleted (one account per device).
+    expect(
+      await t.raw.select().from(pushSubscriptions).where(eq(pushSubscriptions.id, a1.id)),
+    ).toHaveLength(0)
+    expect(
+      await t.raw.select().from(pushSubscriptions).where(eq(pushSubscriptions.endpoint, shared)),
+    ).toHaveLength(1)
     const [sub] = await t.raw
       .select()
       .from(pushSubscriptions)
@@ -393,6 +402,15 @@ describe('through the dispatcher: quiet hours and preferences', () => {
   }
 
   test('a non-urgent update at night waits for the end of quiet hours (deferred, not dropped)', async () => {
+    // Alice lost her browsers above; she subscribes again on a new one.
+    await registerPushSubscription(
+      t.db,
+      { userId: alice },
+      {
+        endpoint: 'https://push.example.test/alice-laptop',
+        keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) },
+      },
+    )
     const night = new Date('2027-03-01T16:30:00Z') // 23:30 local
     await venueEvent(night)
     // In-app is immediate.
@@ -404,9 +422,10 @@ describe('through the dispatcher: quiet hours and preferences', () => {
     expect((await run(new Date(night.getTime() + 5 * MIN))).sent).toBe(0)
     const morning = new Date('2027-03-02T00:00:00Z') // 07:00 local
     const r = await run(morning)
-    // Alice and Bob: one push each (venue updates go to push by default, not Zalo).
+    // Alice and Bob: one push each (venue updates go to push by default, never SMS).
     expect(r.sent).toBe(2)
-    expect(ch.zalo.sent).toHaveLength(0)
+    expect(ch.sms.sent).toHaveLength(0)
+    expect(ch.email.sent).toHaveLength(0)
     expect(ch.web_push.sent.map((m) => m.recipient.userId).sort()).toEqual([alice, bob].sort())
   })
 

@@ -102,6 +102,16 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   in 3 h, confirm the result) are rows plus delayed pg-boss jobs in `apps/worker`
   (`NOTIFICATIONS`), cancelled or no-ops when the state changed. API: inbox, read, read-all,
   preferences, push subscriptions, VAPID key, venue follows. Migrations 0019-0020.
+- **Player channels without Zalo** (`feat/channels-webpush-sms`, ADR 0030, owner decision
+  2026-12-04): web push is primary, the inbox always on, email optional. SMS (eSMS.vn brandname,
+  plain GSM-7 templates in `packages/core/config/sms-templates.vi.json`) only for critical keys
+  (match cancelled, deposit due soon, match starting soon): at once without push, otherwise a
+  fallback 10-15 min later that a read or a push receipt cancels. Per-user and platform SMS caps
+  per local day; quiet hours hold every channel except time-critical messages. Delivery reports
+  webhook (token, idempotent). Owner-claim codes go by SMS to the venue's mobile number. Web
+  push: 410 cleanup, payload cap, urgency/TTL per criticality, Topic de-duplication, receipts,
+  test-push API. The player Zalo adapter is deleted (Zalo still serves venue inquiries).
+  Migrations 0021-0022 (role `scm_sms_reporter`).
 
 ## In progress
 
@@ -145,10 +155,16 @@ These are outside the code and need the owner's accounts or authority:
    role gets none of these.
 4. **Overpass:** set `OVERPASS_URL` to an instance the project may use (overpass-api.de answered
    HTTP 406 to the dev host).
-5. **Notification channels** (ADR 0029): VAPID keys (`npx web-push generate-vapid-keys`) for
-   web push; a Zalo OA with an approved ZNS template per message key (`ZALO_ZNS_TEMPLATES`) and an
-   access token (refresh still to build); a Postmark server with templates `scm-<messageKey>`.
-   The worker's login role must also be allowed to `SET ROLE scm_notifier`.
+5. **Notification channels** (ADR 0029, 0030): VAPID keys (`npx web-push generate-vapid-keys`)
+   for web push, in the worker and the API (test push); a Postmark server with templates
+   `scm-<messageKey>` if email is wanted. The worker's login role must also be allowed to
+   `SET ROLE scm_notifier`. Zalo ZNS keys now only serve venue inquiries (ADR 0028).
+6. **SMS** (ADR 0030): an eSMS.vn account (`ESMS_API_KEY`, `ESMS_SECRET_KEY`, start with
+   `ESMS_SANDBOX=true`); a customer-care brandname registered with the carriers (5-7 working
+   days, `ESMS_BRANDNAME`); the four templates in `sms-templates.vi.json` registered word for
+   word; `SMS_WEBHOOK_TOKEN` (32+ characters) and `SMS_CALLBACK_BASE_URL` (the API's https
+   URL); the API's login role granted `scm_sms_reporter`; `SMS_PER_USER_PER_DAY` and
+   `SMS_DAILY_BUDGET` (defaults 4 and 300, about 156,000 VND a day at 520 VND per SMS).
 
 ## Next
 
@@ -171,7 +187,9 @@ These are outside the code and need the owner's accounts or authority:
 | API users must have signed in on the web once (no sign-up through the API) | `apps/api/src/auth.ts` | Create the user from the Clerk token on first call |
 | Disputed results wait for one side to accept the other's version | match results | Staff resolution flow |
 | Zalo reply webhook trusts the service token, not the provider signature | `POST /internal/venue-inquiries/replies` | Signature check in the webhook adapter (ADR 0028) |
-| A send that succeeds before a failed commit can be repeated | `sendInquiry`, `requestClaim` | Outbox, or de-duplicate by ZNS `tracking_id` (ADR 0028) |
+| A send that succeeds before a failed commit can be repeated | `sendInquiry` | Outbox, or de-duplicate by ZNS `tracking_id` (ADR 0028); claim codes and SMS notifications de-duplicate by eSMS `RequestId` (ADR 0030) |
+| The web service worker does not post push receipts yet, so every critical push gets its SMS fallback unless read in the app | `apps/web` service worker | Post `/receipt` when a payload has `receipt: true` (ADR 0030) |
+| Mobile numbers are used as entered; nobody verifies them | `users.phone_number` | SMS code to the user's own number in onboarding |
 | `venues.owner_claimed` stays set when the owner's account is deleted | `venue_claims` cascade | Recompute hook on user deletion |
 | Existing venue tables use pg enums and UUIDv4 (ADR 0028 uses text + CHECK and UUIDv7) | `venue-schema.ts` | Separate migration |
 | Notification params with dates render as raw ISO in the web inbox (messages avoid them for now) | `apps/web/src/lib/message-values.ts` | Format `*At` params like `amount` |
@@ -187,5 +205,7 @@ These are outside the code and need the owner's accounts or authority:
 | `loser_pays` pitch-fee split depends on the score | Kept as is; flagged in ADR 0026 (owner wants nothing to pay based on who wins) | Remove the enum value with an expand/contract migration |
 | Settlement due window and sweep cadence | 72 h to refund, sweep every minute (ADR 0026) | `MATCH_RULES.obligationDueHours`, `MATCH_SWEEP_CRON` |
 | Inquiry SLA, retries, claim and report limits | Starting values in `DEFAULT_VENUE_VERIFICATION_CONFIG` (ADR 0028): 3-day reply SLA, 3 attempts, 15-minute codes, 10 reports a day | Config only |
+| SMS fallback delays and caps | 10-15 min after push; 4 SMS per user and 300 per platform per local day (ADR 0030) | Policy table and env only |
+| SMS provider | eSMS.vn customer-care brandname (ADR 0030; SpeedSMS compared) | `SmsProvider` interface; one adapter per provider |
 | Meaning of the inquiry status `closed_confirmed` | "Closed with answers recorded"; a venue closure is a `status` observation (ADR 0028) | Rename is a CHECK and enum change |
 | Production database host | Not chosen (hosting recommendation under Decided); any Postgres 16+ with PostGIS works (Neon, Supabase, RDS, self-hosted). The login role must be granted `scm_app` | Connection string only |

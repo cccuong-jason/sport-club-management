@@ -92,6 +92,12 @@ describe('failure classification', () => {
         'retries_exhausted',
         'subscription_gone',
         'template_not_configured',
+        // ADR 0030: an oversized push, a fallback that is not needed, and the SMS cost guards.
+        'payload_too_large',
+        'acknowledged',
+        'primary_delivered',
+        'sms_user_cap',
+        'sms_budget_exhausted',
       ].sort(),
     )
   })

@@ -216,6 +216,7 @@
     "markAllRead": "Mark all as read",
     "empty": "No notifications yet",
     "messages": {
+      "pushTest": "Test notification: notifications reach this device",
       "legacy": "Older notification",
       "eventsCreated": "New {type, select, match {match} other {training session}}: {title}",
       "votingMvp": "MVP of {match}: {player}",

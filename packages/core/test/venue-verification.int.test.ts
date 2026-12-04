@@ -43,6 +43,14 @@ import {
   type InquiryReplyInterpreter,
   type UserActor,
 } from '../src/venue-verification'
+import {
+  fakeSmsProvider,
+  smsOtpSender,
+  unconfiguredOtpSender,
+  type FakeSmsProvider,
+  type OtpSender,
+  type SmsSendResult,
+} from '../src/sms'
 import { createTestDb, firstRow, seedUser, type TestDb } from './helpers/db'
 
 const NOW = new Date('2026-12-10T05:00:00Z') // 12:00 in Ho Chi Minh City
@@ -167,7 +175,15 @@ async function failure(p: Promise<unknown>): Promise<string> {
   throw new Error('expected a failure')
 }
 
-const codeFrom = (m: FakeMessenger) => String(m.outbox[m.outbox.length - 1]!.params.code)
+/** Claim codes go by SMS (ADR 0030): a fake provider behind the real OTP sender. */
+type FakeOtp = { otp: OtpSender; provider: FakeSmsProvider }
+let otpSeq = 0
+function fakeOtp(...outcomes: SmsSendResult[]): FakeOtp {
+  const provider = fakeSmsProvider({ idPrefix: `otp${++otpSeq}` }).respond(...outcomes)
+  return { provider, otp: smsOtpSender({ provider }) }
+}
+/** The six-digit code in the last SMS sent. */
+const otpCode = (m: FakeOtp) => /\b(\d{6})\b/.exec(m.provider.sent.at(-1)!.text)![1]!
 
 beforeAll(async () => {
   t = await createTestDb()
@@ -894,31 +910,53 @@ describe('inquiries: manual phone calls', () => {
 // ---------------------------------------------------------------------------
 
 describe('owner claims', () => {
-  const deps = (m: FakeMessenger, now = NOW) => ({ messenger: m, hasher, now })
+  const deps = (m: FakeOtp, now = NOW) => ({ otp: m.otp, hasher, now })
 
-  test('request -> code to the listed contact -> verified owner (venue status owner_claimed)', async () => {
+  test('request -> code by SMS to the listed mobile -> verified owner (venue status owner_claimed)', async () => {
     const v = await seedVenue({ zalo: true })
     const owner = await seedAccount('owner')
-    const m = fakeMessenger()
-    const claim = await requestClaim(t.db, owner, v.slug, { channel: 'zalo' }, deps(m))
+    const m = fakeOtp()
+    const claim = await requestClaim(t.db, owner, v.slug, { channel: 'sms' }, deps(m))
     expect(claim).toMatchObject({
       status: 'pending_code',
-      channel: 'zalo',
+      channel: 'sms',
       attemptsLeft: 5,
       codesLeft: 2,
     })
-    expect(claim.destinationMasked).toBe(`${v.zalo.slice(0, 3)}******${v.zalo.slice(-3)}`)
-    expect(m.outbox[0]).toMatchObject({
-      to: v.zalo,
-      templateId: 'venue_claim_code',
-      params: { minutes: 15 },
+    // The listed phone, not the Zalo number: codes go by SMS (ADR 0030).
+    expect(claim.destinationMasked).toBe(`${v.phone.slice(0, 3)}******${v.phone.slice(-3)}`)
+    expect(m.provider.sent).toHaveLength(1)
+    expect(m.provider.sent[0]!.to).toBe(v.phone)
+    expect(m.provider.sent[0]!.text).toMatch(
+      /^Ma xac nhan chu san .+: \d{6}\. Ma het han sau 15 phut\./,
+    )
+    const sms = await row<{
+      purpose: string
+      message_key: string
+      claim_id: string
+      destination_masked: string
+      status: string
+    }>(
+      sql`select purpose, message_key, claim_id, destination_masked, status from sms_messages where claim_id = ${claim.id}`,
+    )
+    expect(sms).toEqual({
+      purpose: 'otp',
+      message_key: 'VenueClaim.codeMessage.v1',
+      claim_id: claim.id,
+      destination_masked: claim.destinationMasked,
+      status: 'accepted',
     })
+    // The code itself is stored nowhere in clear.
+    const stored0 = await t.raw.execute(
+      sql`select * from sms_messages where claim_id = ${claim.id}`,
+    )
+    expect(JSON.stringify(stored0)).not.toContain(otpCode(m))
     const stored = await row<{ code_hash: string }>(
       sql`select code_hash from venue_claims where id = ${claim.id}`,
     )
-    expect(stored.code_hash).not.toContain(codeFrom(m))
+    expect(stored.code_hash).not.toContain(otpCode(m))
 
-    const verified = await verifyClaim(t.db, owner, claim.id, codeFrom(m), {
+    const verified = await verifyClaim(t.db, owner, claim.id, otpCode(m), {
       hasher,
       now: at(60_000),
     })
@@ -931,9 +969,9 @@ describe('owner claims', () => {
   test('wrong codes use attempts; exhausted and expired codes are refused; resend resets', async () => {
     const v = await seedVenue()
     const u = await seedAccount('guesser')
-    const m = fakeMessenger()
+    const m = fakeOtp()
     const claim = await requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(m))
-    const right = codeFrom(m)
+    const right = otpCode(m)
     const wrong = right === '000000' ? '000001' : '000000'
     for (let i = 0; i < 5; i++) {
       await expect(
@@ -952,7 +990,7 @@ describe('owner claims', () => {
 
     const again = await requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(m, at(H)))
     expect(again).toMatchObject({ id: claim.id, attemptsLeft: 5, codesLeft: 1 })
-    const code2 = codeFrom(m)
+    const code2 = otpCode(m)
     const expiresAt = new Date(again.codeExpiresAt!)
     await expect(
       verifyClaim(t.db, u, claim.id, code2, { hasher, now: expiresAt }),
@@ -974,10 +1012,10 @@ describe('owner claims', () => {
     const v = await seedVenue()
     const a = await seedAccount('a')
     const b = await seedAccount('b')
-    const m = fakeMessenger()
+    const m = fakeOtp()
     const claim = await requestClaim(t.db, a, v.slug, { channel: 'sms' }, deps(m))
     await expect(
-      verifyClaim(t.db, b, claim.id, codeFrom(m), { hasher, now: NOW }),
+      verifyClaim(t.db, b, claim.id, otpCode(m), { hasher, now: NOW }),
     ).rejects.toMatchObject({ code: 'not_found' })
     await expect(withdrawClaim(t.db, b, claim.id, { now: NOW })).rejects.toMatchObject({
       code: 'not_found',
@@ -992,7 +1030,7 @@ describe('owner claims', () => {
       ),
     ).rejects.toMatchObject({ code: 'not_found' })
     expect(await listMyClaims(t.db, b)).toEqual([])
-    expect((await verifyClaim(t.db, a, claim.id, codeFrom(m), { hasher, now: NOW })).status).toBe(
+    expect((await verifyClaim(t.db, a, claim.id, otpCode(m), { hasher, now: NOW })).status).toBe(
       'verified',
     )
   })
@@ -1001,11 +1039,11 @@ describe('owner claims', () => {
     const v = await seedVenue()
     const first = await seedAccount('first')
     const second = await seedAccount('second')
-    const m = fakeMessenger()
+    const m = fakeOtp()
     const c1 = await requestClaim(t.db, first, v.slug, { channel: 'sms' }, deps(m))
-    await verifyClaim(t.db, first, c1.id, codeFrom(m), { hasher, now: NOW })
+    await verifyClaim(t.db, first, c1.id, otpCode(m), { hasher, now: NOW })
     const c2 = await requestClaim(t.db, second, v.slug, { channel: 'sms' }, deps(m, at(H)))
-    const r2 = await verifyClaim(t.db, second, c2.id, codeFrom(m), { hasher, now: at(H) })
+    const r2 = await verifyClaim(t.db, second, c2.id, otpCode(m), { hasher, now: at(H) })
     expect(r2.status).toBe('under_review')
     expect((await venueRow(v.id)).owner_claimed).toBe(true)
 
@@ -1041,11 +1079,11 @@ describe('owner claims', () => {
     const v = await seedVenue()
     const a = await seedAccount('ra')
     const b = await seedAccount('rb')
-    const m = fakeMessenger()
+    const m = fakeOtp()
     const ca = await requestClaim(t.db, a, v.slug, { channel: 'sms' }, deps(m))
-    await verifyClaim(t.db, a, ca.id, codeFrom(m), { hasher, now: NOW })
+    await verifyClaim(t.db, a, ca.id, otpCode(m), { hasher, now: NOW })
     const cb = await requestClaim(t.db, b, v.slug, { channel: 'sms' }, deps(m))
-    await verifyClaim(t.db, b, cb.id, codeFrom(m), { hasher, now: NOW })
+    await verifyClaim(t.db, b, cb.id, otpCode(m), { hasher, now: NOW })
     expect(
       (
         await decideClaim(
@@ -1080,7 +1118,7 @@ describe('owner claims', () => {
   test('owner edits become owner observations, weighed by the truth model', async () => {
     const v = await seedVenue()
     const owner = await seedAccount('editor')
-    const m = fakeMessenger()
+    const m = fakeOtp()
     const c = await requestClaim(t.db, owner, v.slug, { channel: 'sms' }, deps(m))
     await expect(
       submitOwnerEdit(
@@ -1093,7 +1131,7 @@ describe('owner claims', () => {
     ).rejects.toMatchObject({
       problemCode: 'claim_not_verified',
     })
-    await verifyClaim(t.db, owner, c.id, codeFrom(m), { hasher, now: NOW })
+    await verifyClaim(t.db, owner, c.id, otpCode(m), { hasher, now: NOW })
     const price = {
       pitchType: '5',
       dayType: 'weekend',
@@ -1137,7 +1175,7 @@ describe('owner claims', () => {
   })
 
   test('rate limits: per claim, per venue per day, per user per day, active claims per user', async () => {
-    const m = fakeMessenger()
+    const m = fakeOtp()
     // Per claim: 3 codes.
     const v1 = await seedVenue()
     const u1 = await seedAccount('resender')
@@ -1182,27 +1220,27 @@ describe('owner claims', () => {
   test('verified owners cannot request again; no contact; provider failures roll back', async () => {
     const v = await seedVenue()
     const u = await seedAccount('again')
-    const m = fakeMessenger()
+    const m = fakeOtp()
     const c = await requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(m))
-    await verifyClaim(t.db, u, c.id, codeFrom(m), { hasher, now: NOW })
+    await verifyClaim(t.db, u, c.id, otpCode(m), { hasher, now: NOW })
     await expect(requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(m))).rejects.toMatchObject({
       problemCode: 'claim_active_exists',
     })
 
     const bare = await seedVenue({ phone: false })
     await expect(
-      requestClaim(t.db, u, bare.slug, { channel: 'zalo' }, deps(m)),
+      requestClaim(t.db, u, bare.slug, { channel: 'sms' }, deps(m)),
     ).rejects.toMatchObject({ problemCode: 'no_contact_for_channel' })
 
     const v2 = await seedVenue()
     const before = await count('venue_claims')
-    const bad = fakeMessenger({ respond: () => ({ ok: false, reason: 'not_on_channel' }) })
+    const bad = fakeOtp({ ok: false, failure: 'invalid_number', providerCode: '108' })
     await expect(
-      requestClaim(t.db, u, v2.slug, { channel: 'zalo' }, deps(bad)),
+      requestClaim(t.db, u, v2.slug, { channel: 'sms' }, deps(bad)),
     ).rejects.toMatchObject({ problemCode: 'no_contact_for_channel' })
-    const down = fakeMessenger({ respond: () => ({ ok: false, reason: 'unavailable' }) })
+    const down = fakeOtp({ ok: false, failure: 'unavailable', providerCode: 'http_503' })
     await expect(
-      requestClaim(t.db, u, v2.slug, { channel: 'zalo' }, deps(down)),
+      requestClaim(t.db, u, v2.slug, { channel: 'sms' }, deps(down)),
     ).rejects.toMatchObject({ problemCode: 'messenger_unavailable' })
     expect(await count('venue_claims')).toBe(before)
     expect(await count('verification_events', `venue_id = '${v2.id}'`)).toBe(0)
@@ -1211,8 +1249,8 @@ describe('owner claims', () => {
         t.db,
         u,
         v2.slug,
-        { channel: 'zalo' },
-        { messenger: unconfiguredMessenger, hasher, now: NOW },
+        { channel: 'sms' },
+        { otp: unconfiguredOtpSender, hasher, now: NOW },
       ),
     ).rejects.toMatchObject({
       problemCode: 'messenger_not_configured',
@@ -1223,13 +1261,13 @@ describe('owner claims', () => {
     const v = await seedVenue()
     const a = await seedAccount('race-a')
     const b = await seedAccount('race-b')
-    const ma = fakeMessenger()
-    const mb = fakeMessenger()
+    const ma = fakeOtp()
+    const mb = fakeOtp()
     const ca = await requestClaim(t.db, a, v.slug, { channel: 'sms' }, deps(ma))
     const cb = await requestClaim(t.db, b, v.slug, { channel: 'sms' }, deps(mb))
     const [ra, rb] = await Promise.all([
-      verifyClaim(t.db, a, ca.id, codeFrom(ma), { hasher, now: NOW }),
-      verifyClaim(t.db, b, cb.id, codeFrom(mb), { hasher, now: NOW }),
+      verifyClaim(t.db, a, ca.id, otpCode(ma), { hasher, now: NOW }),
+      verifyClaim(t.db, b, cb.id, otpCode(mb), { hasher, now: NOW }),
     ])
     expect([ra.status, rb.status].sort()).toEqual(['under_review', 'verified'])
     expect(await count('venue_claims', `venue_id = '${v.id}' and status = 'verified'`)).toBe(1)
@@ -1238,7 +1276,7 @@ describe('owner claims', () => {
   test('two simultaneous requests by one user create one claim', async () => {
     const v = await seedVenue()
     const u = await seedAccount('double')
-    const m = fakeMessenger()
+    const m = fakeOtp()
     const [x, y] = await Promise.all([
       requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(m)),
       requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(m)),
@@ -1250,7 +1288,7 @@ describe('owner claims', () => {
   test('abandoned pending claims expire', async () => {
     const v = await seedVenue()
     const u = await seedAccount('abandon')
-    const c = await requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(fakeMessenger()))
+    const c = await requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(fakeOtp()))
     const expires = new Date(c.codeExpiresAt!)
     expect(
       (await expireStaleClaims(t.db, service, { now: new Date(expires.getTime() + 24 * H - 1) }))

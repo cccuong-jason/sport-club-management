@@ -400,6 +400,11 @@ export const notifications = pgTable(
     eventId: uuid('event_id'),
     /** One notification per (club, recipient, dedupe key): replays never notify twice. */
     dedupeKey: text('dedupe_key'),
+    /**
+     * When the recipient's device showed it (service worker receipt, ADR 0030). Like
+     * `read_at`, it makes a pending SMS fallback unnecessary.
+     */
+    acknowledgedAt: timestamp('acknowledged_at', { withTimezone: true }),
   },
   (t) => [
     index('notifications_recipient_idx').on(t.clubId, t.recipientId, t.createdAt),

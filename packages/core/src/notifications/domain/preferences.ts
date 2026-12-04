@@ -1,5 +1,6 @@
 import {
   ExternalChannelKind,
+  isPreferencePair,
   NotificationCategory,
   type ChannelPreference,
   type NotificationPreferences,
@@ -15,13 +16,17 @@ import { formatLocalTime, parseLocalTime, type QuietWindow } from './time'
 
 type Matrix = Record<NotificationCategory, Record<ExternalChannelKind, boolean>>
 
-/** What a user gets before choosing anything. */
+/**
+ * What a user gets before choosing anything (ADR 0030): web push for everything, SMS for the
+ * critical messages of matches and reminders (the routing policy sends SMS for nothing
+ * else), email off. Pairs outside the matrix (`isPreferencePair`) are always off.
+ */
 export const DEFAULT_CHANNELS: Matrix = {
-  matches: { web_push: true, zalo: true, email: false },
-  payments: { web_push: true, zalo: true, email: false },
-  reminders: { web_push: true, zalo: true, email: false },
-  venues: { web_push: true, zalo: false, email: false },
-  club: { web_push: true, zalo: false, email: false },
+  matches: { web_push: true, sms: true, email: false },
+  payments: { web_push: true, sms: false, email: false },
+  reminders: { web_push: true, sms: true, email: false },
+  venues: { web_push: true, sms: false, email: false },
+  club: { web_push: true, sms: false, email: false },
 }
 
 /** 22:00-07:00 local by default; users can change or remove it. */
@@ -57,18 +62,20 @@ export function resolvePreferences(
     : DEFAULT_QUIET_HOURS
   return {
     enabled: (category, channel) =>
-      m.get(`${category}/${channel}`) ?? DEFAULT_CHANNELS[category][channel],
+      isPreferencePair(category, channel) &&
+      (m.get(`${category}/${channel}`) ?? DEFAULT_CHANNELS[category][channel]),
     quiet,
     digest: settings ? settings.digest : DEFAULT_DIGEST,
     version: settings?.version ?? 0,
   }
 }
 
-/** The API view: every pair, in a stable order. */
+/** The API view: every pair of the matrix, in a stable order. */
 export function preferencesView(r: ResolvedPreferences): NotificationPreferences {
   const channels: ChannelPreference[] = []
   for (const category of NotificationCategory.options) {
     for (const channel of ExternalChannelKind.options) {
+      if (!isPreferencePair(category, channel)) continue
       channels.push({ category, channel, enabled: r.enabled(category, channel) })
     }
   }

@@ -18,8 +18,8 @@ export const API_VERSION = '0.1.0'
 export type AppDeps = MatchDeps &
   Pick<VenueDeps, 'internalAuth'> &
   Pick<DiscoveryDeps, 'limiters'> &
-  Pick<VerificationDeps, 'messenger' | 'claimCodeSecret'> &
-  Pick<NotificationDeps, 'vapidPublicKey'>
+  Pick<VerificationDeps, 'messenger' | 'otp' | 'claimCodeSecret'> &
+  Pick<NotificationDeps, 'vapidPublicKey' | 'webPush' | 'sms' | 'testPushLimiter'>
 
 export function createApp(deps: Partial<AppDeps> = {}) {
   const app = new Hono()
@@ -55,9 +55,15 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     ...resolved,
     internalAuth: deps.internalAuth,
     messenger: deps.messenger,
+    otp: deps.otp,
     claimCodeSecret: deps.claimCodeSecret,
   })
-  mountNotificationRoutes(app, resolved)
+  mountNotificationRoutes(app, {
+    ...resolved,
+    webPush: deps.webPush,
+    sms: deps.sms,
+    testPushLimiter: deps.testPushLimiter,
+  })
 
   app.notFound(() => {
     throw new HttpProblem('not_found')

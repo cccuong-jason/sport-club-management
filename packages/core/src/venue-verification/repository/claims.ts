@@ -34,7 +34,8 @@ import {
   type VenueVerificationConfig,
 } from '../domain'
 import { HOUR_MS } from '../domain/config'
-import type { VenueMessenger } from '../messenger'
+import { vnMobileOrNull } from '@scm/contract'
+import type { OtpSender } from '../../sms/otp'
 import {
   appendEvent,
   clock,
@@ -168,8 +169,8 @@ function sendFailureCode(reason: string): VenueVerificationProblemCode {
 }
 
 /**
- * Starts (or resends) a claim: a one-time code goes to the venue's listed Zalo or phone
- * through the messenger. Only an HMAC of the code is stored. Rate limits per claim, per
+ * Starts (or resends) a claim: a one-time code goes by SMS to the venue's listed mobile
+ * number (ADR 0030; Zalo is no longer used for codes). Only an HMAC of the code is stored. Rate limits per claim, per
  * venue and per user (codes in 24 h), and active claims per user. Serialized per user and
  * per venue. When the provider refuses, nothing is stored and the request is refused.
  */
@@ -178,22 +179,21 @@ export async function requestClaim(
   user: UserActor,
   venueSlug: string,
   input: RequestClaimInput,
-  deps: ClaimOptions & { messenger: VenueMessenger; hasher: ClaimCodeHasher },
+  deps: ClaimOptions & { otp: OtpSender; hasher: ClaimCodeHasher },
 ): Promise<VenueClaim> {
   assertId(user.id, 'User')
   const now = clock(deps)
   const cfg = deps.config ?? DEFAULT_VENUE_VERIFICATION_CONFIG
-  if (!deps.messenger.supports(input.channel)) {
-    throw new VerificationError('messenger_not_configured', `No provider for ${input.channel}`)
+  const channel = input.channel ?? 'sms'
+  if (!deps.otp.configured) {
+    throw new VerificationError('messenger_not_configured', 'No SMS provider is configured')
   }
   return withVerificationWriter(db, user, async (tx) => {
     const venue = await venueBySlug(tx, venueSlug)
-    const destination = await venueContact(tx, venue.id, input.channel)
+    // SMS reaches mobiles only: a listed landline cannot receive a code.
+    const destination = vnMobileOrNull(await venueContact(tx, venue.id, channel))
     if (!destination) {
-      throw new VerificationError(
-        'no_contact_for_channel',
-        `Venue lists no contact for ${input.channel}`,
-      )
+      throw new VerificationError('no_contact_for_channel', 'Venue lists no mobile number')
     }
     await lockKey(tx, `claimant:${user.id}`)
     await lockKey(tx, `claim:${venue.id}`)
@@ -260,7 +260,7 @@ export async function requestClaim(
           venueId: venue.id,
           userId: user.id,
           status: 'pending_code',
-          channel: input.channel,
+          channel,
           destination,
           createdAt: now,
           updatedAt: now,
@@ -274,7 +274,7 @@ export async function requestClaim(
         actor: user,
         userId: user.id,
         statusTo: 'pending_code',
-        payload: { channel: input.channel },
+        payload: { channel },
         occurredAt: now,
       })
     }
@@ -284,7 +284,7 @@ export async function requestClaim(
     const [updated] = await tx
       .update(venueClaims)
       .set({
-        channel: input.channel,
+        channel,
         destination,
         codeHash: deps.hasher.hash(claimId, code),
         codeExpiresAt: expires,
@@ -301,19 +301,18 @@ export async function requestClaim(
       actor: user,
       userId: user.id,
       payload: {
-        channel: input.channel,
+        channel,
         codeExpiresAt: expires.toISOString(),
         codeNumber: updated!.codesSent,
       },
       occurredAt: now,
     })
-    const sent = await deps.messenger.send({
-      channel: input.channel,
+    const sent = await deps.otp.send(tx, {
       to: destination,
-      templateId: CLAIM_CODE_TEMPLATE.id,
-      templateVersion: CLAIM_CODE_TEMPLATE.version,
+      messageKey: CLAIM_CODE_TEMPLATE.messageKey,
       params: { venueName: venue.displayName, code, minutes: cfg.claim.codeTtlMinutes },
-      trackingId: `${claimId}:${updated!.codesSent}`,
+      claimId,
+      at: now,
     })
     if (!sent.ok) {
       // Roll everything back: no code exists that nobody received.
@@ -328,7 +327,7 @@ export async function requestClaim(
       kind: 'claim_code_sent',
       actor: user,
       userId: user.id,
-      payload: { messenger: deps.messenger.id, codeNumber: updated!.codesSent },
+      payload: { messenger: deps.otp.id, codeNumber: updated!.codesSent },
       occurredAt: now,
     })
     return toDto(await loadClaim(tx, claimId), cfg)

@@ -19,6 +19,8 @@ import {
   DeliveryStatus,
   ExternalChannelKind,
   NotificationCategory,
+  SMS_CATEGORIES,
+  StoredDeliveryChannel,
 } from '@scm/contract'
 import { clubs, notifications, users } from './schema'
 import { venues } from './venue-schema'
@@ -39,7 +41,13 @@ import { domainEvents } from './outbox-schema'
 const ts = (name: string) => timestamp(name, { withTimezone: true })
 const list = (values: readonly string[]) => values.map((v) => `'${v}'`).join(', ')
 const CHANNELS = list(ExternalChannelKind.options)
+/** Delivery rows keep `zalo` (retired, ADR 0030) so history stays valid. */
+const STORED_CHANNELS = list(StoredDeliveryChannel.options)
 const CATEGORIES = list(NotificationCategory.options)
+
+/** When an SMS fallback is still needed (ADR 0030). */
+export const FALLBACK_WHEN = ['unacknowledged', 'undelivered'] as const
+export type FallbackWhen = (typeof FALLBACK_WHEN)[number]
 
 export const notificationPreferences = pgTable(
   'notification_preferences',
@@ -56,6 +64,11 @@ export const notificationPreferences = pgTable(
     primaryKey({ name: 'notification_preferences_pk', columns: [t.userId, t.category, t.channel] }),
     check('notification_preferences_category_ck', sql.raw(`category in (${CATEGORIES})`)),
     check('notification_preferences_channel_ck', sql.raw(`channel in (${CHANNELS})`)),
+    // SMS exists only for the categories that carry critical messages.
+    check(
+      'notification_preferences_sms_ck',
+      sql.raw(`channel <> 'sms' or category in (${list(SMS_CATEGORIES)})`),
+    ),
   ],
 )
 
@@ -151,6 +164,11 @@ export const notificationDeliveries = pgTable(
     lastErrorCode: text('last_error_code'),
     /** The delivery that carried this one inside a summary. */
     digestedInto: uuid('digested_into'),
+    /**
+     * Set on an SMS fallback (ADR 0030): sent only if, when it is due, the notification is
+     * still unacknowledged (not read, no push receipt) or its primary deliveries undelivered.
+     */
+    fallbackWhen: text('fallback_when'),
     providerMessageId: text('provider_message_id'),
     sentAt: ts('sent_at'),
     createdAt: ts('created_at').notNull().defaultNow(),
@@ -175,7 +193,13 @@ export const notificationDeliveries = pgTable(
     index('notification_deliveries_digest_idx')
       .on(t.recipientId, t.channel, t.clubId)
       .where(sql`${t.status} = 'pending' and ${t.digestible}`),
-    check('notification_deliveries_channel_ck', sql.raw(`channel in (${CHANNELS})`)),
+    check('notification_deliveries_channel_ck', sql.raw(`channel in (${STORED_CHANNELS})`)),
+    check(
+      'notification_deliveries_fallback_ck',
+      sql.raw(
+        `fallback_when is null or (channel = 'sms' and fallback_when in (${list(FALLBACK_WHEN)}))`,
+      ),
+    ),
     check('notification_deliveries_category_ck', sql.raw(`category in (${CATEGORIES})`)),
     check(
       'notification_deliveries_status_ck',

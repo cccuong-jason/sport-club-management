@@ -386,7 +386,12 @@ export type VenueClaim = z.infer<typeof VenueClaim>
 
 export const VenueClaimList = z.object({ items: z.array(VenueClaim) })
 
-export const RequestClaimInput = z.object({ channel: MessageChannel })
+/**
+ * Claim codes go by SMS to the venue's listed mobile number (ADR 0030); Zalo is no longer
+ * used for codes. `channel` stays in the body for compatibility and must be `sms`.
+ */
+export const ClaimCodeChannel = z.literal('sms')
+export const RequestClaimInput = z.object({ channel: ClaimCodeChannel.default('sms') })
 export type RequestClaimInput = z.infer<typeof RequestClaimInput>
 
 export const VerifyClaimInput = z.object({ code: z.string().regex(/^\d{6}$/, 'Expected 6 digits') })

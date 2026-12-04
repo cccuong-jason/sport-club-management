@@ -56,10 +56,12 @@ import {
   sendInquiry,
   submitOwnerEdit,
   unconfiguredMessenger,
+  unconfiguredOtpSender,
   verifyClaim,
   withdrawClaim,
   type ClaimCodeHasher,
   type Database,
+  type OtpSender,
   type UserActor,
   type VenueMessenger,
 } from '@scm/core'
@@ -74,8 +76,10 @@ export type VerificationDeps = {
   auth: Authenticator
   /** Operator and service tokens (/internal). */
   internalAuth?: InternalAuth
-  /** Outbound Zalo/SMS; without one, sending answers 503 `messenger_not_configured`. */
+  /** Outbound inquiries (Zalo); without one, sending answers 503 `messenger_not_configured`. */
   messenger?: VenueMessenger
+  /** Claim codes by SMS (ADR 0030); without a provider, claims answer 503 `messenger_not_configured`. */
+  otp?: OtpSender
   /** HMAC key for claim codes (>= 32 chars); without one claims answer 503 `claims_not_configured`. */
   claimCodeSecret?: string
   now: () => Date
@@ -107,6 +111,7 @@ export function mountVerificationRoutes(app: Hono, deps: VerificationDeps) {
   }
   const now = () => deps.now()
   const messenger = deps.messenger ?? unconfiguredMessenger
+  const otp = deps.otp ?? unconfiguredOtpSender
   const internal: InternalAuth = deps.internalAuth ?? (() => null)
   const operator = (c: Context) => authorize(c, internal, 'operator')
   const service = (c: Context) => authorize(c, internal, 'service')
@@ -230,7 +235,7 @@ export function mountVerificationRoutes(app: Hono, deps: VerificationDeps) {
     const { slug } = VenueSlugParams.parse(c.req.param())
     const input = RequestClaimInput.parse(await body(c))
     const claim = await requestClaim(db(), who, slug, input, {
-      messenger,
+      otp,
       hasher: claimHasher(),
       now: now(),
     })

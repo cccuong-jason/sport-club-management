@@ -20,10 +20,13 @@ import {
 } from '@scm/contract'
 import {
   fakeMessenger,
+  fakeSmsProvider,
   ingestCandidate,
   schema,
+  smsOtpSender,
   type Database,
   type FakeMessenger,
+  type FakeSmsProvider,
 } from '@scm/core'
 import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
@@ -53,6 +56,8 @@ const SECRET = 'claim-secret-'.padEnd(40, 'z')
 
 let db: Database
 let messenger: FakeMessenger
+/** Claim codes go by SMS (ADR 0030). */
+let sms: FakeSmsProvider
 let app: ReturnType<typeof createApp>
 let bare: ReturnType<typeof createApp>
 let seq = 0
@@ -157,13 +162,22 @@ async function seedUser(name: string, ageDays = 365): Promise<string> {
   return u!.id
 }
 
-const lastCode = () => String(messenger.outbox.at(-1)!.params.code)
+const lastCode = () => /\b(\d{6})\b/.exec(sms.sent.at(-1)!.text)![1]!
 
 beforeAll(async () => {
   db = await createPgliteDatabase('pglite://memory')
   await migratePglite(db)
   messenger = fakeMessenger({ idPrefix: 'api' })
-  app = createApp({ db, auth, internalAuth, messenger, claimCodeSecret: SECRET, now: () => clock })
+  sms = fakeSmsProvider({ idPrefix: 'api-sms' })
+  app = createApp({
+    db,
+    auth,
+    internalAuth,
+    messenger,
+    otp: smsOtpSender({ provider: sms }),
+    claimCodeSecret: SECRET,
+    now: () => clock,
+  })
   bare = createApp({ db, auth, internalAuth, now: () => clock })
 }, 60_000)
 
@@ -734,14 +748,20 @@ describe('claims', () => {
     )
     const nophone = await seedVenue({ phone: false })
     await problem(
-      await api('POST', `/v1/venues/${nophone.slug}/claims`, { user: u }, { channel: 'zalo' }),
+      await api('POST', `/v1/venues/${nophone.slug}/claims`, { user: u }, { channel: 'sms' }),
       409,
       'no_contact_for_channel',
     )
     await problem(
-      await api('POST', '/v1/venues/no-such-venue/claims', { user: u }, { channel: 'zalo' }),
+      await api('POST', '/v1/venues/no-such-venue/claims', { user: u }, { channel: 'sms' }),
       404,
       'not_found',
+    )
+    // Zalo is no longer a channel for claim codes.
+    await problem(
+      await api('POST', `/v1/venues/${v.slug}/claims`, { user: u }, { channel: 'zalo' }),
+      400,
+      'validation_failed',
     )
     await problem(
       await api('POST', `/v1/venues/${v.slug}/claims`, { user: u }, { channel: 'pigeon' }),
@@ -754,17 +774,19 @@ describe('claims', () => {
       'claims_not_configured',
     )
     const w = await seedVenue()
-    const prev = messenger.respond
-    messenger.respond = () => ({ ok: false, reason: 'unavailable' })
-    try {
-      await problem(
-        await api('POST', `/v1/venues/${w.slug}/claims`, { user: u }, { channel: 'sms' }),
-        503,
-        'messenger_unavailable',
-      )
-    } finally {
-      messenger.respond = prev
-    }
+    sms.respond({ ok: false, failure: 'unavailable', providerCode: 'http_503' })
+    await problem(
+      await api('POST', `/v1/venues/${w.slug}/claims`, { user: u }, { channel: 'sms' }),
+      503,
+      'messenger_unavailable',
+    )
+    // No SMS provider: claim codes answer 503 before anything is stored.
+    const noSms = createApp({ db, auth, internalAuth, claimCodeSecret: SECRET, now: () => clock })
+    await problem(
+      await call(noSms, 'POST', `/v1/venues/${w.slug}/claims`, { user: u }, {}),
+      503,
+      'messenger_not_configured',
+    )
   })
 })
 

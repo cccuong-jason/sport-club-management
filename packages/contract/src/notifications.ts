@@ -116,13 +116,47 @@ export type NotificationCategory = z.infer<typeof NotificationCategory>
 
 /**
  * Where a notification goes. `in_app` is the notification record itself (the inbox) and is
- * always on; the others are copies sent through a provider.
+ * always on; the others are copies sent through a provider. Web push is the primary
+ * out-of-app channel; SMS carries critical messages only (ADR 0030). Zalo is not a player
+ * channel (owner decision, 2026-12-04).
  */
-export const NotificationChannelKind = z.enum(['in_app', 'web_push', 'zalo', 'email'])
+export const NotificationChannelKind = z.enum(['in_app', 'web_push', 'sms', 'email'])
 export type NotificationChannelKind = z.infer<typeof NotificationChannelKind>
 
 export const ExternalChannelKind = NotificationChannelKind.exclude(['in_app'])
 export type ExternalChannelKind = z.infer<typeof ExternalChannelKind>
+
+/**
+ * Channels a stored delivery row may name: the current ones plus `zalo`, retired as a player
+ * channel and kept only so delivery history stays valid. Nothing plans or sends `zalo` now.
+ */
+export const StoredDeliveryChannel = z.enum([...ExternalChannelKind.options, 'zalo'])
+export type StoredDeliveryChannel = z.infer<typeof StoredDeliveryChannel>
+
+/**
+ * Categories that can carry an SMS at all: the critical messages (deposit due soon, match
+ * starting soon, match cancelled) live here. Other categories never reach SMS, so their
+ * preferences have no SMS switch.
+ */
+export const SMS_CATEGORIES = [
+  'matches',
+  'reminders',
+] as const satisfies readonly NotificationCategory[]
+
+/** Whether a category x channel pair exists in the preferences matrix. */
+export function isPreferencePair(
+  category: NotificationCategory,
+  channel: ExternalChannelKind,
+): boolean {
+  return channel !== 'sms' || (SMS_CATEGORIES as readonly string[]).includes(category)
+}
+
+/**
+ * How much a message matters, which decides its channels, push urgency and TTL:
+ * `critical` may fall back to SMS, `low` is sent with low push urgency.
+ */
+export const NotificationCriticality = z.enum(['critical', 'normal', 'low'])
+export type NotificationCriticality = z.infer<typeof NotificationCriticality>
 
 /** Delivery states. Mirrored by a CHECK constraint (parity test). */
 export const DeliveryStatus = z.enum([
@@ -150,10 +184,24 @@ export const DeliveryErrorCode = z.enum([
   'retries_exhausted',
   'expired',
   'unknown',
+  /** Web push: even the minimal payload exceeds the push service limit. */
+  'payload_too_large',
+  /** A fallback that was not needed: the recipient saw the message (read or push receipt). */
+  'acknowledged',
+  /** A fallback that was not needed: the primary channel delivered it. */
+  'primary_delivered',
+  /** Cost guards (ADR 0030): the recipient's SMS for the local day, or everyone's. */
+  'sms_user_cap',
+  'sms_budget_exhausted',
 ])
 export type DeliveryErrorCode = z.infer<typeof DeliveryErrorCode>
 
-export const NotificationErrorCode = z.enum(['preferences_version_conflict', 'not_following'])
+export const NotificationErrorCode = z.enum([
+  'preferences_version_conflict',
+  'not_following',
+  /** A test push was asked for but the caller has no push subscription. */
+  'no_push_subscription',
+])
 export type NotificationErrorCode = z.infer<typeof NotificationErrorCode>
 
 // ---------------------------------------------------------------------------
@@ -206,15 +254,20 @@ export const QuietHours = z
   .refine((q) => q.start !== q.end, { message: 'start and end must differ', path: ['end'] })
 export type QuietHours = z.infer<typeof QuietHours>
 
-export const ChannelPreference = z.object({
-  category: NotificationCategory,
-  channel: ExternalChannelKind,
-  enabled: z.boolean(),
-})
+export const ChannelPreference = z
+  .object({
+    category: NotificationCategory,
+    channel: ExternalChannelKind,
+    enabled: z.boolean(),
+  })
+  .refine((p) => isPreferencePair(p.category, p.channel), {
+    message: `SMS is only available for ${SMS_CATEGORIES.join(', ')}`,
+    path: ['channel'],
+  })
 export type ChannelPreference = z.infer<typeof ChannelPreference>
 
 export const NotificationPreferences = z.object({
-  /** One entry for every category x external channel. In-app is always on. */
+  /** One entry per category x external channel pair (SMS only where it exists). In-app is always on. */
   channels: z.array(ChannelPreference),
   /** Interrupting channels wait until the end of quiet hours (time zone Asia/Ho_Chi_Minh). */
   quietHours: QuietHours.nullable(),
@@ -262,3 +315,34 @@ export const VapidKeyResponse = z.object({
 
 export const VenueFollowView = z.object({ venueId: Id, createdAt: IsoInstant })
 export const VenueFollowList = z.object({ items: z.array(VenueFollowView) })
+
+/** Result of a test push to the caller's own devices. */
+export const PushTestResult = z.object({
+  /** Subscriptions tried (one per browser). */
+  devices: z.number().int().nonnegative(),
+  /** Accepted by the push service. */
+  delivered: z.number().int().nonnegative(),
+  /** Gone (404/410) and deleted. */
+  removed: z.number().int().nonnegative(),
+})
+export type PushTestResult = z.infer<typeof PushTestResult>
+
+/**
+ * What the service worker receives (JSON, encrypted by the push protocol). `tag` collapses
+ * repeats of one notification on a device; `minimal` payloads carry no params (the worker
+ * fetches the inbox instead) because the full one did not fit the push size limit.
+ */
+export const WebPushPayload = z.object({
+  v: z.literal(1),
+  notificationId: z.string(),
+  clubId: z.string().nullable(),
+  category: z.string(),
+  messageKey: z.string(),
+  params: z.record(z.string(), NotificationParamValue),
+  link: z.string().nullable(),
+  tag: z.string(),
+  minimal: z.boolean(),
+  /** Ask the service worker to post a receipt (shown) so a pending SMS fallback is skipped. */
+  receipt: z.boolean(),
+})
+export type WebPushPayload = z.infer<typeof WebPushPayload>
