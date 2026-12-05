@@ -1,5 +1,5 @@
 {
-  "$comment": "Search input data in Vietnamese. Phrases under signals and imageHints are matched against folded text (lowercase, diacritics removed, d for d-stroke), so write them folded.",
+  "$comment": "Search input data in Vietnamese. Phrases under signals, imageHints, labels and webSearch.relevant are matched against folded text (lowercase, diacritics removed, d for d-stroke), so write them folded. webSearch.templates are sent to search engines as written, with {place} replaced by a locality and its province.",
   "search": {
     "google_places": [
       "s\u00e2n b\u00f3ng \u0111\u00e1",
@@ -44,5 +44,45 @@
     "negations": ["khong", "chua", "se khong", "khong he", "van mo", "khong phai"],
     "timeAfterWithin": 14
   },
-  "imageHints": ["bang gia", "bang-gia", "banggia", "gia san", "gia-san", "giasan", "price"]
+  "imageHints": ["bang gia", "bang-gia", "banggia", "gia san", "gia-san", "giasan", "price"],
+  "webSearch": {
+    "templates": [
+      "s\u00e2n b\u00f3ng \u0111\u00e1 mini {place}",
+      "cho thu\u00ea s\u00e2n b\u00f3ng \u0111\u00e1 {place}",
+      "s\u00e2n c\u1ecf nh\u00e2n t\u1ea1o {place}",
+      "\u0111\u1eb7t s\u00e2n b\u00f3ng {place}"
+    ],
+    "relevant": [
+      "san bong",
+      "san banh",
+      "san co nhan tao",
+      "san co",
+      "futsal",
+      "bong da",
+      "san mini",
+      "san 5",
+      "san 7",
+      "san 11",
+      "dat san"
+    ],
+    "maxResultsPerQuery": 20
+  },
+  "labels": {
+    "$comment": "Labels that introduce a field in free text, e.g. a folded 'dia chi:' before an address. Tried longest first.",
+    "address": ["dia chi", "d/c", "dc", "toa lac", "vi tri"],
+    "phone": ["dien thoai", "so dien thoai", "sdt", "hotline", "lien he", "tel", "di dong", "dt"],
+    "zalo": ["zalo"],
+    "hours": [
+      "gio mo cua",
+      "thoi gian mo cua",
+      "thoi gian hoat dong",
+      "gio hoat dong",
+      "mo cua",
+      "gio phuc vu"
+    ],
+    "website": ["website", "web"],
+    "price": ["gia san", "gia thue san", "gia thue", "bang gia", "gia tham khao", "gia"],
+    "facebook": ["fanpage", "facebook", "fb"]
+  },
+  "contactOnly": ["lien he", "goi de biet gia", "call", "contact", "thoa thuan"]
 }

@@ -13,3 +13,4 @@ export {
   type PriceUnit,
 } from './price'
 export { parseOpeningHours, parseOsmOpeningHours } from './opening-hours'
+export { parseAddress, provinceIndex, addressKey, type ParsedAddress } from './address'

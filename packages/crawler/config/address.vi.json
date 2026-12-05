@@ -1,0 +1,57 @@
+{
+  "$comment": "Vietnamese address vocabulary for src/normalize/address.ts, folded (lowercase, no diacritics, d for d-stroke). Markers name the unit that follows them; abbreviations need a dot or a digit after them. Since 1 July 2025 Vietnam has two local levels (province, then ward/commune/special zone); addresses still carry the former district, so it is parsed as legacy.",
+  "markers": {
+    "ward": ["phuong", "xa", "thi tran", "dac khu"],
+    "wardAbbr": ["p", "f", "x", "tt"],
+    "district": ["quan", "huyen", "thi xa", "thanh pho", "tp", "tx"],
+    "districtAbbr": ["q", "h", "tx", "tp"],
+    "province": ["tinh", "thanh pho", "tp"]
+  },
+  "country": {
+    "vietnam": ["viet nam", "vietnam", "vn", "socialist republic of vietnam"],
+    "foreign": [
+      "campuchia",
+      "cambodia",
+      "lao",
+      "laos",
+      "thai lan",
+      "thailand",
+      "trung quoc",
+      "china",
+      "singapore",
+      "malaysia",
+      "philippines",
+      "indonesia",
+      "myanmar",
+      "han quoc",
+      "korea",
+      "nhat ban",
+      "japan",
+      "dai loan",
+      "taiwan",
+      "usa",
+      "australia"
+    ]
+  },
+  "provinceAliases": {
+    "ho-chi-minh-city": [
+      "hcm",
+      "tphcm",
+      "tp hcm",
+      "hcmc",
+      "ho chi minh",
+      "ho chi minh city",
+      "sai gon",
+      "saigon",
+      "sg",
+      "vung tau",
+      "brvt"
+    ],
+    "ha-noi": ["hn", "hanoi", "thu do ha noi"],
+    "da-nang": ["danang"],
+    "hue": ["thua thien hue", "tt hue", "thua thien"],
+    "hai-phong": ["haiphong"],
+    "can-tho": ["cantho"],
+    "dak-lak": ["daklak", "dac lac", "daklac", "buon ma thuot"]
+  }
+}

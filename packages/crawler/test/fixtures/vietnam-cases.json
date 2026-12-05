@@ -1,0 +1,535 @@
+{
+  "$comment": "Real-world style Vietnamese inputs for the Vietnam-scope modules (ADR 0035); ids are English. Generated with ASCII escapes.",
+  "address": [
+    {
+      "id": "hcm-abbreviated",
+      "input": "12 Nguy\u1ec5n V\u0103n Linh, P. T\u00e2n Phong, Q.7, TP.HCM",
+      "expected": {
+        "street": "12 Nguy\u1ec5n V\u0103n Linh",
+        "ward": "T\u00e2n Phong",
+        "district": "7",
+        "provinceId": "ho-chi-minh-city",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "no-commas-inner-markers",
+      "input": "123 L\u00ea L\u1ee3i P. B\u1ebfn Th\u00e0nh Q.1 TP.HCM",
+      "expected": {
+        "street": "123 L\u00ea L\u1ee3i",
+        "ward": "B\u1ebfn Th\u00e0nh",
+        "district": "1",
+        "provinceId": "ho-chi-minh-city",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "two-level-after-2025",
+      "input": "Ph\u01b0\u1eddng T\u00e2n M\u1ef9, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+      "expected": {
+        "street": null,
+        "ward": "T\u00e2n M\u1ef9",
+        "district": null,
+        "provinceId": "ho-chi-minh-city",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "commune-district-province-country",
+      "input": "X\u00e3 T\u00e2n Th\u00f4ng H\u1ed9i, huy\u1ec7n C\u1ee7 Chi, TP. H\u1ed3 Ch\u00ed Minh, Vi\u1ec7t Nam",
+      "expected": {
+        "street": null,
+        "ward": "T\u00e2n Th\u00f4ng H\u1ed9i",
+        "district": "C\u1ee7 Chi",
+        "provinceId": "ho-chi-minh-city",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "da-nang-full-words",
+      "input": "S\u1ed1 5, \u0111\u01b0\u1eddng Tr\u1ea7n Ph\u00fa, ph\u01b0\u1eddng H\u1ea3i Ch\u00e2u 1, qu\u1eadn H\u1ea3i Ch\u00e2u, \u0110\u00e0 N\u1eb5ng",
+      "expected": {
+        "street": "S\u1ed1 5, \u0111\u01b0\u1eddng Tr\u1ea7n Ph\u00fa",
+        "ward": "H\u1ea3i Ch\u00e2u 1",
+        "district": "H\u1ea3i Ch\u00e2u",
+        "provinceId": "da-nang",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "former-province-binh-duong",
+      "input": "45 \u0110\u1ea1i l\u1ed9 B\u00ecnh D\u01b0\u01a1ng, Th\u1ee7 D\u1ea7u M\u1ed9t, B\u00ecnh D\u01b0\u01a1ng",
+      "expected": {
+        "street": "45 \u0110\u1ea1i l\u1ed9 B\u00ecnh D\u01b0\u01a1ng, Th\u1ee7 D\u1ea7u M\u1ed9t",
+        "ward": null,
+        "district": null,
+        "provinceId": "ho-chi-minh-city",
+        "legacyProvince": "B\u00ecnh D\u01b0\u01a1ng",
+        "country": "VN"
+      }
+    },
+    {
+      "id": "street-named-like-a-ward",
+      "input": "Xa l\u1ed9 H\u00e0 N\u1ed9i, P. Th\u1ea3o \u0110i\u1ec1n, Q.2",
+      "expected": {
+        "street": "Xa l\u1ed9 H\u00e0 N\u1ed9i",
+        "ward": "Th\u1ea3o \u0110i\u1ec1n",
+        "district": "2",
+        "provinceId": "ho-chi-minh-city",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "postcode-glued",
+      "input": "Ng\u00f5 120 Tr\u1ea7n Duy H\u01b0ng, C\u1ea7u Gi\u1ea5y, H\u00e0 N\u1ed9i 100000",
+      "expected": {
+        "street": "Ng\u00f5 120 Tr\u1ea7n Duy H\u01b0ng, C\u1ea7u Gi\u1ea5y",
+        "ward": null,
+        "district": null,
+        "provinceId": "ha-noi",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "foreign-country",
+      "input": "Phnom Penh, Cambodia",
+      "expected": {
+        "street": null,
+        "ward": null,
+        "district": null,
+        "provinceId": null,
+        "legacyProvince": null,
+        "country": "foreign"
+      }
+    },
+    {
+      "id": "no-province-numeric-district",
+      "input": "\u0110\u01b0\u1eddng s\u1ed1 9, Ph\u01b0\u1eddng 12, Qu\u1eadn G\u00f2 V\u1ea5p",
+      "expected": {
+        "street": "\u0110\u01b0\u1eddng s\u1ed1 9",
+        "ward": "12",
+        "district": "G\u00f2 V\u1ea5p",
+        "provinceId": "ho-chi-minh-city",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "city-level-district-marker",
+      "input": "Th\u00f4n 2, x\u00e3 Ea Kao, TP Bu\u00f4n Ma Thu\u1ed9t, \u0110\u1eafk L\u1eafk",
+      "expected": {
+        "street": "Th\u00f4n 2",
+        "ward": "Ea Kao",
+        "district": "Bu\u00f4n Ma Thu\u1ed9t",
+        "provinceId": "dak-lak",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "tinh-prefix-former",
+      "input": "Th\u1ecb tr\u1ea5n Long Th\u00e0nh, huy\u1ec7n Long Th\u00e0nh, t\u1ec9nh \u0110\u1ed3ng Nai",
+      "expected": {
+        "street": null,
+        "ward": "Long Th\u00e0nh",
+        "district": "Long Th\u00e0nh",
+        "provinceId": "dong-nai",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "hyphen-separated",
+      "input": "Khu \u0111\u00f4 th\u1ecb Gamuda - Ph\u01b0\u1eddng Tr\u1ea7n Ph\u00fa - Qu\u1eadn Ho\u00e0ng Mai - H\u00e0 N\u1ed9i",
+      "expected": {
+        "street": "Khu \u0111\u00f4 th\u1ecb Gamuda",
+        "ward": "Tr\u1ea7n Ph\u00fa",
+        "district": "Ho\u00e0ng Mai",
+        "provinceId": "ha-noi",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "english-province-name",
+      "input": "10 Bach Dang, Hai Chau, Da Nang",
+      "expected": {
+        "street": "10 Bach Dang, Hai Chau",
+        "ward": null,
+        "district": null,
+        "provinceId": "da-nang",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "alias-hn",
+      "input": "S\u1ed1 1 Ph\u1ea1m H\u00f9ng, Q. Nam T\u1eeb Li\u00eam, HN",
+      "expected": {
+        "street": "S\u1ed1 1 Ph\u1ea1m H\u00f9ng",
+        "ward": null,
+        "district": "Nam T\u1eeb Li\u00eam",
+        "provinceId": "ha-noi",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "country-vn-only",
+      "input": "Vi\u1ec7t Nam",
+      "expected": {
+        "street": null,
+        "ward": null,
+        "district": null,
+        "provinceId": null,
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "nothing-known",
+      "input": "Kiot 3, s\u00e2n b\u00f3ng mini",
+      "expected": {
+        "street": "Kiot 3, s\u00e2n b\u00f3ng mini",
+        "ward": null,
+        "district": null,
+        "provinceId": null,
+        "legacyProvince": null,
+        "country": null
+      }
+    },
+    {
+      "id": "ward-abbr-f",
+      "input": "25 L\u00ea V\u0103n Vi\u1ec7t, F. Hi\u1ec7p Ph\u00fa, TP. Th\u1ee7 \u0110\u1ee9c, TP.HCM",
+      "expected": {
+        "street": "25 L\u00ea V\u0103n Vi\u1ec7t",
+        "ward": "Hi\u1ec7p Ph\u00fa",
+        "district": "Th\u1ee7 \u0110\u1ee9c",
+        "provinceId": "ho-chi-minh-city",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "special-zone",
+      "input": "\u0110\u1eb7c khu Ph\u00fa Qu\u1ed1c, An Giang",
+      "expected": {
+        "street": null,
+        "ward": "Ph\u00fa Qu\u1ed1c",
+        "district": null,
+        "provinceId": "an-giang",
+        "legacyProvince": null,
+        "country": "VN"
+      }
+    },
+    {
+      "id": "former-province-kien-giang",
+      "input": "Ph\u01b0\u1eddng V\u0129nh Thanh, R\u1ea1ch Gi\u00e1, Ki\u00ean Giang",
+      "expected": {
+        "street": "R\u1ea1ch Gi\u00e1",
+        "ward": "V\u0129nh Thanh",
+        "district": null,
+        "provinceId": "an-giang",
+        "legacyProvince": "Ki\u00ean Giang",
+        "country": "VN"
+      }
+    }
+  ],
+  "labels": [
+    {
+      "id": "address-and-phone",
+      "input": "\u0110\u1ecba ch\u1ec9: 12 Nguy\u1ec5n V\u0103n Linh, Q.7\nS\u0110T: 0912 345 678",
+      "expected": {
+        "address": ["12 Nguy\u1ec5n V\u0103n Linh, Q.7"],
+        "phone": ["0912 345 678"],
+        "zalo": [],
+        "hours": [],
+        "website": [],
+        "price": [],
+        "facebook": []
+      }
+    },
+    {
+      "id": "hotline-without-colon",
+      "input": "Hotline 0909.123.456 (anh Tu\u1ea5n)",
+      "expected": {
+        "address": [],
+        "phone": ["0909.123.456 (anh Tu\u1ea5n)"],
+        "zalo": [],
+        "hours": [],
+        "website": [],
+        "price": [],
+        "facebook": []
+      }
+    },
+    {
+      "id": "glued-label",
+      "input": "S\u00e2n b\u00f3ng Ho\u00e0ng Kim\u0110\u1ecba ch\u1ec9: 615 Hu\u1ef3nh T\u1ea5n Ph\u00e1t",
+      "expected": {
+        "address": ["615 Hu\u1ef3nh T\u1ea5n Ph\u00e1t"],
+        "phone": [],
+        "zalo": [],
+        "hours": [],
+        "website": [],
+        "price": [],
+        "facebook": []
+      }
+    },
+    {
+      "id": "hours-and-price",
+      "input": "Gi\u1edd m\u1edf c\u1eeda: 5h - 23h\nGi\u00e1 thu\u00ea: 300k/h",
+      "expected": {
+        "address": [],
+        "phone": [],
+        "zalo": [],
+        "hours": ["5h - 23h"],
+        "website": [],
+        "price": ["300k/h"],
+        "facebook": []
+      }
+    },
+    {
+      "id": "zalo-and-facebook",
+      "input": "Zalo: 0912345678\nFanpage: facebook.com/sanbongabc",
+      "expected": {
+        "address": [],
+        "phone": [],
+        "zalo": ["0912345678"],
+        "hours": [],
+        "website": [],
+        "price": [],
+        "facebook": ["facebook.com/sanbongabc"]
+      }
+    },
+    {
+      "id": "website",
+      "input": "Website: https://sanbong.example.vn",
+      "expected": {
+        "address": [],
+        "phone": [],
+        "zalo": [],
+        "hours": [],
+        "website": ["https://sanbong.example.vn"],
+        "price": [],
+        "facebook": []
+      }
+    },
+    {
+      "id": "label-word-inside-sentence",
+      "input": "S\u00e2n c\u00f3 \u0111\u1ecba ch\u1ec9 r\u00f5 r\u00e0ng v\u00e0 gi\u00e1 r\u1ebb",
+      "expected": {
+        "address": [],
+        "phone": [],
+        "zalo": [],
+        "hours": [],
+        "website": [],
+        "price": [],
+        "facebook": []
+      }
+    },
+    {
+      "id": "two-addresses",
+      "input": "C\u01a1 s\u1edf 1: x\n\u0110\u1ecba ch\u1ec9: 1 L\u00ea L\u1ee3i\n\u0110\u1ecba ch\u1ec9: 2 L\u00ea Lai",
+      "expected": {
+        "address": ["1 L\u00ea L\u1ee3i", "2 L\u00ea Lai"],
+        "phone": [],
+        "zalo": [],
+        "hours": [],
+        "website": [],
+        "price": [],
+        "facebook": []
+      }
+    },
+    {
+      "id": "phone-label-number-direct",
+      "input": "\u0110i\u1ec7n tho\u1ea1i 028 3823 4567",
+      "expected": {
+        "address": [],
+        "phone": ["028 3823 4567"],
+        "zalo": [],
+        "hours": [],
+        "website": [],
+        "price": [],
+        "facebook": []
+      }
+    },
+    {
+      "id": "empty-value-skipped",
+      "input": "\u0110\u1ecba ch\u1ec9:   \nS\u0110T: 0912345678",
+      "expected": {
+        "address": [],
+        "phone": ["0912345678"],
+        "zalo": [],
+        "hours": [],
+        "website": [],
+        "price": [],
+        "facebook": []
+      }
+    }
+  ],
+  "priceValues": [
+    {
+      "id": "k-per-hour",
+      "input": "S\u00e2n 5: 300k/h",
+      "expected": [
+        {
+          "pitchType": "5",
+          "dayType": "any",
+          "from": "00:00",
+          "to": "24:00",
+          "amountVnd": 300000,
+          "unit": "hour"
+        }
+      ]
+    },
+    {
+      "id": "dong-per-match",
+      "input": "S\u00e2n 7 gi\u00e1 250.000\u0111 / tr\u1eadn",
+      "expected": [
+        {
+          "pitchType": "7",
+          "dayType": "any",
+          "from": "00:00",
+          "to": "24:00",
+          "amountVnd": 250000,
+          "unit": "match"
+        }
+      ]
+    },
+    {
+      "id": "range-dropped",
+      "input": "S\u00e2n 5 gi\u00e1 200k - 300k/h",
+      "expected": []
+    },
+    {
+      "id": "weekday-evening",
+      "input": "S\u00e2n 7 T2-T6 17h-22h: 650k/h",
+      "expected": [
+        {
+          "pitchType": "7",
+          "dayType": "weekday",
+          "from": "17:00",
+          "to": "22:00",
+          "amountVnd": 650000,
+          "unit": "hour"
+        }
+      ]
+    },
+    {
+      "id": "weekend",
+      "input": "S\u00e2n 5 th\u1ee9 7, ch\u1ee7 nh\u1eadt: 400.000 \u0111/gi\u1edd",
+      "expected": [
+        {
+          "pitchType": "5",
+          "dayType": "weekend",
+          "from": "00:00",
+          "to": "24:00",
+          "amountVnd": 400000,
+          "unit": "hour"
+        }
+      ]
+    },
+    {
+      "id": "peak-without-hours",
+      "input": "S\u00e2n 7 gi\u1edd v\u00e0ng: 700k/h",
+      "expected": []
+    },
+    {
+      "id": "vnd-word",
+      "input": "S\u00e2n 11: 1.500.000 VN\u0110/tr\u1eadn",
+      "expected": [
+        {
+          "pitchType": "11",
+          "dayType": "any",
+          "from": "00:00",
+          "to": "24:00",
+          "amountVnd": 1500000,
+          "unit": "match"
+        }
+      ]
+    },
+    {
+      "id": "two-pitches",
+      "input": "S\u00e2n 5, s\u00e2n 7 - 6h-16h: 250k/h",
+      "expected": [
+        {
+          "pitchType": "5",
+          "dayType": "any",
+          "from": "06:00",
+          "to": "16:00",
+          "amountVnd": 250000,
+          "unit": "hour"
+        },
+        {
+          "pitchType": "7",
+          "dayType": "any",
+          "from": "06:00",
+          "to": "16:00",
+          "amountVnd": 250000,
+          "unit": "hour"
+        }
+      ]
+    },
+    {
+      "id": "million-short",
+      "input": "S\u00e2n 11 1tr2/tr\u1eadn",
+      "expected": [
+        {
+          "pitchType": "11",
+          "dayType": "any",
+          "from": "00:00",
+          "to": "24:00",
+          "amountVnd": 1200000,
+          "unit": "match"
+        }
+      ]
+    }
+  ],
+  "peak": [
+    {
+      "id": "peak-with-hours",
+      "page": "Khung gi\u1edd v\u00e0ng 17h-22h\nS\u00e2n 7 gi\u1edd v\u00e0ng: 700k/h",
+      "line": "S\u00e2n 7 gi\u1edd v\u00e0ng: 700k/h",
+      "expected": [
+        {
+          "pitchType": "7",
+          "dayType": "any",
+          "from": "17:00",
+          "to": "22:00",
+          "amountVnd": 700000,
+          "unit": "hour"
+        }
+      ]
+    },
+    {
+      "id": "off-peak-complement",
+      "page": "Gi\u1edd cao \u0111i\u1ec3m: 17h - 22h\nS\u00e2n 5 gi\u1edd th\u1ea5p \u0111i\u1ec3m: 200k/h",
+      "line": "S\u00e2n 5 gi\u1edd th\u1ea5p \u0111i\u1ec3m: 200k/h",
+      "expected": [
+        {
+          "pitchType": "5",
+          "dayType": "any",
+          "from": "00:00",
+          "to": "17:00",
+          "amountVnd": 200000,
+          "unit": "hour"
+        },
+        {
+          "pitchType": "5",
+          "dayType": "any",
+          "from": "22:00",
+          "to": "24:00",
+          "amountVnd": 200000,
+          "unit": "hour"
+        }
+      ]
+    }
+  ]
+}

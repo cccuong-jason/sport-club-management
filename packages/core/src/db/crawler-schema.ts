@@ -31,6 +31,8 @@ export const crawlRuns = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     areaId: text('area_id').notNull(),
     source: text('source').notNull(),
+    /** Registry id of the source (crawl_sources.id); null for runs before the registry. */
+    sourceId: text('source_id'),
     trigger: text('trigger').notNull(),
     dryRun: boolean('dry_run').notNull().default(false),
     status: text('status').notNull().default('running'),
@@ -64,6 +66,10 @@ export const crawlRuns = pgTable(
   },
   (t) => [
     index('crawl_runs_area_source_idx').on(t.areaId, t.source, t.startedAt),
+    check(
+      'crawl_runs_source_id_chk',
+      sql`${t.sourceId} is null or ${t.sourceId} ~ '^[a-z][a-z0-9_]{1,40}$'`,
+    ),
     check('crawl_runs_source_chk', sql.raw(`source in (${SOURCES})`)),
     check('crawl_runs_trigger_chk', sql`${t.trigger} in ('cli', 'schedule', 'api')`),
     check(

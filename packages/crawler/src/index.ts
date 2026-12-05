@@ -34,3 +34,26 @@ export {
   type ConversationResult,
 } from './extract/conversation'
 export { CONVERSATION_PROMPT_VERSION } from './extract/conversation-prompt-v1'
+export * from './vietnam'
+export * from './area-gate'
+export * from './registry'
+export * from './frontier'
+export * from './cells'
+export * from './sites'
+export { SEARCH_TEMPLATES, placeFor, searchQueries } from './search/queries'
+export {
+  searxngUrl,
+  parseSearxng,
+  duckduckgoUrl,
+  isDuckduckgoChallenge,
+  parseDuckduckgo,
+  type SearchResult,
+} from './search/engines'
+export { webSearchAdapter, type WebSearchOptions } from './search/web-search'
+export {
+  labelledFields,
+  LABEL_FIELDS,
+  type LabelField,
+  type LabelledFields,
+} from './extract/labels'
+export { mapCoordinates } from './extract/rules'

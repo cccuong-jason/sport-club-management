@@ -1,5 +1,5 @@
 import type { VenueCandidate } from '@scm/contract'
-import type { Area, Cell } from '../area'
+import type { Area, Cell, WorkUnit } from '../area'
 import type { Http } from '../http'
 import type { CrawlSourceKind, SnapshotMeta } from '../store'
 
@@ -16,6 +16,8 @@ export type RawDocument = {
   publishedAt: string | null
   /** Documents fetched together with this one (price-board images of a page). */
   related?: RawDocument[]
+  /** Validators for the next conditional request (ETag / Last-Modified). */
+  validators?: { etag: string | null; lastModified: string | null }
 }
 
 /** A stored document with its bytes, as extract() reads it back. */
@@ -25,14 +27,20 @@ export type StoredDocument = {
   related: { meta: SnapshotMeta; bytes: Uint8Array }[]
 }
 
-/** Something to fetch later, possibly from another source (a website found on Places). */
-export type FetchRef = { source: CrawlSourceKind; ref: string; url?: string }
+/**
+ * Something to fetch later, possibly by another source (a website found on Places, a page a
+ * search engine found). `source` is a registry source id. A ref with an http(s) `url` goes
+ * through the frontier (de-duplicated by canonical URL); others are fetched directly.
+ */
+export type FetchRef = { source: string; ref: string; url?: string; priority?: number }
 
 export type DiscoverResult = {
   /** Things to fetch one by one. */
   refs: FetchRef[]
   /** Documents the discovery call already returned in full (Overpass). */
   documents: RawDocument[]
+  /** Reason codes for results that were dropped during discovery (irrelevant, blocked). */
+  skipped?: string[]
 }
 
 export type MapResult = {
@@ -47,18 +55,41 @@ export type Availability = { enabled: true } | { enabled: false; code: string }
 export type DiscoverContext = {
   http: Http
   area: Area
+  /** The province of a district area (its names are search and matching input). */
+  province?: Area | null
   /** Set for cell-granular sources. */
   cell: Cell | null
+  /** The unit of work (grid cell or locality); null for area-granular sources. */
+  unit?: WorkUnit | null
   keywords: string[]
   now: () => Date
+  /** Where an interrupted discovery of this unit stopped (from crawl_cells), or null. */
+  cursor?: unknown
+  /**
+   * Saves progress: hands over refs found so far and the cursor to resume from. A retried
+   * job starts from the last checkpoint instead of from scratch.
+   */
+  checkpoint?(cursor: unknown, found: FetchRef[]): Promise<void>
 }
 
-export type FetchContext = { http: Http; now: () => Date }
+export type FetchContext = {
+  http: Http
+  now: () => Date
+  /** Validators from the last fetch of this URL, for a conditional request. */
+  conditional?: { etag: string | null; lastModified: string | null }
+}
 
 export interface SourceAdapter {
+  /** Registry id; absent for the built-in sources, whose id is their kind. */
+  readonly id?: string
+  /** Source kind written on candidates and runs. */
   readonly kind: CrawlSourceKind
-  /** 'area': one discover call per area; 'cell': one per grid cell. */
-  readonly granularity: 'area' | 'cell'
+  /** 'area': one discover call per area; 'cell': one per grid cell; 'locality': one per place name. */
+  readonly granularity: 'area' | 'cell' | 'locality'
+  /** Grid cell size for 'cell' sources (else the area's). */
+  readonly cellSizeKm?: number | null
+  /** Rough number of requests one unit's discovery makes (spreads jobs over the host's rate). */
+  readonly requestsPerUnit?: number
   availability(): Availability
   discover(ctx: DiscoverContext): Promise<DiscoverResult>
   fetch(ref: FetchRef, ctx: FetchContext): Promise<RawDocument>

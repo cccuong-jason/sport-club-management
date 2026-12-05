@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm'
-import type { Database, Tx } from '../db/client'
+import type { Database } from '../db/client'
 import { crawlHostSlots, crawlJobKeys, crawlRuns, crawlSnapshots } from '../db/crawler-schema'
+import { withCrawler } from './role'
 
 /*
  * Crawler bookkeeping for apps/worker: run log, snapshot index, idempotency keys
@@ -11,6 +12,9 @@ import { crawlHostSlots, crawlJobKeys, crawlRuns, crawlSnapshots } from '../db/c
  */
 
 export { CRAWLER_TABLES } from '../db/crawler-schema'
+export { CRAWL_REGISTRY_TABLES } from '../db/crawl-registry-schema'
+export { withCrawler } from './role'
+export * from './registry'
 
 export const CRAWL_SOURCES = [
   'google_places',
@@ -44,6 +48,8 @@ export type CrawlRun = RunCounters & {
   id: string
   areaId: string
   source: CrawlSource
+  /** Registry id (crawl_sources); null for runs recorded before the registry. */
+  sourceId: string | null
   trigger: CrawlTrigger
   dryRun: boolean
   status: CrawlRunStatus
@@ -75,14 +81,6 @@ export type SnapshotMeta = {
   related: string[]
 }
 
-/** Runs fn in a transaction as scm_crawler (RLS-scoped to crawler tables only). */
-export async function withCrawler<T>(db: Database, fn: (tx: Tx) => PromiseLike<T>): Promise<T> {
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`set local role scm_crawler`)
-    return fn(tx)
-  })
-}
-
 const iso = (d: Date | null) => (d ? d.toISOString() : null)
 
 function toRun(r: typeof crawlRuns.$inferSelect): CrawlRun {
@@ -90,6 +88,7 @@ function toRun(r: typeof crawlRuns.$inferSelect): CrawlRun {
     id: r.id,
     areaId: r.areaId,
     source: r.source as CrawlSource,
+    sourceId: r.sourceId,
     trigger: r.trigger as CrawlTrigger,
     dryRun: r.dryRun,
     status: r.status as CrawlRunStatus,
@@ -130,6 +129,7 @@ export async function createCrawlRun(
   input: {
     areaId: string
     source: CrawlSource
+    sourceId?: string | null
     trigger: CrawlTrigger
     dryRun: boolean
     maxPages: number

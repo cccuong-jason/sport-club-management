@@ -1,13 +1,16 @@
 import { z } from 'zod'
 import { venueCandidate, type VenueCandidate } from '@scm/contract'
-import { findArea, gridCells, type Area } from './area'
+import { findArea, gridUnits, localityUnits, type Area, type WorkUnit } from './area'
 import { candidateKey, sha256Hex } from './candidates'
+import { CELL_POLICY, type CellStore } from './cells'
 import { CrawlError } from './errors'
 import type { UsageCarrier } from './extract/anthropic'
 import { pageToCandidates } from './extract/to-candidates'
 import type { ExtractImage, Extractor } from './extract/types'
 import { htmlToText, pageTitle } from './html'
 import type { Http } from './http'
+import { FRONTIER_POLICY, type Frontier, type FrontierOffer } from './frontier'
+import { canonicalUrl, type UrlRouter } from './registry'
 import type { IngestSink } from './sink'
 import type {
   FetchRef,
@@ -17,6 +20,8 @@ import type {
   StoredDocument,
 } from './sources/types'
 import type { BlobStore, CrawlSourceKind, CrawlStore, RunInfo, SnapshotMeta } from './store'
+import { areaGate } from './area-gate'
+import { defaultVietnamScope, vietnamGate, type VietnamScope } from './vietnam'
 
 /*
  * The crawl pipeline as queue jobs:
@@ -96,33 +101,38 @@ export const QUEUE_OPTIONS: Record<
   },
 }
 
-const crawlSource = z.enum([
-  'google_places',
-  'osm',
-  'web_page',
-  'facebook_page',
-  'tiktok',
-  'directory_site',
-])
+/** A registry source id (the built-in sources use their kind as id). */
+const sourceId = z.string().regex(/^[a-z][a-z0-9_]{1,40}$/)
 const runId = z.string().min(1).max(64)
 
 export const JOB_SCHEMAS = {
-  'crawl-discover': z.object({ runId, cellIndex: z.number().int().min(0).optional() }),
+  'crawl-discover': z.object({
+    runId,
+    /** A unit key (grid cell, locality or 'area'); absent on the run's first discover job. */
+    unit: z.string().min(1).max(128).optional(),
+    /** First job only: claim units that are not due yet, and at most this many. */
+    force: z.boolean().optional(),
+    maxUnits: z.number().int().min(1).max(100_000).optional(),
+  }),
   'crawl-fetch': z.object({
     runId,
-    source: crawlSource,
+    source: sourceId,
     ref: z.string().min(1).max(2048),
     url: z.string().max(2048).optional(),
+    /** The frontier entry this fetch works (URL refs). */
+    frontierId: z.string().min(1).max(64).optional(),
   }),
   'crawl-extract': z.object({
     runId,
     snapshotKey: z.string().min(1).max(512),
     /** When this run fetched it; the snapshot row keeps the first fetch of these bytes. */
     fetchedAt: z.iso.datetime({ offset: true }).optional(),
+    /** Registry source that fetched it (its parser maps it); default the snapshot's kind. */
+    sourceId: sourceId.optional(),
   }),
   'crawl-emit': z.object({ runId, candidate: venueCandidate }),
   'crawl-finalize': z.object({ runId }),
-  'crawl-recrawl': z.object({ areaId: z.string().min(1).max(64), source: crawlSource }),
+  'crawl-recrawl': z.object({ areaId: z.string().min(1).max(64), source: sourceId }),
 } satisfies Record<QueueName, z.ZodType>
 export type JobData<Q extends QueueName> = z.infer<(typeof JOB_SCHEMAS)[Q]>
 
@@ -131,7 +141,7 @@ export interface Enqueuer {
   send<Q extends QueueName>(
     queue: Q,
     data: JobData<Q>,
-    opts: { key: string; startAfterSeconds?: number },
+    opts: { key: string; startAfterSeconds?: number; priority?: number },
   ): Promise<boolean>
 }
 
@@ -147,7 +157,22 @@ export type PipelineDeps = {
   store: CrawlStore
   blobs: BlobStore
   enqueuer: Enqueuer
-  sources: Record<CrawlSourceKind, SourceAdapter>
+  /** Adapters by registry id (built-in kinds included). */
+  sources: Record<string, SourceAdapter>
+  /** Per-unit discovery state (resumable, incremental). */
+  cells: CellStore
+  /** URL frontier (de-duplication, priority, backoff, conditional requests). */
+  frontier: Frontier
+  /** Which source fetches a discovered URL; default: the source the ref names. */
+  route?: UrlRouter
+  /** Days until a finished unit or fetched page is due again, per source id (default 30). */
+  recrawlDays?: (sourceId: string) => number
+  /** Minimum spacing per host (ms), to spread queued jobs instead of bunching them. */
+  hostIntervalMs?: (host: string) => number
+  /** A source's own rate limit (ms between its requests), to spread its unit jobs. */
+  sourceIntervalMs?: (sourceId: string) => number
+  /** The Vietnam scope gate; default from config. */
+  scope?: VietnamScope
   /** The LLM extractor when configured, else the rules extractor. */
   extractor: Extractor
   sink: IngestSink
@@ -167,6 +192,8 @@ export type JobMeta = { retryCount: number; retryLimit: number }
 
 /** Codes that mean "nothing to do" rather than "something broke". */
 const SKIP_CODES = new Set([
+  'not_modified',
+  'source_disabled',
   'robots_disallowed',
   'budget_pages',
   'budget_tokens',
@@ -273,14 +300,19 @@ export async function storeRawDocument(
 export function createPipeline(deps: PipelineDeps) {
   const now = deps.now ?? (() => new Date())
   const log = deps.log ?? (() => {})
-  const { store } = deps
+  const { store, cells, frontier } = deps
+  const scope = deps.scope ?? defaultVietnamScope()
+  const recrawlDays = deps.recrawlDays ?? (() => 30)
+  const hostInterval = deps.hostIntervalMs ?? (() => 2_000)
+  const sourceInterval = deps.sourceIntervalMs ?? (() => 2_000)
+  const claimOpts = { leaseMinutes: FRONTIER_POLICY.leaseMinutes, perHost: FRONTIER_POLICY.perHost }
 
   /** Enqueues a job, counting it as pending on its run until it reaches a terminal state. */
   async function enqueue<Q extends QueueName>(
     queue: Q,
     data: JobData<Q>,
     key: string,
-    opts: { startAfterSeconds?: number; countPending?: boolean } = {},
+    opts: { startAfterSeconds?: number; countPending?: boolean; priority?: number } = {},
   ): Promise<boolean> {
     const count = opts.countPending !== false && 'runId' in data
     if (await store.isJobDone(key)) return false
@@ -289,6 +321,7 @@ export function createPipeline(deps: PipelineDeps) {
     const sent = await deps.enqueuer.send(queue, data, {
       key,
       startAfterSeconds: opts.startAfterSeconds,
+      priority: opts.priority,
     })
     if (!sent && count && id) await store.bump(id, { jobsPending: -1 })
     return sent
@@ -298,7 +331,7 @@ export function createPipeline(deps: PipelineDeps) {
     const d = data as Record<string, unknown>
     switch (queue) {
       case QUEUES.discover:
-        return `discover:${d.runId}:${d.cellIndex ?? 'area'}`
+        return `discover:${d.runId}:${d.unit ?? '*'}`
       case QUEUES.fetch:
         return `fetch:${d.runId}:${d.source}:${sha256Hex(String(d.ref)).slice(0, 24)}`
       case QUEUES.extract:
@@ -310,72 +343,251 @@ export function createPipeline(deps: PipelineDeps) {
     }
   }
 
+  function adapterOf(id: string): SourceAdapter {
+    const a = deps.sources[id]
+    if (!a) throw new CrawlError('unknown_source', false)
+    return a
+  }
+
   async function storeDocuments(run: RunInfo, docs: RawDocument[]): Promise<SnapshotMeta[]> {
     return storeRawDocuments(deps, run.id, docs)
   }
 
-  async function enqueueFetches(run: RunInfo, refs: FetchRef[]) {
+  /**
+   * Hands refs to the fetch queue. URL refs go through the frontier first: routed to the
+   * source that reads them (or skipped: blocked host...), de-duplicated by canonical URL, and
+   * only the ones due now are claimed and queued, spread over each host's rate. Other refs
+   * (Places ids) are queued directly. `seen` holds the canonical URLs this job already offered: a page listed twice (two listing pages, two queries) is
+   * offered once, and only pages the frontier holds back count as `pages_not_due` (fetched
+   * recently, backing off after a failure, or taken by another job).
+   */
+  async function enqueueFetches(run: RunInfo, refs: FetchRef[], seen = new Set<string>()) {
     let n = 0
+    const offers: FrontierOffer[] = []
+    const skipped: string[] = []
     for (const ref of refs) {
-      if (!deps.sources[ref.source]?.availability().enabled) continue
-      const data = { runId: run.id, source: ref.source, ref: ref.ref, url: ref.url }
-      if (await enqueue(QUEUES.fetch, data, keyOf(QUEUES.fetch, data))) n++
+      const url = ref.url ?? (/^https?:\/\//.test(ref.ref) ? ref.ref : null)
+      if (!url) {
+        if (!deps.sources[ref.source]?.availability().enabled) continue
+        const data = { runId: run.id, source: ref.source, ref: ref.ref }
+        if (await enqueue(QUEUES.fetch, data, keyOf(QUEUES.fetch, data))) n++
+        continue
+      }
+      const route = deps.route ? deps.route(url) : { sourceId: ref.source }
+      if ('skip' in route) {
+        skipped.push(route.skip)
+        continue
+      }
+      if (!deps.sources[route.sourceId]?.availability().enabled) {
+        skipped.push('source_disabled')
+        continue
+      }
+      const canonical = canonicalUrl(url)
+      if (canonical) {
+        if (seen.has(canonical)) continue
+        seen.add(canonical)
+      }
+      offers.push({
+        url,
+        sourceId: route.sourceId,
+        originSourceId: run.sourceId,
+        areaId: run.areaId,
+        priority: ref.priority ?? 50,
+      })
+    }
+    if (skipped.length)
+      await store.bump(run.id, { skipped: skipped.length, reasons: countBy(skipped) })
+    if (offers.length) {
+      const claimed = await frontier.offer(run.id, offers, now(), claimOpts)
+      const offered = offers.filter((o) => canonicalUrl(o.url) !== null).length
+      const waiting = offered - claimed.length
+      if (waiting > 0) await store.bump(run.id, { reasons: { pages_not_due: waiting } })
+      n += await queueEntries(run, claimed)
     }
     return n
   }
 
-  async function enqueueExtract(run: RunInfo, meta: SnapshotMeta) {
-    const data = { runId: run.id, snapshotKey: meta.key, fetchedAt: meta.fetchedAt }
+  async function queueEntries(run: RunInfo, entries: Awaited<ReturnType<Frontier['offer']>>) {
+    let n = 0
+    const perHost = new Map<string, number>()
+    for (const e of entries) {
+      const k = perHost.get(e.host) ?? 0
+      perHost.set(e.host, k + 1)
+      const data = { runId: run.id, source: e.sourceId, ref: e.url, url: e.url, frontierId: e.id }
+      const sent = await enqueue(QUEUES.fetch, data, keyOf(QUEUES.fetch, data), {
+        startAfterSeconds: Math.floor((k * hostInterval(e.host)) / 1000) || undefined,
+        priority: e.priority,
+      })
+      if (sent) n++
+    }
+    return n
+  }
+
+  async function enqueueExtract(run: RunInfo, meta: SnapshotMeta, sourceId?: string) {
+    const data = { runId: run.id, snapshotKey: meta.key, fetchedAt: meta.fetchedAt, sourceId }
     await enqueue(QUEUES.extract, data, keyOf(QUEUES.extract, data))
+  }
+
+  function unitsOf(adapter: SourceAdapter, area: Area): WorkUnit[] {
+    if (adapter.granularity === 'cell') {
+      return gridUnits(area, {
+        cellSizeKm: adapter.cellSizeKm ?? undefined,
+        keep: (b) => scope.touches(b),
+      })
+    }
+    if (adapter.granularity === 'locality') return localityUnits(area)
+    return []
   }
 
   // ---- handlers ------------------------------------------------------------
 
+  /** The run's first job: claims the units that are due and queues one discover job each. */
+  async function fanOut(
+    run: RunInfo,
+    adapter: SourceAdapter,
+    area: Area,
+    data: JobData<'crawl-discover'>,
+  ) {
+    const units = unitsOf(adapter, area)
+    if (adapter.granularity !== 'area' && units.length === 0) {
+      // Every grid cell is outside Vietnam (or the area lists no locality): nothing to crawl.
+      await store.bump(run.id, { skipped: 1, reasons: { outside_vietnam: 1 } })
+      return 'nothing_due'
+    }
+    const keys = units.length ? units.map((u) => u.key) : ['area']
+    const { claimed, notDue, deferred } = await cells.claim(
+      run.id,
+      area.id,
+      run.sourceId,
+      keys,
+      now(),
+      {
+        leaseMinutes: CELL_POLICY.leaseMinutes,
+        force: data.force ?? false,
+        limit: data.maxUnits,
+      },
+    )
+    // Pages earlier runs of this source and area found but did not fetch.
+    const left = await frontier.claimDue(
+      run.id,
+      { originSourceId: run.sourceId, areaId: area.id, limit: deps.limits.maxPagesPerRun },
+      now(),
+      claimOpts,
+    )
+    await queueEntries(run, left)
+    const reasons: Record<string, number> = {}
+    if (notDue) reasons.units_not_due = notDue
+    if (deferred) reasons.units_deferred = deferred // over maxUnits: due for the next run
+    if (notDue || deferred) await store.bump(run.id, { reasons })
+    // Unit jobs are spread over the source's rate so they do not queue behind each other.
+    const spacing = ((adapter.requestsPerUnit ?? 1) * sourceInterval(run.sourceId)) / 1000
+    let i = 0
+    for (const unit of claimed) {
+      const d = { runId: run.id, unit }
+      await enqueue(QUEUES.discover, d, keyOf(QUEUES.discover, d), {
+        startAfterSeconds: Math.floor(i++ * spacing) || undefined,
+      })
+    }
+    return claimed.length ? 'fanned_out' : 'nothing_due'
+  }
+
   async function discover(run: RunInfo, data: JobData<'crawl-discover'>): Promise<string> {
-    const adapter = deps.sources[run.source]
+    const adapter = adapterOf(run.sourceId)
     const availability = adapter.availability()
     if (!availability.enabled) throw new CrawlError(availability.code, false)
     const area = findArea(deps.areas, run.areaId)
     if (!area) throw new CrawlError('unknown_area', false)
+    if (data.unit === undefined) return fanOut(run, adapter, area, data)
 
-    if (adapter.granularity === 'cell' && data.cellIndex === undefined) {
-      for (const cell of gridCells(area)) {
-        const d = { runId: run.id, cellIndex: cell.index }
-        await enqueue(QUEUES.discover, d, keyOf(QUEUES.discover, d))
-      }
-      return 'fanned_out'
-    }
-    const cell =
-      data.cellIndex === undefined
+    const unit =
+      data.unit === 'area'
         ? null
-        : (gridCells(area).find((c) => c.index === data.cellIndex) ?? null)
-    if (data.cellIndex !== undefined && !cell) throw new CrawlError('unknown_cell', false)
-
+        : (unitsOf(adapter, area).find((u) => u.key === data.unit) ?? null)
+    if (data.unit !== 'area' && !unit) throw new CrawlError('unknown_cell', false)
+    const state = await cells.get(area.id, run.sourceId, data.unit)
+    const handed = new Set<string>()
+    const offered = new Set<string>()
+    const refKey = (r: FetchRef) => `${r.source}\u0000${r.url ?? r.ref}`
     const result = await adapter.discover({
       http: deps.httpFor(run.id),
       area,
-      cell,
-      keywords: deps.keywords[run.source] ?? [],
+      province: area.province ? findArea(deps.areas, area.province) : null,
+      cell: unit?.kind === 'grid' ? unit.cell : null,
+      unit,
+      keywords: deps.keywords[adapter.kind] ?? [],
       now,
+      cursor: state?.cursor ?? null,
+      checkpoint: async (cursor, found) => {
+        await enqueueFetches(run, found, offered)
+        for (const r of found) handed.add(refKey(r))
+        await cells.checkpoint(area.id, run.sourceId, data.unit!, run.id, cursor, found.length)
+      },
     })
     for (const meta of await storeDocuments(run, result.documents)) {
-      await enqueueExtract(run, meta)
+      await enqueueExtract(run, meta, adapter.id ?? adapter.kind)
     }
-    await enqueueFetches(run, result.refs)
-    await store.bump(run.id, { discovered: result.refs.length + result.documents.length })
+    // Refs handed over at checkpoints are already in the frontier (or skipped with a reason).
+    await enqueueFetches(
+      run,
+      result.refs.filter((r) => !handed.has(refKey(r))),
+      offered,
+    )
+    const skipped = result.skipped ?? []
+    await store.bump(run.id, {
+      discovered: result.refs.length + result.documents.length,
+      skipped: skipped.length,
+      reasons: countBy(skipped),
+    })
+    await cells.finish(area.id, run.sourceId, data.unit, run.id, now(), recrawlDays(run.sourceId))
     return 'discovered'
   }
 
   async function fetchRef(run: RunInfo, data: JobData<'crawl-fetch'>): Promise<string> {
-    const adapter = deps.sources[data.source]
+    const adapter = adapterOf(data.source)
     const availability = adapter.availability()
     if (!availability.enabled) throw new CrawlError(availability.code, false)
-    const doc = await adapter.fetch(
-      { source: data.source, ref: data.ref, url: data.url },
-      { http: deps.httpFor(run.id), now },
-    )
-    const [meta] = await storeDocuments(run, [doc])
-    await enqueueExtract(run, meta!)
+    const entry = data.frontierId ? await frontier.get(data.frontierId) : null
+    const conditional = entry ? { etag: entry.etag, lastModified: entry.lastModified } : undefined
+    let doc: RawDocument
+    try {
+      doc = await adapter.fetch(
+        { source: data.source, ref: data.ref, url: data.url },
+        { http: deps.httpFor(run.id), now, conditional },
+      )
+    } catch (e) {
+      if (entry && e instanceof CrawlError && e.code === 'not_modified') {
+        await frontier.complete(
+          entry.id,
+          run.id,
+          {
+            notModified: true,
+            etag: null,
+            lastModified: null,
+            contentSha256: null,
+            recrawlDays: recrawlDays(data.source),
+          },
+          now(),
+        )
+      }
+      throw e
+    }
+    const [stored] = await storeDocuments(run, [doc])
+    const meta = stored!
+    if (entry) {
+      await frontier.complete(
+        entry.id,
+        run.id,
+        {
+          notModified: false,
+          etag: doc.validators?.etag ?? null,
+          lastModified: doc.validators?.lastModified ?? null,
+          contentSha256: meta.sha256,
+          recrawlDays: recrawlDays(data.source),
+        },
+        now(),
+      )
+    }
+    await enqueueExtract(run, meta, adapter.id ?? adapter.kind)
     return 'fetched'
   }
 
@@ -405,7 +617,13 @@ export function createPipeline(deps: PipelineDeps) {
         mediaType: r.meta.contentType,
         base64: Buffer.from(r.bytes).toString('base64'),
       }))
-    const input = { url: doc.meta.url, text, title: isHtml ? pageTitle(raw) : null, images }
+    const input = {
+      url: doc.meta.url,
+      text,
+      title: isHtml ? pageTitle(raw) : null,
+      images,
+      html: isHtml ? raw : undefined,
+    }
     const { extractor } = deps
     const estimate = extractor.estimateTokens(input)
     if (estimate > 0 && !(await store.reserveTokens(run.id, estimate))) {
@@ -428,18 +646,29 @@ export function createPipeline(deps: PipelineDeps) {
 
   async function extract(run: RunInfo, data: JobData<'crawl-extract'>): Promise<string> {
     const doc = await loadDocument(data.snapshotKey, data.fetchedAt)
-    const adapter = deps.sources[doc.meta.source]
+    const adapter = deps.sources[data.sourceId ?? doc.meta.source] ?? adapterOf(doc.meta.source)
     const mapped = adapter.map(doc) ?? (await runExtractor(run, doc))
+    const skipped = [...mapped.skipped]
+    let kept = 0
+    const area = findArea(deps.areas, run.areaId)
+    const province = area?.province ? (findArea(deps.areas, area.province) ?? null) : null
     for (const candidate of mapped.candidates) {
+      let gate = vietnamGate(candidate, scope)
+      if (gate.ok && area) gate = areaGate(candidate, area, { province })
+      if (!gate.ok) {
+        skipped.push(gate.reason)
+        continue
+      }
+      kept++
       const d = { runId: run.id, candidate }
       await enqueue(QUEUES.emit, d, keyOf(QUEUES.emit, d))
     }
     await enqueueFetches(run, mapped.followUps)
     await store.bump(run.id, {
       extracted: 1,
-      candidates: mapped.candidates.length,
-      skipped: mapped.skipped.length,
-      reasons: countBy(mapped.skipped),
+      candidates: kept,
+      skipped: skipped.length,
+      reasons: countBy(skipped),
     })
     return 'extracted'
   }
@@ -460,7 +689,7 @@ export function createPipeline(deps: PipelineDeps) {
       } else if (run.errors > 0 && run.emitted === 0) {
         // Nothing got through and something broke: say what, most frequent first.
         const [top] = Object.entries(run.reasons)
-          .filter(([code]) => !SKIP_CODES.has(code))
+          .filter(([code]) => !SKIP_CODES.has(code) && code !== 'units_not_due')
           .sort((a, b) => b[1] - a[1])
         await store.finishRun(run.id, 'failed', top?.[0] ?? 'errors')
       } else {
@@ -483,20 +712,53 @@ export function createPipeline(deps: PipelineDeps) {
     })
   }
 
+  /** After a job failed for good: release its unit or frontier entry with a backoff. */
+  async function releaseFailed(
+    run: RunInfo,
+    queue: QueueName,
+    data: unknown,
+    code: string,
+    retryable: boolean,
+  ) {
+    if (queue === QUEUES.discover) {
+      const d = data as JobData<'crawl-discover'>
+      if (d.unit !== undefined)
+        await cells.fail(run.areaId, run.sourceId, d.unit, run.id, code, now())
+    } else if (queue === QUEUES.fetch) {
+      const d = data as JobData<'crawl-fetch'>
+      if (d.frontierId && code !== 'not_modified') {
+        await frontier.fail(d.frontierId, run.id, code, retryable, now())
+      }
+    }
+  }
+
+  type WorkQueue =
+    typeof QUEUES.discover | typeof QUEUES.fetch | typeof QUEUES.extract | typeof QUEUES.emit
+  const workers: Record<WorkQueue, (run: RunInfo, data: unknown) => Promise<string>> = {
+    [QUEUES.discover]: (run, d) => discover(run, d as JobData<'crawl-discover'>),
+    [QUEUES.fetch]: (run, d) => fetchRef(run, d as JobData<'crawl-fetch'>),
+    [QUEUES.extract]: (run, d) => extract(run, d as JobData<'crawl-extract'>),
+    [QUEUES.emit]: (run, d) => emit(run, d as JobData<'crawl-emit'>),
+  }
+
   // ---- public API ------------------------------------------------------------
 
   /**
-   * Starts a crawl run: checks the area and the source, records the run, and
-   * enqueues discovery and the finalizer. Throws a CrawlError with a code when
-   * the source is not available (e.g. source_not_configured).
+   * Starts a crawl run: checks the area and the source, records the run, and enqueues
+   * discovery and the finalizer. Throws a CrawlError with a code when the source is not
+   * available (e.g. source_not_configured). `source` is a registry id.
    */
   async function startRun(input: {
     areaId: string
-    source: CrawlSourceKind
+    source: string
     trigger: 'cli' | 'schedule' | 'api'
     dryRun: boolean
     maxPages?: number
     maxLlmTokens?: number
+    /** Crawl units even when they are not due yet. */
+    force?: boolean
+    /** Most units (cells, localities) this run claims. */
+    maxUnits?: number
   }): Promise<RunInfo> {
     if (!findArea(deps.areas, input.areaId)) throw new CrawlError('unknown_area', false)
     const adapter = deps.sources[input.source]
@@ -505,21 +767,22 @@ export function createPipeline(deps: PipelineDeps) {
     if (!availability.enabled) throw new CrawlError(availability.code, false)
     const run = await store.createRun({
       areaId: input.areaId,
-      source: input.source,
+      source: adapter.kind,
+      sourceId: adapter.id ?? adapter.kind,
       trigger: input.trigger,
       dryRun: input.dryRun,
       maxPages: input.maxPages ?? deps.limits.maxPagesPerRun,
       maxLlmTokens: input.maxLlmTokens ?? deps.limits.maxLlmTokensPerRun,
       deadlineAt: new Date(now().getTime() + deps.limits.runDeadlineMinutes * 60_000),
     })
-    const d = { runId: run.id }
+    const d = { runId: run.id, force: input.force, maxUnits: input.maxUnits }
     await enqueue(QUEUES.discover, d, keyOf(QUEUES.discover, d))
     await scheduleFinalize(run.id)
     log({
       event: 'run_started',
       runId: run.id,
       areaId: run.areaId,
-      source: run.source,
+      source: run.sourceId,
       dryRun: run.dryRun,
     })
     return run
@@ -582,23 +845,7 @@ export function createPipeline(deps: PipelineDeps) {
     }
 
     try {
-      let outcome: string
-      switch (queue) {
-        case QUEUES.discover:
-          outcome = await discover(run, data as JobData<'crawl-discover'>)
-          break
-        case QUEUES.fetch:
-          outcome = await fetchRef(run, data as JobData<'crawl-fetch'>)
-          break
-        case QUEUES.extract:
-          outcome = await extract(run, data as JobData<'crawl-extract'>)
-          break
-        case QUEUES.emit:
-          outcome = await emit(run, data as JobData<'crawl-emit'>)
-          break
-        default:
-          return 'unknown_queue'
-      }
+      const outcome = await workers[queue as WorkQueue](run, data)
       return terminal(outcome, {})
     } catch (e) {
       const err = e instanceof CrawlError ? e : null
@@ -609,6 +856,7 @@ export function createPipeline(deps: PipelineDeps) {
         throw e
       }
       if (!err) log({ event: 'job_failed', queue, runId: run.id, error: (e as Error)?.message })
+      await releaseFailed(run, queue, data, code, retryable)
       const skip = SKIP_CODES.has(code)
       return terminal(code, { [skip ? 'skipped' : 'errors']: 1, reasons: { [code]: 1 } })
     }

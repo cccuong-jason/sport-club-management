@@ -276,7 +276,7 @@ describe('rules extractor and transfer signals', () => {
       value: 'closed',
       extractorConfidence: 0.3,
       observedAt: '2026-10-01T01:00:00.000Z',
-      extractor: 'rules-v1',
+      extractor: 'rules-v2',
     })
   })
 

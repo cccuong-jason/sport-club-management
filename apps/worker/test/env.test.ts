@@ -18,6 +18,7 @@ describe('worker env', () => {
     expect(describeConfig(e)).toEqual({
       database: 'pglite',
       googlePlaces: false,
+      searxng: false,
       llmExtractor: false,
       ingest: false,
       ingestToken: false,
@@ -90,6 +91,7 @@ describe('worker env', () => {
       GOOGLE_PLACES_API_KEY: SECRET,
       INTERNAL_SERVICE_TOKEN: SECRET,
       INGEST_URL: 'http://localhost:4000',
+      SEARXNG_URL: 'http://localhost:8888',
       CRAWLER_RESPECT_ROBOTS: 'false',
       CRAWL_MAX_PAGES_PER_RUN: '50',
       ZALO_ZNS_ACCESS_TOKEN: SECRET,
@@ -109,6 +111,7 @@ describe('worker env', () => {
     expect(d).toMatchObject({
       database: 'postgres',
       googlePlaces: true,
+      searxng: true,
       llmExtractor: true,
       respectRobots: false,
     })

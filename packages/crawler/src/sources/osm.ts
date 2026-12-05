@@ -137,6 +137,7 @@ export function mapOverpass(doc: StoredDocument): MapResult {
 export function osmAdapter(opts: { overpassUrl?: string; timeoutS?: number } = {}): SourceAdapter {
   const endpoint = opts.overpassUrl ?? DEFAULT_OVERPASS_URL
   return {
+    id: 'osm',
     kind: 'osm',
     granularity: 'area',
     availability: () => ({ enabled: true }),

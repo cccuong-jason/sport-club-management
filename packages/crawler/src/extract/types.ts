@@ -52,6 +52,18 @@ export const ExtractedPage = z.object({
 })
 export type ExtractedPage = z.infer<typeof ExtractedPage>
 
+/**
+ * What a deterministic reader can add that the model's schema does not ask for (prompt-v1 is
+ * frozen): coordinates from JSON-LD or map links, and photo URLs a directory publishes.
+ */
+export type VenueExtras = {
+  location?: { lat: number; lng: number } | null
+  photos?: string[]
+}
+
+/** A page as the mapping step reads it: the model's shape, optionally with extras. */
+export type ReadPage = Omit<ExtractedPage, 'venues'> & { venues: (ExtractedVenue & VenueExtras)[] }
+
 export type ExtractImage = { key: string; mediaType: string; base64: string }
 
 export type ExtractInput = {
@@ -60,12 +72,14 @@ export type ExtractInput = {
   text: string
   /** Page title, for the rules extractor. */
   title: string | null
+  /** Raw HTML, for the rules extractor (JSON-LD, headings, map links); not sent to a model. */
+  html?: string
   /** Price-board images found on the page. */
   images: ExtractImage[]
 }
 
 export type ExtractResult = {
-  page: ExtractedPage
+  page: ReadPage
   usage: { inputTokens: number; outputTokens: number }
   /** True when the page text was cut to the configured limit. */
   truncated: boolean

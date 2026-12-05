@@ -104,6 +104,8 @@ export const WorkerEnv = z.object({
   INGEST_URL: optionalUrl,
   INTERNAL_SERVICE_TOKEN: optionalString,
   OVERPASS_URL: optionalUrl,
+  /** A SearXNG instance the owner runs (keyless web search, JSON output enabled). */
+  SEARXNG_URL: optionalUrl,
   CRAWLER_CONTACT_URL: optionalUrl,
   CRAWLER_RESPECT_ROBOTS: flag(true),
   CRAWL_MAX_PAGES_PER_RUN: positiveInt(DEFAULT_LIMITS.maxPagesPerRun),
@@ -317,6 +319,7 @@ export function describeConfig(e: WorkerEnv) {
   return {
     database: e.DATABASE_URL.startsWith('pglite://') ? 'pglite' : 'postgres',
     googlePlaces: Boolean(e.GOOGLE_PLACES_API_KEY),
+    searxng: Boolean(e.SEARXNG_URL),
     llmExtractor: Boolean(e.ANTHROPIC_API_KEY),
     ingest: Boolean(e.INGEST_URL),
     ingestToken: Boolean(e.INTERNAL_SERVICE_TOKEN),

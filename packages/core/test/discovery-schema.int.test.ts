@@ -10,6 +10,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { generateDrizzleJson, generateMigration, type DrizzleSnapshotJSON } from 'drizzle-kit/api'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import * as crawlRegistry from '../src/db/crawl-registry-schema'
 import * as crawler from '../src/db/crawler-schema'
 import * as inquiryAgent from '../src/db/inquiry-agent-schema'
 import * as social from '../src/db/social-schema'
@@ -42,6 +43,7 @@ const modules = {
   ...inquiryAgent,
   ...social,
   ...storage,
+  ...crawlRegistry,
 }
 
 let t: TestDb

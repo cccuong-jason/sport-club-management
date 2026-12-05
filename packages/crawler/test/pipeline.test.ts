@@ -1,123 +1,11 @@
 import { describe, expect, test } from 'vitest'
-import { Area } from '../src/area'
-import { DEFAULT_LIMITS } from '../src/config'
 import { CrawlError } from '../src/errors'
 import { anthropicExtractor } from '../src/extract/anthropic'
-import { rulesExtractor } from '../src/extract/rules'
-import type { Extractor } from '../src/extract/types'
-import type { FetchLike } from '../src/http'
-import {
-  createPipeline,
-  outcomeCode,
-  QUEUE_OPTIONS,
-  QUEUES,
-  type Enqueuer,
-  type PipelineDeps,
-  type QueueName,
-} from '../src/pipeline'
-import { dryRunSink, memoryIngestSink, type IngestSink } from '../src/sink'
-import { buildSources } from '../src/sources'
-import { memoryBlobStore, memoryCrawlStore, type BlobStore } from '../src/store'
-import { fakeFetch, fixture, fixtureJson, html, json, testHttp } from './helpers'
-
-const area = Area.parse({
-  id: 'test-area',
-  name: 'Test',
-  bbox: { south: 10.7, west: 106.7, north: 10.72, east: 106.72 },
-  cellSizeKm: 5,
-  seeds: [],
-})
-
-type Job = { queue: QueueName; data: unknown; key: string; retryCount: number }
-
-/**
- * A queue with pg-boss semantics that matter here: one queued-or-active job
- * per key, retries up to the queue's retryLimit, delayed jobs run last.
- */
-function memoryQueue() {
-  const jobs: Job[] = []
-  const live = new Set<string>()
-  const enqueuer: Enqueuer = {
-    async send(queue, data, { key }) {
-      if (live.has(key)) return false
-      live.add(key)
-      jobs.push({ queue, data, key, retryCount: 0 })
-      return true
-    },
-  }
-  const outcomes: { queue: QueueName; outcome: string }[] = []
-  async function drain(
-    p: { handle: ReturnType<typeof createPipeline>['handle'] },
-    tick: () => void,
-    maxSteps = 5_000,
-  ) {
-    for (let step = 0; step < maxSteps && jobs.length; step++) {
-      // Finalizers are delayed: they run when nothing else is ready.
-      const i = jobs.findIndex((j) => j.queue !== QUEUES.finalize)
-      const [job] = jobs.splice(i === -1 ? 0 : i, 1)
-      tick()
-      try {
-        const outcome = await p.handle(job!.queue, job!.data, {
-          retryCount: job!.retryCount,
-          retryLimit: QUEUE_OPTIONS[job!.queue].retryLimit,
-        })
-        live.delete(job!.key)
-        outcomes.push({ queue: job!.queue, outcome })
-      } catch {
-        job!.retryCount++
-        jobs.push(job!)
-      }
-    }
-    return outcomes
-  }
-  return { enqueuer, drain, jobs, outcomes }
-}
-
-function setup(over: {
-  fetch: FetchLike
-  extractor?: Extractor
-  sink?: IngestSink
-  googlePlacesApiKey?: string
-  limits?: Partial<PipelineDeps['limits']>
-  seeds?: string[]
-  blobs?: (store: ReturnType<typeof memoryCrawlStore>) => BlobStore
-}) {
-  let t = Date.parse('2026-12-03T08:00:00.000Z')
-  const now = () => new Date(t)
-  const store = memoryCrawlStore()
-  const mem = memoryBlobStore()
-  const blobs = over.blobs?.(store) ?? mem
-  const q = memoryQueue()
-  const sink = over.sink ?? memoryIngestSink()
-  const dry = dryRunSink()
-  const events: Record<string, unknown>[] = []
-  const pipeline = createPipeline({
-    store,
-    blobs,
-    enqueuer: q.enqueuer,
-    sources: buildSources({
-      googlePlacesApiKey: over.googlePlacesApiKey,
-      webPage: {
-        respectRobots: true,
-        robotsAgent: 'test-crawler',
-        maxImagesPerPage: 2,
-        maxImageBytes: 100_000,
-      },
-    }),
-    extractor: over.extractor ?? rulesExtractor(),
-    sink,
-    dryRunSink: dry,
-    areas: [{ ...area, seeds: over.seeds ?? [] }],
-    keywords: { google_places: ['football pitch'] },
-    httpFor: (runId) => testHttp(over.fetch, {}, () => store.reservePage(runId)),
-    limits: { ...DEFAULT_LIMITS, ...over.limits },
-    now,
-    log: (e) => events.push(e),
-  })
-  const drain = () => q.drain(pipeline, () => (t += 1_000))
-  const run = (id: string) => store.runs.get(id)!
-  return { pipeline, store, blobs: mem, q, sink, dry, drain, run, events }
-}
+import { outcomeCode, QUEUES } from '../src/pipeline'
+import { type memoryIngestSink, type IngestSink } from '../src/sink'
+import { fakeFetch, fixture, fixtureJson, html, json } from './helpers'
+import { memoryBlobStore } from '../src/store'
+import { setup } from './pipeline-harness'
 
 const overpass = () =>
   fakeFetch(
@@ -195,8 +83,9 @@ describe('pipeline', () => {
     const b = await s.pipeline.startRun({
       areaId: 'test-area',
       source: 'osm',
-      trigger: 'schedule',
+      trigger: 'cli',
       dryRun: false,
+      force: true,
     })
     await s.drain()
     expect(s.run(a.id).outcomes).toEqual({ created: 3 })
@@ -349,7 +238,7 @@ describe('pipeline', () => {
       'duplicate',
     )
     expect(s.run(a.id).counters).toEqual(before)
-    expect(s.pipeline.keyOf(QUEUES.discover, data)).toBe(`discover:${a.id}:area`)
+    expect(s.pipeline.keyOf(QUEUES.discover, data)).toBe(`discover:${a.id}:*`)
   })
 
   test('jobs for a finished run are skipped; malformed jobs and unknown runs are dropped', async () => {
@@ -438,7 +327,7 @@ describe('pipeline', () => {
     const [c] = s.dry.received
     expect(c!.observations.find((o) => o.field === 'status')).toMatchObject({
       value: 'closed',
-      extractor: 'rules-v1',
+      extractor: 'rules-v2',
     })
     expect(s.run(a.id).status).toBe('succeeded')
   })
@@ -451,12 +340,14 @@ describe('pipeline', () => {
 })
 
 describe('raw documents by content (ADR 0034)', () => {
+  // force: the second run in a test refetches a unit the first one just finished.
   const osmRun = async (s: ReturnType<typeof setup>) => {
     const started = await s.pipeline.startRun({
       areaId: 'test-area',
       source: 'osm',
       trigger: 'cli',
       dryRun: true,
+      force: true,
     })
     await s.drain()
     return s.run(started.id)

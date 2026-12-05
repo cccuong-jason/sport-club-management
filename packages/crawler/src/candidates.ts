@@ -48,11 +48,20 @@ export function candidateBuilder(common: {
     /** The candidate, or null when no valid name survived. `dropped` counts invalid observations. */
     build(): { candidate: VenueCandidate | null; dropped: number } {
       const valid: ObservationInput[] = []
+      const seen = new Set<string>()
       let dropped = 0
       for (const o of raw) {
         const r = observationInput.safeParse(o)
-        if (r.success) valid.push(r.data)
-        else dropped++
+        if (!r.success) {
+          dropped++
+          continue
+        }
+        // The same value read twice from one document (a label and a link) is one observation;
+        // the same value at another time (a dated review) is another.
+        const key = `${r.data.field}\u0000${r.data.observedAt}\u0000${canonicalJson(r.data.value)}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        valid.push(r.data)
       }
       const c = venueCandidate.safeParse({
         source: common.source,

@@ -16,6 +16,8 @@ export type RunInfo = {
   id: string
   areaId: string
   source: CrawlSourceKind
+  /** Registry id of the source (config/sources.json, crawl_sources). */
+  sourceId: string
   dryRun: boolean
   status: 'running' | 'succeeded' | 'failed' | 'stopped'
   deadlineAt: string
@@ -60,6 +62,8 @@ export interface CrawlStore {
   createRun(input: {
     areaId: string
     source: CrawlSourceKind
+    /** Registry id; defaults to the kind (built-in sources, the social runner). */
+    sourceId?: string
     trigger: 'cli' | 'schedule' | 'api'
     dryRun: boolean
     maxPages: number
@@ -134,6 +138,7 @@ export function memoryCrawlStore() {
     id: r.id,
     areaId: r.areaId,
     source: r.source,
+    sourceId: r.sourceId,
     dryRun: r.dryRun,
     status: r.status,
     deadlineAt: r.deadlineAt,
@@ -150,6 +155,7 @@ export function memoryCrawlStore() {
         id,
         areaId: input.areaId,
         source: input.source,
+        sourceId: input.sourceId ?? input.source,
         dryRun: input.dryRun,
         status: 'running',
         deadlineAt: input.deadlineAt.toISOString(),

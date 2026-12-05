@@ -21,6 +21,9 @@ const area = Area.parse({
   seeds: ['https://epsilon.example/'],
 })
 
+/** Context fields an area-granular discovery does not use. */
+const unitless = { province: null, unit: null, cursor: null, checkpoint: async () => {} }
+
 const byField = (c: { observations: { field: string; value: unknown }[] }, field: string) =>
   c.observations.filter((o) => o.field === field).map((o) => o.value)
 
@@ -50,6 +53,7 @@ describe('osm', () => {
       http: testHttp(f),
       area,
       cell: null,
+      ...unitless,
       keywords: [],
       now,
     })
@@ -66,7 +70,7 @@ describe('osm', () => {
   test('discover turns a non-JSON answer into a retryable error', async () => {
     const f = fakeFetch(() => html('<html>busy</html>'))
     const err = await osmAdapter()
-      .discover({ http: testHttp(f), area, cell: null, keywords: [], now })
+      .discover({ http: testHttp(f), area, cell: null, ...unitless, keywords: [], now })
       .catch((e: unknown) => e)
     expect(err).toMatchObject({ code: 'upstream_invalid', retryable: true })
   })
@@ -146,6 +150,7 @@ describe('google_places', () => {
       http: testHttp(f),
       area,
       cell,
+      ...unitless,
       keywords: ['football pitch'],
       now,
     })
@@ -244,6 +249,7 @@ describe('web_page', () => {
       http: testHttp(fakeFetch(() => html(''))),
       area,
       cell: null,
+      ...unitless,
       keywords: [],
       now,
     })
@@ -323,15 +329,16 @@ describe('stubs', () => {
       googlePlacesApiKey: undefined,
       webPage: { respectRobots: true, robotsAgent: 'x', maxImagesPerPage: 0, maxImageBytes: 1 },
     })
-    expect(all.directory_site.availability()).toEqual({
+    expect(all.directory_site!.availability()).toEqual({
       enabled: false,
       code: 'source_not_implemented',
     })
     await expect(
-      all.directory_site.discover({
+      all.directory_site!.discover({
         http: testHttp(fakeFetch(() => html(''))),
         area,
         cell: null,
+        ...unitless,
         keywords: [],
         now,
       }),

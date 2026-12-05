@@ -124,3 +124,143 @@ export function findPriceBoardImages(html: string, baseUrl: string, limit: numbe
   }
   return out
 }
+
+// ---------------------------------------------------------------------------------------
+// Element lookup without a DOM: enough for the server-rendered directory pages we parse.
+
+export type ElementQuery = {
+  tag?: string
+  /** Every class listed must be on the element. */
+  cls?: string | string[]
+  id?: string | RegExp
+  /** An attribute that must be present (any value), or equal to the given value. */
+  attr?: [string, string | RegExp | null]
+}
+
+const VOID = new Set([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'source',
+  'track',
+  'wbr',
+])
+
+function startMatches(tagHtml: string, name: string, q: ElementQuery): boolean {
+  if (q.tag && name !== q.tag.toLowerCase()) return false
+  if (q.cls) {
+    const have = (attr(tagHtml, 'class') ?? '').split(/\s+/)
+    for (const c of Array.isArray(q.cls) ? q.cls : [q.cls]) if (!have.includes(c)) return false
+  }
+  if (q.id !== undefined) {
+    const id = attr(tagHtml, 'id')
+    if (id === null || (typeof q.id === 'string' ? id !== q.id : !q.id.test(id))) return false
+  }
+  if (q.attr) {
+    const v = attr(tagHtml, q.attr[0])
+    if (v === null) return false
+    const want = q.attr[1]
+    if (want !== null && (typeof want === 'string' ? v !== want : !want.test(v))) return false
+  }
+  return true
+}
+
+/** Comments out of the way: commented-out markup must not match. */
+const stripComments = (html: string) =>
+  html.replace(/<!--[\s\S]*?-->/g, (m) => ' '.repeat(m.length))
+
+/**
+ * Outer HTML of every element matching the query, in document order (nested matches too).
+ * The end tag is found by counting nested tags of the same name; an unclosed element ends at
+ * the end of the input.
+ */
+export function findElements(html: string, q: ElementQuery): string[] {
+  const src = stripComments(html)
+  const out: string[] = []
+  const start = /<([a-zA-Z][a-zA-Z0-9-]*)\b[^>]*>/g
+  for (const m of src.matchAll(start)) {
+    const name = m[1]!.toLowerCase()
+    if (!startMatches(m[0], name, q)) continue
+    const from = m.index
+    if (VOID.has(name) || m[0].endsWith('/>')) {
+      out.push(src.slice(from, from + m[0].length))
+      continue
+    }
+    const tags = new RegExp(`<(/?)${name}\\b[^>]*>`, 'gi')
+    tags.lastIndex = from + m[0].length
+    let depth = 1
+    let end = src.length
+    for (let t = tags.exec(src); t; t = tags.exec(src)) {
+      if (t[0].endsWith('/>')) continue
+      depth += t[1] ? -1 : 1
+      if (depth === 0) {
+        end = t.index + t[0].length
+        break
+      }
+    }
+    out.push(src.slice(from, end))
+  }
+  return out
+}
+
+export const findElement = (html: string, q: ElementQuery): string | null =>
+  findElements(html, q)[0] ?? null
+
+/** Text of a fragment: markup removed, entities decoded, whitespace collapsed. */
+export function innerText(fragment: string | null | undefined): string {
+  if (!fragment) return ''
+  return htmlToText(fragment)
+    .replace(/\s*\n\s*/g, ' ')
+    .trim()
+}
+
+/** An attribute of the first tag of a fragment. */
+export function attrOf(fragment: string | null | undefined, name: string): string | null {
+  if (!fragment) return null
+  const tag = /<[a-zA-Z][^>]*>/.exec(fragment)?.[0]
+  return tag ? attr(tag, name) : null
+}
+
+/** Every JSON-LD object on the page (arrays and @graph flattened); invalid blocks are skipped. */
+export function jsonLd(html: string): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = []
+  const re = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+  const push = (v: unknown) => {
+    if (Array.isArray(v)) v.forEach(push)
+    else if (v && typeof v === 'object') {
+      const o = v as Record<string, unknown>
+      if (Array.isArray(o['@graph'])) (o['@graph'] as unknown[]).forEach(push)
+      else out.push(o)
+    }
+  }
+  for (const m of html.matchAll(re)) {
+    try {
+      push(JSON.parse(m[1]!.trim()))
+    } catch {
+      // a broken block on someone's page is not our failure
+    }
+  }
+  return out
+}
+
+/** Removes every <script> element (used before storing pages whose scripts carry personal data). */
+export const stripScripts = (html: string) =>
+  html.replace(/<script\b[\s\S]*?<\/script\s*>/gi, '<script></script>')
+
+/** Absolute http(s) URL, or null. */
+export function absoluteUrl(href: string | null | undefined, base: string): string | null {
+  if (!href) return null
+  try {
+    const u = new URL(decodeEntities(href.trim()), base)
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : null
+  } catch {
+    return null
+  }
+}

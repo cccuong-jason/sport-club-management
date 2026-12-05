@@ -3,7 +3,7 @@ import vocabulary from '../../config/vocabulary.vi.json'
 import { alternation, fold } from '../text'
 import { dayTypeOf, parseDays, stripDays } from './days'
 import { detectPitchTypes, stripPitchTypes } from './pitch'
-import { parseTimeRange, stripTimeRanges } from './time'
+import { findTimeRanges, parseTimeRange, stripTimeRanges, type TimeRange } from './time'
 
 const M = vocabulary.money
 const U = vocabulary.units
@@ -122,7 +122,52 @@ export type PriceLine = {
   to: string
   /** False when the line gave no time range and from/to default to the whole day. */
   hasTime: boolean
+  /** Peak ("golden hours") or off-peak, when the line says so. */
+  period: 'peak' | 'off_peak' | null
   amount: ParsedAmount
+}
+
+const PEAK = new RegExp(`\\b(?:${alternation(vocabulary.periods.peak)})\\b`)
+const OFF_PEAK = new RegExp(`\\b(?:${alternation(vocabulary.periods.offPeak)})\\b`)
+
+function periodOf(folded: string): PriceLine['period'] {
+  if (OFF_PEAK.test(folded)) return 'off_peak'
+  if (PEAK.test(folded)) return 'peak'
+  return null
+}
+
+/**
+ * The peak hours a page states on their own line ("golden hours: 17h-22h"), so rows that
+ * only say "peak" or "off-peak" get real hours. Empty when the page does not say.
+ */
+export function findPeakHours(text: string): TimeRange[] {
+  const out: TimeRange[] = []
+  for (const line of text.split('\n')) {
+    const f = fold(line)
+    if (!PEAK.test(f) || OFF_PEAK.test(f)) continue
+    for (const r of findTimeRanges(f)) {
+      if (!out.some((o) => o.from === r.from && o.to === r.to)) out.push(r)
+    }
+  }
+  return out.sort((a, b) => a.from.localeCompare(b.from))
+}
+
+/** The hours of a day not covered by `ranges` (sorted, non-overlapping after merge). */
+export function complementHours(ranges: TimeRange[]): TimeRange[] {
+  const merged: TimeRange[] = []
+  for (const r of [...ranges].sort((a, b) => a.from.localeCompare(b.from))) {
+    const last = merged.at(-1)
+    if (last && r.from <= last.to) last.to = r.to > last.to ? r.to : last.to
+    else merged.push({ ...r })
+  }
+  const out: TimeRange[] = []
+  let at = '00:00'
+  for (const r of merged) {
+    if (r.from > at) out.push({ from: at, to: r.from })
+    if (r.to > at) at = r.to
+  }
+  if (at < '24:00') out.push({ from: at, to: '24:00' })
+  return out
 }
 
 /**
@@ -146,6 +191,7 @@ export function parsePriceLine(raw: string): PriceLine | null {
     from: time?.from ?? '00:00',
     to: time?.to ?? '24:00',
     hasTime: Boolean(time),
+    period: periodOf(s),
     amount: best.value,
   }
 }
@@ -155,16 +201,44 @@ export function parsePriceLine(raw: string): PriceLine | null {
  * empty list when the rate is not hourly or per match. `defaultUnit` applies
  * when the line does not say (price boards often state "/h" once in a header).
  */
-export function toPriceValues(line: PriceLine, defaultUnit: 'hour' | 'match' | null): PriceValue[] {
+export function toPriceValues(
+  line: PriceLine,
+  defaultUnit: 'hour' | 'match' | null,
+  ctx: { peakHours?: TimeRange[] } = {},
+): PriceValue[] {
   const unit = line.amount.unit === null ? defaultUnit : contractUnit(line.amount.unit)
   if (!unit) return []
+  // "200k-650k" across slots is not one price; a wrong single number is worse than none.
+  if (line.amount.amountMaxVnd !== null) return []
+  let slots: TimeRange[] = [{ from: line.from, to: line.to }]
+  if (!line.hasTime && line.period) {
+    const peak = ctx.peakHours ?? []
+    if (peak.length === 0) return [] // "peak price" with no hours anywhere: unusable
+    slots = line.period === 'peak' ? peak : complementHours(peak)
+  }
   const types: PitchType[] = line.pitchTypes.length ? line.pitchTypes : ['other']
-  return types.map((pitchType) => ({
-    pitchType,
-    dayType: line.dayType,
-    from: line.from,
-    to: line.to,
-    amountVnd: line.amount.amountVnd,
-    unit,
-  }))
+  return types.flatMap((pitchType) =>
+    slots.map((slot) => ({
+      pitchType,
+      dayType: line.dayType,
+      from: slot.from,
+      to: slot.to,
+      amountVnd: line.amount.amountVnd,
+      unit,
+    })),
+  )
+}
+
+/** Why a parsed price line gave no contract value (for the run's reason counts). */
+export function priceDropReason(
+  line: PriceLine,
+  defaultUnit: 'hour' | 'match' | null,
+  ctx: { peakHours?: TimeRange[] } = {},
+): 'price_unit_unsupported' | 'price_range' | 'price_peak_without_hours' | null {
+  const unit = line.amount.unit === null ? defaultUnit : contractUnit(line.amount.unit)
+  if (!unit) return 'price_unit_unsupported'
+  if (line.amount.amountMaxVnd !== null) return 'price_range'
+  if (!line.hasTime && line.period && !(ctx.peakHours ?? []).length)
+    return 'price_peak_without_hours'
+  return null
 }
