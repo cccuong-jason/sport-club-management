@@ -16,6 +16,8 @@ export const JobName = z.enum([
   'retention',
   'rate_limit_cleanup',
   'inquiry_agent_tick',
+  'social_crawl_tick',
+  'social_retention',
 ])
 export type JobName = z.infer<typeof JobName>
 

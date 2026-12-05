@@ -201,6 +201,47 @@ export function outcomeCode(outcome: string): string {
 const countBy = (codes: string[]) =>
   codes.reduce<Record<string, number>>((acc, c) => ((acc[c] = (acc[c] ?? 0) + 1), acc), {})
 
+/**
+ * Stores a fetched document (and its related documents first) under a content-addressed key,
+ * records its snapshot row and counts it on the run. Also used by the social runner.
+ */
+export async function storeRawDocument(
+  deps: { store: CrawlStore; blobs: BlobStore },
+  runId: string,
+  doc: RawDocument,
+): Promise<SnapshotMeta> {
+  const related: string[] = []
+  for (const r of doc.related ?? []) related.push((await storeRawDocument(deps, runId, r)).key)
+  const ext = EXT[doc.contentType]
+  if (!ext) throw new CrawlError('unsupported_content_type', false)
+  const sha256 = sha256Hex(doc.bytes)
+  // Addressed by source ref and content: the same bytes under another ref are another snapshot.
+  const refBytes = new TextEncoder().encode(`${doc.sourceRef}\n`)
+  const addressed = new Uint8Array(refBytes.byteLength + doc.bytes.byteLength)
+  addressed.set(refBytes)
+  addressed.set(doc.bytes, refBytes.byteLength)
+  const key = `crawl/${doc.source.replace(/_/g, '-')}/${sha256Hex(addressed)}.${ext}`
+  await deps.blobs.put(key, doc.bytes, doc.contentType)
+  const meta: SnapshotMeta = {
+    key,
+    runId,
+    source: doc.source,
+    sourceRef: doc.sourceRef,
+    url: doc.url,
+    kind: doc.kind,
+    contentType: doc.contentType,
+    byteSize: doc.bytes.byteLength,
+    sha256,
+    httpStatus: doc.httpStatus,
+    fetchedAt: doc.fetchedAt,
+    publishedAt: doc.publishedAt,
+    related,
+  }
+  await deps.store.saveSnapshot(meta)
+  await deps.store.bump(runId, { snapshots: 1 })
+  return meta
+}
+
 export function createPipeline(deps: PipelineDeps) {
   const now = deps.now ?? (() => new Date())
   const log = deps.log ?? (() => {})
@@ -242,36 +283,7 @@ export function createPipeline(deps: PipelineDeps) {
   }
 
   async function storeDocument(run: RunInfo, doc: RawDocument): Promise<SnapshotMeta> {
-    const related: string[] = []
-    for (const r of doc.related ?? []) related.push((await storeDocument(run, r)).key)
-    const ext = EXT[doc.contentType]
-    if (!ext) throw new CrawlError('unsupported_content_type', false)
-    const sha256 = sha256Hex(doc.bytes)
-    // Addressed by source ref and content: the same bytes under another ref are another snapshot.
-    const refBytes = new TextEncoder().encode(`${doc.sourceRef}\n`)
-    const addressed = new Uint8Array(refBytes.byteLength + doc.bytes.byteLength)
-    addressed.set(refBytes)
-    addressed.set(doc.bytes, refBytes.byteLength)
-    const key = `crawl/${doc.source.replace(/_/g, '-')}/${sha256Hex(addressed)}.${ext}`
-    await deps.blobs.put(key, doc.bytes, doc.contentType)
-    const meta: SnapshotMeta = {
-      key,
-      runId: run.id,
-      source: doc.source,
-      sourceRef: doc.sourceRef,
-      url: doc.url,
-      kind: doc.kind,
-      contentType: doc.contentType,
-      byteSize: doc.bytes.byteLength,
-      sha256,
-      httpStatus: doc.httpStatus,
-      fetchedAt: doc.fetchedAt,
-      publishedAt: doc.publishedAt,
-      related,
-    }
-    await store.saveSnapshot(meta)
-    await store.bump(run.id, { snapshots: 1 })
-    return meta
+    return storeRawDocument(deps, run.id, doc)
   }
 
   async function enqueueFetches(run: RunInfo, refs: FetchRef[]) {

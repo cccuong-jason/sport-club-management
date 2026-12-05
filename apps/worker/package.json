@@ -7,6 +7,7 @@
     "crawl": "tsx --env-file-if-exists=../../.env.local src/crawl.ts",
     "start": "tsx --env-file-if-exists=../../.env.local src/main.ts",
     "zalo:login": "tsx --env-file-if-exists=../../.env.local src/zalo-login.ts",
+    "fb:login": "tsx --env-file-if-exists=../../.env.local src/social-login.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
@@ -18,12 +19,14 @@
     "@scm/core": "workspace:*",
     "@scm/crawler": "workspace:*",
     "pg-boss": "12.40.1",
+    "playwright-core": "1.65.2",
     "tsx": "4.23.15",
     "zca-js": "2.3.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.7.5",
+    "fast-check": "4.10.3",
     "vitest": "5.1.2"
   }
 }

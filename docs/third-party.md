@@ -30,3 +30,26 @@ Runtime dependencies it brings in (versions as resolved in the lockfile when it 
 | `ws` | 8.23.1 | MIT |
 
 All are permissive. None is copyleft.
+
+## playwright-core (headless Chromium), `packages/crawler` and `apps/worker`
+
+| | |
+| --- | --- |
+| Package | [`playwright-core`](https://github.com/microsoft/playwright), exact pin `1.65.2` (the version the web e2e suite already uses) |
+| License | Apache-2.0, no runtime dependencies. The Chromium build it downloads is BSD-3-Clause with third-party notices. |
+| Used by | The social sources' browser driver (ADR 0033): `packages/crawler/src/browser/playwright.ts`, and the owner's login CLI `apps/worker/src/social-login.ts` (`fb:login`) |
+| Why | Facebook Pages and groups and TikTok profiles render in the browser; they have no public API for this data. |
+| Risk | Automated reading of Facebook and TikTok is against their terms of service for unapproved automation, and the account can be checkpointed or banned. The owner accepts this risk for one dedicated account. ADR 0033 limits it: human pace, small daily budget, stock browser (no stealth, no fingerprint changes, no proxy), no CAPTCHA solving, and a hard stop on any checkpoint, CAPTCHA, login wall or rate-limit page. |
+| Isolation | Loaded lazily, only by the social tick (`SOCIAL_CRAWL=true`) and the login CLI. Every other test and worker uses `fakeBrowserDriver`. |
+| Upgrade rule | Keep the exact pin, in step with `@playwright/test` in `apps/web`. After a bump, run `pnpm --filter @scm/crawler exec playwright-core install chromium` on the worker host and rerun the crawler's social tests. |
+
+## parse5 (HTML parser), `packages/crawler`
+
+| | |
+| --- | --- |
+| Package | [`parse5`](https://github.com/inikulin/parse5), exact pin `7.3.0`, with `entities` 6.0.1 (BSD-2-Clause) |
+| License | MIT |
+| Used by | The Facebook and TikTok parsers (`packages/crawler/src/social/dom.ts`) |
+| Why | A spec-compliant parser for rendered pages; the parsers read only post message containers and page data, never author or comment elements. |
+
+Both are permissive. None is copyleft.

@@ -1,0 +1,172 @@
+{
+  "$comment": "Social sources (ADR 0033). Phrases are folded (lowercase, no diacritics, d for d-stroke) and matched on word boundaries against folded text; URL and HTML markers are matched as plain substrings. Data, not code: extend here, not in the regexes.",
+  "stop": {
+    "facebook": {
+      "url": {
+        "checkpoint": ["/checkpoint"],
+        "login_wall": ["/login", "login.php", "/recover", "two_step_verification", "/two_factor"],
+        "captcha": ["captcha"]
+      },
+      "html": {
+        "captcha": [
+          "g-recaptcha",
+          "h-captcha",
+          "hcaptcha.com",
+          "funcaptcha",
+          "arkoselabs",
+          "id=\"captcha\""
+        ],
+        "login_wall": ["name=\"pass\"", "id=\"login_form\""]
+      },
+      "text": {
+        "rate_limited": [
+          "you're temporarily blocked",
+          "you are temporarily blocked",
+          "you can't use this feature right now",
+          "you've been temporarily blocked",
+          "ban tam thoi bi chan",
+          "ban da tam thoi bi chan",
+          "ban tam thoi khong the su dung tinh nang nay"
+        ],
+        "checkpoint": [
+          "your account has been locked",
+          "we suspended your account",
+          "confirm your identity",
+          "tai khoan cua ban da bi khoa",
+          "chung toi da dinh chi tai khoan cua ban",
+          "xac nhan danh tinh cua ban"
+        ]
+      }
+    },
+    "tiktok": {
+      "url": {
+        "login_wall": ["/login"],
+        "captcha": ["captcha"]
+      },
+      "html": {
+        "captcha": ["captcha-verify", "secsdk-captcha", "captcha_container", "captcha-container"]
+      },
+      "text": {
+        "captcha": ["drag the slider to fit the puzzle", "keo thanh truot de ghep hinh"],
+        "rate_limited": [
+          "too many attempts",
+          "maximum number of attempts reached",
+          "you are visiting too frequently",
+          "qua nhieu lan thu"
+        ]
+      }
+    }
+  },
+  "cues": {
+    "venue": [
+      "san bong",
+      "san banh",
+      "san co",
+      "san mini",
+      "san co nhan tao",
+      "cum san",
+      "san 5",
+      "san 7",
+      "san 11",
+      "futsal",
+      "football",
+      "soccer"
+    ],
+    "venueHandle": ["sanbong", "sanbanh", "sanco", "sanmini", "futsal", "football", "soccer"],
+    "venueAccount": [
+      "san bong",
+      "san banh",
+      "san co",
+      "san mini",
+      "san co nhan tao",
+      "cum san",
+      "san futsal",
+      "futsal arena"
+    ],
+    "contact": [
+      "lien he",
+      "lh",
+      "dat san",
+      "hotline",
+      "sdt",
+      "so dien thoai",
+      "dien thoai",
+      "dt",
+      "zalo",
+      "goi",
+      "call",
+      "phone",
+      "tel",
+      "booking"
+    ],
+    "personal": [
+      "tim doi",
+      "giao luu",
+      "can doi",
+      "bat doi",
+      "keo",
+      "tim keo",
+      "ghep doi",
+      "tuyen",
+      "tim thanh vien",
+      "can nguoi",
+      "ib minh",
+      "inbox minh",
+      "nhan tin minh"
+    ],
+    "opening": [
+      "khai truong",
+      "moi khai truong",
+      "san moi",
+      "chinh thuc hoat dong",
+      "hoat dong tro lai",
+      "mo cua tro lai",
+      "grand opening"
+    ],
+    "address": [
+      "dia chi",
+      "d/c",
+      "dc",
+      "duong",
+      "phuong",
+      "quan",
+      "huyen",
+      "thanh pho",
+      "tp",
+      "hem",
+      "kiet",
+      "ngo"
+    ]
+  },
+  "venueNamePrefixes": [
+    ["san", "bong", "da"],
+    ["san", "co", "nhan", "tao"],
+    ["san", "bong"],
+    ["san", "banh"],
+    ["cum", "san"],
+    ["san"]
+  ],
+  "nameStopWords": [
+    "cho",
+    "thue",
+    "lien",
+    "lh",
+    "tai",
+    "sdt",
+    "hotline",
+    "zalo",
+    "tp",
+    "q",
+    "p",
+    "quan",
+    "phuong",
+    "duong",
+    "huyen",
+    "dia",
+    "dc",
+    "the",
+    "for",
+    "at",
+    "in"
+  ]
+}

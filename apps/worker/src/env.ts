@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { JobName } from '@scm/contract'
+import { SocialPlatform, type JobName } from '@scm/contract'
 import {
   channelsFromEnv,
   DEFAULT_RETENTION,
@@ -37,6 +37,10 @@ const positiveInt = (fallback: number) =>
       }
       return n
     })
+
+/** A positive integer with an upper bound (budgets that must stay small). */
+const boundedInt = (fallback: number, max: number) =>
+  positiveInt(fallback).refine((n) => n <= max, `expected at most ${max}`)
 
 const optionalString = z
   .string()
@@ -141,6 +145,42 @@ export const WorkerEnv = z.object({
   ZALO_PERSONAL_IMEI: optionalString,
   ZALO_PERSONAL_COOKIE: optionalString,
   ZALO_PERSONAL_USER_AGENT: optionalString,
+  // Social sources through a headless browser (ADR 0033). Off by default; turn it on for
+  // exactly one worker (the browser profile is locked to one process).
+  SOCIAL_CRAWL: flag(false),
+  /** Stops every social page load at once (checked before each one). */
+  SOCIAL_KILL_SWITCH: flag(false),
+  /** Comma list of platforms to crawl; default both. */
+  SOCIAL_PLATFORMS: z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      const names = (v || 'facebook,tiktok')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean)
+      const out = new Set<SocialPlatform>()
+      for (const n of names) {
+        const r = SocialPlatform.safeParse(n)
+        if (!r.success) {
+          ctx.addIssue({ code: 'custom', message: 'unknown platform' })
+          return z.NEVER
+        }
+        out.add(r.data)
+      }
+      return [...out]
+    }),
+  /** The persistent browser profiles (`<dir>/<platform>`, mode 0700): a secret. */
+  SOCIAL_BROWSER_PROFILE_DIR: optionalString,
+  SOCIAL_CHROMIUM_PATH: optionalString,
+  SOCIAL_TARGETS_FILE: optionalString,
+  /** Let the LLM extractor read social posts (off: post text stays on our machine). */
+  SOCIAL_LLM_EXTRACTION: flag(false),
+  SOCIAL_MAX_NAVIGATIONS_PER_TICK: boundedInt(4, 10),
+  SOCIAL_FACEBOOK_DAILY_NAVIGATIONS: boundedInt(40, 100),
+  SOCIAL_TIKTOK_DAILY_NAVIGATIONS: boundedInt(30, 100),
+  /** Raw and sanitised social snapshots are deleted after this many days. */
+  SOCIAL_SNAPSHOT_RETENTION_DAYS: boundedInt(30, 90),
 })
 export type WorkerEnv = z.infer<typeof WorkerEnv>
 
@@ -163,6 +203,7 @@ export function jobSwitches(e: WorkerEnv): JobSwitches {
   if (!e.MATCH_SWEEPER) disabled.add('match_sweep')
   if (!e.VERIFICATION_SCHEDULE) disabled.add('verification_tick')
   if (!e.INQUIRY_AGENT) disabled.add('inquiry_agent_tick')
+  if (!e.SOCIAL_CRAWL) disabled.add('social_crawl_tick')
   if (!e.NOTIFICATIONS) {
     disabled.add('notify_dispatch').add('notify_deliver').add('notify_sweep')
   }
@@ -208,5 +249,19 @@ export function describeConfig(e: WorkerEnv) {
     inquiryAgent: e.INQUIRY_AGENT,
     inquiryAgentKillSwitch: e.INQUIRY_AGENT_KILL_SWITCH,
     zaloPersonalCredentials: hasZaloCredentials(e),
+    social: {
+      crawl: e.SOCIAL_CRAWL,
+      killSwitch: e.SOCIAL_KILL_SWITCH,
+      platforms: e.SOCIAL_PLATFORMS,
+      profileDir: Boolean(e.SOCIAL_BROWSER_PROFILE_DIR),
+      targetsFile: Boolean(e.SOCIAL_TARGETS_FILE),
+      llmExtraction: e.SOCIAL_LLM_EXTRACTION,
+      maxNavigationsPerTick: e.SOCIAL_MAX_NAVIGATIONS_PER_TICK,
+      dailyNavigations: {
+        facebook: e.SOCIAL_FACEBOOK_DAILY_NAVIGATIONS,
+        tiktok: e.SOCIAL_TIKTOK_DAILY_NAVIGATIONS,
+      },
+      snapshotRetentionDays: e.SOCIAL_SNAPSHOT_RETENTION_DAYS,
+    },
   }
 }

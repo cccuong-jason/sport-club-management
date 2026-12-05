@@ -107,6 +107,25 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: false,
     catchUp: false,
   },
+  // Social sources (ADR 0033): one worker with the browser; off unless SOCIAL_CRAWL is set.
+  // A halted platform fails every run (social_source_halted) so /health/jobs alerts.
+  social_crawl_tick: {
+    name: 'social_crawl_tick',
+    cron: '*/20 * * * *',
+    staleAfterSeconds: 90 * MINUTE,
+    leaseTtlSeconds: 15 * MINUTE,
+    logNoop: false,
+    catchUp: false,
+  },
+  // Deletes social snapshots (raw pages) after SOCIAL_SNAPSHOT_RETENTION_DAYS.
+  social_retention: {
+    name: 'social_retention',
+    cron: '45 3 * * *',
+    staleAfterSeconds: 26 * HOUR,
+    leaseTtlSeconds: 10 * MINUTE,
+    logNoop: true,
+    catchUp: true,
+  },
 }
 
 export const JOB_NAMES = JobName.options

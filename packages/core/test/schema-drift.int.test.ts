@@ -13,6 +13,7 @@ import { getTableConfig, PgTable, type PgEnum } from 'drizzle-orm/pg-core'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import * as crawlerSchema from '../src/db/crawler-schema'
 import * as inquiryAgentSchema from '../src/db/inquiry-agent-schema'
+import * as socialSchema from '../src/db/social-schema'
 import * as coreSchema from '../src/db/schema'
 import * as discoverySchema from '../src/db/schema-discovery'
 import * as matchesSchema from '../src/db/schema-matches'
@@ -38,6 +39,7 @@ const modules = [
   smsSchema,
   opsSchema,
   inquiryAgentSchema,
+  socialSchema,
 ]
 const exported = modules.flatMap((mod) => Object.values(mod) as unknown[])
 const tables = [...new Set(exported.filter((x): x is PgTable => is(x, PgTable)))]

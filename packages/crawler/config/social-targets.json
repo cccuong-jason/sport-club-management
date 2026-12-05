@@ -1,0 +1,4 @@
+{
+  "$comment": "Social crawl targets (ADR 0033). Owner-maintained: public Pages, groups the account can already read (never joined automatically), venue TikTok profiles and searches per area. Point SOCIAL_TARGETS_FILE at your own copy.",
+  "targets": []
+}

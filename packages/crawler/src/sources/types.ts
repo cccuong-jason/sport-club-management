@@ -8,7 +8,7 @@ export type RawDocument = {
   source: CrawlSourceKind
   sourceRef: string
   url: string | null
-  kind: 'osm-overpass' | 'places-details' | 'html' | 'image'
+  kind: 'osm-overpass' | 'places-details' | 'html' | 'image' | 'social-posts' | 'social-raw'
   contentType: string
   bytes: Uint8Array
   httpStatus: number | null

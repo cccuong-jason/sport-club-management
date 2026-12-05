@@ -1,7 +1,9 @@
 import type { CrawlSourceKind } from '../store'
 import { googlePlacesAdapter } from './google-places'
 import { osmAdapter } from './osm'
-import { directorySiteAdapter, facebookPageAdapter, tiktokAdapter } from './stubs'
+import { rulesExtractor } from '../extract/rules'
+import { facebookAdapter, tiktokSourceAdapter } from '../social/adapter'
+import { directorySiteAdapter } from './stubs'
 import type { SourceAdapter } from './types'
 import { webPageAdapter, type WebPageOptions } from './web-page'
 
@@ -17,8 +19,9 @@ export function buildSources(cfg: SourcesConfig): Record<CrawlSourceKind, Source
     osm: osmAdapter({ overpassUrl: cfg.overpassUrl }),
     google_places: googlePlacesAdapter({ apiKey: cfg.googlePlacesApiKey }),
     web_page: webPageAdapter(cfg.webPage),
-    facebook_page: facebookPageAdapter(),
-    tiktok: tiktokAdapter(),
+    // Social pages load only through the social tick's browser (ADR 0033): disabled here.
+    facebook_page: facebookAdapter({ browser: false, targets: [], extractor: rulesExtractor() }),
+    tiktok: tiktokSourceAdapter({ browser: false, targets: [], extractor: rulesExtractor() }),
     directory_site: directorySiteAdapter(),
   }
 }

@@ -33,6 +33,7 @@ import {
   SEARCH_KEYWORDS,
   userAgent,
   type BlobStore,
+  type BrowserDriver,
   type FetchLike,
   type IngestSink,
   type PipelineLimits,
@@ -44,6 +45,7 @@ import { startMatchItems } from './match-sweeper'
 import { notifyHandlers, startNotifications } from './notify'
 import { bossEnqueuer, createQueues, registerWorkers } from './queue'
 import { createScheduler } from './scheduler'
+import { socialCrawl, socialRetentionHandler } from './social'
 import { pgCrawlStore, pgHostLimiter, storageBlobStore } from './store'
 import { replyInterpreter, verificationHandler } from './verification'
 import { loadZaloCredentials, type ZaloCredentials } from './zalo/credentials'
@@ -74,6 +76,10 @@ export type RuntimeOptions = {
   sleep?: (ms: number) => Promise<void>
   /** Clock for the notification jobs and the inquiry agent (tests). */
   now?: () => Date
+  /** Browser for the social tick (tests pass a fake; default Playwright). */
+  browser?: BrowserDriver
+  /** Random source of the social pacing (tests). */
+  random?: () => number
   /** Lease holder name (tests run two schedulers in one process). */
   holder?: string
   log?: (event: Record<string, unknown>) => void
@@ -163,9 +169,17 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     : null
   const extractor = llm ?? rulesExtractor()
 
+  const blobs = opts.blobs ?? snapshotStore(env)
+  const sink = env.INGEST_URL
+    ? httpIngestSink({
+        baseUrl: env.INGEST_URL,
+        token: env.INTERNAL_SERVICE_TOKEN,
+        fetch: opts.ingestFetch,
+      })
+    : notConfiguredSink
   const pipeline = createPipeline({
     store,
-    blobs: opts.blobs ?? snapshotStore(env),
+    blobs,
     enqueuer: bossEnqueuer(boss),
     sources: buildSources({
       googlePlacesApiKey: env.GOOGLE_PLACES_API_KEY,
@@ -178,13 +192,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
       },
     }),
     extractor,
-    sink: env.INGEST_URL
-      ? httpIngestSink({
-          baseUrl: env.INGEST_URL,
-          token: env.INTERNAL_SERVICE_TOKEN,
-          fetch: opts.ingestFetch,
-        })
-      : notConfiguredSink,
+    sink,
     dryRunSink: dry,
     areas,
     keywords: SEARCH_KEYWORDS,
@@ -218,6 +226,24 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
   const fromEnv = env.NOTIFICATIONS ? channelsFromEnv(env) : null
   // The agent's listener runs from here; its tick is the scheduler's inquiry_agent_tick job.
   const agent = env.INQUIRY_AGENT ? await startAgent(env, db, opts, log) : null
+  // The social browser runs on the one worker with SOCIAL_CRAWL; retention runs everywhere.
+  const social = env.SOCIAL_CRAWL
+    ? socialCrawl({
+        db,
+        env,
+        store,
+        blobs,
+        limiter,
+        sink,
+        areas,
+        llm,
+        driver: opts.browser,
+        now: opts.now,
+        random: opts.random,
+        sleep: opts.sleep,
+        log,
+      })
+    : null
   // Handlers may queue other jobs; they only run after start(), when the scheduler exists.
   const kick = (job: JobName) => scheduler.kick(job)
   const scheduler = createScheduler({
@@ -245,6 +271,12 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
           })
         : {}),
       ...(agent ? { inquiry_agent_tick: agent.job } : {}),
+      ...(social ? { social_crawl_tick: social.job } : {}),
+      social_retention: socialRetentionHandler({
+        db,
+        blobs,
+        retentionDays: env.SOCIAL_SNAPSHOT_RETENTION_DAYS,
+      }),
     },
     holder: opts.holder,
     now: opts.now,
@@ -270,8 +302,10 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     areas,
     dryRunSink: dry,
     agent,
+    social,
     async stop() {
       await agent?.stop()
+      await social?.stop()
       notify?.stop()
       await boss.stop({ graceful: true, timeout: 10_000 })
     },

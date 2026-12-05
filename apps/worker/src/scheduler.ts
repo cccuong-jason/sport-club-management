@@ -40,6 +40,8 @@ export const JOB_QUEUES: Record<JobName, string> = {
   retention: 'ops-retention',
   rate_limit_cleanup: 'rate-limit-cleanup',
   inquiry_agent_tick: 'inquiry-agent-tick',
+  social_crawl_tick: 'social-crawl-tick',
+  social_retention: 'social-retention',
 }
 
 /** Schedules earlier versions wrote under other keys; removed on start so nothing fires twice. */
