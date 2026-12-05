@@ -1,28 +1,39 @@
 import { parseArgs } from 'node:util'
-import { CRAWL_SOURCES, type CrawlRun, type CrawlSource } from '@scm/core/crawler'
+import { ingestCandidate, type Database, type VenueActor } from '@scm/core'
+import type { CrawlRun } from '@scm/core/crawler'
 import type { VenueCandidate } from '@scm/contract'
-import { isCrawlError } from '@scm/crawler'
+import { isCrawlError, loadRegistryConfig } from '@scm/crawler'
 import { describeConfig, loadEnv } from './env'
 import { runUntilFinished } from './run'
 import { createRuntime, memoryContentStore } from './runtime'
 
 /*
- * pnpm --filter @scm/worker crawl --area <id> --source <source> [--dry-run]
+ * pnpm --filter @scm/worker crawl --area <id> --sources <id,id> [--dry-run]
  *
- * Starts one crawl run and works it to the end in this process, then prints
- * the run's counts. A dry run uses an in-memory database and snapshot store
- * and sends nothing to the ingest endpoint; it still calls the real sources
- * (subject to their keys, robots.txt and rate limits).
+ * Runs one crawl per source, one after the other, working the queue in this process, then
+ * prints each run's counts and the totals. A dry run uses an in-memory database and snapshot
+ * store and sends nothing to the ingest endpoint; it still calls the real sources (subject to
+ * robots.txt and rate limits). It then merges the candidates into that in-memory database
+ * with the real ingest logic, in source order, so the report says how many would have been
+ * new venues and how many would have merged into one already seen.
  */
 
-const HELP = `Usage: crawl --area <id> --source <source> [options]
+const SLUG = /^[a-z][a-z0-9_]{1,40}$/
+
+const HELP = `Usage: crawl --area <id> --sources <id,id,...> [options]
 
   --area <id>             Area id from config/areas.json
-  --source <source>       ${CRAWL_SOURCES.join(' | ')}
+  --sources <ids>         Registry source ids, comma separated, run in order:
+                          ${loadRegistryConfig()
+                            .sources.map((s) => s.id)
+                            .join(', ')}
+  --source <id>           One source (same as --sources <id>)
   --dry-run               In-memory database, nothing sent to ingest
-  --max-pages <n>         Page budget for this run
-  --max-llm-tokens <n>    LLM token budget for this run
-  --timeout-minutes <n>   Stop the run after this long (default 30)
+  --force                 Crawl units (cells, localities) that are not due yet
+  --max-units <n>         Most units per run (the rest stay due)
+  --max-pages <n>         Page budget per run
+  --max-llm-tokens <n>    LLM token budget per run
+  --timeout-minutes <n>   Stop a run after this long (default 30)
   --show <n>              Print the first n candidates (dry run)
   --list-areas            Print the configured areas and exit
 `
@@ -30,7 +41,10 @@ const HELP = `Usage: crawl --area <id> --source <source> [options]
 type Args = {
   area?: string
   source?: string
+  sources?: string
   'dry-run'?: boolean
+  force?: boolean
+  'max-units'?: string
   'max-pages'?: string
   'max-llm-tokens'?: string
   'timeout-minutes'?: string
@@ -50,11 +64,67 @@ const int = (v: string | undefined, name: string): number | undefined => {
 
 class UsageError extends Error {}
 
+/** --sources a,b or --source a: registry ids, de-duplicated, in the order given. */
+export function sourceList(args: Pick<Args, 'source' | 'sources'>): string[] {
+  if (args.source !== undefined && args.sources !== undefined) {
+    throw new UsageError('use --source or --sources, not both')
+  }
+  const raw = args.sources ?? args.source
+  if (raw === undefined) throw new UsageError('--sources is required')
+  const ids = [...new Set(raw.split(',').map((s) => s.trim()))].filter(Boolean)
+  if (ids.length === 0) throw new UsageError('--sources is required')
+  const bad = ids.find((id) => !SLUG.test(id))
+  if (bad !== undefined) throw new UsageError(`--sources: not a source id: ${JSON.stringify(bad)}`)
+  return ids
+}
+
+/** How the in-memory ingest answered, by outcome (dry runs). */
+export type MergeCounts = {
+  created: number
+  /** Joined a venue seen earlier (matched, updated or unchanged). */
+  merged: number
+  /** Held for review: more than one venue could be the same place. */
+  ambiguous: number
+  outcomes: Record<string, number>
+}
+
+const emptyMerge = (): MergeCounts => ({ created: 0, merged: 0, ambiguous: 0, outcomes: {} })
+
+const DRY_RUN_ACTOR: VenueActor = { kind: 'service', id: 'crawler-dry-run' }
+
+/** Ingests candidates into the (in-memory) database and counts the outcomes. */
+export async function mergeLocally(
+  db: Database,
+  candidates: VenueCandidate[],
+  now: Date = new Date(),
+): Promise<MergeCounts> {
+  const m = emptyMerge()
+  for (const c of candidates) {
+    let outcome: string
+    try {
+      outcome = (await ingestCandidate(db, DRY_RUN_ACTOR, c, { now })).outcome
+    } catch (e) {
+      const code = (e as { code?: unknown }).code
+      outcome = `rejected:${typeof code === 'string' ? code : 'internal_error'}`
+    }
+    m.outcomes[outcome] = (m.outcomes[outcome] ?? 0) + 1
+    if (outcome === 'created') m.created++
+    else if (outcome === 'ambiguous') m.ambiguous++
+    else if (outcome === 'matched' || outcome === 'updated' || outcome === 'unchanged') m.merged++
+  }
+  return m
+}
+
+const add = (into: Record<string, number>, from: Record<string, number>) => {
+  for (const [k, v] of Object.entries(from)) into[k] = (into[k] ?? 0) + v
+}
+
 function summary(run: CrawlRun) {
   return {
     runId: run.id,
     area: run.areaId,
-    source: run.source,
+    source: run.sourceId ?? run.source,
+    kind: run.source,
     dryRun: run.dryRun,
     status: run.status,
     stopReason: run.stopReason,
@@ -67,13 +137,97 @@ function summary(run: CrawlRun) {
     skipped: run.skipped,
     errors: run.errors,
     outcomes: run.outcomes,
-    reasons: run.reasons,
+    droppedByReason: run.reasons,
     llm: {
       calls: run.llmCalls,
       inputTokens: run.llmInputTokens,
       outputTokens: run.llmOutputTokens,
     },
   }
+}
+
+type RunReport = ReturnType<typeof summary> & { merge?: MergeCounts }
+
+export type Report = {
+  area: string
+  dryRun: boolean
+  runs: RunReport[]
+  /** Sources that could not start, with the code (source_not_configured...). */
+  notStarted: Record<string, string>
+  totals: {
+    fetched: number
+    candidates: number
+    emitted: number
+    errors: number
+    droppedByReason: Record<string, number>
+    merge?: MergeCounts
+  }
+}
+
+export function totals(runs: RunReport[], dryRun: boolean): Report['totals'] {
+  const t: Report['totals'] = {
+    fetched: 0,
+    candidates: 0,
+    emitted: 0,
+    errors: 0,
+    droppedByReason: {},
+    ...(dryRun ? { merge: emptyMerge() } : {}),
+  }
+  for (const r of runs) {
+    t.fetched += r.pagesFetched
+    t.candidates += r.candidates
+    t.emitted += r.emitted
+    t.errors += r.errors
+    add(t.droppedByReason, r.droppedByReason)
+    if (t.merge && r.merge) {
+      t.merge.created += r.merge.created
+      t.merge.merged += r.merge.merged
+      t.merge.ambiguous += r.merge.ambiguous
+      add(t.merge.outcomes, r.merge.outcomes)
+    }
+  }
+  return t
+}
+
+/** A short table for people (stderr); the JSON on stdout is the record. */
+export function table(report: Report): string {
+  const rows: string[][] = [['source', 'status', 'fetched', 'candidates', 'merged', 'dropped']]
+  const dropped = (d: Record<string, number>) =>
+    Object.entries(d)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => `${k}=${v}`)
+      .join(' ') || '-'
+  for (const r of report.runs) {
+    rows.push([
+      r.source,
+      r.stopReason ? `${r.status}(${r.stopReason})` : r.status,
+      String(r.pagesFetched),
+      String(r.candidates),
+      r.merge ? String(r.merge.merged) : '-',
+      dropped(r.droppedByReason),
+    ])
+  }
+  for (const [id, code] of Object.entries(report.notStarted)) {
+    rows.push([id, `not_started(${code})`, '-', '-', '-', '-'])
+  }
+  const t = report.totals
+  rows.push([
+    'total',
+    '',
+    String(t.fetched),
+    String(t.candidates),
+    t.merge ? String(t.merge.merged) : '-',
+    dropped(t.droppedByReason),
+  ])
+  const widths = rows[0]!.map((_, i) => Math.max(...rows.map((r) => r[i]!.length)))
+  return rows
+    .map((r) =>
+      r
+        .map((c, i) => c.padEnd(widths[i]!))
+        .join('  ')
+        .trimEnd(),
+    )
+    .join('\n')
 }
 
 function brief(c: VenueCandidate) {
@@ -96,7 +250,10 @@ export async function main(
       options: {
         area: { type: 'string' },
         source: { type: 'string' },
+        sources: { type: 'string' },
         'dry-run': { type: 'boolean' },
+        force: { type: 'boolean' },
+        'max-units': { type: 'string' },
         'max-pages': { type: 'string' },
         'max-llm-tokens': { type: 'string' },
         'timeout-minutes': { type: 'string' },
@@ -126,18 +283,19 @@ export async function main(
 
   let maxPages: number | undefined
   let maxLlmTokens: number | undefined
+  let maxUnits: number | undefined
   let timeoutMinutes: number
   let show: number
+  let sources: string[] = []
   try {
     maxPages = int(args['max-pages'], 'max-pages')
+    maxUnits = int(args['max-units'], 'max-units')
     maxLlmTokens = int(args['max-llm-tokens'], 'max-llm-tokens')
     timeoutMinutes = int(args['timeout-minutes'], 'timeout-minutes') ?? 30
     show = args.show === undefined ? 0 : (int(args.show, 'show') ?? 0)
     if (!args['list-areas']) {
       if (!args.area) throw new UsageError('--area is required')
-      if (!args.source || !CRAWL_SOURCES.includes(args.source as CrawlSource)) {
-        throw new UsageError(`--source must be one of: ${CRAWL_SOURCES.join(', ')}`)
-      }
+      sources = sourceList(args)
       if (!dryRun && !config.INGEST_URL) {
         throw new UsageError('ingest_not_configured: set INGEST_URL, or use --dry-run')
       }
@@ -168,27 +326,47 @@ export async function main(
       }
       return 0
     }
-    let started
-    try {
-      started = await rt.pipeline.startRun({
-        areaId: args.area!,
-        source: args.source as CrawlSource,
-        trigger: 'cli',
-        dryRun,
-        maxPages,
-        maxLlmTokens,
-      })
-    } catch (e) {
-      if (isCrawlError(e)) {
-        io.err(`${e.code}\n`)
-        return 1
-      }
-      throw e
+    const report: Report = {
+      area: args.area!,
+      dryRun,
+      runs: [],
+      notStarted: {},
+      totals: totals([], dryRun),
     }
-    const run = await runUntilFinished(rt, started.id, { timeoutMs: timeoutMinutes * 60_000 })
-    io.out(`${JSON.stringify(summary(run), null, 2)}\n`)
+    for (const source of sources) {
+      let started
+      try {
+        started = await rt.pipeline.startRun({
+          areaId: args.area!,
+          source,
+          trigger: 'cli',
+          dryRun,
+          maxPages,
+          maxLlmTokens,
+          force: args.force,
+          maxUnits,
+        })
+      } catch (e) {
+        if (!isCrawlError(e)) throw e
+        io.err(`${JSON.stringify({ event: 'source_not_started', source, code: e.code })}\n`)
+        report.notStarted[source] = e.code
+        continue
+      }
+      const before = rt.dryRunSink.received.length
+      const run = await runUntilFinished(rt, started.id, { timeoutMs: timeoutMinutes * 60_000 })
+      const r: RunReport = summary(run)
+      if (dryRun) r.merge = await mergeLocally(rt.db, rt.dryRunSink.received.slice(before))
+      report.runs.push(r)
+    }
+    report.totals = totals(report.runs, dryRun)
+    io.out(`${JSON.stringify(report, null, 2)}\n`)
     for (const c of rt.dryRunSink.received.slice(0, show)) io.out(`${JSON.stringify(brief(c))}\n`)
-    return run.status === 'succeeded' ? 0 : 1
+    io.err(`${table(report)}\n`)
+    const ok =
+      report.runs.length > 0 &&
+      Object.keys(report.notStarted).length === 0 &&
+      report.runs.every((r) => r.status === 'succeeded')
+    return ok ? 0 : 1
   } finally {
     await rt.stop()
   }

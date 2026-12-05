@@ -53,3 +53,18 @@ All are permissive. None is copyleft.
 | Why | A spec-compliant parser for rendered pages; the parsers read only post message containers and page data, never author or comment elements. |
 
 Both are permissive. None is copyleft.
+
+## Crawl data and web sources (no package), `packages/crawler`
+
+Data the crawler ships with or reads from other people's sites (ADR 0035). Each web source is a
+row in `crawl_sources` and can be switched off without a deploy.
+
+| Source | Terms / license | How we use it |
+| --- | --- | --- |
+| Natural Earth 1:10m admin 0 and admin 1 | Public domain | `config/vietnam-boundary.json` (simplified outline), province bounding boxes in `config/areas.json` |
+| Wikidata | CC0 | Province and district labels and ISO 3166-2 codes in `config/areas.json` |
+| Resolution 202/2025/QH15 (National Assembly) | Public law | The 34 provincial-level units and which former provinces merged |
+| DuckDuckGo HTML (`html.duckduckgo.com/html/`) | robots.txt allows `/html/` | One query per 20 s; a challenge page is recorded (`search_challenged`), never solved |
+| SearXNG (`SEARXNG_URL`) | Instance run by the owner | Preferred keyless search |
+| thegioithethao.vn, toplist.vn, datsan247.com | Copyright notices; datsan247.com forbids unlawful copying of its content | Facts and at most 5 photo URLs per venue as observations; descriptions are never stored; snapshots are private. Legal review open (ADR 0035) |
+| sanbong.vn, datsan.vn, sannhanh.vn, bongdafutsal.com | robots.txt blocks AI crawlers | Not read |

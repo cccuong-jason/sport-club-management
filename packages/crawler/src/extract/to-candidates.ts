@@ -4,10 +4,11 @@ import { normalizeVnPhone } from '../normalize/phone'
 import { parseOpeningHours } from '../normalize/opening-hours'
 import { detectPitchTypes } from '../normalize/pitch'
 import { normalizeSurface } from '../normalize/surface'
-import { parsePriceLine, toPriceValues } from '../normalize/price'
+import { findPeakHours, parsePriceLine, priceDropReason, toPriceValues } from '../normalize/price'
+import type { TimeRange } from '../normalize/time'
 import { detectStatusSignals, strongestSignal } from '../signals'
 import type { MapResult, StoredDocument } from '../sources/types'
-import type { ExtractedPage, ExtractedVenue } from './types'
+import type { ExtractedVenue, ReadPage, VenueExtras } from './types'
 
 const DAY_MS = 86_400_000
 
@@ -35,8 +36,13 @@ function zaloNumber(raw: string): string | null {
   return normalizeVnPhone(m ? m[1]! : raw)
 }
 
-function prices(v: ExtractedVenue, base: number): { value: PriceValue; confidence: number }[] {
+function prices(
+  v: ExtractedVenue,
+  base: number,
+  ctx: { peakHours: TimeRange[]; skipped: string[] },
+): { value: PriceValue; confidence: number }[] {
   const out: { value: PriceValue; confidence: number }[] = []
+  const seen = new Set<string>()
   for (const p of v.prices) {
     const line =
       parsePriceLine([p.pitch, p.days, p.time, p.amount].filter(Boolean).join(' ')) ??
@@ -46,7 +52,17 @@ function prices(v: ExtractedVenue, base: number): { value: PriceValue; confidenc
     if (line.amount.implicitThousands) confidence *= 0.7
     if (!line.hasTime) confidence *= 0.8
     if (!line.pitchTypes.length) confidence *= 0.8
-    for (const value of toPriceValues(line, null)) out.push({ value, confidence })
+    const values = toPriceValues(line, null, ctx)
+    if (values.length === 0) {
+      const reason = priceDropReason(line, null, ctx)
+      if (reason) ctx.skipped.push(reason)
+    }
+    for (const value of values) {
+      const k = JSON.stringify(value)
+      if (seen.has(k)) continue
+      seen.add(k)
+      out.push({ value, confidence })
+    }
   }
   return out
 }
@@ -58,7 +74,7 @@ function prices(v: ExtractedVenue, base: number): { value: PriceValue; confidenc
  */
 export function pageToCandidates(
   doc: StoredDocument,
-  page: ExtractedPage,
+  page: ReadPage,
   extractorId: string,
   pageText: string,
 ): MapResult {
@@ -70,6 +86,7 @@ export function pageToCandidates(
   const fetchedAt = doc.meta.fetchedAt
   const observedAt = postDateIso(page.postDate, fetchedAt) ?? doc.meta.publishedAt ?? fetchedAt
   const single = page.venues.length === 1
+  const peakHours = findPeakHours(pageText)
 
   for (const v of page.venues) {
     const base = Math.min(1, Math.max(0, v.confidence))
@@ -93,7 +110,18 @@ export function pageToCandidates(
     if (v.website && /^https?:\/\//.test(v.website)) {
       b.add('website', v.website, { confidence: base * 0.7 })
     }
-    for (const p of prices(v, base)) b.add('price', p.value, { confidence: p.confidence })
+    for (const p of prices(v, base, { peakHours, skipped: out.skipped })) {
+      b.add('price', p.value, { confidence: p.confidence })
+    }
+    const extras = v as VenueExtras
+    if (extras.location) {
+      b.add(
+        'location',
+        { lat: extras.location.lat, lng: extras.location.lng, accuracyM: null },
+        { confidence: base * 0.8 },
+      )
+    }
+    for (const url of extras.photos ?? []) b.add('photo', url, { confidence: base * 0.6 })
     if (v.openingHours) {
       b.add('opening_hours', parseOpeningHours(v.openingHours), { confidence: base * 0.7 })
     }

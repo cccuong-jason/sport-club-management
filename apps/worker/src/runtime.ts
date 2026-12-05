@@ -25,7 +25,6 @@ import { openPglite } from '@scm/core/pglite'
 import {
   anthropicConversationReader,
   anthropicExtractor,
-  buildSources,
   createHttp,
   createPipeline,
   CrawlError,
@@ -35,6 +34,7 @@ import {
   dryRunSink,
   httpIngestSink,
   loadAreas,
+  loadRegistryConfig,
   rulesExtractor,
   SEARCH_KEYWORDS,
   userAgent,
@@ -56,8 +56,9 @@ import { startMatchItems } from './match-sweeper'
 import { notifyHandlers, startNotifications } from './notify'
 import { bossEnqueuer, createQueues, registerWorkers } from './queue'
 import { createScheduler } from './scheduler'
+import { wireRegistry } from './registry'
 import { socialCrawl, socialRetentionHandler } from './social'
-import { pgCrawlStore, pgHostLimiter } from './store'
+import { pgCellStore, pgCrawlStore, pgFrontier, pgHostLimiter, pgSourceRegistry } from './store'
 import { replyInterpreter, verificationHandler } from './verification'
 import { loadZaloCredentials, type ZaloCredentials } from './zalo/credentials'
 import type { ZcaSession } from './zalo/transport'
@@ -158,11 +159,12 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
   const blobs = opts.blobs ?? crawlContentStore(env, db)
   const limiter = pgHostLimiter(db)
   const areas = loadAreas()
-  const hostIntervalsMs = { ...DEFAULT_HOST_INTERVALS_MS }
-  if (env.OVERPASS_URL) {
-    hostIntervalsMs[new URL(env.OVERPASS_URL).hostname] =
-      DEFAULT_HOST_INTERVALS_MS['overpass-api.de']!
-  }
+  // config/sources.json is copied into crawl_sources; the rows (with an operator's switches)
+  // decide which adapters exist, how fast they go and where discovered URLs are fetched.
+  const registryConfig = loadRegistryConfig()
+  const registry = pgSourceRegistry(db)
+  await registry.sync(registryConfig.sources)
+  const rows = await registry.list()
   const fetchFn: FetchLike = opts.fetch ?? ((url, init) => fetch(url, init))
   const dry = dryRunSink()
   const limits: PipelineLimits = {
@@ -189,11 +191,9 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         fetch: opts.ingestFetch,
       })
     : notConfiguredSink
-  const pipeline = createPipeline({
-    store,
-    blobs,
-    enqueuer: bossEnqueuer(boss),
-    sources: buildSources({
+  const wiring = wireRegistry(
+    rows,
+    {
       googlePlacesApiKey: env.GOOGLE_PLACES_API_KEY,
       overpassUrl: env.OVERPASS_URL,
       webPage: {
@@ -202,7 +202,29 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         maxImagesPerPage: limits.maxImagesForLlm,
         maxImageBytes: 3 * 1024 * 1024,
       },
-    }),
+      env: { SEARXNG_URL: env.SEARXNG_URL },
+    },
+    registryConfig,
+  )
+  const hostIntervalsMs = wiring.hostIntervalsMs
+  if (env.OVERPASS_URL) {
+    hostIntervalsMs[new URL(env.OVERPASS_URL).hostname] =
+      DEFAULT_HOST_INTERVALS_MS['overpass-api.de']!
+  }
+  const hostInterval = (host: string) =>
+    hostIntervalsMs[host] ?? hostIntervalsMs[`www.${host}`] ?? hostIntervalsMs.default!
+
+  const pipeline = createPipeline({
+    store,
+    blobs,
+    enqueuer: bossEnqueuer(boss),
+    sources: wiring.sources,
+    cells: pgCellStore(db),
+    frontier: pgFrontier(db),
+    route: wiring.route,
+    recrawlDays: wiring.recrawlDays,
+    sourceIntervalMs: wiring.sourceIntervalMs,
+    hostIntervalMs: hostInterval,
     extractor,
     sink,
     dryRunSink: dry,
@@ -315,6 +337,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     pipeline,
     scheduler,
     areas,
+    registry,
+    sources: rows,
     dryRunSink: dry,
     agent,
     social,

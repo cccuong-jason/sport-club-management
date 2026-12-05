@@ -18,6 +18,7 @@ export default defineConfig({
     './src/db/inquiry-agent-schema.ts',
     './src/db/social-schema.ts',
     './src/db/storage-schema.ts',
+    './src/db/crawl-registry-schema.ts',
   ],
   out: './drizzle',
   dbCredentials: { url: process.env.DATABASE_URL ?? 'postgres://localhost:5432/scm' },

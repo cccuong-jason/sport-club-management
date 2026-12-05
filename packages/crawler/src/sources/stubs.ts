@@ -9,13 +9,15 @@ import type { SourceAdapter } from './types'
  *
  * facebook_page and tiktok are social sources read through a headless browser
  * (ADR 0033, src/social).
- * TODO(ADR): directory_site - local listing sites; per-site terms and
- *   robots.txt; an ADR should list approved sites and a per-site parser.
+ * directory_site: decided in ADR 0035; approved sites are registry rows with the `directory`
+ *   adapter and a per-site parser (src/sites). This stub only remains for a run started with
+ *   the bare kind.
  */
 
-function stub(kind: CrawlSourceKind): SourceAdapter {
+export function stubAdapter(kind: CrawlSourceKind, id: string = kind): SourceAdapter {
   const fail = () => Promise.reject(new CrawlError('source_not_implemented', false))
   return {
+    id,
     kind,
     granularity: 'area',
     availability: () => ({ enabled: false, code: 'source_not_implemented' }),
@@ -25,4 +27,4 @@ function stub(kind: CrawlSourceKind): SourceAdapter {
   }
 }
 
-export const directorySiteAdapter = () => stub('directory_site')
+export const directorySiteAdapter = () => stubAdapter('directory_site')

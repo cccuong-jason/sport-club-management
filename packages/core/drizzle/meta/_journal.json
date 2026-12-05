@@ -218,6 +218,20 @@
       "when": 1796477773400,
       "tag": "0030_storage_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796480938043,
+      "tag": "0031_crawl_registry",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796480942335,
+      "tag": "0032_crawl_registry_rls",
+      "breakpoints": true
     }
   ]
 }

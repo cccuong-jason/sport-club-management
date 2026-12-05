@@ -33,3 +33,19 @@ export function alternation(words: readonly string[]): string {
     .map(escapeRegExp)
     .join('|')
 }
+
+/**
+ * Folds one code point at a time, so position i of `folded` is code point i of `chars`:
+ * a match in folded text can be cut out of the original with its diacritics.
+ */
+export function foldAligned(s: string): { chars: string[]; folded: string } {
+  const chars = Array.from(s.normalize('NFC'))
+  const folded = chars
+    .map((c) => {
+      // A character that folds to nothing (a lone combining mark) or to several keeps one slot.
+      const f = fold(c)
+      return f.length === 1 ? f : f.charAt(0) || ' '
+    })
+    .join('')
+  return { chars, folded }
+}

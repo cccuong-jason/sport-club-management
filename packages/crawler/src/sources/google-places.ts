@@ -193,6 +193,7 @@ export function googlePlacesAdapter(opts: {
     if (!opts.apiKey) throw new CrawlError('source_not_configured', false)
   }
   return {
+    id: 'google_places',
     kind: 'google_places',
     granularity: 'cell',
     availability: () =>

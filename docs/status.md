@@ -159,6 +159,23 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Crawler: Vietnam scope, registry, frontier, keyless sources** (`feat/crawler-vietnam-sources`,
+  ADR 0035, migrations 0031-0032): the crawl scope is Vietnam (Natural Earth outline, islands,
+  Hoang Sa and Truong Sa) with gates that record `outside_vietnam` and `outside_area` (a run keeps to its area); the 34 provincial-level
+  units after Resolution 202/2025/QH15 are areas, and the address parser maps former provinces
+  to merged ones. Sources are rows in `crawl_sources` (copied from
+  `packages/crawler/config/sources.json`, the operator's `enabled` switch survives). Per-unit
+  state in `crawl_cells` (leases, cursors, due times, backoff) and a URL frontier in
+  `crawl_frontier` (canonical de-duplication, priority, per-host fairness, retries, conditional
+  requests) make a nationwide crawl resumable and incremental. Keyless discovery: SearXNG
+  (`SEARXNG_URL`) and DuckDuckGo HTML (challenges are recorded as `search_challenged`, never
+  solved), Vietnamese query templates per locality. Directory adapters with recorded fixtures:
+  thegioithethao.vn, toplist.vn, datsan247.com (sanbong.vn and others that block AI crawlers are
+  excluded). Rule-based extraction `rules-v2` (VND prices, pitch types, phones, addresses,
+  hours). Try it:
+  `pnpm --filter @scm/worker crawl --area hcmc-district-7 --sources osm,thegioithethao,toplist --dry-run`
+  (prints fetched, candidates, merged and dropped by reason per source).
+
 - **Venue inquiry agent over a personal Zalo account** (`feat/zalo-inquiry-agent`, ADR 0032,
   migrations 0025-0026): replaces ZNS for venue verification (owner decision 2026-12-04). A pure
   conversation state machine asks five things (operating, pitch types, prices, hours, booking

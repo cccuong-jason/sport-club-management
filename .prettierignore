@@ -9,3 +9,5 @@ test-results
 **/drizzle/meta
 apps/web/public
 *.md
+# Recorded pages stay as fetched (trimmed), not reformatted
+**/test/fixtures/**/*.html

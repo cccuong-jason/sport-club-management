@@ -66,5 +66,10 @@
       "paving_stones",
       "hard court"
     ]
+  },
+  "periods": {
+    "$comment": "Peak and off-peak words on price boards (folded). A row that names one without hours takes the hours the page gives for it elsewhere.",
+    "peak": ["khung gio vang", "gio vang", "gio cao diem", "cao diem"],
+    "offPeak": ["gio thap diem", "thap diem", "gio thuong", "ngoai gio vang", "gio binh thuong"]
   }
 }

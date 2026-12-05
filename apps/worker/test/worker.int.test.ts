@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, test } from 'vitest'
 import { getCrawlRun, listCrawlRuns } from '@scm/core/crawler'
 import { QUEUES, type FetchLike } from '@scm/crawler'
-import { main } from '../src/cli'
+import { main, type Report } from '../src/cli'
 import { loadEnv } from '../src/env'
 import { bossEnqueuer, scheduleRecrawls } from '../src/queue'
 import { runUntilFinished } from '../src/run'
@@ -147,13 +147,18 @@ describe('crawl CLI', () => {
     )
     expect(code).toBe(0)
     const text = c.out.join('')
-    const summary = JSON.parse(text.slice(0, text.indexOf('\n}\n') + 2)) as Record<string, unknown>
-    expect(summary).toMatchObject({
+    const report = JSON.parse(text.slice(0, text.indexOf('\n}\n') + 2)) as Report
+    expect(report.runs).toHaveLength(1)
+    expect(report.runs[0]).toMatchObject({
+      source: 'osm',
       status: 'succeeded',
       candidates: 3,
       emitted: 3,
       outcomes: { dry_run: 3 },
+      droppedByReason: { unnamed: 1 },
+      merge: { created: 3, merged: 0, ambiguous: 0 },
     })
+    expect(report.totals).toMatchObject({ fetched: 1, candidates: 3, emitted: 3 })
     const lines = text
       .slice(text.indexOf('\n}\n') + 3)
       .trim()
@@ -163,6 +168,7 @@ describe('crawl CLI', () => {
       sourceRef: 'way/1001',
       name: 'Alpha Football Pitch',
     })
+    expect(c.err.join('')).toMatch(/osm\s+succeeded\s+1\s+3\s+0\s+unnamed=1/)
     // Config is reported without secret values.
     expect(c.err.join('')).toContain('"llmExtractor":true')
     expect(c.err.join('')).not.toContain('sk-not-real-but-secret')
@@ -172,6 +178,10 @@ describe('crawl CLI', () => {
     const a = capture()
     expect(await main(['--source', 'osm', '--dry-run'], {}, a.io)).toBe(2)
     expect(a.err.join('')).toContain('--area is required')
+
+    const a2 = capture()
+    expect(await main(['--area', 'hcmc-district-7', '--dry-run'], {}, a2.io)).toBe(2)
+    expect(a2.err.join('')).toContain('--sources is required')
 
     const b = capture()
     expect(
@@ -188,6 +198,7 @@ describe('crawl CLI', () => {
       await main(['--area', 'hcmc-district-7', '--source', 'google_places', '--dry-run'], {}, c.io),
     ).toBe(1)
     expect(c.err.join('')).toContain('source_not_configured')
+    expect(c.err.join('')).toMatch(/google_places\s+not_started\(source_not_configured\)/)
 
     const d = capture()
     expect(await main(['--help'], {}, d.io)).toBe(0)

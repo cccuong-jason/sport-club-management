@@ -550,6 +550,7 @@
         "from": "17:00",
         "to": "22:00",
         "hasTime": true,
+        "period": null,
         "amount": {
           "amountVnd": 650000,
           "amountMaxVnd": null,
@@ -567,6 +568,7 @@
         "from": "06:00",
         "to": "17:00",
         "hasTime": true,
+        "period": null,
         "amount": {
           "amountVnd": 300000,
           "amountMaxVnd": null,
@@ -584,6 +586,7 @@
         "from": "00:00",
         "to": "24:00",
         "hasTime": false,
+        "period": null,
         "amount": {
           "amountVnd": 1200000,
           "amountMaxVnd": null,
@@ -601,6 +604,7 @@
         "from": "17:00",
         "to": "22:00",
         "hasTime": true,
+        "period": null,
         "amount": {
           "amountVnd": 450000,
           "amountMaxVnd": null,
@@ -618,6 +622,7 @@
         "from": "00:00",
         "to": "24:00",
         "hasTime": false,
+        "period": null,
         "amount": {
           "amountVnd": 6500000,
           "amountMaxVnd": null,

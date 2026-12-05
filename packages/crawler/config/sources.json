@@ -1,0 +1,162 @@
+{
+  "$comment": "Source registry defaults (ADR 0035). The worker copies these into crawl_sources at start; for an existing row it updates everything except enabled and the run stats. rateLimitMs is the minimum spacing per host shared by all workers. robotsPolicy own_service is only for endpoints the owner runs or has permission to use.",
+  "blockedHosts": [
+    "facebook.com",
+    "fb.com",
+    "fb.watch",
+    "messenger.com",
+    "instagram.com",
+    "tiktok.com",
+    "youtube.com",
+    "youtu.be",
+    "zalo.me",
+    "chat.zalo.me",
+    "google.com",
+    "google.com.vn",
+    "goo.gl",
+    "maps.app.goo.gl",
+    "bing.com",
+    "duckduckgo.com",
+    "coccoc.com",
+    "shopee.vn",
+    "lazada.vn",
+    "tiki.vn",
+    "twitter.com",
+    "x.com",
+    "linkedin.com",
+    "pinterest.com",
+    "wikipedia.org"
+  ],
+  "sources": [
+    {
+      "id": "osm",
+      "adapter": "osm",
+      "candidateSource": "osm",
+      "description": "OpenStreetMap through Overpass (ODbL). One query per area; OVERPASS_URL picks the instance.",
+      "baseUrl": "https://overpass-api.de/api/interpreter",
+      "rateLimitMs": 10000,
+      "granularity": "area",
+      "recrawlDays": 7,
+      "priority": 60
+    },
+    {
+      "id": "google_places",
+      "adapter": "google_places",
+      "candidateSource": "google_places",
+      "description": "Google Places API (New), needs GOOGLE_PLACES_API_KEY. Text search per grid cell.",
+      "baseUrl": "https://places.googleapis.com/v1",
+      "rateLimitMs": 150,
+      "robotsPolicy": "own_service",
+      "granularity": "cell",
+      "recrawlDays": 30,
+      "priority": 70
+    },
+    {
+      "id": "web_page",
+      "adapter": "web_page",
+      "candidateSource": "web_page",
+      "description": "Any venue web page: area seed URLs, websites found on Places, pages found by search. Rules extractor without an LLM key.",
+      "rateLimitMs": 2000,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 40
+    },
+    {
+      "id": "searxng",
+      "adapter": "web_search",
+      "candidateSource": "web_page",
+      "description": "A SearXNG instance the owner runs (SEARXNG_URL), JSON API. Vietnamese query templates per locality.",
+      "rateLimitMs": 3000,
+      "robotsPolicy": "own_service",
+      "granularity": "locality",
+      "recrawlDays": 30,
+      "priority": 50,
+      "settings": {
+        "engine": "searxng",
+        "baseUrlEnv": "SEARXNG_URL",
+        "pagesPerQuery": 1
+      }
+    },
+    {
+      "id": "duckduckgo",
+      "adapter": "web_search",
+      "candidateSource": "web_page",
+      "description": "DuckDuckGo HTML results (html.duckduckgo.com allows crawling in robots.txt). Answers bots with a challenge; never solved or evaded.",
+      "baseUrl": "https://html.duckduckgo.com/html/",
+      "rateLimitMs": 20000,
+      "granularity": "locality",
+      "recrawlDays": 30,
+      "priority": 45,
+      "settings": {
+        "engine": "duckduckgo_html",
+        "pagesPerQuery": 1,
+        "region": "vn-vi"
+      }
+    },
+    {
+      "id": "thegioithethao",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "thegioithethao.vn sports-venue directory: football listing per province, one detail page per venue (address, hours, pitches, photos). robots.txt allows listing and detail pages.",
+      "baseUrl": "https://thegioithethao.vn",
+      "allowedPaths": ["/*-f-*"],
+      "rateLimitMs": 4000,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 65,
+      "settings": {
+        "parser": "thegioithethao",
+        "categoryId": 1,
+        "maxListPages": 40
+      }
+    },
+    {
+      "id": "toplist",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "toplist.vn ranked lists of football pitches per city or district: one candidate per list item (name, address, phone, hours). robots.txt is empty.",
+      "baseUrl": "https://toplist.vn",
+      "allowedPaths": ["/top-list/*.htm$"],
+      "rateLimitMs": 5000,
+      "granularity": "area",
+      "recrawlDays": 60,
+      "priority": 55,
+      "settings": {
+        "parser": "toplist",
+        "tagPath": "/top-lists/s%C3%A2n-b%C3%B3ng-%C4%91%C3%A1/"
+      }
+    },
+    {
+      "id": "datsan247",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "datsan247.com booking site: the server-rendered pitch list (name, address, booking phone). No robots.txt; scripts are stripped before storage because they embed account data.",
+      "baseUrl": "https://datsan247.com",
+      "allowedPaths": ["/danh-sach-san-bai/*"],
+      "rateLimitMs": 5000,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 50,
+      "settings": {
+        "parser": "datsan247",
+        "categoryId": 1
+      }
+    },
+    {
+      "id": "facebook_page",
+      "adapter": "stub",
+      "candidateSource": "facebook_page",
+      "description": "Social source (ADR 0033): pages load only through the social tick's browser. This row is the operator's switch.",
+      "rateLimitMs": 2000,
+      "enabled": true
+    },
+    {
+      "id": "tiktok",
+      "adapter": "stub",
+      "candidateSource": "tiktok",
+      "description": "Social source (ADR 0033): pages load only through the social tick's browser. This row is the operator's switch.",
+      "rateLimitMs": 2000,
+      "enabled": true
+    }
+  ]
+}

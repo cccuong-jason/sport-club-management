@@ -39,10 +39,12 @@ export async function createQueues(boss: PgBoss) {
 
 export function bossEnqueuer(boss: PgBoss): Enqueuer {
   return {
-    async send(queue, data, { key, startAfterSeconds }) {
+    async send(queue, data, { key, startAfterSeconds, priority }) {
       const id = await boss.send(queue, data, {
         singletonKey: key,
         ...(startAfterSeconds ? { startAfter: startAfterSeconds } : {}),
+        // Higher first within a queue: what a source ranks as likely venues goes first.
+        ...(priority !== undefined ? { priority } : {}),
       })
       return id !== null
     },
