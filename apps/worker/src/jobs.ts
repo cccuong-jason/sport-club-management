@@ -5,9 +5,12 @@ import {
   localStorage,
   recomputeVenueTruth,
   refreshVenueSearch,
+  runCrawlRetention,
   runRetention,
   s3Storage,
   storageRetentionArchive,
+  type ContentStore,
+  type CrawlRetentionConfig,
   type Database,
   type RetentionArchive,
   type RetentionConfig,
@@ -31,6 +34,9 @@ export type CoreJobDeps = {
   sweeper: MatchSweeper
   retention: RetentionConfig
   archive: RetentionArchive | null
+  crawlRetention: CrawlRetentionConfig
+  /** Where raw crawl documents live; null keeps unreferenced bytes (marks stay). */
+  blobs: ContentStore | null
   /** Queues one run of another job (the recompute queues a discovery refresh). */
   kick: (job: JobName) => Promise<unknown>
 }
@@ -42,7 +48,8 @@ export function coreJobHandlers(
   | 'discovery_refresh'
   | 'match_sweep'
   | 'retention'
-  | 'rate_limit_cleanup',
+  | 'rate_limit_cleanup'
+  | 'crawl_retention',
   JobHandler
 > {
   return {
@@ -63,6 +70,13 @@ export function coreJobHandlers(
     },
     async rate_limit_cleanup({ now }: JobContext) {
       return cleanupRateLimitBuckets(deps.db, { now: now() })
+    },
+    async crawl_retention({ now }: JobContext) {
+      return runCrawlRetention(deps.db, {
+        now: now(),
+        config: deps.crawlRetention,
+        blobs: deps.blobs,
+      })
     },
   }
 }

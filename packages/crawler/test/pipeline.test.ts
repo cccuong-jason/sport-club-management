@@ -17,7 +17,7 @@ import {
 } from '../src/pipeline'
 import { dryRunSink, memoryIngestSink, type IngestSink } from '../src/sink'
 import { buildSources } from '../src/sources'
-import { memoryBlobStore, memoryCrawlStore } from '../src/store'
+import { memoryBlobStore, memoryCrawlStore, type BlobStore } from '../src/store'
 import { fakeFetch, fixture, fixtureJson, html, json, testHttp } from './helpers'
 
 const area = Area.parse({
@@ -80,11 +80,13 @@ function setup(over: {
   googlePlacesApiKey?: string
   limits?: Partial<PipelineDeps['limits']>
   seeds?: string[]
+  blobs?: (store: ReturnType<typeof memoryCrawlStore>) => BlobStore
 }) {
   let t = Date.parse('2026-12-03T08:00:00.000Z')
   const now = () => new Date(t)
   const store = memoryCrawlStore()
-  const blobs = memoryBlobStore()
+  const mem = memoryBlobStore()
+  const blobs = over.blobs?.(store) ?? mem
   const q = memoryQueue()
   const sink = over.sink ?? memoryIngestSink()
   const dry = dryRunSink()
@@ -114,7 +116,7 @@ function setup(over: {
   })
   const drain = () => q.drain(pipeline, () => (t += 1_000))
   const run = (id: string) => store.runs.get(id)!
-  return { pipeline, store, blobs, q, sink, dry, drain, run, events }
+  return { pipeline, store, blobs: mem, q, sink, dry, drain, run, events }
 }
 
 const overpass = () =>
@@ -445,5 +447,118 @@ describe('pipeline', () => {
     expect(outcomeCode('Created')).toBe('created')
     expect(outcomeCode('merged-into venue')).toBe('merged_into_venue')
     expect(outcomeCode('123')).toBe('other')
+  })
+})
+
+describe('raw documents by content (ADR 0034)', () => {
+  const osmRun = async (s: ReturnType<typeof setup>) => {
+    const started = await s.pipeline.startRun({
+      areaId: 'test-area',
+      source: 'osm',
+      trigger: 'cli',
+      dryRun: true,
+    })
+    await s.drain()
+    return s.run(started.id)
+  }
+
+  test('snapshot rows are saved before their bytes, and bytes are read back by sha256', async () => {
+    const order: string[] = []
+    const s = setup({
+      fetch: placesWeb(),
+      googlePlacesApiKey: 'test-key',
+      blobs: (store) => {
+        const inner = memoryBlobStore()
+        const saveSnapshots = store.saveSnapshots.bind(store)
+        store.saveSnapshots = async (list) => {
+          order.push(...list.map((m) => `row:${m.sha256}`))
+          await saveSnapshots(list)
+        }
+        return {
+          async put(bytes) {
+            const r = await inner.put(bytes)
+            order.push(`bytes:${r.sha256}`)
+            return r
+          },
+          get: (sha) => inner.get(sha),
+        }
+      },
+    })
+    const started = await s.pipeline.startRun({
+      areaId: 'test-area',
+      source: 'google_places',
+      trigger: 'cli',
+      dryRun: true,
+    })
+    await s.drain()
+    expect(s.run(started.id).status).toBe('succeeded')
+    const puts = order.filter((o) => o.startsWith('bytes:'))
+    expect(puts.length).toBeGreaterThan(0)
+    for (const p of puts) {
+      const sha = p.slice('bytes:'.length)
+      expect(order.indexOf(`row:${sha}`)).toBeLessThan(order.indexOf(p))
+    }
+  })
+
+  test('the same bytes in one tree are written once', async () => {
+    let puts = 0
+    const s = setup({
+      fetch: overpass(),
+      blobs: () => {
+        const inner = memoryBlobStore()
+        return {
+          put: (b) => (puts++, inner.put(b)),
+          get: (sha) => inner.get(sha),
+        }
+      },
+    })
+    await osmRun(s)
+    await osmRun(s)
+    // One put per stored document; the store itself is idempotent across runs.
+    expect(puts).toBe(2)
+  })
+
+  test('a failed byte write fails the job; the retry writes rows and bytes again', async () => {
+    const inner = memoryBlobStore()
+    let failures = 1
+    const s = setup({
+      fetch: overpass(),
+      blobs: () => ({
+        async put(bytes) {
+          if (failures-- > 0) throw new Error('store down')
+          return inner.put(bytes)
+        },
+        get: (sha) => inner.get(sha),
+      }),
+    })
+    const r = await osmRun(s)
+    expect(r.status).toBe('succeeded')
+    expect(r.counters).toMatchObject({ candidates: 3 })
+    expect(inner.size()).toBe(1)
+  })
+
+  test('a store that names bytes differently is refused (retryable, then the job fails)', async () => {
+    const s = setup({
+      fetch: overpass(),
+      blobs: () => ({
+        put: async () => ({ sha256: '0'.repeat(64) }),
+        get: async () => null,
+      }),
+    })
+    const r = await osmRun(s)
+    expect(r.counters.candidates ?? 0).toBe(0)
+    expect(r.reasons).toMatchObject({ blob_store_mismatch: 1 })
+  })
+
+  test('a row whose bytes are gone is snapshot_missing at extract time', async () => {
+    const s = setup({
+      fetch: overpass(),
+      blobs: () => ({
+        put: async (b) => memoryBlobStore().put(b),
+        get: async () => null,
+      }),
+    })
+    const r = await osmRun(s)
+    expect(r.reasons).toMatchObject({ snapshot_missing: 1 })
   })
 })

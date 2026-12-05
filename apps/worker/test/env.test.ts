@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { effectiveJobs, memoryRetentionArchive } from '@scm/core'
-import { describeConfig, jobSwitches, loadEnv, retentionConfig } from '../src/env'
+import { BlobStoreConfigError, effectiveJobs, memoryRetentionArchive } from '@scm/core'
+import {
+  crawlBlobChoice,
+  crawlRetentionConfig,
+  describeConfig,
+  jobSwitches,
+  loadEnv,
+  retentionConfig,
+} from '../src/env'
 import { ArchiveConfigError, retentionArchiveFromEnv } from '../src/jobs'
 
 const SECRET = 'sk-secret-value-not-real'
@@ -15,7 +22,7 @@ describe('worker env', () => {
       ingest: false,
       ingestToken: false,
       respectRobots: true,
-      snapshots: 'disk',
+      snapshots: { kind: 'fs' },
       matchSweeper: true,
       venueMessenger: false,
       limits: { maxPagesPerRun: 500, maxLlmTokensPerRun: 300_000, runDeadlineMinutes: 180 },
@@ -38,6 +45,12 @@ describe('worker env', () => {
         batchSize: 1000,
         maxBatches: 100,
         archive: 'off',
+      },
+      crawlRetention: {
+        snapshotDays: 180,
+        jobKeyDays: 30,
+        blobGraceHours: 24,
+        batchSize: 1000,
       },
       inquiryAgent: false,
       inquiryAgentKillSwitch: false,
@@ -196,6 +209,7 @@ describe('worker env', () => {
         .filter((j) => j.enabled)
         .map((j) => j.name)
       expect(enabled.sort()).toEqual([
+        'crawl_retention',
         'discovery_refresh',
         'rate_limit_cleanup',
         'social_retention',
@@ -383,5 +397,94 @@ describe('worker env', () => {
       'facebook',
       'tiktok',
     ])
+  })
+
+  describe('raw crawl documents (ADR 0034)', () => {
+    const base = { DATABASE_URL: 'pglite://memory' }
+    const s3 = {
+      CRAWL_S3_ENDPOINT: 'https://ref.storage.supabase.co/storage/v1/s3',
+      CRAWL_S3_BUCKET: 'crawl',
+      CRAWL_S3_ACCESS_KEY_ID: SECRET,
+      CRAWL_S3_SECRET_ACCESS_KEY: SECRET,
+    }
+
+    test('disk by default, under CRAWL_STORAGE_DIR when set', () => {
+      expect(crawlBlobChoice(loadEnv(base))).toMatchObject({ kind: 'fs' })
+      expect(crawlBlobChoice(loadEnv({ ...base, CRAWL_STORAGE_DIR: '/data/crawl' }))).toEqual({
+        kind: 'fs',
+        dir: '/data/crawl',
+      })
+    })
+
+    test('s3 when the set is complete; region and prefix default; secrets never described', () => {
+      const e = loadEnv({ ...base, ...s3 })
+      expect(crawlBlobChoice(e)).toMatchObject({ kind: 's3', region: 'auto', prefix: 'crawl' })
+      expect(describeConfig(e).snapshots).toEqual({
+        kind: 's3',
+        region: 'auto',
+        prefix: 'crawl',
+        bucket: true,
+      })
+      expect(JSON.stringify(describeConfig(e))).not.toContain(SECRET)
+      const named = loadEnv({ ...base, ...s3, CRAWL_S3_REGION: 'ap-southeast-1' })
+      expect(crawlBlobChoice(named)).toMatchObject({ region: 'ap-southeast-1' })
+    })
+
+    test('the older CRAWL_R2_* names still select s3', () => {
+      const e = loadEnv({
+        ...base,
+        CRAWL_R2_ENDPOINT: 'https://acc.r2.cloudflarestorage.com',
+        CRAWL_R2_BUCKET: 'crawl',
+        CRAWL_R2_ACCESS_KEY_ID: SECRET,
+        CRAWL_R2_SECRET_ACCESS_KEY: SECRET,
+      })
+      expect(crawlBlobChoice(e)).toMatchObject({ kind: 's3', bucket: 'crawl' })
+    })
+
+    test('s3 asked for without its set fails with the missing names, never a value', () => {
+      const e = loadEnv({ ...base, CRAWL_BLOB_STORE: 's3', CRAWL_S3_ACCESS_KEY_ID: SECRET })
+      expect(() => crawlBlobChoice(e)).toThrow(BlobStoreConfigError)
+      try {
+        crawlBlobChoice(e)
+      } catch (err) {
+        expect(err).toMatchObject({ code: 'blob_store_not_configured' })
+        expect((err as BlobStoreConfigError).missing).toContain('CRAWL_S3_BUCKET')
+        expect(String(err)).not.toContain(SECRET)
+      }
+      expect(describeConfig(e).snapshots).toEqual({
+        kind: 'invalid',
+        code: 'blob_store_not_configured',
+      })
+    })
+
+    test('postgres is chosen explicitly; an unknown store is refused by the schema', () => {
+      expect(crawlBlobChoice(loadEnv({ ...base, CRAWL_BLOB_STORE: 'postgres' }))).toEqual({
+        kind: 'postgres',
+      })
+      expect(() => loadEnv({ ...base, CRAWL_BLOB_STORE: 'ftp' })).toThrow(/CRAWL_BLOB_STORE/)
+    })
+
+    test('crawl retention settings: 0 switches a step off, negatives and fractions are refused', () => {
+      const e = loadEnv({
+        ...base,
+        CRAWL_RETENTION_SNAPSHOT_DAYS: '0',
+        CRAWL_RETENTION_JOB_KEY_DAYS: '7',
+        CRAWL_RETENTION_BLOB_GRACE_HOURS: '0',
+      })
+      expect(crawlRetentionConfig(e)).toMatchObject({
+        snapshotDays: 0,
+        jobKeyDays: 7,
+        blobGraceHours: 0,
+      })
+      expect(() => loadEnv({ ...base, CRAWL_RETENTION_SNAPSHOT_DAYS: '-1' })).toThrow(
+        /CRAWL_RETENTION_SNAPSHOT_DAYS/,
+      )
+      expect(() => loadEnv({ ...base, CRAWL_RETENTION_JOB_KEY_DAYS: '1.5' })).toThrow(
+        /CRAWL_RETENTION_JOB_KEY_DAYS/,
+      )
+      expect(() => loadEnv({ ...base, CRAWL_RETENTION_BLOB_GRACE_HOURS: '100001' })).toThrow(
+        /CRAWL_RETENTION_BLOB_GRACE_HOURS/,
+      )
+    })
   })
 })

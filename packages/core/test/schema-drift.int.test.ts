@@ -22,6 +22,7 @@ import * as opsSchema from '../src/db/schema-ops'
 import * as outboxSchema from '../src/db/outbox-schema'
 import * as settlementSchema from '../src/db/schema-settlement'
 import * as smsSchema from '../src/db/sms-schema'
+import * as storageSchema from '../src/db/storage-schema'
 import * as venueSchema from '../src/db/venue-schema'
 import * as verificationSchema from '../src/db/venue-verification-schema'
 import { createTestDb, type TestDb } from './helpers/db'
@@ -40,6 +41,7 @@ const modules = [
   opsSchema,
   inquiryAgentSchema,
   socialSchema,
+  storageSchema,
 ]
 const exported = modules.flatMap((mod) => Object.values(mod) as unknown[])
 const tables = [...new Set(exported.filter((x): x is PgTable => is(x, PgTable)))]
@@ -61,6 +63,13 @@ const NOT_DRIZZLE = new Set(['spatial_ref_sys'])
 const CUSTOM_INDEXES: Record<string, string[]> = {
   // Discovery (ADR 0027, migration 0016): partial GiST on the pitch point of open public posts.
   match_posts: ['match_posts_discovery_geo'],
+  // Crawl retention (ADR 0034, migration 0030): indexes for the crawl_retention job's queries.
+  crawl_snapshots: [
+    'crawl_snapshots_sha_hash',
+    'crawl_snapshots_last_seen_idx',
+    'crawl_snapshots_related_gin',
+  ],
+  crawl_job_keys: ['crawl_job_keys_completed_brin'],
 }
 
 /** drizzle's SQL type spelling -> Postgres format_type spelling. */

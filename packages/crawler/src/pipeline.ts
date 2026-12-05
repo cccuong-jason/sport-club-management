@@ -201,17 +201,11 @@ export function outcomeCode(outcome: string): string {
 const countBy = (codes: string[]) =>
   codes.reduce<Record<string, number>>((acc, c) => ((acc[c] = (acc[c] ?? 0) + 1), acc), {})
 
-/**
- * Stores a fetched document (and its related documents first) under a content-addressed key,
- * records its snapshot row and counts it on the run. Also used by the social runner.
- */
-export async function storeRawDocument(
-  deps: { store: CrawlStore; blobs: BlobStore },
-  runId: string,
-  doc: RawDocument,
-): Promise<SnapshotMeta> {
-  const related: string[] = []
-  for (const r of doc.related ?? []) related.push((await storeRawDocument(deps, runId, r)).key)
+type Stored = { meta: SnapshotMeta; bytes: Uint8Array }
+
+/** One snapshot row per document, related documents first (depth-first). */
+function snapshotTree(runId: string, doc: RawDocument, out: Stored[]): SnapshotMeta {
+  const related = (doc.related ?? []).map((r) => snapshotTree(runId, r, out).key)
   const ext = EXT[doc.contentType]
   if (!ext) throw new CrawlError('unsupported_content_type', false)
   const sha256 = sha256Hex(doc.bytes)
@@ -220,10 +214,8 @@ export async function storeRawDocument(
   const addressed = new Uint8Array(refBytes.byteLength + doc.bytes.byteLength)
   addressed.set(refBytes)
   addressed.set(doc.bytes, refBytes.byteLength)
-  const key = `crawl/${doc.source.replace(/_/g, '-')}/${sha256Hex(addressed)}.${ext}`
-  await deps.blobs.put(key, doc.bytes, doc.contentType)
   const meta: SnapshotMeta = {
-    key,
+    key: `crawl/${doc.source.replace(/_/g, '-')}/${sha256Hex(addressed)}.${ext}`,
     runId,
     source: doc.source,
     sourceRef: doc.sourceRef,
@@ -237,9 +229,45 @@ export async function storeRawDocument(
     publishedAt: doc.publishedAt,
     related,
   }
-  await deps.store.saveSnapshot(meta)
-  await deps.store.bump(runId, { snapshots: 1 })
+  out.push({ meta, bytes: doc.bytes })
   return meta
+}
+
+/**
+ * Stores documents and their related documents and counts them on the run: all snapshot rows
+ * in one write, then the bytes by content (ADR 0034). Rows first: a row naming a sha256 keeps
+ * retention from collecting those bytes, so bytes written after it are never lost. A failure
+ * after the rows fails the job, whose retry writes the same rows and bytes again (both
+ * idempotent). Also used by the social runner.
+ */
+export async function storeRawDocuments(
+  deps: { store: CrawlStore; blobs: BlobStore },
+  runId: string,
+  docs: readonly RawDocument[],
+): Promise<SnapshotMeta[]> {
+  const all: Stored[] = []
+  const top = docs.map((d) => snapshotTree(runId, d, all))
+  if (all.length === 0) return top
+  await deps.store.saveSnapshots(all.map((s) => s.meta))
+  const written = new Set<string>()
+  for (const { meta, bytes } of all) {
+    if (written.has(meta.sha256)) continue
+    written.add(meta.sha256)
+    const put = await deps.blobs.put(bytes)
+    if (put.sha256 !== meta.sha256) throw new CrawlError('blob_store_mismatch', true)
+  }
+  await deps.store.bump(runId, { snapshots: all.length })
+  return top
+}
+
+/** One document (and its related documents). */
+export async function storeRawDocument(
+  deps: { store: CrawlStore; blobs: BlobStore },
+  runId: string,
+  doc: RawDocument,
+): Promise<SnapshotMeta> {
+  const [meta] = await storeRawDocuments(deps, runId, [doc])
+  return meta!
 }
 
 export function createPipeline(deps: PipelineDeps) {
@@ -282,8 +310,8 @@ export function createPipeline(deps: PipelineDeps) {
     }
   }
 
-  async function storeDocument(run: RunInfo, doc: RawDocument): Promise<SnapshotMeta> {
-    return storeRawDocument(deps, run.id, doc)
+  async function storeDocuments(run: RunInfo, docs: RawDocument[]): Promise<SnapshotMeta[]> {
+    return storeRawDocuments(deps, run.id, docs)
   }
 
   async function enqueueFetches(run: RunInfo, refs: FetchRef[]) {
@@ -330,8 +358,7 @@ export function createPipeline(deps: PipelineDeps) {
       keywords: deps.keywords[run.source] ?? [],
       now,
     })
-    for (const doc of result.documents) {
-      const meta = await storeDocument(run, doc)
+    for (const meta of await storeDocuments(run, result.documents)) {
       await enqueueExtract(run, meta)
     }
     await enqueueFetches(run, result.refs)
@@ -347,23 +374,23 @@ export function createPipeline(deps: PipelineDeps) {
       { source: data.source, ref: data.ref, url: data.url },
       { http: deps.httpFor(run.id), now },
     )
-    const meta = await storeDocument(run, doc)
-    await enqueueExtract(run, meta)
+    const [meta] = await storeDocuments(run, [doc])
+    await enqueueExtract(run, meta!)
     return 'fetched'
   }
 
   async function loadDocument(key: string, fetchedAt?: string): Promise<StoredDocument> {
     const stored = await store.getSnapshot(key)
-    const blob = stored ? await deps.blobs.get(key) : null
-    if (!stored || !blob) throw new CrawlError('snapshot_missing', false)
+    const bytes = stored ? await deps.blobs.get(stored.sha256) : null
+    if (!stored || !bytes) throw new CrawlError('snapshot_missing', false)
     const meta = fetchedAt ? { ...stored, fetchedAt } : stored
     const related: StoredDocument['related'] = []
     for (const k of meta.related) {
       const m = await store.getSnapshot(k)
-      const b = m ? await deps.blobs.get(k) : null
-      if (m && b) related.push({ meta: m, bytes: b.bytes })
+      const b = m ? await deps.blobs.get(m.sha256) : null
+      if (m && b) related.push({ meta: m, bytes: b })
     }
-    return { meta, bytes: blob.bytes, related }
+    return { meta, bytes, related }
   }
 
   async function runExtractor(run: RunInfo, doc: StoredDocument): Promise<MapResult> {

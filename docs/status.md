@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-04_
+_Last updated: 2026-12-05_
 
 ## Where we are
 
@@ -132,6 +132,31 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 - **Retention** of delivered outbox events, delivery attempts, finished deliveries and job runs,
   with an optional archive (disk or R2). Migrations 0023-0024.
 
+## Storage portability and crawl data at scale (2026-12-05, ADR 0034)
+
+- **Supabase now, any Postgres + PostGIS later:** one idempotent bootstrap (`pnpm db:bootstrap`,
+  also inside `pnpm db:migrate`) creates PostGIS and pg_trgm in `extensions` when missing, the
+  `scm_*` roles, grants them to the service logins (Postgres 16+ `SET` membership, which a
+  non-superuser owner like Supabase's `postgres` lacks after `CREATE ROLE`), sets each login's
+  `search_path` and revokes the Data API roles. `pnpm db:check` and the API/worker startup checks
+  report missing extensions, roles and migrations by code. The worker refuses a transaction pooler;
+  web and API may use one (no session state, checked by a test; no prepared statements there).
+- **Moving later:** `pnpm db:export` / `pnpm db:import` (our schemas only, one snapshot, manifest
+  with counts, sequences, migration journal, extension versions; import bootstraps and migrates
+  first, restores with triggers off and verifies). Runbook: `docs/engineering/deployment.md`.
+- **CI:** new job `integration (PostGIS, Supabase layout)` on `postgis/postgis:17-3.5` with
+  PostGIS in `extensions` and a non-superuser owner: migrations twice, `db:check`, the whole core
+  integration suite, export/import into PostGIS-in-`public` and a table-by-table comparison, and
+  the 100k-row crawl benchmark. It found and fixed four bugs PGlite hid (Date parameters in raw
+  SQL, the postgres.js constraint name in the settlement retry).
+- **Raw crawl documents** are content-addressed (sha256, gzip, checked on read) in a private
+  S3-compatible bucket (Supabase Storage S3, R2, MinIO) or on disk; the database keeps metadata
+  only. Snapshot rows are written in one statement per page before the bytes.
+- **Crawl data at scale:** hash, BRIN and partial GIN indexes for the retention queries; a daily
+  `crawl_retention` job expires old snapshot rows (keeping the latest per reference and listed
+  images), collects their bytes after a 24 h grace with row locks, and expires job keys.
+  Observations stay append-only. Benchmark at 100k rows in ADR 0034. Migrations 0029-0030.
+
 ## In progress
 
 - **Venue inquiry agent over a personal Zalo account** (`feat/zalo-inquiry-agent`, ADR 0032,
@@ -194,11 +219,12 @@ These are outside the code and need the owner's accounts or authority:
    deploys fail until Root Directory is set.
 2. **Git history:** the removed personal photo is still in pre-revamp history. Removing it needs a
    history rewrite and a force push; the owner decides separately.
-3. **Database roles at deploy:** the API's login role must be allowed to `SET ROLE scm_venue_writer`
-   (internal ingest and check-in observations); the worker's login role must be allowed to
-   `SET ROLE scm_crawler`, `scm_app` and `scm_match_system` (deadline sweeper, ADR 0026), and
-   `scm_scheduler` and `scm_retention` (scheduler and retention, ADR 0031); the API's login role
-   also `scm_ops_reader` (job status routes). The web role gets none of these.
+3. **Database at deploy** (ADR 0034, `docs/engineering/deployment.md`): create the Supabase
+   project (Singapore), turn the Data API off, then run `pnpm db:migrate` over the session pooler
+   (5432) and `pnpm db:check`. The bootstrap grants every role to the connecting login; for one
+   login per service run `pnpm db:bootstrap --web-login ... --api-login ... --worker-login ...`.
+   The worker uses the session pooler or the direct host, web and API may use the transaction
+   pooler (6543).
 4. **Overpass:** set `OVERPASS_URL` to an instance the project may use (overpass-api.de answered
    HTTP 406 to the dev host).
 5. **Notification channels** (ADR 0029, 0030): VAPID keys (`npx web-push generate-vapid-keys`)
@@ -211,7 +237,9 @@ These are outside the code and need the owner's accounts or authority:
    word; `SMS_WEBHOOK_TOKEN` (32+ characters) and `SMS_CALLBACK_BASE_URL` (the API's https
    URL); the API's login role granted `scm_sms_reporter`; `SMS_PER_USER_PER_DAY` and
    `SMS_DAILY_BUDGET` (defaults 4 and 300, about 156,000 VND a day at 520 VND per SMS).
-7. **Inquiry agent** (ADR 0032): `pnpm --filter @scm/worker zalo:login` on a trusted machine,
+7. **Crawl storage** (ADR 0034): a private Supabase Storage bucket `crawl` with S3 access keys
+   (`CRAWL_BLOB_STORE=s3`, `CRAWL_S3_*`, region of the project) on the worker.
+8. **Inquiry agent** (ADR 0032): `pnpm --filter @scm/worker zalo:login` on a trusted machine,
    then `ZALO_PERSONAL_CREDENTIALS_FILE` and `INQUIRY_AGENT=true` on exactly one worker (whose
    role may `SET ROLE scm_venue_writer`); set the warm-up start if the account is new to this;
    read drafts in `draft_only` before switching to `auto`.
@@ -253,6 +281,8 @@ These are outside the code and need the owner's accounts or authority:
 | Retention deletes rows in batches; no partitions yet | ADR 0031 | Monthly partitions past ~10M rows or when a run outlasts its 10-minute lease |
 | The `loser_pays` conversion wrote no `match_events` row (no real matches existed) | migration 0023 | Add an audit row if real matches exist before it runs anywhere |
 | Only the discovery routes use the shared rate limiter | `apps/api` | Use `sharedLimiter` for any new public route |
+| Snapshot expiry runs about 2,000 rows/s (50k rows: 24.7 s on PGlite, 26.4 s on PostGIS 17 in CI) | `expireSnapshots` | Fine daily; if a run outgrows its 30-minute lease, a `(source, source_ref, last_seen_at)` index for the newer-version check |
+| Raw documents written before ADR 0034 (`crawl/<source>/<hash>.<ext>` keys) are no longer read | crawl bucket | None existed in production; delete the old prefix if a dev bucket has one |
 
 ## Open questions (owner's call; cheapest reversible option picked meanwhile)
 
@@ -268,4 +298,6 @@ These are outside the code and need the owner's accounts or authority:
 | SMS fallback delays and caps | 10-15 min after push; 4 SMS per user and 300 per platform per local day (ADR 0030) | Policy table and env only |
 | SMS provider | eSMS.vn customer-care brandname (ADR 0030; SpeedSMS compared) | `SmsProvider` interface; one adapter per provider |
 | Meaning of the inquiry status `closed_confirmed` | "Closed with answers recorded"; a venue closure is a `status` observation (ADR 0028) | Rename is a CHECK and enum change |
-| Production database host | Not chosen (hosting recommendation under Decided); any Postgres 16+ with PostGIS works (Neon, Supabase, RDS, self-hosted). The login role must be granted `scm_app` | Connection string only |
+| Production database host | Supabase (Postgres 17 + PostGIS in `extensions`), Singapore region (ADR 0034) | Export/import runbook to any Postgres 16+ with PostGIS; CI rehearses it on every PR |
+| Crawl retention | Snapshot rows 180 days (latest per reference kept), bytes 24 h after the last reference goes, job keys 30 days (ADR 0034) | `CRAWL_RETENTION_*` env vars |
+| Compacting repeated crawl observations | Not done: observations stay append-only (ADR 0015); they grow with every recrawl that sees the same value | Needs an owner decision to carve out of the append-only rule (ADR 0034) |

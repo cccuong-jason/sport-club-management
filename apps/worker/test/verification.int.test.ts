@@ -9,7 +9,7 @@ import {
 } from '@scm/core'
 import type { FetchLike } from '@scm/crawler'
 import { loadEnv } from '../src/env'
-import { createRuntime, memoryBlobStore, type Runtime } from '../src/runtime'
+import { createRuntime, memoryContentStore, type Runtime } from '../src/runtime'
 import {
   replyInterpreter,
   runVerificationTick,
@@ -35,7 +35,7 @@ afterEach(async () => {
 async function start(messenger: VenueMessenger, events: Record<string, unknown>[] = []) {
   rt = await createRuntime(loadEnv({ DATABASE_URL: 'pglite://memory' }), {
     fetch: noNetwork,
-    blobs: memoryBlobStore(),
+    blobs: memoryContentStore(),
     messenger,
     pollingIntervalSeconds: 1,
     log: (e) => events.push(e),

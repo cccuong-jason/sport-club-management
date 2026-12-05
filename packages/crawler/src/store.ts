@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { SourceKind } from '@scm/contract'
 
 /*
@@ -80,7 +81,11 @@ export interface CrawlStore {
     status: 'succeeded' | 'failed' | 'stopped',
     reason?: string | null,
   ): Promise<boolean>
-  saveSnapshot(meta: SnapshotMeta): Promise<void>
+  /**
+   * Saves snapshot rows in one write (a page and its images). Called before the bytes go to
+   * the blob store: a row referencing a sha256 keeps the blob from being collected.
+   */
+  saveSnapshots(list: SnapshotMeta[]): Promise<void>
   getSnapshot(key: string): Promise<SnapshotMeta | null>
   isJobDone(key: string): Promise<boolean>
   markJobDone(input: {
@@ -91,12 +96,13 @@ export interface CrawlStore {
   }): Promise<boolean>
 }
 
-/** Raw bytes by key. @scm/core's Storage satisfies this. */
+/**
+ * Raw bytes by content (ADR 0034): put() names the bytes by their sha256 and is idempotent,
+ * get() takes that name. @scm/core's ContentStore (Postgres, S3-compatible, disk) satisfies it.
+ */
 export interface BlobStore {
-  put(key: string, bytes: Uint8Array, contentType: string): Promise<void>
-  get(key: string): Promise<{ bytes: Uint8Array; contentType: string } | null>
-  /** Removes a blob (social snapshot retention, ADR 0033). Optional for read-only stores. */
-  delete?(key: string): Promise<void>
+  put(bytes: Uint8Array): Promise<{ sha256: string }>
+  get(sha256: string): Promise<Uint8Array | null>
 }
 
 /** Per-host spacing shared by all workers: returns ms to wait before the request. */
@@ -202,10 +208,12 @@ export function memoryCrawlStore() {
       r.stopReason = reason
       return true
     },
-    async saveSnapshot(meta) {
+    async saveSnapshots(list) {
       // Like the database: the first fetch of these bytes is kept; the run is the latest.
-      const first = snapshots.get(meta.key)
-      snapshots.set(meta.key, first ? { ...first, runId: meta.runId } : meta)
+      for (const meta of list) {
+        const first = snapshots.get(meta.key)
+        snapshots.set(meta.key, first ? { ...first, runId: meta.runId } : meta)
+      }
     },
     async getSnapshot(key) {
       return snapshots.get(key) ?? null
@@ -223,16 +231,15 @@ export function memoryCrawlStore() {
 }
 
 export function memoryBlobStore(): BlobStore & { size(): number } {
-  const blobs = new Map<string, { bytes: Uint8Array; contentType: string }>()
+  const blobs = new Map<string, Uint8Array>()
   return {
-    async put(key, bytes, contentType) {
-      blobs.set(key, { bytes, contentType })
+    async put(bytes) {
+      const sha256 = createHash('sha256').update(bytes).digest('hex')
+      if (!blobs.has(sha256)) blobs.set(sha256, bytes.slice())
+      return { sha256 }
     },
-    async get(key) {
-      return blobs.get(key) ?? null
-    },
-    async delete(key) {
-      blobs.delete(key)
+    async get(sha256) {
+      return blobs.get(sha256) ?? null
     },
     size: () => blobs.size,
   }

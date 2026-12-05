@@ -47,8 +47,9 @@ import { JobError, type JobContext, type JobHandler } from './scheduler'
  *   browser profile is locked to one process). A halted platform fails the job with
  *   `social_source_halted`, so /health/jobs alerts the owner; a pause or the kill switch
  *   does not.
- * - social_retention runs on every worker: social snapshots (sanitised JSON and raw HTML)
- *   older than SOCIAL_SNAPSHOT_RETENTION_DAYS are deleted, blob first, then the row.
+ * - social_retention runs on every worker: social snapshot rows (sanitised JSON and raw HTML)
+ *   older than SOCIAL_SNAPSHOT_RETENTION_DAYS are deleted and their blobs marked; the
+ *   crawl_retention job deletes the bytes after the grace period (ADR 0034).
  */
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
@@ -212,48 +213,32 @@ export function socialCrawl(deps: SocialCrawlDeps): SocialCrawl {
 const RETENTION_BATCH = 200
 
 /**
- * Deletes social snapshots older than the retention window, blob first: a blob that cannot
- * be deleted keeps its row, so the next run retries it. Usage rows older than the window go
- * too (they only feed the day's budget).
+ * Deletes social snapshot rows older than the retention window and marks their blobs (bytes
+ * are shared by content, so they go through crawl_retention's grace period, ADR 0034). Usage
+ * rows older than the window go too (they only feed the day's budget).
  */
 export function socialRetentionHandler(deps: {
   db: Database
-  blobs: BlobStore
   retentionDays: number
   /** Snapshots per batch (tests use small batches). */
   batchSize?: number
 }): JobHandler {
   const batch = deps.batchSize ?? RETENTION_BATCH
-  return async ({ now, signal, log }) => {
+  return async ({ now, signal }) => {
     const at = now()
     const before = new Date(at.getTime() - deps.retentionDays * DAY_MS)
     let snapshots = 0
-    let blobErrors = 0
     for (;;) {
       if (signal.aborted) break
       const keys = await listExpiredSocialSnapshots(deps.db, { before, limit: batch })
       if (keys.length === 0) break
-      const deleted: string[] = []
-      for (const key of keys) {
-        try {
-          await deps.blobs.delete?.(key)
-          deleted.push(key)
-        } catch (e) {
-          blobErrors++
-          log({ event: 'social_retention_blob_error', name: (e as Error)?.name })
-        }
-      }
-      snapshots += await deleteSocialSnapshots(deps.db, deleted)
-      // A batch with failures would come back first again: stop and retry tomorrow.
-      if (deleted.length < keys.length || keys.length < batch) break
+      snapshots += await deleteSocialSnapshots(deps.db, keys)
+      if (keys.length < batch) break
     }
     const usageRows = await pruneSocialUsage(
       deps.db,
       socialLocalDay(new Date(at.getTime() - deps.retentionDays * DAY_MS)),
     )
-    if (blobErrors > 0) {
-      throw new JobError('social_retention_incomplete', { snapshots, blobErrors, usageRows })
-    }
     return { snapshots, usageRows }
   }
 }

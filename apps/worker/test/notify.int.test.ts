@@ -13,7 +13,7 @@ import {
 } from '@scm/core'
 import { loadEnv } from '../src/env'
 import { NOTIFY_QUEUES } from '../src/notify'
-import { createRuntime, memoryBlobStore, type Runtime } from '../src/runtime'
+import { createRuntime, memoryContentStore, type Runtime } from '../src/runtime'
 
 /*
  * The notification jobs end to end on PGlite with pg-boss: an accepted match
@@ -73,7 +73,7 @@ beforeAll(async () => {
       CRAWL_SCHEDULES: 'false',
       NOTIFY_TICK_SECONDS: '1',
     }),
-    { blobs: memoryBlobStore(), channels, now: () => clock, pollingIntervalSeconds: 1 },
+    { blobs: memoryContentStore(), channels, now: () => clock, pollingIntervalSeconds: 1 },
   )
   hostAdmin = await seedUser('hostadmin')
   const guestAdmin = await seedUser('guestadmin')

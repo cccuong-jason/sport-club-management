@@ -435,7 +435,7 @@ export async function outboxStats(db: Database, now: Date = new Date()) {
   return withNotifier(db, async (tx) => {
     const [r] = await tx
       .select({
-        due: sql<number>`count(*) filter (where ${outboxPending.failedAt} is null and ${outboxPending.availableAt} <= ${now})::int`,
+        due: sql<number>`count(*) filter (where ${outboxPending.failedAt} is null and ${outboxPending.availableAt} <= ${now.toISOString()}::timestamptz)::int`,
         parked: sql<number>`count(*) filter (where ${outboxPending.failedAt} is not null)::int`,
         oldestDueAt: sql<Date | null>`min(${outboxPending.availableAt}) filter (where ${outboxPending.failedAt} is null)`,
       })
