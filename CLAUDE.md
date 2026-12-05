@@ -58,7 +58,9 @@ All from the repo root. Node >= 22.12, pnpm 10 (`corepack enable` or `npm i -g p
 | `pnpm test`                                | Unit tests (Vitest) in every workspace.                                                               |
 | `pnpm test:integration`                    | Integration tests against a real Postgres (PGlite in-process; see ADR 0007).                          |
 | `pnpm db:generate`                         | Generate a migration from `packages/core/src/db/schema.ts` (drizzle-kit).                             |
-| `pnpm db:migrate`                          | Apply migrations to `DATABASE_URL`.                                                                   |
+| `pnpm db:migrate`                          | Bootstrap roles/extensions, then apply migrations (`DATABASE_MIGRATION_URL` or `DATABASE_URL`, session mode). |
+| `pnpm db:check` / `pnpm db:bootstrap`      | Report missing extensions, roles, migrations / grant roles to service logins (ADR 0034).              |
+| `pnpm db:export` / `pnpm db:import`        | Move the data to another Postgres + PostGIS (`docs/engineering/deployment.md`).                       |
 | `POSTGRES_PASSWORD=… docker compose up db` | Local Postgres (PostGIS image) on 127.0.0.1:5432.                                                     |
 | `pnpm --filter @scm/worker crawl --area <id> --source osm --dry-run` | One crawl run in-process on an in-memory database; prints the run's counts. |
 | `pnpm e2e`                                 | Playwright + axe against a production build of web (`pnpm build` first).                              |

@@ -6,7 +6,7 @@ import { main } from '../src/cli'
 import { loadEnv } from '../src/env'
 import { bossEnqueuer, scheduleRecrawls } from '../src/queue'
 import { runUntilFinished } from '../src/run'
-import { createRuntime, memoryBlobStore, type Runtime } from '../src/runtime'
+import { createRuntime, memoryContentStore, type Runtime } from '../src/runtime'
 
 /*
  * The worker end to end on PGlite: migrations, pg-boss on the same embedded
@@ -31,7 +31,7 @@ const start = (env: Record<string, string>, fetch: FetchLike, ingestFetch?: Fetc
   createRuntime(loadEnv({ DATABASE_URL: 'pglite://memory', ...env }), {
     fetch,
     ingestFetch,
-    blobs: memoryBlobStore(),
+    blobs: memoryContentStore(),
     limits: { finalizeEverySeconds: 1 },
     pollingIntervalSeconds: 1,
   })

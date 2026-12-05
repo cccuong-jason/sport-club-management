@@ -48,15 +48,24 @@ export function withShareToken<T>(
   })
 }
 
-/** A unique violation, optionally of one named constraint (drizzle wraps the driver error). */
+/**
+ * A unique violation, optionally of one named constraint (drizzle wraps the driver error).
+ * PGlite and node-postgres name the constraint `constraint`, postgres.js `constraint_name`.
+ */
 export function isUniqueViolation(e: unknown, constraint?: string): boolean {
   for (
     let cur: unknown = e;
     cur && typeof cur === 'object';
     cur = (cur as { cause?: unknown }).cause
   ) {
-    const err = cur as { code?: unknown; constraint?: unknown }
-    if (err.code === '23505') return constraint === undefined || err.constraint === constraint
+    const err = cur as { code?: unknown; constraint?: unknown; constraint_name?: unknown }
+    if (err.code === '23505') {
+      return (
+        constraint === undefined ||
+        err.constraint === constraint ||
+        err.constraint_name === constraint
+      )
+    }
   }
   return false
 }

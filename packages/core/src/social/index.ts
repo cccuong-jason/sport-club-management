@@ -10,6 +10,7 @@ import {
 } from '@scm/contract'
 import type { Database, Tx } from '../db/client'
 import { crawlSnapshots } from '../db/crawler-schema'
+import { markUnreferencedBlobs } from '../crawl-retention/repository'
 import {
   socialAccountUsage,
   socialSourceEvents,
@@ -323,11 +324,16 @@ export async function listExpiredSocialSnapshots(
   return rows.map((r) => r.key)
 }
 
-/** Deletes snapshot rows by key; only social sources' rows, whatever keys are passed. */
+/**
+ * Deletes snapshot rows by key; only social sources' rows, whatever keys are passed. Blobs no
+ * row references any more are marked in the same transaction; the crawl_retention job deletes
+ * their bytes after the grace period (ADR 0034: content is shared by sha256, so bytes are never
+ * deleted by snapshot key).
+ */
 export async function deleteSocialSnapshots(db: Database, keys: string[]): Promise<number> {
   if (keys.length === 0) return 0
-  const rows = await withSocialRole(db, 'scm_crawler', (tx) =>
-    tx
+  return withSocialRole(db, 'scm_crawler', async (tx) => {
+    const rows = await tx
       .delete(crawlSnapshots)
       .where(
         and(
@@ -335,9 +341,13 @@ export async function deleteSocialSnapshots(db: Database, keys: string[]): Promi
           inArray(crawlSnapshots.source, [...SOCIAL_SNAPSHOT_SOURCES]),
         ),
       )
-      .returning({ key: crawlSnapshots.key }),
-  )
-  return rows.length
+      .returning({ key: crawlSnapshots.key, sha256: crawlSnapshots.sha256 })
+    await markUnreferencedBlobs(
+      tx,
+      rows.map((r) => r.sha256),
+    )
+    return rows.length
+  })
 }
 
 /** Deletes usage rows of days before `beforeDay` (they only feed today's budget). */

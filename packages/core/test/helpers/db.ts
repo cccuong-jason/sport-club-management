@@ -1,25 +1,43 @@
 import { PGlite } from '@electric-sql/pglite'
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
-import { migrate } from 'drizzle-orm/pglite/migrator'
 import type { Database } from '../../src/db/client'
-import { MIGRATIONS_FOLDER } from '../../src/db/migrate'
+import { migratePglite } from '../../src/db/migrate'
 import { pgliteExtensions } from '../../src/db/pglite'
 import * as schema from '../../src/db/schema'
 import { venues } from '../../src/db/venue-schema'
 import type { ClubContext } from '../../src/domain/context'
+import { createPgTestDb } from './real-pg'
 
 /**
  * Integration tests run on PGlite: real Postgres (WASM) in-process, with the
  * real migrations and RLS policies. The connection user is a superuser, so it
  * plays "migration owner"; repositories switch to scm_app per transaction.
+ *
+ * With TEST_DATABASE_URL set (CI job `integration-postgis`), each call gets a fresh database
+ * on that server instead, cloned from a migrated template (helpers/real-pg.ts).
  */
-export async function createTestDb() {
+export async function createTestDb(): Promise<PgliteTestDb> {
+  const pgUrl = process.env.TEST_DATABASE_URL
+  if (pgUrl) return (await createPgTestDb(pgUrl)) as unknown as PgliteTestDb
   const client = new PGlite({ extensions: await pgliteExtensions() })
+  await client.exec(`set search_path to "$user", public, ${TEST_EXTENSIONS_SCHEMA}`)
   const raw = drizzle(client, { schema })
-  await migrate(raw, { migrationsFolder: MIGRATIONS_FOLDER })
+  // The production path: bootstrap (roles, PostGIS and pg_trgm in their own schema, like
+  // Supabase), migrations, bootstrap again (ADR 0034).
+  await migratePglite(raw as unknown as Database, { extensionsSchema: TEST_EXTENSIONS_SCHEMA })
   const db = raw as unknown as Database
   return { db, raw, client, close: () => client.close() }
+}
+
+/** Extensions schema of test databases: `extensions` (Supabase layout) unless overridden. */
+export const TEST_EXTENSIONS_SCHEMA = process.env.TEST_EXTENSIONS_SCHEMA || 'extensions'
+
+type PgliteTestDb = {
+  db: Database
+  raw: ReturnType<typeof drizzle<typeof schema>>
+  client: PGlite
+  close: () => Promise<void>
 }
 
 export type TestDb = Awaited<ReturnType<typeof createTestDb>>

@@ -1,8 +1,15 @@
+import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { SocialPlatform, type JobName } from '@scm/contract'
 import {
+  blobStoreChoice,
+  BlobStoreConfigError,
   channelsFromEnv,
+  DEFAULT_CRAWL_RETENTION,
   DEFAULT_RETENTION,
+  describeBlobStore,
+  type BlobStoreChoice,
+  type CrawlRetentionConfig,
   JobConfigError,
   parseJobCrons,
   parseJobList,
@@ -42,6 +49,21 @@ const positiveInt = (fallback: number) =>
 const boundedInt = (fallback: number, max: number) =>
   positiveInt(fallback).refine((n) => n <= max, `expected at most ${max}`)
 
+/** A whole number that may be 0 (0 switches a retention step off). */
+const wholeInt = (fallback: number) =>
+  z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      if (v === undefined || v === '') return fallback
+      const n = Number(v)
+      if (!Number.isInteger(n) || n < 0 || n > 100_000) {
+        ctx.addIssue({ code: 'custom', message: 'expected a whole number' })
+        return z.NEVER
+      }
+      return n
+    })
+
 const optionalString = z
   .string()
   .optional()
@@ -69,6 +91,13 @@ const parsed = <T>(parse: (raw: string | undefined) => T) =>
 
 export const WorkerEnv = z.object({
   DATABASE_URL: z.string().regex(/^(postgres(ql)?|pglite):\/\//, 'postgres:// or pglite://'),
+  /** direct | session | transaction, for poolers the URL does not reveal (ADR 0034). */
+  DATABASE_POOL_MODE: z
+    .enum(['direct', 'session', 'transaction', ''])
+    .optional()
+    .transform((v) => v || undefined),
+  /** Refuse to start on missing roles, extensions or migrations (default on). */
+  DB_STARTUP_CHECK: flag(true),
   ANTHROPIC_API_KEY: optionalString,
   ANTHROPIC_MODEL: optionalString,
   GOOGLE_PLACES_API_KEY: optionalString,
@@ -86,6 +115,24 @@ export const WorkerEnv = z.object({
   CRAWL_R2_BUCKET: optionalString,
   CRAWL_R2_ACCESS_KEY_ID: optionalString,
   CRAWL_R2_SECRET_ACCESS_KEY: optionalString,
+  /**
+   * Raw crawl documents by sha256 (ADR 0034): fs, s3 (Supabase Storage S3, R2, MinIO) or
+   * postgres (tests, tiny setups). Unset: s3 when the CRAWL_S3_* (or CRAWL_R2_*) set is
+   * complete, else fs under CRAWL_STORAGE_DIR.
+   */
+  CRAWL_BLOB_STORE: z
+    .enum(['fs', 's3', 'postgres', ''])
+    .optional()
+    .transform((v) => v || undefined),
+  CRAWL_S3_ENDPOINT: optionalUrl,
+  CRAWL_S3_BUCKET: optionalString,
+  CRAWL_S3_ACCESS_KEY_ID: optionalString,
+  CRAWL_S3_SECRET_ACCESS_KEY: optionalString,
+  CRAWL_S3_REGION: optionalString,
+  CRAWL_S3_PREFIX: optionalString,
+  CRAWL_RETENTION_SNAPSHOT_DAYS: wholeInt(DEFAULT_CRAWL_RETENTION.snapshotDays),
+  CRAWL_RETENTION_JOB_KEY_DAYS: wholeInt(DEFAULT_CRAWL_RETENTION.jobKeyDays),
+  CRAWL_RETENTION_BLOB_GRACE_HOURS: wholeInt(DEFAULT_CRAWL_RETENTION.blobGraceHours),
   /** The match deadline sweeper (ADR 0026): on by default. */
   MATCH_SWEEPER: flag(true),
   /** Cron of the sweeper's scan (Asia/Ho_Chi_Minh), five fields. */
@@ -224,6 +271,47 @@ export function retentionConfig(e: WorkerEnv) {
   }
 }
 
+const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
+
+/** Where raw crawl documents go. Throws BlobStoreConfigError naming missing variables. */
+export function crawlBlobChoice(e: WorkerEnv): BlobStoreChoice {
+  return blobStoreChoice(
+    {
+      CRAWL_BLOB_STORE: e.CRAWL_BLOB_STORE,
+      CRAWL_STORAGE_DIR: e.CRAWL_STORAGE_DIR,
+      CRAWL_S3_ENDPOINT: e.CRAWL_S3_ENDPOINT,
+      CRAWL_S3_BUCKET: e.CRAWL_S3_BUCKET,
+      CRAWL_S3_ACCESS_KEY_ID: e.CRAWL_S3_ACCESS_KEY_ID,
+      CRAWL_S3_SECRET_ACCESS_KEY: e.CRAWL_S3_SECRET_ACCESS_KEY,
+      CRAWL_S3_REGION: e.CRAWL_S3_REGION,
+      CRAWL_S3_PREFIX: e.CRAWL_S3_PREFIX,
+      CRAWL_R2_ENDPOINT: e.CRAWL_R2_ENDPOINT,
+      CRAWL_R2_BUCKET: e.CRAWL_R2_BUCKET,
+      CRAWL_R2_ACCESS_KEY_ID: e.CRAWL_R2_ACCESS_KEY_ID,
+      CRAWL_R2_SECRET_ACCESS_KEY: e.CRAWL_R2_SECRET_ACCESS_KEY,
+    },
+    `${REPO_ROOT}.data/crawl`,
+  )
+}
+
+export function crawlRetentionConfig(e: WorkerEnv): CrawlRetentionConfig {
+  return {
+    ...DEFAULT_CRAWL_RETENTION,
+    snapshotDays: e.CRAWL_RETENTION_SNAPSHOT_DAYS,
+    jobKeyDays: e.CRAWL_RETENTION_JOB_KEY_DAYS,
+    blobGraceHours: e.CRAWL_RETENTION_BLOB_GRACE_HOURS,
+  }
+}
+
+function describeSnapshots(e: WorkerEnv): Record<string, string | boolean> {
+  try {
+    return describeBlobStore(crawlBlobChoice(e))
+  } catch (err) {
+    if (err instanceof BlobStoreConfigError) return { kind: 'invalid', code: err.code }
+    throw err
+  }
+}
+
 /** What is configured, safe to print. */
 export function describeConfig(e: WorkerEnv) {
   return {
@@ -233,7 +321,7 @@ export function describeConfig(e: WorkerEnv) {
     ingest: Boolean(e.INGEST_URL),
     ingestToken: Boolean(e.INTERNAL_SERVICE_TOKEN),
     respectRobots: e.CRAWLER_RESPECT_ROBOTS,
-    snapshots: e.CRAWL_R2_BUCKET ? 'r2' : 'disk',
+    snapshots: describeSnapshots(e),
     matchSweeper: e.MATCH_SWEEPER,
     venueMessenger: Boolean(e.ZALO_ZNS_ACCESS_TOKEN),
     limits: {
@@ -246,6 +334,7 @@ export function describeConfig(e: WorkerEnv) {
     jobsDisabled: jobSwitches(e).disabled,
     jobCrons: e.JOB_CRONS,
     retention: { ...retentionConfig(e), archive: e.RETENTION_ARCHIVE },
+    crawlRetention: crawlRetentionConfig(e),
     inquiryAgent: e.INQUIRY_AGENT,
     inquiryAgentKillSwitch: e.INQUIRY_AGENT_KILL_SWITCH,
     zaloPersonalCredentials: hasZaloCredentials(e),

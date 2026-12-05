@@ -4,7 +4,7 @@ import type { VenueCandidate } from '@scm/contract'
 import { isCrawlError } from '@scm/crawler'
 import { describeConfig, loadEnv } from './env'
 import { runUntilFinished } from './run'
-import { createRuntime, memoryBlobStore } from './runtime'
+import { createRuntime, memoryContentStore } from './runtime'
 
 /*
  * pnpm --filter @scm/worker crawl --area <id> --source <source> [--dry-run]
@@ -148,10 +148,13 @@ export async function main(
     return 2
   }
 
-  const described = { ...describeConfig(config), ...(dryRun ? { snapshots: 'memory' } : {}) }
+  const described = {
+    ...describeConfig(config),
+    ...(dryRun ? { snapshots: { kind: 'memory' } } : {}),
+  }
   io.err(`${JSON.stringify({ event: 'config', ...described })}\n`)
   const rt = await createRuntime(config, {
-    blobs: dryRun ? memoryBlobStore() : undefined,
+    blobs: dryRun ? memoryContentStore() : undefined,
     // The CLI works the queue itself: check for the end of the run often.
     limits: { finalizeEverySeconds: 1 },
     pollingIntervalSeconds: 1,

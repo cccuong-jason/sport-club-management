@@ -1,10 +1,16 @@
 import { serve } from '@hono/node-server'
 import {
-  createDatabase,
+  assertDatabaseReady,
+  connectPostgres,
+  DatabaseStartupError,
+  databaseRunner,
+  describeConnection,
+  formatProblems,
   messengerFromEnv,
   smsFromEnv,
   smsOtpSender,
   smsWebhookToken,
+  startupCheckEnabled,
   venueTruthObservationSink,
   type Database,
 } from '@scm/core'
@@ -15,13 +21,33 @@ import { initObservability } from './observability'
 
 await initObservability()
 
+/**
+ * The API keeps all database state inside transactions, so a transaction pooler (Supabase
+ * port 6543) is fine; prepared statements are off there (ADR 0034). At start it checks its
+ * roles, the extensions and the migrations, and refuses to serve on a problem
+ * (DB_STARTUP_CHECK=false skips the check).
+ */
 async function database(url: string | undefined): Promise<Database | null> {
   if (!url) return null
+  let db: Database
   if (url.startsWith('pglite://')) {
     const { createPgliteDatabase } = await import('@scm/core/pglite')
-    return createPgliteDatabase(url)
+    db = await createPgliteDatabase(url)
+  } else {
+    const conn = connectPostgres(url)
+    console.log(`api: database ${JSON.stringify(describeConnection(conn.info))}`)
+    db = conn.db
   }
-  return createDatabase(url)
+  if (startupCheckEnabled(process.env.DB_STARTUP_CHECK)) {
+    try {
+      await assertDatabaseReady(databaseRunner(db), { services: ['api'] })
+    } catch (e) {
+      if (!(e instanceof DatabaseStartupError)) throw e
+      for (const p of formatProblems(e.problems)) console.error(`api: database ${p}`)
+      process.exit(1)
+    }
+  }
+  return db
 }
 
 const db = await database(process.env.DATABASE_URL)

@@ -10,11 +10,10 @@ import {
   reserveCrawlPage,
   reserveCrawlTokens,
   reserveHostSlot,
-  saveCrawlSnapshot,
+  saveCrawlSnapshots,
   settleCrawlTokens,
 } from '@scm/core/crawler'
-import type { Storage } from '@scm/core'
-import type { BlobStore, CrawlStore, HostLimiter } from '@scm/crawler'
+import type { CrawlStore, HostLimiter } from '@scm/crawler'
 
 /** The crawler's run log, snapshots and job keys in Postgres (role scm_crawler). */
 export function pgCrawlStore(db: Database): CrawlStore {
@@ -41,7 +40,7 @@ export function pgCrawlStore(db: Database): CrawlStore {
     reserveTokens: (id, estimate) => reserveCrawlTokens(db, id, estimate),
     settleTokens: (id, s) => settleCrawlTokens(db, id, s),
     finishRun: (id, status, reason) => finishCrawlRun(db, id, status, reason ?? null),
-    saveSnapshot: (meta) => saveCrawlSnapshot(db, meta),
+    saveSnapshots: (list) => saveCrawlSnapshots(db, list),
     getSnapshot: (key) => getCrawlSnapshot(db, key),
     isJobDone: (key) => isCrawlJobDone(db, key),
     markJobDone: (input) => markCrawlJobDone(db, input),
@@ -51,12 +50,4 @@ export function pgCrawlStore(db: Database): CrawlStore {
 /** Per-host pacing shared by every worker process on the same database. */
 export function pgHostLimiter(db: Database): HostLimiter {
   return { reserve: (host, intervalMs) => reserveHostSlot(db, host, intervalMs) }
-}
-
-export function storageBlobStore(storage: Storage): BlobStore {
-  return {
-    put: (k, b, t) => storage.put(k, b, t),
-    get: (k) => storage.get(k),
-    delete: (k) => storage.delete(k),
-  }
 }

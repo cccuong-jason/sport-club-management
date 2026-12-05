@@ -1,5 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite'
 import type { Database } from './client'
+import { DEFAULT_EXTENSIONS_SCHEMA } from './portability/roles'
 import * as schema from './schema'
 
 /**
@@ -27,6 +28,9 @@ export async function openPglite(url: string): Promise<{ db: Database; client: P
     await mkdir(path, { recursive: true })
     client = new PGlite(path, { extensions })
   }
+  // Supabase layout (ADR 0034): extensions may live in their own schema; the bootstrap in
+  // migratePglite creates them there. A schema missing from search_path is ignored.
+  await client.exec(`set search_path to "$user", public, ${DEFAULT_EXTENSIONS_SCHEMA}`)
   return { db: drizzle(client, { schema }) as unknown as Database, client }
 }
 

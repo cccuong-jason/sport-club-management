@@ -46,6 +46,73 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:integration
 
+  integration-postgis:
+    # Real Postgres 17 + PostGIS shaped like Supabase (ADR 0034): PostGIS in an `extensions`
+    # schema, a non-superuser owner, the Data API roles. Bootstrap + migrations + checks, the
+    # core integration suite, then an export from it and an import into a database with
+    # PostGIS in public, verified table by table.
+    name: integration (PostGIS, Supabase layout)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_PASSWORD: ci-superuser
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s
+          --health-retries 30
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: ci-superuser
+      OWNER_URL: postgres://scm_owner:ci-owner@localhost:5432
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: PostgreSQL 17 client tools
+        run: |
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Shape the server like Supabase
+        run: psql -v ON_ERROR_STOP=1 -f .github/ci/supabase-like.sql
+      - name: Bootstrap, migrate, check (as the non-superuser owner)
+        env:
+          DATABASE_URL: ${{ env.OWNER_URL }}/scm
+        run: |
+          pnpm db:migrate
+          pnpm db:migrate
+          pnpm db:check
+      - name: Core integration tests on PostGIS
+        env:
+          TEST_DATABASE_URL: ${{ env.OWNER_URL }}/postgres
+        run: pnpm --filter @scm/core test:integration
+      - name: Seed, export, import into PostGIS-in-public, verify
+        env:
+          DATABASE_URL: ${{ env.OWNER_URL }}/scm
+          IMPORT_DATABASE_URL: ${{ env.OWNER_URL }}/scm_target
+        run: |
+          pnpm --filter @scm/core venues:seed
+          pnpm db:export --out "$RUNNER_TEMP/scm-dump" --with-queue
+          pnpm db:import --from "$RUNNER_TEMP/scm-dump"
+          DATABASE_URL="$IMPORT_DATABASE_URL" pnpm db:check
+          .github/ci/compare-venues.sh "$DATABASE_URL" "$IMPORT_DATABASE_URL"
+      - name: Crawl data at scale (100k-row benchmark, numbers in the job summary)
+        env:
+          BENCH_DATABASE_URL: ${{ env.OWNER_URL }}/scm_bench
+        run: |
+          psql -v ON_ERROR_STOP=1 -c 'create database scm_bench owner scm_owner'
+          pnpm --filter @scm/core --silent bench:crawl > "$RUNNER_TEMP/bench.json"
+          { echo '### Crawl data at scale (PostGIS 17)'; echo '```json'; cat "$RUNNER_TEMP/bench.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/bench.json"
+
   e2e:
     name: e2e (Playwright + axe)
     runs-on: ubuntu-latest

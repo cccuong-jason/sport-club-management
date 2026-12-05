@@ -20,7 +20,11 @@
     "check:vietnamese": "node scripts/check-no-vietnamese.mjs",
     "verify": "prettier --check . && node scripts/check-no-vietnamese.mjs && turbo run typecheck lint test build size --output-logs=errors-only",
     "db:migrate": "pnpm --filter @scm/core db:migrate",
-    "db:generate": "pnpm --filter @scm/core db:generate"
+    "db:generate": "pnpm --filter @scm/core db:generate",
+    "db:bootstrap": "pnpm --filter @scm/core db:bootstrap",
+    "db:check": "pnpm --filter @scm/core db:check",
+    "db:export": "pnpm --filter @scm/core db:export",
+    "db:import": "pnpm --filter @scm/core db:import"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

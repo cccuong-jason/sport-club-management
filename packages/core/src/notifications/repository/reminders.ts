@@ -1,5 +1,5 @@
 import { DomainEventCode } from '@scm/contract'
-import { and, asc, eq, lte, sql } from 'drizzle-orm'
+import { and, asc, eq, lt, lte } from 'drizzle-orm'
 import type { Database } from '../../db/client'
 import { scheduledReminders } from '../../db/notification-schema'
 import { fireDecision, type FireDecision } from '../domain/reminders'
@@ -86,12 +86,7 @@ export async function upcomingReminders(db: Database, until: Date, limit = 1000)
     tx
       .select({ id: scheduledReminders.id, fireAt: scheduledReminders.fireAt })
       .from(scheduledReminders)
-      .where(
-        and(
-          eq(scheduledReminders.status, 'scheduled'),
-          sql`${scheduledReminders.fireAt} < ${until}`,
-        ),
-      )
+      .where(and(eq(scheduledReminders.status, 'scheduled'), lt(scheduledReminders.fireAt, until)))
       .orderBy(asc(scheduledReminders.fireAt))
       .limit(limit),
   )

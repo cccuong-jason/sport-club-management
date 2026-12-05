@@ -63,7 +63,7 @@ beforeEach(async () => {
 describe('registration', () => {
   test('every job gets a row with its effective definition', async () => {
     const rows = await t.raw.select().from(scheduledJobs)
-    expect(rows).toHaveLength(12)
+    expect(rows).toHaveLength(13)
     const r = await row('retention')
     expect(r).toMatchObject({ enabled: false, cron: '30 3 * * *', timezone: 'Asia/Ho_Chi_Minh' })
     expect(r.registeredAt.toISOString()).toBe(T0.toISOString())
@@ -342,7 +342,7 @@ describe('listJobStatus', () => {
     await lease('venue_truth_recompute', 'w9', at(250), 600)
     const list = await listJobStatus(t.db, { now: at(260), runs: 2 })
     const by = Object.fromEntries(list.map((j) => [j.job, j]))
-    expect(list).toHaveLength(12)
+    expect(list).toHaveLength(13)
     expect(by.match_sweep).toMatchObject({
       health: 'ok',
       running: null,
@@ -399,8 +399,8 @@ describe('listJobStatus', () => {
   })
 
   test('the runs option is clamped to 0..50', async () => {
-    await expect(listJobStatus(t.db, { now: at(0), runs: -3 })).resolves.toHaveLength(12)
-    await expect(listJobStatus(t.db, { now: at(0), runs: 500 })).resolves.toHaveLength(12)
+    await expect(listJobStatus(t.db, { now: at(0), runs: -3 })).resolves.toHaveLength(13)
+    await expect(listJobStatus(t.db, { now: at(0), runs: 500 })).resolves.toHaveLength(13)
   })
 })
 

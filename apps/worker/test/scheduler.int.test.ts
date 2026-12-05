@@ -2,6 +2,8 @@ import { PgBoss, fromPglite } from 'pg-boss'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import type { JobName } from '@scm/contract'
 import {
+  DEFAULT_CRAWL_RETENTION,
+  memoryContentStore,
   acquireJobLease,
   cleanupRateLimitBuckets,
   effectiveJobs,
@@ -394,6 +396,8 @@ describe('core job handlers', () => {
         maxBatches: 2,
       },
       archive,
+      crawlRetention: DEFAULT_CRAWL_RETENTION,
+      blobs: memoryContentStore(),
       kick: async (j) => {
         kicked.push(j)
       },
@@ -417,6 +421,13 @@ describe('core job handlers', () => {
     advance(3 * 60_000)
     expect(await h.rate_limit_cleanup(ctx)).toEqual({ deleted: 1 })
     expect(await cleanupRateLimitBuckets(db, { now: clock })).toEqual({ deleted: 0 })
+    expect(await h.crawl_retention(ctx)).toEqual({
+      snapshotsDeleted: 0,
+      blobsMarked: 0,
+      blobsDeleted: 0,
+      blobMarksCleared: 0,
+      jobKeysDeleted: 0,
+    })
   })
 })
 

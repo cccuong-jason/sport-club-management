@@ -12,7 +12,7 @@ import {
 import type { ConversationReader, FetchLike } from '@scm/crawler'
 import { loadEnv } from '../src/env'
 import { AGENT_ACTOR, agentReader, inquiryAgent } from '../src/inquiry-agent'
-import { createRuntime, memoryBlobStore, type Runtime } from '../src/runtime'
+import { createRuntime, memoryContentStore, type Runtime } from '../src/runtime'
 import { runVerificationTick, VERIFICATION_ACTOR } from '../src/verification'
 import { fakeZcaSession } from './zca-fake'
 
@@ -48,7 +48,7 @@ async function boot(
   const events: Record<string, unknown>[] = []
   rt = await createRuntime(loadEnv({ DATABASE_URL: 'pglite://memory', ...env }), {
     fetch: noNetwork,
-    blobs: memoryBlobStore(),
+    blobs: memoryContentStore(),
     messenger: fakeMessenger({ idPrefix: 'zns' }),
     pollingIntervalSeconds: 1,
     now: () => NOON,
@@ -174,7 +174,7 @@ describe('runtime wiring', () => {
     for (const e of [...a.events, ...b.events, ...c.events]) {
       expect(JSON.stringify(e)).not.toContain('not-real')
     }
-  })
+  }, 180_000) // three runtime boots, each migrating a fresh database
 
   test('on with credentials: the listener starts, the scheduler runs the tick, stop is clean', async () => {
     const fake = fakeZcaSession()

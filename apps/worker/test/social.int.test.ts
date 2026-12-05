@@ -11,15 +11,10 @@ import {
   takeSocialNavigation,
 } from '@scm/core'
 import { getCrawlSnapshot, listCrawlRuns } from '@scm/core/crawler'
-import {
-  fakeBrowserDriver,
-  memoryBlobStore,
-  type BlobStore,
-  type FakePage,
-  type FetchLike,
-} from '@scm/crawler'
+import { DEFAULT_CRAWL_RETENTION, runCrawlRetention } from '@scm/core'
+import { fakeBrowserDriver, memoryBlobStore, type FakePage, type FetchLike } from '@scm/crawler'
 import { loadEnv } from '../src/env'
-import { createRuntime, type Runtime } from '../src/runtime'
+import { createRuntime, memoryContentStore, type Runtime } from '../src/runtime'
 import { pgSocialState, socialCrawl, socialRetentionHandler } from '../src/social'
 
 /*
@@ -89,7 +84,7 @@ async function boot(
     return Response.json({ venueId: `v${posted.length}`, outcome: 'created' })
   }
   const driver = browser()
-  const blobs = memoryBlobStore()
+  const blobs = memoryContentStore()
   const events: Record<string, unknown>[] = []
   rt = await createRuntime(
     loadEnv({
@@ -311,31 +306,37 @@ describe('social crawl tick on PGlite', () => {
 })
 
 describe('social snapshot retention on PGlite', () => {
-  async function seed(r: Runtime, blobs: BlobStore, key: string, source: string, ageDays: number) {
-    await blobs.put(key, new TextEncoder().encode('<html></html>'), 'text/html')
-    await r.store.saveSnapshot({
-      key,
-      runId: null,
-      source: source as 'osm',
-      sourceRef: key,
-      url: null,
-      kind: 'social-raw',
-      contentType: 'text/html',
-      byteSize: 13,
-      sha256: 'x'.repeat(64),
-      httpStatus: 200,
-      fetchedAt: new Date(NOON.getTime() - ageDays * DAY).toISOString(),
-      publishedAt: null,
-      related: [],
-    })
+  const html = (key: string) => new TextEncoder().encode(`<html>${key}</html>`)
+
+  async function seed(r: Runtime, key: string, source: string, ageDays: number, body = key) {
+    const bytes = html(body)
+    const { sha256 } = await r.blobs.put(bytes)
+    await r.store.saveSnapshots([
+      {
+        key,
+        runId: null,
+        source: source as 'osm',
+        sourceRef: key,
+        url: null,
+        kind: 'social-raw',
+        contentType: 'text/html',
+        byteSize: bytes.byteLength,
+        sha256,
+        httpStatus: 200,
+        fetchedAt: new Date(NOON.getTime() - ageDays * DAY).toISOString(),
+        publishedAt: null,
+        related: [],
+      },
+    ])
+    return sha256
   }
 
-  test('deletes social snapshots past the window, blob and row; keeps others and recent ones', async () => {
+  test('deletes social snapshot rows past the window and marks their blobs; crawl_retention collects the bytes', async () => {
     const { rt, blobs } = await boot({ SOCIAL_CRAWL: 'false' })
-    await seed(rt, blobs, 'crawl/facebook-page/old.html', 'facebook_page', 31)
-    await seed(rt, blobs, 'crawl/tiktok/old.html', 'tiktok', 45)
-    await seed(rt, blobs, 'crawl/facebook-page/new.html', 'facebook_page', 29)
-    await seed(rt, blobs, 'crawl/osm/old.html', 'osm', 400)
+    const fbOld = await seed(rt, 'crawl/facebook-page/old.html', 'facebook_page', 31)
+    const ttOld = await seed(rt, 'crawl/tiktok/old.html', 'tiktok', 45)
+    await seed(rt, 'crawl/facebook-page/new.html', 'facebook_page', 29)
+    const osmOld = await seed(rt, 'crawl/osm/old.html', 'osm', 400)
     await takeSocialNavigation(rt.db, {
       platform: 'facebook',
       localDay: '2026-10-01',
@@ -354,21 +355,30 @@ describe('social snapshot retention on PGlite', () => {
       result: { snapshots: 2, usageRows: 1 },
     })
     expect(await getCrawlSnapshot(rt.db, 'crawl/facebook-page/old.html')).toBeNull()
-    expect(await blobs.get('crawl/facebook-page/old.html')).toBeNull()
-    expect(await blobs.get('crawl/tiktok/old.html')).toBeNull()
     expect(await getCrawlSnapshot(rt.db, 'crawl/facebook-page/new.html')).not.toBeNull()
     expect(await getCrawlSnapshot(rt.db, 'crawl/osm/old.html')).not.toBeNull()
-    expect(await blobs.get('crawl/osm/old.html')).not.toBeNull()
+    // Bytes stay until the grace period of the mark has passed.
+    expect(await blobs.has(fbOld)).toBe(true)
     // Idempotent.
     expect(await rt.scheduler.execute('social_retention')).toMatchObject({
       result: { snapshots: 0, usageRows: 0 },
     })
+    // crawl_retention (snapshot expiry off) collects marks once they are a day old.
+    const collected = await runCrawlRetention(rt.db, {
+      now: new Date(Date.now() + 25 * 3_600_000),
+      config: { ...DEFAULT_CRAWL_RETENTION, snapshotDays: 0, jobKeyDays: 0 },
+      blobs,
+    })
+    expect(collected).toMatchObject({ blobsDeleted: 2 })
+    expect(await blobs.has(fbOld)).toBe(false)
+    expect(await blobs.has(ttOld)).toBe(false)
+    expect(await blobs.has(osmOld)).toBe(true)
   })
 
   test('works in batches until the window is empty; stops when the lease is lost', async () => {
-    const { rt, blobs } = await boot({ SOCIAL_CRAWL: 'false' })
-    for (let i = 0; i < 5; i++) await seed(rt, blobs, `crawl/tiktok/b${i}.html`, 'tiktok', 40 + i)
-    const handler = socialRetentionHandler({ db: rt.db, blobs, retentionDays: 30, batchSize: 2 })
+    const { rt } = await boot({ SOCIAL_CRAWL: 'false' })
+    for (let i = 0; i < 5; i++) await seed(rt, `crawl/tiktok/b${i}.html`, 'tiktok', 40 + i)
+    const handler = socialRetentionHandler({ db: rt.db, retentionDays: 30, batchSize: 2 })
     const lost = new AbortController()
     lost.abort()
     const ctx = { now: () => NOON, log: () => {} }
@@ -379,27 +389,21 @@ describe('social snapshot retention on PGlite', () => {
     })
   })
 
-  test('a blob that cannot be deleted keeps its row and fails the run for a retry', async () => {
-    const inner = memoryBlobStore()
-    const blobs: BlobStore = {
-      ...inner,
-      delete: async (key) => {
-        if (key.endsWith('stuck.html')) throw new Error('storage down')
-        await inner.delete?.(key)
-      },
-    }
-    const { rt } = await boot(
-      { SOCIAL_CRAWL: 'false', SOCIAL_SNAPSHOT_RETENTION_DAYS: '7' },
-      { blobs },
-    )
-    await seed(rt, blobs, 'crawl/facebook-page/stuck.html', 'facebook_page', 8)
-    await seed(rt, blobs, 'crawl/facebook-page/gone.html', 'facebook_page', 9)
+  test('bytes another snapshot still names are not marked', async () => {
+    const { rt } = await boot({ SOCIAL_CRAWL: 'false', SOCIAL_SNAPSHOT_RETENTION_DAYS: '7' })
+    const shared = await seed(rt, 'crawl/facebook-page/a.html', 'facebook_page', 8, 'same page')
+    await seed(rt, 'crawl/facebook-page/b.html', 'facebook_page', 1, 'same page')
     expect(await rt.scheduler.execute('social_retention')).toMatchObject({
-      status: 'failed',
-      errorCode: 'social_retention_incomplete',
-      result: { snapshots: 1, blobErrors: 1 },
+      status: 'succeeded',
+      result: { snapshots: 1 },
     })
-    expect(await getCrawlSnapshot(rt.db, 'crawl/facebook-page/stuck.html')).not.toBeNull()
-    expect(await getCrawlSnapshot(rt.db, 'crawl/facebook-page/gone.html')).toBeNull()
+    // A collection run long after the grace period keeps the shared bytes.
+    const collected = await runCrawlRetention(rt.db, {
+      now: new Date(Date.now() + 48 * 3_600_000),
+      config: { ...DEFAULT_CRAWL_RETENTION, snapshotDays: 0, jobKeyDays: 0 },
+      blobs: rt.blobs,
+    })
+    expect(collected).toMatchObject({ blobsMarked: 0, blobsDeleted: 0, blobMarksCleared: 0 })
+    expect(await rt.blobs.has(shared)).toBe(true)
   })
 })

@@ -18,7 +18,7 @@ import {
   MatchResultInput as MatchResultInputSchema,
   CheckinInput as CheckinInputSchema,
 } from '@scm/contract'
-import { and, asc, desc, eq, inArray, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, ne, or, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import { clubs } from '../../db/schema'
 import { venues } from '../../db/venue-schema'
@@ -607,7 +607,7 @@ export async function listOpenMatchPosts(
           eq(matchPosts.status, 'open'),
           eq(matchPosts.visibility, 'public'),
           ne(matchPosts.clubId, ctx.clubId),
-          sql`${matchPosts.startsAt} > ${now}`,
+          gt(matchPosts.startsAt, now),
         ),
       )
       .orderBy(asc(matchPosts.startsAt))

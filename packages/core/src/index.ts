@@ -6,9 +6,16 @@ export * from './matches/repository'
 export * from './matches/sweeper'
 export * from './matches/venue-sink'
 export { withClub, withUser, type Database, type Tx } from './db/client'
-export { createDatabase } from './db/postgres'
+export {
+  connectPostgres,
+  createDatabase,
+  openSingleConnection,
+  type CreateDatabaseOptions,
+} from './db/postgres'
+export * from './db/portability'
 export * as schema from './db/schema'
 export * from './storage'
+export * from './blobs'
 export * from './venue-truth'
 export * from './discovery'
 export * as discoverySchema from './db/schema-discovery'
@@ -20,6 +27,7 @@ export * as venueSchema from './db/venue-schema'
 export * from './notifications'
 export * from './sms'
 export * from './ops'
+export * from './crawl-retention'
 export * as opsSchema from './db/schema-ops'
 export * from './inquiry-agent'
 export * as inquiryAgentSchema from './db/inquiry-agent-schema'

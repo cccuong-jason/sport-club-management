@@ -126,6 +126,15 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: true,
     catchUp: true,
   },
+  // Crawl data at scale (ADR 0034): snapshot retention, blob collection, job keys.
+  crawl_retention: {
+    name: 'crawl_retention',
+    cron: '15 4 * * *',
+    staleAfterSeconds: 26 * HOUR,
+    leaseTtlSeconds: 30 * MINUTE,
+    logNoop: true,
+    catchUp: true,
+  },
 }
 
 export const JOB_NAMES = JobName.options

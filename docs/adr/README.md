@@ -38,6 +38,7 @@ supersedes the old one and update the old one's status line.
 | 0031 | [One scheduler, ops jobs, a shared rate limiter, and result-free pitch fees](0031-scheduler-ops-and-result-free-fees.md) | Accepted |
 | 0032 | [Venue inquiry agent over a personal Zalo account](0032-zalo-inquiry-agent.md) | Accepted |
 | 0033 | [Social sources (Facebook, TikTok) through a headless browser](0033-social-sources-headless-browser.md) | Accepted |
+| 0034 | [Storage portability and crawl data at scale](0034-storage-portability-and-crawl-scale.md) | Accepted |
 
 Template:
 

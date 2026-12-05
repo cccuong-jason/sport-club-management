@@ -22,7 +22,12 @@
     "db:migrate": "tsx --env-file-if-exists=../../.env.local scripts/migrate.ts",
     "venues:recompute": "tsx --env-file-if-exists=../../.env.local scripts/venues.ts recompute",
     "venues:seed": "tsx --env-file-if-exists=../../.env.local scripts/venues.ts seed",
-    "discovery:refresh": "tsx --env-file-if-exists=../../.env.local scripts/discovery.ts"
+    "discovery:refresh": "tsx --env-file-if-exists=../../.env.local scripts/discovery.ts",
+    "db:bootstrap": "tsx --env-file-if-exists=../../.env.local scripts/db-bootstrap.ts",
+    "db:check": "tsx --env-file-if-exists=../../.env.local scripts/db-check.ts",
+    "db:export": "tsx --env-file-if-exists=../../.env.local scripts/db-export.ts",
+    "db:import": "tsx --env-file-if-exists=../../.env.local scripts/db-import.ts",
+    "bench:crawl": "tsx scripts/bench-crawl.ts"
   },
   "dependencies": {
     "@scm/contract": "workspace:*",

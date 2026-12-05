@@ -301,19 +301,49 @@ export async function finishCrawlRun(
 
 /** Records a snapshot; the same content seen again only refreshes last_seen_at. */
 export async function saveCrawlSnapshot(db: Database, s: SnapshotMeta): Promise<void> {
-  await withCrawler(db, (tx) =>
-    tx
+  await saveCrawlSnapshots(db, [s])
+}
+
+/**
+ * Upserts snapshot rows in one statement (a page and its images). The first fetch of these
+ * bytes under this reference is kept; the run and last_seen_at move forward.
+ *
+ * In the same transaction, any garbage-collection mark of their blobs is removed (ADR 0034).
+ * The DELETE waits on the row lock a running collection holds on the mark, so a blob is either
+ * deleted before this snapshot commits (and the caller's put() that follows uploads it again)
+ * or not deleted at all. Callers write the bytes only after this returns.
+ */
+export async function saveCrawlSnapshots(
+  db: Database,
+  list: readonly SnapshotMeta[],
+): Promise<void> {
+  if (list.length === 0) return
+  // One row per key (ON CONFLICT cannot touch a row twice); the first occurrence wins.
+  const byKey = new Map<string, SnapshotMeta>()
+  for (const s of list) if (!byKey.has(s.key)) byKey.set(s.key, s)
+  const rows = [...byKey.values()]
+  const shas = [...new Set(rows.map((s) => s.sha256))]
+  await withCrawler(db, async (tx) => {
+    await tx.execute(
+      sql`delete from crawl_blob_gc where sha256 in (${sql.join(
+        shas.map((x) => sql`${x}`),
+        sql`, `,
+      )})`,
+    )
+    await tx
       .insert(crawlSnapshots)
-      .values({
-        ...s,
-        fetchedAt: new Date(s.fetchedAt),
-        publishedAt: s.publishedAt ? new Date(s.publishedAt) : null,
-      })
+      .values(
+        rows.map((s) => ({
+          ...s,
+          fetchedAt: new Date(s.fetchedAt),
+          publishedAt: s.publishedAt ? new Date(s.publishedAt) : null,
+        })),
+      )
       .onConflictDoUpdate({
         target: crawlSnapshots.key,
-        set: { lastSeenAt: sql`now()`, runId: s.runId },
-      }),
-  )
+        set: { lastSeenAt: sql`now()`, runId: sql`excluded.run_id` },
+      })
+  })
 }
 
 export async function getCrawlSnapshot(db: Database, key: string): Promise<SnapshotMeta | null> {

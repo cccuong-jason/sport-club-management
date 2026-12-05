@@ -1,14 +1,21 @@
-import { fileURLToPath } from 'node:url'
 import { PgBoss, fromPglite } from 'pg-boss'
 import type { JobName } from '@scm/contract'
 import {
+  assertDatabaseReady,
+  assertSessionConnection,
   channelsFromEnv,
-  createDatabase,
+  classifyDatabaseUrl,
+  connectPostgres,
+  contentStoreFor,
+  databaseRunner,
+  describeConnection,
   effectiveJobs,
-  localStorage,
+  memoryContentStore,
   messengerFromEnv,
-  s3Storage,
+  openSingleConnection,
+  pgContentStore,
   type ChannelRegistry,
+  type ContentStore,
   type Database,
   type RetentionArchive,
   type VenueMessenger,
@@ -28,17 +35,21 @@ import {
   dryRunSink,
   httpIngestSink,
   loadAreas,
-  memoryBlobStore,
   rulesExtractor,
   SEARCH_KEYWORDS,
   userAgent,
-  type BlobStore,
   type BrowserDriver,
   type FetchLike,
   type IngestSink,
   type PipelineLimits,
 } from '@scm/crawler'
-import { jobSwitches, retentionConfig, type WorkerEnv } from './env'
+import {
+  crawlBlobChoice,
+  crawlRetentionConfig,
+  jobSwitches,
+  retentionConfig,
+  type WorkerEnv,
+} from './env'
 import { agentReader, startInquiryAgent } from './inquiry-agent'
 import { coreJobHandlers, retentionArchiveFromEnv } from './jobs'
 import { startMatchItems } from './match-sweeper'
@@ -46,7 +57,7 @@ import { notifyHandlers, startNotifications } from './notify'
 import { bossEnqueuer, createQueues, registerWorkers } from './queue'
 import { createScheduler } from './scheduler'
 import { socialCrawl, socialRetentionHandler } from './social'
-import { pgCrawlStore, pgHostLimiter, storageBlobStore } from './store'
+import { pgCrawlStore, pgHostLimiter } from './store'
 import { replyInterpreter, verificationHandler } from './verification'
 import { loadZaloCredentials, type ZaloCredentials } from './zalo/credentials'
 import type { ZcaSession } from './zalo/transport'
@@ -58,8 +69,8 @@ export type RuntimeOptions = {
   ingestFetch?: FetchLike
   /** Fetch for the Anthropic API. */
   anthropicFetch?: typeof fetch
-  /** Snapshot store; default from env (R2 or disk), in memory for dry runs. */
-  blobs?: BlobStore
+  /** Raw crawl documents; default from env (CRAWL_BLOB_STORE), in memory for dry runs. */
+  blobs?: ContentStore
   limits?: Partial<PipelineLimits>
   /** Install the scheduler's cron entries (long-running worker only). */
   schedules?: boolean
@@ -85,8 +96,6 @@ export type RuntimeOptions = {
   log?: (event: Record<string, unknown>) => void
 }
 
-const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
-
 /** Raised as a job's outcome when a real run has nowhere to send candidates. */
 const notConfiguredSink: IngestSink = {
   async ingest() {
@@ -94,40 +103,43 @@ const notConfiguredSink: IngestSink = {
   },
 }
 
-function snapshotStore(env: WorkerEnv): BlobStore {
-  const { CRAWL_R2_ENDPOINT, CRAWL_R2_BUCKET, CRAWL_R2_ACCESS_KEY_ID, CRAWL_R2_SECRET_ACCESS_KEY } =
-    env
-  if (
-    CRAWL_R2_ENDPOINT &&
-    CRAWL_R2_BUCKET &&
-    CRAWL_R2_ACCESS_KEY_ID &&
-    CRAWL_R2_SECRET_ACCESS_KEY
-  ) {
-    // A private bucket: snapshots are evidence, never served to users.
-    return storageBlobStore(
-      s3Storage({
-        endpoint: CRAWL_R2_ENDPOINT,
-        bucket: CRAWL_R2_BUCKET,
-        accessKeyId: CRAWL_R2_ACCESS_KEY_ID,
-        secretAccessKey: CRAWL_R2_SECRET_ACCESS_KEY,
-        publicBaseUrl: CRAWL_R2_ENDPOINT,
-      }),
-    )
-  }
-  return storageBlobStore(localStorage(env.CRAWL_STORAGE_DIR ?? `${REPO_ROOT}.data/crawl`))
+/** The content store for raw crawl documents (ADR 0034), from CRAWL_BLOB_STORE. */
+function crawlContentStore(env: WorkerEnv, db: Database): ContentStore {
+  const choice = crawlBlobChoice(env)
+  return choice.kind === 'postgres' ? pgContentStore(db) : contentStoreFor(choice)
 }
 
-async function openDatabase(url: string): Promise<{ db: Database; boss: PgBoss }> {
+/**
+ * Opens the database and checks it before anything writes (ADR 0034): the worker needs a
+ * session connection (pg-boss, long jobs), its roles, reachable extensions and current
+ * migrations. DB_STARTUP_CHECK=false skips the checks (never the session rule).
+ */
+async function openDatabase(
+  env: WorkerEnv,
+  log: (event: Record<string, unknown>) => void,
+): Promise<{ db: Database; boss: PgBoss }> {
+  const url = env.DATABASE_URL
+  const info = classifyDatabaseUrl(url, env.DATABASE_POOL_MODE)
+  assertSessionConnection(info, 'worker')
+  log({ event: 'database', ...describeConnection(info) })
   if (url.startsWith('pglite://')) {
     // One embedded database for app tables and the queue, on PGlite's single connection.
     const { db, client } = await openPglite(url)
     await migratePglite(db)
+    if (env.DB_STARTUP_CHECK)
+      await assertDatabaseReady(databaseRunner(db), { services: ['worker'] })
     return { db, boss: new PgBoss({ db: fromPglite(client), backend: 'pglite' }) }
   }
-  return {
-    db: createDatabase(url, { max: 5 }),
-    boss: new PgBoss({ connectionString: url, max: 5 }),
+  const { db } = connectPostgres(url, { max: 5, poolMode: env.DATABASE_POOL_MODE })
+  if (env.DB_STARTUP_CHECK) {
+    const single = openSingleConnection(url)
+    try {
+      await assertDatabaseReady(databaseRunner(db), { services: ['worker'], probe: single.run })
+    } finally {
+      await single.end()
+    }
   }
+  return { db, boss: new PgBoss({ connectionString: url, max: 5 }) }
 }
 
 /**
@@ -137,12 +149,13 @@ async function openDatabase(url: string): Promise<{ db: Database; boss: PgBoss }
  */
 export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
   const log = opts.log ?? (() => {})
-  const { db, boss } = await openDatabase(env.DATABASE_URL)
+  const { db, boss } = await openDatabase(env, log)
   boss.on('error', (e: Error) => log({ event: 'queue_error', name: e.name }))
   await boss.start()
   await createQueues(boss)
 
   const store = pgCrawlStore(db)
+  const blobs = opts.blobs ?? crawlContentStore(env, db)
   const limiter = pgHostLimiter(db)
   const areas = loadAreas()
   const hostIntervalsMs = { ...DEFAULT_HOST_INTERVALS_MS }
@@ -169,7 +182,6 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     : null
   const extractor = llm ?? rulesExtractor()
 
-  const blobs = opts.blobs ?? snapshotStore(env)
   const sink = env.INGEST_URL
     ? httpIngestSink({
         baseUrl: env.INGEST_URL,
@@ -256,6 +268,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         sweeper,
         retention: retentionConfig(env),
         archive: opts.archive === undefined ? retentionArchiveFromEnv(env) : opts.archive,
+        crawlRetention: crawlRetentionConfig(env),
+        blobs,
         kick,
       }),
       verification_tick: verificationHandler({
@@ -274,7 +288,6 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
       ...(social ? { social_crawl_tick: social.job } : {}),
       social_retention: socialRetentionHandler({
         db,
-        blobs,
         retentionDays: env.SOCIAL_SNAPSHOT_RETENTION_DAYS,
       }),
     },
@@ -297,6 +310,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     db,
     boss,
     store,
+    /** Raw crawl documents by sha256 (ADR 0034). */
+    blobs,
     pipeline,
     scheduler,
     areas,
@@ -362,5 +377,5 @@ async function startAgent(
   })
 }
 
-/** For dry runs: no disk writes for snapshots. */
-export { memoryBlobStore }
+/** For dry runs and tests: no disk writes for raw documents. */
+export { memoryContentStore }

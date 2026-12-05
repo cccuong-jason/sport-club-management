@@ -22,6 +22,7 @@ import * as ops from '../src/db/schema-ops'
 import * as outbox from '../src/db/outbox-schema'
 import * as sms from '../src/db/sms-schema'
 import * as settlement from '../src/db/schema-settlement'
+import * as storage from '../src/db/storage-schema'
 import * as venue from '../src/db/venue-schema'
 import * as verification from '../src/db/venue-verification-schema'
 import { createTestDb, type TestDb } from './helpers/db'
@@ -40,6 +41,7 @@ const modules = {
   ...ops,
   ...inquiryAgent,
   ...social,
+  ...storage,
 }
 
 let t: TestDb
