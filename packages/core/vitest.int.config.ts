@@ -3,7 +3,9 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     include: ['test/**/*.int.test.ts'],
-    testTimeout: 30_000,
+    // Some tests migrate a fresh PGlite database inside the test (`isolated()`): 25-30 s on
+    // CI runners with the current migration list, so 30 s is too tight.
+    testTimeout: 90_000,
     hookTimeout: 60_000,
     env: { VOTE_ENC_KEY: 'integration-test-key' },
   },
