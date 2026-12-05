@@ -41,8 +41,10 @@ describe('job definitions', () => {
       '*/5 * * * *': 300,
       '*/10 * * * *': 600,
       '*/15 * * * *': 900,
+      '*/20 * * * *': 1_200,
       '0 3 * * *': 86_400,
       '30 3 * * *': 86_400,
+      '45 3 * * *': 86_400,
     }
     for (const d of Object.values(OPS_JOBS)) {
       expect(d.staleAfterSeconds, d.name).toBeGreaterThan(period[d.cron]!)
@@ -53,6 +55,10 @@ describe('job definitions', () => {
     expect(OPS_JOBS.venue_truth_recompute).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.retention).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.notify_dispatch).toMatchObject({ catchUp: false, logNoop: false })
+    expect(OPS_JOBS.social_retention).toMatchObject({ catchUp: true, logNoop: true })
+    // A missed social tick is not caught up (the next one comes in 20 minutes), and idle
+    // ticks are not logged; failed ones always are.
+    expect(OPS_JOBS.social_crawl_tick).toMatchObject({ catchUp: false, logNoop: false })
   })
 })
 

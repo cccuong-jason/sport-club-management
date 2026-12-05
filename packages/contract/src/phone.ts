@@ -71,7 +71,9 @@ export function normalizeVnPhone(raw: string): string | null {
 export function findVnPhones(text: string): string[] {
   const found = new Set<string>()
   // Digit groups with optional separators: 0912 345 678, 0912.345.678, (028) 3823-4567, +84 912 345 678.
-  const re = /(?:\+?84[\s.-]?|\(?0)\d{1,3}\)?(?:[\s.-]?\d){6,9}/g
+  // Separators never cross a line break: a number at the end of a line must not swallow the
+  // digits that start the next line (an address number, a price).
+  const re = /(?:\+?84[ \t.-]?|\(?0)\d{1,3}\)?(?:[ \t.-]?\d){6,9}/g
   for (const m of text.matchAll(re)) {
     const n = normalizeVnPhone(m[0])
     if (n) found.add(n)

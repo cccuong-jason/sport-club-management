@@ -54,5 +54,9 @@ export function pgHostLimiter(db: Database): HostLimiter {
 }
 
 export function storageBlobStore(storage: Storage): BlobStore {
-  return { put: (k, b, t) => storage.put(k, b, t), get: (k) => storage.get(k) }
+  return {
+    put: (k, b, t) => storage.put(k, b, t),
+    get: (k) => storage.get(k),
+    delete: (k) => storage.delete(k),
+  }
 }

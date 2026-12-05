@@ -95,6 +95,8 @@ export interface CrawlStore {
 export interface BlobStore {
   put(key: string, bytes: Uint8Array, contentType: string): Promise<void>
   get(key: string): Promise<{ bytes: Uint8Array; contentType: string } | null>
+  /** Removes a blob (social snapshot retention, ADR 0033). Optional for read-only stores. */
+  delete?(key: string): Promise<void>
 }
 
 /** Per-host spacing shared by all workers: returns ms to wait before the request. */
@@ -228,6 +230,9 @@ export function memoryBlobStore(): BlobStore & { size(): number } {
     },
     async get(key) {
       return blobs.get(key) ?? null
+    },
+    async delete(key) {
+      blobs.delete(key)
     },
     size: () => blobs.size,
   }

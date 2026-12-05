@@ -318,22 +318,32 @@ describe('web_page', () => {
 })
 
 describe('stubs', () => {
-  test('facebook_page, tiktok and directory_site are disabled with a code', async () => {
+  test('directory_site is a stub; facebook_page and tiktok need the social browser', async () => {
     const all = buildSources({
       googlePlacesApiKey: undefined,
       webPage: { respectRobots: true, robotsAgent: 'x', maxImagesPerPage: 0, maxImageBytes: 1 },
     })
-    for (const kind of ['facebook_page', 'tiktok', 'directory_site'] as const) {
-      expect(all[kind].availability()).toEqual({ enabled: false, code: 'source_not_implemented' })
+    expect(all.directory_site.availability()).toEqual({
+      enabled: false,
+      code: 'source_not_implemented',
+    })
+    await expect(
+      all.directory_site.discover({
+        http: testHttp(fakeFetch(() => html(''))),
+        area,
+        cell: null,
+        keywords: [],
+        now,
+      }),
+    ).rejects.toMatchObject({ code: 'source_not_implemented' })
+    for (const kind of ['facebook_page', 'tiktok'] as const) {
+      expect(all[kind].availability()).toEqual({ enabled: false, code: 'source_not_configured' })
       await expect(
-        all[kind].discover({
-          http: testHttp(fakeFetch(() => html(''))),
-          area,
-          cell: null,
-          keywords: [],
-          now,
-        }),
-      ).rejects.toMatchObject({ code: 'source_not_implemented' })
+        all[kind].fetch(
+          { source: kind, ref: 'x:posts' },
+          { http: testHttp(fakeFetch(() => html(''))), now },
+        ),
+      ).rejects.toMatchObject({ code: 'source_not_configured' })
     }
     expect(all.osm.availability()).toEqual({ enabled: true })
     expect(all.google_places.availability()).toEqual({

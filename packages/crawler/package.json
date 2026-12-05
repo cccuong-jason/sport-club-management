@@ -14,11 +14,14 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.16.0",
     "@scm/contract": "workspace:*",
+    "parse5": "7.3.0",
+    "playwright-core": "1.65.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.7.5",
     "@vitest/coverage-v8": "5.1.2",
+    "fast-check": "4.10.3",
     "vitest": "5.1.2"
   }
 }

@@ -9,6 +9,7 @@ import { mountNotificationRoutes, type NotificationDeps } from './notifications'
 import { mountOpsRoutes } from './ops'
 import { HttpProblem, toProblem } from './problem'
 import { mountSettlementRoutes } from './settlement'
+import { mountSocialRoutes } from './social'
 import { reply } from './respond'
 import { reportError } from './observability'
 import { mountVenueRoutes, type VenueDeps } from './venues'
@@ -74,6 +75,8 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     killSwitch: deps.killSwitch,
     now: resolved.now,
   })
+
+  mountSocialRoutes(app, { db: resolved.db, internalAuth: deps.internalAuth, now: resolved.now })
 
   app.notFound(() => {
     throw new HttpProblem('not_found')

@@ -146,6 +146,19 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   Opt-out is permanent and enforced on every send path. zca-js 2.3.0 in `apps/worker`
   (`docs/third-party.md`). No owner UI yet.
 
+- **Social sources through a headless browser** (`feat/crawler-social-sources`, ADR 0033,
+  migrations 0027-0028): Facebook Pages (posts, about) and public groups the one dedicated account
+  can already read, and TikTok venue profiles and searches (captions and on-screen text from page
+  data, no video). A Playwright Chromium fetcher behind the crawler's `Http` interface, with a
+  persistent profile logged in once by the owner (`pnpm --filter @scm/worker fb:login`). Human
+  pace: 40/30 page loads a day, 4 per 20-minute tick, random gaps and scroll pauses, 08:00-21:30
+  local. Hard stop on any checkpoint, CAPTCHA, login wall or rate-limit page: the platform halts,
+  `social_crawl_tick` fails with `social_source_halted` (so `/health/jobs` alerts) until the owner
+  resumes (`/internal/social/sources`). Only venue facts are kept: no poster names, profile links,
+  avatars or comments; phones only when tied to the venue. Snapshots expire after 30 days
+  (`social_retention`). Off by default (`SOCIAL_CRAWL`), kill switch `SOCIAL_KILL_SWITCH`. Rule
+  extractor only unless `SOCIAL_LLM_EXTRACTION=true`.
+
 - **Discovery** (`feat/core-discovery`, ADR 0027, migrations 0014-0016): the read side. Venue search on a projection
   (`venue_search`, `venue_search_prices`) with radius or map box, pitch type, open at a local time
   (overnight hours handled), price of that slot, minimum trust, accent-insensitive name search
@@ -202,6 +215,14 @@ These are outside the code and need the owner's accounts or authority:
    then `ZALO_PERSONAL_CREDENTIALS_FILE` and `INQUIRY_AGENT=true` on exactly one worker (whose
    role may `SET ROLE scm_venue_writer`); set the warm-up start if the account is new to this;
    read drafts in `draft_only` before switching to `auto`.
+8. **Social sources** (ADR 0033): a dedicated Facebook account (not a personal one) logged in
+   with `pnpm --filter @scm/worker fb:login` on a trusted machine; copy the profile directory to
+   the worker host (mode 0700) and set `SOCIAL_BROWSER_PROFILE_DIR`; install Chromium
+   (`pnpm --filter @scm/crawler exec playwright-core install chromium`); fill
+   `SOCIAL_TARGETS_FILE` with Pages, readable groups and TikTok profiles or searches per area;
+   `SOCIAL_CRAWL=true` on exactly one worker; the API's login role granted
+   `scm_social_operator`. When `/health/jobs` alerts, read `GET /internal/social/sources`, clear
+   the checkpoint by hand in a real browser with that profile, then resume.
 
 ## Next
 

@@ -28,7 +28,7 @@ describe('worker env', () => {
         email: false,
       },
       scheduler: true,
-      jobsDisabled: ['inquiry_agent_tick'],
+      jobsDisabled: ['inquiry_agent_tick', 'social_crawl_tick'],
       jobCrons: {},
       retention: {
         eventsDays: 395,
@@ -42,6 +42,17 @@ describe('worker env', () => {
       inquiryAgent: false,
       inquiryAgentKillSwitch: false,
       zaloPersonalCredentials: false,
+      social: {
+        crawl: false,
+        killSwitch: false,
+        platforms: ['facebook', 'tiktok'],
+        profileDir: false,
+        targetsFile: false,
+        llmExtraction: false,
+        maxNavigationsPerTick: 4,
+        dailyNavigations: { facebook: 40, tiktok: 30 },
+        snapshotRetentionDays: 30,
+      },
     })
     expect(e.MATCH_SWEEP_CRON).toBe('* * * * *')
   })
@@ -145,19 +156,19 @@ describe('worker env', () => {
   describe('scheduler switches', () => {
     const base = { DATABASE_URL: 'pglite://memory' }
 
-    test('defaults: every job but the inquiry agent on with its default cron', () => {
+    test('defaults: every job but the inquiry agent and the social tick on with its default cron', () => {
       const s = jobSwitches(loadEnv(base))
       expect(s).toEqual({
         scheduler: true,
-        disabled: ['inquiry_agent_tick'],
+        disabled: ['inquiry_agent_tick', 'social_crawl_tick'],
         crons: { match_sweep: '* * * * *' },
       })
       expect(
         effectiveJobs(s)
           .filter((j) => !j.enabled)
           .map((j) => j.name),
-      ).toEqual(['inquiry_agent_tick'])
-      const on = jobSwitches(loadEnv({ ...base, INQUIRY_AGENT: 'true' }))
+      ).toEqual(['inquiry_agent_tick', 'social_crawl_tick'])
+      const on = jobSwitches(loadEnv({ ...base, INQUIRY_AGENT: 'true', SOCIAL_CRAWL: 'true' }))
       expect(effectiveJobs(on).every((j) => j.enabled)).toBe(true)
     })
 
@@ -178,6 +189,7 @@ describe('worker env', () => {
         'notify_dispatch',
         'notify_sweep',
         'retention',
+        'social_crawl_tick',
         'verification_tick',
       ])
       const enabled = effectiveJobs(s)
@@ -186,6 +198,7 @@ describe('worker env', () => {
       expect(enabled.sort()).toEqual([
         'discovery_refresh',
         'rate_limit_cleanup',
+        'social_retention',
         'venue_truth_recompute',
       ])
     })
@@ -325,5 +338,50 @@ describe('worker env', () => {
     expect(() => loadEnv({ DATABASE_URL: 'pglite://memory', INQUIRY_AGENT: 'yes' })).toThrow(
       'INQUIRY_AGENT',
     )
+  })
+
+  test('social sources: off by default; budgets bounded; paths shown as booleans only', () => {
+    const base = { DATABASE_URL: 'pglite://memory' }
+    const e = loadEnv({
+      ...base,
+      SOCIAL_CRAWL: 'true',
+      SOCIAL_KILL_SWITCH: '1',
+      SOCIAL_PLATFORMS: ' facebook , facebook',
+      SOCIAL_BROWSER_PROFILE_DIR: '/secret/profile',
+      SOCIAL_TARGETS_FILE: '/secret/targets.json',
+      SOCIAL_LLM_EXTRACTION: 'true',
+      SOCIAL_MAX_NAVIGATIONS_PER_TICK: '10',
+      SOCIAL_FACEBOOK_DAILY_NAVIGATIONS: '100',
+      SOCIAL_TIKTOK_DAILY_NAVIGATIONS: '1',
+      SOCIAL_SNAPSHOT_RETENTION_DAYS: '90',
+    })
+    const d = describeConfig(e)
+    expect(d.social).toEqual({
+      crawl: true,
+      killSwitch: true,
+      platforms: ['facebook'],
+      profileDir: true,
+      targetsFile: true,
+      llmExtraction: true,
+      maxNavigationsPerTick: 10,
+      dailyNavigations: { facebook: 100, tiktok: 1 },
+      snapshotRetentionDays: 90,
+    })
+    expect(JSON.stringify(d)).not.toContain('/secret')
+    expect(jobSwitches(e).disabled).not.toContain('social_crawl_tick')
+    for (const [name, value] of [
+      ['SOCIAL_MAX_NAVIGATIONS_PER_TICK', '11'],
+      ['SOCIAL_FACEBOOK_DAILY_NAVIGATIONS', '101'],
+      ['SOCIAL_TIKTOK_DAILY_NAVIGATIONS', '0'],
+      ['SOCIAL_SNAPSHOT_RETENTION_DAYS', '91'],
+      ['SOCIAL_PLATFORMS', 'facebook,instagram'],
+      ['SOCIAL_CRAWL', 'yes'],
+    ] as const) {
+      expect(() => loadEnv({ ...base, [name]: value })).toThrow(name)
+    }
+    expect(loadEnv({ ...base, SOCIAL_PLATFORMS: '' }).SOCIAL_PLATFORMS).toEqual([
+      'facebook',
+      'tiktok',
+    ])
   })
 })

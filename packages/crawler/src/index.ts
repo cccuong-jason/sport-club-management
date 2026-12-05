@@ -12,6 +12,8 @@ export * from './sink'
 export * from './sources'
 export * from './store'
 export * from './text'
+export * from './browser'
+export * from './social'
 export * from './extract/types'
 export {
   anthropicExtractor,

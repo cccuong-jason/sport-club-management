@@ -387,13 +387,14 @@ describe('pipeline', () => {
 
   test('start fails with a code for unknown areas and unavailable sources', async () => {
     const s = setup({ fetch: overpass() })
-    const start = (areaId: string, source: 'osm' | 'google_places' | 'tiktok') =>
+    const start = (areaId: string, source: 'osm' | 'google_places' | 'tiktok' | 'directory_site') =>
       s.pipeline
         .startRun({ areaId, source, trigger: 'cli', dryRun: true })
         .catch((e: unknown) => (e as CrawlError).code)
     expect(await start('nowhere', 'osm')).toBe('unknown_area')
     expect(await start('test-area', 'google_places')).toBe('source_not_configured')
-    expect(await start('test-area', 'tiktok')).toBe('source_not_implemented')
+    expect(await start('test-area', 'tiktok')).toBe('source_not_configured')
+    expect(await start('test-area', 'directory_site')).toBe('source_not_implemented')
     expect(s.store.runs.size).toBe(0)
   })
 
