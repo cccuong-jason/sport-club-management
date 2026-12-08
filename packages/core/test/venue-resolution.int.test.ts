@@ -494,7 +494,9 @@ async function brokenConstraint(p: PromiseLike<unknown>): Promise<string | null>
       cur && typeof cur === 'object';
       cur = (cur as { cause?: unknown }).cause
     ) {
-      const c = (cur as { constraint?: unknown }).constraint
+      // PGlite names it `constraint`, postgres.js `constraint_name`.
+      const e = cur as { constraint?: unknown; constraint_name?: unknown }
+      const c = e.constraint ?? e.constraint_name
       if (typeof c === 'string') return c
     }
     throw e
