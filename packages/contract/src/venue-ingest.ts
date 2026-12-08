@@ -21,6 +21,8 @@ export const sourceKind = z.enum([
   'operator_inquiry',
   /** A signed-in player's report ("closed", "wrong price"...); low weight (ADR 0028). */
   'player_report',
+  /** A pin computed from the venue's address by a geocoder (Nominatim; ADR 0037). */
+  'geocoder',
 ])
 export type SourceKind = z.infer<typeof sourceKind>
 
@@ -61,12 +63,41 @@ export type PitchSurface = z.infer<typeof pitchSurface>
 /** E.164 phone number (+84... for Vietnam). Sources normalize before sending. */
 export const e164Phone = z.string().regex(/^\+[1-9]\d{7,14}$/, 'Expected an E.164 phone number')
 
+/**
+ * How precisely a geocoded pin matched the address (ADR 0037): the house (or the venue
+ * itself), the street, the ward or commune, a former district, or only the province.
+ */
+export const geocodeLevel = z.enum(['house', 'street', 'ward', 'district', 'province'])
+export type GeocodeLevel = z.infer<typeof geocodeLevel>
+
 export const locationValue = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   accuracyM: z.number().nonnegative().nullable(),
+  /**
+   * Optional (ADR 0037): `survey` for a pin a source placed on the map, `geocode` for one
+   * computed from an address. Absent means `survey`.
+   */
+  method: z.enum(['survey', 'geocode']).optional(),
+  /** Optional (ADR 0037): the address level a geocoded pin matched. */
+  level: geocodeLevel.optional(),
 })
 export type LocationValue = z.infer<typeof locationValue>
+
+/** A pin coarser than this (metres) is never treated as the venue's exact spot (ADR 0037). */
+export const PRECISE_LOCATION_MAX_M = 300
+
+/**
+ * Is this pin the venue's spot, or only an area around it? Surveyed pins (a source put them on
+ * a map) are precise unless they declare a large accuracy. Geocoded pins are precise only when
+ * they matched the house or the street and their radius is small: a ward or province centroid
+ * must never pass a distance or area check as if it were exact.
+ */
+export function isPreciseLocation(v: Pick<LocationValue, 'accuracyM' | 'method' | 'level'>) {
+  const radiusOk = v.accuracyM == null || v.accuracyM <= PRECISE_LOCATION_MAX_M
+  if (v.method !== 'geocode') return radiusOk
+  return (v.level === 'house' || v.level === 'street') && radiusOk
+}
 
 export const priceValue = z.object({
   pitchType,

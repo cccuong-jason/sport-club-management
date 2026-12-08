@@ -11,6 +11,8 @@ import {
   toE164,
 } from './normalize'
 
+const geocodeRadius = (l: LocationValue) => (l.method === 'geocode' ? (l.accuracyM ?? 0) : 0)
+
 function samePhone(a: unknown, b: unknown) {
   if (typeof a !== 'string' || typeof b !== 'string') return false
   const na = toE164(a)
@@ -50,8 +52,14 @@ export function valuesAgree(
         typeof b === 'string' &&
         addressSimilarity(a, b) >= t.addressSimilarity
       )
-    case 'location':
-      return distanceM(a as LocationValue, b as LocationValue) <= t.locationM
+    case 'location': {
+      // A geocoded pin only says "somewhere within my radius" (ADR 0037): it agrees with
+      // any pin inside that radius instead of forming a rival cluster of its own.
+      const la = a as LocationValue
+      const lb = b as LocationValue
+      const slack = Math.max(geocodeRadius(la), geocodeRadius(lb))
+      return distanceM(la, lb) <= Math.max(t.locationM, slack)
+    }
     case 'phone':
     case 'zalo':
       return samePhone(a, b)
@@ -119,7 +127,13 @@ export function normalizeObservationValue(field: ObservationField, value: unknow
         : value
     case 'location': {
       const l = value as LocationValue
-      return { lat: l.lat, lng: l.lng, accuracyM: l.accuracyM ?? null }
+      return {
+        lat: l.lat,
+        lng: l.lng,
+        accuracyM: l.accuracyM ?? null,
+        // Only geocoded pins carry these (ADR 0037); a surveyed pin keeps its old hash.
+        ...(l.method === 'geocode' ? { method: l.method, level: l.level } : {}),
+      }
     }
     case 'name':
     case 'address':

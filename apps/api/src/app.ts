@@ -11,6 +11,7 @@ import { HttpProblem, toProblem } from './problem'
 import { mountSettlementRoutes } from './settlement'
 import { mountCrawlCoverageRoutes } from './crawl-coverage'
 import { mountSocialRoutes } from './social'
+import { mountVenueResolutionRoutes } from './venue-resolution'
 import { reply } from './respond'
 import { reportError } from './observability'
 import { mountVenueRoutes, type VenueDeps } from './venues'
@@ -79,6 +80,11 @@ export function createApp(deps: Partial<AppDeps> = {}) {
 
   mountSocialRoutes(app, { db: resolved.db, internalAuth: deps.internalAuth, now: resolved.now })
   mountCrawlCoverageRoutes(app, { db: resolved.db, internalAuth: deps.internalAuth })
+  mountVenueResolutionRoutes(app, {
+    db: resolved.db,
+    internalAuth: deps.internalAuth,
+    now: resolved.now,
+  })
 
   app.notFound(() => {
     throw new HttpProblem('not_found')

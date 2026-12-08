@@ -186,6 +186,34 @@ export const WorkerEnv = z.object({
   RETENTION_ARCHIVE_DIR: optionalString,
   /** Private bucket; endpoint and credentials are the CRAWL_R2_* ones. */
   RETENTION_R2_BUCKET: optionalString,
+  // Geocoding (ADR 0037). Off by default. On the public Nominatim the usage policy applies:
+  // https://operations.osmfoundation.org/policies/nominatim/ (at most 4 requests per minute for
+  // a scheduled job, every result cached, OSM attribution). NOMINATIM_URL switches to another
+  // instance (self-hosted) without a release.
+  GEOCODER: z
+    .enum(['off', 'nominatim', ''])
+    .optional()
+    .transform((v) => v || 'off'),
+  NOMINATIM_URL: optionalUrl,
+  /** Contact sent as `email` to Nominatim (the policy's channel for heavy users); optional. */
+  NOMINATIM_EMAIL: optionalString,
+  /** Spacing between geocoder requests; default 15 s on the public instance, 1 s elsewhere. */
+  GEOCODE_INTERVAL_MS: z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      if (v === undefined || v === '') return undefined
+      const n = Number(v)
+      if (!Number.isInteger(n) || n < 0 || n > 3_600_000) {
+        ctx.addIssue({ code: 'custom', message: 'expected milliseconds' })
+        return z.NEVER
+      }
+      return n
+    }),
+  /** Geocoder requests per venue_geocode run (every 5 minutes). */
+  GEOCODE_MAX_REQUESTS_PER_TICK: boundedInt(20, 1000),
+  /** Auto-merges per venue_dedupe run; the rest wait for the next run. */
+  VENUE_DEDUPE_MAX_AUTO_MERGES: boundedInt(500, 100_000),
   // Inquiry agent over the owner's personal Zalo account (ADR 0032). Off by default; turn
   // it on for exactly one worker. The kill switch stops all starts and sends at once.
   INQUIRY_AGENT: flag(false),
@@ -253,6 +281,7 @@ export function jobSwitches(e: WorkerEnv): JobSwitches {
   if (!e.VERIFICATION_SCHEDULE) disabled.add('verification_tick')
   if (!e.INQUIRY_AGENT) disabled.add('inquiry_agent_tick')
   if (!e.SOCIAL_CRAWL) disabled.add('social_crawl_tick')
+  if (e.GEOCODER === 'off') disabled.add('venue_geocode')
   if (!e.NOTIFICATIONS) {
     disabled.add('notify_dispatch').add('notify_deliver').add('notify_sweep')
   }
@@ -338,6 +367,14 @@ export function describeConfig(e: WorkerEnv) {
     jobCrons: e.JOB_CRONS,
     retention: { ...retentionConfig(e), archive: e.RETENTION_ARCHIVE },
     crawlRetention: crawlRetentionConfig(e),
+    geocoder: {
+      kind: e.GEOCODER,
+      url: e.GEOCODER === 'off' ? null : (e.NOMINATIM_URL ?? 'https://nominatim.openstreetmap.org'),
+      email: Boolean(e.NOMINATIM_EMAIL),
+      intervalMs: e.GEOCODE_INTERVAL_MS ?? null,
+      maxRequestsPerTick: e.GEOCODE_MAX_REQUESTS_PER_TICK,
+    },
+    dedupeMaxAutoMerges: e.VENUE_DEDUPE_MAX_AUTO_MERGES,
     inquiryAgent: e.INQUIRY_AGENT,
     inquiryAgentKillSwitch: e.INQUIRY_AGENT_KILL_SWITCH,
     zaloPersonalCredentials: hasZaloCredentials(e),

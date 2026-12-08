@@ -36,7 +36,7 @@ describe('worker env', () => {
         email: false,
       },
       scheduler: true,
-      jobsDisabled: ['inquiry_agent_tick', 'social_crawl_tick'],
+      jobsDisabled: ['inquiry_agent_tick', 'social_crawl_tick', 'venue_geocode'],
       jobCrons: {},
       retention: {
         eventsDays: 395,
@@ -53,6 +53,8 @@ describe('worker env', () => {
         blobGraceHours: 24,
         batchSize: 1000,
       },
+      geocoder: { kind: 'off', url: null, email: false, intervalMs: null, maxRequestsPerTick: 20 },
+      dedupeMaxAutoMerges: 500,
       inquiryAgent: false,
       inquiryAgentKillSwitch: false,
       zaloPersonalCredentials: false,
@@ -172,19 +174,22 @@ describe('worker env', () => {
   describe('scheduler switches', () => {
     const base = { DATABASE_URL: 'pglite://memory' }
 
-    test('defaults: every job but the inquiry agent and the social tick on with its default cron', () => {
+    test('defaults: every job but the inquiry agent, the social tick and geocoding on with its default cron', () => {
       const s = jobSwitches(loadEnv(base))
       expect(s).toEqual({
         scheduler: true,
-        disabled: ['inquiry_agent_tick', 'social_crawl_tick'],
+        disabled: ['inquiry_agent_tick', 'social_crawl_tick', 'venue_geocode'],
         crons: { match_sweep: '* * * * *' },
       })
       expect(
         effectiveJobs(s)
           .filter((j) => !j.enabled)
-          .map((j) => j.name),
-      ).toEqual(['inquiry_agent_tick', 'social_crawl_tick'])
-      const on = jobSwitches(loadEnv({ ...base, INQUIRY_AGENT: 'true', SOCIAL_CRAWL: 'true' }))
+          .map((j) => j.name)
+          .sort(),
+      ).toEqual(['inquiry_agent_tick', 'social_crawl_tick', 'venue_geocode'])
+      const on = jobSwitches(
+        loadEnv({ ...base, INQUIRY_AGENT: 'true', SOCIAL_CRAWL: 'true', GEOCODER: 'nominatim' }),
+      )
       expect(effectiveJobs(on).every((j) => j.enabled)).toBe(true)
     })
 
@@ -206,6 +211,7 @@ describe('worker env', () => {
         'notify_sweep',
         'retention',
         'social_crawl_tick',
+        'venue_geocode',
         'verification_tick',
       ])
       const enabled = effectiveJobs(s)
@@ -217,8 +223,34 @@ describe('worker env', () => {
         'discovery_refresh',
         'rate_limit_cleanup',
         'social_retention',
+        'venue_dedupe',
         'venue_truth_recompute',
       ])
+    })
+
+    test('geocoder settings: public Nominatim by default, another instance by URL, bad values refused', () => {
+      const e = loadEnv({ ...base, GEOCODER: 'nominatim', NOMINATIM_EMAIL: SECRET })
+      expect(describeConfig(e).geocoder).toEqual({
+        kind: 'nominatim',
+        url: 'https://nominatim.openstreetmap.org',
+        email: true,
+        intervalMs: null,
+        maxRequestsPerTick: 20,
+      })
+      expect(JSON.stringify(describeConfig(e))).not.toContain(SECRET)
+      const self = loadEnv({
+        ...base,
+        GEOCODER: 'nominatim',
+        NOMINATIM_URL: 'https://geo.example.test',
+        GEOCODE_INTERVAL_MS: '0',
+      })
+      expect(describeConfig(self).geocoder).toMatchObject({
+        url: 'https://geo.example.test',
+        intervalMs: 0,
+      })
+      expect(() => loadEnv({ ...base, GEOCODE_INTERVAL_MS: '-1' })).toThrow()
+      expect(() => loadEnv({ ...base, GEOCODER: 'google' })).toThrow()
+      expect(() => loadEnv({ ...base, GEOCODE_MAX_REQUESTS_PER_TICK: '5000' })).toThrow()
     })
 
     test('SCHEDULER=false disables every job', () => {

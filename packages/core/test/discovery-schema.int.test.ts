@@ -12,6 +12,7 @@ import { generateDrizzleJson, generateMigration, type DrizzleSnapshotJSON } from
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import * as crawlRegistry from '../src/db/crawl-registry-schema'
 import * as crawlCoverage from '../src/db/crawl-coverage-schema'
+import * as venueResolution from '../src/db/venue-resolution-schema'
 import * as crawler from '../src/db/crawler-schema'
 import * as inquiryAgent from '../src/db/inquiry-agent-schema'
 import * as social from '../src/db/social-schema'
@@ -46,6 +47,7 @@ const modules = {
   ...storage,
   ...crawlRegistry,
   ...crawlCoverage,
+  ...venueResolution,
 }
 
 let t: TestDb

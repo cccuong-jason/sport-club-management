@@ -8,7 +8,8 @@ import type { ObservationInput, PriceValue, SourceKind, VenueCandidate } from '@
  * Deliberate cases (see FIXTURE_CASES):
  * - price conflict between two sources; a stale price; copies of one directory listing
  * - a duplicate from a second source with a name variant (match), and from a third with only
- *   a shared phone (match), a sibling venue "... 2" next door (ambiguous)
+ *   a shared phone 100 m off (held for review, ADR 0037), a sibling venue "... 2" next door
+ *   with its own number (a venue of its own: numbered siblings never merge)
  * - a closure report (possibly_closed), opening hours that disagree, a venue with no phone
  */
 
@@ -88,7 +89,7 @@ export const FIXTURE_CASES = {
   directoryCopies: 7,
   duplicateByName: 9,
   duplicateByPhone: 10,
-  siblingAmbiguous: 11,
+  sibling: 11,
   hoursConflict: 15,
   noPhone: 29,
 } as const
@@ -232,7 +233,8 @@ export function buildDistrictFixture(now: Date): VenueCandidate[] {
       ]),
     )
   }
-  // Duplicate by phone: a page with an unrelated name but the same number, 100 m off.
+  // Duplicate by phone: a page with an unrelated name but the same number, 100 m off: likely
+  // the same venue, held for review (the matcher never merges on a number alone).
   {
     const v = V(FIXTURE_CASES.duplicateByPhone)
     const p = offsetM(v, 0, 100)
@@ -246,9 +248,9 @@ export function buildDistrictFixture(now: Date): VenueCandidate[] {
       ]),
     )
   }
-  // Sibling: "<name> 2" 40 m away, different number: could be a second pitch or the same.
+  // Sibling: "<name> 2" 40 m away with its own number: a second pitch (ADR 0037).
   {
-    const v = V(FIXTURE_CASES.siblingAmbiguous)
+    const v = V(FIXTURE_CASES.sibling)
     const p = offsetM(v, 40, 0)
     const m = meta('osm', `node/9200${pad(v.index)}`, ago(100), ago(1))
     out.push(

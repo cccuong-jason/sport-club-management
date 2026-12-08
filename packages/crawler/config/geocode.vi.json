@@ -1,0 +1,26 @@
+{
+  "$comment": "Geocoding vocabulary (src/geocode). Folded forms (lowercase, no diacritics) are matched against addresses; the 'query' words are written into geocoder queries (search input, so Vietnamese, escaped). Policy and attribution: docs/adr/0037-geocoding-and-entity-resolution.md.",
+  "alleyMarkers": ["ngo", "ngach", "hem", "kiet"],
+  "alleyAbbreviations": ["ng"],
+  "houseNumberPrefixes": ["so nha", "so"],
+  "wardMarkers": ["phuong", "xa", "thi tran", "dac khu", "ward", "commune"],
+  "query": {
+    "numberedWard": "Ph\u01b0\u1eddng",
+    "numberedDistrict": "Qu\u1eadn"
+  },
+  "poi": {
+    "leisure": ["pitch", "sports_centre", "stadium", "sports_hall", "fitness_centre"],
+    "sport": ["soccer", "futsal", "football"]
+  },
+  "hitWardKeys": [
+    "suburb",
+    "quarter",
+    "village",
+    "town",
+    "city_district",
+    "neighbourhood",
+    "hamlet",
+    "municipality"
+  ],
+  "hitProvinceKeys": ["state", "province", "city"]
+}

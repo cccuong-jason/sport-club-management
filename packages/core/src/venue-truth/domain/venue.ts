@@ -1,8 +1,9 @@
-import type {
-  LocationValue,
-  ObservationField,
-  VenueOperatingStatus,
-  VenueStatus,
+import {
+  isPreciseLocation,
+  type LocationValue,
+  type ObservationField,
+  type VenueOperatingStatus,
+  type VenueStatus,
 } from '@scm/contract'
 import { DEFAULT_VENUE_TRUTH_CONFIG, isVerifyingSource, type VenueTruthConfig } from './config'
 import type { LatLng } from './geo'
@@ -22,6 +23,10 @@ export type VenueTruth = {
   /** venueConfidence() over the key facts. */
   confidence: number
   name: string | null
+  /**
+   * The venue's spot for maps, distance search and check-ins: only a precise pin (ADR 0037).
+   * A ward-level geocode stays a fact but never becomes the venue's location.
+   */
   location: LatLng | null
   lastVerifyingAt: Date | null
   lastActivityAt: Date | null
@@ -93,7 +98,7 @@ export function computeVenueTruth(
     reasons,
     confidence: venueConfidence(facts),
     name: typeof nameFact?.value === 'string' ? nameFact.value : null,
-    location: loc ? { lat: loc.lat, lng: loc.lng } : null,
+    location: loc && isPreciseLocation(loc) ? { lat: loc.lat, lng: loc.lng } : null,
     lastVerifyingAt,
     lastActivityAt,
   }

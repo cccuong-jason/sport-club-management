@@ -8,6 +8,7 @@ import {
 } from '@scm/contract'
 import { sql } from 'drizzle-orm'
 import {
+  type AnyPgColumn,
   boolean,
   check,
   customType,
@@ -97,11 +98,21 @@ export const venues = pgTable(
     ownerClaimed: boolean('owner_claimed').notNull().default(false),
     lastVerifiedAt: tstz('last_verified_at'),
     lastActivityAt: tstz('last_activity_at'),
+    /**
+     * The canonical venue this one was merged into (ADR 0037). A projection of
+     * venue_merge_events, rebuilt from it; null for a live venue.
+     */
+    mergedIntoId: uuid('merged_into_id').references((): AnyPgColumn => venues.id),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     unique('venues_slug_key').on(t.slug),
+    // Recompute reads a canonical venue's members; merges re-point chains.
+    index('venues_merged_into_idx')
+      .on(t.mergedIntoId)
+      .where(sql`${t.mergedIntoId} is not null`),
+    check('venues_merged_into_ck', sql`${t.mergedIntoId} is null or ${t.mergedIntoId} <> ${t.id}`),
     index('venues_location_gist').using('gist', t.location),
     index('venues_status_idx').on(t.status),
     check('venues_confidence_ck', sql`${t.confidence} >= 0 and ${t.confidence} <= 1`),

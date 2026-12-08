@@ -39,15 +39,10 @@ export type VenueTruthConfig = {
     hoursOverlap: number
   }
   resolution: {
-    /** Same place when closer than this (and names or phones agree). */
-    matchDistanceM: number
-    /** Very close: a loosely similar name is enough. */
-    sameSpotM: number
-    /** Similar names this close are worth a review even if geocodes disagree. */
-    reviewDistanceM: number
-    strongName: number
-    weakName: number
-    /** Radius the repository searches for candidates. */
+    /**
+     * Radius ingest searches for venues to score against a candidate. The decision itself is
+     * the venue matcher's (venue-resolution/domain, ADR 0037).
+     */
     searchRadiusM: number
   }
 }
@@ -68,6 +63,9 @@ export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
     // a player report is weak on its own (its weight also scales with the reporter).
     operator_inquiry: 0.9,
     player_report: 0.3,
+    // A pin computed from an address (ADR 0037). Its extractor confidence carries the match
+    // level (house ~0.9, ward ~0.35), so a ward centroid never outweighs a surveyed pin.
+    geocoder: 0.6,
   },
   sourceFieldPriors: {
     google_places: { location: 0.9, name: 0.8, phone: 0.75, price: 0.4 },
@@ -111,11 +109,6 @@ export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
     hoursOverlap: 0.8,
   },
   resolution: {
-    matchDistanceM: 150,
-    sameSpotM: 40,
-    reviewDistanceM: 400,
-    strongName: 0.7,
-    weakName: 0.35,
     searchRadiusM: 500,
   },
 }

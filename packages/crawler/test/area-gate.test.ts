@@ -4,6 +4,10 @@ import type { VenueCandidate } from '@scm/contract'
 import { Area, findArea, loadAreas } from '../src/area'
 import { AREA_GATE, areaGate } from '../src/area-gate'
 
+/** Vietnamese test input from code points: `{1ed9}` is U+1ED9 (no Vietnamese letters in source files). */
+const vi = (s: string) =>
+  s.replace(/\{([0-9a-f]{2,4})\}/g, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
+
 const all = loadAreas()
 const district = findArea(all, 'hcmc-district-7')!
 const city = findArea(all, 'ho-chi-minh-city')!
@@ -168,5 +172,47 @@ describe('areaGate: map pins', () => {
         },
       ),
     )
+  })
+})
+
+describe('areaGate: coarse pins (ADR 0037)', () => {
+  const { north, west, east } = district.bbox
+  const midLng = (west + east) / 2
+  const coarse = (lat: number, lng: number, accuracyM: number, level = 'ward') =>
+    obs('location', { lat, lng, accuracyM, method: 'geocode', level })
+  const tanBinh = address(vi('25 C{1ed9}ng H{f2}a, Qu{1ead}n T{e2}n B{ec}nh, TP.HCM'))
+
+  test('a ward-level geocode inside the box does not pass an address from another district', () => {
+    const lat = north - 0.01
+    expect(areaGate(candidate(coarse(lat, midLng, 1500), tanBinh), district)).toEqual({
+      ok: false,
+      reason: 'outside_area',
+    })
+    // A street-level geocode is precise: it decides like a surveyed pin.
+    expect(areaGate(candidate(coarse(lat, midLng, 80, 'street'), tanBinh), district)).toEqual({
+      ok: true,
+    })
+  })
+
+  test('a coarse pin decides only when no address places the candidate, widened by its radius', () => {
+    const justOutside = north + 3 / 111.32
+    expect(areaGate(candidate(coarse(justOutside, midLng, 2500)), district)).toEqual({ ok: true })
+    expect(areaGate(candidate(coarse(justOutside, midLng, 500)), district)).toEqual({
+      ok: false,
+      reason: 'outside_area',
+    })
+    // A wide survey radius is coarse too.
+    expect(
+      areaGate(
+        candidate(obs('location', { lat: justOutside, lng: midLng, accuracyM: 900 })),
+        district,
+      ),
+    ).toEqual({ ok: false, reason: 'outside_area' })
+  })
+
+  test('a precise pin next to a coarse one decides', () => {
+    expect(
+      areaGate(candidate(coarse(north - 0.01, midLng, 1500), pin(21.0285, 105.8542)), district),
+    ).toEqual({ ok: false, reason: 'outside_area' })
   })
 })

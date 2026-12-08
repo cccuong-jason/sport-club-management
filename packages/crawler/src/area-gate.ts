@@ -1,4 +1,4 @@
-import type { VenueCandidate } from '@scm/contract'
+import { isPreciseLocation, type LocationValue, type VenueCandidate } from '@scm/contract'
 import type { Area } from './area'
 import { parseAddress, type ProvinceIndex } from './normalize/address'
 import { placeKey } from './sites/common'
@@ -9,9 +9,12 @@ import type { GateResult } from './vietnam'
  * `outside_area` (the run of that other area finds it). Directory listings and "top N" articles
  * cover a whole province or the whole country, which is why this exists.
  *
- *   - A map pin decides when there is one: inside the area's box widened by `marginKm` (boxes
- *     are approximations), else outside.
- *   - Without a pin, the address does: another province is outside. For a district area, a
+ *   - A precise map pin decides when there is one: inside the area's box widened by `marginKm`
+ *     (boxes are approximations), else outside.
+ *   - A coarse pin (a geocode at ward level or coarser, or a wide accuracy radius; ADR 0037)
+ *     does not decide on its own: the address does first, and only an address that cannot be
+ *     placed leaves it to the pin, with the box widened by the pin's radius too.
+ *   - Without a precise pin, the address decides: another province is outside. For a district area, a
  *     district that is not one of its localities is outside, and so is an address in a former
  *     province merged into this one in 2025 (district areas lie in the province's core).
  *   - A candidate that cannot be placed is kept: ingest decides with what it has.
@@ -42,18 +45,35 @@ export function areaGate(
   const marginKm = opts.marginKm ?? AREA_GATE.marginKm
   const pins = candidate.observations
     .filter((o) => o.field === 'location')
-    .map((o) => o.value as { lat: number; lng: number })
-  if (pins.length) {
-    return pins.some((p) => insideBox(area, p.lat, p.lng, marginKm))
+    .map((o) => o.value as LocationValue)
+  const precise = pins.filter((p) => isPreciseLocation(p))
+  if (precise.length) {
+    return precise.some((p) => insideBox(area, p.lat, p.lng, marginKm))
       ? { ok: true }
       : { ok: false, reason: 'outside_area' }
   }
+  const byAddress = addressGate(candidate, area, opts)
+  if (byAddress) return byAddress
+  if (pins.length) {
+    return pins.some((p) => insideBox(area, p.lat, p.lng, marginKm + (p.accuracyM ?? 0) / 1000))
+      ? { ok: true }
+      : { ok: false, reason: 'outside_area' }
+  }
+  return { ok: true }
+}
+
+/** The address part of the gate; null when no address places the candidate. */
+function addressGate(
+  candidate: VenueCandidate,
+  area: Area,
+  opts: { index?: ProvinceIndex; province?: Area | null },
+): GateResult | null {
   const provinceId = area.kind === 'district' ? area.province : area.id
   const addresses = candidate.observations
     .filter((o) => o.field === 'address' && typeof o.value === 'string')
     .map((o) => ({ raw: o.value as string, parsed: parseAddress(o.value as string, opts.index) }))
     .filter((a) => a.parsed.provinceId !== null)
-  if (addresses.length === 0 || provinceId === null) return { ok: true }
+  if (addresses.length === 0 || provinceId === null) return null
   const here = addresses.filter((a) => a.parsed.provinceId === provinceId)
   if (here.length === 0) return { ok: false, reason: 'outside_area' }
   if (area.kind !== 'district') return { ok: true }

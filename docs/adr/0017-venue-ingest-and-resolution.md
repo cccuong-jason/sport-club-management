@@ -1,6 +1,6 @@
 # 0017. Venue ingest: idempotent observations and conservative entity resolution
 
-- Status: Accepted
+- Status: Accepted; entity resolution superseded by [0037](0037-geocoding-and-entity-resolution.md)
 - Date: 2026-12-03
 
 ## Context
