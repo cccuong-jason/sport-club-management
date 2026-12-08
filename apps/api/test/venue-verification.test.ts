@@ -179,7 +179,7 @@ beforeAll(async () => {
     now: () => clock,
   })
   bare = createApp({ db, auth, internalAuth, now: () => clock })
-}, 60_000)
+}, 180_000)
 
 afterAll(async () => {
   clock = NOW

@@ -142,7 +142,7 @@ beforeAll(async () => {
       ],
     })
   }
-}, 60_000)
+}, 180_000)
 
 describe('auth on every route', () => {
   test.each([

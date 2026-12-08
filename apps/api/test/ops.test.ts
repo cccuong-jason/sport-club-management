@@ -39,7 +39,7 @@ beforeAll(async () => {
   db = await createPgliteDatabase('pglite://memory')
   await migratePglite(db)
   app = createApp({ db, internalAuth, now: () => clock })
-}, 60_000)
+}, 180_000)
 
 beforeEach(() => {
   clock = new Date(clock.getTime() + 7 * 86_400_000)

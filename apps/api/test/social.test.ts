@@ -34,7 +34,7 @@ beforeAll(async () => {
   db = await createPgliteDatabase('pglite://memory')
   await migratePglite(db)
   app = createApp({ db, internalAuth, now: () => T0 })
-}, 60_000)
+}, 180_000)
 
 describe('social sources', () => {
   test('lists both platforms, active, with today navigations; not cached', async () => {

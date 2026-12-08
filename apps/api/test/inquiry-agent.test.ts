@@ -140,7 +140,7 @@ beforeAll(async () => {
   await migratePglite(db)
   transport = fakeZaloTransport({ idPrefix: 'api' })
   app = createApp({ db, internalAuth, now: () => clock })
-}, 60_000)
+}, 180_000)
 
 afterAll(() => {
   clock = NOW

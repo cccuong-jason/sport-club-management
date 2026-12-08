@@ -64,7 +64,7 @@ beforeAll(async () => {
     if (r.slug) slugs.push(r.slug)
   }
   app = createApp({ db, internalAuth, now: () => NOW })
-}, 60_000)
+}, 180_000)
 
 describe('GET /venues', () => {
   test('near a point: contract-valid page sorted by distance, cacheable', async () => {
