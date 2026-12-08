@@ -4,6 +4,7 @@ import { normalizeVnPhone } from '../normalize/phone'
 import { parseOsmOpeningHours } from '../normalize/opening-hours'
 import { normalizeSurface } from '../normalize/surface'
 import type { Area } from '../area'
+import { isDisused, yesNo } from '../osm-extract/tags'
 import type { MapResult, RawDocument, SourceAdapter, StoredDocument } from './types'
 
 /*
@@ -54,7 +55,8 @@ export function stripOsmPersonalData(
   return { ...body, elements }
 }
 
-function address(tags: Record<string, string>): string | null {
+/** A postal address from addr:* tags, when it has at least two parts. */
+export function osmAddress(tags: Record<string, string>): string | null {
   if (tags['addr:full']) return tags['addr:full']
   const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ')
   const parts = [
@@ -66,18 +68,37 @@ function address(tags: Record<string, string>): string | null {
   return parts.length >= 2 ? parts.join(', ') : null
 }
 
-function yesNo(v: string | undefined): boolean | null {
-  if (v === undefined) return null
-  if (['yes', 'true', '24/7', 'automatic'].includes(v)) return true
-  if (['no', 'false'].includes(v)) return false
-  return null
-}
-
 const firstUrl = (...vals: (string | undefined)[]) =>
   vals
     .flatMap((v) => (v ? v.split(';') : []))
     .map((v) => v.trim())
     .find((v) => /^https?:\/\//.test(v)) ?? null
+
+/**
+ * Observations every OSM source reads the same way from an object's tags: address, phones,
+ * website, opening hours, surface, lighting, futsal, disused.
+ */
+export function addOsmTagObservations(
+  b: ReturnType<typeof candidateBuilder>,
+  tags: Record<string, string>,
+): void {
+  b.add('address', osmAddress(tags), { confidence: 0.7 })
+  for (const raw of (tags.phone ?? tags['contact:phone'] ?? '').split(/[;,]/)) {
+    b.add('phone', raw.trim() ? normalizeVnPhone(raw) : null, { confidence: 0.7 })
+  }
+  b.add('website', firstUrl(tags.website, tags['contact:website'], tags['contact:facebook']), {
+    confidence: 0.7,
+  })
+  if (tags.opening_hours) {
+    b.add('opening_hours', parseOsmOpeningHours(tags.opening_hours), { confidence: 0.6 })
+  }
+  b.add('surface', normalizeSurface(tags.surface), { confidence: 0.7 })
+  b.add('lighting', yesNo(tags.lit), { confidence: 0.7 })
+  if (tags['sport']?.split(';').includes('futsal')) {
+    b.add('pitch_types', ['5'], { confidence: 0.6 })
+  }
+  if (isDisused(tags)) b.add('status', 'closed', { confidence: 0.6 })
+}
 
 export function mapOverpass(doc: StoredDocument): MapResult {
   const body = stripOsmPersonalData(JSON.parse(new TextDecoder().decode(doc.bytes)))
@@ -108,24 +129,7 @@ export function mapOverpass(doc: StoredDocument): MapResult {
         { confidence: el.type === 'node' ? 0.9 : 0.8 },
       )
     }
-    b.add('address', address(tags), { confidence: 0.7 })
-    for (const raw of (tags.phone ?? tags['contact:phone'] ?? '').split(/[;,]/)) {
-      b.add('phone', raw.trim() ? normalizeVnPhone(raw) : null, { confidence: 0.7 })
-    }
-    b.add('website', firstUrl(tags.website, tags['contact:website'], tags['contact:facebook']), {
-      confidence: 0.7,
-    })
-    if (tags.opening_hours) {
-      b.add('opening_hours', parseOsmOpeningHours(tags.opening_hours), { confidence: 0.6 })
-    }
-    b.add('surface', normalizeSurface(tags.surface), { confidence: 0.7 })
-    b.add('lighting', yesNo(tags.lit), { confidence: 0.7 })
-    if (tags['sport']?.split(';').includes('futsal')) {
-      b.add('pitch_types', ['5'], { confidence: 0.6 })
-    }
-    if (tags.disused === 'yes' || tags['disused:leisure']) {
-      b.add('status', 'closed', { confidence: 0.6 })
-    }
+    addOsmTagObservations(b, tags)
     const { candidate, dropped } = b.build()
     for (let i = 0; i < dropped; i++) out.skipped.push('invalid_observation')
     if (candidate) out.candidates.push(candidate)

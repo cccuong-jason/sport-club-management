@@ -1,5 +1,5 @@
 {
-  "$comment": "Search input data in Vietnamese. Phrases under signals, imageHints, labels and webSearch.relevant are matched against folded text (lowercase, diacritics removed, d for d-stroke), so write them folded. webSearch.templates are sent to search engines as written, with {place} replaced by a locality and its province.",
+  "$comment": "Search input data in Vietnamese. Phrases under signals, imageHints, labels and webSearch.relevant are matched against folded text (lowercase, diacritics removed, d for d-stroke), so write them folded. webSearch.templates are sent to search engines as written, with {place} replaced by a locality and its province. osmExtract.namePhrases decide whether an OSM pitch or sports centre without a sport tag is a football venue (excludePhrases win). commonCrawl.urlKeywords are URL slug fragments; commonCrawl.areaAliases are extra URL slugs per area id.",
   "search": {
     "google_places": [
       "s\u00e2n b\u00f3ng \u0111\u00e1",
@@ -84,5 +84,63 @@
     "price": ["gia san", "gia thue san", "gia thue", "bang gia", "gia tham khao", "gia"],
     "facebook": ["fanpage", "facebook", "fb"]
   },
-  "contactOnly": ["lien he", "goi de biet gia", "call", "contact", "thoa thuan"]
+  "contactOnly": ["lien he", "goi de biet gia", "call", "contact", "thoa thuan"],
+  "osmExtract": {
+    "namePhrases": [
+      "san bong",
+      "bong da",
+      "san banh",
+      "san co nhan tao",
+      "futsal",
+      "football",
+      "soccer"
+    ],
+    "excludePhrases": [
+      "bong ro",
+      "bong chuyen",
+      "bong ban",
+      "bong nem",
+      "cau long",
+      "tennis",
+      "pickleball",
+      "golf",
+      "basketball",
+      "volleyball",
+      "badminton"
+    ]
+  },
+  "commonCrawl": {
+    "urlKeywords": [
+      "san-bong",
+      "sanbong",
+      "san-co-nhan-tao",
+      "co-nhan-tao",
+      "conhantao",
+      "cho-thue-san",
+      "chothuesan",
+      "thue-san",
+      "dat-san",
+      "datsan",
+      "san-banh",
+      "sanbanh",
+      "bong-da-mini",
+      "futsal"
+    ],
+    "excludeUrlKeywords": [
+      "bong-ro",
+      "bong-chuyen",
+      "bong-ban",
+      "cau-long",
+      "tennis",
+      "pickleball",
+      "golf"
+    ],
+    "areaAliases": {
+      "ho-chi-minh-city": ["hcm", "tphcm", "tp-hcm", "hochiminh", "sai-gon", "saigon", "sg"],
+      "ha-noi": ["hanoi", "hn"],
+      "da-nang": ["danang"],
+      "hai-phong": ["haiphong"],
+      "can-tho": ["cantho"]
+    }
+  }
 }

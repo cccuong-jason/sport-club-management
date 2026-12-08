@@ -32,7 +32,8 @@ const SLUG = /^[a-z][a-z0-9_]{1,40}$/
 
 const HELP = `Usage: crawl --area <id> --sources <id,id,...> [options]
 
-  --area <id>             Area id from config/areas.json
+  --area <ids>            Area id(s) from config/areas.json, comma separated, or
+                          "provinces" for every province and city
   --sources <ids>         Registry source ids, comma separated, run in order:
                           ${loadRegistryConfig()
                             .sources.map((s) => s.id)
@@ -93,6 +94,22 @@ export function sourceList(args: Pick<Args, 'source' | 'sources'>): string[] {
   const bad = ids.find((id) => !SLUG.test(id))
   if (bad !== undefined) throw new UsageError(`--sources: not a source id: ${JSON.stringify(bad)}`)
   return ids
+}
+
+/**
+ * --area a,b or --area provinces: area ids, de-duplicated, in the order given. "provinces"
+ * stands for every province and city (they partition the country).
+ */
+export function areaList(raw: string, areas: readonly { id: string; kind: string }[]): string[] {
+  const ids = [...new Set(raw.split(',').map((s) => s.trim()))].filter(Boolean)
+  const out: string[] = []
+  for (const id of ids) {
+    if (id === 'provinces') {
+      for (const a of areas) if (a.kind === 'province' || a.kind === 'city') out.push(a.id)
+    } else out.push(id)
+  }
+  if (out.length === 0) throw new UsageError('--area is required')
+  return [...new Set(out)]
 }
 
 /** How the in-memory ingest answered, by outcome (dry runs). */
@@ -212,6 +229,7 @@ export function totals(runs: RunReport[], dryRun: boolean): Report['totals'] {
 
 /** A short table for people (stderr); the JSON on stdout is the record. */
 export function table(report: Report): string {
+  const multi = new Set(report.runs.map((r) => r.area)).size > 1
   const rows: string[][] = [['source', 'status', 'fetched', 'candidates', 'merged', 'dropped']]
   const dropped = (d: Record<string, number>) =>
     Object.entries(d)
@@ -220,7 +238,7 @@ export function table(report: Report): string {
       .join(' ') || '-'
   for (const r of report.runs) {
     rows.push([
-      r.source,
+      multi ? `${r.area}/${r.source}` : r.source,
       r.stopReason ? `${r.status}(${r.stopReason})` : r.status,
       String(r.pagesFetched),
       String(r.candidates),
@@ -360,18 +378,27 @@ export async function main(
       }
       return 0
     }
+    let areaIds: string[]
+    try {
+      areaIds = areaList(args.area!, rt.areas)
+    } catch (e) {
+      if (!(e instanceof UsageError)) throw e
+      io.err(`${e.message}\n\n${HELP}`)
+      return 2
+    }
     const report: Report = {
-      area: args.area!,
+      area: areaIds.join(','),
       dryRun,
       runs: [],
       notStarted: {},
       totals: totals([], dryRun),
     }
-    for (const source of sources) {
+    for (const [areaId, source] of areaIds.flatMap((a) => sources.map((s) => [a, s] as const))) {
+      const label = areaIds.length > 1 ? `${areaId}:${source}` : source
       let started
       try {
         started = await rt.pipeline.startRun({
-          areaId: args.area!,
+          areaId,
           source,
           trigger: 'cli',
           dryRun,
@@ -382,8 +409,10 @@ export async function main(
         })
       } catch (e) {
         if (!isCrawlError(e)) throw e
-        io.err(`${JSON.stringify({ event: 'source_not_started', source, code: e.code })}\n`)
-        report.notStarted[source] = e.code
+        io.err(
+          `${JSON.stringify({ event: 'source_not_started', area: areaId, source, code: e.code })}\n`,
+        )
+        report.notStarted[label] = e.code
         continue
       }
       const before = rt.dryRunSink.received.length

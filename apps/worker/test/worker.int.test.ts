@@ -1,12 +1,19 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, test } from 'vitest'
-import { getCrawlRun, listCrawlRuns } from '@scm/core/crawler'
+import { rm } from 'node:fs/promises'
+import {
+  getCrawlRun,
+  listCrawlItemEvents,
+  listCrawlRuns,
+  listCrawlSourceItems,
+} from '@scm/core/crawler'
 import { QUEUES, type FetchLike } from '@scm/crawler'
 import { main, type Report } from '../src/cli'
 import { loadEnv } from '../src/env'
 import { bossEnqueuer, scheduleRecrawls } from '../src/queue'
 import { runUntilFinished } from '../src/run'
 import { createRuntime, memoryContentStore, type Runtime } from '../src/runtime'
+import { EXTRACT_VENUES, seedExtractCache } from './extract-cache'
 
 /*
  * The worker end to end on PGlite: migrations, pg-boss on the same embedded
@@ -235,5 +242,118 @@ describe('crawl CLI', () => {
     const d = capture()
     expect(await main(['--help'], {}, d.io)).toBe(0)
     expect(d.out.join('')).toContain('Usage: crawl')
+  })
+})
+
+describe('OSM extract source (ADR 0036)', () => {
+  const noNetwork: FetchLike = async () => {
+    throw new Error('the extract is cached: no network')
+  }
+
+  test('real runs post candidates with ODbL attribution and record vanished objects as not_seen', async () => {
+    const cache = await seedExtractCache()
+    try {
+      const posted: { sourceRef: string; observations: { field: string }[] }[] = []
+      const ingest: FetchLike = async (_url, init) => {
+        posted.push(JSON.parse(String(init?.body)))
+        return Response.json({ venueId: `v${posted.length}`, outcome: 'created' })
+      }
+      rt = await start(
+        {
+          INGEST_URL: 'http://ingest.test',
+          INTERNAL_SERVICE_TOKEN: 'token-not-real',
+          CRAWL_CACHE_DIR: cache,
+        },
+        noNetwork,
+        ingest,
+      )
+      const first = await rt.pipeline.startRun({
+        areaId: 'ha-noi',
+        source: 'osm_extract',
+        trigger: 'schedule',
+        dryRun: false,
+      })
+      const one = await runUntilFinished(rt, first.id, { timeoutMs: 45_000, pollMs: 100 })
+      expect(one).toMatchObject({ status: 'succeeded', candidates: 1, emitted: 1 })
+      expect(one.reasons).toMatchObject({ unnamed: 1, osm_venues: 2, osm_first_seen: 2 })
+      expect(posted.map((p) => p.sourceRef)).toEqual(['way/101'])
+
+      // Next week's extract: way/101 is gone from OpenStreetMap.
+      await seedExtractCache('osm_extract', EXTRACT_VENUES.slice(1), {
+        root: cache,
+        md5: 'fedcba9876543210fedcba9876543210',
+        version: '2026-12-14T21:00:00.000Z',
+      })
+      const second = await rt.pipeline.startRun({
+        areaId: 'ha-noi',
+        source: 'osm_extract',
+        trigger: 'schedule',
+        dryRun: false,
+        force: true,
+      })
+      const two = await runUntilFinished(rt, second.id, { timeoutMs: 45_000, pollMs: 100 })
+      expect(two).toMatchObject({ status: 'succeeded', candidates: 0 })
+      expect(two.reasons).toMatchObject({ not_seen: 1 })
+      const items = await listCrawlSourceItems(rt.db, 'osm_extract', 'ha-noi')
+      expect(items.map((i) => [i.itemRef, i.status])).toEqual([
+        ['way/101', 'not_seen'],
+        ['way/102', 'present'],
+      ])
+      const events = await listCrawlItemEvents(rt.db, 'osm_extract', 'ha-noi')
+      expect(events.map((e) => `${e.event}:${e.itemRef}`)).toEqual([
+        'first_seen:way/101',
+        'first_seen:way/102',
+        'not_seen:way/101',
+      ])
+    } finally {
+      await rm(cache, { recursive: true, force: true })
+    }
+  })
+
+  test('the CLI runs several areas; a dry run leaves the ledger alone', async () => {
+    const cache = await seedExtractCache()
+    try {
+      const out: string[] = []
+      const err: string[] = []
+      const code = await main(
+        ['--area', 'ha-noi,da-nang', '--source', 'osm_extract', '--dry-run'],
+        { CRAWL_CACHE_DIR: cache },
+        { out: (s) => void out.push(s), err: (s) => void err.push(s) },
+        { fetch: noNetwork },
+      )
+      expect(code).toBe(0)
+      const text = out.join('')
+      const report = JSON.parse(text.slice(0, text.indexOf('\n}\n') + 2)) as Report
+      expect(report.area).toBe('ha-noi,da-nang')
+      expect(report.runs.map((r) => [r.area, r.candidates])).toEqual([
+        ['ha-noi', 1],
+        ['da-nang', 1],
+      ])
+      expect(report.totals.merge).toMatchObject({ created: 2 })
+      expect(err.join('')).toMatch(/da-nang\/osm_extract\s+succeeded/)
+      expect(err.join('')).toContain('"datasetCache":true')
+    } finally {
+      await rm(cache, { recursive: true, force: true })
+    }
+  })
+
+  test('without CRAWL_CACHE_DIR the source does not start', async () => {
+    rt = await start({}, noNetwork)
+    await expect(
+      rt.pipeline.startRun({
+        areaId: 'ha-noi',
+        source: 'osm_extract',
+        trigger: 'cli',
+        dryRun: true,
+      }),
+    ).rejects.toMatchObject({ code: 'source_not_configured' })
+    await expect(
+      rt.pipeline.startRun({
+        areaId: 'ha-noi',
+        source: 'commoncrawl',
+        trigger: 'cli',
+        dryRun: true,
+      }),
+    ).rejects.toMatchObject({ code: 'source_not_configured' })
   })
 })

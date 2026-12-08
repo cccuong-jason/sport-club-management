@@ -50,6 +50,7 @@ import {
   retentionConfig,
   type WorkerEnv,
 } from './env'
+import { datasetsConfig, osmExtractRefreshHandler } from './datasets'
 import { agentReader, startInquiryAgent } from './inquiry-agent'
 import { coverageClassifier, coverageRefreshHandler } from './coverage'
 import { geocodeHandlers, geocoderFromEnv } from './geocode'
@@ -200,6 +201,16 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         fetch: opts.ingestFetch,
       })
     : notConfiguredSink
+  const ua = userAgent(env.CRAWLER_CONTACT_URL)
+  // Dataset sources (ADR 0036): one config, shared by their adapters and the weekly job.
+  const datasets = datasetsConfig({
+    env,
+    db,
+    fetch: fetchFn,
+    userAgent: ua,
+    areas,
+    blockedHosts: registryConfig.blockedHosts,
+  })
   const wiring = wireRegistry(
     rows,
     {
@@ -212,6 +223,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         maxImageBytes: 3 * 1024 * 1024,
       },
       env: { SEARXNG_URL: env.SEARXNG_URL },
+      datasets,
     },
     registryConfig,
   )
@@ -246,7 +258,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         {
           fetch: fetchFn,
           limiter,
-          userAgent: userAgent(env.CRAWLER_CONTACT_URL),
+          userAgent: ua,
           hostIntervalsMs,
           timeoutMs: 20_000,
           maxBytes: 5 * 1024 * 1024,
@@ -332,6 +344,16 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         maxAutoMerges: env.VENUE_DEDUPE_MAX_AUTO_MERGES,
         kick,
       }),
+      ...(datasets.cacheDir
+        ? {
+            osm_extract_refresh: osmExtractRefreshHandler({
+              rows,
+              datasets,
+              areas,
+              pipeline,
+            }),
+          }
+        : {}),
       social_retention: socialRetentionHandler({
         db,
         retentionDays: env.SOCIAL_SNAPSHOT_RETENTION_DAYS,

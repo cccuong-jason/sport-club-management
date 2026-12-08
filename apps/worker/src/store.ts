@@ -24,6 +24,7 @@ import {
   markCrawlJobDone,
   reserveCrawlPage,
   reserveCrawlTokens,
+  reconcileCrawlItems,
   reserveHostSlot,
   saveCrawlSnapshots,
   settleCrawlTokens,
@@ -36,6 +37,7 @@ import {
   type CrawlStore,
   type Frontier,
   type HostLimiter,
+  type SourceItemLedger,
   type SourceRegistry,
   type SourceRow,
 } from '@scm/crawler'
@@ -174,4 +176,9 @@ export function pgSourceRegistry(db: Database): SourceRegistry {
       })
     },
   }
+}
+
+/** What dataset sources listed per area (ADR 0036): crawl_source_items and its event log. */
+export function pgItemLedger(db: Database): SourceItemLedger {
+  return { reconcile: (input) => reconcileCrawlItems(db, input) }
 }

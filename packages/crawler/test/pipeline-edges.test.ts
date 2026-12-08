@@ -281,6 +281,7 @@ describe('things changing under a run', () => {
       stopReason: 'internal_error',
     })
     expect(events.some((e) => e.event === 'job_failed' && e.error === 'boom')).toBe(true)
+    expect(events.some((e) => e.event === 'job_retry' && e.error === 'boom')).toBe(true)
   })
 
   test('a recrawl that cannot start for a passing reason is retried by the queue', async () => {

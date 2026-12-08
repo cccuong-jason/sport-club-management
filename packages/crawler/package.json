@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.16.0",
+    "@osmix/pbf": "0.0.10",
     "@scm/contract": "workspace:*",
     "parse5": "7.3.0",
     "playwright-core": "1.65.2",

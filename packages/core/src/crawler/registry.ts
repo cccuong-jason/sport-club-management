@@ -25,13 +25,21 @@ import { withCrawler } from './role'
 
 export type CrawlSourceDefinition = {
   id: string
-  adapter: 'osm' | 'google_places' | 'web_page' | 'web_search' | 'directory' | 'stub'
+  adapter:
+    | 'osm'
+    | 'google_places'
+    | 'web_page'
+    | 'web_search'
+    | 'directory'
+    | 'osm_extract'
+    | 'commoncrawl'
+    | 'stub'
   candidateSource: string
   description: string
   baseUrl: string | null
   allowedPaths: string[]
   rateLimitMs: number
-  robotsPolicy: 'respect' | 'own_service'
+  robotsPolicy: 'respect' | 'own_service' | 'dataset_download'
   enabled: boolean
   granularity: 'area' | 'cell' | 'locality'
   cellSizeKm: number | null

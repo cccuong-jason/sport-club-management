@@ -182,6 +182,18 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     rules: 0.87). CI fails below 0.98.
   - **Try it:**
     `GEOCODER=nominatim pnpm --filter @scm/worker crawl --area hcmc-district-7 --sources thegioithethao,toplist --dry-run --geocode 20 --dedupe`.
+- **Dataset sources: OSM extract and Common Crawl** (`feat/crawler-osm-extract-commoncrawl`,
+  ADR 0036, migrations 0033-0034): sources that work from a host that Overpass, DuckDuckGo and
+  the Common Crawl index server refuse. `osm_extract` reads Geofabrik's Vietnam extract (md5
+  checked, downloaded only when it changed, streamed with `@osmix/pbf`, parsed once per extract),
+  clusters pitches into venues and runs once per province from the weekly `osm_extract_refresh`
+  job. Objects that leave the extract become `not_seen` events (`crawl_item_events`, projection
+  `crawl_source_items`), never deletions; ODbL attribution is stored with every area document.
+  `commoncrawl` scans Common Crawl's index files on `data.commoncrawl.org` (resumable, 1 request/s,
+  polite 503 retries) for `.vn` venue URLs and directory hosts, reads captures by byte range, and
+  offers pages that yielded a venue to the frontier for a live re-fetch. Both need
+  `CRAWL_CACHE_DIR`. Try it:
+  `CRAWL_CACHE_DIR=.data/cache pnpm --filter @scm/worker crawl --area provinces --source osm_extract --dry-run`
 
 - **Crawler: Vietnam scope, registry, frontier, keyless sources** (`feat/crawler-vietnam-sources`,
   ADR 0035, migrations 0031-0032): the crawl scope is Vietnam (Natural Earth outline, islands,

@@ -54,6 +54,18 @@ All are permissive. None is copyleft.
 
 Both are permissive. None is copyleft.
 
+## @osmix/pbf (OpenStreetMap PBF reader), `packages/crawler`
+
+| | |
+| --- | --- |
+| Package | [`@osmix/pbf`](https://github.com/conveyal/osmix), exact pin `0.0.10`, with `pbf` 5.2.1 (BSD-3-Clause) |
+| License | MIT |
+| Used by | The `osm_extract` source (ADR 0036): `packages/crawler/src/osm-extract/parse.ts` streams Geofabrik's Vietnam extract block by block |
+| Why | A maintained, permissively licensed streaming PBF reader with no native code. One pass over the 335 MB Vietnam file takes about 7 s at about 240 MB RSS. |
+| Risk | Young (0.0.x): its API can change between versions. |
+| Isolation | Only `parse.ts` imports it. Tests build PBF files with its own writer, so a changed format or API fails them. |
+| Upgrade rule | Keep the exact pin. After a bump, rerun the crawler's `osm-extract-*` tests and one real parse (`pnpm --filter @scm/worker crawl --area provinces --source osm_extract --dry-run` with `CRAWL_CACHE_DIR` set) and compare the venue counts. |
+
 ## Crawl data and web sources (no package), `packages/crawler`
 
 Data the crawler ships with or reads from other people's sites (ADR 0035). Each web source is a
@@ -68,3 +80,5 @@ row in `crawl_sources` and can be switched off without a deploy.
 | SearXNG (`SEARXNG_URL`) | Instance run by the owner | Preferred keyless search |
 | thegioithethao.vn, toplist.vn, datsan247.com | Copyright notices; datsan247.com forbids unlawful copying of its content | Facts and at most 5 photo URLs per venue as observations; descriptions are never stored; snapshots are private. Legal review open (ADR 0035) |
 | sanbong.vn, datsan.vn, sannhanh.vn, bongdafutsal.com | robots.txt blocks AI crawlers | Not read |
+| OpenStreetMap via Geofabrik (`download.geofabrik.de/asia/vietnam-latest.osm.pbf`) | ODbL 1.0, "© OpenStreetMap contributors"; Geofabrik asks for at most daily downloads of the dated file | `osm_extract` (ADR 0036): md5 checked at most every 20 h, the file downloaded only when it changed, parsed once. Every area document records the licence, attribution and extract version. Public pages showing OSM facts must credit OpenStreetMap |
+| Common Crawl (`data.commoncrawl.org`) | Common Crawl terms of use; robots.txt welcomes downloads over https | `commoncrawl` (ADR 0036): index files and archived pages by byte range, one request per second, polite 503 retries, results cached. Pages that yield a venue are re-fetched live under robots.txt. Hosts that block AI crawlers are not read from the archive either |

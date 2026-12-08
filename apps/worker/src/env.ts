@@ -112,6 +112,12 @@ export const WorkerEnv = z.object({
   CRAWL_MAX_LLM_TOKENS_PER_RUN: positiveInt(DEFAULT_LIMITS.maxLlmTokensPerRun),
   CRAWL_RUN_DEADLINE_MINUTES: positiveInt(DEFAULT_LIMITS.runDeadlineMinutes),
   CRAWL_SCHEDULES: flag(true),
+  /**
+   * Where dataset sources keep their downloads and scans (ADR 0036): the OSM extract (about
+   * 350 MB) and Common Crawl index scans. A persistent volume; unset turns osm_extract and
+   * commoncrawl off (`source_not_configured`) and the osm_extract_refresh job with them.
+   */
+  CRAWL_CACHE_DIR: optionalString,
   CRAWL_STORAGE_DIR: optionalString,
   CRAWL_R2_ENDPOINT: optionalUrl,
   CRAWL_R2_BUCKET: optionalString,
@@ -282,6 +288,7 @@ export function jobSwitches(e: WorkerEnv): JobSwitches {
   if (!e.INQUIRY_AGENT) disabled.add('inquiry_agent_tick')
   if (!e.SOCIAL_CRAWL) disabled.add('social_crawl_tick')
   if (e.GEOCODER === 'off') disabled.add('venue_geocode')
+  if (!e.CRAWL_CACHE_DIR) disabled.add('osm_extract_refresh')
   if (!e.NOTIFICATIONS) {
     disabled.add('notify_dispatch').add('notify_deliver').add('notify_sweep')
   }
@@ -349,6 +356,7 @@ export function describeConfig(e: WorkerEnv) {
     database: e.DATABASE_URL.startsWith('pglite://') ? 'pglite' : 'postgres',
     googlePlaces: Boolean(e.GOOGLE_PLACES_API_KEY),
     searxng: Boolean(e.SEARXNG_URL),
+    datasetCache: Boolean(e.CRAWL_CACHE_DIR),
     llmExtractor: Boolean(e.ANTHROPIC_API_KEY),
     ingest: Boolean(e.INGEST_URL),
     ingestToken: Boolean(e.INTERNAL_SERVICE_TOKEN),
