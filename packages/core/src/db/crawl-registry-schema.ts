@@ -106,6 +106,18 @@ export const crawlCells = pgTable(
     lastErrorCode: text('last_error_code'),
     found: integer('found').notNull().default(0),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
+    /**
+     * Adaptive recrawl (ADR 0036): the current interval in hours (null: the source's
+     * recrawl days), and what the last run that adapted it saw. A run adapts a row once:
+     * adapted_run_id and adapt_base_hours make a retried or repeated outcome a no-op.
+     */
+    recrawlHours: integer('recrawl_hours'),
+    unchangedStreak: integer('unchanged_streak').notNull().default(0),
+    changeCount: integer('change_count').notNull().default(0),
+    lastChangedAt: timestamp('last_changed_at', { withTimezone: true }),
+    adaptedRunId: uuid('adapted_run_id'),
+    adaptBaseHours: integer('adapt_base_hours'),
+    adaptChanged: boolean('adapt_changed').notNull().default(false),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -113,6 +125,10 @@ export const crawlCells = pgTable(
     primaryKey({ name: 'crawl_cells_pk', columns: [t.areaId, t.sourceId, t.cellKey] }),
     check('crawl_cells_status_chk', sql`${t.status} in ('pending', 'running', 'done', 'failed')`),
     check('crawl_cells_key_chk', sql`${t.cellKey} ~ '^(area|g[0-9.]+:[0-9]+|l:[a-z0-9-]{1,60})$'`),
+    check(
+      'crawl_cells_adapt_chk',
+      sql`(${t.recrawlHours} is null or ${t.recrawlHours} between 1 and 87600) and ${t.unchangedStreak} >= 0 and ${t.changeCount} >= 0`,
+    ),
     check('crawl_cells_counts_chk', sql`${t.attempts} >= 0 and ${t.found} >= 0`),
     check(
       'crawl_cells_lease_chk',
@@ -150,6 +166,18 @@ export const crawlFrontier = pgTable(
     contentSha256: text('content_sha256'),
     lastErrorCode: text('last_error_code'),
     lastFetchedAt: timestamp('last_fetched_at', { withTimezone: true }),
+    /**
+     * Adaptive recrawl (ADR 0036): the current interval in hours (null: the source's
+     * recrawl days), and what the last run that adapted it saw. A run adapts a row once:
+     * adapted_run_id and adapt_base_hours make a retried or repeated outcome a no-op.
+     */
+    recrawlHours: integer('recrawl_hours'),
+    unchangedStreak: integer('unchanged_streak').notNull().default(0),
+    changeCount: integer('change_count').notNull().default(0),
+    lastChangedAt: timestamp('last_changed_at', { withTimezone: true }),
+    adaptedRunId: uuid('adapted_run_id'),
+    adaptBaseHours: integer('adapt_base_hours'),
+    adaptChanged: boolean('adapt_changed').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -160,6 +188,10 @@ export const crawlFrontier = pgTable(
     index('crawl_frontier_origin_due_idx').on(t.originSourceId, t.areaId, t.dueAt),
     check('crawl_frontier_status_chk', sql`${t.status} in ('queued', 'claimed', 'done', 'failed')`),
     check('crawl_frontier_priority_chk', sql`${t.priority} between 0 and 100`),
+    check(
+      'crawl_frontier_adapt_chk',
+      sql`(${t.recrawlHours} is null or ${t.recrawlHours} between 1 and 87600) and ${t.unchangedStreak} >= 0 and ${t.changeCount} >= 0`,
+    ),
     check('crawl_frontier_attempts_chk', sql`${t.attempts} >= 0`),
     check('crawl_frontier_url_chk', sql`${t.canonicalUrl} ~ '^https://'`),
     check(

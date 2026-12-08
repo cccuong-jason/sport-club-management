@@ -19,7 +19,15 @@ import type {
   SourceAdapter,
   StoredDocument,
 } from './sources/types'
-import type { BlobStore, CrawlSourceKind, CrawlStore, RunInfo, SnapshotMeta } from './store'
+import { recrawlBounds, type RecrawlBounds } from './schedule'
+import type {
+  BlobStore,
+  ChangeTracker,
+  CrawlSourceKind,
+  CrawlStore,
+  RunInfo,
+  SnapshotMeta,
+} from './store'
 import { areaGate } from './area-gate'
 import { defaultVietnamScope, vietnamGate, type VietnamScope } from './vietnam'
 
@@ -129,6 +137,13 @@ export const JOB_SCHEMAS = {
     fetchedAt: z.iso.datetime({ offset: true }).optional(),
     /** Registry source that fetched it (its parser maps it); default the snapshot's kind. */
     sourceId: sourceId.optional(),
+    /** The frontier entry (fetched pages) or the unit (discovery documents) it came from. */
+    frontierId: z.string().min(1).max(64).optional(),
+    unit: z.string().min(1).max(128).optional(),
+    /** First read of that page or unit: the baseline, no adaptive outcome yet. */
+    baseline: z.boolean().optional(),
+    /** The bytes differ from the page's previous fetch (unknown on a first fetch). */
+    contentChanged: z.boolean().optional(),
   }),
   'crawl-emit': z.object({ runId, candidate: venueCandidate }),
   'crawl-finalize': z.object({ runId }),
@@ -167,6 +182,10 @@ export type PipelineDeps = {
   route?: UrlRouter
   /** Days until a finished unit or fetched page is due again, per source id (default 30). */
   recrawlDays?: (sourceId: string) => number
+  /** Adaptive recrawl bounds per source id (default from recrawlDays, ADR 0036). */
+  recrawlBounds?: (sourceId: string) => RecrawlBounds
+  /** Change detection on re-crawls (ADR 0036); without it only content hashes count. */
+  changes?: ChangeTracker
   /** Minimum spacing per host (ms), to spread queued jobs instead of bunching them. */
   hostIntervalMs?: (host: string) => number
   /** A source's own rate limit (ms between its requests), to spread its unit jobs. */
@@ -303,6 +322,7 @@ export function createPipeline(deps: PipelineDeps) {
   const { store, cells, frontier } = deps
   const scope = deps.scope ?? defaultVietnamScope()
   const recrawlDays = deps.recrawlDays ?? (() => 30)
+  const boundsOf = deps.recrawlBounds ?? ((id: string) => recrawlBounds(recrawlDays(id)))
   const hostInterval = deps.hostIntervalMs ?? (() => 2_000)
   const sourceInterval = deps.sourceIntervalMs ?? (() => 2_000)
   const claimOpts = { leaseMinutes: FRONTIER_POLICY.leaseMinutes, perHost: FRONTIER_POLICY.perHost }
@@ -423,8 +443,24 @@ export function createPipeline(deps: PipelineDeps) {
     return n
   }
 
-  async function enqueueExtract(run: RunInfo, meta: SnapshotMeta, sourceId?: string) {
-    const data = { runId: run.id, snapshotKey: meta.key, fetchedAt: meta.fetchedAt, sourceId }
+  type ExtractOrigin = Pick<
+    JobData<'crawl-extract'>,
+    'frontierId' | 'unit' | 'baseline' | 'contentChanged'
+  >
+
+  async function enqueueExtract(
+    run: RunInfo,
+    meta: SnapshotMeta,
+    sourceId?: string,
+    origin: ExtractOrigin = {},
+  ) {
+    const data = {
+      runId: run.id,
+      snapshotKey: meta.key,
+      fetchedAt: meta.fetchedAt,
+      sourceId,
+      ...origin,
+    }
     await enqueue(QUEUES.extract, data, keyOf(QUEUES.extract, data))
   }
 
@@ -523,8 +559,10 @@ export function createPipeline(deps: PipelineDeps) {
         await cells.checkpoint(area.id, run.sourceId, data.unit!, run.id, cursor, found.length)
       },
     })
+    // A unit never finished before is read for the first time: its documents are the baseline.
+    const origin = { unit: data.unit, baseline: !state?.finishedAt }
     for (const meta of await storeDocuments(run, result.documents)) {
-      await enqueueExtract(run, meta, adapter.id ?? adapter.kind)
+      await enqueueExtract(run, meta, adapter.id ?? adapter.kind, origin)
     }
     // Refs handed over at checkpoints are already in the frontier (or skipped with a reason).
     await enqueueFetches(
@@ -568,6 +606,10 @@ export function createPipeline(deps: PipelineDeps) {
           },
           now(),
         )
+        // Not modified since the last fetch: nothing changed, the page backs off.
+        if (entry.lastFetchedAt) {
+          await frontier.adapt(entry.id, run.id, false, boundsOf(data.source), now())
+        }
       }
       throw e
     }
@@ -587,7 +629,19 @@ export function createPipeline(deps: PipelineDeps) {
         now(),
       )
     }
-    await enqueueExtract(run, meta, adapter.id ?? adapter.kind)
+    await enqueueExtract(
+      run,
+      meta,
+      adapter.id ?? adapter.kind,
+      entry
+        ? {
+            frontierId: entry.id,
+            baseline: entry.lastFetchedAt === null,
+            contentChanged:
+              entry.contentSha256 === null ? undefined : entry.contentSha256 !== meta.sha256,
+          }
+        : {},
+    )
     return 'fetched'
   }
 
@@ -649,7 +703,7 @@ export function createPipeline(deps: PipelineDeps) {
     const adapter = deps.sources[data.sourceId ?? doc.meta.source] ?? adapterOf(doc.meta.source)
     const mapped = adapter.map(doc) ?? (await runExtractor(run, doc))
     const skipped = [...mapped.skipped]
-    let kept = 0
+    const kept: VenueCandidate[] = []
     const area = findArea(deps.areas, run.areaId)
     const province = area?.province ? (findArea(deps.areas, area.province) ?? null) : null
     for (const candidate of mapped.candidates) {
@@ -659,18 +713,69 @@ export function createPipeline(deps: PipelineDeps) {
         skipped.push(gate.reason)
         continue
       }
-      kept++
+      kept.push(candidate)
       const d = { runId: run.id, candidate }
       await enqueue(QUEUES.emit, d, keyOf(QUEUES.emit, d))
     }
     await enqueueFetches(run, mapped.followUps)
+    const changes = await trackChanges(run, data, doc, kept)
     await store.bump(run.id, {
       extracted: 1,
-      candidates: kept,
+      candidates: kept.length,
       skipped: skipped.length,
       reasons: countBy(skipped),
+      ...(changes.events ? { outcomes: changes.byKind } : {}),
     })
     return 'extracted'
+  }
+
+  /**
+   * Change detection and the adaptive schedule (ADR 0036). The document's candidates are
+   * compared with what their references said last time; the page (frontier entry) or unit it
+   * came from is then adapted: changed when an event was recorded, or, for a document without
+   * venues (a listing, a search page), when its bytes differ from the previous fetch. A first
+   * read is the baseline and adapts nothing.
+   */
+  async function trackChanges(
+    run: RunInfo,
+    data: JobData<'crawl-extract'>,
+    doc: StoredDocument,
+    kept: VenueCandidate[],
+  ) {
+    const none = { compared: 0, firstSeen: 0, events: 0, byKind: {} as Record<string, number> }
+    const summary =
+      deps.changes && kept.length > 0
+        ? await deps.changes.record({
+            runId: run.id,
+            sourceId: data.sourceId ?? run.sourceId,
+            areaId: run.areaId,
+            unitKey: data.unit ?? null,
+            frontierId: data.frontierId ?? null,
+            snapshotSha256: doc.meta.sha256,
+            observedAt: doc.meta.fetchedAt,
+            candidates: kept,
+          })
+        : none
+    if (data.baseline) return summary
+    const tracked = summary.compared + summary.firstSeen > 0
+    const changed = summary.events > 0 || (!tracked && data.contentChanged === true)
+    const at = now()
+    if (data.frontierId) {
+      const fetcher = data.sourceId ?? run.sourceId
+      await frontier.adapt(data.frontierId, run.id, changed, boundsOf(fetcher), at)
+    }
+    if (data.unit) {
+      await cells.adapt(
+        run.areaId,
+        run.sourceId,
+        data.unit,
+        run.id,
+        changed,
+        boundsOf(run.sourceId),
+        at,
+      )
+    }
+    return summary
   }
 
   async function emit(run: RunInfo, data: JobData<'crawl-emit'>): Promise<string> {

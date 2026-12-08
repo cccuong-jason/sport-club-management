@@ -10,6 +10,7 @@ import { discoveryRoutes } from './discovery-routes'
 import { notificationRoutes } from './notification-routes'
 import { opsRoutes } from './ops-routes'
 import { socialRoutes } from './social-routes'
+import { crawlCoverageRoutes } from './crawl-coverage-routes'
 
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
@@ -59,6 +60,7 @@ export const routes = {
   ...notificationRoutes,
   ...opsRoutes,
   ...socialRoutes,
+  ...crawlCoverageRoutes,
 } satisfies Record<string, RouteDef>
 
 export type RouteName = keyof typeof routes

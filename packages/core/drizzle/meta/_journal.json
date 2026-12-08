@@ -232,6 +232,20 @@
       "when": 1796480942335,
       "tag": "0032_crawl_registry_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796750169061,
+      "tag": "0033_crawl_coverage",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796750173770,
+      "tag": "0034_crawl_coverage_rls",
+      "breakpoints": true
     }
   ]
 }

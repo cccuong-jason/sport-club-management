@@ -9,9 +9,13 @@ import {
   listSocialTargetVisits,
   pruneSocialUsage,
   recordSocialTargetVisit,
+  listSocialTargets,
   socialLocalDay,
+  SocialTargetError,
+  syncSocialTargets,
   takeSocialNavigation,
   type Database,
+  type SocialTargetRow,
 } from '@scm/core'
 import {
   checkPacing,
@@ -110,7 +114,10 @@ export type SocialCrawlDeps = {
   llm: Extractor | null
   /** Default Playwright on SOCIAL_BROWSER_PROFILE_DIR (tests pass a fake). */
   driver?: BrowserDriver
-  /** Default from SOCIAL_TARGETS_FILE (tests pass targets). */
+  /**
+   * Fixed targets (tests). Default: SOCIAL_TARGETS_FILE is the seed copied into
+   * crawl_social_targets, and every tick reads the active targets from there (ADR 0036).
+   */
   targets?: readonly SocialTarget[]
   now?: () => Date
   random?: () => number
@@ -132,9 +139,9 @@ export function socialCrawl(deps: SocialCrawlDeps): SocialCrawl {
   const { env, db } = deps
   const now = deps.now ?? (() => new Date())
   const log = deps.log ?? (() => {})
-  let targets: readonly SocialTarget[]
+  let seed: readonly SocialTarget[]
   try {
-    targets = deps.targets ?? loadSocialTargets(env.SOCIAL_TARGETS_FILE, deps.areas)
+    seed = deps.targets ?? loadSocialTargets(env.SOCIAL_TARGETS_FILE, deps.areas)
   } catch (e) {
     // Anything but a config error is a bug and stops the worker at start.
     if (!(e instanceof SocialConfigError)) throw e
@@ -174,32 +181,58 @@ export function socialCrawl(deps: SocialCrawlDeps): SocialCrawl {
   }
   // Post text stays on our machine unless the owner turns the LLM on for social sources.
   const extractor = env.SOCIAL_LLM_EXTRACTION && deps.llm ? deps.llm : rulesExtractor()
-  const runner = createSocialRunner({
-    store: deps.store,
-    blobs: deps.blobs,
-    state,
-    sink: deps.sink,
-    fetchers,
-    adapters: {
-      facebook: facebookAdapter({ browser: true, targets, extractor }),
-      tiktok: tiktokSourceAdapter({ browser: true, targets, extractor }),
-    },
-    targets,
-    pacing,
-    killSwitch,
-    now,
-    log,
-  })
+  // One runner per distinct target list: an operator switch or a new seed row changes it.
+  let built: { key: string; runner: ReturnType<typeof createSocialRunner> } | null = null
+  const runnerFor = (targets: readonly SocialTarget[]) => {
+    const key = JSON.stringify(targets)
+    if (built?.key !== key) {
+      built = {
+        key,
+        runner: createSocialRunner({
+          store: deps.store,
+          blobs: deps.blobs,
+          state,
+          sink: deps.sink,
+          fetchers,
+          adapters: {
+            facebook: facebookAdapter({ browser: true, targets, extractor }),
+            tiktok: tiktokSourceAdapter({ browser: true, targets, extractor }),
+          },
+          targets,
+          pacing,
+          killSwitch,
+          now,
+          log,
+        }),
+      }
+    }
+    return built.runner
+  }
+  let seeded = false
+  async function activeTargets(): Promise<readonly SocialTarget[]> {
+    if (deps.targets) return deps.targets
+    try {
+      if (!seeded) {
+        const r = await syncSocialTargets(db, seed.map(definitionOf))
+        log({ event: 'social_targets_synced', ...r })
+        seeded = true
+      }
+      return (await listSocialTargets(db, { activeOnly: true })).map(targetOf)
+    } catch (e) {
+      if (e instanceof SocialTargetError) throw new JobError(e.code)
+      throw e
+    }
+  }
   log({
     event: 'social_crawl_started',
     platforms: env.SOCIAL_PLATFORMS.length,
-    targets: targets.length,
+    targets: seed.length,
     llm: extractor === deps.llm ? 1 : 0,
   })
 
   return {
     async job({ signal }: JobContext) {
-      const r: SocialTickResult = await runner.tick({ signal })
+      const r: SocialTickResult = await runnerFor(await activeTargets()).tick({ signal })
       // A halted platform alerts through the job's health; the other platform already ran.
       if (r.halted > 0) throw new JobError('social_source_halted', r)
       return r
@@ -207,6 +240,32 @@ export function socialCrawl(deps: SocialCrawlDeps): SocialCrawl {
     async stop() {
       for (const f of Object.values(fetchers)) await f.close()
     },
+  }
+}
+
+/** A seed entry as a registry row (the file's validation already ran). */
+export function definitionOf(t: SocialTarget) {
+  return {
+    id: t.id,
+    platform: t.platform,
+    kind: t.kind,
+    ref: t.ref,
+    areaId: t.areaId,
+    revisitHours: t.revisitHours ?? null,
+    enabled: t.enabled,
+  }
+}
+
+/** A registry row as the crawler's target. */
+export function targetOf(r: SocialTargetRow): SocialTarget {
+  return {
+    id: r.id,
+    platform: r.platform,
+    kind: r.kind,
+    ref: r.ref,
+    areaId: r.areaId,
+    enabled: r.enabled,
+    ...(r.revisitHours === null ? {} : { revisitHours: r.revisitHours }),
   }
 }
 

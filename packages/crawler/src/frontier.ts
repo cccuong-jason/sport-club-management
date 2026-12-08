@@ -1,4 +1,11 @@
 import { canonicalUrl, hostOf } from './registry'
+import {
+  adaptRecrawl,
+  dueAfter,
+  INITIAL_ADAPT_STATE,
+  type AdaptState,
+  type RecrawlBounds,
+} from './schedule'
 
 /*
  * The URL frontier: every page discovery finds (search results, sitemap entries, directory
@@ -34,7 +41,7 @@ export type FrontierEntry = {
   contentSha256: string | null
   lastErrorCode: string | null
   lastFetchedAt: string | null
-}
+} & Omit<AdaptState, 'priority'>
 
 export type FrontierOffer = {
   url: string
@@ -86,7 +93,10 @@ export interface Frontier {
     opts: ClaimOptions,
   ): Promise<FrontierEntry[]>
   get(id: string): Promise<FrontierEntry | null>
-  /** Fetched (or 304): store validators, due again after `recrawlDays`. */
+  /**
+   * Fetched (or 304): store validators, due again after the entry's adaptive interval (or
+   * `recrawlDays` while it has none).
+   */
   complete(
     id: string,
     runId: string,
@@ -101,6 +111,35 @@ export interface Frontier {
   ): Promise<void>
   /** Failed for this run: retryable ones back off, others wait `permanentRetryDays`. */
   fail(id: string, runId: string, code: string, retryable: boolean, now: Date): Promise<void>
+  /**
+   * The run's change outcome for a fetched page (ADR 0036): adapts the interval and priority
+   * once per run and moves the due time. False when the entry is unknown, never fetched, or
+   * held by another run.
+   */
+  adapt(
+    id: string,
+    runId: string,
+    changed: boolean,
+    bounds: RecrawlBounds,
+    now: Date,
+  ): Promise<boolean>
+}
+
+/** Due time after a completed fetch: the entry's own interval, else the source's days. */
+export function completedDueAt(
+  e: Pick<FrontierEntry, 'recrawlHours'>,
+  recrawlDays: number,
+  now: Date,
+): string {
+  return dueAfter(null, e.recrawlHours ?? recrawlDays * 24, now)
+}
+
+/** May `runId` adapt this entry now? Fetched, and not under another run's lease. */
+export function adaptable(
+  e: Pick<FrontierEntry, 'lastFetchedAt' | 'status' | 'leaseRunId'>,
+  runId: string,
+): boolean {
+  return e.lastFetchedAt !== null && (e.status !== 'claimed' || e.leaseRunId === runId)
 }
 
 const addMinutes = (d: Date, m: number) => new Date(d.getTime() + m * 60_000).toISOString()
@@ -193,6 +232,7 @@ export function memoryFrontier(): Frontier & { entries: Map<string, FrontierEntr
           contentSha256: null,
           lastErrorCode: null,
           lastFetchedAt: null,
+          ...INITIAL_ADAPT_STATE,
         }
         entries.set(id, e)
         byCanonical.set(canonical, id)
@@ -217,7 +257,7 @@ export function memoryFrontier(): Frontier & { entries: Map<string, FrontierEntr
         ...e,
         status: 'done',
         attempts: 0,
-        dueAt: addMinutes(now, r.recrawlDays * 24 * 60),
+        dueAt: completedDueAt(e, r.recrawlDays, now),
         leaseRunId: null,
         leaseUntil: null,
         etag: r.notModified ? e.etag : r.etag,
@@ -244,6 +284,17 @@ export function memoryFrontier(): Frontier & { entries: Map<string, FrontierEntr
         leaseUntil: null,
         lastErrorCode: code,
       })
+    },
+    async adapt(id, runId, changed, bounds, now) {
+      const e = entries.get(id)
+      if (!e || !adaptable(e, runId)) return false
+      const r = adaptRecrawl(e, { runId, changed, bounds, now })
+      if (!r.write) return true
+      const next = { ...e, ...r.state, priority: r.state.priority ?? e.priority }
+      // Only a finished fetch has a recrawl time to move; a failure keeps its backoff.
+      if (e.status === 'done') next.dueAt = dueAfter(e.lastFetchedAt, next.recrawlHours!, now)
+      entries.set(id, next)
+      return true
     },
   }
 }

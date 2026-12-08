@@ -3,6 +3,11 @@ import type { Database, Tx } from '../db/client'
 import { crawlCells, crawlFrontier, crawlSources } from '../db/crawl-registry-schema'
 import { uuidv7 } from '../db/uuidv7'
 import { rowsOf } from '../venue-truth/repository/tx'
+import {
+  adaptRecrawl,
+  type AdaptState,
+  type RecrawlBounds,
+} from '../crawl-coverage/domain/schedule'
 import { withCrawler } from './role'
 
 /*
@@ -173,7 +178,7 @@ export type CrawlCell = {
   lastErrorCode: string | null
   found: number
   finishedAt: string | null
-}
+} & Omit<AdaptState, 'priority'>
 
 export const CELL_RULES = {
   /** A finished unit due within this many minutes counts as due (schedules fire early). */
@@ -203,8 +208,43 @@ function toCell(r: typeof crawlCells.$inferSelect): CrawlCell {
     lastErrorCode: r.lastErrorCode,
     found: r.found,
     finishedAt: iso(r.finishedAt),
+    ...adaptOf(r),
   }
 }
+
+/** The adaptive columns (ADR 0036) of a cell or frontier row. */
+function adaptOf(r: {
+  recrawlHours: number | null
+  unchangedStreak: number
+  changeCount: number
+  lastChangedAt: Date | null
+  adaptedRunId: string | null
+  adaptBaseHours: number | null
+  adaptChanged: boolean
+}): Omit<AdaptState, 'priority'> {
+  return {
+    recrawlHours: r.recrawlHours,
+    unchangedStreak: r.unchangedStreak,
+    changeCount: r.changeCount,
+    lastChangedAt: iso(r.lastChangedAt),
+    adaptedRunId: r.adaptedRunId,
+    adaptBaseHours: r.adaptBaseHours,
+    adaptChanged: r.adaptChanged,
+  }
+}
+
+/** The columns an adapted state writes. */
+const adaptColumns = (a: AdaptState) => ({
+  recrawlHours: a.recrawlHours,
+  unchangedStreak: a.unchangedStreak,
+  changeCount: a.changeCount,
+  lastChangedAt: a.lastChangedAt ? new Date(a.lastChangedAt) : null,
+  adaptedRunId: a.adaptedRunId,
+  adaptBaseHours: a.adaptBaseHours,
+  adaptChanged: a.adaptChanged,
+})
+
+const addHours = (d: Date, h: number) => new Date(d.getTime() + h * 3_600_000)
 
 function claimable(c: typeof crawlCells.$inferSelect, now: Date, force: boolean): boolean {
   const t = now.getTime()
@@ -348,6 +388,7 @@ export async function finishCrawlCell(
   now: Date,
   recrawlDays: number,
 ): Promise<void> {
+  const at = now.toISOString()
   await withCrawler(db, (tx) =>
     tx
       .update(crawlCells)
@@ -355,7 +396,8 @@ export async function finishCrawlCell(
         status: 'done',
         cursor: null,
         attempts: 0,
-        dueAt: addMinutes(now, recrawlDays * 24 * 60),
+        // The unit's adaptive interval (ADR 0036), else the source's days.
+        dueAt: sql`${at}::timestamptz + make_interval(hours => coalesce(${crawlCells.recrawlHours}, ${Math.round(recrawlDays * 24)}))`,
         leaseRunId: null,
         leaseUntil: null,
         lastErrorCode: null,
@@ -364,6 +406,42 @@ export async function finishCrawlCell(
       })
       .where(heldCell(areaId, sourceId, key, runId)),
   )
+}
+
+/**
+ * The run's change outcome for a unit (ADR 0036): adapts its interval once per run; a finished
+ * unit's due time moves, a running one keeps the interval for finishCrawlCell. False when the
+ * unit is unknown or another run claimed it since.
+ */
+export async function adaptCrawlCell(
+  db: Database,
+  areaId: string,
+  sourceId: string,
+  key: string,
+  runId: string,
+  changed: boolean,
+  bounds: RecrawlBounds,
+  now: Date,
+): Promise<boolean> {
+  return withCrawler(db, async (tx) => {
+    const where = and(
+      eq(crawlCells.areaId, areaId),
+      eq(crawlCells.sourceId, sourceId),
+      eq(crawlCells.cellKey, key),
+      eq(crawlCells.lastRunId, runId),
+    )
+    const [r] = await tx.select().from(crawlCells).where(where).for('update')
+    if (!r) return false
+    const next = adaptRecrawl(adaptOf(r), { runId, changed, bounds, now })
+    if (!next.write) return true
+    const due =
+      r.status === 'done' ? { dueAt: addHours(r.finishedAt ?? now, next.state.recrawlHours!) } : {}
+    await tx
+      .update(crawlCells)
+      .set({ ...adaptColumns(next.state), ...due, updatedAt: sql`now()` })
+      .where(where)
+    return true
+  })
 }
 
 /** Failed for this run: keeps the cursor, due again after a backoff. */
@@ -423,7 +501,7 @@ export type FrontierEntry = {
   contentSha256: string | null
   lastErrorCode: string | null
   lastFetchedAt: string | null
-}
+} & Omit<AdaptState, 'priority'>
 
 /** A URL to add: the caller canonicalised it (the crawler owns URL rules). */
 export type FrontierOfferRow = {
@@ -469,6 +547,7 @@ function toEntry(r: typeof crawlFrontier.$inferSelect): FrontierEntry {
     contentSha256: r.contentSha256,
     lastErrorCode: r.lastErrorCode,
     lastFetchedAt: iso(r.lastFetchedAt),
+    ...adaptOf(r),
   }
 }
 
@@ -628,6 +707,7 @@ export async function completeFrontier(
         lastModified: r.lastModified?.slice(0, 100) ?? null,
         contentSha256: r.contentSha256,
       }
+  const at = now.toISOString()
   await withCrawler(db, (tx) =>
     tx
       .update(crawlFrontier)
@@ -635,7 +715,8 @@ export async function completeFrontier(
         ...validators,
         status: 'done',
         attempts: 0,
-        dueAt: addMinutes(now, r.recrawlDays * 24 * 60),
+        // The page's adaptive interval (ADR 0036), else the source's days.
+        dueAt: sql`${at}::timestamptz + make_interval(hours => coalesce(${crawlFrontier.recrawlHours}, ${Math.round(r.recrawlDays * 24)}))`,
         leaseRunId: null,
         leaseUntil: null,
         lastErrorCode: null,
@@ -676,5 +757,43 @@ export async function failFrontier(
         updatedAt: sql`now()`,
       })
       .where(heldEntry(id, runId))
+  })
+}
+
+/**
+ * The run's change outcome for a fetched page (ADR 0036): adapts its interval and priority
+ * once per run and moves the due time of a finished fetch. False when the entry is unknown,
+ * was never fetched, or another run holds it.
+ */
+export async function adaptFrontierEntry(
+  db: Database,
+  id: string,
+  runId: string,
+  changed: boolean,
+  bounds: RecrawlBounds,
+  now: Date,
+): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return false
+  return withCrawler(db, async (tx) => {
+    const [e] = await tx.select().from(crawlFrontier).where(eq(crawlFrontier.id, id)).for('update')
+    if (!e || e.lastFetchedAt === null) return false
+    if (e.status === 'claimed' && e.leaseRunId !== runId) return false
+    const next = adaptRecrawl(
+      { ...adaptOf(e), priority: e.priority },
+      { runId, changed, bounds, now },
+    )
+    if (!next.write) return true
+    const due =
+      e.status === 'done' ? { dueAt: addHours(e.lastFetchedAt, next.state.recrawlHours!) } : {}
+    await tx
+      .update(crawlFrontier)
+      .set({
+        ...adaptColumns(next.state),
+        priority: next.state.priority ?? e.priority,
+        ...due,
+        updatedAt: sql`now()`,
+      })
+      .where(eq(crawlFrontier.id, id))
+    return true
   })
 }

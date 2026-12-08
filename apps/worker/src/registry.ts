@@ -2,7 +2,9 @@ import {
   buildSources,
   DEFAULT_HOST_INTERVALS_MS,
   loadRegistryConfig,
+  recrawlBounds,
   urlRouter,
+  type RecrawlBounds,
   type RegistryConfig,
   type SourceAdapter,
   type SourceDefinition,
@@ -20,6 +22,10 @@ export type RegistryWiring = {
   sources: Record<string, SourceAdapter>
   route: UrlRouter
   recrawlDays: (sourceId: string) => number
+  /** Adaptive recrawl bounds (ADR 0036): recrawl days, settings recrawlMin/MaxHours. */
+  recrawlBounds: (sourceId: string) => RecrawlBounds
+  /** Bare host -> registry id of directory sources (coverage labels). */
+  directoryHosts: Record<string, string>
   sourceIntervalMs: (sourceId: string) => number
   /** Spacing per exact hostname for the HTTP client (`default` included). */
   hostIntervalsMs: Record<string, number>
@@ -59,6 +65,20 @@ export function hostIntervals(
   return out
 }
 
+/** Directory sources by the bare host of their base URL (coverage labels, ADR 0036). */
+export function directoryHosts(rows: SourceDefinition[]): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const r of rows) {
+    if (r.candidateSource !== 'directory_site' || !r.baseUrl) continue
+    try {
+      out[new URL(r.baseUrl).hostname.toLowerCase().replace(/^www\./, '')] = r.id
+    } catch {
+      // A row's base URL is validated by the registry schema; skip anything else.
+    }
+  }
+  return out
+}
+
 export function wireRegistry(
   rows: SourceDefinition[],
   cfg: Omit<SourcesConfig, 'registry'> & { env: Record<string, string | undefined> },
@@ -69,6 +89,11 @@ export function wireRegistry(
     sources: buildSources({ ...cfg, registry: rows }),
     route: urlRouter(config, rows),
     recrawlDays: (id) => byId.get(id)?.recrawlDays ?? DEFAULT_RECRAWL_DAYS,
+    recrawlBounds: (id) => {
+      const row = byId.get(id)
+      return recrawlBounds(row?.recrawlDays ?? DEFAULT_RECRAWL_DAYS, row?.settings ?? {})
+    },
+    directoryHosts: directoryHosts(rows),
     sourceIntervalMs: (id) => byId.get(id)?.rateLimitMs ?? DEFAULT_HOST_INTERVALS_MS.default!,
     hostIntervalsMs: hostIntervals(rows, cfg.env),
   }

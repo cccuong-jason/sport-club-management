@@ -15,6 +15,7 @@ import {
   pickFair,
   type FrontierOffer,
 } from '../src/frontier'
+import { INITIAL_ADAPT_STATE } from '../src/schedule'
 
 const T0 = new Date('2026-12-05T01:00:00.000Z')
 const at = (minutes: number) => new Date(T0.getTime() + minutes * 60_000)
@@ -286,6 +287,7 @@ describe('cells', () => {
     lastErrorCode: null,
     found: 0,
     finishedAt: null,
+    ...INITIAL_ADAPT_STATE,
   }
 
   test('claimable: new, due (with grace), forced, abandoned lease', () => {

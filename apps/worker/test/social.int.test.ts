@@ -6,16 +6,24 @@ import {
   listJobStatus,
   listSocialSources,
   listSocialTargetVisits,
+  listSocialTargets,
   pauseSocialSource,
   resumeSocialSource,
+  setSocialTargetEnabled,
   takeSocialNavigation,
 } from '@scm/core'
-import { getCrawlSnapshot, listCrawlRuns } from '@scm/core/crawler'
+import { getCrawlSnapshot, listCrawlRuns, setCrawlSourceEnabled } from '@scm/core/crawler'
 import { DEFAULT_CRAWL_RETENTION, runCrawlRetention } from '@scm/core'
 import { fakeBrowserDriver, memoryBlobStore, type FakePage, type FetchLike } from '@scm/crawler'
 import { loadEnv } from '../src/env'
 import { createRuntime, memoryContentStore, type Runtime } from '../src/runtime'
-import { pgSocialState, socialCrawl, socialRetentionHandler } from '../src/social'
+import {
+  definitionOf,
+  pgSocialState,
+  socialCrawl,
+  socialRetentionHandler,
+  targetOf,
+} from '../src/social'
 
 /*
  * The social jobs (ADR 0033) in the worker on PGlite: the tick with a fake browser serving
@@ -211,6 +219,59 @@ describe('social crawl tick on PGlite', () => {
       result: { killSwitch: 1, visits: 0 },
     })
     expect(killed.driver.calls).toEqual([])
+  })
+
+  test('targets live in the registry: the file seeds it, an operator switch holds', async () => {
+    let clock = NOON
+    const { rt, driver, events } = await boot({}, { now: () => clock })
+    expect(await rt.scheduler.execute('social_crawl_tick')).toMatchObject({ result: { visits: 2 } })
+    expect(events).toContainEqual({ event: 'social_targets_synced', inserted: 2, updated: 0 })
+    expect((await listSocialTargets(rt.db)).map((t) => t.id).sort()).toEqual([
+      'd7-rentals',
+      'thanh-dat',
+    ])
+    expect(await setSocialTargetEnabled(rt.db, 'd7-rentals', false)).toMatchObject({
+      enabled: false,
+    })
+    // Both are due again three days later; only the enabled Page is visited.
+    clock = new Date(NOON.getTime() + 3 * DAY)
+    driver.calls.length = 0
+    expect(await rt.scheduler.execute('social_crawl_tick')).toMatchObject({
+      status: 'succeeded',
+      result: { visits: 1 },
+    })
+    expect(driver.calls.map((c) => c.url)).toEqual([ABOUT_URL, PAGE_URL])
+    // The registry source switched off: nothing of that platform is active.
+    await setCrawlSourceEnabled(rt.db, 'facebook_page', false)
+    clock = new Date(NOON.getTime() + 7 * DAY)
+    driver.calls.length = 0
+    expect(await rt.scheduler.execute('social_crawl_tick')).toMatchObject({
+      status: 'succeeded',
+      result: { visits: 0 },
+    })
+    expect(driver.calls).toEqual([])
+  })
+
+  test('seed entries and registry rows convert both ways', () => {
+    const t = {
+      id: 'x',
+      platform: 'tiktok' as const,
+      kind: 'tiktok_profile' as const,
+      ref: 'san',
+      areaId: 'ha-noi',
+      enabled: true,
+    }
+    const row = (revisitHours: number | null) => ({
+      ...definitionOf(t),
+      revisitHours,
+      sourceId: 'tiktok',
+      sourceEnabled: true,
+      createdAt: NOON.toISOString(),
+      updatedAt: NOON.toISOString(),
+    })
+    expect(definitionOf(t)).toEqual({ ...t, revisitHours: null })
+    expect(targetOf(row(null))).toEqual(t)
+    expect(targetOf(row(48))).toEqual({ ...t, revisitHours: 48 })
   })
 
   test('the daily budget is shared through the database', async () => {

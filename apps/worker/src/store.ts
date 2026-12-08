@@ -1,5 +1,7 @@
-import type { Database } from '@scm/core'
+import { recordRefStates, type Database } from '@scm/core'
 import {
+  adaptCrawlCell,
+  adaptFrontierEntry,
   bumpCrawlRun,
   checkpointCrawlCell,
   claimCrawlCells,
@@ -30,6 +32,7 @@ import {
   canonicalUrl,
   hostOf,
   type CellStore,
+  type ChangeTracker,
   type CrawlStore,
   type Frontier,
   type HostLimiter,
@@ -114,6 +117,18 @@ export function pgCellStore(db: Database): CellStore {
       finishCrawlCell(db, areaId, sourceId, key, runId, now, recrawlDays),
     fail: (areaId, sourceId, key, runId, code, now) =>
       failCrawlCell(db, areaId, sourceId, key, runId, code, now),
+    adapt: (areaId, sourceId, key, runId, changed, bounds, now) =>
+      adaptCrawlCell(db, areaId, sourceId, key, runId, changed, bounds, now),
+  }
+}
+
+/** Change detection on re-crawls (ADR 0036): crawl_ref_state and crawl_change_events. */
+export function pgChangeTracker(db: Database): ChangeTracker {
+  return {
+    async record(input) {
+      const r = await recordRefStates(db, input)
+      return { compared: r.compared, firstSeen: r.firstSeen, events: r.events, byKind: r.byKind }
+    },
   }
 }
 
@@ -132,6 +147,8 @@ export function pgFrontier(db: Database): Frontier {
     get: (id) => getFrontierEntry(db, id),
     complete: (id, runId, r, now) => completeFrontier(db, id, runId, r, now),
     fail: (id, runId, code, retryable, now) => failFrontier(db, id, runId, code, retryable, now),
+    adapt: (id, runId, changed, bounds, now) =>
+      adaptFrontierEntry(db, id, runId, changed, bounds, now),
   }
 }
 

@@ -10,6 +10,7 @@ export default defineConfig({
         'src/domain/**',
         'src/security/**',
         'src/venue-truth/domain/**',
+        'src/crawl-coverage/domain/**',
         'src/matches/domain/**',
         'src/discovery/domain/**',
         'src/venue-verification/domain/**',

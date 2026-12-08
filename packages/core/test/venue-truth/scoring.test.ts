@@ -76,9 +76,9 @@ describe('independence', () => {
     expect(sourceFamily('directory_site', 'https://www.dir.vn/a/1')).toBe('directory_site:dir.vn')
     expect(sourceFamily('directory_site', 'https://dir.vn/b/2')).toBe('directory_site:dir.vn')
     expect(sourceFamily('facebook_page', 'https://m.facebook.com/SanA/posts/1')).toBe(
-      'facebook_page:facebook.com/sana',
+      'facebook:page:sana',
     )
-    expect(sourceFamily('tiktok', 'https://tiktok.com/')).toBe('tiktok:tiktok.com/')
+    expect(sourceFamily('tiktok', 'https://tiktok.com/')).toBe('tiktok:other')
     expect(sourceFamily('google_places', 'ChIJ123')).toBe('google_places:ChIJ123')
     expect(sourceFamily('player_checkin', 'checkin:1', 'u1')).toBe('player_checkin:user:u1')
     expect(sourceFamily('web_page', 'http://[bad')).toBe('web_page:http://[bad')

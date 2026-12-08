@@ -1,0 +1,164 @@
+import { describe, expect, test } from 'vitest'
+import { aggregateCoverage, emptyCounts, type CoverageReport } from '@scm/core'
+import { loadAreas } from '@scm/crawler'
+import { coverageClassifier, coverageTable } from '../src/coverage'
+import { directoryHosts } from '../src/registry'
+
+/* The worker's side of coverage (ADR 0036): province attribution, labels, the printed table. */
+
+const classifier = coverageClassifier({ 'thegioithethao.vn': 'thegioithethao' })
+
+describe('coverageClassifier', () => {
+  test('the address wins, including former provinces', () => {
+    expect(
+      classifier.provinceOf({ address: '12 Nguyen Van Linh, Quan 7, TP.HCM', location: null }),
+    ).toEqual({ provinceId: 'ho-chi-minh-city', basis: 'address' })
+    // A pin in Hanoi does not override an address that names a province.
+    expect(
+      classifier.provinceOf({
+        address: '12 Nguyen Van Linh, Quan 7, TP.HCM',
+        location: { lat: 21.03, lng: 105.85 },
+      }),
+    ).toMatchObject({ provinceId: 'ho-chi-minh-city', basis: 'address' })
+  })
+
+  test('the pin places what the address cannot; nothing places a pin abroad', () => {
+    const byPin = classifier.provinceOf({
+      address: 'somewhere',
+      location: { lat: 21.03, lng: 105.85 },
+    })
+    expect(byPin?.basis).toBe('location')
+    expect(byPin?.provinceId).toMatch(/^[a-z0-9-]+$/)
+    expect(classifier.provinceOf({ address: null, location: { lat: 48.85, lng: 2.35 } })).toBeNull()
+    expect(classifier.provinceOf({ address: null, location: null })).toBeNull()
+  })
+
+  test('the smallest box wins where boxes overlap', () => {
+    const areas = loadAreas()
+    const small = areas.find((a) => a.kind !== 'district')!
+    const big = {
+      ...small,
+      id: 'zz-big',
+      name: 'Big',
+      nameEn: null,
+      legacyProvinces: [],
+      localities: [],
+      bbox: { south: -10, north: 40, west: 90, east: 120 },
+    }
+    const c = coverageClassifier({}, [big, small])
+    const lat = (small.bbox.south + small.bbox.north) / 2
+    const lng = (small.bbox.west + small.bbox.east) / 2
+    expect(c.provinceOf({ address: null, location: { lat, lng } })?.provinceId).toBe(small.id)
+  })
+
+  test('directory labels from the registry hosts', () => {
+    expect(classifier.labelOf('directory_site', 'thegioithethao.vn')).toBe('thegioithethao')
+    expect(classifier.labelOf('osm', null)).toBe('osm')
+    expect(
+      directoryHosts([
+        { id: 'a', candidateSource: 'directory_site', baseUrl: 'https://www.a.vn' },
+        { id: 'b', candidateSource: 'directory_site', baseUrl: null },
+        { id: 'c', candidateSource: 'web_page', baseUrl: 'https://c.vn' },
+        { id: 'd', candidateSource: 'directory_site', baseUrl: 'not a url' },
+      ] as never),
+    ).toEqual({ 'a.vn': 'a' })
+  })
+})
+
+describe('coverageTable', () => {
+  test('never refreshed', () => {
+    const r: CoverageReport = {
+      asOf: null,
+      provinceId: 'ha-noi',
+      totals: emptyCounts(),
+      sources: [],
+      provinces: [],
+      overlap: [],
+    }
+    const text = coverageTable(r)
+    expect(text).toMatch(/^coverage: ha-noi {2}as of never/)
+    expect(text).toMatch(/^all\s+0\s+-/m)
+    expect(text).not.toMatch(/^province/m)
+    expect(text).toMatch(/placed: 0\/0/)
+  })
+
+  test('shares, provinces and overlap', () => {
+    const { stats, overlap } = aggregateCoverage([
+      {
+        venueId: 'a',
+        provinceId: 'ha-noi',
+        provinceBasis: 'address',
+        hasPrice: true,
+        hasPhone: false,
+        hasZalo: false,
+        locationPrecision: 'precise',
+        hasHours: false,
+        photoCount: 0,
+        venueStatus: 'verified',
+        sourceCount: 2,
+        sources: ['osm', 'toplist'].map((sourceLabel) => ({
+          sourceLabel,
+          gavePrice: sourceLabel === 'toplist',
+          gavePhone: false,
+          gaveZalo: false,
+          gaveLocation: true,
+          gaveHours: false,
+          gavePhoto: false,
+        })),
+      },
+    ])
+    const all = stats.find((s) => s.provinceId === '*' && s.sourceLabel === '*')!
+    const text = coverageTable({
+      asOf: '2026-12-08T00:00:00.000Z',
+      provinceId: null,
+      totals: all,
+      sources: stats
+        .filter((s) => s.provinceId === '*' && s.sourceLabel !== '*')
+        .map(({ provinceId: _p, ...s }) => s),
+      provinces: stats
+        .filter((s) => s.provinceId !== '*' && s.sourceLabel === '*')
+        .map(({ sourceLabel: _l, ...s }) => s),
+      overlap: overlap.filter((o) => o.provinceId === '*').map(({ provinceId: _p, ...o }) => o),
+    })
+    expect(text).toMatch(/^coverage: vietnam {2}as of 2026-12-08/)
+    expect(text).toMatch(/^all\s+1\s+100%\s+0%/m)
+    expect(text).toMatch(/^toplist\s+1\s+100%/m)
+    expect(text).toMatch(/^ha-noi\s+1/m)
+    expect(text).toMatch(/^osm\s+toplist\s+1$/m)
+  })
+})
+
+describe('adaptive schedule parity (crawler and core copies)', () => {
+  test('property: same bounds and same adapted state for any history', async () => {
+    const fc = (await import('fast-check')).default
+    const core = await import('@scm/core')
+    const crawler = await import('@scm/crawler')
+    fc.assert(
+      fc.property(
+        fc.oneof(fc.integer({ min: -5, max: 4000 }), fc.double({ noNaN: false })),
+        fc.record({
+          recrawlMinHours: fc.option(fc.integer({ min: -2, max: 100_000 }), { nil: undefined }),
+          recrawlMaxHours: fc.option(fc.integer({ min: -2, max: 100_000 }), { nil: undefined }),
+        }),
+        fc.array(fc.tuple(fc.constantFrom('r1', 'r2', 'r3'), fc.boolean()), { maxLength: 12 }),
+        fc.integer({ min: 0, max: 100 }),
+        (days, settings, steps, priority) => {
+          const a = core.recrawlBounds(days, settings)
+          const b = crawler.recrawlBounds(days, settings)
+          expect(a).toEqual(b)
+          let sa = { ...core.INITIAL_ADAPT_STATE, priority }
+          let sb = { ...crawler.INITIAL_ADAPT_STATE, priority }
+          for (const [i, [runId, changed]] of steps.entries()) {
+            const now = new Date(Date.UTC(2026, 11, 8) + i * 3_600_000)
+            const ra = core.adaptRecrawl(sa, { runId, changed, bounds: a, now })
+            const rb = crawler.adaptRecrawl(sb, { runId, changed, bounds: b, now })
+            expect(ra).toEqual(rb)
+            expect(core.currentHours(ra.state, a)).toBe(crawler.currentHours(rb.state, b))
+            sa = { ...ra.state, priority: ra.state.priority ?? priority }
+            sb = { ...rb.state, priority: rb.state.priority ?? priority }
+          }
+        },
+      ),
+    )
+  })
+})

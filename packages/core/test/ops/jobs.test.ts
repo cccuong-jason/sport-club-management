@@ -46,6 +46,7 @@ describe('job definitions', () => {
       '30 3 * * *': 86_400,
       '45 3 * * *': 86_400,
       '15 4 * * *': 86_400,
+      '30 5 * * *': 86_400,
     }
     for (const d of Object.values(OPS_JOBS)) {
       expect(d.staleAfterSeconds, d.name).toBeGreaterThan(period[d.cron]!)
@@ -55,6 +56,7 @@ describe('job definitions', () => {
   test('daily jobs catch up a missed occurrence and log every run; frequent ones do not', () => {
     expect(OPS_JOBS.venue_truth_recompute).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.retention).toMatchObject({ catchUp: true, logNoop: true })
+    expect(OPS_JOBS.crawl_coverage_refresh).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.crawl_retention).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.notify_dispatch).toMatchObject({ catchUp: false, logNoop: false })
     expect(OPS_JOBS.social_retention).toMatchObject({ catchUp: true, logNoop: true })

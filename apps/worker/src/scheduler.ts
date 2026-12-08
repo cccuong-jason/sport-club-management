@@ -43,6 +43,7 @@ export const JOB_QUEUES: Record<JobName, string> = {
   social_crawl_tick: 'social-crawl-tick',
   social_retention: 'social-retention',
   crawl_retention: 'crawl-retention',
+  crawl_coverage_refresh: 'crawl-coverage-refresh',
 }
 
 /** Schedules earlier versions wrote under other keys; removed on start so nothing fires twice. */
