@@ -8,7 +8,14 @@ export type RawDocument = {
   source: CrawlSourceKind
   sourceRef: string
   url: string | null
-  kind: 'osm-overpass' | 'places-details' | 'html' | 'image' | 'social-posts' | 'social-raw'
+  kind:
+    | 'osm-overpass'
+    | 'osm-extract'
+    | 'places-details'
+    | 'html'
+    | 'image'
+    | 'social-posts'
+    | 'social-raw'
   contentType: string
   bytes: Uint8Array
   httpStatus: number | null
@@ -41,6 +48,8 @@ export type DiscoverResult = {
   documents: RawDocument[]
   /** Reason codes for results that were dropped during discovery (irrelevant, blocked). */
   skipped?: string[]
+  /** Counters about the discovery itself (index pages read...), added to the run's reasons. */
+  stats?: Record<string, number>
 }
 
 export type MapResult = {
@@ -63,6 +72,10 @@ export type DiscoverContext = {
   unit?: WorkUnit | null
   keywords: string[]
   now: () => Date
+  /** The run this discovery belongs to (state that sources keep per run). */
+  runId?: string
+  /** A dry run: a source with its own state (the extract ledger) must not write it. */
+  dryRun?: boolean
   /** Where an interrupted discovery of this unit stopped (from crawl_cells), or null. */
   cursor?: unknown
   /**
@@ -98,4 +111,9 @@ export interface SourceAdapter {
    * Returns null for documents that need the LLM extractor (web pages).
    */
   map(doc: StoredDocument): MapResult | null
+  /**
+   * Pages to fetch fresh after a document was read (an archived page that held a venue: its
+   * live URL goes to the frontier). Called with the extraction result, gates not applied.
+   */
+  followUpsAfterExtract?(doc: StoredDocument, mapped: MapResult): FetchRef[]
 }

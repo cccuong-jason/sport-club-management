@@ -552,6 +552,8 @@ export function createPipeline(deps: PipelineDeps) {
       unit,
       keywords: deps.keywords[adapter.kind] ?? [],
       now,
+      runId: run.id,
+      dryRun: run.dryRun,
       cursor: state?.cursor ?? null,
       checkpoint: async (cursor, found) => {
         await enqueueFetches(run, found, offered)
@@ -571,10 +573,12 @@ export function createPipeline(deps: PipelineDeps) {
       offered,
     )
     const skipped = result.skipped ?? []
+    const reasons = countBy(skipped)
+    for (const [k, v] of Object.entries(result.stats ?? {})) reasons[k] = (reasons[k] ?? 0) + v
     await store.bump(run.id, {
       discovered: result.refs.length + result.documents.length,
       skipped: skipped.length,
-      reasons: countBy(skipped),
+      reasons,
     })
     await cells.finish(area.id, run.sourceId, data.unit, run.id, now(), recrawlDays(run.sourceId))
     return 'discovered'
@@ -702,6 +706,7 @@ export function createPipeline(deps: PipelineDeps) {
     const doc = await loadDocument(data.snapshotKey, data.fetchedAt)
     const adapter = deps.sources[data.sourceId ?? doc.meta.source] ?? adapterOf(doc.meta.source)
     const mapped = adapter.map(doc) ?? (await runExtractor(run, doc))
+    const followUps = [...mapped.followUps, ...(adapter.followUpsAfterExtract?.(doc, mapped) ?? [])]
     const skipped = [...mapped.skipped]
     const kept: VenueCandidate[] = []
     const area = findArea(deps.areas, run.areaId)
@@ -717,7 +722,7 @@ export function createPipeline(deps: PipelineDeps) {
       const d = { runId: run.id, candidate }
       await enqueue(QUEUES.emit, d, keyOf(QUEUES.emit, d))
     }
-    await enqueueFetches(run, mapped.followUps)
+    await enqueueFetches(run, followUps)
     const changes = await trackChanges(run, data, doc, kept)
     await store.bump(run.id, {
       extracted: 1,
@@ -957,7 +962,15 @@ export function createPipeline(deps: PipelineDeps) {
       const code = err?.code ?? 'internal_error'
       const retryable = err ? err.retryable : true
       if (retryable && meta.retryCount < meta.retryLimit) {
-        log({ event: 'job_retry', queue, runId: run.id, code, attempt: meta.retryCount + 1 })
+        log({
+          event: 'job_retry',
+          queue,
+          runId: run.id,
+          code,
+          attempt: meta.retryCount + 1,
+          // An unexpected error is otherwise only visible when the last attempt fails.
+          ...(err ? {} : { error: (e as Error)?.message }),
+        })
         throw e
       }
       if (!err) log({ event: 'job_failed', queue, runId: run.id, error: (e as Error)?.message })

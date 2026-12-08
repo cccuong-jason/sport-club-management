@@ -164,6 +164,16 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: true,
     catchUp: true,
   },
+  // OSM extract (ADR 0038): download and parse the week's extract when its md5 changed, then
+  // start one osm_extract run per province. Off without CRAWL_CACHE_DIR.
+  osm_extract_refresh: {
+    name: 'osm_extract_refresh',
+    cron: '30 2 * * 1',
+    staleAfterSeconds: 8 * 24 * HOUR,
+    leaseTtlSeconds: 30 * MINUTE,
+    logNoop: true,
+    catchUp: true,
+  },
 }
 
 export const JOB_NAMES = JobName.options

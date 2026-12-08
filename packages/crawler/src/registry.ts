@@ -19,6 +19,8 @@ export const ADAPTERS = [
   'web_page',
   'web_search',
   'directory',
+  'osm_extract',
+  'commoncrawl',
   'stub',
 ] as const
 export type AdapterKind = (typeof ADAPTERS)[number]
@@ -54,12 +56,17 @@ export const SourceDefinition = z
     /**
      * respect: robots.txt decides. own_service: an endpoint the owner runs or has permission
      * to use (a self-hosted SearXNG, an API with a key), so its robots.txt does not apply.
+     * dataset_download: a published dataset its provider offers for programmatic download
+     * (Geofabrik extracts, Common Crawl files); the provider's usage policy governs access,
+     * because their robots.txt is aimed at web crawlers (ADR 0038). Pages found through such
+     * a source are fetched live by other sources, which respect robots.txt.
      */
-    robotsPolicy: z.enum(['respect', 'own_service']).default('respect'),
+    robotsPolicy: z.enum(['respect', 'own_service', 'dataset_download']).default('respect'),
     enabled: z.boolean().default(true),
     /**
      * One discovery per area, per grid cell, or per locality (search queries). It must match
-     * the adapter (osm, web_page, directory: area; google_places: cell; web_search: locality).
+     * the adapter (osm, osm_extract, commoncrawl, web_page, directory: area; google_places:
+     * cell; web_search: locality).
      */
     granularity: z.enum(['area', 'cell', 'locality']).default('area'),
     /** Grid cell size for cell sources; null uses the area's. */

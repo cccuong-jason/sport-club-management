@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { loadRegistryConfig, SourceDefinition } from '@scm/crawler'
-import { sourceList, table, totals, type Report } from '../src/cli'
+import { areaList, sourceList, table, totals, type Report } from '../src/cli'
 import { endpointOf, hostIntervals, wireRegistry } from '../src/registry'
 
 const def = (over: Record<string, unknown>) =>
@@ -111,6 +111,18 @@ describe('crawl CLI helpers', () => {
     expect(() => sourceList(args)).toThrow(message)
   })
 
+  test('areaList: ids in order, de-duplicated; "provinces" expands to provinces and cities', () => {
+    const areas = [
+      { id: 'p1', kind: 'province' },
+      { id: 'c1', kind: 'city' },
+      { id: 'd1', kind: 'district' },
+    ]
+    expect(areaList('d1, p1,d1', areas)).toEqual(['d1', 'p1'])
+    expect(areaList('provinces', areas)).toEqual(['p1', 'c1'])
+    expect(areaList('c1,provinces', areas)).toEqual(['c1', 'p1'])
+    expect(() => areaList(' , ', areas)).toThrow('--area is required')
+  })
+
   const run = (source: string, over: Record<string, unknown> = {}) =>
     ({
       runId: `r-${source}`,
@@ -187,5 +199,19 @@ describe('crawl CLI helpers', () => {
     const real: Report = { ...report, dryRun: false, runs: [run('osm')], notStarted: {} }
     real.totals = totals(real.runs, false)
     expect(table(real).split('\n')[1]).toMatch(/^osm\s+succeeded\s+2\s+3\s+-\s+unnamed=1$/)
+  })
+
+  test('runs of several areas are labelled area/source', () => {
+    const runs = [run('osm_extract', { area: 'p1' }), run('osm_extract', { area: 'p2' })]
+    const report: Report = {
+      area: 'p1,p2',
+      dryRun: false,
+      runs,
+      notStarted: {},
+      totals: totals(runs, false),
+    }
+    const lines = table(report).split('\n')
+    expect(lines[1]).toMatch(/^p1\/osm_extract\s+succeeded/)
+    expect(lines[2]).toMatch(/^p2\/osm_extract\s+succeeded/)
   })
 })

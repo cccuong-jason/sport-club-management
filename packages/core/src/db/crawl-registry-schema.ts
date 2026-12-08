@@ -28,9 +28,13 @@ import { uuidv7 } from './uuidv7'
  *                   nationwide crawl resumable and incremental.
  *   crawl_frontier  every URL discovery found, once per canonical URL: who fetches it,
  *                   priority, lease, retries with backoff, validators for conditional requests.
+ *   crawl_source_items  (ADR 0038) what a dataset source (an OSM extract) listed for an area
+ *                   on its last run, per item: present or not_seen. A projection of...
+ *   crawl_item_events   ...this append-only log of transitions (first_seen, not_seen,
+ *                   seen_again). Objects that leave the dataset are never deleted anywhere.
  */
 
-const ADAPTERS = `'osm','google_places','web_page','web_search','directory','stub'`
+const ADAPTERS = `'osm','google_places','web_page','web_search','directory','osm_extract','commoncrawl','stub'`
 const SOURCES = `'google_places','osm','web_page','facebook_page','tiktok','directory_site'`
 
 export const crawlSources = pgTable(
@@ -65,7 +69,10 @@ export const crawlSources = pgTable(
     check('crawl_sources_id_chk', sql`${t.id} ~ '^[a-z][a-z0-9_]{1,40}$'`),
     check('crawl_sources_adapter_chk', sql.raw(`adapter in (${ADAPTERS})`)),
     check('crawl_sources_candidate_source_chk', sql.raw(`candidate_source in (${SOURCES})`)),
-    check('crawl_sources_robots_chk', sql`${t.robotsPolicy} in ('respect', 'own_service')`),
+    check(
+      'crawl_sources_robots_chk',
+      sql`${t.robotsPolicy} in ('respect', 'own_service', 'dataset_download')`,
+    ),
     check('crawl_sources_granularity_chk', sql`${t.granularity} in ('area', 'cell', 'locality')`),
     check('crawl_sources_rate_chk', sql`${t.rateLimitMs} between 100 and 600000`),
     check(
@@ -201,4 +208,66 @@ export const crawlFrontier = pgTable(
   ],
 )
 
-export const CRAWL_REGISTRY_TABLES = ['crawl_sources', 'crawl_cells', 'crawl_frontier'] as const
+export const crawlSourceItems = pgTable(
+  'crawl_source_items',
+  {
+    sourceId: text('source_id')
+      .notNull()
+      .references(() => crawlSources.id, { onDelete: 'cascade' }),
+    areaId: text('area_id').notNull(),
+    /** The item's id in the dataset (`way/123`), the candidates' sourceRef. */
+    itemRef: text('item_ref').notNull(),
+    status: text('status').notNull().default('present'),
+    /** Dataset version (the extract's replication time) of the last run that listed or missed it. */
+    version: timestamp('version', { withTimezone: true }).notNull(),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
+    notSeenSince: timestamp('not_seen_since', { withTimezone: true }),
+    /** A token, not a reference (dry-run and old runs may be gone). */
+    lastRunId: uuid('last_run_id'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // Every reconcile reads and writes one (source, area): the primary key's prefix.
+    primaryKey({ name: 'crawl_source_items_pk', columns: [t.sourceId, t.areaId, t.itemRef] }),
+    check('crawl_source_items_status_chk', sql`${t.status} in ('present', 'not_seen')`),
+    check('crawl_source_items_ref_chk', sql`char_length(${t.itemRef}) between 1 and 200`),
+    check(
+      'crawl_source_items_not_seen_chk',
+      sql`(${t.status} = 'not_seen') = (${t.notSeenSince} is not null)`,
+    ),
+  ],
+)
+
+export const crawlItemEvents = pgTable(
+  'crawl_item_events',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    sourceId: text('source_id')
+      .notNull()
+      .references(() => crawlSources.id, { onDelete: 'cascade' }),
+    areaId: text('area_id').notNull(),
+    itemRef: text('item_ref').notNull(),
+    event: text('event').notNull(),
+    version: timestamp('version', { withTimezone: true }).notNull(),
+    runId: uuid('run_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'crawl_item_events_event_chk',
+      sql`${t.event} in ('first_seen', 'not_seen', 'seen_again')`,
+    ),
+    check('crawl_item_events_ref_chk', sql`char_length(${t.itemRef}) between 1 and 200`),
+  ],
+)
+
+export const CRAWL_REGISTRY_TABLES = [
+  'crawl_sources',
+  'crawl_cells',
+  'crawl_frontier',
+  'crawl_source_items',
+  'crawl_item_events',
+] as const

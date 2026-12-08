@@ -1,4 +1,11 @@
-import { loadRegistryConfig, type SourceDefinition } from '../registry'
+import { join } from 'node:path'
+import type { Area } from '../area'
+import { commonCrawlAdapter } from '../commoncrawl/adapter'
+import type { FetchLike } from '../http'
+import { memoryItemLedger, type SourceItemLedger } from '../items'
+import { osmExtractAdapter, OsmExtractSettings } from '../osm-extract/adapter'
+import { extractProvider, type ExtractProvider } from '../osm-extract/extract'
+import { loadRegistryConfig, urlRouter, type SourceDefinition } from '../registry'
 import { webSearchAdapter } from '../search/web-search'
 import type { CrawlSourceKind } from '../store'
 import { directoryAdapter } from './directory'
@@ -18,6 +25,50 @@ export type SourcesConfig = {
   registry?: SourceDefinition[]
   /** Environment for endpoints a row names by variable (SEARXNG_URL). */
   env?: Record<string, string | undefined>
+  /** Dataset sources (osm_extract, commoncrawl): without it they are not configured. */
+  datasets?: DatasetsConfig
+}
+
+export type DatasetsConfig = {
+  /** Where downloaded datasets and scans live (CRAWL_CACHE_DIR); null: not configured. */
+  cacheDir: string | null
+  /** Plain fetch for whole-file downloads (the extract, cluster.idx). */
+  fetch: FetchLike
+  userAgent: string
+  /** What each dataset source saw last time, per area (not_seen diffs). */
+  ledger?: SourceItemLedger
+  areas: readonly Area[]
+  /** Hosts nobody fetches (registry blockedHosts). */
+  blockedHosts?: readonly string[]
+  sleep?: (ms: number) => Promise<void>
+}
+
+const providers = new WeakMap<DatasetsConfig, Map<string, ExtractProvider>>()
+
+/**
+ * The extract provider of an osm_extract row, one per datasets config and row: the adapter and
+ * the worker's weekly job share it (and its parsed extract).
+ */
+export function osmExtractProviderFor(
+  def: SourceDefinition,
+  ds: DatasetsConfig,
+): ExtractProvider | null {
+  if (!ds.cacheDir || !def.baseUrl) return null
+  const byId = providers.get(ds) ?? new Map<string, ExtractProvider>()
+  providers.set(ds, byId)
+  const known = byId.get(def.id)
+  if (known) return known
+  const settings = OsmExtractSettings.parse(def.settings)
+  const provider = extractProvider({
+    url: def.baseUrl,
+    cacheDir: join(ds.cacheDir, def.id),
+    fetch: ds.fetch,
+    userAgent: ds.userAgent,
+    minCheckHours: settings.minCheckHours,
+    cluster: { joinDistanceM: settings.joinDistanceM, centreMarginM: 10 },
+  })
+  byId.set(def.id, provider)
+  return provider
 }
 
 /** A registry row's switch and cell size on top of an adapter. */
@@ -52,7 +103,23 @@ export function buildSources(cfg: SourcesConfig): Record<string, SourceAdapter> 
     directory_site: directorySiteAdapter(),
   }
   const robots = { respectRobots: cfg.webPage.respectRobots, robotsAgent: cfg.webPage.robotsAgent }
-  for (const def of cfg.registry ?? loadRegistryConfig().sources) {
+  const rows = cfg.registry ?? loadRegistryConfig().sources
+  const ds: DatasetsConfig = cfg.datasets ?? {
+    cacheDir: null,
+    fetch: (url, init) => fetch(url, init),
+    userAgent: robots.robotsAgent,
+    areas: [],
+  }
+  const ledger = ds.ledger ?? memoryItemLedger()
+  // An archived page of a directory site is read by that site's parser.
+  const route = urlRouter({ blockedHosts: [...(ds.blockedHosts ?? [])] }, rows)
+  const parserFor = (url: string): SourceAdapter | null => {
+    const r = route(url)
+    if (!('sourceId' in r)) return null
+    const a = out[r.sourceId]
+    return a && rows.some((d) => d.id === r.sourceId && d.adapter === 'directory') ? a : null
+  }
+  for (const def of rows) {
     switch (def.adapter) {
       case 'osm':
         out[def.id] = fromRow(
@@ -71,6 +138,26 @@ export function buildSources(cfg: SourcesConfig): Record<string, SourceAdapter> 
         break
       case 'directory':
         out[def.id] = directoryAdapter(def, robots)
+        break
+      case 'osm_extract':
+        out[def.id] = osmExtractAdapter(def, {
+          provider: osmExtractProviderFor(def, ds),
+          ledger,
+          areas: ds.areas,
+        })
+        break
+      case 'commoncrawl':
+        out[def.id] = commonCrawlAdapter(def, {
+          // The adapter keeps its files under `commoncrawl/` (scans, captures).
+          cacheDir: ds.cacheDir,
+          fetch: ds.fetch,
+          userAgent: ds.userAgent,
+          areas: ds.areas,
+          blockedHosts: ds.blockedHosts ?? [],
+          route,
+          parserFor,
+          sleep: ds.sleep,
+        })
         break
       case 'stub':
         // A row for a built-in kind (facebook_page, tiktok) adds the operator's switch to it.
@@ -91,7 +178,14 @@ export function buildSources(cfg: SourcesConfig): Record<string, SourceAdapter> 
 }
 
 export * from './types'
-export { osmAdapter, mapOverpass, overpassQuery, OSM_EXTRACTOR } from './osm'
+export {
+  osmAdapter,
+  mapOverpass,
+  overpassQuery,
+  OSM_EXTRACTOR,
+  addOsmTagObservations,
+  osmAddress,
+} from './osm'
 export {
   googlePlacesAdapter,
   mapPlaceDetails,

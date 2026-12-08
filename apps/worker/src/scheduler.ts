@@ -46,6 +46,7 @@ export const JOB_QUEUES: Record<JobName, string> = {
   crawl_coverage_refresh: 'crawl-coverage-refresh',
   venue_geocode: 'venue-geocode',
   venue_dedupe: 'venue-dedupe',
+  osm_extract_refresh: 'osm-extract-refresh',
 }
 
 /** Schedules earlier versions wrote under other keys; removed on start so nothing fires twice. */

@@ -19,6 +19,7 @@ describe('worker env', () => {
       database: 'pglite',
       googlePlaces: false,
       searxng: false,
+      datasetCache: false,
       llmExtractor: false,
       ingest: false,
       ingestToken: false,
@@ -36,7 +37,12 @@ describe('worker env', () => {
         email: false,
       },
       scheduler: true,
-      jobsDisabled: ['inquiry_agent_tick', 'social_crawl_tick', 'venue_geocode'],
+      jobsDisabled: [
+        'inquiry_agent_tick',
+        'social_crawl_tick',
+        'venue_geocode',
+        'osm_extract_refresh',
+      ],
       jobCrons: {},
       retention: {
         eventsDays: 395,
@@ -174,11 +180,16 @@ describe('worker env', () => {
   describe('scheduler switches', () => {
     const base = { DATABASE_URL: 'pglite://memory' }
 
-    test('defaults: every job but the inquiry agent, the social tick and geocoding on with its default cron', () => {
+    test('defaults: every job but the inquiry agent, the social tick, geocoding and the extract refresh on', () => {
       const s = jobSwitches(loadEnv(base))
       expect(s).toEqual({
         scheduler: true,
-        disabled: ['inquiry_agent_tick', 'social_crawl_tick', 'venue_geocode'],
+        disabled: [
+          'inquiry_agent_tick',
+          'social_crawl_tick',
+          'venue_geocode',
+          'osm_extract_refresh',
+        ],
         crons: { match_sweep: '* * * * *' },
       })
       expect(
@@ -186,9 +197,15 @@ describe('worker env', () => {
           .filter((j) => !j.enabled)
           .map((j) => j.name)
           .sort(),
-      ).toEqual(['inquiry_agent_tick', 'social_crawl_tick', 'venue_geocode'])
+      ).toEqual(['inquiry_agent_tick', 'osm_extract_refresh', 'social_crawl_tick', 'venue_geocode'])
       const on = jobSwitches(
-        loadEnv({ ...base, INQUIRY_AGENT: 'true', SOCIAL_CRAWL: 'true', GEOCODER: 'nominatim' }),
+        loadEnv({
+          ...base,
+          INQUIRY_AGENT: 'true',
+          SOCIAL_CRAWL: 'true',
+          GEOCODER: 'nominatim',
+          CRAWL_CACHE_DIR: '/data',
+        }),
       )
       expect(effectiveJobs(on).every((j) => j.enabled)).toBe(true)
     })
@@ -209,6 +226,7 @@ describe('worker env', () => {
         'notify_deliver',
         'notify_dispatch',
         'notify_sweep',
+        'osm_extract_refresh',
         'retention',
         'social_crawl_tick',
         'venue_geocode',

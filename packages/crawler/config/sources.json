@@ -40,6 +40,25 @@
       "priority": 60
     },
     {
+      "id": "osm_extract",
+      "adapter": "osm_extract",
+      "candidateSource": "osm",
+      "description": "OpenStreetMap from Geofabrik's Vietnam extract (ODbL): checked weekly against the published md5, parsed once per extract, one run per province; vanished objects become not_seen events.",
+      "baseUrl": "https://download.geofabrik.de/asia/vietnam-latest.osm.pbf",
+      "rateLimitMs": 60000,
+      "robotsPolicy": "dataset_download",
+      "granularity": "area",
+      "recrawlDays": 7,
+      "priority": 60,
+      "settings": {
+        "licence": "ODbL-1.0",
+        "attribution": "© OpenStreetMap contributors",
+        "licenceUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+        "minCheckHours": 20,
+        "joinDistanceM": 30
+      }
+    },
+    {
       "id": "google_places",
       "adapter": "google_places",
       "candidateSource": "google_places",
@@ -140,6 +159,37 @@
       "settings": {
         "parser": "datsan247",
         "categoryId": 1
+      }
+    },
+    {
+      "id": "commoncrawl",
+      "adapter": "commoncrawl",
+      "candidateSource": "web_page",
+      "description": "Common Crawl archive: URL index scanned for .vn venue keywords and known directory hosts, captures read by byte range; pages with a venue are re-fetched live through the frontier.",
+      "baseUrl": "https://data.commoncrawl.org",
+      "rateLimitMs": 1000,
+      "robotsPolicy": "dataset_download",
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 45,
+      "settings": {
+        "index": "zipnum",
+        "tlds": ["vn"],
+        "hosts": ["datsan247.com", "thegioithethao.vn", "toplist.vn"],
+        "hostCrawls": 1,
+        "excludeHosts": [
+          "sanbong.vn",
+          "datsan.vn",
+          "sannhanh.vn",
+          "bongdafutsal.com",
+          "atsport.vn",
+          "alobo.vn"
+        ],
+        "indexPagesPerRun": 120,
+        "maxRecordsPerRun": 300,
+        "maxRecordsPerHost": 25,
+        "liveRefetchPriority": 55,
+        "terms": "https://commoncrawl.org/terms-of-use"
       }
     },
     {
