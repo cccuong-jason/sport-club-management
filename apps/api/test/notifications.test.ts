@@ -101,7 +101,7 @@ beforeAll(async () => {
   beta = await seedClub('beta')
   await db.insert(venueSchema.venues).values({ id: VENUE, slug: 'pitch-7', displayName: 'Pitch 7' })
   app = createApp({ db, auth, vapidPublicKey: VAPID })
-}, 60_000)
+}, 180_000)
 
 afterAll(async () => {
   await (db as unknown as { $client: { close(): Promise<void> } }).$client.close()

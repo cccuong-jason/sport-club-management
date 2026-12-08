@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { SourceKind } from '@scm/contract'
+import type { SourceKind, VenueCandidate } from '@scm/contract'
 
 /*
  * What the pipeline needs from the outside world, as interfaces. The worker
@@ -98,6 +98,39 @@ export interface CrawlStore {
     runId: string | null
     outcome: string | null
   }): Promise<boolean>
+}
+
+/**
+ * Change detection on re-crawls (ADR 0036): compares what a document says about each source
+ * reference (price, hours, phone, Zalo, status) with what the reference said last time,
+ * records typed change events and returns how many there were. Idempotent per (reference,
+ * run, document): a retried extract job records nothing twice. The worker binds it to
+ * @scm/core's recordRefStates.
+ */
+export interface ChangeTracker {
+  record(input: {
+    runId: string
+    sourceId: string
+    areaId: string
+    unitKey: string | null
+    frontierId: string | null
+    /** sha256 of the document's bytes. */
+    snapshotSha256: string
+    /** When the document was fetched (the observation time of what it says). */
+    observedAt: string
+    candidates: readonly VenueCandidate[]
+  }): Promise<ChangeSummary>
+}
+
+export type ChangeSummary = {
+  /** References compared (first sightings excluded). */
+  compared: number
+  /** References seen for the first time (the baseline for the next run). */
+  firstSeen: number
+  /** Change events recorded. */
+  events: number
+  /** Events by kind, e.g. {"price_changed": 1}. */
+  byKind: Record<string, number>
 }
 
 /**

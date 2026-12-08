@@ -7,8 +7,10 @@ import { DEFAULT_REVISIT_HOURS } from '../browser/pacing'
 
 /*
  * The social target registry (ADR 0033): public Pages, groups the account can already read,
- * venue TikTok profiles and TikTok searches, each tied to an area. A validated config file
- * (SOCIAL_TARGETS_FILE) until the shared source registry lands; the loader is the seam.
+ * venue TikTok profiles and TikTok searches, each tied to an area. The validated config file
+ * (SOCIAL_TARGETS_FILE) is the seed: the worker copies it into the source registry
+ * (crawl_social_targets, ADR 0036), where an operator can switch targets off, and reads the
+ * active targets from there on every tick.
  */
 
 const PLATFORM_OF: Record<Kind, SocialPlatform> = {

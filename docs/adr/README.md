@@ -40,6 +40,7 @@ supersedes the old one and update the old one's status line.
 | 0033 | [Social sources (Facebook, TikTok) through a headless browser](0033-social-sources-headless-browser.md) | Accepted |
 | 0034 | [Storage portability and crawl data at scale](0034-storage-portability-and-crawl-scale.md) | Accepted |
 | 0035 | [Crawler: Vietnam-only scope, source registry, frontier and keyless sources](0035-crawler-vietnam-scope-and-keyless-sources.md) | Accepted |
+| 0036 | [Crawl coverage, change detection on re-crawls, and social targets in the registry](0036-crawl-coverage-change-detection-and-social-registry.md) | Accepted |
 
 Template:
 

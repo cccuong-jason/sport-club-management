@@ -1,8 +1,15 @@
 import { parseArgs } from 'node:util'
-import { ingestCandidate, type Database, type VenueActor } from '@scm/core'
+import {
+  getCoverageReport,
+  ingestCandidate,
+  refreshCoverage,
+  type Database,
+  type VenueActor,
+} from '@scm/core'
 import type { CrawlRun } from '@scm/core/crawler'
 import type { VenueCandidate } from '@scm/contract'
 import { isCrawlError, loadRegistryConfig } from '@scm/crawler'
+import { coverageTable } from './coverage'
 import { describeConfig, loadEnv } from './env'
 import { runUntilFinished } from './run'
 import { createRuntime, memoryContentStore } from './runtime'
@@ -35,6 +42,7 @@ const HELP = `Usage: crawl --area <id> --sources <id,id,...> [options]
   --max-llm-tokens <n>    LLM token budget per run
   --timeout-minutes <n>   Stop a run after this long (default 30)
   --show <n>              Print the first n candidates (dry run)
+  --coverage              Dry run: build the coverage report of the merged venues
   --list-areas            Print the configured areas and exit
 `
 
@@ -49,6 +57,7 @@ type Args = {
   'max-llm-tokens'?: string
   'timeout-minutes'?: string
   show?: string
+  coverage?: boolean
   'list-areas'?: boolean
   help?: boolean
 }
@@ -258,6 +267,7 @@ export async function main(
         'max-llm-tokens': { type: 'string' },
         'timeout-minutes': { type: 'string' },
         show: { type: 'string' },
+        coverage: { type: 'boolean' },
         'list-areas': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -362,6 +372,11 @@ export async function main(
     io.out(`${JSON.stringify(report, null, 2)}\n`)
     for (const c of rt.dryRunSink.received.slice(0, show)) io.out(`${JSON.stringify(brief(c))}\n`)
     io.err(`${table(report)}\n`)
+    if (args.coverage && dryRun) {
+      await refreshCoverage(rt.db, { classifier: rt.coverageClassifier, now: new Date() })
+      const cov = await getCoverageReport(rt.db, { as: 'worker' })
+      io.err(`${coverageTable(cov)}\n`)
+    }
     const ok =
       report.runs.length > 0 &&
       Object.keys(report.notStarted).length === 0 &&

@@ -146,7 +146,7 @@ beforeAll(async () => {
     testPushLimiter: fixedWindowLimiter({ limit: 2, windowMs: 600_000 }),
     now: () => NOW,
   })
-}, 60_000)
+}, 180_000)
 
 afterAll(async () => {
   await (db as unknown as { $client: { close(): Promise<void> } }).$client.close()

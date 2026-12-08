@@ -176,6 +176,20 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   `pnpm --filter @scm/worker crawl --area hcmc-district-7 --sources osm,thegioithethao,toplist --dry-run`
   (prints fetched, candidates, merged and dropped by reason per source).
 
+- **Crawl coverage, change detection, social registry** (`feat/crawler-coverage-changes`,
+  ADR 0036, migrations 0033-0034): a coverage projection per province and source (venues,
+  share with price, phone, Zalo, pin and its precision, hours, photos, verified; unique venues
+  per source and an overlap matrix), refreshed by the daily `crawl_coverage_refresh` job and
+  read from pre-aggregated rows: `GET /internal/crawl/coverage`,
+  `pnpm --filter @scm/worker coverage [--province id] [--refresh]`, and `crawl --dry-run
+  --coverage`. Re-crawls compare each reference with its last reading and append typed events
+  (`price_changed`, `hours_changed`, `phone_changed`, `zalo_changed`, `closure_hint`,
+  `opening_hint`; `GET /internal/crawl/changes`); pages and units that change are re-read
+  sooner with a higher priority, unchanged ones back off, within per-source bounds. Each
+  Facebook group, Page and TikTok profile is now its own independent witness in venue truth.
+  Social targets live in `crawl_social_targets` (the file is the seed) with an operator switch
+  (`/internal/social/targets`).
+
 - **Venue inquiry agent over a personal Zalo account** (`feat/zalo-inquiry-agent`, ADR 0032,
   migrations 0025-0026): replaces ZNS for venue verification (owner decision 2026-12-04). A pure
   conversation state machine asks five things (operating, pitch types, prices, hours, booking

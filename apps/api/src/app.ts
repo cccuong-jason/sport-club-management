@@ -9,6 +9,7 @@ import { mountNotificationRoutes, type NotificationDeps } from './notifications'
 import { mountOpsRoutes } from './ops'
 import { HttpProblem, toProblem } from './problem'
 import { mountSettlementRoutes } from './settlement'
+import { mountCrawlCoverageRoutes } from './crawl-coverage'
 import { mountSocialRoutes } from './social'
 import { reply } from './respond'
 import { reportError } from './observability'
@@ -77,6 +78,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
   })
 
   mountSocialRoutes(app, { db: resolved.db, internalAuth: deps.internalAuth, now: resolved.now })
+  mountCrawlCoverageRoutes(app, { db: resolved.db, internalAuth: deps.internalAuth })
 
   app.notFound(() => {
     throw new HttpProblem('not_found')

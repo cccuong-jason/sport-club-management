@@ -39,6 +39,7 @@ export * from './area-gate'
 export * from './registry'
 export * from './frontier'
 export * from './cells'
+export * from './schedule'
 export * from './sites'
 export { SEARCH_TEMPLATES, placeFor, searchQueries } from './search/queries'
 export {

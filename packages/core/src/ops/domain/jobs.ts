@@ -135,6 +135,15 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: true,
     catchUp: true,
   },
+  // Coverage projection (ADR 0036): after the nightly recompute; reports read its aggregates.
+  crawl_coverage_refresh: {
+    name: 'crawl_coverage_refresh',
+    cron: '30 5 * * *',
+    staleAfterSeconds: 26 * HOUR,
+    leaseTtlSeconds: 30 * MINUTE,
+    logNoop: true,
+    catchUp: true,
+  },
 }
 
 export const JOB_NAMES = JobName.options

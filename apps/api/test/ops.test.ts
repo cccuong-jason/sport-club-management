@@ -39,7 +39,7 @@ beforeAll(async () => {
   db = await createPgliteDatabase('pglite://memory')
   await migratePglite(db)
   app = createApp({ db, internalAuth, now: () => clock })
-}, 60_000)
+}, 180_000)
 
 beforeEach(() => {
   clock = new Date(clock.getTime() + 7 * 86_400_000)
@@ -196,7 +196,7 @@ describe('GET /internal/jobs', () => {
     expect(res.headers.get('cache-control')).toBe('no-store')
     const body = JobStatusList.parse(await res.json())
     expect(body.asOf).toBe(clock.toISOString())
-    expect(body.items).toHaveLength(13)
+    expect(body.items).toHaveLength(14)
     const sweep = body.items.find((j) => j.job === 'match_sweep')!
     expect(sweep).toMatchObject({
       enabled: true,

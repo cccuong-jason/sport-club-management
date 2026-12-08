@@ -51,6 +51,7 @@ import {
   type WorkerEnv,
 } from './env'
 import { agentReader, startInquiryAgent } from './inquiry-agent'
+import { coverageClassifier, coverageRefreshHandler } from './coverage'
 import { coreJobHandlers, retentionArchiveFromEnv } from './jobs'
 import { startMatchItems } from './match-sweeper'
 import { notifyHandlers, startNotifications } from './notify'
@@ -58,7 +59,14 @@ import { bossEnqueuer, createQueues, registerWorkers } from './queue'
 import { createScheduler } from './scheduler'
 import { wireRegistry } from './registry'
 import { socialCrawl, socialRetentionHandler } from './social'
-import { pgCellStore, pgCrawlStore, pgFrontier, pgHostLimiter, pgSourceRegistry } from './store'
+import {
+  pgCellStore,
+  pgChangeTracker,
+  pgCrawlStore,
+  pgFrontier,
+  pgHostLimiter,
+  pgSourceRegistry,
+} from './store'
 import { replyInterpreter, verificationHandler } from './verification'
 import { loadZaloCredentials, type ZaloCredentials } from './zalo/credentials'
 import type { ZcaSession } from './zalo/transport'
@@ -223,6 +231,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     frontier: pgFrontier(db),
     route: wiring.route,
     recrawlDays: wiring.recrawlDays,
+    recrawlBounds: wiring.recrawlBounds,
+    changes: pgChangeTracker(db),
     sourceIntervalMs: wiring.sourceIntervalMs,
     hostIntervalMs: hostInterval,
     extractor,
@@ -308,6 +318,10 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         : {}),
       ...(agent ? { inquiry_agent_tick: agent.job } : {}),
       ...(social ? { social_crawl_tick: social.job } : {}),
+      crawl_coverage_refresh: coverageRefreshHandler({
+        db,
+        classifier: coverageClassifier(wiring.directoryHosts, areas),
+      }),
       social_retention: socialRetentionHandler({
         db,
         retentionDays: env.SOCIAL_SNAPSHOT_RETENTION_DAYS,
@@ -339,6 +353,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     areas,
     registry,
     sources: rows,
+    /** Province and source labels for the coverage projection (ADR 0036). */
+    coverageClassifier: coverageClassifier(wiring.directoryHosts, areas),
     dryRunSink: dry,
     agent,
     social,

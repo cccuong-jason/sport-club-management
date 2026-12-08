@@ -12,6 +12,7 @@ import { getTableName, is } from 'drizzle-orm'
 import { getTableConfig, PgTable, type PgEnum } from 'drizzle-orm/pg-core'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import * as crawlRegistrySchema from '../src/db/crawl-registry-schema'
+import * as crawlCoverageSchema from '../src/db/crawl-coverage-schema'
 import * as crawlerSchema from '../src/db/crawler-schema'
 import * as inquiryAgentSchema from '../src/db/inquiry-agent-schema'
 import * as socialSchema from '../src/db/social-schema'
@@ -44,6 +45,7 @@ const modules = [
   socialSchema,
   storageSchema,
   crawlRegistrySchema,
+  crawlCoverageSchema,
 ]
 const exported = modules.flatMap((mod) => Object.values(mod) as unknown[])
 const tables = [...new Set(exported.filter((x): x is PgTable => is(x, PgTable)))]

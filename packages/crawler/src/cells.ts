@@ -1,3 +1,11 @@
+import {
+  adaptRecrawl,
+  dueAfter,
+  INITIAL_ADAPT_STATE,
+  type AdaptState,
+  type RecrawlBounds,
+} from './schedule'
+
 /*
  * Per-unit discovery state (crawl_cells): one row per (area, source, unit). A unit is a grid
  * cell, a locality or the whole area. A run claims the units that are due with a lease, saves a
@@ -26,7 +34,7 @@ export type CellState = {
   /** Refs found by the last finished discovery of the unit. */
   found: number
   finishedAt: string | null
-}
+} & Omit<AdaptState, 'priority'>
 
 export type CellClaimOptions = {
   leaseMinutes: number
@@ -94,7 +102,25 @@ export interface CellStore {
     code: string,
     now: Date,
   ): Promise<void>
+  /**
+   * The run's change outcome for a unit (ADR 0036): adapts its interval once per run. A
+   * finished unit's due time moves; a running one keeps the interval for finish(). False
+   * when the unit is unknown or another run claimed it since.
+   */
+  adapt(
+    areaId: string,
+    sourceId: string,
+    key: string,
+    runId: string,
+    changed: boolean,
+    bounds: RecrawlBounds,
+    now: Date,
+  ): Promise<boolean>
 }
+
+/** Hours until a finished unit is due: its own interval, else the source's days. */
+export const finishedHours = (c: Pick<CellState, 'recrawlHours'>, recrawlDays: number) =>
+  c.recrawlHours ?? recrawlDays * 24
 
 const addMinutes = (d: Date, m: number) => new Date(d.getTime() + m * 60_000).toISOString()
 
@@ -133,6 +159,7 @@ export function memoryCellStore(): CellStore & { cells: Map<string, CellState> }
           lastErrorCode: null,
           found: 0,
           finishedAt: null,
+          ...INITIAL_ADAPT_STATE,
         }
         if (!cells.has(id)) cells.set(id, c)
         if (!cellClaimable(c, now, opts.force)) {
@@ -170,7 +197,7 @@ export function memoryCellStore(): CellStore & { cells: Map<string, CellState> }
         status: 'done',
         cursor: null,
         attempts: 0,
-        dueAt: addMinutes(now, recrawlDays * 24 * 60),
+        dueAt: addMinutes(now, finishedHours(c, recrawlDays) * 60),
         leaseRunId: null,
         leaseUntil: null,
         lastErrorCode: null,
@@ -190,6 +217,16 @@ export function memoryCellStore(): CellStore & { cells: Map<string, CellState> }
         leaseUntil: null,
         lastErrorCode: code,
       })
+    },
+    async adapt(a, s, key, runId, changed, bounds, now) {
+      const c = cells.get(k(a, s, key))
+      if (!c || c.lastRunId !== runId) return false
+      const r = adaptRecrawl(c, { runId, changed, bounds, now })
+      if (!r.write) return true
+      const next = { ...c, ...r.state }
+      if (c.status === 'done') next.dueAt = dueAfter(c.finishedAt, next.recrawlHours!, now)
+      cells.set(k(a, s, key), next)
+      return true
     },
   }
 }
