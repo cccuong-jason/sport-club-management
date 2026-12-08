@@ -58,7 +58,7 @@ export const SourceDefinition = z
      * to use (a self-hosted SearXNG, an API with a key), so its robots.txt does not apply.
      * dataset_download: a published dataset its provider offers for programmatic download
      * (Geofabrik extracts, Common Crawl files); the provider's usage policy governs access,
-     * because their robots.txt is aimed at web crawlers (ADR 0036). Pages found through such
+     * because their robots.txt is aimed at web crawlers (ADR 0038). Pages found through such
      * a source are fetched live by other sources, which respect robots.txt.
      */
     robotsPolicy: z.enum(['respect', 'own_service', 'dataset_download']).default('respect'),

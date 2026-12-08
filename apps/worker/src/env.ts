@@ -113,7 +113,7 @@ export const WorkerEnv = z.object({
   CRAWL_RUN_DEADLINE_MINUTES: positiveInt(DEFAULT_LIMITS.runDeadlineMinutes),
   CRAWL_SCHEDULES: flag(true),
   /**
-   * Where dataset sources keep their downloads and scans (ADR 0036): the OSM extract (about
+   * Where dataset sources keep their downloads and scans (ADR 0038): the OSM extract (about
    * 350 MB) and Common Crawl index scans. A persistent volume; unset turns osm_extract and
    * commoncrawl off (`source_not_configured`) and the osm_extract_refresh job with them.
    */

@@ -245,7 +245,7 @@ describe('crawl CLI', () => {
   })
 })
 
-describe('OSM extract source (ADR 0036)', () => {
+describe('OSM extract source (ADR 0038)', () => {
   const noNetwork: FetchLike = async () => {
     throw new Error('the extract is cached: no network')
   }

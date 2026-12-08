@@ -178,7 +178,7 @@ export function pgSourceRegistry(db: Database): SourceRegistry {
   }
 }
 
-/** What dataset sources listed per area (ADR 0036): crawl_source_items and its event log. */
+/** What dataset sources listed per area (ADR 0038): crawl_source_items and its event log. */
 export function pgItemLedger(db: Database): SourceItemLedger {
   return { reconcile: (input) => reconcileCrawlItems(db, input) }
 }

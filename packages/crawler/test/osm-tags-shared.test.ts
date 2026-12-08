@@ -3,7 +3,7 @@ import { candidateBuilder } from '../src/candidates'
 import { addOsmTagObservations, mapOverpass, osmAdapter, osmAddress } from '../src/sources/osm'
 import { stored } from './helpers'
 
-/* The tag reading shared by the Overpass and the extract sources (ADR 0036). */
+/* The tag reading shared by the Overpass and the extract sources (ADR 0038). */
 
 const builder = () =>
   candidateBuilder({

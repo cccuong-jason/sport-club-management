@@ -13,7 +13,7 @@ import type { JobContext, JobHandler } from './scheduler'
 import { pgItemLedger } from './store'
 
 /*
- * Dataset sources in the worker (ADR 0036): their cache directory, the not_seen ledger in
+ * Dataset sources in the worker (ADR 0038): their cache directory, the not_seen ledger in
  * Postgres, and the weekly osm_extract_refresh job.
  */
 

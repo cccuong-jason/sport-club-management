@@ -1,5 +1,5 @@
 /*
- * What a dataset source saw last time, per area (ADR 0036). A dataset (an OSM extract) lists
+ * What a dataset source saw last time, per area (ADR 0038). A dataset (an OSM extract) lists
  * everything it holds on each run, so a run can tell what disappeared since the last one:
  * those items become `not_seen` events, never deletions (venue truth keeps every observation;
  * an object can come back, or be redrawn under a new id). An item seen again after being

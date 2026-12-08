@@ -1,11 +1,13 @@
-# 0036. Dataset sources: OSM from Geofabrik's extract, discovery from Common Crawl
+# 0038. Dataset sources: OSM from Geofabrik's extract, discovery from Common Crawl
 
 - Status: Accepted
 - Date: 2026-12-09
 - Builds on: [0035](0035-crawler-vietnam-scope-and-keyless-sources.md) (registry, cells,
   frontier, gates), [0031](0031-scheduler-ops-and-result-free-fees.md) (scheduler),
   [0034](0034-storage-portability-and-crawl-scale.md) (portable SQL, append-only logs),
-  [0020](0020-crawl-sources-and-terms.md) (sources and terms).
+  [0020](0020-crawl-sources-and-terms.md) (sources and terms),
+  [0036](0036-crawl-coverage-change-detection-and-social-registry.md) (coverage, change
+  detection: extract area documents and archived pages go through it like any document).
 
 ## Context
 
@@ -139,7 +141,7 @@ The crawl CLI takes several areas (`--area ha-noi,da-nang` or `--area provinces`
 
 ## Data model
 
-Two tables next to the crawl registry (`crawl-registry-schema.ts`, migrations 0033-0034), global
+Two tables next to the crawl registry (`crawl-registry-schema.ts`, migrations 0037-0038), global
 crawler data like the rest of it: only `scm_crawler` may touch them, `scm_app` gets nothing, RLS
 enabled and forced.
 

@@ -16,7 +16,7 @@ import { withClub } from '../src/db/client'
 import { createTestDb, ctxOf, seedClub, seedUser, type TestDb } from './helpers/db'
 
 /*
- * The dataset item ledger (ADR 0036) on a real Postgres (PGlite): transitions and their
+ * The dataset item ledger (ADR 0038) on a real Postgres (PGlite): transitions and their
  * append-only log, stale versions, dry runs, concurrent reconciles, roles, RLS and grants.
  */
 

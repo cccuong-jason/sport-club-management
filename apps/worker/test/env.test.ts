@@ -37,7 +37,12 @@ describe('worker env', () => {
         email: false,
       },
       scheduler: true,
-      jobsDisabled: ['inquiry_agent_tick', 'social_crawl_tick', 'venue_geocode', 'osm_extract_refresh'],
+      jobsDisabled: [
+        'inquiry_agent_tick',
+        'social_crawl_tick',
+        'venue_geocode',
+        'osm_extract_refresh',
+      ],
       jobCrons: {},
       retention: {
         eventsDays: 395,
@@ -179,7 +184,12 @@ describe('worker env', () => {
       const s = jobSwitches(loadEnv(base))
       expect(s).toEqual({
         scheduler: true,
-        disabled: ['inquiry_agent_tick', 'social_crawl_tick', 'venue_geocode', 'osm_extract_refresh'],
+        disabled: [
+          'inquiry_agent_tick',
+          'social_crawl_tick',
+          'venue_geocode',
+          'osm_extract_refresh',
+        ],
         crons: { match_sweep: '* * * * *' },
       })
       expect(

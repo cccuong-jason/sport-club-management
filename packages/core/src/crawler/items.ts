@@ -4,7 +4,7 @@ import { crawlItemEvents, crawlSourceItems } from '../db/crawl-registry-schema'
 import { withCrawler } from './role'
 
 /*
- * What a dataset source listed per area on its last run (ADR 0036), for apps/worker. A run of
+ * What a dataset source listed per area on its last run (ADR 0038), for apps/worker. A run of
  * an OSM extract source lists every object of its area; reconcileCrawlItems() compares that
  * list with the previous one and records the transitions:
  *

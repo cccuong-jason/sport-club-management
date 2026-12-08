@@ -16,7 +16,7 @@ import {
 } from './cdx'
 
 /*
- * Reading Common Crawl's URL index (ADR 0036), two ways behind one interface:
+ * Reading Common Crawl's URL index (ADR 0038), two ways behind one interface:
  *
  *   zipnum   the index files themselves on data.commoncrawl.org: cluster.idx (one line per
  *            block of about 3 000 captures, sorted by SURT key, ~100 MB) downloaded once per

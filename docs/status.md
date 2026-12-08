@@ -183,7 +183,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - **Try it:**
     `GEOCODER=nominatim pnpm --filter @scm/worker crawl --area hcmc-district-7 --sources thegioithethao,toplist --dry-run --geocode 20 --dedupe`.
 - **Dataset sources: OSM extract and Common Crawl** (`feat/crawler-osm-extract-commoncrawl`,
-  ADR 0036, migrations 0033-0034): sources that work from a host that Overpass, DuckDuckGo and
+  ADR 0038, migrations 0037-0038): sources that work from a host that Overpass, DuckDuckGo and
   the Common Crawl index server refuse. `osm_extract` reads Geofabrik's Vietnam extract (md5
   checked, downloaded only when it changed, streamed with `@osmix/pbf`, parsed once per extract),
   clusters pitches into venues and runs once per province from the weekly `osm_extract_refresh`

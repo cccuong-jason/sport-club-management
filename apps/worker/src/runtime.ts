@@ -202,7 +202,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
       })
     : notConfiguredSink
   const ua = userAgent(env.CRAWLER_CONTACT_URL)
-  // Dataset sources (ADR 0036): one config, shared by their adapters and the weekly job.
+  // Dataset sources (ADR 0038): one config, shared by their adapters and the weekly job.
   const datasets = datasetsConfig({
     env,
     db,

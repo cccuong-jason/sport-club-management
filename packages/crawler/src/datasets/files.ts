@@ -6,7 +6,7 @@ import { CrawlError } from '../errors'
 import type { FetchLike } from '../http'
 
 /*
- * Local files for dataset sources (ADR 0036): whole-file downloads that stream to disk with
+ * Local files for dataset sources (ADR 0038): whole-file downloads that stream to disk with
  * a running checksum, atomic JSON state files, and a lock file so two worker processes on one
  * disk never download the same thing at once. The cache directory is untrusted input: only
  * names we build ourselves are used in it, and JSON read back is validated by the caller.

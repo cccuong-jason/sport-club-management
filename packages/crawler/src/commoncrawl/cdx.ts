@@ -4,7 +4,7 @@ import { canonicalUrl } from '../registry'
 import { fold } from '../text'
 
 /*
- * Common Crawl URL index records and the pure rules over them (ADR 0036): reading index
+ * Common Crawl URL index records and the pure rules over them (ADR 0038): reading index
  * lines, SURT keys, which URLs look like venue pages, and which area a URL names.
  */
 

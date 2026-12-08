@@ -28,7 +28,7 @@ import {
 import { decodeBody, parseWarcRecord, stripArchivedScripts } from './warc'
 
 /*
- * Source adapter `commoncrawl` (ADR 0036): venue pages found in Common Crawl's archive instead
+ * Source adapter `commoncrawl` (ADR 0038): venue pages found in Common Crawl's archive instead
  * of on the live web.
  *
  *   discover  advances the index scans by a page budget (the known directory hosts over the

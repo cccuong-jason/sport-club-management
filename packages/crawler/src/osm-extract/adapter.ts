@@ -12,7 +12,7 @@ import type { ExtractProvider, PreparedExtract } from './extract'
 import { venuesForArea } from './select'
 
 /*
- * Source adapter `osm_extract` (ADR 0036): OpenStreetMap from a downloaded extract instead of
+ * Source adapter `osm_extract` (ADR 0038): OpenStreetMap from a downloaded extract instead of
  * Overpass. One discovery per area reads the prepared extract (downloaded and parsed at most
  * once per extract version, see extract.ts), keeps the venues of the area, diffs them against
  * the previous run of the area (items.ts) and stores one document: the venues, the refs no

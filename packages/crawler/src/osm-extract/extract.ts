@@ -25,7 +25,7 @@ import { parseExtract, type ExtractHeader, type ExtractOpener, type ParseStats }
 import type { NamePhrases } from './tags'
 
 /*
- * The OSM extract as a local, verified, parsed dataset (ADR 0036):
+ * The OSM extract as a local, verified, parsed dataset (ADR 0038):
  *
  *   1. Ask for the published md5 (`<url>.md5`, a few bytes). The same md5 as the cached file:
  *      nothing to download. Checked at most every `minCheckHours`.

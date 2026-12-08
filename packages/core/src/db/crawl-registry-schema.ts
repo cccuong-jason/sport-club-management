@@ -28,7 +28,7 @@ import { uuidv7 } from './uuidv7'
  *                   nationwide crawl resumable and incremental.
  *   crawl_frontier  every URL discovery found, once per canonical URL: who fetches it,
  *                   priority, lease, retries with backoff, validators for conditional requests.
- *   crawl_source_items  (ADR 0036) what a dataset source (an OSM extract) listed for an area
+ *   crawl_source_items  (ADR 0038) what a dataset source (an OSM extract) listed for an area
  *                   on its last run, per item: present or not_seen. A projection of...
  *   crawl_item_events   ...this append-only log of transitions (first_seen, not_seen,
  *                   seen_again). Objects that leave the dataset are never deleted anywhere.
