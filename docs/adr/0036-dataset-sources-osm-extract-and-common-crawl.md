@@ -104,7 +104,8 @@ robots.txt is an owner question below.
   and contractor pages (`san-pham`, `tag`, `luoi`, `thi-cong`, `bao-gia`...), and host patterns
   exclude newspapers (`bao*.vn`). A keyword in the host name counts for
   the home page only (on `datsan247.com` every page would match). Hosts that block AI crawlers
-  on the live site (`sanbong.vn`, `datsan.vn`, `sannhanh.vn`, `bongdafutsal.com`) are never
+  on the live site (`sanbong.vn`, `datsan.vn`, `sannhanh.vn`, `bongdafutsal.com`) and sites
+  about pitches that are not venues (a turf contractor, a booking-software vendor) are never
   used, and every capture goes through the registry's router for live URLs: one it would not
   fetch live (a blocked host, a directory site's path outside the row's `allowedPaths`) is not
   read from the archive either (`cc_blocked_host`, `cc_outside_allowed_paths`).

@@ -175,17 +175,16 @@
       "settings": {
         "index": "zipnum",
         "tlds": ["vn"],
-        "hosts": [
-          "datsan247.com",
-          "alobo.vn",
-          "alosan.vn",
-          "datsannhanh.com",
-          "tim-san.com",
-          "thegioithethao.vn",
-          "toplist.vn"
-        ],
+        "hosts": ["datsan247.com", "thegioithethao.vn", "toplist.vn"],
         "hostCrawls": 1,
-        "excludeHosts": ["sanbong.vn", "datsan.vn", "sannhanh.vn", "bongdafutsal.com"],
+        "excludeHosts": [
+          "sanbong.vn",
+          "datsan.vn",
+          "sannhanh.vn",
+          "bongdafutsal.com",
+          "atsport.vn",
+          "alobo.vn"
+        ],
         "indexPagesPerRun": 120,
         "maxRecordsPerRun": 300,
         "maxRecordsPerHost": 25,
