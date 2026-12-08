@@ -204,7 +204,7 @@ describe('discover', () => {
         record('https://b.vn/san-bong-saigon-x'),
         record('https://a.vn/about'),
       ],
-      [record('https://c.vn/futsal-delta'), record('https://sanbong.vn/san-bong-p')],
+      [record('https://c.vn/san-futsal-delta'), record('https://sanbong.vn/san-bong-p')],
     ],
   }
 
@@ -229,7 +229,7 @@ describe('discover', () => {
       'https://datsan247.com/san-bong-hanoi-b',
       'https://a.vn/san-bong-hanoi-omega',
       'https://a.vn/san-bong-zeta',
-      'https://c.vn/futsal-delta',
+      'https://c.vn/san-futsal-delta',
     ])
     expect(r.refs.every((x) => x.source === 'commoncrawl' && x.url === undefined)).toBe(true)
     expect(r.skipped).toEqual(['cc_other_area'])

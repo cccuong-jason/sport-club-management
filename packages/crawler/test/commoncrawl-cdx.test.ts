@@ -178,7 +178,20 @@ describe('URL slugs and the URL filter', () => {
   test.each([
     ['https://a.vn/san-bong-zeta', {}, 'keep'],
     ['https://a.vn/cho-thue-san-zeta', {}, 'keep'],
-    ['https://a.vn/futsal', {}, 'keep'],
+    ['https://a.vn/san-futsal', {}, 'keep'],
+    // Single words that also mean something else once accents are gone are not enough.
+    ['https://a.vn/futsal', {}, 'no_keyword'],
+    ['https://a.vn/ke-tivi-dat-san', {}, 'no_keyword'],
+    ['https://a.vn/dac-san-banh-chung', {}, 'no_keyword'],
+    // Product, tag and contractor pages are not venue pages; exclusions are whole words.
+    ['https://a.vn/san-pham/luoi-san-bong', {}, 'no_keyword'],
+    ['https://a.vn/tag/san-bong', {}, 'no_keyword'],
+    ['https://a.vn/san-bong-tagore', {}, 'keep'],
+    ['https://a.vn/bao-gia-thi-cong-san-co-nhan-tao', {}, 'no_keyword'],
+    // Newspapers and video subdomains.
+    ['https://baohatinh.vn/san-bong-moi', {}, 'excluded_host'],
+    ['https://dantoc.baotintuc.vn/san-bong-moi', {}, 'excluded_host'],
+    ['https://video.example.vn/san-bong-moi', {}, 'excluded_host'],
     ['https://a.vn/about', {}, 'no_keyword'],
     ['https://a.vn/san-bong-ro', { url: 'https://a.vn/san-bong-tennis' }, 'no_keyword'],
     ['https://a.vn/san-bong', { status: '301' }, 'not_ok'],
@@ -186,7 +199,7 @@ describe('URL slugs and the URL filter', () => {
     ['https://a.vn/san-bong', { url: 'not a url' }, 'not_ok'],
     // A keyword in the host counts for the home page only.
     ['https://datsan247.com/bai-viet/chinh-sach', {}, 'no_keyword'],
-    ['https://datsan247.com/', {}, 'keep'],
+    ['https://datsan247.com/', {}, 'no_keyword'],
     ['https://datsan247.com/?page=2', {}, 'no_keyword'],
     ['https://sanbongminhduc.vn', {}, 'keep'],
   ] as const)('%s -> %s', (url, over, verdict) => {

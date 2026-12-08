@@ -92,12 +92,15 @@ export type UrlFilter = {
   exclude: readonly string[]
   /** Hosts never used (sites that refuse AI crawlers, social networks...). */
   excludeHosts: readonly string[]
+  /** Host name patterns never used (newspapers: their articles are not venue pages). */
+  excludeHostPatterns?: readonly RegExp[]
 }
 
 export const DEFAULT_URL_FILTER: UrlFilter = {
   keywords: keywords.commonCrawl.urlKeywords,
   exclude: keywords.commonCrawl.excludeUrlKeywords,
   excludeHosts: [],
+  excludeHostPatterns: keywords.commonCrawl.excludeHostPatterns.map((p) => new RegExp(p)),
 }
 
 /** A URL as one lowercase slug: decoded, folded, everything else `-`. */
@@ -131,8 +134,10 @@ export function judgeRecord(r: CdxRecord, f: UrlFilter = DEFAULT_URL_FILTER): Re
     return 'not_ok'
   }
   if (f.excludeHosts.some((h) => hostMatches(host, h))) return 'excluded_host'
+  if (f.excludeHostPatterns?.some((p) => p.test(host))) return 'excluded_host'
+  // Exclusions are whole words of the slug: "tag" must not exclude "san-bong-tagore".
   const slug = urlSlug(r.url)
-  if (f.exclude.some((k) => slug.includes(k))) return 'no_keyword'
+  if (f.exclude.some((k) => slug.includes(`-${k}-`))) return 'no_keyword'
   // The keyword must be in the path: on a site named after one (datsan247.com) every page
   // would match. A host that names one counts for its home page only (a venue's own site).
   const u = new URL(r.url)

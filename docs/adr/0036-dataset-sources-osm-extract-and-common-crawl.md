@@ -97,8 +97,12 @@ robots.txt is an owner question below.
 - **Targets.** First the known directory hosts in the newest `hostCrawls` crawls (1 by default:
   each older crawl costs another `cluster.idx` download; a few blocks per host),
   then every `.vn` capture of the newest crawl. Captures are kept when the status is 200, the
-  MIME type is HTML and the URL path has a venue keyword (`san-bong`, `san-co-nhan-tao`,
-  `cho-thue-san`, `futsal`...) and no other-sport keyword. A keyword in the host name counts for
+  MIME type is HTML and the URL path has a compound venue phrase (`san-bong`, `san-co-nhan-tao`,
+  `cho-thue-san`, `dat-san-bong`, `san-futsal`...). Single words are not enough: without accents
+  `dat-san` is also "floor-standing" and `san-banh` "specialty cakes", and a first real run
+  filled up with bathtubs and cake shops. Whole slug words exclude other sports, product, tag
+  and contractor pages (`san-pham`, `tag`, `luoi`, `thi-cong`, `bao-gia`...), and host patterns
+  exclude newspapers (`bao*.vn`). A keyword in the host name counts for
   the home page only (on `datsan247.com` every page would match). Hosts that block AI crawlers
   on the live site (`sanbong.vn`, `datsan.vn`, `sannhanh.vn`, `bongdafutsal.com`) are never
   used, and every capture goes through the registry's router for live URLs: one it would not
