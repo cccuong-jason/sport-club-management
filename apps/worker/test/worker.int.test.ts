@@ -174,6 +174,38 @@ describe('crawl CLI', () => {
     expect(c.err.join('')).not.toContain('sk-not-real-but-secret')
   })
 
+  test('dry run with --dedupe reports the matcher; --geocode needs a geocoder; both need --dry-run', async () => {
+    const c = capture()
+    const code = await main(
+      ['--area', 'hcmc-district-7', '--source', 'osm', '--dry-run', '--dedupe'],
+      {},
+      c.io,
+      { fetch: overpass },
+    )
+    expect(code).toBe(0)
+    const text = c.out.join('')
+    const report = JSON.parse(text.slice(0, text.indexOf('\n}\n') + 2)) as Report
+    expect(report.dedupe).toMatchObject({ entities: 3, merged: 0, mergeDeferred: 0 })
+    const g = capture()
+    expect(
+      await main(
+        ['--area', 'hcmc-district-7', '--source', 'osm', '--dry-run', '--geocode', '3'],
+        {},
+        g.io,
+      ),
+    ).toBe(2)
+    expect(g.err.join('')).toContain('geocoder_not_configured')
+    const r = capture()
+    expect(
+      await main(
+        ['--area', 'hcmc-district-7', '--source', 'osm', '--dedupe'],
+        { DATABASE_URL: 'pglite://memory', INGEST_URL: 'https://api.example.test' },
+        r.io,
+      ),
+    ).toBe(2)
+    expect(r.err.join('')).toContain('--dedupe and --geocode need --dry-run')
+  })
+
   test('usage errors and unavailable sources answer with codes', async () => {
     const a = capture()
     expect(await main(['--source', 'osm', '--dry-run'], {}, a.io)).toBe(2)

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { ObservationField } from '@scm/contract'
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, or, sql } from 'drizzle-orm'
 import type { Tx } from '../../db/client'
 import { observations, venueFacts, venues } from '../../db/venue-schema'
 import { publishVenueStatusChanged } from '../../notifications/producers/venues'
@@ -27,6 +27,9 @@ export type RecomputeResult = {
  * the cached name/location. With `fields`, only facts of those fields are written (status
  * and confidence always use every fact). Runs inside a writer transaction; locks the venue
  * row so concurrent recomputes of one venue serialize.
+ *
+ * A canonical venue's observations include those of every venue merged into it (ADR 0037):
+ * observations are never re-pointed, the merge log decides whose they count for.
  */
 export async function recomputeVenue(
   tx: Tx,
@@ -61,7 +64,15 @@ export async function recomputeVenue(
       reporterUserId: observations.reporterUserId,
     })
     .from(observations)
-    .where(eq(observations.venueId, venueId))
+    .where(
+      or(
+        eq(observations.venueId, venueId),
+        inArray(
+          observations.venueId,
+          tx.select({ id: venues.id }).from(venues).where(eq(venues.mergedIntoId, venueId)),
+        ),
+      ),
+    )
 
   const truth = computeVenueTruth(obs, venue, now, cfg)
   const write = opts.fields

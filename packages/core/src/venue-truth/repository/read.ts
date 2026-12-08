@@ -7,9 +7,9 @@ import type {
   VenueStatus,
   VenueSummary,
 } from '@scm/contract'
-import { asc, count, eq, sql, type SQL } from 'drizzle-orm'
+import { asc, count, eq, or, sql, type SQL } from 'drizzle-orm'
 import type { Database } from '../../db/client'
-import { venueFacts, venueSources } from '../../db/venue-schema'
+import { venueFacts, venueSources, venues } from '../../db/venue-schema'
 import { DomainError } from '../../domain/context'
 import { notFound } from '../../repositories/guards'
 import { factsOf } from './truth'
@@ -67,7 +67,8 @@ export async function listVenues(db: Database, q: VenueListQuery): Promise<Venue
     : null
   const dist = point ? sql`ST_Distance(v.location, ${point})` : sql`null::float8`
 
-  const where: SQL[] = [sql`v.location is not null`]
+  // Merged venues are shown through their canonical venue only (ADR 0037).
+  const where: SQL[] = [sql`v.location is not null`, sql`v.merged_into_id is null`]
   if (point) {
     where.push(sql`ST_DWithin(v.location, ${point}, ${q.radiusM ?? 5000}::float8)`)
   } else {
@@ -155,7 +156,8 @@ export async function listVenues(db: Database, q: VenueListQuery): Promise<Venue
 /**
  * Public venue page: computed facts with confidence, last verification and conflict flag,
  * plus how many references each kind of source contributed. Never evidence keys, reporter
- * ids or source references.
+ * ids or source references. The slug of a merged venue answers with its canonical venue
+ * (whose own slug is in the response, so a page can redirect; ADR 0037).
  */
 export async function getVenueBySlug(db: Database, slug: string): Promise<VenueDetail> {
   if (!/^[a-z0-9-]{1,120}$/.test(slug)) throw notFound('Venue')
@@ -164,7 +166,8 @@ export async function getVenueBySlug(db: Database, slug: string): Promise<VenueD
       await tx.execute(sql`
         select v.id, v.slug, v.display_name as name, v.status, v.confidence, v.last_verified_at,
           v.updated_at, ST_Y(v.location::geometry) as lat, ST_X(v.location::geometry) as lng
-        from venues v where v.slug = ${slug}`),
+        from venues v
+        where v.id = (select coalesce(m.merged_into_id, m.id) from venues m where m.slug = ${slug})`),
     )
     if (!v) throw notFound('Venue')
     const facts = await tx
@@ -183,7 +186,8 @@ export async function getVenueBySlug(db: Database, slug: string): Promise<VenueD
     const sources = await tx
       .select({ source: venueSources.source, count: count() })
       .from(venueSources)
-      .where(eq(venueSources.venueId, v.id))
+      .innerJoin(venues, eq(venues.id, venueSources.venueId))
+      .where(or(eq(venueSources.venueId, v.id), eq(venues.mergedIntoId, v.id)))
       .groupBy(venueSources.source)
       .orderBy(asc(venueSources.source))
     return {

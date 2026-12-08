@@ -1,17 +1,22 @@
-import { DEFAULT_VENUE_TRUTH_CONFIG, type VenueTruthConfig } from './config'
-import { distanceM, type LatLng } from './geo'
-import {
-  nameSimilarity,
-  namesHaveConflictingNumbers,
-  normalizeVenueName,
-  toE164,
-} from './normalize'
+import type { LocationValue, VenueMatchBand } from '@scm/contract'
+import { prepareEntity, type MatchEntity } from '../../venue-resolution/domain/entity'
+import { DEFAULT_MATCHER_CONFIG, type MatcherConfig } from '../../venue-resolution/domain/config'
+import { pairFeatures } from '../../venue-resolution/domain/features'
+import { scorePair } from '../../venue-resolution/domain/score'
+import type { LatLng } from './geo'
 
+/** What ingest knows about a crawled candidate (or a known venue) for entity resolution. */
 export type ResolutionCandidate = {
   name: string
-  location: LatLng | null
+  location: (LatLng & Partial<Pick<LocationValue, 'accuracyM' | 'method' | 'level'>>) | null
   /** Phone and Zalo numbers in any format. */
   phones: readonly string[]
+  /** Other names sources gave it. */
+  aliases?: readonly string[]
+  pitchTypes?: readonly string[]
+  addresses?: readonly string[]
+  websites?: readonly string[]
+  sourceFamilies?: readonly string[]
 }
 
 export type NearbyVenue = ResolutionCandidate & { id: string }
@@ -21,6 +26,9 @@ export type MatchScore = {
   distanceM: number | null
   nameSimilarity: number
   sharedPhone: boolean
+  /** The scoring matcher's log-odds and band (ADR 0037). */
+  score: number
+  band: VenueMatchBand
 }
 
 export type MatchResult =
@@ -28,65 +36,66 @@ export type MatchResult =
   | { outcome: 'new'; scores: MatchScore[] }
   | { outcome: 'ambiguous'; venueIds: string[]; scores: MatchScore[] }
 
-function phoneSet(phones: readonly string[]) {
-  return new Set(phones.map((p) => toE164(p)).filter((p): p is string => p !== null))
+export function toMatchEntity(id: string, c: ResolutionCandidate): MatchEntity {
+  return {
+    id,
+    names: [c.name, ...(c.aliases ?? [])],
+    phones: c.phones,
+    location: c.location
+      ? {
+          lat: c.location.lat,
+          lng: c.location.lng,
+          accuracyM: c.location.accuracyM ?? null,
+          method: c.location.method,
+          level: c.location.level,
+        }
+      : null,
+    pitchTypes: c.pitchTypes ?? [],
+    addresses: c.addresses ?? [],
+    websites: c.websites ?? [],
+    sourceFamilies: c.sourceFamilies ?? [],
+  }
 }
 
 /**
- * Is a crawled candidate a venue we already know?
+ * Is a crawled candidate a venue we already know? Each nearby venue is scored with the venue
+ * matcher (ADR 0037, the same score the dedupe job uses):
  *
- * - match: exactly one venue is clearly the same place: a shared phone nearby (or without
- *   coordinates), a strongly similar name within `matchDistanceM`, or a loosely similar
- *   name on the same spot (`sameSpotM`). Names whose numbers differ ("...1" vs "...2") are
- *   never a clear match (sibling pitches).
- * - ambiguous: no clear match but something plausible (similar name close by, a shared
- *   phone far away, a strong name match a few hundred metres off, a nameless candidate
- *   close by), or more than one clear match. Goes to a resolution review.
- * - new: nothing plausible.
+ * - match: exactly one venue in the auto-merge band (no veto: never sibling pitches, never
+ *   precise pins far apart, always a shared number, website or strong name);
+ * - ambiguous: more than one auto-merge venue, or one scoring at least `bands.ingestHold`
+ *   (likely the same, not sure): held in a resolution review, no venue is created (ADR 0017);
+ * - new: nothing that likely. Pairs between the review band and `ingestHold` become venues and
+ *   the dedupe job queues them for review, so a doubtful candidate is not hidden from players.
  */
 export function matchCandidate(
   candidate: ResolutionCandidate,
   nearby: readonly NearbyVenue[],
-  cfg: VenueTruthConfig = DEFAULT_VENUE_TRUTH_CONFIG,
+  cfg: MatcherConfig = DEFAULT_MATCHER_CONFIG,
 ): MatchResult {
-  const r = cfg.resolution
-  const candidatePhones = phoneSet(candidate.phones)
-  const candidateKey = normalizeVenueName(candidate.name)
-  const clear: string[] = []
-  const plausible: string[] = []
-
+  const c = prepareEntity(toMatchEntity('candidate', candidate))
+  const auto: string[] = []
+  const hold: { id: string; score: number }[] = []
   const scores = nearby.map((v): MatchScore => {
-    const d = candidate.location && v.location ? distanceM(candidate.location, v.location) : null
-    const sim = nameSimilarity(candidate.name, v.name)
-    const venuePhones = phoneSet(v.phones)
-    const sharedPhone = [...candidatePhones].some((p) => venuePhones.has(p))
-    const siblings = namesHaveConflictingNumbers(candidate.name, v.name)
-    const near = d !== null && d < r.matchDistanceM
-    const nameless = !candidateKey || !normalizeVenueName(v.name)
-
-    const isClear =
-      !siblings &&
-      ((sharedPhone && (d === null || near)) ||
-        (near && sim >= r.strongName) ||
-        (d !== null && d < r.sameSpotM && sim >= r.weakName))
-    const isPlausible =
-      (near && (sim >= r.weakName || nameless)) ||
-      (sharedPhone && !isClear) ||
-      (d !== null && d < r.reviewDistanceM && sim >= r.strongName)
-
-    if (isClear) clear.push(v.id)
-    else if (isPlausible) plausible.push(v.id)
+    const f = pairFeatures(c, prepareEntity(toMatchEntity(v.id, v)))
+    const s = scorePair(f, cfg)
+    if (s.band === 'auto_merge') auto.push(v.id)
+    else if (s.score >= cfg.bands.ingestHold) hold.push({ id: v.id, score: s.score })
     return {
       venueId: v.id,
-      distanceM: d === null ? null : Math.round(d),
-      nameSimilarity: Math.round(sim * 1000) / 1000,
-      sharedPhone,
+      distanceM: f.distanceM === null ? null : Math.round(f.distanceM),
+      nameSimilarity: f.nameSimilarity,
+      sharedPhone: f.sharedPhone,
+      score: s.score,
+      band: s.band,
     }
   })
-
-  if (clear.length === 1) return { outcome: 'match', venueId: clear[0]!, scores }
-  if (clear.length > 1 || plausible.length > 0) {
-    return { outcome: 'ambiguous', venueIds: [...clear, ...plausible], scores }
+  if (auto.length === 1 && hold.length === 0) {
+    return { outcome: 'match', venueId: auto[0]!, scores }
+  }
+  if (auto.length > 0 || hold.length > 0) {
+    hold.sort((a, b) => b.score - a.score)
+    return { outcome: 'ambiguous', venueIds: [...auto, ...hold.map((h) => h.id)], scores }
   }
   return { outcome: 'new', scores }
 }

@@ -52,6 +52,7 @@ import {
 } from './env'
 import { agentReader, startInquiryAgent } from './inquiry-agent'
 import { coverageClassifier, coverageRefreshHandler } from './coverage'
+import { geocodeHandlers, geocoderFromEnv } from './geocode'
 import { coreJobHandlers, retentionArchiveFromEnv } from './jobs'
 import { startMatchItems } from './match-sweeper'
 import { notifyHandlers, startNotifications } from './notify'
@@ -288,6 +289,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         log,
       })
     : null
+  // Geocoder for venue_geocode (ADR 0037): null unless GEOCODER is set.
+  const geocoder = geocoderFromEnv(env, { fetch: fetchFn, limiter })
   // Handlers may queue other jobs; they only run after start(), when the scheduler exists.
   const kick = (job: JobName) => scheduler.kick(job)
   const scheduler = createScheduler({
@@ -321,6 +324,13 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
       crawl_coverage_refresh: coverageRefreshHandler({
         db,
         classifier: coverageClassifier(wiring.directoryHosts, areas),
+      }),
+      ...geocodeHandlers({
+        db,
+        geocoder,
+        maxRequestsPerTick: env.GEOCODE_MAX_REQUESTS_PER_TICK,
+        maxAutoMerges: env.VENUE_DEDUPE_MAX_AUTO_MERGES,
+        kick,
       }),
       social_retention: socialRetentionHandler({
         db,
@@ -356,6 +366,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     /** Province and source labels for the coverage projection (ADR 0036). */
     coverageClassifier: coverageClassifier(wiring.directoryHosts, areas),
     dryRunSink: dry,
+    /** The configured geocoder, null when GEOCODER is off. */
+    geocoder,
     agent,
     social,
     async stop() {

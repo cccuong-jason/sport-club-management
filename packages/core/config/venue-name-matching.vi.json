@@ -1,5 +1,5 @@
 {
-  "$comment": "Matching data for venue entity resolution (packages/core/src/venue-truth/domain/normalize.ts). Every entry is accent-folded, lowercase ASCII (letters, digits, single spaces). Not user-facing copy.",
+  "$comment": "Matching data for venue entity resolution (packages/core/src/venue-truth/domain/normalize.ts). Every entry is accent-folded, lowercase ASCII (letters, digits, single spaces). Not user-facing copy. wardMarkers/districtMarkers (full words and abbreviations) find the ward of an address for entity resolution (packages/core/src/venue-resolution/domain/ward.ts, ADR 0037).",
   "genericNamePhrases": [
     "san bong da mini",
     "san bong da",
@@ -32,7 +32,9 @@
     "sport",
     "club",
     "mini",
-    "san"
+    "san",
+    "sbd",
+    "sb"
   ],
   "placeNamePhrases": [
     "thanh pho ho chi minh",
@@ -87,5 +89,10 @@
     "p",
     "q",
     "d"
-  ]
+  ],
+  "wardMarkers": ["phuong", "xa", "thi tran", "dac khu", "ward", "commune"],
+  "wardAbbreviations": ["p", "f", "x", "tt"],
+  "districtMarkers": ["quan", "huyen", "thi xa", "district"],
+  "districtAbbreviations": ["q", "h", "tx"],
+  "wardStreetPrefixes": ["xa lo"]
 }

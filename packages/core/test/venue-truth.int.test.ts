@@ -75,7 +75,8 @@ afterAll(async () => {
 describe('ingest of the synthetic district', () => {
   test('creates one venue per map listing', () => {
     expect(results.slice(0, 30).map((r) => r.outcome)).toEqual(Array(30).fill('created'))
-    expect(new Set(results.map((r) => r.venueId).filter(Boolean)).size).toBe(30)
+    // The numbered sibling "... 2" is a venue of its own (ADR 0037).
+    expect(new Set(results.map((r) => r.venueId).filter(Boolean)).size).toBe(31)
   })
 
   test('links later sources to the venue they describe', () => {
@@ -86,28 +87,27 @@ describe('ingest of the synthetic district', () => {
       outcome: 'matched',
       venueId: venueIdOf(FIXTURE_CASES.duplicateByName),
     })
-    const dupPhone = fixture.slice(30).find((c) => c.sourceRef.includes('club-site'))!
-    expect(byRef(dupPhone.sourceRef)).toMatchObject({
-      outcome: 'matched',
-      venueId: venueIdOf(FIXTURE_CASES.duplicateByPhone),
-    })
+    const sibling = fixture.slice(30).find((c) => c.sourceRef.startsWith('node/9200'))!
+    expect(byRef(sibling.sourceRef)).toMatchObject({ outcome: 'created' })
+    expect(byRef(sibling.sourceRef).venueId).not.toBe(venueIdOf(FIXTURE_CASES.sibling))
     for (const c of fixture.slice(30).filter((c) => c.source === 'directory_site')) {
       expect(byRef(c.sourceRef).venueId).toBe(venueIdOf(FIXTURE_CASES.directoryCopies))
     }
   })
 
-  test('holds the sibling venue for review instead of creating or merging it', async () => {
-    const sibling = results.find((r) => r.outcome === 'ambiguous')!
-    expect(sibling).toMatchObject({ venueId: null, slug: null, insertedObservations: 0 })
-    expect(await count('venues')).toBe(30)
+  test('holds the phone-only duplicate for review instead of creating or merging it', async () => {
+    const held = results.find((r) => r.outcome === 'ambiguous')!
+    expect(held).toMatchObject({ venueId: null, slug: null, insertedObservations: 0 })
+    expect(await count('venues')).toBe(31)
     const reviews = await listOpenResolutionReviews(t.db, op1)
     expect(reviews).toHaveLength(1)
     expect(reviews[0]).toMatchObject({
-      id: sibling.reviewId,
-      source: 'osm',
-      candidateName: `${FIXTURE_VENUES[FIXTURE_CASES.siblingAmbiguous]!.name} 2`,
-      candidateVenues: [{ venueId: venueIdOf(FIXTURE_CASES.siblingAmbiguous), sharedPhone: false }],
+      id: held.reviewId,
+      source: 'web_page',
+      candidateName: 'Sunday League Ground',
+      candidateVenues: [{ venueId: venueIdOf(FIXTURE_CASES.duplicateByPhone), sharedPhone: true }],
     })
+    expect(FIXTURE_VENUES[FIXTURE_CASES.duplicateByPhone]!.phone).not.toBeNull()
   })
 
   test('is idempotent: the same candidates change nothing', async () => {
@@ -231,8 +231,8 @@ describe('public reads', () => {
       if (!page.nextCursor) break
       cursor = page.nextCursor
     }
-    expect(seen).toHaveLength(30)
-    expect(new Set(seen).size).toBe(30)
+    expect(seen).toHaveLength(31)
+    expect(new Set(seen).size).toBe(31)
 
     const boxSeen: string[] = []
     cursor = undefined
@@ -301,7 +301,7 @@ describe('access rules (grants + RLS)', () => {
     const n = await withVenueReader(t.db, (tx) =>
       tx.execute(sql`select count(*)::int as n from venues`),
     )
-    expect(firstRow<{ n: number }>(n).n).toBe(30)
+    expect(firstRow<{ n: number }>(n).n).toBe(31)
     for (const stmt of [
       sql`insert into venues (slug, display_name) values ('x', 'x')`,
       sql`update venues set display_name = 'x'`,
@@ -543,7 +543,7 @@ describe('daily recompute', () => {
     const before = await getVenueBySlug(t.db, slugOf(0))
     const in120 = new Date(NOW.getTime() + 120 * DAY)
     const r = await recomputeVenueTruth(t.db, service, { now: in120, batchSize: 7 })
-    expect(r.venues).toBe(30)
+    expect(r.venues).toBe(31)
     expect(r.facts).toBeGreaterThan(150)
     expect(r.statusChanges).toContainEqual({
       venueId: venueIdOf(0),

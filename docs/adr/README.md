@@ -41,6 +41,7 @@ supersedes the old one and update the old one's status line.
 | 0034 | [Storage portability and crawl data at scale](0034-storage-portability-and-crawl-scale.md) | Accepted |
 | 0035 | [Crawler: Vietnam-only scope, source registry, frontier and keyless sources](0035-crawler-vietnam-scope-and-keyless-sources.md) | Accepted |
 | 0036 | [Crawl coverage, change detection on re-crawls, and social targets in the registry](0036-crawl-coverage-change-detection-and-social-registry.md) | Accepted |
+| 0037 | [Geocoding without Google, and venue entity resolution with a measured quality bar](0037-geocoding-and-entity-resolution.md) | Accepted |
 
 Template:
 

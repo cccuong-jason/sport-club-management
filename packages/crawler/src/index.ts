@@ -58,3 +58,4 @@ export {
   type LabelledFields,
 } from './extract/labels'
 export { mapCoordinates } from './extract/rules'
+export * from './geocode'

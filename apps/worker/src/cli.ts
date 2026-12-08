@@ -3,7 +3,9 @@ import {
   getCoverageReport,
   ingestCandidate,
   refreshCoverage,
+  runVenueDedupe,
   type Database,
+  type DedupeResult,
   type VenueActor,
 } from '@scm/core'
 import type { CrawlRun } from '@scm/core/crawler'
@@ -11,6 +13,7 @@ import type { VenueCandidate } from '@scm/contract'
 import { isCrawlError, loadRegistryConfig } from '@scm/crawler'
 import { coverageTable } from './coverage'
 import { describeConfig, loadEnv } from './env'
+import { DEDUPE_ACTOR, runGeocodeTick, type GeocodeTickResult } from './geocode'
 import { runUntilFinished } from './run'
 import { createRuntime, memoryContentStore } from './runtime'
 
@@ -43,6 +46,9 @@ const HELP = `Usage: crawl --area <id> --sources <id,id,...> [options]
   --timeout-minutes <n>   Stop a run after this long (default 30)
   --show <n>              Print the first n candidates (dry run)
   --coverage              Dry run: build the coverage report of the merged venues
+  --dedupe                After the runs, run the venue matcher over what was ingested (dry run)
+  --geocode <n>           After the runs, geocode venues with at most n requests (dry run;
+                          needs GEOCODER=nominatim, paced by the Nominatim usage policy)
   --list-areas            Print the configured areas and exit
 `
 
@@ -58,6 +64,8 @@ type Args = {
   'timeout-minutes'?: string
   show?: string
   coverage?: boolean
+  dedupe?: boolean
+  geocode?: string
   'list-areas'?: boolean
   help?: boolean
 }
@@ -161,6 +169,10 @@ export type Report = {
   area: string
   dryRun: boolean
   runs: RunReport[]
+  /** --geocode: what the geocoder made of the ingested venues. */
+  geocode?: GeocodeTickResult
+  /** --dedupe: what the venue matcher made of the ingested venues (ADR 0037). */
+  dedupe?: DedupeResult
   /** Sources that could not start, with the code (source_not_configured...). */
   notStarted: Record<string, string>
   totals: {
@@ -268,6 +280,8 @@ export async function main(
         'timeout-minutes': { type: 'string' },
         show: { type: 'string' },
         coverage: { type: 'boolean' },
+        dedupe: { type: 'boolean' },
+        geocode: { type: 'string' },
         'list-areas': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -296,6 +310,7 @@ export async function main(
   let maxUnits: number | undefined
   let timeoutMinutes: number
   let show: number
+  let geocodeRequests: number | undefined
   let sources: string[] = []
   try {
     maxPages = int(args['max-pages'], 'max-pages')
@@ -303,6 +318,15 @@ export async function main(
     maxLlmTokens = int(args['max-llm-tokens'], 'max-llm-tokens')
     timeoutMinutes = int(args['timeout-minutes'], 'timeout-minutes') ?? 30
     show = args.show === undefined ? 0 : (int(args.show, 'show') ?? 0)
+    geocodeRequests = int(args.geocode, 'geocode')
+    if ((args.dedupe || geocodeRequests) && !dryRun) {
+      throw new UsageError(
+        '--dedupe and --geocode need --dry-run (the scheduler runs them for real)',
+      )
+    }
+    if (geocodeRequests && config.GEOCODER === 'off') {
+      throw new UsageError('geocoder_not_configured: set GEOCODER=nominatim')
+    }
     if (!args['list-areas']) {
       if (!args.area) throw new UsageError('--area is required')
       sources = sourceList(args)
@@ -369,6 +393,13 @@ export async function main(
       report.runs.push(r)
     }
     report.totals = totals(report.runs, dryRun)
+    if (geocodeRequests) {
+      report.geocode = await runGeocodeTick(rt.db, rt.geocoder!, {
+        now: () => new Date(),
+        maxRequests: geocodeRequests,
+      })
+    }
+    if (args.dedupe) report.dedupe = await runVenueDedupe(rt.db, DEDUPE_ACTOR)
     io.out(`${JSON.stringify(report, null, 2)}\n`)
     for (const c of rt.dryRunSink.received.slice(0, show)) io.out(`${JSON.stringify(brief(c))}\n`)
     io.err(`${table(report)}\n`)

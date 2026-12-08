@@ -1,4 +1,4 @@
-import { asc, gt } from 'drizzle-orm'
+import { and, asc, gt, isNull } from 'drizzle-orm'
 import type { Database } from '../../db/client'
 import { venues } from '../../db/venue-schema'
 import { DEFAULT_VENUE_TRUTH_CONFIG, type VenueTruthConfig } from '../domain'
@@ -34,7 +34,10 @@ export async function recomputeVenueTruth(
       tx
         .select({ id: venues.id })
         .from(venues)
-        .where(cursor ? gt(venues.id, cursor) : undefined)
+        .where(
+          // Merged venues are recomputed as part of their canonical venue (ADR 0037).
+          and(isNull(venues.mergedIntoId), cursor ? gt(venues.id, cursor) : undefined),
+        )
         .orderBy(asc(venues.id))
         .limit(batchSize),
     )

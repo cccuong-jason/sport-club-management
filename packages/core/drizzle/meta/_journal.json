@@ -246,6 +246,20 @@
       "when": 1796750173770,
       "tag": "0034_crawl_coverage_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796753929056,
+      "tag": "0035_venue_resolution",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796753929764,
+      "tag": "0036_venue_resolution_rls",
+      "breakpoints": true
     }
   ]
 }

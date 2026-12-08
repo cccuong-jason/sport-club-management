@@ -32,6 +32,7 @@ export default defineConfig({
         'src/blobs/store.ts',
         'src/blobs/env.ts',
         'src/crawl-retention/domain.ts',
+        'src/venue-resolution/domain/**',
       ],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
     },

@@ -6,10 +6,12 @@ import {
   type ObservationInput,
   type VenueCandidate,
 } from '@scm/contract'
-import { and, eq, inArray, or, sql } from 'drizzle-orm'
+import { and, eq, or, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import { observations, resolutionReviews, venueSources, venues } from '../../db/venue-schema'
 import { DomainError } from '../../domain/context'
+import { loadMatchEntities } from '../../venue-resolution/repository/entities'
+import type { MatcherConfig } from '../../venue-resolution/domain/config'
 import {
   DEFAULT_VENUE_TRUTH_CONFIG,
   factKeyOf,
@@ -26,7 +28,7 @@ import {
 import { recomputeVenue, valueHashOf } from './truth'
 import { rowsOf, withVenueWriter, type VenueActor } from './tx'
 
-export type IngestOptions = { now?: Date; config?: VenueTruthConfig }
+export type IngestOptions = { now?: Date; config?: VenueTruthConfig; matcher?: MatcherConfig }
 
 const refKey = (source: string, ref: string) => JSON.stringify([source, ref])
 
@@ -43,15 +45,28 @@ function parseCandidate(input: unknown): VenueCandidate {
 }
 
 function resolutionInput(c: VenueCandidate): ResolutionCandidate {
-  const name = c.observations.find((o) => o.field === 'name')?.value as string
-  const loc = c.observations.find((o) => o.field === 'location')?.value as LocationValue | undefined
-  const phones = c.observations
-    .filter((o) => o.field === 'phone' || o.field === 'zalo')
-    .map((o) => o.value as string)
-  return { name, location: loc ? { lat: loc.lat, lng: loc.lng } : null, phones }
+  const values = (field: string) =>
+    c.observations.filter((o) => o.field === field).map((o) => o.value)
+  const [name, ...aliases] = [...new Set(values('name') as string[])]
+  const loc = values('location')[0] as LocationValue | undefined
+  return {
+    name: name!,
+    aliases,
+    location: loc ?? null,
+    phones: [...(values('phone') as string[]), ...(values('zalo') as string[])],
+    pitchTypes: [...new Set((values('pitch_types') as string[][]).flat())],
+    addresses: values('address') as string[],
+    websites: values('website') as string[],
+    sourceFamilies: [
+      ...new Set([c, ...c.observations].map((o) => sourceFamily(o.source, o.sourceRef))),
+    ],
+  }
 }
 
-/** Venues near the candidate or sharing one of its numbers, with their known numbers. */
+/**
+ * Live venues near the candidate or sharing one of its numbers (a number on a venue merged
+ * into another counts for the canonical one), as match entities.
+ */
 async function nearbyVenues(
   tx: Tx,
   c: ResolutionCandidate,
@@ -63,37 +78,30 @@ async function nearbyVenues(
     : sql`false`
   const byPhone =
     phoneHashes.length > 0
-      ? sql`v.id in (select o.venue_id from observations o where o.field in ('phone', 'zalo') and o.value_hash in (${sql.join(
-          phoneHashes.map((h) => sql`${h}`),
-          sql`, `,
-        )}))`
+      ? sql`v.id in (select coalesce(m.merged_into_id, m.id) from observations o
+          join venues m on m.id = o.venue_id
+          where o.field in ('phone', 'zalo') and o.value_hash in (${sql.join(
+            phoneHashes.map((h) => sql`${h}`),
+            sql`, `,
+          )}))`
       : sql`false`
-  const rows = rowsOf<{ id: string; name: string; lat: number | null; lng: number | null }>(
+  const ids = rowsOf<{ id: string }>(
     await tx.execute(sql`
-      select v.id, v.display_name as name,
-        ST_Y(v.location::geometry) as lat, ST_X(v.location::geometry) as lng
-      from venues v
-      where (${near}) or (${byPhone})
+      select v.id from venues v
+      where v.merged_into_id is null and ((${near}) or (${byPhone}))
       limit 50`),
-  )
-  if (rows.length === 0) return []
-  const phones = await tx
-    .selectDistinct({ venueId: observations.venueId, value: observations.value })
-    .from(observations)
-    .where(
-      and(
-        inArray(
-          observations.venueId,
-          rows.map((r) => r.id),
-        ),
-        inArray(observations.field, ['phone', 'zalo']),
-      ),
-    )
-  return rows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    location: r.lat === null || r.lng === null ? null : { lat: Number(r.lat), lng: Number(r.lng) },
-    phones: phones.filter((p) => p.venueId === r.id).map((p) => String(p.value)),
+  ).map((r) => r.id)
+  const entities = await loadMatchEntities(tx, ids)
+  return entities.map((e) => ({
+    id: e.id,
+    name: e.names[0] ?? '',
+    aliases: e.names.slice(1),
+    location: e.location,
+    phones: e.phones,
+    pitchTypes: e.pitchTypes,
+    addresses: e.addresses,
+    websites: e.websites,
+    sourceFamilies: e.sourceFamilies,
   }))
 }
 
@@ -125,9 +133,10 @@ async function createVenue(tx: Tx, c: VenueCandidate, name: string, now: Date) {
  * Takes one crawled venue candidate into the system of record:
  *
  * 1. If any of its source references is already linked to a venue, that is the venue.
- *    Otherwise entity resolution (matchCandidate) against venues within the search radius
- *    or sharing a phone: match -> link, new -> create, ambiguous -> hold the candidate in
- *    `resolution_reviews` (no venue is created; nothing public changes).
+ *    (A reference of a venue merged into another counts for the canonical venue.)
+ *    Otherwise entity resolution (matchCandidate, the venue matcher of ADR 0037) against live
+ *    venues within the search radius or sharing a phone: match -> link, new -> create,
+ *    ambiguous -> hold the candidate in `resolution_reviews` (no venue is created).
  * 2. Links every source reference to the venue (venue_sources).
  * 3. Appends observations; idempotent on (source, sourceRef, field, observedAt, value hash).
  * 4. Recomputes the facts of the touched fields, the venue status and its confidence.
@@ -174,14 +183,23 @@ export async function ingestCandidate(
     let outcome: IngestResponse['outcome']
     const existing = own ?? linked[0]
     if (existing) {
-      venueId = existing.venueId
-      const [v] = await tx.select({ slug: venues.slug }).from(venues).where(eq(venues.id, venueId))
+      // A reference of a merged venue counts for its canonical venue (ADR 0037).
+      const [v] = await tx
+        .select({ id: venues.id, slug: venues.slug })
+        .from(venues)
+        .where(
+          eq(
+            venues.id,
+            sql`(select coalesce(m.merged_into_id, m.id) from venues m where m.id = ${existing.venueId})`,
+          ),
+        )
+      venueId = v!.id
       slug = v!.slug
       outcome = 'updated'
     } else {
       const rc = resolutionInput(candidate)
       const nearby = await nearbyVenues(tx, rc, cfg)
-      const match = matchCandidate(rc, nearby, cfg)
+      const match = matchCandidate(rc, nearby, opts.matcher)
       if (match.outcome === 'ambiguous') {
         const [review] = await tx
           .insert(resolutionReviews)

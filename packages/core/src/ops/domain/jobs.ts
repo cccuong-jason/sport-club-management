@@ -144,6 +144,26 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: true,
     catchUp: true,
   },
+  // Geocoding (ADR 0037): a few addresses per tick, paced by the provider's usage policy
+  // (the public Nominatim: one request per 15 s for scheduled scripts). Off unless GEOCODER.
+  venue_geocode: {
+    name: 'venue_geocode',
+    cron: '*/5 * * * *',
+    staleAfterSeconds: 30 * MINUTE,
+    leaseTtlSeconds: 10 * MINUTE,
+    logNoop: false,
+    catchUp: false,
+  },
+  // Entity resolution (ADR 0037): score blocked venue pairs, auto-merge, queue reviews. After
+  // the nightly recompute so facts are fresh.
+  venue_dedupe: {
+    name: 'venue_dedupe',
+    cron: '30 3 * * *',
+    staleAfterSeconds: 26 * HOUR,
+    leaseTtlSeconds: 30 * MINUTE,
+    logNoop: true,
+    catchUp: true,
+  },
 }
 
 export const JOB_NAMES = JobName.options

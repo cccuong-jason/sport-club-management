@@ -1,0 +1,385 @@
+{
+  "$comment": "Answers of the public Nominatim /search (jsonv2, addressdetails=1, countrycodes=vn) recorded once on 2026-12-09 at 15 s spacing. Data (c) OpenStreetMap contributors, ODbL 1.0, https://osm.org/copyright (see each place licence field).",
+  "responses": {
+    "former-district": {
+      "q": "Qu\u1eadn 10, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+      "body": [
+        {
+          "place_id": 258877234,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "relation",
+          "osm_id": 6228121,
+          "lat": "10.7725282",
+          "lon": "106.6682021",
+          "category": "boundary",
+          "type": "historic",
+          "place_rank": 25,
+          "importance": 0.06673370031280994,
+          "addresstype": "historic",
+          "name": "Qu\u1eadn 10",
+          "display_name": "Qu\u1eadn 10, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, Vi\u1ec7t Nam",
+          "address": {
+            "historic": "Qu\u1eadn 10",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["10.7584316", "10.7869335", "106.6561318", "106.6827966"]
+        }
+      ]
+    },
+    "street": {
+      "q": "12 Nguy\u1ec5n Hu\u1ec7, S\u00e0i G\u00f2n, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+      "body": [
+        {
+          "place_id": 431288613,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "way",
+          "osm_id": 341504312,
+          "lat": "10.7734610",
+          "lon": "106.7040781",
+          "category": "highway",
+          "type": "tertiary",
+          "place_rank": 26,
+          "importance": 0.05340036697947658,
+          "addresstype": "tertiary",
+          "name": "\u0110\u01b0\u1eddng Nguy\u1ec5n Hu\u1ec7",
+          "display_name": "\u0110\u01b0\u1eddng Nguy\u1ec5n Hu\u1ec7, Khu ph\u1ed1 9, Ph\u01b0\u1eddng S\u00e0i G\u00f2n, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, 71016, Vi\u1ec7t Nam",
+          "address": {
+            "road": "\u0110\u01b0\u1eddng Nguy\u1ec5n Hu\u1ec7",
+            "neighbourhood": "Khu ph\u1ed1 9",
+            "suburb": "Ph\u01b0\u1eddng S\u00e0i G\u00f2n",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "postcode": "71016",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["10.7714318", "10.7754753", "106.7018715", "106.7062713"]
+        },
+        {
+          "place_id": 257049643,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "way",
+          "osm_id": 1122280205,
+          "lat": "10.7758856",
+          "lon": "106.7014259",
+          "category": "highway",
+          "type": "tertiary",
+          "place_rank": 26,
+          "importance": 0.05340036697947658,
+          "addresstype": "tertiary",
+          "name": "\u0110\u01b0\u1eddng Nguy\u1ec5n Hu\u1ec7",
+          "display_name": "\u0110\u01b0\u1eddng Nguy\u1ec5n Hu\u1ec7, Khu ph\u1ed1 5, Ph\u01b0\u1eddng S\u00e0i G\u00f2n, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, 71016, Vi\u1ec7t Nam",
+          "address": {
+            "road": "\u0110\u01b0\u1eddng Nguy\u1ec5n Hu\u1ec7",
+            "neighbourhood": "Khu ph\u1ed1 5",
+            "suburb": "Ph\u01b0\u1eddng S\u00e0i G\u00f2n",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "postcode": "71016",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["10.7754753", "10.7762943", "106.7009788", "106.7018715"]
+        },
+        {
+          "place_id": 257264317,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "way",
+          "osm_id": 119409550,
+          "lat": "10.4956761",
+          "lon": "107.1676952",
+          "category": "highway",
+          "type": "residential",
+          "place_rank": 26,
+          "importance": 0.053384517433432484,
+          "addresstype": "residential",
+          "name": "Nguy\u1ec5n Hu\u1ec7",
+          "display_name": "Nguy\u1ec5n Hu\u1ec7, Khu ph\u1ed1 Ph\u01b0\u1edbc Li\u00ean, Ph\u01b0\u1eddng B\u00e0 R\u1ecba, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, 78117, Vi\u1ec7t Nam",
+          "address": {
+            "road": "Nguy\u1ec5n Hu\u1ec7",
+            "neighbourhood": "Khu ph\u1ed1 Ph\u01b0\u1edbc Li\u00ean",
+            "suburb": "Ph\u01b0\u1eddng B\u00e0 R\u1ecba",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "postcode": "78117",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["10.4943041", "10.4970464", "107.1671876", "107.1682082"]
+        },
+        {
+          "place_id": 257215973,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "way",
+          "osm_id": 1341140784,
+          "lat": "10.5787873",
+          "lon": "107.0703160",
+          "category": "highway",
+          "type": "tertiary",
+          "place_rank": 26,
+          "importance": 0.05337880750743874,
+          "addresstype": "tertiary",
+          "name": "Nguy\u1ec5n Hu\u1ec7",
+          "display_name": "Nguy\u1ec5n Hu\u1ec7, T\u00e2n H\u1ea1nh, Ph\u01b0\u1eddng Ph\u00fa M\u1ef9, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, 78706, Vi\u1ec7t Nam",
+          "address": {
+            "road": "Nguy\u1ec5n Hu\u1ec7",
+            "quarter": "T\u00e2n H\u1ea1nh",
+            "suburb": "Ph\u01b0\u1eddng Ph\u00fa M\u1ef9",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "postcode": "78706",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["10.5780377", "10.5795048", "107.0667853", "107.0738533"]
+        },
+        {
+          "place_id": 257226148,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "way",
+          "osm_id": 147051060,
+          "lat": "10.5776212",
+          "lon": "107.0559355",
+          "category": "highway",
+          "type": "tertiary",
+          "place_rank": 26,
+          "importance": 0.05337880750743874,
+          "addresstype": "tertiary",
+          "name": "Nguy\u1ec5n Hu\u1ec7",
+          "display_name": "Nguy\u1ec5n Hu\u1ec7, Song V\u0129nh, Ph\u01b0\u1eddng T\u00e2n Ph\u01b0\u1edbc, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, 78711, Vi\u1ec7t Nam",
+          "address": {
+            "road": "Nguy\u1ec5n Hu\u1ec7",
+            "neighbourhood": "Song V\u0129nh",
+            "suburb": "Ph\u01b0\u1eddng T\u00e2n Ph\u01b0\u1edbc",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "postcode": "78711",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["10.5775530", "10.5778456", "107.0472516", "107.0646230"]
+        }
+      ]
+    },
+    "commune": {
+      "q": "B\u00ecnh H\u01b0ng, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+      "body": [
+        {
+          "place_id": 259774261,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "relation",
+          "osm_id": 7462675,
+          "lat": "10.7193081",
+          "lon": "106.6555215",
+          "category": "boundary",
+          "type": "administrative",
+          "place_rank": 12,
+          "importance": 0.34566654831183224,
+          "addresstype": "village",
+          "name": "X\u00e3 B\u00ecnh H\u01b0ng",
+          "display_name": "X\u00e3 B\u00ecnh H\u01b0ng, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, 71813, Vi\u1ec7t Nam",
+          "address": {
+            "village": "X\u00e3 B\u00ecnh H\u01b0ng",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "postcode": "71813",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["10.6687736", "10.7415213", "106.6218796", "106.6949594"]
+        }
+      ]
+    },
+    "ward": {
+      "q": "T\u00e2n M\u1ef9, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+      "body": [
+        {
+          "place_id": 258537339,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "relation",
+          "osm_id": 2766953,
+          "lat": "10.7258082",
+          "lon": "106.7238126",
+          "category": "boundary",
+          "type": "administrative",
+          "place_rank": 12,
+          "importance": 0.35263345776344923,
+          "addresstype": "suburb",
+          "name": "Ph\u01b0\u1eddng T\u00e2n M\u1ef9",
+          "display_name": "Ph\u01b0\u1eddng T\u00e2n M\u1ef9, Nh\u00e0 B\u00e8, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, 72916, Vi\u1ec7t Nam",
+          "address": {
+            "suburb": "Ph\u01b0\u1eddng T\u00e2n M\u1ef9",
+            "town": "Nh\u00e0 B\u00e8",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "postcode": "72916",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["10.6978944", "10.7384169", "106.7122977", "106.7378762"]
+        },
+        {
+          "place_id": 257123132,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "relation",
+          "osm_id": 19350704,
+          "lat": "10.9737973",
+          "lon": "106.7610012",
+          "category": "boundary",
+          "type": "administrative",
+          "place_rank": 18,
+          "importance": 0.16005500190737773,
+          "addresstype": "neighbourhood",
+          "name": "Khu ph\u1ed1 T\u00e2n M\u1ef9",
+          "display_name": "Khu ph\u1ed1 T\u00e2n M\u1ef9, Ph\u01b0\u1eddng T\u00e2n \u0110\u00f4ng Hi\u1ec7p, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, 75311, Vi\u1ec7t Nam",
+          "address": {
+            "neighbourhood": "Khu ph\u1ed1 T\u00e2n M\u1ef9",
+            "suburb": "Ph\u01b0\u1eddng T\u00e2n \u0110\u00f4ng Hi\u1ec7p",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "postcode": "75311",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["10.9634095", "10.9761411", "106.7539533", "106.7727618"]
+        }
+      ]
+    },
+    "stadium": {
+      "q": "S\u00e2n v\u1eadn \u0111\u1ed9ng M\u1ef9 \u0110\u00ecnh, T\u1eeb Li\u00eam, H\u00e0 N\u1ed9i",
+      "body": [
+        {
+          "place_id": 238284048,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "way",
+          "osm_id": 533838254,
+          "lat": "21.0205027",
+          "lon": "105.7639271",
+          "category": "leisure",
+          "type": "stadium",
+          "place_rank": 30,
+          "importance": 0.49033900447083517,
+          "addresstype": "leisure",
+          "name": "S\u00e2n v\u1eadn \u0111\u1ed9ng Qu\u1ed1c gia M\u1ef9 \u0110\u00ecnh",
+          "display_name": "S\u00e2n v\u1eadn \u0111\u1ed9ng Qu\u1ed1c gia M\u1ef9 \u0110\u00ecnh, 1, \u0110\u01b0\u1eddng L\u00ea \u0110\u1ee9c Th\u1ecd, Xu\u00e2n Phong, Ph\u01b0\u1eddng T\u1eeb Li\u00eam, H\u00e0 N\u1ed9i, 12016, Vi\u1ec7t Nam",
+          "address": {
+            "leisure": "S\u00e2n v\u1eadn \u0111\u1ed9ng Qu\u1ed1c gia M\u1ef9 \u0110\u00ecnh",
+            "house_number": "1",
+            "road": "\u0110\u01b0\u1eddng L\u00ea \u0110\u1ee9c Th\u1ecd",
+            "suburb": "Xu\u00e2n Phong",
+            "city": "H\u00e0 N\u1ed9i",
+            "ISO3166-2-lvl4": "VN-HN",
+            "postcode": "12016",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["21.0193518", "21.0216446", "105.7626877", "105.7651667"]
+        }
+      ]
+    },
+    "ambiguous-name": {
+      "q": "T\u00e2n B\u00ecnh, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+      "body": [
+        {
+          "place_id": 259244775,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "relation",
+          "osm_id": 19261237,
+          "lat": "10.7995218",
+          "lon": "106.6412817",
+          "category": "boundary",
+          "type": "administrative",
+          "place_rank": 12,
+          "importance": 0.34397419227863374,
+          "addresstype": "suburb",
+          "name": "Ph\u01b0\u1eddng T\u00e2n B\u00ecnh",
+          "display_name": "Ph\u01b0\u1eddng T\u00e2n B\u00ecnh, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, 72123, Vi\u1ec7t Nam",
+          "address": {
+            "suburb": "Ph\u01b0\u1eddng T\u00e2n B\u00ecnh",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "postcode": "72123",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["10.7859428", "10.8138285", "106.6327529", "106.6481214"]
+        },
+        {
+          "place_id": 258737296,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "node",
+          "osm_id": 12925776404,
+          "lat": "11.1848643",
+          "lon": "106.7232996",
+          "category": "place",
+          "type": "town",
+          "place_rank": 18,
+          "importance": 0.16004500114442663,
+          "addresstype": "town",
+          "name": "T\u00e2n B\u00ecnh",
+          "display_name": "T\u00e2n B\u00ecnh, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, Vi\u1ec7t Nam",
+          "address": {
+            "town": "T\u00e2n B\u00ecnh",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["11.1448643", "11.2248643", "106.6832996", "106.7632996"]
+        },
+        {
+          "place_id": 257210985,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "relation",
+          "osm_id": 19350758,
+          "lat": "11.4216312",
+          "lon": "106.4642369",
+          "category": "boundary",
+          "type": "administrative",
+          "place_rank": 18,
+          "importance": 0.1600375013351644,
+          "addresstype": "neighbourhood",
+          "name": "\u1ea4p T\u00e2n B\u00ecnh",
+          "display_name": "\u1ea4p T\u00e2n B\u00ecnh, X\u00e3 Minh Th\u1ea1nh, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, 75815, Vi\u1ec7t Nam",
+          "address": {
+            "neighbourhood": "\u1ea4p T\u00e2n B\u00ecnh",
+            "city_district": "X\u00e3 Minh Th\u1ea1nh",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "postcode": "75815",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["11.4112701", "11.4395665", "106.4574220", "106.4845150"]
+        },
+        {
+          "place_id": 259595256,
+          "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+          "osm_type": "node",
+          "osm_id": 6822744351,
+          "lat": "10.6852778",
+          "lon": "107.1950000",
+          "category": "place",
+          "type": "village",
+          "place_rank": 19,
+          "importance": 0.1467049874113069,
+          "addresstype": "village",
+          "name": "T\u00e2n B\u00ecnh",
+          "display_name": "T\u00e2n B\u00ecnh, Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh, 78622, Vi\u1ec7t Nam",
+          "address": {
+            "village": "T\u00e2n B\u00ecnh",
+            "city": "Th\u00e0nh ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+            "ISO3166-2-lvl4": "VN-SG",
+            "postcode": "78622",
+            "country": "Vi\u1ec7t Nam",
+            "country_code": "vn"
+          },
+          "boundingbox": ["10.6652778", "10.7052778", "107.1750000", "107.2150000"]
+        }
+      ]
+    }
+  }
+}

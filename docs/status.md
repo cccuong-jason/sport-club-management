@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-05_
+_Last updated: 2026-12-09_
 
 ## Where we are
 
@@ -159,6 +159,30 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Geocoding and entity resolution** (`feat/geocoding-entity-resolution`, ADR 0037,
+  migrations 0035-0036):
+  - **Geocoding:** addresses are geocoded with Nominatim. It is behind an interface,
+    `NOMINATIM_URL` selects the instance, and it runs under the public instance's usage policy:
+    15 s spacing through the shared host limiter, every answer cached for good in
+    `geocode_cache`, OSM attribution kept.
+  - **Address normalisation:** abbreviated markers, the 2025 merger, house-number ranges and
+    alleys, a query ladder from the venue name down to the former district.
+  - **Geocodes are observations** with their method, level, radius and confidence. Ward-level
+    and coarser pins never become `venues.location`, and never pass the crawler's area gate as
+    if exact. Job `venue_geocode` is off unless `GEOCODER=nominatim`.
+  - **Entity resolution:**
+    - a blocked (geohash, phone, name token), transparent log-odds matcher with
+      auto-merge/review/distinct bands and vetoes;
+    - a nightly `venue_dedupe` job;
+    - reversible merges (append-only merge/split log, `venues.merged_into_id` projection
+      rebuilt from it);
+    - an operator review queue (`/internal/venue-matches`, merge, keep separate, split) whose
+      decisions are labels.
+  - **Evaluation:** 735 labelled pairs. Auto-merge precision 1.00 at recall 0.68 (the old
+    rules: 0.87). CI fails below 0.98.
+  - **Try it:**
+    `GEOCODER=nominatim pnpm --filter @scm/worker crawl --area hcmc-district-7 --sources thegioithethao,toplist --dry-run --geocode 20 --dedupe`.
+
 - **Crawler: Vietnam scope, registry, frontier, keyless sources** (`feat/crawler-vietnam-sources`,
   ADR 0035, migrations 0031-0032): the crawl scope is Vietnam (Natural Earth outline, islands,
   Hoang Sa and Truong Sa) with gates that record `outside_vietnam` and `outside_area` (a run keeps to its area); the 34 provincial-level
@@ -282,6 +306,12 @@ These are outside the code and need the owner's accounts or authority:
    `SOCIAL_CRAWL=true` on exactly one worker; the API's login role granted
    `scm_social_operator`. When `/health/jobs` alerts, read `GET /internal/social/sources`, clear
    the checkpoint by hand in a real browser with that profile, then resume.
+
+9. **Geocoding** (ADR 0037): keep `GEOCODER=nominatim` on one worker at the default pace
+   for the public instance; for the whole country, run a self-hosted Nominatim or Photon (OSM
+   Vietnam extract) and set `NOMINATIM_URL` (and `GEOCODE_INTERVAL_MS`, e.g. `0`). Show "©
+   OpenStreetMap contributors" next to any map pin that came from OSM data. Review the venue
+   match queue (`GET /internal/venue-matches`) now and then: each decision is a label.
 
 ## Next
 
