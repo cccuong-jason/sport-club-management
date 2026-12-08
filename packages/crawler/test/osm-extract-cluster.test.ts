@@ -269,7 +269,7 @@ describe('clusterVenues: properties', () => {
         const refs = venues.map((v) => v.ref)
         expect(new Set(refs).size).toBe(refs.length)
         expect(stats.venues).toBe(venues.length)
-        expect(stats.unnamedVenues).toBeLessThanOrEqual(venues.length)
+        expect(stats.unnamedVenues).toBe(venues.filter((v) => v.name === null).length)
         for (const v of venues) {
           expect(v.ref === v.centre || v.members.includes(v.ref)).toBe(true)
         }

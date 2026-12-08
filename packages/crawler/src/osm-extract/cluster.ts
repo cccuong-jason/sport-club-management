@@ -259,7 +259,6 @@ export function clusterVenues(
     const r = uf.find(i)
     groups.set(r, [...(groups.get(r) ?? []), i])
   })
-  let unnamedVenues = 0
   for (const idx of groups.values()) {
     const parts = idx.map((i) => items[i]!)
     const groupPitches = parts.filter((p) => p.role === 'pitch')
@@ -268,9 +267,7 @@ export function clusterVenues(
       .sort((a, b) => compareRefs(a.ref, b.ref))
     if (groupPitches.length === 0 && !groupCentres.some((c) => c.football)) continue
     const centre = groupCentres.find((c) => c.football) ?? groupCentres[0] ?? null
-    const v = toVenue(centre, groupPitches)
-    if (v.name === null) unnamedVenues++
-    venues.push(v)
+    venues.push(toVenue(centre, groupPitches))
   }
   venues.sort((a, b) => compareRefs(a.ref, b.ref))
   return {
@@ -281,7 +278,8 @@ export function clusterVenues(
       footballCentres,
       pitchesInCentres: pitches.length - loose.length,
       venues: venues.length,
-      unnamedVenues,
+      // Sports centres without a name included.
+      unnamedVenues: venues.filter((v) => v.name === null).length,
     },
   }
 }
