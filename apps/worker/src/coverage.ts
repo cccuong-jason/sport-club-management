@@ -133,6 +133,7 @@ export function coverageRefreshHandler(deps: {
       stats: r.stats,
       overlaps: r.overlaps,
       batches: r.batches,
+      pruned: r.pruned,
     }
   }
 }

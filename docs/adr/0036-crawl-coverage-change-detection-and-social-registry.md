@@ -53,6 +53,15 @@ operator cannot switch per target.
   whose hash changed. It then rebuilds the two aggregate tables in one transaction. A lost
   lease stops between batches; the aggregates are still rebuilt from what is stored, so they
   never disagree with the rows.
+- **Merged venues** (amended for ADR 0037): only canonical venues (`merged_into_id` null) get
+  a row. A member's references and observations count for its canonical venue, so a merged
+  venue is counted once, with every source that knows any of its members. Rows of venues
+  merged since the last refresh are deleted in the aggregate transaction (their source rows
+  by cascade), so even a stopped refresh reports canonical venues only. A canonical venue's
+  sorted member ids are part of its row hash, so a merge or a split rewrites its row even
+  when its facts and sources did not change; the venue a split restores gets a new row. A
+  property test checks, over random merges and splits, that the totals equal the canonical
+  venue count and each source counts the canonical venues it knows.
 - **Reads** never scan venues: a report is at most (provinces + sources + 1) stats rows plus
   the overlap pairs, by primary key. `GET /internal/crawl/coverage[?province=id]` (operator)
   and `pnpm --filter @scm/worker coverage [--province id] [--refresh] [--json]` print the same

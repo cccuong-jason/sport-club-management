@@ -39,9 +39,10 @@ import {
 } from '../src/crawl-coverage'
 import { withClub } from '../src/db/client'
 import { venueCoverage, venueCoverageSources } from '../src/db/crawl-coverage-schema'
-import { venueFacts, venues } from '../src/db/venue-schema'
+import { venueFacts, venueSources, venues } from '../src/db/venue-schema'
 import { withOpsRole } from '../src/ops/repository/tx'
 import { withSocialRole } from '../src/social'
+import { mergeInTx, splitVenueMerge } from '../src/venue-resolution/repository/merges'
 import { ingestCandidate } from '../src/venue-truth/repository/ingest'
 import { withVenueWriter, type VenueActor } from '../src/venue-truth/repository/tx'
 import { createTestDb, ctxOf, seedClub, seedUser, type TestDb } from './helpers/db'
@@ -944,4 +945,241 @@ describe('coverage projection', () => {
       ),
     ).resolves.toBeTruthy()
   })
+})
+
+describe('coverage of merged venues (ADR 0037)', () => {
+  let cov: TestDb
+  beforeAll(async () => {
+    cov = await createTestDb()
+  }, 120_000)
+  afterAll(async () => {
+    await cov.close()
+  })
+
+  const merge = (fromVenueId: string, intoVenueId: string) =>
+    withVenueWriter(cov.db, service, (tx) =>
+      mergeInTx(tx, {
+        fromVenueId,
+        intoVenueId,
+        pairId: null,
+        reason: 'operator',
+        actor: service,
+        now: T0,
+      }),
+    )
+  const report = () => getCoverageReport(cov.db, { as: 'worker' })
+  const label = async (l: string) => (await report()).sources.find((s) => s.sourceLabel === l)
+  const consistent = async () =>
+    expect(await listCoverageAggregates(cov.db)).toEqual(aggregateCoverage(await readRows(cov)))
+
+  test('merge then refresh counts the canonical venue once with all its sources; split restores both', async () => {
+    const ingest = async (c: VenueCandidate) =>
+      (await ingestCandidate(cov.db, service, c, { now: T0 })).venueId!
+    const alpha = await ingest(
+      venueCandidate('osm', 'osm:node/101', 'Alpha Arena', {
+        lat: 10.75,
+        lng: 106.7,
+        accuracyM: 10,
+        phone: '+84900200001',
+      }),
+    )
+    const beta = await ingest(
+      venueCandidate('web_page', 'https://beta.vn/', 'Beta Pitches', {
+        address: '9 Le Loi, HCM',
+        price: 250_000,
+      }),
+    )
+    const gamma = await ingest(
+      venueCandidate('facebook_page', 'https://www.facebook.com/gamma', 'Gamma Field', {
+        address: '3 Kim Ma, Ha Noi',
+      }),
+    )
+    expect(new Set([alpha, beta, gamma]).size).toBe(3)
+
+    const r0 = await refreshCoverage(cov.db, { classifier, now: at(0) })
+    expect(r0).toMatchObject({ venues: 3, written: 3, pruned: 0 })
+    expect((await report()).totals.venues).toBe(3)
+    expect((await label('web_page'))?.uniqueVenues).toBe(1)
+
+    // Beta is merged into Alpha: one venue, known to osm and web_page.
+    const event = await merge(beta, alpha)
+    const r1 = await refreshCoverage(cov.db, { classifier, now: at(1) })
+    expect(r1).toMatchObject({ venues: 2, written: 1, unchanged: 1, pruned: 1 })
+    const rows = await readRows(cov)
+    expect(rows.map((r) => r.venueId).sort()).toEqual([alpha, gamma].sort())
+    const a = rows.find((r) => r.venueId === alpha)!
+    expect(a.sources.map((s) => s.sourceLabel)).toEqual(['osm', 'web_page'])
+    expect(a).toMatchObject({ sourceCount: 2, hasPrice: true, hasPhone: true })
+    expect(a.sources.find((s) => s.sourceLabel === 'web_page')).toMatchObject({ gavePrice: true })
+    const merged = await report()
+    expect(merged.totals).toMatchObject({ venues: 2, multiSource: 1, uniqueVenues: 1 })
+    expect(merged.overlap).toContainEqual({ sourceA: 'osm', sourceB: 'web_page', venues: 1 })
+    expect(await label('web_page')).toMatchObject({ venues: 1, multiSource: 1, uniqueVenues: 0 })
+    expect(
+      (await cov.raw.select().from(venueCoverageSources)).filter((s) => s.venueId === beta),
+    ).toEqual([])
+    await consistent()
+
+    // Nothing changed since: nothing written, nothing pruned.
+    expect(await refreshCoverage(cov.db, { classifier, now: at(2) })).toMatchObject({
+      written: 0,
+      unchanged: 2,
+      pruned: 0,
+    })
+
+    // The split makes Beta its own venue again, and Alpha loses its web_page source.
+    await splitVenueMerge(cov.db, service, event.id, { now: T0 })
+    const r3 = await refreshCoverage(cov.db, { classifier, now: at(3) })
+    expect(r3).toMatchObject({ venues: 3, written: 2, unchanged: 1, pruned: 0 })
+    const after = await readRows(cov)
+    expect(after.find((r) => r.venueId === alpha)!.sources.map((s) => s.sourceLabel)).toEqual([
+      'osm',
+    ])
+    expect(after.find((r) => r.venueId === beta)!.sources.map((s) => s.sourceLabel)).toEqual([
+      'web_page',
+    ])
+    expect((await report()).totals).toMatchObject({ venues: 3, multiSource: 0, uniqueVenues: 3 })
+    expect((await report()).overlap).toEqual([])
+    await consistent()
+  })
+
+  test('a new member with no new source or fact still rewrites the canonical row', async () => {
+    const [alpha] = (await readRows(cov)).filter((r) => r.sourceCount === 1 && r.hasPhone)
+    const delta = (
+      await ingestCandidate(
+        cov.db,
+        service,
+        venueCandidate('osm', 'osm:node/202', 'Delta Corner', {}),
+        { now: T0 },
+      )
+    ).venueId!
+    await refreshCoverage(cov.db, { classifier, now: at(4) })
+    const before = await readRows(cov)
+    await merge(delta, alpha!.venueId)
+    const r = await refreshCoverage(cov.db, { classifier, now: at(5) })
+    expect(r).toMatchObject({ written: 1, pruned: 1 })
+    const row = (await readRows(cov)).find((x) => x.venueId === alpha!.venueId)!
+    expect(row).toEqual(before.find((x) => x.venueId === alpha!.venueId))
+    const [stored] = await cov.raw
+      .select({ refreshedAt: venueCoverage.refreshedAt })
+      .from(venueCoverage)
+      .where(sql`${venueCoverage.venueId} = ${alpha!.venueId}`)
+    expect(stored!.refreshedAt.toISOString()).toBe(at(5).toISOString())
+  })
+
+  test('an aborted refresh still prunes merged venues from the report', async () => {
+    const rows = await readRows(cov)
+    const [x, y] = rows.filter((r) => r.provinceId === 'ho-chi-minh' || r.provinceId === 'ha-noi')
+    await merge(y!.venueId, x!.venueId)
+    const ctl = new AbortController()
+    ctl.abort()
+    const r = await refreshCoverage(cov.db, { classifier, now: at(6), signal: ctl.signal })
+    expect(r).toMatchObject({ batches: 0, pruned: 1 })
+    expect((await report()).totals.venues).toBe(rows.length - 1)
+    await consistent()
+  })
+
+  test('property: totals equal the canonical venue count after any merges and splits', async () => {
+    const p = await createTestDb()
+    const kinds = [
+      { source: 'osm', ref: (n: number) => `osm:node/${n}`, label: 'osm' },
+      { source: 'web_page', ref: (n: number) => `https://w${n}.vn/`, label: 'web_page' },
+      {
+        source: 'facebook_page',
+        ref: (n: number) => `https://www.facebook.com/p${n}`,
+        label: 'facebook_page',
+      },
+      {
+        source: 'directory_site',
+        ref: (n: number) => `https://thegioithethao.vn/san/${n}`,
+        label: 'thegioithethao',
+      },
+    ] as const
+    const labelsOf = new Map<string, Set<string>>()
+    const events: { id: string; split: boolean }[] = []
+    let serial = 0
+    const step = fc.record({
+      venues: fc.array(fc.subarray([0, 1, 2, 3]), { minLength: 1, maxLength: 5 }),
+      merges: fc.array(fc.tuple(fc.nat(), fc.nat()), { maxLength: 4 }),
+      splits: fc.array(fc.nat(), { maxLength: 2 }),
+    })
+    try {
+      await fc.assert(
+        fc.asyncProperty(step, async ({ venues: created, merges, splits }) => {
+          for (const sourceIdx of created) {
+            const n = ++serial
+            const [v] = await p.raw
+              .insert(venues)
+              .values({ slug: `p-${n}`, displayName: `P ${n}` })
+              .returning({ id: venues.id })
+            labelsOf.set(v!.id, new Set(sourceIdx.map((i) => kinds[i]!.label)))
+            if (sourceIdx.length)
+              await p.raw.insert(venueSources).values(
+                sourceIdx.map((i) => ({
+                  venueId: v!.id,
+                  source: kinds[i]!.source,
+                  sourceRef: kinds[i]!.ref(n),
+                  sourceFamily: kinds[i]!.ref(n),
+                  lastFetchedAt: T0,
+                })),
+              )
+          }
+          const live = async () =>
+            (
+              await p.raw
+                .select({ id: venues.id })
+                .from(venues)
+                .where(sql`${venues.mergedIntoId} is null`)
+            )
+              .map((v) => v.id)
+              .sort()
+          for (const [i, j] of merges) {
+            const ids = await live()
+            const from = ids[i % ids.length]!
+            const into = ids[j % ids.length]!
+            if (from === into) continue
+            const e = await withVenueWriter(p.db, service, (tx) =>
+              mergeInTx(tx, {
+                fromVenueId: from,
+                intoVenueId: into,
+                pairId: null,
+                reason: 'auto_merge',
+                actor: service,
+                now: T0,
+              }),
+            )
+            events.push({ id: e.id, split: false })
+          }
+          for (const k of splits) {
+            const open = events.filter((e) => !e.split)
+            if (open.length === 0) break
+            const e = open[k % open.length]!
+            await splitVenueMerge(p.db, service, e.id, { now: T0 })
+            e.split = true
+          }
+
+          const r = await refreshCoverage(p.db, { classifier, now: T0, batchSize: 3 })
+          const all = await p.raw.select({ id: venues.id, into: venues.mergedIntoId }).from(venues)
+          const canonical = all.filter((v) => v.into === null).map((v) => v.id)
+          const report = await getCoverageReport(p.db, { as: 'worker' })
+          expect(r.venues).toBe(canonical.length)
+          expect(report.totals.venues).toBe(canonical.length)
+          // Each label counts the canonical venues any of whose members it knows.
+          const expected = new Map<string, Set<string>>()
+          for (const v of all)
+            for (const l of labelsOf.get(v.id) ?? [])
+              expected.set(l, (expected.get(l) ?? new Set()).add(v.into ?? v.id))
+          expect(Object.fromEntries(report.sources.map((s) => [s.sourceLabel, s.venues]))).toEqual(
+            Object.fromEntries([...expected].map(([l, set]) => [l, set.size])),
+          )
+          const rows = await readRows(p)
+          expect(rows.map((x) => x.venueId).sort()).toEqual(canonical.sort())
+          expect(await listCoverageAggregates(p.db)).toEqual(aggregateCoverage(rows))
+        }),
+        { numRuns: 12 },
+      )
+    } finally {
+      await p.close()
+    }
+  }, 120_000)
 })
