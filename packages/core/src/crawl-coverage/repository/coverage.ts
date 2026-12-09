@@ -33,6 +33,11 @@ import {
  *
  * Writes as scm_venue_writer (venue data is global, ADR 0015); reports read as
  * scm_ops_reader (the API) or scm_venue_writer (the worker's CLI).
+ *
+ * Merged venues (ADR 0037): only canonical venues (merged_into_id null) get a row. A member's
+ * references and observations count for its canonical venue, rows of venues merged since the
+ * last refresh are pruned before the aggregates are rebuilt, and a canonical venue's member set
+ * is part of its digest, so a merge or a split rewrites its row.
  */
 
 export const COVERAGE_ACTOR: VenueActor = { kind: 'service', id: 'coverage-refresh' }
@@ -44,6 +49,8 @@ export type RefreshCoverageResult = {
   stats: number
   overlaps: number
   batches: number
+  /** Rows removed because their venue was merged into another one. */
+  pruned: number
 }
 
 const FACT_FIELDS = ['address', 'location', 'price', 'phone', 'zalo', 'opening_hours', 'photo']
@@ -53,17 +60,36 @@ const HOST_SQL = (col: string) =>
     `nullif(regexp_replace(lower(substring(${col} from '^[A-Za-z][A-Za-z0-9+.-]*://(?:[^/?#@]*@)?([^/?#:@]+)')), '^www\\.', ''), '')`,
   )
 
-const digest = (row: VenueCoverage) =>
-  createHash('sha256').update(coverageDigest(row)).digest('hex')
+/** The row digest; a canonical venue with members also hashes its sorted member ids. */
+const digest = (row: VenueCoverage, members: readonly string[] = []) => {
+  const h = createHash('sha256').update(coverageDigest(row))
+  if (members.length) h.update(`\u0000members:${[...members].sort().join(',')}`)
+  return h.digest('hex')
+}
+
+type Batch = { rows: VenueCoverage[]; membersOf: Map<string, string[]> }
 
 async function computeBatch(
   tx: Tx,
   ids: string[],
   statusOf: Map<string, string>,
   classifier: CoverageClassifier,
-): Promise<VenueCoverage[]> {
+): Promise<Batch> {
   const idList = sql.join(
     ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  )
+  // Venues merged into one of these: their references and observations count for it.
+  const members = rowsOf<{ id: string; canonical: string }>(
+    await tx.execute(sql`
+      select id, merged_into_id as canonical from venues
+      where merged_into_id in (${idList}) order by id`),
+  )
+  const canonicalOf = new Map(members.map((m) => [m.id, m.canonical]))
+  const membersOf = new Map<string, string[]>()
+  for (const m of members) membersOf.set(m.canonical, [...(membersOf.get(m.canonical) ?? []), m.id])
+  const allList = sql.join(
+    [...ids, ...members.map((m) => m.id)].map((id) => sql`${id}::uuid`),
     sql`, `,
   )
   const fieldList = sql.join(
@@ -79,7 +105,7 @@ async function computeBatch(
   const refs = rowsOf<{ venue_id: string; source: SourceKind; host: string | null }>(
     await tx.execute(sql`
       select distinct venue_id, source::text as source, ${HOST_SQL('source_ref')} as host
-      from venue_sources where venue_id in (${idList})`),
+      from venue_sources where venue_id in (${allList})`),
   )
   const contributed = sql.join(
     CONTRIBUTED.map((f) => sql`${f}`),
@@ -95,17 +121,20 @@ async function computeBatch(
       select distinct venue_id, field::text as field, source::text as source,
         ${HOST_SQL('source_ref')} as host
       from observations
-      where venue_id in (${idList}) and field::text in (${contributed})`),
+      where venue_id in (${allList}) and field::text in (${contributed})`),
   )
   const group = <T extends { venue_id: string }>(list: T[]) => {
     const m = new Map<string, T[]>()
-    for (const r of list) m.set(r.venue_id, [...(m.get(r.venue_id) ?? []), r])
+    for (const r of list) {
+      const key = canonicalOf.get(r.venue_id) ?? r.venue_id
+      m.set(key, [...(m.get(key) ?? []), r])
+    }
     return m
   }
   const factsBy = group(facts)
   const refsBy = group(refs)
   const contribBy = group(contributions)
-  return ids.map((venueId) =>
+  const rows = ids.map((venueId) =>
     computeVenueCoverage(
       {
         venueId,
@@ -117,6 +146,7 @@ async function computeBatch(
       classifier,
     ),
   )
+  return { rows, membersOf }
 }
 
 /**
@@ -141,6 +171,7 @@ export async function refreshCoverage(
     stats: 0,
     overlaps: 0,
     batches: 0,
+    pruned: 0,
   }
   let after = '00000000-0000-0000-0000-000000000000'
   for (;;) {
@@ -149,14 +180,15 @@ export async function refreshCoverage(
       const batch = rowsOf<{ id: string; status: string }>(
         await tx.execute(sql`
           select id, status::text as status from venues
-          where id > ${after}::uuid order by id limit ${batchSize}`),
+          where id > ${after}::uuid and merged_into_id is null
+          order by id limit ${batchSize}`),
       )
       if (batch.length === 0) return true
       out.batches++
       out.venues += batch.length
       const ids = batch.map((b) => b.id)
       after = ids[ids.length - 1]!
-      const rows = await computeBatch(
+      const { rows, membersOf } = await computeBatch(
         tx,
         ids,
         new Map(batch.map((b) => [b.id, b.status])),
@@ -169,7 +201,7 @@ export async function refreshCoverage(
         .for('update')
       const hashOf = new Map(existing.map((e) => [e.venueId, e.rowHash]))
       const changed = rows
-        .map((r) => ({ row: r, hash: digest(r) }))
+        .map((r) => ({ row: r, hash: digest(r, membersOf.get(r.venueId)) }))
         .filter((r) => hashOf.get(r.row.venueId) !== r.hash)
       out.unchanged += rows.length - changed.length
       if (changed.length === 0) return batch.length < batchSize
@@ -223,6 +255,7 @@ export async function refreshCoverage(
   const agg = await rebuildAggregates(db, opts.now)
   out.stats = agg.stats
   out.overlaps = agg.overlaps
+  out.pruned = agg.pruned
   return out
 }
 
@@ -233,7 +266,15 @@ const VP = sql.raw(`coalesce(v.province_id, '${ALL}')`)
 async function rebuildAggregates(db: Database, now: Date) {
   const at = now.toISOString()
   return withVenueWriter(db, COVERAGE_ACTOR, async (tx) => {
-    // Rows of venues that no longer exist went with them (FK cascade): nothing to prune.
+    // Rows of venues that no longer exist went with them (FK cascade). Rows of venues merged
+    // since their last refresh go here, in the same transaction as the aggregates, so even an
+    // aborted refresh reports canonical venues only (their sources go by cascade).
+    const pruned = rowsOf<{ venue_id: string }>(
+      await tx.execute(sql`
+        delete from venue_coverage c using venues v
+        where v.id = c.venue_id and v.merged_into_id is not null
+        returning c.venue_id`),
+    ).length
     await tx.delete(coverageStats)
     await tx.delete(coverageOverlap)
     // All sources per province, and nationwide (grouping set ()).
@@ -295,7 +336,7 @@ async function rebuildAggregates(db: Database, now: Date) {
         select (select count(*) from coverage_stats) as stats,
                (select count(*) from coverage_overlap) as overlaps`),
     )
-    return { stats: Number(counts!.stats), overlaps: Number(counts!.overlaps) }
+    return { stats: Number(counts!.stats), overlaps: Number(counts!.overlaps), pruned }
   })
 }
 
