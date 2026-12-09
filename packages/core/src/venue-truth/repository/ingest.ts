@@ -1,5 +1,6 @@
 import {
   venueCandidate,
+  type GeneratedNameLabel,
   type IngestResponse,
   type LocationValue,
   type ObservationField,
@@ -50,7 +51,8 @@ function resolutionInput(c: VenueCandidate): ResolutionCandidate {
   const [name, ...aliases] = [...new Set(values('name') as string[])]
   const loc = values('location')[0] as LocationValue | undefined
   return {
-    name: name!,
+    // An unnamed candidate carries a generated label instead (ADR 0040): no name evidence.
+    name: name ?? '',
     aliases,
     location: loc ?? null,
     phones: [...(values('phone') as string[]), ...(values('zalo') as string[])],
@@ -106,22 +108,27 @@ async function nearbyVenues(
 }
 
 async function createVenue(tx: Tx, c: VenueCandidate, name: string, now: Date) {
-  const base = slugify(name, 60)
+  const label = name ? null : (c.nameLabel ?? null)
+  const refHash = shortHash(refKey(c.source, c.sourceRef)).slice(0, 6)
+  // An unnamed venue's slug is never a bare place name: `pitch-<place>-<hash>` (ADR 0040).
+  const base = label
+    ? `${slugify(`pitch ${label.params.place}`, 52)}-${refHash}`
+    : slugify(name, 60)
   const taken = await tx
     .select({ slug: venues.slug })
     .from(venues)
     .where(or(eq(venues.slug, base), sql`${venues.slug} like ${`${base}-%`}`))
   const used = new Set(taken.map((t) => t.slug))
-  let slug = used.has(base)
-    ? `${base}-${shortHash(refKey(c.source, c.sourceRef)).slice(0, 6)}`
-    : base
+  let slug = used.has(base) && !label ? `${base}-${refHash}` : base
   for (let n = 2; used.has(slug); n++) slug = `${base}-${n}`
   const [row] = await tx
     .insert(venues)
     .values({
       slug,
-      displayName: name,
-      nameKey: normalizeVenueName(name),
+      displayName: label ? '' : name,
+      nameKey: label ? '' : normalizeVenueName(name),
+      nameSource: label ? 'generated' : 'observed',
+      nameLabel: label,
       createdAt: now,
       updatedAt: now,
     })
@@ -266,8 +273,9 @@ export async function ingestCandidate(
         },
       })
 
+    const labelChanged = await setReferenceLabel(tx, candidate, candidate.nameLabel ?? null)
     const inserted = await insertObservations(tx, venueId, candidate.observations, null)
-    if (inserted.length > 0) {
+    if (inserted.length > 0 || labelChanged) {
       await recomputeVenue(tx, venueId, now, {
         fields: [...new Set(inserted)],
         config: cfg,
@@ -277,6 +285,31 @@ export async function ingestCandidate(
     }
     return { outcome, venueId, slug, insertedObservations: inserted.length, reviewId: null }
   })
+}
+
+/**
+ * Records the candidate reference's generated label (ADR 0040): set while the reference gives
+ * no name, cleared as soon as it does. Returns whether it changed (the venue's name is then
+ * recomputed even without new observations).
+ */
+async function setReferenceLabel(
+  tx: Tx,
+  c: VenueCandidate,
+  label: GeneratedNameLabel | null,
+): Promise<boolean> {
+  const json = label ? JSON.stringify(label) : null
+  const changed = await tx
+    .update(venueSources)
+    .set({ nameLabel: label })
+    .where(
+      and(
+        eq(venueSources.source, c.source),
+        eq(venueSources.sourceRef, c.sourceRef),
+        sql`${venueSources.nameLabel} is distinct from ${json}::jsonb`,
+      ),
+    )
+    .returning({ id: venueSources.id })
+  return changed.length > 0
 }
 
 /** Appends observations (validated), skipping ones already recorded. Returns inserted fields. */

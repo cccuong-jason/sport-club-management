@@ -3,6 +3,7 @@ import { loadRegistryConfig, type SourceDefinition } from '../src/registry'
 import { memoryItemLedger } from '../src/items'
 import {
   areaDocument,
+  generatedLabel,
   mapExtractDocument,
   OSM_EXTRACT_EXTRACTOR,
   OSM_EXTRACT_KIND,
@@ -166,6 +167,10 @@ describe('osmExtractAdapter', () => {
     expect(r.stats).toEqual({
       osm_venues: 4,
       osm_named_venues: 3,
+      osm_generated_names: 1,
+      osm_generated_near_street: 0,
+      osm_generated_near_landmark: 0,
+      osm_generated_in_locality: 1,
       osm_pitches: 7,
       osm_first_seen: 4,
       osm_seen_again: 0,
@@ -336,13 +341,27 @@ describe('mapExtractDocument', () => {
     expect(r.skipped.filter((x) => x === 'pitch_merged')).toHaveLength(3)
   })
 
-  test('unnamed venues, closed venues and not-seen refs are counted', () => {
+  test('unnamed venues get a generated label; closed venues and not-seen refs are counted', () => {
     const r = mapExtractDocument(stored(docOf(bodyOf([unnamed, closed], ['way/40', 'way/41']))))
-    expect(r.candidates.map((c) => c.sourceRef)).toEqual(['way/20'])
-    expect(
-      r.candidates[0]!.observations.filter((o) => o.field === 'status').map((o) => o.value),
-    ).toEqual(['closed'])
-    expect(r.skipped.sort()).toEqual(['not_seen', 'not_seen', 'pitch_merged', 'unnamed'])
+    expect(r.candidates.map((c) => c.sourceRef)).toEqual(['way/7', 'way/20'])
+    const [label, named] = r.candidates
+    // Nothing named around it and no address: the area names it.
+    expect(label!.nameLabel).toEqual({ key: 'inLocality', params: { place: province.name } })
+    expect(label!.observations.some((o) => o.field === 'name')).toBe(false)
+    expect(label!.observations.map((o) => o.field)).toContain('location')
+    expect(named!.nameLabel).toBeUndefined()
+    expect(named!.observations.filter((o) => o.field === 'status').map((o) => o.value)).toEqual([
+      'closed',
+    ])
+    expect(r.skipped.sort()).toEqual(['not_seen', 'not_seen', 'pitch_merged'])
+  })
+
+  test('an unnamed venue in a document written before labels existed is still skipped', () => {
+    const body = bodyOf([unnamed])
+    const old = { ...body, venues: body.venues.map(({ label: _l, ...v }) => v) }
+    const r = mapExtractDocument(stored(docOf(old)))
+    expect(r.candidates).toEqual([])
+    expect(r.skipped.sort()).toEqual(['pitch_merged', 'unnamed'])
   })
 
   test('a venue without members gets no pitch count', () => {
@@ -375,5 +394,74 @@ describe('mapExtractDocument', () => {
     // An old document without notSeen.
     const { notSeen: _n, ...rest } = bodyOf([])
     expect(mapExtractDocument(stored(docOf(rest))).skipped).toEqual([])
+  })
+})
+
+describe('generatedLabel (ADR 0040)', () => {
+  const area = { name: 'Province' }
+  const anchor = (kind: 'street' | 'landmark' | 'locality', name: string) => ({
+    kind,
+    ref: `node/${name.length}`,
+    name,
+    distanceM: 10,
+  })
+  const v = (over: Partial<ExtractVenue> = {}) => venue('way/1', { name: null, ...over })
+
+  test('the nearest road first, then a landmark', () => {
+    const anchors = {
+      street: anchor('street', 'Lotus Street'),
+      landmark: anchor('landmark', 'Old Pagoda'),
+      locality: anchor('locality', 'River Village'),
+    }
+    expect(generatedLabel(v({ anchors }), area)).toEqual({
+      key: 'nearStreet',
+      params: { place: 'Lotus Street' },
+    })
+    expect(generatedLabel(v({ anchors: { ...anchors, street: null } }), area)).toEqual({
+      key: 'nearLandmark',
+      params: { place: 'Old Pagoda' },
+    })
+  })
+
+  test('then the ward or district of its own address tags, before a nearby locality', () => {
+    const anchors = { street: null, landmark: null, locality: anchor('locality', 'River Village') }
+    const tags = {
+      leisure: 'pitch',
+      'addr:street': 'Some Road',
+      'addr:subdistrict': 'Ward One',
+      'addr:district': 'District Nine',
+    }
+    expect(generatedLabel(v({ anchors, tags }), area)).toMatchObject({ key: 'inLocality' })
+    expect(generatedLabel(v({ anchors, tags }), area)!.params.place).not.toBe('River Village')
+    expect(generatedLabel(v({ anchors, tags: { leisure: 'pitch' } }), area)).toEqual({
+      key: 'inLocality',
+      params: { place: 'River Village' },
+    })
+  })
+
+  test('nothing named around and no address: the area; anchors absent count as none', () => {
+    expect(generatedLabel(v({ anchors: null }), area)).toEqual({
+      key: 'inLocality',
+      params: { place: 'Province' },
+    })
+    expect(generatedLabel(v(), area)).toEqual({ key: 'inLocality', params: { place: 'Province' } })
+  })
+
+  test('an unusable place falls back to null (the venue is then skipped as unnamed)', () => {
+    expect(generatedLabel(v({ anchors: null }), { name: ' ' })).toBeNull()
+    expect(generatedLabel(v({ anchors: null }), { name: 'x'.repeat(201) })).toBeNull()
+  })
+
+  test("the area document records each unnamed venue's label; named venues get none", () => {
+    const body = areaDocument(
+      def(),
+      OsmExtractSettings.parse({}),
+      prepared([]),
+      province,
+      [unnamed, closed],
+      { notSeen: [], firstSeen: 2, seenAgain: 0 },
+    )
+    expect(body.venues[0]!.label).toEqual({ key: 'inLocality', params: { place: 'prov' } })
+    expect(body.venues[1]!.label).toBeUndefined()
   })
 })

@@ -6,6 +6,7 @@ import {
   fakeBrowserDriver,
   rulesExtractor,
   socialDocumentToCandidates,
+  textEvidenceHash,
   type SocialDocument,
   tiktokSourceAdapter,
   type Area,
@@ -124,6 +125,13 @@ describe('adapters', () => {
     expect(phones).not.toContain('+84988777666')
     expect(mapped.candidates.flatMap((c) => byField(c, 'website'))).toEqual([])
     expect(mapped.candidates.map((c) => byField(c, 'status'))).toEqual([[], ['open'], ['closed']])
+    // Each post's observations carry the hash of its text: copies of it are one witness.
+    for (const c of mapped.candidates) {
+      const hashes = new Set(c.observations.map((o) => o.evidenceHash))
+      expect(hashes.size).toBe(1)
+      expect([...hashes][0]).toMatch(/^[0-9a-f]{64}$/)
+    }
+    expect(new Set(mapped.candidates.map((c) => c.observations[0]!.evidenceHash)).size).toBe(3)
   })
 
   test('TikTok profile and search', async () => {
@@ -296,6 +304,42 @@ describe('PII property', () => {
         return !out.includes('+84988777666')
       }),
       { numRuns: 60 },
+    )
+  })
+})
+
+describe('textEvidenceHash (ADR 0040)', () => {
+  test('case, accents and spacing do not change the hash; other words do', () => {
+    const a = textEvidenceHash('Pitch CLOSED   from Monday')
+    expect(a).toMatch(/^[0-9a-f]{64}$/)
+    expect(textEvidenceHash(' pitch closed from monday ')).toBe(a)
+    expect(textEvidenceHash('pitch closed from\nmonday')).toBe(a)
+    expect(textEvidenceHash('pitch open from monday')).not.toBe(a)
+    // A Vietnamese letter with and without its marks (built from code points).
+    const marked = `s${String.fromCodePoint(0x00e2)}n`
+    expect(textEvidenceHash(marked)).toBe(textEvidenceHash('san'))
+  })
+
+  test('no text, no hash', () => {
+    expect(textEvidenceHash('')).toBeNull()
+    expect(textEvidenceHash('  \n ')).toBeNull()
+  })
+
+  test('property: copies that differ only in case and whitespace hash alike', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.constantFrom('pitch', 'closed', 'open', 'from', 'monday', '5'), {
+          minLength: 1,
+          maxLength: 8,
+        }),
+        fc.array(fc.constantFrom(' ', '  ', '\n', '\t'), { minLength: 8, maxLength: 8 }),
+        fc.boolean(),
+        (words, gaps, upper) => {
+          const plain = words.join(' ')
+          const copy = words.map((w, i) => (upper ? w.toUpperCase() : w) + gaps[i]!).join('')
+          expect(textEvidenceHash(copy)).toBe(textEvidenceHash(plain))
+        },
+      ),
     )
   })
 })

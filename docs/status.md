@@ -159,6 +159,17 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Unnamed venues and closure hints** (`feat/unnamed-venues-closure-hints`, ADR 0040,
+  migrations 0041-0042). Core and API only.
+  - Unnamed OSM pitches are published with a generated label ("Football pitch near <street,
+    landmark or ward>", a message key with a place param). Any real name wins. Labels are
+    never name evidence, and coverage counts them apart.
+  - Closure hints, `not_seen` (half weight) and contradictions (check-ins, confirmed matches,
+    opening posts, verified "open") decide `possibly_closed`. It takes two independent
+    witnesses inside 60 days. The decision log is append-only and rebuildable; operators read
+    it at `GET /internal/venues/{venueId}/closure-decisions`.
+  - A single crawled "closed" no longer flips a venue.
+
 - **Player card** (`feat/player-card`, ADR 0039, migrations 0039-0040). Core and API only; no
   pages yet (the visual style comes first).
   - **Rosters:** after a played match each captain lists who played, missed or cancelled late.

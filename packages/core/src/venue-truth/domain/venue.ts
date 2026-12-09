@@ -42,7 +42,7 @@ const maxDate = (dates: Date[]) =>
  */
 export function computeVenueTruth(
   observations: readonly VenueObservation[],
-  state: { phoneUnreachableCount: number; ownerClaimed?: boolean },
+  state: { phoneUnreachableCount: number; ownerClaimed?: boolean; closureHints?: boolean },
   now: Date,
   cfg: VenueTruthConfig = DEFAULT_VENUE_TRUTH_CONFIG,
 ): VenueTruth {
@@ -73,6 +73,10 @@ export function computeVenueTruth(
     observations.filter((o) => isVerifyingSource(cfg, o.source)).map((o) => o.observedAt),
   )
   const lastActivityAt = maxDate(observations.map((o) => o.observedAt))
+  // Does a verifying source (operator, owner, inquiry...) state the status the fact settled on?
+  const verifyingStatus = observations
+    .filter((o) => o.field === 'status' && isVerifyingSource(cfg, o.source))
+    .sort((a, b) => b.observedAt.getTime() - a.observedAt.getTime())[0]
 
   const { status, reasons } = deriveVenueStatus(
     {
@@ -80,8 +84,10 @@ export function computeVenueTruth(
         ? {
             value: statusFact.value as VenueOperatingStatus,
             confidence: statusFact.confidence,
+            verifying: verifyingStatus?.value === statusFact.value,
           }
         : null,
+      closureHints: state.closureHints,
       identitySources: (locationFact ?? nameFact)?.supportingSources ?? 0,
       lastVerifyingAt,
       lastActivityAt,

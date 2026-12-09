@@ -142,11 +142,24 @@ export const crawlChangeEvents = pgTable(
     observedAt: tstz('observed_at').notNull(),
     snapshotSha256: text('snapshot_sha256').notNull(),
     detectedAt: tstz('detected_at').notNull().defaultNow(),
+    /**
+     * sha256 of the text that stated a status (ADR 0040), when the source gave one (a social
+     * post): two copies of one text in two groups are one witness. Null otherwise.
+     */
+    evidenceHash: text('evidence_hash'),
   },
   (t) => [
     uniqueIndex('crawl_change_events_dedupe_key').on(t.dedupeKey),
     // listCrawlChanges per source, newest first (ids are UUIDv7); unfiltered it uses the PK.
     index('crawl_change_events_source_idx').on(t.sourceId, t.id),
+    // The closure rule reads the status hints of its window (ADR 0040).
+    index('crawl_change_events_hint_idx')
+      .on(t.observedAt)
+      .where(sql`${t.kind} in ('closure_hint', 'opening_hint')`),
+    check(
+      'crawl_change_events_evidence_ck',
+      sql`${t.evidenceHash} is null or ${t.evidenceHash} ~ '^[0-9a-f]{64}$'`,
+    ),
     check(
       'crawl_change_events_kind_ck',
       sql.raw(`kind in (${CrawlChangeKind.options.map((k) => `'${k}'`).join(', ')})`),
@@ -174,6 +187,8 @@ export const venueCoverage = pgTable(
     photoCount: integer('photo_count').notNull(),
     venueStatus: text('venue_status').notNull(),
     sourceCount: integer('source_count').notNull(),
+    /** `generated`: no source named the venue, it shows a generated label (ADR 0040). */
+    nameSource: text('name_source').notNull().default('observed'),
     /** sha256 of the computed row: an unchanged venue is not rewritten. */
     rowHash: text('row_hash').notNull(),
     refreshedAt: tstz('refreshed_at').notNull(),
@@ -196,6 +211,7 @@ export const venueCoverage = pgTable(
       sql.raw(`location_precision in (${LOCATION_PRECISIONS.map((p) => `'${p}'`).join(', ')})`),
     ),
     check('venue_coverage_counts_ck', sql`${t.photoCount} >= 0 and ${t.sourceCount} >= 0`),
+    check('venue_coverage_name_source_ck', sql`${t.nameSource} in ('observed', 'generated')`),
   ],
 )
 
@@ -243,6 +259,8 @@ export const coverageStats = pgTable(
     uniqueVenues: integer('unique_venues').notNull(),
     placedByAddress: integer('placed_by_address').notNull(),
     placedByLocation: integer('placed_by_location').notNull(),
+    /** Venues without a name from any source, shown under a generated label (ADR 0040). */
+    generatedNames: integer('generated_names').notNull().default(0),
     refreshedAt: tstz('refreshed_at').notNull(),
   },
   (t) => [
@@ -260,6 +278,7 @@ export const coverageStats = pgTable(
         and ${t.locationPrecise} + ${t.locationApproximate} + ${t.locationCoarse} + ${t.locationUnknown} = ${t.withLocation}
         and ${t.placedByAddress} + ${t.placedByLocation} <= ${t.venues}`,
     ),
+    check('coverage_stats_generated_ck', sql`${t.generatedNames} between 0 and ${t.venues}`),
   ],
 )
 

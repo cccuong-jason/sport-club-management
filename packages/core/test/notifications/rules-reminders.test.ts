@@ -167,6 +167,22 @@ describe('rules', () => {
       from: 'verified',
       to: 'possibly_closed',
     })
+    // An unnamed venue (ADR 0040): the label's key and place instead of a name.
+    const unnamed = {
+      ...v,
+      venueName: '',
+      nameLabel: { key: 'nearStreet' as const, params: { place: 'Lotus Street' } },
+    }
+    expect(ruleFor('venue.status_changed').messageKey(unnamed, HOST)).toBe(
+      'venueUnnamedStatusChanged',
+    )
+    expect(ruleFor('venue.status_changed').params(unnamed, HOST, names)).toEqual({
+      venueId: VENUE,
+      labelKey: 'nearStreet',
+      place: 'Lotus Street',
+      from: 'verified',
+      to: 'possibly_closed',
+    })
     expect(ruleFor('venue.status_changed').recipients).toEqual([
       { kind: 'venue_followers', param: 'venueId', roles: 'all' },
     ])
@@ -191,6 +207,21 @@ describe('rules', () => {
     const produced = new Set<string>()
     for (const code of DomainEventCode.options) {
       const r = ruleFor(code)
+      if (code === 'venue.status_changed') {
+        const base = DomainEventParams[code].parse(SAMPLE_PARAMS[code])
+        produced.add(r.messageKey(base as never, HOST))
+        produced.add(
+          r.messageKey(
+            {
+              ...base,
+              venueName: '',
+              nameLabel: { key: 'nearStreet', params: { place: 'X' } },
+            } as never,
+            HOST,
+          ),
+        )
+        continue
+      }
       if (code === 'match.result_confirmed') {
         for (const outcome of ['played', 'no_show_host'] as const) {
           produced.add(

@@ -14,6 +14,7 @@ import * as crawlRegistry from '../src/db/crawl-registry-schema'
 import * as crawlCoverage from '../src/db/crawl-coverage-schema'
 import * as venueResolution from '../src/db/venue-resolution-schema'
 import * as playerCard from '../src/db/player-card-schema'
+import * as venueClosure from '../src/db/venue-closure-schema'
 import * as crawler from '../src/db/crawler-schema'
 import * as inquiryAgent from '../src/db/inquiry-agent-schema'
 import * as social from '../src/db/social-schema'
@@ -50,6 +51,7 @@ const modules = {
   ...crawlCoverage,
   ...venueResolution,
   ...playerCard,
+  ...venueClosure,
 }
 
 let t: TestDb

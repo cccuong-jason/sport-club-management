@@ -402,7 +402,14 @@ describe('core job handlers', () => {
         kicked.push(j)
       },
     })
-    expect(await h.venue_truth_recompute(ctx)).toEqual({ venues: 0, facts: 0, statusChanges: 0 })
+    expect(await h.venue_truth_recompute(ctx)).toEqual({
+      venues: 0,
+      facts: 0,
+      statusChanges: 0,
+      closuresJudged: 0,
+      closuresFlagged: 0,
+      closuresCleared: 0,
+    })
     expect(kicked).toEqual([])
     await db.insert(venueSchema.venues).values({
       id: '7d0c4bde-3f2a-4c55-9a51-666666666666',

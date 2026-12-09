@@ -1,5 +1,17 @@
 import type { ObservationField, SourceKind } from '@scm/contract'
 
+/** The closure-hint rule (ADR 0040, closure.ts). */
+export type ClosureConfig = {
+  /** Hints older than this many days do not count (owner: 60). */
+  windowDays: number
+  /** Sum of independent witness weights needed to flag a venue (owner: 2). */
+  minWitnessWeight: number
+  /** Weight of a witness that only stopped listing the venue (`not_seen`; owner: half). */
+  notSeenWeight: number
+  /** Stored with every decision. */
+  ruleVersion: string
+}
+
 /**
  * Tunable numbers of the venue truth model. Everything here is a starting point to be
  * calibrated against verified outcomes (ADR 0014); functions take a config so tests and
@@ -45,6 +57,7 @@ export type VenueTruthConfig = {
      */
     searchRadiusM: number
   }
+  closure: ClosureConfig
 }
 
 export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
@@ -110,6 +123,14 @@ export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
   },
   resolution: {
     searchRadiusM: 500,
+  },
+  // Decided by owner, 9 Dec 2026 (ADR 0040): two independent witnesses within 60 days;
+  // a dataset that stops listing the venue counts half and never alone.
+  closure: {
+    windowDays: 60,
+    minWitnessWeight: 2,
+    notSeenWeight: 0.5,
+    ruleVersion: 'closure-v1',
   },
 }
 

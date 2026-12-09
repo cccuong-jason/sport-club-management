@@ -21,6 +21,7 @@ import {
   type ClusterStats,
   type ExtractVenue,
 } from './cluster'
+import { anchorFinder } from './anchors'
 import { parseExtract, type ExtractHeader, type ExtractOpener, type ParseStats } from './parse'
 import type { NamePhrases } from './tags'
 
@@ -84,7 +85,8 @@ const Manifest = z.object({
 })
 type Manifest = z.infer<typeof Manifest>
 
-const PARSED_FORMAT = 'osm-extract-venues-v1'
+// v2 (ADR 0040): unnamed venues carry their anchors; a v1 cache is parsed again.
+export const PARSED_FORMAT = 'osm-extract-venues-v2'
 
 /** `<md5>  <name>` (md5sum format); null when it is not one. */
 export function parseMd5File(text: string): string | null {
@@ -183,6 +185,8 @@ export function extractProvider(cfg: ExtractConfig) {
     }
     const result = await parseExtract(opener(file), { phrases: cfg.phrases })
     const { venues, stats } = clusterVenues(result.features, cfg.cluster ?? DEFAULT_CLUSTER_OPTIONS)
+    const anchorsOf = anchorFinder(result.anchors)
+    for (const v of venues) if (v.name === null) v.anchors = anchorsOf(v.geometry)
     const prepared: PreparedExtract = {
       version: result.header.replicationTimestamp ?? manifest.downloadedAt,
       md5: manifest.md5,

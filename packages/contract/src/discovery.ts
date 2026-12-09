@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { Id, MoneyVnd } from './common'
 import { LevelBand, MatchPitchType, MatchPostPublic } from './matches'
-import { pitchType } from './venue-ingest'
+import { GeneratedNameLabel, pitchType } from './venue-ingest'
 import { Confidence, LatLng, VenueSlug, VenueStatus } from './venues'
 
 /*
@@ -128,7 +128,9 @@ export const PriceSlot = z.object({
 
 export const VenueSearchItem = z.object({
   slug: VenueSlug,
+  /** Empty for a venue nobody named; render `nameLabel` then (ADR 0040). */
   name: z.string(),
+  nameLabel: GeneratedNameLabel.nullable(),
   status: VenueStatus,
   location: LatLng,
   /** From the search point (or the box centre), metres. */

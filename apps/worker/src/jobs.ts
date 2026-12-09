@@ -3,6 +3,7 @@ import type { JobName } from '@scm/contract'
 import {
   cleanupRateLimitBuckets,
   localStorage,
+  evaluateVenueClosures,
   recomputeVenueTruth,
   refreshVenueSearch,
   runCrawlRetention,
@@ -56,10 +57,19 @@ export function coreJobHandlers(
 > {
   return {
     async venue_truth_recompute({ now }: JobContext) {
+      // Closure hints first (ADR 0040): the recompute then sees each venue's current flag.
+      const c = await evaluateVenueClosures(deps.db, RECOMPUTE_ACTOR, { now: now() })
       const r = await recomputeVenueTruth(deps.db, RECOMPUTE_ACTOR, { now: now() })
       // Decayed facts change the search rows: refresh them now rather than in 15 minutes.
       if (r.venues > 0) await deps.kick('discovery_refresh')
-      return { venues: r.venues, facts: r.facts, statusChanges: r.statusChanges.length }
+      return {
+        venues: r.venues,
+        facts: r.facts,
+        statusChanges: r.statusChanges.length + c.statusChanges.length,
+        closuresJudged: c.evaluated,
+        closuresFlagged: c.flagged,
+        closuresCleared: c.cleared,
+      }
     },
     async discovery_refresh() {
       return refreshVenueSearch(deps.db, REFRESH_ACTOR)

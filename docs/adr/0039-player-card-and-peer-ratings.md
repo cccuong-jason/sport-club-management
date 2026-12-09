@@ -239,11 +239,15 @@ confirmed needs a confirmer, one roster per side), forward-only additive migrati
 - The skill update counts a team as `N / n` times the sum of its `n` listed players in an
   `N`-a-side format: listing substitutes neither strengthens a team nor multiplies its update.
 
+## Owner decisions after review
+
+- **Accepted (owner, 9 Dec 2026):** an undisputed roster is confirmed automatically after 48 h,
+  and teammate ratings count with weight 0.4. No code change.
+
 ## Open questions for the owner
 
-- Auto-confirming an undisputed roster after 48 h (like results) versus waiting forever.
 - Thresholds: 60th percentile, `sigma <= 5`, 10 players per province, 8 weighted ratings from 3
   teams, strength >= 3.5 and +0.25 over the mean. All in `PLAYER_CARD_RULES`.
-- Whether teammates should rate at all (weight 0.4 now) and whether 3 teammates is the right cap.
+- Whether 3 teammates per match is the right cap.
 - The card image waits for the visual style (`PlayerCardImageRenderer`, `og.imageUrl` is null).
 - Legal review of the consent text keys before launch.

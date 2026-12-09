@@ -1,4 +1,4 @@
-import type { ObservationField, VenueStatus } from '@scm/contract'
+import { GeneratedNameLabel, type ObservationField, type VenueStatus } from '@scm/contract'
 import { sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import { rowsOf, withVenueWriter, type VenueActor } from '../../venue-truth/repository/tx'
@@ -12,6 +12,7 @@ type VenueRow = {
   id: string
   slug: string
   name: string
+  name_label: unknown
   status: VenueStatus
   confidence: number
   lat: number | null
@@ -68,7 +69,7 @@ async function refreshVenues(
     from (select unnest(array[${idList}]) as x order by 1) ids`)
   const venues = rowsOf<VenueRow>(
     await tx.execute(sql`
-      select v.id, v.slug, v.display_name as name, v.status, v.confidence,
+      select v.id, v.slug, v.display_name as name, v.name_label, v.status, v.confidence,
         -- A merged venue has no search row of its own (ADR 0037): no location, row removed.
         case when v.merged_into_id is null then ST_Y(v.location::geometry) end as lat,
         case when v.merged_into_id is null then ST_X(v.location::geometry) end as lng,
@@ -102,6 +103,7 @@ async function refreshVenues(
         id: v.id,
         slug: v.slug,
         name: v.name,
+        nameLabel: v.name_label === null ? null : GeneratedNameLabel.parse(v.name_label),
         status: v.status,
         confidence: toNum(v.confidence),
         lat: v.lat === null ? null : toNum(v.lat),
@@ -126,10 +128,11 @@ async function refreshVenues(
       sql`, `,
     )}]::text[]`
     await tx.execute(sql`
-      insert into venue_search (venue_id, slug, name, name_search, location, status, confidence,
+      insert into venue_search (venue_id, slug, name, name_label, name_search, location, status, confidence,
         completeness, pitch_types, open_hours, price_from_vnd, price_from_unit, price_from_pitch_type,
         last_verified_at, fresh_at, source_updated_at, refreshed_at)
-      values (${row.venueId}, ${row.slug}, ${row.name}, ${row.nameSearch},
+      values (${row.venueId}, ${row.slug}, ${row.name},
+        ${row.nameLabel === null ? null : JSON.stringify(row.nameLabel)}::jsonb, ${row.nameSearch},
         ST_SetSRID(ST_MakePoint(${row.lng}::float8, ${row.lat}::float8), 4326)::geography,
         ${row.status}, ${row.confidence}, ${row.completeness}, ${row.pitchTypes.length ? pitchTypes : sql`'{}'::text[]`},
         ${row.openHours}::int4multirange, ${row.priceFrom?.amountVnd ?? null}::bigint,
@@ -137,7 +140,8 @@ async function refreshVenues(
         ${row.lastVerifiedAt?.toISOString() ?? null}::timestamptz, ${row.freshAt?.toISOString() ?? null}::timestamptz,
         ${row.sourceUpdatedAt.toISOString()}::timestamptz, now())
       on conflict (venue_id) do update set
-        slug = excluded.slug, name = excluded.name, name_search = excluded.name_search,
+        slug = excluded.slug, name = excluded.name, name_label = excluded.name_label,
+        name_search = excluded.name_search,
         location = excluded.location, status = excluded.status, confidence = excluded.confidence,
         completeness = excluded.completeness, pitch_types = excluded.pitch_types,
         open_hours = excluded.open_hours, price_from_vnd = excluded.price_from_vnd,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { observationInput, venueCandidate } from '../src'
+import { DomainEventParams, observationInput, venueCandidate } from '../src'
 
 const base = {
   source: 'osm',
@@ -93,5 +93,67 @@ describe('venueCandidate', () => {
     expect(venueCandidate.safeParse({ ...c, observations: [name, location] }).success).toBe(true)
     expect(venueCandidate.safeParse({ ...c, observations: [location] }).success).toBe(false)
     expect(venueCandidate.safeParse({ ...c, observations: [] }).success).toBe(false)
+  })
+})
+
+describe('generated name labels (ADR 0040)', () => {
+  const location = { ...base, field: 'location', value: { lat: 10.7, lng: 106.7, accuracyM: 20 } }
+  const name = { ...base, field: 'name', value: 'Alpha Pitch' }
+  const label = { key: 'nearStreet', params: { place: 'Lotus Street' } }
+  const candidate = (observations: object[], extra: object = {}) =>
+    venueCandidate.safeParse({
+      source: 'osm',
+      sourceRef: 'way/123',
+      fetchedAt: base.fetchedAt,
+      observations,
+      ...extra,
+    })
+
+  test('a candidate without a name needs a label', () => {
+    expect(candidate([location], { nameLabel: label }).success).toBe(true)
+    const r = candidate([location])
+    expect(r.success).toBe(false)
+    expect(r.error!.issues[0]!.message).toMatch(/name observation or a generated name label/)
+  })
+
+  test('a named candidate cannot carry a label', () => {
+    const r = candidate([name, location], { nameLabel: label })
+    expect(r.success).toBe(false)
+    expect(r.error!.issues[0]!.path).toEqual(['nameLabel'])
+  })
+
+  test('the label is a known key with one non-empty place', () => {
+    expect(candidate([location], { nameLabel: { ...label, key: 'nearRiver' } }).success).toBe(false)
+    expect(
+      candidate([location], { nameLabel: { key: 'inLocality', params: { place: ' ' } } }).success,
+    ).toBe(false)
+    expect(
+      candidate([location], { nameLabel: { ...label, params: { place: 'X', extra: 'y' } } })
+        .success,
+    ).toBe(false)
+    expect(
+      candidate([location], { nameLabel: { ...label, params: { place: 'x'.repeat(201) } } })
+        .success,
+    ).toBe(false)
+  })
+})
+
+describe('venue.status_changed params (ADR 0040)', () => {
+  const P = DomainEventParams['venue.status_changed']
+  const v = {
+    venueId: '01900000-0000-7000-8000-000000000001',
+    from: 'unverified',
+    to: 'possibly_closed',
+  }
+  test('a name, or an empty name with a label', () => {
+    expect(P.safeParse({ ...v, venueName: 'Alpha' }).success).toBe(true)
+    expect(
+      P.safeParse({
+        ...v,
+        venueName: '',
+        nameLabel: { key: 'nearLandmark', params: { place: 'Old Pagoda' } },
+      }).success,
+    ).toBe(true)
+    expect(P.safeParse({ ...v, venueName: '' }).success).toBe(false)
   })
 })

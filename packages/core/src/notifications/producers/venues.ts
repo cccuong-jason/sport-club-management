@@ -1,4 +1,4 @@
-import type { VenueStatus } from '@scm/contract'
+import type { GeneratedNameLabel, VenueStatus } from '@scm/contract'
 import type { Tx } from '../../db/client'
 import { publishEvent } from '../repository/outbox'
 
@@ -10,11 +10,13 @@ export async function publishVenueStatusChanged(
   from: VenueStatus,
   to: VenueStatus,
   now: Date,
+  /** A venue nobody named (ADR 0040): its generated label stands in for the name. */
+  nameLabel: GeneratedNameLabel | null = null,
 ) {
   if (from === to) return
   await publishEvent(tx, {
     code: 'venue.status_changed',
-    params: { venueId, venueName, from, to },
+    params: { venueId, venueName, from, to, ...(nameLabel ? { nameLabel } : {}) },
     audienceClubIds: [],
     subject: { type: 'venue', id: venueId },
     dedupeKey: `venue.status_changed:${venueId}:${to}:${now.toISOString()}`,

@@ -36,10 +36,17 @@ const venue = (
   ...over,
 })
 
-/** Two venues in Hanoi (one unnamed), one in Da Nang. */
+/** Two venues in Hanoi (one unnamed, near a named road), one in Da Nang. */
 export const EXTRACT_VENUES: ExtractVenue[] = [
   venue('way/101', 'Alpha Football Ground', 21.0285, 105.8542),
-  venue('way/102', null, 21.0012, 105.8201),
+  // Unnamed: published with a label from the nearest named road (ADR 0040).
+  venue('way/102', null, 21.0012, 105.8201, {
+    anchors: {
+      street: { kind: 'street', ref: 'way/900', name: 'Lotus Street', distanceM: 40 },
+      landmark: null,
+      locality: null,
+    },
+  }),
   venue('way/201', 'Beta Pitches', 16.0544, 108.2022, {
     centre: 'way/200',
     members: ['way/202', 'way/203'],
@@ -74,7 +81,7 @@ export async function seedExtractCache(
   await writeFile(
     join(dir, `venues-${EXTRACT_MD5}.json`),
     JSON.stringify({
-      format: 'osm-extract-venues-v1',
+      format: 'osm-extract-venues-v2',
       version: EXTRACT_VERSION,
       md5: EXTRACT_MD5,
       sourceUrl: 'https://download.geofabrik.de/asia/vietnam-261207.osm.pbf',

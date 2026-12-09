@@ -173,16 +173,51 @@ export const observationInput = z.discriminatedUnion('field', [
 ])
 export type ObservationInput = z.infer<typeof observationInput>
 
+/**
+ * A display label for a venue nobody named (ADR 0040): a message key under
+ * `VenueName.generated` with the place it refers to, rendered by the client in its locale.
+ * Never a name: it is not an observation, never name evidence for entity resolution, and any
+ * real name from any source wins over it.
+ */
+export const GeneratedNameKey = z.enum([
+  /** "Football pitch near <street>": the nearest named street within a short radius. */
+  'nearStreet',
+  /** "Football pitch near <landmark>": a named school, temple, market, park... nearby. */
+  'nearLandmark',
+  /** "Football pitch in <ward, village or province>": nothing named close by. */
+  'inLocality',
+])
+export type GeneratedNameKey = z.infer<typeof GeneratedNameKey>
+
+export const GeneratedNameLabel = z.object({
+  key: GeneratedNameKey,
+  params: z.object({ place: z.string().trim().min(1).max(200) }).strict(),
+})
+export type GeneratedNameLabel = z.infer<typeof GeneratedNameLabel>
+
+/** Where a venue's display name comes from: a source's name, or a generated label. */
+export const VenueNameSource = z.enum(['observed', 'generated'])
+export type VenueNameSource = z.infer<typeof VenueNameSource>
+
 export const venueCandidate = z
   .object({
     source: sourceKind,
     sourceRef: z.string().trim().min(1).max(2048),
     fetchedAt: z.iso.datetime({ offset: true }),
-    /** Must include name; location if known. */
+    /** Must include name (or carry a `nameLabel`); location if known. */
     observations: z.array(observationInput).min(1).max(500),
+    /**
+     * Optional (ADR 0040): the generated label of an unnamed venue. Only a candidate without a
+     * name observation may carry one; it never becomes the name of a venue that has one.
+     */
+    nameLabel: GeneratedNameLabel.optional(),
   })
-  .refine((c) => c.observations.some((o) => o.field === 'name'), {
-    message: 'A candidate must include a name observation',
+  .refine((c) => c.observations.some((o) => o.field === 'name') || c.nameLabel !== undefined, {
+    message: 'A candidate must include a name observation or a generated name label',
     path: ['observations'],
+  })
+  .refine((c) => c.nameLabel === undefined || !c.observations.some((o) => o.field === 'name'), {
+    message: 'A named candidate cannot carry a generated name label',
+    path: ['nameLabel'],
   })
 export type VenueCandidate = z.infer<typeof venueCandidate>

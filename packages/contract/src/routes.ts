@@ -11,6 +11,7 @@ import { notificationRoutes } from './notification-routes'
 import { opsRoutes } from './ops-routes'
 import { socialRoutes } from './social-routes'
 import { crawlCoverageRoutes } from './crawl-coverage-routes'
+import { venueClosureRoutes } from './venue-closure'
 import { venueResolutionRoutes } from './venue-resolution-routes'
 import { playerCardRoutes } from './player-card-routes'
 
@@ -64,6 +65,7 @@ export const routes = {
   ...socialRoutes,
   ...crawlCoverageRoutes,
   ...venueResolutionRoutes,
+  ...venueClosureRoutes,
   ...playerCardRoutes,
 } satisfies Record<string, RouteDef>
 

@@ -199,8 +199,18 @@ export const NOTIFICATION_RULES: { [C in DomainEventCode]: NotificationRule<C> }
     timeCritical: never,
     digestible: true,
     expiresAt: noExpiry,
-    messageKey: () => 'venueStatusChanged',
-    params: (p) => ({ venueId: p.venueId, venue: p.venueName, from: p.from, to: p.to }),
+    // A venue nobody named is rendered from its generated label (ADR 0040).
+    messageKey: (p) => (p.nameLabel ? 'venueUnnamedStatusChanged' : 'venueStatusChanged'),
+    params: (p): NotificationParams =>
+      p.nameLabel
+        ? {
+            venueId: p.venueId,
+            labelKey: p.nameLabel.key,
+            place: p.nameLabel.params.place,
+            from: p.from,
+            to: p.to,
+          }
+        : { venueId: p.venueId, venue: p.venueName, from: p.from, to: p.to },
   }),
   'obligation.overdue': rule({
     code: 'obligation.overdue',
@@ -271,6 +281,7 @@ export const RULE_MESSAGE_KEYS = [
   'matchStartingSoon',
   'matchResultConfirmationDue',
   'venueStatusChanged',
+  'venueUnnamedStatusChanged',
   'obligationOverdue',
   'settlementOverdueDebtor',
   'settlementOverdueCreditor',

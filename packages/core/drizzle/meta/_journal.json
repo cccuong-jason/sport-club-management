@@ -288,6 +288,20 @@
       "when": 1796784113127,
       "tag": "0040_player_card_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796836850640,
+      "tag": "0041_unnamed_venues_closure_hints",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796836851376,
+      "tag": "0042_unnamed_venues_closure_hints_rls",
+      "breakpoints": true
     }
   ]
 }

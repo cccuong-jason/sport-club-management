@@ -1,5 +1,6 @@
 import type { PitchType } from '@scm/contract'
 import { fold } from '../text'
+import type { VenueAnchors } from './anchors'
 import {
   boxAreaM2,
   boxContains,
@@ -55,6 +56,11 @@ export type ExtractVenue = {
   timestamp: string | null
   /** Every part is mapped as disused. */
   disused: boolean
+  /**
+   * Unnamed venues only (ADR 0040): the nearest named road, landmark and locality, from
+   * which the venue's generated label is made. Set by the extract provider after clustering.
+   */
+  anchors?: VenueAnchors | null
 }
 
 export type ClusterStats = {

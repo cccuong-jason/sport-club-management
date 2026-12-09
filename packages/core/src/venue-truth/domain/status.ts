@@ -4,6 +4,7 @@ import { DAY_MS, DEFAULT_VENUE_TRUTH_CONFIG, type VenueTruthConfig } from './con
 /** Why a venue got its status (machine codes, for operators and debugging). */
 export type VenueStatusReason =
   | 'reported_closed'
+  | 'closure_hints'
   | 'phone_unreachable'
   | 'no_recent_activity'
   | 'recently_verified'
@@ -12,8 +13,19 @@ export type VenueStatusReason =
   | 'owner_claimed'
 
 export type VenueStatusSignals = {
-  /** The computed `status` fact, if any source reported one. */
-  statusFact: { value: VenueOperatingStatus; confidence: number } | null
+  /**
+   * The computed `status` fact, if any source reported one. `verifying`: a verifying source
+   * (operator, owner, inquiry) states the winning value. Only then does a closed fact flag the
+   * venue on its own; crawled closure reports go through the closure-hint rule instead, where
+   * a check-in or an opening can contradict them (ADR 0040). Left out, it counts as verifying.
+   */
+  statusFact: {
+    value: VenueOperatingStatus
+    confidence: number
+    verifying?: boolean
+  } | null
+  /** The closure-hint rule flagged the venue (venue_closure_state, ADR 0040). */
+  closureHints?: boolean
   /** Independent sources behind the location fact (or the name when there is no location). */
   identitySources: number
   /** Latest observation from a verifying source (Zalo inquiry, check-in, owner, operator). */
@@ -28,8 +40,10 @@ export type VenueStatusSignals = {
 
 /**
  * Status taxonomy, strongest signal first:
- * 1. possibly_closed: a non-open status fact with enough confidence, an unreachable phone,
- *    or nothing heard for `inactiveAfterDays`.
+ * 1. possibly_closed: a non-open status fact with enough confidence that a verifying source
+ *    states (crawled reports are hints, judged by the closure-hint rule: two independent
+ *    witnesses, a window, contradictions), the closure-hint rule, an unreachable phone, or
+ *    nothing heard for `inactiveAfterDays`.
  * 2. owner_claimed (Phase 3, only when the flag is set).
  * 3. verified: a verifying source within `verifiedWithinDays`.
  * 4. multi_source: enough independent sources agree on the location.
@@ -41,13 +55,16 @@ export function deriveVenueStatus(
   cfg: VenueTruthConfig = DEFAULT_VENUE_TRUTH_CONFIG,
 ): { status: VenueStatus; reasons: VenueStatusReason[] } {
   const closed: VenueStatusReason[] = []
+  const fact = s.statusFact
   if (
-    s.statusFact &&
-    s.statusFact.value !== 'open' &&
-    s.statusFact.confidence >= cfg.closedStatusMinConfidence
+    fact &&
+    fact.value !== 'open' &&
+    fact.confidence >= cfg.closedStatusMinConfidence &&
+    fact.verifying !== false
   ) {
     closed.push('reported_closed')
   }
+  if (s.closureHints) closed.push('closure_hints')
   if (s.phoneUnreachableCount >= cfg.unreachableLimit) closed.push('phone_unreachable')
   const ageDays = (d: Date | null) =>
     d ? (now.getTime() - d.getTime()) / DAY_MS : Number.POSITIVE_INFINITY

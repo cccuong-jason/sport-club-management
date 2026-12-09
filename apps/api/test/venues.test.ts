@@ -57,8 +57,12 @@ beforeAll(async () => {
   db = await createPgliteDatabase('pglite://memory')
   await migratePglite(db)
   fixture = buildDistrictFixture(NOW)
-  // The first 12 map listings plus the closure report.
-  const seed = [...fixture.slice(0, 12), fixture.find((c) => c.sourceRef.endsWith('/posts/9'))!]
+  // The first 12 map listings plus the closure report (a post and the inquiry confirming it).
+  const seed = [
+    ...fixture.slice(0, 12),
+    fixture.find((c) => c.sourceRef.endsWith('/posts/9'))!,
+    fixture.find((c) => c.source === 'zalo_inquiry')!,
+  ]
   for (const c of seed) {
     const r = await ingestCandidate(db, { kind: 'service', id: 'seed' }, c, { now: NOW })
     if (r.slug) slugs.push(r.slug)

@@ -3,6 +3,13 @@
  * VenueActor (writes) or nothing (public reads) instead of a ClubContext. They are
  * exported apart from src/repositories, whose isolation suite covers club-owned data.
  */
+export {
+  evaluateVenueClosures,
+  listVenueClosureDecisions,
+  rebuildVenueClosureState,
+  type ClosureDecisionView,
+  type ClosureEvaluationResult,
+} from './closure'
 export { ingestCandidate, type IngestOptions } from './ingest'
 export { recordVenueObservations } from './observe'
 export {

@@ -1,13 +1,19 @@
 /**
  * Venue truth jobs against DATABASE_URL (postgres:// or pglite://dir):
- *   tsx scripts/venues.ts recompute   daily: refresh decayed confidences and statuses
+ *   tsx scripts/venues.ts recompute   daily: judge closure hints (ADR 0040), then refresh
+ *                                     decayed confidences and statuses
  *   tsx scripts/venues.ts seed        ingest the synthetic fixture district (dev/demo only)
  * The login role must be allowed to SET ROLE scm_venue_writer (ADR 0015).
  */
 import type { Database } from '../src/db/client'
 import { createDatabase } from '../src/db/postgres'
 import { buildDistrictFixture } from '../src/venue-truth/fixtures'
-import { ingestCandidate, recomputeVenueTruth, type VenueActor } from '../src/venue-truth'
+import {
+  evaluateVenueClosures,
+  ingestCandidate,
+  recomputeVenueTruth,
+  type VenueActor,
+} from '../src/venue-truth'
 
 const [command] = process.argv.slice(2)
 const url = process.env.DATABASE_URL
@@ -22,6 +28,8 @@ const db: Database = url.startsWith('pglite:')
 const actor: VenueActor = { kind: 'service', id: `job:${command}` }
 
 if (command === 'recompute') {
+  const c = await evaluateVenueClosures(db, actor)
+  console.log(`closures: judged ${c.evaluated} venues, ${c.flagged} flagged, ${c.cleared} cleared`)
   const r = await recomputeVenueTruth(db, actor)
   console.log(
     `venues: recomputed ${r.venues} venues, ${r.facts} facts, ${r.statusChanges.length} status changes`,

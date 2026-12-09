@@ -1,5 +1,6 @@
 /** Venue truth: pure, isomorphic logic (no database, no Node APIs). */
 export * from './agreement'
+export * from './closure'
 export * from './config'
 export * from './geo'
 export * from './hours'

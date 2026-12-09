@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { Id } from './common'
+import { GeneratedNameLabel } from './venue-ingest'
 import { VenueStatus } from './venues'
 
 /*
@@ -69,12 +70,19 @@ export const DomainEventParams = {
   }),
   'match.starting_soon': MatchParties,
   'match.result_confirmation_due': MatchParties,
-  'venue.status_changed': z.object({
-    venueId: Id,
-    venueName: z.string().min(1).max(300),
-    from: VenueStatus,
-    to: VenueStatus,
-  }),
+  'venue.status_changed': z
+    .object({
+      venueId: Id,
+      /** Empty for a venue nobody named; `nameLabel` then names it (ADR 0040). */
+      venueName: z.string().max(300),
+      nameLabel: GeneratedNameLabel.optional(),
+      from: VenueStatus,
+      to: VenueStatus,
+    })
+    .refine((p) => p.venueName.length > 0 || p.nameLabel !== undefined, {
+      message: 'A venue name or a generated name label is required',
+      path: ['venueName'],
+    }),
   'obligation.overdue': z.object({
     clubId: Id,
     obligationId: Id,

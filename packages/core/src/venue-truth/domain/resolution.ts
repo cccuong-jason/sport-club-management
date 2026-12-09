@@ -39,7 +39,8 @@ export type MatchResult =
 export function toMatchEntity(id: string, c: ResolutionCandidate): MatchEntity {
   return {
     id,
-    names: [c.name, ...(c.aliases ?? [])],
+    // An unnamed candidate (generated label, ADR 0040) has no name: '' is no name evidence.
+    names: [c.name, ...(c.aliases ?? [])].filter((n) => n.trim().length > 0),
     phones: c.phones,
     location: c.location
       ? {

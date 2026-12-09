@@ -39,7 +39,8 @@ export async function loadMatchEntities(tx: Tx, ids?: readonly string[]): Promis
   const venuesOnly = list ? sql`v.id in (${list})` : sql`v.merged_into_id is null`
   const venueRows = rowsOf<VenueRow>(
     await tx.execute(sql`
-      select v.id, v.display_name as name, f.value as location,
+      select v.id, case when v.name_source = 'generated' then '' else v.display_name end as name,
+        f.value as location,
         ST_Y(v.location::geometry) as lat, ST_X(v.location::geometry) as lng
       from venues v
       left join venue_facts f on f.venue_id = v.id and f.field = 'location' and f.fact_key = ''
@@ -83,7 +84,8 @@ export async function loadMatchEntities(tx: Tx, ids?: readonly string[]): Promis
         : null
     byId.set(v.id, {
       id: v.id,
-      names: [v.name],
+      // A generated label is never name evidence (ADR 0040): an unnamed venue has no name.
+      names: v.name ? [v.name] : [],
       phones: [],
       location,
       pitchTypes: [],
