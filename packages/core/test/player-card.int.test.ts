@@ -589,7 +589,10 @@ describe('peer ratings', () => {
   })
 
   test('parallel ratings of different players respect the cap', async () => {
-    const targets = await Promise.all([0, 1, 2, 3, 4].map((i) => entryOf(match, B.players[i]!)))
+    // One rating first, so later tests know who C4 rated; then four race for two places
+    // (which two win depends on the server's scheduling, not on the order sent).
+    await rate(C, 4, (await entryOf(match, B.players[1]!)).id, { pace: 4 }, 1008)
+    const targets = await Promise.all([0, 2, 3, 4].map((i) => entryOf(match, B.players[i]!)))
     const results = await Promise.allSettled(
       targets.map((e) => rate(C, 4, e.id, { pace: 4 }, 1008)),
     )
@@ -599,8 +602,13 @@ describe('peer ratings', () => {
         r.status === 'rejected' &&
         (r.reason as { problemCode?: string }).problemCode === 'rating_cap_reached',
     )
-    expect(ok).toHaveLength(3)
+    expect(ok).toHaveLength(2)
     expect(refused).toHaveLength(2)
+    const rows = await t.raw
+      .select()
+      .from(playerRatings)
+      .where(and(eq(playerRatings.matchId, match), eq(playerRatings.raterUserId, C.players[4]!)))
+    expect(rows).toHaveLength(3)
   })
 
   test('ratings feed attribute values the player sees, not the public', async () => {
@@ -1157,7 +1165,7 @@ describe('edge paths', () => {
   })
 
   test('erasure folds into an existing residual', async () => {
-    // B.players[0..2] were rated by C3 and C4 in the ratings match; C1 is already erased.
+    // C1 (already erased) and C4 both rated B1's pace in the ratings match.
     const ratee = B.players[1]!
     const [before] = await t.raw
       .select()
