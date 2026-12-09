@@ -25,6 +25,7 @@ export const DomainEventCode = z.enum([
   'venue.status_changed',
   'obligation.overdue',
   'settlement.obligation_overdue',
+  'player.rating_invite',
 ])
 export type DomainEventCode = z.infer<typeof DomainEventCode>
 
@@ -97,6 +98,15 @@ export const DomainEventParams = {
     amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     dueAt: IsoInstant,
     overdueAt: IsoInstant,
+  }),
+  /**
+   * Both rosters of a played match are confirmed (ADR 0039): one event per participant,
+   * inviting them to rate opponents until `ratingClosesAt`. Audience: both clubs.
+   */
+  'player.rating_invite': MatchParties.extend({
+    clubId: Id,
+    userId: Id,
+    ratingClosesAt: IsoInstant,
   }),
 } satisfies Record<DomainEventCode, z.ZodObject>
 

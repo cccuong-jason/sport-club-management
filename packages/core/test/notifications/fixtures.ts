@@ -89,4 +89,10 @@ export const SAMPLE_PARAMS: Record<DomainEventCode, unknown> = {
     dueAt: NOW.toISOString(),
     overdueAt: NOW.toISOString(),
   },
+  'player.rating_invite': {
+    ...parties,
+    clubId: GUEST,
+    userId: USER,
+    ratingClosesAt: ENDS.toISOString(),
+  },
 }

@@ -1,0 +1,48 @@
+import type { Database } from '../../db/client'
+import { autoConfirmRosters, findDueRosters } from './rosters'
+import { drainPlayerStatsQueue, refreshPercentiles } from './stats'
+import { withPlayerStats } from './tx'
+
+export type PlayerStatsRefreshResult = {
+  rostersAutoConfirmed: number
+  matchesApplied: number
+  matchesNotEligible: number
+  players: number
+  attributes: number | null
+  percentilesChanged: number
+}
+
+/**
+ * The `player_stats_refresh` job (ADR 0039): confirms rosters whose auto-confirmation is due,
+ * drains the stats queue, and refreshes percentiles (activity windows move with time).
+ * Idempotent; returns counters only.
+ */
+export async function runPlayerStatsRefresh(
+  db: Database,
+  now: Date = new Date(),
+  opts: { maxBatches?: number; batch?: number } = {},
+): Promise<PlayerStatsRefreshResult> {
+  let rostersAutoConfirmed = 0
+  for (const item of await findDueRosters(db, now)) {
+    rostersAutoConfirmed += await autoConfirmRosters(db, item, now)
+  }
+  const out: PlayerStatsRefreshResult = {
+    rostersAutoConfirmed,
+    matchesApplied: 0,
+    matchesNotEligible: 0,
+    players: 0,
+    attributes: null,
+    percentilesChanged: 0,
+  }
+  for (let i = 0; i < (opts.maxBatches ?? 20); i++) {
+    const r = await drainPlayerStatsQueue(db, { now, limit: opts.batch ?? 200 })
+    out.matchesApplied += r.matchesApplied
+    out.matchesNotEligible += r.matchesNotEligible
+    out.players += r.players
+    if (r.attributes !== null) out.attributes = r.attributes
+    out.percentilesChanged += r.percentilesChanged
+    if (r.matchesApplied + r.matchesNotEligible + r.players === 0 && r.attributes === null) break
+  }
+  out.percentilesChanged += await withPlayerStats(db, (tx) => refreshPercentiles(tx, now))
+  return out
+}

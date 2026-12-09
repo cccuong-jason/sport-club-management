@@ -1,0 +1,687 @@
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import {
+  ConductReportList,
+  ConductReportView,
+  GivenRatingView,
+  MatchRatingsView,
+  MatchRostersView,
+  OwnPlayerCard,
+  PLAYER_CARD_TERMS_VERSION,
+  PlayerCardProblemCode,
+  PlayerDataExport,
+  PlayerProfileView,
+  Problem,
+  PublicPlayerCard,
+  buildOpenApiDocument,
+  playerCardRoutes,
+} from '@scm/contract'
+import {
+  acceptMatchPost,
+  createMatchPost,
+  openMatchPost,
+  reportMatchResult,
+  runPlayerStatsRefresh,
+  schema,
+  type Database,
+} from '@scm/core'
+import { migratePglite } from '@scm/core/migrate'
+import { createPgliteDatabase } from '@scm/core/pglite'
+import { createApp } from '../src/app'
+import type { Authenticator } from '../src/auth'
+import { internalAuthFromTokens } from '../src/internal-auth'
+
+/*
+ * Player card API end to end on PGlite (real migrations and RLS): every route, its success,
+ * auth and validation answers, cross-club access, and every specific problem code. A fake
+ * authenticator maps "Bearer user:<id>" to that user.
+ */
+
+let db: Database
+const T0 = new Date('2027-09-01T00:00:00Z')
+const H = 3_600_000
+let clock = T0
+const at = (h: number) => new Date(T0.getTime() + h * H)
+const OPERATOR_TOKEN = 'operator-token-'.padEnd(40, 'x')
+const SERVICE_TOKEN = 'service-token-'.padEnd(40, 'y')
+const auth: Authenticator = {
+  authenticate: async (h) =>
+    h?.startsWith('Bearer user:') ? { userId: h.slice('Bearer user:'.length) } : null,
+}
+let app: ReturnType<typeof createApp>
+
+type Club = { id: string; admin: string; players: string[] }
+let A: Club
+let B: Club
+let O: Club
+/** A member of A without a player card. */
+let noCard: string
+
+async function seedClub(name: string, size: number): Promise<Club> {
+  const users = await db
+    .insert(schema.users)
+    .values(
+      Array.from({ length: size }, (_, i) => ({
+        name: `${name} ${i}`,
+        email: `${name}.${i}@example.test`,
+      })),
+    )
+    .returning({ id: schema.users.id })
+  const ids = users.map((u) => u.id)
+  const [club] = await db
+    .insert(schema.clubs)
+    .values({
+      name: `${name} FC`,
+      sport: 'football',
+      inviteCode: `INV${name.toUpperCase()}`,
+      createdBy: ids[0]!,
+    })
+    .returning({ id: schema.clubs.id })
+  await db.insert(schema.clubMembers).values(
+    ids.map((userId, i) => ({
+      clubId: club!.id,
+      userId,
+      role: i === 0 ? ('admin' as const) : ('member' as const),
+      status: 'active' as const,
+    })),
+  )
+  return { id: club!.id, admin: ids[0]!, players: ids }
+}
+
+function call(method: string, path: string, user?: string, body?: unknown, bearer?: string) {
+  const headers: Record<string, string> = {}
+  if (user) headers.authorization = `Bearer user:${user}`
+  if (bearer) headers.authorization = `Bearer ${bearer}`
+  if (body !== undefined) headers['content-type'] = 'application/json'
+  return app.request(path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+  })
+}
+
+async function ok<T>(res: Response, parse: { parse: (v: unknown) => T }, status = 200) {
+  const text = await res.text()
+  expect(res.status, text).toBe(status)
+  return parse.parse(JSON.parse(text))
+}
+
+const seen = new Set<string>()
+async function problem(res: Response, status: number, code: string) {
+  const text = await res.text()
+  expect(res.status, text).toBe(status)
+  expect(res.headers.get('content-type')).toBe('application/problem+json')
+  const p = Problem.parse(JSON.parse(text))
+  expect(p.code).toBe(code)
+  seen.add(code)
+  return p
+}
+
+const profile = (name: string, over: object = {}) => ({
+  displayName: name,
+  positions: ['DEF', 'MID'],
+  homeProvince: 'ha-noi',
+  acceptedTermsVersion: PLAYER_CARD_TERMS_VERSION,
+  ...over,
+})
+
+const mbase = (c: Club, matchId: string) => `/v1/clubs/${c.id}/matches/${matchId}`
+const roster = (c: Club, n = 5, from = 0) => ({
+  entries: c.players.slice(from, from + n).map((userId) => ({ userId, attendance: 'played' })),
+})
+const admin = (c: Club) => ({ clubId: c.id, userId: c.admin, role: 'admin' as const })
+
+/** A match A hosts against B at `kickoff` hours, both results in (A wins). */
+async function match(kickoff: number, report = true) {
+  const d = await createMatchPost(
+    db,
+    admin(A),
+    {
+      venueName: 'Pitch 4',
+      startsAt: at(kickoff).toISOString(),
+      endsAt: at(kickoff + 1.5).toISOString(),
+      pitchType: 'five_a_side',
+      levelMin: 1,
+      levelMax: 5,
+      feeSplit: 'split_even',
+      depositAmount: 0,
+    },
+    at(kickoff - 50),
+  )
+  await openMatchPost(db, admin(A), d.id, at(kickoff - 50))
+  await acceptMatchPost(db, admin(B), d.shareToken, at(kickoff - 49))
+  if (report) {
+    const score = { outcome: 'played' as const, hostScore: 2, guestScore: 1 }
+    await reportMatchResult(db, admin(A), d.id, score, at(kickoff + 2))
+    await reportMatchResult(db, admin(B), d.id, score, at(kickoff + 2))
+  }
+  return d.id
+}
+
+/** Both rosters (5 players each) submitted and confirmed through the API at `hour`. */
+async function confirmed(matchId: string, hour: number) {
+  clock = at(hour)
+  await ok(await call('PUT', `${mbase(A, matchId)}/roster`, A.admin, roster(A)), MatchRostersView)
+  await ok(await call('PUT', `${mbase(B, matchId)}/roster`, B.admin, roster(B)), MatchRostersView)
+  for (const c of [A, B])
+    await ok(
+      await call('POST', `${mbase(c, matchId)}/opponent-roster`, c.admin, {
+        action: 'confirm',
+        version: 1,
+      }),
+      MatchRostersView,
+    )
+}
+
+const entryId = async (viewer: Club, matchId: string, displayName: string) => {
+  const v = await ok(
+    await call('GET', `${mbase(viewer, matchId)}/player-ratings`, viewer.admin),
+    MatchRatingsView,
+  )
+  return v.rateable.find((r) => r.displayName === displayName)!.entryId
+}
+
+beforeAll(async () => {
+  db = await createPgliteDatabase('pglite://memory')
+  await migratePglite(db)
+  A = await seedClub('alpha', 14)
+  B = await seedClub('bravo', 6)
+  O = await seedClub('other', 2)
+  app = createApp({
+    db,
+    auth,
+    now: () => clock,
+    internalAuth: internalAuthFromTokens([
+      { token: OPERATOR_TOKEN, principal: { kind: 'operator', id: 'ops-1' } },
+      { token: SERVICE_TOKEN, principal: { kind: 'service', id: 'ingest' } },
+    ]),
+  })
+  clock = at(0)
+  // Every player has a card except A's last member.
+  noCard = A.players[13]!
+  for (const [c, tag] of [
+    [A, 'A'],
+    [B, 'B'],
+    [O, 'O'],
+  ] as const)
+    for (const [i, u] of c.players.entries())
+      if (u !== noCard)
+        await ok(
+          await call('PUT', '/v1/me/player-profile', u, profile(`${tag}${i}`)),
+          OwnPlayerCard,
+        )
+}, 180_000)
+
+afterAll(async () => {
+  await (db as unknown as { $client: { close(): Promise<void> } }).$client.close()
+})
+
+describe('contract', () => {
+  test('every route is in the OpenAPI document', () => {
+    const doc = buildOpenApiDocument({ title: 't', version: '0' }) as {
+      paths: Record<string, Record<string, unknown>>
+    }
+    for (const r of Object.values(playerCardRoutes))
+      expect(doc.paths[r.path]?.[r.method], r.operationId).toBeDefined()
+  })
+})
+
+describe('own card routes', () => {
+  test('auth, validation, consent, card, visibility, public card', async () => {
+    await problem(await call('GET', '/v1/me/player-card'), 401, 'unauthenticated')
+    await problem(await call('GET', '/v1/me/player-card', noCard), 404, 'profile_required')
+    await problem(
+      await call('PUT', '/v1/me/player-profile', noCard, profile('x', { positions: [] })),
+      400,
+      'validation_failed',
+    )
+    await problem(await call('PUT', '/v1/me/player-profile', noCard, '{nope'), 400, 'bad_request')
+    await problem(
+      await call(
+        'PUT',
+        '/v1/me/player-profile',
+        noCard,
+        profile('Late', { acceptedTermsVersion: '2001-01-01' }),
+      ),
+      409,
+      'consent_required',
+    )
+    await problem(
+      await call('POST', '/v1/me/player-profile/visibility', noCard, { visibility: 'public' }),
+      404,
+      'profile_required',
+    )
+
+    const u = A.players[1]!
+    const own = await ok(await call('GET', '/v1/me/player-card', u), OwnPlayerCard)
+    expect(own.profile).toMatchObject({ displayName: 'A1', visibility: 'private' })
+    await problem(
+      await call('POST', '/v1/me/player-profile/visibility', u, { visibility: 'loud' }),
+      400,
+      'validation_failed',
+    )
+    const pub = await ok(
+      await call('POST', '/v1/me/player-profile/visibility', u, { visibility: 'public' }),
+      PlayerProfileView,
+    )
+    const res = await call('GET', `/v1/player-cards/${pub.shareSlug}`)
+    expect(res.headers.get('cache-control')).toBe('public, max-age=300')
+    const card = await ok(res, PublicPlayerCard)
+    expect(card).toMatchObject({ displayName: 'A1', level: null, strengths: [] })
+    expect(card.og).toMatchObject({ path: `/p/${pub.shareSlug}`, imageUrl: null })
+    await problem(await call('GET', '/v1/player-cards/not-a-slug'), 400, 'validation_failed')
+    await ok(
+      await call('POST', '/v1/me/player-profile/visibility', u, { visibility: 'private' }),
+      PlayerProfileView,
+    )
+    await problem(await call('GET', `/v1/player-cards/${pub.shareSlug}`), 404, 'not_found')
+  })
+})
+
+describe('rosters', () => {
+  let m: string
+
+  beforeAll(async () => {
+    m = await match(100)
+  })
+
+  test('route answers: auth, club, admin, validation', async () => {
+    clock = at(103)
+    await problem(await call('GET', `${mbase(A, m)}/rosters`), 401, 'unauthenticated')
+    await problem(await call('GET', `${mbase(A, m)}/rosters`, O.admin), 404, 'not_found')
+    await problem(await call('GET', `${mbase(O, m)}/rosters`, O.admin), 404, 'not_found')
+    await problem(
+      await call('PUT', `${mbase(O, m)}/roster`, O.admin, roster(O, 2)),
+      404,
+      'not_found',
+    )
+    await problem(
+      await call('PUT', `${mbase(A, m)}/roster`, A.players[2], roster(A)),
+      403,
+      'forbidden',
+    )
+    await problem(
+      await call('PUT', `${mbase(A, m)}/roster`, A.admin, { entries: [] }),
+      400,
+      'validation_failed',
+    )
+    await problem(
+      await call('POST', `${mbase(A, m)}/opponent-roster`, A.admin, { action: 'maybe' }),
+      400,
+      'validation_failed',
+    )
+    const empty = await ok(
+      await call('GET', `${mbase(A, m)}/rosters`, A.players[3]),
+      MatchRostersView,
+    )
+    expect(empty).toMatchObject({ rosters: [], confirmedAt: null })
+  })
+
+  test('every roster refusal has its code', async () => {
+    clock = at(103)
+    const open = await match(300, false)
+    await problem(
+      await call('PUT', `${mbase(A, open)}/roster`, A.admin, roster(A)),
+      409,
+      'match_not_played',
+    )
+    await problem(
+      await call('PUT', `${mbase(A, m)}/roster`, A.admin, roster(A, 3)),
+      409,
+      'roster_too_small',
+    )
+    await problem(
+      await call('PUT', `${mbase(A, m)}/roster`, A.admin, roster(A, 13)),
+      409,
+      'roster_too_large',
+    )
+    await problem(
+      await call('PUT', `${mbase(A, m)}/roster`, A.admin, {
+        entries: [...roster(A, 4).entries, { userId: B.players[1], attendance: 'played' }],
+      }),
+      409,
+      'roster_player_not_member',
+    )
+    await problem(
+      await call('PUT', `${mbase(A, m)}/roster`, A.admin, {
+        entries: [...roster(A, 4).entries, { userId: A.players[1], attendance: 'no_show' }],
+      }),
+      409,
+      'roster_player_duplicate',
+    )
+    await problem(
+      await call('POST', `${mbase(B, m)}/opponent-roster`, B.admin, {
+        action: 'confirm',
+        version: 1,
+      }),
+      409,
+      'roster_not_submitted',
+    )
+    // A player who is a member of both clubs, listed by both.
+    const both = A.players[12]!
+    await db
+      .insert(schema.clubMembers)
+      .values({ clubId: B.id, userId: both, role: 'member', status: 'active' })
+    await ok(
+      await call('PUT', `${mbase(A, m)}/roster`, A.admin, {
+        entries: [...roster(A, 4).entries, { userId: both, attendance: 'played' }],
+      }),
+      MatchRostersView,
+    )
+    await problem(
+      await call('PUT', `${mbase(B, m)}/roster`, B.admin, {
+        entries: [...roster(B, 4).entries, { userId: both, attendance: 'played' }],
+      }),
+      409,
+      'roster_player_on_other_side',
+    )
+    await ok(await call('PUT', `${mbase(A, m)}/roster`, A.admin, roster(A)), MatchRostersView)
+    await problem(
+      await call('POST', `${mbase(B, m)}/opponent-roster`, B.admin, {
+        action: 'confirm',
+        version: 1,
+      }),
+      409,
+      'roster_version_changed',
+    )
+    await ok(
+      await call('POST', `${mbase(B, m)}/opponent-roster`, B.admin, {
+        action: 'dispute',
+        version: 2,
+        reason: 'player_not_present',
+      }),
+      MatchRostersView,
+    )
+    await problem(
+      await call('POST', `${mbase(B, m)}/opponent-roster`, B.admin, {
+        action: 'dispute',
+        version: 2,
+        reason: 'other',
+      }),
+      409,
+      'roster_not_disputable',
+    )
+    await ok(
+      await call('POST', `${mbase(B, m)}/opponent-roster`, B.admin, {
+        action: 'confirm',
+        version: 2,
+      }),
+      MatchRostersView,
+    )
+    await problem(
+      await call('PUT', `${mbase(A, m)}/roster`, A.admin, roster(A)),
+      409,
+      'roster_already_confirmed',
+    )
+    clock = at(101.5 + 7 * 24 + 1)
+    await problem(
+      await call('PUT', `${mbase(B, m)}/roster`, B.admin, roster(B)),
+      409,
+      'roster_window_closed',
+    )
+  })
+})
+
+describe('ratings', () => {
+  let m: string
+
+  beforeAll(async () => {
+    m = await match(500)
+  })
+
+  test('closed before both rosters are confirmed; then rules, caps and edits', async () => {
+    clock = at(503)
+    await ok(
+      await call('PUT', `${mbase(A, m)}/roster`, A.admin, {
+        entries: [...roster(A, 4).entries, { userId: noCard, attendance: 'played' }],
+      }),
+      MatchRostersView,
+    )
+    const early = await ok(
+      await call('GET', `${mbase(B, m)}/player-ratings`, B.players[1]),
+      MatchRatingsView,
+    )
+    expect(early.open).toBe(false)
+    const rosters = await ok(await call('GET', `${mbase(B, m)}/rosters`, B.admin), MatchRostersView)
+    const someEntry = rosters.rosters[0]!.entries[1]!.id
+    await problem(
+      await call('PUT', `${mbase(B, m)}/player-ratings/${someEntry}`, B.players[1], { pace: 4 }),
+      409,
+      'rosters_not_confirmed',
+    )
+    await ok(await call('PUT', `${mbase(B, m)}/roster`, B.admin, roster(B)), MatchRostersView)
+    for (const c of [A, B])
+      await ok(
+        await call('POST', `${mbase(c, m)}/opponent-roster`, c.admin, {
+          action: 'confirm',
+          version: 1,
+        }),
+        MatchRostersView,
+      )
+
+    const rater = B.players[1]!
+    const view = await ok(
+      await call('GET', `${mbase(B, m)}/player-ratings`, rater),
+      MatchRatingsView,
+    )
+    expect(view).toMatchObject({ open: true, opponentsLeft: 3 })
+    // The player without a card is not offered.
+    expect(view.rateable.filter((r) => r.relation === 'opponent')).toHaveLength(4)
+    const unrated = rosters.rosters[0]!.entries.find((e) => !e.hasCard)!.id
+    await problem(
+      await call('PUT', `${mbase(B, m)}/player-ratings/${unrated}`, rater, { pace: 4 }),
+      403,
+      'player_not_rateable',
+    )
+    const [e1, e2, e3, e4] = await Promise.all(
+      ['A0', 'A1', 'A2', 'A3'].map((n) => entryId(B, m, n)),
+    )
+    await problem(
+      await call('PUT', `${mbase(B, m)}/player-ratings/${e1}`, rater, { pace: 9 }),
+      400,
+      'validation_failed',
+    )
+    await problem(
+      await call('PUT', `${mbase(B, m)}/player-ratings/${e1}`, O.admin, { pace: 4 }),
+      404,
+      'not_found',
+    )
+    for (const e of [e1, e2, e3])
+      await ok(
+        await call('PUT', `${mbase(B, m)}/player-ratings/${e}`, rater, { pace: 4, stamina: 5 }),
+        GivenRatingView,
+      )
+    await problem(
+      await call('PUT', `${mbase(B, m)}/player-ratings/${e4}`, rater, { pace: 4 }),
+      409,
+      'rating_cap_reached',
+    )
+    const edited = await ok(
+      await call('PUT', `${mbase(B, m)}/player-ratings/${e1}`, rater, { passing: 2 }),
+      GivenRatingView,
+    )
+    expect(edited).toMatchObject({ pace: null, passing: 2 })
+    const selfEntry = (
+      await ok(await call('GET', `${mbase(B, m)}/rosters`, rater), MatchRostersView)
+    ).rosters
+      .find((r) => r.ours)!
+      .entries.find((e) => e.userId === rater)!.id
+    await problem(
+      await call('PUT', `${mbase(B, m)}/player-ratings/${selfEntry}`, rater, { pace: 5 }),
+      403,
+      'cannot_rate_self',
+    )
+    // B's sixth member did not play.
+    await problem(
+      await call('PUT', `${mbase(B, m)}/player-ratings/${e4}`, B.players[5], { pace: 3 }),
+      403,
+      'not_a_confirmed_participant',
+    )
+    // A player who is not in the roster and has no card.
+    await problem(
+      await call('PUT', `${mbase(A, m)}/player-ratings/${e4}`, A.players[11], { pace: 3 }),
+      403,
+      'not_a_confirmed_participant',
+    )
+    clock = at(503 + 73)
+    await problem(
+      await call('PUT', `${mbase(B, m)}/player-ratings/${e1}`, rater, { pace: 5 }),
+      409,
+      'rating_window_closed',
+    )
+  })
+
+  test('a participant without a card cannot rate', async () => {
+    clock = at(504)
+    const target = await entryId(B, m, 'A2').catch(() => null)
+    const any = target ?? (await entryId(A, m, 'B1'))
+    await problem(
+      await call('PUT', `${mbase(A, m)}/player-ratings/${any}`, noCard, { pace: 3 }),
+      404,
+      'profile_required',
+    )
+  })
+})
+
+describe('fair-play reports', () => {
+  let m: string
+  let reportId: string
+
+  beforeAll(async () => {
+    m = await match(700)
+    await confirmed(m, 703)
+  })
+
+  test('file, list, accept, operator resolution, and every refusal', async () => {
+    clock = at(704)
+    const rosters = await ok(await call('GET', `${mbase(B, m)}/rosters`, B.admin), MatchRostersView)
+    const theirs = rosters.rosters.find((r) => !r.ours)!.entries
+    const ours = rosters.rosters.find((r) => r.ours)!.entries
+    const path = `${mbase(B, m)}/conduct-reports`
+    await problem(
+      await call('POST', path, B.admin, { entryId: theirs[0]!.id, reason: 'x' }),
+      400,
+      'validation_failed',
+    )
+    await problem(
+      await call('POST', path, B.players[1], { entryId: theirs[0]!.id, reason: 'cheating' }),
+      403,
+      'forbidden',
+    )
+    await problem(
+      await call('POST', path, B.admin, { entryId: ours[0]!.id, reason: 'cheating' }),
+      403,
+      'cannot_report_own_player',
+    )
+    const filed = await ok(
+      await call('POST', path, B.admin, { entryId: theirs[0]!.id, reason: 'abusive_language' }),
+      ConductReportView,
+      201,
+    )
+    reportId = filed.id
+    await problem(
+      await call('POST', path, B.admin, { entryId: theirs[0]!.id, reason: 'cheating' }),
+      409,
+      'already_reported',
+    )
+    const list = await ok(
+      await call('GET', `${mbase(A, m)}/conduct-reports`, A.players[2]),
+      ConductReportList,
+    )
+    expect(list.items).toHaveLength(1)
+    expect(list.items[0]).toMatchObject({ byUs: false, status: 'open' })
+    await problem(await call('GET', `${mbase(A, m)}/conduct-reports`, O.admin), 404, 'not_found')
+
+    const accept = (c: Club, user = c.admin) =>
+      call('POST', `/v1/clubs/${c.id}/conduct-reports/${reportId}/accept`, user)
+    await problem(await accept(B), 403, 'not_reported_club')
+    await problem(await accept(A, A.players[3]), 403, 'forbidden')
+    await problem(await accept(O), 404, 'not_found')
+    expect(await ok(await accept(A), ConductReportView)).toMatchObject({ status: 'upheld' })
+    await problem(await accept(A), 409, 'report_not_open')
+
+    const second = await ok(
+      await call('POST', path, B.admin, { entryId: theirs[1]!.id, reason: 'cheating' }),
+      ConductReportView,
+      201,
+    )
+    const resolve = `/internal/conduct-reports/${second.id}/resolve`
+    await problem(
+      await call('POST', resolve, undefined, { decision: 'upheld' }),
+      401,
+      'unauthenticated',
+    )
+    await problem(
+      await call('POST', resolve, undefined, { decision: 'upheld' }, SERVICE_TOKEN),
+      403,
+      'forbidden',
+    )
+    await problem(
+      await call('POST', resolve, undefined, { decision: 'maybe' }, OPERATOR_TOKEN),
+      400,
+      'validation_failed',
+    )
+    await problem(
+      await call(
+        'POST',
+        '/internal/conduct-reports/01938a2b-0000-7000-8000-000000000000/resolve',
+        undefined,
+        { decision: 'upheld' },
+        OPERATOR_TOKEN,
+      ),
+      404,
+      'not_found',
+    )
+    expect(
+      await ok(await call('POST', resolve, undefined, { decision: 'rejected' }, OPERATOR_TOKEN), {
+        parse: (v) => v as { status: string },
+      }),
+    ).toEqual({ id: second.id, status: 'rejected' })
+    await problem(
+      await call('POST', resolve, undefined, { decision: 'upheld' }, OPERATOR_TOKEN),
+      409,
+      'report_not_open',
+    )
+
+    clock = at(701.5 + 7 * 24 + 1)
+    await problem(
+      await call('POST', path, B.admin, { entryId: theirs[2]!.id, reason: 'cheating' }),
+      409,
+      'report_window_closed',
+    )
+  })
+
+  test('the upheld report reaches the reputation after the stats job', async () => {
+    await runPlayerStatsRefresh(db, at(900))
+    const card = await ok(await call('GET', '/v1/me/player-card', A.admin), OwnPlayerCard)
+    expect(card.reputation.fairPlayReportsUpheld).toBe(1)
+    expect(card.reputation.matchesPlayed).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('data rights', () => {
+  test('export, then delete; afterwards nothing is left to read', async () => {
+    const u = B.players[1]!
+    await problem(await call('GET', '/v1/me/player-profile/export'), 401, 'unauthenticated')
+    await problem(
+      await call('GET', '/v1/me/player-profile/export', noCard),
+      404,
+      'profile_required',
+    )
+    const res = await call('GET', '/v1/me/player-profile/export', u)
+    expect(res.headers.get('content-disposition')).toContain('attachment')
+    const data = await ok(res, PlayerDataExport)
+    expect(data.ratingsGiven.length).toBeGreaterThan(0)
+    await problem(await call('DELETE', '/v1/me/player-profile'), 401, 'unauthenticated')
+    const del = await call('DELETE', '/v1/me/player-profile', u)
+    expect(del.status).toBe(204)
+    await problem(await call('GET', '/v1/me/player-card', u), 404, 'profile_required')
+    await problem(await call('DELETE', '/v1/me/player-profile', u), 404, 'profile_required')
+  })
+})
+
+describe('coverage of problem codes', () => {
+  test('every player card problem code was answered by some route', () => {
+    const missing = PlayerCardProblemCode.options.filter((c) => !seen.has(c))
+    expect(missing).toEqual([])
+  })
+})

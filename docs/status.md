@@ -159,6 +159,34 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Player card** (`feat/player-card`, ADR 0039, migrations 0039-0040). Core and API only; no
+  pages yet (the visual style comes first).
+  - **Rosters:** after a played match each captain lists who played, missed or cancelled late.
+    The other captain confirms or disputes it; an undisputed roster confirms itself after
+    48 h. Only confirmed participants count anywhere.
+  - **Layer 1, verified reputation** (always public on a public card): confirmed matches,
+    show-up rate, no-shows, late cancellations, upheld fair-play reports, member since, streaks,
+    badges from `packages/core/config/player-badges.json`.
+  - **Layer 2, level from results:** Weng-Lin Bradley-Terry team ratings (MIT reference,
+    own code, property-tested; TrueSkill avoided). Only results both sides confirmed count, and
+    no money is tied to it. The band is public only at the 60th percentile or above of active
+    players in the province (at least 10) with sigma <= 5.
+  - **Layer 3, peer ratings:** up to 3 opponents and 3 teammates per match, six attributes
+    scored 1-5, open for 72 h.
+    - Weights: opponents 1.0, teammates 0.4; new raters count half.
+    - Abuse resistance: rater credibility from agreement with consensus, penalties for
+      reciprocal pairs and rating rings, Bayesian shrinkage.
+    - Publishing: only the top 3 established strengths (8 weighted ratings from 3 teams), with
+      "from N ratings by M teams".
+  - **Rating prompt:** sent through the notification pipeline (`player.rating_invite`, inbox
+    and web push, quiet hours respected).
+  - **Public card:** a JSON card with Open Graph fields by share slug; the image renderer is an
+    interface for now.
+  - **Data rights:** consent (versioned terms), export and delete. A deleted player's given
+    ratings survive only as anonymous per-player totals.
+  - **Role and job:** new role `scm_player_stats`, with column grants only on other domains.
+    New job `player_stats_refresh` every 5 minutes.
+
 - **Geocoding and entity resolution** (`feat/geocoding-entity-resolution`, ADR 0037,
   migrations 0035-0036):
   - **Geocoding:** addresses are geocoded with Nominatim. It is behind an interface,
@@ -324,6 +352,11 @@ These are outside the code and need the owner's accounts or authority:
    Vietnam extract) and set `NOMINATIM_URL` (and `GEOCODE_INTERVAL_MS`, e.g. `0`). Show "©
    OpenStreetMap contributors" next to any map pin that came from OSM data. Review the venue
    match queue (`GET /internal/venue-matches`) now and then: each decision is a label.
+
+10. **Player card** (ADR 0039): grant `scm_player_stats` to the API and worker logins
+    (`pnpm db:bootstrap` does it with the default login); have the consent text
+    (`PlayerCard.consent.*` in `messages/vi.json`) reviewed against Decree 13 before launch; decide
+    the open thresholds in ADR 0039 (`PLAYER_CARD_RULES`).
 
 ## Next
 

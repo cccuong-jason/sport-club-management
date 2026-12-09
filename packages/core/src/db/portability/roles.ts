@@ -19,6 +19,7 @@ export const DB_ROLES = [
   'scm_ops_reader',
   'scm_retention',
   'scm_social_operator',
+  'scm_player_stats',
 ] as const
 export type DbRole = (typeof DB_ROLES)[number]
 
@@ -38,6 +39,7 @@ export const SERVICE_ROLES: Record<Service, readonly DbRole[]> = {
     'scm_sms_reporter',
     'scm_notifier',
     'scm_social_operator',
+    'scm_player_stats',
   ],
   worker: [
     'scm_app',
@@ -47,6 +49,7 @@ export const SERVICE_ROLES: Record<Service, readonly DbRole[]> = {
     'scm_notifier',
     'scm_scheduler',
     'scm_retention',
+    'scm_player_stats',
   ],
 }
 

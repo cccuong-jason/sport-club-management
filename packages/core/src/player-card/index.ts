@@ -1,0 +1,15 @@
+/*
+ * Player card (ADR 0039): rosters, verified reputation, team skill from results, peer ratings,
+ * the public card and the player's data rights. Pure rules live in ./domain.
+ */
+export * from './repository'
+export { noCardImageRenderer, type CardImage, type PlayerCardImageRenderer } from './renderer'
+export {
+  aggregateAttributes,
+  PLAYER_CARD_RULES,
+  PLAYER_BADGES,
+  PlayerCardError,
+  rateTeams as rateTeamSkills,
+  type AttributeStat,
+  type RatingRecord,
+} from './domain'

@@ -239,6 +239,7 @@ describe('worker env', () => {
         'crawl_coverage_refresh',
         'crawl_retention',
         'discovery_refresh',
+        'player_stats_refresh',
         'rate_limit_cleanup',
         'social_retention',
         'venue_dedupe',

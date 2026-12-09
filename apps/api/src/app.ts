@@ -7,6 +7,7 @@ import { mountInquiryAgentRoutes, type InquiryAgentDeps } from './inquiry-agent'
 import { mountMatchRoutes, type MatchDeps } from './matches'
 import { mountNotificationRoutes, type NotificationDeps } from './notifications'
 import { mountOpsRoutes } from './ops'
+import { mountPlayerCardRoutes } from './player-card'
 import { HttpProblem, toProblem } from './problem'
 import { mountSettlementRoutes } from './settlement'
 import { mountCrawlCoverageRoutes } from './crawl-coverage'
@@ -56,6 +57,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
   })
   mountMatchRoutes(app, resolved)
   mountSettlementRoutes(app, { ...resolved, internalAuth: deps.internalAuth })
+  mountPlayerCardRoutes(app, { ...resolved, internalAuth: deps.internalAuth })
   mountDiscoveryRoutes(app, { ...resolved, limiters: deps.limiters })
   mountVerificationRoutes(app, {
     ...resolved,

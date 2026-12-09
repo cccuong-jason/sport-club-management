@@ -6,6 +6,7 @@ import {
   recomputeVenueTruth,
   refreshVenueSearch,
   runCrawlRetention,
+  runPlayerStatsRefresh,
   runRetention,
   s3Storage,
   storageRetentionArchive,
@@ -49,7 +50,8 @@ export function coreJobHandlers(
   | 'match_sweep'
   | 'retention'
   | 'rate_limit_cleanup'
-  | 'crawl_retention',
+  | 'crawl_retention'
+  | 'player_stats_refresh',
   JobHandler
 > {
   return {
@@ -77,6 +79,11 @@ export function coreJobHandlers(
         config: deps.crawlRetention,
         blobs: deps.blobs,
       })
+    },
+    // Player card (ADR 0039): due roster auto-confirmations, the stats queue, percentiles.
+    async player_stats_refresh({ now }: JobContext) {
+      const r = await runPlayerStatsRefresh(deps.db, now())
+      return { ...r, attributes: r.attributes ?? 0 }
     },
   }
 }
