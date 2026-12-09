@@ -33,6 +33,8 @@ export default defineConfig({
         'src/blobs/env.ts',
         'src/crawl-retention/domain.ts',
         'src/venue-resolution/domain/**',
+        'src/player-card/domain/**',
+        'src/player-card/renderer.ts',
       ],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
     },

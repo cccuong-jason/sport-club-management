@@ -1,0 +1,18 @@
+{
+  "$comment": "Player card badges (ADR 0039). Each badge is a rule over a player's verified reputation; the id is the message key PlayerCard.badges.<id> in apps/web/src/messages/{vi,en}.json. Kinds: matches_played (min confirmed matches), never_missed (no no-show and no late cancel, at least minMatches), punctual_streak and show_up_streak (best streak at least min), fair_play_clean (no upheld report, at least minMatches). Order is display order.",
+  "badges": [
+    { "id": "matches100", "kind": "matches_played", "min": 100 },
+    { "id": "matches50", "kind": "matches_played", "min": 50 },
+    { "id": "matches10", "kind": "matches_played", "min": 10 },
+    { "id": "neverMissed", "kind": "never_missed", "minMatches": 10 },
+    { "id": "punctual20", "kind": "punctual_streak", "min": 20 },
+    { "id": "punctual5", "kind": "punctual_streak", "min": 5 },
+    { "id": "reliable25", "kind": "show_up_streak", "min": 25 },
+    { "id": "fairPlay20", "kind": "fair_play_clean", "minMatches": 20 }
+  ],
+  "supersedes": {
+    "matches100": ["matches50", "matches10"],
+    "matches50": ["matches10"],
+    "punctual20": ["punctual5"]
+  }
+}

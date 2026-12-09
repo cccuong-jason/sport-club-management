@@ -43,6 +43,7 @@ supersedes the old one and update the old one's status line.
 | 0036 | [Crawl coverage, change detection on re-crawls, and social targets in the registry](0036-crawl-coverage-change-detection-and-social-registry.md) | Accepted |
 | 0037 | [Geocoding without Google, and venue entity resolution with a measured quality bar](0037-geocoding-and-entity-resolution.md) | Accepted |
 | 0038 | [Dataset sources: OSM from Geofabrik's extract, discovery from Common Crawl](0038-dataset-sources-osm-extract-and-common-crawl.md) | Accepted |
+| 0039 | [Player card: reputation first, team skill from results, abuse-resistant peer ratings](0039-player-card-and-peer-ratings.md) | Accepted |
 
 Template:
 

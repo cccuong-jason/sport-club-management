@@ -428,6 +428,14 @@ describe('core job handlers', () => {
       blobMarksCleared: 0,
       jobKeysDeleted: 0,
     })
+    expect(await h.player_stats_refresh(ctx)).toEqual({
+      rostersAutoConfirmed: 0,
+      matchesApplied: 0,
+      matchesNotEligible: 0,
+      players: 0,
+      attributes: 0,
+      percentilesChanged: 0,
+    })
   })
 })
 

@@ -236,6 +236,22 @@ export const NOTIFICATION_RULES: { [C in DomainEventCode]: NotificationRule<C> }
       }
     },
   }),
+  // Both rosters of a played match confirmed (ADR 0039): one invite per participant.
+  'player.rating_invite': rule({
+    code: 'player.rating_invite',
+    category: 'matches',
+    type: 'info',
+    recipients: [{ kind: 'user_param', clubParam: 'clubId', userParam: 'userId' }],
+    excludeActor: false,
+    timeCritical: never,
+    digestible: false,
+    expiresAt: (p) => new Date(p.ratingClosesAt),
+    messageKey: () => 'playerRatingInvite',
+    params: (p, club, names) => ({
+      ...matchParams(p, club, names),
+      ratingClosesAt: p.ratingClosesAt,
+    }),
+  }),
 }
 
 export function ruleFor<C extends DomainEventCode>(code: C): NotificationRule<C> {
@@ -258,5 +274,6 @@ export const RULE_MESSAGE_KEYS = [
   'obligationOverdue',
   'settlementOverdueDebtor',
   'settlementOverdueCreditor',
+  'playerRatingInvite',
   'digest',
 ] as const

@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import * as crawlRegistrySchema from '../src/db/crawl-registry-schema'
 import * as crawlCoverageSchema from '../src/db/crawl-coverage-schema'
 import * as venueResolutionSchema from '../src/db/venue-resolution-schema'
+import * as playerCardSchema from '../src/db/player-card-schema'
 import * as crawlerSchema from '../src/db/crawler-schema'
 import * as inquiryAgentSchema from '../src/db/inquiry-agent-schema'
 import * as socialSchema from '../src/db/social-schema'
@@ -48,6 +49,7 @@ const modules = [
   crawlRegistrySchema,
   crawlCoverageSchema,
   venueResolutionSchema,
+  playerCardSchema,
 ]
 const exported = modules.flatMap((mod) => Object.values(mod) as unknown[])
 const tables = [...new Set(exported.filter((x): x is PgTable => is(x, PgTable)))]

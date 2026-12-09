@@ -58,6 +58,8 @@ export const CHANNEL_POLICY: Record<(typeof RULE_MESSAGE_KEYS)[number], KeyPolic
   // Club-to-club money past due (ADR 0031): admins act within days, no SMS cost.
   settlementOverdueDebtor: normal,
   settlementOverdueCreditor: normal,
+  // An invitation, open for 72 h: never worth an SMS.
+  playerRatingInvite: low,
   digest: low,
 }
 

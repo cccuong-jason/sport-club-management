@@ -174,6 +174,16 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: true,
     catchUp: true,
   },
+  // Player card (ADR 0039): auto-confirm due rosters, drain the stats queue (reputations,
+  // skills, peer-rating aggregation), refresh province percentiles.
+  player_stats_refresh: {
+    name: 'player_stats_refresh',
+    cron: '*/5 * * * *',
+    staleAfterSeconds: 30 * MINUTE,
+    leaseTtlSeconds: 10 * MINUTE,
+    logNoop: false,
+    catchUp: false,
+  },
 }
 
 export const JOB_NAMES = JobName.options

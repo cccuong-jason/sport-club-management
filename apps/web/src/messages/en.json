@@ -237,7 +237,8 @@
       "obligationOverdue": "A payment of {amount} is overdue",
       "settlementOverdueDebtor": "Your club's payment of {amount} to {club} is overdue",
       "settlementOverdueCreditor": "{club} has not paid {amount} it owes your club, and it is overdue",
-      "digest": "{count, plural, one {# new update} other {# new updates}}{category, select, matches { about matches} payments { about payments} reminders { (reminders)} venues { about venues} club { from your club} other {}}"
+      "digest": "{count, plural, one {# new update} other {# new updates}}{category, select, matches { about matches} payments { about payments} reminders { (reminders)} venues { about venues} club { from your club} other {}}",
+      "playerRatingInvite": "Rate up to 3 opponents from your match against {opponent} at {venue} before the rating window closes"
     }
   },
   "Sports": {
@@ -670,6 +671,130 @@
   "VenueClaim": {
     "codeMessage": {
       "v1": "Your code to manage {venueName}: {code}. It expires in {minutes} minutes. Do not share it with anyone."
+    }
+  },
+  "PlayerCard": {
+    "title": "Player card",
+    "consent": {
+      "title": "Your player card",
+      "intro": "Your card shows how reliable you are and, where it is a strength, how you play. Please read what we do with your data before you create it.",
+      "dataCollected": "We record the matches your captains confirmed you played, missed or cancelled late, fair-play reports that were upheld, your match results, and the 1 to 5 ratings other players give you after a match.",
+      "ratings": "Ratings are personal data. The people who rate you stay anonymous: you see averages only once at least 3 people rated you, and weak attributes are never shown publicly.",
+      "visibility": "Your card is private. Only you decide whether to share it, and you can hide it again at any time.",
+      "rights": "You can download your data or delete your card at any time. When you delete it, the ratings you gave others remain only as anonymous totals.",
+      "legalBasis": "We process this data with your consent, under the Personal Data Protection Law and Decree 13/2023/ND-CP.",
+      "accept": "I agree, create my card",
+      "version": "Terms version {version}"
+    },
+    "visibility": {
+      "private": "Private",
+      "public": "Public",
+      "publish": "Share my card",
+      "hide": "Hide my card",
+      "rotate": "Create a new link"
+    },
+    "positions": {
+      "GK": "Goalkeeper",
+      "DEF": "Defender",
+      "MID": "Midfielder",
+      "FWD": "Forward"
+    },
+    "foot": {
+      "left": "Left foot",
+      "right": "Right foot",
+      "both": "Both feet"
+    },
+    "attributes": {
+      "pace": "Pace",
+      "shooting": "Shooting",
+      "passing": "Passing",
+      "dribbling": "Dribbling",
+      "defending": "Defending",
+      "stamina": "Stamina"
+    },
+    "reputation": {
+      "matchesPlayed": "{count, plural, one {# confirmed match} other {# confirmed matches}}",
+      "showUpRate": "Shows up {percent}% of the time",
+      "noShows": "{count, plural, =0 {No no-shows} one {# no-show} other {# no-shows}}",
+      "lateCancels": "{count, plural, =0 {No late cancellations} one {# late cancellation} other {# late cancellations}}",
+      "fairPlayUpheld": "{count, plural, =0 {No upheld fair-play reports} one {# upheld fair-play report} other {# upheld fair-play reports}}",
+      "memberSince": "Member since {date}",
+      "lowSample": "Only a few matches so far",
+      "showUpStreak": "{count, plural, one {# match in a row} other {# matches in a row}} without missing",
+      "punctualStreak": "On time for {count, plural, one {# match} other {# matches}} in a row"
+    },
+    "level": {
+      "band": "Level {band}",
+      "provisional": "Provisional: a few more confirmed results are needed",
+      "private": "Only you can see your level"
+    },
+    "strengths": {
+      "title": "Strengths",
+      "evidence": "from {ratings, plural, one {# rating} other {# ratings}} by {teams, plural, one {# team} other {# teams}}",
+      "notEnough": "Not enough ratings yet ({ratings})"
+    },
+    "badges": {
+      "matches100": "100 matches",
+      "matches50": "50 matches",
+      "matches10": "10 matches",
+      "neverMissed": "Never missed a match",
+      "punctual20": "On time 20 matches in a row",
+      "punctual5": "On time 5 matches in a row",
+      "reliable25": "Showed up 25 matches in a row",
+      "fairPlay20": "Clean fair-play record"
+    },
+    "og": {
+      "title": "{name}: player card",
+      "description": "{matches, plural, one {# confirmed match} other {# confirmed matches}}"
+    },
+    "roster": {
+      "title": "Roster",
+      "attendance": {
+        "played": "Played",
+        "no_show": "No-show",
+        "late_cancel": "Late cancellation"
+      },
+      "status": {
+        "submitted": "Waiting for the other team",
+        "disputed": "Disputed",
+        "confirmed": "Confirmed"
+      },
+      "disputeReasons": {
+        "player_not_present": "A listed player was not there",
+        "player_missing": "A player who was there is missing",
+        "wrong_attendance": "Attendance is wrong",
+        "other": "Something else is wrong"
+      },
+      "confirm": "Confirm their roster",
+      "dispute": "Dispute their roster",
+      "autoConfirm": "Confirms itself on {date} unless disputed"
+    },
+    "ratings": {
+      "title": "Rate players",
+      "closesAt": "Open until {date}",
+      "opponentsLeft": "{count, plural, =0 {No opponents left to rate} one {# opponent left to rate} other {# opponents left to rate}}",
+      "anonymous": "Your rating is anonymous to the player you rate."
+    },
+    "conduct": {
+      "reasons": {
+        "violent_conduct": "Violent conduct",
+        "abusive_language": "Abusive language",
+        "unsporting_behaviour": "Unsporting behaviour",
+        "cheating": "Cheating"
+      },
+      "status": {
+        "open": "Open",
+        "upheld": "Upheld",
+        "rejected": "Rejected"
+      },
+      "report": "Report unfair play",
+      "accept": "Accept this report"
+    },
+    "data": {
+      "export": "Download my data",
+      "deleteTitle": "Delete my card",
+      "deleteBody": "Your card, your numbers and the ratings you received are deleted. Ratings you gave others remain only as anonymous totals. This cannot be undone.",
+      "deleteConfirm": "Delete my card"
     }
   }
 }
