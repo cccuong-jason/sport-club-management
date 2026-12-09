@@ -58,6 +58,27 @@ describe('deriveVenueStatus', () => {
       'phone_unreachable',
     ])
   })
+  test('a closed fact flags on its own only when a verifying source states it (ADR 0040)', () => {
+    const closed = (over: object) =>
+      deriveVenueStatus({ ...base, statusFact: { value: 'closed', confidence: 0.9, ...over } }, NOW)
+    expect(closed({ verifying: false }).status).toBe('unverified')
+    expect(closed({ verifying: true }).reasons).toEqual(['reported_closed'])
+    // Left out (callers outside computeVenueTruth): counts as verifying.
+    expect(closed({}).reasons).toEqual(['reported_closed'])
+  })
+  test('the closure-hint rule flags on its own, alongside other reasons', () => {
+    expect(deriveVenueStatus({ ...base, closureHints: true }, NOW)).toEqual({
+      status: 'possibly_closed',
+      reasons: ['closure_hints'],
+    })
+    expect(
+      deriveVenueStatus(
+        { ...base, closureHints: true, phoneUnreachableCount: 9, lastVerifyingAt: daysAgo(1) },
+        NOW,
+      ).reasons,
+    ).toEqual(['closure_hints', 'phone_unreachable'])
+    expect(deriveVenueStatus({ ...base, closureHints: false }, NOW).status).toBe('unverified')
+  })
   test('no activity for a year', () => {
     expect(deriveVenueStatus({ ...base, lastActivityAt: daysAgo(400) }, NOW).reasons).toEqual([
       'no_recent_activity',

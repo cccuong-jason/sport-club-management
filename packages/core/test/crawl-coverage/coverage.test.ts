@@ -93,9 +93,23 @@ describe('venueCoverage', () => {
       hasHours: false,
       photoCount: 0,
       venueStatus: 'unverified',
+      nameSource: 'observed',
       sourceCount: 0,
       sources: [],
     })
+  })
+
+  test('a venue named by a generated label is counted apart (ADR 0040)', () => {
+    expect(venueCoverage(input({ nameSource: 'generated' }), classifier).nameSource).toBe(
+      'generated',
+    )
+    const rows = [
+      venueCoverage(input({ nameSource: 'generated' }), classifier),
+      venueCoverage({ ...input(), venueId: 'v2' }, classifier),
+    ]
+    const agg = aggregateCoverage(rows)
+    const all = agg.stats.find((s) => s.provinceId === '*' && s.sourceLabel === '*')!
+    expect(all).toMatchObject({ venues: 2, generatedNames: 1 })
   })
 
   test('facts, province by address, sources and what each gave', () => {
@@ -197,6 +211,7 @@ describe('aggregateCoverage', () => {
     hasHours: false,
     photoCount: 0,
     venueStatus: 'unverified',
+    nameSource: 'observed',
     sourceCount: 0,
     sources: [],
     ...over,

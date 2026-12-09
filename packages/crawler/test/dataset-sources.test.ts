@@ -126,7 +126,7 @@ describe('buildSources: dataset rows', () => {
     await writeFile(
       join(cache, `venues-${md5}.json`),
       JSON.stringify({
-        format: 'osm-extract-venues-v1',
+        format: 'osm-extract-venues-v2',
         version: '2026-12-07T21:21:35Z',
         md5,
         sourceUrl: 'https://download.geofabrik.de/asia/vietnam-261207.osm.pbf',

@@ -129,3 +129,21 @@ describe('buildVenueSearchRow', () => {
     expect(buildVenueSearchRow({ ...venue, confidence: -1 }, [])!.row.confidence).toBe(0)
   })
 })
+
+describe('unnamed venues (ADR 0040)', () => {
+  const label = { key: 'nearStreet' as const, params: { place: 'Lotus  Street' } }
+
+  test('the label is carried and the place makes the venue findable', () => {
+    const built = buildVenueSearchRow({ ...venue, name: '', nameLabel: label }, [])!
+    expect(built.row).toMatchObject({ name: '', nameLabel: label, nameSearch: 'lotus street' })
+  })
+
+  test('a named venue has no label and is found by its name', () => {
+    const built = buildVenueSearchRow(venue, [])!
+    expect(built.row.nameLabel).toBeNull()
+    expect(built.row.nameSearch).toBe('alpha arena')
+    expect(buildVenueSearchRow({ ...venue, name: '', nameLabel: null }, [])!.row.nameSearch).toBe(
+      '',
+    )
+  })
+})

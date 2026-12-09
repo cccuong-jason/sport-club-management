@@ -253,7 +253,11 @@ describe('OSM extract source (ADR 0038)', () => {
   test('real runs post candidates with ODbL attribution and record vanished objects as not_seen', async () => {
     const cache = await seedExtractCache()
     try {
-      const posted: { sourceRef: string; observations: { field: string }[] }[] = []
+      const posted: {
+        sourceRef: string
+        observations: { field: string }[]
+        nameLabel?: unknown
+      }[] = []
       const ingest: FetchLike = async (_url, init) => {
         posted.push(JSON.parse(String(init?.body)))
         return Response.json({ venueId: `v${posted.length}`, outcome: 'created' })
@@ -274,9 +278,19 @@ describe('OSM extract source (ADR 0038)', () => {
         dryRun: false,
       })
       const one = await runUntilFinished(rt, first.id, { timeoutMs: 45_000, pollMs: 100 })
-      expect(one).toMatchObject({ status: 'succeeded', candidates: 1, emitted: 1 })
-      expect(one.reasons).toMatchObject({ unnamed: 1, osm_venues: 2, osm_first_seen: 2 })
-      expect(posted.map((p) => p.sourceRef)).toEqual(['way/101'])
+      expect(one).toMatchObject({ status: 'succeeded', candidates: 2, emitted: 2 })
+      expect(one.reasons).toMatchObject({
+        osm_venues: 2,
+        osm_first_seen: 2,
+        osm_generated_names: 1,
+        osm_generated_near_street: 1,
+      })
+      expect(one.reasons).not.toHaveProperty('unnamed')
+      expect(posted.map((p) => p.sourceRef).sort()).toEqual(['way/101', 'way/102'])
+      // The unnamed pitch is published with a generated label, never as a name observation.
+      const unnamed = posted.find((p) => p.sourceRef === 'way/102')!
+      expect(unnamed.nameLabel).toEqual({ key: 'nearStreet', params: { place: 'Lotus Street' } })
+      expect(unnamed.observations.map((o) => o.field)).not.toContain('name')
 
       // Next week's extract: way/101 is gone from OpenStreetMap.
       await seedExtractCache('osm_extract', EXTRACT_VENUES.slice(1), {
@@ -292,7 +306,8 @@ describe('OSM extract source (ADR 0038)', () => {
         force: true,
       })
       const two = await runUntilFinished(rt, second.id, { timeoutMs: 45_000, pollMs: 100 })
-      expect(two).toMatchObject({ status: 'succeeded', candidates: 0 })
+      // The unnamed way/102 is still listed and published again (its label unchanged).
+      expect(two).toMatchObject({ status: 'succeeded', candidates: 1 })
       expect(two.reasons).toMatchObject({ not_seen: 1 })
       const items = await listCrawlSourceItems(rt.db, 'osm_extract', 'ha-noi')
       expect(items.map((i) => [i.itemRef, i.status])).toEqual([
@@ -326,10 +341,10 @@ describe('OSM extract source (ADR 0038)', () => {
       const report = JSON.parse(text.slice(0, text.indexOf('\n}\n') + 2)) as Report
       expect(report.area).toBe('ha-noi,da-nang')
       expect(report.runs.map((r) => [r.area, r.candidates])).toEqual([
-        ['ha-noi', 1],
+        ['ha-noi', 2],
         ['da-nang', 1],
       ])
-      expect(report.totals.merge).toMatchObject({ created: 2 })
+      expect(report.totals.merge).toMatchObject({ created: 3 })
       expect(err.join('')).toMatch(/da-nang\/osm_extract\s+succeeded/)
       expect(err.join('')).toContain('"datasetCache":true')
     } finally {

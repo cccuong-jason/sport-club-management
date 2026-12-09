@@ -1,4 +1,5 @@
 import { observationInput, type VenueCandidate } from '@scm/contract'
+import { sha256Hex } from '../candidates'
 import type { ExtractedPage, ExtractedVenue } from '../extract/types'
 import { pageToCandidates } from '../extract/to-candidates'
 import { SIGNAL_CONFIDENCE } from '../signals'
@@ -59,6 +60,19 @@ function withOpening(c: VenueCandidate, item: SocialItem): VenueCandidate {
   return o.success ? { ...c, observations: [...c.observations, o.data] } : c
 }
 
+/**
+ * The identity of a post's text (ADR 0040): sha256 of the folded text with whitespace
+ * collapsed. The same announcement copied into two groups has one hash, so venue truth and the
+ * closure rule count it as one witness; null for an item without text.
+ */
+export function textEvidenceHash(text: string): string | null {
+  const t = fold(text).replace(/\s+/g, ' ').trim()
+  return t ? sha256Hex(t) : null
+}
+
+const withEvidence = (c: VenueCandidate, hash: string | null): VenueCandidate =>
+  hash ? { ...c, observations: c.observations.map((o) => ({ ...o, evidenceHash: hash })) } : c
+
 export function socialDocumentToCandidates(doc: StoredDocument): MapResult {
   const out: MapResult = { candidates: [], followUps: [], skipped: [] }
   let parsed: SocialDocument
@@ -81,7 +95,8 @@ export function socialDocumentToCandidates(doc: StoredDocument): MapResult {
       item.text,
     )
     out.skipped.push(...mapped.skipped)
-    out.candidates.push(...mapped.candidates.map((c) => withOpening(c, item)))
+    const hash = textEvidenceHash(item.text)
+    out.candidates.push(...mapped.candidates.map((c) => withEvidence(withOpening(c, item), hash)))
   }
   return out
 }

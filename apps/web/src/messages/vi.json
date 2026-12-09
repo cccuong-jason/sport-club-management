@@ -234,6 +234,7 @@
       "matchStartingSoon": "Trận với {opponent} tại {venue} bắt đầu sau 3 giờ",
       "matchResultConfirmationDue": "Hãy xác nhận kết quả trận với {opponent}",
       "venueStatusChanged": "{venue}: {to, select, verified {đã được xác minh} multi_source {được nhiều nguồn xác nhận} possibly_closed {có thể đã đóng cửa} owner_claimed {đã được chủ sân xác nhận} other {trạng thái đã thay đổi}}",
+      "venueUnnamedStatusChanged": "{labelKey, select, inLocality {Sân bóng ở {place}} other {Sân bóng gần {place}}}: {to, select, verified {đã được xác minh} multi_source {được nhiều nguồn xác nhận} possibly_closed {có thể đã đóng cửa} owner_claimed {đã được chủ sân xác nhận} other {trạng thái đã thay đổi}}",
       "obligationOverdue": "Khoản {amount} đã quá hạn",
       "settlementOverdueDebtor": "Đội của bạn còn nợ {club} khoản {amount} đã quá hạn",
       "settlementOverdueCreditor": "{club} còn nợ đội của bạn khoản {amount} đã quá hạn",
@@ -671,6 +672,13 @@
   "VenueClaim": {
     "codeMessage": {
       "v1": "Mã xác nhận quyền quản lý {venueName}: {code}. Mã có hiệu lực trong {minutes} phút. Không chia sẻ mã này với ai."
+    }
+  },
+  "VenueName": {
+    "generated": {
+      "nearStreet": "Sân bóng gần {place}",
+      "nearLandmark": "Sân bóng gần {place}",
+      "inLocality": "Sân bóng ở {place}"
     }
   },
   "PlayerCard": {

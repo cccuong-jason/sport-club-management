@@ -116,6 +116,51 @@ describe('computeVenueTruth', () => {
     ).toBe('owner_claimed')
   })
 
+  test('crawled pages saying closed are hints, not a status (ADR 0040)', () => {
+    const base = [obs({ field: 'name', value: 'Alpha' })]
+    const page = obs({
+      field: 'status',
+      value: 'closed',
+      source: 'web_page',
+      sourceRef: 'https://news.example.com/a',
+      observedAt: daysAgo(1),
+    })
+    const one = computeVenueTruth([...base, page], { phoneUnreachableCount: 0 }, NOW)
+    expect(one.reasons).not.toContain('reported_closed')
+    const two = computeVenueTruth(
+      [
+        ...base,
+        page,
+        obs({
+          field: 'status',
+          value: 'closed',
+          source: 'web_page',
+          sourceRef: 'https://other.example.org/b',
+          observedAt: daysAgo(2),
+        }),
+      ],
+      { phoneUnreachableCount: 0 },
+      NOW,
+    )
+    // Two independent pages: still hints. The closure rule decides (window, contradictions).
+    expect(two.reasons).not.toContain('reported_closed')
+    expect(
+      computeVenueTruth(base, { phoneUnreachableCount: 0, closureHints: true }, NOW),
+    ).toMatchObject({ status: 'possibly_closed', reasons: ['closure_hints'] })
+  })
+
+  test('several verifying sources stating closed: the newest is compared', () => {
+    const base = [obs({ field: 'name', value: 'Alpha' })]
+    const status = (value: string, source: 'operator' | 'zalo_inquiry', days: number) =>
+      obs({ field: 'status', value, source, sourceRef: `task:${days}`, observedAt: daysAgo(days) })
+    const closed = computeVenueTruth(
+      [...base, status('closed', 'operator', 9), status('closed', 'zalo_inquiry', 1)],
+      { phoneUnreachableCount: 0 },
+      NOW,
+    )
+    expect(closed.reasons).toContain('reported_closed')
+  })
+
   test('no observations: nothing known', () => {
     expect(computeVenueTruth([], { phoneUnreachableCount: 0 }, NOW)).toMatchObject({
       facts: [],

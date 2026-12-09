@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { observationField, pitchType, sourceKind } from './venue-ingest'
+import {
+  GeneratedNameLabel,
+  observationField,
+  pitchType,
+  sourceKind,
+  VenueNameSource,
+} from './venue-ingest'
 
 /*
  * Venue truth: public read API and the internal (service/operator) API.
@@ -94,9 +100,20 @@ export type VenueListQuery = z.infer<typeof VenueListQuery>
 
 export const LatLng = z.object({ lat: z.number(), lng: z.number() })
 
+/**
+ * The venue's name (ADR 0040): `name` is a source's name when `nameSource` is `observed`. For a
+ * venue nobody named it is empty and clients render `nameLabel` (a `VenueName.generated`
+ * message key with its place) instead.
+ */
+const nameFields = {
+  name: z.string(),
+  nameSource: VenueNameSource,
+  nameLabel: GeneratedNameLabel.nullable(),
+}
+
 export const VenueSummary = z.object({
   slug: VenueSlug,
-  name: z.string(),
+  ...nameFields,
   status: VenueStatus,
   location: LatLng.nullable(),
   /** Present when searching near a point. */
@@ -136,7 +153,7 @@ export type VenueFact = z.infer<typeof VenueFact>
 
 export const VenueDetail = z.object({
   slug: VenueSlug,
-  name: z.string(),
+  ...nameFields,
   status: VenueStatus,
   location: LatLng.nullable(),
   confidence: Confidence,

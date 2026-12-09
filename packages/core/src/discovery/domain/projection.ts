@@ -2,6 +2,7 @@ import {
   openingHoursValue,
   pitchType as pitchTypeSchema,
   priceValue,
+  type GeneratedNameLabel,
   type ObservationField,
   type PitchType,
   type VenueStatus,
@@ -15,6 +16,8 @@ export type ProjectionVenue = {
   id: string
   slug: string
   name: string
+  /** Set when nobody named the venue (ADR 0040): `name` is then empty. */
+  nameLabel?: GeneratedNameLabel | null
   status: VenueStatus
   confidence: number
   lat: number | null
@@ -36,6 +39,7 @@ export type VenueSearchRow = {
   venueId: string
   slug: string
   name: string
+  nameLabel: GeneratedNameLabel | null
   nameSearch: string
   lat: number
   lng: number
@@ -146,7 +150,9 @@ export function buildVenueSearchRow(
       venueId: v.id,
       slug: v.slug,
       name: v.name,
-      nameSearch: simplifyText(v.name),
+      nameLabel: v.nameLabel ?? null,
+      // An unnamed venue is found by the place its label names ("near Lotus Street").
+      nameSearch: simplifyText(v.name || v.nameLabel?.params.place || ''),
       lat: v.lat,
       lng: v.lng,
       status: v.status,

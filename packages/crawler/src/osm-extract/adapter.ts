@@ -1,10 +1,12 @@
+import { GeneratedNameLabel } from '@scm/contract'
 import { z } from 'zod'
 import type { Area } from '../area'
 import { candidateBuilder } from '../candidates'
 import { CrawlError } from '../errors'
 import type { SourceItemLedger } from '../items'
+import { parseAddress } from '../normalize/address'
 import type { SourceDefinition } from '../registry'
-import { addOsmTagObservations } from '../sources/osm'
+import { addOsmTagObservations, osmAddress } from '../sources/osm'
 import type { MapResult, RawDocument, SourceAdapter, StoredDocument } from '../sources/types'
 import { boxRadiusM } from './geometry'
 import type { ExtractVenue } from './cluster'
@@ -19,6 +21,12 @@ import { venuesForArea } from './select'
  * longer in the extract, the extract's identity and the ODbL attribution. Every candidate
  * observation points at that document as its evidence, so the licence and attribution travel
  * with each observation.
+ *
+ * Unnamed venues (ADR 0040) are emitted too, under a generated label instead of a name: the
+ * nearest named road, else landmark (anchors.ts), else the ward or district of its own address
+ * tags, else the nearest named village or quarter, else the area itself. The label is a
+ * message key with the place as its parameter; the client renders it. It is never a name
+ * observation, so a real name from any source wins and entity resolution never reads it.
  */
 
 export const OSM_EXTRACT_EXTRACTOR = 'osm-extract-v1'
@@ -54,11 +62,35 @@ export type ExtractAreaDocument = {
     sequence: number | null
     writingProgram: string | null
   }
-  venues: ExtractVenue[]
+  /** Unnamed venues carry the label they were emitted with (ADR 0040). */
+  venues: (ExtractVenue & { label?: GeneratedNameLabel | null })[]
   /** Items of the previous run of this area that the extract no longer holds. */
   notSeen: string[]
   firstSeen: number
   seenAgain: number
+}
+
+/**
+ * The generated label of an unnamed venue (ADR 0040), from the most specific named thing
+ * around it: road, landmark, the ward or district of its address tags, locality, the area.
+ */
+export function generatedLabel(
+  v: Pick<ExtractVenue, 'tags' | 'anchors'>,
+  area: Pick<Area, 'name'>,
+): GeneratedNameLabel | null {
+  const label = (key: GeneratedNameLabel['key'], place: string | null | undefined) => {
+    const parsed = GeneratedNameLabel.safeParse({ key, params: { place: place?.trim() ?? '' } })
+    return parsed.success ? parsed.data : null
+  }
+  const a = v.anchors ?? null
+  if (a?.street) return label('nearStreet', a.street.name)
+  if (a?.landmark) return label('nearLandmark', a.landmark.name)
+  const address = osmAddress(v.tags)
+  const parsed = address ? parseAddress(address) : null
+  const own = parsed?.ward ?? parsed?.district ?? v.tags['addr:subdistrict'] ?? null
+  if (own) return label('inLocality', own)
+  if (a?.locality) return label('inLocality', a.locality.name)
+  return label('inLocality', area.name)
 }
 
 export function areaDocument(
@@ -83,7 +115,7 @@ export function areaDocument(
       sequence: prepared.header.sequence,
       writingProgram: prepared.header.writingProgram,
     },
-    venues,
+    venues: venues.map((v) => (v.name ? v : { ...v, label: generatedLabel(v, area) })),
     notSeen: diff.notSeen,
     firstSeen: diff.firstSeen,
     seenAgain: diff.seenAgain,
@@ -107,7 +139,9 @@ export function mapExtractDocument(doc: StoredDocument): MapResult {
   for (const v of body.venues) {
     // Pitches drawn separately but read as one venue.
     for (let i = v.centre ? 0 : 1; i < v.members.length; i++) out.skipped.push('pitch_merged')
-    if (!v.name) {
+    const label = v.name ? null : GeneratedNameLabel.safeParse(v.label).data
+    if (!v.name && !label) {
+      // A document written before ADR 0040, or a venue nothing named lies near.
       out.skipped.push('unnamed')
       continue
     }
@@ -120,8 +154,9 @@ export function mapExtractDocument(doc: StoredDocument): MapResult {
       // The extract says the venue is there as of its own date (an object nobody edited for
       // years is still there); the object's last edit is older and would age it out.
       observedAt: body.extract.version,
+      nameLabel: label,
     })
-    b.add('name', v.name, { confidence: v.tags.name ? 0.9 : 0.6 })
+    if (v.name) b.add('name', v.name, { confidence: v.tags.name ? 0.9 : 0.6 })
     const areaMapped = v.geometry.areaM2 !== null
     b.add(
       'location',
@@ -196,9 +231,15 @@ export function osmExtractAdapter(def: SourceDefinition, deps: OsmExtractDeps): 
         publishedAt: prepared.version,
       }
       const named = venues.filter((v) => v.name !== null).length
+      const labelled = body.venues.filter((v) => v.label)
       const stats = {
         osm_venues: venues.length,
         osm_named_venues: named,
+        // Unnamed venues emitted under a generated label, by what the label points at.
+        osm_generated_names: labelled.length,
+        osm_generated_near_street: labelled.filter((v) => v.label!.key === 'nearStreet').length,
+        osm_generated_near_landmark: labelled.filter((v) => v.label!.key === 'nearLandmark').length,
+        osm_generated_in_locality: labelled.filter((v) => v.label!.key === 'inLocality').length,
         osm_pitches: venues.reduce((n, v) => n + v.members.length, 0),
         osm_first_seen: diff.firstSeen.length,
         osm_seen_again: diff.seenAgain.length,

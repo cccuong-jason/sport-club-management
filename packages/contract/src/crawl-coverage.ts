@@ -49,6 +49,11 @@ export const CoverageCounts = z.object({
   /** Placed in their province by the address, or by the pin. */
   placedByAddress: Count,
   placedByLocation: Count,
+  /**
+   * Venues no source named, shown under a generated label (ADR 0040). Per source: the venues
+   * this source knows that still have no name.
+   */
+  generatedNames: Count.default(0),
 })
 export type CoverageCounts = z.input<typeof CoverageCounts>
 

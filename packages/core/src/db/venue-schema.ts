@@ -85,6 +85,14 @@ export const venues = pgTable(
     displayName: text('display_name').notNull(),
     /** normalizeVenueName(displayName), for matching. */
     nameKey: text('name_key').notNull().default(''),
+    /**
+     * Where displayName comes from (ADR 0040): `observed` (a source's name) or `generated`
+     * (nobody named the venue: displayName is empty and nameLabel holds the label). A cache
+     * like displayName, recomputed from observations and the references' labels.
+     */
+    nameSource: text('name_source').notNull().default('observed'),
+    /** The generated label `{key, params}` (contract GeneratedNameLabel); set iff generated. */
+    nameLabel: jsonb('name_label'),
     /** Cache of the `location` fact. */
     location: geographyPoint('location'),
     status: venueStatusEnum('status').notNull().default('unverified'),
@@ -118,6 +126,12 @@ export const venues = pgTable(
     check('venues_confidence_ck', sql`${t.confidence} >= 0 and ${t.confidence} <= 1`),
     check('venues_demand_ck', sql`${t.demandWeight} > 0`),
     check('venues_unreachable_ck', sql`${t.phoneUnreachableCount} >= 0`),
+    check('venues_name_source_ck', sql`${t.nameSource} in ('observed', 'generated')`),
+    check(
+      'venues_name_label_ck',
+      sql`(${t.nameSource} = 'generated') = (${t.nameLabel} is not null)
+        and (${t.nameSource} = 'observed' or ${t.displayName} = '')`,
+    ),
   ],
 )
 
@@ -134,6 +148,11 @@ export const venueSources = pgTable(
     sourceFamily: text('source_family').notNull(),
     firstSeenAt: createdAt(),
     lastFetchedAt: tstz('last_fetched_at').notNull(),
+    /**
+     * The generated label this reference gave an unnamed venue (ADR 0040), as of its latest
+     * candidate; null once the reference names the venue (or never had a label).
+     */
+    nameLabel: jsonb('name_label'),
   },
   (t) => [
     unique('venue_sources_source_ref_key').on(t.source, t.sourceRef),

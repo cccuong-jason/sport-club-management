@@ -178,6 +178,29 @@ describe('matchCandidate', () => {
     ).toEqual({ lat: 1, lng: 2, accuracyM: null, method: undefined, level: undefined })
   })
 
+  test('an unnamed candidate (generated label, ADR 0040) brings no name evidence', () => {
+    expect(
+      toMatchEntity('x', { name: '', aliases: [' '], location: null, phones: [] }).names,
+    ).toEqual([])
+    // Next to a named venue with nothing else in common: never an automatic merge.
+    const near = matchCandidate({ name: '', location: north(20), phones: [] }, [
+      venue('a', 'Hoa Mai'),
+    ])
+    expect(near.outcome).not.toBe('match')
+    expect(near.scores[0]!.nameSimilarity).toBe(0)
+    // Two unnamed objects side by side are not merged on position alone.
+    expect(
+      matchCandidate({ name: '', location: north(10), phones: [] }, [venue('b', '')]).outcome,
+    ).not.toBe('match')
+    // A shared phone at 20 m makes it a strong pair, but without a name it is held for an
+    // operator rather than merged (the name term is neutral, not positive).
+    expect(
+      matchCandidate({ name: '', location: north(20), phones: ['+84901234567'] }, [
+        venue('a', 'Hoa Mai', BASE, ['+84901234567']),
+      ]),
+    ).toMatchObject({ outcome: 'ambiguous', venueIds: ['a'], scores: [{ band: 'review' }] })
+  })
+
   test('the default judge never decides', async () => {
     await expect(
       undecidedJudge.judge({

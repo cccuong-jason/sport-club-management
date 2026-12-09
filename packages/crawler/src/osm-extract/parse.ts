@@ -1,4 +1,14 @@
 import { readOsmPbf, type OsmPbfBlock, type OsmPbfInfo } from '@osmix/pbf'
+import {
+  anchorKindOf,
+  anchorName,
+  anchorsNear,
+  DEFAULT_ANCHOR_OPTIONS,
+  type AnchorContext,
+  type AnchorOptions,
+  type NamedLine,
+  type NamedPoint,
+} from './anchors'
 import { combine, ringGeometry, type Box, type Geometry, type Point } from './geometry'
 import { classify, DEFAULT_NAME_PHRASES, type NamePhrases, type OsmTags } from './tags'
 
@@ -15,6 +25,10 @@ import { classify, DEFAULT_NAME_PHRASES, type NamePhrases, type OsmTags } from '
  * A pass stops reading once it is past the element types it needs (extracts are sorted by
  * type, then id: `Sort.Type_then_ID`). On the 335 MB Vietnam extract one pass takes about
  * 7 seconds and 250 MB of memory. Editor identities (user, uid, changeset) are never read.
+ *
+ * Anchors (ADR 0040, anchors.ts): pass 1 also keeps named roads, landmarks and localities;
+ * pass 2 reads the coordinates of their nodes into typed arrays (a few million ids: a JS Set
+ * would cost hundreds of MB); only those within reach of a football object are returned.
  */
 
 export type ElementType = 'node' | 'way' | 'relation'
@@ -46,9 +60,17 @@ export type ParseStats = {
   relations: number
   /** Matched ways or relations whose nodes the extract does not hold (clipped at its edge). */
   missingGeometry: number
+  /** Anchors kept (within reach of a football object): road pieces, landmarks, localities. */
+  anchors?: { streets: number; landmarks: number; localities: number }
 }
 
-export type ParsedExtract = { header: ExtractHeader; features: ExtractFeature[]; stats: ParseStats }
+export type ParsedExtract = {
+  header: ExtractHeader
+  features: ExtractFeature[]
+  stats: ParseStats
+  /** Named things near the football objects, for generated labels (ADR 0040). */
+  anchors: AnchorContext
+}
 
 /** Bytes of the extract, opened once per pass. */
 export type ExtractOpener = () => AsyncIterable<Uint8Array> | ReadableStream<Uint8Array>
@@ -191,16 +213,95 @@ async function pass(open: ExtractOpener, visit: Visitor, sorted: boolean) {
 }
 
 /** Cheap pre-check: only elements with one of these keys can match. */
-const MAY_MATCH = (tags: () => OsmTags) => {
-  const t = tags()
-  return t.leisure === 'pitch' || t.leisure === 'sports_centre' ? t : null
+const MAY_MATCH = (t: OsmTags) =>
+  t.leisure === 'pitch' || t.leisure === 'sports_centre' ? t : null
+
+/** Node ids of anchor ways, then their coordinates: sorted typed arrays, not a Set. */
+class NodeTable {
+  private ids = new Float64Array(1 << 16)
+  private n = 0
+  lat = new Float64Array(0)
+  lng = new Float64Array(0)
+  private last = -1
+  private cursor = 0
+  add(id: number) {
+    if (this.n === this.ids.length) {
+      const next = new Float64Array(this.ids.length * 2)
+      next.set(this.ids)
+      this.ids = next
+    }
+    this.ids[this.n++] = id
+  }
+  /** Sorts and de-duplicates the ids; coordinates start as NaN (not found). */
+  seal() {
+    const sorted = this.ids.subarray(0, this.n).sort()
+    let m = 0
+    for (let i = 0; i < sorted.length; i++)
+      if (i === 0 || sorted[i] !== sorted[m - 1]) sorted[m++] = sorted[i]!
+    this.ids = sorted.slice(0, m)
+    this.n = m
+    this.lat = new Float64Array(m).fill(Number.NaN)
+    this.lng = new Float64Array(m).fill(Number.NaN)
+  }
+  get size() {
+    return this.n
+  }
+  indexOf(id: number): number {
+    // Nodes arrive in ascending id order in a sorted extract: walk a cursor, else bisect.
+    if (id >= this.last) {
+      while (this.cursor < this.n && this.ids[this.cursor]! < id) this.cursor++
+      this.last = id
+      return this.cursor < this.n && this.ids[this.cursor] === id ? this.cursor : -1
+    }
+    let lo = 0
+    let hi = this.n - 1
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1
+      const v = this.ids[mid]!
+      if (v === id) return mid
+      if (v < id) lo = mid + 1
+      else hi = mid - 1
+    }
+    return -1
+  }
+  set(id: number, lat: number, lng: number) {
+    const i = this.indexOf(id)
+    if (i >= 0) {
+      this.lat[i] = lat
+      this.lng[i] = lng
+    }
+  }
+  point(id: number): Point | null {
+    let lo = 0
+    let hi = this.n - 1
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1
+      const v = this.ids[mid]!
+      if (v === id) {
+        const lat = this.lat[mid]!
+        return Number.isNaN(lat) ? null : { lat, lng: this.lng[mid]! }
+      }
+      if (v < id) lo = mid + 1
+      else hi = mid - 1
+    }
+    return null
+  }
+}
+
+type AnchorWay = {
+  id: number
+  name: string
+  kind: 'street' | 'landmark'
+  start: number
+  end: number
 }
 
 export async function parseExtract(
   open: ExtractOpener,
-  opts: { phrases?: NamePhrases } = {},
+  opts: { phrases?: NamePhrases; anchors?: AnchorOptions | false } = {},
 ): Promise<ParsedExtract> {
   const phrases = opts.phrases ?? DEFAULT_NAME_PHRASES
+  const anchorOpts = opts.anchors === false ? null : (opts.anchors ?? DEFAULT_ANCHOR_OPTIONS)
   const head = await readOsmPbf(open())
   await head.blocks.return(undefined)
   const h = head.header
@@ -220,14 +321,27 @@ export async function parseExtract(
   const ways: PendingWay[] = []
   const relations: PendingRelation[] = []
   const stats: ParseStats = { passes: 1, nodes: 0, ways: 0, relations: 0, missingGeometry: 0 }
+  const pointAnchors: (NamedPoint & { kind: 'landmark' | 'locality' })[] = []
+  const anchorWays: AnchorWay[] = []
+  const anchorRefs: number[] = []
+  const anchorNodes = new NodeTable()
+
+  const anchorOf = (t: OsmTags) => (anchorOpts && t.name ? anchorKindOf(t) : null)
 
   const seen = await pass(
     open,
     {
       node(id, lat, lng, tagsFn, ts) {
-        const tags = MAY_MATCH(tagsFn)
+        const all = tagsFn()
+        const tags = MAY_MATCH(all)
         const c = tags && classify(tags, phrases)
-        if (!tags || !c) return
+        if (!tags || !c) {
+          const kind = anchorOf(all)
+          if (kind === 'landmark' || kind === 'locality') {
+            pointAnchors.push({ kind, ref: `node/${id}`, name: anchorName(all)!, lat, lng })
+          }
+          return
+        }
         features.push({
           ref: `node/${id}`,
           role: c.role,
@@ -243,11 +357,24 @@ export async function parseExtract(
         })
       },
       way(id, refs, tagsFn, ts) {
-        const tags = MAY_MATCH(tagsFn)
-        if (tags && classify(tags, phrases)) ways.push({ id, tags, refs, timestamp: ts() })
+        const all = tagsFn()
+        const tags = MAY_MATCH(all)
+        if (tags && classify(tags, phrases)) {
+          ways.push({ id, tags, refs, timestamp: ts() })
+          return
+        }
+        const kind = anchorOf(all)
+        if (kind === 'street' || kind === 'landmark') {
+          const start = anchorRefs.length
+          for (const r of refs) {
+            anchorRefs.push(r)
+            anchorNodes.add(r)
+          }
+          anchorWays.push({ id, name: anchorName(all)!, kind, start, end: anchorRefs.length })
+        }
       },
       relation(id, members, tagsFn, ts) {
-        const tags = MAY_MATCH(tagsFn)
+        const tags = MAY_MATCH(tagsFn())
         if (!tags || tags.type !== 'multipolygon' || !classify(tags, phrases)) return
         const wayIds = members
           .filter((m) => m.type === 1 && (m.role === 'outer' || m.role === ''))
@@ -261,7 +388,8 @@ export async function parseExtract(
 
   const coords = new Map<number, Point>()
   const memberRefs = new Map<number, number[]>()
-  if (ways.length || relations.length) {
+  anchorNodes.seal()
+  if (ways.length || relations.length || anchorNodes.size) {
     const wanted = new Set<number>(ways.flatMap((w) => w.refs))
     const memberIds = new Set<number>(relations.flatMap((r) => r.wayIds))
     stats.passes++
@@ -270,6 +398,7 @@ export async function parseExtract(
       {
         node(id, lat, lng) {
           if (wanted.has(id)) coords.set(id, { lat, lng })
+          anchorNodes.set(id, lat, lng)
         },
         ...(memberIds.size
           ? {
@@ -334,7 +463,45 @@ export async function parseExtract(
     push('relation', r.id, r.tags, combine(parts), r.timestamp)
   }
   features.sort((a, b) => compareRefs(a.ref, b.ref))
-  return { header, features, stats }
+
+  // Anchors within reach of a football object, for the labels of unnamed venues.
+  const streets: NamedLine[] = []
+  const landmarks: NamedPoint[] = []
+  for (const w of anchorWays) {
+    const points: Point[] = []
+    for (let i = w.start; i < w.end; i++) {
+      const p = anchorNodes.point(anchorRefs[i]!)
+      if (p) points.push(p)
+    }
+    if (points.length === 0) continue
+    if (w.kind === 'street') streets.push({ ref: `way/${w.id}`, name: w.name, points })
+    else {
+      // A named area (a school ground, a park): its outline's mean point.
+      const lat = points.reduce((n, p) => n + p.lat, 0) / points.length
+      const lng = points.reduce((n, p) => n + p.lng, 0) / points.length
+      landmarks.push({ ref: `way/${w.id}`, name: w.name, lat, lng })
+    }
+  }
+  for (const p of pointAnchors) {
+    const { kind: _k, ...point } = p
+    if (p.kind === 'landmark') landmarks.push(point)
+  }
+  const localities = pointAnchors
+    .filter((p) => p.kind === 'locality')
+    .map(({ kind: _k, ...point }) => point)
+  const anchors = anchorOpts
+    ? anchorsNear(
+        { streets, landmarks, localities },
+        features.map((f) => f.geometry.bbox),
+        anchorOpts,
+      )
+    : { streets: [], landmarks: [], localities: [] }
+  stats.anchors = {
+    streets: anchors.streets.length,
+    landmarks: anchors.landmarks.length,
+    localities: anchors.localities.length,
+  }
+  return { header, features, stats, anchors }
 }
 
 const TYPE_ORDER: Record<string, number> = { node: 0, way: 1, relation: 2 }

@@ -279,3 +279,37 @@ describe('extractProvider', () => {
     expect(s.fileCalls()).toBe(1)
   })
 })
+
+describe('extractProvider: anchors of unnamed venues (ADR 0040)', () => {
+  test('an unnamed venue carries its nearest road; named venues carry none; the cache keeps them', async () => {
+    const file = await buildPbf({
+      sorted: true,
+      replicationTimestamp: T_REPL,
+      nodes: [
+        ...squareNodes(1, 10.7, 106.7, 40),
+        {
+          id: 100,
+          lat: 10.8,
+          lng: 106.8,
+          tags: { leisure: 'pitch', sport: 'soccer', name: 'Named' },
+        },
+        { id: 200, lat: 10.7 + 80 / 111_320, lng: 106.69 },
+        { id: 201, lat: 10.7 + 80 / 111_320, lng: 106.71 },
+      ],
+      ways: [
+        { id: 5, refs: ring(1), tags: { leisure: 'pitch', sport: 'soccer' } },
+        { id: 50, refs: [200, 201], tags: { highway: 'residential', name: 'Lotus Street' } },
+      ],
+    })
+    const s = server(file)
+    const r = await provider(s).prepare()
+    const unnamed = r.venues.find((v) => v.name === null)!
+    expect(unnamed.anchors?.street).toMatchObject({ ref: 'way/50', name: 'Lotus Street' })
+    expect(unnamed.anchors?.landmark).toBeNull()
+    expect(r.venues.find((v) => v.name === 'Named')!.anchors).toBeUndefined()
+    expect(r.parse.anchors).toEqual({ streets: 1, landmarks: 0, localities: 0 })
+    // A second process reads the cached venues with their anchors.
+    const again = await provider(s).prepare()
+    expect(again.venues).toEqual(r.venues)
+  })
+})

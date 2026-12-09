@@ -136,7 +136,9 @@ describe('parseExtract', () => {
       ways: 7,
       relations: 4,
       missingGeometry: 2,
+      anchors: { streets: 0, landmarks: 0, localities: 0 },
     })
+    expect(r.anchors).toEqual({ streets: [], landmarks: [], localities: [] })
     // Header read plus three passes.
     expect(open.opens).toBe(4)
   })
@@ -222,5 +224,79 @@ describe('compareRefs', () => {
       'thing/1',
     ])
     expect(compareRefs('way', 'way')).toBe(0)
+  })
+})
+
+describe('parseExtract: anchors for generated labels (ADR 0040)', () => {
+  /** A pitch at (10.7, 106.7) and named things around it, near and far. */
+  const anchorSpec = (over: Partial<PbfSpec> = {}): PbfSpec => ({
+    sorted: true,
+    nodes: [
+      ...squareNodes(1, 10.7, 106.7, 40),
+      // A road 60 m north of the pitch (nodes 100-101) and one 3 km away (102-103).
+      { id: 100, lat: 10.7 + 80 / 111_320, lng: 106.69 },
+      { id: 101, lat: 10.7 + 80 / 111_320, lng: 106.71 },
+      { id: 102, lat: 10.73, lng: 106.69 },
+      { id: 103, lat: 10.73, lng: 106.71 },
+      // A school ground (nodes 110-113, about 200 m east).
+      ...squareNodes(110, 10.7, 106.702, 30),
+      {
+        id: 120,
+        lat: 10.7,
+        lng: 106.6985,
+        tags: { amenity: 'place_of_worship', name: 'Old Pagoda' },
+      },
+      { id: 121, lat: 10.7, lng: 106.6988, tags: { shop: 'convenience', name: 'Corner Shop' } },
+      { id: 122, lat: 10.71, lng: 106.7, tags: { place: 'village', name: 'River Village' } },
+      { id: 123, lat: 10.9, lng: 106.7, tags: { amenity: 'school', name: 'Far School' } },
+      { id: 124, lat: 10.7001, lng: 106.7001, tags: { amenity: 'school' } },
+    ],
+    ways: [
+      { id: 10, refs: ring(1), tags: { leisure: 'pitch', sport: 'soccer' } },
+      { id: 50, refs: [100, 101], tags: { highway: 'residential', name: 'Lotus Street' } },
+      { id: 51, refs: [102, 103], tags: { highway: 'primary', name: 'Far Avenue' } },
+      { id: 52, refs: [100, 999], tags: { highway: 'footway', name: 'Garden Path' } },
+      { id: 53, refs: ring(110), tags: { amenity: 'school', name: 'Lotus School' } },
+      { id: 54, refs: [998, 997], tags: { highway: 'service', name: 'Ghost Lane' } },
+    ],
+    ...over,
+  })
+
+  test('named roads, landmarks and localities within reach of a football object', async () => {
+    const r = await parseExtract(bytesOpener(await buildPbf(anchorSpec())))
+    expect(r.features.map((f) => f.ref)).toEqual(['way/10'])
+    expect(r.anchors.streets.map((s) => [s.ref, s.name])).toEqual([['way/50', 'Lotus Street']])
+    expect(r.anchors.landmarks.map((l) => [l.ref, l.name]).sort()).toEqual([
+      ['node/120', 'Old Pagoda'],
+      ['way/53', 'Lotus School'],
+    ])
+    expect(r.anchors.localities.map((l) => l.name)).toEqual(['River Village'])
+    expect(r.stats.anchors).toEqual({ streets: 1, landmarks: 2, localities: 1 })
+    // The school ground is its outline's mean point.
+    const school = r.anchors.landmarks.find((l) => l.ref === 'way/53')!
+    expect(school.lat).toBeCloseTo(10.7, 3)
+  })
+
+  test('an unsorted file finds the same anchors (ids looked up, not walked)', async () => {
+    const spec = anchorSpec({ sorted: false })
+    const shuffled = { ...spec, nodes: [...spec.nodes!].reverse(), ways: [...spec.ways!].reverse() }
+    const a = await parseExtract(bytesOpener(await buildPbf(anchorSpec())))
+    const b = await parseExtract(bytesOpener(await buildPbf(shuffled)))
+    expect(b.anchors.streets).toEqual(a.anchors.streets)
+    expect(b.anchors.landmarks.map((l) => l.ref).sort()).toEqual(
+      a.anchors.landmarks.map((l) => l.ref).sort(),
+    )
+    expect(b.anchors.localities).toEqual(a.anchors.localities)
+  })
+
+  test('anchors can be switched off; no football object keeps none', async () => {
+    const off = await parseExtract(bytesOpener(await buildPbf(anchorSpec())), { anchors: false })
+    expect(off.anchors).toEqual({ streets: [], landmarks: [], localities: [] })
+    const spec = anchorSpec()
+    const none = await parseExtract(
+      bytesOpener(await buildPbf({ ...spec, ways: spec.ways!.filter((w) => w.id !== 10) })),
+    )
+    expect(none.features).toEqual([])
+    expect(none.anchors).toEqual({ streets: [], landmarks: [], localities: [] })
   })
 })

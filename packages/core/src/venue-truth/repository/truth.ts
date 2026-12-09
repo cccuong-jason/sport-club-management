@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
-import type { ObservationField } from '@scm/contract'
-import { and, eq, inArray, or, sql } from 'drizzle-orm'
+import { GeneratedNameLabel, type ObservationField } from '@scm/contract'
+import { and, asc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import type { Tx } from '../../db/client'
-import { observations, venueFacts, venues } from '../../db/venue-schema'
+import { venueClosureState } from '../../db/venue-closure-schema'
+import { observations, venueFacts, venueSources, venues } from '../../db/venue-schema'
 import { publishVenueStatusChanged } from '../../notifications/producers/venues'
 import {
   canonicalJson,
@@ -44,11 +45,18 @@ export async function recomputeVenue(
       phoneUnreachableCount: venues.phoneUnreachableCount,
       ownerClaimed: venues.ownerClaimed,
       displayName: venues.displayName,
+      nameSource: venues.nameSource,
+      nameLabel: venues.nameLabel,
     })
     .from(venues)
     .where(eq(venues.id, venueId))
     .for('update')
   if (!venue) throw new Error(`recomputeVenue: venue ${venueId} missing`)
+  const [closure] = await tx
+    .select({ possiblyClosed: venueClosureState.possiblyClosed })
+    .from(venueClosureState)
+    .where(eq(venueClosureState.venueId, venueId))
+  const members = memberIds(tx, venueId)
 
   const obs = await tx
     .select({
@@ -64,17 +72,14 @@ export async function recomputeVenue(
       reporterUserId: observations.reporterUserId,
     })
     .from(observations)
-    .where(
-      or(
-        eq(observations.venueId, venueId),
-        inArray(
-          observations.venueId,
-          tx.select({ id: venues.id }).from(venues).where(eq(venues.mergedIntoId, venueId)),
-        ),
-      ),
-    )
+    .where(or(eq(observations.venueId, venueId), inArray(observations.venueId, members)))
 
-  const truth = computeVenueTruth(obs, venue, now, cfg)
+  const truth = computeVenueTruth(
+    obs,
+    { ...venue, closureHints: closure?.possiblyClosed ?? false },
+    now,
+    cfg,
+  )
   const write = opts.fields
     ? truth.facts.filter((f) => opts.fields!.includes(f.field))
     : truth.facts
@@ -108,12 +113,19 @@ export async function recomputeVenue(
       })
   }
 
-  const name = truth.name ?? venue.displayName
+  const naming = truth.name
+    ? observedName(truth.name)
+    : ((await generatedName(tx, venueId, members)) ?? {
+        // Neither a name nor a label (cannot happen through ingest): keep what is cached.
+        displayName: venue.displayName,
+        nameKey: normalizeVenueName(venue.displayName),
+        nameSource: venue.nameSource,
+        nameLabel: venue.nameLabel,
+      })
   await tx
     .update(venues)
     .set({
-      displayName: name,
-      nameKey: normalizeVenueName(name),
+      ...naming,
       location: truth.location
         ? sql`ST_SetSRID(ST_MakePoint(${truth.location.lng}::float8, ${truth.location.lat}::float8), 4326)::geography`
         : sql`null`,
@@ -125,9 +137,50 @@ export async function recomputeVenue(
     })
     .where(eq(venues.id, venueId))
 
-  await publishVenueStatusChanged(tx, venueId, name, venue.status, truth.status, now)
+  const parsedLabel = GeneratedNameLabel.safeParse(naming.nameLabel)
+  await publishVenueStatusChanged(
+    tx,
+    venueId,
+    naming.displayName,
+    venue.status,
+    truth.status,
+    now,
+    naming.nameSource === 'generated' && parsedLabel.success ? parsedLabel.data : null,
+  )
   return { facts: write.length, statusBefore: venue.status, truth }
 }
+
+const observedName = (name: string) => ({
+  displayName: name,
+  nameKey: normalizeVenueName(name),
+  nameSource: 'observed',
+  nameLabel: null,
+})
+
+/**
+ * The generated label of a venue no source named (ADR 0040): the label of its first
+ * reference (or a merged member's) that carries one, by (source, reference), so the choice
+ * does not depend on insertion order. Null when no reference has a label.
+ */
+async function generatedName(tx: Tx, venueId: string, members: ReturnType<typeof memberIds>) {
+  const [row] = await tx
+    .select({ label: venueSources.nameLabel })
+    .from(venueSources)
+    .where(
+      and(
+        or(eq(venueSources.venueId, venueId), inArray(venueSources.venueId, members)),
+        isNotNull(venueSources.nameLabel),
+      ),
+    )
+    .orderBy(asc(venueSources.source), asc(venueSources.sourceRef))
+    .limit(1)
+  const label = GeneratedNameLabel.safeParse(row?.label)
+  if (!label.success) return null
+  return { displayName: '', nameKey: '', nameSource: 'generated', nameLabel: label.data }
+}
+
+const memberIds = (tx: Tx, venueId: string) =>
+  tx.select({ id: venues.id }).from(venues).where(eq(venues.mergedIntoId, venueId))
 
 /** Facts of some venues, for list pages (pitch types, lowest price). */
 export async function factsOf(tx: Tx, venueIds: string[], fields: ObservationField[]) {

@@ -72,7 +72,7 @@ type Batch = { rows: VenueCoverage[]; membersOf: Map<string, string[]> }
 async function computeBatch(
   tx: Tx,
   ids: string[],
-  statusOf: Map<string, string>,
+  statusOf: Map<string, { status: string; nameSource: string }>,
   classifier: CoverageClassifier,
 ): Promise<Batch> {
   const idList = sql.join(
@@ -138,7 +138,8 @@ async function computeBatch(
     computeVenueCoverage(
       {
         venueId,
-        status: statusOf.get(venueId)!,
+        status: statusOf.get(venueId)!.status,
+        nameSource: statusOf.get(venueId)!.nameSource === 'generated' ? 'generated' : 'observed',
         facts: factsBy.get(venueId) ?? [],
         references: refsBy.get(venueId) ?? [],
         contributions: contribBy.get(venueId) ?? [],
@@ -177,9 +178,9 @@ export async function refreshCoverage(
   for (;;) {
     if (opts.signal?.aborted) break
     const done = await withVenueWriter(db, COVERAGE_ACTOR, async (tx) => {
-      const batch = rowsOf<{ id: string; status: string }>(
+      const batch = rowsOf<{ id: string; status: string; name_source: string }>(
         await tx.execute(sql`
-          select id, status::text as status from venues
+          select id, status::text as status, name_source from venues
           where id > ${after}::uuid and merged_into_id is null
           order by id limit ${batchSize}`),
       )
@@ -191,7 +192,7 @@ export async function refreshCoverage(
       const { rows, membersOf } = await computeBatch(
         tx,
         ids,
-        new Map(batch.map((b) => [b.id, b.status])),
+        new Map(batch.map((b) => [b.id, { status: b.status, nameSource: b.name_source }])),
         opts.classifier,
       )
       const existing = await tx
@@ -223,6 +224,7 @@ export async function refreshCoverage(
             photoCount: row.photoCount,
             venueStatus: row.venueStatus,
             sourceCount: row.sourceCount,
+            nameSource: row.nameSource,
             rowHash: hash,
             refreshedAt: opts.now,
           })),
@@ -240,6 +242,7 @@ export async function refreshCoverage(
             photoCount: sql`excluded.photo_count`,
             venueStatus: sql`excluded.venue_status`,
             sourceCount: sql`excluded.source_count`,
+            nameSource: sql`excluded.name_source`,
             rowHash: sql`excluded.row_hash`,
             refreshedAt: sql`excluded.refreshed_at`,
           },
@@ -282,7 +285,7 @@ async function rebuildAggregates(db: Database, now: Date) {
       insert into coverage_stats (province_id, source_label, venues, with_price, with_phone,
         with_zalo, with_location, location_precise, location_approximate, location_coarse,
         location_unknown, with_hours, with_photos, verified, multi_source, unique_venues,
-        placed_by_address, placed_by_location, refreshed_at)
+        placed_by_address, placed_by_location, generated_names, refreshed_at)
       select ${P}, '*', count(*),
         count(*) filter (where has_price), count(*) filter (where has_phone),
         count(*) filter (where has_zalo), count(*) filter (where location_precision <> 'none'),
@@ -295,6 +298,7 @@ async function rebuildAggregates(db: Database, now: Date) {
         count(*) filter (where source_count > 1), count(*) filter (where source_count = 1),
         count(*) filter (where province_basis = 'address'),
         count(*) filter (where province_basis = 'location'),
+        count(*) filter (where name_source = 'generated'),
         ${at}::timestamptz
       from venue_coverage
       group by grouping sets ((province_id), ())`)
@@ -303,7 +307,7 @@ async function rebuildAggregates(db: Database, now: Date) {
       insert into coverage_stats (province_id, source_label, venues, with_price, with_phone,
         with_zalo, with_location, location_precise, location_approximate, location_coarse,
         location_unknown, with_hours, with_photos, verified, multi_source, unique_venues,
-        placed_by_address, placed_by_location, refreshed_at)
+        placed_by_address, placed_by_location, generated_names, refreshed_at)
       select ${VP}, s.source_label, count(*),
         count(*) filter (where s.gave_price), count(*) filter (where s.gave_phone),
         count(*) filter (where s.gave_zalo),
@@ -317,6 +321,7 @@ async function rebuildAggregates(db: Database, now: Date) {
         count(*) filter (where v.source_count > 1), count(*) filter (where v.source_count = 1),
         count(*) filter (where v.province_basis = 'address'),
         count(*) filter (where v.province_basis = 'location'),
+        count(*) filter (where v.name_source = 'generated'),
         ${at}::timestamptz
       from venue_coverage_sources s join venue_coverage v on v.venue_id = s.venue_id
       group by grouping sets ((v.province_id, s.source_label), (s.source_label))`)
@@ -373,6 +378,7 @@ const countsOf = (r: StatRow): CoverageCounts => ({
   uniqueVenues: r.uniqueVenues,
   placedByAddress: r.placedByAddress,
   placedByLocation: r.placedByLocation,
+  generatedNames: r.generatedNames,
 })
 
 /** The report for one province, or nationwide. Reads the aggregates only. */

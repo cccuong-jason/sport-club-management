@@ -1,11 +1,13 @@
-import type {
-  PriceValue,
-  SourceKind,
-  VenueDetail,
-  VenueListQuery,
-  VenueListResponse,
-  VenueStatus,
-  VenueSummary,
+import {
+  GeneratedNameLabel,
+  type PriceValue,
+  type SourceKind,
+  type VenueDetail,
+  type VenueListQuery,
+  type VenueListResponse,
+  type VenueNameSource,
+  type VenueStatus,
+  type VenueSummary,
 } from '@scm/contract'
 import { asc, count, eq, or, sql, type SQL } from 'drizzle-orm'
 import type { Database } from '../../db/client'
@@ -46,6 +48,8 @@ type Row = {
   id: string
   slug: string
   name: string
+  name_source: string
+  name_label: unknown
   status: VenueStatus
   confidence: number
   last_verified_at: Date | string | null
@@ -100,8 +104,8 @@ export async function listVenues(db: Database, q: VenueListQuery): Promise<Venue
   return withVenueReader(db, async (tx) => {
     const rows = rowsOf<Row>(
       await tx.execute(sql`
-        select v.id, v.slug, v.display_name as name, v.status, v.confidence, v.last_verified_at,
-          ST_Y(v.location::geometry) as lat, ST_X(v.location::geometry) as lng, ${dist} as dist
+        select v.id, v.slug, v.display_name as name, v.name_source, v.name_label, v.status,
+          v.confidence, v.last_verified_at, ST_Y(v.location::geometry) as lat, ST_X(v.location::geometry) as lng, ${dist} as dist
         from venues v
         where ${sql.join(where, sql` and `)}
         ${order}
@@ -131,7 +135,7 @@ export async function listVenues(db: Database, q: VenueListQuery): Promise<Venue
       }
       return {
         slug: r.slug,
-        name: r.name,
+        ...nameOf(r),
         status: r.status,
         location:
           r.lat === null || r.lng === null ? null : { lat: Number(r.lat), lng: Number(r.lng) },
@@ -164,8 +168,8 @@ export async function getVenueBySlug(db: Database, slug: string): Promise<VenueD
   return withVenueReader(db, async (tx) => {
     const [v] = rowsOf<Row & { updated_at: Date | string }>(
       await tx.execute(sql`
-        select v.id, v.slug, v.display_name as name, v.status, v.confidence, v.last_verified_at,
-          v.updated_at, ST_Y(v.location::geometry) as lat, ST_X(v.location::geometry) as lng
+        select v.id, v.slug, v.display_name as name, v.name_source, v.name_label, v.status,
+          v.confidence, v.last_verified_at, v.updated_at, ST_Y(v.location::geometry) as lat, ST_X(v.location::geometry) as lng
         from venues v
         where v.id = (select coalesce(m.merged_into_id, m.id) from venues m where m.slug = ${slug})`),
     )
@@ -192,7 +196,7 @@ export async function getVenueBySlug(db: Database, slug: string): Promise<VenueD
       .orderBy(asc(venueSources.source))
     return {
       slug: v.slug,
-      name: v.name,
+      ...nameOf(v),
       status: v.status,
       location:
         v.lat === null || v.lng === null ? null : { lat: Number(v.lat), lng: Number(v.lng) },
@@ -211,4 +215,19 @@ export async function getVenueBySlug(db: Database, slug: string): Promise<VenueD
       updatedAt: iso(v.updated_at)!,
     }
   })
+}
+
+/**
+ * The public name fields (ADR 0040). A label that no longer parses (it cannot, the CHECK and
+ * the ingest contract guard it) falls back to an observed, empty name rather than failing a page.
+ */
+function nameOf(r: Pick<Row, 'name' | 'name_source' | 'name_label'>): {
+  name: string
+  nameSource: VenueNameSource
+  nameLabel: GeneratedNameLabel | null
+} {
+  const label = r.name_source === 'generated' ? GeneratedNameLabel.safeParse(r.name_label) : null
+  return label?.success
+    ? { name: '', nameSource: 'generated', nameLabel: label.data }
+    : { name: r.name, nameSource: 'observed', nameLabel: null }
 }

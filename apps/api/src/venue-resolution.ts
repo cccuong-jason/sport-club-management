@@ -9,10 +9,15 @@ import {
   VenueMergeEventParams,
   VenueSplitInput,
   VenueSplitResult,
+  VenueClosureDecisionList,
+  VenueClosureListQuery,
+  VenueClosureParams,
+  venueClosureRoutes,
   venueResolutionRoutes as r,
 } from '@scm/contract'
 import {
   keepVenueMatchSeparate,
+  listVenueClosureDecisions,
   listVenueMatches,
   mergeVenueMatch,
   splitVenueMergeDecision,
@@ -54,6 +59,19 @@ export function mountVenueResolutionRoutes(app: Hono, deps: VenueResolutionDeps)
   }
   const internal: InternalAuth = deps.internalAuth ?? (() => null)
   const operator = (c: Context) => authorize(c, internal, 'operator')
+
+  // Closure hints (ADR 0040): the decisions behind a venue's possibly_closed status.
+  app.get(honoPath(venueClosureRoutes.listVenueClosureDecisions.path), async (c) => {
+    const who = operator(c)
+    const { venueId } = VenueClosureParams.parse(c.req.param())
+    const query = VenueClosureListQuery.parse(c.req.query())
+    c.header('cache-control', 'no-store')
+    const page = await listVenueClosureDecisions(db(), who, venueId, {
+      limit: query.limit,
+      before: query.cursor,
+    })
+    return reply(c, VenueClosureDecisionList, { items: page.items, nextCursor: page.next })
+  })
 
   app.get(r.listVenueMatches.path, async (c) => {
     const who = operator(c)

@@ -192,7 +192,8 @@ export function buildDistrictFixture(now: Date): VenueCandidate[] {
       ]),
     )
   }
-  // Closure report: a recent post says the venue closed.
+  // Closure report: a recent post says the venue closed (one crawled hint, not enough on its
+  // own, ADR 0040), and a Zalo inquiry to the venue confirmed it (a verifying source).
   {
     const v = V(FIXTURE_CASES.closureReport)
     const m = meta('facebook_page', `https://facebook.example/${v.placeId}/posts/9`, ago(3), ago(1))
@@ -201,6 +202,14 @@ export function buildDistrictFixture(now: Date): VenueCandidate[] {
         { field: 'name', value: v.name, ...m },
         { field: 'phone', value: v.phone!, ...m },
         { field: 'status', value: 'closed', ...m },
+      ]),
+    )
+    const q = meta('zalo_inquiry', `inquiry:${v.placeId}`, ago(2), ago(2))
+    out.push(
+      candidate('zalo_inquiry', q.sourceRef, [
+        { field: 'name', value: v.name, ...q },
+        { field: 'phone', value: v.phone!, ...q },
+        { field: 'status', value: 'closed', ...q },
       ]),
     )
   }

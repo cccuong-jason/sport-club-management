@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import {
   observationInput,
   venueCandidate,
+  type GeneratedNameLabel,
   type ObservationInput,
   type VenueCandidate,
 } from '@scm/contract'
@@ -23,6 +24,13 @@ export function candidateBuilder(common: {
   extractor: string
   /** Default observedAt (the document's own date, else fetchedAt). */
   observedAt: string
+  /**
+   * The generated label of a venue nobody named (ADR 0040). Used only when no name
+   * observation survives validation; a real name always wins.
+   */
+  nameLabel?: GeneratedNameLabel | null
+  /** sha256 of the text the observations were read from (copies are one witness). */
+  evidenceHash?: string | null
 }) {
   const raw: unknown[] = []
   return {
@@ -43,9 +51,13 @@ export function candidateBuilder(common: {
         evidenceKey: common.evidenceKey,
         extractor: common.extractor,
         extractorConfidence: Math.round(Math.min(1, Math.max(0, opts.confidence)) * 100) / 100,
+        ...(common.evidenceHash ? { evidenceHash: common.evidenceHash } : {}),
       })
     },
-    /** The candidate, or null when no valid name survived. `dropped` counts invalid observations. */
+    /**
+     * The candidate, or null when no valid name survived (and no generated label stands in).
+     * `dropped` counts invalid observations.
+     */
     build(): { candidate: VenueCandidate | null; dropped: number } {
       const valid: ObservationInput[] = []
       const seen = new Set<string>()
@@ -63,11 +75,13 @@ export function candidateBuilder(common: {
         seen.add(key)
         valid.push(r.data)
       }
+      const named = valid.some((o) => o.field === 'name')
       const c = venueCandidate.safeParse({
         source: common.source,
         sourceRef: common.sourceRef,
         fetchedAt: common.fetchedAt,
         observations: valid,
+        ...(!named && common.nameLabel ? { nameLabel: common.nameLabel } : {}),
       })
       return { candidate: c.success ? c.data : null, dropped }
     },

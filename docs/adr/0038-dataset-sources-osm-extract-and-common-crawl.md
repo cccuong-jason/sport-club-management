@@ -1,6 +1,6 @@
 # 0038. Dataset sources: OSM from Geofabrik's extract, discovery from Common Crawl
 
-- Status: Accepted
+- Status: Accepted; amended by [0040](0040-unnamed-venues-and-closure-hints.md) (2026-12-10)
 - Date: 2026-12-09
 - Builds on: [0035](0035-crawler-vietnam-scope-and-keyless-sources.md) (registry, cells,
   frontier, gates), [0031](0031-scheduler-ops-and-result-free-fees.md) (scheduler),
@@ -168,7 +168,8 @@ enabled and forced.
 
 - The country is covered from OSM without Overpass: 2 064 venues (2 963 football pitches, 891
   sports centres) in the 2026-12-07 extract, 401 of them named and emitted as candidates.
-  1 663 venues are unnamed pitches in OSM; they stay counted, not emitted.
+  1 663 venues are unnamed pitches in OSM; they stay counted, not emitted. *Amended by ADR
+  0040: they are now emitted with a generated label ("Football pitch near ...").*
 - Web discovery no longer depends on a search engine that challenges us: Common Crawl's archive
   gives candidate pages for the whole `.vn` space at the cost of a slow, resumable index scan.
 - The worker needs a persistent cache directory. Without it both sources answer
@@ -180,15 +181,14 @@ enabled and forced.
 
 ## Owner actions and open questions
 
-- **Confirm the `dataset_download` reading** of Geofabrik's robots.txt (it disallows the
-  extract and its md5 for all agents, while Geofabrik's download pages invite exactly these
-  downloads) and of Common Crawl's. If you prefer the strict reading, switch `osm_extract` off
-  (`enabled: false`) and keep the Overpass source.
+- **Decided (owner, 9 Dec 2026): keep `osm_extract` with the `dataset_download` reading** of
+  Geofabrik's robots.txt (it disallows the extract and its md5 for all agents, while
+  Geofabrik's download pages invite exactly these downloads) and of Common Crawl's. No change.
 - **Provision `CRAWL_CACHE_DIR`** on the worker host (persistent, about 1 GB; the extract is
   replaced, not accumulated).
 - **Attribution on public pages:** venue pages that show facts from `source: osm` must show
   "© OpenStreetMap contributors" with a link to the ODbL. This is UI work for a later task.
-- Open: should venue truth read `not_seen` events (e.g. mark a venue "possibly closed" when its
-  only source stopped listing it), or keep relying on decay alone?
-- Open: 1 663 unnamed OSM venues (81%) are dropped. They could seed the inquiry agent or a
-  reverse-geocoded "pitch near X" listing; out of scope here.
+- Decided (ADR 0040): venue truth reads `not_seen` events as half-weight closure witnesses,
+  never enough on their own.
+- Decided (ADR 0040): unnamed OSM venues are emitted with a generated label built from the
+  extract (nearest named street, landmark, ward or locality).

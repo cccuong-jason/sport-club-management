@@ -41,6 +41,8 @@ export type CoverageClassifier = {
 export type VenueCoverageInput = {
   venueId: string
   status: string
+  /** `generated`: no source named the venue (ADR 0040). Absent means observed. */
+  nameSource?: 'observed' | 'generated'
   /** The venue's computed facts (venue_facts), one entry per fact key. */
   facts: readonly { field: string; value: unknown }[]
   /** Its references (venue_sources). */
@@ -61,6 +63,7 @@ export type VenueCoverage = {
   photoCount: number
   venueStatus: string
   sourceCount: number
+  nameSource: 'observed' | 'generated'
   sources: SourceContribution[]
 }
 
@@ -184,6 +187,7 @@ export function venueCoverage(input: VenueCoverageInput, c: CoverageClassifier):
     photoCount: input.facts.filter((f) => f.field === 'photo').length,
     venueStatus: input.status,
     sourceCount: sources.length,
+    nameSource: input.nameSource ?? 'observed',
     sources,
   }
 }
@@ -213,6 +217,8 @@ export type CoverageCounts = {
   uniqueVenues: number
   placedByAddress: number
   placedByLocation: number
+  /** Venues no source named, shown under a generated label (ADR 0040). */
+  generatedNames: number
 }
 
 export type CoverageStat = CoverageCounts & { provinceId: string; sourceLabel: string }
@@ -235,6 +241,7 @@ export const emptyCounts = (): CoverageCounts => ({
   uniqueVenues: 0,
   placedByAddress: 0,
   placedByLocation: 0,
+  generatedNames: 0,
 })
 
 function addVenue(c: CoverageCounts, v: VenueCoverage, s: SourceContribution | null) {
@@ -264,6 +271,7 @@ function addVenue(c: CoverageCounts, v: VenueCoverage, s: SourceContribution | n
   if (v.sourceCount === 1) c.uniqueVenues++
   if (v.provinceBasis === 'address') c.placedByAddress++
   if (v.provinceBasis === 'location') c.placedByLocation++
+  if (v.nameSource === 'generated') c.generatedNames++
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   check,
   customType,
   index,
+  jsonb,
   pgTable,
   primaryKey,
   real,
@@ -76,7 +77,9 @@ export const venueSearch = pgTable(
       .references(() => venues.id, { onDelete: 'cascade' }),
     slug: text('slug').notNull(),
     name: text('name').notNull(),
-    /** simplifyText(name): lowercase ASCII, accents and punctuation removed. */
+    /** The generated label of a venue nobody named (ADR 0040); null when `name` is real. */
+    nameLabel: jsonb('name_label'),
+    /** simplifyText(name, else the label's place): lowercase ASCII, no accents or punctuation. */
     nameSearch: text('name_search').notNull(),
     location: geographyPoint('location').notNull(),
     status: text('status').notNull(),

@@ -22,6 +22,7 @@ export default defineConfig({
     './src/db/crawl-coverage-schema.ts',
     './src/db/venue-resolution-schema.ts',
     './src/db/player-card-schema.ts',
+    './src/db/venue-closure-schema.ts',
   ],
   out: './drizzle',
   dbCredentials: { url: process.env.DATABASE_URL ?? 'postgres://localhost:5432/scm' },

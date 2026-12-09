@@ -138,15 +138,27 @@ export async function recordRefStates(
     throw new ChangeInputError('invalid_change_input')
   }
   // One state per reference: a page listing one venue twice is read as one statement.
-  const byRef = new Map<string, { source: string; sourceRef: string; state: TrackedState }>()
+  const byRef = new Map<
+    string,
+    { source: string; sourceRef: string; state: TrackedState; evidenceHash: string | null }
+  >()
   const grouped = new Map<string, VenueCandidate['observations'][number][]>()
   for (const c of input.candidates) {
     if (!CRAWL_SOURCES.has(c.source)) continue
     const k = keyOf(c.source, c.sourceRef)
     grouped.set(k, [...(grouped.get(k) ?? []), ...c.observations])
-    byRef.set(k, { source: c.source, sourceRef: c.sourceRef, state: trackedState([]) })
+    byRef.set(k, {
+      source: c.source,
+      sourceRef: c.sourceRef,
+      state: trackedState([]),
+      evidenceHash: null,
+    })
   }
-  for (const [k, obs] of grouped) byRef.get(k)!.state = trackedState(obs)
+  for (const [k, obs] of grouped) {
+    const ref = byRef.get(k)!
+    ref.state = trackedState(obs)
+    ref.evidenceHash = statusEvidence(obs)
+  }
   const refs = [...byRef.values()].sort((a, b) =>
     keyOf(a.source, a.sourceRef) < keyOf(b.source, b.sourceRef) ? -1 : 1,
   )
@@ -216,10 +228,28 @@ export async function recordRefStates(
   return out
 }
 
+const SHA_HEX = /^[0-9a-f]{64}$/
+
+/**
+ * The evidence hash of the text that stated a status (ADR 0040): the smallest hash among the
+ * reference's status observations (a social post's text hash), so two copies of one text in
+ * two groups are one witness for the closure rule. Null when none carries one.
+ */
+export function statusEvidence(
+  observations: readonly VenueCandidate['observations'][number][],
+): string | null {
+  const hashes = observations
+    .filter((o) => o.field === 'status' && typeof o.evidenceHash === 'string')
+    .map((o) => o.evidenceHash!.toLowerCase())
+    .filter((h) => SHA_HEX.test(h))
+    .sort()
+  return hashes[0] ?? null
+}
+
 async function appendEvents(
   tx: Tx,
   input: RecordRefStatesInput,
-  ref: { source: string; sourceRef: string },
+  ref: { source: string; sourceRef: string; evidenceHash: string | null },
   events: ChangeEvent[],
   out: RecordRefStatesResult,
 ) {
@@ -237,6 +267,8 @@ async function appendEvents(
     kind: e.kind,
     before: e.before ?? null,
     after: e.after ?? null,
+    // Status hints carry the text identity; other changes do not need it.
+    evidenceHash: e.kind === 'closure_hint' || e.kind === 'opening_hint' ? ref.evidenceHash : null,
     observedAt: new Date(input.observedAt),
     snapshotSha256: input.snapshotSha256,
   }))

@@ -698,6 +698,7 @@ async function readRows(db: TestDb): Promise<VenueCoverage[]> {
     hasHours: r.hasHours,
     photoCount: r.photoCount,
     venueStatus: r.venueStatus,
+    nameSource: r.nameSource as VenueCoverage['nameSource'],
     sourceCount: r.sourceCount,
     sources: sources
       .filter((s) => s.venueId === r.venueId)
@@ -878,6 +879,7 @@ describe('coverage projection', () => {
       hasHours: fc.boolean(),
       photoCount: fc.nat(3),
       venueStatus: fc.constantFrom('verified', 'multi_source', 'unverified'),
+      nameSource: fc.constantFrom('observed' as const, 'generated' as const),
       sources: fc.uniqueArray(
         fc.record({
           sourceLabel: label,

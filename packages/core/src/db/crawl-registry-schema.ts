@@ -261,6 +261,10 @@ export const crawlItemEvents = pgTable(
       sql`${t.event} in ('first_seen', 'not_seen', 'seen_again')`,
     ),
     check('crawl_item_events_ref_chk', sql`char_length(${t.itemRef}) between 1 and 200`),
+    // The closure rule reads the not_seen events of its window (ADR 0040).
+    index('crawl_item_events_not_seen_idx')
+      .on(t.version)
+      .where(sql`${t.event} = 'not_seen'`),
   ],
 )
 

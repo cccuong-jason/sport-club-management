@@ -1,5 +1,6 @@
 import {
   DISCOVERY_LIMITS,
+  GeneratedNameLabel,
   VenueStatus,
   type PitchType,
   type VenueSearchItem,
@@ -65,6 +66,7 @@ type Row = {
   venue_id: string
   slug: string
   name: string
+  name_label: unknown
   status: VenueStatus
   confidence: number
   pitch_types: string[] | string
@@ -198,7 +200,7 @@ export async function searchVenues(
             ${parts.score} as score
           from c
         )
-        select r.venue_id, r.slug, r.name, r.status, r.confidence, r.pitch_types,
+        select r.venue_id, r.slug, r.name, r.name_label, r.status, r.confidence, r.pitch_types,
           r.price_from_vnd, r.price_from_unit, r.price_from_pitch_type, r.last_verified_at,
           r.lat, r.lng, r.dist, r.p_distance, r.p_trust, r.p_freshness, r.p_completeness, r.score,
           at.amount_vnd as at_amount, at.unit as at_unit, at.pitch_type as at_pitch_type
@@ -211,6 +213,7 @@ export async function searchVenues(
     const items: VenueSearchItem[] = page.map((r) => ({
       slug: r.slug,
       name: r.name,
+      nameLabel: r.name_label === null ? null : GeneratedNameLabel.parse(r.name_label),
       status: r.status,
       location: { lat: toNum(r.lat), lng: toNum(r.lng) },
       distanceM: Math.round(toNum(r.dist)),

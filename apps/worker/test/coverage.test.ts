@@ -95,6 +95,7 @@ describe('coverageTable', () => {
         hasHours: false,
         photoCount: 0,
         venueStatus: 'verified',
+        nameSource: 'observed',
         sourceCount: 2,
         sources: ['osm', 'toplist'].map((sourceLabel) => ({
           sourceLabel,

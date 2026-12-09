@@ -115,6 +115,7 @@ export function coverageTable(r: CoverageReport): string {
   out.push(
     '',
     `placed: ${placed}/${r.totals.venues} (address ${r.totals.placedByAddress}, pin ${r.totals.placedByLocation})`,
+    `names: ${r.totals.venues - r.totals.generatedNames} from sources, ${r.totals.generatedNames} generated labels`,
   )
   return out.join('\n')
 }
