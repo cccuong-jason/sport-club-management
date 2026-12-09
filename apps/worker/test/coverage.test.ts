@@ -80,6 +80,13 @@ describe('coverageTable', () => {
     expect(text).toMatch(/^all\s+0\s+-/m)
     expect(text).not.toMatch(/^province/m)
     expect(text).toMatch(/placed: 0\/0/)
+    expect(text).toMatch(/names: 0 from sources, 0 generated labels/)
+    // Generated labels are counted apart (ADR 0040).
+    const named = coverageTable({
+      ...r,
+      totals: { ...emptyCounts(), venues: 5, generatedNames: 3 },
+    })
+    expect(named).toMatch(/names: 2 from sources, 3 generated labels/)
   })
 
   test('shares, provinces and overlap', () => {

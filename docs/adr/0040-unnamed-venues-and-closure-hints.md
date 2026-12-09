@@ -207,7 +207,16 @@ Migrations 0041 (generated) and 0042 (roles, RLS, grants), forward-only and addi
 ## Consequences
 
 - Real run, the whole country from the 2026-12-07 extract (dry run, in-memory database):
-  - REAL_RUN_NUMBERS
+  - Extract `vietnam-261208.osm.pbf`: 2,065 venues from 2,965 pitches.
+  - Named and labelled: 401 named (as before) and 1,664 with a generated label, previously
+    dropped as `unnamed`.
+  - Labels: 1,365 near a street, 171 near a landmark, 128 in a ward, locality or province.
+  - Emitted: 2,054 candidates (100% of in-area venues; 10 outside Vietnam, 1 outside its area).
+  - Merges in the in-memory database: 2,050 created, 3 matched to an existing venue, 1 held
+    for review. Every candidate there is from OSM, so these are OSM objects seen again from a
+    neighbouring province's box. No other source took part: 0 generated venues merged with
+    another source's venue in this run.
+  - 11 min 34 s wall clock including the download of the new extract; peak RSS 2.2 GB.
 - Unnamed venues show up on maps and in search with a label in the reader's language. Clients
   must render `nameLabel` when `name` is empty: the API contract says so on `VenueSummary`,
   `VenueDetail`, `VenueSearchItem` and the notification params.
