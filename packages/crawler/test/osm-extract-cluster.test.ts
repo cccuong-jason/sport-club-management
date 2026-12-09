@@ -277,16 +277,78 @@ describe('clusterVenues: properties', () => {
     )
   })
 
-  test('the result does not depend on input order', () => {
-    fc.assert(
-      fc.property(features, fc.integer(), (list, seed) => {
-        const shuffled = [...list].sort(
-          (a, b) => ((a.ref.length * 31 + seed) % 7) - ((b.ref.length * 17 + seed) % 7),
-        )
-        expect(clusterVenues(shuffled).venues.map((v) => [v.ref, v.members])).toEqual(
-          clusterVenues(list).venues.map((v) => [v.ref, v.members]),
-        )
-      }),
+  // The original order check: reorders by a key that depends on the ref and a seed.
+  const reordered = fc.property(features, fc.integer(), (list, seed) => {
+    const shuffled = [...list].sort(
+      (a, b) => ((a.ref.length * 31 + seed) % 7) - ((b.ref.length * 17 + seed) % 7),
     )
+    expect(clusterVenues(shuffled).venues.map((v) => [v.ref, v.members])).toEqual(
+      clusterVenues(list).venues.map((v) => [v.ref, v.members]),
+    )
+  })
+
+  test('the result does not depend on input order', () => {
+    fc.assert(reordered)
+  })
+
+  test('regression: fast-check seed -996188960 (an unnamed pitch tied between two groups)', () => {
+    // CI found this on main after #31: way/8 lay as close to way/4 as to way/10.
+    fc.assert(reordered, { seed: -996188960 })
+  })
+
+  test('any permutation gives an identical result, stats included', () => {
+    fc.assert(
+      fc.property(
+        features.chain((list) =>
+          fc.tuple(fc.constant(list), fc.shuffledSubarray(list, { minLength: list.length })),
+        ),
+        ([list, permuted]) => {
+          expect(clusterVenues(permuted)).toEqual(clusterVenues(list))
+        },
+      ),
+      { numRuns: 300 },
+    )
+  })
+})
+
+describe('clusterVenues: ties are canonical', () => {
+  const permutations = <T>(xs: T[]): T[][] =>
+    xs.length <= 1
+      ? [xs]
+      : xs.flatMap((x, i) =>
+          permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p]),
+        )
+
+  test('an unnamed pitch equally close to two named groups joins the lowest ref', () => {
+    // Two differently named pitches drawn on the same spot: every distance to them is equal.
+    const b = feature('way/7', 'pitch', at(0, 0), { name: 'B' })
+    const a = feature('way/3', 'pitch', at(0, 0), { name: 'A' })
+    const loose = feature('way/5', 'pitch', at(0, 40))
+    for (const order of permutations([b, a, loose])) {
+      const { venues } = clusterVenues(order)
+      expect(venues.map((v) => [v.ref, v.members])).toEqual([
+        ['way/3', ['way/3', 'way/5']],
+        ['way/7', ['way/7']],
+      ])
+    }
+  })
+
+  test('a pitch inside two equally small centres belongs to the lowest ref', () => {
+    const c9 = feature('way/9', 'centre', at(0, 0, 200), { name: 'Nine' }, { football: true })
+    const c4 = feature('way/4', 'centre', at(0, 0, 200), { name: 'Four' }, { football: true })
+    const p = feature('way/1', 'pitch', at(10, 10))
+    for (const order of permutations([c9, p, c4])) {
+      const { venues } = clusterVenues(order)
+      expect(venues.map((v) => [v.ref, v.members])).toEqual([
+        ['way/4', ['way/1']],
+        ['way/9', []],
+      ])
+    }
+  })
+
+  test('features sharing a ref and role are ordered by content', () => {
+    const x = feature('way/2', 'pitch', at(0, 0), { name: 'X' })
+    const y = feature('way/2', 'pitch', at(0, 0), { name: 'Y' })
+    expect(clusterVenues([x, y])).toEqual(clusterVenues([y, x]))
   })
 })

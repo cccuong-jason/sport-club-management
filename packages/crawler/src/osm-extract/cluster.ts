@@ -25,6 +25,10 @@ import { isDisused, namesOf, sportsOf, type OsmTags } from './tags'
  *
  * The venue's ref is the centre's, else the lowest ref among its named members, so it stays
  * the same from one extract to the next while pitches are added or redrawn.
+ *
+ * The result does not depend on the order of the input: features are put in canonical order
+ * (ref, then role) first, and every tie (two equally small centres around a pitch, an unnamed
+ * pitch equally close to two named groups) goes to the lowest ref.
  */
 
 export type ClusterOptions = {
@@ -77,6 +81,19 @@ export function pitchTypeOf(f: Pick<ExtractFeature, 'tags' | 'geometry'>): Pitch
 const nameKey = (f: ExtractFeature) => {
   const n = namesOf(f.tags)[0]
   return n ? fold(n) : null
+}
+
+const ROLE_ORDER: Record<ExtractFeature['role'], number> = { centre: 0, pitch: 1 }
+
+/** Canonical feature order: ref, then role (one OSM object may be read in both roles). */
+export function compareFeatures(a: ExtractFeature, b: ExtractFeature): number {
+  const c = compareRefs(a.ref, b.ref) || ROLE_ORDER[a.role] - ROLE_ORDER[b.role]
+  if (c !== 0) return c
+  // Two different objects under one ref and role should not occur; if they do, their content
+  // decides, never their position in the input.
+  const x = JSON.stringify(a)
+  const y = JSON.stringify(b)
+  return x < y ? -1 : x > y ? 1 : 0
 }
 
 /** Union-find over indices. */
@@ -195,8 +212,10 @@ export function clusterVenues(
   features: readonly ExtractFeature[],
   opts: ClusterOptions = DEFAULT_CLUSTER_OPTIONS,
 ): { venues: ExtractVenue[]; stats: ClusterStats } {
-  const pitches = features.filter((f) => f.role === 'pitch')
-  const centres = features.filter((f) => f.role === 'centre')
+  // Indices below follow this order, so "first" always means "lowest ref".
+  const ordered = [...features].sort(compareFeatures)
+  const pitches = ordered.filter((f) => f.role === 'pitch')
+  const centres = ordered.filter((f) => f.role === 'centre')
   const areaCentres = centres.filter((c) => c.geometry.areaM2 !== null)
   const pointCentres = centres.filter((c) => c.geometry.areaM2 === null)
 
@@ -207,6 +226,7 @@ export function clusterVenues(
     let best: ExtractFeature | null = null
     for (const c of areaCentres) {
       if (c.ref === p.ref || !boxContains(c.geometry.bbox, p.geometry, opts.centreMarginM)) continue
+      // Strictly smaller only: among equal boxes the lowest ref (seen first) keeps the pitch.
       if (!best || boxAreaM2(c.geometry.bbox) < boxAreaM2(best.geometry.bbox)) best = c
     }
     if (best) inside.set(best.ref, [...(inside.get(best.ref) ?? []), p])
@@ -240,6 +260,7 @@ export function clusterVenues(
     for (const j of near(i)) {
       if (keys[j] === null) continue
       const d = boxDistanceM(items[i]!.geometry.bbox, items[j]!.geometry.bbox)
+      // Strictly closer only: `near` lists indices ascending, so a tie keeps the lowest ref.
       if (d <= opts.joinDistanceM && d < bestD) {
         best = j
         bestD = d
