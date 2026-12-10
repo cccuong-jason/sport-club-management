@@ -87,10 +87,18 @@ let host: Club
 let guest: Club
 const ctx = (c: Club): ClubContext => ({ clubId: c.id, userId: c.admin, role: 'admin' })
 
+let phoneSeq = 0
+
 async function seedClub(name: string, account: string): Promise<Club> {
   const [admin] = await db
     .insert(schema.users)
-    .values({ name: `${name} admin`, email: `${name}@example.test` })
+    // Admins commit to deposits, which needs a verified phone (ADR 0041).
+    .values({
+      name: `${name} admin`,
+      email: `${name}@example.test`,
+      phoneNumber: `+8490${String(++phoneSeq).padStart(7, '0')}`,
+      phoneVerifiedAt: new Date(0),
+    })
     .returning({ id: schema.users.id })
   const [club] = await db
     .insert(schema.clubs)
