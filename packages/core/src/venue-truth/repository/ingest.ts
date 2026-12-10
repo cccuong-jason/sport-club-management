@@ -280,7 +280,8 @@ export async function ingestCandidate(
     if (inserted.length > 0 || labelChanged) {
       await recomputeVenue(tx, venueId, now, {
         fields: [...new Set(inserted)],
-        config: cfg,
+        // Unset: defaults plus operator-approved priors (ADR 0045).
+        config: opts.config,
       })
     } else if (outcome === 'updated') {
       outcome = 'unchanged'

@@ -185,6 +185,11 @@ export const observations = pgTable(
     extractorConfidence: real('extractor_confidence'),
     reporterUserId: uuid('reporter_user_id').references(() => users.id, { onDelete: 'set null' }),
     weight: real('weight').notNull().default(1),
+    /**
+     * LLM judge observations only (ADR 0045): what the judge found about `value` in the
+     * cited snapshots (supported, contradicted, outdated). Null for every other source.
+     */
+    assessment: text('assessment'),
     createdAt: createdAt(),
   },
   (t) => [
@@ -202,6 +207,11 @@ export const observations = pgTable(
       sql`${t.extractorConfidence} is null or (${t.extractorConfidence} >= 0 and ${t.extractorConfidence} <= 1)`,
     ),
     check('observations_weight_ck', sql`${t.weight} >= 0`),
+    // Compared as text: a CHECK may not use an enum value added in the same migration.
+    check(
+      'observations_assessment_ck',
+      sql`(${t.assessment} is null) = (${t.source}::text <> 'llm_assessment') and (${t.assessment} is null or ${t.assessment} in ('supported', 'contradicted', 'outdated'))`,
+    ),
   ],
 )
 

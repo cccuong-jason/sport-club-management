@@ -2,14 +2,15 @@ import { createHash } from 'node:crypto'
 import { GeneratedNameLabel, type ObservationField } from '@scm/contract'
 import { and, asc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import type { Tx } from '../../db/client'
+import { venueFieldVerdicts } from '../../db/crawl-verification-schema'
 import { venueClosureState } from '../../db/venue-closure-schema'
+import { loadVenueTruthConfig } from '../../crawl-verification/repository/priors'
 import { observations, venueFacts, venueSources, venues } from '../../db/venue-schema'
 import { publishVenueStatusChanged } from '../../notifications/producers/venues'
 import { syncVenuePage, type VenuePageSync } from '../../seo/repository/pages'
 import {
   canonicalJson,
   computeVenueTruth,
-  DEFAULT_VENUE_TRUTH_CONFIG,
   normalizeVenueName,
   type VenueTruth,
   type VenueTruthConfig,
@@ -41,7 +42,8 @@ export async function recomputeVenue(
   now: Date,
   opts: { fields?: readonly ObservationField[]; config?: VenueTruthConfig } = {},
 ): Promise<RecomputeResult> {
-  const cfg = opts.config ?? DEFAULT_VENUE_TRUTH_CONFIG
+  // Priors an operator approved (ADR 0045) apply to every recompute, not only the daily job.
+  const cfg = opts.config ?? (await loadVenueTruthConfig(tx))
   const [venue] = await tx
     .select({
       status: venues.status,
@@ -63,6 +65,8 @@ export async function recomputeVenue(
 
   const obs = await tx
     .select({
+      id: observations.id,
+      assessment: observations.assessment,
       field: observations.field,
       factKey: observations.factKey,
       value: observations.value,
@@ -116,6 +120,8 @@ export async function recomputeVenue(
       })
   }
 
+  await writeFieldVerdicts(tx, venueId, truth, cfg, now)
+
   const naming = truth.name
     ? observedName(truth.name)
     : ((await generatedName(tx, venueId, members)) ?? {
@@ -166,6 +172,37 @@ export async function recomputeVenue(
     now,
   )
   return { facts: write.length, statusBefore: venue.status, truth, page }
+}
+
+/**
+ * Rewrites the corroboration projection of one venue (ADR 0045): the verdicts are a pure
+ * function of its observations and `now`, so the rows are replaced, never patched.
+ */
+async function writeFieldVerdicts(
+  tx: Tx,
+  venueId: string,
+  truth: VenueTruth,
+  cfg: VenueTruthConfig,
+  now: Date,
+) {
+  await tx.delete(venueFieldVerdicts).where(eq(venueFieldVerdicts.venueId, venueId))
+  if (truth.verdicts.length === 0) return
+  await tx.insert(venueFieldVerdicts).values(
+    truth.verdicts.map((v) => ({
+      venueId,
+      field: v.field,
+      factKey: v.factKey,
+      verdict: v.verdict,
+      value: v.value ?? null,
+      families: v.families,
+      rivalFamilies: v.rivalFamilies,
+      newestAt: v.newestAt ? new Date(v.newestAt) : null,
+      evidence: v.evidence,
+      judge: v.judge,
+      ruleVersion: cfg.corroboration.ruleVersion,
+      computedAt: now,
+    })),
+  )
 }
 
 const observedName = (name: string) => ({

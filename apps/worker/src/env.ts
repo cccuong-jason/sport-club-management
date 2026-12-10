@@ -100,6 +100,28 @@ export const WorkerEnv = z.object({
   DB_STARTUP_CHECK: flag(true),
   ANTHROPIC_API_KEY: optionalString,
   ANTHROPIC_MODEL: optionalString,
+  /**
+   * The LLM judge's provider (ADR 0045): `anthropic` (default, ANTHROPIC_API_KEY and
+   * ANTHROPIC_JUDGE_MODEL, default claude-haiku-5-5) or `openai_compatible`
+   * (LLM_BASE_URL, LLM_API_KEY, LLM_MODEL). Without its key the judge logs not_configured.
+   */
+  LLM_PROVIDER: z
+    .enum(['anthropic', 'openai_compatible', ''])
+    .optional()
+    .transform((v) => v || 'anthropic'),
+  ANTHROPIC_JUDGE_MODEL: optionalString,
+  LLM_BASE_URL: optionalUrl,
+  LLM_API_KEY: optionalString,
+  LLM_MODEL: optionalString,
+  /** `json_object` for servers without json_schema response formats. */
+  LLM_JSON_MODE: z
+    .enum(['json_schema', 'json_object', ''])
+    .optional()
+    .transform((v) => v || 'json_schema'),
+  /** Hard daily stops of the judge (tokens; USD micros, 500000 = $0.50). */
+  LLM_JUDGE_DAILY_TOKENS: boundedInt(400_000, 50_000_000),
+  LLM_JUDGE_DAILY_COST_MICROS: boundedInt(500_000, 100_000_000),
+  LLM_JUDGE_MAX_VENUES_PER_RUN: boundedInt(200, 5000),
   GOOGLE_PLACES_API_KEY: optionalString,
   INGEST_URL: optionalUrl,
   INTERNAL_SERVICE_TOKEN: optionalString,
@@ -151,6 +173,12 @@ export const WorkerEnv = z.object({
     .refine((v) => v.split(/\s+/).length === 5, 'expected a five-field cron'),
   // Remote venue verification (ADR 0028): the tick runs always; inquiries need ZNS.
   VERIFICATION_SCHEDULE: flag(true),
+  /**
+   * Contacting venues (ZNS or SMS inquiries, ADR 0028). Off by default (owner direction,
+   * ADR 0045): the tick then only expires claims, times out and reads replies; it never
+   * plans or sends an inquiry, whatever messenger is configured.
+   */
+  VENUE_INQUIRIES: flag(false),
   ZALO_ZNS_ACCESS_TOKEN: optionalString,
   ZALO_ZNS_TEMPLATES: optionalString,
   // Notifications (ADR 0029). A channel without its keys fails its deliveries
@@ -374,6 +402,16 @@ export function describeConfig(e: WorkerEnv) {
     searxng: Boolean(e.SEARXNG_URL),
     datasetCache: Boolean(e.CRAWL_CACHE_DIR),
     llmExtractor: Boolean(e.ANTHROPIC_API_KEY),
+    llmJudge: {
+      provider: e.LLM_PROVIDER,
+      configured:
+        e.LLM_PROVIDER === 'anthropic'
+          ? Boolean(e.ANTHROPIC_API_KEY)
+          : Boolean(e.LLM_BASE_URL && e.LLM_API_KEY && e.LLM_MODEL),
+      dailyTokens: e.LLM_JUDGE_DAILY_TOKENS,
+      dailyCostMicros: e.LLM_JUDGE_DAILY_COST_MICROS,
+    },
+    venueInquiries: e.VENUE_INQUIRIES,
     ingest: Boolean(e.INGEST_URL),
     ingestToken: Boolean(e.INTERNAL_SERVICE_TOKEN),
     respectRobots: e.CRAWLER_RESPECT_ROBOTS,

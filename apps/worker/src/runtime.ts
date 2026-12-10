@@ -53,6 +53,12 @@ import { datasetsConfig, osmExtractRefreshHandler } from './datasets'
 import { agentReader, startInquiryAgent } from './inquiry-agent'
 import { coverageClassifier, coverageRefreshHandler } from './coverage'
 import { seoAreaClassifier, seoPagesRefreshHandler, seoRevalidateHandler } from './seo'
+import {
+  crawlVerificationHandlers,
+  judgeConfig,
+  judgeModel,
+  llmProviderFromEnv,
+} from './crawl-verification'
 import { geocodeHandlers, geocoderFromEnv } from './geocode'
 import { coreJobHandlers, retentionArchiveFromEnv } from './jobs'
 import {
@@ -304,12 +310,18 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
 
   await registerWorkers(boss, pipeline, { pollingIntervalSeconds: opts.pollingIntervalSeconds })
   // Replies the rules cannot read go to the LLM extractor when one is configured.
+  // Venues are contacted only with VENUE_INQUIRIES=true (ADR 0045); otherwise the tick never
+  // reaches the messenger, and the messenger is the unconfigured one besides.
   const messenger =
     opts.messenger ??
-    messengerFromEnv({
-      ZALO_ZNS_ACCESS_TOKEN: env.ZALO_ZNS_ACCESS_TOKEN,
-      ZALO_ZNS_TEMPLATES: env.ZALO_ZNS_TEMPLATES,
-    }).messenger
+    messengerFromEnv(
+      env.VENUE_INQUIRIES
+        ? {
+            ZALO_ZNS_ACCESS_TOKEN: env.ZALO_ZNS_ACCESS_TOKEN,
+            ZALO_ZNS_TEMPLATES: env.ZALO_ZNS_TEMPLATES,
+          }
+        : {},
+    ).messenger
   const polling = { pollingIntervalSeconds: opts.pollingIntervalSeconds }
   const sweeper = await startMatchItems(boss, db, { now: opts.now, log, ...polling })
   const fromEnv = env.NOTIFICATIONS ? channelsFromEnv(env) : null
@@ -357,6 +369,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
       verification_tick: verificationHandler({
         db,
         messenger,
+        inquiries: env.VENUE_INQUIRIES,
         interpreter: replyInterpreter(llm),
       }),
       ...(fromEnv
@@ -375,6 +388,13 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
           SEO_REVALIDATE_URL: env.SEO_REVALIDATE_URL,
           SEO_REVALIDATE_SECRET: env.SEO_REVALIDATE_SECRET,
         }),
+      }),
+      // Crawl-only verification (ADR 0045): the judge is not_configured without a key.
+      ...crawlVerificationHandlers({
+        db,
+        blobs,
+        model: judgeModel(llmProviderFromEnv(env, { fetch: opts.anthropicFetch })),
+        config: judgeConfig(env),
       }),
       crawl_coverage_refresh: coverageRefreshHandler({
         db,

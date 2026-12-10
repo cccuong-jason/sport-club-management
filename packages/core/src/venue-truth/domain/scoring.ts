@@ -37,6 +37,8 @@ type Witness = {
   weight: number
   /** Observations of this witness that state its value (for lastVerifiedAt). */
   dates: Date[]
+  /** False for a witness made only of non-witness sources (the LLM judge, ADR 0045). */
+  counts: boolean
 }
 
 type Cluster = { value: unknown; witnesses: Witness[]; support: number; latest: number }
@@ -52,6 +54,8 @@ type Cluster = { value: unknown; witnesses: Witness[]; support: number; latest: 
  *    the best weight among its observations that say the same.
  * 3. Witnesses that agree (field-specific tolerance) form a cluster; its support is the
  *    noisy-OR of its witnesses' weights.
+ *    Non-witness sources (the LLM judge) add weight but are never counted as a supporting
+ *    source, and a rival made only of them is never a conflict (ADR 0045).
  * 4. The strongest cluster wins. Confidence is its support, pulled down by the combined
  *    support of rival clusters. A rival with at least `conflictRatio` of the winner's
  *    support (and above `conflictFloor`) marks the fact as conflicting.
@@ -69,6 +73,7 @@ export function scoreField(
     throw new Error('scoreField: observations of one field only')
   }
   const weights = observations.map((o) => observationWeight(o, now, cfg))
+  const nonWitness = new Set<string>(cfg.nonWitnessSources)
 
   const witnesses: Witness[] = groupIndependent(observations).map((idx) => {
     const latest = idx.reduce((best, i) => {
@@ -82,6 +87,7 @@ export function scoreField(
       value,
       weight: Math.max(...same.map((i) => weights[i]!)),
       dates: same.map((i) => observations[i]!.observedAt),
+      counts: idx.some((i) => !nonWitness.has(observations[i]!.source)),
     }
   })
 
@@ -101,14 +107,17 @@ export function scoreField(
   const rivalSupport = combineSupport(rivals.map((c) => c.support))
   const confidence = winner.support * (1 - cfg.rivalPenalty * rivalSupport)
   const conflicting = rivals.some(
-    (c) => c.support >= cfg.conflictFloor && c.support >= cfg.conflictRatio * winner.support,
+    (c) =>
+      c.witnesses.some((w) => w.counts) &&
+      c.support >= cfg.conflictFloor &&
+      c.support >= cfg.conflictRatio * winner.support,
   )
 
   return {
     value: winner.value,
     confidence: round4(clamp01(confidence)),
     lastVerifiedAt: new Date(winner.latest),
-    supportingSources: winner.witnesses.length,
+    supportingSources: winner.witnesses.filter((w) => w.counts).length,
     conflicting,
   }
 }

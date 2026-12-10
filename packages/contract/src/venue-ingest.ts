@@ -23,6 +23,12 @@ export const sourceKind = z.enum([
   'player_report',
   /** A pin computed from the venue's address by a geocoder (Nominatim; ADR 0037). */
   'geocoder',
+  /**
+   * The LLM judge's reading of stored snapshots (ADR 0045). Derived from other sources'
+   * evidence: never an independent witness, never a closure signal, low weight. Written only
+   * by the judge, never accepted from ingest.
+   */
+  'llm_assessment',
 ])
 export type SourceKind = z.infer<typeof sourceKind>
 
@@ -220,4 +226,12 @@ export const venueCandidate = z
     message: 'A named candidate cannot carry a generated name label',
     path: ['nameLabel'],
   })
+  .refine(
+    (c) =>
+      c.source !== 'llm_assessment' && c.observations.every((o) => o.source !== 'llm_assessment'),
+    {
+      message: 'LLM assessments are written by the judge, not ingested',
+      path: ['source'],
+    },
+  )
 export type VenueCandidate = z.infer<typeof venueCandidate>

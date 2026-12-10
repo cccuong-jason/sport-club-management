@@ -2,6 +2,7 @@ import { and, asc, gt, isNull, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import { venues } from '../../db/venue-schema'
 import { DEFAULT_VENUE_TRUTH_CONFIG, type VenueTruthConfig } from '../domain'
+import { loadVenueTruthConfig } from '../../crawl-verification/repository/priors'
 import { recomputeVenue } from './truth'
 import { rowsOf, withVenueWriter, type VenueActor } from './tx'
 
@@ -27,7 +28,10 @@ export async function recomputeVenueTruth(
 ): Promise<RecomputeJobResult> {
   const now = opts.now ?? new Date()
   const batchSize = opts.batchSize ?? 200
-  const config = opts.config ?? DEFAULT_VENUE_TRUTH_CONFIG
+  // Defaults plus operator-approved priors (ADR 0045), loaded once per run.
+  const config =
+    opts.config ??
+    (await withVenueWriter(db, actor, (tx) => loadVenueTruthConfig(tx, DEFAULT_VENUE_TRUTH_CONFIG)))
   const result: RecomputeJobResult = {
     venues: 0,
     facts: 0,

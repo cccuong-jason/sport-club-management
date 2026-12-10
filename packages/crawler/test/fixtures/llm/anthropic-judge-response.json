@@ -1,0 +1,23 @@
+{
+  "$comment": "Messages API response in the shape client.messages.parse returns with a structured output format (Claude Haiku 5.5). Hand-built: no API key was used to record it.",
+  "id": "msg_fixture_judge_01",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    { "type": "thinking", "thinking": "", "signature": "fixture-signature" },
+    {
+      "type": "text",
+      "text": "{\"answers\": [{\"question\": \"q1\", \"candidate\": \"c2\", \"verdict\": \"supported\", \"confidence\": 0.86, \"quotes\": [{\"snapshot\": \"s1\", \"text\": \"Hotline: 0907 654 321\"}]}]}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1800,
+    "output_tokens": 120,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 400
+  }
+}

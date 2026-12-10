@@ -69,9 +69,14 @@ const internal = internalAuthFromEnv()
 for (const name of internal.ignored) console.warn(`api: ignored ${name} (token shorter than 32)`)
 if (internal.configured === 0) console.warn('api: no internal tokens; /internal answers 401')
 
-const { messenger, configured: channels } = messengerFromEnv(process.env)
+// Contacting venues is off unless VENUE_INQUIRIES=true (ADR 0045): without it the messenger
+// is the unconfigured one, so an operator's inquiry answers 503 and nothing is sent.
+const inquiriesOn = /^(1|true)$/.test(process.env.VENUE_INQUIRIES ?? '')
+const { messenger, configured: channels } = inquiriesOn
+  ? messengerFromEnv(process.env)
+  : messengerFromEnv({})
 if (channels.length === 0)
-  console.warn('api: no venue messenger configured; venue inquiries answer 503')
+  console.warn('api: venue inquiries off or no messenger configured; inquiries answer 503')
 // SMS (ADR 0030): claim codes, and the delivery report webhook.
 const sms = smsFromEnv(process.env)
 if (!sms.provider.configured)

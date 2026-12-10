@@ -4,7 +4,7 @@ import type { Database } from '../../db/client'
 import { venues } from '../../db/venue-schema'
 import { DomainError } from '../../domain/context'
 import { assertId, notFound } from '../../repositories/guards'
-import { DEFAULT_VENUE_TRUTH_CONFIG, type VenueTruthConfig } from '../domain'
+import type { VenueTruthConfig } from '../domain'
 import { insertObservations } from './ingest'
 import { recomputeVenue } from './truth'
 import { withVenueWriter, type VenueActor } from './tx'
@@ -45,7 +45,8 @@ export async function recordVenueObservations(
     if (inserted.length > 0) {
       await recomputeVenue(tx, venueId, now, {
         fields: [...new Set(inserted)] as ObservationField[],
-        config: opts.config ?? DEFAULT_VENUE_TRUTH_CONFIG,
+        // Unset: defaults plus operator-approved priors (ADR 0045).
+        config: opts.config,
       })
     }
     return { insertedObservations: inserted.length }

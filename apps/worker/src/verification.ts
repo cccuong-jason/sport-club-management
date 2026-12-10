@@ -105,6 +105,11 @@ export function replyInterpreter(extractor: Extractor | null): InquiryReplyInter
 export type VerificationTickDeps = {
   db: Database
   messenger: VenueMessenger
+  /**
+   * Plan and send inquiries to venues. Off by default (VENUE_INQUIRIES, ADR 0045): the
+   * messenger is then never called and no task is queued.
+   */
+  inquiries?: boolean
   interpreter: InquiryReplyInterpreter
   now?: () => Date
   log?: (event: Record<string, unknown>) => void
@@ -128,7 +133,8 @@ export async function runVerificationTick(deps: VerificationTickDeps) {
   }
   const result: Partial<Record<Step, unknown>> = {}
   const failed: Step[] = []
-  for (const step of STEPS) {
+  const steps = deps.inquiries ? STEPS : STEPS.filter((s) => s !== 'plan' && s !== 'dispatch')
+  for (const step of steps) {
     try {
       result[step] = await run[step]()
     } catch (err) {
