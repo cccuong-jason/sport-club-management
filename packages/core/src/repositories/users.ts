@@ -1,7 +1,10 @@
 import { eq, sql } from 'drizzle-orm'
 import { withUser, type Database } from '../db/client'
 import { users } from '../db/schema'
-import { DomainError, type UserContext } from '../domain/context'
+import { type UserContext } from '../domain/context'
+import { IdentityConflictError } from '../domain/identity'
+import { vnMobileOrNull } from '@scm/contract'
+import { isUniqueViolation } from '../matches/repository/tx'
 import { notFound } from './guards'
 
 /** What other members may see about a person. No email, phone or birth date. */
@@ -33,31 +36,45 @@ const ownColumns = {
  * Finds or creates the user for a Clerk identity. Links a pre-created user
  * (added by an admin by email) on first sign-in. Runs before any club context
  * exists, so it uses the connection role; users is not a club-owned table.
+ *
+ * Idempotent and safe under concurrency (ADR 0041): any number of simultaneous first
+ * calls for one identity end with one row and the same id. The upsert on email links a
+ * row that has no Clerk id yet, or that the same Clerk id linked a moment ago (a racing
+ * call); a race on the Clerk id itself (the identity's email changed) re-reads the row.
  */
 export async function upsertUserFromIdentity(
   db: Database,
   identity: { clerkId: string; email: string; name: string },
 ): Promise<{ id: string }> {
   const email = identity.email.trim().toLowerCase()
-  return db.transaction(async (tx) => {
-    const [byClerk] = await tx
+  const byClerkId = async () => {
+    const [row] = await db
       .select({ id: users.id })
       .from(users)
       .where(eq(users.clerkId, identity.clerkId))
-    if (byClerk) return byClerk
-    const [row] = await tx
+    return row
+  }
+  const existing = await byClerkId()
+  if (existing) return existing
+  try {
+    const [row] = await db
       .insert(users)
       .values({ clerkId: identity.clerkId, email, name: identity.name })
       .onConflictDoUpdate({
         target: users.email,
         set: { clerkId: identity.clerkId },
-        setWhere: sql`${users.clerkId} is null`,
+        setWhere: sql`${users.clerkId} is null or ${users.clerkId} = excluded.clerk_id`,
       })
       .returning({ id: users.id })
     if (row) return row
-    // Email already linked to a different Clerk account: refuse rather than merge.
-    throw new DomainError('conflict', 'This email is linked to another account')
-  })
+  } catch (e) {
+    if (!isUniqueViolation(e)) throw e
+    const raced = await byClerkId()
+    if (raced) return raced
+    throw e
+  }
+  // Email already linked to a different Clerk account: refuse rather than merge.
+  throw new IdentityConflictError()
 }
 
 export async function getUserIdByClerkId(db: Database, clerkId: string): Promise<string | null> {
@@ -84,10 +101,15 @@ export async function updateOwnProfile(
     photoKey?: string | null
   },
 ): Promise<OwnProfile> {
+  // VN mobiles are stored in E.164, so the verified number is recognised in any spelling
+  // (changing the number clears its verification: a trigger, ADR 0041).
+  const phone = patch.phoneNumber?.trim()
+  const normalized =
+    phone === undefined ? {} : { phoneNumber: phone ? (vnMobileOrNull(phone) ?? phone) : null }
   return withUser(db, ctx, async (tx) => {
     const [row] = await tx
       .update(users)
-      .set(patch)
+      .set({ ...patch, ...normalized })
       .where(eq(users.id, ctx.userId))
       .returning(ownColumns)
     if (!row) throw notFound('User')

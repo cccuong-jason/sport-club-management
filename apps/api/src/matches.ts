@@ -50,6 +50,11 @@ export type MatchDeps = {
   auth: Authenticator
   venueSink: VenueObservationSink
   now: () => Date
+  /**
+   * Committing to a deposit needs a verified phone (ADR 0041). On unless set false
+   * (REQUIRE_VERIFIED_PHONE=false).
+   */
+  requireVerifiedPhoneForDeposits?: boolean
 }
 
 type MatchRouteName = keyof typeof matchRoutes
@@ -133,7 +138,13 @@ export function mountMatchRoutes(app: Hono, deps: MatchDeps) {
     acceptMatch: async (c) => {
       const { ctx } = await club(c, r.acceptMatch)
       const input = await body(c, r.acceptMatch.body)
-      return send(c, MatchView, await acceptMatchPost(db(), ctx, input.shareToken, deps.now()))
+      return send(
+        c,
+        MatchView,
+        await acceptMatchPost(db(), ctx, input.shareToken, deps.now(), {
+          requireVerifiedPhoneForDeposits: deps.requireVerifiedPhoneForDeposits ?? true,
+        }),
+      )
     },
     cancelMatch: async (c) => {
       const { ctx, p } = await club(c, r.cancelMatch)

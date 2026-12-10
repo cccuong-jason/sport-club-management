@@ -28,6 +28,7 @@ export const MATCH_QUEUES = {
   expire_unpaid_deposit: 'match-expire-unpaid-deposit',
   auto_confirm_result: 'match-auto-confirm-result',
   mark_obligation_overdue: 'settlement-mark-overdue',
+  finalize_result_dispute: 'match-finalize-result-dispute',
 } as const satisfies Record<SweepKind | 'scan', string>
 
 export type MatchQueueName = (typeof MATCH_QUEUES)[keyof typeof MATCH_QUEUES]

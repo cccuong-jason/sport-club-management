@@ -168,8 +168,8 @@ export async function applyMatchSkill(
   if (
     !res ||
     res.outcome !== 'played' ||
-    res.confirmedBy === null ||
-    res.confirmedBy === 'auto' ||
+    // Both clubs confirmed it: not the clock (auto), not an operator's decision (ADR 0041).
+    (res.confirmedBy !== 'host' && res.confirmedBy !== 'guest') ||
     res.hostScore === null ||
     res.guestScore === null
   )

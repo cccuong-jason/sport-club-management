@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import { SmsProviderId, SmsPurpose, SmsReportStatus, SmsStatus } from '@scm/contract'
 import { notificationDeliveries } from './notification-schema'
+import { phoneVerifications } from './phone-verification-schema'
 import { users } from './schema'
 import { venueClaims } from './venue-verification-schema'
 
@@ -22,6 +23,7 @@ import { venueClaims } from './venue-verification-schema'
  * per-day counters behind the cost guards. Not club-owned. Access by role:
  *   scm_notifier       critical notifications (sms_messages, sms_daily_usage)
  *   scm_venue_writer   owner-claim codes (sms_messages, sms_daily_usage)
+ *   scm_phone_verifier phone verification codes (sms_messages, sms_daily_usage; ADR 0041)
  *   scm_sms_reporter   the delivery report webhook (reports; status columns of sms_messages)
  * Enum-like columns are text + CHECK built from the contract's Zod enums (parity test).
  */
@@ -49,6 +51,10 @@ export const smsMessages = pgTable(
       onDelete: 'set null',
     }),
     claimId: uuid('claim_id').references(() => venueClaims.id, { onDelete: 'set null' }),
+    /** The phone verification a code was sent for (ADR 0041). */
+    phoneVerificationId: uuid('phone_verification_id').references(() => phoneVerifications.id, {
+      onDelete: 'set null',
+    }),
     segments: smallint('segments').notNull(),
     /** Local (Asia/Ho_Chi_Minh) day the SMS counted against. */
     localDay: date('local_day').notNull(),
@@ -66,7 +72,10 @@ export const smsMessages = pgTable(
     check('sms_messages_provider_ck', sql.raw(`provider in (${list(SmsProviderId.options)})`)),
     check('sms_messages_status_ck', sql.raw(`status in (${list(SmsStatus.options)})`)),
     check('sms_messages_segments_ck', sql`${t.segments} between 1 and 10`),
-    check('sms_messages_subject_ck', sql`num_nonnulls(${t.deliveryId}, ${t.claimId}) <= 1`),
+    check(
+      'sms_messages_subject_ck',
+      sql`num_nonnulls(${t.deliveryId}, ${t.claimId}, ${t.phoneVerificationId}) <= 1`,
+    ),
     check('sms_messages_status_at_ck', sql`(${t.status} = 'accepted') = (${t.statusAt} is null)`),
     check('sms_messages_status_code_ck', sql`char_length(${t.statusCode}) <= 40`),
   ],

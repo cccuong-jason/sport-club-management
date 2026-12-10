@@ -239,7 +239,11 @@
       "settlementOverdueDebtor": "Your club's payment of {amount} to {club} is overdue",
       "settlementOverdueCreditor": "{club} has not paid {amount} it owes your club, and it is overdue",
       "digest": "{count, plural, one {# new update} other {# new updates}}{category, select, matches { about matches} payments { about payments} reminders { (reminders)} venues { about venues} club { from your club} other {}}",
-      "playerRatingInvite": "Rate up to 3 opponents from your match against {opponent} at {venue} before the rating window closes"
+      "playerRatingInvite": "Rate up to 3 opponents from your match against {opponent} at {venue} before the rating window closes",
+      "matchResultDisputeDecided": "{final, select, 1 {Final decision} other {A decision}} on the disputed result against {opponent}: {absentSide, select, us {your team was a no-show} them {{opponent} was a no-show} other {{scored, select, 1 {{ourScore} - {theirScore}} other {the match was played}}}}{final, select, 1 {} other {. Either team may appeal until {appealClosesAt}}}",
+      "matchResultDisputeVoidDecided": "{final, select, 1 {Final decision} other {A decision}} on the disputed result against {opponent}: the match is void{final, select, 1 {} other {. Either team may appeal until {appealClosesAt}}}",
+      "matchResultDisputeAppealed": "{byUs, select, 1 {Your team appealed} other {{opponent} appealed}} the decision on the result of the match at {venue}",
+      "matchVoided": "The match against {opponent} at {venue} was voided after a result dispute"
     }
   },
   "Sports": {

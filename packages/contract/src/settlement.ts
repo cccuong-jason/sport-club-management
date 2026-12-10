@@ -37,6 +37,8 @@ export const SettlementReason = z.enum([
   'guest_no_show',
   'guest_late_cancel',
   'penalty_waived',
+  /** An operator voided the disputed result (ADR 0041): nobody is at fault. */
+  'result_voided',
 ])
 export type SettlementReason = z.infer<typeof SettlementReason>
 
@@ -98,6 +100,13 @@ export const MatchEventCode = z.enum([
   'settlement_waiver_proposed',
   'settlement_waiver_accepted',
   'settlement_waiver_declined',
+  // Result disputes (ADR 0041)
+  'result_dispute_opened',
+  'result_dispute_claim_updated',
+  'result_dispute_settled',
+  'result_dispute_decided',
+  'result_dispute_appealed',
+  'result_dispute_finalized',
 ])
 export type MatchEventCode = z.infer<typeof MatchEventCode>
 

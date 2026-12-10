@@ -5,10 +5,12 @@ import { disabledAuthenticator } from './auth'
 import { mountDiscoveryRoutes, type DiscoveryDeps } from './discovery'
 import { mountInquiryAgentRoutes, type InquiryAgentDeps } from './inquiry-agent'
 import { mountMatchRoutes, type MatchDeps } from './matches'
+import { mountMeRoutes, type MeDeps } from './me'
 import { mountNotificationRoutes, type NotificationDeps } from './notifications'
 import { mountOpsRoutes } from './ops'
 import { mountPlayerCardRoutes } from './player-card'
 import { HttpProblem, toProblem } from './problem'
+import { mountResultDisputeRoutes, type ResultDisputeDeps } from './result-disputes'
 import { mountSettlementRoutes } from './settlement'
 import { mountCrawlCoverageRoutes } from './crawl-coverage'
 import { mountSocialRoutes } from './social'
@@ -26,7 +28,9 @@ export type AppDeps = MatchDeps &
   Pick<DiscoveryDeps, 'limiters'> &
   Pick<VerificationDeps, 'messenger' | 'otp' | 'claimCodeSecret'> &
   Pick<NotificationDeps, 'vapidPublicKey' | 'webPush' | 'sms' | 'testPushLimiter'> &
-  Pick<InquiryAgentDeps, 'killSwitch'>
+  Pick<InquiryAgentDeps, 'killSwitch'> &
+  Pick<MeDeps, 'phone'> &
+  Pick<ResultDisputeDeps, 'resultDisputeConfig'>
 
 export function createApp(deps: Partial<AppDeps> = {}) {
   const app = new Hono()
@@ -36,6 +40,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     venueSink: deps.venueSink ?? noopVenueObservationSink,
     now: deps.now ?? (() => new Date()),
     vapidPublicKey: deps.vapidPublicKey ?? null,
+    requireVerifiedPhoneForDeposits: deps.requireVerifiedPhoneForDeposits ?? true,
   }
 
   app.get(routes.health.path, (c) =>
@@ -57,6 +62,12 @@ export function createApp(deps: Partial<AppDeps> = {}) {
   })
   mountMatchRoutes(app, resolved)
   mountSettlementRoutes(app, { ...resolved, internalAuth: deps.internalAuth })
+  mountResultDisputeRoutes(app, {
+    ...resolved,
+    internalAuth: deps.internalAuth,
+    resultDisputeConfig: deps.resultDisputeConfig,
+  })
+  mountMeRoutes(app, { ...resolved, phone: deps.phone })
   mountPlayerCardRoutes(app, { ...resolved, internalAuth: deps.internalAuth })
   mountDiscoveryRoutes(app, { ...resolved, limiters: deps.limiters })
   mountVerificationRoutes(app, {

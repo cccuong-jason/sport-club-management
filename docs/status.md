@@ -159,6 +159,19 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Backend debt: result disputes, phone verification, API sign-up** (`feat/backend-debt-disputes-otp-signup`,
+  ADR 0041, migrations 0043-0044). Core, API, and the web formatter and service worker only.
+  - Disputed results: operators list, read (claims, check-in evidence, event log) and decide a
+    result or a void with a reason code; one appeal within 72 h; the decision is final after
+    the window (or at once after an appeal) and only then moves the deposit and ratings. A void
+    is a new terminal status `voided` (deposit refunded, no reputation effect).
+  - Phone verification by SMS code (hashed, 10 min, 5 tries, 60 s cooldown, shared budgets per
+    number, address and user); `users.phone_verified_at`. Accepting a deposit match needs a
+    verified number (flag on by default).
+  - `GET /v1/me` and sign-up on the first API call (verified email, idempotent under
+    concurrency); `deleteUserAccount` clears `owner_claimed`; dates in notifications are
+    formatted; `/sw.js` posts push receipts.
+
 - **Unnamed venues and closure hints** (`feat/unnamed-venues-closure-hints`, ADR 0040,
   migrations 0041-0042). Core and API only.
   - Unnamed OSM pitches are published with a generated label ("Football pitch near <street,
@@ -369,6 +382,12 @@ These are outside the code and need the owner's accounts or authority:
     (`PlayerCard.consent.*` in `messages/vi.json`) reviewed against Decree 13 before launch; decide
     the open thresholds in ADR 0039 (`PLAYER_CARD_RULES`).
 
+11. **Backend debt** (ADR 0041): set `PHONE_VERIFICATION_SECRET` (32+ characters) on the API;
+    register `PhoneVerification.codeMessage.v1` from `sms-templates.vi.json` with the carriers
+    (word for word); grant `scm_phone_verifier` and `scm_match_system` to the API login
+    (`pnpm db:bootstrap`); give operators `INTERNAL_OPERATOR_TOKENS` for the dispute queue; keep
+    "verified email required" on in Clerk (API sign-up relies on it).
+
 ## Next
 
 1. Owner actions above (Vercel settings, database roles, Overpass endpoint).
@@ -386,18 +405,14 @@ These are outside the code and need the owner's accounts or authority:
 | Tailwind palette classes (`bg-zinc-*`) on the landing                                                                                                                                                                                                                    | `components/landing/*`                     | Landing rewrite                                                                                                                                                                            |
 | Removed photo is still in git history                                                                                                                                                                                                                                    | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2                                                                                                                                                                             |
 | No Docker-backed run of compose, images or a Testcontainers suite                                                                                                                                                                                                        |                                            | First CI run with Docker                                                                                                                                                                   |
-| API users must have signed in on the web once (no sign-up through the API) | `apps/api/src/auth.ts` | Create the user from the Clerk token on first call |
-| Disputed results wait for one side to accept the other's version | match results | Staff resolution flow |
 | Zalo reply webhook trusts the service token, not the provider signature | `POST /internal/venue-inquiries/replies` | Signature check in the webhook adapter (ADR 0028) |
 | A send that succeeds before a failed commit can be repeated | `sendInquiry` | Outbox, or de-duplicate by ZNS `tracking_id` (ADR 0028); claim codes and SMS notifications de-duplicate by eSMS `RequestId` (ADR 0030) |
-| The web service worker does not post push receipts yet, so every critical push gets its SMS fallback unless read in the app | `apps/web` service worker | Post `/receipt` when a payload has `receipt: true` (ADR 0030) |
-| Mobile numbers are used as entered; nobody verifies them | `users.phone_number` | SMS code to the user's own number in onboarding |
-| `venues.owner_claimed` stays set when the owner's account is deleted | `venue_claims` cascade | Recompute hook on user deletion |
 | Existing venue tables use pg enums and UUIDv4 (ADR 0028 uses text + CHECK and UUIDv7) | `venue-schema.ts` | Separate migration |
-| Notification params with dates render as raw ISO in the web inbox (messages avoid them for now) | `apps/web/src/lib/message-values.ts` | Format `*At` params like `amount` |
 | Retention deletes rows in batches; no partitions yet | ADR 0031 | Monthly partitions past ~10M rows or when a run outlasts its 10-minute lease |
 | The `loser_pays` conversion wrote no `match_events` row (no real matches existed) | migration 0023 | Add an audit row if real matches exist before it runs anywhere |
-| Only the discovery routes use the shared rate limiter | `apps/api` | Use `sharedLimiter` for any new public route |
+| No page registers the service worker or offers phone verification yet | `apps/web` | Comes with the owner's visual style (ADR 0041) |
+| No account deletion flow calls `deleteUserAccount` (the daily truth job repairs `owner_claimed` meanwhile) | `venue-verification/repository/user-deletion.ts` | Clerk `user.deleted` webhook when account deletion ships |
+| Only the discovery and phone verification routes use the shared rate limiter | `apps/api` | Use `sharedLimiter` for any new public route |
 | Snapshot expiry runs about 2,000 rows/s (50k rows: 24.7 s on PGlite, 26.4 s on PostGIS 17 in CI) | `expireSnapshots` | Fine daily; if a run outgrows its 30-minute lease, a `(source, source_ref, last_seen_at)` index for the newer-version check |
 | Raw documents written before ADR 0034 (`crawl/<source>/<hash>.<ext>` keys) are no longer read | crawl bucket | None existed in production; delete the old prefix if a dev bucket has one |
 
@@ -417,4 +432,7 @@ These are outside the code and need the owner's accounts or authority:
 | Meaning of the inquiry status `closed_confirmed` | "Closed with answers recorded"; a venue closure is a `status` observation (ADR 0028) | Rename is a CHECK and enum change |
 | Production database host | Supabase (Postgres 17 + PostGIS in `extensions`), Singapore region (ADR 0034) | Export/import runbook to any Postgres 16+ with PostGIS; CI rehearses it on every PR |
 | Crawl retention | Snapshot rows 180 days (latest per reference kept), bytes 24 h after the last reference goes, job keys 30 days (ADR 0034) | `CRAWL_RETENTION_*` env vars |
+| Result dispute appeal window and reason codes | 72 h, one appeal per dispute; reason lists in `RESULT_DECISION_REASONS` (ADR 0041) | `ResultDisputeConfig`; reason lists are a contract + CHECK change |
+| Phone verification limits | 10-minute codes, 5 tries, 60 s cooldown, 5 codes per verification, 8 per user a day, 5 per number a day (ADR 0041) | `PhoneVerificationConfig` |
+| Verified phone for deposits | Required to accept a deposit match (ADR 0041) | `REQUIRE_VERIFIED_PHONE=false` on the API |
 | Compacting repeated crawl observations | Not done: observations stay append-only (ADR 0015); they grow with every recrawl that sees the same value | Needs an owner decision to carve out of the append-only rule (ADR 0034) |

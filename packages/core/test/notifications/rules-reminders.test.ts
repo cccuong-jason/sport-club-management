@@ -222,6 +222,13 @@ describe('rules', () => {
         )
         continue
       }
+      if (code === 'match.result_dispute_decided') {
+        const base = DomainEventParams[code].parse(SAMPLE_PARAMS[code])
+        for (const verdict of ['result', 'void'] as const) {
+          produced.add(r.messageKey({ ...base, verdict } as never, HOST))
+        }
+        continue
+      }
       if (code === 'match.result_confirmed') {
         for (const outcome of ['played', 'no_show_host'] as const) {
           produced.add(

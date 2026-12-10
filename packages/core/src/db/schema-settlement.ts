@@ -61,6 +61,7 @@ export const SETTLEMENT_REASONS = [
   'guest_no_show',
   'guest_late_cancel',
   'penalty_waived',
+  'result_voided',
 ] as const
 export const DISPUTE_REASONS = [
   'not_received',
@@ -89,6 +90,12 @@ export const MATCH_EVENT_CODES = [
   'settlement_waiver_proposed',
   'settlement_waiver_accepted',
   'settlement_waiver_declined',
+  'result_dispute_opened',
+  'result_dispute_claim_updated',
+  'result_dispute_settled',
+  'result_dispute_decided',
+  'result_dispute_appealed',
+  'result_dispute_finalized',
 ] as const
 export const MATCH_EVENT_ACTORS = ['host', 'guest', 'system', 'operator'] as const
 

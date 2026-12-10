@@ -47,3 +47,4 @@ export {
 } from './reports'
 export { getVerifyQueuePage } from './queue-page'
 export { withVerificationWriter, type UserActor, type VerificationActor } from './tx'
+export { deleteUserAccount } from './user-deletion'

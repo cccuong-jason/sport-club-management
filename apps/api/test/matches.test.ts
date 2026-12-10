@@ -40,11 +40,19 @@ let host: Club
 let guest: Club
 let outsider: Club
 
+let phoneSeq = 0
+
 async function seedClub(name: string): Promise<Club> {
   const [admin, member] = await db
     .insert(schema.users)
     .values([
-      { name: `${name} admin`, email: `${name}.admin@example.test` },
+      // Admins commit to deposits, which needs a verified phone (ADR 0041).
+      {
+        name: `${name} admin`,
+        email: `${name}.admin@example.test`,
+        phoneNumber: `+8490${String(++phoneSeq).padStart(7, '0')}`,
+        phoneVerifiedAt: new Date(0),
+      },
       { name: `${name} member`, email: `${name}.member@example.test` },
     ])
     .returning({ id: schema.users.id })

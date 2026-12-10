@@ -47,6 +47,7 @@ export function faultOf(terminal: TerminalStatus, lateCancel: boolean): Fault {
       return lateCancel ? 'guest' : null
     case 'played':
     case 'expired':
+    case 'voided':
       return null
   }
 }
@@ -57,6 +58,8 @@ function reasonFor(terminal: TerminalStatus, fault: Fault): SettlementReason {
       return 'match_played'
     case 'expired':
       return 'expired'
+    case 'voided':
+      return 'result_voided'
     case 'no_show_host':
       return 'host_no_show'
     case 'no_show_guest':

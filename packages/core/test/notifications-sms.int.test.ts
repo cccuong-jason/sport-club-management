@@ -106,10 +106,10 @@ const run = (now: Date, smsCaps = { perUserPerDay: 4, globalPerDay: 300 }) =>
 
 beforeAll(async () => {
   t = await createTestDb()
-  alice = await seedUser(t, 'Alice')
-  bob = await seedUser(t, 'Bob')
-  carol = await seedUser(t, 'Carol')
-  dave = await seedUser(t, 'Dave')
+  alice = await seedUser(t, 'Alice', { verifiedPhone: false })
+  bob = await seedUser(t, 'Bob', { verifiedPhone: false })
+  carol = await seedUser(t, 'Carol', { verifiedPhone: false })
+  dave = await seedUser(t, 'Dave', { verifiedPhone: false })
   host = await seedClub(t, 'Host FC', alice)
   guest = await seedClub(t, 'Guest FC', carol)
   await seedMember(t, host, bob)

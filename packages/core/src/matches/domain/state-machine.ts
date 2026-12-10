@@ -18,6 +18,7 @@ import { HOUR_MS, MATCH_RULES } from './rules'
  *                    └─expire─> expired <──┘ (deposit due passed)           │
  *   draft/open/pending_deposit/confirmed ──cancel──> cancelled_by_{host,guest}
  *   confirmed ──finalize(outcome)──> played | no_show_host | no_show_guest
+ *   confirmed ──void (system, after an operator's final decision, ADR 0041)──> voided
  */
 
 export type MatchActor = 'host' | 'guest' | 'outsider' | 'system'
@@ -29,6 +30,7 @@ export type MatchCommand =
   | { type: 'deposits_paid' }
   | { type: 'expire' }
   | { type: 'finalize'; outcome: MatchOutcome }
+  | { type: 'void' }
 
 export type MatchCommandType = MatchCommand['type']
 
@@ -52,6 +54,7 @@ export const TERMINAL_STATUSES = [
   'no_show_host',
   'no_show_guest',
   'expired',
+  'voided',
 ] as const satisfies ReadonlyArray<MatchStatus>
 export type TerminalStatus = (typeof TERMINAL_STATUSES)[number]
 
@@ -141,6 +144,14 @@ export function decide(m: MatchFacts, actor: MatchActor, cmd: MatchCommand, now:
       if (m.status !== 'confirmed') return no('match_not_confirmed')
       if (!started) return no('match_not_started')
       return ok(cmd.outcome)
+
+    case 'void':
+      // Only an operator's final decision on a disputed result voids a match (ADR 0041).
+      if (actor !== 'system')
+        return no(actor === 'outsider' ? 'not_a_participant' : 'invalid_transition')
+      if (m.status !== 'confirmed') return no('match_not_confirmed')
+      if (!started) return no('match_not_started')
+      return ok('voided')
   }
 }
 

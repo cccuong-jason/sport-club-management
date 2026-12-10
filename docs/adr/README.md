@@ -45,6 +45,7 @@ supersedes the old one and update the old one's status line.
 | 0038 | [Dataset sources: OSM from Geofabrik's extract, discovery from Common Crawl](0038-dataset-sources-osm-extract-and-common-crawl.md) | Accepted |
 | 0039 | [Player card: reputation first, team skill from results, abuse-resistant peer ratings](0039-player-card-and-peer-ratings.md) | Accepted |
 | 0040 | [Unnamed OSM venues get a generated label; closure hints need two witnesses](0040-unnamed-venues-and-closure-hints.md) | Accepted |
+| 0041 | [Disputed results get an operator decision; phones are verified by SMS; the API signs users up](0041-result-disputes-phone-verification-api-sign-up.md) | Accepted |
 
 Template:
 

@@ -147,6 +147,7 @@ export const NOTIFICATION_RULES: { [C in DomainEventCode]: NotificationRule<C> }
       const host = club === p.hostClubId
       return {
         ...matchParams(p, club, names),
+        scored: p.hostScore === null ? 0 : 1,
         ourScore: (host ? p.hostScore : p.guestScore) ?? '',
         theirScore: (host ? p.guestScore : p.hostScore) ?? '',
         absentSide:
@@ -262,6 +263,67 @@ export const NOTIFICATION_RULES: { [C in DomainEventCode]: NotificationRule<C> }
       ratingClosesAt: p.ratingClosesAt,
     }),
   }),
+  // Disputed results (ADR 0041): both clubs' admins, who may appeal.
+  'match.result_dispute_decided': rule({
+    code: 'match.result_dispute_decided',
+    category: 'matches',
+    type: 'info',
+    recipients: [{ kind: 'audience', roles: 'admins' }],
+    excludeActor: false,
+    timeCritical: never,
+    digestible: false,
+    expiresAt: noExpiry,
+    messageKey: (p) =>
+      p.verdict === 'void' ? 'matchResultDisputeVoidDecided' : 'matchResultDisputeDecided',
+    params: (p, club, names) => {
+      const host = club === p.hostClubId
+      return {
+        ...matchParams(p, club, names),
+        disputeId: p.disputeId,
+        final: p.round === 2 ? 1 : 0,
+        reason: p.reason,
+        scored: p.hostScore === null ? 0 : 1,
+        ourScore: (host ? p.hostScore : p.guestScore) ?? '',
+        theirScore: (host ? p.guestScore : p.hostScore) ?? '',
+        absentSide:
+          p.outcome === null || p.outcome === 'played'
+            ? ''
+            : (p.outcome === 'no_show_host') === host
+              ? 'us'
+              : 'them',
+        appealClosesAt: p.appealClosesAt ?? '',
+      }
+    },
+  }),
+  'match.result_dispute_appealed': rule({
+    code: 'match.result_dispute_appealed',
+    category: 'matches',
+    type: 'info',
+    recipients: [{ kind: 'audience', roles: 'admins' }],
+    excludeActor: true,
+    timeCritical: never,
+    digestible: false,
+    expiresAt: noExpiry,
+    messageKey: () => 'matchResultDisputeAppealed',
+    params: (p, club, names) => ({
+      ...matchParams(p, club, names),
+      disputeId: p.disputeId,
+      byUs: p.appealedByClubId === club ? 1 : 0,
+      reason: p.reason,
+    }),
+  }),
+  'match.voided': rule({
+    code: 'match.voided',
+    category: 'matches',
+    type: 'warning',
+    recipients: [{ kind: 'audience', roles: 'all' }],
+    excludeActor: false,
+    timeCritical: never,
+    digestible: true,
+    expiresAt: noExpiry,
+    messageKey: () => 'matchVoided',
+    params: (p, club, names) => ({ ...matchParams(p, club, names), disputeId: p.disputeId }),
+  }),
 }
 
 export function ruleFor<C extends DomainEventCode>(code: C): NotificationRule<C> {
@@ -286,5 +348,9 @@ export const RULE_MESSAGE_KEYS = [
   'settlementOverdueDebtor',
   'settlementOverdueCreditor',
   'playerRatingInvite',
+  'matchResultDisputeDecided',
+  'matchResultDisputeVoidDecided',
+  'matchResultDisputeAppealed',
+  'matchVoided',
   'digest',
 ] as const

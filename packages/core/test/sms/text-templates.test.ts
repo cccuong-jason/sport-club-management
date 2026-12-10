@@ -111,12 +111,14 @@ describe('SMS templates', () => {
     }
   })
 
-  test('the critical SMS keys of the routing policy and the claim code all have templates', () => {
+  test('the critical SMS keys of the routing policy and the one-time codes all have templates', () => {
     const critical = Object.entries(CHANNEL_POLICY)
       .filter(([, p]) => p.sms)
       .map(([k]) => k)
     expect(critical.length).toBeGreaterThan(0)
-    expect(smsTemplateKeys().sort()).toEqual([...critical, 'VenueClaim.codeMessage.v1'].sort())
+    expect(smsTemplateKeys().sort()).toEqual(
+      [...critical, 'VenueClaim.codeMessage.v1', 'PhoneVerification.codeMessage.v1'].sort(),
+    )
   })
 
   test('render: values are folded and clipped, instants shown locally', () => {

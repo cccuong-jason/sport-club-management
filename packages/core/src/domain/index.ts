@@ -1,5 +1,6 @@
 export * from './context'
 export * from './events'
+export * from './identity'
 export * from './members'
 export * from './money'
 export * from './rbac'

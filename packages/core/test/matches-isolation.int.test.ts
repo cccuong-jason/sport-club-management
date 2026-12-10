@@ -9,6 +9,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { withClub } from '../src/db/client'
 import { MATCH_SHARED_TABLES, MATCH_TENANT_TABLES } from '../src/db/schema-matches'
+import { RESULT_DISPUTE_SHARED_TABLES } from '../src/db/result-dispute-schema'
 import { SETTLEMENT_SHARED_TABLES } from '../src/db/schema-settlement'
 import { InMemoryVenueObservationSink } from '../src/matches/domain'
 import * as repos from '../src/matches/repository'
@@ -43,6 +44,8 @@ let ab: { id: string }
 /** B–C matches that ended: played (refund owed by B) and a late host cancel (double refund). */
 let bcPlayed: { id: string; obligationId: string }
 let bcLate: { id: string; obligationId: string }
+/** A B–C match whose result the clubs dispute (ADR 0041). */
+let bcDisputed: { id: string }
 
 const ctx = (c: Club) => ctxOf(c.id, c.admin, 'admin')
 const notFound = { code: 'not_found' }
@@ -94,7 +97,11 @@ async function fingerprint() {
   }
   for (const table of MATCH_TENANT_TABLES)
     queries[table] = `select * from ${table} where club_id in ${ids}`
-  for (const table of [...MATCH_SHARED_TABLES, ...SETTLEMENT_SHARED_TABLES]) {
+  for (const table of [
+    ...MATCH_SHARED_TABLES,
+    ...SETTLEMENT_SHARED_TABLES,
+    ...RESULT_DISPUTE_SHARED_TABLES,
+  ]) {
     queries[table] =
       `select * from ${table} where host_club_id in ${ids} and (guest_club_id in ${ids} or guest_club_id is null)`
   }
@@ -177,6 +184,22 @@ beforeAll(async () => {
   const late = await confirmedBc()
   const lv = await repos.cancelMatch(t.db, ctx(B), late, at(KICKOFF - 2), { reason: 'weather' })
   bcLate = { id: late, obligationId: lv.obligations[0]!.id }
+  const disputed = await confirmedBc()
+  await repos.reportMatchResult(
+    t.db,
+    ctx(B),
+    disputed,
+    { outcome: 'played', hostScore: 1, guestScore: 0 },
+    at(KICKOFF + 2),
+  )
+  await repos.reportMatchResult(
+    t.db,
+    ctx(C),
+    disputed,
+    { outcome: 'played', hostScore: 0, guestScore: 1 },
+    at(KICKOFF + 2),
+  )
+  bcDisputed = { id: disputed }
 
   before = await fingerprint()
 })
@@ -383,8 +406,20 @@ const cases: Record<string, () => Promise<void>> = {
       repos.answerSettlementWaiver(t.db, ctx(A), bcLate.id, { accept: true }, now),
     ).rejects.toMatchObject(notFound)
   },
+  getResultDispute: async () => {
+    await expect(repos.getResultDispute(t.db, ctx(A), bcDisputed.id, now)).rejects.toMatchObject(
+      notFound,
+    )
+    // B sees its own dispute.
+    expect((await repos.getResultDispute(t.db, ctx(B), bcDisputed.id, now)).status).toBe('open')
+  },
+  appealResultDispute: async () => {
+    await expect(
+      repos.appealResultDispute(t.db, ctx(A), bcDisputed.id, { reason: 'new_evidence' }, now),
+    ).rejects.toMatchObject(notFound)
+  },
   listMatchEvents: async () => {
-    for (const id of [bcPlayed.id, bcLate.id, bc.id]) {
+    for (const id of [bcPlayed.id, bcLate.id, bc.id, bcDisputed.id]) {
       await expect(repos.listMatchEvents(t.db, ctx(A), id)).rejects.toMatchObject(notFound)
     }
     // A reads its own match's log (empty: nothing happened yet).
@@ -411,6 +446,29 @@ describe('matches tenancy: club A versus the B–C match', () => {
     /row-level security|violates|guest is set once|host cannot change/.test(
       String((e as { cause?: Error }).cause?.message ?? (e as Error).message),
     )
+
+  test('RLS: result disputes and decisions are visible to the two parties only', async () => {
+    for (const table of RESULT_DISPUTE_SHARED_TABLES) {
+      const q = `select count(*)::int as n from ${table} where match_id = '${bcDisputed.id}'`
+      expect((await asA<{ n: number }>(q)).n, `${table} leaks to A`).toBe(0)
+    }
+    expect(
+      (
+        await asB<{ n: number }>(
+          `select count(*)::int as n from result_disputes where match_id = '${bcDisputed.id}'`,
+        )
+      ).n,
+    ).toBe(1)
+    // A cannot open a dispute on someone else's match.
+    await expect(
+      asA(
+        `insert into result_disputes (id, match_id, host_club_id, guest_club_id, status, opened_at,
+           host_claim_outcome, host_claimed_at, guest_claim_outcome, guest_claimed_at)
+         values (gen_random_uuid(), '${bcPlayed.id}', '${B.id}', '${C.id}', 'open', now(),
+           'played', now(), 'no_show_guest', now())`,
+      ),
+    ).rejects.toSatisfy(rlsError)
+  })
 
   test('RLS: shared rows are visible to the two parties only', async () => {
     for (const table of MATCH_SHARED_TABLES) {

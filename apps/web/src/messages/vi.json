@@ -239,7 +239,11 @@
       "settlementOverdueDebtor": "Đội của bạn còn nợ {club} khoản {amount} đã quá hạn",
       "settlementOverdueCreditor": "{club} còn nợ đội của bạn khoản {amount} đã quá hạn",
       "digest": "{count, plural, other {# cập nhật mới}}{category, select, matches { về trận đấu} payments { về thanh toán} reminders { (nhắc nhở)} venues { về sân bóng} club { từ đội} other {}}",
-      "playerRatingInvite": "Hãy chấm điểm tối đa 3 cầu thủ đối phương trong trận gặp {opponent} tại {venue} trước khi hết hạn chấm điểm"
+      "playerRatingInvite": "Hãy chấm điểm tối đa 3 cầu thủ đối phương trong trận gặp {opponent} tại {venue} trước khi hết hạn chấm điểm",
+      "matchResultDisputeDecided": "{final, select, 1 {Quyết định cuối cùng} other {Quyết định}} về kết quả tranh chấp với {opponent}: {absentSide, select, us {đội bạn bị ghi vắng mặt} them {{opponent} bị ghi vắng mặt} other {{scored, select, 1 {{ourScore} - {theirScore}} other {trận đã diễn ra}}}}{final, select, 1 {} other {. Hai đội có thể kháng nghị đến {appealClosesAt}}}",
+      "matchResultDisputeVoidDecided": "{final, select, 1 {Quyết định cuối cùng} other {Quyết định}} về kết quả tranh chấp với {opponent}: trận đấu bị huỷ kết quả{final, select, 1 {} other {. Hai đội có thể kháng nghị đến {appealClosesAt}}}",
+      "matchResultDisputeAppealed": "{byUs, select, 1 {Đội bạn đã kháng nghị} other {{opponent} đã kháng nghị}} quyết định về kết quả trận tại {venue}",
+      "matchVoided": "Trận với {opponent} tại {venue} đã bị huỷ kết quả sau tranh chấp"
     }
   },
   "Sports": {

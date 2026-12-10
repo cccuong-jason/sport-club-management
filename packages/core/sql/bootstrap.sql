@@ -83,6 +83,12 @@ DO $$ BEGIN
 END $$;
 
 DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'scm_phone_verifier') THEN
+    CREATE ROLE scm_phone_verifier NOLOGIN;
+  END IF;
+END $$;
+
+DO $$ BEGIN
   IF (SELECT rolsuper FROM pg_roles WHERE rolname = 'postgres') THEN RETURN; END IF;
   IF current_setting('server_version_num')::int >= 160000 THEN
     IF NOT pg_has_role('postgres', 'scm_app', 'SET') THEN GRANT scm_app TO postgres; END IF;
@@ -181,10 +187,19 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+DO $$ BEGIN
+  IF (SELECT rolsuper FROM pg_roles WHERE rolname = 'postgres') THEN RETURN; END IF;
+  IF current_setting('server_version_num')::int >= 160000 THEN
+    IF NOT pg_has_role('postgres', 'scm_phone_verifier', 'SET') THEN GRANT scm_phone_verifier TO postgres; END IF;
+  ELSIF NOT pg_has_role('postgres', 'scm_phone_verifier', 'MEMBER') THEN
+    GRANT scm_phone_verifier TO postgres;
+  END IF;
+END $$;
+
 DO $$ DECLARE s text; r text; BEGIN
   FOR s IN SELECT DISTINCT n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
            WHERE e.extname IN ('postgis', 'pg_trgm') AND n.nspname <> 'public' LOOP
-    FOREACH r IN ARRAY ARRAY['scm_app', 'scm_venue_writer', 'scm_crawler', 'scm_match_system', 'scm_notifier', 'scm_sms_reporter', 'scm_scheduler', 'scm_ops_reader', 'scm_retention', 'scm_social_operator', 'scm_player_stats'] LOOP
+    FOREACH r IN ARRAY ARRAY['scm_app', 'scm_venue_writer', 'scm_crawler', 'scm_match_system', 'scm_notifier', 'scm_sms_reporter', 'scm_scheduler', 'scm_ops_reader', 'scm_retention', 'scm_social_operator', 'scm_player_stats', 'scm_phone_verifier'] LOOP
       IF NOT has_schema_privilege(r, s, 'USAGE') THEN
         EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', s, r);
         -- GRANT without a grant option only warns; fail loudly instead.

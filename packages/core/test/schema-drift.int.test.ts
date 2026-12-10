@@ -16,6 +16,8 @@ import * as crawlCoverageSchema from '../src/db/crawl-coverage-schema'
 import * as venueResolutionSchema from '../src/db/venue-resolution-schema'
 import * as playerCardSchema from '../src/db/player-card-schema'
 import * as venueClosureSchema from '../src/db/venue-closure-schema'
+import * as resultDisputeSchema from '../src/db/result-dispute-schema'
+import * as phoneVerificationSchema from '../src/db/phone-verification-schema'
 import * as crawlerSchema from '../src/db/crawler-schema'
 import * as inquiryAgentSchema from '../src/db/inquiry-agent-schema'
 import * as socialSchema from '../src/db/social-schema'
@@ -52,6 +54,8 @@ const modules = [
   venueResolutionSchema,
   playerCardSchema,
   venueClosureSchema,
+  resultDisputeSchema,
+  phoneVerificationSchema,
 ]
 const exported = modules.flatMap((mod) => Object.values(mod) as unknown[])
 const tables = [...new Set(exported.filter((x): x is PgTable => is(x, PgTable)))]

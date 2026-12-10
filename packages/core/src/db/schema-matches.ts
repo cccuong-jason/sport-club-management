@@ -55,6 +55,7 @@ export const matchStatusEnum = pgEnum('match_status', [
   'no_show_host',
   'no_show_guest',
   'expired',
+  'voided',
 ])
 export const matchVisibilityEnum = pgEnum('match_visibility', ['public', 'unlisted'])
 export const pitchTypeEnum = pgEnum('pitch_type', [
@@ -77,7 +78,12 @@ export const depositStatusEnum = pgEnum('deposit_status', [
   'waived',
 ])
 export const matchOutcomeEnum = pgEnum('match_outcome', ['played', 'no_show_host', 'no_show_guest'])
-export const resultConfirmedByEnum = pgEnum('result_confirmed_by', ['host', 'guest', 'auto'])
+export const resultConfirmedByEnum = pgEnum('result_confirmed_by', [
+  'host',
+  'guest',
+  'auto',
+  'operator',
+])
 export const bankTxDirectionEnum = pgEnum('bank_tx_direction', ['in', 'out'])
 export const bankTxMatchStatusEnum = pgEnum('bank_tx_match_status', [
   'matched',
