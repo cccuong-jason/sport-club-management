@@ -184,6 +184,24 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: false,
     catchUp: false,
   },
+  // SEO pages (ADR 0043): place venues whose address or pin changed, rebuild area pages.
+  seo_pages_refresh: {
+    name: 'seo_pages_refresh',
+    cron: '*/30 * * * *',
+    staleAfterSeconds: 3 * HOUR,
+    leaseTtlSeconds: 20 * MINUTE,
+    logNoop: false,
+    catchUp: false,
+  },
+  // SEO pages: turn venue.page_changed / venue.merged outbox events into cache revalidation.
+  seo_revalidate: {
+    name: 'seo_revalidate',
+    cron: '* * * * *',
+    staleAfterSeconds: 15 * MINUTE,
+    leaseTtlSeconds: 5 * MINUTE,
+    logNoop: false,
+    catchUp: false,
+  },
 }
 
 export const JOB_NAMES = JobName.options

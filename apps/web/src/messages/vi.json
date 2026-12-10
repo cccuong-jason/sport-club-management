@@ -808,5 +808,84 @@
       "deleteBody": "Thẻ, các chỉ số và điểm bạn nhận được sẽ bị xóa. Điểm bạn đã chấm cho người khác chỉ còn lại dưới dạng tổng ẩn danh. Không thể hoàn tác.",
       "deleteConfirm": "Xóa thẻ của tôi"
     }
+  },
+  "SeoPages": {
+    "venue": {
+      "title": "{name}: sân bóng đá, giá thuê và giờ mở cửa | {brand}",
+      "description": "{name}: địa chỉ, loại sân, giá thuê và giờ mở cửa từ {sources, plural, other {# nguồn}}, kèm mức độ xác minh của từng thông tin.",
+      "titleGenerated": {
+        "nearStreet": "Sân bóng gần {place} | {brand}",
+        "nearLandmark": "Sân bóng gần {place} | {brand}",
+        "inLocality": "Sân bóng ở {place} | {brand}"
+      },
+      "descriptionGenerated": {
+        "nearStreet": "Sân bóng gần {place}: vị trí, loại sân và giá thuê từ {sources, plural, other {# nguồn}}.",
+        "nearLandmark": "Sân bóng gần {place}: vị trí, loại sân và giá thuê từ {sources, plural, other {# nguồn}}.",
+        "inLocality": "Sân bóng ở {place}: vị trí, loại sân và giá thuê từ {sources, plural, other {# nguồn}}."
+      }
+    },
+    "area": {
+      "provinceTitle": "{count, plural, other {# sân bóng}} ở {province}{page, plural, =1 {} other { (trang #)}} | {brand}",
+      "provinceDescription": "Tìm sân bóng đá ở {province}: {count, plural, other {# sân bóng}} với loại sân, giá thuê và giờ mở cửa.",
+      "wardTitle": "{count, plural, other {# sân bóng}} ở {ward}, {province}{page, plural, =1 {} other { (trang #)}} | {brand}",
+      "wardDescription": "Tìm sân bóng đá ở {ward}, {province}: {count, plural, other {# sân bóng}} với loại sân, giá thuê và giờ mở cửa."
+    },
+    "sources": {
+      "google_places": "Google Maps",
+      "osm": "OpenStreetMap",
+      "web_page": "Trang web của sân",
+      "facebook_page": "Trang Facebook",
+      "tiktok": "TikTok",
+      "directory_site": "Trang danh bạ",
+      "zalo_inquiry": "Hỏi qua Zalo",
+      "player_checkin": "Người chơi check-in",
+      "owner": "Chủ sân",
+      "operator": "Đội ngũ của chúng tôi",
+      "operator_inquiry": "Chúng tôi đã hỏi sân",
+      "player_report": "Người chơi báo lại",
+      "geocoder": "Định vị từ địa chỉ (OpenStreetMap)"
+    },
+    "trust": {
+      "verified": "Đã xác minh",
+      "corroborated": "Nhiều nguồn xác nhận",
+      "single_source": "Một nguồn",
+      "conflicting": "Các nguồn chưa khớp"
+    },
+    "provinces": {
+      "ha-noi": "Hà Nội",
+      "hue": "Huế",
+      "lai-chau": "Lai Châu",
+      "dien-bien": "Điện Biên",
+      "son-la": "Sơn La",
+      "lang-son": "Lạng Sơn",
+      "quang-ninh": "Quảng Ninh",
+      "thanh-hoa": "Thanh Hóa",
+      "nghe-an": "Nghệ An",
+      "ha-tinh": "Hà Tĩnh",
+      "cao-bang": "Cao Bằng",
+      "tuyen-quang": "Tuyên Quang",
+      "lao-cai": "Lào Cai",
+      "thai-nguyen": "Thái Nguyên",
+      "phu-tho": "Phú Thọ",
+      "bac-ninh": "Bắc Ninh",
+      "hung-yen": "Hưng Yên",
+      "hai-phong": "Hải Phòng",
+      "ninh-binh": "Ninh Bình",
+      "quang-tri": "Quảng Trị",
+      "da-nang": "Đà Nẵng",
+      "quang-ngai": "Quảng Ngãi",
+      "gia-lai": "Gia Lai",
+      "khanh-hoa": "Khánh Hòa",
+      "lam-dong": "Lâm Đồng",
+      "dak-lak": "Đắk Lắk",
+      "ho-chi-minh-city": "Thành phố Hồ Chí Minh",
+      "dong-nai": "Đồng Nai",
+      "tay-ninh": "Tây Ninh",
+      "can-tho": "Cần Thơ",
+      "vinh-long": "Vĩnh Long",
+      "dong-thap": "Đồng Tháp",
+      "ca-mau": "Cà Mau",
+      "an-giang": "An Giang"
+    }
   }
 }

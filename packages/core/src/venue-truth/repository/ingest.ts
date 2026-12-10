@@ -19,13 +19,14 @@ import {
   matchCandidate,
   normalizeObservationValue,
   normalizeVenueName,
-  shortHash,
-  slugify,
   sourceFamily,
   type NearbyVenue,
   type ResolutionCandidate,
   type VenueTruthConfig,
 } from '../domain'
+import { SEO_PAGE_RULES } from '../../seo/domain/config'
+import { hash6, labelSlugBase, nameSlugBase, slugCandidates } from '../../seo/domain/slug'
+import { claimSlug } from '../../seo/repository/slugs'
 import { recomputeVenue, valueHashOf } from './truth'
 import { rowsOf, withVenueWriter, type VenueActor } from './tx'
 
@@ -109,31 +110,32 @@ async function nearbyVenues(
 
 async function createVenue(tx: Tx, c: VenueCandidate, name: string, now: Date) {
   const label = name ? null : (c.nameLabel ?? null)
-  const refHash = shortHash(refKey(c.source, c.sourceRef)).slice(0, 6)
+  const refHash = hash6(refKey(c.source, c.sourceRef))
   // An unnamed venue's slug is never a bare place name: `pitch-<place>-<hash>` (ADR 0040).
-  const base = label
-    ? `${slugify(`pitch ${label.params.place}`, 52)}-${refHash}`
-    : slugify(name, 60)
-  const taken = await tx
-    .select({ slug: venues.slug })
-    .from(venues)
-    .where(or(eq(venues.slug, base), sql`${venues.slug} like ${`${base}-%`}`))
-  const used = new Set(taken.map((t) => t.slug))
-  let slug = used.has(base) && !label ? `${base}-${refHash}` : base
-  for (let n = 2; used.has(slug); n++) slug = `${base}-${n}`
-  const [row] = await tx
-    .insert(venues)
-    .values({
-      slug,
-      displayName: label ? '' : name,
-      nameKey: label ? '' : normalizeVenueName(name),
-      nameSource: label ? 'generated' : 'observed',
-      nameLabel: label,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .returning({ id: venues.id, slug: venues.slug })
-  return row!
+  // Candidates are claimed in savepoints, so concurrent inserts of one name never fail and
+  // never take a former slug of another venue (ADR 0043).
+  const candidates = label
+    ? slugCandidates(labelSlugBase(label.params.place, refHash), refHash, true)
+    : slugCandidates(
+        nameSlugBase(name, SEO_PAGE_RULES.slug.nameMaxLength),
+        refKey(c.source, c.sourceRef),
+      )
+  const { result } = await claimSlug(tx, candidates, null, async (sp, slug) => {
+    const [row] = await sp
+      .insert(venues)
+      .values({
+        slug,
+        displayName: label ? '' : name,
+        nameKey: label ? '' : normalizeVenueName(name),
+        nameSource: label ? 'generated' : 'observed',
+        nameLabel: label,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: venues.id, slug: venues.slug })
+    return row!
+  })
+  return result
 }
 
 /**

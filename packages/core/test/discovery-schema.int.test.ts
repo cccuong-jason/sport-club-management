@@ -17,6 +17,7 @@ import * as playerCard from '../src/db/player-card-schema'
 import * as venueClosure from '../src/db/venue-closure-schema'
 import * as resultDispute from '../src/db/result-dispute-schema'
 import * as phoneVerification from '../src/db/phone-verification-schema'
+import * as seo from '../src/db/seo-schema'
 import * as crawler from '../src/db/crawler-schema'
 import * as inquiryAgent from '../src/db/inquiry-agent-schema'
 import * as social from '../src/db/social-schema'
@@ -56,6 +57,7 @@ const modules = {
   ...venueClosure,
   ...resultDispute,
   ...phoneVerification,
+  ...seo,
 }
 
 let t: TestDb

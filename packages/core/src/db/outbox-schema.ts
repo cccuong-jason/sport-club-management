@@ -75,7 +75,7 @@ export const outboxPending = pgTable(
     index('outbox_pending_due_idx')
       .on(t.consumer, t.availableAt, t.eventId)
       .where(sql`${t.failedAt} is null`),
-    check('outbox_pending_consumer_ck', sql`${t.consumer} in ('notifications')`),
+    check('outbox_pending_consumer_ck', sql`${t.consumer} in ('notifications', 'seo_revalidate')`),
     check('outbox_pending_attempts_ck', sql`${t.attempts} >= 0`),
   ],
 )

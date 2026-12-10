@@ -2,13 +2,12 @@ import { clerkMiddleware } from '@clerk/nextjs/server'
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 import createMiddleware from 'next-intl/middleware'
 import { isClerkConfigured } from '@/lib/clerk-env'
+import { isUnlocalizedPath } from '@/lib/unlocalized'
 import { routing } from './i18n/routing'
 
 const intlMiddleware = createMiddleware(routing)
 
-/** API routes and uploaded files are not localized. */
-const isUnlocalized = (req: NextRequest) =>
-  req.nextUrl.pathname.startsWith('/api/') || req.nextUrl.pathname.startsWith('/files/')
+const isUnlocalized = (req: NextRequest) => isUnlocalizedPath(req.nextUrl.pathname)
 
 const clerkIntlMiddleware = clerkMiddleware(async (_auth, req) =>
   isUnlocalized(req) ? NextResponse.next() : intlMiddleware(req),

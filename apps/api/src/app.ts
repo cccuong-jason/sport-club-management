@@ -11,6 +11,7 @@ import { mountOpsRoutes } from './ops'
 import { mountPlayerCardRoutes } from './player-card'
 import { HttpProblem, toProblem } from './problem'
 import { mountResultDisputeRoutes, type ResultDisputeDeps } from './result-disputes'
+import { mountSeoPageRoutes, type SeoPageDeps } from './seo-pages'
 import { mountSettlementRoutes } from './settlement'
 import { mountCrawlCoverageRoutes } from './crawl-coverage'
 import { mountSocialRoutes } from './social'
@@ -30,7 +31,14 @@ export type AppDeps = MatchDeps &
   Pick<NotificationDeps, 'vapidPublicKey' | 'webPush' | 'sms' | 'testPushLimiter'> &
   Pick<InquiryAgentDeps, 'killSwitch'> &
   Pick<MeDeps, 'phone'> &
-  Pick<ResultDisputeDeps, 'resultDisputeConfig'>
+  Pick<ResultDisputeDeps, 'resultDisputeConfig'> & {
+    /** Site origin for SEO page URLs (NEXT_PUBLIC_APP_URL); a placeholder without one. */
+    siteUrl?: string
+    seoPageLimiter?: SeoPageDeps['limiter']
+  }
+
+/** Without NEXT_PUBLIC_APP_URL the payloads still build, with this origin. */
+export const DEFAULT_SITE_URL = 'http://localhost:3000'
 
 export function createApp(deps: Partial<AppDeps> = {}) {
   const app = new Hono()
@@ -93,6 +101,12 @@ export function createApp(deps: Partial<AppDeps> = {}) {
 
   mountSocialRoutes(app, { db: resolved.db, internalAuth: deps.internalAuth, now: resolved.now })
   mountCrawlCoverageRoutes(app, { db: resolved.db, internalAuth: deps.internalAuth })
+  mountSeoPageRoutes(app, {
+    db: resolved.db,
+    siteUrl: deps.siteUrl ?? DEFAULT_SITE_URL,
+    now: resolved.now,
+    limiter: deps.seoPageLimiter,
+  })
   mountVenueResolutionRoutes(app, {
     db: resolved.db,
     internalAuth: deps.internalAuth,

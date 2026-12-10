@@ -5,6 +5,7 @@ import type { Tx } from '../../db/client'
 import { venueClosureState } from '../../db/venue-closure-schema'
 import { observations, venueFacts, venueSources, venues } from '../../db/venue-schema'
 import { publishVenueStatusChanged } from '../../notifications/producers/venues'
+import { syncVenuePage, type VenuePageSync } from '../../seo/repository/pages'
 import {
   canonicalJson,
   computeVenueTruth,
@@ -21,6 +22,8 @@ export type RecomputeResult = {
   facts: number
   statusBefore: string
   truth: VenueTruth
+  /** The venue's SEO page after the recompute (slug, digest, indexing; ADR 0043). */
+  page: VenuePageSync
 }
 
 /**
@@ -147,7 +150,22 @@ export async function recomputeVenue(
     now,
     naming.nameSource === 'generated' && parsedLabel.success ? parsedLabel.data : null,
   )
-  return { facts: write.length, statusBefore: venue.status, truth }
+  const page = await syncVenuePage(
+    tx,
+    venueId,
+    {
+      name: naming.displayName,
+      nameSource: naming.nameSource === 'generated' ? 'generated' : 'observed',
+      nameLabel: naming.nameLabel,
+      previousNameSource: venue.nameSource,
+      status: truth.status,
+      location: truth.location ? { lat: truth.location.lat, lng: truth.location.lng } : null,
+      observations: obs,
+      truthConfig: cfg,
+    },
+    now,
+  )
+  return { facts: write.length, statusBefore: venue.status, truth, page }
 }
 
 const observedName = (name: string) => ({

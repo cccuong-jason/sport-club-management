@@ -10,6 +10,8 @@ export default defineConfig({
         'src/domain/**',
         'src/security/**',
         'src/venue-truth/domain/**',
+        'src/seo/domain/**',
+        'src/seo/revalidator.ts',
         'src/crawl-coverage/domain/**',
         'src/matches/domain/**',
         'src/discovery/domain/**',

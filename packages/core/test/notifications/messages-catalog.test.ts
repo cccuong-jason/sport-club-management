@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DomainEventCode, DomainEventParams } from '@scm/contract'
+import { DomainEventCode, DomainEventParams, isSilentEventCode } from '@scm/contract'
 import { describe, expect, test } from 'vitest'
 import { CHANNEL_POLICY, ruleFor, RULE_MESSAGE_KEYS } from '../../src/notifications/domain'
 import { renderSms, smsTemplateKeys } from '../../src/sms/domain'
@@ -31,6 +31,7 @@ const catalogs = { en: catalog('en'), vi: catalog('vi') }
 function produced(): { key: string; params: Record<string, unknown> }[] {
   const out: { key: string; params: Record<string, unknown> }[] = []
   for (const code of DomainEventCode.options) {
+    if (isSilentEventCode(code)) continue
     const variants: unknown[] =
       code === 'match.result_confirmed'
         ? ['played', 'no_show_host', 'no_show_guest'].map((outcome) => ({

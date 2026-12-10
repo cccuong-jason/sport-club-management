@@ -7,6 +7,7 @@ import {
   venueMergeEvents,
 } from '../../db/venue-resolution-schema'
 import { venues } from '../../db/venue-schema'
+import { onVenueMerged } from '../../seo/repository/pages'
 import { recomputeVenue } from '../../venue-truth/repository/truth'
 import { iso, withVenueWriter, type VenueActor } from '../../venue-truth/repository/tx'
 import { foldMergeLog, mergedIntoMap, type MergeLogEvent } from '../domain'
@@ -131,6 +132,8 @@ export async function mergeInTx(tx: Tx, m: MergeInput): Promise<MergeEventRow> {
         m.pairId ? ne(venueMatchPairs.id, m.pairId) : undefined,
       ),
     )
+  // The member's URL now redirects to the survivor (ADR 0043).
+  await onVenueMerged(tx, m.fromVenueId, m.intoVenueId, m.now)
   await recomputeVenue(tx, m.intoVenueId, m.now)
   return event!
 }
@@ -183,6 +186,7 @@ export async function rebuildProjectionInTx(
     if (prev) roots.add(prev)
     roots.add(next ?? id)
     await tx.update(venues).set({ mergedIntoId: next, updatedAt: now }).where(eq(venues.id, id))
+    if (next) await onVenueMerged(tx, id, next, now)
   }
   return { changed: [...changed].sort(), roots: [...roots].sort(), rejected: fold.rejected }
 }

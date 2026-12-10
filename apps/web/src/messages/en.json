@@ -808,5 +808,84 @@
       "deleteBody": "Your card, your numbers and the ratings you received are deleted. Ratings you gave others remain only as anonymous totals. This cannot be undone.",
       "deleteConfirm": "Delete my card"
     }
+  },
+  "SeoPages": {
+    "venue": {
+      "title": "{name}: football pitch, prices and opening hours | {brand}",
+      "description": "{name}: address, pitch sizes, prices and opening hours from {sources, plural, one {# source} other {# sources}}, with how well each fact is verified.",
+      "titleGenerated": {
+        "nearStreet": "Football pitch near {place} | {brand}",
+        "nearLandmark": "Football pitch near {place} | {brand}",
+        "inLocality": "Football pitch in {place} | {brand}"
+      },
+      "descriptionGenerated": {
+        "nearStreet": "Football pitch near {place}: location, pitch sizes and prices from {sources, plural, one {# source} other {# sources}}.",
+        "nearLandmark": "Football pitch near {place}: location, pitch sizes and prices from {sources, plural, one {# source} other {# sources}}.",
+        "inLocality": "Football pitch in {place}: location, pitch sizes and prices from {sources, plural, one {# source} other {# sources}}."
+      }
+    },
+    "area": {
+      "provinceTitle": "{count, plural, one {# football pitch} other {# football pitches}} in {province}{page, plural, =1 {} other { (page #)}} | {brand}",
+      "provinceDescription": "Find football pitches in {province}: {count, plural, one {# football pitch} other {# football pitches}} with pitch sizes, prices and opening hours.",
+      "wardTitle": "{count, plural, one {# football pitch} other {# football pitches}} in {ward}, {province}{page, plural, =1 {} other { (page #)}} | {brand}",
+      "wardDescription": "Find football pitches in {ward}, {province}: {count, plural, one {# football pitch} other {# football pitches}} with pitch sizes, prices and opening hours."
+    },
+    "sources": {
+      "google_places": "Google Maps",
+      "osm": "OpenStreetMap",
+      "web_page": "Venue website",
+      "facebook_page": "Facebook page",
+      "tiktok": "TikTok",
+      "directory_site": "Directory site",
+      "zalo_inquiry": "Zalo inquiry",
+      "player_checkin": "Player check-in",
+      "owner": "Venue owner",
+      "operator": "Our team",
+      "operator_inquiry": "Our team asked the venue",
+      "player_report": "Player report",
+      "geocoder": "Located from the address (OpenStreetMap)"
+    },
+    "trust": {
+      "verified": "Verified",
+      "corroborated": "Confirmed by several sources",
+      "single_source": "One source",
+      "conflicting": "Sources disagree"
+    },
+    "provinces": {
+      "ha-noi": "Hanoi",
+      "hue": "Hue",
+      "lai-chau": "Lai Chau",
+      "dien-bien": "Dien Bien",
+      "son-la": "Son La",
+      "lang-son": "Lang Son",
+      "quang-ninh": "Quang Ninh",
+      "thanh-hoa": "Thanh Hoa",
+      "nghe-an": "Nghe An",
+      "ha-tinh": "Ha Tinh",
+      "cao-bang": "Cao Bang",
+      "tuyen-quang": "Tuyen Quang",
+      "lao-cai": "Lao Cai",
+      "thai-nguyen": "Thai Nguyen",
+      "phu-tho": "Phu Tho",
+      "bac-ninh": "Bac Ninh",
+      "hung-yen": "Hung Yen",
+      "hai-phong": "Hai Phong",
+      "ninh-binh": "Ninh Binh",
+      "quang-tri": "Quang Tri",
+      "da-nang": "Da Nang",
+      "quang-ngai": "Quang Ngai",
+      "gia-lai": "Gia Lai",
+      "khanh-hoa": "Khanh Hoa",
+      "lam-dong": "Lam Dong",
+      "dak-lak": "Dak Lak",
+      "ho-chi-minh-city": "Ho Chi Minh City",
+      "dong-nai": "Dong Nai",
+      "tay-ninh": "Tay Ninh",
+      "can-tho": "Can Tho",
+      "vinh-long": "Vinh Long",
+      "dong-thap": "Dong Thap",
+      "ca-mau": "Ca Mau",
+      "an-giang": "An Giang"
+    }
   }
 }

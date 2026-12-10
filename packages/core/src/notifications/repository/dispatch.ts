@@ -1,9 +1,10 @@
 import {
   DomainEventCode,
+  isSilentEventCode,
   vnMobileOrNull,
   type ExternalChannelKind,
   parseDomainEventParams,
-  type DomainEventCode as Code,
+  type NotifiableEventCode as Code,
 } from '@scm/contract'
 import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
@@ -276,6 +277,10 @@ export async function processEvent(
   now: Date,
   newId: () => string,
 ): Promise<Processed> {
+  // Silent codes are never queued for notifications (trigger); a stray row is a no-op.
+  if (isSilentEventCode(event.code)) {
+    return { notifications: 0, deliveries: 0, scheduled: [], cancelled: 0 }
+  }
   const rule = ruleFor(event.code as Code)
   const recipients = await resolveRecipients(tx, event, rule.recipients)
   const userIds = [...new Set(recipients.map((r) => r.userId))]

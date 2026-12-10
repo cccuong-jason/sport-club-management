@@ -192,6 +192,25 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - `GET /v1/me` and sign-up on the first API call (verified email, idempotent under
     concurrency); `deleteUserAccount` clears `owner_claimed`; dates in notifications are
     formatted; `/sw.js` posts push receipts.
+- **SEO venue page data** (`feat/seo-venue-pages-data`, ADR 0043, migrations 0045-0046). Core,
+  contract, API, worker and web route handlers; no page components yet.
+  - Slugs for every venue (generated-label venues too) with an append-only history: renamed
+    and merged venues answer 301 with the canonical slug; a slug never changes owner.
+  - Page payloads (`GET /pages/venues/{slug}`, `GET /pages/areas/{province}[/{ward}]`): facts
+    with trust status, source attribution (ODbL for OSM), nearby venues, breadcrumbs,
+    alternative names, robots, canonical, hreflang, JSON-LD (only trusted facts; prices only
+    when verified). Public cache headers, ETag and 304.
+  - Indexing policy as data (`SEO_PAGE_RULES`): noindex for possibly closed, generated-label
+    single source, thin venues and areas with fewer than 3 indexable venues.
+  - Sitemaps (`/sitemap.xml`, `/sitemaps/*.xml`, split by province) and `robots.txt` as Next
+    route handlers; sitemaps stay off until `SEO_PAGES_PUBLIC=true`.
+  - Page changes and merges write outbox events; the `seo_revalidate` job sends their cache tags
+    and paths to the web's secret-protected `POST /api/revalidate` (on-demand ISR).
+  - Real run (OSM extract, dry run): 2,052 venues, 396 indexable, 1,656 noindex (generated label,
+    one source); 21 of 34 province pages indexable; 30 venue sitemap files.
+  - Next (owner, 2026-12-11): a ward gazetteer from the official post-2025 administrative unit
+    list (NASC resolutions, GSO codes; not copyrighted, IP Law Art. 15) in a follow-up PR. URL
+    segments and thresholds stay as starting values.
 
 - **Unnamed venues and closure hints** (`feat/unnamed-venues-closure-hints`, ADR 0040,
   migrations 0041-0042). Core and API only.
@@ -417,12 +436,17 @@ These are outside the code and need the owner's accounts or authority:
     main builds and pushes images and skips the deploy.
 13. **Lighthouse baselines:** the first baseline comes from this PR's CI run; lower it from a
     later green run's artifact (`pnpm --filter @scm/ci lighthouse baseline`).
+14. **SEO pages** (ADR 0043): set `SEO_REVALIDATE_SECRET` (32+ random characters, the same
+    value on web and worker) and `SEO_REVALIDATE_URL` (`https://<site>/api/revalidate`) on the
+    worker; check `NEXT_PUBLIC_APP_URL` is the public origin. When the venue and area pages ship,
+    set `SEO_PAGES_PUBLIC=true` on the web and submit `/sitemap.xml` in Google Search Console.
 
 ## Next
 
 1. Owner actions above (Vercel settings, database roles, Overpass endpoint).
 2. Point an uptime monitor at `https://<API_DOMAIN>/health/jobs` once the VPS deploy runs.
-3. Operator screen for the verify queue and resolution reviews; first venue pages in the web app.
+3. Operator screen for the verify queue and resolution reviews; venue and area pages in the web
+   app on the ADR 0043 payloads.
 4. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
 5. App shell weight (see debt).
 

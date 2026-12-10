@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import type { Context, Hono } from 'hono'
 import type { z } from 'zod'
 import {
@@ -24,6 +23,7 @@ import {
   type Database,
 } from '@scm/core'
 import type { Authenticator, Caller } from './auth'
+import { sendCached } from './cache'
 import { HttpProblem } from './problem'
 import { enforce, fixedWindowLimiter, rateKey, sharedLimiter, type RateLimiter } from './rate-limit'
 
@@ -63,28 +63,6 @@ export const PRIVATE_SEARCH_CACHE = 'private, max-age=15'
 
 const honoPath = (path: string) => path.replace(/\{(\w+)\}/g, ':$1')
 const json = <T>(value: unknown) => JSON.parse(JSON.stringify(value)) as T
-
-/**
- * Sends a body through its schema with a weak ETag; answers 304 when the client already
- * has it (If-None-Match), which keeps repeated map pans cheap on mobile data.
- */
-function sendCached<S extends z.ZodType>(c: Context, schema: S, value: unknown, cache: string) {
-  const body = JSON.stringify(schema.parse(json<z.input<S>>(value)))
-  const etag = `W/"${createHash('sha256').update(body).digest('base64url').slice(0, 27)}"`
-  c.header('cache-control', cache)
-  c.header('etag', etag)
-  c.header('vary', cache.startsWith('private') ? 'authorization' : 'accept-encoding')
-  const match = c.req.header('if-none-match')
-  if (
-    match &&
-    match
-      .split(',')
-      .map((s) => s.trim())
-      .includes(etag)
-  )
-    return c.body(null, 304)
-  return c.body(body, 200, { 'content-type': 'application/json' })
-}
 
 function send<S extends z.ZodType>(c: Context, schema: S, value: unknown) {
   c.header('cache-control', 'no-store')
