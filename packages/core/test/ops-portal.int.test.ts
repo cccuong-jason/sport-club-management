@@ -31,6 +31,8 @@ import {
   getOpsOverview,
   getOpsRun,
   getOpsSnapshot,
+  listedVenuePhones,
+  opsVenueLabels,
   getStaffRole,
   grantStaff,
   listAuditLog,
@@ -54,6 +56,7 @@ import {
   OpsPortalError,
   type OpsActor,
 } from '../src/ops-portal'
+import { rowsOf } from '../src/venue-truth/repository/tx'
 import { createTestDb, ctxOf, seedClub, seedUser, type TestDb } from './helpers/db'
 
 /*
@@ -764,7 +767,7 @@ describe('snapshot viewer', () => {
       kind: 'text',
       text: 'San bong A\n\nLien he [phone], [email]',
       truncated: false,
-      redacted: { email: 1, phone: 1, idNumber: 0, profile: 0 },
+      redacted: { email: 1, phone: 1, idNumber: 0, profile: 0, venuePhonesShown: 0 },
     })
     expect(await refusal(getOpsSnapshot(t.db, null, `web_page/${blob.sha256}`))).toBe(
       'snapshot_store_unavailable',
@@ -783,6 +786,73 @@ describe('snapshot viewer', () => {
     expect((await getOpsSnapshot(t.db, gone, `web_page/${blob.sha256}`)).content).toEqual({
       kind: 'gone',
     })
+  })
+})
+
+describe('snapshot viewer: venue numbers', () => {
+  test('a number a live venue lists publicly stays visible; every other number is masked', async () => {
+    const venue = async (slug: string, phone: string, field = 'phone') => {
+      const id = rowsOf<{ id: string }>(
+        await t.raw.execute(
+          sql`insert into venues (slug, display_name) values (${slug}, ${slug}) returning id`,
+        ),
+      )[0]!.id
+      await t.raw.execute(sql`
+        insert into venue_facts (venue_id, field, value, confidence, supporting_sources)
+        values (${id}, ${field}::observation_field, ${JSON.stringify(phone)}::jsonb, 0.6, 1)`)
+      return id
+    }
+    const listed = await venue('listed-pitch', '+84912345678')
+    await venue('zalo-pitch', '+84933333333', 'zalo')
+    // A merged venue's facts are not what the public sees.
+    const merged = await venue('merged-pitch', '+84944444444')
+    await t.raw.execute(sql`update venues set merged_into_id = ${listed} where id = ${merged}`)
+
+    const runId = await newRun('web_page')
+    const page =
+      'Pitch: 0912.345.678 or +84 933 333 333. Owner mobile 0987 654 321. Old: 0944 444 444.'
+    const blob = await pgContentStore(t.db).put(new TextEncoder().encode(page))
+    const key = `web_page/${blob.sha256}`
+    await saveCrawlSnapshots(t.db, [
+      {
+        key,
+        runId,
+        source: 'web_page',
+        sourceRef: 'https://b.example.vn/list',
+        url: 'https://b.example.vn/list',
+        kind: 'html',
+        contentType: 'text/plain; charset=utf-8',
+        byteSize: blob.byteSize,
+        sha256: blob.sha256,
+        httpStatus: 200,
+        fetchedAt: T0.toISOString(),
+        publishedAt: null,
+        related: [],
+      },
+    ])
+    const view = await getOpsSnapshot(t.db, pgSnapshotBytes(t.db), key)
+    expect(view.content).toEqual({
+      kind: 'text',
+      text: 'Pitch: 0912.345.678 or +84 933 333 333. Owner mobile [phone]. Old: [phone].',
+      truncated: false,
+      redacted: { email: 0, phone: 2, idNumber: 0, profile: 0, venuePhonesShown: 2 },
+    })
+    expect(await listedVenuePhones(t.db, [])).toEqual(new Set())
+    // Names for the verification screens: public fields only; unknown and malformed ids drop.
+    const labels = await opsVenueLabels(t.db, [
+      listed,
+      'nope',
+      '00000000-0000-4000-8000-000000000000',
+    ])
+    expect([...labels.keys()]).toEqual([listed])
+    expect(labels.get(listed)).toEqual({
+      venueId: listed,
+      slug: 'listed-pitch',
+      displayName: 'listed-pitch',
+      nameLabel: null,
+      status: 'unverified',
+    })
+    expect((await opsVenueLabels(t.db, [])).size).toBe(0)
   })
 })
 

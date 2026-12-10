@@ -7,7 +7,6 @@ import {
   describeConnection,
   formatProblems,
   messengerFromEnv,
-  phoneVerificationLimiters,
   reportServiceEnv,
   snapshotBytesFromEnv,
   smsFromEnv,
@@ -89,10 +88,11 @@ if (!process.env.VENUE_CLAIM_CODE_SECRET)
 // Phone verification (ADR 0041): codes by SMS, HMAC-hashed with this secret.
 if (!process.env.PHONE_VERIFICATION_SECRET)
   console.warn('api: PHONE_VERIFICATION_SECRET is not set (>= 32 chars); phone codes answer 503')
-// Committing to a deposit needs a verified phone unless explicitly turned off.
-const requireVerifiedPhoneForDeposits = !['false', '0'].includes(
-  (process.env.REQUIRE_VERIFIED_PHONE ?? '').trim().toLowerCase(),
-)
+// Committing to a deposit needs a verified phone. REQUIRE_VERIFIED_PHONE, when set, wins over
+// the config store's phone_verification.requireVerifiedPhoneForDeposits (on by default).
+const requireVerifiedPhoneEnv = (process.env.REQUIRE_VERIFIED_PHONE ?? '').trim().toLowerCase()
+const requireVerifiedPhoneForDeposits =
+  requireVerifiedPhoneEnv === '' ? undefined : !['false', '0'].includes(requireVerifiedPhoneEnv)
 const otp = smsOtpSender({ provider: sms.provider, caps: sms.caps })
 
 // The ops portal shows which secrets are set, never their values (ADR 0044).
@@ -117,7 +117,7 @@ serve(
       phone: {
         otp,
         codeSecret: process.env.PHONE_VERIFICATION_SECRET,
-        ...(db ? { limiters: phoneVerificationLimiters(db) } : {}),
+        // Budgets and tunables come from the config store per request (ADR 0044).
       },
       sms: { provider: sms.provider, webhookToken },
       claimCodeSecret: process.env.VENUE_CLAIM_CODE_SECRET,

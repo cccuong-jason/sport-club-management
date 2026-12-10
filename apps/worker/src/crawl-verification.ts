@@ -1,15 +1,17 @@
 import {
   DEFAULT_LLM_JUDGE_CONFIG,
-  DEFAULT_SOURCE_ACCURACY_CONFIG,
   JudgeResponse,
   refreshSourceAccuracy,
   runLlmJudge,
+  type ConfigReader,
   type ContentStore,
+  type CrawlVerificationConfig,
   type Database,
   type JudgeModel,
   type LlmJudgeConfig,
   type SnapshotTextSource,
   type VenueActor,
+  type VenueTruthConfig,
 } from '@scm/core'
 import {
   anthropicProvider,
@@ -90,12 +92,37 @@ export function storeSnapshotText(blobs: Pick<ContentStore, 'get'>): SnapshotTex
   }
 }
 
-export function judgeConfig(env: WorkerEnv): LlmJudgeConfig {
-  return {
-    ...DEFAULT_LLM_JUDGE_CONFIG,
-    dailyTokenBudget: env.LLM_JUDGE_DAILY_TOKENS,
-    dailyCostMicros: env.LLM_JUDGE_DAILY_COST_MICROS,
-    maxVenuesPerRun: env.LLM_JUDGE_MAX_VENUES_PER_RUN,
+const JUDGE_ENV = {
+  LLM_JUDGE_DAILY_TOKENS: 'dailyTokenBudget',
+  LLM_JUDGE_DAILY_COST_MICROS: 'dailyCostMicros',
+  LLM_JUDGE_MAX_VENUES_PER_RUN: 'maxVenuesPerRun',
+} as const
+
+/**
+ * The judge's budgets from the environment over `base`. With `raw` (the process env), only
+ * the variables actually set win; without it, every one does (their parsed defaults included).
+ */
+export function judgeConfig(
+  env: WorkerEnv,
+  base: LlmJudgeConfig = DEFAULT_LLM_JUDGE_CONFIG,
+  raw?: Record<string, string | undefined>,
+): LlmJudgeConfig {
+  const out: LlmJudgeConfig = { ...base }
+  for (const [name, key] of Object.entries(JUDGE_ENV)) {
+    if (!raw || raw[name]?.trim()) out[key] = env[name as keyof typeof JUDGE_ENV]
+  }
+  return out
+}
+
+/** The config store's crawl_verification at each run, with set LLM_JUDGE_* variables on top. */
+export function crawlVerificationLive(
+  reader: ConfigReader,
+  env: WorkerEnv,
+  raw: Record<string, string | undefined>,
+): () => Promise<CrawlVerificationConfig> {
+  return async () => {
+    const stored = await reader.get('crawl_verification')
+    return { ...stored, judge: judgeConfig(env, stored.judge, raw) }
   }
 }
 
@@ -103,15 +130,20 @@ export function crawlVerificationHandlers(deps: {
   db: Database
   blobs: Pick<ContentStore, 'get'>
   model: JudgeModel | null
-  config: LlmJudgeConfig
+  /** A fixed config, or a getter read at each run (the config store, ADR 0044). */
+  config: CrawlVerificationConfig | (() => Promise<CrawlVerificationConfig>)
+  /** The venue truth config approved priors are laid over; default: the code's. */
+  venueTruth?: () => Promise<VenueTruthConfig>
 }) {
+  const current = async () =>
+    typeof deps.config === 'function' ? await deps.config() : deps.config
   return {
     async crawl_verification_judge(ctx: JobContext) {
       const r = await runLlmJudge(
         deps.db,
         JUDGE_ACTOR,
         { model: deps.model, snapshots: storeSnapshotText(deps.blobs) },
-        { now: ctx.now, config: deps.config, trigger: 'job', signal: ctx.signal },
+        { now: ctx.now, config: (await current()).judge, trigger: 'job', signal: ctx.signal },
       )
       ctx.log({ event: 'crawl_verification_judge', ...r })
       const result = counters({
@@ -125,7 +157,8 @@ export function crawlVerificationHandlers(deps: {
     async source_accuracy_refresh(ctx: JobContext) {
       const r = await refreshSourceAccuracy(deps.db, ACCURACY_ACTOR, {
         now: ctx.now(),
-        config: DEFAULT_SOURCE_ACCURACY_CONFIG,
+        config: (await current()).accuracy,
+        base: deps.venueTruth ? await deps.venueTruth() : undefined,
         signal: ctx.signal,
       })
       return { venues: r.venues, comparisons: r.comparisons, rows: r.rows, proposals: r.proposals }

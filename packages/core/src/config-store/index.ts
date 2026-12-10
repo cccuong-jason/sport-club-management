@@ -19,7 +19,7 @@ export {
   matcherConfigToJson,
   matcherConfigFromJson,
 } from '../venue-resolution/domain/config-schema'
-export { PlayerCardRulesSchema } from '../player-card/domain/rules-schema'
+export { PlayerCardRulesSchema, PLAYER_CARD_RULES_JSON } from '../player-card/domain/rules-schema'
 export {
   SchedulerConfigSchema,
   DEFAULT_SCHEDULER_CONFIG,

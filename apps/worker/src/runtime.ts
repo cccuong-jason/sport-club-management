@@ -8,6 +8,7 @@ import {
   connectPostgres,
   contentStoreFor,
   createConfigReader,
+  liveVenueTruthConfig,
   DEFAULT_CRAWL_POLITENESS,
   DEFAULT_SCHEDULER_CONFIG,
   databaseRunner,
@@ -55,7 +56,7 @@ import { coverageClassifier, coverageRefreshHandler } from './coverage'
 import { seoAreaClassifier, seoPagesRefreshHandler, seoRevalidateHandler } from './seo'
 import {
   crawlVerificationHandlers,
-  judgeConfig,
+  crawlVerificationLive,
   judgeModel,
   llmProviderFromEnv,
 } from './crawl-verification'
@@ -394,7 +395,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         db,
         blobs,
         model: judgeModel(llmProviderFromEnv(env, { fetch: opts.anthropicFetch })),
-        config: judgeConfig(env),
+        config: crawlVerificationLive(config, env, rawEnv),
+        venueTruth: () => liveVenueTruthConfig(config),
       }),
       crawl_coverage_refresh: coverageRefreshHandler({
         db,

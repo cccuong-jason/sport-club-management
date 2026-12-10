@@ -2,9 +2,10 @@ import { z } from 'zod'
 import { PLAYER_CARD_RULES, type PlayerCardRules } from './rules'
 
 /*
- * Player card rules (ADR 0039) as the config-store module `player_card` (ADR 0044). The card's
- * code still reads PLAYER_CARD_RULES through default parameters; this module is visible and
- * versioned, and has no live consumer yet (ADR 0044, consequences).
+ * Player card rules (ADR 0039) as the config-store module `player_card` (ADR 0044). The
+ * repository entry points take `rules: PlayerCardRules` and pass its slices to every domain
+ * call; callers pass the config store's value (`playerCardRulesFromJson`). PLAYER_CARD_RULES
+ * is only the default of those parameters, for callers that do not pass one.
  */
 
 const count = z.int().min(0).max(1000)

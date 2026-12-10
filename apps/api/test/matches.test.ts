@@ -13,7 +13,15 @@ import {
   buildOpenApiDocument,
   matchRoutes,
 } from '@scm/contract'
-import { InMemoryVenueObservationSink, schema, venueSchema, type Database } from '@scm/core'
+import {
+  createConfigReader,
+  DEFAULT_PHONE_VERIFICATION_CONFIG,
+  InMemoryVenueObservationSink,
+  publishConfig,
+  schema,
+  venueSchema,
+  type Database,
+} from '@scm/core'
 import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
 import { createApp } from '../src/app'
@@ -126,7 +134,14 @@ beforeAll(async () => {
   await db
     .insert(venueSchema.venues)
     .values({ id: postBody.venueId, slug: 'pitch-5', displayName: postBody.venueName })
-  app = createApp({ db, auth, venueSink: sink, now: () => clock })
+  app = createApp({
+    db,
+    auth,
+    venueSink: sink,
+    now: () => clock,
+    // No cache: a published config version applies to the next request (ADR 0044).
+    config: createConfigReader(db, { ttlMs: 0 }),
+  })
   // PGlite with PostGIS and every migration: slow on shared CI runners (venues.test.ts too).
 }, 180_000)
 
@@ -453,6 +468,49 @@ describe('the match flow over HTTP', () => {
       await (await call('GET', `/v1/clubs/${guest.id}/matches?scope=past`, guest.member)).json(),
     )
     expect(past.items.map((m) => m.id)).toContain(matchId)
+  })
+
+  test('the verified-phone rule for deposits comes from the config store (ADR 0044)', async () => {
+    clock = new Date(T0.getTime() + 2 * H)
+    const fourth = await seedClub('fourth')
+    const [unverified] = await db
+      .insert(schema.users)
+      .values({ name: 'fourth captain', email: 'fourth.captain@example.test' })
+      .returning({ id: schema.users.id })
+    await db
+      .insert(schema.clubMembers)
+      .values({ clubId: fourth.id, userId: unverified!.id, role: 'admin', status: 'active' })
+    await call('PUT', `/v1/clubs/${fourth.id}/payment-account`, fourth.admin, {
+      bankBin: '970416',
+      accountNumber: '444455556',
+      accountName: 'FOURTH ADMIN',
+    })
+    const later = new Date(kickoff.getTime() + 48 * H)
+    const draft = MatchView.parse(
+      await (
+        await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, {
+          ...postBody,
+          startsAt: later.toISOString(),
+          endsAt: new Date(later.getTime() + 1.5 * H).toISOString(),
+        })
+      ).json(),
+    )
+    await call('POST', `/v1/clubs/${host.id}/matches/${draft.id}/open`, host.admin)
+    const accept = () =>
+      call('POST', `/v1/clubs/${fourth.id}/match-acceptances`, unverified!.id, {
+        shareToken: draft.shareToken,
+      })
+    await problem(await accept(), 403, 'phone_verification_required')
+    const admin = { kind: 'cli', name: 'test', role: 'admin' } as const
+    const v = await publishConfig(db, admin, 'phone_verification', {
+      document: { ...DEFAULT_PHONE_VERIFICATION_CONFIG, requireVerifiedPhoneForDeposits: false },
+      baseVersion: 0,
+    })
+    expect((await accept()).status).toBe(200)
+    await publishConfig(db, admin, 'phone_verification', {
+      document: DEFAULT_PHONE_VERIFICATION_CONFIG,
+      baseVersion: v.version,
+    })
   })
 
   test('cancel after kick-off is refused with a code', async () => {

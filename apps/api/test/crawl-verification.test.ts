@@ -10,8 +10,11 @@ import {
   VerdictDistribution,
 } from '@scm/contract'
 import {
+  createConfigReader,
+  DEFAULT_VENUE_TRUTH_TUNABLES,
   ingestCandidate,
   priorOf,
+  publishConfig,
   DEFAULT_VENUE_TRUTH_CONFIG,
   recordPriorProposals,
   recordVenueObservations,
@@ -70,7 +73,13 @@ const meta = (source: 'osm' | 'directory_site', ref: string) => ({
 beforeAll(async () => {
   db = await createPgliteDatabase('pglite://memory')
   await migratePglite(db)
-  app = createApp({ db, internalAuth, now: () => T0 })
+  app = createApp({
+    db,
+    internalAuth,
+    now: () => T0,
+    // No cache: a published venue_truth version applies to the next decision (ADR 0044).
+    config: createConfigReader(db, { ttlMs: 0 }),
+  })
   const r = await ingestCandidate(
     db,
     actor,
@@ -283,6 +292,42 @@ describe('accuracy and priors', () => {
       status: 'rejected',
       note: 'too few samples',
     })
+  })
+
+  test('approval compares with the priors in force in the config store (ADR 0044)', async () => {
+    const current = priorOf(DEFAULT_VENUE_TRUTH_CONFIG, 'web_page', 'price')
+    const [id] = await withVenueWriter(db, actor, (tx) =>
+      recordPriorProposals(
+        tx,
+        [
+          {
+            sourceKind: 'web_page',
+            field: 'price',
+            currentPrior: current,
+            proposedPrior: current - 0.05,
+            precision: 0.5,
+            samples: 40,
+          },
+        ],
+        { periodStart: '2026-12-07', methodVersion: 'loo-v1', now: T0 },
+      ),
+    )
+    // An operator moved the web_page prior in the store since the job proposed this step.
+    await publishConfig(db, { kind: 'cli', name: 'test', role: 'admin' }, 'venue_truth', {
+      document: {
+        ...DEFAULT_VENUE_TRUTH_TUNABLES,
+        sourcePriors: { ...DEFAULT_VENUE_TRUTH_TUNABLES.sourcePriors, web_page: current + 0.1 },
+      },
+      baseVersion: 0,
+    })
+    await problem(
+      await app.request(
+        `/internal/crawl/verification/prior-proposals/${id}/approve`,
+        as(OPERATOR, 'POST', {}),
+      ),
+      409,
+      'proposal_outdated',
+    )
   })
 
   test('404 proposal_not_found, 400 for a malformed id or note', async () => {

@@ -11,7 +11,7 @@ import { DomainError, type ClubContext } from '../../domain/context'
 import { withClubSystem, withMatchClub } from '../../matches/repository/tx'
 import { assertId, notFound, requireAdmin } from '../../repositories/guards'
 import { PlayerCardError } from '../domain/errors'
-import { DAY_MS, PLAYER_CARD_RULES } from '../domain/rules'
+import { DAY_MS, PLAYER_CARD_RULES, type PlayerCardRules } from '../domain/rules'
 import { loadClubMatch } from './rosters'
 import { enqueueStats } from './stats'
 import { withPlayerStats } from './tx'
@@ -69,6 +69,7 @@ export async function fileConductReport(
   matchId: string,
   raw: unknown,
   now: Date = new Date(),
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<ConductReportView> {
   requireAdmin(ctx)
   const id = assertId(matchId, 'Match')
@@ -88,10 +89,7 @@ export async function fileConductReport(
     if (match.status !== 'played' || roster?.status !== 'confirmed')
       throw new PlayerCardError('rosters_not_confirmed')
     if (entry.attendance !== 'played') throw new PlayerCardError('not_a_confirmed_participant')
-    if (
-      now.getTime() >
-      match.endsAt.getTime() + PLAYER_CARD_RULES.conduct.reportWindowDays * DAY_MS
-    )
+    if (now.getTime() > match.endsAt.getTime() + rules.conduct.reportWindowDays * DAY_MS)
       throw new PlayerCardError('report_window_closed')
     const [row] = await tx
       .insert(playerConductReports)

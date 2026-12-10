@@ -106,8 +106,10 @@ export function coreJobHandlers(
       })
     },
     // Player card (ADR 0039): due roster auto-confirmations, the stats queue, percentiles.
+    // Rules come from the config store at each run (ADR 0044).
     async player_stats_refresh({ now }: JobContext) {
-      const r = await runPlayerStatsRefresh(deps.db, now())
+      const rules = deps.config ? await deps.config.get('player_card') : undefined
+      const r = await runPlayerStatsRefresh(deps.db, now(), rules ? { rules } : {})
       return { ...r, attributes: r.attributes ?? 0 }
     },
   }

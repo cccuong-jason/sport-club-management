@@ -1,7 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { DEFAULT_LLM_JUDGE_CONFIG, JUDGE_SYSTEM_PROMPT } from '@scm/core'
+import {
+  DEFAULT_CRAWL_VERIFICATION_CONFIG,
+  DEFAULT_LLM_JUDGE_CONFIG,
+  JUDGE_SYSTEM_PROMPT,
+  type ConfigReader,
+} from '@scm/core'
 import type { LlmProvider, LlmRequest } from '@scm/crawler'
 import {
+  crawlVerificationLive,
   judgeConfig,
   judgeModel,
   llmProviderFromEnv,
@@ -154,5 +160,20 @@ describe('judgeConfig', () => {
       dailyCostMicros: 2000,
       maxVenuesPerRun: 5,
     })
+  })
+})
+
+describe('crawlVerificationLive', () => {
+  test('the store decides; only the LLM_JUDGE_* variables actually set win', async () => {
+    const stored = {
+      ...DEFAULT_CRAWL_VERIFICATION_CONFIG,
+      judge: { ...DEFAULT_LLM_JUDGE_CONFIG, dailyTokenBudget: 9, maxVenuesPerRun: 7 },
+      accuracy: { ...DEFAULT_CRAWL_VERIFICATION_CONFIG.accuracy, minSamples: 3 },
+    }
+    const reader = { get: async () => stored } as unknown as ConfigReader
+    const raw = { ...base, LLM_JUDGE_DAILY_COST_MICROS: '1234' }
+    const c = await crawlVerificationLive(reader, loadEnv(raw), raw)()
+    expect(c.judge).toEqual({ ...stored.judge, dailyCostMicros: 1234 })
+    expect(c.accuracy.minSamples).toBe(3)
   })
 })

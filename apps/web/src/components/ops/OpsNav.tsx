@@ -10,6 +10,8 @@ const ITEMS = [
   ['frontier', '/ops/frontier'],
   ['cells', '/ops/cells'],
   ['reviews', '/ops/reviews'],
+  ['verification', '/ops/verification'],
+  ['accuracy', '/ops/accuracy'],
   ['config', '/ops/config'],
   ['secrets', '/ops/secrets'],
   ['audit', '/ops/audit'],

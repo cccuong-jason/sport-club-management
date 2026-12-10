@@ -38,6 +38,7 @@ import {
   resolveClubContext,
   setPaymentAccount,
   type ClubContext,
+  type ConfigReader,
   type Database,
   type VenueObservationSink,
 } from '@scm/core'
@@ -51,10 +52,11 @@ export type MatchDeps = {
   venueSink: VenueObservationSink
   now: () => Date
   /**
-   * Committing to a deposit needs a verified phone (ADR 0041). On unless set false
-   * (REQUIRE_VERIFIED_PHONE=false).
+   * Committing to a deposit needs a verified phone (ADR 0041). Set from REQUIRE_VERIFIED_PHONE
+   * when that is set (env wins); otherwise the config store's `phone_verification` decides.
    */
   requireVerifiedPhoneForDeposits?: boolean
+  config?: ConfigReader
 }
 
 type MatchRouteName = keyof typeof matchRoutes
@@ -70,6 +72,10 @@ function send<S extends z.ZodType>(c: Context, schema: S, value: unknown, status
 const honoPath = (path: string) => path.replace(/\{(\w+)\}/g, ':$1')
 
 export function mountMatchRoutes(app: Hono, deps: MatchDeps) {
+  const requireVerifiedPhone = async (): Promise<boolean> =>
+    deps.requireVerifiedPhoneForDeposits ??
+    (await deps.config?.get('phone_verification'))?.requireVerifiedPhoneForDeposits ??
+    true
   const db = (): Database => {
     if (!deps.db) throw new HttpProblem('internal', 'Database is not configured')
     return deps.db
@@ -142,7 +148,7 @@ export function mountMatchRoutes(app: Hono, deps: MatchDeps) {
         c,
         MatchView,
         await acceptMatchPost(db(), ctx, input.shareToken, deps.now(), {
-          requireVerifiedPhoneForDeposits: deps.requireVerifiedPhoneForDeposits ?? true,
+          requireVerifiedPhoneForDeposits: await requireVerifiedPhone(),
         }),
       )
     },

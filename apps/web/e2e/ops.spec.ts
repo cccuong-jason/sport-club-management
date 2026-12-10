@@ -117,6 +117,9 @@ test('runs: request a dry run, cancel it, read a run and its masked document', a
   await expect(text).toContainText('[phone]')
   await expect(text).toContainText('[email]')
   await expect(text).not.toContainText('0912')
+  // The venue's own listed number stays visible (owner decision 2026-12-11).
+  await expect(text).toContainText('0987 111 222')
+  await expect(page.getByText(viRe('Ops.snapshot.venuePhonesShown', { count: 1 }))).toBeVisible()
   await expectNoSeriousA11yViolations(page)
   await shot(page, info, 'snapshot')
 })
@@ -171,4 +174,45 @@ test('frontier, cells, reviews, secrets and audit render and pass axe', async ({
   await expect(page.locator('main')).not.toContainText('postgres://')
   await open(page, '/ops/audit', 'Ops.audit.title')
   await expect(page.locator('main')).toContainText('staff_granted')
+})
+
+test('verification and source accuracy: verdicts, a venue, approve a prior change', async ({
+  page,
+}, info) => {
+  await signIn(page, 'e2e_admin', '/vi/ops/verification')
+  await open(page, '/ops/verification', 'Ops.verification.title')
+  await expectNoSeriousA11yViolations(page)
+  await shot(page, info, 'verification')
+  await page
+    .getByRole('link', {
+      name: viRe('Ops.verification.openCount', {
+        field: 'phone',
+        verdict: vi('Ops.verdicts.corroborated'),
+      }),
+    })
+    .click()
+  await page.getByRole('link', { name: 'Pitch Forty-Two' }).click()
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: vi('Ops.verification.venueTitle', { name: 'Pitch Forty-Two' }),
+    }),
+  ).toBeVisible()
+  await expect(page.locator('main')).toContainText('+84987111222')
+  await expectNoSeriousA11yViolations(page)
+  await shot(page, info, 'verification-venue')
+
+  await open(page, '/ops/accuracy', 'Ops.accuracy.title')
+  await expectNoSeriousA11yViolations(page)
+  await shot(page, info, 'accuracy')
+  // The projects run one after the other on one database: the first approves, the second
+  // finds the prior in force and nothing waiting.
+  const approve = page.getByRole('button', { name: vi('Ops.accuracy.approve') })
+  if (await approve.isVisible()) {
+    page.once('dialog', (d) => d.accept())
+    await approve.click()
+    await expect(page.getByText(vi('Actions.opsProposalApproved'))).toBeVisible()
+  }
+  await expect(page.locator('main')).toContainText(vi('Ops.accuracy.noProposals'))
+  await expect(page.getByRole('row', { name: /directory_site/ })).toBeVisible()
 })

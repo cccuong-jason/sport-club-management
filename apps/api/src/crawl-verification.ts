@@ -18,7 +18,9 @@ import {
   listJudgeRuns,
   listPriorProposals,
   listSourceAccuracy,
+  liveVenueTruthConfig,
   verdictDistribution,
+  type ConfigReader,
   type Database,
 } from '@scm/core'
 import { authorize, type InternalAuth } from './internal-auth'
@@ -35,6 +37,8 @@ export type CrawlVerificationDeps = {
   db: Database | null
   internalAuth?: InternalAuth
   now?: () => Date
+  /** The config store: a decision compares against the venue truth priors in force there. */
+  config?: ConfigReader
 }
 
 const honoPath = (path: string) => path.replace(/\{(\w+)\}/g, ':$1')
@@ -111,7 +115,7 @@ export function mountCrawlVerificationRoutes(app: Hono, deps: CrawlVerificationD
         db(),
         actor,
         { proposalId: id, decision, note: body.note ?? null },
-        { now: now() },
+        { now: now(), base: deps.config ? await liveVenueTruthConfig(deps.config) : undefined },
       )
       return reply(c, PriorProposalView, view)
     })

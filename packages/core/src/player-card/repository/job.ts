@@ -1,4 +1,5 @@
 import type { Database } from '../../db/client'
+import { PLAYER_CARD_RULES, type PlayerCardRules } from '../domain/rules'
 import { autoConfirmRosters, findDueRosters } from './rosters'
 import { drainPlayerStatsQueue, refreshPercentiles } from './stats'
 import { withPlayerStats } from './tx'
@@ -20,11 +21,12 @@ export type PlayerStatsRefreshResult = {
 export async function runPlayerStatsRefresh(
   db: Database,
   now: Date = new Date(),
-  opts: { maxBatches?: number; batch?: number } = {},
+  opts: { maxBatches?: number; batch?: number; rules?: PlayerCardRules } = {},
 ): Promise<PlayerStatsRefreshResult> {
+  const rules = opts.rules ?? PLAYER_CARD_RULES
   let rostersAutoConfirmed = 0
-  for (const item of await findDueRosters(db, now)) {
-    rostersAutoConfirmed += await autoConfirmRosters(db, item, now)
+  for (const item of await findDueRosters(db, now, undefined, rules)) {
+    rostersAutoConfirmed += await autoConfirmRosters(db, item, now, rules)
   }
   const out: PlayerStatsRefreshResult = {
     rostersAutoConfirmed,
@@ -35,7 +37,7 @@ export async function runPlayerStatsRefresh(
     percentilesChanged: 0,
   }
   for (let i = 0; i < (opts.maxBatches ?? 20); i++) {
-    const r = await drainPlayerStatsQueue(db, { now, limit: opts.batch ?? 200 })
+    const r = await drainPlayerStatsQueue(db, { now, limit: opts.batch ?? 200, rules })
     out.matchesApplied += r.matchesApplied
     out.matchesNotEligible += r.matchesNotEligible
     out.players += r.players
@@ -43,6 +45,6 @@ export async function runPlayerStatsRefresh(
     out.percentilesChanged += r.percentilesChanged
     if (r.matchesApplied + r.matchesNotEligible + r.players === 0 && r.attributes === null) break
   }
-  out.percentilesChanged += await withPlayerStats(db, (tx) => refreshPercentiles(tx, now))
+  out.percentilesChanged += await withPlayerStats(db, (tx) => refreshPercentiles(tx, now, rules))
   return out
 }

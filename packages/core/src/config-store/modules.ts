@@ -2,6 +2,10 @@ import {
   CrawlRetentionConfigSchema,
   DEFAULT_CRAWL_RETENTION,
 } from '../crawl-retention/config-schema'
+import {
+  CrawlVerificationConfig,
+  DEFAULT_CRAWL_VERIFICATION_CONFIG,
+} from '../crawl-verification/domain/config'
 import { CrawlPolitenessSchema, DEFAULT_CRAWL_POLITENESS } from '../crawler/politeness'
 import { DEFAULT_DISCOVERY_CONFIG, DiscoveryConfigSchema } from '../discovery/domain/config-schema'
 import {
@@ -88,19 +92,34 @@ export const CONFIG_MODULES = {
     defaults: DEFAULT_RESULT_DISPUTE_CONFIG,
     liveConsumers: ['api_result_disputes'],
   }),
-  // Registered so it is versioned and visible; the API still passes the code's defaults.
+  // The API reads it per request: tunables, shared budgets and the deposit rule (env
+  // REQUIRE_VERIFIED_PHONE, when set, wins for that one flag).
   phone_verification: module({
     id: 'phone_verification',
     schema: PhoneVerificationConfig,
     defaults: DEFAULT_PHONE_VERIFICATION_CONFIG,
-    liveConsumers: [],
+    liveConsumers: ['api_phone_verification', 'api_match_deposits'],
+    envOverrides: ['REQUIRE_VERIFIED_PHONE'],
+  }),
+  // Crawl-only verification (ADR 0045): the LLM judge and per-source accuracy. Read at each
+  // job run; the LLM_JUDGE_* variables, when set, win for the judge's budgets.
+  crawl_verification: module({
+    id: 'crawl_verification',
+    schema: CrawlVerificationConfig,
+    defaults: DEFAULT_CRAWL_VERIFICATION_CONFIG,
+    liveConsumers: ['crawl_verification_judge', 'source_accuracy_refresh'],
+    envOverrides: [
+      'LLM_JUDGE_DAILY_TOKENS',
+      'LLM_JUDGE_DAILY_COST_MICROS',
+      'LLM_JUDGE_MAX_VENUES_PER_RUN',
+    ],
   }),
   player_card: module({
     id: 'player_card',
     schema: PlayerCardRulesSchema,
     defaults: PLAYER_CARD_RULES_JSON,
     toRuntime: playerCardRulesFromJson,
-    liveConsumers: [],
+    liveConsumers: ['api_player_card', 'player_stats_refresh'],
   }),
   // SEO page rules (ADR 0043), registered by ADR 0046 so they are versioned and visible; slugs,
   // pages and sitemaps still use the code's defaults (wiring them is a separate change).

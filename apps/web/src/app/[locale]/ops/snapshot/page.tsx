@@ -70,6 +70,8 @@ export default async function OpsSnapshotPage({ searchParams }: { searchParams: 
               idNumber: c.redacted.idNumber,
               profile: c.redacted.profile,
             })}
+            {c.redacted.venuePhonesShown > 0 &&
+              ` ${t('snapshot.venuePhonesShown', { count: c.redacted.venuePhonesShown })}`}
             {c.truncated && ` ${t('snapshot.truncated')}`}
           </p>
           <pre

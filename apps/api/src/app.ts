@@ -54,7 +54,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     venueSink: deps.venueSink ?? noopVenueObservationSink,
     now: deps.now ?? (() => new Date()),
     vapidPublicKey: deps.vapidPublicKey ?? null,
-    requireVerifiedPhoneForDeposits: deps.requireVerifiedPhoneForDeposits ?? true,
+    requireVerifiedPhoneForDeposits: deps.requireVerifiedPhoneForDeposits,
   }
 
   app.get(routes.health.path, (c) =>
@@ -75,7 +75,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     internalAuth: deps.internalAuth,
     now: resolved.now,
   })
-  mountMatchRoutes(app, resolved)
+  mountMatchRoutes(app, { ...resolved, config })
   mountSettlementRoutes(app, { ...resolved, internalAuth: deps.internalAuth })
   mountResultDisputeRoutes(app, {
     ...resolved,
@@ -83,8 +83,8 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     resultDisputeConfig: deps.resultDisputeConfig,
     config,
   })
-  mountMeRoutes(app, { ...resolved, phone: deps.phone })
-  mountPlayerCardRoutes(app, { ...resolved, internalAuth: deps.internalAuth })
+  mountMeRoutes(app, { ...resolved, phone: deps.phone, config })
+  mountPlayerCardRoutes(app, { ...resolved, internalAuth: deps.internalAuth, config })
   mountDiscoveryRoutes(app, { ...resolved, limiters: deps.limiters })
   mountVerificationRoutes(app, {
     ...resolved,
@@ -119,6 +119,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     db: resolved.db,
     internalAuth: deps.internalAuth,
     now: resolved.now,
+    config,
   })
   mountVenueResolutionRoutes(app, {
     db: resolved.db,

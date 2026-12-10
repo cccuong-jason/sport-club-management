@@ -4,9 +4,12 @@
  * HTML becomes text (scripts, styles and comments dropped, block tags to line breaks, entities
  * decoded); anything else is shown as text when it decodes as UTF-8. Then redactPii() replaces
  * email addresses, phone numbers, 9- and 12-digit identity-like numbers, and links to personal
- * social profiles. A venue's own number is masked too: the viewer cannot tell it from a
- * person's, and the venue page shows it anyway (ADR 0015).
+ * social profiles. A phone number stays visible only when it is a number a venue lists
+ * publicly in venue truth (the repository looks the page's numbers up); every other number is
+ * masked (owner decision 2026-12-11).
  */
+
+import { toE164 } from '../../venue-truth/domain/normalize'
 
 export const SNAPSHOT_TEXT_MAX = 200_000
 
@@ -54,10 +57,41 @@ const ID_NUMBER = /(?<!\d)(?:\d{12}|\d{9})(?!\d)/g
 const PROFILE =
   /https?:\/\/(?:www\.|m\.|web\.)?(?:facebook\.com\/(?:profile\.php\?id=\d+|people\/[^\s"'<>]+)|zalo\.me\/\d{6,}|tiktok\.com\/@[^\s"'<>/]+(?![^\s"'<>]))[^\s"'<>]*/gi
 
-export type RedactionCounts = { email: number; phone: number; idNumber: number; profile: number }
+export type RedactionCounts = {
+  email: number
+  phone: number
+  idNumber: number
+  profile: number
+  /** Numbers left visible because a venue lists them publicly in venue truth. */
+  venuePhonesShown: number
+}
 
-export function redactPii(text: string): { text: string; redacted: RedactionCounts } {
-  const redacted: RedactionCounts = { email: 0, phone: 0, idNumber: 0, profile: 0 }
+/** Phone numbers in the text, as E.164 (the form venue truth stores), without repeats. */
+export function phoneCandidates(text: string): string[] {
+  const out = new Set<string>()
+  for (const m of text.matchAll(PHONE)) {
+    const e164 = toE164(m[0])
+    if (e164) out.add(e164)
+  }
+  return [...out].sort()
+}
+
+/**
+ * Masks personal data. A phone number stays visible only when `venuePhones` (E.164) holds it:
+ * a number a venue lists publicly is not personal data (ADR 0044, owner decision 2026-12-11).
+ */
+export function redactPii(
+  text: string,
+  venuePhones: ReadonlySet<string> = new Set(),
+): { text: string; redacted: RedactionCounts } {
+  const kept: string[] = []
+  const redacted: RedactionCounts = {
+    email: 0,
+    phone: 0,
+    idNumber: 0,
+    profile: 0,
+    venuePhonesShown: 0,
+  }
   const out = text
     .replace(PROFILE, () => {
       redacted.profile++
@@ -67,7 +101,13 @@ export function redactPii(text: string): { text: string; redacted: RedactionCoun
       redacted.email++
       return '[email]'
     })
-    .replace(PHONE, () => {
+    .replace(PHONE, (m) => {
+      const e164 = toE164(m)
+      if (e164 && venuePhones.has(e164)) {
+        redacted.venuePhonesShown++
+        // A placeholder, so the identity-number pass cannot mask the digits afterwards.
+        return `\ue000${kept.push(m) - 1}\ue000`
+      }
       redacted.phone++
       return '[phone]'
     })
@@ -75,6 +115,7 @@ export function redactPii(text: string): { text: string; redacted: RedactionCoun
       redacted.idNumber++
       return '[id]'
     })
+    .replace(/\ue000(\d+)\ue000/g, (m, i: string) => kept[Number(i)] ?? m)
   return { text: out, redacted }
 }
 
@@ -86,12 +127,15 @@ export type SnapshotText =
   /** The row is still listed but retention already collected its bytes. */
   | { kind: 'gone' }
 
-/** What the viewer shows for a document's bytes. */
-export function snapshotText(
+export type DecodedSnapshot =
+  { kind: 'plain'; text: string; truncated: boolean } | { kind: 'binary' }
+
+/** A document's bytes as plain text (HTML reduced), cut at `max`; not yet masked. */
+export function decodeSnapshot(
   bytes: Uint8Array,
   contentType: string,
   opts: { max?: number } = {},
-): SnapshotText {
+): DecodedSnapshot {
   if (!TEXTUAL.test(contentType.trim())) return { kind: 'binary' }
   let raw: string
   try {
@@ -103,6 +147,24 @@ export function snapshotText(
   const plain = isHtml ? htmlToText(raw) : raw
   const max = opts.max ?? SNAPSHOT_TEXT_MAX
   const truncated = plain.length > max
-  const { text, redacted } = redactPii(truncated ? plain.slice(0, max) : plain)
-  return { kind: 'text', text, truncated, redacted }
+  return { kind: 'plain', text: truncated ? plain.slice(0, max) : plain, truncated }
+}
+
+/** What the viewer shows for a decoded document, given the venue numbers to leave visible. */
+export function maskedSnapshot(
+  d: DecodedSnapshot,
+  venuePhones?: ReadonlySet<string>,
+): SnapshotText {
+  if (d.kind === 'binary') return d
+  const { text, redacted } = redactPii(d.text, venuePhones)
+  return { kind: 'text', text, truncated: d.truncated, redacted }
+}
+
+/** What the viewer shows for a document's bytes, with every phone number masked. */
+export function snapshotText(
+  bytes: Uint8Array,
+  contentType: string,
+  opts: { max?: number; venuePhones?: ReadonlySet<string> } = {},
+): SnapshotText {
+  return maskedSnapshot(decodeSnapshot(bytes, contentType, opts), opts.venuePhones)
 }

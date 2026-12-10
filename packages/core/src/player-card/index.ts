@@ -11,5 +11,6 @@ export {
   PlayerCardError,
   rateTeams as rateTeamSkills,
   type AttributeStat,
+  type PlayerCardRules,
   type RatingRecord,
 } from './domain'

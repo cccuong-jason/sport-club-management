@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache'
 import {
   auditAfter,
   cancelOpsRun,
+  decidePriorProposal,
+  liveVenueTruthConfig,
   cancelOpsRunRequest,
   isOpsPortalError,
   keepVenueMatchSeparate,
@@ -182,6 +184,42 @@ export async function decideMatchAction(pairId: string, decision: 'merge' | 'kee
       return out
     },
     { success: decision === 'merge' ? 'opsMatchMerged' : 'opsMatchKeptSeparate' },
+  )
+  refresh()
+  return r
+}
+
+/**
+ * Approves or rejects a source prior proposal (ADR 0045). The prior in force is compared with
+ * the config store's venue truth; the decision itself is recorded by core, the audit here.
+ */
+export async function decidePriorProposalAction(
+  proposalId: string,
+  decision: 'approved' | 'rejected',
+) {
+  const r = await staffAction(
+    'operator',
+    async (db, s) => {
+      if (!UUID.test(proposalId)) throw Object.assign(new Error('not found'), { code: 'not_found' })
+      const out = await decidePriorProposal(
+        db,
+        venueActorOf(s),
+        { proposalId, decision },
+        { base: await liveVenueTruthConfig(await opsConfig()) },
+      )
+      await auditAfter(db, s.actor, {
+        action: decision === 'approved' ? 'source_prior_approved' : 'source_prior_rejected',
+        targetType: 'source_prior_proposal',
+        targetId: proposalId,
+        before: { status: 'pending', prior: out.currentPrior },
+        after: {
+          status: out.status,
+          prior: decision === 'approved' ? out.proposedPrior : out.currentPrior,
+        },
+      })
+      return out
+    },
+    { success: decision === 'approved' ? 'opsProposalApproved' : 'opsProposalRejected' },
   )
   refresh()
   return r

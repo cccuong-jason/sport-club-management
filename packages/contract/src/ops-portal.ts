@@ -143,6 +143,8 @@ export const SnapshotContent = z.discriminatedUnion('kind', [
       phone: z.number().int(),
       idNumber: z.number().int(),
       profile: z.number().int(),
+      /** Numbers left visible because a venue lists them publicly in venue truth. */
+      venuePhonesShown: z.number().int(),
     }),
   }),
   z.object({ kind: z.literal('binary') }),

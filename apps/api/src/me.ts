@@ -6,8 +6,11 @@ import {
   getOwnProfile,
   getPhoneStatus,
   PhoneVerificationError,
+  phoneVerificationLimiters,
   startPhoneVerification,
+  type ConfigReader,
   type Database,
+  type PhoneVerificationConfig,
   type PhoneVerificationDeps,
 } from '@scm/core'
 import type { Authenticator, Caller } from './auth'
@@ -26,6 +29,8 @@ export type MeDeps = {
   now: () => Date
   /** SMS sender, code secret, shared budgets and tunables. Without it: 503. */
   phone?: PhoneVerificationDeps
+  /** The config store (ADR 0044): tunables and budgets read live unless `phone` fixes them. */
+  config?: ConfigReader
 }
 
 const json = <T>(value: unknown) => JSON.parse(JSON.stringify(value)) as T
@@ -46,9 +51,18 @@ export function mountMeRoutes(app: Hono, deps: MeDeps) {
     return who
   }
 
-  function phoneDeps(): PhoneVerificationDeps {
+  /** Fixed tunables (tests), else the store's current version, else the code's defaults. */
+  async function phoneConfig(): Promise<PhoneVerificationConfig | undefined> {
+    return deps.phone?.config ?? (await deps.config?.get('phone_verification'))
+  }
+
+  /** The phone deps of this request; shared budgets follow the live config. */
+  async function phoneDeps(): Promise<PhoneVerificationDeps> {
     if (!deps.phone) throw new PhoneVerificationError('phone_verification_not_configured')
-    return deps.phone
+    const config = await phoneConfig()
+    const limiters =
+      deps.phone.limiters ?? (deps.db ? phoneVerificationLimiters(deps.db, config) : undefined)
+    return { ...deps.phone, config, ...(limiters ? { limiters } : {}) }
   }
 
   async function body<S extends z.ZodType>(c: Context, schema: S): Promise<z.output<S>> {
@@ -77,7 +91,7 @@ export function mountMeRoutes(app: Hono, deps: MeDeps) {
     const who = await caller(c)
     const [profile, phone] = await Promise.all([
       getOwnProfile(db(), who),
-      getPhoneStatus(db(), who, deps.phone?.config),
+      getPhoneStatus(db(), who, await phoneConfig()),
     ])
     return send(c, MeView, {
       id: profile.id,
@@ -91,15 +105,15 @@ export function mountMeRoutes(app: Hono, deps: MeDeps) {
   const p = phoneVerificationRoutes
   app.get(p.getMyPhone.path, async (c) => {
     const who = await caller(c)
-    return send(c, PhoneStatusView, await getPhoneStatus(db(), who, deps.phone?.config))
+    return send(c, PhoneStatusView, await getPhoneStatus(db(), who, await phoneConfig()))
   })
 
   app.post(p.startPhoneVerification.path, async (c) => {
     const who = await caller(c)
     const input = await body(c, p.startPhoneVerification.body)
     const ip = rateKey(c, null).slice('ip:'.length)
-    const status = await withRetryAfter(c, () =>
-      startPhoneVerification(db(), who, input, phoneDeps(), {
+    const status = await withRetryAfter(c, async () =>
+      startPhoneVerification(db(), who, input, await phoneDeps(), {
         ip: ip === 'unknown' ? null : ip,
         now: deps.now(),
       }),
@@ -110,8 +124,8 @@ export function mountMeRoutes(app: Hono, deps: MeDeps) {
   app.post(p.confirmPhoneVerification.path, async (c) => {
     const who = await caller(c)
     const input = await body(c, p.confirmPhoneVerification.body)
-    const status = await withRetryAfter(c, () =>
-      confirmPhoneVerification(db(), who, input, phoneDeps(), { now: deps.now() }),
+    const status = await withRetryAfter(c, async () =>
+      confirmPhoneVerification(db(), who, input, await phoneDeps(), { now: deps.now() }),
     )
     return send(c, PhoneStatusView, status)
   })

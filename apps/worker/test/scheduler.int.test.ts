@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import type { JobName } from '@scm/contract'
 import {
   DEFAULT_CRAWL_RETENTION,
-  DEFAULT_LLM_JUDGE_CONFIG,
+  DEFAULT_CRAWL_VERIFICATION_CONFIG,
   memoryContentStore,
   acquireJobLease,
   cleanupRateLimitBuckets,
@@ -452,7 +452,7 @@ describe('core job handlers', () => {
       db,
       blobs: memoryContentStore(),
       model: null,
-      config: DEFAULT_LLM_JUDGE_CONFIG,
+      config: DEFAULT_CRAWL_VERIFICATION_CONFIG,
     })
     expect(await off.crawl_verification_judge(ctx)).toMatchObject({
       notConfigured: 1,
@@ -476,7 +476,7 @@ describe('core job handlers', () => {
           throw Object.assign(new Error('x'), { code: 'llm_auth' })
         },
       },
-      config: DEFAULT_LLM_JUDGE_CONFIG,
+      config: DEFAULT_CRAWL_VERIFICATION_CONFIG,
     })
     // No venue needs judging here, so nothing is called and the run succeeds.
     expect(await refused.crawl_verification_judge(ctx)).toMatchObject({
