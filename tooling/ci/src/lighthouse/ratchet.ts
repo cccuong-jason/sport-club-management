@@ -12,7 +12,7 @@ import {
 import { medianMetrics, pathOf, type RunMetrics, type RunReading } from './metrics'
 
 /*
- * The ratchet (ADR 0041). A metric within its budget passes. Over budget, it passes as known
+ * The ratchet (ADR 0042). A metric within its budget passes. Over budget, it passes as known
  * debt while it stays within the noise tolerance of the stored baseline, and fails only when
  * it regressed past that. A page with no baseline is reported, never failed, until a baseline
  * is recorded. Baselines only move down (`updateBaseline`), like apps/web/bundle-baseline.json.

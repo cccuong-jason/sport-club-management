@@ -2,7 +2,7 @@ import { readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 /*
- * Static checks of the deploy files (ADR 0041). Docker runs only in CI, so these catch the
+ * Static checks of the deploy files (ADR 0042). Docker runs only in CI, so these catch the
  * mistakes that would otherwise surface only there: unpinned bases, a root user, a missing
  * volume, a service without log rotation.
  */

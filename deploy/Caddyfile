@@ -1,4 +1,4 @@
-# TLS termination for the API (ADR 0041). Caddy obtains and renews the certificate for
+# TLS termination for the API (ADR 0042). Caddy obtains and renews the certificate for
 # API_DOMAIN from Let's Encrypt; port 80 only redirects to https and answers the ACME challenge.
 
 {

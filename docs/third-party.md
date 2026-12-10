@@ -89,7 +89,7 @@ row in `crawl_sources` and can be switched off without a deploy.
 | --- | --- |
 | Package | [`@lhci/cli`](https://github.com/GoogleChrome/lighthouse-ci), exact pin `0.16.1` (published 2026-11-11), with `lighthouse` 13.6.0 |
 | License | Apache-2.0 (both) |
-| Used by | `.github/workflows/lighthouse.yml` only (ADR 0041). Never shipped, never part of the pnpm workspace. |
+| Used by | `.github/workflows/lighthouse.yml` only (ADR 0042). Never shipped, never part of the pnpm workspace. |
 | Install | `npm ci --prefix tooling/lighthouse --ignore-scripts` from its own `package-lock.json`, in the Lighthouse job only |
 | Licence check | `pnpm --filter @scm/ci licences tooling/lighthouse` runs before Lighthouse: every installed package's licence must be on the allowlist in `tooling/lighthouse/licences.json`, or be a reviewed exception for that package and that exact licence string. An exception that matches nothing fails. |
 | Upgrade rule | Keep the exact pin. Bump only to a release at least two weeks old, run `npm install --ignore-scripts` in `tooling/lighthouse`, then the licence check, and compare one CI run's numbers with the baseline. |

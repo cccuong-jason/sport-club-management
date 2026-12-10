@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "CI and deploy checks: Lighthouse ratchet, licence allowlist, env template docs, public-env web build (ADR 0041).",
+  "description": "CI and deploy checks: Lighthouse ratchet, licence allowlist, env template docs, public-env web build (ADR 0042).",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",

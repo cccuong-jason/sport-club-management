@@ -24,7 +24,7 @@ Code knows only `BRAND.id` (`packages/contract/src/brand.ts`); the display name 
 | `packages/core`     | `@scm/core`     | Domain logic and repositories. Every repository is scoped to one club.                   | `@scm/contract`, its own deps |
 | `packages/contract` | `@scm/contract` | Zod schemas = the API contract. Generates OpenAPI (`pnpm --filter @scm/contract build`). | `zod` only                    |
 | `tooling/eslint`    | (not a package) | Local lint rules (`no-color-literals`, `client-no-server-core`).                         |                               |
-| `tooling/ci`        | `@scm/ci`       | CI and deploy checks: Lighthouse ratchet, licence allowlist, env templates (ADR 0041).   | `zod` only; reads files       |
+| `tooling/ci`        | `@scm/ci`       | CI and deploy checks: Lighthouse ratchet, licence allowlist, env templates (ADR 0042).   | `zod` only; reads files       |
 | `deploy/`           | (not a package) | VPS deploy: compose (Caddy, API, worker), `deploy.sh`, env templates (names only).       |                               |
 
 ### Layer rule

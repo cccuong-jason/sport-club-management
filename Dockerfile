@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.12
-# Images for the monorepo (ADR 0041). Build from the repo root:
+# Images for the monorepo (ADR 0042). Build from the repo root:
 #   docker build --target api    -t scm-api .
 #   docker build --target worker -t scm-worker .     (also runs migrations: `migrate`)
 #   docker build --target web    -t scm-web .        (local compose only; production web is Vercel)

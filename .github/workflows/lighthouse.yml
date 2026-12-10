@@ -1,6 +1,6 @@
 name: Lighthouse
 
-# Lab performance of the production web build on every PR (ADR 0041). The build runs with
+# Lab performance of the production web build on every PR (ADR 0042). The build runs with
 # public env vars only (what a Vercel preview needs to build), then Lighthouse CI measures the
 # pages in tooling/lighthouse/config.json. The report goes to the job summary; the job fails
 # only when a metric over budget got worse than its stored baseline (the ratchet).

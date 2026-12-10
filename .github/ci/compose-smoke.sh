@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test of the production stack (ADR 0041), run by .github/workflows/images.yml after
+# Smoke test of the production stack (ADR 0042), run by .github/workflows/images.yml after
 # both images are built and loaded as $REGISTRY-api:$TAG and $REGISTRY-worker:$TAG.
 # Uses deploy/deploy.sh itself, so the deploy, migrate-once, health gate and rollback paths are
 # exercised too. Writes a Markdown summary to $GITHUB_STEP_SUMMARY when set.

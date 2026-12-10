@@ -1,6 +1,6 @@
 /*
  * Every environment variable the deployed services read is documented in a template, and
- * every template entry is still read by something (ADR 0041). Templates hold names and
+ * every template entry is still read by something (ADR 0042). Templates hold names and
  * comments only, never values: real values live in the server's env files and in Vercel.
  *
  * The scan is textual: process.env.X, process.env['X'], env.X / e.X (the parsed env objects

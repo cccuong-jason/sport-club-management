@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /*
- * Lighthouse CI configuration (ADR 0041): which pages are measured, the lab budgets from
+ * Lighthouse CI configuration (ADR 0042): which pages are measured, the lab budgets from
  * DESIGN.md section 7, and the noise tolerance of the ratchet. JS budgets are not repeated
  * here: they come from apps/web/bundle-budgets.json (public vs app pages) and the known debt
  * in apps/web/bundle-baseline.json, so there is one source of truth for JS weight.

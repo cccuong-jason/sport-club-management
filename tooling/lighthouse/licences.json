@@ -1,5 +1,5 @@
 {
-  "$comment": "Licence allowlist for this npm-installed tree (ADR 0041, docs/third-party.md). Checked by `pnpm --filter @scm/ci licences` after `npm ci`. An exception names one package and the exact licence string that was reviewed.",
+  "$comment": "Licence allowlist for this npm-installed tree (ADR 0042, docs/third-party.md). Checked by `pnpm --filter @scm/ci licences` after `npm ci`. An exception names one package and the exact licence string that was reviewed.",
   "allow": [
     "MIT",
     "ISC",

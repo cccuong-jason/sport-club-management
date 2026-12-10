@@ -157,7 +157,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   images), collects their bytes after a 24 h grace with row locks, and expires job keys.
   Observations stay append-only. Benchmark at 100k rows in ADR 0034. Migrations 0029-0030.
 
-## CI quality gates and a one-VPS deploy (2026-12-11, ADR 0041)
+## CI quality gates and a one-VPS deploy (2026-12-11, ADR 0042)
 
 - **Lighthouse CI on every PR** against the production build, built with public env vars only:
   landing and dashboard (signed in), three mobile runs each, LCP / TBT (INP proxy) / CLS /
@@ -349,7 +349,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 | Pitch fee split (2026-12-04) | No share may depend on the result: `loser_pays` removed, existing rows converted to an equal split; custom fixed shares agreed before the match are allowed (ADR 0031). |
 | Match deadlines | Accepting closes 3 h before kick-off; deposit due within 24 h of acceptance; a cancel within 24 h before kick-off is late; a result auto-confirms 48 h after the match (ADR 0024). |
 | Venue inquiries | No ZNS / OA. An automated agent chats with venues from the owner's personal Zalo account; the owner accepts the terms-of-service risk. No voice bots; Zalo only for venue verification (2026-12-04, ADR 0032). |
-| Hosting (2026-12-11)  | Web on Vercel; API and worker on one VPS the owner provides (Docker compose, Caddy TLS, images from GHCR); Postgres on Supabase (ADR 0034, ADR 0041). |
+| Hosting (2026-12-11)  | Web on Vercel; API and worker on one VPS the owner provides (Docker compose, Caddy TLS, images from GHCR); Postgres on Supabase (ADR 0034, ADR 0042). |
 
 ## Owner actions
 
@@ -410,7 +410,7 @@ These are outside the code and need the owner's accounts or authority:
     (word for word); grant `scm_phone_verifier` and `scm_match_system` to the API login
     (`pnpm db:bootstrap`); give operators `INTERNAL_OPERATOR_TOKENS` for the dispute queue; keep
     "verified email required" on in Clerk (API sign-up relies on it).
-12. **VPS deploy** (ADR 0041, `docs/engineering/deployment.md` section 6): a VPS with Docker
+12. **VPS deploy** (ADR 0042, `docs/engineering/deployment.md` section 6): a VPS with Docker
     (2 vCPU / 4 GB or more), a `deploy` user in the `docker` group, DNS for the API host,
     `/opt/scm/{.env,api.env,worker.env}` filled from the templates in `deploy/`, and the GitHub
     secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_SSH_KNOWN_HOSTS`. Until then
@@ -434,7 +434,7 @@ These are outside the code and need the owner's accounts or authority:
 | Landing still uses the static `motion` shim (no animation yet)                                                                                                                                                                                                           | `components/landing/motion.tsx`            | Landing rewrite with CSS reveals                                                                                                                                                           |
 | Tailwind palette classes (`bg-zinc-*`) on the landing                                                                                                                                                                                                                    | `components/landing/*`                     | Landing rewrite                                                                                                                                                                            |
 | Removed photo is still in git history                                                                                                                                                                                                                                    | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2                                                                                                                                                                             |
-| No Testcontainers suite (images and the compose stack now run in CI, ADR 0041) | `apps/*/test` | Only if a test needs a service PGlite cannot stand in for |
+| No Testcontainers suite (images and the compose stack now run in CI, ADR 0042) | `apps/*/test` | Only if a test needs a service PGlite cannot stand in for |
 | Zalo reply webhook trusts the service token, not the provider signature | `POST /internal/venue-inquiries/replies` | Signature check in the webhook adapter (ADR 0028) |
 | A send that succeeds before a failed commit can be repeated | `sendInquiry` | Outbox, or de-duplicate by ZNS `tracking_id` (ADR 0028); claim codes and SMS notifications de-duplicate by eSMS `RequestId` (ADR 0030) |
 | Existing venue tables use pg enums and UUIDv4 (ADR 0028 uses text + CHECK and UUIDv7) | `venue-schema.ts` | Separate migration |

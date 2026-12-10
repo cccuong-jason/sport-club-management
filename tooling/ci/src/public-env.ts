@@ -1,5 +1,5 @@
 /*
- * The web build with public env vars only (ADR 0041). Vercel builds previews with whatever
+ * The web build with public env vars only (ADR 0042). Vercel builds previews with whatever
  * the project defines; the build itself must need nothing secret, so that a preview without
  * server keys still builds and no server value can be inlined into the browser bundle.
  * This module decides the exact environment of that build.

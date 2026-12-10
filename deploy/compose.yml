@@ -1,4 +1,4 @@
-# Production stack on one VPS (ADR 0041): Caddy (TLS) -> API, plus the worker. The database is
+# Production stack on one VPS (ADR 0042): Caddy (TLS) -> API, plus the worker. The database is
 # Supabase (not in this file). Runbook: docs/engineering/deployment.md, "API and worker on a VPS".
 #
 # On the server, next to this file: .env (from compose.env.example), api.env, worker.env

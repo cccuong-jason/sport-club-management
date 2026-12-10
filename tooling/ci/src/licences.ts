@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 /*
  * Licence allowlist for dependency trees we install outside the pnpm workspace (Lighthouse CI,
- * ADR 0041). Every installed package's declared licence (an SPDX expression) must be allowed,
+ * ADR 0042). Every installed package's declared licence (an SPDX expression) must be allowed,
  * or be a reviewed exception for that package name and that exact licence string. Exceptions
  * that match nothing fail too, so the list never outlives the dependency it was written for.
  */

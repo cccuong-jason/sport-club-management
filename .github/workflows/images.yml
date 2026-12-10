@@ -1,6 +1,6 @@
 name: Images
 
-# API and worker images (ADR 0041). On every PR: build both, run the production compose stack
+# API and worker images (ADR 0042). On every PR: build both, run the production compose stack
 # against PostGIS 17 with a smoke test. On main: the same, then push to GHCR and deploy over
 # SSH when the deploy secrets exist (skipped cleanly otherwise).
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys one image tag of the API and the worker on this host (ADR 0041).
+# Deploys one image tag of the API and the worker on this host (ADR 0042).
 #
 #   ./deploy.sh sha-<commit>     pull, migrate once, start api (wait healthy), then worker
 #   ./deploy.sh --rollback       start the previously deployed tag again (no migrations)

@@ -1,6 +1,6 @@
 import type { Service } from './env-docs'
 
-/* Where each service's code and template live, for the env template check (ADR 0041). */
+/* Where each service's code and template live, for the env template check (ADR 0042). */
 
 export const ENV_TEMPLATES: Record<Service | 'compose', string> = {
   api: 'deploy/api.env.example',

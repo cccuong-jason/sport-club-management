@@ -1,5 +1,5 @@
 #!/bin/sh
-# Entry point of the worker image (ADR 0041). The first argument picks the program; the rest
+# Entry point of the worker image (ADR 0042). The first argument picks the program; the rest
 # are passed on. TypeScript runs through tsx, a production dependency of the worker.
 #   worker (default)      the long-running worker: queues and scheduler
 #   crawl ...             the crawl CLI, e.g. crawl --area hcmc-district-7 --source osm --dry-run

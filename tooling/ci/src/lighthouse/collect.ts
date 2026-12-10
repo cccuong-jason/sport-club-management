@@ -1,7 +1,7 @@
 import type { LighthouseConfig, LighthousePage } from './config'
 
 /*
- * Plans the `lhci collect` runs (ADR 0041). Each page gets its own LHCI config so a
+ * Plans the `lhci collect` runs (ADR 0042). Each page gets its own LHCI config so a
  * signed-in page can carry the test session cookie while public pages carry none. The cookie
  * comes from the production build's test-only sign-in route (SCM_TEST_AUTH, never enabled
  * when Clerk keys are set), so this tool shares no secret with the web app.

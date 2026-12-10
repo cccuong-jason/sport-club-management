@@ -1,6 +1,6 @@
 # Deployment
 
-Where each part runs (ADR 0034, ADR 0041):
+Where each part runs (ADR 0034, ADR 0042):
 
 | Part | Runs on | Section |
 | --- | --- | --- |
@@ -147,7 +147,7 @@ CI rehearses steps 3 and 4 on every pull request: PostGIS 17 in a Supabase-like 
 (`extensions` schema, non-superuser owner, Data API roles) exported and imported into a database
 with PostGIS in `public`, then compared table by table.
 
-## 6. API and worker on a VPS (ADR 0041)
+## 6. API and worker on a VPS (ADR 0042)
 
 Files: `deploy/compose.yml` (Caddy, API, worker, a `migrate` one-off), `deploy/Caddyfile`,
 `deploy/deploy.sh`, and four env templates with names and comments only. Images:

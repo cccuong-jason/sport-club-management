@@ -1,4 +1,4 @@
-# 0041. CI quality gates and a one-VPS deploy for the API and the worker
+# 0042. CI quality gates and a one-VPS deploy for the API and the worker
 
 - Status: Accepted (owner direction of 11 Dec 2026, round 7 task V; details delegated to Claude)
 - Date: 2026-12-11
