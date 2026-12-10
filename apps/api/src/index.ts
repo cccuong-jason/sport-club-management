@@ -8,6 +8,8 @@ import {
   formatProblems,
   messengerFromEnv,
   phoneVerificationLimiters,
+  reportServiceEnv,
+  snapshotBytesFromEnv,
   smsFromEnv,
   smsOtpSender,
   smsWebhookToken,
@@ -88,6 +90,13 @@ const requireVerifiedPhoneForDeposits = !['false', '0'].includes(
 )
 const otp = smsOtpSender({ provider: sms.provider, caps: sms.caps })
 
+// The ops portal shows which secrets are set, never their values (ADR 0044).
+if (db) {
+  await reportServiceEnv(db, 'api', process.env).catch((e: unknown) =>
+    console.warn(`api: could not report env flags (${e instanceof Error ? e.name : 'error'})`),
+  )
+}
+
 const port = Number(process.env.PORT ?? 4000)
 const hostname = process.env.HOST ?? '127.0.0.1'
 
@@ -120,6 +129,7 @@ serve(
       // Canonical URLs of SEO page payloads (ADR 0043); the web's public origin.
       siteUrl: process.env.NEXT_PUBLIC_APP_URL || undefined,
       ...(db ? { venueSink: venueTruthObservationSink(db) } : {}),
+      snapshotBytes: db ? snapshotBytesFromEnv(db, process.env) : null,
     }).fetch,
     port,
     hostname,

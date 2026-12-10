@@ -107,6 +107,8 @@ export const crawlSnapshots = pgTable(
   },
   (t) => [
     index('crawl_snapshots_ref_idx').on(t.source, t.sourceRef),
+    // A run's documents in the ops portal (ADR 0044).
+    index('crawl_snapshots_run_idx').on(t.runId),
     check('crawl_snapshots_source_chk', sql.raw(`source in (${SOURCES})`)),
   ],
 )

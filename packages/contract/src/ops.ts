@@ -26,6 +26,7 @@ export const JobName = z.enum([
   'player_stats_refresh',
   'seo_pages_refresh',
   'seo_revalidate',
+  'crawl_run_requests',
 ])
 export type JobName = z.infer<typeof JobName>
 

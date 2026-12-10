@@ -14,6 +14,7 @@ import {
   listResultDisputes,
   resolveClubContext,
   type ClubContext,
+  type ConfigReader,
   type Database,
   type ResultDisputeConfig,
 } from '@scm/core'
@@ -33,7 +34,9 @@ export type ResultDisputeDeps = {
   auth: Authenticator
   internalAuth?: InternalAuth
   now: () => Date
+  /** Fixed config (tests); otherwise read live from the config store (ADR 0044). */
   resultDisputeConfig?: ResultDisputeConfig
+  config?: ConfigReader
 }
 
 type RouteName = keyof typeof resultDisputeRoutes
@@ -51,6 +54,8 @@ export function mountResultDisputeRoutes(app: Hono, deps: ResultDisputeDeps) {
     return deps.db
   }
   const internalAuth: InternalAuth = deps.internalAuth ?? (() => null)
+  const disputeConfig = async (): Promise<ResultDisputeConfig | undefined> =>
+    deps.resultDisputeConfig ?? (await deps.config?.get('result_disputes'))
 
   async function caller(c: Context): Promise<Caller> {
     const who = await deps.auth.authenticate(c.req.header('authorization'))
@@ -96,14 +101,7 @@ export function mountResultDisputeRoutes(app: Hono, deps: ResultDisputeDeps) {
       return send(
         c,
         ResultDisputeView,
-        await appealResultDispute(
-          db(),
-          ctx,
-          p.matchId!,
-          input,
-          deps.now(),
-          deps.resultDisputeConfig,
-        ),
+        await appealResultDispute(db(), ctx, p.matchId!, input, deps.now(), await disputeConfig()),
       )
     },
     listResultDisputes: async (c) => {
@@ -127,14 +125,7 @@ export function mountResultDisputeRoutes(app: Hono, deps: ResultDisputeDeps) {
       return send(
         c,
         ResultDisputeOperatorView,
-        await decideResultDispute(
-          db(),
-          who,
-          p.disputeId,
-          input,
-          deps.now(),
-          deps.resultDisputeConfig,
-        ),
+        await decideResultDispute(db(), who, p.disputeId, input, deps.now(), await disputeConfig()),
       )
     },
   }

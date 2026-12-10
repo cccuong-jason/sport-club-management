@@ -1,4 +1,4 @@
-import type { SourceKind } from '@scm/contract'
+import type { GeneratedNameLabel, SourceKind } from '@scm/contract'
 import { and, desc, eq, lt, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import { uuidv7 } from '../../db/uuidv7'
@@ -388,5 +388,71 @@ export async function listVenueClosureDecisions(
       decidedAt: r.decidedAt.toISOString(),
     })),
     next: rows.length > limit ? page[page.length - 1]!.id : null,
+  }
+}
+
+export type FlaggedVenueView = {
+  venueId: string
+  slug: string
+  /** Empty for a generated venue: render nameLabel (ADR 0040). */
+  displayName: string
+  nameLabel: GeneratedNameLabel | null
+  since: string
+  lastDecisionId: string
+}
+
+/**
+ * The closure review queue of the ops portal (ADR 0044): venues the closure rule flags as
+ * possibly closed, longest flagged first, keyset-paginated on (since, venue id). Merged
+ * members are left out: their canonical venue carries the flag.
+ */
+export async function listFlaggedClosures(
+  db: Database,
+  actor: VenueActor,
+  q: { cursor?: string; limit?: number } = {},
+): Promise<{ items: FlaggedVenueView[]; nextCursor: string | null }> {
+  const limit = Math.max(1, Math.min(100, Math.floor(q.limit ?? 50)))
+  let after: [string, string] | null = null
+  if (q.cursor) {
+    const [since, id] = q.cursor.split('_')
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    if (!since || !id || !UUID.test(id) || Number.isNaN(Date.parse(since))) {
+      return { items: [], nextCursor: null }
+    }
+    after = [new Date(since).toISOString(), id]
+  }
+  const rows = await withVenueWriter(db, actor, (tx) =>
+    tx
+      .select({
+        venueId: venueClosureState.venueId,
+        slug: venues.slug,
+        displayName: venues.displayName,
+        nameLabel: venues.nameLabel,
+        since: venueClosureState.since,
+        lastDecisionId: venueClosureState.lastDecisionId,
+      })
+      .from(venueClosureState)
+      .innerJoin(venues, eq(venues.id, venueClosureState.venueId))
+      .where(
+        and(
+          eq(venueClosureState.possiblyClosed, true),
+          sql`${venues.mergedIntoId} is null`,
+          after
+            ? sql`(${venueClosureState.since}, ${venueClosureState.venueId}) > (${after[0]}::timestamptz, ${after[1]}::uuid)`
+            : undefined,
+        ),
+      )
+      .orderBy(venueClosureState.since, venueClosureState.venueId)
+      .limit(limit + 1),
+  )
+  const page = rows.slice(0, limit).map((r) => ({
+    ...r,
+    nameLabel: (r.nameLabel as GeneratedNameLabel | null) ?? null,
+    since: r.since!.toISOString(),
+  }))
+  const last = page[page.length - 1]
+  return {
+    items: page,
+    nextCursor: rows.length > limit && last ? `${last.since}_${last.venueId}` : null,
   }
 }

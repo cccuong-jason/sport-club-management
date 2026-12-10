@@ -1,0 +1,370 @@
+import { z } from 'zod'
+import { Problem } from './common'
+import {
+  AuditList,
+  AuditQuery,
+  ConfigModuleDetail,
+  ConfigModuleList,
+  ConfigModuleParams,
+  ConfigPreview,
+  ConfigPreviewInput,
+  ConfigPublishInput,
+  ConfigRollbackInput,
+  ConfigVersionView,
+  FlaggedClosureList,
+  FlaggedClosureQuery,
+  OpsAreaList,
+  OpsCellList,
+  OpsCellQuery,
+  OpsCellRef,
+  OpsCellView,
+  OpsFrontierEntry,
+  OpsFrontierList,
+  OpsFrontierParams,
+  OpsFrontierQuery,
+  OpsMe,
+  OpsOverview,
+  OpsRunDetail,
+  OpsRunDetailQuery,
+  OpsRunList,
+  OpsRunListQuery,
+  OpsRunParams,
+  OpsRunRequestInput,
+  OpsRunRequestList,
+  OpsRunRequestParams,
+  OpsRunRequestQuery,
+  OpsRunRequestView,
+  OpsRunView,
+  OpsSnapshotQuery,
+  OpsSnapshotView,
+  OpsSourceList,
+  OpsSourceParams,
+  OpsSourceView,
+  ServiceSecretList,
+} from './ops-portal'
+import type { RouteDef } from './routes'
+
+/*
+ * The ops portal API (ADR 0044). Callers are staff (Clerk session + a staff_members row) or
+ * operator tokens. Reads need `viewer`, writes `operator`, config writes `admin`. Rate limited
+ * per caller (429 `rate_limited`).
+ */
+
+const problem = (description: string) => ({ description, schema: Problem })
+const common = {
+  401: problem('No session or token (`unauthenticated`)'),
+  403: problem('Not staff, or the role is too low (`forbidden`)'),
+  429: problem('Too many requests (`rate_limited`)'),
+  500: problem('Unexpected error'),
+} as const
+const read = {
+  method: 'get' as const,
+  tags: ['ops-portal'],
+  auth: 'staff' as const,
+  staffRole: 'viewer' as const,
+}
+const write = (staffRole: 'operator' | 'admin') => ({
+  method: 'post' as const,
+  tags: ['ops-portal'],
+  auth: 'staff' as const,
+  staffRole,
+})
+const invalid = { 400: problem('Validation failed (`validation_failed`)') }
+
+const SourceEnabledInput = z.object({ enabled: z.boolean() }).strict()
+const WorkAction = z.object({ action: z.enum(['requeue', 'done']) }).strict()
+
+export const opsPortalRoutes = {
+  opsMe: {
+    ...read,
+    path: '/internal/ops/me',
+    operationId: 'opsMe',
+    summary: 'Who the caller is to the ops portal, and their role',
+    responses: { 200: { description: 'The caller', schema: OpsMe }, ...common },
+  },
+  opsOverview: {
+    ...read,
+    path: '/internal/ops/overview',
+    operationId: 'opsOverview',
+    summary: 'Runs of the last 24 h, failures, blocked sources, queue depth, coverage by province',
+    responses: { 200: { description: 'The overview', schema: OpsOverview }, ...common },
+  },
+  opsListSources: {
+    ...read,
+    path: '/internal/ops/sources',
+    operationId: 'opsListSources',
+    summary: 'Crawl sources with effective rates, licence and last result',
+    responses: { 200: { description: 'Every source', schema: OpsSourceList }, ...common },
+  },
+  opsSetSourceEnabled: {
+    ...write('operator'),
+    path: '/internal/ops/sources/{sourceId}/enabled',
+    operationId: 'opsSetSourceEnabled',
+    summary: 'Enable or disable a crawl source (audited)',
+    params: OpsSourceParams,
+    body: SourceEnabledInput,
+    responses: {
+      200: { description: 'The source', schema: OpsSourceView },
+      ...invalid,
+      ...common,
+      404: problem('No such source (`not_found`, problemCode `unknown_source`)'),
+    },
+  },
+  opsListAreas: {
+    ...read,
+    path: '/internal/ops/areas',
+    operationId: 'opsListAreas',
+    summary: 'Crawl areas known to the worker',
+    responses: { 200: { description: 'Every area', schema: OpsAreaList }, ...common },
+  },
+  opsListRuns: {
+    ...read,
+    path: '/internal/ops/runs',
+    operationId: 'opsListRuns',
+    summary: 'Crawl runs, newest first',
+    query: OpsRunListQuery,
+    responses: {
+      200: { description: 'A page of runs', schema: OpsRunList },
+      ...invalid,
+      ...common,
+    },
+  },
+  opsGetRun: {
+    ...read,
+    path: '/internal/ops/runs/{runId}',
+    operationId: 'opsGetRun',
+    summary: 'One run with per-step counts, errors and its documents',
+    params: OpsRunParams,
+    query: OpsRunDetailQuery,
+    responses: {
+      200: { description: 'The run', schema: OpsRunDetail },
+      ...invalid,
+      ...common,
+      404: problem('No such run (`not_found`, problemCode `run_not_found`)'),
+    },
+  },
+  opsCancelRun: {
+    ...write('operator'),
+    path: '/internal/ops/runs/{runId}/cancel',
+    operationId: 'opsCancelRun',
+    summary: 'Stop a running run; pending jobs skip (audited)',
+    params: OpsRunParams,
+    responses: {
+      200: { description: 'The stopped run', schema: OpsRunView },
+      ...common,
+      404: problem('No such run (`run_not_found`)'),
+      409: problem('The run is not running (`conflict`, problemCode `run_not_running`)'),
+    },
+  },
+  opsListRunRequests: {
+    ...read,
+    path: '/internal/ops/run-requests',
+    operationId: 'opsListRunRequests',
+    summary: 'Run requests made from the portal, newest first',
+    query: OpsRunRequestQuery,
+    responses: {
+      200: { description: 'A page of requests', schema: OpsRunRequestList },
+      ...invalid,
+      ...common,
+    },
+  },
+  opsRequestRun: {
+    ...write('operator'),
+    path: '/internal/ops/run-requests',
+    operationId: 'opsRequestRun',
+    summary: 'Ask the worker to crawl an area with some sources, dry or live (audited)',
+    body: OpsRunRequestInput,
+    responses: {
+      201: {
+        description: 'The request; the worker picks it up within a minute',
+        schema: OpsRunRequestView,
+      },
+      ...common,
+      400: problem('Validation failed, or an unknown area (`unknown_area`)'),
+      404: problem('Unknown source (`unknown_source`)'),
+    },
+  },
+  opsCancelRunRequest: {
+    ...write('operator'),
+    path: '/internal/ops/run-requests/{requestId}/cancel',
+    operationId: 'opsCancelRunRequest',
+    summary: 'Cancel a request the worker has not picked up (audited)',
+    params: OpsRunRequestParams,
+    responses: {
+      200: { description: 'The cancelled request', schema: OpsRunRequestView },
+      ...common,
+      404: problem('No such request (`run_request_not_found`)'),
+      409: problem('Already picked up (`run_request_not_pending`)'),
+    },
+  },
+  opsGetSnapshot: {
+    ...read,
+    path: '/internal/ops/snapshots',
+    operationId: 'opsGetSnapshot',
+    summary: 'A stored document as text, with personal data masked',
+    query: OpsSnapshotQuery,
+    responses: {
+      200: { description: 'The document', schema: OpsSnapshotView },
+      ...invalid,
+      ...common,
+      404: problem('No such document (`snapshot_not_found`)'),
+      503: problem(
+        'No blob store configured (`unavailable`, problemCode `snapshot_store_unavailable`)',
+      ),
+    },
+  },
+  opsListFrontier: {
+    ...read,
+    path: '/internal/ops/frontier',
+    operationId: 'opsListFrontier',
+    summary: 'Frontier URLs, by priority',
+    query: OpsFrontierQuery,
+    responses: {
+      200: { description: 'A page of URLs', schema: OpsFrontierList },
+      ...invalid,
+      ...common,
+    },
+  },
+  opsUpdateFrontier: {
+    ...write('operator'),
+    path: '/internal/ops/frontier/{entryId}',
+    operationId: 'opsUpdateFrontier',
+    summary: 'Re-queue a frontier URL or mark it done (audited)',
+    params: OpsFrontierParams,
+    body: WorkAction,
+    responses: {
+      200: { description: 'The entry', schema: OpsFrontierEntry },
+      ...invalid,
+      ...common,
+      404: problem('No such entry (`frontier_entry_not_found`)'),
+      409: problem('A worker holds its lease (`frontier_entry_leased`)'),
+    },
+  },
+  opsListCells: {
+    ...read,
+    path: '/internal/ops/cells',
+    operationId: 'opsListCells',
+    summary: 'Crawl cells (units of work per area and source)',
+    query: OpsCellQuery,
+    responses: {
+      200: { description: 'A page of cells', schema: OpsCellList },
+      ...invalid,
+      ...common,
+    },
+  },
+  opsUpdateCell: {
+    ...write('operator'),
+    path: '/internal/ops/cells/update',
+    operationId: 'opsUpdateCell',
+    summary: 'Re-queue a cell or mark it done (audited)',
+    body: OpsCellRef.extend(WorkAction.shape).strict(),
+    responses: {
+      200: { description: 'The cell', schema: OpsCellView },
+      ...invalid,
+      ...common,
+      404: problem('No such cell (`cell_not_found`)'),
+      409: problem('A worker holds its lease (`cell_leased`)'),
+    },
+  },
+  opsListFlaggedClosures: {
+    ...read,
+    path: '/internal/ops/reviews/closures',
+    operationId: 'opsListFlaggedClosures',
+    summary: 'Venues flagged as possibly closed, longest flagged first (ADR 0040)',
+    query: FlaggedClosureQuery,
+    responses: {
+      200: { description: 'A page of venues', schema: FlaggedClosureList },
+      ...invalid,
+      ...common,
+    },
+  },
+  opsListConfig: {
+    ...read,
+    path: '/internal/ops/config',
+    operationId: 'opsListConfig',
+    summary: 'Config modules with their current version',
+    responses: { 200: { description: 'Every module', schema: ConfigModuleList }, ...common },
+  },
+  opsGetConfig: {
+    ...read,
+    path: '/internal/ops/config/{moduleId}',
+    operationId: 'opsGetConfig',
+    summary: 'A module: defaults, overrides, effective document and history',
+    params: ConfigModuleParams,
+    responses: {
+      200: { description: 'The module', schema: ConfigModuleDetail },
+      ...common,
+      404: problem('No such module (`unknown_config_module`)'),
+    },
+  },
+  opsPreviewConfig: {
+    ...write('admin'),
+    path: '/internal/ops/config/{moduleId}/preview',
+    operationId: 'opsPreviewConfig',
+    summary: 'Validate a document and show the diff against the current version',
+    params: ConfigModuleParams,
+    body: ConfigPreviewInput,
+    responses: {
+      200: { description: 'The diff', schema: ConfigPreview },
+      400: problem(
+        'Invalid document (`validation_failed`, problemCode `config_invalid`, field errors)',
+      ),
+      ...common,
+      404: problem('No such module (`unknown_config_module`)'),
+    },
+  },
+  opsPublishConfig: {
+    ...write('admin'),
+    path: '/internal/ops/config/{moduleId}/versions',
+    operationId: 'opsPublishConfig',
+    summary: 'Publish a new version (audited)',
+    params: ConfigModuleParams,
+    body: ConfigPublishInput,
+    responses: {
+      201: { description: 'The new version', schema: ConfigVersionView },
+      400: problem('Invalid document (`config_invalid`) or no change (`config_unchanged`)'),
+      ...common,
+      404: problem('No such module (`unknown_config_module`)'),
+      409: problem('Someone published first (`config_version_conflict`)'),
+    },
+  },
+  opsRollbackConfig: {
+    ...write('admin'),
+    path: '/internal/ops/config/{moduleId}/rollback',
+    operationId: 'opsRollbackConfig',
+    summary: 'Restore an earlier version (0: the defaults) as a new version (audited)',
+    params: ConfigModuleParams,
+    body: ConfigRollbackInput,
+    responses: {
+      201: { description: 'The new version', schema: ConfigVersionView },
+      ...invalid,
+      ...common,
+      404: problem(
+        'No such module or version (`unknown_config_module`, `config_version_not_found`)',
+      ),
+      409: problem('Someone published first (`config_version_conflict`)'),
+    },
+  },
+  opsListSecrets: {
+    ...read,
+    path: '/internal/ops/secrets',
+    operationId: 'opsListSecrets',
+    summary: 'Which secrets each service has set (never their values)',
+    responses: {
+      200: { description: 'Set / not set per secret', schema: ServiceSecretList },
+      ...common,
+    },
+  },
+  opsListAudit: {
+    ...read,
+    path: '/internal/ops/audit',
+    operationId: 'opsListAudit',
+    summary: 'The audit log, newest first',
+    query: AuditQuery,
+    responses: {
+      200: { description: 'A page of entries', schema: AuditList },
+      ...invalid,
+      ...common,
+    },
+  },
+} satisfies Record<string, RouteDef>

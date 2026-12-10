@@ -19,6 +19,7 @@ import * as venueClosureSchema from '../src/db/venue-closure-schema'
 import * as resultDisputeSchema from '../src/db/result-dispute-schema'
 import * as phoneVerificationSchema from '../src/db/phone-verification-schema'
 import * as seoSchema from '../src/db/seo-schema'
+import * as opsPortalSchema from '../src/db/ops-portal-schema'
 import * as crawlerSchema from '../src/db/crawler-schema'
 import * as inquiryAgentSchema from '../src/db/inquiry-agent-schema'
 import * as socialSchema from '../src/db/social-schema'
@@ -58,6 +59,7 @@ const modules = [
   resultDisputeSchema,
   phoneVerificationSchema,
   seoSchema,
+  opsPortalSchema,
 ]
 const exported = modules.flatMap((mod) => Object.values(mod) as unknown[])
 const tables = [...new Set(exported.filter((x): x is PgTable => is(x, PgTable)))]

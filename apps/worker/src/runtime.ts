@@ -7,6 +7,9 @@ import {
   classifyDatabaseUrl,
   connectPostgres,
   contentStoreFor,
+  createConfigReader,
+  DEFAULT_CRAWL_POLITENESS,
+  DEFAULT_SCHEDULER_CONFIG,
   databaseRunner,
   describeConnection,
   effectiveJobs,
@@ -15,6 +18,7 @@ import {
   openSingleConnection,
   pgContentStore,
   revalidatorFromEnv,
+  reportServiceEnv,
   type ChannelRegistry,
   type ContentStore,
   type Database,
@@ -44,19 +48,21 @@ import {
   type IngestSink,
   type PipelineLimits,
 } from '@scm/crawler'
-import {
-  crawlBlobChoice,
-  crawlRetentionConfig,
-  jobSwitches,
-  retentionConfig,
-  type WorkerEnv,
-} from './env'
+import { crawlBlobChoice, jobSwitches, retentionConfig, type WorkerEnv } from './env'
 import { datasetsConfig, osmExtractRefreshHandler } from './datasets'
 import { agentReader, startInquiryAgent } from './inquiry-agent'
 import { coverageClassifier, coverageRefreshHandler } from './coverage'
 import { seoAreaClassifier, seoPagesRefreshHandler, seoRevalidateHandler } from './seo'
 import { geocodeHandlers, geocoderFromEnv } from './geocode'
 import { coreJobHandlers, retentionArchiveFromEnv } from './jobs'
+import {
+  cronChanges,
+  crawlRetentionLive,
+  liveConfig,
+  politeSourceWiring,
+  runRequestsHandler,
+  syncAreas,
+} from './ops-portal'
 import { startMatchItems } from './match-sweeper'
 import { notifyHandlers, startNotifications } from './notify'
 import { bossEnqueuer, createQueues, registerWorkers } from './queue'
@@ -106,6 +112,10 @@ export type RuntimeOptions = {
   random?: () => number
   /** Lease holder name (tests run two schedulers in one process). */
   holder?: string
+  /** The raw environment, to tell which variables are set (env wins over the config store). */
+  rawEnv?: Record<string, string | undefined>
+  /** Config store reader TTL (tests); default 30 s. */
+  configTtlMs?: number
   log?: (event: Record<string, unknown>) => void
 }
 
@@ -176,6 +186,19 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
   const blobs = opts.blobs ?? crawlContentStore(env, db)
   const limiter = pgHostLimiter(db)
   const areas = loadAreas()
+  const rawEnv = opts.rawEnv ?? process.env
+  // The ops portal (ADR 0044): areas for its run form, which secrets are set (never values),
+  // and the config store's values, read through a short-TTL cache.
+  await syncAreas(db, areas)
+  await reportServiceEnv(db, 'worker', rawEnv).catch((e: unknown) =>
+    log({ event: 'env_report_failed', name: e instanceof Error ? e.name : 'error' }),
+  )
+  const config = createConfigReader(db, {
+    ttlMs: opts.configTtlMs,
+    onProblem: (module, problem) => log({ event: 'config_problem', module, problem }),
+  })
+  const politeness = liveConfig(config, 'crawl_politeness', DEFAULT_CRAWL_POLITENESS)
+  await politeness.refresh()
   // config/sources.json is copied into crawl_sources; the rows (with an operator's switches)
   // decide which adapters exist, how fast they go and where discovered URLs are fetched.
   const registryConfig = loadRegistryConfig()
@@ -239,8 +262,10 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     hostIntervalsMs[new URL(env.OVERPASS_URL).hostname] =
       DEFAULT_HOST_INTERVALS_MS['overpass-api.de']!
   }
-  const hostInterval = (host: string) =>
+  const baseHostInterval = (host: string) =>
     hostIntervalsMs[host] ?? hostIntervalsMs[`www.${host}`] ?? hostIntervalsMs.default!
+  const polite = politeSourceWiring(() => politeness.current(), wiring)
+  const hostInterval = (host: string) => polite.hostInterval(host, baseHostInterval)
 
   const pipeline = createPipeline({
     store,
@@ -250,10 +275,10 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     cells: pgCellStore(db),
     frontier: pgFrontier(db),
     route: wiring.route,
-    recrawlDays: wiring.recrawlDays,
+    recrawlDays: polite.recrawlDays,
     recrawlBounds: wiring.recrawlBounds,
     changes: pgChangeTracker(db),
-    sourceIntervalMs: wiring.sourceIntervalMs,
+    sourceIntervalMs: polite.sourceIntervalMs,
     hostIntervalMs: hostInterval,
     extractor,
     sink,
@@ -266,7 +291,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
           fetch: fetchFn,
           limiter,
           userAgent: ua,
-          hostIntervalsMs,
+          hostIntervalsMs: { ...hostIntervalsMs, ...politeness.current().hostIntervalsMs },
           timeoutMs: 20_000,
           maxBytes: 5 * 1024 * 1024,
           maxWaitMs: 60_000,
@@ -312,20 +337,23 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
   const geocoder = geocoderFromEnv(env, { fetch: fetchFn, limiter })
   // Handlers may queue other jobs; they only run after start(), when the scheduler exists.
   const kick = (job: JobName) => scheduler.kick(job)
+  const switches = jobSwitches(env)
   const scheduler = createScheduler({
     db,
     boss,
-    jobs: effectiveJobs(jobSwitches(env)),
+    jobs: effectiveJobs(switches),
     handlers: {
       ...coreJobHandlers({
         db,
         sweeper,
         retention: retentionConfig(env),
         archive: opts.archive === undefined ? retentionArchiveFromEnv(env) : opts.archive,
-        crawlRetention: crawlRetentionConfig(env),
+        crawlRetention: crawlRetentionLive(config, env, rawEnv),
+        config,
         blobs,
         kick,
       }),
+      crawl_run_requests: runRequestsHandler({ db, pipeline }),
       verification_tick: verificationHandler({
         db,
         messenger,
@@ -358,6 +386,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         maxRequestsPerTick: env.GEOCODE_MAX_REQUESTS_PER_TICK,
         maxAutoMerges: env.VENUE_DEDUPE_MAX_AUTO_MERGES,
         kick,
+        config,
       }),
       ...(datasets.cacheDir
         ? {
@@ -378,7 +407,21 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     now: opts.now,
     log,
   })
+  // Crons from the config store first (env-set crons win), then again every minute.
+  const applyStoredCrons = async () => {
+    const stored = (await config.get('scheduler')).crons ?? DEFAULT_SCHEDULER_CONFIG.crons
+    await scheduler.applyCrons(cronChanges(stored, switches.crons, scheduler.jobs))
+  }
+  await applyStoredCrons().catch((e: unknown) =>
+    log({ event: 'scheduler_crons_failed', name: e instanceof Error ? e.name : 'error' }),
+  )
   await scheduler.start({ schedule: opts.schedules ?? false, ...polling })
+  const cronWatch = setInterval(() => {
+    applyStoredCrons().catch((e: unknown) =>
+      log({ event: 'scheduler_crons_failed', name: e instanceof Error ? e.name : 'error' }),
+    )
+  }, 60_000)
+  cronWatch.unref()
   const notify = fromEnv
     ? await startNotifications(db, boss, {
         kick,
@@ -408,7 +451,10 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     geocoder,
     agent,
     social,
+    /** The config store reader (ADR 0044). */
+    config,
     async stop() {
+      clearInterval(cronWatch)
       await agent?.stop()
       await social?.stop()
       notify?.stop()

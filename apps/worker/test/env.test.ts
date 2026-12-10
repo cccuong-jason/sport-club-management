@@ -258,6 +258,7 @@ describe('worker env', () => {
       expect(enabled.sort()).toEqual([
         'crawl_coverage_refresh',
         'crawl_retention',
+        'crawl_run_requests',
         'discovery_refresh',
         'player_stats_refresh',
         'rate_limit_cleanup',

@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { BRAND, HealthResponse, buildOpenApiDocument, routes } from '@scm/contract'
-import { noopVenueObservationSink } from '@scm/core'
+import { createConfigReader, noopVenueObservationSink, type ConfigReader } from '@scm/core'
 import { disabledAuthenticator } from './auth'
 import { mountDiscoveryRoutes, type DiscoveryDeps } from './discovery'
 import { mountInquiryAgentRoutes, type InquiryAgentDeps } from './inquiry-agent'
@@ -8,6 +8,7 @@ import { mountMatchRoutes, type MatchDeps } from './matches'
 import { mountMeRoutes, type MeDeps } from './me'
 import { mountNotificationRoutes, type NotificationDeps } from './notifications'
 import { mountOpsRoutes } from './ops'
+import { mountOpsPortalRoutes, type OpsPortalDeps } from './ops-portal'
 import { mountPlayerCardRoutes } from './player-card'
 import { HttpProblem, toProblem } from './problem'
 import { mountResultDisputeRoutes, type ResultDisputeDeps } from './result-disputes'
@@ -35,6 +36,10 @@ export type AppDeps = MatchDeps &
     /** Site origin for SEO page URLs (NEXT_PUBLIC_APP_URL); a placeholder without one. */
     siteUrl?: string
     seoPageLimiter?: SeoPageDeps['limiter']
+    opsPortalLimiters?: OpsPortalDeps['limiters']
+    /** The config store reader (ADR 0044), shared by the routes that read tunables live. */
+    config?: ConfigReader
+    snapshotBytes?: OpsPortalDeps['snapshotBytes']
   }
 
 /** Without NEXT_PUBLIC_APP_URL the payloads still build, with this origin. */
@@ -63,6 +68,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     c.json(buildOpenApiDocument({ title: `${BRAND.id} API`, version: API_VERSION })),
   )
 
+  const config = deps.config ?? createConfigReader(resolved.db)
   mountVenueRoutes(app, {
     db: resolved.db ?? undefined,
     internalAuth: deps.internalAuth,
@@ -74,6 +80,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     ...resolved,
     internalAuth: deps.internalAuth,
     resultDisputeConfig: deps.resultDisputeConfig,
+    config,
   })
   mountMeRoutes(app, { ...resolved, phone: deps.phone })
   mountPlayerCardRoutes(app, { ...resolved, internalAuth: deps.internalAuth })
@@ -111,6 +118,16 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     db: resolved.db,
     internalAuth: deps.internalAuth,
     now: resolved.now,
+  })
+
+  mountOpsPortalRoutes(app, {
+    db: resolved.db,
+    auth: resolved.auth,
+    internalAuth: deps.internalAuth,
+    now: resolved.now,
+    limiters: deps.opsPortalLimiters,
+    snapshotBytes: deps.snapshotBytes,
+    config,
   })
 
   app.notFound(() => {

@@ -21,6 +21,7 @@ export const DB_ROLES = [
   'scm_social_operator',
   'scm_player_stats',
   'scm_phone_verifier',
+  'scm_ops_portal',
 ] as const
 export type DbRole = (typeof DB_ROLES)[number]
 
@@ -32,7 +33,8 @@ export type Service = (typeof SERVICES)[number]
  * default) gets the union; split logins get only their own list.
  */
 export const SERVICE_ROLES: Record<Service, readonly DbRole[]> = {
-  web: ['scm_app'],
+  // The ops portal (ADR 0044) reads and decides through the same functions as the API.
+  web: ['scm_app', 'scm_venue_writer', 'scm_ops_reader', 'scm_social_operator', 'scm_ops_portal'],
   api: [
     'scm_app',
     'scm_venue_writer',
@@ -44,6 +46,7 @@ export const SERVICE_ROLES: Record<Service, readonly DbRole[]> = {
     // Operators' dispute queue (ADR 0041) and phone verification codes.
     'scm_match_system',
     'scm_phone_verifier',
+    'scm_ops_portal',
   ],
   worker: [
     'scm_app',

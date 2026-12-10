@@ -16,6 +16,8 @@ export { CRAWL_REGISTRY_TABLES } from '../db/crawl-registry-schema'
 export { withCrawler } from './role'
 export * from './registry'
 export * from './items'
+export * from './run-requests'
+export * from './politeness'
 
 export const CRAWL_SOURCES = [
   'google_places',

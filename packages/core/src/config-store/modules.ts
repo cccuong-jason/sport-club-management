@@ -1,0 +1,126 @@
+import {
+  CrawlRetentionConfigSchema,
+  DEFAULT_CRAWL_RETENTION,
+} from '../crawl-retention/config-schema'
+import { CrawlPolitenessSchema, DEFAULT_CRAWL_POLITENESS } from '../crawler/politeness'
+import { DEFAULT_DISCOVERY_CONFIG, DiscoveryConfigSchema } from '../discovery/domain/config-schema'
+import {
+  DEFAULT_RESULT_DISPUTE_CONFIG,
+  ResultDisputeConfig,
+} from '../matches/domain/result-dispute'
+import { DEFAULT_SCHEDULER_CONFIG, SchedulerConfigSchema } from '../ops/domain/scheduler-config'
+import {
+  DEFAULT_PHONE_VERIFICATION_CONFIG,
+  PhoneVerificationConfig,
+} from '../phone-verification/domain'
+import {
+  PLAYER_CARD_RULES_JSON,
+  PlayerCardRulesSchema,
+  playerCardRulesFromJson,
+} from '../player-card/domain/rules-schema'
+import {
+  DEFAULT_MATCHER_CONFIG_JSON,
+  MatcherConfigSchema,
+  matcherConfigFromJson,
+} from '../venue-resolution/domain/config-schema'
+import {
+  ClosureConfigSchema,
+  DEFAULT_CLOSURE_CONFIG,
+  DEFAULT_VENUE_TRUTH_TUNABLES,
+  VenueTruthTunablesSchema,
+} from '../venue-truth/domain/config-schema'
+import { createConfigRegistry, type ConfigModuleDefinition } from './domain/registry'
+
+/*
+ * Every module registered in the config store (ADR 0044). Schemas and defaults live next to
+ * their modules; this file only lists them. Another task's module plugs in with one entry.
+ */
+
+const module = <T, R = T>(def: ConfigModuleDefinition<T, R>) => def
+
+export const CONFIG_MODULES = {
+  venue_truth: module({
+    id: 'venue_truth',
+    schema: VenueTruthTunablesSchema,
+    defaults: DEFAULT_VENUE_TRUTH_TUNABLES,
+    liveConsumers: ['venue_truth_recompute'],
+  }),
+  venue_closure: module({
+    id: 'venue_closure',
+    schema: ClosureConfigSchema,
+    defaults: DEFAULT_CLOSURE_CONFIG,
+    liveConsumers: ['venue_truth_recompute'],
+  }),
+  discovery: module({
+    id: 'discovery',
+    schema: DiscoveryConfigSchema,
+    defaults: DEFAULT_DISCOVERY_CONFIG,
+    liveConsumers: ['discovery_refresh'],
+  }),
+  crawl_politeness: module({
+    id: 'crawl_politeness',
+    schema: CrawlPolitenessSchema,
+    defaults: DEFAULT_CRAWL_POLITENESS,
+    liveConsumers: ['crawl_http', 'crawl_pipeline'],
+  }),
+  crawl_retention: module({
+    id: 'crawl_retention',
+    schema: CrawlRetentionConfigSchema,
+    defaults: DEFAULT_CRAWL_RETENTION,
+    liveConsumers: ['crawl_retention'],
+    envOverrides: [
+      'CRAWL_RETENTION_SNAPSHOT_DAYS',
+      'CRAWL_RETENTION_JOB_KEY_DAYS',
+      'CRAWL_RETENTION_BLOB_GRACE_HOURS',
+    ],
+  }),
+  entity_resolution: module({
+    id: 'entity_resolution',
+    schema: MatcherConfigSchema,
+    defaults: DEFAULT_MATCHER_CONFIG_JSON,
+    toRuntime: matcherConfigFromJson,
+    liveConsumers: ['venue_dedupe'],
+  }),
+  result_disputes: module({
+    id: 'result_disputes',
+    schema: ResultDisputeConfig,
+    defaults: DEFAULT_RESULT_DISPUTE_CONFIG,
+    liveConsumers: ['api_result_disputes'],
+  }),
+  // Registered so it is versioned and visible; the API still passes the code's defaults.
+  phone_verification: module({
+    id: 'phone_verification',
+    schema: PhoneVerificationConfig,
+    defaults: DEFAULT_PHONE_VERIFICATION_CONFIG,
+    liveConsumers: [],
+  }),
+  player_card: module({
+    id: 'player_card',
+    schema: PlayerCardRulesSchema,
+    defaults: PLAYER_CARD_RULES_JSON,
+    toRuntime: playerCardRulesFromJson,
+    liveConsumers: [],
+  }),
+  scheduler: module({
+    id: 'scheduler',
+    schema: SchedulerConfigSchema,
+    defaults: DEFAULT_SCHEDULER_CONFIG,
+    liveConsumers: ['scheduler'],
+    envOverrides: ['JOB_CRONS'],
+  }),
+}
+
+export type ConfigModuleId = keyof typeof CONFIG_MODULES
+export const CONFIG_MODULE_IDS = Object.keys(CONFIG_MODULES).sort() as ConfigModuleId[]
+
+/** The runtime value type of each registered module. */
+export type ConfigRuntime<K extends ConfigModuleId> =
+  (typeof CONFIG_MODULES)[K] extends ConfigModuleDefinition<infer T, infer R>
+    ? R extends unknown
+      ? R
+      : T
+    : never
+
+export const CONFIG_REGISTRY = createConfigRegistry(
+  Object.values(CONFIG_MODULES) as ConfigModuleDefinition[],
+)

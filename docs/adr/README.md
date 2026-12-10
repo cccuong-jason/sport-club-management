@@ -48,6 +48,7 @@ supersedes the old one and update the old one's status line.
 | 0041 | [Disputed results get an operator decision; phones are verified by SMS; the API signs users up](0041-result-disputes-phone-verification-api-sign-up.md) | Accepted |
 | 0042 | [CI quality gates (Lighthouse ratchet, licences, env templates) and a one-VPS deploy for the API and the worker](0042-ci-quality-gates-and-vps-deploy.md) | Accepted |
 | 0043 | [SEO data layer: slugs with history, page payloads, indexing policy, sitemaps, on-demand revalidation](0043-seo-venue-page-data.md) | Accepted |
+| 0044 | [Internal ops portal for crawling, staff roles and a versioned config store](0044-ops-portal-and-config-store.md) | Accepted |
 
 Template:
 
