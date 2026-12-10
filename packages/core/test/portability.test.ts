@@ -190,7 +190,14 @@ describe('roles', () => {
   test('every service role is a known role, and every role serves some service', () => {
     for (const s of SERVICES) for (const r of SERVICE_ROLES[s]) expect(DB_ROLES).toContain(r)
     expect(rolesFor(SERVICES)).toEqual([...DB_ROLES])
-    expect(rolesFor(['web'])).toEqual(['scm_app'])
+    // The ops portal (ADR 0044) runs in the web app: it reads and decides as the API does.
+    expect(rolesFor(['web'])).toEqual([
+      'scm_app',
+      'scm_venue_writer',
+      'scm_ops_reader',
+      'scm_social_operator',
+      'scm_ops_portal',
+    ])
     expect(rolesFor([])).toEqual([])
   })
 
@@ -251,7 +258,7 @@ describe('bootstrapStatements', () => {
       ],
     })
     expect(s.filter((x) => x.includes('TO api_login'))).toHaveLength(SERVICE_ROLES.api.length)
-    expect(s.filter((x) => x.includes('TO web_login'))).toHaveLength(1)
+    expect(s.filter((x) => x.includes('TO web_login'))).toHaveLength(SERVICE_ROLES.web.length)
     expect(s.filter((x) => x.includes('ALTER ROLE %I'))).toHaveLength(2)
   })
 

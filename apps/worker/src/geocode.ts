@@ -3,6 +3,7 @@ import {
   listGeocodeTargets,
   recordGeocode,
   runVenueDedupe,
+  type ConfigReader,
   type Database,
   type VenueActor,
 } from '@scm/core'
@@ -187,6 +188,8 @@ export function geocodeHandlers(deps: {
   maxRequestsPerTick: number
   maxAutoMerges: number
   kick: (job: JobName) => Promise<unknown>
+  /** The thresholds from the config store (ADR 0044); default the code's. */
+  config?: ConfigReader
 }): { venue_dedupe: JobHandler } & Partial<Record<'venue_geocode', JobHandler>> {
   return {
     ...(deps.geocoder
@@ -209,6 +212,7 @@ export function geocodeHandlers(deps: {
       const r = await runVenueDedupe(deps.db, DEDUPE_ACTOR, {
         now: now(),
         maxAutoMerges: deps.maxAutoMerges,
+        ...(deps.config ? { config: await deps.config.get('entity_resolution') } : {}),
       })
       // Merged venues leave the search index: refresh it now.
       if (r.merged > 0) await deps.kick('discovery_refresh')

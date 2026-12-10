@@ -19,6 +19,8 @@ const serverEnv = {
   VOTE_ENC_KEY: 'e2e-vote-key',
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: '',
   CLERK_SECRET_KEY: '',
+  // The ops portal's snapshot viewer reads documents from Postgres (seeded).
+  CRAWL_BLOB_STORE: 'postgres',
 }
 
 /**

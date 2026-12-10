@@ -192,7 +192,10 @@ describe('Supabase-shaped database, non-superuser owner', () => {
     const has = async (login: string, role: string) =>
       (await run(`select pg_has_role('${login}', '${role}', 'SET') as ok`))[0]!.ok
     expect(await has('web_login', 'scm_app')).toBe(true)
-    expect(await has('web_login', 'scm_venue_writer')).toBe(false)
+    // The ops portal (ADR 0044) gives the web its review and reader roles, never the crawler's.
+    expect(await has('web_login', 'scm_ops_portal')).toBe(true)
+    expect(await has('web_login', 'scm_venue_writer')).toBe(true)
+    expect(await has('web_login', 'scm_crawler')).toBe(false)
     expect(await has('api_login', 'scm_ops_reader')).toBe(true)
     expect(await has('api_login', 'scm_crawler')).toBe(false)
     expect(await has('worker_login', 'scm_crawler')).toBe(true)
@@ -216,7 +219,7 @@ describe('Supabase-shaped database, non-superuser owner', () => {
     const wrong = await checkDatabase(run, { services: ['worker'] })
     expect(
       wrong.problems.filter((p) => p.code === 'role_not_granted').map((p) => p.detail),
-    ).toEqual(SERVICE_ROLES.worker.filter((r) => r !== 'scm_app'))
+    ).toEqual(SERVICE_ROLES.worker.filter((r) => !SERVICE_ROLES.web.includes(r)))
   })
 
   test('an existing layout is kept: PostGIS in public, or in a schema of its own', async () => {

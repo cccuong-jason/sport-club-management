@@ -74,8 +74,32 @@ export function toProblem(err: unknown, instance?: string): Problem {
       // Domain errors may carry a specific machine code (e.g. MatchError: `match_not_open`).
       const specific =
         'problemCode' in err && typeof err.problemCode === 'string' ? { code: err.problemCode } : {}
-      return problemFor(code, { detail, instance, ...specific })
+      // Field issues with codes (a refused config document, ADR 0044).
+      const issues = 'issues' in err && Array.isArray(err.issues) ? fieldIssues(err.issues) : []
+      return problemFor(code, {
+        detail,
+        instance,
+        ...specific,
+        ...(issues.length > 0 ? { errors: issues } : {}),
+      })
     }
   }
   return problemFor('internal', { instance })
+}
+
+function fieldIssues(issues: unknown[]): NonNullable<Problem['errors']> {
+  const out: NonNullable<Problem['errors']> = []
+  for (const i of issues) {
+    if (!i || typeof i !== 'object') continue
+    const { path, code, params } = i as { path?: unknown; code?: unknown; params?: unknown }
+    if (typeof path !== 'string' || typeof code !== 'string') continue
+    const p: Record<string, string | number> = {}
+    if (params && typeof params === 'object') {
+      for (const [k, v] of Object.entries(params)) {
+        if (typeof v === 'string' || typeof v === 'number') p[k] = v
+      }
+    }
+    out.push({ path, message: code, code, params: p })
+  }
+  return out
 }

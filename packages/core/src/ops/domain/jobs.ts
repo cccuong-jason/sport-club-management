@@ -202,6 +202,15 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: false,
     catchUp: false,
   },
+  // Ops portal (ADR 0044): start the crawl runs operators requested (crawl_run_requests).
+  crawl_run_requests: {
+    name: 'crawl_run_requests',
+    cron: '* * * * *',
+    staleAfterSeconds: 10 * MINUTE,
+    leaseTtlSeconds: 5 * MINUTE,
+    logNoop: false,
+    catchUp: false,
+  },
 }
 
 export const JOB_NAMES = JobName.options

@@ -50,6 +50,7 @@ export const JOB_QUEUES: Record<JobName, string> = {
   player_stats_refresh: 'player-stats-refresh',
   seo_pages_refresh: 'seo-pages-refresh',
   seo_revalidate: 'seo-revalidate',
+  crawl_run_requests: 'crawl-run-requests',
 }
 
 /** Schedules earlier versions wrote under other keys; removed on start so nothing fires twice. */
@@ -138,6 +139,7 @@ export function createScheduler(deps: SchedulerDeps) {
     enabled: j.enabled && Boolean(deps.handlers[j.name]),
   }))
   const byName = new Map(jobs.map((j) => [j.name, j]))
+  let scheduled = false
 
   async function execute(name: JobName): Promise<RunOutcome> {
     const job = byName.get(name)
@@ -218,6 +220,37 @@ export function createScheduler(deps: SchedulerDeps) {
     jobs,
     execute,
 
+    /**
+     * New crons from the config store (ADR 0044), without a restart: the job definitions are
+     * registered again and, when this process installed the schedules, the cron entries
+     * replaced. Returns the jobs whose cron changed.
+     */
+    async applyCrons(crons: Partial<Record<JobName, string>>): Promise<JobName[]> {
+      const changed: JobName[] = []
+      for (const [name, cron] of Object.entries(crons) as [JobName, string][]) {
+        const job = byName.get(name)
+        if (!job || job.cron === cron) continue
+        job.cron = cron
+        changed.push(name)
+      }
+      if (changed.length === 0) return changed
+      await registerJobs(deps.db, jobs, now())
+      if (scheduled && deps.boss) {
+        for (const name of changed) {
+          const job = byName.get(name)!
+          if (!job.enabled) continue
+          await deps.boss.schedule(
+            JOB_QUEUES[name],
+            job.cron,
+            {},
+            { key: job.name, tz: job.timezone, missed: job.catchUp ? 'once' : 'skip' },
+          )
+        }
+      }
+      log({ event: 'scheduler_crons_changed', jobs: changed })
+      return changed
+    },
+
     /** Queues one run now (no-op for a disabled job, or when one is already queued). */
     async kick(name: JobName): Promise<boolean> {
       if (!deps.boss || !byName.get(name)?.enabled) return false
@@ -256,6 +289,7 @@ export function createScheduler(deps: SchedulerDeps) {
         )
       }
       if (!opts.schedule) return
+      scheduled = true
       for (const legacy of LEGACY_SCHEDULES) await boss.unschedule(legacy.name, legacy.key)
       for (const job of jobs) {
         const queue = JOB_QUEUES[job.name]

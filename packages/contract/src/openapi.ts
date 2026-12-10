@@ -55,6 +55,10 @@ export function buildOpenApiDocument(info: { title: string; version: string }) {
       op.security = [{ internalToken: [] }]
       op['x-required-role'] = r.auth
     }
+    if (r.auth === 'staff') {
+      op.security = [{ bearerAuth: [] }, { internalToken: [] }]
+      op['x-required-role'] = `staff:${r.staffRole ?? 'viewer'}`
+    }
     paths[r.path] = { ...(paths[r.path] ?? {}), [r.method]: op }
   }
   return {

@@ -330,6 +330,20 @@
       "when": 1796929447747,
       "tag": "0046_seo_venue_pages_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796932096874,
+      "tag": "0047_ops_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796932097706,
+      "tag": "0048_ops_portal_rls",
+      "breakpoints": true
     }
   ]
 }

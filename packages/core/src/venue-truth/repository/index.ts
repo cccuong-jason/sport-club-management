@@ -5,9 +5,11 @@
  */
 export {
   evaluateVenueClosures,
+  listFlaggedClosures,
   listVenueClosureDecisions,
   rebuildVenueClosureState,
   type ClosureDecisionView,
+  type FlaggedVenueView,
   type ClosureEvaluationResult,
 } from './closure'
 export { ingestCandidate, type IngestOptions } from './ingest'

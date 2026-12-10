@@ -6,6 +6,9 @@ import { rm } from 'node:fs/promises'
 import {
   addMemberByEmail,
   assignPenalty,
+  grantStaff,
+  pgContentStore,
+  reportServiceEnv,
   createClub,
   createEvent,
   createMonthlyFund,
@@ -14,6 +17,13 @@ import {
   resolveClubContext,
   upsertUserFromIdentity,
 } from '@scm/core'
+import {
+  createCrawlRun,
+  saveCrawlSnapshots,
+  syncCrawlAreas,
+  syncCrawlSources,
+  type CrawlSourceDefinition,
+} from '@scm/core/crawler'
 import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
 
@@ -76,6 +86,102 @@ await createEvent(db, ctx, {
 })
 await createMonthlyFund(db, ctx, { title: 'December 2026 fund', amount: 200_000 })
 await assignPenalty(db, ctx, { userId: ids[1]!, amount: 50_000, reason: 'Late' })
+
+// The ops portal (ADR 0044): the club admin is also a staff admin; a few sources, areas and runs.
+await grantStaff(
+  db,
+  { kind: 'cli', name: 'e2e', role: 'admin' },
+  { email: 'admin@e2e.test', role: 'admin' },
+)
+const source = (id: string, over: Partial<CrawlSourceDefinition> = {}): CrawlSourceDefinition => ({
+  id,
+  adapter: 'web_page',
+  candidateSource: 'web_page',
+  description: `${id} source`,
+  baseUrl: null,
+  allowedPaths: [],
+  rateLimitMs: 2000,
+  robotsPolicy: 'respect',
+  enabled: true,
+  granularity: 'area',
+  cellSizeKm: null,
+  recrawlDays: 30,
+  priority: 50,
+  settings: {},
+  ...over,
+})
+await syncCrawlSources(db, [
+  source('web_page'),
+  source('toplist', {
+    adapter: 'directory',
+    baseUrl: 'https://toplist.vn',
+    candidateSource: 'directory_site',
+  }),
+  source('osm_extract', {
+    adapter: 'osm_extract',
+    candidateSource: 'osm',
+    settings: { licence: 'ODbL-1.0', attribution: 'OpenStreetMap contributors' },
+  }),
+])
+await syncCrawlAreas(db, [
+  {
+    id: 'hcmc-district-7',
+    name: 'District 7',
+    nameEn: 'District 7',
+    kind: 'district',
+    provinceId: 'ho-chi-minh',
+  },
+  { id: 'ha-noi', name: 'Ha Noi', nameEn: 'Hanoi', kind: 'city', provinceId: 'ha-noi' },
+])
+const crawlRun = await createCrawlRun(db, {
+  areaId: 'hcmc-district-7',
+  source: 'web_page',
+  sourceId: 'toplist',
+  trigger: 'cli',
+  dryRun: true,
+  maxPages: 50,
+  maxLlmTokens: 0,
+  deadlineAt: new Date(Date.now() + 3_600_000),
+})
+const page = new TextEncoder().encode(
+  '<html><body><h1>Pitch list</h1><p>Call 0912 345 678 or write to owner@example.com</p></body></html>',
+)
+const blob = await pgContentStore(db).put(page)
+await saveCrawlSnapshots(db, [
+  {
+    key: `toplist/${blob.sha256}`,
+    runId: crawlRun.id,
+    source: 'web_page',
+    sourceRef: 'https://toplist.vn/pitches',
+    url: 'https://toplist.vn/pitches',
+    kind: 'html',
+    contentType: 'text/html; charset=utf-8',
+    byteSize: blob.byteSize,
+    sha256: blob.sha256,
+    httpStatus: 200,
+    fetchedAt: new Date().toISOString(),
+    publishedAt: null,
+    related: [],
+  },
+])
+const blockedRun = await createCrawlRun(db, {
+  areaId: 'ha-noi',
+  source: 'web_page',
+  sourceId: 'web_page',
+  trigger: 'schedule',
+  dryRun: false,
+  maxPages: 50,
+  maxLlmTokens: 0,
+  deadlineAt: new Date(Date.now() + 3_600_000),
+})
+await (
+  db as unknown as { $client: { query(q: string, p: unknown[]): Promise<unknown> } }
+).$client.query(
+  `update crawl_runs set status = 'failed', stop_reason = 'robots_disallowed', finished_at = now(),
+     reasons = '{"robots_disallowed": 3}' where id = $1`,
+  [blockedRun.id],
+)
+await reportServiceEnv(db, 'api', { DATABASE_URL: 'set', CLERK_SECRET_KEY: '' })
 
 const check = await resolveClubContext(db, { userId: ids[0]! })
 if (check.ctx?.clubId !== clubId) throw new Error('seed: member has no active club')

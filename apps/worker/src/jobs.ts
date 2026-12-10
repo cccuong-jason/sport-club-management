@@ -9,8 +9,10 @@ import {
   runCrawlRetention,
   runPlayerStatsRefresh,
   runRetention,
+  venueTruthConfigOf,
   s3Storage,
   storageRetentionArchive,
+  type ConfigReader,
   type ContentStore,
   type CrawlRetentionConfig,
   type Database,
@@ -36,7 +38,10 @@ export type CoreJobDeps = {
   sweeper: MatchSweeper
   retention: RetentionConfig
   archive: RetentionArchive | null
-  crawlRetention: CrawlRetentionConfig
+  /** Fixed, or read at each run (the config store with env on top, ADR 0044). */
+  crawlRetention: CrawlRetentionConfig | (() => Promise<CrawlRetentionConfig>)
+  /** Tunables from the config store; without it the code's defaults. */
+  config?: ConfigReader
   /** Where raw crawl documents live; null keeps unreferenced bytes (marks stay). */
   blobs: ContentStore | null
   /** Queues one run of another job (the recompute queues a discovery refresh). */
@@ -57,9 +62,15 @@ export function coreJobHandlers(
 > {
   return {
     async venue_truth_recompute({ now }: JobContext) {
+      const config = deps.config
+        ? venueTruthConfigOf(
+            await deps.config.get('venue_truth'),
+            await deps.config.get('venue_closure'),
+          )
+        : undefined
       // Closure hints first (ADR 0040): the recompute then sees each venue's current flag.
-      const c = await evaluateVenueClosures(deps.db, RECOMPUTE_ACTOR, { now: now() })
-      const r = await recomputeVenueTruth(deps.db, RECOMPUTE_ACTOR, { now: now() })
+      const c = await evaluateVenueClosures(deps.db, RECOMPUTE_ACTOR, { now: now(), config })
+      const r = await recomputeVenueTruth(deps.db, RECOMPUTE_ACTOR, { now: now(), config })
       // Decayed facts change the search rows: refresh them now rather than in 15 minutes.
       if (r.venues > 0) await deps.kick('discovery_refresh')
       return {
@@ -72,7 +83,8 @@ export function coreJobHandlers(
       }
     },
     async discovery_refresh() {
-      return refreshVenueSearch(deps.db, REFRESH_ACTOR)
+      const config = deps.config ? await deps.config.get('discovery') : undefined
+      return refreshVenueSearch(deps.db, REFRESH_ACTOR, { config })
     },
     async match_sweep() {
       return deps.sweeper.scan()
@@ -86,7 +98,10 @@ export function coreJobHandlers(
     async crawl_retention({ now }: JobContext) {
       return runCrawlRetention(deps.db, {
         now: now(),
-        config: deps.crawlRetention,
+        config:
+          typeof deps.crawlRetention === 'function'
+            ? await deps.crawlRetention()
+            : deps.crawlRetention,
         blobs: deps.blobs,
       })
     },

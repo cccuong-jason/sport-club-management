@@ -212,6 +212,26 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     list (NASC resolutions, GSO codes; not copyrighted, IP Law Art. 15) in a follow-up PR. URL
     segments and thresholds stay as starting values.
 
+- **Ops portal and config store** (`feat/ops-crawl-portal`, ADR 0044, migrations 0047-0048).
+  Internal staff screens at `/[locale]/ops` (404 for everyone else) and their API under
+  `/internal/ops/*`.
+  - **Staff roles** viewer < operator < admin, granted only by CLI
+    (`pnpm --filter @scm/core staff grant --email <e> --role <r>`). Every write is audited with
+    before and after (`ops_audit_log`, append-only).
+  - **Config store** (`packages/core/src/config-store`): versioned override documents per module,
+    validated by each module's Zod schema; effective = code defaults + latest version; diff,
+    history, rollback (to any version or to the defaults). Readers cache for 30 s, so jobs pick
+    up a change without a restart; environment variables keep the last word. Registered: venue
+    truth, closure, discovery, crawl politeness (per-host and per-source rates), crawl
+    retention, entity resolution, player card (not read live yet) and scheduler crons.
+  - **Screens:** overview (runs, failures, blocked sources, queue depth, coverage), sources
+    (switch, rates, licence), runs (request a dry or live run, cancel, history, per-step counts,
+    text-only snapshot viewer with PII masking), frontier and cells (re-queue, mark done),
+    reviews (venue matches, flagged closures), config (edit with errors in place, diff,
+    publish, rollback), secrets (set / not set per service), audit log.
+  - The worker claims portal run requests every minute (`crawl_run_requests`).
+  - Verification and per-source accuracy screens follow once task T's API merges.
+
 - **Unnamed venues and closure hints** (`feat/unnamed-venues-closure-hints`, ADR 0040,
   migrations 0041-0042). Core and API only.
   - Unnamed OSM pitches are published with a generated label ("Football pitch near <street,
@@ -441,12 +461,18 @@ These are outside the code and need the owner's accounts or authority:
     worker; check `NEXT_PUBLIC_APP_URL` is the public origin. When the venue and area pages ship,
     set `SEO_PAGES_PUBLIC=true` on the web and submit `/sitemap.xml` in Google Search Console.
 
+15. **Ops portal** (ADR 0044): after `pnpm db:migrate` and `pnpm db:bootstrap` (the web login
+    gains `scm_ops_portal`, `scm_ops_reader`, `scm_venue_writer`, `scm_social_operator`; the API
+    login gains `scm_ops_portal`), sign in once, then grant yourself
+    `pnpm --filter @scm/core staff grant --email <you> --role admin`. Set `CRAWL_BLOB_STORE` on
+    the web and API too if you want the snapshot viewer there.
+
 ## Next
 
 1. Owner actions above (Vercel settings, database roles, Overpass endpoint).
 2. Point an uptime monitor at `https://<API_DOMAIN>/health/jobs` once the VPS deploy runs.
-3. Operator screen for the verify queue and resolution reviews; venue and area pages in the web
-   app on the ADR 0043 payloads.
+3. Verification and source-accuracy screens in the ops portal (after task T); venue and area pages
+   in the web app on the ADR 0044 payloads.
 4. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
 5. App shell weight (see debt).
 

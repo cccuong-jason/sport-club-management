@@ -8,7 +8,7 @@ import {
   buildOpenApiDocument,
   resultDisputeRoutes,
 } from '@scm/contract'
-import { schema, type Database } from '@scm/core'
+import { createConfigReader, publishConfig, schema, type Database } from '@scm/core'
 import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
 import { createApp } from '../src/app'
@@ -178,6 +178,8 @@ beforeAll(async () => {
     db,
     auth,
     now: () => clock,
+    // No cache, so a published config version applies to the next request.
+    config: createConfigReader(db, { ttlMs: 0 }),
     internalAuth: internalAuthFromTokens([
       { token: OPERATOR_TOKEN, principal: { kind: 'operator', id: 'ops-1' } },
       { token: SERVICE_TOKEN, principal: { kind: 'service', id: 'ingest' } },
@@ -444,5 +446,35 @@ describe('operators', () => {
       409,
       'dispute_not_open',
     )
+  })
+
+  test('the appeal window comes from the config store at decision time (ADR 0044)', async () => {
+    const { matchId, disputeId } = await disputedMatch()
+    const admin = { kind: 'cli', name: 'test', role: 'admin' } as const
+    const v = await publishConfig(db, admin, 'result_disputes', {
+      document: { appealWindowHours: 2 },
+      baseVersion: 0,
+    })
+    clock = at(105)
+    await ok(
+      await op(`/internal/result-disputes/${disputeId}/decide`, 'POST', {
+        verdict: 'void',
+        reason: 'insufficient_evidence',
+      }),
+      ResultDisputeOperatorView,
+    )
+    // Three hours later: inside the default 72 h, outside the published 2 h.
+    clock = at(105 + 3)
+    await problem(
+      await call('POST', `${base(host)}/matches/${matchId}/result-dispute/appeal`, host.admin, {
+        reason: 'other',
+      }),
+      409,
+      'appeal_window_closed',
+    )
+    await publishConfig(db, admin, 'result_disputes', {
+      document: { appealWindowHours: 72 },
+      baseVersion: v.version,
+    })
   })
 })

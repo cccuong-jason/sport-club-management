@@ -18,6 +18,7 @@ import { playerCardRoutes } from './player-card-routes'
 import { phoneVerificationRoutes } from './phone-verification'
 import { meRoutes } from './me'
 import { seoPageRoutes } from './seo-pages-routes'
+import { opsPortalRoutes } from './ops-portal-routes'
 
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
@@ -28,8 +29,12 @@ export type RouteDef = {
   operationId: string
   summary: string
   tags: string[]
-  /** none: public; user: Clerk session; service/operator: internal bearer tokens. */
-  auth: 'none' | 'user' | 'service' | 'operator'
+  /**
+   * none: public; user: Clerk session; service/operator: internal bearer tokens; staff: a Clerk
+   * session of a staff member or an operator token (ADR 0044), at least `staffRole`.
+   */
+  auth: 'none' | 'user' | 'service' | 'operator' | 'staff'
+  staffRole?: 'viewer' | 'operator' | 'admin'
   params?: z.ZodObject
   query?: z.ZodObject
   body?: z.ZodType
@@ -75,6 +80,7 @@ export const routes = {
   ...meRoutes,
   ...phoneVerificationRoutes,
   ...seoPageRoutes,
+  ...opsPortalRoutes,
 } satisfies Record<string, RouteDef>
 
 export type RouteName = keyof typeof routes
