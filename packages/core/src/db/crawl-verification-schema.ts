@@ -6,7 +6,6 @@ import {
   date,
   index,
   integer,
-  jsonb,
   pgTable,
   primaryKey,
   real,
@@ -15,6 +14,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { jsonb } from './json'
 import { uuidv7 } from './uuidv7'
 import { observations, venues } from './venue-schema'
 

@@ -7,9 +7,19 @@ import {
   type AreaClassifier,
   type Database,
   type Revalidator,
+  wardSlugOf,
 } from '@scm/core'
 import { ProvinceId } from '@scm/contract'
-import { loadAreas, parseAddress, provinceIndex, provinceOf, type Area } from '@scm/crawler'
+import {
+  loadAreas,
+  parseAddress,
+  provinceIndex,
+  provinceOf,
+  wardIndex,
+  type Area,
+  type WardIndex,
+  type WardUnit,
+} from '@scm/crawler'
 import type { JobHandler } from './scheduler'
 
 /*
@@ -21,32 +31,58 @@ import type { JobHandler } from './scheduler'
 /**
  * Province by address first (the parser maps former provinces to the 34 current ones), else
  * by the pin as the OSM extract partitions the country. A ward only from an address in the
- * current two-level form (no former district, no former province, not a numbered ward):
- * older forms name wards that the 2025 reform merged or renamed.
+ * current two-level form (no former district, no former province, not a numbered ward: older
+ * forms name wards that the 2025 reform merged or renamed) and only when the official ward
+ * list knows it (ADR 0046): the page then carries the official name. An address that names a
+ * ward but no province is placed by the ward when the name is unique in the country and the
+ * pin, if any, agrees.
  */
-export function seoAreaClassifier(areas: Area[] = loadAreas()): AreaClassifier {
+export function seoAreaClassifier(
+  areas: Area[] = loadAreas(),
+  wards: WardIndex = wardIndex(),
+): AreaClassifier {
   const index = provinceIndex(areas)
   const parse = (id: string | null | undefined) => {
     const r = ProvinceId.safeParse(id)
     return r.success ? r.data : null
   }
+  const wardOf = (u: WardUnit) => ({
+    ward: u.name,
+    wardSlug: wards.ambiguous(u) ? codeSlug(u) : null,
+  })
   return {
     placeOf({ address, location }) {
       const parsed = address ? parseAddress(address, index) : null
-      const byAddress = parsed && parsed.country !== 'foreign' ? parse(parsed.provinceId) : null
+      if (parsed?.country === 'foreign') return null
+      const w = parsed?.ward?.trim() ?? ''
+      // Numbered wards ("ward 5") were all merged away in 2025: without a district they name nothing.
+      const current = w !== '' && !/^\d+$/.test(w) && !parsed?.district && !parsed?.legacyProvince
+      const byAddress = parse(parsed?.provinceId)
       if (byAddress) {
-        // Numbered wards ("ward 5") were all merged away in 2025: without a district they name nothing.
-        const w = parsed!.ward?.trim() ?? ''
-        const current = w !== '' && !/^\d+$/.test(w) && !parsed!.district && !parsed!.legacyProvince
-        return { provinceId: byAddress, basis: 'address', ward: current ? w : null }
+        const unit = current ? wards.match(byAddress, w) : null
+        return {
+          provinceId: byAddress,
+          basis: 'address',
+          ...(unit ? wardOf(unit) : { ward: null }),
+        }
       }
-      if (!location || (parsed && parsed.country === 'foreign')) return null
       // The OSM extract's partition rule: the box the pin lies deepest inside (polygon when
       // known), else the nearest box within the gap. Same answer as the crawl's area runs.
-      const byPin = parse(provinceOf(location, areas)?.id)
+      const byPin = location ? parse(provinceOf(location, areas)?.id) : null
+      const unit = current ? wards.match(null, w) : null
+      const byWard = unit ? parse(unit.provinceId) : null
+      if (unit && byWard && (byPin === null || byPin === byWard)) {
+        return { provinceId: byWard, basis: 'address', ...wardOf(unit) }
+      }
       return byPin ? { provinceId: byPin, basis: 'location', ward: null } : null
     },
   }
+}
+
+/** Two units of one province whose names fold alike: the GSO code tells their pages apart. */
+function codeSlug(u: WardUnit): string {
+  const base = (wardSlugOf(u.name) ?? u.kind.replace('_', '-')).slice(0, 74).replace(/-+$/, '')
+  return `${base}-${u.code}`
 }
 
 /** seo_pages_refresh: placement of changed venues, pruning of merged ones, area pages. */

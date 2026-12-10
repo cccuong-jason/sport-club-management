@@ -9,6 +9,7 @@ import {
   ResultDisputeConfig,
 } from '../matches/domain/result-dispute'
 import { DEFAULT_SCHEDULER_CONFIG, SchedulerConfigSchema } from '../ops/domain/scheduler-config'
+import { SEO_PAGE_RULES, SeoPageRulesSchema } from '../seo/domain/config'
 import {
   DEFAULT_PHONE_VERIFICATION_CONFIG,
   PhoneVerificationConfig,
@@ -99,6 +100,14 @@ export const CONFIG_MODULES = {
     schema: PlayerCardRulesSchema,
     defaults: PLAYER_CARD_RULES_JSON,
     toRuntime: playerCardRulesFromJson,
+    liveConsumers: [],
+  }),
+  // SEO page rules (ADR 0043), registered by ADR 0046 so they are versioned and visible; slugs,
+  // pages and sitemaps still use the code's defaults (wiring them is a separate change).
+  seo_pages: module({
+    id: 'seo_pages',
+    schema: SeoPageRulesSchema,
+    defaults: SEO_PAGE_RULES,
     liveConsumers: [],
   }),
   scheduler: module({

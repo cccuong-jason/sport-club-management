@@ -561,3 +561,38 @@ describe('daily recompute', () => {
     expect(new Set(page.items.map((v) => v.status))).toEqual(new Set(['possibly_closed']))
   })
 })
+
+// Last: adds venues that the counts above do not expect.
+describe('jsonb values', () => {
+  test('names that read as JSON stay strings ("7", "true", "[1]"; ADR 0046)', async () => {
+    const base = fixture[0]!
+    for (const [i, name] of ['7', 'true', '[1]'].entries()) {
+      const c: VenueCandidate = {
+        ...base,
+        sourceRef: `json-name-${i}`,
+        observations: base.observations
+          .filter((o) => o.field === 'name' || o.field === 'location')
+          .map((o) =>
+            o.field === 'name'
+              ? { ...o, sourceRef: `json-name-${i}`, value: name }
+              : {
+                  ...o,
+                  sourceRef: `json-name-${i}`,
+                  value: { lat: 9.1 + i * 0.1, lng: 105.1, accuracyM: 10 },
+                },
+          ) as VenueCandidate['observations'],
+      }
+      const r = await ingestCandidate(t.db, service, c, { now: NOW })
+      expect(r.venueId).not.toBeNull()
+      const row = firstRow<{ display_name: string; value: unknown }>(
+        await t.raw.execute(sql`
+          select v.display_name, f.value from venues v
+          join venue_facts f on f.venue_id = v.id and f.field = 'name'
+          where v.id = ${r.venueId}`),
+      )
+      expect(row).toEqual({ display_name: name, value: name })
+      const page = await getVenueBySlug(t.db, r.slug!)
+      expect(page.name).toBe(name)
+    }
+  })
+})

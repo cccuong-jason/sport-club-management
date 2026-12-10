@@ -532,6 +532,26 @@ describe('placement', () => {
     expect(placementColumns({ provinceId: 'hue', basis: 'location', ward: '...' })).toMatchObject({
       wardSlug: null,
     })
+    // The classifier's slug wins when valid (colliding ward names, ADR 0046).
+    expect(
+      placementColumns({
+        provinceId: 'hue',
+        basis: 'address',
+        ward: 'An Phu',
+        wardSlug: 'an-phu-19999',
+      }),
+    ).toMatchObject({ wardSlug: 'an-phu-19999', wardName: 'An Phu' })
+    expect(
+      placementColumns({
+        provinceId: 'hue',
+        basis: 'address',
+        ward: 'An Phu',
+        wardSlug: 'Not A Slug',
+      }),
+    ).toMatchObject({ wardSlug: 'an-phu' })
+    expect(
+      placementColumns({ provinceId: 'hue', basis: 'address', ward: null, wardSlug: 'an-phu' }),
+    ).toMatchObject({ wardSlug: null, wardName: null })
     expect(placementColumns(null)).toEqual(UNPLACED)
     expect(
       placementColumns({ provinceId: 'atlantis' as 'hue', basis: 'address', ward: null }),

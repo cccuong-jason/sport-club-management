@@ -50,6 +50,7 @@ supersedes the old one and update the old one's status line.
 | 0043 | [SEO data layer: slugs with history, page payloads, indexing policy, sitemaps, on-demand revalidation](0043-seo-venue-page-data.md) | Accepted |
 | 0044 | [Internal ops portal for crawling, staff roles and a versioned config store](0044-ops-portal-and-config-store.md) | Accepted |
 | 0045 | [Crawl-only verification: cross-source corroboration, an LLM judge, per-source accuracy](0045-crawl-only-verification-and-llm-judge.md) | Accepted |
+| 0046 | [Official ward list for SEO placement, jsonb decoded once, one province rule for pins](0046-ward-gazetteer-jsonb-decoding-and-one-pin-rule.md) | Accepted |
 
 Template:
 

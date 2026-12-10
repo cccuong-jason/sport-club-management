@@ -5,13 +5,13 @@ import {
   foreignKey,
   index,
   integer,
-  jsonb,
   pgTable,
   real,
   text,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { jsonb } from './json'
 import { uuidv7 } from './uuidv7'
 import { venues } from './venue-schema'
 

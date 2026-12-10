@@ -76,6 +76,7 @@ row in `crawl_sources` and can be switched off without a deploy.
 | Natural Earth 1:10m admin 0 and admin 1 | Public domain | `config/vietnam-boundary.json` (simplified outline), province bounding boxes in `config/areas.json` |
 | Wikidata | CC0 | Province and district labels and ISO 3166-2 codes in `config/areas.json` |
 | Resolution 202/2025/QH15 (National Assembly) | Public law | The 34 provincial-level units and which former provinces merged |
+| GSO administrative unit code list (Decision 19/2025/QD-TTg, NASC resolutions up to 388/NQ-UBTVQH16), via the mirror `thanglequoc/vietnamese-provinces-database` v5.2.0 | Official legal documents, not protected by copyright (IP Law Art. 15); the mirror is MIT | `config/wards.json` (3,321 wards, communes and special zones: code, province, kind, name), rebuilt by hand with `scripts/build-wards.mjs` (ADR 0046). The mirror's GIS layer is not used |
 | DuckDuckGo HTML (`html.duckduckgo.com/html/`) | robots.txt allows `/html/` | One query per 20 s; a challenge page is recorded (`search_challenged`), never solved |
 | SearXNG (`SEARXNG_URL`) | Instance run by the owner | Preferred keyless search |
 | thegioithethao.vn, toplist.vn, datsan247.com | Copyright notices; datsan247.com forbids unlawful copying of its content | Facts and at most 5 photo URLs per venue as observations; descriptions are never stored; snapshots are private. Legal review open (ADR 0035) |

@@ -6,13 +6,13 @@ import {
   foreignKey,
   index,
   integer,
-  jsonb,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { jsonb } from './json'
 import { uuidv7 } from '../matches/domain/uuidv7'
 import { clubs, users } from './schema'
 import { matchPosts } from './schema-matches'

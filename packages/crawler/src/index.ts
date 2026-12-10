@@ -1,4 +1,5 @@
 export * from './area'
+export * from './wards'
 export * from './candidates'
 export * from './config'
 export * from './errors'

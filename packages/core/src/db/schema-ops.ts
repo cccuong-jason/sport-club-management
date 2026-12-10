@@ -4,13 +4,13 @@ import {
   check,
   index,
   integer,
-  jsonb,
   pgTable,
   primaryKey,
   text,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { jsonb } from './json'
 import { JobName, JobRunStatus } from '@scm/contract'
 
 /*

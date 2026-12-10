@@ -2,7 +2,6 @@ import { sql } from 'drizzle-orm'
 import {
   check,
   index,
-  jsonb,
   pgTable,
   primaryKey,
   smallint,
@@ -10,6 +9,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { jsonb } from './json'
 import { DomainEventCode } from '@scm/contract'
 
 /*

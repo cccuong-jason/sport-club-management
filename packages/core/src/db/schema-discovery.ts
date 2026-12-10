@@ -5,7 +5,6 @@ import {
   check,
   customType,
   index,
-  jsonb,
   pgTable,
   primaryKey,
   real,
@@ -13,6 +12,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { jsonb } from './json'
 import { clubs, users } from './schema'
 import { venues } from './venue-schema'
 

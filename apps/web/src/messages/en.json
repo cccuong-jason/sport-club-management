@@ -1125,7 +1125,8 @@
         "player_card": "Player card rules",
         "scheduler": "Job schedules",
         "result_disputes": "Result disputes: appeal window",
-        "phone_verification": "Phone verification: code lifetime, attempts and budgets"
+        "phone_verification": "Phone verification: code lifetime, attempts and budgets",
+        "seo_pages": "SEO pages: slugs, indexing and trust"
       },
       "defaults": "Defaults",
       "status": {

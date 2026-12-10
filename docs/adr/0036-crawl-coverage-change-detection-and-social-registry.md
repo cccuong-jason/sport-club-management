@@ -1,6 +1,7 @@
 # 0036. Crawl coverage, change detection on re-crawls, and social targets in the registry
 
-- Status: Accepted
+- Status: Accepted, amended by [0046](0046-ward-gazetteer-jsonb-decoding-and-one-pin-rule.md)
+  (pins placed with the extract's `provinceOf`, not the smallest box)
 - Date: 2026-12-09
 - Builds on: [0035](0035-crawler-vietnam-scope-and-keyless-sources.md) (registry, cells,
   frontier), [0033](0033-social-sources-headless-browser.md) (social sources),
