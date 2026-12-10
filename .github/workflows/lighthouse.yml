@@ -1,0 +1,75 @@
+name: Lighthouse
+
+# Lab performance of the production web build on every PR (ADR 0042). The build runs with
+# public env vars only (what a Vercel preview needs to build), then Lighthouse CI measures the
+# pages in tooling/lighthouse/config.json. The report goes to the job summary; the job fails
+# only when a metric over budget got worse than its stored baseline (the ratchet).
+
+on:
+  pull_request:
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  lighthouse:
+    name: web build (public env only) + Lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lighthouse CI (exact pin, own lockfile, no install scripts)
+        run: npm ci --prefix tooling/lighthouse --ignore-scripts --no-audit --no-fund
+
+      - name: Licence allowlist for the Lighthouse CI tree
+        run: pnpm --filter @scm/ci licences tooling/lighthouse
+
+      - name: Build web with public env vars only
+        run: pnpm --filter @scm/ci public-env-build
+
+      - name: Start the production build (seeded PGlite, test sign-in)
+        working-directory: apps/web
+        env:
+          DATABASE_URL: pglite://${{ runner.temp }}/lh-db
+          LOCAL_UPLOADS_DIR: ${{ runner.temp }}/lh-uploads
+          SCM_TEST_AUTH: '1'
+          SCM_TEST_AUTH_SECRET: lighthouse-only-secret-not-for-production
+          VOTE_ENC_KEY: lighthouse-vote-key
+        run: |
+          pnpm exec tsx e2e/seed.ts
+          nohup pnpm exec next start -p 3100 -H localhost > "$RUNNER_TEMP/next.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS -o /dev/null http://localhost:3100/vi && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/next.log"
+          exit 1
+
+      - name: Collect (mobile, simulated 4G)
+        run: pnpm --filter @scm/ci lighthouse collect --base http://localhost:3100
+
+      - name: Report and ratchet
+        run: pnpm --filter @scm/ci lighthouse report --summary "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse
+          path: .lighthouseci
+          include-hidden-files: true
+          if-no-files-found: ignore

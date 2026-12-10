@@ -1,0 +1,23 @@
+{
+  "$comment": "Licence allowlist for this npm-installed tree (ADR 0042, docs/third-party.md). Checked by `pnpm --filter @scm/ci licences` after `npm ci`. An exception names one package and the exact licence string that was reviewed.",
+  "allow": [
+    "MIT",
+    "ISC",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "0BSD",
+    "BlueOak-1.0.0",
+    "CC0-1.0",
+    "PSF-2.0",
+    "Python-2.0",
+    "Unlicense",
+    "MPL-2.0"
+  ],
+  "exceptions": {
+    "sentry": {
+      "license": "FSL-1.1-Apache-2.0",
+      "reason": "Sentry CLI, pulled in by lighthouse -> @sentry/node -> @sentry/bundler-plugins. Functional Source License: use is allowed except in a competing product, and each release becomes Apache-2.0 after two years. Used only inside CI, never shipped; npm ci runs with --ignore-scripts so its binary download never runs, and Lighthouse error reporting stays off."
+    }
+  }
+}

@@ -24,6 +24,8 @@ Code knows only `BRAND.id` (`packages/contract/src/brand.ts`); the display name 
 | `packages/core`     | `@scm/core`     | Domain logic and repositories. Every repository is scoped to one club.                   | `@scm/contract`, its own deps |
 | `packages/contract` | `@scm/contract` | Zod schemas = the API contract. Generates OpenAPI (`pnpm --filter @scm/contract build`). | `zod` only                    |
 | `tooling/eslint`    | (not a package) | Local lint rules (`no-color-literals`, `client-no-server-core`).                         |                               |
+| `tooling/ci`        | `@scm/ci`       | CI and deploy checks: Lighthouse ratchet, licence allowlist, env templates (ADR 0042).   | `zod` only; reads files       |
+| `deploy/`           | (not a package) | VPS deploy: compose (Caddy, API, worker), `deploy.sh`, env templates (names only).       |                               |
 
 ### Layer rule
 
@@ -64,6 +66,8 @@ All from the repo root. Node >= 22.12, pnpm 10 (`corepack enable` or `npm i -g p
 | `POSTGRES_PASSWORD=… docker compose up db` | Local Postgres (PostGIS image) on 127.0.0.1:5432.                                                     |
 | `pnpm --filter @scm/worker crawl --area <id> --source osm --dry-run` | One crawl run in-process on an in-memory database; prints the run's counts. |
 | `pnpm e2e`                                 | Playwright + axe against a production build of web (`pnpm build` first).                              |
+| `pnpm --filter @scm/ci env-docs`           | Check that `deploy/*.env.example` documents every env var the code reads (also part of `pnpm verify`). |
+| `docker build --target api\|worker .`      | Production images (CI builds them; `docs/engineering/deployment.md` section 6 for the VPS).           |
 | `pnpm format`                              | Prettier write.                                                                                       |
 | `pnpm --filter @scm/web <script>`          | Run one workspace's script.                                                                           |
 
@@ -87,11 +91,12 @@ A change is done when all of these hold:
 4. UI changes: checked in the running app at 390px and 1440px, light and dark; Playwright smoke
    updated if a main flow changed; no new axe serious/critical violations; bundle budgets hold
    (`apps/web/bundle-budgets.json`; the baseline in `bundle-baseline.json` may only go down).
-5. User-facing strings are in `apps/web/src/messages/{vi,en}.json` (same keys in both; Vietnamese is
+5. New env vars are documented (name and comment, no value) in the matching `deploy/*.env.example`.
+6. User-facing strings are in `apps/web/src/messages/{vi,en}.json` (same keys in both; Vietnamese is
    complete) and nowhere else. No Vietnamese anywhere outside those two files (ADR 0013).
-6. Money is integer VND end to end and displayed with `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`.
-7. `docs/status.md` is updated if the change moves the plan; a new decision gets an ADR.
-8. Conventional Commit messages (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `build:`).
+7. Money is integer VND end to end and displayed with `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`.
+8. `docs/status.md` is updated if the change moves the plan; a new decision gets an ADR.
+9. Conventional Commit messages (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `build:`).
 
 ## Never
 

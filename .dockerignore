@@ -5,8 +5,16 @@
 **/coverage
 **/playwright-report
 **/test-results
+**/test
+**/tests
+**/e2e
 .git
+.github
+.data
+.lighthouseci
 .env
 .env*.local
+deploy/.env
+deploy/*.env
 *.md
 !DESIGN.md

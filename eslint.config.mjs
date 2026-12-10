@@ -154,6 +154,18 @@ export default tseslint.config(
     },
   },
   {
+    // CI and deploy checks read the repository as text and JSON; they never load app code.
+    files: ['tooling/ci/**'],
+    rules: {
+      'no-restricted-imports': restrict([
+        {
+          group: ['@scm/*', '**/apps/**', '**/packages/**'],
+          message: 'tooling/ci reads files; it never imports workspace packages or apps.',
+        },
+      ]),
+    },
+  },
+  {
     files: ['apps/web/**'],
     rules: {
       'no-restricted-imports': restrict([

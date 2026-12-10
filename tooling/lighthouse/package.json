@@ -1,0 +1,8 @@
+{
+  "name": "scm-lighthouse",
+  "private": true,
+  "description": "Lighthouse CI, installed on its own (npm ci) only in the lighthouse job; not a pnpm workspace member.",
+  "devDependencies": {
+    "@lhci/cli": "0.16.1"
+  }
+}

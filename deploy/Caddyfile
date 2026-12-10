@@ -1,0 +1,25 @@
+# TLS termination for the API (ADR 0042). Caddy obtains and renews the certificate for
+# API_DOMAIN from Let's Encrypt; port 80 only redirects to https and answers the ACME challenge.
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# /health and /health/jobs are public on purpose: the uptime monitor reads them.
+	reverse_proxy api:4000
+
+	log {
+		output stdout
+		format json
+	}
+}

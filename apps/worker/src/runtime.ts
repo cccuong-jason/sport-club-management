@@ -128,7 +128,7 @@ function crawlContentStore(env: WorkerEnv, db: Database): ContentStore {
 async function openDatabase(
   env: WorkerEnv,
   log: (event: Record<string, unknown>) => void,
-): Promise<{ db: Database; boss: PgBoss }> {
+): Promise<{ db: Database; boss: PgBoss; close: () => Promise<void> }> {
   const url = env.DATABASE_URL
   const info = classifyDatabaseUrl(url, env.DATABASE_POOL_MODE)
   assertSessionConnection(info, 'worker')
@@ -139,9 +139,14 @@ async function openDatabase(
     await migratePglite(db)
     if (env.DB_STARTUP_CHECK)
       await assertDatabaseReady(databaseRunner(db), { services: ['worker'] })
-    return { db, boss: new PgBoss({ db: fromPglite(client), backend: 'pglite' }) }
+    // The embedded database holds no sockets; callers may still read it after stop().
+    return {
+      db,
+      boss: new PgBoss({ db: fromPglite(client), backend: 'pglite' }),
+      close: async () => {},
+    }
   }
-  const { db } = connectPostgres(url, { max: 5, poolMode: env.DATABASE_POOL_MODE })
+  const { db, end } = connectPostgres(url, { max: 5, poolMode: env.DATABASE_POOL_MODE })
   if (env.DB_STARTUP_CHECK) {
     const single = openSingleConnection(url)
     try {
@@ -150,7 +155,7 @@ async function openDatabase(
       await single.end()
     }
   }
-  return { db, boss: new PgBoss({ connectionString: url, max: 5 }) }
+  return { db, boss: new PgBoss({ connectionString: url, max: 5 }), close: end }
 }
 
 /**
@@ -160,7 +165,7 @@ async function openDatabase(
  */
 export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
   const log = opts.log ?? (() => {})
-  const { db, boss } = await openDatabase(env, log)
+  const { db, boss, close } = await openDatabase(env, log)
   boss.on('error', (e: Error) => log({ event: 'queue_error', name: e.name }))
   await boss.start()
   await createQueues(boss)
@@ -397,6 +402,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
       await social?.stop()
       notify?.stop()
       await boss.stop({ graceful: true, timeout: 10_000 })
+      // The app pool: left open, it kept a finished `crawl` CLI run alive on Postgres.
+      await close()
     },
   }
 }

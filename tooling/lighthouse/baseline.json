@@ -1,0 +1,6 @@
+{
+  "pages": {
+    "landing": { "lcpMs": 919, "tbtMs": 74, "cls": 0, "jsKb": 152.3 },
+    "dashboard": { "lcpMs": 914, "tbtMs": 182, "cls": 0, "jsKb": 249.4 }
+  }
+}

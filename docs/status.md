@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-11_
 
 ## Where we are
 
@@ -156,6 +156,27 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   `crawl_retention` job expires old snapshot rows (keeping the latest per reference and listed
   images), collects their bytes after a 24 h grace with row locks, and expires job keys.
   Observations stay append-only. Benchmark at 100k rows in ADR 0034. Migrations 0029-0030.
+
+## CI quality gates and a one-VPS deploy (2026-12-11, ADR 0042)
+
+- **Lighthouse CI on every PR** against the production build, built with public env vars only:
+  landing and dashboard (signed in), three mobile runs each, LCP / TBT (INP proxy) / CLS /
+  transferred JS against DESIGN.md section 7 and the bundle budgets. A ratchet: over budget
+  fails only when worse than the stored baseline plus tolerance. Pages are data in
+  `tooling/lighthouse/config.json`; venue pages join there. `@lhci/cli` 0.16.1 is pinned in its
+  own npm lockfile with a licence allowlist (one reviewed exception, see `docs/third-party.md`).
+- **Images:** `api` (bundle only) and `worker` (production deps, tsx, Chromium headless shell),
+  Debian slim pinned by digest, non-root. The worker image also runs migrations.
+- **VPS deploy:** `deploy/compose.yml` with Caddy (TLS), the API, the worker and a `migrate`
+  one-off; health checks on `/health` and `/health/jobs`, rotated logs, a persistent
+  `CRAWL_CACHE_DIR` volume. `deploy/deploy.sh` migrates once, starts the API (healthy) and the
+  worker, rolls back to the previous tag by itself on failure; `--rollback` by hand.
+- **CI on main:** both images built and smoke-tested on every PR (PostGIS 17, TLS, health,
+  dry-run and real crawl, rollback), pushed to GHCR on main, deployed over SSH when the deploy
+  secrets exist (skipped otherwise).
+- **Env templates** (`deploy/*.env.example`, names and comments only) are checked against the
+  code in `pnpm verify`. Vercel settings and variables: `docs/engineering/deployment.md`
+  section 9.
 
 ## In progress
 
@@ -328,14 +349,16 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 | Pitch fee split (2026-12-04) | No share may depend on the result: `loser_pays` removed, existing rows converted to an equal split; custom fixed shares agreed before the match are allowed (ADR 0031). |
 | Match deadlines | Accepting closes 3 h before kick-off; deposit due within 24 h of acceptance; a cancel within 24 h before kick-off is late; a result auto-confirms 48 h after the match (ADR 0024). |
 | Venue inquiries | No ZNS / OA. An automated agent chats with venues from the owner's personal Zalo account; the owner accepts the terms-of-service risk. No voice bots; Zalo only for venue verification (2026-12-04, ADR 0032). |
-| Hosting               | Undecided until Phase 1 needs it. Recommendation on record: web on Vercel; API, workers and Postgres (PostGIS) on one container provider.                                                                          |
+| Hosting (2026-12-11)  | Web on Vercel; API and worker on one VPS the owner provides (Docker compose, Caddy TLS, images from GHCR); Postgres on Supabase (ADR 0034, ADR 0042). |
 
 ## Owner actions
 
 These are outside the code and need the owner's accounts or authority:
 
-1. **Vercel:** rename the project (it still carries the old team name) and set Root Directory to `apps/web`. Preview
-   deploys fail until Root Directory is set.
+1. **Vercel:** rename the project (it still carries the old team name), set Root Directory to
+   `apps/web`, Node 22.x, and the variables in `deploy/vercel.env.example` (Preview: Clerk test
+   keys, a separate database or none, its own `VOTE_ENC_KEY`). Preview deploys fail until Root
+   Directory is set. Exact list: `docs/engineering/deployment.md` section 9.
 2. **Git history:** the removed personal photo is still in pre-revamp history. Removing it needs a
    history rewrite and a force push; the owner decides separately.
 3. **Database at deploy** (ADR 0034, `docs/engineering/deployment.md`): create the Supabase
@@ -387,11 +410,18 @@ These are outside the code and need the owner's accounts or authority:
     (word for word); grant `scm_phone_verifier` and `scm_match_system` to the API login
     (`pnpm db:bootstrap`); give operators `INTERNAL_OPERATOR_TOKENS` for the dispute queue; keep
     "verified email required" on in Clerk (API sign-up relies on it).
+12. **VPS deploy** (ADR 0042, `docs/engineering/deployment.md` section 6): a VPS with Docker
+    (2 vCPU / 4 GB or more), a `deploy` user in the `docker` group, DNS for the API host,
+    `/opt/scm/{.env,api.env,worker.env}` filled from the templates in `deploy/`, and the GitHub
+    secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_SSH_KNOWN_HOSTS`. Until then
+    main builds and pushes images and skips the deploy.
+13. **Lighthouse baselines:** the first baseline comes from this PR's CI run; lower it from a
+    later green run's artifact (`pnpm --filter @scm/ci lighthouse baseline`).
 
 ## Next
 
 1. Owner actions above (Vercel settings, database roles, Overpass endpoint).
-2. Point an uptime monitor at `GET /health/jobs` once the worker is deployed.
+2. Point an uptime monitor at `https://<API_DOMAIN>/health/jobs` once the VPS deploy runs.
 3. Operator screen for the verify queue and resolution reviews; first venue pages in the web app.
 4. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
 5. App shell weight (see debt).
@@ -404,7 +434,7 @@ These are outside the code and need the owner's accounts or authority:
 | Landing still uses the static `motion` shim (no animation yet)                                                                                                                                                                                                           | `components/landing/motion.tsx`            | Landing rewrite with CSS reveals                                                                                                                                                           |
 | Tailwind palette classes (`bg-zinc-*`) on the landing                                                                                                                                                                                                                    | `components/landing/*`                     | Landing rewrite                                                                                                                                                                            |
 | Removed photo is still in git history                                                                                                                                                                                                                                    | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2                                                                                                                                                                             |
-| No Docker-backed run of compose, images or a Testcontainers suite                                                                                                                                                                                                        |                                            | First CI run with Docker                                                                                                                                                                   |
+| No Testcontainers suite (images and the compose stack now run in CI, ADR 0042) | `apps/*/test` | Only if a test needs a service PGlite cannot stand in for |
 | Zalo reply webhook trusts the service token, not the provider signature | `POST /internal/venue-inquiries/replies` | Signature check in the webhook adapter (ADR 0028) |
 | A send that succeeds before a failed commit can be repeated | `sendInquiry` | Outbox, or de-duplicate by ZNS `tracking_id` (ADR 0028); claim codes and SMS notifications de-duplicate by eSMS `RequestId` (ADR 0030) |
 | Existing venue tables use pg enums and UUIDv4 (ADR 0028 uses text + CHECK and UUIDv7) | `venue-schema.ts` | Separate migration |

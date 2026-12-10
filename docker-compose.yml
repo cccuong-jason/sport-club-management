@@ -23,11 +23,13 @@ services:
       timeout: 5s
       retries: 20
 
+  # Bootstrap + migrations from the worker image (the same image production migrates with).
   migrate:
     build:
       context: .
       dockerfile: Dockerfile
-      target: migrate
+      target: worker
+    command: ['migrate']
     environment:
       DATABASE_URL: postgres://scm:${POSTGRES_PASSWORD}@db:5432/scm
     depends_on:

@@ -1,0 +1,26 @@
+{
+  "name": "@scm/ci",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CI and deploy checks: Lighthouse ratchet, licence allowlist, env template docs, public-env web build (ADR 0042).",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run --coverage",
+    "env-docs": "tsx src/env-docs-main.ts",
+    "licences": "tsx src/licences-main.ts",
+    "lighthouse": "tsx src/lighthouse/main.ts",
+    "public-env-build": "tsx src/public-env-main.ts"
+  },
+  "dependencies": {
+    "tsx": "4.23.15",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.5",
+    "@vitest/coverage-v8": "5.1.2",
+    "fast-check": "4.10.3",
+    "vitest": "5.1.2"
+  }
+}

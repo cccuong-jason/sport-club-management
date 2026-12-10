@@ -35,3 +35,11 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 .vercel
+
+# Lighthouse CI results
+.lighthouseci
+.lighthouseci-rc
+
+# deploy: real env files live only on the server
+deploy/.env
+deploy/*.env
