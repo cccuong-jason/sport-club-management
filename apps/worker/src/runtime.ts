@@ -53,7 +53,7 @@ import { crawlBlobChoice, jobSwitches, retentionConfig, type WorkerEnv } from '.
 import { datasetsConfig, osmExtractRefreshHandler } from './datasets'
 import { agentReader, startInquiryAgent } from './inquiry-agent'
 import { coverageClassifier, coverageRefreshHandler } from './coverage'
-import { seoAreaClassifier, seoPagesRefreshHandler, seoRevalidateHandler } from './seo'
+import { seoClassifierLoader, seoPagesRefreshHandler, seoRevalidateHandler } from './seo'
 import {
   crawlVerificationHandlers,
   crawlVerificationLive,
@@ -239,6 +239,12 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
       })
     : notConfiguredSink
   const ua = userAgent(env.CRAWLER_CONTACT_URL)
+  // SEO placement (ADR 0047): ward outlines from the cached extract, loaded on first use.
+  const seoClassifier = seoClassifierLoader({
+    areas,
+    cacheDir: env.CRAWL_CACHE_DIR ?? null,
+    log,
+  })
   // Dataset sources (ADR 0038): one config, shared by their adapters and the weekly job.
   const datasets = datasetsConfig({
     env,
@@ -382,7 +388,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         : {}),
       ...(agent ? { inquiry_agent_tick: agent.job } : {}),
       ...(social ? { social_crawl_tick: social.job } : {}),
-      seo_pages_refresh: seoPagesRefreshHandler({ db, classifier: seoAreaClassifier(areas) }),
+      seo_pages_refresh: seoPagesRefreshHandler({ db, classifier: seoClassifier }),
       seo_revalidate: seoRevalidateHandler({
         db,
         revalidator: revalidatorFromEnv({
@@ -467,7 +473,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     sources: rows,
     /** Province and source labels for the coverage projection (ADR 0036). */
     coverageClassifier: coverageClassifier(wiring.directoryHosts, areas),
-    seoClassifier: seoAreaClassifier(areas),
+    /** The SEO placement classifier, with the extract's ward outlines when cached (ADR 0047). */
+    seoClassifier,
     dryRunSink: dry,
     /** The configured geocoder, null when GEOCODER is off. */
     geocoder,

@@ -539,7 +539,7 @@ export async function main(
       io.err(`${coverageTable(cov)}\n`)
     }
     if (args.seo && dryRun) {
-      const seo = await seoDryRun(rt.db, rt.seoClassifier)
+      const seo = await seoDryRun(rt.db, await rt.seoClassifier())
       io.err(`${seoTable(seo.report, seo.sitemap)}\n`)
     }
     const ok =

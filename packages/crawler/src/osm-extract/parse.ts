@@ -98,7 +98,7 @@ const iso = (seconds: number | undefined, granularityMs: number) =>
 const infoTime = (info: OsmPbfInfo | undefined, granularityMs: number) =>
   iso(info?.timestamp, granularityMs)
 
-type Visitor = {
+export type ExtractVisitor = {
   node?(
     id: number,
     lat: number,
@@ -115,8 +115,11 @@ type Visitor = {
   ): void
 }
 
-/** One pass over the file; returns how many elements of each type it read. */
-async function pass(open: ExtractOpener, visit: Visitor, sorted: boolean) {
+/**
+ * One pass over the file; returns how many elements of each type it read. With `sorted`, it
+ * stops once past the last element type the visitor reads.
+ */
+export async function extractPass(open: ExtractOpener, visit: ExtractVisitor, sorted: boolean) {
   const { blocks } = await readOsmPbf(open())
   const seen = { nodes: 0, ways: 0, relations: 0 }
   const last = visit.relation ? 3 : visit.way ? 2 : 1
@@ -216,8 +219,8 @@ async function pass(open: ExtractOpener, visit: Visitor, sorted: boolean) {
 const MAY_MATCH = (t: OsmTags) =>
   t.leisure === 'pitch' || t.leisure === 'sports_centre' ? t : null
 
-/** Node ids of anchor ways, then their coordinates: sorted typed arrays, not a Set. */
-class NodeTable {
+/** Node ids (of anchor ways, of boundaries), then their coordinates: sorted typed arrays, not a Set. */
+export class NodeTable {
   private ids = new Float64Array(1 << 16)
   private n = 0
   lat = new Float64Array(0)
@@ -328,7 +331,7 @@ export async function parseExtract(
 
   const anchorOf = (t: OsmTags) => (anchorOpts && t.name ? anchorKindOf(t) : null)
 
-  const seen = await pass(
+  const seen = await extractPass(
     open,
     {
       node(id, lat, lng, tagsFn, ts) {
@@ -393,7 +396,7 @@ export async function parseExtract(
     const wanted = new Set<number>(ways.flatMap((w) => w.refs))
     const memberIds = new Set<number>(relations.flatMap((r) => r.wayIds))
     stats.passes++
-    await pass(
+    await extractPass(
       open,
       {
         node(id, lat, lng) {
@@ -414,7 +417,7 @@ export async function parseExtract(
     for (const refs of memberRefs.values()) for (const n of refs) if (!coords.has(n)) missing.add(n)
     if (missing.size) {
       stats.passes++
-      await pass(
+      await extractPass(
         open,
         {
           node(id, lat, lng) {

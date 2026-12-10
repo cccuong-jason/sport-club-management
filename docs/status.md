@@ -236,6 +236,23 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - Prior decisions and the accuracy job compare against the store's venue truth priors, not
     the code defaults.
 
+- **Ward mapping and OSM ward outlines** (`feat/seo-ward-mapping`, ADR 0047, migration 0051).
+  Crawler, core, contract and worker.
+  - `packages/crawler/config/ward-mapping.json`: 10,565 former wards, communes and towns and the
+    current unit each became, parsed from the 34 resolutions 1654-1687/NQ-UBTVQH15 (resolution
+    number per row; official documents, IP Law Art. 15) by `scripts/build-ward-mapping.mjs`.
+    Every province reconciles with the official list; 580 split former units are on a review
+    list and never place a venue.
+  - Ward outlines from the cached OSM extract (`admin_level=6`, 3,304 of 3,321 units), built
+    into `CRAWL_CACHE_DIR` on first use, never committed. A precise pin inside an outline (at
+    least its accuracy, and 20 m, from the edge) places the ward.
+  - Ward order: current-form address, then outline, then mapping. `venue_pages.ward_basis`
+    records which; a classifier version re-places every venue once when outlines or mapping
+    change. Ward pages placed by outlines carry the OSM notice (`AreaPage.boundaries`).
+  - Real run: 1,751 of 2,052 venues with a ward (was 7), 569 ward pages (was 7; 28
+    indexable): 1,744 by outline, 7 by address. Only 34 OSM venues have an address; the
+    mapping serves directory and web page sources.
+
 - **Ops portal and config store** (`feat/ops-crawl-portal`, ADR 0044, migrations 0047-0048).
   Internal staff screens at `/[locale]/ops` (404 for everyone else) and their API under
   `/internal/ops/*`.

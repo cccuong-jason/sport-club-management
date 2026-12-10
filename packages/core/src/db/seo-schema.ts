@@ -100,6 +100,8 @@ export const venuePages = pgTable(
     provinceBasis: text('province_basis'),
     wardSlug: text('ward_slug'),
     wardName: text('ward_name'),
+    /** How the ward was found (ADR 0047): 'address', 'boundary' (an OSM outline) or 'mapping'. */
+    wardBasis: text('ward_basis'),
     updatedAt: tstz('updated_at').notNull(),
   },
   (t) => [
@@ -140,6 +142,10 @@ export const venuePages = pgTable(
       sql.raw(
         `(ward_slug is null) = (ward_name is null) and (ward_slug is null or (province_id is not null and ward_slug ~ ${SLUG} and length(ward_slug) <= 80 and length(ward_name) between 1 and 200))`,
       ),
+    ),
+    check(
+      'venue_pages_ward_basis_ck',
+      sql`(${t.wardSlug} is null) = (${t.wardBasis} is null) and coalesce(${t.wardBasis} in ('address', 'boundary', 'mapping'), true)`,
     ),
   ],
 )

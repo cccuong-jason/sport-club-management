@@ -4,11 +4,15 @@ import { wardSlugOf } from './slug'
 /*
  * Which province and ward a venue page belongs to (ADR 0043). Core does not parse
  * addresses: the worker injects an AreaClassifier built on the crawler's parser (like the
- * coverage classifier, ADR 0036). The classifier names a ward only for an address written in
- * the two-level form of July 2025 (a ward and no former district) that the official ward list
- * knows (ADR 0046), and only in the province it placed the venue in; core trusts that and
- * only normalizes.
+ * coverage classifier, ADR 0036). The classifier names a current ward (ADR 0046) from an
+ * address in the two-level form of July 2025, from an OpenStreetMap outline holding a precise
+ * pin, or from the 2025 resolutions' mapping of a former ward (ADR 0047), and only in the
+ * province it placed the venue in; core trusts that and only normalizes.
  */
+
+/** How the ward was found: the address names it, an OSM outline holds the pin, the mapping. */
+export type WardBasis = 'address' | 'boundary' | 'mapping'
+export const WARD_BASES: readonly WardBasis[] = ['address', 'boundary', 'mapping']
 
 export type AreaPlacement = {
   provinceId: ProvinceId
@@ -20,12 +24,26 @@ export type AreaPlacement = {
    * province whose names fold alike get their GSO code appended). Default: from `ward`.
    */
   wardSlug?: string | null
+  /** Default 'address'. */
+  wardBasis?: WardBasis
 }
 
 export type AreaClassifier = {
+  /**
+   * Changes when the classifier would answer differently for the same input (new outlines, a
+   * new mapping): every venue is placed again once. Absent: only changed inputs are placed.
+   */
+  readonly version?: string
   placeOf(input: {
     address: string | null
-    location: { lat: number; lng: number } | null
+    location: {
+      lat: number
+      lng: number
+      /** Radius of the pin's uncertainty in metres, when known. */
+      accuracyM?: number | null
+      /** isPreciseLocation: a house- or street-level pin (a pin may not place a ward otherwise). */
+      precise?: boolean
+    } | null
   }): AreaPlacement | null
 }
 
@@ -34,6 +52,7 @@ export type PlacementColumns = {
   provinceBasis: 'address' | 'location' | null
   wardSlug: string | null
   wardName: string | null
+  wardBasis: WardBasis | null
 }
 
 export const UNPLACED: PlacementColumns = {
@@ -41,6 +60,7 @@ export const UNPLACED: PlacementColumns = {
   provinceBasis: null,
   wardSlug: null,
   wardName: null,
+  wardBasis: null,
 }
 
 /** Normalizes a classifier answer into the venue_pages columns (bad answers become unplaced). */
@@ -54,6 +74,11 @@ export function placementColumns(p: AreaPlacement | null): PlacementColumns {
     provinceBasis: p.basis,
     wardSlug: slug,
     wardName: slug ? name : null,
+    wardBasis: slug
+      ? p.wardBasis && WARD_BASES.includes(p.wardBasis)
+        ? p.wardBasis
+        : 'address'
+      : null,
   }
 }
 

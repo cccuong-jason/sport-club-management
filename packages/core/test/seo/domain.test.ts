@@ -524,11 +524,33 @@ describe('placement', () => {
       provinceBasis: 'address',
       wardSlug: 'ba-dinh',
       wardName: 'Ba Dinh',
+      wardBasis: 'address',
     })
     expect(placementColumns({ provinceId: 'hue', basis: 'location', ward: null })).toMatchObject({
       wardSlug: null,
       wardName: null,
+      wardBasis: null,
     })
+    // How the ward was found (ADR 0047); an unknown basis counts as the address.
+    expect(
+      placementColumns({
+        provinceId: 'hue',
+        basis: 'location',
+        ward: 'An Phu',
+        wardBasis: 'boundary',
+      }),
+    ).toMatchObject({ wardSlug: 'an-phu', wardBasis: 'boundary' })
+    expect(
+      placementColumns({
+        provinceId: 'hue',
+        basis: 'address',
+        ward: 'An Phu',
+        wardBasis: 'guess' as 'mapping',
+      }),
+    ).toMatchObject({ wardBasis: 'address' })
+    expect(
+      placementColumns({ provinceId: 'hue', basis: 'address', ward: null, wardBasis: 'mapping' }),
+    ).toMatchObject({ wardSlug: null, wardBasis: null })
     expect(placementColumns({ provinceId: 'hue', basis: 'location', ward: '...' })).toMatchObject({
       wardSlug: null,
     })

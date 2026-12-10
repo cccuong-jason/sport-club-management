@@ -1,4 +1,5 @@
-import type { PitchType, PriceValue } from '@scm/contract'
+import { createHash } from 'node:crypto'
+import { isPreciseLocation, locationValue, type PitchType, type PriceValue } from '@scm/contract'
 import { and, eq, getTableColumns, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import { seoAreas, venuePages } from '../../db/seo-schema'
@@ -15,7 +16,9 @@ import { onVenueMerged, pageAreas } from './pages'
  *   1. prune page rows of venues merged since (a merge normally does it at once);
  *   2. place venues whose address or pin changed (placement_input <> placed_input), in
  *      batches, with the worker's AreaClassifier; a new placement moves the page's change
- *      time and writes `venue.page_changed` (reason placement) for the old and new areas;
+ *      time and writes `venue.page_changed` (reason placement) for the old and new areas.
+ *      A classifier with a version stores sha256(placement_input + "\n" + version) instead
+ *      (ADR 0047): a new version (new outlines, a new mapping) places every venue once;
  *   3. rebuild seo_areas from every placed live venue in one transaction; an area whose
  *      digest changed gets a new change time, areas left without venues are removed.
  */
@@ -47,6 +50,14 @@ type DueRow = {
   province_basis: string | null
   ward_slug: string | null
   ward_name: string | null
+  ward_basis: string | null
+}
+
+/** What placed_input holds once a venue is placed: the input, or its hash with the version. */
+export function placedInputOf(placementInput: string, version: string | undefined): string {
+  return version
+    ? createHash('sha256').update(`${placementInput}\n${version}`, 'utf8').digest('hex')
+    : placementInput
 }
 
 export async function refreshSeoPages(
@@ -77,6 +88,11 @@ export async function refreshSeoPages(
     return merged.length
   })
 
+  const version = o.classifier.version
+  // Same formula as placedInputOf, in SQL.
+  const placedNow = version
+    ? sql`encode(sha256(convert_to(p.placement_input || ${`\n${version}`}, 'UTF8')), 'hex')`
+    : sql`p.placement_input`
   let after = '00000000-0000-0000-0000-000000000000'
   for (;;) {
     const cursor = after
@@ -84,9 +100,9 @@ export async function refreshSeoPages(
       const due = rowsOf<DueRow>(
         await tx.execute(sql`
           select p.venue_id, v.slug, p.placement_input, p.province_id, p.province_basis,
-            p.ward_slug, p.ward_name
+            p.ward_slug, p.ward_name, p.ward_basis
           from venue_pages p join venues v on v.id = p.venue_id
-          where p.placed_input is distinct from p.placement_input
+          where p.placed_input is distinct from ${placedNow}
             and v.merged_into_id is null and p.venue_id > ${cursor}::uuid
           order by p.venue_id
           limit ${batchSize}
@@ -104,14 +120,10 @@ export async function refreshSeoPages(
       for (const d of due) {
         const address = facts.find((f) => f.venue_id === d.venue_id && f.field === 'address')
         const pin = facts.find((f) => f.venue_id === d.venue_id && f.field === 'location')
-        const loc = pin?.value as { lat?: unknown; lng?: unknown } | undefined
         const next = placementColumns(
           o.classifier.placeOf({
             address: typeof address?.value === 'string' ? address.value : null,
-            location:
-              loc && typeof loc.lat === 'number' && typeof loc.lng === 'number'
-                ? { lat: loc.lat, lng: loc.lng }
-                : null,
+            location: locationInput(pin?.value),
           }),
         )
         const changed =
@@ -123,7 +135,7 @@ export async function refreshSeoPages(
           .update(venuePages)
           .set({
             ...next,
-            placedInput: d.placement_input,
+            placedInput: placedInputOf(d.placement_input, version),
             ...(changed ? { contentChangedAt: now } : {}),
             updatedAt: now,
           })
@@ -286,6 +298,21 @@ export async function rebuildAreas(
       .where(and(eq(seoAreas.provinceId, gone.provinceId), eq(seoAreas.wardSlug, gone.wardSlug)))
   }
   return { areas: rows.length, areasChanged: changed, areasRemoved: before.size }
+}
+
+/** The location fact as the classifier reads it, with its precision (contract isPreciseLocation). */
+function locationInput(value: unknown) {
+  const v = value as { lat?: unknown; lng?: unknown } | undefined
+  if (!v || typeof v.lat !== 'number' || typeof v.lng !== 'number') return null
+  // An older or partial value: a pin without precision details places a province only.
+  const full = locationValue.safeParse(value)
+  if (!full.success) return { lat: v.lat, lng: v.lng, accuracyM: null, precise: false }
+  return {
+    lat: full.data.lat,
+    lng: full.data.lng,
+    accuracyM: full.data.accuracyM,
+    precise: isPreciseLocation(full.data),
+  }
 }
 
 const PITCHES: readonly string[] = ['5', '7', '11', 'other']
