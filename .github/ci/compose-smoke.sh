@@ -87,7 +87,10 @@ for _ in $(seq 1 30); do
   sleep 2
 done
 [ -s "$CA" ] || fail "caddy root certificate"
-for _ in $(seq 1 30); do https /health >/dev/null 2>&1 && break || sleep 2; done
+for _ in $(seq 1 30); do
+  if https /health >/dev/null 2>&1; then break; fi
+  sleep 2
+done
 HEALTH="$(https /health)"
 echo "$HEALTH"
 echo "$HEALTH" | grep -q '"status":"ok"' || fail "/health"
