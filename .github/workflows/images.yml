@@ -1,0 +1,154 @@
+name: Images
+
+# API and worker images (ADR 0041). On every PR: build both, run the production compose stack
+# against PostGIS 17 with a smoke test. On main: the same, then push to GHCR and deploy over
+# SSH when the deploy secrets exist (skipped cleanly otherwise).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: images-${{ github.ref }}
+  # Never cancel a run on main halfway through a deploy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io/${{ github.repository }}
+  TAG: sha-${{ github.sha }}
+
+jobs:
+  images:
+    name: images + compose smoke (PostGIS 17)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint shell scripts
+        run: shellcheck deploy/deploy.sh docker/worker-entrypoint.sh .github/ci/compose-smoke.sh
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build api image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: api
+          load: true
+          tags: ${{ env.REGISTRY }}-api:${{ env.TAG }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Build worker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: worker
+          load: true
+          tags: ${{ env.REGISTRY }}-worker:${{ env.TAG }}
+          cache-from: type=gha,scope=worker
+          cache-to: type=gha,scope=worker,mode=max
+
+      - name: Compose smoke test (deploy, TLS, health, crawl, rollback)
+        run: .github/ci/compose-smoke.sh
+
+      - name: Push to GHCR (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for image in api worker; do
+            docker tag "$REGISTRY-$image:$TAG" "$REGISTRY-$image:main"
+            docker push "$REGISTRY-$image:$TAG"
+            docker push "$REGISTRY-$image:main"
+          done
+          docker logout ghcr.io
+          {
+            echo "### Pushed"
+            echo ""
+            echo "- \`$REGISTRY-api:$TAG\`"
+            echo "- \`$REGISTRY-worker:$TAG\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: deploy to the VPS
+    needs: images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    # One deploy at a time, in push order.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+    steps:
+      - name: Deploy secrets present?
+        id: secrets
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -n "$DEPLOY_HOST" ] && [ -n "$DEPLOY_USER" ] && [ -n "$KEY" ] && [ -n "$KNOWN_HOSTS" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy skipped::DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY and DEPLOY_SSH_KNOWN_HOSTS are not all set (docs/engineering/deployment.md)."
+            echo "Deploy skipped: the deploy secrets are not set." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.enabled == 'true'
+
+      - name: SSH setup (pinned host key)
+        if: steps.secrets.outputs.enabled == 'true'
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host scm-prod
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            Port ${DEPLOY_PORT:-22}
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+
+      - name: Copy the deploy files and deploy ${{ env.TAG }}
+        if: steps.secrets.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dir="${DEPLOY_PATH:-/opt/scm}"
+          ssh scm-prod "mkdir -p '$dir'"
+          scp deploy/compose.yml deploy/Caddyfile deploy/deploy.sh "scm-prod:$dir/"
+          # A short-lived token for this pull only; the VPS keeps no registry credential.
+          echo "$GH_TOKEN" | ssh scm-prod "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+          status=0
+          ssh scm-prod "cd '$dir' && chmod +x deploy.sh && ./deploy.sh '$TAG'" || status=$?
+          ssh scm-prod "docker logout ghcr.io" || true
+          ssh scm-prod "cd '$dir' && ./deploy.sh --status" || true
+          echo "Deployed \`$TAG\` (exit $status)." >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

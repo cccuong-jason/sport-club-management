@@ -1,0 +1,130 @@
+# Production stack on one VPS (ADR 0041): Caddy (TLS) -> API, plus the worker. The database is
+# Supabase (not in this file). Runbook: docs/engineering/deployment.md, "API and worker on a VPS".
+#
+# On the server, next to this file: .env (from compose.env.example), api.env, worker.env
+# (from the templates, mode 0600). Deploy and roll back with ./deploy.sh, never by hand:
+# it runs the migrations once before the new containers start.
+
+name: scm
+
+x-logging: &logging # Rotated JSON logs: at most 5 x 20 MB per container.
+  driver: json-file
+  options:
+    max-size: '20m'
+    max-file: '5'
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  caddy:
+    image: caddy:2.11.8-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    <<: *hardening
+    cap_add:
+      - NET_BIND_SERVICE
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in deploy/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    logging: *logging
+
+  api:
+    image: ${SCM_IMAGE_REGISTRY:-ghcr.io/cccuong-jason/sport-club-management}-api:${SCM_IMAGE_TAG:?run ./deploy.sh <tag>}
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp
+    env_file:
+      - api.env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '4000'
+      DB_STARTUP_CHECK: ${SCM_DB_STARTUP_CHECK:-true}
+    expose:
+      - '4000'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging: *logging
+
+  worker:
+    image: ${SCM_IMAGE_REGISTRY:-ghcr.io/cccuong-jason/sport-club-management}-worker:${SCM_IMAGE_TAG:?run ./deploy.sh <tag>}
+    restart: unless-stopped
+    <<: *hardening
+    # tini as PID 1: forwards SIGTERM so the worker finishes its jobs and releases leases.
+    init: true
+    stop_grace_period: 60s
+    # Chromium (social sources) needs a larger /dev/shm than Docker's 64 MB default.
+    shm_size: 256m
+    env_file:
+      - worker.env
+    environment:
+      NODE_ENV: production
+      DB_STARTUP_CHECK: ${SCM_DB_STARTUP_CHECK:-true}
+      CRAWL_CACHE_DIR: /var/lib/scm/crawl-cache
+      CRAWL_STORAGE_DIR: /var/lib/scm/data/crawl
+      RETENTION_ARCHIVE_DIR: /var/lib/scm/data/retention
+    volumes:
+      # Persistent dataset cache (OSM extract, Common Crawl scans; ADR 0038), about 1 GB.
+      - crawl_cache:/var/lib/scm/crawl-cache
+      - worker_data:/var/lib/scm/data
+    depends_on:
+      api:
+        condition: service_healthy
+    # The worker serves no HTTP. Its health is the scheduler's, which the API reports from
+    # the database at /health/jobs (503 when a job is late or failing, ADR 0031).
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://api:4000/health/jobs').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 60s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
+    logging: *logging
+
+  # One-off: bootstrap roles and extensions, then apply migrations. deploy.sh runs it once per
+  # deploy, before the new api and worker start: docker compose run --rm migrate
+  migrate:
+    image: ${SCM_IMAGE_REGISTRY:-ghcr.io/cccuong-jason/sport-club-management}-worker:${SCM_IMAGE_TAG:?run ./deploy.sh <tag>}
+    profiles:
+      - ops
+    <<: *hardening
+    command: ['migrate']
+    env_file:
+      - worker.env
+    environment:
+      NODE_ENV: production
+    restart: 'no'
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
+  crawl_cache:
+  worker_data:

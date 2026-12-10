@@ -31,6 +31,8 @@
     "bench:crawl": "tsx scripts/bench-crawl.ts"
   },
   "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-postgis": "0.3.1",
     "@scm/contract": "workspace:*",
     "aws4fetch": "1.0.20",
     "drizzle-orm": "0.45.4",
@@ -39,8 +41,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.1",
-    "@electric-sql/pglite-postgis": "0.3.1",
     "@types/node": "^22.7.5",
     "@types/web-push": "3.6.4",
     "@vitest/coverage-v8": "5.1.2",

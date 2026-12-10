@@ -1,54 +1,87 @@
-# syntax=docker/dockerfile:1
-# Multi-target build for the monorepo.
-#   docker build --target web -t scm-web .
-#   docker build --target api -t scm-api .
-#   docker build --target migrate -t scm-migrate .
+# syntax=docker/dockerfile:1.12
+# Images for the monorepo (ADR 0041). Build from the repo root:
+#   docker build --target api    -t scm-api .
+#   docker build --target worker -t scm-worker .     (also runs migrations: `migrate`)
+#   docker build --target web    -t scm-web .        (local compose only; production web is Vercel)
+# Bases are pinned by digest; bump the tag and digest together (docs/third-party.md).
 
-FROM node:22-alpine AS base
-RUN apk add --no-cache libc6-compat && corepack enable
+ARG NODE_IMAGE=node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+
+# ---- pnpm store, keyed only by the lockfile (cached across source changes) -----------------
+FROM ${NODE_IMAGE} AS fetch
+ENV CI=1 \
+    NEXT_TELEMETRY_DISABLED=1 \
+    TURBO_TELEMETRY_DISABLED=1
+RUN npm install -g pnpm@10.34.9 && npm cache clean --force \
+ && pnpm config set store-dir /pnpm/store --global
 WORKDIR /repo
-ENV NEXT_TELEMETRY_DISABLED=1
+COPY pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+RUN pnpm fetch --frozen-lockfile
 
-FROM base AS deps
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-COPY apps/web/package.json apps/web/
-COPY apps/api/package.json apps/api/
-COPY packages/core/package.json packages/core/
-COPY packages/contract/package.json packages/contract/
-RUN pnpm install --frozen-lockfile
-
-FROM deps AS build
+# ---- API: one self-contained bundle (tsup noExternal) --------------------------------------
+FROM fetch AS api-build
 COPY . .
-RUN pnpm turbo run build --filter=@scm/web --filter=@scm/api
+RUN pnpm install --frozen-lockfile --offline --filter '@scm/api...' \
+ && pnpm --filter @scm/api build
 
-# One-off: apply database migrations (docker compose runs it before the app).
-FROM deps AS migrate
-COPY packages/core packages/core
-COPY packages/contract packages/contract
-CMD ["pnpm", "--filter", "@scm/core", "db:migrate"]
-
-FROM node:22-alpine AS web
+FROM ${NODE_IMAGE} AS api
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=4000
 WORKDIR /app
+COPY --from=api-build /repo/apps/api/dist ./dist
+USER node
+EXPOSE 4000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 4000) + '/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+CMD ["node", "--enable-source-maps", "dist/index.js"]
+
+# ---- Worker: TypeScript sources run by tsx, production dependencies only -------------------
+FROM fetch AS worker-deps
+COPY . .
+RUN pnpm install --frozen-lockfile --offline --prod --filter '@scm/worker...'
+
+FROM ${NODE_IMAGE} AS worker
+ENV NODE_ENV=production \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    CRAWL_CACHE_DIR=/var/lib/scm/crawl-cache \
+    CRAWL_STORAGE_DIR=/var/lib/scm/data/crawl \
+    RETENTION_ARCHIVE_DIR=/var/lib/scm/data/retention
+WORKDIR /repo
+# The monorepo layout is kept: the worker finds config/ and areas through the repo root.
+COPY --from=worker-deps /repo/package.json ./package.json
+COPY --from=worker-deps /repo/node_modules ./node_modules
+COPY --from=worker-deps /repo/packages/contract ./packages/contract
+COPY --from=worker-deps /repo/packages/core ./packages/core
+COPY --from=worker-deps /repo/packages/crawler ./packages/crawler
+COPY --from=worker-deps /repo/apps/worker ./apps/worker
+# Chromium headless shell for the social sources (ADR 0033), only in this image. --with-deps
+# installs its system libraries with apt; the browser version follows the pinned playwright-core.
+RUN apps/worker/node_modules/.bin/playwright-core install --with-deps --only-shell chromium \
+ && rm -rf /var/lib/apt/lists/* \
+ && mkdir -p /var/lib/scm/crawl-cache /var/lib/scm/data \
+ && chown -R node:node /var/lib/scm
+COPY --chmod=0755 docker/worker-entrypoint.sh /usr/local/bin/scm-worker
+USER node
+WORKDIR /repo/apps/worker
+ENTRYPOINT ["/usr/local/bin/scm-worker"]
+CMD ["worker"]
+
+# ---- Web (local compose only) ---------------------------------------------------------------
+FROM fetch AS web-build
+COPY . .
+RUN pnpm install --frozen-lockfile --offline --filter '@scm/web...' \
+ && pnpm --filter @scm/web build
+
+FROM ${NODE_IMAGE} AS web
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0
-RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
-COPY --from=build --chown=nextjs:nodejs /repo/apps/web/.next/standalone ./
-COPY --from=build --chown=nextjs:nodejs /repo/apps/web/.next/static ./apps/web/.next/static
-COPY --from=build --chown=nextjs:nodejs /repo/apps/web/public ./apps/web/public
-USER nextjs
+WORKDIR /app
+COPY --from=web-build --chown=node:node /repo/apps/web/.next/standalone ./
+COPY --from=web-build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=web-build --chown=node:node /repo/apps/web/public ./apps/web/public
+USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
-
-FROM node:22-alpine AS api
-WORKDIR /app
-ENV NODE_ENV=production \
-    PORT=4000 \
-    HOST=0.0.0.0
-RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 api
-# The api bundle is self-contained (tsup noExternal), so no install step.
-COPY --from=build --chown=api:nodejs /repo/apps/api/dist ./dist
-USER api
-EXPOSE 4000
-CMD ["node", "dist/index.js"]

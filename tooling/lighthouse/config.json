@@ -1,0 +1,20 @@
+{
+  "$comment": "Pages measured by Lighthouse CI on every PR against the production build (ADR 0041). Add a page here (and seed its data in apps/web/e2e/seed.ts) to measure it; its JS budget follows its Next route in apps/web/bundle-budgets.json and bundle-baseline.json. Budgets are DESIGN.md section 7; tolerance is the lab noise the ratchet forgives above the stored baseline.",
+  "runs": 3,
+  "budgets": { "lcpMs": 2000, "tbtMs": 200, "cls": 0.05 },
+  "tolerance": {
+    "lcpMs": { "abs": 250, "rel": 0.1 },
+    "tbtMs": { "abs": 75, "rel": 0.25 },
+    "cls": { "abs": 0.02, "rel": 0.1 },
+    "jsKb": { "abs": 2, "rel": 0.01 }
+  },
+  "pages": [
+    { "id": "landing", "path": "/vi", "route": "/[locale]", "auth": null },
+    {
+      "id": "dashboard",
+      "path": "/vi/dashboard",
+      "route": "/[locale]/(main)/dashboard",
+      "auth": "e2e_admin"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+import type { Service } from './env-docs'
+
+/* Where each service's code and template live, for the env template check (ADR 0041). */
+
+export const ENV_TEMPLATES: Record<Service | 'compose', string> = {
+  api: 'deploy/api.env.example',
+  worker: 'deploy/worker.env.example',
+  web: 'deploy/vercel.env.example',
+  compose: 'deploy/compose.env.example',
+}
+
+/** Directories or files whose sources each service runs. Tests and fixtures are skipped. */
+export const ENV_SOURCES: Record<Service | 'shared', string[]> = {
+  api: ['apps/api/src'],
+  worker: ['apps/worker/src'],
+  web: ['apps/web/src', 'apps/web/next.config.mjs'],
+  shared: [
+    'packages/core/src',
+    'packages/crawler/src',
+    // Run inside the worker image at deploy time (migrate, db-check, db-bootstrap).
+    'packages/core/scripts/migrate.ts',
+    'packages/core/scripts/db-check.ts',
+    'packages/core/scripts/db-bootstrap.ts',
+  ],
+}
+
+/** Read by a library rather than our code (so the scan cannot see them), per service. */
+export const ENV_LIBRARY_READS: Record<Service, Record<string, string>> = {
+  api: {},
+  worker: {},
+  web: {
+    NEXT_PUBLIC_CLERK_SIGN_IN_URL: '@clerk/nextjs',
+    NEXT_PUBLIC_CLERK_SIGN_UP_URL: '@clerk/nextjs',
+  },
+}
+
+/** Files that declare an env schema with one key per variable. */
+export const ENV_SCHEMA_FILES = ['apps/worker/src/env.ts']
+
+export const COMPOSE_FILE = 'deploy/compose.yml'
+
+/** Read by code, never set on a deployed service. Each needs a reason. */
+export const NOT_DEPLOYED: Record<string, string> = {
+  NODE_ENV: 'Set by the images (production) and by Next itself; never configured by hand.',
+  SCM_TEST_AUTH: 'Test-only sign-in for e2e and Lighthouse; ignored when Clerk keys are set.',
+  SCM_TEST_AUTH_SECRET: 'Test-only sign-in secret for e2e and Lighthouse.',
+  LOCAL_UPLOADS_DIR: 'Local disk uploads for e2e and dev; production uses R2.',
+  PG_DUMP: 'Operator tool path for db:export (docs/engineering/deployment.md, section 5).',
+  PG_RESTORE: 'Operator tool path for db:import (docs/engineering/deployment.md, section 5).',
+}

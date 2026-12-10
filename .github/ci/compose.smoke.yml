@@ -1,0 +1,39 @@
+# Overlay on deploy/compose.yml for the CI smoke test (ADR 0041): PostGIS 17 in place of
+# Supabase, a fixture upstream in place of Overpass, images built in the same job.
+# Relative paths resolve from deploy/ (the first compose file's directory).
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: scm
+      POSTGRES_PASSWORD: smoke-superuser
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d scm']
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  fixtures:
+    image: ${SCM_IMAGE_REGISTRY}-worker:${SCM_IMAGE_TAG}
+    entrypoint: ['node', '/ci/fixture-server.mjs', '/fixtures', '8080']
+    volumes:
+      - ../.github/ci:/ci:ro
+      - ../packages/crawler/test/fixtures:/fixtures:ro
+
+  api:
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    depends_on:
+      db:
+        condition: service_healthy
+      fixtures:
+        condition: service_started
+
+  migrate:
+    depends_on:
+      db:
+        condition: service_healthy

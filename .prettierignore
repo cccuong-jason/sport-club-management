@@ -11,3 +11,5 @@ apps/web/public
 *.md
 # Recorded pages stay as fetched (trimmed), not reformatted
 **/test/fixtures/**/*.html
+.lighthouseci
+tooling/lighthouse/package-lock.json
