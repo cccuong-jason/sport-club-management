@@ -14,10 +14,10 @@ type VenueRow = {
   lng: number | null
 }
 
-const ENTITY_FIELDS = sql`('name', 'phone', 'zalo', 'website', 'pitch_types', 'address')`
+const ENTITY_FIELDS = sql`('name', 'phone', 'zalo', 'website', 'pitch_types', 'pitch_count', 'address')`
 
 /**
- * Match entities of venues: every distinct name, number, website, address and pitch type any
+ * Match entities of venues: every distinct name, number, website, address, pitch type and count any
  * source gave the venue or a venue merged into it, its location fact (with the accuracy and
  * geocode level) or cached pin, and the families of its references. `ids` limits it to some
  * venues (ingest, label snapshots); without it every live venue is loaded (the dedupe job).
@@ -67,6 +67,7 @@ export async function loadMatchEntities(tx: Tx, ids?: readonly string[]): Promis
     addresses: string[]
     websites: string[]
     sourceFamilies: string[]
+    pitchCounts: number[]
   }
   const byId = new Map<string, Mutable>()
   for (const v of venueRows) {
@@ -92,6 +93,7 @@ export async function loadMatchEntities(tx: Tx, ids?: readonly string[]): Promis
       addresses: [],
       websites: [],
       sourceFamilies: [],
+      pitchCounts: [],
     })
   }
   for (const o of obs) {
@@ -105,6 +107,8 @@ export async function loadMatchEntities(tx: Tx, ids?: readonly string[]): Promis
     else if (o.field === 'address' && typeof o.value === 'string') e.addresses.push(o.value)
     else if (o.field === 'pitch_types' && Array.isArray(o.value)) {
       for (const p of o.value) if (!e.pitchTypes.includes(String(p))) e.pitchTypes.push(String(p))
+    } else if (o.field === 'pitch_count' && typeof o.value === 'number') {
+      if (!e.pitchCounts.includes(o.value)) e.pitchCounts.push(o.value)
     }
   }
   for (const f of families) byId.get(f.eid)?.sourceFamilies.push(f.family)

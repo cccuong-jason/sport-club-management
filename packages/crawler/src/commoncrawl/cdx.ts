@@ -121,7 +121,20 @@ const hostMatches = (host: string, pattern: string) => {
   return host === p || host.endsWith(`.${p}`)
 }
 
-export type RecordVerdict = 'keep' | 'not_html' | 'not_ok' | 'excluded_host' | 'no_keyword'
+export type RecordVerdict =
+  'keep' | 'not_html' | 'not_ok' | 'excluded_host' | 'no_keyword' | 'article'
+
+/**
+ * A page whose last path segment carries a long number is an article or a classified ad
+ * (`...-20250830154323807.chn`, `...-a737313.html`, `..._152257.html`), not a venue's page
+ * (ADR 0048: none of those Common Crawl kept was one).
+ */
+const ARTICLE_ID = /\d{5,}/
+
+export function isArticleUrl(url: URL): boolean {
+  const last = url.pathname.replace(/\/+$/, '').split('/').pop() ?? ''
+  return ARTICLE_ID.test(last)
+}
 
 /** Whether an index record is worth reading: a 200 HTML page whose URL names a venue keyword. */
 export function judgeRecord(r: CdxRecord, f: UrlFilter = DEFAULT_URL_FILTER): RecordVerdict {
@@ -141,6 +154,7 @@ export function judgeRecord(r: CdxRecord, f: UrlFilter = DEFAULT_URL_FILTER): Re
   // The keyword must be in the path: on a site named after one (datsan247.com) every page
   // would match. A host that names one counts for its home page only (a venue's own site).
   const u = new URL(r.url)
+  if (isArticleUrl(u)) return 'article'
   const path = urlSlug(`${u.pathname}${u.search}`)
   if (f.keywords.some((k) => path.includes(k))) return 'keep'
   const home = u.pathname === '/' && u.search === ''

@@ -83,6 +83,16 @@ function fromRow(adapter: SourceAdapter, def: SourceDefinition): SourceAdapter {
 }
 
 /**
+ * The row's trust on its adapter (ADR 0048). A source on probation offers no live refetch:
+ * its finds would only spend other hosts' politeness budget on pages that do not count.
+ */
+function withTrust(adapter: SourceAdapter, def: SourceDefinition): SourceAdapter {
+  if (def.trust !== 'probation') return { ...adapter, trust: def.trust }
+  const { followUpsAfterExtract: _dropped, ...rest } = adapter
+  return { ...rest, trust: 'probation' }
+}
+
+/**
  * Every source by registry id: the built-in kinds (always present, so runs started with a
  * bare kind keep working) and each registry row with its adapter.
  */
@@ -173,6 +183,7 @@ export function buildSources(cfg: SourcesConfig): Record<string, SourceAdapter> 
         `Source ${def.id}: granularity ${def.granularity}, but its adapter works per ${out[def.id]!.granularity}`,
       )
     }
+    out[def.id] = withTrust(out[def.id]!, def)
   }
   return out
 }

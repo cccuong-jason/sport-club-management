@@ -165,7 +165,8 @@
       "id": "commoncrawl",
       "adapter": "commoncrawl",
       "candidateSource": "web_page",
-      "description": "Common Crawl archive: URL index scanned for .vn venue keywords and known directory hosts, captures read by byte range; pages with a venue are re-fetched live through the frontier.",
+      "description": "Common Crawl archive: .vn URL index scanned for venue keywords, captures read by byte range. On probation (ADR 0048): its facts neither corroborate nor publish until its golden-set precision reaches 85%; no live refetch. excludeHosts adds turf sellers.",
+      "trust": "probation",
       "baseUrl": "https://data.commoncrawl.org",
       "rateLimitMs": 1000,
       "robotsPolicy": "dataset_download",
@@ -183,7 +184,10 @@
           "sannhanh.vn",
           "bongdafutsal.com",
           "atsport.vn",
-          "alobo.vn"
+          "alobo.vn",
+          "afd.com.vn",
+          "ansontennis.com.vn",
+          "debico.com.vn"
         ],
         "indexPagesPerRun": 120,
         "maxRecordsPerRun": 300,

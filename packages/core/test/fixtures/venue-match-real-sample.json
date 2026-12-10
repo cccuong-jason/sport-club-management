@@ -1,0 +1,1100 @@
+{
+  "$comment": "Hand-labelled real sample for entity resolution (ADR 0048): every OpenStreetMap against directory pair from a Hanoi dry run (2026-12-10, osm_extract and thegioithethao, directory addresses geocoded by Nominatim) that either matcher version did not call distinct or whose names are at least 0.6 similar. Labelled by reading names, street addresses, wards, pins and pitch counts; unsure pairs are kept but not scored. Phone numbers are replaced by placeholders. Non-ASCII characters are escaped. Data: OpenStreetMap contributors (ODbL), thegioithethao.vn listings.",
+  "capturedAt": "2026-12-10T21:55:00.000Z",
+  "pairs": [
+    {
+      "id": "r001",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "Nominatim resolved the address to this OSM object; same ward",
+      "osmRef": "way/1479282622",
+      "listing": "https://thegioithethao.vn/san-bong-dinh-cong-2-f-cwYDm",
+      "a": {
+        "id": "r001-a",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ecbnh C\u00f4ng 2"],
+        "phones": [],
+        "location": {
+          "lat": 20.9755772,
+          "lng": 105.8272283,
+          "accuracyM": 35
+        },
+        "pitchTypes": ["5"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/1479282622"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r001-b",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ecbnh C\u00f4ng 2"],
+        "phones": [],
+        "location": {
+          "lat": 20.9755772,
+          "lng": 105.8272283,
+          "accuracyM": 35,
+          "method": "geocode",
+          "level": "house"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "161 P. Tr\u1ea7n H\u00f2a, Ph\u01b0\u1eddng \u0110\u1ecbnh C\u00f4ng, Qu\u1eadn Ho\u00e0ng Mai, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [1]
+      }
+    },
+    {
+      "id": "r002",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "pitch of the national university campus; the address is a faculty on it",
+      "osmRef": "way/1246754384",
+      "listing": "https://thegioithethao.vn/san-bong-dai-hoc-quoc-gia-ha-noi-f-oNFlR",
+      "a": {
+        "id": "r002-a",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ea1i h\u1ecdc Qu\u1ed1c gia H\u00e0 N\u1ed9i"],
+        "phones": [],
+        "location": {
+          "lat": 21.0399708,
+          "lng": 105.7819979,
+          "accuracyM": 70
+        },
+        "pitchTypes": ["5"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/1246754384"],
+        "pitchCounts": [2]
+      },
+      "b": {
+        "id": "r002-b",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ea1i h\u1ecdc Qu\u1ed1c Gia H\u00e0 N\u1ed9i"],
+        "phones": [],
+        "location": {
+          "lat": 21.0402925,
+          "lng": 105.7819695,
+          "accuracyM": 147,
+          "method": "geocode",
+          "level": "street"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Tr\u01b0\u1eddng \u0110\u1ea1i h\u1ecdc Ngo\u1ea1i ng\u1eef, Ph\u01b0\u1eddng D\u1ecbch V\u1ecdng H\u1eadu, Qu\u1eadn C\u1ea7u Gi\u1ea5y, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [2]
+      }
+    },
+    {
+      "id": "r003",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "address resolved to this OSM object; same ward",
+      "osmRef": "way/755360063",
+      "listing": "https://thegioithethao.vn/san-bong-dam-hong-1-f-RYN8r",
+      "a": {
+        "id": "r003-a",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ea7m H\u1ed3ng 1"],
+        "phones": [],
+        "location": {
+          "lat": 20.9949688,
+          "lng": 105.8232415,
+          "accuracyM": 71
+        },
+        "pitchTypes": ["11"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/755360063"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r003-b",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ea7m H\u1ed3ng 1"],
+        "phones": [],
+        "location": {
+          "lat": 20.9949687,
+          "lng": 105.8232414,
+          "accuracyM": 71,
+          "method": "geocode",
+          "level": "house"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Ph\u01b0\u1eddng Kh\u01b0\u01a1ng \u0110\u00ecnh, Qu\u1eadn Thanh Xu\u00e2n, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [5]
+      }
+    },
+    {
+      "id": "r004",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "926 Kim Giang; 15 and 14 pitches",
+      "osmRef": "relation/19959152",
+      "listing": "https://thegioithethao.vn/san-bong-da-thanh-cong-f-NDCPJ",
+      "a": {
+        "id": "r004-a",
+        "names": ["S\u00e2n b\u00f3ng Th\u00e0nh C\u00f4ng"],
+        "phones": [],
+        "location": {
+          "lat": 20.9585039,
+          "lng": 105.8091391,
+          "accuracyM": 145
+        },
+        "pitchTypes": ["5"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:relation/19959152"],
+        "pitchCounts": [15]
+      },
+      "b": {
+        "id": "r004-b",
+        "names": ["S\u00e2n b\u00f3ng \u0111\u00e1 Th\u00e0nh C\u00f4ng"],
+        "phones": [],
+        "location": {
+          "lat": 20.9580421,
+          "lng": 105.8087203,
+          "accuracyM": 100,
+          "method": "geocode",
+          "level": "house"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "926 \u0110. Kim Giang, X\u00e3 Thanh Li\u1ec7t, Huy\u1ec7n Thanh Tr\u00ec, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [14]
+      }
+    },
+    {
+      "id": "r005",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "Tu Mo street, Trung Hoa ward; pin 66 m away",
+      "osmRef": "way/965813005",
+      "listing": "https://thegioithethao.vn/san-bong-trung-kinh-ha-cau-giay-f-XJbma",
+      "a": {
+        "id": "r005-a",
+        "names": ["S\u00e2n b\u00f3ng \u0111\u00e1 Trung K\u00ednh H\u1ea1"],
+        "phones": [],
+        "location": {
+          "lat": 21.011794,
+          "lng": 105.7955282,
+          "accuracyM": 27
+        },
+        "pitchTypes": ["5"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/965813005"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r005-b",
+        "names": ["S\u00e2n B\u00f3ng Trung K\u00ednh H\u1ea1 - C\u1ea7u Gi\u1ea5y"],
+        "phones": [],
+        "location": {
+          "lat": 21.0113148,
+          "lng": 105.795151,
+          "accuracyM": 202,
+          "method": "geocode",
+          "level": "street"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "P. T\u00fa M\u1ee1, Ph\u01b0\u1eddng Trung Ho\u00e0, Qu\u1eadn C\u1ea7u Gi\u1ea5y, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [1]
+      }
+    },
+    {
+      "id": "r006",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "ward of the address holds the OSM pitch",
+      "osmRef": "way/1478738677",
+      "listing": "https://thegioithethao.vn/san-bong-dam-hong-2-f-sOtd8",
+      "a": {
+        "id": "r006-a",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ea7m H\u1ed3ng 2"],
+        "phones": [],
+        "location": {
+          "lat": 20.990527,
+          "lng": 105.8250393,
+          "accuracyM": 124
+        },
+        "pitchTypes": ["11"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/1478738677"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r006-b",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ea7m H\u1ed3ng 2"],
+        "phones": [],
+        "location": {
+          "lat": 20.998214,
+          "lng": 105.8236537,
+          "accuracyM": 1521,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Ph\u01b0\u1eddng Kh\u01b0\u01a1ng Trung, Qu\u1eadn Thanh Xu\u00e2n, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [9]
+      }
+    },
+    {
+      "id": "r007",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "8 Hong Quang street, 150 m",
+      "osmRef": "way/1435347674",
+      "listing": "https://thegioithethao.vn/san-bong-hong-quang-f-vjObX",
+      "a": {
+        "id": "r007-a",
+        "names": ["S\u00e2n b\u00f3ng H\u1ed3ng Quang"],
+        "phones": [],
+        "location": {
+          "lat": 20.9736526,
+          "lng": 105.8319145,
+          "accuracyM": 53
+        },
+        "pitchTypes": ["11"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/1435347674"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r007-b",
+        "names": ["S\u00e2n b\u00f3ng H\u1ed3ng Quang"],
+        "phones": [],
+        "location": {
+          "lat": 20.9746894,
+          "lng": 105.8328318,
+          "accuracyM": 159,
+          "method": "geocode",
+          "level": "street"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "S\u1ed1 8 ph\u1ed1 H\u1ed3ng Quang, Ph\u01b0\u1eddng \u0110\u1ea1i Kim, Qu\u1eadn Ho\u00e0ng Mai, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [3]
+      }
+    },
+    {
+      "id": "r008",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "Trieu Khuc lane, 244 m",
+      "osmRef": "way/788134000",
+      "listing": "https://thegioithethao.vn/san-bong-da-mat-ma-f-tyza7",
+      "a": {
+        "id": "r008-a",
+        "names": ["S\u00e2n b\u00f3ng M\u1eadt M\u00e3"],
+        "phones": [],
+        "location": {
+          "lat": 20.9812571,
+          "lng": 105.7970208,
+          "accuracyM": 49
+        },
+        "pitchTypes": ["7"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/788134000"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r008-b",
+        "names": ["S\u00e2n b\u00f3ng \u0111\u00e1 M\u1eadt M\u00e3"],
+        "phones": [],
+        "location": {
+          "lat": 20.9794398,
+          "lng": 105.7983317,
+          "accuracyM": 101,
+          "method": "geocode",
+          "level": "street"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Ng\u00f5 64 Tri\u1ec1u Kh\u00fac, X\u00e3 T\u00e2n Tri\u1ec1u, Huy\u1ec7n Thanh Tr\u00ec, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [2]
+      }
+    },
+    {
+      "id": "r009",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "Nguyen Xien street; 4 pitches on both",
+      "osmRef": "node/12647533453",
+      "listing": "https://thegioithethao.vn/san-bong-minh-duc-hoang-mai-f-2CYOe",
+      "a": {
+        "id": "r009-a",
+        "names": ["S\u00e2n b\u00f3ng Minh \u0110\u1ee9c"],
+        "phones": [],
+        "location": {
+          "lat": 20.9674151,
+          "lng": 105.805941,
+          "accuracyM": 15
+        },
+        "pitchTypes": ["5"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:node/12647533453"],
+        "pitchCounts": [4]
+      },
+      "b": {
+        "id": "r009-b",
+        "names": ["S\u00e2n b\u00f3ng Minh \u0110\u1ee9c - Ho\u00e0ng Mai"],
+        "phones": [],
+        "location": {
+          "lat": 20.9778706,
+          "lng": 105.8144481,
+          "accuracyM": 607,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "750 Nguy\u1ec5n Xi\u1ec3n, Ph\u01b0\u1eddng \u0110\u1ea1i Kim, Qu\u1eadn Ho\u00e0ng Mai, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [4]
+      }
+    },
+    {
+      "id": "r010",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "Phuc La ward, Ha Dong",
+      "osmRef": "way/788145290",
+      "listing": "https://thegioithethao.vn/san-bong-nhan-tao-phuc-la-f-dHDo2",
+      "a": {
+        "id": "r010-a",
+        "names": ["S\u00e2n b\u00f3ng Ph\u00fac La"],
+        "phones": [],
+        "location": {
+          "lat": 20.9695327,
+          "lng": 105.7872835,
+          "accuracyM": 38
+        },
+        "pitchTypes": ["7"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/788145290"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r010-b",
+        "names": ["S\u00e2n b\u00f3ng nh\u00e2n t\u1ea1o Ph\u00fac La"],
+        "phones": [],
+        "location": {
+          "lat": 20.9609041,
+          "lng": 105.7927413,
+          "accuracyM": 500,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Y\u00ean Ph\u00fac, Ph\u01b0\u1eddng Ph\u00fac La, Qu\u1eadn H\u00e0 \u0110\u00f4ng, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [2]
+      }
+    },
+    {
+      "id": "r011",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "Co Nhue 2 is the ward; the pitch named after it",
+      "osmRef": "way/699065763",
+      "listing": "https://thegioithethao.vn/san-bong-co-nhue-2-f-EikYB",
+      "a": {
+        "id": "r011-a",
+        "names": ["S\u00e2n b\u00f3ng Ph\u01b0\u1eddng C\u1ed5 Nhu\u1ebf 2"],
+        "phones": [],
+        "location": {
+          "lat": 21.058415,
+          "lng": 105.7794664,
+          "accuracyM": 82
+        },
+        "pitchTypes": ["11"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/699065763"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r011-b",
+        "names": ["S\u00e2n b\u00f3ng C\u1ed5 Nhu\u1ebf 2"],
+        "phones": [],
+        "location": {
+          "lat": 21.064688,
+          "lng": 105.7810367,
+          "accuracyM": 500,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "X\u00f3m 8B C\u1ed5 Nhu\u1ebf, Ph\u01b0\u1eddng C\u1ed5 Nhu\u1ebf 2, Qu\u1eadn B\u1eafc T\u1eeb Li\u00eam, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [4]
+      }
+    },
+    {
+      "id": "r012",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "Trau Quy town; the sports complex is the pitch; 39 m from the house-level address",
+      "osmRef": "way/1179985310",
+      "listing": "https://thegioithethao.vn/san-bong-tung-lam-f-ZDEl9",
+      "a": {
+        "id": "r012-a",
+        "names": ["Khu t\u1ed5 h\u1ee3p th\u1ec3 thao T\u00f9ng L\u00e2m"],
+        "phones": [],
+        "location": {
+          "lat": 21.0162102,
+          "lng": 105.9397791,
+          "accuracyM": 146
+        },
+        "pitchTypes": ["7"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/1179985310"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r012-b",
+        "names": ["S\u00e2n b\u00f3ng T\u00f9ng L\u00e2m"],
+        "phones": [],
+        "location": {
+          "lat": 21.0160355,
+          "lng": 105.9394501,
+          "accuracyM": 49,
+          "method": "geocode",
+          "level": "house"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "T82A, L\u00f4 B3-21, Khu \u0111\u1ea5u gi\u00e1 31ha, Th\u1ecb tr\u1ea5n Tr\u00e2u Qu\u1ef3, Huy\u1ec7n Gia L\u00e2m, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [2]
+      }
+    },
+    {
+      "id": "r013",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "To Huu street, Trung Van; 8 and 5 pitches (counting differs)",
+      "osmRef": "relation/20409957",
+      "listing": "https://thegioithethao.vn/san-bong-hai-dang-f-REUKb",
+      "a": {
+        "id": "r013-a",
+        "names": ["S\u00e2n b\u00f3ng H\u1ea3i \u0110\u0103ng"],
+        "phones": [],
+        "location": {
+          "lat": 20.9947082,
+          "lng": 105.7877915,
+          "accuracyM": 101
+        },
+        "pitchTypes": ["11", "5"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:relation/20409957"],
+        "pitchCounts": [8]
+      },
+      "b": {
+        "id": "r013-b",
+        "names": ["S\u00e2n b\u00f3ng H\u1ea3i \u0110\u0103ng"],
+        "phones": [],
+        "location": {
+          "lat": 20.9910797,
+          "lng": 105.7926402,
+          "accuracyM": 500,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "56 P.T\u1ed1 H\u1eefu, Ph\u01b0\u1eddng Trung V\u0103n, Qu\u1eadn Nam T\u1eeb Li\u00eam, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [5]
+      }
+    },
+    {
+      "id": "r014",
+      "category": "osm_directory_unsure",
+      "label": "unsure",
+      "note": "ward stadium against a pitch named after the ward; nothing else",
+      "osmRef": "way/973044191",
+      "listing": "https://thegioithethao.vn/san-van-dong-dong-ngac-f-l7ivx",
+      "a": {
+        "id": "r014-a",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u00f4ng Ng\u1ea1c"],
+        "phones": [],
+        "location": {
+          "lat": 21.0858904,
+          "lng": 105.7787826,
+          "accuracyM": 88
+        },
+        "pitchTypes": [],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/973044191"],
+        "pitchCounts": []
+      },
+      "b": {
+        "id": "r014-b",
+        "names": ["S\u00e2n v\u1eadn \u0111\u1ed9ng \u0110\u00f4ng Ng\u1ea1c"],
+        "phones": [],
+        "location": {
+          "lat": 21.0915254,
+          "lng": 105.7738984,
+          "accuracyM": 1521,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Ng\u00f5 56 Th\u1ee5y Ph\u01b0\u01a1ng, Ph\u01b0\u1eddng \u0110\u00f4ng Ng\u1ea1c, Qu\u1eadn B\u1eafc T\u1eeb Li\u00eam, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [4]
+      }
+    },
+    {
+      "id": "r015",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "AKKA brand pitch in Dai Kim, Hoang Mai",
+      "osmRef": "node/12458963002",
+      "listing": "https://thegioithethao.vn/san-bong-akka-hoang-mai-f-u3eoT",
+      "a": {
+        "id": "r015-a",
+        "names": ["S\u00e2n b\u00f3ng \u0111\u00e1 AKKA"],
+        "phones": [],
+        "location": {
+          "lat": 20.9659422,
+          "lng": 105.8025557,
+          "accuracyM": 15
+        },
+        "pitchTypes": [],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:node/12458963002"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r015-b",
+        "names": ["S\u00e2n b\u00f3ng AKKA - Ho\u00e0ng Mai"],
+        "phones": [],
+        "location": {
+          "lat": 20.9778706,
+          "lng": 105.8144481,
+          "accuracyM": 607,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "68 \u0110\u01b0\u1eddng Ph\u1ea1m Tu, Ph\u01b0\u1eddng \u0110\u1ea1i Kim, Qu\u1eadn Ho\u00e0ng Mai, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [6]
+      }
+    },
+    {
+      "id": "r016",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "unnamed pitch 53 m from the house-level address; 2 pitches on both",
+      "osmRef": "way/737314084",
+      "listing": "https://thegioithethao.vn/san-bong-60-hoang-quoc-viet-f-16EjD",
+      "a": {
+        "id": "r016-a",
+        "names": [],
+        "phones": [],
+        "location": {
+          "lat": 21.0477493,
+          "lng": 105.7972263,
+          "accuracyM": 45
+        },
+        "pitchTypes": ["5"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/737314084"],
+        "pitchCounts": [2]
+      },
+      "b": {
+        "id": "r016-b",
+        "names": ["S\u00e2n b\u00f3ng 60 Ho\u00e0ng Qu\u1ed1c Vi\u1ec7t"],
+        "phones": [],
+        "location": {
+          "lat": 21.0475149,
+          "lng": 105.7967781,
+          "accuracyM": 57,
+          "method": "geocode",
+          "level": "house"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "60 Ho\u00e0ng Qu\u1ed1c Vi\u1ec7t, Ph\u01b0\u1eddng Ngh\u0129a \u0110\u00f4, Qu\u1eadn C\u1ea7u Gi\u1ea5y, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [2]
+      }
+    },
+    {
+      "id": "r017",
+      "category": "osm_directory_unsure",
+      "label": "unsure",
+      "note": "unnamed pitch 73 m from the address; the named Hong Quang pitch is another OSM object",
+      "osmRef": "way/1144130581",
+      "listing": "https://thegioithethao.vn/san-bong-hong-quang-f-vjObX",
+      "a": {
+        "id": "r017-a",
+        "names": [],
+        "phones": [],
+        "location": {
+          "lat": 20.9745831,
+          "lng": 105.8335273,
+          "accuracyM": 42
+        },
+        "pitchTypes": ["7"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/1144130581"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r017-b",
+        "names": ["S\u00e2n b\u00f3ng H\u1ed3ng Quang"],
+        "phones": [],
+        "location": {
+          "lat": 20.9746894,
+          "lng": 105.8328318,
+          "accuracyM": 159,
+          "method": "geocode",
+          "level": "street"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "S\u1ed1 8 ph\u1ed1 H\u1ed3ng Quang, Ph\u01b0\u1eddng \u0110\u1ea1i Kim, Qu\u1eadn Ho\u00e0ng Mai, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [3]
+      }
+    },
+    {
+      "id": "r018",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "Gamuda Gardens; the geocoder put the address 24 km off (wrong ward)",
+      "osmRef": "relation/20784505",
+      "listing": "https://thegioithethao.vn/san-bong-gamuda-khuyen-luong-f-3knRN",
+      "a": {
+        "id": "r018-a",
+        "names": ["S\u00e2n b\u00f3ng Gamuda Khuy\u1ebfn L\u01b0\u01a1ng"],
+        "phones": [],
+        "location": {
+          "lat": 20.974743,
+          "lng": 105.8815287,
+          "accuracyM": 117
+        },
+        "pitchTypes": ["11"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:relation/20784505"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r018-b",
+        "names": ["S\u00e2n b\u00f3ng Gamuda Khuy\u1ebfn L\u01b0\u01a1ng"],
+        "phones": [],
+        "location": {
+          "lat": 20.8327858,
+          "lng": 105.6707384,
+          "accuracyM": 3044,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Ng\u00f5 587 \u0110. Tam Trinh, Gamuda Gardens, Ph\u01b0\u1eddng Tr\u1ea7n Ph\u00fa, Qu\u1eadn Ho\u00e0ng Mai, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [8]
+      }
+    },
+    {
+      "id": "r019",
+      "category": "osm_directory_same",
+      "label": "same",
+      "note": "Gamuda Gardens; the geocoder put the address 24 km off (wrong ward)",
+      "osmRef": "way/1141484374",
+      "listing": "https://thegioithethao.vn/san-bong-huy-hoang-gamuda-f-FrQOC",
+      "a": {
+        "id": "r019-a",
+        "names": ["S\u00e2n b\u00f3ng Huy Ho\u00e0ng - Gamuda"],
+        "phones": [],
+        "location": {
+          "lat": 20.9745651,
+          "lng": 105.881013,
+          "accuracyM": 74
+        },
+        "pitchTypes": ["11"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/1141484374"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r019-b",
+        "names": ["S\u00e2n b\u00f3ng Huy Ho\u00e0ng Gamuda"],
+        "phones": [],
+        "location": {
+          "lat": 20.8327858,
+          "lng": 105.6707384,
+          "accuracyM": 3044,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Khu \u0111\u00f4 th\u1ecb GAMUDA GARDEN, Ph\u01b0\u1eddng Tr\u1ea7n Ph\u00fa, Qu\u1eadn Ho\u00e0ng Mai, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [4]
+      }
+    },
+    {
+      "id": "r020",
+      "category": "osm_directory_different",
+      "label": "different",
+      "note": "a village culture house in Gia Lam against one in Thanh Xuan",
+      "osmRef": "way/861103429",
+      "listing": "https://thegioithethao.vn/san-bong-nha-van-hoa-thanh-xuan-f-PsuUH",
+      "a": {
+        "id": "r020-a",
+        "names": ["Nh\u00e0 v\u0103n h\u00f3a th\u00f4n V\u00e0ng"],
+        "phones": [],
+        "location": {
+          "lat": 21.0324256,
+          "lng": 105.9384288,
+          "accuracyM": 50
+        },
+        "pitchTypes": ["7"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/861103429"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r020-b",
+        "names": ["S\u00e2n b\u00f3ng Nh\u00e0 V\u0103n h\u00f3a Thanh Xu\u00e2n"],
+        "phones": [],
+        "location": {
+          "lat": 21.0062676,
+          "lng": 105.8032275,
+          "accuracyM": 555,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "166 Khu\u1ea5t Duy Ti\u1ebfn, Ph\u01b0\u1eddng Nh\u00e2n Ch\u00ednh, Qu\u1eadn Thanh Xu\u00e2n, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [2]
+      }
+    },
+    {
+      "id": "r021",
+      "category": "osm_directory_different",
+      "label": "different",
+      "note": "numbered siblings (1 and 2)",
+      "osmRef": "way/755360063",
+      "listing": "https://thegioithethao.vn/san-bong-dam-hong-2-f-sOtd8",
+      "a": {
+        "id": "r021-a",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ea7m H\u1ed3ng 1"],
+        "phones": [],
+        "location": {
+          "lat": 20.9949688,
+          "lng": 105.8232415,
+          "accuracyM": 71
+        },
+        "pitchTypes": ["11"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/755360063"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r021-b",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ea7m H\u1ed3ng 2"],
+        "phones": [],
+        "location": {
+          "lat": 20.998214,
+          "lng": 105.8236537,
+          "accuracyM": 1521,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Ph\u01b0\u1eddng Kh\u01b0\u01a1ng Trung, Qu\u1eadn Thanh Xu\u00e2n, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [9]
+      }
+    },
+    {
+      "id": "r022",
+      "category": "osm_directory_different",
+      "label": "different",
+      "note": "Dinh Cong 2 against Dinh Cong Ha",
+      "osmRef": "way/1479282622",
+      "listing": "https://thegioithethao.vn/san-bong-dinh-cong-ha-f-hvZLc",
+      "a": {
+        "id": "r022-a",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ecbnh C\u00f4ng 2"],
+        "phones": [],
+        "location": {
+          "lat": 20.9755772,
+          "lng": 105.8272283,
+          "accuracyM": 35
+        },
+        "pitchTypes": ["5"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/1479282622"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r022-b",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ecbnh C\u00f4ng H\u1ea1"],
+        "phones": [],
+        "location": {
+          "lat": 20.9810578,
+          "lng": 105.8303432,
+          "accuracyM": 1521,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Ng. 99 \u0110\u1ecbnh C\u00f4ng H\u1ea1, \u0110\u1ecbnh C\u00f4ng, Ph\u01b0\u1eddng \u0110\u1ecbnh C\u00f4ng, Qu\u1eadn Ho\u00e0ng Mai, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [4]
+      }
+    },
+    {
+      "id": "r023",
+      "category": "osm_directory_unsure",
+      "label": "unsure",
+      "note": "OSM \"99 Dinh Cong\" against a listing in lane 99 Dinh Cong Ha",
+      "osmRef": "way/1043760468",
+      "listing": "https://thegioithethao.vn/san-bong-dinh-cong-ha-f-hvZLc",
+      "a": {
+        "id": "r023-a",
+        "names": ["S\u00e2n b\u00f3ng \u0111\u00e1 99 \u0110\u1ecbnh C\u00f4ng"],
+        "phones": [],
+        "location": {
+          "lat": 20.9813679,
+          "lng": 105.8276689,
+          "accuracyM": 79
+        },
+        "pitchTypes": ["11"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/1043760468"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r023-b",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ecbnh C\u00f4ng H\u1ea1"],
+        "phones": [],
+        "location": {
+          "lat": 20.9810578,
+          "lng": 105.8303432,
+          "accuracyM": 1521,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Ng. 99 \u0110\u1ecbnh C\u00f4ng H\u1ea1, \u0110\u1ecbnh C\u00f4ng, Ph\u01b0\u1eddng \u0110\u1ecbnh C\u00f4ng, Qu\u1eadn Ho\u00e0ng Mai, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [4]
+      }
+    },
+    {
+      "id": "r024",
+      "category": "osm_directory_different",
+      "label": "different",
+      "note": "numbered siblings (2 and 1)",
+      "osmRef": "way/1478738677",
+      "listing": "https://thegioithethao.vn/san-bong-dam-hong-1-f-RYN8r",
+      "a": {
+        "id": "r024-a",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ea7m H\u1ed3ng 2"],
+        "phones": [],
+        "location": {
+          "lat": 20.990527,
+          "lng": 105.8250393,
+          "accuracyM": 124
+        },
+        "pitchTypes": ["11"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/1478738677"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r024-b",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ea7m H\u1ed3ng 1"],
+        "phones": [],
+        "location": {
+          "lat": 20.9949687,
+          "lng": 105.8232414,
+          "accuracyM": 71,
+          "method": "geocode",
+          "level": "house"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Ph\u01b0\u1eddng Kh\u01b0\u01a1ng \u0110\u00ecnh, Qu\u1eadn Thanh Xu\u00e2n, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [5]
+      }
+    },
+    {
+      "id": "r025",
+      "category": "osm_directory_different",
+      "label": "different",
+      "note": "99 Dinh Cong against Dinh Cong 2, 645 m apart",
+      "osmRef": "way/1043760468",
+      "listing": "https://thegioithethao.vn/san-bong-dinh-cong-2-f-cwYDm",
+      "a": {
+        "id": "r025-a",
+        "names": ["S\u00e2n b\u00f3ng \u0111\u00e1 99 \u0110\u1ecbnh C\u00f4ng"],
+        "phones": [],
+        "location": {
+          "lat": 20.9813679,
+          "lng": 105.8276689,
+          "accuracyM": 79
+        },
+        "pitchTypes": ["11"],
+        "addresses": [],
+        "websites": [],
+        "sourceFamilies": ["osm:way/1043760468"],
+        "pitchCounts": [1]
+      },
+      "b": {
+        "id": "r025-b",
+        "names": ["S\u00e2n b\u00f3ng \u0110\u1ecbnh C\u00f4ng 2"],
+        "phones": [],
+        "location": {
+          "lat": 20.9755772,
+          "lng": 105.8272283,
+          "accuracyM": 35,
+          "method": "geocode",
+          "level": "house"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "161 P. Tr\u1ea7n H\u00f2a, Ph\u01b0\u1eddng \u0110\u1ecbnh C\u00f4ng, Qu\u1eadn Ho\u00e0ng Mai, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [1]
+      }
+    },
+    {
+      "id": "r026",
+      "category": "osm_directory_different",
+      "label": "different",
+      "note": "Dong Ngan (Bac Ninh) against Dong Ngac (Hanoi), 20 km",
+      "osmRef": "way/687927957",
+      "listing": "https://thegioithethao.vn/san-van-dong-dong-ngac-f-l7ivx",
+      "a": {
+        "id": "r026-a",
+        "names": ["S\u00e2n B\u00f3ng \u0110\u00f4ng Ng\u00e0n"],
+        "phones": [],
+        "location": {
+          "lat": 21.1204452,
+          "lng": 105.9687048,
+          "accuracyM": 86
+        },
+        "pitchTypes": ["5"],
+        "addresses": [
+          "\u0110\u01b0\u1eddng L\u00ea Quang \u0110\u1ea1o, Ph\u01b0\u1eddng \u0110\u00f4ng Ng\u00e0n, Th\u00e0nh ph\u1ed1 T\u1eeb S\u01a1n, B\u1eafc Ninh"
+        ],
+        "websites": [],
+        "sourceFamilies": ["osm:way/687927957"],
+        "pitchCounts": [2]
+      },
+      "b": {
+        "id": "r026-b",
+        "names": ["S\u00e2n v\u1eadn \u0111\u1ed9ng \u0110\u00f4ng Ng\u1ea1c"],
+        "phones": [],
+        "location": {
+          "lat": 21.0915254,
+          "lng": 105.7738984,
+          "accuracyM": 1521,
+          "method": "geocode",
+          "level": "ward"
+        },
+        "pitchTypes": ["7"],
+        "addresses": [
+          "Ng\u00f5 56 Th\u1ee5y Ph\u01b0\u01a1ng, Ph\u01b0\u1eddng \u0110\u00f4ng Ng\u1ea1c, Qu\u1eadn B\u1eafc T\u1eeb Li\u00eam, H\u00e0 N\u1ed9i"
+        ],
+        "websites": [],
+        "sourceFamilies": ["directory_site:thegioithethao.vn"],
+        "pitchCounts": [4]
+      }
+    }
+  ]
+}

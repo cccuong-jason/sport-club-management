@@ -7,7 +7,13 @@ import {
 } from '@scm/contract'
 import { DEFAULT_VENUE_TRUTH_CONFIG, isVerifyingSource, type VenueTruthConfig } from './config'
 import type { LatLng } from './geo'
-import { corroborateVenue, corroboratedIdentityFamilies, type FieldVerdict } from './corroboration'
+import {
+  corroborateVenue,
+  corroboratedIdentityFamilies,
+  venueOrganisations,
+  type FieldVerdict,
+} from './corroboration'
+import type { OrganisationIndex } from './organisations'
 import { venueConfidence } from './priority'
 import { scoreField } from './scoring'
 import { deriveVenueStatus, type VenueStatusReason } from './status'
@@ -19,6 +25,16 @@ export type VenueObservation = ScoredObservation & {
   id?: string
   /** LLM judge observations only (ADR 0045): supported, contradicted or outdated. */
   assessment?: string | null
+  /** Registry id of the crawl source that produced it (ADR 0048); null for other writers. */
+  origin?: string | null
+}
+
+/** What a recompute run knows about sources beyond one venue's observations (ADR 0048). */
+export type SourceContext = {
+  /** Owner groups and site-phone links; without it only sites, brands and mirrors apply. */
+  organisations?: OrganisationIndex
+  /** Registry sources on probation: their observations neither corroborate nor publish. */
+  probationOrigins?: ReadonlySet<string>
 }
 
 export type ComputedFact = FieldScore & { field: ObservationField; factKey: string }
@@ -39,6 +55,11 @@ export type VenueTruth = {
   lastActivityAt: Date | null
   /** Cross-source corroboration per field (ADR 0045). */
   verdicts: FieldVerdict[]
+  /**
+   * Whether a source off probation witnesses the venue (ADR 0048). A venue only sources on
+   * probation know is kept for operators but neither listed nor given a page.
+   */
+  publishable: boolean
 }
 
 /**
@@ -61,12 +82,29 @@ const maxDate = (dates: Date[]) =>
  */
 export function computeVenueTruth(
   observations: readonly VenueObservation[],
-  state: { phoneUnreachableCount: number; ownerClaimed?: boolean; closureHints?: boolean },
+  state: {
+    phoneUnreachableCount: number
+    ownerClaimed?: boolean
+    closureHints?: boolean
+    sources?: SourceContext
+  },
   now: Date,
   cfg: VenueTruthConfig = DEFAULT_VENUE_TRUTH_CONFIG,
 ): VenueTruth {
+  // Sources on probation (ADR 0048) count only while nothing else knows the venue, and then
+  // the venue is not published and nothing is corroborated.
+  const probation = state.sources?.probationOrigins
+  const onProbation = (o: VenueObservation) =>
+    probation !== undefined && o.origin != null && probation.has(o.origin)
+  const trusted = observations
+    .map((o, i) => ({ ...o, id: o.id ?? `#${i}` }))
+    .filter((o) => !onProbation(o))
+  const publishable = trusted.some((o) => !cfg.nonWitnessSources.includes(o.source))
+  const used = publishable ? trusted : observations
+  const orgs = venueOrganisations(used, state.sources?.organisations)
+
   const groups = new Map<string, VenueObservation[]>()
-  for (const o of observations) {
+  for (const o of used) {
     if (!scoresInTruth(o)) continue
     const key = `${o.field}\u0000${o.factKey}`
     const g = groups.get(key)
@@ -76,7 +114,7 @@ export function computeVenueTruth(
 
   const facts: ComputedFact[] = []
   for (const group of groups.values()) {
-    const score = scoreField(group, now, cfg)
+    const score = scoreField(group, now, cfg, orgs.orgOf)
     if (score) facts.push({ field: group[0]!.field, factKey: group[0]!.factKey, ...score })
   }
   facts.sort((a, b) =>
@@ -90,20 +128,25 @@ export function computeVenueTruth(
   const loc = locationFact?.value as LocationValue | undefined
 
   const lastVerifyingAt = maxDate(
-    observations.filter((o) => isVerifyingSource(cfg, o.source)).map((o) => o.observedAt),
+    used.filter((o) => isVerifyingSource(cfg, o.source)).map((o) => o.observedAt),
   )
   // The judge reading old snapshots is not activity at the venue.
   const lastActivityAt = maxDate(
-    observations.filter((o) => !cfg.nonWitnessSources.includes(o.source)).map((o) => o.observedAt),
+    used.filter((o) => !cfg.nonWitnessSources.includes(o.source)).map((o) => o.observedAt),
   )
-  const verdicts = corroborateVenue(
-    observations.map((o, i) => ({ ...o, id: o.id ?? `#${i}` })),
-    now,
-    { closureFlagged: state.closureHints ?? false },
-    cfg,
-  )
+  const verdicts = publishable
+    ? corroborateVenue(
+        trusted,
+        now,
+        {
+          closureFlagged: state.closureHints ?? false,
+          organisations: state.sources?.organisations,
+        },
+        cfg,
+      )
+    : []
   // Does a verifying source (operator, owner, inquiry...) state the status the fact settled on?
-  const verifyingStatus = observations
+  const verifyingStatus = used
     .filter((o) => o.field === 'status' && isVerifyingSource(cfg, o.source))
     .sort((a, b) => b.observedAt.getTime() - a.observedAt.getTime())[0]
 
@@ -142,5 +185,6 @@ export function computeVenueTruth(
     lastVerifyingAt,
     lastActivityAt,
     verdicts,
+    publishable,
   }
 }

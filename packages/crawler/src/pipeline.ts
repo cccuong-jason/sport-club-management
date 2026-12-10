@@ -709,9 +709,23 @@ export function createPipeline(deps: PipelineDeps) {
     const followUps = [...mapped.followUps, ...(adapter.followUpsAfterExtract?.(doc, mapped) ?? [])]
     const skipped = [...mapped.skipped]
     const kept: VenueCandidate[] = []
+    // Which registry source the page's facts come from (ADR 0048): core keeps sources on
+    // probation out of corroboration and publication by this id. A page fetched from the
+    // frontier comes from the source that found it (an archived page's live refetch is still
+    // the archive's find); a directory listing is that directory's, however it was fetched.
+    const entry = data.frontierId ? await frontier.get(data.frontierId) : null
+    const lineage = entry?.originSourceId ?? data.sourceId ?? run.sourceId
+    const originOf = (c: VenueCandidate) => {
+      if (c.source === 'directory_site' && deps.route) {
+        const r = deps.route(c.sourceRef)
+        if ('sourceId' in r) return r.sourceId
+      }
+      return lineage
+    }
     const area = findArea(deps.areas, run.areaId)
     const province = area?.province ? (findArea(deps.areas, area.province) ?? null) : null
-    for (const candidate of mapped.candidates) {
+    for (const found of mapped.candidates) {
+      const candidate = withOrigin(found, originOf(found))
       let gate = vietnamGate(candidate, scope)
       if (gate.ok && area) gate = areaGate(candidate, area, { province })
       if (!gate.ok) {
@@ -984,3 +998,11 @@ export function createPipeline(deps: PipelineDeps) {
 }
 
 export type Pipeline = ReturnType<typeof createPipeline>
+
+const ORIGIN = /^[a-z][a-z0-9_]{1,40}$/
+
+/** Tags every observation of a candidate with the registry source that produced it. */
+export function withOrigin(candidate: VenueCandidate, origin: string): VenueCandidate {
+  if (!ORIGIN.test(origin)) return candidate
+  return { ...candidate, observations: candidate.observations.map((o) => ({ ...o, origin })) }
+}

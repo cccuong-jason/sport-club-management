@@ -50,6 +50,22 @@ export const CorroborationConfig = z.object({
   /** Evidence entries kept per verdict. */
   maxEvidence: z.number().int().min(1).max(100),
   ruleVersion: z.string().min(1).max(40),
+  /** Sites one organisation runs count as one witness (ADR 0048, organisations.ts). */
+  organisations: z.object({
+    /** Hosts an operator knows one owner runs (WHOIS, about pages); one group per owner. */
+    groups: z
+      .array(
+        z
+          .array(z.string().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/))
+          .min(2)
+          .max(50),
+      )
+      .max(500),
+    /** A site phone is printed for at least this many of the host's venues... */
+    sitePhoneMinVenues: z.number().int().min(2).max(1000),
+    /** ...and at least this share of them. */
+    sitePhoneMinShare: z.number().min(0).max(1),
+  }),
 })
 export type CorroborationConfig = z.infer<typeof CorroborationConfig>
 
@@ -69,5 +85,6 @@ export const DEFAULT_CORROBORATION_CONFIG: CorroborationConfig = {
   minFamilies: 2,
   derivedSources: ['geocoder', 'llm_assessment'],
   maxEvidence: 12,
-  ruleVersion: 'corroboration-v1',
+  ruleVersion: 'corroboration-v2',
+  organisations: { groups: [], sitePhoneMinVenues: 2, sitePhoneMinShare: 0.5 },
 }

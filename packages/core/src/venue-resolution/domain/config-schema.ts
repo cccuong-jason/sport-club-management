@@ -34,6 +34,8 @@ export const MatcherConfigSchema = z
       exactBonus: logOdds,
       containedBonus: logOdds,
       numberConflict: logOdds,
+      // Added with ADR 0048: versions stored before it take the defaults.
+      coarseStrong: z.number().min(0).max(1).default(DEFAULT_MATCHER_CONFIG.name.coarseStrong),
     }),
     phone: z.strictObject({ shared: logOdds, differ: logOdds }),
     website: z.strictObject({ shared: logOdds, differ: logOdds }),
@@ -42,8 +44,16 @@ export const MatcherConfigSchema = z
     pitchTypes: z.strictObject({ disjoint: logOdds, equal: logOdds }),
     ward: z.strictObject({ same: logOdds, different: logOdds }),
     sameSourceFamily: logOdds,
+    pitchCount: z
+      .strictObject({ same: logOdds, different: logOdds })
+      .default(DEFAULT_MATCHER_CONFIG.pitchCount),
     bands: z.strictObject({ autoMerge: logOdds, review: logOdds, ingestHold: logOdds }),
-    vetoes: z.strictObject({ maxAutoMergeDistanceM: metres }),
+    vetoes: z.strictObject({
+      maxAutoMergeDistanceM: metres,
+      requireGeographyOrContact: z
+        .boolean()
+        .default(DEFAULT_MATCHER_CONFIG.vetoes.requireGeographyOrContact),
+    }),
     blocking: z.strictObject({
       cellPrecision: z.int().min(1).max(12),
       coarseCellPrecision: z.int().min(1).max(12),

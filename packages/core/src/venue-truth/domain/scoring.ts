@@ -66,6 +66,7 @@ export function scoreField(
   observations: readonly ScoredObservation[],
   now: Date,
   cfg: VenueTruthConfig = DEFAULT_VENUE_TRUTH_CONFIG,
+  orgOf?: (family: string) => string | null,
 ): FieldScore | null {
   if (observations.length === 0) return null
   const field = observations[0]!.field
@@ -75,7 +76,7 @@ export function scoreField(
   const weights = observations.map((o) => observationWeight(o, now, cfg))
   const nonWitness = new Set<string>(cfg.nonWitnessSources)
 
-  const witnesses: Witness[] = groupIndependent(observations).map((idx) => {
+  const witnesses: Witness[] = groupIndependent(observations, orgOf).map((idx) => {
     const latest = idx.reduce((best, i) => {
       const t = observations[i]!.observedAt.getTime()
       const tb = observations[best]!.observedAt.getTime()

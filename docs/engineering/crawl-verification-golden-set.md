@@ -110,6 +110,27 @@ What this says:
 Recall of corroboration is 0% (no correct value was corroborated). The CI floors are 85% for
 single-source values and for single-source existence.
 
+## Origins, probation and organisations (ADR 0048)
+
+Every observation in the fixture carries the registry source that produced it (`origin`:
+`osm_extract`, `thegioithethao`, `datsan247`, `commoncrawl`). The eval prints two reports:
+
+- **Every source**, with precision per registry source. Leading values by origin: thegioithethao
+  131/131 correct, osm_extract 61/61 (39 unknown, mostly coordinates), commoncrawl 0/37.
+- **Published**: sources below the gate on probation. A registry source with at least
+  `minLabelledForOriginGate` (10) labelled values and precision below `originGatePrecision`
+  (85%) is put on probation in this report, and the test fails unless the registry
+  (`packages/crawler/config/sources.json`) has it on probation too. With Common Crawl on
+  probation, 16 venues only it knows are unpublished (14 labelled not a venue, 2 unclear, none
+  a real venue), and single-source precision of what is published is 192/192 (existence 83/83).
+
+To take a source off probation, label a new sample of its pages (the method above), add it to
+the fixture and change the registry when its precision reaches the gate.
+
+The g001 pair (one company's turf page on two domains, the set's one corroborated venue) is now
+one witness twice over: the pages are on probation, and the mirror rule (same path, shared
+number) joins them as one organisation.
+
 ## The LLM judge
 
 The judge has not been measured on the golden set: there is no LLM key on the development

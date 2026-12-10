@@ -5,6 +5,7 @@ import { rowsOf, withVenueReader } from '../../venue-truth/repository/tx'
 /*
  * Indexing report (ADR 0043): how many venue pages per province are indexable, and why the
  * others are not. Read as scm_app; used by the crawl CLI's --seo dry run and for operators.
+ * Pages of venues that are not publishable (ADR 0048) are not served, so they are not counted.
  */
 
 export type SeoProvinceCounts = {
@@ -44,7 +45,7 @@ export async function getSeoIndexingReport(db: Database): Promise<SeoIndexingRep
           count(p.ward_slug)::int as with_ward,
           count(distinct p.ward_slug)::int as wards
         from venue_pages p join venues v on v.id = p.venue_id
-        where v.merged_into_id is null
+        where v.merged_into_id is null and v.publishable
         group by 1 order by 1`),
     )
     const reasons = rowsOf<{ province: string; reason: string; n: number }>(
@@ -52,7 +53,7 @@ export async function getSeoIndexingReport(db: Database): Promise<SeoIndexingRep
         select coalesce(p.province_id, 'unknown') as province, r.reason, count(*)::int as n
         from venue_pages p join venues v on v.id = p.venue_id,
           unnest(p.noindex_reasons) as r(reason)
-        where v.merged_into_id is null
+        where v.merged_into_id is null and v.publishable
         group by 1, 2 order by 1, 2`),
     )
     // Aggregates without GROUP BY always return one row.
@@ -76,7 +77,7 @@ export async function getSeoIndexingReport(db: Database): Promise<SeoIndexingRep
           count(*) filter (where p.ward_basis = 'boundary')::int as boundary,
           count(*) filter (where p.ward_basis = 'mapping')::int as mapping
         from venue_pages p join venues v on v.id = p.venue_id
-        where v.merged_into_id is null`),
+        where v.merged_into_id is null and v.publishable`),
     )
     const provinces: SeoProvinceCounts[] = rows.map((r) => ({
       provinceId: r.province,

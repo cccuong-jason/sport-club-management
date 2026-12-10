@@ -1,25 +1,43 @@
 {
-  "$comment": "Golden set of crawl-only verification (ADR 0045). Venues sampled (seed 41, stratified by verdict) from a real dry-run crawl; values labelled by reading the stored snapshot texts. Phone numbers are replaced by stable placeholders. Non-ASCII characters are escaped. Method: docs/engineering/crawl-verification-golden-set.md.",
+  "$comment": "Golden set of crawl-only verification (ADR 0045; origins and probation ADR 0048). Venues sampled (seed 41, stratified by verdict) from a real dry-run crawl; values labelled by reading the stored snapshot texts. Phone numbers are replaced by stable placeholders. Non-ASCII characters are escaped. Method: docs/engineering/crawl-verification-golden-set.md.",
   "method": "golden-v1",
   "capturedAt": "2026-12-10T19:27:28.000Z",
   "floors": {
     "singleSourcePrecision": 0.85,
     "singleSourceExistencePrecision": 0.85,
     "corroboratedPrecision": 0.9,
-    "minLabelledForCorroboratedFloor": 20
+    "minLabelledForCorroboratedFloor": 20,
+    "originGatePrecision": 0.85,
+    "minLabelledForOriginGate": 10
   },
   "measured": {
-    "corroboratedPrecision": 0,
-    "corroboratedFacts": 4,
-    "singleSourcePrecision": 0.889,
-    "singleSourceExistencePrecision": 0.912,
+    "probation": ["commoncrawl"],
+    "allSingleSourcePrecision": 0.873,
+    "byOrigin": {
+      "commoncrawl": 0,
+      "thegioithethao": 1,
+      "datsan247": null,
+      "osm_extract": 1
+    },
+    "existenceByOrigin": {
+      "commoncrawl": 0,
+      "thegioithethao": 1,
+      "osm_extract": 1
+    },
+    "unpublished": {
+      "venues": 16,
+      "realVenues": 0,
+      "notVenues": 14
+    },
+    "corroboratedPrecision": null,
+    "corroboratedFacts": 0,
+    "singleSourcePrecision": 1,
+    "singleSourceExistencePrecision": 1,
     "bySource": {
-      "web_page": 0,
       "directory_site": 1,
       "osm": 1
     },
     "existenceBySource": {
-      "web_page": 0,
       "directory_site": 1,
       "osm": 1
     },
@@ -45,7 +63,8 @@
           "sourceRef": "https://bongban.com.vn/tham-san-futsal",
           "observedAt": "2026-11-11T03:54:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "8f4b5246-b869-4033-a0c5-92617c473a55",
@@ -56,7 +75,8 @@
           "sourceRef": "https://bongban.com.vn/tham-san-futsal",
           "observedAt": "2026-11-11T03:54:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "9154013c-e873-4509-afa9-0614ba025dd8",
@@ -67,7 +87,8 @@
           "sourceRef": "https://bongban.com.vn/tham-san-futsal",
           "observedAt": "2026-11-11T03:54:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "bfd1ff13-5333-4aa6-8f1a-a5a08764e467",
@@ -78,7 +99,8 @@
           "sourceRef": "https://bongban.com.vn/tham-san-futsal",
           "observedAt": "2026-11-11T03:54:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "f5ca2fcb-b8fc-407c-81f3-49b81d39ae17",
@@ -89,7 +111,8 @@
           "sourceRef": "https://bongban.com.vn/tham-san-futsal",
           "observedAt": "2026-11-11T03:54:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "32777b1f-ef37-409c-8e69-d8d6968ab88a",
@@ -104,7 +127,8 @@
           "sourceRef": "https://bongro.com.vn/tham-san-futsal",
           "observedAt": "2026-11-13T02:15:29.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "39eb6755-f840-4bb5-a46c-f89e4a42c1a8",
@@ -115,7 +139,8 @@
           "sourceRef": "https://bongro.com.vn/tham-san-futsal",
           "observedAt": "2026-11-13T02:15:29.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "5996a49c-1947-424a-a48c-83f127a084f5",
@@ -126,7 +151,8 @@
           "sourceRef": "https://bongro.com.vn/tham-san-futsal",
           "observedAt": "2026-11-13T02:15:29.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "b8d93c19-39dc-4079-bc0a-967af15757ee",
@@ -137,7 +163,8 @@
           "sourceRef": "https://bongro.com.vn/tham-san-futsal",
           "observedAt": "2026-11-13T02:15:29.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "034ce49c-2bf2-4327-ac1b-3a912650db95",
@@ -152,7 +179,8 @@
           "sourceRef": "https://bongro.com.vn/tham-san-futsal",
           "observedAt": "2026-12-10T19:22:56.320Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "04a20f9c-072e-4055-a6fd-fb382ea603df",
@@ -163,7 +191,8 @@
           "sourceRef": "https://bongro.com.vn/tham-san-futsal",
           "observedAt": "2026-12-10T19:22:56.320Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "1fab5200-6d08-4b4c-9e8c-e6eb353e0b57",
@@ -174,7 +203,8 @@
           "sourceRef": "https://bongro.com.vn/tham-san-futsal",
           "observedAt": "2026-12-10T19:22:56.320Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "2f2ce495-2af1-4710-801b-664466dbdead",
@@ -185,7 +215,8 @@
           "sourceRef": "https://bongro.com.vn/tham-san-futsal",
           "observedAt": "2026-12-10T19:22:56.320Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "a7e13132-6b8d-4125-b813-38b0d8ae77ad",
@@ -196,7 +227,8 @@
           "sourceRef": "https://bongro.com.vn/tham-san-futsal",
           "observedAt": "2026-12-10T19:22:56.320Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -246,7 +278,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-trieu-khuc-f-EmwJh",
           "observedAt": "2026-12-10T19:16:12.031Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "a0d4b4ec-263e-4bb1-b15d-2795390676c3",
@@ -257,7 +290,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-trieu-khuc-f-EmwJh",
           "observedAt": "2026-12-10T19:16:12.031Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "cc4b14ae-262d-4a36-884d-ce0d54be8240",
@@ -274,7 +308,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-trieu-khuc-f-EmwJh",
           "observedAt": "2026-12-10T19:16:12.031Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "e610eaee-e886-43cd-8a76-8511deb0c14b",
@@ -285,7 +320,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-trieu-khuc-f-EmwJh",
           "observedAt": "2026-12-10T19:16:12.031Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -331,7 +367,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-to-5-thi-tran-chi-dong-f-DtSgV",
           "observedAt": "2026-12-10T19:16:36.016Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "62a14e5c-a6bd-4eec-9b67-5afd1dfd864b",
@@ -342,7 +379,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-to-5-thi-tran-chi-dong-f-DtSgV",
           "observedAt": "2026-12-10T19:16:36.016Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "75d141c5-b0d4-43dc-b1e3-df5b64ea2815",
@@ -353,7 +391,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-to-5-thi-tran-chi-dong-f-DtSgV",
           "observedAt": "2026-12-10T19:16:36.016Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "f2596de8-660c-43fe-be56-8588caa74c15",
@@ -370,7 +409,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-to-5-thi-tran-chi-dong-f-DtSgV",
           "observedAt": "2026-12-10T19:16:36.016Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -416,7 +456,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-binh-minh-f-84jz5",
           "observedAt": "2026-12-10T19:13:32.082Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "28c30eb4-a083-436f-b8e9-caa89c99405d",
@@ -433,7 +474,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-binh-minh-f-84jz5",
           "observedAt": "2026-12-10T19:13:32.082Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "ba6b939d-bf1f-4593-88c9-175c6dac53a9",
@@ -444,7 +486,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-binh-minh-f-84jz5",
           "observedAt": "2026-12-10T19:13:32.082Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "f1456749-0d38-40ee-bb84-0f401ea091a5",
@@ -455,7 +498,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-binh-minh-f-84jz5",
           "observedAt": "2026-12-10T19:13:32.082Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -501,7 +545,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-phap-van-f-E0SqT",
           "observedAt": "2026-12-10T19:17:44.014Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "6533405e-65af-42a0-85ae-a0338442d239",
@@ -512,7 +557,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-phap-van-f-E0SqT",
           "observedAt": "2026-12-10T19:17:44.014Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "f5b1df24-2912-4821-8884-184afad2fb58",
@@ -529,7 +575,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-phap-van-f-E0SqT",
           "observedAt": "2026-12-10T19:17:44.014Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "fd9bfc82-f7d5-4bac-a879-450ca16f68ee",
@@ -540,7 +587,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-phap-van-f-E0SqT",
           "observedAt": "2026-12-10T19:17:44.014Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -586,7 +634,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-10-10-f-TUKQP",
           "observedAt": "2026-11-07T04:41:30.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "54f2c9af-6bc4-4cdb-9d6f-6c823e743b97",
@@ -603,7 +652,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-10-10-f-TUKQP",
           "observedAt": "2026-11-07T04:41:30.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "64bb5388-3189-485f-a30c-f025cf10226d",
@@ -614,7 +664,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-10-10-f-TUKQP",
           "observedAt": "2026-11-07T04:41:30.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "97b7732c-c83a-4275-9aa7-e57339125dcf",
@@ -625,7 +676,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-10-10-f-TUKQP",
           "observedAt": "2026-11-07T04:41:30.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -671,7 +723,8 @@
           "sourceRef": "https://thegioithethao.vn/khu-the-thao-van-phu-san-pickleball-x7-san-bong-da-x7-van-phu-f-Jgh1T",
           "observedAt": "2026-12-10T19:12:11.998Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "362d5c00-675d-4fd0-8e4c-3f2360648d90",
@@ -682,7 +735,8 @@
           "sourceRef": "https://thegioithethao.vn/khu-the-thao-van-phu-san-pickleball-x7-san-bong-da-x7-van-phu-f-Jgh1T",
           "observedAt": "2026-12-10T19:12:11.998Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "527eb245-5db4-4bc2-8e8d-a4106b1379a3",
@@ -699,7 +753,8 @@
           "sourceRef": "https://thegioithethao.vn/khu-the-thao-van-phu-san-pickleball-x7-san-bong-da-x7-van-phu-f-Jgh1T",
           "observedAt": "2026-12-10T19:12:11.998Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "a0385d01-93e0-4220-a7df-fe620d964c2d",
@@ -710,7 +765,8 @@
           "sourceRef": "https://thegioithethao.vn/khu-the-thao-van-phu-san-pickleball-x7-san-bong-da-x7-van-phu-f-Jgh1T",
           "observedAt": "2026-12-10T19:12:11.998Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -756,7 +812,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-lien-cap-quoc-te-newton-f-GYjo2",
           "observedAt": "2026-12-10T19:16:08.011Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "0b788ceb-a0ed-49b4-8069-cd171a9c3872",
@@ -767,7 +824,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-lien-cap-quoc-te-newton-f-GYjo2",
           "observedAt": "2026-12-10T19:16:08.011Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "2065af04-ae08-42f2-9c06-a0e01a3d6d98",
@@ -784,7 +842,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-lien-cap-quoc-te-newton-f-GYjo2",
           "observedAt": "2026-12-10T19:16:08.011Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "d0d6a73a-ec08-4271-8829-827f987a23bf",
@@ -795,7 +854,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-lien-cap-quoc-te-newton-f-GYjo2",
           "observedAt": "2026-12-10T19:16:08.011Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -841,7 +901,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-hai-dang-f-REUKb",
           "observedAt": "2026-12-10T19:16:44.114Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "771119a4-e8f4-4b7f-9f10-40d4e452f24d",
@@ -858,7 +919,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-hai-dang-f-REUKb",
           "observedAt": "2026-12-10T19:16:44.114Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "ab61bcd6-775c-4412-9a77-0e3129eb1ffc",
@@ -869,7 +931,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-hai-dang-f-REUKb",
           "observedAt": "2026-12-10T19:16:44.114Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "fbfac303-9460-4bd0-ab7b-50d1e19105ba",
@@ -880,7 +943,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-hai-dang-f-REUKb",
           "observedAt": "2026-12-10T19:16:44.114Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -926,7 +990,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhue-2-f-EikYB",
           "observedAt": "2026-12-10T19:14:11.992Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "5994edcd-cf47-4cd5-af56-adab8f25261c",
@@ -943,7 +1008,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhue-2-f-EikYB",
           "observedAt": "2026-12-10T19:14:11.992Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "d59b9265-aede-4ab0-a04e-5b4c104cb78a",
@@ -954,7 +1020,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhue-2-f-EikYB",
           "observedAt": "2026-12-10T19:14:11.992Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "e2cc5678-5e49-4bc8-b4aa-24c57b50fa5b",
@@ -965,7 +1032,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhue-2-f-EikYB",
           "observedAt": "2026-12-10T19:14:11.992Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -1011,7 +1079,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-xa-ha-mo-f-thCn0",
           "observedAt": "2026-12-10T19:14:45.449Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "85ea0290-256a-4d89-9b1a-ca64e578fd54",
@@ -1028,7 +1097,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-xa-ha-mo-f-thCn0",
           "observedAt": "2026-12-10T19:14:45.449Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "c5a93150-d4e3-4a27-a841-f3f98bd82169",
@@ -1039,7 +1109,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-xa-ha-mo-f-thCn0",
           "observedAt": "2026-12-10T19:14:45.449Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "edd0613b-403a-447a-85dd-ced977d4cecb",
@@ -1050,7 +1121,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-xa-ha-mo-f-thCn0",
           "observedAt": "2026-12-10T19:14:45.449Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -1096,7 +1168,8 @@
           "sourceRef": "https://thegioithethao.vn/san-pickleball-bong-da-dinh-thon-2-f-Sh9eW",
           "observedAt": "2026-12-10T19:12:16.037Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "34fe06bc-9355-4bcc-86a8-12abecf6c4c3",
@@ -1113,7 +1186,8 @@
           "sourceRef": "https://thegioithethao.vn/san-pickleball-bong-da-dinh-thon-2-f-Sh9eW",
           "observedAt": "2026-12-10T19:12:16.037Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "daf90f39-915a-4e02-bcbf-f99ee8fd9724",
@@ -1124,7 +1198,8 @@
           "sourceRef": "https://thegioithethao.vn/san-pickleball-bong-da-dinh-thon-2-f-Sh9eW",
           "observedAt": "2026-12-10T19:12:16.037Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -1170,7 +1245,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-dam-hong-1-f-RYN8r",
           "observedAt": "2026-12-10T19:15:40.009Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "63b85fbe-a923-4d8d-a0d2-9f99cdc81e4d",
@@ -1181,7 +1257,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-dam-hong-1-f-RYN8r",
           "observedAt": "2026-12-10T19:15:40.009Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "88a1ed11-4030-462a-9f4c-f5c83088e36b",
@@ -1192,7 +1269,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-dam-hong-1-f-RYN8r",
           "observedAt": "2026-12-10T19:15:40.009Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "8aeb41a4-4762-43fd-838e-d19010da9528",
@@ -1203,7 +1281,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-dam-hong-1-f-RYN8r",
           "observedAt": "2026-12-10T19:15:40.009Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -1249,7 +1328,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-dam-me-f-57M3k",
           "observedAt": "2026-12-10T19:16:31.972Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "2b074f67-e5fe-401f-992c-d27e0c05423d",
@@ -1260,7 +1340,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-dam-me-f-57M3k",
           "observedAt": "2026-12-10T19:16:31.972Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "71b85948-c348-4bba-a019-c5faa4c92f45",
@@ -1271,7 +1352,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-dam-me-f-57M3k",
           "observedAt": "2026-12-10T19:16:31.972Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "86e1f67b-0c46-475b-9807-816c80aa69ce",
@@ -1288,7 +1370,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-dam-me-f-57M3k",
           "observedAt": "2026-12-10T19:16:31.972Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -1334,7 +1417,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-cao-long-f-V8a0Q",
           "observedAt": "2026-11-07T03:53:58.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "5e39b98e-c4d1-48df-a73a-fb62e06d2ce5",
@@ -1345,7 +1429,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-cao-long-f-V8a0Q",
           "observedAt": "2026-11-07T03:53:58.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "b434bb0a-c4fc-4a0a-a901-40c45e8c4684",
@@ -1356,7 +1441,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-cao-long-f-V8a0Q",
           "observedAt": "2026-11-07T03:53:58.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "c49803c5-a1a3-4f5c-a88e-da1e776ed4f9",
@@ -1373,7 +1459,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-cao-long-f-V8a0Q",
           "observedAt": "2026-11-07T03:53:58.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -1419,7 +1506,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-hung-den-f-nhtuN",
           "observedAt": "2026-11-11T19:45:11.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "0f426e4c-cb34-48f3-b44d-116353426b3e",
@@ -1430,7 +1518,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-hung-den-f-nhtuN",
           "observedAt": "2026-11-11T19:45:11.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "2f3e5b25-6d20-48b2-9424-95d08826ec23",
@@ -1447,7 +1536,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-hung-den-f-nhtuN",
           "observedAt": "2026-11-11T19:45:11.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "88eb0ed6-f061-4dca-9255-a28a19112064",
@@ -1458,7 +1548,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-hung-den-f-nhtuN",
           "observedAt": "2026-11-11T19:45:11.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -1504,7 +1595,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-hong-quang-f-vjObX",
           "observedAt": "2026-12-10T19:11:31.986Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "60638964-2561-484b-ba17-adf544add62d",
@@ -1515,7 +1607,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-hong-quang-f-vjObX",
           "observedAt": "2026-12-10T19:11:31.986Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "9d05a1bd-3937-42cd-910d-8b7447d0210b",
@@ -1532,7 +1625,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-hong-quang-f-vjObX",
           "observedAt": "2026-12-10T19:11:31.986Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "9f8257fa-b93d-439a-8bf5-2ef35f035864",
@@ -1543,7 +1637,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-hong-quang-f-vjObX",
           "observedAt": "2026-12-10T19:11:31.986Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -1589,7 +1684,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-trieu-dong-f-yRESV",
           "observedAt": "2026-12-10T19:15:23.995Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "26d52967-61d9-47b0-9475-b6b7719a5e23",
@@ -1606,7 +1702,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-trieu-dong-f-yRESV",
           "observedAt": "2026-12-10T19:15:23.995Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "28027f74-9256-4519-9fcd-6241e7d71550",
@@ -1617,7 +1714,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-trieu-dong-f-yRESV",
           "observedAt": "2026-12-10T19:15:23.995Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "9a34b979-3f0c-405d-a79c-60353e773f5d",
@@ -1628,7 +1726,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-trieu-dong-f-yRESV",
           "observedAt": "2026-12-10T19:15:23.995Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -1674,7 +1773,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-thang-loi-thuong-tin-hn-f-VYAQw",
           "observedAt": "2026-12-10T19:13:36.047Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "6f755313-a641-4ad7-97c0-c45854bdc134",
@@ -1685,7 +1785,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-thang-loi-thuong-tin-hn-f-VYAQw",
           "observedAt": "2026-12-10T19:13:36.047Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "766202c2-51ad-455d-9158-c4140ed166be",
@@ -1702,7 +1803,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-thang-loi-thuong-tin-hn-f-VYAQw",
           "observedAt": "2026-12-10T19:13:36.047Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "d45f0c6f-7b6c-408b-8994-ba350afe6d70",
@@ -1713,7 +1815,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-thang-loi-thuong-tin-hn-f-VYAQw",
           "observedAt": "2026-12-10T19:13:36.047Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -1759,7 +1862,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-dam-hong-2-f-sOtd8",
           "observedAt": "2026-12-10T19:12:40.079Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "0e441aec-2f1b-44e1-bc7c-6d6ca6cec61b",
@@ -1770,7 +1874,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-dam-hong-2-f-sOtd8",
           "observedAt": "2026-12-10T19:12:40.079Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "68dd0515-2aca-4fba-8ef6-c13ed48ff5d3",
@@ -1781,7 +1886,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-dam-hong-2-f-sOtd8",
           "observedAt": "2026-12-10T19:12:40.079Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "e2260d75-b20b-4d37-bea5-8bf11b68c3ce",
@@ -1798,7 +1904,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-dam-hong-2-f-sOtd8",
           "observedAt": "2026-12-10T19:12:40.079Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -1844,7 +1951,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-nha-van-hoa-thanh-xuan-f-PsuUH",
           "observedAt": "2026-12-10T19:17:04.098Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "548fe6b3-3879-462a-b47c-792d317aba34",
@@ -1855,7 +1963,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-nha-van-hoa-thanh-xuan-f-PsuUH",
           "observedAt": "2026-12-10T19:17:04.098Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "8d167efd-3259-4d19-9abd-caf51b5c8683",
@@ -1866,7 +1975,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-nha-van-hoa-thanh-xuan-f-PsuUH",
           "observedAt": "2026-12-10T19:17:04.098Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "a9127878-3ce7-4a2f-9749-fc0fe2242672",
@@ -1883,7 +1993,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-nha-van-hoa-thanh-xuan-f-PsuUH",
           "observedAt": "2026-12-10T19:17:04.098Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -1929,7 +2040,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-dai-hoc-cong-nghiep-viet-hung-f-qC2wd",
           "observedAt": "2026-12-10T19:16:04.026Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "463cf0d7-b7de-4a7c-9ae6-bcfd6b467066",
@@ -1940,7 +2052,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-dai-hoc-cong-nghiep-viet-hung-f-qC2wd",
           "observedAt": "2026-12-10T19:16:04.026Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "8c8bf1ba-8898-4da7-bd9c-621226ccb7e6",
@@ -1957,7 +2070,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-dai-hoc-cong-nghiep-viet-hung-f-qC2wd",
           "observedAt": "2026-12-10T19:16:04.026Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "b907c577-8883-4c86-bb4c-cb34ca434d04",
@@ -1968,7 +2082,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-dai-hoc-cong-nghiep-viet-hung-f-qC2wd",
           "observedAt": "2026-12-10T19:16:04.026Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -2014,7 +2129,8 @@
           "sourceRef": "https://datsan247.com/chi-tiet/340",
           "observedAt": "2026-12-10T19:19:05.748Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "datsan247"
         },
         {
           "id": "57497637-674f-437e-a96b-e6317ad983d4",
@@ -2025,7 +2141,8 @@
           "sourceRef": "https://datsan247.com/chi-tiet/340",
           "observedAt": "2026-12-10T19:19:05.748Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "datsan247"
         },
         {
           "id": "c6052627-c49a-47a8-bab8-1e23ece5a032",
@@ -2036,7 +2153,8 @@
           "sourceRef": "https://datsan247.com/chi-tiet/340",
           "observedAt": "2026-12-10T19:19:05.748Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "datsan247"
         }
       ],
       "labels": [
@@ -2070,7 +2188,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-viet-uc-f-ctb80",
           "observedAt": "2026-12-10T19:14:52.035Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "24f3f170-b1bb-4e03-a0db-eef8dbea2d36",
@@ -2081,7 +2200,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-viet-uc-f-ctb80",
           "observedAt": "2026-12-10T19:14:52.035Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "3ed46c48-4259-4c3e-b64a-e44eb4944742",
@@ -2098,7 +2218,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-viet-uc-f-ctb80",
           "observedAt": "2026-12-10T19:14:52.035Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "c8b41999-301e-4bba-9144-3771297c0aa1",
@@ -2109,7 +2230,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-viet-uc-f-ctb80",
           "observedAt": "2026-12-10T19:14:52.035Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -2155,7 +2277,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-nha-thi-dau-gia-lam-f-hrvwf",
           "observedAt": "2026-11-07T05:22:52.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "8a122ff5-7b9b-4e32-b02c-70a011d5fa08",
@@ -2172,7 +2295,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-nha-thi-dau-gia-lam-f-hrvwf",
           "observedAt": "2026-11-07T05:22:52.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "e945d120-63d2-4079-be17-097ce1654348",
@@ -2183,7 +2307,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-nha-thi-dau-gia-lam-f-hrvwf",
           "observedAt": "2026-11-07T05:22:52.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "06df62aa-aeb6-4f50-93c0-d246535579a7",
@@ -2194,7 +2319,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-nha-thi-dau-gia-lam-f-hrvwf",
           "observedAt": "2026-12-10T19:12:56.044Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "28877956-a849-408f-ab04-42aeabc021f6",
@@ -2205,7 +2331,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-nha-thi-dau-gia-lam-f-hrvwf",
           "observedAt": "2026-12-10T19:12:56.044Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "32c5adea-a64e-4bf4-a7ef-c770a6cd4750",
@@ -2222,7 +2349,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-nha-thi-dau-gia-lam-f-hrvwf",
           "observedAt": "2026-12-10T19:12:56.044Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "4d37ad69-df5f-4158-9f69-39825a3e1cba",
@@ -2233,7 +2361,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-nha-thi-dau-gia-lam-f-hrvwf",
           "observedAt": "2026-12-10T19:12:56.044Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -2279,7 +2408,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-bkc-linh-duong-f-thVWB",
           "observedAt": "2026-12-10T19:15:59.939Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "89b5bc18-5993-4f4b-a53b-1e04170063f3",
@@ -2290,7 +2420,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-bkc-linh-duong-f-thVWB",
           "observedAt": "2026-12-10T19:15:59.939Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "99db1b2c-f9d1-4ba5-8c35-a5490c79369c",
@@ -2307,7 +2438,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-bkc-linh-duong-f-thVWB",
           "observedAt": "2026-12-10T19:15:59.939Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "d00398d6-6506-4fda-8cb8-b4698d0e713a",
@@ -2318,7 +2450,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-bkc-linh-duong-f-thVWB",
           "observedAt": "2026-12-10T19:15:59.939Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -2364,7 +2497,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-huynh-cung-f-chSDg",
           "observedAt": "2026-12-10T19:15:32.037Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "6627f1a0-80dc-4a08-a064-a22f3cbbc7f7",
@@ -2381,7 +2515,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-huynh-cung-f-chSDg",
           "observedAt": "2026-12-10T19:15:32.037Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "cb3300ee-34ac-45d3-bc6c-dd65f9abdd02",
@@ -2392,7 +2527,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-huynh-cung-f-chSDg",
           "observedAt": "2026-12-10T19:15:32.037Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "df312db1-aa9a-42f7-9169-cbd0092a0a7a",
@@ -2403,7 +2539,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-huynh-cung-f-chSDg",
           "observedAt": "2026-12-10T19:15:32.037Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -2449,7 +2586,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-xphomes-f-mTqlU",
           "observedAt": "2026-12-10T19:13:20.011Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "71925d4e-45d0-4209-a30f-486ea069c6f8",
@@ -2466,7 +2604,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-xphomes-f-mTqlU",
           "observedAt": "2026-12-10T19:13:20.011Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "c0dcd705-23b1-4e52-b938-f0914e60d0ab",
@@ -2477,7 +2616,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-xphomes-f-mTqlU",
           "observedAt": "2026-12-10T19:13:20.011Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "ea8d4593-e6e6-445d-a1bf-48d9cfbe000a",
@@ -2488,7 +2628,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-xphomes-f-mTqlU",
           "observedAt": "2026-12-10T19:13:20.011Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -2534,7 +2675,8 @@
           "sourceRef": "https://thegioithethao.vn/khu-the-thao-hoc-vien-ngan-hang-f-pvxwu",
           "observedAt": "2026-12-10T19:12:24.230Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "3938aa0b-0a04-4e08-98e6-443b8f521f00",
@@ -2545,7 +2687,8 @@
           "sourceRef": "https://thegioithethao.vn/khu-the-thao-hoc-vien-ngan-hang-f-pvxwu",
           "observedAt": "2026-12-10T19:12:24.230Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "51a0339b-b64a-4023-9e93-0593f8e9aa77",
@@ -2562,7 +2705,8 @@
           "sourceRef": "https://thegioithethao.vn/khu-the-thao-hoc-vien-ngan-hang-f-pvxwu",
           "observedAt": "2026-12-10T19:12:24.230Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "71a5eb01-318b-43e0-8c07-4446a2577eb0",
@@ -2573,7 +2717,8 @@
           "sourceRef": "https://thegioithethao.vn/khu-the-thao-hoc-vien-ngan-hang-f-pvxwu",
           "observedAt": "2026-12-10T19:12:24.230Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -2619,7 +2764,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-chinh-nguyen-f-4doWU",
           "observedAt": "2026-12-10T19:11:43.989Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "3e8097bc-2680-492c-a55e-13398fb0279c",
@@ -2630,7 +2776,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-chinh-nguyen-f-4doWU",
           "observedAt": "2026-12-10T19:11:43.989Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "8a900264-91d8-41dd-87b2-d38067f41a65",
@@ -2647,7 +2794,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-chinh-nguyen-f-4doWU",
           "observedAt": "2026-12-10T19:11:43.989Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "b1236c23-4e77-4c37-89a3-319960e254b1",
@@ -2658,7 +2806,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-chinh-nguyen-f-4doWU",
           "observedAt": "2026-12-10T19:11:43.989Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -2704,7 +2853,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-doan-mon-f-9e5H6",
           "observedAt": "2026-12-10T19:13:43.964Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "13772d4d-f7d3-4289-a970-d3b519283d60",
@@ -2715,7 +2865,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-doan-mon-f-9e5H6",
           "observedAt": "2026-12-10T19:13:43.964Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "59c9c0ea-1112-460d-9cab-8925452ff3e6",
@@ -2732,7 +2883,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-doan-mon-f-9e5H6",
           "observedAt": "2026-12-10T19:13:43.964Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "cc61f2b6-7ddd-4dbc-a9d9-e6fc0eacaa54",
@@ -2743,7 +2895,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-doan-mon-f-9e5H6",
           "observedAt": "2026-12-10T19:13:43.964Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -2789,7 +2942,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-hoc-vien-bao-chi-tuyen-truyen-f-mVbEP",
           "observedAt": "2026-12-10T19:17:15.996Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "798b52c1-b3c7-420f-8cc1-29fbb76cabc6",
@@ -2806,7 +2960,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-hoc-vien-bao-chi-tuyen-truyen-f-mVbEP",
           "observedAt": "2026-12-10T19:17:15.996Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "7ad6ae6f-0a36-4232-b9ce-51d9e1e3c2a5",
@@ -2817,7 +2972,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-hoc-vien-bao-chi-tuyen-truyen-f-mVbEP",
           "observedAt": "2026-12-10T19:17:15.996Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "9df5acea-4a35-43aa-bd42-2de78cca968e",
@@ -2828,7 +2984,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-hoc-vien-bao-chi-tuyen-truyen-f-mVbEP",
           "observedAt": "2026-12-10T19:17:15.996Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -2874,7 +3031,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-cienco-f-Bw6WT",
           "observedAt": "2026-12-10T19:17:08.009Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "4a84bb1e-d201-4ea4-b9dd-ed705aaaf6e5",
@@ -2891,7 +3049,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-cienco-f-Bw6WT",
           "observedAt": "2026-12-10T19:17:08.009Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "9056cd9a-b862-4243-9720-cdfccc772ceb",
@@ -2902,7 +3061,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-cienco-f-Bw6WT",
           "observedAt": "2026-12-10T19:17:08.009Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "b623ae4d-6c56-41a2-bf74-a26612740851",
@@ -2913,7 +3073,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-cienco-f-Bw6WT",
           "observedAt": "2026-12-10T19:17:08.009Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -2959,7 +3120,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-hoc-vien-tai-chinh-f-tfhIa",
           "observedAt": "2026-12-10T19:16:40.098Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "5c1988d1-9b0c-4cd9-8495-16f63d39b8e4",
@@ -2976,7 +3138,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-hoc-vien-tai-chinh-f-tfhIa",
           "observedAt": "2026-12-10T19:16:40.098Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "74e001a7-887e-477f-a21c-c02c7ef3ff65",
@@ -2987,7 +3150,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-hoc-vien-tai-chinh-f-tfhIa",
           "observedAt": "2026-12-10T19:16:40.098Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "a7123a8d-8b2e-488b-94e2-c8417f02280e",
@@ -2998,7 +3162,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-hoc-vien-tai-chinh-f-tfhIa",
           "observedAt": "2026-12-10T19:16:40.098Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -3044,7 +3209,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-yen-xa-f-1uzd4",
           "observedAt": "2026-12-10T19:12:00.562Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "054afdee-55d8-49ed-bdb1-9b6e421acbf3",
@@ -3055,7 +3221,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-yen-xa-f-1uzd4",
           "observedAt": "2026-12-10T19:12:00.562Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "50fc40ed-5e5c-47cc-aeca-69079d1144d3",
@@ -3072,7 +3239,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-yen-xa-f-1uzd4",
           "observedAt": "2026-12-10T19:12:00.562Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "f2adf085-625a-42b6-bb8b-81e1d49a280f",
@@ -3083,7 +3251,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-yen-xa-f-1uzd4",
           "observedAt": "2026-12-10T19:12:00.562Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -3129,7 +3298,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-minh-duc-hoang-mai-f-2CYOe",
           "observedAt": "2026-12-10T19:17:40.033Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "101c9566-231f-4330-8e1d-82a17ba4aedc",
@@ -3140,7 +3310,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-minh-duc-hoang-mai-f-2CYOe",
           "observedAt": "2026-12-10T19:17:40.033Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "997bf29d-e0bd-4da9-8f26-9c845ce76a14",
@@ -3157,7 +3328,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-minh-duc-hoang-mai-f-2CYOe",
           "observedAt": "2026-12-10T19:17:40.033Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "a4d7c52c-2cd7-40f1-b342-4a63f5ef9625",
@@ -3168,7 +3340,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-minh-duc-hoang-mai-f-2CYOe",
           "observedAt": "2026-12-10T19:17:40.033Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -3214,7 +3387,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-thuy-huong-f-Y1iCM",
           "observedAt": "2026-11-09T15:16:24.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "2ed61985-cfed-4071-83c4-6a72e7188099",
@@ -3231,7 +3405,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-thuy-huong-f-Y1iCM",
           "observedAt": "2026-11-09T15:16:24.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "4e09abbc-125b-4aad-82cc-fe3be23dd925",
@@ -3242,7 +3417,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-thuy-huong-f-Y1iCM",
           "observedAt": "2026-11-09T15:16:24.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "8b2a2812-7a0b-48d7-ac83-1e522750d441",
@@ -3253,7 +3429,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-co-nhan-tao-thuy-huong-f-Y1iCM",
           "observedAt": "2026-11-09T15:16:24.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -3299,7 +3476,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-mini-quoc-tuan-f-j79Cz",
           "observedAt": "2026-12-10T19:14:56.047Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "52b7bd2c-cbee-4894-9238-065b330171f1",
@@ -3310,7 +3488,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-mini-quoc-tuan-f-j79Cz",
           "observedAt": "2026-12-10T19:14:56.047Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "624be8d1-530b-41e1-bf43-7073374cd226",
@@ -3321,7 +3500,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-mini-quoc-tuan-f-j79Cz",
           "observedAt": "2026-12-10T19:14:56.047Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "be41dccf-7d71-4bc4-ac13-00ae4804b225",
@@ -3338,7 +3518,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-mini-quoc-tuan-f-j79Cz",
           "observedAt": "2026-12-10T19:14:56.047Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -3384,7 +3565,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-tung-lam-f-ZDEl9",
           "observedAt": "2026-12-10T19:14:00.012Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "174fccd0-cfdf-4e9c-9ef6-9f159a9be8ed",
@@ -3395,7 +3577,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-tung-lam-f-ZDEl9",
           "observedAt": "2026-12-10T19:14:00.012Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "7ab472eb-8b7a-482f-af03-69faa542e015",
@@ -3406,7 +3589,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-tung-lam-f-ZDEl9",
           "observedAt": "2026-12-10T19:14:00.012Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "9a94abc1-18e1-4303-abe9-241c80cacd1f",
@@ -3423,7 +3607,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-tung-lam-f-ZDEl9",
           "observedAt": "2026-12-10T19:14:00.012Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -3469,7 +3654,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-htc-f-zdvW1",
           "observedAt": "2026-12-10T19:12:53.033Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "16dbb3f1-349e-4e27-a37a-40f2b6d5786c",
@@ -3480,7 +3666,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-htc-f-zdvW1",
           "observedAt": "2026-12-10T19:12:53.033Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "32932b7f-e15b-41f2-8abb-6c3833681d90",
@@ -3497,7 +3684,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-htc-f-zdvW1",
           "observedAt": "2026-12-10T19:12:53.033Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "ad18c25f-38fc-4720-aaa0-d66a88eb595d",
@@ -3508,7 +3696,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-da-htc-f-zdvW1",
           "observedAt": "2026-12-10T19:12:53.033Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -3554,7 +3743,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-thanh-tri-f-vb1fz",
           "observedAt": "2026-11-11T19:43:02.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "5898b509-20c7-4eb2-b586-a511225ddeb5",
@@ -3571,7 +3761,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-thanh-tri-f-vb1fz",
           "observedAt": "2026-11-11T19:43:02.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "75936722-b23a-48d1-b255-d3b83d1e681d",
@@ -3582,7 +3773,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-thanh-tri-f-vb1fz",
           "observedAt": "2026-11-11T19:43:02.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "a005d328-d75d-44fe-b593-0b1df4c24501",
@@ -3593,7 +3785,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-thanh-tri-f-vb1fz",
           "observedAt": "2026-11-11T19:43:02.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -3639,7 +3832,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-song-phuong-f-l3IM6",
           "observedAt": "2026-12-10T19:14:24.029Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "250261be-b34c-41af-849c-60fa94259507",
@@ -3650,7 +3844,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-song-phuong-f-l3IM6",
           "observedAt": "2026-12-10T19:14:24.029Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "4f8eb5cc-a3dc-495e-97cd-84fc0a970eb8",
@@ -3661,7 +3856,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-song-phuong-f-l3IM6",
           "observedAt": "2026-12-10T19:14:24.029Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "9f5d9900-d13c-4639-b935-bb2fd928f891",
@@ -3678,7 +3874,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-song-phuong-f-l3IM6",
           "observedAt": "2026-12-10T19:14:24.029Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -3724,7 +3921,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-thpt-ly-thai-to-f-q6zyI",
           "observedAt": "2026-12-10T19:15:36.054Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "0b69aa58-22f5-4e01-8890-8cada14321dc",
@@ -3741,7 +3939,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-thpt-ly-thai-to-f-q6zyI",
           "observedAt": "2026-12-10T19:15:36.054Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "10df91f8-1e15-4dd4-8cc5-f3cc03664737",
@@ -3752,7 +3951,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-thpt-ly-thai-to-f-q6zyI",
           "observedAt": "2026-12-10T19:15:36.054Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "db63fb28-a2a6-49d3-8956-d8b21888bd4d",
@@ -3763,7 +3963,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-truong-thpt-ly-thai-to-f-q6zyI",
           "observedAt": "2026-12-10T19:15:36.054Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -3809,7 +4010,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-tan-hoi-f-29Y1i",
           "observedAt": "2026-12-10T19:11:36.232Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "7b64db0c-cd94-4fc1-9e51-09e602d4e162",
@@ -3826,7 +4028,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-tan-hoi-f-29Y1i",
           "observedAt": "2026-12-10T19:11:36.232Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "8343f4fa-40b9-4c3d-844a-f3be438c37c6",
@@ -3837,7 +4040,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-tan-hoi-f-29Y1i",
           "observedAt": "2026-12-10T19:11:36.232Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "c16c2ef5-4ddf-4c07-b90c-9660b7474192",
@@ -3848,7 +4052,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-tan-hoi-f-29Y1i",
           "observedAt": "2026-12-10T19:11:36.232Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -3894,7 +4099,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-mini-quang-phu-cau-f-87fTR",
           "observedAt": "2026-12-10T19:14:16.010Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "48b3717f-045c-4c2c-bce1-6c20161e3492",
@@ -3905,7 +4111,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-mini-quang-phu-cau-f-87fTR",
           "observedAt": "2026-12-10T19:14:16.010Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "4d99cc76-2852-4986-b3fd-88e4b2320d0e",
@@ -3922,7 +4129,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-mini-quang-phu-cau-f-87fTR",
           "observedAt": "2026-12-10T19:14:16.010Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "f9b1e7f9-9294-435a-aeba-1d527c75b9aa",
@@ -3933,7 +4141,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-mini-quang-phu-cau-f-87fTR",
           "observedAt": "2026-12-10T19:14:16.010Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -3985,7 +4194,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-di-nau-f-m9R32",
           "observedAt": "2026-12-10T19:13:04.094Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "1e7047d1-a4af-4287-8f8d-b6d9b27685ea",
@@ -3996,7 +4206,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-di-nau-f-m9R32",
           "observedAt": "2026-12-10T19:13:04.094Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "aa75ffc4-6ad2-426d-8395-a664ac99307c",
@@ -4007,7 +4218,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-di-nau-f-m9R32",
           "observedAt": "2026-12-10T19:13:04.094Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         },
         {
           "id": "e2ad9793-f93c-4bc9-87c7-098a1e54b625",
@@ -4018,7 +4230,8 @@
           "sourceRef": "https://thegioithethao.vn/san-bong-di-nau-f-m9R32",
           "observedAt": "2026-12-10T19:13:04.094Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "thegioithethao"
         }
       ],
       "labels": [
@@ -4064,7 +4277,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khoi-dong-du-an-xay-dung-san-bong-cho-cac-truong-tieu-hoc-tren-toan-63.html",
           "observedAt": "2026-11-10T15:24:03.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "52e66dd3-b402-48f0-9757-11b0b951d4fb",
@@ -4075,7 +4289,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khoi-dong-du-an-xay-dung-san-bong-cho-cac-truong-tieu-hoc-tren-toan-63.html",
           "observedAt": "2026-11-10T15:24:03.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "533c7f03-6e56-43fd-b2fd-1744bd4baf94",
@@ -4086,7 +4301,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khoi-dong-du-an-xay-dung-san-bong-cho-cac-truong-tieu-hoc-tren-toan-63.html",
           "observedAt": "2026-11-10T15:24:03.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "ed3c666f-f381-418d-8668-a78d6b515a15",
@@ -4097,7 +4313,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khoi-dong-du-an-xay-dung-san-bong-cho-cac-truong-tieu-hoc-tren-toan-63.html",
           "observedAt": "2026-11-10T15:24:03.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "2390513b-beb4-4f95-9eb2-de0cd41ff7bb",
@@ -4108,7 +4325,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khoi-dong-du-an-xay-dung-san-bong-cho-cac-truong-tieu-hoc-tren-toan-63.html",
           "observedAt": "2026-12-10T19:23:10.094Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "62fa1ce0-8058-426b-bc6d-75cb15557f3b",
@@ -4119,7 +4337,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khoi-dong-du-an-xay-dung-san-bong-cho-cac-truong-tieu-hoc-tren-toan-63.html",
           "observedAt": "2026-12-10T19:23:10.094Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "a5d07e8a-fb06-49cb-8868-d423ffb2d657",
@@ -4130,7 +4349,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khoi-dong-du-an-xay-dung-san-bong-cho-cac-truong-tieu-hoc-tren-toan-63.html",
           "observedAt": "2026-12-10T19:23:10.094Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "d24a8258-16df-4d11-b9cd-d932ca6bf442",
@@ -4141,7 +4361,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khoi-dong-du-an-xay-dung-san-bong-cho-cac-truong-tieu-hoc-tren-toan-63.html",
           "observedAt": "2026-12-10T19:23:10.094Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -4187,7 +4408,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/le-ban-giao-san-bong-da-mini-tai-truong-tieu-hoc-nam-cat-va-truong-71.html",
           "observedAt": "2026-11-10T15:17:43.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "255292cb-4298-4f12-ad6d-f2ac0cbf7dc4",
@@ -4198,7 +4420,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/le-ban-giao-san-bong-da-mini-tai-truong-tieu-hoc-nam-cat-va-truong-71.html",
           "observedAt": "2026-11-10T15:17:43.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "46048f35-85b4-4956-b213-506066c020bf",
@@ -4209,7 +4432,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/le-ban-giao-san-bong-da-mini-tai-truong-tieu-hoc-nam-cat-va-truong-71.html",
           "observedAt": "2026-11-10T15:17:43.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "99985262-4333-4faa-8d2f-311c0425a433",
@@ -4220,7 +4444,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/le-ban-giao-san-bong-da-mini-tai-truong-tieu-hoc-nam-cat-va-truong-71.html",
           "observedAt": "2026-11-10T15:17:43.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "bcc14aac-43da-40f5-bd28-a901764c015e",
@@ -4231,7 +4456,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/le-ban-giao-san-bong-da-mini-tai-truong-tieu-hoc-nam-cat-va-truong-71.html",
           "observedAt": "2026-11-10T15:17:43.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "34f9b949-2226-4710-a238-f7de490ae88b",
@@ -4242,7 +4468,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/le-ban-giao-san-bong-da-mini-tai-truong-tieu-hoc-nam-cat-va-truong-71.html",
           "observedAt": "2026-12-10T19:23:12.067Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "82a1e3ed-e415-4943-a26e-cdacbf289bc5",
@@ -4253,7 +4480,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/le-ban-giao-san-bong-da-mini-tai-truong-tieu-hoc-nam-cat-va-truong-71.html",
           "observedAt": "2026-12-10T19:23:12.067Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "8f362067-c637-41e0-9f60-a624e93d93d2",
@@ -4264,7 +4492,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/le-ban-giao-san-bong-da-mini-tai-truong-tieu-hoc-nam-cat-va-truong-71.html",
           "observedAt": "2026-12-10T19:23:12.067Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "98304cf0-f8da-4521-bdf1-6e79a6812c72",
@@ -4275,7 +4504,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/le-ban-giao-san-bong-da-mini-tai-truong-tieu-hoc-nam-cat-va-truong-71.html",
           "observedAt": "2026-12-10T19:23:12.067Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "bccb38f3-cc80-4056-b590-3746fcdcf567",
@@ -4286,7 +4516,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/le-ban-giao-san-bong-da-mini-tai-truong-tieu-hoc-nam-cat-va-truong-71.html",
           "observedAt": "2026-12-10T19:23:12.067Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -4338,7 +4569,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/tiep-tuc-trien-khai-du-an-xay-dung-san-bong-da-cho-truong-hoc-nam-116.html",
           "observedAt": "2026-11-10T15:52:25.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "8c7e34b8-bfbf-43a2-baf0-83cd4fc8da96",
@@ -4349,7 +4581,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/tiep-tuc-trien-khai-du-an-xay-dung-san-bong-da-cho-truong-hoc-nam-116.html",
           "observedAt": "2026-11-10T15:52:25.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "c122fcf3-3a7d-45b4-871f-99b084ee7019",
@@ -4360,7 +4593,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/tiep-tuc-trien-khai-du-an-xay-dung-san-bong-da-cho-truong-hoc-nam-116.html",
           "observedAt": "2026-11-10T15:52:25.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "cad01669-05c2-4958-a7af-ffbdb809d643",
@@ -4371,7 +4605,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/tiep-tuc-trien-khai-du-an-xay-dung-san-bong-da-cho-truong-hoc-nam-116.html",
           "observedAt": "2026-11-10T15:52:25.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "f8289294-8b61-4e35-82c7-9c66e664cd93",
@@ -4382,7 +4617,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/tiep-tuc-trien-khai-du-an-xay-dung-san-bong-da-cho-truong-hoc-nam-116.html",
           "observedAt": "2026-11-10T15:52:25.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -4428,7 +4664,8 @@
           "sourceRef": "https://bvnghean.vn/hoat-dong-san-co-nhan-tao-bv/",
           "observedAt": "2026-11-15T06:24:01.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "94274305-edc1-4b64-bbee-aa199db86df9",
@@ -4439,7 +4676,8 @@
           "sourceRef": "https://bvnghean.vn/hoat-dong-san-co-nhan-tao-bv/",
           "observedAt": "2026-11-15T06:24:01.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "ad79cff8-4d12-464c-ae73-af5e562eb02c",
@@ -4450,7 +4688,8 @@
           "sourceRef": "https://bvnghean.vn/hoat-dong-san-co-nhan-tao-bv/",
           "observedAt": "2026-11-15T06:24:01.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "e2002441-e047-4c95-819f-9d23422cba97",
@@ -4461,7 +4700,8 @@
           "sourceRef": "https://bvnghean.vn/hoat-dong-san-co-nhan-tao-bv/",
           "observedAt": "2026-11-15T06:24:01.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "53e469ee-4cd1-4151-be01-5e41c29d2e10",
@@ -4472,7 +4712,8 @@
           "sourceRef": "https://bvnghean.vn/hoat-dong-san-co-nhan-tao-bv/",
           "observedAt": "2026-12-10T19:22:07.310Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "d1f0da74-0133-4beb-9de9-c95b8e877ff2",
@@ -4483,7 +4724,8 @@
           "sourceRef": "https://bvnghean.vn/hoat-dong-san-co-nhan-tao-bv/",
           "observedAt": "2026-12-10T19:22:07.310Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "dcbdadfc-dfaa-4375-8b8b-c1e1fd9a5587",
@@ -4494,7 +4736,8 @@
           "sourceRef": "https://bvnghean.vn/hoat-dong-san-co-nhan-tao-bv/",
           "observedAt": "2026-12-10T19:22:07.310Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -4540,7 +4783,8 @@
           "sourceRef": "https://ansontennis.com.vn/san-co-nhan-tao/103-p132.aspx",
           "observedAt": "2026-11-10T12:11:57.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -4568,7 +4812,8 @@
           "sourceRef": "https://www.adidas.com.vn/vi/tre_em-san_co_nhan_tao_turf-bong_da",
           "observedAt": "2026-11-18T11:10:22.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -4596,7 +4841,8 @@
           "sourceRef": "https://bongdadoisong.vn/afc-chinh-thuc-khai-tu-san-co-nhan-tao-a18240.html",
           "observedAt": "2025-06-13T18:03:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "ae5e2807-4a96-401e-baa5-1ddf9ff59861",
@@ -4607,7 +4853,8 @@
           "sourceRef": "https://bongdadoisong.vn/afc-chinh-thuc-khai-tu-san-co-nhan-tao-a18240.html",
           "observedAt": "2025-06-13T18:03:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "ba86d854-4ce2-4d1f-8181-afa9c1b0d116",
@@ -4618,7 +4865,8 @@
           "sourceRef": "https://bongdadoisong.vn/afc-chinh-thuc-khai-tu-san-co-nhan-tao-a18240.html",
           "observedAt": "2025-06-13T18:03:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "d7d4aa7f-059d-4e5b-aefe-86f8298696ce",
@@ -4629,7 +4877,8 @@
           "sourceRef": "https://bongdadoisong.vn/afc-chinh-thuc-khai-tu-san-co-nhan-tao-a18240.html",
           "observedAt": "2025-06-13T18:03:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "ea872841-4961-4939-bc2f-a88b253c2cb3",
@@ -4640,7 +4889,8 @@
           "sourceRef": "https://bongdadoisong.vn/afc-chinh-thuc-khai-tu-san-co-nhan-tao-a18240.html",
           "observedAt": "2025-06-13T18:03:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "f28da860-d91d-4227-874e-7691edb40a71",
@@ -4651,7 +4901,8 @@
           "sourceRef": "https://bongdadoisong.vn/afc-chinh-thuc-khai-tu-san-co-nhan-tao-a18240.html",
           "observedAt": "2025-06-13T18:03:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -4703,7 +4954,8 @@
           "sourceRef": "https://www.adidas.com.vn/vi/san_co_nhan_tao_turf-predator-laces",
           "observedAt": "2026-11-12T09:53:57.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -4731,7 +4983,8 @@
           "sourceRef": "https://ccgrass.com.vn/tham-co-the-thao/co-nhan-tao-san-bong/over-400-fifa-certified-fields/",
           "observedAt": "2025-10-11T02:44:54.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "101fecb8-938d-4d29-9f7a-161f8c6048f0",
@@ -4742,7 +4995,8 @@
           "sourceRef": "https://ccgrass.com.vn/tham-co-the-thao/co-nhan-tao-san-bong/over-400-fifa-certified-fields/",
           "observedAt": "2025-10-11T02:44:54.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -4776,7 +5030,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khao-sat-50-san-bong-giai-doan-2023-2028-115.html",
           "observedAt": "2026-11-10T15:21:04.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "07eae1c9-475f-480a-a467-f1028b4c2f50",
@@ -4787,7 +5042,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khao-sat-50-san-bong-giai-doan-2023-2028-115.html",
           "observedAt": "2026-11-10T15:21:04.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "b4e16fd3-574f-4f30-a40a-909a65ea5dcd",
@@ -4798,7 +5054,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khao-sat-50-san-bong-giai-doan-2023-2028-115.html",
           "observedAt": "2026-11-10T15:21:04.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "c2597922-a0e1-4ae2-a5f5-3022be252a2b",
@@ -4809,7 +5066,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khao-sat-50-san-bong-giai-doan-2023-2028-115.html",
           "observedAt": "2026-11-10T15:21:04.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "ea819c75-da7a-481d-82c2-967673db25af",
@@ -4820,7 +5078,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khao-sat-50-san-bong-giai-doan-2023-2028-115.html",
           "observedAt": "2026-11-10T15:21:04.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "1db567a3-cd4e-4a6b-b415-7c581e83f0dd",
@@ -4831,7 +5090,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khao-sat-50-san-bong-giai-doan-2023-2028-115.html",
           "observedAt": "2026-12-10T19:23:02.049Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "3209b9c0-9fda-48da-853b-cf5a27002b5a",
@@ -4842,7 +5102,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khao-sat-50-san-bong-giai-doan-2023-2028-115.html",
           "observedAt": "2026-12-10T19:23:02.049Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "936513a4-ad04-4c78-9048-78147ef8e4f8",
@@ -4853,7 +5114,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khao-sat-50-san-bong-giai-doan-2023-2028-115.html",
           "observedAt": "2026-12-10T19:23:02.049Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "9d6fd6e6-d34e-4df7-8b8d-2fbfbc655260",
@@ -4864,7 +5126,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khao-sat-50-san-bong-giai-doan-2023-2028-115.html",
           "observedAt": "2026-12-10T19:23:02.049Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "e939c937-885f-4074-8173-8e304d7fc07c",
@@ -4875,7 +5138,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khao-sat-50-san-bong-giai-doan-2023-2028-115.html",
           "observedAt": "2026-12-10T19:23:02.049Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "fc4f7716-baf0-4419-b08d-64244ea65d88",
@@ -4886,7 +5150,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/khao-sat-50-san-bong-giai-doan-2023-2028-115.html",
           "observedAt": "2026-12-10T19:23:02.049Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -4938,7 +5203,8 @@
           "sourceRef": "https://bongda24h.vn/hau-truong/san-bong-doc-nhat-vo-nhi-voi-tau-hoa-chay-doc-duong-bien-188-248002-amp.html",
           "observedAt": "2020-03-17T04:46:42.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "5b7bd21e-6de2-4cbc-bd1a-05ac0a5cee4a",
@@ -4949,7 +5215,8 @@
           "sourceRef": "https://bongda24h.vn/hau-truong/san-bong-doc-nhat-vo-nhi-voi-tau-hoa-chay-doc-duong-bien-188-248002-amp.html",
           "observedAt": "2020-03-17T04:46:42.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "5c52f20c-2ccb-4ab7-ae0a-4ff51f227699",
@@ -4960,7 +5227,8 @@
           "sourceRef": "https://bongda24h.vn/hau-truong/san-bong-doc-nhat-vo-nhi-voi-tau-hoa-chay-doc-duong-bien-188-248002-amp.html",
           "observedAt": "2020-03-17T04:46:42.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "f705a111-8fa5-48a9-a538-5b4e98556bf2",
@@ -4971,7 +5239,8 @@
           "sourceRef": "https://bongda24h.vn/hau-truong/san-bong-doc-nhat-vo-nhi-voi-tau-hoa-chay-doc-duong-bien-188-248002-amp.html",
           "observedAt": "2020-03-17T04:46:42.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "4baa297a-5001-4351-8e96-ae227f4b9a91",
@@ -4982,7 +5251,8 @@
           "sourceRef": "https://bongda24h.vn/nhan-vat/fede-valverde-chay-tu-nhung-san-bong-day-soi-va-chay-den-dinh-cao-389-282046.html",
           "observedAt": "2021-04-16T11:01:09.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "53f10f02-3134-4908-8dd3-81744eece22d",
@@ -4993,7 +5263,8 @@
           "sourceRef": "https://bongda24h.vn/nhan-vat/fede-valverde-chay-tu-nhung-san-bong-day-soi-va-chay-den-dinh-cao-389-282046.html",
           "observedAt": "2021-04-16T11:01:09.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "59c812e8-9725-4766-8f19-aed066d6dc0a",
@@ -5004,7 +5275,8 @@
           "sourceRef": "https://bongda24h.vn/nhan-vat/fede-valverde-chay-tu-nhung-san-bong-day-soi-va-chay-den-dinh-cao-389-282046.html",
           "observedAt": "2021-04-16T11:01:09.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "8a54d4af-c64b-4945-aca6-b4133cdf92f8",
@@ -5015,7 +5287,8 @@
           "sourceRef": "https://bongda24h.vn/nhan-vat/fede-valverde-chay-tu-nhung-san-bong-day-soi-va-chay-den-dinh-cao-389-282046.html",
           "observedAt": "2021-04-16T11:01:09.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -5061,7 +5334,8 @@
           "sourceRef": "https://afamily.vn/vo-quang-hai-doi-mood-chong-mat-len-san-bong-la-me-bim-gian-di-len-do-tiec-tung-lai-sang-chanh-het-nac-20250830154323807.chn",
           "observedAt": "2025-08-30T23:00:00.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "a305fab5-88ac-4b30-a6e2-8f18e49967b9",
@@ -5072,7 +5346,8 @@
           "sourceRef": "https://afamily.vn/vo-quang-hai-doi-mood-chong-mat-len-san-bong-la-me-bim-gian-di-len-do-tiec-tung-lai-sang-chanh-het-nac-20250830154323807.chn",
           "observedAt": "2025-08-30T23:00:00.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "add83770-5ed3-40e4-92e2-deedb6d6a1d0",
@@ -5083,7 +5358,8 @@
           "sourceRef": "https://afamily.vn/vo-quang-hai-doi-mood-chong-mat-len-san-bong-la-me-bim-gian-di-len-do-tiec-tung-lai-sang-chanh-het-nac-20250830154323807.chn",
           "observedAt": "2025-08-30T23:00:00.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "af741910-c8e6-4825-9831-25ddbf60d35a",
@@ -5094,7 +5370,8 @@
           "sourceRef": "https://afamily.vn/vo-quang-hai-doi-mood-chong-mat-len-san-bong-la-me-bim-gian-di-len-do-tiec-tung-lai-sang-chanh-het-nac-20250830154323807.chn",
           "observedAt": "2025-08-30T23:00:00.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -5140,7 +5417,8 @@
           "sourceRef": "https://phui.bongdaplus.vn/tim-hieu-ve-cac-vi-tri-tren-san-futsal-p5002.html",
           "observedAt": "2026-11-09T03:07:36.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "8619a316-50ba-4439-93f6-a9eeba632797",
@@ -5151,7 +5429,8 @@
           "sourceRef": "https://phui.bongdaplus.vn/tim-hieu-ve-cac-vi-tri-tren-san-futsal-p5002.html",
           "observedAt": "2026-11-09T03:07:36.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "99dab30a-b806-42eb-94d9-5592954ee3ac",
@@ -5162,7 +5441,8 @@
           "sourceRef": "https://phui.bongdaplus.vn/tim-hieu-ve-cac-vi-tri-tren-san-futsal-p5002.html",
           "observedAt": "2026-11-09T03:07:36.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "e51258b8-c0e6-47a2-b120-ae638d4a60e1",
@@ -5173,7 +5453,8 @@
           "sourceRef": "https://phui.bongdaplus.vn/tim-hieu-ve-cac-vi-tri-tren-san-futsal-p5002.html",
           "observedAt": "2026-11-09T03:07:36.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "7efd4b71-2989-47b9-964f-3866f3ac8dc5",
@@ -5184,7 +5465,8 @@
           "sourceRef": "https://phui.bongdaplus.vn/tim-hieu-ve-cac-vi-tri-tren-san-futsal-p5002.html",
           "observedAt": "2026-12-10T19:22:04.594Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "96b5d628-d3d8-4946-9229-e896b94def57",
@@ -5195,7 +5477,8 @@
           "sourceRef": "https://phui.bongdaplus.vn/tim-hieu-ve-cac-vi-tri-tren-san-futsal-p5002.html",
           "observedAt": "2026-12-10T19:22:04.594Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "e54964de-ac1e-498b-9a3e-3bb92765aefb",
@@ -5206,7 +5489,8 @@
           "sourceRef": "https://phui.bongdaplus.vn/tim-hieu-ve-cac-vi-tri-tren-san-futsal-p5002.html",
           "observedAt": "2026-12-10T19:22:04.594Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "eed14c5d-a89c-4b04-92be-b3a884a2228d",
@@ -5217,7 +5501,8 @@
           "sourceRef": "https://phui.bongdaplus.vn/tim-hieu-ve-cac-vi-tri-tren-san-futsal-p5002.html",
           "observedAt": "2026-12-10T19:22:04.594Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -5263,7 +5548,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/pages/p-2.html",
           "observedAt": "2026-11-10T14:51:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "9ee5a749-1046-492b-8a8d-f59a7dc1301d",
@@ -5274,7 +5560,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/pages/p-2.html",
           "observedAt": "2026-11-10T14:51:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "226981b5-05cf-4b5d-bfe4-7be0ae7dd907",
@@ -5285,7 +5572,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/du-an-xay-dung-san-bong-da-mini-trong-truong-hoc-94.html",
           "observedAt": "2026-11-10T15:41:33.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "3dae1ad5-efc3-4599-a42c-4958bbc38b2a",
@@ -5296,7 +5584,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/du-an-xay-dung-san-bong-da-mini-trong-truong-hoc-94.html",
           "observedAt": "2026-11-10T15:41:33.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "67d3cb2f-8c6c-448c-ae2a-919123f090a1",
@@ -5307,7 +5596,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/du-an-xay-dung-san-bong-da-mini-trong-truong-hoc-94.html",
           "observedAt": "2026-11-10T15:41:33.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "e2cdab33-2398-40cb-9c94-a3ae69ab4c50",
@@ -5318,7 +5608,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/du-an-xay-dung-san-bong-da-mini-trong-truong-hoc-94.html",
           "observedAt": "2026-11-10T15:41:33.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "1765eabf-26cc-429b-8a9c-6b20b67dd9d1",
@@ -5329,7 +5620,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/pages/p-2.html",
           "observedAt": "2026-12-10T19:23:14.043Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "7b2ce291-6f76-431f-a17a-19d1cfe5c110",
@@ -5340,7 +5632,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/pages/p-2.html",
           "observedAt": "2026-12-10T19:23:14.043Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "4a74aaf6-e408-443a-936f-5a92fe787705",
@@ -5351,7 +5644,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/du-an-xay-dung-san-bong-da-mini-trong-truong-hoc-94.html",
           "observedAt": "2026-12-10T19:23:20.016Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "69870172-9940-472c-89ee-62413abfd88c",
@@ -5362,7 +5656,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/du-an-xay-dung-san-bong-da-mini-trong-truong-hoc-94.html",
           "observedAt": "2026-12-10T19:23:20.016Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "87caf407-4b5e-4ea8-9bff-d1a66081a95c",
@@ -5373,7 +5668,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/du-an-xay-dung-san-bong-da-mini-trong-truong-hoc-94.html",
           "observedAt": "2026-12-10T19:23:20.016Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "a55d5cad-e478-4ca5-9498-7099dde61b89",
@@ -5384,7 +5680,8 @@
           "sourceRef": "https://bupsenxanh.com.vn/du-an-xay-dung-san-bong-da-mini-cho-truong-tieu-hoc-/du-an-xay-dung-san-bong-da-mini-trong-truong-hoc-94.html",
           "observedAt": "2026-12-10T19:23:20.016Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -5436,7 +5733,8 @@
           "sourceRef": "https://www.24h.com.vn/the-thao/cdv-pha-san-bong-chinh-cua-sea-games-27-c101a563011.html",
           "observedAt": "2013-08-07T11:18:32.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "79965639-479a-48e9-9305-c6a8a031412d",
@@ -5447,7 +5745,8 @@
           "sourceRef": "https://www.24h.com.vn/the-thao/cdv-pha-san-bong-chinh-cua-sea-games-27-c101a563011.html",
           "observedAt": "2013-08-07T11:18:32.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "c17a7742-1899-4737-a9d9-71674fd4ad86",
@@ -5458,7 +5757,8 @@
           "sourceRef": "https://www.24h.com.vn/the-thao/cdv-pha-san-bong-chinh-cua-sea-games-27-c101a563011.html",
           "observedAt": "2013-08-07T11:18:32.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "cfdead0e-c274-44e7-abd4-f48c0f0a7f18",
@@ -5469,7 +5769,8 @@
           "sourceRef": "https://www.24h.com.vn/the-thao/cdv-pha-san-bong-chinh-cua-sea-games-27-c101a563011.html",
           "observedAt": "2013-08-07T11:18:32.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "d8972642-63f0-4f50-8bfb-ef7215dc95cd",
@@ -5480,7 +5781,8 @@
           "sourceRef": "https://www.24h.com.vn/the-thao/cdv-pha-san-bong-chinh-cua-sea-games-27-c101a563011.html",
           "observedAt": "2013-08-07T11:18:32.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "f82874ca-ad74-4c9f-b445-c6c1916522fc",
@@ -5491,7 +5793,8 @@
           "sourceRef": "https://www.24h.com.vn/the-thao/cdv-pha-san-bong-chinh-cua-sea-games-27-c101a563011.html",
           "observedAt": "2013-08-07T11:18:32.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "7bd4a3c4-3933-4b82-bb10-61a296870f5c",
@@ -5502,7 +5805,8 @@
           "sourceRef": "https://www.24h.com.vn/thoi-trang/tu-san-bong-den-bai-bien-doan-van-hau-va-ban-gai-cham-dien-do-ton-dang-cuc-pham-c78a1490647.html",
           "observedAt": "2023-08-07T11:57:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "9d209518-de24-4735-bf36-8694ed1dd7e9",
@@ -5513,7 +5817,8 @@
           "sourceRef": "https://www.24h.com.vn/thoi-trang/tu-san-bong-den-bai-bien-doan-van-hau-va-ban-gai-cham-dien-do-ton-dang-cuc-pham-c78a1490647.html",
           "observedAt": "2023-08-07T11:57:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "b96959ee-f6b6-476b-8164-2b2593463023",
@@ -5524,7 +5829,8 @@
           "sourceRef": "https://www.24h.com.vn/thoi-trang/tu-san-bong-den-bai-bien-doan-van-hau-va-ban-gai-cham-dien-do-ton-dang-cuc-pham-c78a1490647.html",
           "observedAt": "2023-08-07T11:57:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "bfdc1663-b58b-484a-b117-5ccfdc8beada",
@@ -5535,7 +5841,8 @@
           "sourceRef": "https://www.24h.com.vn/thoi-trang/tu-san-bong-den-bai-bien-doan-van-hau-va-ban-gai-cham-dien-do-ton-dang-cuc-pham-c78a1490647.html",
           "observedAt": "2023-08-07T11:57:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "ee22ce03-0fc0-428b-a17c-435194bf8297",
@@ -5546,7 +5853,8 @@
           "sourceRef": "https://www.24h.com.vn/thoi-trang/tu-san-bong-den-bai-bien-doan-van-hau-va-ban-gai-cham-dien-do-ton-dang-cuc-pham-c78a1490647.html",
           "observedAt": "2023-08-07T11:57:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         },
         {
           "id": "f570e9bd-4562-44e6-a07a-47742163c856",
@@ -5557,7 +5865,8 @@
           "sourceRef": "https://www.24h.com.vn/thoi-trang/tu-san-bong-den-bai-bien-doan-van-hau-va-ban-gai-cham-dien-do-ton-dang-cuc-pham-c78a1490647.html",
           "observedAt": "2023-08-07T11:57:12.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "commoncrawl"
         }
       ],
       "labels": [
@@ -5615,7 +5924,8 @@
           "sourceRef": "relation/20298335",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "7c627e03-ab5e-45e9-8207-e4adff018664",
@@ -5630,7 +5940,8 @@
           "sourceRef": "relation/20298335",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "c457f4b9-0fef-4275-8965-6ec359310b00",
@@ -5641,7 +5952,8 @@
           "sourceRef": "relation/20298335",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "c831c3bf-894c-4008-9398-78dc1b7a063f",
@@ -5652,7 +5964,8 @@
           "sourceRef": "relation/20298335",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -5696,7 +6009,8 @@
           "sourceRef": "way/1423612280",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "d4d8f4fd-9cd9-4768-b43a-14cd7e34b314",
@@ -5707,7 +6021,8 @@
           "sourceRef": "way/1423612280",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "dd97be63-e83c-42d6-a47c-04983270d7c3",
@@ -5722,7 +6037,8 @@
           "sourceRef": "way/1423612280",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "de53b65c-ac24-485a-8573-c6eff6843314",
@@ -5733,7 +6049,8 @@
           "sourceRef": "way/1423612280",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -5781,7 +6098,8 @@
           "sourceRef": "way/698273240",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "9cb7b9f8-f026-43c6-b7b6-f1d9f8a1a072",
@@ -5792,7 +6110,8 @@
           "sourceRef": "way/698273240",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "bc8f1f7e-76f0-4340-86af-15ca0aa63e3c",
@@ -5803,7 +6122,8 @@
           "sourceRef": "way/698273240",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "e28b2865-7a5a-4da0-a034-082e9bd016e8",
@@ -5814,7 +6134,8 @@
           "sourceRef": "way/698273240",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -5858,7 +6179,8 @@
           "sourceRef": "way/1476211984",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "838f5558-f082-4825-a506-908630e172c5",
@@ -5873,7 +6195,8 @@
           "sourceRef": "way/1476211984",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "eba45452-1bb1-4103-a74d-4ffc73118afd",
@@ -5884,7 +6207,8 @@
           "sourceRef": "way/1476211984",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -5922,7 +6246,8 @@
           "sourceRef": "way/1213887677",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "486d6449-c6d9-4c34-b2de-9d22c8ec877a",
@@ -5937,7 +6262,8 @@
           "sourceRef": "way/1213887677",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "602943af-8b7d-46db-809b-fd7b957b7dc3",
@@ -5948,7 +6274,8 @@
           "sourceRef": "way/1213887677",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "e6658896-c7a3-418b-bc3c-2230e30b0b93",
@@ -5959,7 +6286,8 @@
           "sourceRef": "way/1213887677",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6003,7 +6331,8 @@
           "sourceRef": "way/1217694015",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "59adad6b-52e1-4831-a856-2b62f0d541c0",
@@ -6014,7 +6343,8 @@
           "sourceRef": "way/1217694015",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "9f853545-b9a1-47b3-a32e-4761e2212c16",
@@ -6029,7 +6359,8 @@
           "sourceRef": "way/1217694015",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "f476a8af-02a5-4531-b13a-7a2731664dab",
@@ -6040,7 +6371,8 @@
           "sourceRef": "way/1217694015",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6088,7 +6420,8 @@
           "sourceRef": "way/939272973",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "31c7d72b-00cf-41a6-923b-bbb1c0f0288e",
@@ -6099,7 +6432,8 @@
           "sourceRef": "way/939272973",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "49f7b36a-314a-4129-a10e-c8fe119de886",
@@ -6110,7 +6444,8 @@
           "sourceRef": "way/939272973",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "5b805a0c-8eec-4b28-8018-13ba8c2c5f0d",
@@ -6121,7 +6456,8 @@
           "sourceRef": "way/939272973",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6165,7 +6501,8 @@
           "sourceRef": "way/1490065649",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "48d4e9d1-2622-4976-b136-2ce9e65f5889",
@@ -6176,7 +6513,8 @@
           "sourceRef": "way/1490065649",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "bb5fc143-d5f1-4439-b764-3ace99653921",
@@ -6191,7 +6529,8 @@
           "sourceRef": "way/1490065649",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "dd3dc6a1-64f8-4831-b38d-ec758ac15d9f",
@@ -6202,7 +6541,8 @@
           "sourceRef": "way/1490065649",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6246,7 +6586,8 @@
           "sourceRef": "way/789339479",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "bb3c155b-3ae5-4cb0-93c6-b86417a236ba",
@@ -6257,7 +6598,8 @@
           "sourceRef": "way/789339479",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "e53d0901-3c62-42b9-8af7-bc510859a22f",
@@ -6268,7 +6610,8 @@
           "sourceRef": "way/789339479",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "ead1145b-36a3-4315-b2b8-2eaae4f41329",
@@ -6283,7 +6626,8 @@
           "sourceRef": "way/789339479",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6327,7 +6671,8 @@
           "sourceRef": "way/1386623802",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "3b992f51-e5ca-4c58-b370-1efedbad267f",
@@ -6342,7 +6687,8 @@
           "sourceRef": "way/1386623802",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "ac976aa2-9b78-444d-bde8-8bbcc1290100",
@@ -6353,7 +6699,8 @@
           "sourceRef": "way/1386623802",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "d4a513be-e51e-45fd-ae7d-91928baca2db",
@@ -6364,7 +6711,8 @@
           "sourceRef": "way/1386623802",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6408,7 +6756,8 @@
           "sourceRef": "way/788145290",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "7b3184de-cb48-4a6f-93b4-d95fed7fb13e",
@@ -6419,7 +6768,8 @@
           "sourceRef": "way/788145290",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "bbf2c024-a796-4b47-8d94-45b61e824d38",
@@ -6434,7 +6784,8 @@
           "sourceRef": "way/788145290",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "c789362c-673a-4925-ae8c-2d6233ea3ce7",
@@ -6445,7 +6796,8 @@
           "sourceRef": "way/788145290",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6489,7 +6841,8 @@
           "sourceRef": "way/1463075987",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "cff33872-3e40-4093-a320-b6bcdf8e95b0",
@@ -6504,7 +6857,8 @@
           "sourceRef": "way/1463075987",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6542,7 +6896,8 @@
           "sourceRef": "node/12458963002",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "46852511-d858-4ce0-a5d0-74ba3327e9df",
@@ -6557,7 +6912,8 @@
           "sourceRef": "node/12458963002",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "f70968fa-8484-47ea-aa35-91bfd6c4f50f",
@@ -6568,7 +6924,8 @@
           "sourceRef": "node/12458963002",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6606,7 +6963,8 @@
           "sourceRef": "relation/19959152",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "9a7a25d3-5424-499d-a5c1-ba08a6f62d0b",
@@ -6621,7 +6979,8 @@
           "sourceRef": "relation/19959152",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "a32758eb-1e19-40d0-83d9-9b5f0cd80ce0",
@@ -6632,7 +6991,8 @@
           "sourceRef": "relation/19959152",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "d847a043-804c-43ff-9f65-c1156762189e",
@@ -6643,7 +7003,8 @@
           "sourceRef": "relation/19959152",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6687,7 +7048,8 @@
           "sourceRef": "way/589659644",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "ac17cee4-445b-403c-8d29-e53750fdacfc",
@@ -6702,7 +7064,8 @@
           "sourceRef": "way/589659644",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "c052d3fa-e89d-4337-be84-2b5ff85a4dea",
@@ -6713,7 +7076,8 @@
           "sourceRef": "way/589659644",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "fa038d9b-6908-48dd-9174-1cf509f5321b",
@@ -6724,7 +7088,8 @@
           "sourceRef": "way/589659644",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6768,7 +7133,8 @@
           "sourceRef": "way/1449575821",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "8ffa1b7d-55d2-4b3c-a2e2-1708f415546e",
@@ -6779,7 +7145,8 @@
           "sourceRef": "way/1449575821",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "e5cb3a39-78df-4b6f-8f5d-2a08b5d62f17",
@@ -6790,7 +7157,8 @@
           "sourceRef": "way/1449575821",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "e6cdcbf7-0e4f-444c-9a7a-bd7abe350dd0",
@@ -6805,7 +7173,8 @@
           "sourceRef": "way/1449575821",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6849,7 +7218,8 @@
           "sourceRef": "relation/19843958",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "25909d57-9116-4dd1-87f7-1742bc857541",
@@ -6860,7 +7230,8 @@
           "sourceRef": "relation/19843958",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "9a45976a-14d5-4abd-9199-a3bd4108305c",
@@ -6871,7 +7242,8 @@
           "sourceRef": "relation/19843958",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "b193c35c-8809-46fc-8abc-b71e1c6f8bda",
@@ -6886,7 +7258,8 @@
           "sourceRef": "relation/19843958",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -6930,7 +7303,8 @@
           "sourceRef": "way/1478738677",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "9f1499aa-a3ed-4bed-a52d-ecac2fc69889",
@@ -6941,7 +7315,8 @@
           "sourceRef": "way/1478738677",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "edca6b91-ef27-4eb2-b328-c3a7e8fdb092",
@@ -6952,7 +7327,8 @@
           "sourceRef": "way/1478738677",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "f768495c-c5f7-46e3-9f7b-33c0585ea8c5",
@@ -6967,7 +7343,8 @@
           "sourceRef": "way/1478738677",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7011,7 +7388,8 @@
           "sourceRef": "relation/20409957",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "5fcf604a-7824-46be-8f66-d72d2711ffae",
@@ -7026,7 +7404,8 @@
           "sourceRef": "relation/20409957",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "9347afe7-b978-4b8a-9ba0-2e3f55a2fbee",
@@ -7037,7 +7416,8 @@
           "sourceRef": "relation/20409957",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "f7166383-9e79-499e-b0cf-21cf21f8dd2a",
@@ -7048,7 +7428,8 @@
           "sourceRef": "relation/20409957",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7092,7 +7473,8 @@
           "sourceRef": "way/1205399790",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "5c19683d-df83-4d20-8e44-8c775e9dcc87",
@@ -7103,7 +7485,8 @@
           "sourceRef": "way/1205399790",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "85c4c623-ddda-4f2f-a549-27d9409b243d",
@@ -7118,7 +7501,8 @@
           "sourceRef": "way/1205399790",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "f5b09d91-e7fa-4e9e-88f5-2552c913271a",
@@ -7129,7 +7513,8 @@
           "sourceRef": "way/1205399790",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7177,7 +7562,8 @@
           "sourceRef": "way/593653781",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "849f52d8-77dd-47bb-979d-9ef92db19461",
@@ -7188,7 +7574,8 @@
           "sourceRef": "way/593653781",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "afbd8899-c7f8-46f1-9af5-a8921df74528",
@@ -7199,7 +7586,8 @@
           "sourceRef": "way/593653781",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "c4d66e52-820c-4f88-a9e7-7a8572c38643",
@@ -7210,7 +7598,8 @@
           "sourceRef": "way/593653781",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7258,7 +7647,8 @@
           "sourceRef": "way/1582895850",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "6522742f-6584-4259-aeea-fefcb4590fa3",
@@ -7269,7 +7659,8 @@
           "sourceRef": "way/1582895850",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "98b59cb9-d9a2-4eee-adb2-9148a83fd00a",
@@ -7280,7 +7671,8 @@
           "sourceRef": "way/1582895850",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "bc893a64-2135-4bd0-ba30-4b576e0a7b6c",
@@ -7291,7 +7683,8 @@
           "sourceRef": "way/1582895850",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7335,7 +7728,8 @@
           "sourceRef": "way/1250795271",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "66c4a2e8-8cf7-4470-b16d-f9bd50323d7f",
@@ -7346,7 +7740,8 @@
           "sourceRef": "way/1250795271",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "713cc90f-64b4-4022-b9c0-bd5a520a1a45",
@@ -7361,7 +7756,8 @@
           "sourceRef": "way/1250795271",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "edd1d8ff-6e27-4c15-8fc7-26ceb762ec1f",
@@ -7372,7 +7768,8 @@
           "sourceRef": "way/1250795271",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7416,7 +7813,8 @@
           "sourceRef": "way/892560469",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "adf658f5-22a1-413b-a4b3-233def14014d",
@@ -7427,7 +7825,8 @@
           "sourceRef": "way/892560469",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "c3bd4dca-3d4c-4a69-9e83-d6548ccd102f",
@@ -7438,7 +7837,8 @@
           "sourceRef": "way/892560469",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "d18abe21-bde6-447b-9183-2afeb21e5453",
@@ -7453,7 +7853,8 @@
           "sourceRef": "way/892560469",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7497,7 +7898,8 @@
           "sourceRef": "way/788152174",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "32d28841-42d8-49ce-8902-32287ae35936",
@@ -7512,7 +7914,8 @@
           "sourceRef": "way/788152174",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "8b895a70-5345-413f-bd99-613c6131e086",
@@ -7523,7 +7926,8 @@
           "sourceRef": "way/788152174",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "db6045df-9bc4-45be-9171-275fe39d1e5f",
@@ -7534,7 +7938,8 @@
           "sourceRef": "way/788152174",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7578,7 +7983,8 @@
           "sourceRef": "way/1465390651",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "4a39f3f2-0dc3-4097-af51-8f22ae3bcee6",
@@ -7593,7 +7999,8 @@
           "sourceRef": "way/1465390651",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "85c1eb04-1088-42cb-adea-b92b25b1255b",
@@ -7604,7 +8011,8 @@
           "sourceRef": "way/1465390651",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7646,7 +8054,8 @@
           "sourceRef": "way/1068569456",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "83c8ed5c-3b78-4d79-8eaf-91212ea870f9",
@@ -7657,7 +8066,8 @@
           "sourceRef": "way/1068569456",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "d4df5339-d2c6-452a-9053-ec11fb32acae",
@@ -7668,7 +8078,8 @@
           "sourceRef": "way/1068569456",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7710,7 +8121,8 @@
           "sourceRef": "way/1296771118",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "98965b77-b429-4619-a8c4-9602e7a2d5ff",
@@ -7721,7 +8133,8 @@
           "sourceRef": "way/1296771118",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "fa594a0d-39dc-43da-9a85-a9ddf40dd79d",
@@ -7732,7 +8145,8 @@
           "sourceRef": "way/1296771118",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7770,7 +8184,8 @@
           "sourceRef": "way/1181343216",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "94ce4a0c-0750-4b96-b968-136172e2b5f2",
@@ -7781,7 +8196,8 @@
           "sourceRef": "way/1181343216",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "b66349a2-9080-4c67-add3-8b716bd2f105",
@@ -7796,7 +8212,8 @@
           "sourceRef": "way/1181343216",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7834,7 +8251,8 @@
           "sourceRef": "way/1062805553",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "98b65c46-1d05-4bdf-8679-df9b7304a2a7",
@@ -7849,7 +8267,8 @@
           "sourceRef": "way/1062805553",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "9ad0cfb2-9525-4cdc-b349-7d5a6e7968b6",
@@ -7860,7 +8279,8 @@
           "sourceRef": "way/1062805553",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7898,7 +8318,8 @@
           "sourceRef": "way/854837614",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "7a5002be-27c1-4ba8-851f-99eee180bb86",
@@ -7909,7 +8330,8 @@
           "sourceRef": "way/854837614",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "bc3070ab-d44c-4b80-8775-12816a209cb4",
@@ -7924,7 +8346,8 @@
           "sourceRef": "way/854837614",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -7962,7 +8385,8 @@
           "sourceRef": "way/1290815722",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "7cb54bc3-e491-4463-9705-fedaa9787ecc",
@@ -7977,7 +8401,8 @@
           "sourceRef": "way/1290815722",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "b091602a-2ef2-4a70-b8b1-a745d0ab283a",
@@ -7988,7 +8413,8 @@
           "sourceRef": "way/1290815722",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -8026,7 +8452,8 @@
           "sourceRef": "way/1188774706",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "557f9787-7709-4724-a12b-a7575461ad8a",
@@ -8037,7 +8464,8 @@
           "sourceRef": "way/1188774706",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "f39e9a09-ef70-40a3-882f-59e1ad38a45f",
@@ -8052,7 +8480,8 @@
           "sourceRef": "way/1188774706",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -8090,7 +8519,8 @@
           "sourceRef": "way/1268930202",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "a033af02-9ba6-4ff4-8d61-a9d105852f86",
@@ -8101,7 +8531,8 @@
           "sourceRef": "way/1268930202",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "eb941a16-dd24-4372-937a-4b77f7a42e35",
@@ -8116,7 +8547,8 @@
           "sourceRef": "way/1268930202",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -8154,7 +8586,8 @@
           "sourceRef": "way/1210113649",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "4fb961c5-c21c-4933-97ab-a119a107be1c",
@@ -8169,7 +8602,8 @@
           "sourceRef": "way/1210113649",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "e4d901ea-e414-403d-b16e-84e5e8930720",
@@ -8180,7 +8614,8 @@
           "sourceRef": "way/1210113649",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -8222,7 +8657,8 @@
           "sourceRef": "way/1566458592",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "e4357f02-afb1-4523-813b-bb13803e7a33",
@@ -8233,7 +8669,8 @@
           "sourceRef": "way/1566458592",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "f1ad2783-e3d5-4db3-96fd-8b2eea8436f1",
@@ -8244,7 +8681,8 @@
           "sourceRef": "way/1566458592",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -8282,7 +8720,8 @@
           "sourceRef": "way/1339401933",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "789505c1-68aa-4b5f-88ec-68f7c7c80a34",
@@ -8293,7 +8732,8 @@
           "sourceRef": "way/1339401933",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "b7e87bbc-30aa-4ccf-b3ae-a60da3177275",
@@ -8308,7 +8748,8 @@
           "sourceRef": "way/1339401933",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -8346,7 +8787,8 @@
           "sourceRef": "way/1463251422",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "cda0aa64-9e1d-4230-ba9f-8976668d17b4",
@@ -8361,7 +8803,8 @@
           "sourceRef": "way/1463251422",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "de926006-78b0-40fb-af49-aaf14c50a15a",
@@ -8372,7 +8815,8 @@
           "sourceRef": "way/1463251422",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [
@@ -8410,7 +8854,8 @@
           "sourceRef": "way/1301566670",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "1599becb-9642-495e-841d-cf5a16776dd2",
@@ -8421,7 +8866,8 @@
           "sourceRef": "way/1301566670",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         },
         {
           "id": "6dfb75cb-e221-4b32-b55d-20b86939602b",
@@ -8436,7 +8882,8 @@
           "sourceRef": "way/1301566670",
           "observedAt": "2026-12-09T21:20:55.000Z",
           "evidenceHash": null,
-          "assessment": null
+          "assessment": null,
+          "origin": "osm_extract"
         }
       ],
       "labels": [

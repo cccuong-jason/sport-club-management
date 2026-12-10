@@ -258,7 +258,7 @@ describe('scorePair', () => {
     expect(s.band).toBe('review')
   })
 
-  test('coarse pins never add evidence for, only against', () => {
+  test('a coarse pin within reach counts for a strong distinctive name only (ADR 0048)', () => {
     const coarse = {
       ...north(5000),
       accuracyM: 1000,
@@ -267,10 +267,71 @@ describe('scorePair', () => {
     }
     const far = scorePair(feat({ location: north(0) }, { location: coarse }))
     expect(far.contributions.distance).toBe(-6)
-    const near = scorePair(
-      feat({ location: north(0) }, { location: { ...coarse, ...north(200), accuracyM: 1000 } }),
+    const nearPin = { ...coarse, ...north(200), accuracyM: 1000 }
+    // Equal names: the same neighbourhood is evidence.
+    expect(
+      scorePair(feat({ location: north(0) }, { location: nearPin })).contributions.distance,
+    ).toBe(1.5)
+    // A weak name, a generic one, or numbers apart: never for.
+    for (const names of [['Hoa Mai'], ['San bong mini'], ['Hoa Mai 2']]) {
+      const s = scorePair(
+        feat(
+          { location: north(0), names: names[0] === 'Hoa Mai' ? ['Hoang Long'] : ['Hoa Mai 1'] },
+          { location: nearPin, names },
+        ),
+      )
+      expect(s.contributions.distance ?? 0).toBeLessThanOrEqual(0)
+    }
+    // A shared number is enough on its own.
+    const phone = scorePair(
+      feat(
+        { location: north(0), names: ['Hoang Long'], phones: ['0901234567'] },
+        { location: nearPin, phones: ['0901234567'] },
+      ),
     )
-    expect(near.contributions.distance).toBeUndefined()
+    expect(phone.contributions.distance).toBe(1.5)
+  })
+
+  test('pitch counts of 2 or more agree or disagree; a count of 1 says nothing', () => {
+    expect(feat({ pitchCounts: [3] }, { pitchCounts: [3, 1] }).pitchCount).toBe('same')
+    expect(feat({ pitchCounts: [3] }, { pitchCounts: [5] }).pitchCount).toBe('different')
+    // One apart is a counting difference (15 pitches listed, 14 mapped).
+    expect(feat({ pitchCounts: [15] }, { pitchCounts: [14] }).pitchCount).toBe('unknown')
+    expect(feat({ pitchCounts: [3] }, { pitchCounts: [1] }).pitchCount).toBe('unknown')
+    expect(feat({ pitchCounts: [3] }, {}).pitchCount).toBe('unknown')
+    const same = scorePair(feat({ pitchCounts: [3] }, { pitchCounts: [3] }))
+    const different = scorePair(feat({ pitchCounts: [3] }, { pitchCounts: [5] }))
+    expect(same.contributions.pitchCount).toBe(1)
+    expect(different.contributions.pitchCount).toBe(-1)
+  })
+
+  test('pitch sizes one class apart are an estimate, not evidence against', () => {
+    const near = feat({ pitchTypes: ['5'] }, { pitchTypes: ['7'] })
+    expect(near).toMatchObject({ pitchTypeOverlap: 0, pitchTypesAdjacent: true })
+    expect(scorePair(near).contributions.pitchTypes).toBeUndefined()
+    const far = feat({ pitchTypes: ['5'] }, { pitchTypes: ['11'] })
+    expect(far.pitchTypesAdjacent).toBe(false)
+    expect(scorePair(far).contributions.pitchTypes).toBe(-1.5)
+    expect(feat({ pitchTypes: ['7', '11'] }, { pitchTypes: ['11'] }).pitchTypesAdjacent).toBe(false)
+    expect(feat({ pitchTypes: ['other'] }, { pitchTypes: ['5'] }).pitchTypesAdjacent).toBe(false)
+  })
+
+  test('names alone never merge without two pins (no_geography)', () => {
+    const named = scorePair(
+      feat(
+        { pitchCounts: [3], addresses: ['P. Tan Phong'] },
+        { pitchCounts: [3], addresses: ['P. Tan Phong'] },
+      ),
+    )
+    expect(named.score).toBeGreaterThanOrEqual(DEFAULT_MATCHER_CONFIG.bands.autoMerge)
+    expect(named.vetoes).toContain('no_geography')
+    expect(named.band).toBe('review')
+    const withPins = scorePair(
+      feat({ location: north(0), pitchCounts: [3] }, { location: north(20), pitchCounts: [3] }),
+    )
+    expect(withPins.vetoes).not.toContain('no_geography')
+    const phone = scorePair(feat({ phones: ['0901234567'] }, { phones: ['0901234567'] }))
+    expect(phone.vetoes).not.toContain('no_geography')
   })
 
   test('distance steps, pitch types, ward, website, family and phone terms', () => {
@@ -289,7 +350,7 @@ describe('scorePair', () => {
           sourceFamilies: ['directory_site:x'],
         },
         {
-          pitchTypes: ['7'],
+          pitchTypes: ['11'],
           addresses: ['P. Tan Hung'],
           websites: ['b.vn'],
           phones: ['0911111111'],
@@ -550,5 +611,27 @@ describe('labels to evaluation pairs', () => {
     ])
     expect(snapshotEntity(5)).toBeNull()
     expect(snapshotEntity({ id: 3 })).toBeNull()
+  })
+})
+
+describe('matcher config store form', () => {
+  test('a version stored before ADR 0048 loads with the new terms at their defaults', async () => {
+    const { MatcherConfigSchema, DEFAULT_MATCHER_CONFIG_JSON, matcherConfigFromJson } =
+      await import('../../src/venue-resolution/domain/config-schema')
+    const { coarseStrong: _c, ...oldName } = DEFAULT_MATCHER_CONFIG_JSON.name
+    const { pitchCount: _p, ...rest } = DEFAULT_MATCHER_CONFIG_JSON
+    const stored = {
+      ...rest,
+      version: 'er-v1',
+      name: oldName,
+      vetoes: { maxAutoMergeDistanceM: 400 },
+    }
+    const cfg = matcherConfigFromJson(MatcherConfigSchema.parse(stored))
+    expect(cfg.name.coarseStrong).toBe(DEFAULT_MATCHER_CONFIG.name.coarseStrong)
+    expect(cfg.pitchCount).toEqual(DEFAULT_MATCHER_CONFIG.pitchCount)
+    expect(cfg.vetoes.requireGeographyOrContact).toBe(true)
+    expect(MatcherConfigSchema.parse(DEFAULT_MATCHER_CONFIG_JSON)).toEqual(
+      DEFAULT_MATCHER_CONFIG_JSON,
+    )
   })
 })

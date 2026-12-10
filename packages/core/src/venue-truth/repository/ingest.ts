@@ -343,6 +343,7 @@ export async function insertObservations(
       extractorConfidence: o.extractorConfidence,
       reporterUserId,
       weight,
+      origin: o.origin ?? null,
     }
   })
   const inserted = await tx

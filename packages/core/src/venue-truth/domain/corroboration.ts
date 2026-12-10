@@ -3,6 +3,7 @@ import { valuesAgree } from './agreement'
 import { DAY_MS, DEFAULT_VENUE_TRUTH_CONFIG, type VenueTruthConfig } from './config'
 import { groupIndependent, sourceFamily } from './independence'
 import { canonicalJson } from './normalize'
+import { mirrorLinks, organisationIndex, type OrganisationIndex } from './organisations'
 import {
   JUDGE_ASSESSMENTS,
   VERIFIED_FIELDS,
@@ -24,7 +25,7 @@ import {
  *
  * Independence is venue truth's (ADR 0014/0036/0040, groupIndependent): one website, one
  * Facebook Page or group, one TikTok account, one player, one OSM object, and copies of one
- * text are one witness. Derived sources (a geocoded pin computed from another source's
+ * text are one witness; so are the sites of one organisation (ADR 0048, organisations.ts). Derived sources (a geocoded pin computed from another source's
  * address, the LLM judge reading other sources' snapshots) are never witnesses.
  *
  * Pure and independent of the order of its input: witnesses and clusters are sorted by
@@ -117,8 +118,9 @@ const familyOf = (o: CorroborationObservation) =>
 export function independentWitnesses(
   obs: readonly CorroborationObservation[],
   currentFrom: number,
+  orgOf?: (family: string) => string | null,
 ): IndependentWitness[] {
-  return groupIndependent(obs).map((idx) => {
+  return groupIndependent(obs, orgOf).map((idx) => {
     const members = idx.map((i) => obs[i]!).sort(newestFirst)
     const latest = members[0]!
     const family = members.map(familyOf).sort()[0]!
@@ -223,6 +225,7 @@ export function corroborateField(
   observations: readonly CorroborationObservation[],
   now: Date,
   cfg: VenueTruthConfig = DEFAULT_VENUE_TRUTH_CONFIG,
+  orgOf?: (family: string) => string | null,
 ): FieldVerdict | null {
   const c = cfg.corroboration
   const derived = new Set(c.derivedSources)
@@ -230,7 +233,7 @@ export function corroborateField(
   if (own.length === 0) return null
   const judged = observations.filter((o) => o.source === 'llm_assessment')
   const currentFrom = now.getTime() - c.staleAfterDays[field] * DAY_MS
-  const witnesses = independentWitnesses(own, currentFrom)
+  const witnesses = independentWitnesses(own, currentFrom, orgOf)
   const current = witnesses.filter((w) => w.current)
   const old = witnesses.filter((w) => !w.current)
   const judge = judgeOf(judged, Math.max(...witnesses.map((w) => w.newest)))
@@ -296,13 +299,14 @@ export function corroborateExistence(
   now: Date,
   closureFlagged: boolean,
   cfg: VenueTruthConfig = DEFAULT_VENUE_TRUTH_CONFIG,
+  orgOf?: (family: string) => string | null,
 ): FieldVerdict | null {
   const c = cfg.corroboration
   const derived = new Set(c.derivedSources)
   const own = observations.filter((o) => !derived.has(o.source))
   if (own.length === 0) return null
   const currentFrom = now.getTime() - c.staleAfterDays.existence * DAY_MS
-  const witnesses = independentWitnesses(own, currentFrom)
+  const witnesses = independentWitnesses(own, currentFrom, orgOf)
   const current = witnesses.filter((w) => w.current)
   const old = witnesses.filter((w) => !w.current)
   const verdict: FieldVerdictKind =
@@ -331,17 +335,38 @@ const FIELD_SET = new Set<string>(VERIFIED_FIELDS)
 const ORDER = new Map<string, number>(VERIFIED_FIELDS.map((f, i) => [f, i]))
 
 /**
+ * The organisation index one venue is judged with: the run's index (owner groups, site
+ * phones) or the rules that need no data (sites, brands), plus this venue's mirror pages.
+ */
+export function venueOrganisations(
+  observations: readonly Pick<
+    CorroborationObservation,
+    'source' | 'sourceRef' | 'field' | 'value'
+  >[],
+  base: OrganisationIndex = organisationIndex(),
+): OrganisationIndex {
+  return base.with(mirrorLinks(observations))
+}
+
+/**
  * Every verdict of one venue: existence, then one per verified field and fact key that has
  * observations from a non-derived source. Sorted by field, then fact key.
  */
 export function corroborateVenue(
   observations: readonly CorroborationObservation[],
   now: Date,
-  opts: { closureFlagged?: boolean } = {},
+  opts: { closureFlagged?: boolean; organisations?: OrganisationIndex } = {},
   cfg: VenueTruthConfig = DEFAULT_VENUE_TRUTH_CONFIG,
 ): FieldVerdict[] {
   const out: FieldVerdict[] = []
-  const existence = corroborateExistence(observations, now, opts.closureFlagged ?? false, cfg)
+  const { orgOf } = venueOrganisations(observations, opts.organisations)
+  const existence = corroborateExistence(
+    observations,
+    now,
+    opts.closureFlagged ?? false,
+    cfg,
+    orgOf,
+  )
   if (existence) out.push(existence)
   const groups = new Map<string, CorroborationObservation[]>()
   for (const o of observations) {
@@ -359,6 +384,7 @@ export function corroborateVenue(
       group,
       now,
       cfg,
+      orgOf,
     )
     if (v) out.push(v)
   }

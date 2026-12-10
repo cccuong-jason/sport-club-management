@@ -120,11 +120,15 @@ type Independent = {
 }
 
 /**
- * Groups observations that are not independent of each other: same source family, or the
- * same evidence/text hash (directories copying each other). Transitive (union-find).
- * Returns groups of indices into the input, in first-seen order.
+ * Groups observations that are not independent of each other: same source family, the same
+ * evidence/text hash (directories copying each other), or the same organisation (`orgOf`:
+ * sister sites of one owner, ADR 0048). Transitive (union-find). Returns groups of indices
+ * into the input, in first-seen order.
  */
-export function groupIndependent(items: readonly Independent[]): number[][] {
+export function groupIndependent(
+  items: readonly Independent[],
+  orgOf?: (family: string) => string | null,
+): number[][] {
   const parent = items.map((_, i) => i)
   const find = (i: number): number => {
     while (parent[i] !== i) {
@@ -135,8 +139,11 @@ export function groupIndependent(items: readonly Independent[]): number[][] {
   }
   const firstByKey = new Map<string, number>()
   items.forEach((item, i) => {
-    const keys = [`f:${sourceFamily(item.source, item.sourceRef, item.reporterUserId)}`]
+    const family = sourceFamily(item.source, item.sourceRef, item.reporterUserId)
+    const keys = [`f:${family}`]
     if (item.evidenceHash) keys.push(`h:${item.evidenceHash}`)
+    const org = orgOf?.(family)
+    if (org) keys.push(`o:${org}`)
     for (const key of keys) {
       const seen = firstByKey.get(key)
       if (seen === undefined) firstByKey.set(key, i)

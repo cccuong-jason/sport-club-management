@@ -7,6 +7,7 @@ import {
   type FieldVerdict,
 } from '../../venue-truth/domain/corroboration'
 import { canonicalJson } from '../../venue-truth/domain/normalize'
+import type { SourceContext } from '../../venue-truth/domain/venue'
 
 /*
  * The golden set (ADR 0045, section 5): venues sampled from a real crawl, with the values
@@ -20,6 +21,8 @@ export type GoldenValueLabel = 'correct' | 'wrong' | 'unknown'
 export type GoldenObservation = Omit<CorroborationObservation, 'observedAt' | 'source'> & {
   source: SourceKind
   observedAt: string
+  /** Registry id of the crawl source that produced it (ADR 0048). */
+  origin?: string | null
 }
 
 export type GoldenVenue = {
@@ -54,12 +57,18 @@ export type GoldenReport = {
     byVerdict: Record<FieldVerdictKind, GoldenCounts>
     /** The same, by the source kind of the venue's newest statement. */
     bySource: Record<string, GoldenCounts>
+    /** The same, by the registry source (origin) of that statement; '-' without one. */
+    byOrigin: Record<string, GoldenCounts>
   }
+  /** Venues only sources on probation know: not published, left out of every other count. */
+  unpublished: { venues: number; realVenues: number; notVenues: number }
   /** Leading value of every non-existence fact, by verdict. */
   byVerdict: Record<FieldVerdictKind, GoldenCounts>
   byField: Record<string, Record<FieldVerdictKind, GoldenCounts>>
   /** Leading values by the source kind that states them (its newest supporting statement). */
   bySource: Record<string, GoldenCounts>
+  /** Leading values by the registry source (origin) of that statement; '-' without one. */
+  byOrigin: Record<string, GoldenCounts>
   corroboratedRecall: number | null
   conflicts: {
     flagged: number
@@ -120,10 +129,10 @@ export function labelOf(
 }
 
 /**
- * The source kind of the newest supporting statement; for existence, or a fact with no current
- * support (stale), of the newest statement of any role.
+ * The newest supporting statement; for existence, or a fact with no current support (stale),
+ * the newest statement of any role.
  */
-function leadSource(v: FieldVerdict): string | null {
+function leadEvidence(v: FieldVerdict): FieldVerdict['evidence'][number] | null {
   const newest = (es: FieldVerdict['evidence']) =>
     es.reduce<FieldVerdict['evidence'][number] | null>(
       (best, e) => (!best || e.observedAt > best.observedAt ? e : best),
@@ -131,13 +140,19 @@ function leadSource(v: FieldVerdict): string | null {
     )
   const support =
     v.field === 'existence' ? null : newest(v.evidence.filter((e) => e.role === 'support'))
-  return (support ?? newest(v.evidence))?.source ?? null
+  return support ?? newest(v.evidence)
 }
 
+/**
+ * The report over every venue. With `sources` (ADR 0048), observations of sources on
+ * probation are dropped next to trusted ones, venues only they know are counted as
+ * unpublished and left out, and organisations join sister sites.
+ */
 export function goldenReport(
   venues: readonly GoldenVenue[],
   now: Date,
   cfg: VenueTruthConfig = DEFAULT_VENUE_TRUTH_CONFIG,
+  sources: SourceContext = {},
 ): GoldenReport {
   const report: GoldenReport = {
     venues: venues.length,
@@ -148,10 +163,13 @@ export function goldenReport(
       recall: null,
       byVerdict: byVerdict(),
       bySource: {},
+      byOrigin: {},
     },
+    unpublished: { venues: 0, realVenues: 0, notVenues: 0 },
     byVerdict: byVerdict(),
     byField: {},
     bySource: {},
+    byOrigin: {},
     corroboratedRecall: null,
     conflicts: {
       flagged: 0,
@@ -166,21 +184,36 @@ export function goldenReport(
   let correctLeads = 0
   let correctCorroborated = 0
   let realCorroborated = 0
+  const probation = sources.probationOrigins ?? new Set<string>()
   for (const venue of venues) {
-    const obs: CorroborationObservation[] = venue.observations.map((o) => ({
-      ...o,
-      observedAt: new Date(o.observedAt),
-    }))
-    const verdicts = corroborateVenue(obs, now, { closureFlagged: venue.closureFlagged }, cfg)
+    const all = venue.observations.map((o) => ({ ...o, observedAt: new Date(o.observedAt) }))
+    const trusted = all.filter((o) => !(o.origin != null && probation.has(o.origin)))
+    if (!trusted.some((o) => !cfg.nonWitnessSources.includes(o.source))) {
+      report.unpublished.venues++
+      if (venue.isVenue === true) report.unpublished.realVenues++
+      if (venue.isVenue === false) report.unpublished.notVenues++
+      continue
+    }
+    const obs: CorroborationObservation[] = trusted
+    const originOf = new Map(trusted.map((o) => [o.id, o.origin ?? '-']))
+    const verdicts = corroborateVenue(
+      obs,
+      now,
+      { closureFlagged: venue.closureFlagged, organisations: sources.organisations },
+      cfg,
+    )
     for (const v of verdicts) {
+      const lead = leadEvidence(v)
+      const src = lead?.source ?? null
+      const origin = lead ? (originOf.get(lead.observationId) ?? '-') : null
       if (v.field === 'existence') {
         if (venue.isVenue === null) continue
         report.existence.labelledVenues++
         if (venue.isVenue) report.existence.realVenues++
         const real: GoldenValueLabel = venue.isVenue ? 'correct' : 'wrong'
         add(report.existence.byVerdict[v.verdict], real)
-        const src = leadSource(v)
         if (src) add((report.existence.bySource[src] ??= counts()), real)
+        if (origin) add((report.existence.byOrigin[origin] ??= counts()), real)
         if (v.verdict === 'corroborated') {
           add(report.existence.corroborated, venue.isVenue ? 'correct' : 'wrong')
           if (venue.isVenue) realCorroborated++
@@ -192,8 +225,8 @@ export function goldenReport(
       add(report.byVerdict[v.verdict], label)
       report.byField[v.field] ??= byVerdict()
       add(report.byField[v.field]![v.verdict], label)
-      const src = leadSource(v)
       if (src) add((report.bySource[src] ??= counts()), label)
+      if (origin) add((report.byOrigin[origin] ??= counts()), label)
       if (label === 'correct') {
         correctLeads++
         if (v.verdict === 'corroborated') correctCorroborated++
@@ -232,4 +265,21 @@ export function goldenReport(
       a.factKey.localeCompare(b.factKey),
   )
   return report
+}
+
+/**
+ * Registry sources whose leading values are right less often than `floor` on the golden set,
+ * among those with at least `minLabelled` labelled values (ADR 0048). They belong on probation
+ * in the registry until they reach the floor. Sorted.
+ */
+export function originsBelowGate(
+  report: GoldenReport,
+  floor: number,
+  minLabelled: number,
+): string[] {
+  return Object.entries(report.byOrigin)
+    .filter(([origin, c]) => origin !== '-' && c.correct + c.wrong >= minLabelled)
+    .filter(([, c]) => (c.precision ?? 0) < floor)
+    .map(([origin]) => origin)
+    .sort()
 }

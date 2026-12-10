@@ -57,6 +57,11 @@ export const crawlSources = pgTable(
     priority: integer('priority').notNull().default(50),
     /** Adapter settings (engine, parser...), validated by the crawler, never secrets. */
     settings: jsonb('settings').$type<Record<string, unknown>>().notNull().default({}),
+    /**
+     * trusted, or probation (ADR 0048): a source whose precision on the golden set is below
+     * the gate. Its observations are kept but neither corroborate nor publish a venue.
+     */
+    trust: text('trust').notNull().default('trusted'),
     lastRunId: uuid('last_run_id').references(() => crawlRuns.id, { onDelete: 'set null' }),
     lastRunAt: timestamp('last_run_at', { withTimezone: true }),
     lastStatus: text('last_status'),
@@ -74,6 +79,7 @@ export const crawlSources = pgTable(
       sql`${t.robotsPolicy} in ('respect', 'own_service', 'dataset_download')`,
     ),
     check('crawl_sources_granularity_chk', sql`${t.granularity} in ('area', 'cell', 'locality')`),
+    check('crawl_sources_trust_chk', sql`${t.trust} in ('trusted', 'probation')`),
     check('crawl_sources_rate_chk', sql`${t.rateLimitMs} between 100 and 600000`),
     check(
       'crawl_sources_cell_chk',

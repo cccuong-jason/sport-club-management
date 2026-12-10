@@ -39,8 +39,9 @@ async function staleBatch(tx: Tx, after: string | null, limit: number, all: bool
   const from = after ? sql`and v.id > ${after}::uuid` : sql``
   const stale = all
     ? sql`true`
-    : sql`(s.venue_id is null and v.location is not null and v.merged_into_id is null)
-        or (s.venue_id is not null and (v.location is null or v.merged_into_id is not null))
+    : sql`(s.venue_id is null and v.location is not null and v.merged_into_id is null and v.publishable)
+        or (s.venue_id is not null
+          and (v.location is null or v.merged_into_id is not null or not v.publishable))
         or v.updated_at > s.source_updated_at
         or exists (select 1 from venue_facts f where f.venue_id = v.id and f.updated_at > s.source_updated_at)`
   return rowsOf<{ id: string }>(
@@ -70,9 +71,10 @@ async function refreshVenues(
   const venues = rowsOf<VenueRow>(
     await tx.execute(sql`
       select v.id, v.slug, v.display_name as name, v.name_label, v.status, v.confidence,
-        -- A merged venue has no search row of its own (ADR 0037): no location, row removed.
-        case when v.merged_into_id is null then ST_Y(v.location::geometry) end as lat,
-        case when v.merged_into_id is null then ST_X(v.location::geometry) end as lng,
+        -- A merged venue has no search row of its own (ADR 0037), nor has a venue only
+        -- sources on probation know (ADR 0048): no location, row removed.
+        case when v.merged_into_id is null and v.publishable then ST_Y(v.location::geometry) end as lat,
+        case when v.merged_into_id is null and v.publishable then ST_X(v.location::geometry) end as lng,
         v.last_verified_at, v.last_activity_at, v.updated_at
       from venues v where v.id in (${idList})
       order by v.id`),

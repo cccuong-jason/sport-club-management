@@ -3,6 +3,10 @@ import type { Database, Tx } from '../../db/client'
 import { venues } from '../../db/venue-schema'
 import { DEFAULT_VENUE_TRUTH_CONFIG, type VenueTruthConfig } from '../domain'
 import { loadVenueTruthConfig } from '../../crawl-verification/repository/priors'
+import {
+  loadSourceContext,
+  refreshSourceSiteLinks,
+} from '../../crawl-verification/repository/sources'
 import { recomputeVenue } from './truth'
 import { rowsOf, withVenueWriter, type VenueActor } from './tx'
 
@@ -12,6 +16,8 @@ export type RecomputeJobResult = {
   statusChanges: { venueId: string; from: string; to: string }[]
   /** Venues whose owner_claimed flag disagreed with their verified claims. */
   ownerClaimedFixed: number
+  /** Site links found from common site phones (ADR 0048). */
+  siteLinks: number
 }
 
 /**
@@ -38,7 +44,14 @@ export async function recomputeVenueTruth(
     facts: 0,
     statusChanges: [],
     ownerClaimedFixed: 0,
+    siteLinks: 0,
   }
+  // Which sites one organisation runs, from every number on record, then the probation list
+  // and organisations every venue below is judged with (ADR 0048).
+  result.siteLinks = (
+    await withVenueWriter(db, actor, (tx) => refreshSourceSiteLinks(tx, config, now))
+  ).length
+  const sources = await withVenueWriter(db, actor, (tx) => loadSourceContext(tx, config))
   // Venues whose claimant was deleted outside deleteUserAccount (ADR 0041); the loop
   // below recomputes their truth with everyone else's.
   result.ownerClaimedFixed = (
@@ -59,7 +72,9 @@ export async function recomputeVenueTruth(
         .limit(batchSize),
     )
     for (const { id } of batch) {
-      const r = await withVenueWriter(db, actor, (tx) => recomputeVenue(tx, id, now, { config }))
+      const r = await withVenueWriter(db, actor, (tx) =>
+        recomputeVenue(tx, id, now, { config, sources }),
+      )
       result.venues++
       result.facts += r.facts
       if (r.statusBefore !== r.truth.status) {

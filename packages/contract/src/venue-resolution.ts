@@ -46,9 +46,20 @@ export const VenueMatchFeatures = z.object({
   websitesDiffer: z.boolean(),
   /** Jaccard overlap of the pitch types; null when either is unknown. */
   pitchTypeOverlap: z.number().min(0).max(1).nullable(),
+  /**
+   * The pitch types share none but sit next to each other (5 and 7, 7 and 11): sizes estimated
+   * from a mapped outline land one class off. Absent on pairs scored before ADR 0048.
+   */
+  pitchTypesAdjacent: z.boolean().default(false),
   ward: WardMatch,
   /** Both are listed separately by one directory (one listing per venue). */
   sameSourceFamily: z.boolean(),
+  /**
+   * Pitch counts both state as 2 or more: one shared (`same`) or every pair at least 2 apart
+   * (`different`); one apart is a counting difference (`unknown`). A count of 1 says little
+   * (OpenStreetMap counts each mapped pitch). Absent on pairs scored before ADR 0048.
+   */
+  pitchCount: z.enum(['same', 'different', 'unknown']).default('unknown'),
 })
 export type VenueMatchFeatures = z.infer<typeof VenueMatchFeatures>
 

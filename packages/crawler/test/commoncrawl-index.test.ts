@@ -427,7 +427,7 @@ describe('resumable scans', () => {
   const pageRecords = [
     [record('https://a.vn/san-bong-1'), record('https://a.vn/about')],
     [record('https://b.vn/futsal', { status: '404' })],
-    [record('https://c.vn/cho-thue-san')],
+    [record('https://c.vn/cho-thue-san-bong')],
   ]
   function fakeIndex(fail: (n: number) => Error | null = () => null) {
     const calls = { pageCount: 0, pages: [] as number[] }
@@ -465,7 +465,7 @@ describe('resumable scans', () => {
     expect(b).toMatchObject({ pagesRead: 1, done: true })
     expect(b.state.hits.map((h) => h.url)).toEqual([
       'https://a.vn/san-bong-1',
-      'https://c.vn/cho-thue-san',
+      'https://c.vn/cho-thue-san-bong',
     ])
     expect(calls).toEqual({ pageCount: 1, pages: [0, 1, 2] })
     const c = await advanceScan(io, index, CRAWL, tld('vn'), 5, DEFAULT_URL_FILTER)
