@@ -28,10 +28,11 @@ export async function recomputeVenueTruth(
 ): Promise<RecomputeJobResult> {
   const now = opts.now ?? new Date()
   const batchSize = opts.batchSize ?? 200
-  // Defaults plus operator-approved priors (ADR 0045), loaded once per run.
-  const config =
-    opts.config ??
-    (await withVenueWriter(db, actor, (tx) => loadVenueTruthConfig(tx, DEFAULT_VENUE_TRUTH_CONFIG)))
+  // Operator-approved priors (ADR 0045) laid over the caller's config (the config store's,
+  // ADR 0044) or the defaults, loaded once per run.
+  const config = await withVenueWriter(db, actor, (tx) =>
+    loadVenueTruthConfig(tx, opts.config ?? DEFAULT_VENUE_TRUTH_CONFIG),
+  )
   const result: RecomputeJobResult = {
     venues: 0,
     facts: 0,

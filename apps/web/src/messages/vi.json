@@ -863,7 +863,8 @@
       "operator": "Đội ngũ của chúng tôi",
       "operator_inquiry": "Chúng tôi đã hỏi sân",
       "player_report": "Người chơi báo lại",
-      "geocoder": "Định vị từ địa chỉ (OpenStreetMap)"
+      "geocoder": "Định vị từ địa chỉ (OpenStreetMap)",
+      "llm_assessment": "Kiểm tra tự động các nguồn trên"
     },
     "trust": {
       "verified": "Đã xác minh",
