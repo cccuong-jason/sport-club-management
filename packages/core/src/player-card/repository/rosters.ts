@@ -25,7 +25,7 @@ import {
   ratingClosesAt,
   rosterWindowOpen,
 } from '../domain/roster'
-import { HOUR_MS, PLAYER_CARD_RULES, type MatchFormat } from '../domain/rules'
+import { HOUR_MS, PLAYER_CARD_RULES, type MatchFormat, type PlayerCardRules } from '../domain/rules'
 import { enqueueStats } from './stats'
 import { withPlayerStats } from './tx'
 
@@ -108,6 +108,7 @@ export async function buildRostersView(
   tx: Tx,
   match: MatchRow,
   side: Side,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<MatchRostersView> {
   const rosters = await loadRosters(tx, match.id)
   const entries = await loadEntries(tx, match.id)
@@ -119,7 +120,7 @@ export async function buildRostersView(
   return {
     matchId: match.id,
     confirmedAt: confirmedAt?.toISOString() ?? null,
-    ratingClosesAt: ratingClosesAt(confirmedAt)?.toISOString() ?? null,
+    ratingClosesAt: ratingClosesAt(confirmedAt, rules.ratings.windowHours)?.toISOString() ?? null,
     rosters: rosters.map((r) => {
       const ours = r.side === side
       const list = entries
@@ -137,7 +138,7 @@ export async function buildRostersView(
             byName(a.displayName, b.displayName) ||
             (a.id < b.id ? -1 : 1),
         )
-      const auto = autoConfirmAt(r)
+      const auto = autoConfirmAt(r, rules.roster)
       return {
         side: r.side,
         ours,
@@ -160,11 +161,12 @@ export async function getMatchRosters(
   ctx: ClubContext,
   matchId: string,
   now: Date = new Date(),
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<MatchRostersView> {
   const id = assertId(matchId, 'Match')
   return withMatchClub(db, ctx, async (tx) => {
     const { match, side } = await loadClubMatch(tx, ctx.clubId, id, now, false)
-    return buildRostersView(tx, match, side)
+    return buildRostersView(tx, match, side, rules)
   })
 }
 
@@ -178,6 +180,7 @@ export async function submitMatchRoster(
   matchId: string,
   raw: unknown,
   now: Date = new Date(),
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<MatchRostersView> {
   requireAdmin(ctx)
   const id = assertId(matchId, 'Match')
@@ -185,8 +188,9 @@ export async function submitMatchRoster(
   return withMatchClub(db, ctx, async (tx) => {
     const { match, side } = await loadClubMatch(tx, ctx.clubId, id, now, true)
     if (match.status !== 'played') throw new PlayerCardError('match_not_played')
-    await applyDueAutoConfirmations(tx, match, now)
-    if (!rosterWindowOpen(match.endsAt, now)) throw new PlayerCardError('roster_window_closed')
+    await applyDueAutoConfirmations(tx, match, now, rules)
+    if (!rosterWindowOpen(match.endsAt, now, rules.roster))
+      throw new PlayerCardError('roster_window_closed')
     const rosters = await loadRosters(tx, id, true)
     const existing = rosters.find((r) => r.side === side) ?? null
     const refused = canSubmit(existing)
@@ -212,6 +216,7 @@ export async function submitMatchRoster(
       match.pitchType as MatchFormat,
       new Set(members.map((m) => m.userId)),
       new Set(otherSide.map((e) => e.userId).filter((u): u is string => !!u)),
+      rules.roster,
     )
     if (!check.ok) throw new PlayerCardError(check.code)
     const names = await directoryNames(tx, userIds)
@@ -254,7 +259,7 @@ export async function submitMatchRoster(
         attendance: e.attendance,
       })),
     )
-    return buildRostersView(tx, match, side)
+    return buildRostersView(tx, match, side, rules)
   })
 }
 
@@ -265,19 +270,20 @@ export async function answerOpponentRoster(
   matchId: string,
   raw: unknown,
   now: Date = new Date(),
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<MatchRostersView> {
   requireAdmin(ctx)
   const id = assertId(matchId, 'Match')
   const input = RosterAnswerInput.parse(raw)
   return withMatchClub(db, ctx, async (tx) => {
     const { match, side } = await loadClubMatch(tx, ctx.clubId, id, now, true)
-    await applyDueAutoConfirmations(tx, match, now)
+    await applyDueAutoConfirmations(tx, match, now, rules)
     const rosters = await loadRosters(tx, id, true)
     const theirs = rosters.find((r) => r.side === other(side)) ?? null
     const step = answerRoster(theirs, input)
     if (!step.ok) throw new PlayerCardError(step.code)
     if (step.next === 'confirmed') {
-      await confirmRoster(tx, match, theirs!, 'opponent', ctx.userId, now)
+      await confirmRoster(tx, match, theirs!, 'opponent', ctx.userId, now, rules)
     } else {
       await tx
         .update(matchRosters)
@@ -289,7 +295,7 @@ export async function answerOpponentRoster(
         })
         .where(eq(matchRosters.id, theirs!.id))
     }
-    return buildRostersView(tx, match, side)
+    return buildRostersView(tx, match, side, rules)
   })
 }
 
@@ -305,6 +311,7 @@ async function confirmRoster(
   by: 'opponent' | 'auto',
   userId: string | null,
   now: Date,
+  rules: PlayerCardRules,
 ) {
   await tx
     .update(matchRosters)
@@ -329,7 +336,7 @@ async function confirmRoster(
   const confirmedAt = playersConfirmedAt(rosters)
   if (!confirmedAt) return
   await enqueueStats(tx, 'match', [match.id])
-  const closesAt = ratingClosesAt(confirmedAt)!.toISOString()
+  const closesAt = ratingClosesAt(confirmedAt, rules.ratings.windowHours)!.toISOString()
   for (const e of entries) {
     if (!e.userId || e.attendance !== 'played') continue
     await publishEvent(tx, {
@@ -354,11 +361,16 @@ async function confirmRoster(
 }
 
 /** Confirms the match's rosters whose auto-confirmation is due (under the match lock). */
-async function applyDueAutoConfirmations(tx: Tx, match: MatchRow, now: Date): Promise<number> {
+async function applyDueAutoConfirmations(
+  tx: Tx,
+  match: MatchRow,
+  now: Date,
+  rules: PlayerCardRules,
+): Promise<number> {
   let n = 0
   for (const r of await loadRosters(tx, match.id, true)) {
-    if (!autoConfirmDue(r, now)) continue
-    await confirmRoster(tx, match, r, 'auto', null, now)
+    if (!autoConfirmDue(r, now, rules.roster)) continue
+    await confirmRoster(tx, match, r, 'auto', null, now, rules)
     n++
   }
   return n
@@ -371,8 +383,9 @@ export async function findDueRosters(
   db: Database,
   now: Date,
   limit = 200,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<RosterSweepItem[]> {
-  const hours = PLAYER_CARD_RULES.roster.autoConfirmHours
+  const hours = rules.roster.autoConfirmHours
   if (hours === null) return []
   const before = new Date(now.getTime() - hours * HOUR_MS)
   return withPlayerStats(db, async (tx) => {
@@ -394,9 +407,10 @@ export async function autoConfirmRosters(
   db: Database,
   item: RosterSweepItem,
   now: Date,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<number> {
   return withClubSystem(db, item.hostClubId, async (tx) => {
     const { match } = await loadClubMatch(tx, item.hostClubId, item.matchId, now, true)
-    return applyDueAutoConfirmations(tx, match, now)
+    return applyDueAutoConfirmations(tx, match, now, rules)
   })
 }

@@ -18,7 +18,7 @@ import { withMatchClub } from '../../matches/repository/tx'
 import { assertId } from '../../repositories/guards'
 import { PlayerCardError } from '../domain/errors'
 import { playersConfirmedAt, ratingClosesAt } from '../domain/roster'
-import { PLAYER_CARD_RULES } from '../domain/rules'
+import { PLAYER_CARD_RULES, type PlayerCardRules } from '../domain/rules'
 import { directoryNames, loadClubMatch } from './rosters'
 import { enqueueRatingsRefresh } from './stats'
 
@@ -59,6 +59,7 @@ async function ratingContext(
   matchId: string,
   now: Date,
   lockMe: boolean,
+  rules: PlayerCardRules,
 ): Promise<RatingContext> {
   const { match } = await loadClubMatch(tx, ctx.clubId, matchId, now, false)
   const rosters = await tx
@@ -66,7 +67,7 @@ async function ratingContext(
     .from(matchRosters)
     .where(eq(matchRosters.matchId, match.id))
   const confirmedAt = match.status === 'played' ? playersConfirmedAt(rosters) : null
-  const closesAt = ratingClosesAt(confirmedAt)
+  const closesAt = ratingClosesAt(confirmedAt, rules.ratings.windowHours)
   const entries = await tx
     .select()
     .from(matchRosterEntries)
@@ -102,10 +103,11 @@ export async function getMatchPlayerRatings(
   ctx: ClubContext,
   matchId: string,
   now: Date = new Date(),
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<MatchRatingsView> {
   const id = assertId(matchId, 'Match')
   return withMatchClub(db, ctx, async (tx) => {
-    const rc = await ratingContext(tx, ctx, id, now, false)
+    const rc = await ratingContext(tx, ctx, id, now, false, rules)
     const me = rc.me?.attendance === 'played' ? rc.me : null
     const given = me
       ? await tx
@@ -130,7 +132,7 @@ export async function getMatchPlayerRatings(
           }))
       : []
     const used = (rel: 'opponent' | 'teammate') => given.filter((g) => g.relation === rel).length
-    const R = PLAYER_CARD_RULES.ratings
+    const R = rules.ratings
     return {
       matchId: id,
       open: rc.open && me !== null,
@@ -157,12 +159,13 @@ export async function ratePlayer(
   entryId: string,
   raw: unknown,
   now: Date = new Date(),
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<GivenRatingView> {
   const id = assertId(matchId, 'Match')
   const target = assertId(entryId, 'Roster entry')
   const input = PlayerRatingInput.parse(raw)
   return withMatchClub(db, ctx, async (tx) => {
-    const rc = await ratingContext(tx, ctx, id, now, true)
+    const rc = await ratingContext(tx, ctx, id, now, true, rules)
     if (!rc.closesAt) throw new PlayerCardError('rosters_not_confirmed')
     if (!rc.me || rc.me.attendance !== 'played')
       throw new PlayerCardError('not_a_confirmed_participant')
@@ -193,7 +196,7 @@ export async function ratePlayer(
           ne(playerRatings.rateeUserId, ratee.userId),
         ),
       )
-    const R = PLAYER_CARD_RULES.ratings
+    const R = rules.ratings
     const cap = relation === 'opponent' ? R.maxOpponents : R.maxTeammates
     if (others.length >= cap) throw new PlayerCardError('rating_cap_reached')
 

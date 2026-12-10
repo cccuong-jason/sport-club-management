@@ -10,7 +10,7 @@ import {
 } from '@scm/contract'
 import { visibleToOwner } from './aggregate'
 import { earnedBadges, isLowSample, showUpRate, type Reputation } from './reputation'
-import { PLAYER_CARD_RULES } from './rules'
+import { PLAYER_CARD_RULES, type PlayerCardRules } from './rules'
 import { isProvisional, levelBand } from './skill'
 
 /*
@@ -67,7 +67,11 @@ const EMPTY_REPUTATION: Reputation = {
 }
 
 /** Reputation as both views show it; before the first projection, an empty record. */
-export function reputationView(row: ReputationRow | null, memberSince: Date): ReputationView {
+export function reputationView(
+  row: ReputationRow | null,
+  memberSince: Date,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
+): ReputationView {
   const r = row ?? EMPTY_REPUTATION
   const rate = showUpRate(r)
   return {
@@ -75,7 +79,7 @@ export function reputationView(row: ReputationRow | null, memberSince: Date): Re
     noShows: r.noShows,
     lateCancels: r.lateCancels,
     showUpRate: rate === null ? null : round(rate, 3),
-    lowSample: isLowSample(r),
+    lowSample: isLowSample(r, rules.reputation.lowSampleCommitments),
     fairPlayReportsUpheld: r.fairPlayUpheld,
     memberSince: (row?.memberSince ?? memberSince).toISOString(),
     showUpStreak: r.showUpStreak,
@@ -101,14 +105,17 @@ export function profileView(p: ProfileRow): OwnPlayerCard['profile'] {
 }
 
 /** Every attribute for its owner; a value only once enough people rated it. */
-export function ownAttributes(rows: readonly AttributeRow[]): OwnPlayerCard['attributes'] {
+export function ownAttributes(
+  rows: readonly AttributeRow[],
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
+): OwnPlayerCard['attributes'] {
   return PLAYER_ATTRIBUTES.map((attribute) => {
     const r = rows.find((x) => x.attribute === attribute)
     if (!r)
       return { attribute, value: null, ratings: 0, teams: 0, established: false, public: false }
     return {
       attribute,
-      value: visibleToOwner(r) ? round(r.mean, 2) : null,
+      value: visibleToOwner(r, rules.ratings) ? round(r.mean, 2) : null,
       ratings: r.ratings,
       teams: r.teams,
       established: r.established,
@@ -122,14 +129,15 @@ export function buildOwnCard(
   reputation: ReputationRow | null,
   skill: SkillRow | null,
   attributes: readonly AttributeRow[],
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): OwnPlayerCard {
   return {
     profile: profileView(profile),
-    reputation: reputationView(reputation, profile.createdAt),
+    reputation: reputationView(reputation, profile.createdAt, rules),
     level: skill
       ? {
-          band: levelBand(skill.mu),
-          provisional: isProvisional(skill.sigma),
+          band: levelBand(skill.mu, rules.skill),
+          provisional: isProvisional(skill.sigma, rules.skill),
           mu: round(skill.mu, 2),
           sigma: round(skill.sigma, 2),
           ratedMatches: skill.ratedMatches,
@@ -138,12 +146,15 @@ export function buildOwnCard(
           public: skill.bandPublic,
         }
       : null,
-    attributes: ownAttributes(attributes),
+    attributes: ownAttributes(attributes, rules),
   }
 }
 
 /** Public strengths: established, flagged, strongest first, at most the configured number. */
-export function publicStrengths(rows: readonly AttributeRow[]): PublicPlayerCard['strengths'] {
+export function publicStrengths(
+  rows: readonly AttributeRow[],
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
+): PublicPlayerCard['strengths'] {
   return rows
     .filter((r) => r.publicStrength && r.established && r.ratings > 0 && r.teams > 0)
     .sort(
@@ -151,7 +162,7 @@ export function publicStrengths(rows: readonly AttributeRow[]): PublicPlayerCard
         b.mean - a.mean ||
         PLAYER_ATTRIBUTES.indexOf(a.attribute) - PLAYER_ATTRIBUTES.indexOf(b.attribute),
     )
-    .slice(0, PLAYER_CARD_RULES.ratings.maxPublicStrengths)
+    .slice(0, rules.ratings.maxPublicStrengths)
     .map((r) => ({
       attribute: r.attribute,
       value: round(r.mean, 1),
@@ -169,12 +180,15 @@ export function buildPublicCard(
   attributes: readonly AttributeRow[],
   now: Date,
   imageUrl: string | null,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): PublicPlayerCard {
   const slug = profile.shareSlug!
-  const rep = reputationView(reputation, profile.createdAt)
+  const rep = reputationView(reputation, profile.createdAt, rules)
   const level =
-    skill && skill.bandPublic && !isProvisional(skill.sigma) ? { band: levelBand(skill.mu) } : null
-  const strengths = publicStrengths(attributes)
+    skill && skill.bandPublic && !isProvisional(skill.sigma, rules.skill)
+      ? { band: levelBand(skill.mu, rules.skill) }
+      : null
+  const strengths = publicStrengths(attributes, rules)
   return {
     slug,
     displayName: profile.displayName,

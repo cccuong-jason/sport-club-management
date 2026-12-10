@@ -24,7 +24,7 @@ import {
   type ResidualRecord,
 } from '../domain/aggregate'
 import { computeReputation, type ReputationFact } from '../domain/reputation'
-import { PLAYER_CARD_RULES, type MatchFormat } from '../domain/rules'
+import { PLAYER_CARD_RULES, type MatchFormat, type PlayerCardRules } from '../domain/rules'
 import { newSkill, provincePercentiles, rateTeams, type Skill } from '../domain/skill'
 import { RATINGS_SUBJECT, withPlayerStats } from './tx'
 
@@ -89,7 +89,11 @@ export async function loadReputationFacts(tx: Tx, userId: string): Promise<Reput
  * Recomputes one player's reputation from facts. Without a card the projection row is
  * removed (no card, no processing). Returns whether a row now exists.
  */
-export async function recomputePlayerReputation(tx: Tx, userId: string): Promise<boolean> {
+export async function recomputePlayerReputation(
+  tx: Tx,
+  userId: string,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
+): Promise<boolean> {
   const [profile] = await tx
     .select({ userId: playerProfiles.userId })
     .from(playerProfiles)
@@ -112,7 +116,7 @@ export async function recomputePlayerReputation(tx: Tx, userId: string): Promise
     .select({ createdAt: users.createdAt })
     .from(users)
     .where(eq(users.id, userId))
-  const rep = computeReputation(facts, upheld?.n ?? 0)
+  const rep = computeReputation(facts, upheld?.n ?? 0, rules.reputation.punctualGraceMinutes)
   const values = { ...rep, memberSince: user!.createdAt, updatedAt: new Date() }
   await tx
     .insert(playerReputations)
@@ -139,6 +143,7 @@ export async function applyMatchSkill(
   matchId: string,
   now: Date,
   log = true,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<SkillOutcome> {
   if (log) {
     const [done] = await tx
@@ -216,7 +221,7 @@ export async function applyMatchSkill(
   )
   const skillOf = (userId: string | null): Skill => {
     const row = userId ? current.get(userId) : undefined
-    return row ? { mu: row.mu, sigma: row.sigma } : newSkill()
+    return row ? { mu: row.mu, sigma: row.sigma } : newSkill(rules.skill)
   }
   const host = entries.filter((e) => e.side === 'host')
   const guest = entries.filter((e) => e.side === 'guest')
@@ -225,7 +230,8 @@ export async function applyMatchSkill(
     host.map((e) => skillOf(e.userId)),
     guest.map((e) => skillOf(e.userId)),
     scoreOf(res.hostScore, res.guestScore),
-    PLAYER_CARD_RULES.roster.formatSize[format],
+    rules.roster.formatSize[format],
+    rules.skill,
   )
   const write = async (team: typeof host, skills: Skill[]) => {
     for (const [i, e] of team.entries()) {
@@ -255,7 +261,11 @@ export async function applyMatchSkill(
 }
 
 /** Province percentiles and the public-band flag of every skill row (ADR 0039 section 3). */
-export async function refreshPercentiles(tx: Tx, now: Date): Promise<number> {
+export async function refreshPercentiles(
+  tx: Tx,
+  now: Date,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
+): Promise<number> {
   const rows = await tx
     .select({
       userId: playerSkillRatings.userId,
@@ -268,7 +278,7 @@ export async function refreshPercentiles(tx: Tx, now: Date): Promise<number> {
     })
     .from(playerSkillRatings)
     .innerJoin(playerProfiles, eq(playerProfiles.userId, playerSkillRatings.userId))
-  const result = provincePercentiles(rows, now)
+  const result = provincePercentiles(rows, now, rules.skill)
   let changed = 0
   for (const r of rows) {
     const p = result.get(r.userId)!
@@ -317,13 +327,20 @@ export async function loadResiduals(tx: Tx): Promise<ResidualRecord[]> {
   }))
 }
 
-export async function aggregateAll(tx: Tx): Promise<Aggregation> {
-  return aggregateAttributes(await loadRatingRecords(tx), await loadResiduals(tx))
+export async function aggregateAll(
+  tx: Tx,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
+): Promise<Aggregation> {
+  return aggregateAttributes(await loadRatingRecords(tx), await loadResiduals(tx), rules.ratings)
 }
 
 /** Replaces the attribute projection with a fresh aggregation of every rating. */
-export async function refreshAttributeStats(tx: Tx, now: Date): Promise<number> {
-  const agg = await aggregateAll(tx)
+export async function refreshAttributeStats(
+  tx: Tx,
+  now: Date,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
+): Promise<number> {
+  const agg = await aggregateAll(tx, rules)
   await tx.delete(playerAttributeStats)
   const rows = agg.stats.map((s) => ({
     userId: s.userId,
@@ -361,9 +378,10 @@ export type DrainResult = {
  */
 export async function drainPlayerStatsQueue(
   db: Database,
-  opts: { now?: Date; limit?: number } = {},
+  opts: { now?: Date; limit?: number; rules?: PlayerCardRules } = {},
 ): Promise<DrainResult> {
   const now = opts.now ?? new Date()
+  const rules = opts.rules ?? PLAYER_CARD_RULES
   return withPlayerStats(db, async (tx) => {
     const picked = await tx
       .select({ id: playerStatsQueue.id })
@@ -392,18 +410,18 @@ export async function drainPlayerStatsQueue(
       percentilesChanged: 0,
     }
     for (const item of claimed.filter((c) => c.kind === 'match')) {
-      const r = await applyMatchSkill(tx, item.subjectId, now)
+      const r = await applyMatchSkill(tx, item.subjectId, now, true, rules)
       if (r === 'applied') out.matchesApplied++
       else if (r === 'not_eligible') out.matchesNotEligible++
     }
     const players = [...new Set(claimed.filter((c) => c.kind === 'player').map((c) => c.subjectId))]
     for (const userId of players.sort()) {
       // Counts reputations written; queued users without a card only lose a stale row.
-      if (await recomputePlayerReputation(tx, userId)) out.players++
+      if (await recomputePlayerReputation(tx, userId, rules)) out.players++
     }
     if (claimed.some((c) => c.kind === 'ratings'))
-      out.attributes = await refreshAttributeStats(tx, now)
-    if (out.matchesApplied > 0) out.percentilesChanged = await refreshPercentiles(tx, now)
+      out.attributes = await refreshAttributeStats(tx, now, rules)
+    if (out.matchesApplied > 0) out.percentilesChanged = await refreshPercentiles(tx, now, rules)
     return out
   })
 }
@@ -418,6 +436,7 @@ export type RebuildResult = { matches: number; players: number; attributes: numb
 export async function rebuildPlayerStats(
   db: Database,
   now: Date = new Date(),
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<RebuildResult> {
   return withPlayerStats(db, async (tx) => {
     await tx.delete(playerSkillRatings)
@@ -427,16 +446,16 @@ export async function rebuildPlayerStats(
       .orderBy(asc(playerSkillMatches.seq))
     let matches = 0
     for (const l of logged) {
-      if ((await applyMatchSkill(tx, l.matchId, now, false)) === 'applied') matches++
+      if ((await applyMatchSkill(tx, l.matchId, now, false, rules)) === 'applied') matches++
     }
-    await refreshPercentiles(tx, now)
+    await refreshPercentiles(tx, now, rules)
     const holders = await tx
       .select({ userId: playerProfiles.userId })
       .from(playerProfiles)
       .orderBy(asc(playerProfiles.userId))
     await tx.delete(playerReputations)
-    for (const h of holders) await recomputePlayerReputation(tx, h.userId)
-    const attributes = await refreshAttributeStats(tx, now)
+    for (const h of holders) await recomputePlayerReputation(tx, h.userId, rules)
+    const attributes = await refreshAttributeStats(tx, now, rules)
     return { matches, players: holders.length, attributes }
   })
 }

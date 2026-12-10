@@ -20,6 +20,7 @@ import type { UserContext } from '../../domain/context'
 import { ratingKey } from '../domain/aggregate'
 import { buildOwnCard, ownAttributes, profileView, type AttributeRow } from '../domain/card'
 import { PlayerCardError } from '../domain/errors'
+import { PLAYER_CARD_RULES, type PlayerCardRules } from '../domain/rules'
 import { aggregateAll, refreshAttributeStats } from './stats'
 import { withPlayerStats } from './tx'
 
@@ -41,6 +42,7 @@ export async function exportPlayerData(
   db: Database,
   user: UserContext,
   now: Date = new Date(),
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<PlayerDataExport> {
   return withPlayerStats(db, async (tx) => {
     const profile = await loadProfile(tx, user.userId, false)
@@ -121,7 +123,7 @@ export async function exportPlayerData(
         termsVersion: c.termsVersion,
         at: c.at.toISOString(),
       })),
-      card: buildOwnCard(profile, reputation ?? null, skill ?? null, attributes),
+      card: buildOwnCard(profile, reputation ?? null, skill ?? null, attributes, rules),
       matches: matches.map((m) => ({ ...m, startsAt: m.startsAt.toISOString() })),
       ratingsGiven: given.map((g) => ({
         matchId: g.matchId,
@@ -135,7 +137,7 @@ export async function exportPlayerData(
         updatedAt: g.updatedAt.toISOString(),
         rateeDisplayName: rateeNames.get(`${g.matchId}|${g.rateeUserId}`) ?? null,
       })),
-      ratingsReceived: ownAttributes(attributes),
+      ratingsReceived: ownAttributes(attributes, rules),
       conductReportsUpheld: upheld?.n ?? 0,
     }
   })
@@ -155,10 +157,11 @@ export async function deletePlayerProfile(
   db: Database,
   user: UserContext,
   now: Date = new Date(),
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<void> {
   await withPlayerStats(db, async (tx) => {
     const profile = await loadProfile(tx, user.userId, true)
-    const agg = await aggregateAll(tx)
+    const agg = await aggregateAll(tx, rules)
     const given = await tx
       .select()
       .from(playerRatings)
@@ -247,6 +250,6 @@ export async function deletePlayerProfile(
       termsVersion: profile.termsVersion,
       at: now,
     })
-    await refreshAttributeStats(tx, now)
+    await refreshAttributeStats(tx, now, rules)
   })
 }

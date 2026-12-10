@@ -229,7 +229,11 @@
     "opsRunNotRunning": "This run is no longer running.",
     "opsRequestNotPending": "The worker has already picked up this request.",
     "opsLeased": "A worker is on it right now. Try again later.",
-    "opsSnapshotStoreUnavailable": "No document store is configured."
+    "opsSnapshotStoreUnavailable": "No document store is configured.",
+    "opsProposalApproved": "Prior approved; the next recompute uses it.",
+    "opsProposalRejected": "Proposal rejected.",
+    "opsProposalNotPending": "This proposal was already decided or replaced.",
+    "opsProposalOutdated": "The prior in force has changed since this proposal; wait for the next weekly proposal."
   },
   "Notifications": {
     "title": "Notifications",
@@ -926,7 +930,9 @@
       "reviews": "Reviews",
       "config": "Config",
       "secrets": "Secrets",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "verification": "Verification",
+      "accuracy": "Source accuracy"
     },
     "status": {
       "running": "Running",
@@ -985,7 +991,23 @@
       "consumers": "Read by",
       "service": "Service",
       "name": "Name",
-      "reported": "Reported"
+      "reported": "Reported",
+      "field": "Field",
+      "model": "Model",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "value": "Value",
+      "verdict": "Verdict",
+      "families": "Families",
+      "judge": "Judge",
+      "newest": "Newest",
+      "precision": "Precision",
+      "change": "Change",
+      "agree": "Agree",
+      "disagree": "Disagree",
+      "week": "Week",
+      "prior": "Prior",
+      "applied": "Applied"
     },
     "units": {
       "ms": "{value} ms",
@@ -1081,7 +1103,8 @@
       "redacted": "Masked: {email} emails, {phone} phone numbers, {idNumber} ID numbers, {profile} profile links.",
       "truncated": "The text is truncated.",
       "gone": "Retention has already removed this document's content.",
-      "binary": "This document is not text and is not shown."
+      "binary": "This document is not text and is not shown.",
+      "venuePhonesShown": "{count, plural, one {# number a venue lists publicly is shown.} other {# numbers venues list publicly are shown.}}"
     },
     "frontier": {
       "title": "Frontier",
@@ -1184,6 +1207,77 @@
       "title": "Audit log",
       "description": "Every change made from the portal or the staff CLI, with before and after.",
       "empty": "Nothing recorded yet."
+    },
+    "verdicts": {
+      "corroborated": "Corroborated",
+      "single_source": "Single source",
+      "conflicting": "Conflicting",
+      "stale": "Stale"
+    },
+    "judgeAnswers": {
+      "supported": "Supported",
+      "contradicted": "Contradicted",
+      "outdated": "Outdated",
+      "not_enough_evidence": "Not enough evidence"
+    },
+    "judgeStatus": {
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "stopped": "Stopped",
+      "failed": "Failed",
+      "not_configured": "Not configured"
+    },
+    "verification": {
+      "title": "Verification",
+      "description": "How well independent crawled sources back each venue fact, and what the LLM judge read.",
+      "distribution": "Verdicts by field",
+      "distributionHelp": "Facts (and venues) per verdict over live venues. Open a count to see its venues.",
+      "noVerdicts": "No verdicts yet: they are written on the next venue truth recompute.",
+      "openCount": "Venues with {field} {verdict}",
+      "factsVenues": "{facts} ({venues})",
+      "venuesWith": "Venues: {field}, {verdict}",
+      "noVenues": "No venue has this verdict.",
+      "facts": "{count, plural, one {# fact} other {# facts}}",
+      "judge": "LLM judge",
+      "budget": "Budget for {day}",
+      "exhausted": "Exhausted",
+      "tokens": "Tokens",
+      "cost": "Cost (estimate)",
+      "calls": "Calls",
+      "noRuns": "The judge has not run yet.",
+      "back": "All verdicts",
+      "venueTitle": "Verdicts: {name}",
+      "verdicts": "Fields",
+      "noVenueVerdicts": "This venue has no verdicts yet.",
+      "families": "{support} / {rivals}",
+      "judgements": "Judge answers",
+      "noJudgements": "The judge has not looked at this venue.",
+      "confidence": "confidence {value}",
+      "accepted": "Accepted",
+      "rejectedBecause": "Rejected: {reason}",
+      "noAnswer": "No answer"
+    },
+    "accuracy": {
+      "title": "Source accuracy",
+      "description": "How often each source agrees with the other sources, week by week, and the prior changes this suggests.",
+      "precision": "Precision, latest week",
+      "levelLabel": "Group by",
+      "levels": {
+        "kind": "Source kinds",
+        "family": "Source families"
+      },
+      "precisionHelp": "Leave-one-out: each observation is checked against the facts the other sources support. Change is against the week before.",
+      "noData": "No accuracy yet: the weekly job has not run.",
+      "proposals": "Prior changes waiting for a decision",
+      "proposalsHelp": "Bounded steps from the weekly job. Nothing changes until an operator approves; the next recompute then uses the new prior.",
+      "noProposals": "No proposal is waiting.",
+      "change": "{from} to {to}",
+      "evidence": "Precision {precision} over {samples} comparisons, week of {week}.",
+      "approve": "Approve",
+      "approveConfirm": "Apply this prior from the next recompute?",
+      "reject": "Reject",
+      "applied": "Priors in force (approved)",
+      "noApplied": "Every source uses its default prior."
     }
   }
 }

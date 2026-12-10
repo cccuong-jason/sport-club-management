@@ -4,14 +4,14 @@ import type {
   RosterDisputeReason,
   RosterStatus,
 } from '@scm/contract'
-import { DAY_MS, HOUR_MS, PLAYER_CARD_RULES, type MatchFormat } from './rules'
+import { DAY_MS, HOUR_MS, PLAYER_CARD_RULES, type MatchFormat, type PlayerCardRules } from './rules'
 
 /*
  * Roster rules (ADR 0039 section 1), pure. The repository loads facts, asks these
  * functions, and writes what they return.
  */
 
-type Rules = typeof PLAYER_CARD_RULES.roster
+type Rules = PlayerCardRules['roster']
 
 export type RosterEntryDraft = { userId: string; attendance: RosterAttendance }
 

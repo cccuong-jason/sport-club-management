@@ -5,7 +5,11 @@ import { sourceAccuracy } from '../../db/crawl-verification-schema'
 import { observations, venues } from '../../db/venue-schema'
 import { withOpsRole } from '../../ops/repository/tx'
 import { withVenueWriter, type VenueActor } from '../../venue-truth/repository/tx'
-import { DEFAULT_VENUE_TRUTH_CONFIG, type CorroborationObservation } from '../../venue-truth/domain'
+import {
+  DEFAULT_VENUE_TRUTH_CONFIG,
+  type CorroborationObservation,
+  type VenueTruthConfig,
+} from '../../venue-truth/domain'
 import {
   aggregateAccuracy,
   DEFAULT_SOURCE_ACCURACY_CONFIG,
@@ -67,6 +71,8 @@ export async function refreshSourceAccuracy(
   opts: {
     now?: Date
     config?: SourceAccuracyConfig
+    /** The venue truth config approved priors are laid over (the config store's, ADR 0044). */
+    base?: VenueTruthConfig
     batchSize?: number
     signal?: AbortSignal
   } = {},
@@ -76,7 +82,7 @@ export async function refreshSourceAccuracy(
   const batchSize = opts.batchSize ?? 500
   const periodStart = localWeekStart(now, acc.timezone)
   const vt = await withVenueWriter(db, actor, (tx) =>
-    loadVenueTruthConfig(tx, DEFAULT_VENUE_TRUTH_CONFIG),
+    loadVenueTruthConfig(tx, opts.base ?? DEFAULT_VENUE_TRUTH_CONFIG),
   )
   const comparisons: Comparison[] = []
   let venueCount = 0

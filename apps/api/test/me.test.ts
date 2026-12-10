@@ -1,8 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { MeView, PhoneStatusView, Problem } from '@scm/contract'
 import {
+  createConfigReader,
+  DEFAULT_PHONE_VERIFICATION_CONFIG,
   fakeSmsProvider,
   phoneVerificationLimiters,
+  publishConfig,
   schema,
   smsOtpSender,
   type Database,
@@ -311,5 +314,49 @@ describe('phone verification', () => {
     expect(
       (await ok(await call(unconfigured, 'GET', '/v1/me/phone', tok), PhoneStatusView)).verified,
     ).toBe(false)
+  })
+
+  test('tunables come from the config store per request (ADR 0044)', async () => {
+    const live = createApp({
+      db,
+      auth: sessionAuthenticator(db, { verify, directory }),
+      now: () => clock,
+      // No cache: a published version applies to the next request.
+      config: createConfigReader(db, { ttlMs: 0 }),
+      phone: {
+        otp: smsOtpSender({ provider }),
+        codeSecret: 'c'.repeat(40),
+        newCode: () => '424242',
+      },
+    })
+    person('user_live_phone')
+    const tok = 'tok:user_live_phone'
+    const admin = { kind: 'cli', name: 'test', role: 'admin' } as const
+    const v = await publishConfig(db, admin, 'phone_verification', {
+      document: {
+        ...DEFAULT_PHONE_VERIFICATION_CONFIG,
+        maxAttemptsPerCode: 2,
+        resendCooldownSeconds: 15,
+      },
+      baseVersion: 0,
+    })
+    clock = sec(1000)
+    const started = await ok(
+      await call(live, 'POST', '/v1/me/phone/verification', tok, { phoneNumber: '0961 333 444' }),
+      PhoneStatusView,
+      202,
+    )
+    expect(started.pending).toMatchObject({ attemptsLeft: 2 })
+    // The published 15 s cooldown, not the default 60 s.
+    clock = sec(1016)
+    await ok(
+      await call(live, 'POST', '/v1/me/phone/verification', tok, { phoneNumber: '0961333444' }),
+      PhoneStatusView,
+      202,
+    )
+    await publishConfig(db, admin, 'phone_verification', {
+      document: DEFAULT_PHONE_VERIFICATION_CONFIG,
+      baseVersion: v.version,
+    })
   })
 })

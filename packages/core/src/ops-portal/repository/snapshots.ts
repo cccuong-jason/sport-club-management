@@ -3,15 +3,16 @@ import type { Database } from '../../db/client'
 import { crawlSnapshots } from '../../db/crawler-schema'
 import { assertSha256, decodeBlob } from '../../blobs/domain'
 import { blobStoreChoice, BlobStoreConfigError, contentStoreFor } from '../../blobs/env'
-import { rowsOf } from '../../venue-truth/repository/tx'
-import { snapshotText, type SnapshotText } from '../domain/text'
+import { rowsOf, withVenueReader } from '../../venue-truth/repository/tx'
+import { decodeSnapshot, maskedSnapshot, phoneCandidates, type SnapshotText } from '../domain/text'
 import { OpsPortalError } from '../domain/errors'
 import type { OpsSnapshotMeta } from './runs'
 import { withOpsPortal } from './tx'
 
 /*
  * The raw snapshot viewer (ADR 0044): a snapshot's bytes from the content store (ADR 0034),
- * shown as text with personal data masked (domain/text.ts). Read-only.
+ * shown as text with personal data masked (domain/text.ts); numbers a venue lists publicly in
+ * venue truth stay visible. Read-only.
  */
 
 export type SnapshotBytes = { get(sha256: string): Promise<Uint8Array | null> }
@@ -58,6 +59,31 @@ export function snapshotBytesFromEnv(
 
 export type OpsSnapshotView = OpsSnapshotMeta & { runId: string | null; content: SnapshotText }
 
+/**
+ * Which of these numbers (E.164) a live venue lists publicly: a `phone` or `zalo` fact in venue
+ * truth, read as scm_app like any public venue read (ADR 0015).
+ */
+export async function listedVenuePhones(
+  db: Database,
+  candidates: readonly string[],
+): Promise<Set<string>> {
+  if (candidates.length === 0) return new Set()
+  const rows = await withVenueReader(db, (tx) =>
+    tx.execute(sql`
+      select distinct f.value #>> '{}' as phone
+      from venue_facts f
+      join venues v on v.id = f.venue_id
+      where f.field in ('phone', 'zalo')
+        and v.merged_into_id is null
+        and jsonb_typeof(f.value) = 'string'
+        and f.value #>> '{}' in (${sql.join(
+          candidates.map((c) => sql`${c}`),
+          sql`, `,
+        )})`),
+  )
+  return new Set(rowsOf<{ phone: string }>(rows).map((r) => r.phone))
+}
+
 export async function getOpsSnapshot(
   db: Database,
   bytes: SnapshotBytes | null,
@@ -75,7 +101,15 @@ export async function getOpsSnapshot(
     throw new OpsPortalError('snapshot_store_unavailable')
   }
   // The row outlived its bytes (retention collected them): say so rather than fail.
-  const content: SnapshotText = data ? snapshotText(data, row.contentType) : { kind: 'gone' }
+  let content: SnapshotText = { kind: 'gone' }
+  if (data) {
+    const decoded = decodeSnapshot(data, row.contentType)
+    const listed =
+      decoded.kind === 'plain'
+        ? await listedVenuePhones(db, phoneCandidates(decoded.text))
+        : new Set<string>()
+    content = maskedSnapshot(decoded, listed)
+  }
   return {
     key: row.key,
     runId: row.runId,

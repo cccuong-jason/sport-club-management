@@ -12,6 +12,7 @@ import {
   OpsActorError,
   OpsPortalError,
   parseStaffArgs,
+  phoneCandidates,
   redactPii,
   snapshotText,
   StaffCliError,
@@ -95,7 +96,34 @@ describe('snapshot text', () => {
         'page https://facebook.com/sanbongabc stays; price 300000 and year 2026 stay',
       ].join('\n'),
     )
-    expect(r.redacted).toEqual({ email: 1, phone: 3, idNumber: 2, profile: 4 })
+    expect(r.redacted).toEqual({ email: 1, phone: 3, idNumber: 2, profile: 4, venuePhonesShown: 0 })
+  })
+
+  test('numbers a venue lists publicly stay visible, in any notation; others are masked', () => {
+    const text = 'Venue 0912.345.678 / +84 912 345 678; owner 0987654321; id 012345678912'
+    expect(phoneCandidates(text)).toEqual(['+84912345678', '+84987654321'])
+    const r = redactPii(text, new Set(['+84912345678']))
+    expect(r.text).toBe('Venue 0912.345.678 / +84 912 345 678; owner [phone]; id [id]')
+    expect(r.redacted).toEqual({ email: 0, phone: 1, idNumber: 1, profile: 0, venuePhonesShown: 2 })
+    // A document that happens to hold the placeholder bytes is left as it is.
+    expect(redactPii('a \ue0007\ue000 b').text).toBe('a \ue0007\ue000 b')
+    expect(phoneCandidates('no numbers here')).toEqual([])
+  })
+
+  test('a visible venue number is never cut into an identity number', () => {
+    // Vietnamese mobiles: 0, then 3, 5, 7, 8 or 9, then eight digits.
+    const phone = fc
+      .tuple(
+        fc.constantFrom(3, 5, 7, 8, 9),
+        fc.array(fc.integer({ min: 0, max: 9 }), { minLength: 8, maxLength: 8 }),
+      )
+      .map(([first, d]) => `0${first}${d.join('')}`)
+    fc.assert(
+      fc.property(phone, (p) => {
+        const e164 = `+84${p.slice(1)}`
+        expect(redactPii(`call ${p} now`, new Set([e164])).text).toBe(`call ${p} now`)
+      }),
+    )
   })
 
   test('masking is idempotent and never leaves a phone number behind', () => {
@@ -125,7 +153,7 @@ describe('snapshot text', () => {
       kind: 'text',
       text: '[email]',
       truncated: false,
-      redacted: { email: 1, phone: 0, idNumber: 0, profile: 0 },
+      redacted: { email: 1, phone: 0, idNumber: 0, profile: 0, venuePhonesShown: 0 },
     })
     expect(snapshotText(enc('{"phone":"0912345678"}'), 'application/json')).toMatchObject({
       text: '{"phone":"[phone]"}',

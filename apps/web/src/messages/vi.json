@@ -229,7 +229,11 @@
     "opsRunNotRunning": "Lượt chạy này không còn chạy.",
     "opsRequestNotPending": "Worker đã nhận yêu cầu này.",
     "opsLeased": "Một worker đang xử lý mục này. Hãy thử lại sau.",
-    "opsSnapshotStoreUnavailable": "Chưa cấu hình nơi lưu tài liệu."
+    "opsSnapshotStoreUnavailable": "Chưa cấu hình nơi lưu tài liệu.",
+    "opsProposalApproved": "Đã phê duyệt; lần tính lại tiếp theo sẽ dùng hệ số này.",
+    "opsProposalRejected": "Đã từ chối đề xuất.",
+    "opsProposalNotPending": "Đề xuất này đã được quyết định hoặc thay thế.",
+    "opsProposalOutdated": "Hệ số đang áp dụng đã thay đổi kể từ đề xuất này; hãy chờ đề xuất của tuần tới."
   },
   "Notifications": {
     "title": "Thông báo",
@@ -926,7 +930,9 @@
       "reviews": "Duyệt",
       "config": "Cấu hình",
       "secrets": "Bí mật",
-      "audit": "Nhật ký"
+      "audit": "Nhật ký",
+      "verification": "Xác minh",
+      "accuracy": "Độ chính xác nguồn"
     },
     "status": {
       "running": "Đang chạy",
@@ -985,7 +991,23 @@
       "consumers": "Được đọc bởi",
       "service": "Dịch vụ",
       "name": "Tên",
-      "reported": "Báo cáo lúc"
+      "reported": "Báo cáo lúc",
+      "field": "Trường",
+      "model": "Mô hình",
+      "accepted": "Chấp nhận",
+      "rejected": "Từ chối",
+      "value": "Giá trị",
+      "verdict": "Kết luận",
+      "families": "Nhóm nguồn",
+      "judge": "Giám định",
+      "newest": "Mới nhất",
+      "precision": "Độ chính xác",
+      "change": "Thay đổi",
+      "agree": "Khớp",
+      "disagree": "Lệch",
+      "week": "Tuần",
+      "prior": "Hệ số tin cậy",
+      "applied": "Áp dụng lúc"
     },
     "units": {
       "ms": "{value} ms",
@@ -1081,7 +1103,8 @@
       "redacted": "Đã che: {email} email, {phone} số điện thoại, {idNumber} số giấy tờ, {profile} liên kết trang cá nhân.",
       "truncated": "Nội dung đã bị cắt bớt.",
       "gone": "Nội dung của tài liệu này đã bị xóa theo chính sách lưu trữ.",
-      "binary": "Tài liệu này không phải văn bản nên không được hiển thị."
+      "binary": "Tài liệu này không phải văn bản nên không được hiển thị.",
+      "venuePhonesShown": "{count, plural, other {Hiển thị # số điện thoại mà sân công bố công khai.}}"
     },
     "frontier": {
       "title": "Hàng đợi URL",
@@ -1184,6 +1207,77 @@
       "title": "Nhật ký",
       "description": "Mọi thay đổi từ cổng vận hành hoặc công cụ dòng lệnh, kèm giá trị trước và sau.",
       "empty": "Chưa có ghi nhận nào."
+    },
+    "verdicts": {
+      "corroborated": "Được xác nhận chéo",
+      "single_source": "Một nguồn",
+      "conflicting": "Mâu thuẫn",
+      "stale": "Cũ"
+    },
+    "judgeAnswers": {
+      "supported": "Ủng hộ",
+      "contradicted": "Bác bỏ",
+      "outdated": "Lỗi thời",
+      "not_enough_evidence": "Chưa đủ bằng chứng"
+    },
+    "judgeStatus": {
+      "running": "Đang chạy",
+      "succeeded": "Thành công",
+      "stopped": "Đã dừng",
+      "failed": "Thất bại",
+      "not_configured": "Chưa cấu hình"
+    },
+    "verification": {
+      "title": "Xác minh",
+      "description": "Mức độ các nguồn thu thập độc lập xác nhận từng thông tin của sân, và những gì bộ giám định LLM đã đọc.",
+      "distribution": "Kết luận theo trường",
+      "distributionHelp": "Số thông tin (và số sân) theo từng kết luận, trên các sân đang hoạt động. Mở một con số để xem danh sách sân.",
+      "noVerdicts": "Chưa có kết luận: chúng được ghi ở lần tính lại dữ liệu sân tiếp theo.",
+      "openCount": "Các sân có {field} {verdict}",
+      "factsVenues": "{facts} ({venues})",
+      "venuesWith": "Sân: {field}, {verdict}",
+      "noVenues": "Không có sân nào với kết luận này.",
+      "facts": "{count, plural, other {# thông tin}}",
+      "judge": "Bộ giám định LLM",
+      "budget": "Ngân sách ngày {day}",
+      "exhausted": "Đã hết",
+      "tokens": "Token",
+      "cost": "Chi phí (ước tính)",
+      "calls": "Lượt gọi",
+      "noRuns": "Bộ giám định chưa chạy lần nào.",
+      "back": "Tất cả kết luận",
+      "venueTitle": "Kết luận: {name}",
+      "verdicts": "Các trường",
+      "noVenueVerdicts": "Sân này chưa có kết luận.",
+      "families": "{support} / {rivals}",
+      "judgements": "Câu trả lời của bộ giám định",
+      "noJudgements": "Bộ giám định chưa xem sân này.",
+      "confidence": "độ tin cậy {value}",
+      "accepted": "Chấp nhận",
+      "rejectedBecause": "Từ chối: {reason}",
+      "noAnswer": "Không có câu trả lời"
+    },
+    "accuracy": {
+      "title": "Độ chính xác nguồn",
+      "description": "Mức độ mỗi nguồn khớp với các nguồn khác theo từng tuần, và các thay đổi hệ số tin cậy được đề xuất từ đó.",
+      "precision": "Độ chính xác, tuần gần nhất",
+      "levelLabel": "Nhóm theo",
+      "levels": {
+        "kind": "Loại nguồn",
+        "family": "Nhóm nguồn"
+      },
+      "precisionHelp": "Loại trừ từng nguồn: mỗi quan sát được so với thông tin mà các nguồn khác ủng hộ. Cột thay đổi so với tuần trước.",
+      "noData": "Chưa có số liệu: tác vụ hằng tuần chưa chạy.",
+      "proposals": "Thay đổi hệ số tin cậy chờ quyết định",
+      "proposalsHelp": "Các bước nhỏ có giới hạn từ tác vụ hằng tuần. Không có gì thay đổi cho đến khi người vận hành phê duyệt; lần tính lại tiếp theo sẽ dùng hệ số mới.",
+      "noProposals": "Không có đề xuất nào đang chờ.",
+      "change": "{from} thành {to}",
+      "evidence": "Độ chính xác {precision} trên {samples} lần so sánh, tuần bắt đầu {week}.",
+      "approve": "Phê duyệt",
+      "approveConfirm": "Áp dụng hệ số này từ lần tính lại tiếp theo?",
+      "reject": "Từ chối",
+      "applied": "Hệ số đang áp dụng (đã phê duyệt)",
+      "noApplied": "Mọi nguồn đang dùng hệ số mặc định."
     }
   }
 }

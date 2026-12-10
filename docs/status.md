@@ -223,6 +223,19 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - Real run: still 7 ward pages (all found in the list); OSM rarely writes current-form wards.
     Former-to-current mapping and ward outlines are open questions.
 
+- **Live config, venue numbers, verification screens** (`feat/ops-portal-live-config`, ADR 0044
+  amendment, no migration).
+  - Player card rules, phone verification (tunables, budgets, the deposit rule) and the crawl
+    verification config (judge and accuracy, ADR 0045) are read live from the config store.
+    `REQUIRE_VERIFIED_PHONE` and `LLM_JUDGE_*`, when set, still win.
+  - The snapshot viewer leaves a number visible only when a live venue lists it publicly in venue
+    truth; every other number is masked. The judge's quotes get the same mask.
+  - Portal screens `Verification` (verdicts per field, a venue's verdicts and judge answers, the
+    judge's budget and runs) and `Source accuracy` (weekly precision with trend, approve or
+    reject prior proposals, audited; the priors in force).
+  - Prior decisions and the accuracy job compare against the store's venue truth priors, not
+    the code defaults.
+
 - **Ops portal and config store** (`feat/ops-crawl-portal`, ADR 0044, migrations 0047-0048).
   Internal staff screens at `/[locale]/ops` (404 for everyone else) and their API under
   `/internal/ops/*`.
@@ -234,14 +247,14 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     history, rollback (to any version or to the defaults). Readers cache for 30 s, so jobs pick
     up a change without a restart; environment variables keep the last word. Registered: venue
     truth, closure, discovery, crawl politeness (per-host and per-source rates), crawl
-    retention, entity resolution, player card (not read live yet) and scheduler crons.
+    retention, entity resolution, player card, result disputes, phone verification, crawl
+    verification and scheduler crons.
   - **Screens:** overview (runs, failures, blocked sources, queue depth, coverage), sources
     (switch, rates, licence), runs (request a dry or live run, cancel, history, per-step counts,
     text-only snapshot viewer with PII masking), frontier and cells (re-queue, mark done),
     reviews (venue matches, flagged closures), config (edit with errors in place, diff,
     publish, rollback), secrets (set / not set per service), audit log.
   - The worker claims portal run requests every minute (`crawl_run_requests`).
-  - Verification and per-source accuracy screens follow once task T's API merges.
 
 - **Crawl-only verification** (`feat/crawl-verification-llm-judge`, ADR 0045, migrations
   0049-0050). Core, worker and API only.
@@ -507,8 +520,7 @@ These are outside the code and need the owner's accounts or authority:
 
 1. Owner actions above (Vercel settings, database roles, Overpass endpoint).
 2. Point an uptime monitor at `https://<API_DOMAIN>/health/jobs` once the VPS deploy runs.
-3. Verification and source-accuracy screens in the ops portal (after task T); venue and area pages
-   in the web app on the ADR 0044 payloads.
+3. Venue and area pages in the web app on the ADR 0043 payloads.
 4. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
 5. App shell weight (see debt).
 

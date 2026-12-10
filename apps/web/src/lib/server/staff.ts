@@ -107,6 +107,10 @@ export async function staffAction<T, D = undefined>(
     return { success: true, code: codes.success, values: codes.values?.(r), data: codes.data?.(r) }
   } catch (err) {
     if (isOpsPortalError(err)) return { success: false, code: PROBLEM_CODES[err.problemCode] }
+    // Prior proposals (ADR 0045): decided meanwhile, or the prior in force moved.
+    const problem = (err as { problemCode?: unknown }).problemCode
+    if (problem === 'proposal_not_pending') return { success: false, code: 'opsProposalNotPending' }
+    if (problem === 'proposal_outdated') return { success: false, code: 'opsProposalOutdated' }
     const code = (err as { code?: unknown }).code
     if (code === 'not_found') return { success: false, code: 'notFound' }
     if (code === 'conflict') return { success: false, code: 'conflict' }

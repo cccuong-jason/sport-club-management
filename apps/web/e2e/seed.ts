@@ -13,7 +13,14 @@ import {
   createEvent,
   createMonthlyFund,
   createSeason,
+  ingestCandidate,
   markAllAttendance,
+  priorOf,
+  DEFAULT_VENUE_TRUTH_CONFIG,
+  recomputeVenueTruth,
+  recordPriorProposals,
+  recordVenueObservations,
+  withVenueWriter,
   resolveClubContext,
   upsertUserFromIdentity,
 } from '@scm/core'
@@ -144,7 +151,8 @@ const crawlRun = await createCrawlRun(db, {
   deadlineAt: new Date(Date.now() + 3_600_000),
 })
 const page = new TextEncoder().encode(
-  '<html><body><h1>Pitch list</h1><p>Call 0912 345 678 or write to owner@example.com</p></body></html>',
+  '<html><body><h1>Pitch list</h1><p>Call 0912 345 678 or write to owner@example.com</p>' +
+    '<p>Pitch desk: 0987 111 222</p></body></html>',
 )
 const blob = await pgContentStore(db).put(page)
 await saveCrawlSnapshots(db, [
@@ -182,6 +190,76 @@ await (
   [blockedRun.id],
 )
 await reportServiceEnv(db, 'api', { DATABASE_URL: 'set', CLERK_SECRET_KEY: '' })
+
+// Crawl-only verification (ADR 0045): one venue seen by two independent sources (verdicts on
+// the recompute; its listed number stays visible in the snapshot viewer) and one pending prior
+// change for the accuracy screen.
+const venueActor = { kind: 'service' as const, id: 'e2e-seed' }
+const seen = new Date()
+const obs = (source: 'osm' | 'directory_site', sourceRef: string) => ({
+  source,
+  sourceRef,
+  observedAt: seen.toISOString(),
+  fetchedAt: seen.toISOString(),
+  evidenceKey: null,
+  extractor: 'e2e',
+  extractorConfidence: 0.9,
+})
+const venue = await ingestCandidate(
+  db,
+  venueActor,
+  {
+    source: 'osm',
+    sourceRef: 'way/42',
+    fetchedAt: seen.toISOString(),
+    observations: [
+      { ...obs('osm', 'way/42'), field: 'name', value: 'Pitch Forty-Two' },
+      {
+        ...obs('osm', 'way/42'),
+        field: 'location',
+        value: { lat: 21.03, lng: 105.85, accuracyM: 10 },
+      },
+      { ...obs('osm', 'way/42'), field: 'phone', value: '+84987111222' },
+    ],
+  },
+  { now: seen },
+)
+await recordVenueObservations(
+  db,
+  venueActor,
+  venue.venueId!,
+  [
+    {
+      ...obs('directory_site', 'https://dir.example.vn/42'),
+      field: 'name',
+      value: 'Pitch Forty-Two',
+    },
+    {
+      ...obs('directory_site', 'https://dir.example.vn/42'),
+      field: 'phone',
+      value: '+84987111222',
+    },
+  ],
+  { now: seen },
+)
+await recomputeVenueTruth(db, venueActor, { now: seen })
+const dirPrior = priorOf(DEFAULT_VENUE_TRUTH_CONFIG, 'directory_site', 'phone')
+await withVenueWriter(db, venueActor, (tx) =>
+  recordPriorProposals(
+    tx,
+    [
+      {
+        sourceKind: 'directory_site',
+        field: 'phone',
+        currentPrior: dirPrior,
+        proposedPrior: dirPrior - 0.05,
+        precision: 0.52,
+        samples: 41,
+      },
+    ],
+    { periodStart: '2026-12-07', methodVersion: 'loo-v1', now: seen },
+  ),
+)
 
 const check = await resolveClubContext(db, { userId: ids[0]! })
 if (check.ctx?.clubId !== clubId) throw new Error('seed: member has no active club')

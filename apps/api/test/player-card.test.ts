@@ -17,8 +17,11 @@ import {
 } from '@scm/contract'
 import {
   acceptMatchPost,
+  createConfigReader,
   createMatchPost,
   openMatchPost,
+  PLAYER_CARD_RULES_JSON,
+  publishConfig,
   reportMatchResult,
   runPlayerStatsRefresh,
   schema,
@@ -190,6 +193,8 @@ beforeAll(async () => {
     db,
     auth,
     now: () => clock,
+    // No cache: a published rules version applies to the next request (ADR 0044).
+    config: createConfigReader(db, { ttlMs: 0 }),
     internalAuth: internalAuthFromTokens([
       { token: OPERATOR_TOKEN, principal: { kind: 'operator', id: 'ops-1' } },
       { token: SERVICE_TOKEN, principal: { kind: 'service', id: 'ingest' } },
@@ -418,6 +423,30 @@ describe('rosters', () => {
       409,
       'roster_window_closed',
     )
+  })
+
+  test('the submit window comes from the config store (ADR 0044)', async () => {
+    const live = await match(400)
+    const admin = { kind: 'cli', name: 'test', role: 'admin' } as const
+    const v = await publishConfig(db, admin, 'player_card', {
+      document: {
+        ...PLAYER_CARD_RULES_JSON,
+        roster: { ...PLAYER_CARD_RULES_JSON.roster, submitWindowDays: 1 },
+      },
+      baseVersion: 0,
+    })
+    // Two days after the match: inside the default 7 days, outside the published 1 day.
+    clock = at(401.5 + 48)
+    await problem(
+      await call('PUT', `${mbase(A, live)}/roster`, A.admin, roster(A)),
+      409,
+      'roster_window_closed',
+    )
+    await publishConfig(db, admin, 'player_card', {
+      document: PLAYER_CARD_RULES_JSON,
+      baseVersion: v.version,
+    })
+    await ok(await call('PUT', `${mbase(A, live)}/roster`, A.admin, roster(A)), MatchRostersView)
   })
 })
 

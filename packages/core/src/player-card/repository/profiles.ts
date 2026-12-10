@@ -29,6 +29,7 @@ import {
   type SkillRow,
 } from '../domain/card'
 import { PlayerCardError } from '../domain/errors'
+import { PLAYER_CARD_RULES, type PlayerCardRules } from '../domain/rules'
 import { newShareSlug, SHARE_SLUG } from '../domain/slug'
 import { noCardImageRenderer, type PlayerCardImageRenderer } from '../renderer'
 import { enqueueStats } from './stats'
@@ -66,12 +67,16 @@ async function loadCardRows(tx: Tx, userId: string) {
 }
 
 /** The caller's card with every number (visible to them only). */
-export async function getOwnPlayerCard(db: Database, user: UserContext): Promise<OwnPlayerCard> {
+export async function getOwnPlayerCard(
+  db: Database,
+  user: UserContext,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
+): Promise<OwnPlayerCard> {
   return withUser(db, user, async (tx) => {
     const profile = await loadProfile(tx, user.userId)
     if (!profile) throw new PlayerCardError('profile_required')
     const rows = await loadCardRows(tx, user.userId)
-    return buildOwnCard(profile, rows.reputation, rows.skill, rows.attributes)
+    return buildOwnCard(profile, rows.reputation, rows.skill, rows.attributes, rules)
   })
 }
 
@@ -85,6 +90,7 @@ export async function upsertPlayerProfile(
   user: UserContext,
   raw: unknown,
   now: Date = new Date(),
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<OwnPlayerCard> {
   const input = PlayerProfileInput.parse(raw)
   if (input.acceptedTermsVersion !== PLAYER_CARD_TERMS_VERSION)
@@ -135,7 +141,7 @@ export async function upsertPlayerProfile(
     if (!existing) await enqueueStats(tx, 'player', [user.userId])
     const profile = (await loadProfile(tx, user.userId))!
     const rows = await loadCardRows(tx, user.userId)
-    return buildOwnCard(profile, rows.reputation, rows.skill, rows.attributes)
+    return buildOwnCard(profile, rows.reputation, rows.skill, rows.attributes, rules)
   })
 }
 
@@ -179,6 +185,7 @@ export async function getPublicPlayerCard(
   slug: string,
   now: Date = new Date(),
   renderer: PlayerCardImageRenderer = noCardImageRenderer,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<PublicPlayerCard> {
   if (!SHARE_SLUG.test(slug)) throw notFound('Player card')
   return withCardSlug(db, slug, async (tx) => {
@@ -189,6 +196,14 @@ export async function getPublicPlayerCard(
     if (!profile || profile.visibility !== 'public') throw notFound('Player card')
     const rows = await loadCardRows(tx, profile.userId)
     const imageUrl = renderer.imageUrl({ slug, generatedAt: now.toISOString() })
-    return buildPublicCard(profile, rows.reputation, rows.skill, rows.attributes, now, imageUrl)
+    return buildPublicCard(
+      profile,
+      rows.reputation,
+      rows.skill,
+      rows.attributes,
+      now,
+      imageUrl,
+      rules,
+    )
   })
 }

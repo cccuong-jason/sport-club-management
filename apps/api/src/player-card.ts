@@ -25,14 +25,17 @@ import {
   listConductReports,
   noCardImageRenderer,
   operatorResolveConductReport,
+  PLAYER_CARD_RULES,
   ratePlayer,
   resolveClubContext,
   setCardVisibility,
   submitMatchRoster,
   upsertPlayerProfile,
   type ClubContext,
+  type ConfigReader,
   type Database,
   type PlayerCardImageRenderer,
+  type PlayerCardRules,
 } from '@scm/core'
 import type { Authenticator, Caller } from './auth'
 import { authorize, type InternalAuth } from './internal-auth'
@@ -52,6 +55,10 @@ export type PlayerCardDeps = {
   internalAuth?: InternalAuth
   now: () => Date
   cardRenderer?: PlayerCardImageRenderer
+  /** The config store (ADR 0044): rules are read per request; without it, the code's defaults. */
+  config?: ConfigReader
+  /** Tests only: fixed rules instead of the store. */
+  playerCardRules?: PlayerCardRules
 }
 
 type RouteName = keyof typeof playerCardRoutes
@@ -64,6 +71,8 @@ function send<S extends z.ZodType>(c: Context, schema: S, value: unknown, status
 }
 
 export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
+  const rules = async (): Promise<PlayerCardRules> =>
+    deps.playerCardRules ?? (await deps.config?.get('player_card')) ?? PLAYER_CARD_RULES
   const db = (): Database => {
     if (!deps.db) throw new HttpProblem('internal', 'Database is not configured')
     return deps.db
@@ -100,12 +109,16 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
   const handlers: Record<RouteName, (c: Context) => Promise<Response>> = {
     getOwnPlayerCard: async (c) => {
       const who = await caller(c)
-      return send(c, OwnPlayerCard, await getOwnPlayerCard(db(), who))
+      return send(c, OwnPlayerCard, await getOwnPlayerCard(db(), who, await rules()))
     },
     putPlayerProfile: async (c) => {
       const who = await caller(c)
       const input = r.putPlayerProfile.body.parse(await body(c))
-      return send(c, OwnPlayerCard, await upsertPlayerProfile(db(), who, input, deps.now()))
+      return send(
+        c,
+        OwnPlayerCard,
+        await upsertPlayerProfile(db(), who, input, deps.now(), await rules()),
+      )
     },
     setPlayerCardVisibility: async (c) => {
       const who = await caller(c)
@@ -114,25 +127,29 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
     },
     exportPlayerData: async (c) => {
       const who = await caller(c)
-      const data = await exportPlayerData(db(), who, deps.now())
+      const data = await exportPlayerData(db(), who, deps.now(), await rules())
       c.header('content-disposition', 'attachment; filename="player-card-export.json"')
       return send(c, PlayerDataExport, data)
     },
     deletePlayerProfile: async (c) => {
       const who = await caller(c)
-      await deletePlayerProfile(db(), who, deps.now())
+      await deletePlayerProfile(db(), who, deps.now(), await rules())
       return c.body(null, 204)
     },
     getPublicPlayerCard: async (c) => {
       const p = r.getPublicPlayerCard.params.parse(c.req.param())
-      const card = await getPublicPlayerCard(db(), p.slug, deps.now(), renderer)
+      const card = await getPublicPlayerCard(db(), p.slug, deps.now(), renderer, await rules())
       // Shared links are hit by preview bots; a short cache keeps them cheap.
       c.header('cache-control', 'public, max-age=300')
       return send(c, PublicPlayerCard, card)
     },
     getMatchRosters: async (c) => {
       const { ctx, p } = await club(c, r.getMatchRosters)
-      return send(c, MatchRostersView, await getMatchRosters(db(), ctx, p.matchId!, deps.now()))
+      return send(
+        c,
+        MatchRostersView,
+        await getMatchRosters(db(), ctx, p.matchId!, deps.now(), await rules()),
+      )
     },
     submitMatchRoster: async (c) => {
       const { ctx, p } = await club(c, r.submitMatchRoster)
@@ -140,7 +157,7 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
       return send(
         c,
         MatchRostersView,
-        await submitMatchRoster(db(), ctx, p.matchId!, input, deps.now()),
+        await submitMatchRoster(db(), ctx, p.matchId!, input, deps.now(), await rules()),
       )
     },
     answerOpponentRoster: async (c) => {
@@ -149,7 +166,7 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
       return send(
         c,
         MatchRostersView,
-        await answerOpponentRoster(db(), ctx, p.matchId!, input, deps.now()),
+        await answerOpponentRoster(db(), ctx, p.matchId!, input, deps.now(), await rules()),
       )
     },
     getMatchPlayerRatings: async (c) => {
@@ -157,7 +174,7 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
       return send(
         c,
         MatchRatingsView,
-        await getMatchPlayerRatings(db(), ctx, p.matchId!, deps.now()),
+        await getMatchPlayerRatings(db(), ctx, p.matchId!, deps.now(), await rules()),
       )
     },
     ratePlayer: async (c) => {
@@ -166,7 +183,7 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
       return send(
         c,
         GivenRatingView,
-        await ratePlayer(db(), ctx, p.matchId!, p.entryId!, input, deps.now()),
+        await ratePlayer(db(), ctx, p.matchId!, p.entryId!, input, deps.now(), await rules()),
       )
     },
     listConductReports: async (c) => {
@@ -181,7 +198,7 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
       return send(
         c,
         ConductReportView,
-        await fileConductReport(db(), ctx, p.matchId!, input, deps.now()),
+        await fileConductReport(db(), ctx, p.matchId!, input, deps.now(), await rules()),
         201,
       )
     },

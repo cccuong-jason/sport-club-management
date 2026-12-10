@@ -109,10 +109,11 @@ Three things were missing underneath:
   | `crawl_politeness` | host intervals and per-source rate and recrawl overrides | crawl HTTP client and pipeline |
   | `crawl_retention` | `DEFAULT_CRAWL_RETENTION` | `crawl_retention` |
   | `entity_resolution` | `DEFAULT_MATCHER_CONFIG` | `venue_dedupe` |
-  | `player_card` | `PLAYER_CARD_RULES` | none yet (see Consequences) |
+  | `player_card` | `PLAYER_CARD_RULES` | the API's player card routes, `player_stats_refresh` (amendment) |
   | `scheduler` | cron per job (`OPS_JOBS`) | the worker scheduler, which re-reads and re-schedules |
   | `result_disputes` | `DEFAULT_RESULT_DISPUTE_CONFIG` (ADR 0041, appeal window) | the API's dispute routes |
-  | `phone_verification` | `DEFAULT_PHONE_VERIFICATION_CONFIG` (ADR 0041) | none yet (the API passes the defaults) |
+  | `phone_verification` | `DEFAULT_PHONE_VERIFICATION_CONFIG` (ADR 0041) | the API's phone routes and deposit acceptance (amendment) |
+  | `crawl_verification` | `DEFAULT_CRAWL_VERIFICATION_CONFIG` (ADR 0045: judge and accuracy) | `crawl_verification_judge`, `source_accuracy_refresh` (amendment) |
 
   - **Precedence.** Environment variables that already tune these (`JOB_CRONS`,
     `CRAWL_RETENTION_*`) keep the last word, so an operator in an emergency is never overridden
@@ -161,8 +162,7 @@ Three things were missing underneath:
 - **Snapshot viewer.** Text only, at most 200,000 characters, read from the content store. HTML
   is reduced to text, then a PII filter replaces:
   - email addresses;
-  - Vietnamese phone numbers, all of them (even a venue's public number: the viewer is for
-    debugging extraction, and the structured fields already show the number where it belongs);
+  - Vietnamese phone numbers, except one a venue lists publicly in venue truth (amendment);
   - 9- and 12-digit identity-like numbers;
   - links to personal social profiles.
 
@@ -176,8 +176,7 @@ Three things were missing underneath:
 - **Web actions** are server actions that call `@scm/core` directly (no hop through the API),
   with the same role checks, and return message codes under `Actions`. Config preview returns
   the field issues as codes with params, shown next to each field.
-- **Verification and per-source accuracy** (task T) are added in a follow-up PR once T's API
-  merges.
+- **Verification and per-source accuracy** (task T, ADR 0045): see the amendment.
 
 ### 5. API
 
@@ -235,15 +234,50 @@ timestamptz in UTC. The logs are append-only (`SELECT` and `INSERT` grants only)
   can only be published by a person with the `admin` role.
 - A change to a registered tunable is live within 30 s for its listed consumers, and it is
   versioned, attributable and reversible.
-- `player_card` is visible and editable, but the player card code still reads
-  `PLAYER_CARD_RULES` through default parameters. Wiring it live means threading a rules object
-  through roster, rating and skill calls. That is a follow-up; until then a published version
-  has no effect, and the portal says "not read live yet".
+- `player_card` and `phone_verification` are read live since the amendment below.
 - The web login gains database roles it did not have (`scm_ops_portal`, `scm_ops_reader`,
   `scm_venue_writer`, `scm_social_operator`). On a single Supabase login this changes nothing;
   split logins get them from `pnpm db:bootstrap`. **Owner action:** run `pnpm db:migrate` and
   `pnpm db:bootstrap` on deploy, then `pnpm --filter @scm/core staff grant --email <you>
   --role admin` once you have signed in.
 - Queue depth leaves out pg-boss's own backlog of non-crawl jobs; `/internal/jobs` covers those.
-- Follow-ups: verification and source accuracy screens (task T), a two-person approval if the
-  owner wants one, live player card and phone verification rules, and a `staff` page once the owner restyles.
+- Follow-ups: a `staff` page once the owner restyles. The owner decided on 2026-12-11 that one
+  staff member publishing is enough (no second approver); the audit log stays.
+
+## Amendment (2026-12-11): live rules, venue numbers, verification screens
+
+Owner decisions of 2026-12-11, built in the follow-up PR.
+
+1. **Player card rules are live.** Every player card repository entry point takes
+   `rules: PlayerCardRules` (default `PLAYER_CARD_RULES`) and passes the right part to each
+   domain call. The API reads `config.get('player_card')` per request (cached 30 s); the worker
+   reads it at each `player_stats_refresh` run (roster auto-confirmation, stats, percentiles).
+   A rule changes what happens from the next request or run on; facts already stored (a closed
+   rating window, a confirmed roster) are not recomputed.
+2. **Phone verification is live.** The API's phone routes read `phone_verification` per
+   request: code lifetime, attempts, cooldowns, daily caps and the shared limiter budgets
+   (a limiter is built from the current budgets; its counters are shared by scope, so a budget
+   change applies to the existing window). Deposit acceptance reads
+   `requireVerifiedPhoneForDeposits` from the store too; `REQUIRE_VERIFIED_PHONE`, when set,
+   still wins (listed as an env override). Tests may still pin a config.
+3. **Result disputes** were already live in the API (the appeal window is fixed when the first
+   decision is taken). The match sweeper's `finalize` and `settle` commands read no tunable, so
+   the worker needs no reader for them.
+4. **Venue numbers in the snapshot viewer.** A phone number is shown unmasked only when its
+   E.164 form equals a `phone` or `zalo` fact of a live (not merged) venue in venue truth, read
+   as `scm_app` like any public venue read. Every other number is masked. The viewer reports
+   how many numbers it left visible. The same mask runs over the LLM judge's quotes on the
+   verification screen.
+5. **Crawl verification config** (ADR 0045) is registered as `crawl_verification` (judge and
+   accuracy tunables). The worker reads it at each run; `LLM_JUDGE_DAILY_TOKENS`,
+   `LLM_JUDGE_DAILY_COST_MICROS` and `LLM_JUDGE_MAX_VENUES_PER_RUN`, when set, win for the
+   judge's budget. The accuracy job and an operator's prior decision both lay the approved
+   priors over the store's `venue_truth` (not the code defaults), so "the prior in force" is
+   the same number everywhere.
+6. **Two screens.** `Verification` shows verdicts per field and kind (counts open the venues
+   behind them), each venue's verdicts with the judge's answers and quotes, and the judge's
+   daily budget and runs. `Source accuracy` shows the latest weekly precision per source kind
+   or family with the change from the week before, the pending prior proposals (operators
+   approve or reject; each decision is audited as `source_prior_approved` or
+   `source_prior_rejected`), and the priors in force. Both read through T's functions as
+   `scm_ops_reader`; decisions go through `decidePriorProposal` as `scm_venue_writer`.

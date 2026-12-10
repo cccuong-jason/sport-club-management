@@ -3,6 +3,7 @@ import type { JsonObject } from './domain/json'
 import { loadLatestConfig } from './load'
 import { effectiveDocument, runtimeValue, type ConfigRegistry } from './domain/registry'
 import { CONFIG_REGISTRY, type ConfigModuleId, type ConfigRuntime } from './modules'
+import { venueTruthConfigOf } from '../venue-truth/domain/config-schema'
 
 /*
  * Live config for jobs and request handlers (ADR 0044). Each module's effective value is cached
@@ -130,3 +131,8 @@ export function createConfigReader(
 /** A reader that always answers the defaults (no database: tests, CLIs). */
 export const defaultsConfigReader = (registry?: ConfigRegistry) =>
   createConfigReader(null, { registry, ttlMs: Number.POSITIVE_INFINITY })
+
+/** The venue truth config from its two modules (venue_truth, venue_closure), as stored now. */
+export async function liveVenueTruthConfig(reader: Pick<ConfigReader, 'get'>) {
+  return venueTruthConfigOf(await reader.get('venue_truth'), await reader.get('venue_closure'))
+}
