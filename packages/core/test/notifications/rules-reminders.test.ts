@@ -1,4 +1,9 @@
-import { DomainEventCode, DomainEventParams } from '@scm/contract'
+import {
+  DomainEventCode,
+  DomainEventParams,
+  isSilentEventCode,
+  SILENT_EVENT_CODES,
+} from '@scm/contract'
 import { describe, expect, test } from 'vitest'
 import {
   fireDecision,
@@ -29,8 +34,12 @@ const H = 3_600_000
 
 describe('rules', () => {
   test('one rule per event code, and no more', () => {
-    expect(Object.keys(NOTIFICATION_RULES).sort()).toEqual([...DomainEventCode.options].sort())
-    for (const code of DomainEventCode.options) expect(ruleFor(code).code).toBe(code)
+    const notifiable = DomainEventCode.options.filter((c) => !isSilentEventCode(c))
+    expect(Object.keys(NOTIFICATION_RULES).sort()).toEqual([...notifiable].sort())
+    for (const code of notifiable) expect(ruleFor(code).code).toBe(code)
+    // Silent codes (ADR 0043) have no rule at all.
+    for (const code of SILENT_EVENT_CODES)
+      expect(Object.keys(NOTIFICATION_RULES)).not.toContain(code)
   })
 
   test('every params schema exists for every code', () => {
@@ -206,6 +215,7 @@ describe('rules', () => {
   test('every message key a rule can produce is listed (messages files are checked against the list)', () => {
     const produced = new Set<string>()
     for (const code of DomainEventCode.options) {
+      if (isSilentEventCode(code)) continue
       const r = ruleFor(code)
       if (code === 'venue.status_changed') {
         const base = DomainEventParams[code].parse(SAMPLE_PARAMS[code])

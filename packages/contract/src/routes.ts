@@ -17,6 +17,7 @@ import { venueResolutionRoutes } from './venue-resolution-routes'
 import { playerCardRoutes } from './player-card-routes'
 import { phoneVerificationRoutes } from './phone-verification'
 import { meRoutes } from './me'
+import { seoPageRoutes } from './seo-pages-routes'
 
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
@@ -73,6 +74,7 @@ export const routes = {
   ...playerCardRoutes,
   ...meRoutes,
   ...phoneVerificationRoutes,
+  ...seoPageRoutes,
 } satisfies Record<string, RouteDef>
 
 export type RouteName = keyof typeof routes

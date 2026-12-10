@@ -1,4 +1,9 @@
-import type { DomainEventCode, DomainEventParamsOf, NotificationCategory } from '@scm/contract'
+import type {
+  DomainEventCode,
+  DomainEventParamsOf,
+  NotifiableEventCode,
+  NotificationCategory,
+} from '@scm/contract'
 import type { NotificationKind, NotificationParams } from './types'
 
 /*
@@ -75,7 +80,11 @@ function rule<C extends DomainEventCode>(r: NotificationRule<C>): NotificationRu
   return r
 }
 
-export const NOTIFICATION_RULES: { [C in DomainEventCode]: NotificationRule<C> } = {
+/**
+ * One rule per notifiable code. Silent codes (`SILENT_EVENT_CODES`, ADR 0043) have none: the
+ * outbox never queues them for this consumer.
+ */
+export const NOTIFICATION_RULES: { [C in NotifiableEventCode]: NotificationRule<C> } = {
   'match.accepted': rule({
     code: 'match.accepted',
     category: 'matches',
@@ -326,7 +335,7 @@ export const NOTIFICATION_RULES: { [C in DomainEventCode]: NotificationRule<C> }
   }),
 }
 
-export function ruleFor<C extends DomainEventCode>(code: C): NotificationRule<C> {
+export function ruleFor<C extends NotifiableEventCode>(code: C): NotificationRule<C> {
   return NOTIFICATION_RULES[code] as NotificationRule<C>
 }
 

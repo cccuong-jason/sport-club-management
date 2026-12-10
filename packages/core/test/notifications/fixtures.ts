@@ -113,4 +113,18 @@ export const SAMPLE_PARAMS: Record<DomainEventCode, unknown> = {
     reason: 'new_evidence',
   },
   'match.voided': { ...parties, disputeId: DEPOSIT },
+  'venue.page_changed': {
+    venueId: VENUE,
+    slug: 'san-a',
+    previousSlug: null,
+    reasons: ['created'],
+    areas: [{ provinceId: 'ha-noi', wardSlug: null }],
+  },
+  'venue.merged': {
+    venueId: VENUE,
+    slug: 'san-a',
+    intoVenueId: VENUE,
+    intoSlug: 'san-b',
+    areas: [],
+  },
 }

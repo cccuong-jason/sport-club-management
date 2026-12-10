@@ -218,6 +218,22 @@ export const WorkerEnv = z.object({
     }),
   /** Geocoder requests per venue_geocode run (every 5 minutes). */
   GEOCODE_MAX_REQUESTS_PER_TICK: boundedInt(20, 1000),
+  // On-demand revalidation of SEO pages (ADR 0043): the web's /api/revalidate and its bearer
+  // secret (at least 32 characters, the same value as the web's). Without both, the
+  // seo_revalidate job drains its queue without calling anything.
+  SEO_REVALIDATE_URL: optionalUrl,
+  SEO_REVALIDATE_SECRET: z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      const s = v?.trim()
+      if (!s) return undefined
+      if (s.length < 32) {
+        ctx.addIssue({ code: 'custom', message: 'expected at least 32 characters' })
+        return z.NEVER
+      }
+      return s
+    }),
   /** Auto-merges per venue_dedupe run; the rest wait for the next run. */
   VENUE_DEDUPE_MAX_AUTO_MERGES: boundedInt(500, 100_000),
   // Inquiry agent over the owner's personal Zalo account (ADR 0032). Off by default; turn
@@ -383,6 +399,7 @@ export function describeConfig(e: WorkerEnv) {
       maxRequestsPerTick: e.GEOCODE_MAX_REQUESTS_PER_TICK,
     },
     dedupeMaxAutoMerges: e.VENUE_DEDUPE_MAX_AUTO_MERGES,
+    seoRevalidate: { url: Boolean(e.SEO_REVALIDATE_URL), secret: Boolean(e.SEO_REVALIDATE_SECRET) },
     inquiryAgent: e.INQUIRY_AGENT,
     inquiryAgentKillSwitch: e.INQUIRY_AGENT_KILL_SWITCH,
     zaloPersonalCredentials: hasZaloCredentials(e),

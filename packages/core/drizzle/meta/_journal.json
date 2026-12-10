@@ -316,6 +316,20 @@
       "when": 1796925193462,
       "tag": "0044_result_disputes_phone_verification_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796929445925,
+      "tag": "0045_seo_venue_pages",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796929447747,
+      "tag": "0046_seo_venue_pages_rls",
+      "breakpoints": true
     }
   ]
 }

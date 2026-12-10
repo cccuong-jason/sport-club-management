@@ -14,6 +14,7 @@ import {
   messengerFromEnv,
   openSingleConnection,
   pgContentStore,
+  revalidatorFromEnv,
   type ChannelRegistry,
   type ContentStore,
   type Database,
@@ -53,6 +54,7 @@ import {
 import { datasetsConfig, osmExtractRefreshHandler } from './datasets'
 import { agentReader, startInquiryAgent } from './inquiry-agent'
 import { coverageClassifier, coverageRefreshHandler } from './coverage'
+import { seoAreaClassifier, seoPagesRefreshHandler, seoRevalidateHandler } from './seo'
 import { geocodeHandlers, geocoderFromEnv } from './geocode'
 import { coreJobHandlers, retentionArchiveFromEnv } from './jobs'
 import { startMatchItems } from './match-sweeper'
@@ -338,6 +340,14 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         : {}),
       ...(agent ? { inquiry_agent_tick: agent.job } : {}),
       ...(social ? { social_crawl_tick: social.job } : {}),
+      seo_pages_refresh: seoPagesRefreshHandler({ db, classifier: seoAreaClassifier(areas) }),
+      seo_revalidate: seoRevalidateHandler({
+        db,
+        revalidator: revalidatorFromEnv({
+          SEO_REVALIDATE_URL: env.SEO_REVALIDATE_URL,
+          SEO_REVALIDATE_SECRET: env.SEO_REVALIDATE_SECRET,
+        }),
+      }),
       crawl_coverage_refresh: coverageRefreshHandler({
         db,
         classifier: coverageClassifier(wiring.directoryHosts, areas),
@@ -392,6 +402,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     sources: rows,
     /** Province and source labels for the coverage projection (ADR 0036). */
     coverageClassifier: coverageClassifier(wiring.directoryHosts, areas),
+    seoClassifier: seoAreaClassifier(areas),
     dryRunSink: dry,
     /** The configured geocoder, null when GEOCODER is off. */
     geocoder,

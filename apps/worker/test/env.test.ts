@@ -61,6 +61,7 @@ describe('worker env', () => {
       },
       geocoder: { kind: 'off', url: null, email: false, intervalMs: null, maxRequestsPerTick: 20 },
       dedupeMaxAutoMerges: 500,
+      seoRevalidate: { url: false, secret: false },
       inquiryAgent: false,
       inquiryAgentKillSwitch: false,
       zaloPersonalCredentials: false,
@@ -114,8 +115,11 @@ describe('worker env', () => {
       POSTMARK_SERVER_TOKEN: SECRET,
       NOTIFY_EMAIL_FROM: 'noreply@example.test',
       VAPID_PRIVATE_KEY: SECRET,
+      SEO_REVALIDATE_URL: 'https://web.example.test/api/revalidate',
+      SEO_REVALIDATE_SECRET: `${SECRET}-long-enough-0123456789`,
     })
     const d = describeConfig(e)
+    expect(d.seoRevalidate).toEqual({ url: true, secret: true })
     expect(d).toMatchObject({
       database: 'postgres',
       googlePlaces: true,
@@ -137,6 +141,22 @@ describe('worker env', () => {
     })
     expect(JSON.stringify(d)).not.toContain(SECRET)
     expect(JSON.stringify(d)).not.toContain('u:p')
+  })
+
+  test('the revalidate secret must be long; its value never appears in the error', () => {
+    const short = 'x'.repeat(31)
+    let message = ''
+    try {
+      loadEnv({ DATABASE_URL: 'pglite://memory', SEO_REVALIDATE_SECRET: short })
+    } catch (e) {
+      message = (e as Error).message
+    }
+    expect(message).toMatch(/SEO_REVALIDATE_SECRET/)
+    expect(message).not.toContain(short)
+    expect(
+      loadEnv({ DATABASE_URL: 'pglite://memory', SEO_REVALIDATE_SECRET: ' ' })
+        .SEO_REVALIDATE_SECRET,
+    ).toBeUndefined()
   })
 
   test('notifications can be switched off; the tick must be a positive integer', () => {
@@ -241,6 +261,8 @@ describe('worker env', () => {
         'discovery_refresh',
         'player_stats_refresh',
         'rate_limit_cleanup',
+        'seo_pages_refresh',
+        'seo_revalidate',
         'social_retention',
         'venue_dedupe',
         'venue_truth_recompute',

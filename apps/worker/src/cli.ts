@@ -12,6 +12,7 @@ import type { CrawlRun } from '@scm/core/crawler'
 import type { VenueCandidate } from '@scm/contract'
 import { isCrawlError, loadRegistryConfig } from '@scm/crawler'
 import { coverageTable } from './coverage'
+import { seoDryRun, seoTable } from './seo'
 import { describeConfig, loadEnv } from './env'
 import { DEDUPE_ACTOR, runGeocodeTick, type GeocodeTickResult } from './geocode'
 import { runUntilFinished } from './run'
@@ -47,6 +48,7 @@ const HELP = `Usage: crawl --area <id> --sources <id,id,...> [options]
   --timeout-minutes <n>   Stop a run after this long (default 30)
   --show <n>              Print the first n candidates (dry run)
   --coverage              Dry run: build the coverage report of the merged venues
+  --seo                   Dry run: slugs, area pages and indexability per province (ADR 0043)
   --dedupe                After the runs, run the venue matcher over what was ingested (dry run)
   --geocode <n>           After the runs, geocode venues with at most n requests (dry run;
                           needs GEOCODER=nominatim, paced by the Nominatim usage policy)
@@ -65,6 +67,7 @@ type Args = {
   'timeout-minutes'?: string
   show?: string
   coverage?: boolean
+  seo?: boolean
   dedupe?: boolean
   geocode?: string
   'list-areas'?: boolean
@@ -298,6 +301,7 @@ export async function main(
         'timeout-minutes': { type: 'string' },
         show: { type: 'string' },
         coverage: { type: 'boolean' },
+        seo: { type: 'boolean' },
         dedupe: { type: 'boolean' },
         geocode: { type: 'string' },
         'list-areas': { type: 'boolean' },
@@ -436,6 +440,10 @@ export async function main(
       await refreshCoverage(rt.db, { classifier: rt.coverageClassifier, now: new Date() })
       const cov = await getCoverageReport(rt.db, { as: 'worker' })
       io.err(`${coverageTable(cov)}\n`)
+    }
+    if (args.seo && dryRun) {
+      const seo = await seoDryRun(rt.db, rt.seoClassifier)
+      io.err(`${seoTable(seo.report, seo.sitemap)}\n`)
     }
     const ok =
       report.runs.length > 0 &&

@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { Id } from './common'
 import { GeneratedNameLabel } from './venue-ingest'
-import { VenueStatus } from './venues'
+import { ProvinceId } from './player-card'
+import { VenueSlug, VenueStatus } from './venues'
 
 /*
  * Domain events and notifications (ADR 0029).
@@ -30,8 +31,34 @@ export const DomainEventCode = z.enum([
   'match.result_dispute_decided',
   'match.result_dispute_appealed',
   'match.voided',
+  'venue.page_changed',
+  'venue.merged',
 ])
 export type DomainEventCode = z.infer<typeof DomainEventCode>
+
+/**
+ * Events no notification rule handles: the outbox queues them for other consumers only
+ * (`seo_revalidate`, ADR 0043). A test keeps this list in step with the trigger.
+ */
+export const SILENT_EVENT_CODES = ['venue.page_changed', 'venue.merged'] as const
+export type SilentEventCode = (typeof SILENT_EVENT_CODES)[number]
+export type NotifiableEventCode = Exclude<DomainEventCode, SilentEventCode>
+export const isSilentEventCode = (code: string): code is SilentEventCode =>
+  (SILENT_EVENT_CODES as readonly string[]).includes(code)
+
+/** An area page a venue page belongs to: its province, and its ward when placed in one. */
+const PageArea = z.object({
+  provinceId: ProvinceId,
+  wardSlug: z
+    .string()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+    .max(80)
+    .nullable(),
+})
+
+/** Why a venue page changed (ADR 0043). */
+export const VenuePageChangeReason = z.enum(['created', 'content', 'indexing', 'placement', 'slug'])
+export type VenuePageChangeReason = z.infer<typeof VenuePageChangeReason>
 
 /** Club names are not carried: the dispatcher reads current names when it writes notifications. */
 const MatchParties = z.object({
@@ -141,6 +168,26 @@ export const DomainEventParams = {
   }),
   /** An operator's void became final: no result, no fault, the deposit is refunded (ADR 0041). */
   'match.voided': MatchParties.extend({ disputeId: Id }),
+  /**
+   * What a venue page shows changed (content digest, indexing decision, placement or slug;
+   * ADR 0043). Areas: where the page is listed now and was listed before, so their pages and
+   * sitemaps are revalidated too. No audience: consumed by `seo_revalidate` only.
+   */
+  'venue.page_changed': z.object({
+    venueId: Id,
+    slug: VenueSlug,
+    previousSlug: VenueSlug.nullable(),
+    reasons: z.array(VenuePageChangeReason).min(1).max(5),
+    areas: z.array(PageArea).max(4),
+  }),
+  /** A venue was merged into another one (ADR 0037): its URL now redirects to the survivor. */
+  'venue.merged': z.object({
+    venueId: Id,
+    slug: VenueSlug,
+    intoVenueId: Id,
+    intoSlug: VenueSlug,
+    areas: z.array(PageArea).max(4),
+  }),
 } satisfies Record<DomainEventCode, z.ZodObject>
 
 export type DomainEventParamsOf<C extends DomainEventCode> = z.infer<(typeof DomainEventParams)[C]>

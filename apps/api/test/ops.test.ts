@@ -196,7 +196,7 @@ describe('GET /internal/jobs', () => {
     expect(res.headers.get('cache-control')).toBe('no-store')
     const body = JobStatusList.parse(await res.json())
     expect(body.asOf).toBe(clock.toISOString())
-    expect(body.items).toHaveLength(18)
+    expect(body.items).toHaveLength(20)
     const sweep = body.items.find((j) => j.job === 'match_sweep')!
     expect(sweep).toMatchObject({
       enabled: true,
