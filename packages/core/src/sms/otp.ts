@@ -9,7 +9,8 @@ import { recordSms, reserveSmsSlot } from './repository/usage'
 
 /*
  * One-time codes by SMS (ADR 0030): venue owner claims send their code to the venue's
- * listed mobile number through the SMS provider. Zalo is no longer used for codes. The send
+ * listed mobile number, and phone verification to the user's own number (ADR 0041),
+ * through the SMS provider. Zalo is no longer used for codes. The send
  * runs inside the caller's transaction: the budget unit and the record roll back with it.
  */
 
@@ -19,7 +20,9 @@ export type OtpSendInput = {
   /** Template message key, e.g. `VenueClaim.codeMessage.v1`. */
   messageKey: string
   params: Record<string, string | number>
-  claimId: string
+  /** What the code is for: a venue claim, or the user's own phone verification (ADR 0041). */
+  claimId?: string
+  phoneVerificationId?: string
   at: Date
 }
 
@@ -77,7 +80,8 @@ export function smsOtpSender(opts: {
         to,
         segments: rendered.segments,
         at: input.at,
-        claimId: input.claimId,
+        claimId: input.claimId ?? null,
+        phoneVerificationId: input.phoneVerificationId ?? null,
       })
       return { ok: true, providerMessageId: r.providerMessageId ?? `request:${id}` }
     },

@@ -81,6 +81,7 @@ type Terminal =
   | 'cancelled_by_host'
   | 'cancelled_by_guest'
   | 'expired'
+  | 'voided'
 
 /** After a match reached a terminal status: cancelled, expired or result confirmed. */
 export async function publishMatchClosed(
@@ -90,6 +91,7 @@ export async function publishMatchClosed(
   lateCancel: boolean,
   now: Date,
   result?: { hostScore: number | null; guestScore: number | null },
+  disputeId?: string,
 ) {
   const base = {
     audienceClubIds: audience(m),
@@ -120,6 +122,15 @@ export async function publishMatchClosed(
         params: { ...parties(m), guestClubId: m.guestClubId },
       })
       return
+    case 'voided':
+      // Only an operator's final decision voids a match (ADR 0041).
+      if (!disputeId) throw new Error('A voided match needs its dispute')
+      await publishEvent(tx, {
+        ...base,
+        code: 'match.voided',
+        params: { ...parties(m), disputeId },
+      })
+      return
     default:
       await publishEvent(tx, {
         ...base,
@@ -132,4 +143,65 @@ export async function publishMatchClosed(
         },
       })
   }
+}
+
+type DisputeDecisionEvent = {
+  disputeId: string
+  round: 1 | 2
+  verdict: 'result' | 'void'
+  outcome: 'played' | 'no_show_host' | 'no_show_guest' | null
+  hostScore: number | null
+  guestScore: number | null
+  reason: string
+  appealClosesAt: Date | null
+}
+
+/** An operator decided a disputed result (ADR 0041): both clubs' admins hear it. */
+export async function publishResultDisputeDecided(
+  tx: Tx,
+  m: MatchRow,
+  d: DisputeDecisionEvent,
+  now: Date,
+) {
+  await publishEvent(tx, {
+    code: 'match.result_dispute_decided',
+    params: {
+      ...parties(m),
+      disputeId: d.disputeId,
+      round: d.round,
+      verdict: d.verdict,
+      outcome: d.outcome,
+      hostScore: d.hostScore,
+      guestScore: d.guestScore,
+      reason: d.reason,
+      appealClosesAt: d.appealClosesAt ? iso(d.appealClosesAt) : null,
+    },
+    audienceClubIds: audience(m),
+    subject: { type: 'match', id: m.id },
+    dedupeKey: `match.result_dispute_decided:${d.disputeId}:${d.round}`,
+    occurredAt: now,
+  })
+}
+
+/** A club appealed the decision (ADR 0041). */
+export async function publishResultDisputeAppealed(
+  tx: Tx,
+  m: MatchRow,
+  a: { disputeId: string; appealedByClubId: string; reason: string; actorUserId: string | null },
+  now: Date,
+) {
+  await publishEvent(tx, {
+    code: 'match.result_dispute_appealed',
+    params: {
+      ...parties(m),
+      disputeId: a.disputeId,
+      appealedByClubId: a.appealedByClubId,
+      reason: a.reason,
+    },
+    audienceClubIds: audience(m),
+    subject: { type: 'match', id: m.id },
+    dedupeKey: `match.result_dispute_appealed:${a.disputeId}`,
+    occurredAt: now,
+    actorUserId: a.actorUserId,
+  })
 }

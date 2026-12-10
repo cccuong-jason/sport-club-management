@@ -54,8 +54,8 @@ const VENUE_ID = '7d0c4bde-3f2a-4c55-9a51-222222222222'
 
 async function club(name: string): Promise<Club> {
   const admin = await seedUser(t, `${name}Admin`)
-  const member = await seedUser(t, `${name}Player`)
-  const pending = await seedUser(t, `${name}Pending`)
+  const member = await seedUser(t, `${name}Player`, { verifiedPhone: false })
+  const pending = await seedUser(t, `${name}Pending`, { verifiedPhone: false })
   const id = await seedClub(t, `${name} FC`, admin)
   await seedMember(t, id, member)
   await seedMember(t, id, pending, 'pending_approval')
@@ -110,10 +110,9 @@ beforeAll(async () => {
     accountNumber: '257678859',
     accountName: 'TRAN THI GUEST',
   })
-  // Everyone but the host's player can be reached on Zalo (phone on file).
-  for (const id of [host.admin, guest.admin, guest.member, third.admin]) {
-    await t.raw.update(users).set({ phoneNumber: '0912345678' }).where(eq(users.id, id))
-  }
+  // Everyone but the host's player can be reached (phone on file): the admins were seeded
+  // with a verified number (committing to a deposit needs one, ADR 0041).
+  await t.raw.update(users).set({ phoneNumber: '0912345678' }).where(eq(users.id, guest.member))
 })
 
 afterAll(async () => {

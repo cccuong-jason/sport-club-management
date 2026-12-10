@@ -21,6 +21,6 @@ export {
   listVerificationTasks,
 } from './queue'
 export { getVenueBySlug, listVenues } from './read'
-export { recomputeVenueTruth, type RecomputeJobResult } from './recompute'
+export { recomputeVenueTruth, resyncOwnerClaimed, type RecomputeJobResult } from './recompute'
 export { listOpenResolutionReviews } from './reviews'
 export { withVenueReader, withVenueWriter, type VenueActor } from './tx'

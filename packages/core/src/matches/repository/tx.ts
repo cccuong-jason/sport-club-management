@@ -33,6 +33,21 @@ export function withClubSystem<T>(
   })
 }
 
+/**
+ * Reads across clubs as scm_match_system: ids, statuses and deadline columns only (column
+ * grants). For the deadline sweeper's scan and the operator's dispute queue; every change
+ * then runs in a club's context (withClubSystem).
+ */
+export function withMatchSystem<T>(db: Database, fn: (tx: Tx) => PromiseLike<T>): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`set local role scm_match_system`)
+    await tx.execute(
+      sql`select set_config('app.club_id', '', true), set_config('app.user_id', '', true)`,
+    )
+    return fn(tx)
+  })
+}
+
 /** No club, no user: only an open post whose share token is presented is visible. */
 export function withShareToken<T>(
   db: Database,

@@ -43,13 +43,27 @@ type PgliteTestDb = {
 export type TestDb = Awaited<ReturnType<typeof createTestDb>>
 
 /** Superuser insert helpers for seeding (bypass RLS on purpose). */
-export async function seedUser(t: TestDb, name: string) {
+let phoneSeq = 0
+
+/** A distinct, well-formed VN mobile number (MobiFone 090 range) for seeded users. */
+export function nextTestPhone(): string {
+  phoneSeq += 1
+  return `+8490${String(phoneSeq).padStart(7, '0')}`
+}
+
+/**
+ * A user with a verified phone number by default (committing to a deposit needs one,
+ * ADR 0041); `{ verifiedPhone: false }` for one without.
+ */
+export async function seedUser(t: TestDb, name: string, opts: { verifiedPhone?: boolean } = {}) {
+  const verified = opts.verifiedPhone ?? true
   const [u] = await t.raw
     .insert(schema.users)
     .values({
       name,
       email: `${name.toLowerCase().replace(/\W+/g, '.')}@example.test`,
       clerkId: `clerk_${name}`,
+      ...(verified ? { phoneNumber: nextTestPhone(), phoneVerifiedAt: new Date(0) } : {}),
     })
     .returning({ id: schema.users.id })
   return u!.id

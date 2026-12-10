@@ -6,6 +6,7 @@ import { venueVerificationRoutes } from './venue-verification-routes'
 import { inquiryAgentRoutes } from './inquiry-agent-routes'
 import { matchRoutes } from './matches-routes'
 import { settlementRoutes } from './settlement-routes'
+import { resultDisputeRoutes } from './result-dispute-routes'
 import { discoveryRoutes } from './discovery-routes'
 import { notificationRoutes } from './notification-routes'
 import { opsRoutes } from './ops-routes'
@@ -14,6 +15,8 @@ import { crawlCoverageRoutes } from './crawl-coverage-routes'
 import { venueClosureRoutes } from './venue-closure'
 import { venueResolutionRoutes } from './venue-resolution-routes'
 import { playerCardRoutes } from './player-card-routes'
+import { phoneVerificationRoutes } from './phone-verification'
+import { meRoutes } from './me'
 
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
@@ -59,6 +62,7 @@ export const routes = {
   ...inquiryAgentRoutes,
   ...matchRoutes,
   ...settlementRoutes,
+  ...resultDisputeRoutes,
   ...discoveryRoutes,
   ...notificationRoutes,
   ...opsRoutes,
@@ -67,6 +71,8 @@ export const routes = {
   ...venueResolutionRoutes,
   ...venueClosureRoutes,
   ...playerCardRoutes,
+  ...meRoutes,
+  ...phoneVerificationRoutes,
 } satisfies Record<string, RouteDef>
 
 export type RouteName = keyof typeof routes

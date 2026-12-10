@@ -49,6 +49,7 @@ const COMMANDS: MatchCommand[] = [
   { type: 'finalize', outcome: 'played' },
   { type: 'finalize', outcome: 'no_show_host' },
   { type: 'finalize', outcome: 'no_show_guest' },
+  { type: 'void' },
 ]
 const key = (c: MatchCommand) => (c.type === 'finalize' ? `finalize:${c.outcome}` : c.type)
 
@@ -63,6 +64,8 @@ const ALLOWED: Record<string, MatchStatus> = {
   'pending_deposit|system|deposits_paid': 'confirmed',
   'confirmed|host|cancel': 'cancelled_by_host',
   'confirmed|guest|cancel': 'cancelled_by_guest',
+  // Only an operator's final decision on a disputed result (ADR 0041).
+  'confirmed|system|void': 'voided',
   ...Object.fromEntries(
     ['host', 'guest', 'system'].flatMap((a) =>
       ['played', 'no_show_host', 'no_show_guest'].map((o) => [`confirmed|${a}|finalize:${o}`, o]),
@@ -71,7 +74,7 @@ const ALLOWED: Record<string, MatchStatus> = {
 }
 
 // Times at which the timing guards pass: setup well before kick-off, results after it.
-const nowFor = (c: MatchCommand) => (c.type === 'finalize' ? at(2) : at(-48))
+const nowFor = (c: MatchCommand) => (c.type === 'finalize' || c.type === 'void' ? at(2) : at(-48))
 
 describe('decide: every status x actor x command', () => {
   for (const status of STATUSES) {
@@ -275,5 +278,29 @@ describe('result reports', () => {
     expect(MatchPostInput.shape.lateCancelHours.parse(undefined)).toBe(
       MATCH_RULES.lateCancelDefaultHours,
     )
+  })
+})
+
+describe('void (ADR 0041)', () => {
+  test.each([
+    ['host', 'invalid_transition'],
+    ['guest', 'invalid_transition'],
+    ['outsider', 'not_a_participant'],
+  ] as const)('%s cannot void', (actor, code) => {
+    expect(decide(match({ status: 'confirmed' }), actor, { type: 'void' }, at(2))).toEqual({
+      ok: false,
+      code,
+    })
+  })
+  test('only a confirmed match that has started', () => {
+    expect(decide(match({ status: 'open' }), 'system', { type: 'void' }, at(2))).toEqual({
+      ok: false,
+      code: 'match_not_confirmed',
+    })
+    expect(decide(match({ status: 'confirmed' }), 'system', { type: 'void' }, at(-1))).toEqual({
+      ok: false,
+      code: 'match_not_started',
+    })
+    expect(isTerminal('voided')).toBe(true)
   })
 })

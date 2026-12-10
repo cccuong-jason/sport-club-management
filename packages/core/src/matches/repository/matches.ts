@@ -60,7 +60,21 @@ import {
   type TerminalStatus,
 } from '../domain/state-machine'
 import { buildVietQr } from '../domain/vietqr'
+import { finalizationDue } from '../domain/result-dispute'
+import {
+  DEFAULT_PHONE_VERIFICATION_CONFIG,
+  type PhoneVerificationConfig,
+} from '../../phone-verification/domain'
+import { hasVerifiedPhone } from '../../phone-verification/repository'
 import { recordFairPlay, recordPlayedResult, recordReliability } from './reputation'
+import {
+  applyDisputeCommand,
+  assertResultOpenToClubs,
+  lockDisputeOfMatch,
+  recordCounterClaim,
+  toDisputeState,
+  type DisputeRow,
+} from './result-dispute-store'
 import {
   answerSettlementWaiver as answerWaiver,
   appendMatchEvent,
@@ -349,8 +363,52 @@ export async function applyTimeouts(tx: Tx, r: PostRow, now: Date): Promise<Post
       })
       return closeMatch(tx, r, proposal.outcome, false, now, { result: proposal, actor: 'system' })
     }
+    // A decided dispute becomes final when its appeal window passes (ADR 0041).
+    const dispute = await lockDisputeOfMatch(tx, r.id)
+    if (dispute && finalizationDue(toDisputeState(dispute), now)) {
+      return finalizeDisputedResult(tx, r, dispute, now)
+    }
   }
   return r
+}
+
+/**
+ * Makes a decided dispute final and closes the match on the decision, in the caller's
+ * transaction (match row locked): a result is confirmed as `operator`, a void closes the
+ * match as `voided` (no fault, deposit refunded, no rating). Effects apply once: the
+ * dispute is final afterwards and the match terminal. Not due: the match is returned as is.
+ */
+export async function finalizeDisputedResult(
+  tx: Tx,
+  r: PostRow,
+  dispute: DisputeRow,
+  now: Date,
+): Promise<PostRow> {
+  if (r.status !== 'confirmed') return r
+  const { state, event } = await applyDisputeCommand(tx, r, dispute, { type: 'finalize' }, now, {
+    actor: 'system',
+  })
+  if (!event || state.status !== 'final' || !state.decision) return r
+  const d = state.decision
+  if (d.verdict === 'void') {
+    decideOrThrow(r, 'system', { type: 'void' }, now)
+    return closeMatch(tx, r, 'voided', false, now, { actor: 'system', disputeId: dispute.id })
+  }
+  decideOrThrow(r, 'system', { type: 'finalize', outcome: d.outcome }, now)
+  await tx
+    .update(matchResults)
+    .set({
+      outcome: d.outcome,
+      hostScore: d.hostScore,
+      guestScore: d.guestScore,
+      confirmedAt: now,
+      confirmedBy: 'operator',
+    })
+    .where(eq(matchResults.matchId, r.id))
+  return closeMatch(tx, r, d.outcome, false, now, {
+    result: { hostScore: d.hostScore, guestScore: d.guestScore },
+    actor: 'system',
+  })
 }
 
 /**
@@ -368,6 +426,8 @@ async function closeMatch(
     actor: 'host' | 'guest' | 'system'
     result?: Pick<ResultProposal, 'hostScore' | 'guestScore'>
     cancelReason?: PostRow['cancelReason']
+    /** The dispute an operator voided the match in (ADR 0041). */
+    disputeId?: string
   },
 ): Promise<PostRow> {
   const result = opts.result
@@ -376,7 +436,7 @@ async function closeMatch(
     .set({ status: terminal, closedAt: now, lateCancel, cancelReason: opts.cancelReason ?? null })
     .where(eq(matchPosts.id, r.id))
     .returning()
-  await publishMatchClosed(tx, updated!, terminal, lateCancel, now, result)
+  await publishMatchClosed(tx, updated!, terminal, lateCancel, now, result, opts.disputeId)
 
   await settleClosedMatch(tx, updated!, terminal, lateCancel, now, opts.actor)
 
@@ -415,7 +475,9 @@ async function closeMatch(
           )
         }
         break
+      // A void decides nothing about attendance or level (ADR 0041).
       case 'expired':
+      case 'voided':
         break
     }
   }
@@ -639,12 +701,20 @@ export async function getMatchPostByShareToken(
 // ---------------------------------------------------------------------------
 // Guest
 
-/** Accepts an open post through its share token. The acting club becomes the guest. */
+/**
+ * Accepts an open post through its share token. The acting club becomes the guest. A post
+ * with a deposit needs an acting admin with a verified phone number while the policy
+ * flag is on (the default, ADR 0041): the host must be able to reach a person.
+ */
 export async function acceptMatchPost(
   db: Database,
   ctx: ClubContext,
   shareToken: string,
   now: Date = new Date(),
+  policy: Pick<
+    PhoneVerificationConfig,
+    'requireVerifiedPhoneForDeposits'
+  > = DEFAULT_PHONE_VERIFICATION_CONFIG,
 ): Promise<MatchViewDto> {
   requireAdmin(ctx)
   if (typeof shareToken !== 'string' || !/^[A-Za-z0-9_-]{16,64}$/.test(shareToken)) {
@@ -674,6 +744,13 @@ export async function acceptMatchPost(
       const payers = depositPayers(facts(row))
       // Refunds and double refunds are paid to the guest's own account (ADR 0026).
       if (payers.length > 0 && !guestAccount) throw new MatchError('payment_account_required')
+      if (
+        payers.length > 0 &&
+        policy.requireVerifiedPhoneForDeposits &&
+        !(await hasVerifiedPhone(tx, ctx.userId))
+      ) {
+        throw new MatchError('phone_verification_required')
+      }
 
       const dueAt = payers.length > 0 ? depositDueAt(now, row.startsAt) : null
       const [accepted] = await tx
@@ -814,6 +891,8 @@ export async function reportMatchResult(
   return withMatchClub(db, ctx, async (tx) => {
     const { row, side } = await loadForUpdate(tx, ctx, id, now)
     decideOrThrow(row, side, { type: 'finalize', outcome: input.outcome }, now)
+    // An operator's decision stands until the appeal window passes (ADR 0041).
+    const dispute = await assertResultOpenToClubs(tx, id)
     const [existing] = await tx
       .select()
       .from(matchResults)
@@ -843,8 +922,32 @@ export async function reportMatchResult(
           .update(matchResults)
           .set({ ...step.proposal, proposedByUser: ctx.userId })
           .where(eq(matchResults.matchId, id))
+        // Different results from the two clubs: an operator will decide (ADR 0041).
+        await recordCounterClaim(
+          tx,
+          row,
+          {
+            side: existing!.proposedBy,
+            claim: {
+              outcome: existing!.outcome,
+              hostScore: existing!.hostScore,
+              guestScore: existing!.guestScore,
+              at: existing!.proposedAt,
+            },
+          },
+          { side, claim: report },
+          now,
+          { actor: side, userId: ctx.userId },
+        )
         break
       case 'confirmed':
+        // The clubs agree after all: the dispute is settled by them.
+        if (dispute) {
+          await applyDisputeCommand(tx, row, dispute, { type: 'settle', side }, now, {
+            actor: side,
+            userId: ctx.userId,
+          })
+        }
         await tx
           .update(matchResults)
           .set({ confirmedAt: now, confirmedBy: side })
@@ -880,6 +983,13 @@ export async function confirmMatchResult(
       throw new MatchError(isTerminal(row.status) ? 'match_finished' : 'no_result_to_confirm')
     if (proposal.proposedBy === side) throw new MatchError('cannot_confirm_own_result')
     decideOrThrow(row, side, { type: 'finalize', outcome: proposal.outcome }, now)
+    const dispute = await assertResultOpenToClubs(tx, id)
+    if (dispute) {
+      await applyDisputeCommand(tx, row, dispute, { type: 'settle', side }, now, {
+        actor: side,
+        userId: ctx.userId,
+      })
+    }
     await tx
       .update(matchResults)
       .set({ confirmedAt: now, confirmedBy: side })

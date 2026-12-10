@@ -1,14 +1,16 @@
-import { and, asc, gt, isNull } from 'drizzle-orm'
-import type { Database } from '../../db/client'
+import { and, asc, gt, isNull, sql } from 'drizzle-orm'
+import type { Database, Tx } from '../../db/client'
 import { venues } from '../../db/venue-schema'
 import { DEFAULT_VENUE_TRUTH_CONFIG, type VenueTruthConfig } from '../domain'
 import { recomputeVenue } from './truth'
-import { withVenueWriter, type VenueActor } from './tx'
+import { rowsOf, withVenueWriter, type VenueActor } from './tx'
 
 export type RecomputeJobResult = {
   venues: number
   facts: number
   statusChanges: { venueId: string; from: string; to: string }[]
+  /** Venues whose owner_claimed flag disagreed with their verified claims. */
+  ownerClaimedFixed: number
 }
 
 /**
@@ -26,7 +28,17 @@ export async function recomputeVenueTruth(
   const now = opts.now ?? new Date()
   const batchSize = opts.batchSize ?? 200
   const config = opts.config ?? DEFAULT_VENUE_TRUTH_CONFIG
-  const result: RecomputeJobResult = { venues: 0, facts: 0, statusChanges: [] }
+  const result: RecomputeJobResult = {
+    venues: 0,
+    facts: 0,
+    statusChanges: [],
+    ownerClaimedFixed: 0,
+  }
+  // Venues whose claimant was deleted outside deleteUserAccount (ADR 0041); the loop
+  // below recomputes their truth with everyone else's.
+  result.ownerClaimedFixed = (
+    await withVenueWriter(db, actor, (tx) => resyncOwnerClaimed(tx))
+  ).length
   let after: string | null = null
   for (;;) {
     const cursor: string | null = after
@@ -52,4 +64,22 @@ export async function recomputeVenueTruth(
     if (batch.length < batchSize) return result
     after = batch[batch.length - 1]!.id
   }
+}
+
+/**
+ * Safety net (set-based, ADR 0041): every venue whose owner_claimed disagrees with its
+ * verified claims is corrected (a claimant deleted outside deleteUserAccount). Runs as
+ * scm_venue_writer in the caller's transaction; returns the venues it changed.
+ */
+export async function resyncOwnerClaimed(tx: Tx): Promise<string[]> {
+  const rows = rowsOf<{ id: string }>(
+    await tx.execute(sql`
+      update venues v
+         set owner_claimed = not v.owner_claimed
+       where v.owner_claimed <> exists (
+               select 1 from venue_claims c
+                where c.venue_id = v.id and c.status = 'verified')
+      returning v.id`),
+  )
+  return rows.map((r) => r.id)
 }

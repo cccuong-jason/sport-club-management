@@ -61,6 +61,11 @@ export const CHANNEL_POLICY: Record<(typeof RULE_MESSAGE_KEYS)[number], KeyPolic
   settlementOverdueCreditor: normal,
   // An invitation, open for 72 h: never worth an SMS.
   playerRatingInvite: low,
+  // Disputed results (ADR 0041): an appeal window of days, no SMS cost.
+  matchResultDisputeDecided: normal,
+  matchResultDisputeVoidDecided: normal,
+  matchResultDisputeAppealed: normal,
+  matchVoided: normal,
   digest: low,
 }
 

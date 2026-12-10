@@ -4,6 +4,24 @@ export * from './repositories'
 export * from './matches/payments'
 export * from './matches/repository'
 export * from './matches/sweeper'
+// Disputed results: operator side (ADR 0041); the clubs' side is in matches/repository.
+export {
+  decideResultDispute,
+  getResultDisputeForOperator,
+  listResultDisputes,
+  summarizeCheckins,
+  type OperatorRef,
+  type ResultDisputeOperatorDto,
+  type ResultDisputeSummaryDto,
+  type SideCheckinEvidenceDto,
+} from './matches/repository/result-disputes'
+export {
+  DEFAULT_RESULT_DISPUTE_CONFIG,
+  ResultDisputeConfig,
+  foldResultDispute,
+  decideDispute,
+  type ResultDisputeState,
+} from './matches/domain/result-dispute'
 export * from './matches/venue-sink'
 export { withClub, withUser, type Database, type Tx } from './db/client'
 export {
@@ -39,3 +57,4 @@ export * as venueResolutionSchema from './db/venue-resolution-schema'
 export * from './player-card'
 export * as playerCardSchema from './db/player-card-schema'
 export * as venueClosureSchema from './db/venue-closure-schema'
+export * from './phone-verification'

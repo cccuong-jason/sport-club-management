@@ -49,3 +49,10 @@ export {
   type SettlementObligationDto,
   type SettlementWaiverDto,
 } from './settlement'
+export {
+  appealResultDispute,
+  getResultDispute,
+  type ResultClaimDto,
+  type ResultDisputeCoreDto,
+  type ResultDisputeDto,
+} from './result-disputes'

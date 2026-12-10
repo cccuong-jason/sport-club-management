@@ -6,6 +6,10 @@
       "text": "Ma xac nhan chu san {venueName}: {code}. Ma het han sau {minutes} phut. Khong chia se ma nay voi bat ky ai.",
       "params": { "venueName": 40, "code": 6, "minutes": 3 }
     },
+    "PhoneVerification.codeMessage.v1": {
+      "text": "Ma xac minh so dien thoai cua ban: {code}. Ma het han sau {minutes} phut. Khong chia se ma nay voi bat ky ai.",
+      "params": { "code": 6, "minutes": 3 }
+    },
     "matchDepositDueSoon": {
       "text": "Con 2 gio de chuyen coc tran voi {opponent} ({startsAt}). Qua han, tran co the bi huy. Mo ung dung de xem chi tiet.",
       "params": { "opponent": 30, "startsAt": 11 }

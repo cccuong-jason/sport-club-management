@@ -37,6 +37,13 @@ const BASE: Record<MatchProblemCode, DomainError['code']> = {
   waiver_already_proposed: 'conflict',
   no_waiver_to_answer: 'conflict',
   cannot_answer_own_waiver: 'forbidden',
+  dispute_not_open: 'conflict',
+  dispute_already_decided: 'conflict',
+  result_under_review: 'conflict',
+  appeal_window_closed: 'conflict',
+  appeal_not_allowed: 'conflict',
+  decision_reason_not_allowed: 'validation_failed',
+  phone_verification_required: 'forbidden',
 }
 
 /**

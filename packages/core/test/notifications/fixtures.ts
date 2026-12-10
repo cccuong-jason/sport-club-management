@@ -95,4 +95,22 @@ export const SAMPLE_PARAMS: Record<DomainEventCode, unknown> = {
     userId: USER,
     ratingClosesAt: ENDS.toISOString(),
   },
+  'match.result_dispute_decided': {
+    ...parties,
+    disputeId: DEPOSIT,
+    round: 1,
+    verdict: 'result',
+    outcome: 'no_show_guest',
+    hostScore: null,
+    guestScore: null,
+    reason: 'checkin_evidence',
+    appealClosesAt: ENDS.toISOString(),
+  },
+  'match.result_dispute_appealed': {
+    ...parties,
+    disputeId: DEPOSIT,
+    appealedByClubId: GUEST,
+    reason: 'new_evidence',
+  },
+  'match.voided': { ...parties, disputeId: DEPOSIT },
 }

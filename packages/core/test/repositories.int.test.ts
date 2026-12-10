@@ -233,9 +233,10 @@ describe('membership', () => {
   })
 
   test('admins see contact details; members do not', async () => {
+    // VN mobiles are stored in E.164 (ADR 0041).
     await repos.updateOwnProfile(t.db, { userId: m[1]! }, { phoneNumber: '0900000000' })
-    expect((await repos.getMember(t.db, adminCtx(), m[1]!)).phoneNumber).toBe('0900000000')
-    expect((await repos.getMember(t.db, member(1), m[1]!)).phoneNumber).toBe('0900000000')
+    expect((await repos.getMember(t.db, adminCtx(), m[1]!)).phoneNumber).toBe('+84900000000')
+    expect((await repos.getMember(t.db, member(1), m[1]!)).phoneNumber).toBe('+84900000000')
     expect((await repos.getMember(t.db, member(2), m[1]!)).phoneNumber).toBeNull()
     const list = await repos.listMembers(t.db, adminCtx())
     expect(Object.keys(list[0]!)).not.toContain('email')

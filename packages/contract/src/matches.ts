@@ -24,6 +24,8 @@ export const MatchStatus = z.enum([
   'no_show_host',
   'no_show_guest',
   'expired',
+  /** An operator voided a disputed result (ADR 0041): no fault, no rating, deposit refunded. */
+  'voided',
 ])
 export type MatchStatus = z.infer<typeof MatchStatus>
 
@@ -103,6 +105,15 @@ export const MatchProblemCode = z.enum([
   'waiver_already_proposed',
   'no_waiver_to_answer',
   'cannot_answer_own_waiver',
+  // Result disputes (ADR 0041)
+  'dispute_not_open',
+  'dispute_already_decided',
+  'result_under_review',
+  'appeal_window_closed',
+  'appeal_not_allowed',
+  'decision_reason_not_allowed',
+  // Phone verification (ADR 0041)
+  'phone_verification_required',
 ])
 export type MatchProblemCode = z.infer<typeof MatchProblemCode>
 
@@ -172,7 +183,7 @@ export type MatchPostInput = z.input<typeof MatchPostInput>
 export const AcceptMatchInput = z.object({ shareToken: z.string().min(16).max(64) })
 export type AcceptMatchInput = z.infer<typeof AcceptMatchInput>
 
-const Score = z.number().int().min(0).max(99)
+export const Score = z.number().int().min(0).max(99)
 
 export const MatchResultInput = z
   .object({
@@ -273,8 +284,11 @@ export const MatchResultView = z.object({
   proposedBy: MatchSide,
   proposedAt: TimestampOut,
   confirmedAt: TimestampOut.nullable(),
-  /** auto: confirmed after the confirmation window passed without an answer. */
-  confirmedBy: z.enum(['host', 'guest', 'auto']).nullable(),
+  /**
+   * auto: confirmed after the confirmation window passed without an answer.
+   * operator: an operator decided a disputed result and the appeal window passed (ADR 0041).
+   */
+  confirmedBy: z.enum(['host', 'guest', 'auto', 'operator']).nullable(),
   disputed: z.boolean(),
 })
 export type MatchResultView = z.input<typeof MatchResultView>

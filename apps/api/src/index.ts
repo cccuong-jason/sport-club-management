@@ -7,6 +7,7 @@ import {
   describeConnection,
   formatProblems,
   messengerFromEnv,
+  phoneVerificationLimiters,
   smsFromEnv,
   smsOtpSender,
   smsWebhookToken,
@@ -78,6 +79,14 @@ if (!webhookToken)
   console.warn('api: SMS_WEBHOOK_TOKEN is not set (>= 32 chars); SMS reports answer 503')
 if (!process.env.VENUE_CLAIM_CODE_SECRET)
   console.warn('api: VENUE_CLAIM_CODE_SECRET is not set; venue claims answer 503')
+// Phone verification (ADR 0041): codes by SMS, HMAC-hashed with this secret.
+if (!process.env.PHONE_VERIFICATION_SECRET)
+  console.warn('api: PHONE_VERIFICATION_SECRET is not set (>= 32 chars); phone codes answer 503')
+// Committing to a deposit needs a verified phone unless explicitly turned off.
+const requireVerifiedPhoneForDeposits = !['false', '0'].includes(
+  (process.env.REQUIRE_VERIFIED_PHONE ?? '').trim().toLowerCase(),
+)
+const otp = smsOtpSender({ provider: sms.provider, caps: sms.caps })
 
 const port = Number(process.env.PORT ?? 4000)
 const hostname = process.env.HOST ?? '127.0.0.1'
@@ -89,7 +98,13 @@ serve(
       auth,
       internalAuth: internal.auth,
       messenger,
-      otp: smsOtpSender({ provider: sms.provider, caps: sms.caps }),
+      otp,
+      requireVerifiedPhoneForDeposits,
+      phone: {
+        otp,
+        codeSecret: process.env.PHONE_VERIFICATION_SECRET,
+        ...(db ? { limiters: phoneVerificationLimiters(db) } : {}),
+      },
       sms: { provider: sms.provider, webhookToken },
       claimCodeSecret: process.env.VENUE_CLAIM_CODE_SECRET,
       // Public by design: browsers need it to subscribe.

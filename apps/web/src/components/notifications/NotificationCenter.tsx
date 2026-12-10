@@ -28,7 +28,7 @@ export function NotificationCenter() {
   /** Stored keys from an older release fall back to a generic line. */
   const text = (n: NotificationItem) => {
     const key = `messages.${n.messageKey}` as `messages.${NotificationKey}`
-    return t.has(key) ? t(key, messageValues(n.params)) : t('messages.legacy')
+    return t.has(key) ? t(key, messageValues(n.params, locale)) : t('messages.legacy')
   }
 
   const fetchNotifications = async () => {

@@ -84,12 +84,27 @@ export const users = pgTable(
     name: text('name').notNull(),
     position: text('position'),
     phoneNumber: text('phone_number'),
+    /**
+     * When phone_number was proved by an SMS code (ADR 0041). A trigger clears it whenever
+     * phone_number changes, so it always refers to the current number.
+     */
+    phoneVerifiedAt: timestamp('phone_verified_at', { withTimezone: true }),
     dateOfBirth: date('date_of_birth', { mode: 'string' }),
     photoKey: text('photo_key'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [unique('users_email_key').on(t.email)],
+  (t) => [
+    unique('users_email_key').on(t.email),
+    // A verified number is an E.164 Vietnamese mobile, and belongs to one account at a time.
+    check(
+      'users_phone_verified_ck',
+      sql`${t.phoneVerifiedAt} is null or ${t.phoneNumber} ~ '^[+]84[35789][0-9]{8}$'`,
+    ),
+    uniqueIndex('users_verified_phone_key')
+      .on(t.phoneNumber)
+      .where(sql`${t.phoneVerifiedAt} is not null`),
+  ],
 )
 
 /** The tenant. club_id elsewhere points here. */

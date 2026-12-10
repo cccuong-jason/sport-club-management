@@ -20,6 +20,7 @@ export const DB_ROLES = [
   'scm_retention',
   'scm_social_operator',
   'scm_player_stats',
+  'scm_phone_verifier',
 ] as const
 export type DbRole = (typeof DB_ROLES)[number]
 
@@ -40,6 +41,9 @@ export const SERVICE_ROLES: Record<Service, readonly DbRole[]> = {
     'scm_notifier',
     'scm_social_operator',
     'scm_player_stats',
+    // Operators' dispute queue (ADR 0041) and phone verification codes.
+    'scm_match_system',
+    'scm_phone_verifier',
   ],
   worker: [
     'scm_app',

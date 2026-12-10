@@ -67,6 +67,7 @@ export type SmsRecord = {
   recipientUserId?: string | null
   deliveryId?: string | null
   claimId?: string | null
+  phoneVerificationId?: string | null
 }
 
 /** Records an SMS the provider accepted (never its text: a claim code must not be stored). */
@@ -81,6 +82,7 @@ export async function recordSms(tx: Tx, r: SmsRecord): Promise<void> {
     recipientUserId: r.recipientUserId ?? null,
     deliveryId: r.deliveryId ?? null,
     claimId: r.claimId ?? null,
+    phoneVerificationId: r.phoneVerificationId ?? null,
     segments: Math.min(10, Math.max(1, r.segments)),
     localDay: localDay(r.at),
     createdAt: r.at,

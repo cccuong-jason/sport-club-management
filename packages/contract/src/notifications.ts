@@ -27,6 +27,9 @@ export const DomainEventCode = z.enum([
   'obligation.overdue',
   'settlement.obligation_overdue',
   'player.rating_invite',
+  'match.result_dispute_decided',
+  'match.result_dispute_appealed',
+  'match.voided',
 ])
 export type DomainEventCode = z.infer<typeof DomainEventCode>
 
@@ -116,6 +119,28 @@ export const DomainEventParams = {
     userId: Id,
     ratingClosesAt: IsoInstant,
   }),
+  /**
+   * An operator decided a disputed result (ADR 0041). Provisional: either club may appeal
+   * until `appealClosesAt`; a round-2 decision is final and has no appeal window.
+   */
+  'match.result_dispute_decided': MatchParties.extend({
+    disputeId: Id,
+    round: z.number().int().min(1).max(2),
+    verdict: z.enum(['result', 'void']),
+    outcome: z.enum(['played', 'no_show_host', 'no_show_guest']).nullable(),
+    hostScore: z.number().int().min(0).max(99).nullable(),
+    guestScore: z.number().int().min(0).max(99).nullable(),
+    reason: z.string().min(1).max(40),
+    appealClosesAt: IsoInstant.nullable(),
+  }),
+  /** A club appealed the decision; it goes back to an operator (ADR 0041). */
+  'match.result_dispute_appealed': MatchParties.extend({
+    disputeId: Id,
+    appealedByClubId: Id,
+    reason: z.string().min(1).max(40),
+  }),
+  /** An operator's void became final: no result, no fault, the deposit is refunded (ADR 0041). */
+  'match.voided': MatchParties.extend({ disputeId: Id }),
 } satisfies Record<DomainEventCode, z.ZodObject>
 
 export type DomainEventParamsOf<C extends DomainEventCode> = z.infer<(typeof DomainEventParams)[C]>

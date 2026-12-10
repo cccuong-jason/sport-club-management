@@ -97,3 +97,43 @@ export function vnMobileOrNull(raw: string | null | undefined): string | null {
   const e164 = normalizeVnPhone(raw)
   return e164 && isVnMobileE164(e164) ? e164 : null
 }
+
+/**
+ * Mobile networks of Vietnam by their original prefix (after the 2018 renumbering;
+ * source: Wikipedia, "Telephone numbers in Vietnam"). Numbers can be ported between
+ * networks since 2019, so the prefix names the network that issued the number, not
+ * necessarily the one it is on today. A prefix outside this table is not assigned to any
+ * mobile network (e.g. 095, the closed S-Fone).
+ */
+export const VN_MOBILE_NETWORKS = {
+  viettel: ['32', '33', '34', '35', '36', '37', '38', '39', '86', '96', '97', '98'],
+  vinaphone: ['81', '82', '83', '84', '85', '88', '91', '94'],
+  mobifone: ['70', '76', '77', '78', '79', '89', '90', '93'],
+  vietnamobile: ['52', '56', '58', '92'],
+  gmobile: ['59', '99'],
+  itelecom: ['87'],
+  wintel: ['55'],
+} as const satisfies Record<string, readonly string[]>
+
+export type VnMobileNetwork = keyof typeof VN_MOBILE_NETWORKS
+
+const NETWORK_BY_PREFIX: ReadonlyMap<string, VnMobileNetwork> = new Map(
+  (Object.entries(VN_MOBILE_NETWORKS) as Array<[VnMobileNetwork, readonly string[]]>).flatMap(
+    ([network, prefixes]) => prefixes.map((p) => [p, network] as const),
+  ),
+)
+
+/** The network that issued an E.164 Vietnamese mobile number, or null when no network has its prefix. */
+export function vnMobileNetwork(e164: string): VnMobileNetwork | null {
+  if (!isVnMobileE164(e164)) return null
+  return NETWORK_BY_PREFIX.get(e164.slice(3, 5)) ?? null
+}
+
+/**
+ * A number a verification SMS can reach, in E.164: any accepted spelling of a Vietnamese
+ * mobile whose prefix belongs to a mobile network. Null otherwise.
+ */
+export function vnReachableMobileOrNull(raw: string | null | undefined): string | null {
+  const e164 = vnMobileOrNull(raw)
+  return e164 && vnMobileNetwork(e164) ? e164 : null
+}

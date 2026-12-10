@@ -1,14 +1,15 @@
 import type { DisputeResolution, MatchEventCode } from '@scm/contract'
-import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
-import type { Database, Tx } from '../db/client'
+import { and, asc, eq, inArray, isNull, lte } from 'drizzle-orm'
+import type { Database } from '../db/client'
 import { matchPosts, matchResults } from '../db/schema-matches'
 import { settlementObligations } from '../db/schema-settlement'
 import { DomainError } from '../domain/context'
 import { notFound } from '../repositories/guards'
 import { HOUR_MS, MATCH_RULES } from './domain/rules'
 import { applyTimeouts } from './repository/matches'
+import { findDueDisputeFinalizations } from './repository/result-disputes'
 import { applyObligationCommand } from './repository/settlement'
-import { withClubSystem } from './repository/tx'
+import { withClubSystem, withMatchSystem } from './repository/tx'
 
 /*
  * The deadline sweeper (ADR 0026). Deadlines also apply lazily whenever a
@@ -29,6 +30,7 @@ export const SWEEP_KINDS = [
   'expire_unpaid_deposit',
   'auto_confirm_result',
   'mark_obligation_overdue',
+  'finalize_result_dispute',
 ] as const
 export type SweepKind = (typeof SWEEP_KINDS)[number]
 
@@ -46,20 +48,10 @@ export const SWEEP_EVENT: Record<SweepKind, MatchEventCode> = {
   expire_unpaid_deposit: 'match_deposit_expired',
   auto_confirm_result: 'match_result_auto_confirmed',
   mark_obligation_overdue: 'settlement_obligation_overdue',
+  finalize_result_dispute: 'result_dispute_finalized',
 }
 
 export type SweepOutcome = { item: SweepItem; event: MatchEventCode | null }
-
-/** Reads due work across clubs as scm_match_system (deadline columns only). */
-async function withMatchSystem<T>(db: Database, fn: (tx: Tx) => PromiseLike<T>): Promise<T> {
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`set local role scm_match_system`)
-    await tx.execute(
-      sql`select set_config('app.club_id', '', true), set_config('app.user_id', '', true)`,
-    )
-    return fn(tx)
-  })
-}
 
 /** Everything due at `now`, oldest deadline first, at most `limit` per kind. */
 export async function findSweepWork(db: Database, now: Date, limit = 500): Promise<SweepItem[]> {
@@ -108,11 +100,14 @@ export async function findSweepWork(db: Database, now: Date, limit = 500): Promi
       )
       .orderBy(asc(settlementObligations.dueAt))
       .limit(limit)
+    // Round-1 dispute decisions whose appeal window passed (ADR 0041).
+    const disputes = await findDueDisputeFinalizations(tx, now, limit)
     return [
       ...closing.map((r) => ({ kind: 'close_acceptance' as const, ...r })),
       ...unpaid.map((r) => ({ kind: 'expire_unpaid_deposit' as const, ...r })),
       ...results.map((r) => ({ kind: 'auto_confirm_result' as const, ...r })),
       ...overdue.map((r) => ({ kind: 'mark_obligation_overdue' as const, ...r })),
+      ...disputes.map((r) => ({ kind: 'finalize_result_dispute' as const, ...r })),
     ]
   })
 }
@@ -152,7 +147,9 @@ export async function runSweepItem(
     if (after.status === row.status) return { item, event: null }
     const event: MatchEventCode =
       row.status === 'confirmed'
-        ? 'match_result_auto_confirmed'
+        ? item.kind === 'finalize_result_dispute' || after.status === 'voided'
+          ? 'result_dispute_finalized'
+          : 'match_result_auto_confirmed'
         : row.status === 'pending_deposit'
           ? 'match_deposit_expired'
           : 'match_acceptance_closed'
