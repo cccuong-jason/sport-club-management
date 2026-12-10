@@ -232,6 +232,27 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - The worker claims portal run requests every minute (`crawl_run_requests`).
   - Verification and per-source accuracy screens follow once task T's API merges.
 
+- **Crawl-only verification** (`feat/crawl-verification-llm-judge`, ADR 0045, migrations
+  0049-0050). Core, worker and API only.
+  - Zalo is out of scope: `VENUE_INQUIRIES` (default off) keeps the verification tick and the
+    API from contacting venues; the parked Zalo code is unchanged.
+  - Deterministic corroboration per venue and field (existence, status, name, location, phone,
+    pitch sizes, price per slot, opening hours): `corroborated`, `single_source`,
+    `conflicting` or `stale`, with evidence, written on every recompute. Nothing is called
+    "confirmed".
+  - An LLM judge behind a provider interface (Anthropic, default `claude-haiku-5-5`, or any
+    OpenAI-compatible endpoint) reads stored snapshots (personal data filtered) for conflicting,
+    stale and single-source facts. Answers need exact quotes; accepted ones become low-weight
+    `llm_assessment` observations that never witness, never count as activity and never close
+    a venue. Cache, daily token and cost budget (hard stop), run log. Without a key it logs
+    `not_configured`.
+  - Weekly per-source precision (leave-one-out) per kind and host, with bounded prior proposals
+    that apply only after an operator approves them.
+  - Operator API under `/internal/crawl/verification/*`.
+  - Golden set of 100 Hanoi venues from a real crawl: listings and OSM values all right,
+    Common Crawl web pages all wrong, corroboration barely occurs yet (661 of 662 venues on
+    one source family; the match review queue is what joins them).
+
 - **Unnamed venues and closure hints** (`feat/unnamed-venues-closure-hints`, ADR 0040,
   migrations 0041-0042). Core and API only.
   - Unnamed OSM pitches are published with a generated label ("Football pitch near <street,
@@ -466,6 +487,10 @@ These are outside the code and need the owner's accounts or authority:
     login gains `scm_ops_portal`), sign in once, then grant yourself
     `pnpm --filter @scm/core staff grant --email <you> --role admin`. Set `CRAWL_BLOB_STORE` on
     the web and API too if you want the snapshot viewer there.
+16. **LLM judge** (ADR 0045): an `ANTHROPIC_API_KEY` (or `LLM_PROVIDER=openai_compatible` with
+    `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`) on the worker; review the daily budget
+    (`LLM_JUDGE_DAILY_TOKENS`, `LLM_JUDGE_DAILY_COST_MICROS`, default 400,000 tokens and $0.50).
+    Approve or reject prior proposals at `/internal/crawl/verification/prior-proposals`.
 
 ## Next
 

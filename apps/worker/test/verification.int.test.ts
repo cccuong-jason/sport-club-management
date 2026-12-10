@@ -81,7 +81,7 @@ describe('verification tick', () => {
     const m = fakeMessenger({ idPrefix: 'tick' })
     const r = await start(m)
     const v = await seedVenue(r, 1)
-    const deps = { db: r.db, messenger: m, interpreter: replyInterpreter(null) }
+    const deps = { db: r.db, messenger: m, interpreter: replyInterpreter(null), inquiries: true }
 
     const first = await runVerificationTick({ ...deps, now: () => NOON })
     expect(first).toMatchObject({ plan: { queued: 1 }, dispatch: { sent: 1 }, failed: [] })
@@ -109,7 +109,7 @@ describe('verification tick', () => {
     const m = fakeMessenger({ idPrefix: 'night' })
     const r = await start(m)
     await seedVenue(r, 2)
-    const deps = { db: r.db, messenger: m, interpreter: replyInterpreter(null) }
+    const deps = { db: r.db, messenger: m, interpreter: replyInterpreter(null), inquiries: true }
     const night = new Date('2026-12-10T16:00:00Z') // 23:00 local
     expect(await runVerificationTick({ ...deps, now: () => night })).toMatchObject({
       plan: { queued: 1 },
@@ -136,6 +136,7 @@ describe('verification tick', () => {
     const res = await runVerificationTick({
       db: r.db,
       messenger: broken,
+      inquiries: true,
       interpreter: replyInterpreter(null),
       now: () => NOON,
       log: (e) => events.push(e),
@@ -163,6 +164,7 @@ describe('verification tick', () => {
     const failing = verificationHandler({
       db: r.db,
       messenger: broken,
+      inquiries: true,
       interpreter: replyInterpreter(null),
     })
     await expect(failing(ctx)).rejects.toMatchObject({
@@ -173,9 +175,47 @@ describe('verification tick', () => {
     const ok = verificationHandler({
       db: r.db,
       messenger: fakeMessenger(),
+      inquiries: true,
       interpreter: replyInterpreter(null),
     })
     await expect(ok(ctx)).resolves.toMatchObject({ failed: 0, 'plan.queued': 0 })
+  })
+
+  test('by default (VENUE_INQUIRIES off) the tick never plans, sends or calls the messenger', async () => {
+    let calls = 0
+    const spy: VenueMessenger = {
+      id: 'spy',
+      supports: () => {
+        calls++
+        return true
+      },
+      send: async () => {
+        calls++
+        return { ok: true, providerMessageId: 'spy' }
+      },
+    }
+    const events: Record<string, unknown>[] = []
+    const r = await start(spy, events)
+    await seedVenue(r, 3)
+    // Directly, with the flag left out.
+    const res = await runVerificationTick({
+      db: r.db,
+      messenger: spy,
+      interpreter: replyInterpreter(null),
+      now: () => NOON,
+    })
+    expect(res).not.toHaveProperty('plan')
+    expect(res).not.toHaveProperty('dispatch')
+    expect(res.failed).toEqual([])
+    // Through the runtime's scheduler wiring (env default), via the queue.
+    await r.boss.send(VERIFICATION_QUEUE, {})
+    const deadline = Date.now() + 30_000
+    while (!events.some((e) => e.event === 'verification_tick') && Date.now() < deadline) {
+      await new Promise((ok) => setTimeout(ok, 200))
+    }
+    expect(events.find((e) => e.event === 'verification_tick')).not.toHaveProperty('plan')
+    expect(calls).toBe(0)
+    expect(await listInquiries(r.db, VERIFICATION_ACTOR, {})).toEqual([])
   })
 
   test('the pg-boss queue runs a tick', async () => {

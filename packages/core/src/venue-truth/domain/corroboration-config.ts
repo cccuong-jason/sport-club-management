@@ -1,0 +1,73 @@
+import { z } from 'zod'
+
+/*
+ * Tunables of cross-source corroboration (ADR 0045), as a Zod schema plus defaults so the
+ * configuration registry can validate overrides. Kept apart from corroboration.ts because
+ * VenueTruthConfig (config.ts) embeds it.
+ */
+
+export const VERIFIED_FIELDS = [
+  'existence',
+  'status',
+  'name',
+  'location',
+  'phone',
+  'pitch_types',
+  'price',
+  'opening_hours',
+] as const
+export type VerifiedField = (typeof VERIFIED_FIELDS)[number]
+
+export const FIELD_VERDICTS = ['corroborated', 'single_source', 'conflicting', 'stale'] as const
+export type FieldVerdictKind = (typeof FIELD_VERDICTS)[number]
+
+export const JUDGE_ASSESSMENTS = [
+  'supported',
+  'contradicted',
+  'outdated',
+  'not_enough_evidence',
+] as const
+export type JudgeAssessment = (typeof JUDGE_ASSESSMENTS)[number]
+
+const days = z.number().int().min(1).max(3650)
+
+export const CorroborationConfig = z.object({
+  /** A witness whose newest statement is older than this no longer counts as current. */
+  staleAfterDays: z.object({
+    existence: days,
+    status: days,
+    name: days,
+    location: days,
+    phone: days,
+    pitch_types: days,
+    price: days,
+    opening_hours: days,
+  }),
+  /** Independent families needed for `corroborated`. */
+  minFamilies: z.number().int().min(2).max(10),
+  /** Sources derived from other sources' evidence: never a witness. */
+  derivedSources: z.array(z.string()).max(20),
+  /** Evidence entries kept per verdict. */
+  maxEvidence: z.number().int().min(1).max(100),
+  ruleVersion: z.string().min(1).max(40),
+})
+export type CorroborationConfig = z.infer<typeof CorroborationConfig>
+
+export const DEFAULT_CORROBORATION_CONFIG: CorroborationConfig = {
+  staleAfterDays: {
+    // Inactivity window of venue truth (owner, ADR 0014).
+    existence: 365,
+    status: 90,
+    name: 730,
+    location: 1825,
+    phone: 365,
+    pitch_types: 730,
+    // Prices change every season (price half-life is 90 days).
+    price: 180,
+    opening_hours: 365,
+  },
+  minFamilies: 2,
+  derivedSources: ['geocoder', 'llm_assessment'],
+  maxEvidence: 12,
+  ruleVersion: 'corroboration-v1',
+}

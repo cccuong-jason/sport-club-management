@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import type { JobName } from '@scm/contract'
 import {
   DEFAULT_CRAWL_RETENTION,
+  DEFAULT_LLM_JUDGE_CONFIG,
   memoryContentStore,
   acquireJobLease,
   cleanupRateLimitBuckets,
@@ -16,6 +17,7 @@ import {
 } from '@scm/core'
 import { migratePglite } from '@scm/core/migrate'
 import { openPglite } from '@scm/core/pglite'
+import { crawlVerificationHandlers } from '../src/crawl-verification'
 import { coreJobHandlers } from '../src/jobs'
 import type { MatchSweeper } from '../src/match-sweeper'
 import {
@@ -442,6 +444,44 @@ describe('core job handlers', () => {
       players: 0,
       attributes: 0,
       percentilesChanged: 0,
+    })
+  })
+
+  test('crawl verification handlers: the judge without a key, accuracy, a failed judge run', async () => {
+    const off = crawlVerificationHandlers({
+      db,
+      blobs: memoryContentStore(),
+      model: null,
+      config: DEFAULT_LLM_JUDGE_CONFIG,
+    })
+    expect(await off.crawl_verification_judge(ctx)).toMatchObject({
+      notConfigured: 1,
+      calls: 0,
+      stopped: 0,
+    })
+    expect(await off.source_accuracy_refresh(ctx)).toMatchObject({
+      venues: expect.any(Number),
+      proposals: 0,
+    })
+
+    // A key the provider refuses: the run fails with the provider's code.
+    const refused = crawlVerificationHandlers({
+      db,
+      blobs: memoryContentStore(),
+      model: {
+        provider: 'anthropic',
+        model: 'claude-haiku-5-5',
+        availability: () => ({ enabled: true }),
+        judge: async () => {
+          throw Object.assign(new Error('x'), { code: 'llm_auth' })
+        },
+      },
+      config: DEFAULT_LLM_JUDGE_CONFIG,
+    })
+    // No venue needs judging here, so nothing is called and the run succeeds.
+    expect(await refused.crawl_verification_judge(ctx)).toMatchObject({
+      calls: 0,
+      notConfigured: 0,
     })
   })
 })

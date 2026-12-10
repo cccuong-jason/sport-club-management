@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { observationField, sourceKind } from '@scm/contract'
 import { DEFAULT_VENUE_TRUTH_CONFIG, type ClosureConfig, type VenueTruthConfig } from './config'
+import { CorroborationConfig } from './corroboration-config'
 
 /*
  * Venue truth tunables as config-store modules (ADR 0044): `venue_truth` (everything except
@@ -24,6 +25,8 @@ export const VenueTruthTunablesSchema = z.strictObject({
   sourceFieldPriors: z.partialRecord(sourceKind, z.partialRecord(observationField, unit)),
   halfLifeDays: z.record(observationField, positive),
   verifyingSources: z.array(sourceKind).max(sourceKind.options.length),
+  // Sources that never count as a witness (ADR 0045): the LLM judge's assessments.
+  nonWitnessSources: z.array(sourceKind).max(sourceKind.options.length),
   verifiedWithinDays: z.int().min(1).max(3650),
   inactiveAfterDays: z.int().min(1).max(3650),
   unreachableLimit: z.int().min(1).max(100),
@@ -41,6 +44,8 @@ export const VenueTruthTunablesSchema = z.strictObject({
     hoursOverlap: unit,
   }),
   resolution: z.strictObject({ searchRadiusM: positive }),
+  // Cross-source corroboration (ADR 0045).
+  corroboration: CorroborationConfig,
 })
 
 const { closure: DEFAULT_CLOSURE, ...truthTunables } = DEFAULT_VENUE_TRUTH_CONFIG

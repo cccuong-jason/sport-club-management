@@ -1,18 +1,33 @@
 import { parseArgs } from 'node:util'
 import {
   getCoverageReport,
+  getVenueVerdicts,
   ingestCandidate,
+  recomputeVenueTruth,
   refreshCoverage,
+  runLlmJudge,
   runVenueDedupe,
+  venueEvidence,
+  verdictDistribution,
   type Database,
   type DedupeResult,
+  type JudgeRunResult,
+  type VerdictCount,
   type VenueActor,
 } from '@scm/core'
 import type { CrawlRun } from '@scm/core/crawler'
 import type { VenueCandidate } from '@scm/contract'
 import { isCrawlError, loadRegistryConfig } from '@scm/crawler'
+import { createWriteStream } from 'node:fs'
 import { coverageTable } from './coverage'
 import { seoDryRun, seoTable } from './seo'
+import {
+  JUDGE_ACTOR,
+  judgeConfig,
+  judgeModel,
+  llmProviderFromEnv,
+  storeSnapshotText,
+} from './crawl-verification'
 import { describeConfig, loadEnv } from './env'
 import { DEDUPE_ACTOR, runGeocodeTick, type GeocodeTickResult } from './geocode'
 import { runUntilFinished } from './run'
@@ -52,6 +67,12 @@ const HELP = `Usage: crawl --area <id> --sources <id,id,...> [options]
   --dedupe                After the runs, run the venue matcher over what was ingested (dry run)
   --geocode <n>           After the runs, geocode venues with at most n requests (dry run;
                           needs GEOCODER=nominatim, paced by the Nominatim usage policy)
+  --verify                Dry run: corroborate every merged venue and print the verdicts
+                          per field (ADR 0045)
+  --verify-dump <file>    Dry run: write each venue's observations, verdicts and filtered
+                          snapshot text as JSON lines (golden-set labelling)
+  --judge                 Dry run: run the LLM judge once (needs a key; logs not_configured
+                          otherwise, and the daily budget applies)
   --list-areas            Print the configured areas and exit
 `
 
@@ -70,6 +91,9 @@ type Args = {
   seo?: boolean
   dedupe?: boolean
   geocode?: string
+  verify?: boolean
+  'verify-dump'?: string
+  judge?: boolean
   'list-areas'?: boolean
   help?: boolean
 }
@@ -193,6 +217,12 @@ export type Report = {
   geocode?: GeocodeTickResult
   /** --dedupe: what the venue matcher made of the ingested venues (ADR 0037). */
   dedupe?: DedupeResult
+  /** --verify: facts and venues per field and verdict (ADR 0045). */
+  verdicts?: VerdictCount[]
+  /** --judge: the judge run's counters. */
+  judge?: JudgeRunResult
+  /** --verify-dump: venues written. */
+  dumped?: number
   /** Sources that could not start, with the code (source_not_configured...). */
   notStarted: Record<string, string>
   totals: {
@@ -279,6 +309,46 @@ function brief(c: VenueCandidate) {
   return { sourceRef: c.sourceRef, name, fields }
 }
 
+/**
+ * One JSON line per live venue: observations, verdicts and the filtered text of each cited
+ * snapshot (the text an LLM judge would read), for hand-labelling a golden set.
+ */
+async function dumpEvidence(
+  rt: Awaited<ReturnType<typeof createRuntime>>,
+  path: string,
+): Promise<number> {
+  const out = createWriteStream(path, { encoding: 'utf8' })
+  const reader = storeSnapshotText(rt.blobs)
+  let n = 0
+  for await (const v of venueEvidence(rt.db, DRY_RUN_ACTOR)) {
+    const names = v.observations.filter((o) => o.field === 'name').map((o) => String(o.value))
+    const texts = []
+    for (const s of v.snapshots) {
+      const text = await reader.text(s, {
+        allowedPhones: [],
+        focus: [v.name, ...names],
+        maxChars: 3000,
+      })
+      texts.push({ key: s.key, source: s.source, url: s.url, kind: s.kind, text })
+    }
+    const view = await getVenueVerdictsSafe(rt.db, v.venueId)
+    out.write(`${JSON.stringify({ ...v, verdicts: view, texts })}\n`)
+    n++
+  }
+  await new Promise<void>((ok, fail) => out.end((e?: Error | null) => (e ? fail(e) : ok())))
+  return n
+}
+
+async function getVenueVerdictsSafe(db: Database, venueId: string) {
+  try {
+    return (await getVenueVerdicts(db, venueId)).verdicts.map(
+      ({ evidence: _e, computedAt: _c, ruleVersion: _r, ...v }) => v,
+    )
+  } catch {
+    return []
+  }
+}
+
 export async function main(
   argv: string[],
   env: NodeJS.ProcessEnv,
@@ -304,6 +374,9 @@ export async function main(
         seo: { type: 'boolean' },
         dedupe: { type: 'boolean' },
         geocode: { type: 'string' },
+        verify: { type: 'boolean' },
+        'verify-dump': { type: 'string' },
+        judge: { type: 'boolean' },
         'list-areas': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -344,6 +417,11 @@ export async function main(
     if ((args.dedupe || geocodeRequests) && !dryRun) {
       throw new UsageError(
         '--dedupe and --geocode need --dry-run (the scheduler runs them for real)',
+      )
+    }
+    if ((args.verify || args['verify-dump'] || args.judge) && !dryRun) {
+      throw new UsageError(
+        '--verify, --verify-dump and --judge need --dry-run (the scheduler runs them for real)',
       )
     }
     if (geocodeRequests && config.GEOCODER === 'off') {
@@ -433,6 +511,25 @@ export async function main(
       })
     }
     if (args.dedupe) report.dedupe = await runVenueDedupe(rt.db, DEDUPE_ACTOR)
+    if (args.verify || args['verify-dump'] || args.judge) {
+      // After merges: every live venue's verdicts as of now.
+      await recomputeVenueTruth(rt.db, DRY_RUN_ACTOR, { now: new Date() })
+    }
+    if (args.judge) {
+      report.judge = await runLlmJudge(
+        rt.db,
+        JUDGE_ACTOR,
+        {
+          model: judgeModel(llmProviderFromEnv(config)),
+          snapshots: storeSnapshotText(rt.blobs),
+        },
+        { config: judgeConfig(config), trigger: 'cli' },
+      )
+    }
+    if (args.verify || args.judge) report.verdicts = await verdictDistribution(rt.db)
+    if (args['verify-dump']) {
+      report.dumped = await dumpEvidence(rt, args['verify-dump'])
+    }
     io.out(`${JSON.stringify(report, null, 2)}\n`)
     for (const c of rt.dryRunSink.received.slice(0, show)) io.out(`${JSON.stringify(brief(c))}\n`)
     io.err(`${table(report)}\n`)

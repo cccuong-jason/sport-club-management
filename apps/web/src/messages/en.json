@@ -863,7 +863,8 @@
       "operator": "Our team",
       "operator_inquiry": "Our team asked the venue",
       "player_report": "Player report",
-      "geocoder": "Located from the address (OpenStreetMap)"
+      "geocoder": "Located from the address (OpenStreetMap)",
+      "llm_assessment": "Automated check of the sources above"
     },
     "trust": {
       "verified": "Verified",

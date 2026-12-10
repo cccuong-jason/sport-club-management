@@ -7,12 +7,19 @@ import {
 } from '@scm/contract'
 import { DEFAULT_VENUE_TRUTH_CONFIG, isVerifyingSource, type VenueTruthConfig } from './config'
 import type { LatLng } from './geo'
+import { corroborateVenue, corroboratedIdentityFamilies, type FieldVerdict } from './corroboration'
 import { venueConfidence } from './priority'
 import { scoreField } from './scoring'
 import { deriveVenueStatus, type VenueStatusReason } from './status'
 import type { FieldScore, ScoredObservation } from './types'
 
-export type VenueObservation = ScoredObservation & { factKey: string }
+export type VenueObservation = ScoredObservation & {
+  factKey: string
+  /** The stored row id, for evidence references (corroboration). */
+  id?: string
+  /** LLM judge observations only (ADR 0045): supported, contradicted or outdated. */
+  assessment?: string | null
+}
 
 export type ComputedFact = FieldScore & { field: ObservationField; factKey: string }
 
@@ -30,6 +37,18 @@ export type VenueTruth = {
   location: LatLng | null
   lastVerifyingAt: Date | null
   lastActivityAt: Date | null
+  /** Cross-source corroboration per field (ADR 0045). */
+  verdicts: FieldVerdict[]
+}
+
+/**
+ * Does an observation take part in scoring? An LLM judge observation only when it supports
+ * its value, and never for `status`: the judge breaks ties between sources, it never decides
+ * whether a venue is open (ADR 0045).
+ */
+export function scoresInTruth(o: Pick<VenueObservation, 'source' | 'field' | 'assessment'>) {
+  if (o.source !== 'llm_assessment') return true
+  return o.assessment === 'supported' && o.field !== 'status'
 }
 
 const maxDate = (dates: Date[]) =>
@@ -48,6 +67,7 @@ export function computeVenueTruth(
 ): VenueTruth {
   const groups = new Map<string, VenueObservation[]>()
   for (const o of observations) {
+    if (!scoresInTruth(o)) continue
     const key = `${o.field}\u0000${o.factKey}`
     const g = groups.get(key)
     if (g) g.push(o)
@@ -72,7 +92,16 @@ export function computeVenueTruth(
   const lastVerifyingAt = maxDate(
     observations.filter((o) => isVerifyingSource(cfg, o.source)).map((o) => o.observedAt),
   )
-  const lastActivityAt = maxDate(observations.map((o) => o.observedAt))
+  // The judge reading old snapshots is not activity at the venue.
+  const lastActivityAt = maxDate(
+    observations.filter((o) => !cfg.nonWitnessSources.includes(o.source)).map((o) => o.observedAt),
+  )
+  const verdicts = corroborateVenue(
+    observations.map((o, i) => ({ ...o, id: o.id ?? `#${i}` })),
+    now,
+    { closureFlagged: state.closureHints ?? false },
+    cfg,
+  )
   // Does a verifying source (operator, owner, inquiry...) state the status the fact settled on?
   const verifyingStatus = observations
     .filter((o) => o.field === 'status' && isVerifyingSource(cfg, o.source))
@@ -88,7 +117,12 @@ export function computeVenueTruth(
           }
         : null,
       closureHints: state.closureHints,
-      identitySources: (locationFact ?? nameFact)?.supportingSources ?? 0,
+      // Independent families corroborating the name, location or phone may also lift a venue
+      // to multi_source (ADR 0045); never to verified.
+      identitySources: Math.max(
+        (locationFact ?? nameFact)?.supportingSources ?? 0,
+        corroboratedIdentityFamilies(verdicts),
+      ),
       lastVerifyingAt,
       lastActivityAt,
       phoneUnreachableCount: state.phoneUnreachableCount,
@@ -107,5 +141,6 @@ export function computeVenueTruth(
     location: loc && isPreciseLocation(loc) ? { lat: loc.lat, lng: loc.lng } : null,
     lastVerifyingAt,
     lastActivityAt,
+    verdicts,
   }
 }

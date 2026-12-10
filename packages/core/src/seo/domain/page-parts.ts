@@ -46,6 +46,9 @@ export const SOURCE_LICENCES: Record<SourceKind, Licence> = {
   operator: { notice: null, license: null, licenseUrl: null, hosts: false },
   operator_inquiry: { notice: null, license: null, licenseUrl: null, hosts: false },
   player_report: { notice: null, license: null, licenseUrl: null, hosts: false },
+  // The LLM judge's assessments (ADR 0045) only re-read other sources' snapshots, whose own
+  // entries carry the notices; never shown as a source of their own.
+  llm_assessment: { notice: null, license: null, licenseUrl: null, hosts: false },
   // Geocoded pins come from Nominatim, i.e. OpenStreetMap data (ADR 0037): ODbL as well.
   geocoder: {
     notice: '\u00a9 OpenStreetMap contributors',

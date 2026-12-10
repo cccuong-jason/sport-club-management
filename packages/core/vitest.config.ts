@@ -46,6 +46,7 @@ export default defineConfig({
         'src/ops-portal/domain/**',
         'src/crawler/politeness.ts',
         'src/crawl-retention/config-schema.ts',
+        'src/crawl-verification/domain/**',
       ],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
     },

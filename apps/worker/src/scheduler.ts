@@ -51,6 +51,8 @@ export const JOB_QUEUES: Record<JobName, string> = {
   seo_pages_refresh: 'seo-pages-refresh',
   seo_revalidate: 'seo-revalidate',
   crawl_run_requests: 'crawl-run-requests',
+  crawl_verification_judge: 'crawl-verification-judge',
+  source_accuracy_refresh: 'source-accuracy-refresh',
 }
 
 /** Schedules earlier versions wrote under other keys; removed on start so nothing fires twice. */

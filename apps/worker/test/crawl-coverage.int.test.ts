@@ -275,4 +275,61 @@ describe('coverage job and CLIs', () => {
     expect(text).toMatch(/^coverage: vietnam {2}as of \d{4}-/m)
     expect(text).toMatch(/^thegioithethao\s+\d+/m)
   })
+
+  test('crawl --dry-run --verify --judge --verify-dump: verdicts, a not_configured judge, a dump', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'verify-dump-'))
+    try {
+      const out: string[] = []
+      const dump = join(dir, 'evidence.jsonl')
+      const code = await main(
+        [
+          '--area',
+          'hcmc-district-7',
+          '--source',
+          'thegioithethao',
+          '--dry-run',
+          '--verify',
+          '--judge',
+          '--verify-dump',
+          dump,
+        ],
+        {},
+        { out: (s) => void out.push(s), err: () => {} },
+        { fetch: fakeWeb({ hours: '6h - 23h' }) },
+      )
+      expect(code).toBe(0)
+      const report = JSON.parse(out[0]!) as {
+        verdicts: { field: string; verdict: string; facts: number }[]
+        judge: { status: string; errorCode: string }
+        dumped: number
+      }
+      expect(report.judge).toMatchObject({
+        status: 'not_configured',
+        errorCode: 'llm_not_configured',
+      })
+      expect(report.verdicts.find((v) => v.field === 'existence')).toMatchObject({
+        verdict: 'single_source',
+      })
+      expect(report.dumped).toBeGreaterThan(0)
+      const lines = readFileSync(dump, 'utf8').trim().split('\n')
+      expect(lines).toHaveLength(report.dumped)
+      const first = JSON.parse(lines[0]!) as {
+        verdicts: unknown[]
+        texts: { text: string | null }[]
+      }
+      expect(first.verdicts.length).toBeGreaterThan(0)
+      expect(first.texts.some((t) => t.text && t.text.length > 0)).toBe(true)
+
+      const err: string[] = []
+      const refused = await main(
+        ['--area', 'hcmc-district-7', '--source', 'thegioithethao', '--verify'],
+        { DATABASE_URL: 'pglite://memory' },
+        { out: () => {}, err: (s) => void err.push(s) },
+      )
+      expect(err.join('')).toMatch(/--verify, --verify-dump and --judge need --dry-run/)
+      expect(refused).toBe(2)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

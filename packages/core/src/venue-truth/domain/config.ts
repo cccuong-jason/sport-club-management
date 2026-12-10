@@ -1,4 +1,5 @@
 import type { ObservationField, SourceKind } from '@scm/contract'
+import { DEFAULT_CORROBORATION_CONFIG, type CorroborationConfig } from './corroboration-config'
 
 /** The closure-hint rule (ADR 0040, closure.ts). */
 export type ClosureConfig = {
@@ -58,6 +59,14 @@ export type VenueTruthConfig = {
     searchRadiusM: number
   }
   closure: ClosureConfig
+  /**
+   * Sources whose observations add weight to a value but never count as a supporting source
+   * (multi_source, conflict counts) nor as activity: the LLM judge reads other sources'
+   * snapshots, so it is not a witness of its own (ADR 0045).
+   */
+  nonWitnessSources: readonly SourceKind[]
+  /** Cross-source corroboration per field (ADR 0045). */
+  corroboration: CorroborationConfig
 }
 
 export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
@@ -79,6 +88,8 @@ export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
     // A pin computed from an address (ADR 0037). Its extractor confidence carries the match
     // level (house ~0.9, ward ~0.35), so a ward centroid never outweighs a surveyed pin.
     geocoder: 0.6,
+    // The LLM judge (ADR 0045): low, so it breaks ties between sources but never outweighs one.
+    llm_assessment: 0.2,
   },
   sourceFieldPriors: {
     google_places: { location: 0.9, name: 0.8, phone: 0.75, price: 0.4 },
@@ -132,6 +143,8 @@ export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
     notSeenWeight: 0.5,
     ruleVersion: 'closure-v1',
   },
+  nonWitnessSources: ['llm_assessment'],
+  corroboration: DEFAULT_CORROBORATION_CONFIG,
 }
 
 export const DAY_MS = 86_400_000

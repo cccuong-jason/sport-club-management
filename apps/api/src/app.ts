@@ -15,6 +15,7 @@ import { mountResultDisputeRoutes, type ResultDisputeDeps } from './result-dispu
 import { mountSeoPageRoutes, type SeoPageDeps } from './seo-pages'
 import { mountSettlementRoutes } from './settlement'
 import { mountCrawlCoverageRoutes } from './crawl-coverage'
+import { mountCrawlVerificationRoutes } from './crawl-verification'
 import { mountSocialRoutes } from './social'
 import { mountVenueResolutionRoutes } from './venue-resolution'
 import { reply } from './respond'
@@ -113,6 +114,11 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     siteUrl: deps.siteUrl ?? DEFAULT_SITE_URL,
     now: resolved.now,
     limiter: deps.seoPageLimiter,
+  })
+  mountCrawlVerificationRoutes(app, {
+    db: resolved.db,
+    internalAuth: deps.internalAuth,
+    now: resolved.now,
   })
   mountVenueResolutionRoutes(app, {
     db: resolved.db,

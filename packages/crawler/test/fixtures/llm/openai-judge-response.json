@@ -1,0 +1,19 @@
+{
+  "$comment": "OpenAI-compatible chat completions response with a json_schema response format. Hand-built: no API key was used to record it.",
+  "id": "chatcmpl-fixture-judge-01",
+  "object": "chat.completion",
+  "created": 1796900000,
+  "model": "gpt-fixture-mini",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"answers\": [{\"question\": \"q1\", \"candidate\": \"c2\", \"verdict\": \"supported\", \"confidence\": 0.86, \"quotes\": [{\"snapshot\": \"s1\", \"text\": \"Hotline: 0907 654 321\"}]}]}",
+        "refusal": null
+      }
+    }
+  ],
+  "usage": { "prompt_tokens": 1750, "completion_tokens": 110, "total_tokens": 1860 }
+}

@@ -211,6 +211,26 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: false,
     catchUp: false,
   },
+  // Crawl-only verification (ADR 0045): the LLM judge over conflicting, stale and
+  // single-source facts, after the nightly recompute; a run without a key logs
+  // `not_configured` and changes nothing.
+  crawl_verification_judge: {
+    name: 'crawl_verification_judge',
+    cron: '30 4 * * *',
+    staleAfterSeconds: 26 * HOUR,
+    leaseTtlSeconds: 30 * MINUTE,
+    logNoop: true,
+    catchUp: true,
+  },
+  // Per-source accuracy and prior proposals (ADR 0045), weekly.
+  source_accuracy_refresh: {
+    name: 'source_accuracy_refresh',
+    cron: '0 5 * * 1',
+    staleAfterSeconds: 8 * 24 * HOUR,
+    leaseTtlSeconds: 30 * MINUTE,
+    logNoop: true,
+    catchUp: true,
+  },
 }
 
 export const JOB_NAMES = JobName.options

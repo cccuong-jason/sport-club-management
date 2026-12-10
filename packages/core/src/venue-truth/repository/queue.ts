@@ -14,7 +14,7 @@ import type { Database, Tx } from '../../db/client'
 import { venueFacts, venues, verificationTasks } from '../../db/venue-schema'
 import { DomainError } from '../../domain/context'
 import { assertId, notFound } from '../../repositories/guards'
-import { DEFAULT_VENUE_TRUTH_CONFIG, verificationPriority, type VenueTruthConfig } from '../domain'
+import { verificationPriority, type VenueTruthConfig } from '../domain'
 import { insertObservations } from './ingest'
 import { recomputeVenue } from './truth'
 import { iso, withVenueWriter, type VenueActor } from './tx'
@@ -268,7 +268,8 @@ export async function completeVerificationTask(
 
     await recomputeVenue(tx, task.venueId, now, {
       fields: inserted.length ? ([...new Set(inserted)] as ObservationInput['field'][]) : [],
-      config: opts.config ?? DEFAULT_VENUE_TRUTH_CONFIG,
+      // Unset: defaults plus operator-approved priors (ADR 0045).
+      config: opts.config,
     })
     return loadTask(tx, task.id)
   })

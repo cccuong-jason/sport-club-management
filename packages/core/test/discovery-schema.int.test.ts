@@ -19,6 +19,7 @@ import * as resultDispute from '../src/db/result-dispute-schema'
 import * as phoneVerification from '../src/db/phone-verification-schema'
 import * as seo from '../src/db/seo-schema'
 import * as opsPortal from '../src/db/ops-portal-schema'
+import * as crawlVerification from '../src/db/crawl-verification-schema'
 import * as crawler from '../src/db/crawler-schema'
 import * as inquiryAgent from '../src/db/inquiry-agent-schema'
 import * as social from '../src/db/social-schema'
@@ -60,6 +61,7 @@ const modules = {
   ...phoneVerification,
   ...seo,
   ...opsPortal,
+  ...crawlVerification,
 }
 
 let t: TestDb
