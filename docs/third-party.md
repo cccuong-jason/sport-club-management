@@ -82,3 +82,35 @@ row in `crawl_sources` and can be switched off without a deploy.
 | sanbong.vn, datsan.vn, sannhanh.vn, bongdafutsal.com | robots.txt blocks AI crawlers | Not read |
 | OpenStreetMap via Geofabrik (`download.geofabrik.de/asia/vietnam-latest.osm.pbf`) | ODbL 1.0, "© OpenStreetMap contributors"; Geofabrik asks for at most daily downloads of the dated file | `osm_extract` (ADR 0038): md5 checked at most every 20 h, the file downloaded only when it changed, parsed once. Every area document records the licence, attribution and extract version. Public pages showing OSM facts must credit OpenStreetMap |
 | Common Crawl (`data.commoncrawl.org`) | Common Crawl terms of use; robots.txt welcomes downloads over https | `commoncrawl` (ADR 0038): index files and archived pages by byte range, one request per second, polite 503 retries, results cached. Pages that yield a venue are re-fetched live under robots.txt. Hosts that block AI crawlers are not read from the archive either |
+
+## Lighthouse CI (`@lhci/cli`), CI only, `tooling/lighthouse`
+
+| | |
+| --- | --- |
+| Package | [`@lhci/cli`](https://github.com/GoogleChrome/lighthouse-ci), exact pin `0.16.1` (published 2026-11-11), with `lighthouse` 13.6.0 |
+| License | Apache-2.0 (both) |
+| Used by | `.github/workflows/lighthouse.yml` only (ADR 0041). Never shipped, never part of the pnpm workspace. |
+| Install | `npm ci --prefix tooling/lighthouse --ignore-scripts` from its own `package-lock.json`, in the Lighthouse job only |
+| Licence check | `pnpm --filter @scm/ci licences tooling/lighthouse` runs before Lighthouse: every installed package's licence must be on the allowlist in `tooling/lighthouse/licences.json`, or be a reviewed exception for that package and that exact licence string. An exception that matches nothing fails. |
+| Upgrade rule | Keep the exact pin. Bump only to a release at least two weeks old, run `npm install --ignore-scripts` in `tooling/lighthouse`, then the licence check, and compare one CI run's numbers with the baseline. |
+
+Licences in the installed tree at 0.16.1 (322 packages; 17 optional binaries for other platforms
+are not installed): MIT 251, ISC 27, Apache-2.0 16, BSD-3-Clause 9, BlueOak-1.0.0 7,
+BSD-2-Clause 6, MIT OR CC0-1.0 2, 0BSD 1, PSF-2.0 1 (`argparse`), MPL-2.0 1 (`axe-core`, file-level
+copyleft, used unmodified), and one exception:
+
+| Package | Licence | Why it is acceptable |
+| --- | --- | --- |
+| `sentry` 0.50.0 (Sentry CLI) | FSL-1.1-Apache-2.0 | Pulled in by `lighthouse` -> `@sentry/node` -> `@sentry/bundler-plugins`. The Functional Source License allows any use except a competing product, and each release becomes Apache-2.0 after two years. It runs nowhere here: install scripts are off (its binary is never downloaded) and Lighthouse's error reporting stays off. |
+
+## Container base images, `Dockerfile` and `deploy/compose.yml`
+
+| Image | Pin | License | Used for |
+| --- | --- | --- | --- |
+| `node:22.23.5-bookworm-slim` | digest `sha256:be979e55...d6eb` (multi-arch index) | Node.js MIT; Debian packages under their own licences | Every stage of the API, worker and web images |
+| `caddy:2.11.8-alpine` | digest `sha256:003a9780...36f0` | Apache-2.0 | TLS in front of the API on the VPS |
+| `postgis/postgis:17-3.5` | tag (CI only) | PostgreSQL License, GPL-2.0 (PostGIS, run as a separate server, not linked) | CI smoke test and integration jobs |
+
+The worker image also contains the Chromium headless shell that `playwright-core` installs
+(BSD-3-Clause with third-party notices, see playwright-core above) and the Debian libraries it
+needs. Bump a base by changing its tag and digest together; CI builds and smoke-tests the result.
