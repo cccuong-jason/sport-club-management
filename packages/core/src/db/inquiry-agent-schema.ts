@@ -18,7 +18,6 @@ import {
   check,
   index,
   integer,
-  jsonb,
   pgTable,
   primaryKey,
   smallint,
@@ -28,6 +27,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
+import { jsonb } from './json'
 import { uuidv7 } from './uuidv7'
 import { observations, venues } from './venue-schema'
 import { venueInquiries } from './venue-verification-schema'

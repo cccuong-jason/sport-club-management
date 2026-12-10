@@ -208,9 +208,20 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     and paths to the web's secret-protected `POST /api/revalidate` (on-demand ISR).
   - Real run (OSM extract, dry run): 2,052 venues, 396 indexable, 1,656 noindex (generated label,
     one source); 21 of 34 province pages indexable; 30 venue sitemap files.
-  - Next (owner, 2026-12-11): a ward gazetteer from the official post-2025 administrative unit
-    list (NASC resolutions, GSO codes; not copyrighted, IP Law Art. 15) in a follow-up PR. URL
-    segments and thresholds stay as starting values.
+  - URL segments and thresholds stay as starting values (owner, 2026-12-11).
+
+- **Official ward list, jsonb fix, one pin rule** (`feat/seo-wards-gazetteer`, ADR 0046; no
+  migration). Crawler, core and worker.
+  - `packages/crawler/config/wards.json`: the 3,321 units since July 2025 (GSO codes, up to
+    Resolution 388/NQ-UBTVQH16; official documents, IP Law Art. 15), rebuilt by
+    `scripts/build-wards.mjs`. SEO ward pages need a ward in the list and take its official
+    name; names that fold alike in one province get a GSO-code slug.
+  - jsonb columns decode once: a venue named "7" no longer breaks its recompute.
+  - The coverage report places pins with the extract's `provinceOf`, like SEO pages.
+  - `SEO_PAGE_RULES` registered in the config store as `seo_pages` (versioned, visible; no live
+    consumer yet).
+  - Real run: still 7 ward pages (all found in the list); OSM rarely writes current-form wards.
+    Former-to-current mapping and ward outlines are open questions.
 
 - **Ops portal and config store** (`feat/ops-crawl-portal`, ADR 0044, migrations 0047-0048).
   Internal staff screens at `/[locale]/ops` (404 for everyone else) and their API under

@@ -7,7 +7,7 @@ import {
   type Database,
 } from '@scm/core'
 import type { JobHandler } from './scheduler'
-import { loadAreas, parseAddress, provinceIndex, type Area } from '@scm/crawler'
+import { loadAreas, parseAddress, provinceIndex, provinceOf, type Area } from '@scm/crawler'
 
 /*
  * Coverage reporting in the worker (ADR 0036). Core keeps the projection and its SQL; the
@@ -17,22 +17,17 @@ import { loadAreas, parseAddress, provinceIndex, type Area } from '@scm/crawler'
 
 /**
  * Province by address first (the parser maps former provinces to the 34 current ones), else
- * by the pin: the smallest province box that contains it. Boxes overlap at borders, so the
- * pin is the weaker basis and is reported as such.
+ * by the pin as the OSM extract partitions the country (`provinceOf`: the box the pin lies
+ * deepest inside, its polygon when known, else the nearest box within the gap). The same rule
+ * places SEO pages (ADR 0043) and the crawl's area runs, so a venue counts in one province
+ * everywhere (ADR 0046; the smallest box put central Ho Chi Minh City in Dong Thap). The pin
+ * is still the weaker basis and is reported as such.
  */
 export function coverageClassifier(
   directoryHosts: Record<string, string>,
   areas: Area[] = loadAreas(),
 ): CoverageClassifier {
   const index = provinceIndex(areas)
-  const provinces = areas
-    .filter((a) => a.kind !== 'district')
-    .map((a) => ({
-      id: a.id,
-      box: a.bbox,
-      size: (a.bbox.north - a.bbox.south) * (a.bbox.east - a.bbox.west),
-    }))
-    .sort((a, b) => a.size - b.size || (a.id < b.id ? -1 : 1))
   return {
     provinceOf({ address, location }) {
       if (address) {
@@ -41,10 +36,7 @@ export function coverageClassifier(
           return { provinceId: parsed.provinceId, basis: 'address' }
       }
       if (location) {
-        const { lat, lng } = location
-        const hit = provinces.find(
-          (p) => lat >= p.box.south && lat <= p.box.north && lng >= p.box.west && lng <= p.box.east,
-        )
+        const hit = provinceOf(location, areas)
         if (hit) return { provinceId: hit.id, basis: 'location' }
       }
       return null

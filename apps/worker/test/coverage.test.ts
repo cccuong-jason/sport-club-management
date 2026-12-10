@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { aggregateCoverage, emptyCounts, type CoverageReport } from '@scm/core'
 import { loadAreas } from '@scm/crawler'
 import { coverageClassifier, coverageTable } from '../src/coverage'
+import { seoAreaClassifier } from '../src/seo'
 import { directoryHosts } from '../src/registry'
 
 /* The worker's side of coverage (ADR 0036): province attribution, labels, the printed table. */
@@ -33,22 +34,19 @@ describe('coverageClassifier', () => {
     expect(classifier.provinceOf({ address: null, location: null })).toBeNull()
   })
 
-  test('the smallest box wins where boxes overlap', () => {
+  test('a pin in overlapping boxes goes where the extract and SEO pages put it (ADR 0046)', () => {
+    // Central Ho Chi Minh City: the Dong Thap box overlaps it and is smaller.
+    const pin = { lat: 10.7769, lng: 106.7009 }
+    expect(classifier.provinceOf({ address: null, location: pin })).toEqual({
+      provinceId: 'ho-chi-minh-city',
+      basis: 'location',
+    })
     const areas = loadAreas()
-    const small = areas.find((a) => a.kind !== 'district')!
-    const big = {
-      ...small,
-      id: 'zz-big',
-      name: 'Big',
-      nameEn: null,
-      legacyProvinces: [],
-      localities: [],
-      bbox: { south: -10, north: 40, west: 90, east: 120 },
+    for (const location of [pin, { lat: 21.03, lng: 105.85 }, { lat: 16.05, lng: 108.2 }]) {
+      expect(classifier.provinceOf({ address: null, location })?.provinceId).toBe(
+        seoAreaClassifier(areas).placeOf({ address: null, location })?.provinceId,
+      )
     }
-    const c = coverageClassifier({}, [big, small])
-    const lat = (small.bbox.south + small.bbox.north) / 2
-    const lng = (small.bbox.west + small.bbox.east) / 2
-    expect(c.provinceOf({ address: null, location: { lat, lng } })?.provinceId).toBe(small.id)
   })
 
   test('directory labels from the registry hosts', () => {

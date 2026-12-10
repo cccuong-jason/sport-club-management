@@ -1125,7 +1125,8 @@
         "player_card": "Quy tắc thẻ cầu thủ",
         "scheduler": "Lịch chạy công việc",
         "result_disputes": "Tranh chấp kết quả: thời hạn kháng nghị",
-        "phone_verification": "Xác minh số điện thoại: thời hạn mã, số lần thử và hạn mức"
+        "phone_verification": "Xác minh số điện thoại: thời hạn mã, số lần thử và hạn mức",
+        "seo_pages": "Trang SEO: đường dẫn, lập chỉ mục và độ tin cậy"
       },
       "defaults": "Mặc định",
       "status": {

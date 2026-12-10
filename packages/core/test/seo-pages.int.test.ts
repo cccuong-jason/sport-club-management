@@ -192,9 +192,8 @@ describe('slugs and their history', () => {
             names.map((words, i) =>
               ingest(
                 cand('osm', `node/prop-${run}-${i}`, [
-                  // Never a bare number: venue truth reads a jsonb "7" back as the number 7
-                  // (a separate, pre-existing issue reported with ADR 0043), not a slug matter.
-                  named(/[a-z]/i.test(words.join('')) ? words.join(' ') : `${words.join(' ')} A`),
+                  // Bare numbers ("7", "7 7") included: jsonb strings round-trip (ADR 0046).
+                  named(words.join(' ')),
                   pin(8.6 + run * 0.05, 104.8 + i * 0.05),
                 ]),
               ),

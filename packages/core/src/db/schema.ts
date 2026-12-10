@@ -6,7 +6,6 @@ import {
   date,
   foreignKey,
   index,
-  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -15,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { jsonb } from './json'
 
 /*
  * Conventions

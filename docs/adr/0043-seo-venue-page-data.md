@@ -1,6 +1,7 @@
 # 0043. SEO data layer for venue and area pages
 
-- Status: Accepted (round 7 task S; details delegated to Claude where noted)
+- Status: Accepted (round 7 task S; details delegated to Claude where noted); amended by
+  [0046](0046-ward-gazetteer-jsonb-decoding-and-one-pin-rule.md) (official ward list)
 - Date: 2026-12-11
 - Builds on: [0014](0014-venue-truth-model.md) (facts, trust status),
   [0015](0015-venue-data-access.md) (venue roles), [0029](0029-domain-events-and-notification-delivery.md)
@@ -71,7 +72,8 @@ The worker places each venue with the crawler's parser through an injected `Area
 - The ward's display name is the most common spelling among its venues (ties: the smallest).
 
 A ward gazetteer (official list plus former-to-current mapping) would place many more venues;
-it is an open question for the owner (licence and source).
+it is an open question for the owner (licence and source). Since ADR 0046 the ward must be in
+the official list and the page takes the official name.
 
 ### Indexing policy (data: `SEO_PAGE_RULES`, Zod schema + defaults next to the module)
 
@@ -232,4 +234,4 @@ generated-label venues; nothing here needs a threshold change.
 ## Open questions
 
 1. The coverage report (ADR 0036) still places pins by the smallest box; it could switch to the
-   extract's rule too (not changed here).
+   extract's rule too (not changed here). Done in ADR 0046.

@@ -1,12 +1,13 @@
-import { ProvinceId } from '@scm/contract'
+import { AreaSlug, ProvinceId } from '@scm/contract'
 import { wardSlugOf } from './slug'
 
 /*
  * Which province and ward a venue page belongs to (ADR 0043). Core does not parse
  * addresses: the worker injects an AreaClassifier built on the crawler's parser (like the
  * coverage classifier, ADR 0036). The classifier names a ward only for an address written in
- * the two-level form of July 2025 (a ward and no former district), and only in the province
- * it placed the venue in; core trusts that and only normalizes.
+ * the two-level form of July 2025 (a ward and no former district) that the official ward list
+ * knows (ADR 0046), and only in the province it placed the venue in; core trusts that and
+ * only normalizes.
  */
 
 export type AreaPlacement = {
@@ -14,6 +15,11 @@ export type AreaPlacement = {
   basis: 'address' | 'location'
   /** The ward or commune as the address writes it, without its marker; null when none. */
   ward: string | null
+  /**
+   * The ward's slug when the classifier knows better than the name (ADR 0046: two units of a
+   * province whose names fold alike get their GSO code appended). Default: from `ward`.
+   */
+  wardSlug?: string | null
 }
 
 export type AreaClassifier = {
@@ -41,7 +47,8 @@ export const UNPLACED: PlacementColumns = {
 export function placementColumns(p: AreaPlacement | null): PlacementColumns {
   if (!p || !ProvinceId.safeParse(p.provinceId).success) return UNPLACED
   const name = p.ward?.replace(/\s+/g, ' ').trim().slice(0, 200) ?? ''
-  const slug = name ? wardSlugOf(name) : null
+  const given = p.wardSlug ? AreaSlug.safeParse(p.wardSlug) : null
+  const slug = name ? (given?.success ? given.data : wardSlugOf(name)) : null
   return {
     provinceId: p.provinceId,
     provinceBasis: p.basis,

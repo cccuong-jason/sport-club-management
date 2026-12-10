@@ -2,23 +2,67 @@ import type { SeoIndexingReport } from '@scm/core'
 import { describe, expect, test } from 'vitest'
 import { seoAreaClassifier, seoTable } from '../src/seo'
 
-/* Placement for SEO pages (ADR 0043): province like coverage, a ward only from current addresses. */
+/*
+ * Placement for SEO pages (ADR 0043): province like coverage, a ward only from current
+ * addresses that the official ward list knows (ADR 0046). Vietnamese from code points.
+ */
+
+const vi = (s: string) =>
+  s.replace(/\{([0-9a-f]{2,4})\}/g, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
 
 const classifier = seoAreaClassifier()
 const place = (address: string | null, location: { lat: number; lng: number } | null = null) =>
   classifier.placeOf({ address, location })
 
 describe('seoAreaClassifier', () => {
-  test('two-level address: province and ward', () => {
+  test('two-level address: province and the official ward', () => {
     expect(place('12 Bach Dang, Phuong Tan My, Thanh pho Ho Chi Minh')).toEqual({
       provinceId: 'ho-chi-minh-city',
       basis: 'address',
-      ward: 'Tan My',
+      ward: vi('T{e2}n M{1ef9}'),
+      wardSlug: null,
     })
     expect(place('Xa An Phu, Tinh An Giang')).toEqual({
       provinceId: 'an-giang',
       basis: 'address',
-      ward: 'An Phu',
+      ward: vi('An Ph{fa}'),
+      wardSlug: null,
+    })
+  })
+
+  test('a ward the official list does not know gives the province only', () => {
+    expect(place('Phuong Nowhere, Thanh pho Ho Chi Minh')).toEqual({
+      provinceId: 'ho-chi-minh-city',
+      basis: 'address',
+      ward: null,
+    })
+  })
+
+  test('names that fold alike in one province: the accented spelling and a code slug', () => {
+    expect(place(vi('X{e3} Th{1ea1}nh An, TP. H{1ed3} Ch{ed} Minh'))).toEqual({
+      provinceId: 'ho-chi-minh-city',
+      basis: 'address',
+      ward: vi('Th{1ea1}nh An'),
+      wardSlug: 'thanh-an-27676',
+    })
+    // Unaccented, it may mean either unit: province only.
+    expect(place('Xa Thanh An, TP. Ho Chi Minh')).toMatchObject({ ward: null })
+  })
+
+  test('no province written: a ward unique in the country places it, unless the pin disagrees', () => {
+    expect(place('Phuong Ben Thanh')).toEqual({
+      provinceId: 'ho-chi-minh-city',
+      basis: 'address',
+      ward: vi('B{1ebf}n Th{e0}nh'),
+      wardSlug: null,
+    })
+    expect(place('Phuong Ben Thanh', { lat: 10.7769, lng: 106.7009 })).toMatchObject({
+      basis: 'address',
+    })
+    expect(place('Phuong Ben Thanh', { lat: 21.03, lng: 105.85 })).toEqual({
+      provinceId: 'ha-noi',
+      basis: 'location',
+      ward: null,
     })
   })
 

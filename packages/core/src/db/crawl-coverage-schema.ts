@@ -5,7 +5,6 @@ import {
   check,
   index,
   integer,
-  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -13,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { jsonb } from './json'
 import { crawlSources } from './crawl-registry-schema'
 import { LOCATION_PRECISIONS, PROVINCE_BASES } from '../crawl-coverage/domain/coverage'
 import { uuidv7 } from './uuidv7'
