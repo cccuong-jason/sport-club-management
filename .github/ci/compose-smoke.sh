@@ -129,7 +129,7 @@ for svc in api worker caddy; do
 done
 
 step "dry-run crawl against fixtures (in-memory database)"
-DRY="$(compose run --rm -T worker crawl --area hcmc-district-7 --source osm --dry-run)"
+DRY="$(cd "$DEPLOY" && SCM_IMAGE_TAG="$TAG" timeout 300 docker compose run --rm -T worker crawl --area hcmc-district-7 --source osm --dry-run)"
 CANDIDATES="$(echo "$DRY" | node -e '
   const t = require("fs").readFileSync(0, "utf8")
   const start = t.indexOf("\n{\n") + 1
@@ -139,7 +139,9 @@ echo "dry-run candidates: $CANDIDATES"
 [ "$CANDIDATES" -gt 0 ] || fail "dry-run crawl found nothing"
 
 step "real crawl: worker -> API ingest -> PostGIS"
-compose run --rm -T worker crawl --area hcmc-district-7 --source osm >/dev/null
+# A finished run must exit by itself (it once hung on an open pool).
+(cd "$DEPLOY" && SCM_IMAGE_TAG="$TAG" timeout 300 docker compose run --rm -T worker crawl --area hcmc-district-7 --source osm >/dev/null) ||
+  fail "real crawl did not finish within 5 minutes"
 VENUES="$(compose exec -T db psql -U postgres -d scm -tAc 'select count(*) from venues')"
 echo "venues in PostGIS: $VENUES"
 [ "$VENUES" -gt 0 ] || fail "nothing ingested"
