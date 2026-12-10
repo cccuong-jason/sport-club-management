@@ -209,6 +209,19 @@ export const NearbyArea = z.object({
 })
 export type NearbyArea = z.infer<typeof NearbyArea>
 
+/**
+ * A ward page whose venues were placed in the ward by an OpenStreetMap outline (ADR 0047):
+ * the page prints the OSM notice (ODbL).
+ */
+export const BoundaryAttribution = z.object({
+  /** Venues of this ward placed by the outline (the others by their address). */
+  venues: z.number().int().positive(),
+  notice: z.string(),
+  license: z.string(),
+  licenseUrl: z.url(),
+})
+export type BoundaryAttribution = z.infer<typeof BoundaryAttribution>
+
 export const AreaPage = z.object({
   area: z.object({
     kind: AreaKind,
@@ -234,6 +247,8 @@ export const AreaPage = z.object({
     totalPages: z.number().int().nonnegative(),
   }),
   nearbyAreas: z.array(NearbyArea),
+  /** Null on province pages and on wards whose venues all name the ward in their address. */
+  boundaries: BoundaryAttribution.nullable(),
   seo: PageSeo,
   jsonLd: JsonValue,
 })

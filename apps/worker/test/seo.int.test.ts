@@ -1,5 +1,6 @@
 import type { VenueCandidate } from '@scm/contract'
-import { FakeRevalidator, ingestCandidate, type Database } from '@scm/core'
+import { FakeRevalidator, getAreaPage, ingestCandidate, type Database } from '@scm/core'
+import { loadWards, type WardBoundaries } from '@scm/crawler'
 import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
 import { beforeAll, describe, expect, test } from 'vitest'
@@ -127,5 +128,45 @@ describe('seo jobs', () => {
     expect(report.slugs).toMatchObject({ venues: 4, generatedLabels: 1, history: 4 })
     expect(sitemap.files).toBe(1)
     expect(seoTable(report, sitemap)).toContain('areas: 1/2 provinces and 1/1 wards indexable')
+  })
+
+  test('outlines: a new classifier version places every venue once; the ward page carries the OSM notice', async () => {
+    const hoanKiem = loadWards().units.find((u) => u.code === '00070')!
+    const boundaries: WardBoundaries = {
+      size: 1,
+      md5: 'd'.repeat(32),
+      unitAt: (p) => (p.lat > 21 && p.lat < 21.1 ? hoanKiem : null),
+    }
+    const now = new Date(Date.now() + 120_000)
+    // The loader form the runtime uses (outlines are read on first use).
+    const refresh = seoPagesRefreshHandler({
+      db,
+      classifier: async () => seoAreaClassifier(undefined, { boundaries }),
+    })
+    expect(await refresh(ctx(now))).toMatchObject({ placed: 4, placementChanged: 1 })
+    expect(await refresh(ctx(now))).toMatchObject({ placed: 0 })
+    const { report } = await seoDryRun(db, seoAreaClassifier(undefined, { boundaries }))
+    expect(report.wardBases).toEqual({ address: 3, boundary: 1, mapping: 0 })
+    const page = await getAreaPage(db, {
+      locale: 'vi',
+      siteUrl: 'https://example.test',
+      provinceId: 'ha-noi',
+      wardSlug: 'hoan-kiem',
+      page: 1,
+    })
+    expect(page?.boundaries).toEqual({
+      venues: 1,
+      notice: '\u00a9 OpenStreetMap contributors',
+      license: 'ODbL-1.0',
+      licenseUrl: 'https://www.openstreetmap.org/copyright',
+    })
+    const province = await getAreaPage(db, {
+      locale: 'vi',
+      siteUrl: 'https://example.test',
+      provinceId: 'ho-chi-minh-city',
+      wardSlug: 'ben-thanh',
+      page: 1,
+    })
+    expect(province?.boundaries).toBeNull()
   })
 })

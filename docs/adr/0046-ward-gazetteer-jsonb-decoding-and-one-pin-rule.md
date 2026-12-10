@@ -107,6 +107,9 @@ seven wards found in the official list, none indexable yet.
 
 ## Open questions
 
+Both answered by [ADR 0047](0047-ward-mapping-from-resolutions-and-osm-ward-outlines.md)
+(mapping parsed from the resolutions; OSM outlines, not the state map publisher's layer).
+
 1. Former-to-current ward mapping: parse the 34 provincial resolutions (prose) or wait for a
    structured official table. It would let addresses with a former district name a ward.
 2. Ward outlines for placement by pin: the state map publisher's layer (sapnhap.bando.com.vn,

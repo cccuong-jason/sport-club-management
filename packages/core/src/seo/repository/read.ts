@@ -22,7 +22,7 @@ import { venueFacts } from '../../db/venue-schema'
 import { iso, rowsOf, withVenueReader } from '../../venue-truth/repository/tx'
 import { SEO_PAGE_RULES, type SeoPageRules } from '../domain/config'
 import { buildAreaJsonLd, buildVenueJsonLd } from '../domain/jsonld'
-import { areaMessages, attributionOf, venueMessages } from '../domain/page-parts'
+import { areaMessages, attributionOf, SOURCE_LICENCES, venueMessages } from '../domain/page-parts'
 import { absoluteUrl, alternatesFor, areaPath, venuePath, withPage } from '../domain/paths'
 import { haversineKm } from '../domain/placement'
 import { areaTags, venuePageTags } from '../domain/tags'
@@ -334,9 +334,14 @@ export async function getAreaPage(db: Database, o: AreaPageOptions): Promise<Are
     const area = found ?? EMPTY_PROVINCE(o.provinceId, now)
 
     const ward = o.wardSlug ? sql`and p.ward_slug = ${o.wardSlug}` : sql``
-    const [{ total } = { total: 0 }] = rowsOf<{ total: number }>(
+    const [{ total, boundary } = { total: 0, boundary: 0 }] = rowsOf<{
+      total: number
+      boundary: number
+    }>(
       await tx.execute(sql`
-        select count(*)::int as total from venue_pages p join venues v on v.id = p.venue_id
+        select count(*)::int as total,
+          (count(*) filter (where p.ward_basis = 'boundary'))::int as boundary
+        from venue_pages p join venues v on v.id = p.venue_id
         where v.merged_into_id is null and p.province_id = ${o.provinceId} ${ward}`),
     )
     const size = rules.area.pageSize
@@ -401,6 +406,16 @@ export async function getAreaPage(db: Database, o: AreaPageOptions): Promise<Are
             },
       venues: { items, page: o.page, pageSize: size, totalItems: Number(total), totalPages },
       nearbyAreas: nearby,
+      // OSM outlines placed some of this ward's venues (ADR 0047): ODbL asks for the notice.
+      boundaries:
+        o.wardSlug && Number(boundary) > 0
+          ? {
+              venues: Number(boundary),
+              notice: SOURCE_LICENCES.osm.notice!,
+              license: SOURCE_LICENCES.osm.license!,
+              licenseUrl: SOURCE_LICENCES.osm.licenseUrl!,
+            }
+          : null,
       seo: {
         robots: robotsFor(reasons),
         canonical,

@@ -25,6 +25,8 @@ export type SeoIndexingReport = {
   totals: Omit<SeoProvinceCounts, 'provinceId'>
   areas: { provinces: number; wards: number; indexableProvinces: number; indexableWards: number }
   slugs: { venues: number; generatedLabels: number; history: number }
+  /** Pages with a ward by how it was found (ADR 0047): address, OSM outline, former-ward mapping. */
+  wardBases: { address: number; boundary: number; mapping: number }
 }
 
 export async function getSeoIndexingReport(db: Database): Promise<SeoIndexingReport> {
@@ -68,6 +70,14 @@ export async function getSeoIndexingReport(db: Database): Promise<SeoIndexingRep
           (select count(*)::int from venues where merged_into_id is null and name_source = 'generated') as generated,
           (select count(*)::int from venue_slugs) as history`),
     )
+    const [bases] = rowsOf<{ address: number; boundary: number; mapping: number }>(
+      await tx.execute(sql`
+        select count(*) filter (where p.ward_basis = 'address')::int as address,
+          count(*) filter (where p.ward_basis = 'boundary')::int as boundary,
+          count(*) filter (where p.ward_basis = 'mapping')::int as mapping
+        from venue_pages p join venues v on v.id = p.venue_id
+        where v.merged_into_id is null`),
+    )
     const provinces: SeoProvinceCounts[] = rows.map((r) => ({
       provinceId: r.province,
       venues: Number(r.venues),
@@ -106,6 +116,11 @@ export async function getSeoIndexingReport(db: Database): Promise<SeoIndexingRep
         venues: Number(slugs!.venues),
         generatedLabels: Number(slugs!.generated),
         history: Number(slugs!.history),
+      },
+      wardBases: {
+        address: Number(bases!.address),
+        boundary: Number(bases!.boundary),
+        mapping: Number(bases!.mapping),
       },
     }
   })
