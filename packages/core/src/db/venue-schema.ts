@@ -104,6 +104,11 @@ export const venues = pgTable(
     phoneUnreachableCount: integer('phone_unreachable_count').notNull().default(0),
     /** A verified owner claim exists (maintained by venue verification, ADR 0028). */
     ownerClaimed: boolean('owner_claimed').notNull().default(false),
+    /**
+     * A source off probation witnesses the venue (ADR 0048). False: only sources on probation
+     * know it; operators see it, search, pages and sitemaps do not. Set by every recompute.
+     */
+    publishable: boolean('publishable').notNull().default(true),
     lastVerifiedAt: tstz('last_verified_at'),
     lastActivityAt: tstz('last_activity_at'),
     /**
@@ -190,6 +195,12 @@ export const observations = pgTable(
      * cited snapshots (supported, contradicted, outdated). Null for every other source.
      */
     assessment: text('assessment'),
+    /**
+     * Registry id of the crawl source that produced it (crawl_sources.id, ADR 0048); null for
+     * observations from players, owners, operators and anything older. Not a foreign key: the
+     * log outlives registry rows.
+     */
+    origin: text('origin'),
     createdAt: createdAt(),
   },
   (t) => [

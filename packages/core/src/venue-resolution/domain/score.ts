@@ -28,7 +28,9 @@ export const logistic = (x: number) => 1 / (1 + Math.exp(-x))
  * - number_conflict: sibling pitches ("A1"/"A2") are never merged without a human;
  * - far_apart: two precise pins further apart than `maxAutoMergeDistanceM`;
  * - no_identity: neither a shared number, a shared website nor a strong name (>= 0.6);
- * - generic_name: one name is only generic words and no number or website is shared.
+ * - generic_name: one name is only generic words and no number or website is shared;
+ * - no_geography: the pair lacks two pins and shares neither a number nor a website: a name
+ *   alone never merges (ADR 0048).
  */
 export function scorePair(
   f: VenueMatchFeatures,
@@ -53,18 +55,28 @@ export function scorePair(
   if (f.sharedWebsite) c.website = cfg.website.shared
   else if (f.websitesDiffer) c.website = cfg.website.differ
 
+  // A coarse pin within reach says "same neighbourhood": evidence only next to a strong
+  // distinctive name or a shared contact (ADR 0048).
+  const contact = f.sharedPhone || f.sharedWebsite
+  const strongName = !f.genericName && !f.numberConflict && f.nameSimilarity >= n.coarseStrong
   if (f.distanceM !== null) {
+    const coarse = step(cfg.coarseDistance, f.effectiveDistanceM ?? 0)
     c.distance = f.precisePins
       ? step(cfg.distance, f.distanceM)
-      : Math.min(0, step(cfg.coarseDistance, f.effectiveDistanceM ?? 0))
+      : strongName || contact
+        ? coarse
+        : Math.min(0, coarse)
   }
   if (f.pitchTypeOverlap !== null) {
-    if (f.pitchTypeOverlap === 0) c.pitchTypes = cfg.pitchTypes.disjoint
+    // Neighbouring sizes are an estimate one class off, not a different venue (ADR 0048).
+    if (f.pitchTypeOverlap === 0 && !f.pitchTypesAdjacent) c.pitchTypes = cfg.pitchTypes.disjoint
     else if (f.pitchTypeOverlap === 1) c.pitchTypes = cfg.pitchTypes.equal
   }
   if (f.ward === 'same') c.ward = cfg.ward.same
   else if (f.ward === 'different') c.ward = cfg.ward.different
   if (f.sameSourceFamily) c.sameSourceFamily = cfg.sameSourceFamily
+  if (f.pitchCount === 'same') c.pitchCount = cfg.pitchCount.same
+  else if (f.pitchCount === 'different') c.pitchCount = cfg.pitchCount.different
 
   const contributions: Record<string, number> = {}
   let score = 0
@@ -83,6 +95,9 @@ export function scorePair(
   const identity = f.sharedPhone || f.sharedWebsite || (!f.genericName && f.nameSimilarity >= 0.6)
   if (!identity) vetoes.push('no_identity')
   if (f.genericName && !f.sharedPhone && !f.sharedWebsite) vetoes.push('generic_name')
+  if (cfg.vetoes.requireGeographyOrContact && f.distanceM === null && !contact) {
+    vetoes.push('no_geography')
+  }
 
   let band: VenueMatchBand =
     score >= cfg.bands.autoMerge ? 'auto_merge' : score >= cfg.bands.review ? 'review' : 'distinct'

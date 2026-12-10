@@ -147,6 +147,15 @@ const observationMeta = {
    * (directories copying each other).
    */
   evidenceHash: z.string().min(1).max(128).nullish(),
+  /**
+   * Optional (ADR 0048): registry id of the crawl source that produced it (`commoncrawl`,
+   * `thegioithethao`...). Sources on probation in the registry neither corroborate nor
+   * publish; observations without an origin are never on probation.
+   */
+  origin: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{1,40}$/)
+    .nullish(),
 }
 
 const obs = <F extends ObservationField, V extends z.ZodType>(field: F, value: V) =>

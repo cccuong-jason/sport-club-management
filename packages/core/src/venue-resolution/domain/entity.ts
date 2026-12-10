@@ -18,6 +18,8 @@ export type MatchEntity = {
   websites: readonly string[]
   /** Source families of its references (`directory_site:thegioithethao.vn`...). */
   sourceFamilies: readonly string[]
+  /** Pitch counts any source stated (ADR 0048). */
+  pitchCounts?: readonly number[]
 }
 
 /** A MatchEntity with everything the features need computed once. */
@@ -40,6 +42,8 @@ export type PreparedEntity = {
   ownDomains: Set<string>
   /** Families of directories that list it (one page per venue). */
   listingFamilies: Set<string>
+  /** Stated pitch counts of 2 or more. */
+  pitchCounts: Set<number>
 }
 
 /**
@@ -115,5 +119,6 @@ export function prepareEntity(e: MatchEntity): PreparedEntity {
     websites,
     ownDomains,
     listingFamilies: new Set(e.sourceFamilies.filter((f) => LISTING_FAMILY.test(f))),
+    pitchCounts: new Set((e.pitchCounts ?? []).filter((n) => Number.isInteger(n) && n >= 2)),
   }
 }

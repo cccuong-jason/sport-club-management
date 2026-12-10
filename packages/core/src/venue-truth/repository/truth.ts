@@ -5,6 +5,7 @@ import type { Tx } from '../../db/client'
 import { venueFieldVerdicts } from '../../db/crawl-verification-schema'
 import { venueClosureState } from '../../db/venue-closure-schema'
 import { loadVenueTruthConfig } from '../../crawl-verification/repository/priors'
+import { loadSourceContext } from '../../crawl-verification/repository/sources'
 import { observations, venueFacts, venueSources, venues } from '../../db/venue-schema'
 import { publishVenueStatusChanged } from '../../notifications/producers/venues'
 import { syncVenuePage, type VenuePageSync } from '../../seo/repository/pages'
@@ -12,6 +13,7 @@ import {
   canonicalJson,
   computeVenueTruth,
   normalizeVenueName,
+  type SourceContext,
   type VenueTruth,
   type VenueTruthConfig,
 } from '../domain'
@@ -40,10 +42,16 @@ export async function recomputeVenue(
   tx: Tx,
   venueId: string,
   now: Date,
-  opts: { fields?: readonly ObservationField[]; config?: VenueTruthConfig } = {},
+  opts: {
+    fields?: readonly ObservationField[]
+    config?: VenueTruthConfig
+    /** Probation origins and organisations (ADR 0048); loaded here when not given. */
+    sources?: SourceContext
+  } = {},
 ): Promise<RecomputeResult> {
   // Priors an operator approved (ADR 0045) apply to every recompute, not only the daily job.
   const cfg = opts.config ?? (await loadVenueTruthConfig(tx))
+  const sources = opts.sources ?? (await loadSourceContext(tx, cfg))
   const [venue] = await tx
     .select({
       status: venues.status,
@@ -77,13 +85,14 @@ export async function recomputeVenue(
       extractorConfidence: observations.extractorConfidence,
       weight: observations.weight,
       reporterUserId: observations.reporterUserId,
+      origin: observations.origin,
     })
     .from(observations)
     .where(or(eq(observations.venueId, venueId), inArray(observations.venueId, members)))
 
   const truth = computeVenueTruth(
     obs,
-    { ...venue, closureHints: closure?.possiblyClosed ?? false },
+    { ...venue, closureHints: closure?.possiblyClosed ?? false, sources },
     now,
     cfg,
   )
@@ -140,6 +149,7 @@ export async function recomputeVenue(
         : sql`null`,
       status: truth.status,
       confidence: truth.confidence,
+      publishable: truth.publishable,
       lastVerifiedAt: truth.lastVerifyingAt,
       lastActivityAt: truth.lastActivityAt,
       updatedAt: now,

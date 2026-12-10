@@ -155,7 +155,8 @@ export async function getVenuePage(
           p.indexable, p.noindex_reasons, p.verified_facts, p.alternative_names, p.independent_sources,
           p.content_changed_at, p.province_id, p.ward_slug, p.ward_name
         from venues v left join venue_pages p on p.venue_id = v.id
-        where v.id = ${resolved.venueId}`),
+        -- A venue only sources on probation know is not published (ADR 0048).
+        where v.id = ${resolved.venueId} and v.publishable`),
     )
     if (!v) return { kind: 'not_found' }
     const page = await venuePage(tx, v, opts.locale, opts.siteUrl, now, rules)
@@ -264,7 +265,8 @@ async function nearbyVenues(
       select v.slug, v.display_name as name, v.name_source, v.name_label, v.status,
         ST_Distance(v.location, c.location) as dist, p.indexable
       from venues c
-      join venues v on v.id <> c.id and v.merged_into_id is null and v.location is not null
+      join venues v on v.id <> c.id and v.merged_into_id is null and v.publishable
+        and v.location is not null
         and ST_DWithin(v.location, c.location, ${rules.nearby.radiusM}::float8)
       left join venue_pages p on p.venue_id = v.id
       where c.id = ${venueId}
@@ -342,7 +344,7 @@ export async function getAreaPage(db: Database, o: AreaPageOptions): Promise<Are
         select count(*)::int as total,
           (count(*) filter (where p.ward_basis = 'boundary'))::int as boundary
         from venue_pages p join venues v on v.id = p.venue_id
-        where v.merged_into_id is null and p.province_id = ${o.provinceId} ${ward}`),
+        where v.merged_into_id is null and v.publishable and p.province_id = ${o.provinceId} ${ward}`),
     )
     const size = rules.area.pageSize
     const totalPages = Math.ceil(Number(total) / size)
@@ -363,7 +365,7 @@ export async function getAreaPage(db: Database, o: AreaPageOptions): Promise<Are
         select v.id, v.slug, v.display_name as name, v.name_source, v.name_label, v.status,
           p.indexable, p.verified_facts, ST_Y(v.location::geometry) as lat, ST_X(v.location::geometry) as lng
         from venue_pages p join venues v on v.id = p.venue_id
-        where v.merged_into_id is null and p.province_id = ${o.provinceId} ${ward}
+        where v.merged_into_id is null and v.publishable and p.province_id = ${o.provinceId} ${ward}
         order by p.indexable desc, v.slug
         limit ${size} offset ${(o.page - 1) * size}`),
     )

@@ -294,6 +294,20 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     Common Crawl web pages all wrong, corroboration barely occurs yet (661 of 662 venues on
     one source family; the match review queue is what joins them).
 
+- **Source independence, probation, OSM to directory matching** (`feat/verification-independence-recall`,
+  ADR 0048, migrations 0052-0053). Core, crawler and worker only.
+  - Sites one company runs are one source: registrable domain, brand, configured groups, a
+    shared site number (`source_site_links`, rebuilt daily, number hashed) and mirrored pages.
+  - Registry sources have a trust; Common Crawl is on probation: its observations are stored
+    with their origin but neither corroborate nor publish (`venues.publishable`: no search row,
+    SEO page or sitemap entry). The golden-set eval fails if a source below 85% is not on
+    probation. Tighter Common Crawl URL filter (113 kept pages of the Hanoi scan down to 6).
+  - Matcher `er-v2`: pitch count, positive coarse distance for strong names, tolerant pitch
+    sizes, and the `no_geography` veto. Synthetic set (835 pairs): 222 auto-merges at precision
+    1.000 (er-v1: 198). Hand-labelled Hanoi sample (26 OSM to directory pairs): 5 auto-merges, all
+    right, none of the 6 different pairs merged; 5 venues gain a second independent source (er-v1:
+    0), 12 more pairs wait in review.
+
 - **Unnamed venues and closure hints** (`feat/unnamed-venues-closure-hints`, ADR 0040,
   migrations 0041-0042). Core and API only.
   - Unnamed OSM pitches are published with a generated label ("Football pitch near <street,

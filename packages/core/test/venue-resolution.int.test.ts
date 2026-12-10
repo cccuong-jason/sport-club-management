@@ -190,7 +190,7 @@ describe('runVenueDedupe', () => {
     }>(sql`
       select count(*) over ()::int as n, reason, actor, matcher_version as v, score
       from venue_merge_events`)
-    expect(e).toMatchObject({ n: 1, reason: 'auto_merge', actor: 'service:dedupe', v: 'er-v1' })
+    expect(e).toMatchObject({ n: 1, reason: 'auto_merge', actor: 'service:dedupe', v: 'er-v2' })
     expect(e.score).toBeGreaterThanOrEqual(4)
   })
 
@@ -279,7 +279,7 @@ describe('review queue', () => {
     expect(pn).toMatchObject({
       band: 'review',
       status: 'open',
-      matcherVersion: 'er-v1',
+      matcherVersion: 'er-v2',
       decidedBy: null,
       features: { distanceM: null, nameSimilarity: 1 },
       venueA: { mergedIntoVenueId: null },

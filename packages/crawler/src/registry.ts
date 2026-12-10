@@ -77,6 +77,12 @@ export const SourceDefinition = z
     priority: z.number().int().min(0).max(100).default(50),
     /** Adapter settings (engine, parser, listing paths...), validated by the adapter. */
     settings: z.record(z.string(), z.unknown()).default({}),
+    /**
+     * probation (ADR 0048): the source's precision on the golden set is below the gate. Its
+     * candidates still flow (tagged with its id as `origin`), but core neither corroborates
+     * nor publishes with them, and its pages are not offered for a live refetch.
+     */
+    trust: z.enum(['trusted', 'probation']).default('trusted'),
   })
   .refine((s) => s.adapter !== 'directory' || s.baseUrl !== null, {
     message: 'A directory source needs a baseUrl',

@@ -1,8 +1,9 @@
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import golden from '../fixtures/crawl-verification-golden.json'
 import {
   goldenReport,
+  originsBelowGate,
   type GoldenCounts,
   type GoldenReport,
   type GoldenVenue,
@@ -17,8 +18,12 @@ import {
 
 const venues = golden.venues as unknown as GoldenVenue[]
 const now = new Date(golden.capturedAt)
-const report = goldenReport(venues, now)
 const floors = golden.floors
+// Every source, so each registry source's own precision shows (ADR 0048).
+const all = goldenReport(venues, now)
+const probation = originsBelowGate(all, floors.originGatePrecision, floors.minLabelledForOriginGate)
+// What gets published: sources below the gate on probation.
+const report = goldenReport(venues, now, undefined, { probationOrigins: new Set(probation) })
 
 const pct = (x: number | null) => (x === null ? '-' : `${Math.round(x * 1000) / 10}%`)
 const row = (label: string, c: GoldenCounts) =>
@@ -29,9 +34,11 @@ const header = (what: string) => [
 ]
 const VERDICTS = ['corroborated', 'single_source', 'conflicting', 'stale'] as const
 
-function markdown(r: GoldenReport): string {
+function markdown(r: GoldenReport, title: string): string {
   return [
-    `### Crawl verification golden set (${r.venues} venues, ${golden.method})`,
+    `### Crawl verification golden set: ${title} (${r.venues} venues, ${golden.method})`,
+    '',
+    `Unpublished (only sources on probation know them): ${r.unpublished.venues} venues, ${r.unpublished.realVenues} real, ${r.unpublished.notVenues} not venues.`,
     '',
     'Leading value of each fact (existence excluded):',
     '',
@@ -40,6 +47,11 @@ function markdown(r: GoldenReport): string {
     '',
     ...header('source kind'),
     ...Object.entries(r.bySource)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([s, c]) => row(s, c)),
+    '',
+    ...header('registry source'),
+    ...Object.entries(r.byOrigin)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([s, c]) => row(s, c)),
     '',
@@ -60,6 +72,11 @@ function markdown(r: GoldenReport): string {
 
 const known = (c: GoldenCounts) => c.correct + c.wrong
 
+// The crawl source registry (read as a file: core does not import the crawler).
+const registry = JSON.parse(
+  readFileSync(new URL('../../../crawler/config/sources.json', import.meta.url), 'utf8'),
+) as { sources: { id: string; trust?: string }[] }
+
 describe('crawl verification golden set', () => {
   test('100 labelled venues from every stratum', () => {
     expect(venues).toHaveLength(100)
@@ -69,7 +86,11 @@ describe('crawl verification golden set', () => {
   })
 
   test('precision floors (corroborated only once enough of it is labelled)', () => {
-    const md = markdown(report)
+    const md = [
+      markdown(all, 'every source'),
+      `Below the ${pct(floors.originGatePrecision)} gate, on probation: ${probation.join(', ') || 'none'}.`,
+      markdown(report, 'published (probation applied)'),
+    ].join('\n\n')
     console.log(md)
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`)
     expect(report.byVerdict.single_source.precision!).toBeGreaterThanOrEqual(
@@ -85,8 +106,24 @@ describe('crawl verification golden set', () => {
     }
   })
 
+  test('every registry source below the precision gate is on probation in the registry', () => {
+    const onProbation = registry.sources.filter((s) => s.trust === 'probation').map((s) => s.id)
+    const ids = new Set(registry.sources.map((s) => s.id))
+    for (const origin of probation) {
+      expect(ids.has(origin)).toBe(true)
+      expect(onProbation).toContain(origin)
+    }
+  })
+
   test('the numbers recorded in the ADR are the numbers measured', () => {
+    const precisionBy = (r: Record<string, GoldenCounts>) =>
+      Object.fromEntries(Object.entries(r).map(([s, c]) => [s, c.precision]))
     expect({
+      probation,
+      allSingleSourcePrecision: all.byVerdict.single_source.precision,
+      byOrigin: precisionBy(all.byOrigin),
+      existenceByOrigin: precisionBy(all.existence.byOrigin),
+      unpublished: report.unpublished,
       corroboratedPrecision: report.byVerdict.corroborated.precision,
       corroboratedFacts: report.byVerdict.corroborated.facts,
       singleSourcePrecision: report.byVerdict.single_source.precision,

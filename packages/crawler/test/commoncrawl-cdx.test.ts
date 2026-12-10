@@ -177,7 +177,12 @@ describe('URL slugs and the URL filter', () => {
 
   test.each([
     ['https://a.vn/san-bong-zeta', {}, 'keep'],
-    ['https://a.vn/cho-thue-san-zeta', {}, 'keep'],
+    ['https://a.vn/cho-thue-san-bong-zeta', {}, 'keep'],
+    // "cho-thue-san" alone also rents stages, gondolas and flats (ADR 0048).
+    ['https://a.vn/cho-thue-san-zeta', {}, 'no_keyword'],
+    ['https://a.vn/cho-thue-san-khau-su-kien', {}, 'no_keyword'],
+    ['https://a.vn/cho-thue-san-treo-gondola', {}, 'no_keyword'],
+    ['https://a.vn/luu-tru/khach-san-bong-sen', {}, 'no_keyword'],
     ['https://a.vn/san-futsal', {}, 'keep'],
     // Single words that also mean something else once accents are gone are not enough.
     ['https://a.vn/futsal', {}, 'no_keyword'],
@@ -188,6 +193,28 @@ describe('URL slugs and the URL filter', () => {
     ['https://a.vn/tag/san-bong', {}, 'no_keyword'],
     ['https://a.vn/san-bong-tagore', {}, 'keep'],
     ['https://a.vn/bao-gia-thi-cong-san-co-nhan-tao', {}, 'no_keyword'],
+    // Pages Common Crawl kept on the golden set, none of them a venue's (ADR 0048):
+    // projects, news sections, turf products, construction and lighting.
+    ['https://a.vn/du-an-xay-dung-san-bong-da-mini/ban-giao-6-san-bong.html', {}, 'no_keyword'],
+    ['https://a.vn/tin-tuc/tieu-chuan-anh-sang-cho-san-bong', {}, 'no_keyword'],
+    ['https://a.vn/hau-truong/san-bong-doc-nhat', {}, 'no_keyword'],
+    ['https://a.vn/tham-san-futsal', {}, 'no_keyword'],
+    ['https://a.vn/vi/san_co_nhan_tao_turf-predator-laces', {}, 'no_keyword'],
+    ['https://a.vn/hoan-thien-san-bong-tai-ninh-binh.html', {}, 'no_keyword'],
+    ['https://a.vn/tai-sao-bong-da-duoc-ua-chuong-tren-san-co-nhan-tao', {}, 'no_keyword'],
+    // A long number in the last segment: an article or a classified ad.
+    ['https://a.vn/doi-mood-len-san-bong-20250830154323807.chn', {}, 'article'],
+    ['https://a.vn/the-thao/pha-san-bong-c101a563011.html', {}, 'article'],
+    ['https://a.vn/san-bong-da-mini-binh-thanh-414303/', {}, 'article'],
+    ['https://a.vn/2025/san-bong-moi', {}, 'keep'],
+    ['https://a.vn/san-bong-7-nguoi-so-2', {}, 'keep'],
+    // News and product hosts.
+    ['https://bongda24h.vn/san-bong-moi', {}, 'excluded_host'],
+    ['https://phui.bongdaplus.vn/san-futsal', {}, 'excluded_host'],
+    ['https://www.24h.com.vn/san-bong-moi', {}, 'excluded_host'],
+    ['https://conhantaosaigon.com.vn/san-bong-a', {}, 'excluded_host'],
+    ['https://www.adidas.com.vn/san-bong-a', {}, 'excluded_host'],
+    ['https://sanbongdamini.vn/san-bong-a', {}, 'keep'],
     // Newspapers and video subdomains.
     ['https://baohatinh.vn/san-bong-moi', {}, 'excluded_host'],
     ['https://dantoc.baotintuc.vn/san-bong-moi', {}, 'excluded_host'],

@@ -276,9 +276,10 @@ describe('pipeline hooks', () => {
     expect(done.counters.skipped).toBe(1)
   })
 
-  test('Common Crawl end to end: index, archived page, candidate, live URL to the frontier', async () => {
+  async function commonCrawlRun(trust: 'trusted' | 'probation') {
     const pageUrl = 'https://santanphong.example.vn/san-bong-tan-phong'
-    const warc = gz(warcRecord({ url: pageUrl, body: fixture('rules/rules-jsonld.html') }))
+    const html = fixture('rules/rules-jsonld.html')
+    const warc = gz(warcRecord({ url: pageUrl, body: html }))
     const warcFile = new Uint8Array([...new Uint8Array(50), ...warc])
     const captures = [
       cdxLine(record(pageUrl, { offset: 50, length: warc.length })),
@@ -291,11 +292,17 @@ describe('pipeline hooks', () => {
       if (url === `${DATA}/cc-index/collections/${CRAWL}/indexes/cdx-00000.gz`)
         return rangeResponse(idx.cdx, headerOf(init, 'range'))
       if (url === `${DATA}/${WARC_FILE}`) return rangeResponse(warcFile, headerOf(init, 'range'))
+      // The live page (a newer number), for the refetch the archived one offers.
+      if (url === pageUrl) {
+        return new Response(html.replace('0900 100 002', '0900 100 003'), {
+          headers: { 'content-type': 'text/html' },
+        })
+      }
       return new Response('', { status: 404 })
     })
     const registry: SourceDefinition[] = rows.map((r) =>
       r.id === 'commoncrawl'
-        ? { ...r, settings: { ...r.settings, crawls: [CRAWL], hosts: [] } }
+        ? { ...r, trust, settings: { ...r.settings, crawls: [CRAWL], hosts: [] } }
         : r,
     )
     const sources = buildSources({
@@ -312,17 +319,31 @@ describe('pipeline hooks', () => {
       dryRun: false,
     })
     await h.drain()
+    return { h, f, run, pageUrl }
+  }
+
+  test('Common Crawl end to end: index, archived page, candidate, live URL to the frontier', async () => {
+    const { h, f, run, pageUrl } = await commonCrawlRun('trusted')
     const done = h.store.runs.get(run.id)!
     expect(done.reasons).toMatchObject({ cc_index_pages: 2, cc_captures_matched: 1 })
-    expect(done.counters.candidates).toBe(1)
-    expect(h.sink.received.map((c) => c.sourceRef)).toEqual([pageUrl])
+    expect(h.sink.received.map((c) => c.sourceRef)).toEqual([pageUrl, pageUrl])
     const live = [...h.frontier.entries.values()].find((e) => e.url === pageUrl)
     expect(live).toMatchObject({
       sourceId: 'web_page',
       originSourceId: 'commoncrawl',
       priority: 55,
     })
+    // Both the archived page and its live refetch are the archive's find (ADR 0048).
+    const origins = new Set(h.sink.received.flatMap((c) => c.observations.map((o) => o.origin)))
+    expect(origins).toEqual(new Set(['commoncrawl']))
     // The capture was read once, by range, and the run's index reads cost no pages.
     expect(f.calls.filter((c) => c.url.endsWith('.warc.gz'))).toHaveLength(1)
+  })
+
+  test('Common Crawl on probation: candidates keep their origin, no live refetch is offered', async () => {
+    const { h, pageUrl } = await commonCrawlRun('probation')
+    expect(h.sink.received.map((c) => c.sourceRef)).toEqual([pageUrl])
+    expect(h.sink.received[0]!.observations.every((o) => o.origin === 'commoncrawl')).toBe(true)
+    expect([...h.frontier.entries.values()].some((e) => e.sourceId === 'web_page')).toBe(false)
   })
 })

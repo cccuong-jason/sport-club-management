@@ -331,3 +331,24 @@ export const sourcePriorsApplied = pgTable(
     check('source_priors_applied_prior_ck', sql`${t.prior} between 0 and 1`),
   ],
 )
+
+/**
+ * Sites one organisation runs, found in the data (ADR 0048): hosts printing a common site
+ * phone. Rebuilt by the nightly recompute (rebuildable projection); owner groups from the
+ * config and the brand and mirror rules need no rows. Numbers are stored hashed.
+ */
+export const sourceSiteLinks = pgTable(
+  'source_site_links',
+  {
+    siteA: text('site_a').notNull(),
+    siteB: text('site_b').notNull(),
+    reason: text('reason').notNull(),
+    /** sha256 of the E.164 number that links them. */
+    phoneHash: text('phone_hash'),
+    refreshedAt: tstz('refreshed_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'source_site_links_pk', columns: [t.siteA, t.siteB] }),
+    check('source_site_links_reason_ck', sql`${t.reason} in ('site_phone')`),
+  ],
+)

@@ -31,7 +31,8 @@ export async function recordVenueObservations(
         `Invalid observation at ${i}.${r.error.issues[0]?.path.join('.') ?? ''}`,
       )
     }
-    return r.data
+    // First-party observations come from no crawl source (ADR 0048).
+    return { ...r.data, origin: null }
   })
   const now = opts.now ?? new Date()
   return withVenueWriter(db, actor, async (tx) => {

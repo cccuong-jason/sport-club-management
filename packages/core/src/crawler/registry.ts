@@ -46,9 +46,12 @@ export type CrawlSourceDefinition = {
   recrawlDays: number
   priority: number
   settings: Record<string, unknown>
+  /** probation (ADR 0048): kept out of corroboration and publication. Default trusted. */
+  trust?: 'trusted' | 'probation'
 }
 
-export type CrawlSourceRow = CrawlSourceDefinition & {
+export type CrawlSourceRow = Omit<CrawlSourceDefinition, 'trust'> & {
+  trust: 'trusted' | 'probation'
   lastRunId: string | null
   lastRunAt: string | null
   lastStatus: string | null
@@ -73,6 +76,7 @@ function toSource(r: typeof crawlSources.$inferSelect): CrawlSourceRow {
     recrawlDays: r.recrawlDays,
     priority: r.priority,
     settings: r.settings,
+    trust: r.trust === 'probation' ? 'probation' : 'trusted',
     lastRunId: r.lastRunId,
     lastRunAt: iso(r.lastRunAt),
     lastStatus: r.lastStatus,
@@ -103,6 +107,7 @@ export async function syncCrawlSources(db: Database, defs: CrawlSourceDefinition
         recrawlDays: d.recrawlDays,
         priority: d.priority,
         settings: d.settings,
+        trust: d.trust ?? 'trusted',
       }
       const { id: _id, enabled: _enabled, ...update } = values
       await tx

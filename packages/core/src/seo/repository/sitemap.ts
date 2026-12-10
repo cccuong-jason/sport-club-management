@@ -43,7 +43,7 @@ export async function sitemapParts(db: Database, rules: SeoPageRules = SEO_PAGE_
           select coalesce(p.province_id, 'unknown') as province, p.content_changed_at,
             ((row_number() over (partition by p.province_id order by p.venue_id) - 1) / ${per})::int + 1 as part
           from venue_pages p join venues v on v.id = p.venue_id
-          where p.indexable and v.merged_into_id is null
+          where p.indexable and v.merged_into_id is null and v.publishable
         ) x
         group by province, part
         order by province, part`),
@@ -112,7 +112,7 @@ export async function sitemapUrls(
       await tx.execute(sql`
         select v.slug, p.content_changed_at
         from venue_pages p join venues v on v.id = p.venue_id
-        where p.indexable and v.merged_into_id is null and ${province}
+        where p.indexable and v.merged_into_id is null and v.publishable and ${province}
         order by p.venue_id
         limit ${per} offset ${(file.part - 1) * per}`),
     )

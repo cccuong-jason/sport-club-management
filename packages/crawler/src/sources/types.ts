@@ -103,6 +103,8 @@ export interface SourceAdapter {
   readonly cellSizeKm?: number | null
   /** Rough number of requests one unit's discovery makes (spreads jobs over the host's rate). */
   readonly requestsPerUnit?: number
+  /** The registry row's trust (ADR 0048); absent: trusted. */
+  readonly trust?: 'trusted' | 'probation'
   availability(): Availability
   discover(ctx: DiscoverContext): Promise<DiscoverResult>
   fetch(ref: FetchRef, ctx: FetchContext): Promise<RawDocument>

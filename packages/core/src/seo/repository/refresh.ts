@@ -199,7 +199,7 @@ export async function rebuildAreas(
         p.verified_facts,
         ST_Y(v.location::geometry) as lat, ST_X(v.location::geometry) as lng
       from venue_pages p join venues v on v.id = p.venue_id
-      where v.merged_into_id is null and p.province_id is not null
+      where v.merged_into_id is null and v.publishable and p.province_id is not null
       order by p.venue_id`),
   )
   const facts = rowsOf<{
@@ -216,7 +216,7 @@ export async function rebuildAreas(
         f.supporting_sources, f.conflicting
       from venue_facts f join venue_pages p on p.venue_id = f.venue_id
       join venues v on v.id = f.venue_id
-      where v.merged_into_id is null and p.province_id is not null
+      where v.merged_into_id is null and v.publishable and p.province_id is not null
         and f.field::text in ('pitch_types', 'price') and not f.conflicting`),
   )
   const verifiedOf = new Map(placed.map((p) => [p.venue_id, new Set(p.verified_facts ?? [])]))

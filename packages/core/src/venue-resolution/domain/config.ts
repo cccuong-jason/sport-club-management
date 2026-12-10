@@ -34,17 +34,27 @@ export type MatcherConfig = {
     containedBonus: number
     /** Names with different numbers (A1 vs A2): sibling pitches. */
     numberConflict: number
+    /**
+     * Similarity from which a distinctive name lets a coarse pin within reach count for the
+     * pair (ADR 0048); below it, or for a generic or numbered-apart name, it never does.
+     */
+    coarseStrong: number
   }
   phone: { shared: number; differ: number }
   website: { shared: number; differ: number }
   /** Both pins precise. Steps are checked in order; the last should be open-ended. */
   distance: DistanceStep[]
-  /** One pin coarse (a ward-level geocode): only distance beyond both radii counts, and never for. */
+  /**
+   * One pin coarse (a ward-level geocode): only distance beyond both radii counts. Positive
+   * steps count only with a strong distinctive name or a shared number or website (ADR 0048).
+   */
   coarseDistance: DistanceStep[]
   pitchTypes: { disjoint: number; equal: number }
   ward: { same: number; different: number }
   /** Both listed separately by one directory or website. */
   sameSourceFamily: number
+  /** Both state pitch counts of 2 or more (ADR 0048). */
+  pitchCount: { same: number; different: number }
   bands: {
     /** Score at or above which a pair merges without a human (unless vetoed). */
     autoMerge: number
@@ -60,6 +70,11 @@ export type MatcherConfig = {
   vetoes: {
     /** Precise pins further apart than this never merge automatically. */
     maxAutoMergeDistanceM: number
+    /**
+     * A pair without two pins merges automatically only on a shared number or website, never
+     * on names alone (ADR 0048).
+     */
+    requireGeographyOrContact: boolean
   }
   blocking: {
     /** Geohash precision of the cell blocks (6: about 1.2 x 0.6 km). */
@@ -76,7 +91,7 @@ export type MatcherConfig = {
 }
 
 export const DEFAULT_MATCHER_CONFIG: MatcherConfig = {
-  version: 'er-v1',
+  version: 'er-v2',
   bias: -4,
   name: {
     pivot: 0.35,
@@ -87,6 +102,7 @@ export const DEFAULT_MATCHER_CONFIG: MatcherConfig = {
     exactBonus: 1,
     containedBonus: 1,
     numberConflict: -5,
+    coarseStrong: 0.85,
   },
   phone: { shared: 4.5, differ: -1.5 },
   website: { shared: 3, differ: -1 },
@@ -100,7 +116,7 @@ export const DEFAULT_MATCHER_CONFIG: MatcherConfig = {
     { maxM: Number.POSITIVE_INFINITY, logOdds: -9 },
   ],
   coarseDistance: [
-    { maxM: 0, logOdds: 0 },
+    { maxM: 0, logOdds: 1.5 },
     { maxM: 1000, logOdds: -1 },
     { maxM: 3000, logOdds: -3 },
     { maxM: Number.POSITIVE_INFINITY, logOdds: -6 },
@@ -108,8 +124,9 @@ export const DEFAULT_MATCHER_CONFIG: MatcherConfig = {
   pitchTypes: { disjoint: -1.5, equal: 0.5 },
   ward: { same: 1, different: -2 },
   sameSourceFamily: -2,
+  pitchCount: { same: 1, different: -1 },
   bands: { autoMerge: 4, review: -1.5, ingestHold: 1 },
-  vetoes: { maxAutoMergeDistanceM: 400 },
+  vetoes: { maxAutoMergeDistanceM: 400, requireGeographyOrContact: true },
   blocking: {
     cellPrecision: 6,
     coarseCellPrecision: 5,
