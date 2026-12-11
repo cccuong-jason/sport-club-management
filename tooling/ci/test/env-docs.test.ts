@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -261,17 +261,16 @@ describe('this repository', () => {
     expect(r.counts.compose).toBeGreaterThanOrEqual(4)
   })
 
-  it('counts the self-host overlay, the deploy scripts and compose settings as compose names', () => {
+  it('counts the self-host overlay and the deploy scripts as compose names', () => {
     const names = composeNames(root)
-    for (const n of [
-      'COMPOSE_FILE',
-      'SCM_SERVICES',
-      'SCM_GITHUB_REPO',
-      'API_DOMAIN',
-      'SCM_IMAGE_TAG',
-    ]) {
+    for (const n of ['SCM_SERVICES', 'SCM_GITHUB_REPO', 'API_DOMAIN', 'SCM_IMAGE_TAG']) {
       expect(names.has(n), n).toBe(true)
     }
+    // An empty COMPOSE_FILE= line breaks docker compose, so no template may list it.
+    expect(names.has('COMPOSE_FILE')).toBe(false)
+    expect(readFileSync(join(root, 'deploy/compose.env.example'), 'utf8')).not.toMatch(
+      /^COMPOSE_FILE=/m,
+    )
   })
 
   it('gives every not-deployed name a reason', () => {

@@ -13,7 +13,6 @@ import {
   type TemplateProblem,
 } from './env-docs'
 import {
-  COMPOSE_BUILTINS,
   COMPOSE_FILES,
   DEPLOY_SCRIPTS,
   ENV_LIBRARY_READS,
@@ -61,9 +60,9 @@ function namesIn(root: string, entries: string[]): Set<string> {
   return out
 }
 
-/** Compose-level names: interpolations, deploy script reads of .env, compose's own settings. */
+/** Compose-level names: the compose files' interpolations and the deploy scripts' .env reads. */
 export function composeNames(root: string): Set<string> {
-  const out = new Set<string>(Object.keys(COMPOSE_BUILTINS))
+  const out = new Set<string>()
   for (const f of COMPOSE_FILES) {
     for (const n of scanComposeVariables(readFileSync(join(root, f), 'utf8'))) out.add(n)
   }

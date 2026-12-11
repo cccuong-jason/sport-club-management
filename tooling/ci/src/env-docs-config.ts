@@ -48,11 +48,6 @@ export const DEPLOY_SCRIPTS = [
   'deploy/selfhost/backup.sh',
 ]
 
-/** Read from .env by docker compose itself, not by interpolation. */
-export const COMPOSE_BUILTINS: Record<string, string> = {
-  COMPOSE_FILE: 'docker compose picks its compose files from it (self-host overlay, ADR 0049).',
-}
-
 /** Read by code, never set on a deployed service. Each needs a reason. */
 export const NOT_DEPLOYED: Record<string, string> = {
   NODE_ENV: 'Set by the images (production) and by Next itself; never configured by hand.',

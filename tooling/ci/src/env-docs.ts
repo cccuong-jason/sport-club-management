@@ -111,7 +111,7 @@ export type EnvDocsInput = {
   used: Record<Service, Set<string>>
   /** Names shared packages (core, crawler) read; they reach a service through its env. */
   shared: Set<string>
-  /** Names the compose files interpolate, the deploy scripts read from .env, and compose's own. */
+  /** Names the compose files interpolate and the deploy scripts read from .env. */
   compose: Set<string>
   templates: Record<Service | 'compose', TemplateEntry[]>
   /** Read by code but never set on a deployed service (tests, local tools), with the reason. */
