@@ -1,6 +1,8 @@
 # 0049. Self-host the whole stack on the owner's own machine
 
-- Status: Accepted (owner decision of 11 Dec 2026; details delegated to Claude)
+- Status: Accepted (owner decision of 11 Dec 2026; details delegated to Claude); ingress
+  amended by [0050](0050-ingress-without-a-domain-workers-vpc.md) (no domain: edge Workers
+  through Workers VPC; the public host names below are the `cloudflared-hostname` mode)
 - Date: 2026-12-11
 - Builds on: [0034](0034-storage-portability-and-crawl-scale.md) (portable Postgres, S3 blobs,
   export/import), [0042](0042-ci-quality-gates-and-vps-deploy.md) (images, compose, deploy.sh,

@@ -1,9 +1,24 @@
 #!/usr/bin/env bash
 # Installs or updates the self-hosted deploy directory (ADR 0049). Needs no sudo: run the
 # one-time sudo block of docs/engineering/deployment.md (section 11) before it. Idempotent: run
-# it again after pulling the repo; it never overwrites a value that is already set.
+# it again after pulling the repo; it never overwrites a secret or a value you set, except the
+# URL and ingress settings it owns (below).
 #
-#   deploy/selfhost/install.sh [--dir <path>] [--no-systemd] [--offline]
+#   deploy/selfhost/install.sh [--ingress workers-vpc|cloudflared-hostname]
+#       [--workers-subdomain <sub>] [--web-url <origin>] [--api-url <origin>]
+#       [--dir <path>] [--no-systemd] [--offline]
+#
+# Ingress (INGRESS in .env, ADR 0050; default workers-vpc on the first run, then the stored one).
+# Both go through the Cloudflare tunnel; the machine opens no port.
+# - workers-vpc: no domain. The edge Workers (apps/edge) on workers.dev reach web and api through
+#   Workers VPC services. --workers-subdomain <sub> (your <sub>.workers.dev) gives the site
+#   https://scm-web.<sub>.workers.dev and the API https://scm-api.<sub>.workers.dev.
+# - cloudflared-hostname: your own domain, public hostnames of the tunnel. --web-url
+#   https://<site>; the API defaults to https://api.<site>.
+# From the two origins it sets (on every run) PUBLIC_WEB_URL / PUBLIC_API_URL in .env,
+# NEXT_PUBLIC_APP_URL, the first entry of CLERK_AUTHORIZED_PARTIES and SMS_CALLBACK_BASE_URL;
+# and in .env COMPOSE_FILE (keeping files you appended), SCM_SERVICES and COMPOSE_PROJECT_NAME
+# (scm-prod, if unset).
 #
 # - copies the files listed in deploy/selfhost/files.txt into <path> (default ~/scm-prod, which
 #   must be outside any git checkout);
@@ -20,6 +35,14 @@ REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DIR="${SCM_DEPLOY_DIR:-$HOME/scm-prod}"
 SYSTEMD=1
 OFFLINE=0
+INGRESS_OPT=""
+WEB_URL_OPT=""
+API_URL_OPT=""
+SUBDOMAIN_OPT=""
+PROJECT_NAME=scm-prod
+# Worker names of apps/edge/wrangler.jsonc (env web and env api); a test keeps them equal.
+EDGE_WEB_WORKER=scm-web
+EDGE_API_WORKER=scm-api
 IMAGE_PREFIX="ghcr.io/cccuong-jason/sport-club-management"
 
 log() { printf 'install: %s\n' "$*" >&2; }
@@ -39,12 +62,22 @@ while [ "$#" -gt 0 ]; do
       SYSTEMD=0
       shift
       ;;
+    --ingress | --web-url | --api-url | --workers-subdomain)
+      [ "$#" -ge 2 ] || die "$1 needs a value"
+      case "$1" in
+        --ingress) INGRESS_OPT="$2" ;;
+        --web-url) WEB_URL_OPT="$2" ;;
+        --api-url) API_URL_OPT="$2" ;;
+        --workers-subdomain) SUBDOMAIN_OPT="$2" ;;
+      esac
+      shift 2
+      ;;
     --offline)
       OFFLINE=1
       shift
       ;;
     -h | --help)
-      sed -n '2,18p' "$0"
+      sed -n '2,31p' "$0"
       exit 0
       ;;
     *) die "unknown option $1" ;;
@@ -52,6 +85,9 @@ while [ "$#" -gt 0 ]; do
 done
 
 [ "$(id -u)" != 0 ] || die "run as your own user, not root or sudo"
+case "$INGRESS_OPT" in '' | workers-vpc | cloudflared-hostname) ;; *) die "--ingress must be workers-vpc or cloudflared-hostname" ;; esac
+[[ -z "$SUBDOMAIN_OPT" || "$SUBDOMAIN_OPT" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] ||
+  die "--workers-subdomain is the <sub> of <sub>.workers.dev (letters, digits, dashes)"
 for tool in curl jq flock sed awk od base64 install; do
   command -v "$tool" >/dev/null 2>&1 || die "missing $tool"
 done
@@ -117,13 +153,19 @@ env_file() {
 
 # Sets KEY=VALUE in $1 when the key is missing or empty; a set value is never changed.
 set_if_empty() {
+  if [ -n "$(dotenv_get "$2" "$1")" ]; then return 0; fi
+  set_key "$@"
+}
+
+# Sets KEY=VALUE in $1 whatever it was (only for the values this script owns; never secrets).
+set_key() {
   local file="$1" key="$2" value="$3" tmp
-  if [ -n "$(dotenv_get "$key" "$file")" ]; then return 0; fi
+  [ "$(dotenv_get "$key" "$file")" != "$value" ] || return 0
   tmp="$(mktemp "$file.XXXXXX")"
   if grep -q "^$key=" "$file"; then
     KEY="$key" VALUE="$value" awk '
       BEGIN { k = ENVIRON["KEY"]; v = ENVIRON["VALUE"] }
-      index($0, k "=") == 1 && length($0) == length(k) + 1 { print k "=" v; next }
+      index($0, k "=") == 1 { if (!done) print k "=" v; done = 1; next }
       { print }
     ' "$file" >"$tmp"
   else
@@ -169,8 +211,92 @@ env_file deploy/vercel.env.example web.env \
 env_file deploy/selfhost/tunnel.env.example tunnel.env
 env_file deploy/selfhost/backup.env.example backup.env
 
-set_if_empty "$DIR/.env" COMPOSE_FILE compose.yml:selfhost/compose.yml
-set_if_empty "$DIR/.env" SCM_SERVICES '"db api worker web cloudflared"'
+# --- ingress and public URLs ---------------------------------------------------------------
+
+# An origin: https, a host, an optional port, no path.
+origin() {
+  local u="${1%/}"
+  [[ "$u" =~ ^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$ ]] ||
+    die "not an https origin (https://host[:port], no path): $1"
+  printf '%s' "$u"
+}
+host_of() {
+  local h="${1#https://}"
+  printf '%s' "${h%%:*}"
+}
+
+OLD_INGRESS="$(dotenv_get INGRESS "$DIR/.env")"
+INGRESS="${INGRESS_OPT:-${OLD_INGRESS:-workers-vpc}}"
+case "$INGRESS" in
+  workers-vpc | cloudflared-hostname) ;;
+  *) die "INGRESS in .env must be workers-vpc or cloudflared-hostname" ;;
+esac
+OLD_WEB_URL="$(dotenv_get PUBLIC_WEB_URL "$DIR/.env")"
+WEB_URL="$WEB_URL_OPT"
+API_URL="$API_URL_OPT"
+if [ "$INGRESS" = workers-vpc ] && [ -n "$SUBDOMAIN_OPT" ]; then
+  WEB_URL="${WEB_URL:-https://$EDGE_WEB_WORKER.$SUBDOMAIN_OPT.workers.dev}"
+  API_URL="${API_URL:-https://$EDGE_API_WORKER.$SUBDOMAIN_OPT.workers.dev}"
+fi
+# Stored URLs belong to the stored ingress: after a switch they come from the new options.
+if [ "$INGRESS" = "$OLD_INGRESS" ]; then
+  WEB_URL="${WEB_URL:-$OLD_WEB_URL}"
+  API_URL="${API_URL:-$(dotenv_get PUBLIC_API_URL "$DIR/.env")}"
+fi
+if [ -n "$WEB_URL" ]; then
+  WEB_URL="$(origin "$WEB_URL")"
+  if [ -z "$API_URL" ] && [ "$INGRESS" = cloudflared-hostname ]; then
+    API_URL="https://api.$(host_of "$WEB_URL")"
+  fi
+fi
+[ -z "$API_URL" ] || API_URL="$(origin "$API_URL")"
+if [ -n "$WEB_URL" ] && [ -n "$API_URL" ]; then
+  [ "$WEB_URL" != "$API_URL" ] || die "the site and the API need different origins"
+  if [ "$INGRESS" = workers-vpc ]; then
+    for u in "$WEB_URL" "$API_URL"; do
+      case "$(host_of "$u")" in
+        *.workers.dev) ;;
+        *) log "warning: $u is not on workers.dev; with your own domain use --ingress cloudflared-hostname" ;;
+      esac
+    done
+  fi
+else
+  WEB_URL=""
+  API_URL=""
+fi
+
+set_key "$DIR/.env" INGRESS "$INGRESS"
+set_if_empty "$DIR/.env" COMPOSE_PROJECT_NAME "$PROJECT_NAME"
+# COMPOSE_FILE: our overlay, then any file you appended (e.g. a local.yml).
+compose_files="compose.yml:selfhost/compose.yml"
+IFS=: read -r -a parts <<<"$(dotenv_get COMPOSE_FILE "$DIR/.env")"
+for part in "${parts[@]+"${parts[@]}"}"; do
+  case "$part" in '' | compose.yml | selfhost/compose.yml) ;; *) compose_files="$compose_files:$part" ;; esac
+done
+set_key "$DIR/.env" COMPOSE_FILE "$compose_files"
+set_key "$DIR/.env" SCM_SERVICES '"db api worker web cloudflared"'
+
+if [ -n "$WEB_URL" ]; then
+  set_key "$DIR/.env" PUBLIC_WEB_URL "$WEB_URL"
+  set_key "$DIR/.env" PUBLIC_API_URL "$API_URL"
+  # The app URLs, all from the two origins.
+  for f in api.env web.env; do set_key "$DIR/$f" NEXT_PUBLIC_APP_URL "$WEB_URL"; done
+  for f in api.env worker.env; do set_key "$DIR/$f" SMS_CALLBACK_BASE_URL "$API_URL"; done
+  # Clerk's authorized parties: the first entry is the site (this script's), the others are
+  # origins you added (a mini app) and stay.
+  parties="$WEB_URL"
+  IFS=, read -r -a parts <<<"$(dotenv_get CLERK_AUTHORIZED_PARTIES "$DIR/api.env")"
+  for part in "${parts[@]:1}"; do
+    case "$part" in '' | "$WEB_URL" | "$OLD_WEB_URL") ;; *) parties="$parties,$part" ;; esac
+  done
+  set_key "$DIR/api.env" CLERK_AUTHORIZED_PARTIES "$parties"
+  log "ingress $INGRESS: site $WEB_URL, API $API_URL (app URLs set in api.env, web.env, worker.env)"
+else
+  # Never leave the origins of another ingress behind.
+  set_key "$DIR/.env" PUBLIC_WEB_URL ""
+  set_key "$DIR/.env" PUBLIC_API_URL ""
+  log "ingress $INGRESS: public URLs unknown yet (see the list below)"
+fi
 
 shared POSTGRES_PASSWORD gen_hex db.env
 shared SCM_DB_APP_PASSWORD gen_hex db.env
@@ -245,12 +371,22 @@ todo() {
 echo
 echo "Deploy directory: $DIR"
 echo "Still to fill in (docs/engineering/deployment.md, section 11):"
+if [ -z "$WEB_URL" ]; then
+  if [ "$INGRESS" = workers-vpc ]; then
+    echo "  [required] public URLs: run install.sh again with --workers-subdomain <sub> (dashboard:"
+    echo "             Workers & Pages, your <sub>.workers.dev subdomain)"
+  else
+    echo "  [required] public URLs: run install.sh again with --web-url https://<site>"
+  fi
+fi
 todo required tunnel.env TUNNEL_TOKEN 'Cloudflare tunnel token'
-todo required api.env NEXT_PUBLIC_APP_URL 'public site origin, https://<site>'
-todo required web.env NEXT_PUBLIC_APP_URL 'the same origin (canonical URLs, sitemaps)'
-todo required api.env CLERK_SECRET_KEY 'Clerk secret key (sk_live_...)'
+if [ "$INGRESS" = workers-vpc ]; then
+  clerk_key='Clerk secret key (sk_test_...: a production instance needs your own domain)'
+else
+  clerk_key='Clerk secret key (sk_live_...)'
+fi
+todo required api.env CLERK_SECRET_KEY "$clerk_key"
 todo required web.env CLERK_SECRET_KEY 'the same Clerk secret key'
-todo required api.env CLERK_AUTHORIZED_PARTIES 'https://<site>'
 todo recommended worker.env CRAWLER_CONTACT_URL 'page that explains the crawler'
 todo recommended worker.env OVERPASS_URL 'Overpass endpoint the project may use'
 todo optional worker.env CRAWL_S3_ENDPOINT 'R2 for raw crawl documents (with the other CRAWL_S3_*); empty: local disk'
@@ -258,9 +394,28 @@ todo optional web.env R2_ENDPOINT 'R2 for uploads (with the other R2_*); empty: 
 todo optional backup.env BACKUP_S3_BUCKET 'R2 copy of the nightly dumps (with the other BACKUP_S3_*)'
 todo optional worker.env ANTHROPIC_API_KEY 'LLM extraction and the judge'
 todo optional api.env VAPID_PUBLIC_KEY 'web push (npx web-push generate-vapid-keys; same in worker.env)'
-echo "  [required] GitHub repository variables NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, NEXT_PUBLIC_APP_URL,"
-echo "             NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in, NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up"
+echo "  [required] GitHub repository variables NEXT_PUBLIC_APP_URL=${WEB_URL:-<site origin>},"
+echo "             NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in,"
+echo "             NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up"
 echo "             (the web image is built with them; re-run the Images workflow after a change)"
 for w in "${warnings[@]+"${warnings[@]}"}"; do echo "  [warning] $w"; done
+echo
+if [ "$INGRESS" = workers-vpc ]; then
+  echo "Ingress: Workers VPC (no domain; docs/engineering/deployment.md section 11.2). The tunnel has"
+  echo "no public hostname. Once: two VPC services on the tunnel (hostname web, http port 3000;"
+  echo "hostname api, http port 4000), then deploy the edge Workers with their ids:"
+  echo "  (from a checkout, logged in with wrangler)"
+  echo "  EDGE_WEB_VPC_SERVICE_ID=<id> EDGE_API_VPC_SERVICE_ID=<id> pnpm --filter @scm/edge run deploy"
+else
+  web_host="<site>"
+  api_host="api.<site>"
+  if [ -n "$WEB_URL" ]; then
+    web_host="$(host_of "$WEB_URL")"
+    api_host="$(host_of "$API_URL")"
+  fi
+  echo "Ingress: public hostnames of the tunnel (section 11.2):"
+  echo "  $web_host -> http://web:3000"
+  echo "  $api_host -> http://api:4000"
+fi
 echo
 echo "Then deploy now instead of waiting for the timer: $DIR/selfhost/pull-deploy.sh --force"

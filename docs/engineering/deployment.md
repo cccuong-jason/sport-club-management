@@ -341,9 +341,16 @@ the worker, the web app, a Cloudflare tunnel (the only way in: no inbound port, 
 and nightly backups. The machine **pulls** each release; GitHub never reaches it and no
 self-hosted runner exists (the repository is public).
 
+Two ingress modes, both through the tunnel (`INGRESS` in `~/scm-prod/.env`, ADR 0050):
+
+| Mode | Needs | Public URLs | How requests arrive |
+| --- | --- | --- | --- |
+| `workers-vpc` (default) | a Cloudflare account, no domain | `https://scm-web.<sub>.workers.dev`, `https://scm-api.<sub>.workers.dev` | two edge Workers (`apps/edge`) forward to `web:3000` / `api:4000` through Workers VPC services; the tunnel has no public hostname |
+| `cloudflared-hostname` | a domain on Cloudflare | `https://<site>`, `https://api.<site>` | public hostnames of the tunnel, straight to the services |
+
 | Piece | Where |
 | --- | --- |
-| Compose | `deploy/compose.yml` + overlay `deploy/selfhost/compose.yml` (`COMPOSE_FILE` in `.env`) |
+| Compose | `deploy/compose.yml` + overlay `deploy/selfhost/compose.yml` (`COMPOSE_FILE` in `.env`), project `scm-prod` (`COMPOSE_PROJECT_NAME`), no fixed container names, no host port |
 | Services | `db` (PostGIS 17), `api`, `worker`, `web`, `cloudflared`; one-offs `migrate`, `backup`, `backup-upload` |
 | Limits | at most 4 CPUs and 12 GB together, worker the largest (table in the overlay header and ADR 0049) |
 | Deploy directory | `~/scm-prod` (outside any git checkout), made by `deploy/selfhost/install.sh` |
@@ -351,8 +358,10 @@ self-hosted runner exists (the repository is public).
 | Images | `ghcr.io/cccuong-jason/sport-club-management-{api,worker,web}:sha-<commit>` |
 
 Requirements: Ubuntu 24.04 (or any systemd Linux), Docker Engine with the compose plugin v2.24
-or newer, `curl`, `jq`, `flock` (all present on Ubuntu 24.04), and a Cloudflare account with the
-site's domain on it.
+or newer, `curl`, `jq`, `flock` (all present on Ubuntu 24.04), outbound UDP 7844 (the tunnel's
+QUIC; Workers VPC needs it), and a Cloudflare account (free plan). The domain only for
+`cloudflared-hostname`. Other stacks on the same Docker host are fine: the project name is
+`scm-prod`, containers get compose's generated names, and nothing binds a host port.
 
 ### 11.1 One-time sudo block (the owner, once)
 
@@ -375,14 +384,55 @@ Then log out and in again (or reboot) so the `docker` group applies; the lid set
 at the next reboot. Check: `docker info` works without sudo, `loginctl show-user team -p Linger`
 says `yes`.
 
-### 11.2 Cloudflare: tunnel and host names
+### 11.2 Cloudflare: tunnel and ingress
 
-The site's domain must use Cloudflare's name servers. Two host names: the site (e.g.
-`sanchuan.vn`) and the API (e.g. `api.sanchuan.vn`).
+**Tunnel (both modes).** Dashboard: Zero Trust, Networks, Tunnels, Create a tunnel, type
+Cloudflared, name `scm-home`. On "Install connector" copy only the token (the long string after
+`--token`); do not run the install command shown there (the stack runs the connector, image
+`cloudflare/cloudflared` 2026.11.2, newer than the 2025.7.0 Workers VPC needs). Note the tunnel
+id. Put the token into `~/scm-prod/tunnel.env` (`TUNNEL_TOKEN=`, after 11.4 created the file).
 
-**Dashboard:** Zero Trust, Networks, Tunnels, Create a tunnel, type Cloudflared, name
-`scm-home`. On "Install connector" copy only the token (the long string after `--token`); do not
-run the install command shown there (the stack runs the connector). Public hostnames:
+**Mode `workers-vpc` (default, no domain).** Skip the "public hostnames" step of the tunnel: it
+has none, so nothing reaches the services except the two Workers bound to them.
+
+1. Two VPC services on the tunnel (dashboard: Workers VPC, VPC Services, Create; or wrangler).
+   cloudflared resolves the host names with its container's resolver, Docker's DNS, so the
+   compose service names work:
+
+   ```sh
+   npx wrangler@4.173.1 login                      # once, on a machine with a browser
+   npx wrangler@4.173.1 vpc service create scm-web --type http --tunnel-id <tunnel id> --hostname web --http-port 3000
+   npx wrangler@4.173.1 vpc service create scm-api --type http --tunnel-id <tunnel id> --hostname api --http-port 4000
+   ```
+
+   Each prints a service id. If requests later fail with a DNS error, recreate them with
+   `--resolver-ips 127.0.0.11` (Docker's resolver inside the cloudflared container).
+2. Deploy the edge Workers from a checkout (`pnpm install` first). The script fills the ids into
+   `apps/edge/wrangler.jsonc` and runs `wrangler deploy --env web` and `--env api`; never run by
+   CI. `--dry-run` bundles and checks without uploading:
+
+   ```sh
+   EDGE_WEB_VPC_SERVICE_ID=<id> EDGE_API_VPC_SERVICE_ID=<id> pnpm --filter @scm/edge run deploy
+   ```
+
+   They come up as `scm-web.<sub>.workers.dev` and `scm-api.<sub>.workers.dev`, where `<sub>`
+   is the account's workers.dev subdomain (Workers & Pages, the right-hand panel). Redeploy only
+   when `apps/edge` changes.
+3. Tell the installer the subdomain (11.4): `deploy/selfhost/install.sh --workers-subdomain <sub>`.
+
+The Workers forward every request to the service as it came (method, path, query, cookies,
+body streamed both ways), keep the public host as the Host header, set `X-Forwarded-Host`,
+`X-Forwarded-Proto: https` and `X-Forwarded-For` / `X-Real-IP` from Cloudflare's
+`CF-Connecting-IP` (client-sent forwarding headers are dropped), strip hop-by-hop headers, refuse
+WebSocket upgrades (501) and bodies over 6 MiB (site) or 1 MiB (API) with 413, mark responses
+to requests with credentials `private, no-store`, and answer 502 when the tunnel is down. Free
+plan limits: 100,000 requests a day per account across both Workers (every page load is several
+requests, static files included: no edge cache on workers.dev) and 10 ms CPU per request (the
+proxy uses a fraction of it). Past the daily limit requests fail until midnight UTC: move to
+your own domain (11.10) before traffic gets near it.
+
+**Mode `cloudflared-hostname` (your own domain).** The domain must use Cloudflare's name
+servers. In the tunnel, Public hostnames:
 
 | Public hostname | Service |
 | --- | --- |
@@ -390,28 +440,33 @@ run the install command shown there (the stack runs the connector). Public hostn
 | `api.<site>` | `HTTP` `api:4000` |
 
 Cloudflare creates the proxied DNS records itself. Under SSL/TLS, Edge Certificates, turn on
-"Always Use HTTPS".
+"Always Use HTTPS". Then `deploy/selfhost/install.sh --ingress cloudflared-hostname --web-url
+https://<site>` (the API defaults to `https://api.<site>`; `--api-url` to change it).
 
-**API instead** (an API token with Account, Cloudflare Tunnel, Edit and Zone, DNS, Edit):
+**API instead of the dashboard** (an API token with Account, Cloudflare Tunnel, Edit; for the
+hostname mode also Zone, DNS, Edit):
 
 ```sh
-A=<account id>; Z=<zone id>
+A=<account id>
 read -rsp 'Cloudflare API token: ' T; echo     # typed, not kept in the shell history
 H=(-H "Authorization: Bearer $T" -H 'Content-Type: application/json')
 ID=$(curl -s "${H[@]}" -X POST "https://api.cloudflare.com/client/v4/accounts/$A/cfd_tunnel" \
   --data '{"name":"scm-home","config_src":"cloudflare"}' | jq -r .result.id)
+echo "tunnel id: $ID"
+# The connector token, straight into tunnel.env (after 11.4 created it; sed keeps its mode 0600)
+tok=$(curl -s "${H[@]}" "https://api.cloudflare.com/client/v4/accounts/$A/cfd_tunnel/$ID/token" | jq -r .result)
+sed -i "s|^TUNNEL_TOKEN=.*|TUNNEL_TOKEN=$tok|" ~/scm-prod/tunnel.env; unset tok
+# cloudflared-hostname only: ingress rules and DNS records (Z = the zone id)
 curl -s "${H[@]}" -X PUT "https://api.cloudflare.com/client/v4/accounts/$A/cfd_tunnel/$ID/configurations" \
   --data '{"config":{"ingress":[{"hostname":"<site>","service":"http://web:3000"},{"hostname":"api.<site>","service":"http://api:4000"},{"service":"http_status:404"}]}}'
 for name in '<site>' 'api.<site>'; do
   curl -s "${H[@]}" -X POST "https://api.cloudflare.com/client/v4/zones/$Z/dns_records" \
     --data "{\"type\":\"CNAME\",\"name\":\"$name\",\"content\":\"$ID.cfargotunnel.com\",\"proxied\":true}"
 done
-# The connector token, straight into tunnel.env (after 11.4 created it; sed keeps its mode 0600)
-tok=$(curl -s "${H[@]}" "https://api.cloudflare.com/client/v4/accounts/$A/cfd_tunnel/$ID/token" | jq -r .result)
-sed -i "s|^TUNNEL_TOKEN=.*|TUNNEL_TOKEN=$tok|" ~/scm-prod/tunnel.env; unset tok T
+unset T
 ```
 
-`/health` and `/health/jobs` on the API host stay public for an uptime monitor.
+`/health` and `/health/jobs` on the API origin stay public for an uptime monitor.
 
 ### 11.3 R2: buckets and tokens (optional, recommended)
 
@@ -435,8 +490,12 @@ From a checkout of the repository (any directory; the deploy directory is separa
 
 ```sh
 git pull
-deploy/selfhost/install.sh            # or --dir <path>; idempotent, safe to re-run after a pull
+deploy/selfhost/install.sh                              # first run: workers-vpc, URLs not known yet
+deploy/selfhost/install.sh --workers-subdomain <sub>    # once the edge Workers exist (11.2)
+# own domain instead: deploy/selfhost/install.sh --ingress cloudflared-hostname --web-url https://<site>
 ```
+
+Idempotent and safe to re-run after a pull (also `--dir <path>`, `--no-systemd`).
 
 It copies the files listed in `deploy/selfhost/files.txt` into `~/scm-prod`, creates `.env`,
 `db.env`, `api.env`, `worker.env`, `web.env`, `tunnel.env` and `backup.env` (mode 0600) from the
@@ -445,30 +504,37 @@ templates, generates the database passwords, `INTERNAL_SERVICE_TOKEN`, `INTERNAL
 `SEO_REVALIDATE_SECRET` and `VOTE_ENC_KEY`, sets `DATABASE_URL` (`postgres://scm:...@db:5432/scm`),
 `INGEST_URL` and `SEO_REVALIDATE_URL` to the internal addresses, installs and starts the two
 timers, checks whether the images can be pulled anonymously, and prints what is left. It never
-prints a secret and never overwrites a value that is set.
+prints a secret and never overwrites a value that is set, except the ones it owns: from the two
+public origins (`PUBLIC_WEB_URL`, `PUBLIC_API_URL` in `.env`) it sets `NEXT_PUBLIC_APP_URL`
+(`api.env`, `web.env`), the first entry of `CLERK_AUTHORIZED_PARTIES` (`api.env`; further
+origins you add stay) and `SMS_CALLBACK_BASE_URL` (`api.env`, `worker.env`), and in `.env`
+`INGRESS`, `COMPOSE_FILE` (files you appended stay), `SCM_SERVICES` and `COMPOSE_PROJECT_NAME`.
+Change the URLs by running it again with new options, not in the service files.
 
 Fill in with an editor (`nano ~/scm-prod/api.env`):
 
 | File | Name | Needed |
 | --- | --- | --- |
 | `tunnel.env` | `TUNNEL_TOKEN` | yes |
-| `api.env`, `web.env` | `NEXT_PUBLIC_APP_URL` = `https://<site>` | yes |
-| `api.env`, `web.env` | `CLERK_SECRET_KEY` (Clerk production instance) | yes, for sign-in |
-| `api.env` | `CLERK_AUTHORIZED_PARTIES` = `https://<site>` | yes, for sign-in |
+| `api.env`, `web.env` | `CLERK_SECRET_KEY` (`sk_test_` of a development instance on workers.dev; `sk_live_` with your own domain) | yes, for sign-in |
 | `worker.env` | `CRAWLER_CONTACT_URL`, `OVERPASS_URL` | recommended |
 | `worker.env` | `ANTHROPIC_API_KEY` (or the `LLM_*` set, ADR 0045) | optional |
 | `worker.env`, `web.env`, `backup.env` | R2 (11.3) | optional |
 | `api.env`, `worker.env` | `VAPID_*`, `ESMS_*`, `SMS_*`, `SENTRY_DSN` | optional |
 
 **GitHub repository variables** (Settings, Secrets and variables, Actions, Variables; public
-values only): `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`,
+values only): `NEXT_PUBLIC_APP_URL` (the site origin the installer printed),
+`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`,
 `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`, optionally
 `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`. Next inlines them
 into the web image at build time, so after setting or changing one, re-run the latest Images
 workflow run on main (Actions, Images, Re-run all jobs). Without them the web app builds in
 fallback mode (sign-in shows a setup notice).
 
-**Clerk:** in the production instance add `https://<site>` as the home URL and allowed origin.
+**Clerk:** a production instance needs a domain you own (DNS records on it), so on workers.dev
+use a development instance (`pk_test_` / `sk_test_`; fine for a small closed group, with Clerk's
+development limits) and switch to production with the domain (11.10). Add the site origin as
+the home URL and allowed origin.
 
 **GHCR access:** the install output lists any image that cannot be pulled anonymously. The API
 and worker packages are public today; a web package pushed for the first time may be private.
@@ -489,7 +555,8 @@ are not). To deploy now:
 It downloads the deploy files at that commit and runs `./deploy.sh sha-<commit>`: pull, the
 database's first start (`selfhost/db-init.sh` creates the `scm` login, its database and the
 `extensions` schema), migrations once, then api, worker, web and the tunnel, with the health
-gate and automatic rollback of section 6. Check `https://api.<site>/health`, `https://<site>`.
+gate and automatic rollback of section 6. Check `<PUBLIC_API_URL>/health` and `<PUBLIC_WEB_URL>`
+(both in `~/scm-prod/.env`).
 
 **Staff grant** (ops portal, ADR 0044): sign in on the site once, then
 
@@ -578,8 +645,9 @@ every pull request (`.github/ci/selfhost-smoke.sh`).
   the data since the last off-site dump is at risk if the disk itself is lost.
 - **Lid and sleep:** the sudo block stops lid-close suspend and masks every sleep target. The
   screen may still turn off; that is fine.
-- **Wi-Fi:** the tunnel reconnects by itself after a drop; meanwhile Cloudflare shows an error
-  page. A cable is better when possible.
+- **Wi-Fi:** the tunnel reconnects by itself after a drop; meanwhile the edge Workers answer
+  502 (or Cloudflare shows an error page in the hostname mode). A cable is better when possible.
+  A network that blocks outbound UDP 7844 breaks the tunnel's QUIC, which Workers VPC requires.
 - **Battery:** keep it on power. If the BIOS offers a charge limit (Dell: "Primarily AC use"),
   use it: a battery held at 100 % ages fast.
 - **Shared machine:** the limits cap the stack at 4 CPUs and 12 GB. `docker stats` shows use.
@@ -588,12 +656,32 @@ every pull request (`.github/ci/selfhost-smoke.sh`).
 ### 11.9 Moving to a VPS or Supabase later
 
 - **Database:** publish the db on the host for the duration of the move (a `local.yml` with
-  `services.db.ports: ['127.0.0.1:5432:5432']` appended to `COMPOSE_FILE`), install the
-  PostgreSQL 17 client tools, then `pnpm db:export` from this database and `pnpm db:import` into
-  the target (section 5; `EXPORT_DATABASE_URL=postgres://scm:<SCM_DB_APP_PASSWORD>@127.0.0.1:5432/scm`).
+  `services.db.ports: ['127.0.0.1:55432:5432']` appended to `COMPOSE_FILE`; not 5432, which
+  another Postgres on this host may hold), install the PostgreSQL 17 client tools, then
+  `pnpm db:export` from this database and `pnpm db:import` into the target (section 5;
+  `EXPORT_DATABASE_URL=postgres://scm:<SCM_DB_APP_PASSWORD>@127.0.0.1:55432/scm`).
   A nightly dump restored with `pg_restore` works for another self-managed PostGIS too.
 - **Supabase:** sections 1-2, then point `DATABASE_URL` in `api.env`, `worker.env` and `web.env`
   at it (transaction pooler for api and web, session pooler for the worker).
 - **VPS:** section 6 with the same images; or copy `~/scm-prod` (and the volumes) to the VPS and
   run the self-host overlay there unchanged.
 - **Raw crawl documents** in R2 stay where they are; keys are content hashes (ADR 0034).
+
+### 11.10 Moving to your own domain later
+
+From `workers-vpc` to `cloudflared-hostname`, without downtime:
+
+1. Add the domain to Cloudflare (its name servers), then add the two public hostnames to the
+   existing tunnel (11.2, hostname mode). Both modes work at the same time: the Workers keep
+   serving the workers.dev URLs.
+2. `deploy/selfhost/install.sh --ingress cloudflared-hostname --web-url https://<site>`; set the
+   GitHub repository variable `NEXT_PUBLIC_APP_URL` to the new origin and re-run the Images
+   workflow; the timer deploys the rebuilt web image (or `selfhost/pull-deploy.sh --force`).
+3. Clerk: a production instance on the domain (`pk_live_` in the repository variables,
+   `sk_live_` in `api.env` and `web.env`); development users do not carry over.
+4. Once the domain serves, delete the two Workers (`npx wrangler@4.173.1 delete --name scm-web`,
+   and `scm-api`) and the two VPC services, or keep them a while for clients that still use
+   the old URLs. Mobile clients configured with the workers.dev API origin need the new one.
+
+Back the other way works the same: `--ingress workers-vpc --workers-subdomain <sub>`.
+

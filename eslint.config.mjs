@@ -154,6 +154,19 @@ export default tseslint.config(
     },
   },
   {
+    // The edge Workers run on Cloudflare in front of the stack (ADR 0050): a self-contained
+    // proxy, no workspace code in the bundle.
+    files: ['apps/edge/**'],
+    rules: {
+      'no-restricted-imports': restrict([
+        {
+          group: ['@scm/*', '**/apps/**', '**/packages/**'],
+          message: 'apps/edge is a self-contained proxy; it imports no workspace package.',
+        },
+      ]),
+    },
+  },
+  {
     // CI and deploy checks read the repository as text and JSON; they never load app code.
     files: ['tooling/ci/**'],
     rules: {

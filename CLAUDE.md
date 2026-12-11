@@ -20,6 +20,7 @@ Code knows only `BRAND.id` (`packages/contract/src/brand.ts`); the display name 
 | `apps/web`          | `@scm/web`      | Next.js 15 App Router, React 19. Public pages and the club dashboard.                    | `@scm/core`, `@scm/contract`  |
 | `apps/api`          | `@scm/api`      | Hono on Node. HTTP API for the Zalo Mini App and the Expo app (later phases).            | `@scm/core`, `@scm/contract`  |
 | `apps/worker`        | `@scm/worker`   | Crawl worker: pg-boss queues, run log, recrawl schedules, `crawl` CLI (ADR 0018).               | `@scm/core`, `@scm/crawler`, `@scm/contract` |
+| `apps/edge`          | `@scm/edge`     | Edge Workers on workers.dev in front of the self-hosted stack, via Workers VPC (ADR 0050).      | nothing (self-contained)      |
 | `packages/crawler`   | `@scm/crawler`  | Crawl pipeline, sources, normalizers, LLM extraction. No database: interfaces only.            | `@scm/contract`, its own deps      |
 | `packages/core`     | `@scm/core`     | Domain logic and repositories. Every repository is scoped to one club.                   | `@scm/contract`, its own deps |
 | `packages/contract` | `@scm/contract` | Zod schemas = the API contract. Generates OpenAPI (`pnpm --filter @scm/contract build`). | `zod` only                    |

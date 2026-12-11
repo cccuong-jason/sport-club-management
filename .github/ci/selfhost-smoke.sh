@@ -5,7 +5,9 @@
 # migrations as the non-superuser `scm` login, two deploys, health of the API and the web app
 # over the compose network (the routes the tunnel uses), limits applied, no host port, one real
 # crawl, a backup and a restore into a scratch database compared with the live one, and a
-# rollback and forward. The Cloudflare tunnel is not started (no Cloudflare account in CI).
+# rollback and forward. The Cloudflare tunnel is not started (no Cloudflare account in CI); the
+# edge Workers' proxy (apps/edge, ADR 0050) runs against the live services with the Workers VPC
+# binding emulated.
 set -euo pipefail
 
 REGISTRY="${REGISTRY:?}"
@@ -47,7 +49,7 @@ trap cleanup EXIT
 
 step "installer (no systemd, no network check)"
 LOG="$WORK/install.log"
-"$ROOT/deploy/selfhost/install.sh" --dir "$DIR" --no-systemd --offline >"$LOG" 2>&1 || {
+"$ROOT/deploy/selfhost/install.sh" --dir "$DIR" --no-systemd --offline --workers-subdomain ci-smoke >"$LOG" 2>&1 || {
   cat "$LOG"
   fail "install.sh"
 }
@@ -61,6 +63,13 @@ for f in .env db.env api.env worker.env web.env tunnel.env backup.env; do
   [ "$(stat -c %a "$DIR/$f")" = 600 ] || fail "$f is not mode 0600"
 done
 "$ROOT/deploy/selfhost/install.sh" --dir "$DIR" --no-systemd --offline >/dev/null 2>&1 || fail "second install.sh run"
+SITE="$(sed -n 's/^PUBLIC_WEB_URL=//p' "$DIR/.env")"
+API_ORIGIN="$(sed -n 's/^PUBLIC_API_URL=//p' "$DIR/.env")"
+[ "$SITE" = https://scm-web.ci-smoke.workers.dev ] || fail "PUBLIC_WEB_URL ($SITE)"
+[ "$API_ORIGIN" = https://scm-api.ci-smoke.workers.dev ] || fail "PUBLIC_API_URL ($API_ORIGIN)"
+grep -qx "NEXT_PUBLIC_APP_URL=$SITE" "$DIR/web.env" || fail "web.env NEXT_PUBLIC_APP_URL"
+grep -qx "CLERK_AUTHORIZED_PARTIES=$SITE" "$DIR/api.env" || fail "api.env CLERK_AUTHORIZED_PARTIES"
+grep -qx "COMPOSE_PROJECT_NAME=scm-prod" "$DIR/.env" || fail "COMPOSE_PROJECT_NAME"
 
 step "CI settings: images of this job, no tunnel, fixture upstream"
 setv() { sed -i "s|^$2=.*|$2=$3|" "$DIR/$1"; }
@@ -106,6 +115,12 @@ echo "${LANDING:0:120}"
 [[ "$(get api http://web:3000/robots.txt)" == 200\ * ]] || fail "web:3000 from the network"
 [[ "$(get web http://api:4000/health)" == 200\ * ]] || fail "api:4000 from the network"
 
+step "edge Workers' proxy (apps/edge) against the live web and api, VPC binding emulated"
+compose run --rm -T --no-deps \
+  -v "$ROOT/apps/edge:/edge:ro" -v "$ROOT/.github/ci/edge-smoke.mts:/edge-ci/edge-smoke.mts:ro" \
+  --entrypoint node worker --import tsx /edge-ci/edge-smoke.mts "$SITE" "$API_ORIGIN" ||
+  fail "edge proxy"
+
 step "/health/jobs (the worker registered its jobs)"
 JOBS=""
 for _ in $(seq 1 60); do
@@ -120,9 +135,11 @@ for _ in $(seq 1 60); do
 done
 echo "$JOBS" | grep -q '"counts"' || fail "/health/jobs"
 
-step "no host port, limits applied, non-root"
+step "no host port, limits applied, non-root, project scm-prod without fixed container names"
 for svc in db api worker web; do
   id="$(compose ps -q "$svc")"
+  name="$(docker inspect -f '{{.Name}}' "$id")"
+  [[ "$name" == /scm-prod-"$svc"-* ]] || fail "$svc container is named $name"
   ports="$(docker inspect -f '{{json .HostConfig.PortBindings}}' "$id")"
   [ "$ports" = "{}" ] || [ "$ports" = "null" ] || fail "$svc publishes $ports"
   limits="$(docker inspect -f '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}' "$id")"
@@ -173,6 +190,7 @@ size() { docker image inspect -f '{{.Size}}' "$1" | awk '{printf "%.0f MB", $1 /
   echo "| install.sh twice, env files 0600, no secret printed | ok |"
   echo "| deploy twice as the scm login (not superuser) | ok |"
   echo "| api /health, web / and /robots.txt, cross-service routes | ok |"
+  echo "| edge proxy (apps/edge) to web and api, VPC binding emulated | ok |"
   echo "| no host port; CPU and memory limits set | ok |"
   echo "| real crawl into PostGIS | $VENUES venues |"
   echo "| backup, restore into a scratch database, counts equal | ok |"

@@ -33,6 +33,23 @@ jobs:
           path: packages/core/coverage
           if-no-files-found: ignore
 
+  # The edge Workers (ADR 0050): type-check and test only. Deploying them needs the owner's
+  # Cloudflare account and is never done from CI (apps/edge/wrangler.jsonc).
+  edge:
+    name: edge Workers (typecheck + tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @scm/edge typecheck
+      - run: pnpm --filter @scm/edge lint
+      - run: pnpm --filter @scm/edge test
+
   integration:
     name: integration (Postgres via PGlite)
     runs-on: ubuntu-latest

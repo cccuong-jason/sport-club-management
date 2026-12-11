@@ -438,3 +438,52 @@ describe('env files made from the templates (empty NAME= lines)', () => {
     }
   })
 })
+
+describe('ingress without a domain: edge Workers through Workers VPC (ADR 0050)', () => {
+  const wrangler = read('apps/edge/wrangler.jsonc')
+  const install = read('deploy/selfhost/install.sh')
+
+  it('uses the same Worker names in the installer and in wrangler.jsonc', () => {
+    const names = [...wrangler.matchAll(/^\s+"name": "([a-z0-9-]+)"/gm)].map((m) => m[1])
+    expect(names).toEqual(['scm-edge', 'scm-web', 'scm-api'])
+    expect(install).toContain('EDGE_WEB_WORKER=scm-web')
+    expect(install).toContain('EDGE_API_WORKER=scm-api')
+  })
+
+  it('binds each Worker to one VPC service whose id comes from the deploy environment', () => {
+    expect(wrangler.match(/"vpc_services"/g)).toHaveLength(2)
+    expect(wrangler).toContain('"service_id": "${EDGE_WEB_VPC_SERVICE_ID}"')
+    expect(wrangler).toContain('"service_id": "${EDGE_API_VPC_SERVICE_ID}"')
+    expect(wrangler).not.toMatch(/"routes"|"route"|"custom_domain"/)
+  })
+
+  it('never deploys the Workers from CI; the edge job only type-checks, lints and tests', () => {
+    for (const f of ['ci.yml', 'images.yml', 'lighthouse.yml']) {
+      const wf = read(`.github/workflows/${f}`)
+      expect(wf, f).not.toMatch(
+        /wrangler (deploy|login)|npx wrangler|@scm\/edge run deploy|CLOUDFLARE_API_TOKEN/,
+      )
+    }
+    const ci = read('.github/workflows/ci.yml')
+    const job = ci.split(/^ {2}edge:$/m)[1]!.split(/^ {2}[a-z-]+:$/m)[0]!
+    expect(job.match(/pnpm --filter @scm\/edge (\w+)/g)).toEqual([
+      'pnpm --filter @scm/edge typecheck',
+      'pnpm --filter @scm/edge lint',
+      'pnpm --filter @scm/edge test',
+    ])
+    expect(read('apps/edge/scripts/deploy.ts')).toMatch(/const WRANGLER = 'wrangler@\d+\.\d+\.\d+'/)
+  })
+
+  it('keeps container names free and opens no host port in self-host mode', () => {
+    for (const f of [
+      'deploy/compose.yml',
+      'deploy/selfhost/compose.yml',
+      '.github/ci/compose.smoke.yml',
+      '.github/ci/compose.selfhost-smoke.yml',
+    ]) {
+      expect(read(f), f).not.toMatch(/container_name:/)
+    }
+    expect(overlay).not.toMatch(/^\s+ports:/m)
+    expect(install).toContain('PROJECT_NAME=scm-prod')
+  })
+})
