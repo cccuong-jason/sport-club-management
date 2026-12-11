@@ -21,6 +21,7 @@ export const ENV_SOURCES: Record<Service | 'shared', string[]> = {
     'packages/core/scripts/migrate.ts',
     'packages/core/scripts/db-check.ts',
     'packages/core/scripts/db-bootstrap.ts',
+    'packages/core/scripts/staff.ts',
   ],
 }
 
@@ -37,7 +38,20 @@ export const ENV_LIBRARY_READS: Record<Service, Record<string, string>> = {
 /** Files that declare an env schema with one key per variable. */
 export const ENV_SCHEMA_FILES = ['apps/worker/src/env.ts']
 
-export const COMPOSE_FILE = 'deploy/compose.yml'
+/** Compose files whose interpolations the compose template documents (ADR 0042, 0049). */
+export const COMPOSE_FILES = ['deploy/compose.yml', 'deploy/selfhost/compose.yml']
+
+/** Scripts that read settings from the deploy directory's .env (`$(dotenv_get NAME)`). */
+export const DEPLOY_SCRIPTS = [
+  'deploy/deploy.sh',
+  'deploy/selfhost/pull-deploy.sh',
+  'deploy/selfhost/backup.sh',
+]
+
+/** Read from .env by docker compose itself, not by interpolation. */
+export const COMPOSE_BUILTINS: Record<string, string> = {
+  COMPOSE_FILE: 'docker compose picks its compose files from it (self-host overlay, ADR 0049).',
+}
 
 /** Read by code, never set on a deployed service. Each needs a reason. */
 export const NOT_DEPLOYED: Record<string, string> = {

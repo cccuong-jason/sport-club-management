@@ -43,3 +43,6 @@ pnpm-debug.log*
 # deploy: real env files live only on the server
 deploy/.env
 deploy/*.env
+
+# self-host env files (selfhost/install.sh writes them outside the repo)
+deploy/selfhost/*.env

@@ -7,6 +7,7 @@
 #   migrate               bootstrap roles and extensions, then apply migrations (idempotent)
 #   db-check              report missing extensions, roles and migrations (exit 1 on a problem)
 #   db-bootstrap ...      grant roles to service logins (docs/engineering/deployment.md)
+#   staff ...             ops portal staff roles, e.g. staff grant --email a@b.vn --role admin
 #   browser-check         launch the bundled Chromium once and exit
 #   anything else         run as a command (node, sh, ...)
 set -eu
@@ -26,6 +27,7 @@ case "$cmd" in
   migrate) run_ts /repo/packages/core/scripts/migrate.ts "$@" ;;
   db-check) run_ts /repo/packages/core/scripts/db-check.ts "$@" ;;
   db-bootstrap) run_ts /repo/packages/core/scripts/db-bootstrap.ts "$@" ;;
+  staff) run_ts /repo/packages/core/scripts/staff.ts "$@" ;;
   browser-check)
     exec node --input-type=module -e "
       const { chromium } = await import('playwright-core')

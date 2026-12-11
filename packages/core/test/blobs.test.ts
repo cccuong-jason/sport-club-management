@@ -366,4 +366,32 @@ describe('blob store choice from env', () => {
     expect(describeBlobStore({ kind: 'postgres' })).toEqual({ kind: 'postgres' })
     expect(describeBlobStore({ kind: 'fs', dir: '/secret/path' })).toEqual({ kind: 'fs' })
   })
+
+  it('Cloudflare R2 as the self-host runbook sets it up (ADR 0049): path-style, region auto', async () => {
+    const env = {
+      CRAWL_S3_ENDPOINT: 'https://0123456789abcdef.r2.cloudflarestorage.com',
+      CRAWL_S3_BUCKET: 'scm-crawl',
+      CRAWL_S3_ACCESS_KEY_ID: 'r2-key-id',
+      CRAWL_S3_SECRET_ACCESS_KEY: SECRET,
+      CRAWL_S3_REGION: 'auto',
+    }
+    const choice = blobStoreChoice(env, '/d')
+    if (choice.kind !== 's3') throw new Error('expected s3')
+    const srv = fakeS3()
+    const store = contentStoreFor(choice, { fetch: srv.fetch })
+    const { sha256 } = await store.put(bytes('r2 page'))
+    const put = srv.requests.find((r) => r.method === 'PUT')!
+    expect(put.url).toBe(
+      `https://0123456789abcdef.r2.cloudflarestorage.com/scm-crawl/crawl/sha256/${sha256.slice(0, 2)}/${sha256.slice(2, 4)}/${sha256}.gz`,
+    )
+    expect(put.headers.get('authorization')).toMatch(
+      /^AWS4-HMAC-SHA256 Credential=r2-key-id\/\d{8}\/auto\/s3\/aws4_request/,
+    )
+    expect(await store.get(sha256)).toEqual(bytes('r2 page'))
+    // Without the R2 variables the worker stays on local disk.
+    expect(blobStoreChoice({ CRAWL_STORAGE_DIR: '/var/lib/scm/data/crawl' }, '/d')).toEqual({
+      kind: 'fs',
+      dir: '/var/lib/scm/data/crawl',
+    })
+  })
 })

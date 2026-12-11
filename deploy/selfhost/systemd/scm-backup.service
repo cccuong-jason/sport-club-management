@@ -1,0 +1,12 @@
+# Installed by selfhost/install.sh into ~/.config/systemd/user (ADR 0049). @SCM_DIR@ is the
+# deploy directory. Output goes to the journal: journalctl --user -u scm-backup
+[Unit]
+Description=Self-hosted stack: nightly database dump (and copy to R2 when configured)
+
+[Service]
+Type=oneshot
+WorkingDirectory=@SCM_DIR@
+ExecStart=@SCM_DIR@/selfhost/backup.sh
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=idle

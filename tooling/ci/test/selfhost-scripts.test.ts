@@ -1,0 +1,673 @@
+import { spawn } from 'node:child_process'
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
+import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+/*
+ * The self-host scripts (ADR 0049) run against fakes: a fake GitHub API and raw file server for
+ * pull-deploy.sh, fake pg_dump/pg_restore for the backup rotation, stub docker/systemctl for
+ * the installer and deploy.sh. Nothing here touches Docker, systemd or the real home directory.
+ */
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
+const SHA_A = 'a'.repeat(40)
+const SHA_B = 'b'.repeat(40)
+
+type Run = { code: number | null; stdout: string; stderr: string }
+
+function run(
+  cmd: string,
+  args: string[],
+  opts: { cwd?: string; env?: Record<string, string> } = {},
+): Promise<Run> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { cwd: opts.cwd, env: opts.env })
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (d: Buffer) => (stdout += d.toString()))
+    child.stderr.on('data', (d: Buffer) => (stderr += d.toString()))
+    child.on('error', reject)
+    child.on('close', (code) => resolve({ code, stdout, stderr }))
+  })
+}
+
+function tmp(prefix: string): string {
+  return mkdtempSync(join(tmpdir(), `scm-${prefix}-`))
+}
+
+function stub(binDir: string, name: string, body: string) {
+  mkdirSync(binDir, { recursive: true })
+  writeFileSync(join(binDir, name), `#!/usr/bin/env bash\n${body}\n`)
+  chmodSync(join(binDir, name), 0o755)
+}
+
+const baseEnv = (extra: Record<string, string> = {}) => ({
+  PATH: process.env.PATH ?? '/usr/bin:/bin',
+  LANG: 'C',
+  ...extra,
+})
+
+// --------------------------------------------------------------------------------------------
+// pull-deploy.sh against a fake GitHub
+// --------------------------------------------------------------------------------------------
+
+type Reply = { status: number; body?: string; headers?: Record<string, string> }
+type Seen = { url: string; headers: IncomingHttpHeaders }
+
+class FakeGitHub {
+  server: Server
+  runs: Reply | ((req: Seen) => Reply) = { status: 500 }
+  rawStatus = 200
+  rawOverride = new Map<string, string>()
+  requests: Seen[] = []
+  base = ''
+
+  constructor() {
+    this.server = createServer((req, res) => {
+      const seen = { url: req.url ?? '', headers: req.headers }
+      this.requests.push(seen)
+      if (seen.url.startsWith('/repos/')) {
+        const r = typeof this.runs === 'function' ? this.runs(seen) : this.runs
+        res.writeHead(r.status, { 'content-type': 'application/json', ...r.headers })
+        res.end(r.body ?? '')
+        return
+      }
+      const m = seen.url.match(/^\/raw\/o\/r\/([0-9a-f]{40})\/(.+)$/)
+      if (m && this.rawStatus === 200) {
+        const path = m[2]
+        const body = this.rawOverride.get(path) ?? readFileSync(join(ROOT, path), 'utf8')
+        res.writeHead(200)
+        res.end(body)
+        return
+      }
+      res.writeHead(m ? this.rawStatus : 404)
+      res.end()
+    })
+  }
+
+  async start() {
+    await new Promise<void>((r) => this.server.listen(0, '127.0.0.1', r))
+    this.base = `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`
+  }
+
+  apiRequests() {
+    return this.requests.filter((r) => r.url.startsWith('/repos/'))
+  }
+}
+
+const runsBody = (sha: string, over: Record<string, string> = {}) =>
+  JSON.stringify({
+    total_count: 1,
+    workflow_runs: [
+      { head_sha: sha, head_branch: 'main', event: 'push', conclusion: 'success', ...over },
+    ],
+  })
+
+describe('selfhost/pull-deploy.sh', { timeout: 30_000 }, () => {
+  const gh = new FakeGitHub()
+  let dir: string
+
+  beforeAll(() => gh.start())
+  afterAll(() => new Promise<void>((r) => gh.server.close(() => r())))
+
+  beforeEach(() => {
+    dir = tmp('pull')
+    mkdirSync(join(dir, 'selfhost'))
+    copyFileSync(join(ROOT, 'deploy/selfhost/pull-deploy.sh'), join(dir, 'selfhost/pull-deploy.sh'))
+    chmodSync(join(dir, 'selfhost/pull-deploy.sh'), 0o755)
+    writeFileSync(join(dir, '.env'), 'SCM_GITHUB_REPO=o/r\n')
+    // Stands in for deploy.sh: records the tag, exits with the code in deploy-rc.
+    writeFileSync(
+      join(dir, 'fake-deploy.sh'),
+      [
+        '#!/bin/sh',
+        'here="$(dirname "$0")"',
+        'echo "$1" >> "$here/deploy-calls"',
+        'rc="$(cat "$here/deploy-rc" 2>/dev/null || echo 0)"',
+        'if [ "$rc" = 0 ]; then mkdir -p "$here/.deploy"; echo "$1" >> "$here/.deploy/history"; fi',
+        'exit "$rc"',
+      ].join('\n'),
+    )
+    chmodSync(join(dir, 'fake-deploy.sh'), 0o755)
+    gh.requests = []
+    gh.rawStatus = 200
+    gh.rawOverride.clear()
+    gh.runs = { status: 200, body: runsBody(SHA_A), headers: { etag: '"e1"' } }
+  })
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  const pull = (args: string[] = [], env: Record<string, string> = {}) =>
+    run('bash', [join(dir, 'selfhost/pull-deploy.sh'), ...args], {
+      env: baseEnv({
+        GITHUB_API_URL: gh.base,
+        GITHUB_RAW_URL: `${gh.base}/raw`,
+        SCM_DEPLOY_CMD: join(dir, 'fake-deploy.sh'),
+        ...env,
+      }),
+    })
+  const deployCalls = () =>
+    existsSync(join(dir, 'deploy-calls'))
+      ? readFileSync(join(dir, 'deploy-calls'), 'utf8').trim().split('\n')
+      : []
+  const state = (f: string) => readFileSync(join(dir, '.deploy', f), 'utf8').trim()
+
+  it('deploys the newest good commit of main with the deploy files of that commit', async () => {
+    const r = await pull()
+    expect(r.code, r.stderr).toBe(0)
+    expect(deployCalls()).toEqual([`sha-${SHA_A}`])
+    const api = gh.apiRequests()[0]!
+    expect(api.url).toBe(
+      '/repos/o/r/actions/workflows/images.yml/runs?branch=main&event=push&status=success&per_page=1',
+    )
+    expect(api.headers.authorization).toBeUndefined()
+    expect(api.headers['if-none-match']).toBeUndefined()
+    // Every file of the manifest arrived, with its mode.
+    const manifest = readFileSync(join(ROOT, 'deploy/selfhost/files.txt'), 'utf8')
+      .split('\n')
+      .filter((l) => l && !l.startsWith('#'))
+      .map((l) => l.split(' '))
+    for (const [src, dest, mode] of manifest) {
+      expect(readFileSync(join(dir, dest!), 'utf8'), dest).toBe(
+        readFileSync(join(ROOT, src!), 'utf8'),
+      )
+      expect((statSync(join(dir, dest!)).mode & 0o777).toString(8), dest).toBe(mode)
+    }
+    expect(state('pull-attempted')).toBe(SHA_A)
+    expect(state('pull-etag')).toBe('"e1"')
+    expect(existsSync(join(dir, '.deploy/pull-backoff'))).toBe(false)
+  })
+
+  it('does nothing when the newest good commit already runs, and asks with the ETag', async () => {
+    await pull()
+    gh.runs = (req) =>
+      req.headers['if-none-match'] === '"e1"'
+        ? { status: 304 }
+        : { status: 200, body: runsBody(SHA_B) }
+    const r = await pull()
+    expect(r.code, r.stderr).toBe(0)
+    expect(deployCalls()).toEqual([`sha-${SHA_A}`])
+    expect(gh.apiRequests()[1]!.headers['if-none-match']).toBe('"e1"')
+  })
+
+  it('deploys a newer commit', async () => {
+    await pull()
+    gh.runs = { status: 200, body: runsBody(SHA_B), headers: { etag: '"e2"' } }
+    await pull()
+    expect(deployCalls()).toEqual([`sha-${SHA_A}`, `sha-${SHA_B}`])
+  })
+
+  it('tries again a commit whose deploy was interrupted (power loss, kill)', async () => {
+    mkdirSync(join(dir, '.deploy'))
+    writeFileSync(join(dir, '.deploy/pull-inflight'), `${SHA_A}\n`)
+    const r = await pull()
+    expect(r.stderr).toContain('was interrupted')
+    expect(deployCalls()).toEqual([`sha-${SHA_A}`])
+    expect(existsSync(join(dir, '.deploy/pull-inflight'))).toBe(false)
+  })
+
+  it('does not retry a commit whose deploy failed until --force', async () => {
+    writeFileSync(join(dir, 'deploy-rc'), '1')
+    const first = await pull()
+    expect(first.code).toBe(1)
+    expect(first.stderr).toContain('not retried')
+    const second = await pull()
+    expect(second.code).toBe(0)
+    expect(deployCalls()).toHaveLength(1)
+    writeFileSync(join(dir, 'deploy-rc'), '0')
+    await pull(['--force'])
+    expect(deployCalls()).toEqual([`sha-${SHA_A}`, `sha-${SHA_A}`])
+  })
+
+  it.each([2, 3, 4])(
+    'retries after a back-off when deploy.sh exits %i (nothing changed)',
+    async (rc) => {
+      writeFileSync(join(dir, 'deploy-rc'), String(rc))
+      const now = 1_800_000_000
+      await pull([], { SCM_NOW: String(now) })
+      expect(existsSync(join(dir, '.deploy/pull-attempted'))).toBe(false)
+      expect(state('pull-backoff')).toBe(`${now + 300} 1`)
+      gh.requests = []
+      await pull([], { SCM_NOW: String(now + 100) })
+      expect(gh.requests).toEqual([])
+      writeFileSync(join(dir, 'deploy-rc'), '0')
+      await pull([], { SCM_NOW: String(now + 301) })
+      expect(deployCalls()).toEqual([`sha-${SHA_A}`, `sha-${SHA_A}`])
+      expect(existsSync(join(dir, '.deploy/pull-backoff'))).toBe(false)
+    },
+  )
+
+  it('backs off exponentially on API errors, capped at an hour, and never deploys', async () => {
+    gh.runs = { status: 502 }
+    const now = 1_800_000_000
+    const expected = [300, 600, 1200, 2400, 3600, 3600]
+    let t = now
+    for (const [i, delay] of expected.entries()) {
+      await pull([], { SCM_NOW: String(t) })
+      expect(state('pull-backoff')).toBe(`${t + delay} ${i + 1}`)
+      t += delay
+    }
+    expect(deployCalls()).toEqual([])
+  })
+
+  it('waits for the rate limit reset on 403 and 429', async () => {
+    const now = 1_800_000_000
+    gh.runs = { status: 403, headers: { 'x-ratelimit-reset': String(now + 2000) } }
+    await pull([], { SCM_NOW: String(now) })
+    expect(state('pull-backoff')).toBe(`${now + 2000} 1`)
+    rmSync(join(dir, '.deploy/pull-backoff'))
+    gh.runs = { status: 429, headers: { 'retry-after': '900' } }
+    await pull([], { SCM_NOW: String(now) })
+    expect(state('pull-backoff')).toBe(`${now + 900} 1`)
+  })
+
+  it('ignores runs that are not a successful push to main, and malformed answers', async () => {
+    gh.runs = { status: 200, body: runsBody(SHA_A, { head_branch: 'feature' }) }
+    expect((await pull()).stderr).toContain('no successful images.yml run')
+    gh.runs = { status: 200, body: runsBody(SHA_A, { conclusion: 'failure' }) }
+    await pull()
+    gh.runs = { status: 200, body: runsBody('not-a-sha') }
+    expect((await pull()).stderr).toContain('unexpected commit id')
+    rmSync(join(dir, '.deploy/pull-backoff'))
+    gh.runs = { status: 200, body: '<html>' }
+    await pull()
+    expect(deployCalls()).toEqual([])
+  })
+
+  it('refuses a manifest line that leaves the deploy directory, and deploys nothing', async () => {
+    gh.rawOverride.set('deploy/selfhost/files.txt', 'deploy/compose.yml ../escape.yml 644\n')
+    const r = await pull()
+    expect(r.stderr).toContain('bad line in files.txt')
+    expect(deployCalls()).toEqual([])
+    expect(existsSync(join(dir, '../escape.yml'))).toBe(false)
+    expect(existsSync(join(dir, '.deploy/pull-backoff'))).toBe(true)
+  })
+
+  it('does not deploy when a deploy file cannot be downloaded', async () => {
+    gh.rawStatus = 404
+    await pull()
+    expect(deployCalls()).toEqual([])
+    expect(existsSync(join(dir, 'compose.yml'))).toBe(false)
+  })
+
+  it('--dry-run reports the decision and changes nothing', async () => {
+    const r = await pull(['--dry-run'])
+    expect(r.code).toBe(0)
+    expect(r.stderr).toContain(`would deploy sha-${SHA_A}`)
+    expect(deployCalls()).toEqual([])
+    expect(existsSync(join(dir, 'compose.yml'))).toBe(false)
+  })
+
+  it('exits quietly while another run holds the lock', async () => {
+    mkdirSync(join(dir, '.deploy'))
+    const holder = spawn('flock', [join(dir, '.deploy/pull.lock'), 'sleep', '3'])
+    await new Promise((r) => setTimeout(r, 300))
+    const r = await pull()
+    holder.kill()
+    expect(r.code).toBe(0)
+    expect(r.stderr).toContain('another pull-deploy is running')
+    expect(gh.requests).toEqual([])
+  })
+
+  it('rejects a repository setting that is not owner/name', async () => {
+    writeFileSync(join(dir, '.env'), 'SCM_GITHUB_REPO=o/r/../../x\n')
+    expect((await pull()).code).toBe(2)
+    expect(gh.requests).toEqual([])
+  })
+})
+
+// --------------------------------------------------------------------------------------------
+// pg-backup.sh: rotation, readability check, restore guards
+// --------------------------------------------------------------------------------------------
+
+describe('selfhost/pg-backup.sh', { timeout: 30_000 }, () => {
+  let dir: string
+  let bin: string
+  let backups: string
+
+  beforeEach(() => {
+    dir = tmp('backup')
+    bin = join(dir, 'bin')
+    backups = join(dir, 'backups')
+    stub(
+      bin,
+      'pg_dump',
+      'for a in "$@"; do case "$a" in --file=*) echo dump > "${a#--file=}" ;; esac; done\necho "pg_dump $*" >> "$CALLS"',
+    )
+    stub(bin, 'pg_restore', 'echo "pg_restore $*" >> "$CALLS"\nexit "${RESTORE_RC:-0}"')
+    stub(bin, 'psql', 'echo "psql $*" >> "$CALLS"\necho "${PSQL_OUT:-}"')
+    stub(bin, 'createdb', 'echo "createdb $*" >> "$CALLS"')
+  })
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  const backup = (args: string[], env: Record<string, string> = {}) =>
+    run('bash', [join(ROOT, 'deploy/selfhost/pg-backup.sh'), ...args], {
+      env: baseEnv({
+        PATH: `${bin}:${process.env.PATH}`,
+        BACKUP_DIR: backups,
+        CALLS: join(dir, 'calls'),
+        PGDATABASE: 'scm',
+        POSTGRES_PASSWORD: 'p',
+        ...env,
+      }),
+    })
+  const list = (sub: string) => readdirSync(join(backups, sub)).sort()
+  const seed = (sub: string, days: number[], ageDays: number) => {
+    mkdirSync(join(backups, sub), { recursive: true })
+    for (const d of days) {
+      const f = join(backups, sub, `scm-202001${String(d).padStart(2, '0')}T000000Z.dump`)
+      writeFileSync(f, 'old')
+      const t = Date.now() / 1000 - ageDays * 86400
+      utimesSync(f, t, t)
+    }
+  }
+
+  it('keeps the 7 newest daily and 4 newest weekly dumps, adding a weekly when the last is a week old', async () => {
+    seed('daily', [1, 2, 3, 4, 5, 6, 7, 8, 9], 3)
+    seed('weekly', [1, 8, 15, 22, 29], 8)
+    const r = await backup(['backup'])
+    expect(r.code, r.stderr).toBe(0)
+    const daily = list('daily')
+    expect(daily).toHaveLength(7)
+    expect(daily.slice(0, 6)).toEqual([4, 5, 6, 7, 8, 9].map((d) => `scm-2020010${d}T000000Z.dump`))
+    const newest = daily[6]!
+    expect(newest).toMatch(/^scm-\d{8}T\d{6}Z\.dump$/)
+    expect(list('weekly')).toEqual([
+      'scm-20200115T000000Z.dump',
+      'scm-20200122T000000Z.dump',
+      'scm-20200129T000000Z.dump',
+      newest,
+    ])
+    expect(r.stdout).toContain('"event":"backup_done"')
+    expect(readFileSync(join(dir, 'calls'), 'utf8')).toMatch(/pg_restore --list .*\.tmp/)
+  })
+
+  it('adds no weekly copy while the last one is younger than a week', async () => {
+    seed('weekly', [1], 2)
+    await backup(['backup'])
+    expect(list('weekly')).toEqual(['scm-20200101T000000Z.dump'])
+    expect(list('daily')).toHaveLength(1)
+  })
+
+  it('keeps nothing of a dump pg_restore cannot read', async () => {
+    const r = await backup(['backup'], { RESTORE_RC: '1' })
+    expect(r.code).not.toBe(0)
+    expect(list('daily')).toEqual([])
+    expect(list('weekly')).toEqual([])
+  })
+
+  it('restores only a listed dump into a new database, never over scm', async () => {
+    seed('daily', [1], 0)
+    const name = 'daily/scm-20200101T000000Z.dump'
+    expect((await backup(['restore', '../etc/passwd', 'x'])).code).not.toBe(0)
+    expect((await backup(['restore', name, 'scm'])).code).not.toBe(0)
+    expect((await backup(['restore', name, 'Bad-Name'])).code).not.toBe(0)
+    expect((await backup(['restore', name, 'scm_copy'], { PSQL_OUT: '1' })).code).not.toBe(0)
+    const ok = await backup(['restore', name, 'scm_copy'])
+    expect(ok.code, ok.stderr).toBe(0)
+    const calls = readFileSync(join(dir, 'calls'), 'utf8')
+    expect(calls).toContain('createdb --template=template0 --owner=scm scm_copy')
+    expect(calls).toContain(`pg_restore --exit-on-error --dbname=scm_copy ${backups}/${name}`)
+    expect(ok.stdout).toContain('"event":"restore_done"')
+  })
+})
+
+// --------------------------------------------------------------------------------------------
+// install.sh: layout, modes, generated secrets, idempotence
+// --------------------------------------------------------------------------------------------
+
+describe('selfhost/install.sh', { timeout: 60_000 }, () => {
+  let home: string
+  let bin: string
+  let target: string
+
+  beforeEach(() => {
+    home = tmp('install')
+    bin = join(home, 'bin')
+    target = join(home, 'scm-prod')
+    for (const c of ['docker', 'systemctl', 'loginctl']) {
+      stub(bin, c, `echo "${c} $*" >> "${home}/calls"\n[ "${c}" = loginctl ] && echo yes\nexit 0`)
+    }
+  })
+  afterEach(() => rmSync(home, { recursive: true, force: true }))
+
+  const install = (args: string[] = []) =>
+    run('bash', [join(ROOT, 'deploy/selfhost/install.sh'), '--dir', target, '--offline', ...args], {
+      env: baseEnv({
+        PATH: `${bin}:${process.env.PATH}`,
+        HOME: home,
+        XDG_CONFIG_HOME: join(home, '.config'),
+      }),
+    })
+  const envOf = (f: string) =>
+    Object.fromEntries(
+      readFileSync(join(target, f), 'utf8')
+        .split('\n')
+        .filter((l) => /^[A-Z][A-Z0-9_]*=/.test(l))
+        .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
+    )
+  const ENV_FILES = [
+    '.env',
+    'db.env',
+    'api.env',
+    'worker.env',
+    'web.env',
+    'tunnel.env',
+    'backup.env',
+  ]
+
+  it('lays out the deploy directory with 0600 env files and consistent generated secrets', async () => {
+    const r = await install()
+    expect(r.code, r.stderr).toBe(0)
+    expect(statSync(target).mode & 0o777).toBe(0o700)
+    for (const f of ENV_FILES) expect(statSync(join(target, f)).mode & 0o777, f).toBe(0o600)
+    expect((statSync(join(target, 'deploy.sh')).mode & 0o777).toString(8)).toBe('755')
+    expect(existsSync(join(target, 'selfhost/compose.yml'))).toBe(true)
+
+    const db = envOf('db.env')
+    const api = envOf('api.env')
+    const worker = envOf('worker.env')
+    const web = envOf('web.env')
+    const hex = /^[0-9a-f]{64}$/
+    expect(db.POSTGRES_PASSWORD).toMatch(hex)
+    expect(db.SCM_DB_APP_PASSWORD).toMatch(hex)
+    expect(db.POSTGRES_PASSWORD).not.toBe(db.SCM_DB_APP_PASSWORD)
+    const url = `postgres://scm:${db.SCM_DB_APP_PASSWORD}@db:5432/scm`
+    for (const e of [api, worker, web]) expect(e.DATABASE_URL).toBe(url)
+    expect(api.INTERNAL_SERVICE_TOKEN).toMatch(hex)
+    expect(worker.INTERNAL_SERVICE_TOKEN).toBe(api.INTERNAL_SERVICE_TOKEN)
+    expect(worker.SMS_WEBHOOK_TOKEN).toBe(api.SMS_WEBHOOK_TOKEN)
+    expect(worker.SEO_REVALIDATE_SECRET).toBe(web.SEO_REVALIDATE_SECRET)
+    expect(api.INTERNAL_OPERATOR_TOKENS).toMatch(/^owner:[0-9a-f]{64}$/)
+    expect(api.VENUE_CLAIM_CODE_SECRET).toMatch(hex)
+    expect(api.PHONE_VERIFICATION_SECRET).toMatch(hex)
+    expect(Buffer.from(web.VOTE_ENC_KEY!, 'base64')).toHaveLength(32)
+    expect(worker.INGEST_URL).toBe('http://api:4000')
+    expect(worker.SEO_REVALIDATE_URL).toBe('http://web:3000/api/revalidate')
+    expect(envOf('.env')).toMatchObject({
+      COMPOSE_FILE: 'compose.yml:selfhost/compose.yml',
+      SCM_SERVICES: '"db api worker web cloudflared"',
+    })
+    // Owner-supplied values stay empty, and are listed.
+    expect(envOf('tunnel.env').TUNNEL_TOKEN).toBe('')
+    expect(api.CLERK_SECRET_KEY).toBe('')
+    expect(r.stdout).toMatch(/\[required\] tunnel\.env\s+TUNNEL_TOKEN/)
+
+    // No generated secret reaches the terminal.
+    const printed = r.stdout + r.stderr
+    for (const v of [
+      db.POSTGRES_PASSWORD,
+      db.SCM_DB_APP_PASSWORD,
+      api.INTERNAL_SERVICE_TOKEN,
+      web.VOTE_ENC_KEY,
+      web.SEO_REVALIDATE_SECRET,
+    ]) {
+      expect(printed).not.toContain(v)
+    }
+
+    // Units point at the deploy directory; the timers are enabled.
+    const unit = readFileSync(join(home, '.config/systemd/user/scm-deploy.service'), 'utf8')
+    expect(unit).toContain(`ExecStart=${target}/selfhost/pull-deploy.sh`)
+    expect(unit).not.toContain('@SCM_DIR@')
+    expect(readFileSync(join(home, 'calls'), 'utf8')).toContain(
+      'systemctl --user enable --now scm-deploy.timer scm-backup.timer',
+    )
+  })
+
+  it('is idempotent and never overwrites a value that is set', async () => {
+    await install()
+    const api = join(target, 'api.env')
+    writeFileSync(
+      api,
+      readFileSync(api, 'utf8').replace(/^CLERK_SECRET_KEY=$/m, 'CLERK_SECRET_KEY=sk_test_x'),
+    )
+    // A name a newer template added (simulated by removing it) comes back empty.
+    writeFileSync(api, readFileSync(api, 'utf8').replace(/^SENTRY_DSN=\n/m, ''))
+    const before = Object.fromEntries(ENV_FILES.map((f) => [f, envOf(f)]))
+    const r = await install()
+    expect(r.code, r.stderr).toBe(0)
+    expect(r.stderr).toContain('api.env: added 1 new names')
+    for (const f of ENV_FILES) {
+      const { SENTRY_DSN, ...rest } = envOf(f)
+      const { SENTRY_DSN: _old, ...prev } = before[f]!
+      expect(rest, f).toEqual(prev)
+      if (f === 'api.env') expect(SENTRY_DSN).toBe('')
+    }
+    expect(envOf('api.env').CLERK_SECRET_KEY).toBe('sk_test_x')
+    expect(statSync(api).mode & 0o777).toBe(0o600)
+  })
+
+  it('refuses a directory inside a git checkout, and root', async () => {
+    const r = await run(
+      'bash',
+      [
+        join(ROOT, 'deploy/selfhost/install.sh'),
+        '--dir',
+        join(ROOT, 'tmp-scm-prod'),
+        '--offline',
+        '--no-systemd',
+      ],
+      {
+        env: baseEnv({ PATH: `${bin}:${process.env.PATH}`, HOME: home }),
+      },
+    )
+    expect(r.code).toBe(1)
+    expect(r.stderr).toContain('inside a git checkout')
+    expect(existsSync(join(ROOT, 'tmp-scm-prod'))).toBe(false)
+  })
+
+  it('--no-systemd writes no units', async () => {
+    const r = await install(['--no-systemd'])
+    expect(r.code, r.stderr).toBe(0)
+    expect(existsSync(join(home, '.config/systemd'))).toBe(false)
+  })
+})
+
+// --------------------------------------------------------------------------------------------
+// deploy.sh: services per mode, exit codes, migrate before start (stub docker)
+// --------------------------------------------------------------------------------------------
+
+describe('deploy/deploy.sh', { timeout: 30_000 }, () => {
+  let dir: string
+  let bin: string
+
+  beforeEach(() => {
+    dir = tmp('deploy')
+    bin = join(dir, 'bin')
+    copyFileSync(join(ROOT, 'deploy/deploy.sh'), join(dir, 'deploy.sh'))
+    chmodSync(join(dir, 'deploy.sh'), 0o755)
+    for (const f of ['compose.yml', 'api.env', 'worker.env', 'db.env', 'web.env']) {
+      writeFileSync(join(dir, f), '')
+    }
+    writeFileSync(join(dir, 'tunnel.env'), 'TUNNEL_TOKEN=t\n')
+    writeFileSync(join(dir, '.env'), 'SCM_SERVICES="db api worker web cloudflared"\n')
+    stub(
+      bin,
+      'docker',
+      [
+        `echo "docker $*" >> "${dir}/calls"`,
+        'case "$*" in',
+        '  *" pull "*) exit "${PULL_RC:-0}" ;;',
+        "  *'{{.Health}}'*) echo healthy ;;",
+        "  *'{{.State}}'*) echo running ;;",
+        '  *" logs "*) echo \'{"event":"worker_started"}\' ;;',
+        'esac',
+        'exit 0',
+      ].join('\n'),
+    )
+  })
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  const deploy = (args: string[], env: Record<string, string> = {}) =>
+    run('bash', [join(dir, 'deploy.sh'), ...args], {
+      env: baseEnv({ PATH: `${bin}:${process.env.PATH}`, ...env }),
+    })
+  const calls = () => readFileSync(join(dir, 'calls'), 'utf8')
+
+  it('self-host: pulls, migrates once, then starts the services named in SCM_SERVICES', async () => {
+    const r = await deploy(['sha-1'])
+    expect(r.code, r.stderr).toBe(0)
+    const c = calls()
+    expect(c).toContain('docker compose --profile ops pull db api worker web cloudflared migrate')
+    const migrate = c.indexOf('docker compose --profile ops run --rm migrate')
+    const up = c.indexOf('docker compose up -d --remove-orphans db api worker web cloudflared')
+    expect(migrate).toBeGreaterThan(0)
+    expect(up).toBeGreaterThan(migrate)
+    expect(c).toContain('ps --format {{.Health}} web')
+    expect(readFileSync(join(dir, '.deploy/history'), 'utf8')).toBe('sha-1\n')
+  })
+
+  it('VPS default: api, worker and caddy, which needs API_DOMAIN and ACME_EMAIL', async () => {
+    writeFileSync(join(dir, '.env'), '')
+    writeFileSync(join(dir, 'Caddyfile'), '')
+    expect((await deploy(['sha-1'])).code).toBe(2)
+    writeFileSync(
+      join(dir, '.env'),
+      'API_DOMAIN=api.example.invalid\nACME_EMAIL=a@example.invalid\n',
+    )
+    const r = await deploy(['sha-1'])
+    expect(r.code, r.stderr).toBe(0)
+    expect(calls()).toContain('up -d --remove-orphans api worker caddy')
+  })
+
+  it('exit 2 on missing configuration: an env file, the tunnel token, an unknown service', async () => {
+    rmSync(join(dir, 'web.env'))
+    expect((await deploy(['sha-1'])).code).toBe(2)
+    writeFileSync(join(dir, 'web.env'), '')
+    writeFileSync(join(dir, 'tunnel.env'), 'TUNNEL_TOKEN=\n')
+    expect((await deploy(['sha-1'])).code).toBe(2)
+    expect((await deploy(['sha-1'], { SCM_SERVICES: 'api worker nginx' })).code).toBe(2)
+    expect((await deploy(['sha-1'], { SCM_SERVICES: 'api web' })).code).toBe(2)
+    expect(existsSync(join(dir, 'calls'))).toBe(false)
+  })
+
+  it('exit 3 when the pull fails, before any migration', async () => {
+    const r = await deploy(['sha-1'], { PULL_RC: '1' })
+    expect(r.code).toBe(3)
+    expect(calls()).not.toContain('run --rm migrate')
+  })
+
+  it('exit 4 while another deploy holds the lock', async () => {
+    mkdirSync(join(dir, '.deploy'))
+    const holder = spawn('flock', [join(dir, '.deploy/deploy.lock'), 'sleep', '3'])
+    await new Promise((r) => setTimeout(r, 300))
+    const r = await deploy(['sha-1'])
+    holder.kill()
+    expect(r.code).toBe(4)
+  })
+})

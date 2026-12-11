@@ -9,6 +9,7 @@ import {
   formatEnvDocsProblem,
   parseTemplate,
   scanComposeVariables,
+  scanDotenvReads,
   scanEnvNames,
   type EnvDocsInput,
   type EnvDocsProblem,
@@ -16,7 +17,7 @@ import {
   type TemplateProblem,
 } from '../src/env-docs'
 import { ENV_TEMPLATES, NOT_DEPLOYED } from '../src/env-docs-config'
-import { loadAndCheckEnvDocs, sourceFiles } from '../src/env-docs-load'
+import { composeNames, loadAndCheckEnvDocs, sourceFiles } from '../src/env-docs-load'
 
 const root = fileURLToPath(new URL('../../..', import.meta.url))
 
@@ -143,6 +144,19 @@ describe('scanComposeVariables', () => {
   })
 })
 
+describe('scanDotenvReads', () => {
+  it('finds .env reads of the deploy scripts, not reads of other env files', () => {
+    expect(
+      [
+        ...scanDotenvReads(
+          'S="${SCM_SERVICES:-$(dotenv_get SCM_SERVICES)}"\n[ -n "$(dotenv_get API_DOMAIN)" ]\n' +
+            '[ -z "$(dotenv_get TUNNEL_TOKEN tunnel.env)" ]\n$(dotenv_get lower)',
+        ),
+      ].sort(),
+    ).toEqual(['API_DOMAIN', 'SCM_SERVICES'])
+  })
+})
+
 describe('checkEnvDocs', () => {
   const entry = (name: string): TemplateEntry => ({ name, line: 1, comment: 'doc' })
   const base = (): EnvDocsInput => ({
@@ -245,6 +259,19 @@ describe('this repository', () => {
     expect([...r.templateProblems, ...r.problems].map(formatEnvDocsProblem)).toEqual([])
     expect(r.counts.worker).toBeGreaterThan(50)
     expect(r.counts.compose).toBeGreaterThanOrEqual(4)
+  })
+
+  it('counts the self-host overlay, the deploy scripts and compose settings as compose names', () => {
+    const names = composeNames(root)
+    for (const n of [
+      'COMPOSE_FILE',
+      'SCM_SERVICES',
+      'SCM_GITHUB_REPO',
+      'API_DOMAIN',
+      'SCM_IMAGE_TAG',
+    ]) {
+      expect(names.has(n), n).toBe(true)
+    }
   })
 
   it('gives every not-deployed name a reason', () => {

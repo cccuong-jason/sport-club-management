@@ -1,0 +1,12 @@
+# Installed by selfhost/install.sh (ADR 0049). Lingering (loginctl enable-linger) keeps it
+# running without a login session.
+[Unit]
+Description=Self-hosted stack: check for a new release every 5 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30s
+
+[Install]
+WantedBy=timers.target

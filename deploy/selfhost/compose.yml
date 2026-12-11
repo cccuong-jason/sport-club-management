@@ -1,0 +1,223 @@
+# Self-host overlay (ADR 0049): the whole stack on one machine behind NAT, layered on
+# ../compose.yml. Runbook: docs/engineering/deployment.md, section 11.
+#
+#   COMPOSE_FILE=compose.yml:selfhost/compose.yml   (set in .env by selfhost/install.sh)
+#
+# Adds PostGIS (db), the web app, a Cloudflare tunnel (the only way in: no host port is opened)
+# and nightly backups; switches Caddy off. Every service has CPU and memory limits because the
+# machine is shared: together at most 4 CPUs and 12 GB (the one-off services included).
+#
+#   service        cpus  memory  why
+#   worker         1.25  4608m   Chromium (social sources), OSM extract parsing, LLM batches
+#   db             0.75  4096m   shared_buffers 1 GB + work_mem per connection + page cache
+#   web            0.50  1024m   Next.js server
+#   api            0.50   768m   Hono API (one bundle)
+#   cloudflared    0.25   256m   tunnel connector
+#   migrate        0.25   512m   one-off, once per deploy
+#   backup         0.25   512m   one-off, nightly pg_dump / restore check
+#   backup-upload  0.25   256m   one-off, nightly copy to R2 when configured
+#
+# Relative paths resolve from the directory of compose.yml (the deploy directory).
+
+x-logging: &logging # Rotated JSON logs: at most 5 x 20 MB per container.
+  driver: json-file
+  options:
+    max-size: '20m'
+    max-file: '5'
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  caddy:
+    # Not used in this mode: the tunnel replaces it and the machine opens no port. Its profile
+    # is never activated here; deploy.sh does not name it unless SCM_SERVICES does.
+    profiles:
+      - vps
+
+  db:
+    image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
+    restart: unless-stopped
+    <<: *hardening
+    # The image's own user: the data directory in the named volume is created owned by it, so
+    # the entrypoint needs no capability to chown and switch users.
+    user: postgres
+    cpus: 0.75
+    mem_limit: 4096m
+    # Parallel query workers use dynamic shared memory in /dev/shm.
+    shm_size: 256m
+    stop_grace_period: 60s
+    env_file:
+      - db.env
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=2560MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=100
+      - -c
+      - wal_buffers=16MB
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - max_worker_processes=4
+      - -c
+      - max_parallel_workers=2
+      - -c
+      - max_parallel_workers_per_gather=1
+      - -c
+      - log_min_duration_statement=2000
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      # Runs once on an empty volume: the scm login, its database and the extensions schema.
+      - ./selfhost/db-init.sh:/docker-entrypoint-initdb.d/20-scm.sh:ro
+    # Over TCP on purpose: during first initialisation the server listens on its socket only,
+    # so nothing that depends on db starts before the init script has finished.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d scm']
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+      retries: 20
+    logging: *logging
+
+  api:
+    cpus: 0.5
+    mem_limit: 768m
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    cpus: 1.25
+    mem_limit: 4608m
+    depends_on:
+      db:
+        condition: service_healthy
+
+  migrate:
+    cpus: 0.25
+    mem_limit: 512m
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: ${SCM_IMAGE_REGISTRY:-ghcr.io/cccuong-jason/sport-club-management}-web:${SCM_IMAGE_TAG:?run ./deploy.sh <tag>}
+    restart: unless-stopped
+    <<: *hardening
+    init: true
+    cpus: 0.5
+    mem_limit: 1024m
+    env_file:
+      - web.env
+    environment:
+      NODE_ENV: production
+    expose:
+      - '3000'
+    volumes:
+      # Uploads on local disk when R2_* is not set in web.env (the storage adapter's default
+      # directory inside the image).
+      - web_uploads:/app/.data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/robots.txt').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging: *logging
+
+  # Outbound-only connector: Cloudflare routes the public host names (configured on the tunnel
+  # in the Cloudflare dashboard) to http://web:3000 and http://api:4000 on this network.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    cpus: 0.25
+    mem_limit: 256m
+    command: ['tunnel', '--no-autoupdate', 'run']
+    # TUNNEL_TOKEN, read by cloudflared itself.
+    env_file:
+      - tunnel.env
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    logging: *logging
+
+  # One-off: pg_dump -Fc into the backups volume with 7 daily + 4 weekly kept, or a restore
+  # into a new database. selfhost/backup.sh runs it (nightly from the scm-backup timer).
+  backup:
+    image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
+    profiles:
+      - ops
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp
+    cpus: 0.25
+    mem_limit: 512m
+    entrypoint: ['bash', '/scm/pg-backup.sh']
+    command: ['backup']
+    env_file:
+      - db.env
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: scm
+      BACKUP_DIR: /backups
+    volumes:
+      - ./selfhost/pg-backup.sh:/scm/pg-backup.sh:ro
+      - backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+    logging: *logging
+
+  # One-off: copies new dumps to a private R2 bucket when backup.env is filled in.
+  backup-upload:
+    image: rclone/rclone:1.75.2@sha256:2687085f718d3c628f7fdfb77c52a1d344332aed543110bb88088f2c70d43eb5
+    profiles:
+      - ops
+    <<: *hardening
+    cpus: 0.25
+    mem_limit: 256m
+    entrypoint: ['sh', '/scm/backup-upload.sh']
+    env_file:
+      - path: backup.env
+        required: false
+    volumes:
+      - ./selfhost/backup-upload.sh:/scm/backup-upload.sh:ro
+      - backups:/backups:ro
+    restart: 'no'
+    logging: *logging
+
+volumes:
+  pg_data:
+  web_uploads:
+  backups:

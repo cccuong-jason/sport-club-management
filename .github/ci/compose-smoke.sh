@@ -68,8 +68,9 @@ step "templates are valid env files for compose"
   cp "$DEPLOY/api.env.example" "$tmp/api.env"
   cp "$DEPLOY/worker.env.example" "$tmp/worker.env"
   cd "$tmp"
+  # The template's empty COMPOSE_FILE must mean the default compose.yml, as on a VPS.
   API_DOMAIN=example.invalid ACME_EMAIL=ops@example.invalid SCM_IMAGE_TAG=x \
-    COMPOSE_FILE=compose.yml docker compose --profile ops config --quiet
+    env -u COMPOSE_FILE docker compose --profile ops config --quiet
   rm -rf "$tmp"
 )
 

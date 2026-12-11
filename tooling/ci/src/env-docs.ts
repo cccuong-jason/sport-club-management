@@ -93,6 +93,16 @@ export function scanComposeVariables(source: string): Set<string> {
   return out
 }
 
+/**
+ * Names a deploy script reads from the deploy directory's `.env` with `$(dotenv_get NAME)`
+ * (ADR 0049). Reads of other files (`dotenv_get NAME tunnel.env`) are not compose settings.
+ */
+export function scanDotenvReads(source: string): Set<string> {
+  const out = new Set<string>()
+  for (const m of source.matchAll(/\$\(dotenv_get ([A-Z][A-Z0-9_]*)\)/g)) out.add(m[1])
+  return out
+}
+
 export const SERVICES = ['api', 'worker', 'web'] as const
 export type Service = (typeof SERVICES)[number]
 
@@ -101,7 +111,7 @@ export type EnvDocsInput = {
   used: Record<Service, Set<string>>
   /** Names shared packages (core, crawler) read; they reach a service through its env. */
   shared: Set<string>
-  /** Names compose.yml interpolates. */
+  /** Names the compose files interpolate, the deploy scripts read from .env, and compose's own. */
   compose: Set<string>
   templates: Record<Service | 'compose', TemplateEntry[]>
   /** Read by code but never set on a deployed service (tests, local tools), with the reason. */

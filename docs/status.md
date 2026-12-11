@@ -178,6 +178,25 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   code in `pnpm verify`. Vercel settings and variables: `docs/engineering/deployment.md`
   section 9.
 
+## Self-host on the owner's machine (2026-12-11, ADR 0049)
+
+- **Production plan:** everything on the owner's laptop (no VPS, no Supabase yet) behind NAT:
+  PostGIS 17, API, worker, web, a Cloudflare tunnel (no inbound port) and nightly backups, as an
+  overlay on `deploy/compose.yml` (`deploy/selfhost/compose.yml`). The VPS and Supabase modes
+  stay supported.
+- **Limits:** every service capped, at most 4 CPUs and 12 GB together (worker 1.25 / 4.5 GB the
+  largest, db 0.75 / 4 GB with 1 GB shared buffers).
+- **Database:** the non-superuser `scm` login (CREATEROLE, BYPASSRLS) owns the database and runs
+  the migrations, PostGIS and pg_trgm in `extensions`: the layout CI already tests.
+- **Web image** built with `NEXT_PUBLIC_*` from GitHub repository variables, pushed to GHCR.
+- **Pull-based deploy:** a `systemd --user` timer (`selfhost/pull-deploy.sh`, every 5 min) deploys
+  the newest main commit whose Images run succeeded, with the deploy files of that commit; no
+  self-hosted runner (public repo), no token, ETag + back-off, no retry of a failed commit.
+- **Backups:** nightly `pg_dump -Fc`, 7 daily + 4 weekly, optional copy to a private R2 bucket;
+  restore into a new database, tested in CI.
+- **Installer:** `deploy/selfhost/install.sh` (no sudo): `~/scm-prod`, env files 0600 with
+  generated secrets, the two timers. Runbook: `docs/engineering/deployment.md` section 11.
+
 ## In progress
 
 - **Backend debt: result disputes, phone verification, API sign-up** (`feat/backend-debt-disputes-otp-signup`,
@@ -465,6 +484,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 | Match deadlines | Accepting closes 3 h before kick-off; deposit due within 24 h of acceptance; a cancel within 24 h before kick-off is late; a result auto-confirms 48 h after the match (ADR 0024). |
 | Venue inquiries | No ZNS / OA. An automated agent chats with venues from the owner's personal Zalo account; the owner accepts the terms-of-service risk. No voice bots; Zalo only for venue verification (2026-12-04, ADR 0032). |
 | Hosting (2026-12-11)  | Web on Vercel; API and worker on one VPS the owner provides (Docker compose, Caddy TLS, images from GHCR); Postgres on Supabase (ADR 0034, ADR 0042). |
+| Hosting, revised (2026-12-11) | No VPS or Supabase yet: the whole stack runs on the owner's laptop behind a Cloudflare tunnel, R2 for objects, pull-based deploy (ADR 0049). The VPS and Supabase modes stay supported as the exit path. |
 
 ## Owner actions
 
@@ -547,10 +567,16 @@ These are outside the code and need the owner's accounts or authority:
     (`LLM_JUDGE_DAILY_TOKENS`, `LLM_JUDGE_DAILY_COST_MICROS`, default 400,000 tokens and $0.50).
     Approve or reject prior proposals at `/internal/crawl/verification/prior-proposals`.
 
+17. **Self-host** (ADR 0049, `docs/engineering/deployment.md` section 11): the one-time sudo
+    block (11.1), a Cloudflare tunnel with the site and API host names (11.2), R2 buckets and
+    tokens (11.3), `deploy/selfhost/install.sh`, then fill `tunnel.env`, `NEXT_PUBLIC_APP_URL`,
+    the Clerk keys and the GitHub repository variables `NEXT_PUBLIC_*` (11.4), and
+    `selfhost/pull-deploy.sh --force` (11.5).
+
 ## Next
 
-1. Owner actions above (Vercel settings, database roles, Overpass endpoint).
-2. Point an uptime monitor at `https://<API_DOMAIN>/health/jobs` once the VPS deploy runs.
+1. Owner actions above (self-host setup, Clerk, Overpass endpoint).
+2. Point an uptime monitor at `https://api.<site>/health/jobs` once the self-hosted stack runs.
 3. Venue and area pages in the web app on the ADR 0043 payloads.
 4. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
 5. App shell weight (see debt).

@@ -1,0 +1,16 @@
+# CI only (ADR 0049): added to the self-host stack by selfhost-smoke.sh. A fixture upstream in
+# place of Overpass, served from the worker image built in the same job. SCM_CI_ROOT is the
+# checkout (the stack itself runs from the installer's directory outside it).
+
+services:
+  fixtures:
+    image: ${SCM_IMAGE_REGISTRY}-worker:${SCM_IMAGE_TAG}
+    entrypoint: ['node', '/ci/fixture-server.mjs', '/fixtures', '8080']
+    volumes:
+      - ${SCM_CI_ROOT:?}/.github/ci:/ci:ro
+      - ${SCM_CI_ROOT:?}/packages/crawler/test/fixtures:/fixtures:ro
+
+  worker:
+    depends_on:
+      fixtures:
+        condition: service_started
