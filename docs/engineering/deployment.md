@@ -652,6 +652,10 @@ every pull request (`.github/ci/selfhost-smoke.sh`).
   use it: a battery held at 100 % ages fast.
 - **Shared machine:** the limits cap the stack at 4 CPUs and 12 GB. `docker stats` shows use.
 - **Residential IP:** the crawler's requests leave from this home IP (ADR 0049, consequences).
+- **Kernel refuses no-new-privileges:** on some hosts (Ubuntu 24.04, kernel 7.0, Docker 29.8)
+  every exec under `no-new-privileges` fails and the containers loop on `exec ...: operation not
+  permitted`. `install.sh` probes this once and sets `SCM_NO_NEW_PRIVILEGES=false` in `.env`;
+  all capabilities stay dropped. Set it by hand on a host where the probe did not run.
 
 ### 11.9 Moving to a VPS or Supabase later
 
