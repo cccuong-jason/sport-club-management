@@ -14,6 +14,7 @@ import {
 } from './env-docs'
 import {
   COMPOSE_FILES,
+  COMPOSE_OWN_SETTINGS,
   DEPLOY_SCRIPTS,
   ENV_LIBRARY_READS,
   ENV_SCHEMA_FILES,
@@ -67,7 +68,9 @@ export function composeNames(root: string): Set<string> {
     for (const n of scanComposeVariables(readFileSync(join(root, f), 'utf8'))) out.add(n)
   }
   for (const f of DEPLOY_SCRIPTS) {
-    for (const n of scanDotenvReads(readFileSync(join(root, f), 'utf8'))) out.add(n)
+    for (const n of scanDotenvReads(readFileSync(join(root, f), 'utf8'))) {
+      if (!COMPOSE_OWN_SETTINGS.includes(n)) out.add(n)
+    }
   }
   return out
 }

@@ -114,6 +114,7 @@ copyleft, used unmodified), and one exception:
 | `postgis/postgis:17-3.5` | digest `sha256:01a6a70e...b6f6` in `deploy/selfhost/compose.yml`; tag in CI | PostgreSQL License, GPL-2.0 (PostGIS, run as a separate server, not linked) | Self-host database and its `pg_dump` (ADR 0049); CI smoke test and integration jobs |
 | `cloudflare/cloudflared:2026.11.2` | digest `sha256:55c7e3e8...a3af6` (multi-arch index) | Apache-2.0 | Self-host: outbound tunnel, the only way in (ADR 0049) |
 | `rclone/rclone:1.75.2` | digest `sha256:2687085f...3eb5` (multi-arch index) | MIT | Self-host: copies the nightly dumps to R2 (ADR 0049) |
+| `wrangler@4.173.1` (npm, run with `npx`, not a dependency) | exact version in `apps/edge/scripts/deploy.ts` | MIT OR Apache-2.0 | Deploys the edge Workers from the owner's machine (ADR 0050); never in CI or the images |
 
 The worker image also contains the Chromium headless shell that `playwright-core` installs
 (BSD-3-Clause with third-party notices, see playwright-core above) and the Debian libraries it

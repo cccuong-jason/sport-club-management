@@ -150,10 +150,11 @@ describe('scanDotenvReads', () => {
       [
         ...scanDotenvReads(
           'S="${SCM_SERVICES:-$(dotenv_get SCM_SERVICES)}"\n[ -n "$(dotenv_get API_DOMAIN)" ]\n' +
-            '[ -z "$(dotenv_get TUNNEL_TOKEN tunnel.env)" ]\n$(dotenv_get lower)',
+            '[ -z "$(dotenv_get TUNNEL_TOKEN tunnel.env)" ]\n$(dotenv_get lower)\n' +
+            'I="$(dotenv_get INGRESS "$DIR/.env")"\nP="$(dotenv_get SCM_DB_APP_PASSWORD "$DIR/db.env")"',
         ),
       ].sort(),
-    ).toEqual(['API_DOMAIN', 'SCM_SERVICES'])
+    ).toEqual(['API_DOMAIN', 'INGRESS', 'SCM_SERVICES'])
   })
 })
 

@@ -501,8 +501,15 @@ describe('selfhost/install.sh', { timeout: 60_000 }, () => {
     expect(worker.SEO_REVALIDATE_URL).toBe('http://web:3000/api/revalidate')
     expect(envOf('.env')).toMatchObject({
       COMPOSE_FILE: 'compose.yml:selfhost/compose.yml',
+      COMPOSE_PROJECT_NAME: 'scm-prod',
       SCM_SERVICES: '"db api worker web cloudflared"',
+      INGRESS: 'workers-vpc',
+      PUBLIC_WEB_URL: '',
     })
+    expect(r.stdout).toContain(
+      '[required] public URLs: run install.sh again with --workers-subdomain',
+    )
+    expect(r.stdout).toContain('pnpm --filter @scm/edge run deploy')
     // Owner-supplied values stay empty, and are listed.
     expect(envOf('tunnel.env').TUNNEL_TOKEN).toBe('')
     expect(api.CLERK_SECRET_KEY).toBe('')
@@ -569,6 +576,89 @@ describe('selfhost/install.sh', { timeout: 60_000 }, () => {
     expect(r.code).toBe(1)
     expect(r.stderr).toContain('inside a git checkout')
     expect(existsSync(join(ROOT, 'tmp-scm-prod'))).toBe(false)
+  })
+
+  it('workers-vpc: derives both origins from the workers.dev subdomain and sets the app URLs', async () => {
+    const r = await install(['--no-systemd', '--workers-subdomain', 'owner-abc'])
+    expect(r.code, r.stderr).toBe(0)
+    const site = 'https://scm-web.owner-abc.workers.dev'
+    const api = 'https://scm-api.owner-abc.workers.dev'
+    expect(envOf('.env')).toMatchObject({
+      INGRESS: 'workers-vpc',
+      PUBLIC_WEB_URL: site,
+      PUBLIC_API_URL: api,
+    })
+    expect(envOf('api.env')).toMatchObject({
+      NEXT_PUBLIC_APP_URL: site,
+      CLERK_AUTHORIZED_PARTIES: site,
+      SMS_CALLBACK_BASE_URL: api,
+    })
+    expect(envOf('web.env').NEXT_PUBLIC_APP_URL).toBe(site)
+    expect(envOf('worker.env').SMS_CALLBACK_BASE_URL).toBe(api)
+    expect(r.stdout).toContain(`NEXT_PUBLIC_APP_URL=${site}`)
+    expect(r.stdout).toContain('hostname web, http port 3000')
+    // A second run without options keeps them.
+    expect((await install(['--no-systemd'])).code).toBe(0)
+    expect(envOf('.env').PUBLIC_WEB_URL).toBe(site)
+  })
+
+  it('switches to cloudflared-hostname and back, keeping origins and compose files you added', async () => {
+    await install(['--no-systemd', '--workers-subdomain', 'owner-abc'])
+    const edit = (f: string, from: RegExp, to: string) =>
+      writeFileSync(join(target, f), readFileSync(join(target, f), 'utf8').replace(from, to))
+    edit('.env', /^COMPOSE_FILE=(.*)$/m, 'COMPOSE_FILE=$1:local.yml')
+    edit(
+      'api.env',
+      /^CLERK_AUTHORIZED_PARTIES=(.*)$/m,
+      'CLERK_AUTHORIZED_PARTIES=$1,https://h5.example',
+    )
+    const secrets = envOf('db.env')
+
+    // Switching without the new origin clears the old ones rather than leaving them behind.
+    let r = await install(['--no-systemd', '--ingress', 'cloudflared-hostname'])
+    expect(r.code, r.stderr).toBe(0)
+    expect(envOf('.env')).toMatchObject({ INGRESS: 'cloudflared-hostname', PUBLIC_WEB_URL: '' })
+    expect(r.stdout).toContain('--web-url https://<site>')
+
+    r = await install(['--no-systemd', '--web-url', 'https://sanchuan.example/'])
+    expect(r.code, r.stderr).toBe(0)
+    expect(envOf('.env')).toMatchObject({
+      INGRESS: 'cloudflared-hostname',
+      PUBLIC_WEB_URL: 'https://sanchuan.example',
+      PUBLIC_API_URL: 'https://api.sanchuan.example',
+      COMPOSE_FILE: 'compose.yml:selfhost/compose.yml:local.yml',
+    })
+    expect(envOf('api.env').CLERK_AUTHORIZED_PARTIES).toBe(
+      'https://sanchuan.example,https://h5.example',
+    )
+    expect(envOf('web.env').NEXT_PUBLIC_APP_URL).toBe('https://sanchuan.example')
+    expect(r.stdout).toMatch(/sanchuan\.example -> http:\/\/web:3000/)
+    expect(r.stdout).toMatch(/api\.sanchuan\.example -> http:\/\/api:4000/)
+
+    r = await install([
+      '--no-systemd',
+      '--ingress',
+      'workers-vpc',
+      '--workers-subdomain',
+      'owner-abc',
+    ])
+    expect(r.code, r.stderr).toBe(0)
+    expect(envOf('api.env').CLERK_AUTHORIZED_PARTIES).toBe(
+      'https://scm-web.owner-abc.workers.dev,https://h5.example',
+    )
+    expect(envOf('db.env')).toEqual(secrets)
+  })
+
+  it('refuses an unknown ingress, a bad subdomain and a URL that is not an https origin', async () => {
+    for (const args of [
+      ['--ingress', 'tailscale'],
+      ['--workers-subdomain', 'a.b'],
+      ['--ingress', 'cloudflared-hostname', '--web-url', 'http://sanchuan.example'],
+      ['--ingress', 'cloudflared-hostname', '--web-url', 'https://sanchuan.example/vi'],
+    ]) {
+      const r = await install(['--no-systemd', ...args])
+      expect(r.code, args.join(' ')).toBe(1)
+    }
   })
 
   it('--no-systemd writes no units', async () => {

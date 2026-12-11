@@ -1,11 +1,17 @@
 # Self-host overlay (ADR 0049): the whole stack on one machine behind NAT, layered on
 # ../compose.yml. Runbook: docs/engineering/deployment.md, section 11.
 #
-#   COMPOSE_FILE=compose.yml:selfhost/compose.yml   (set in .env by selfhost/install.sh)
+#   COMPOSE_FILE=compose.yml:selfhost/compose.yml
+#   COMPOSE_PROJECT_NAME=scm-prod                    (both set in .env by selfhost/install.sh)
 #
 # Adds PostGIS (db), the web app, a Cloudflare tunnel (the only way in: no host port is opened)
-# and nightly backups; switches Caddy off. Every service has CPU and memory limits because the
-# machine is shared: together at most 4 CPUs and 12 GB (the one-off services included).
+# and nightly backups; switches Caddy off. The tunnel serves both ingress modes (INGRESS in
+# .env, ADR 0050): `workers-vpc`, the edge Workers on workers.dev reaching web:3000 and api:4000
+# through Workers VPC services (no domain, no public hostname on the tunnel), or
+# `cloudflared-hostname`, public hostnames of the tunnel on the site's own domain. No
+# container_name anywhere: other stacks share this Docker host. Every service has CPU and
+# memory limits because the machine is shared: together at most 4 CPUs and 12 GB (the one-off
+# services included).
 #
 #   service        cpus  memory  why
 #   worker         1.25  4608m   Chromium (social sources), OSM extract parsing, LLM batches
@@ -158,6 +164,7 @@ services:
     read_only: true
     cpus: 0.25
     mem_limit: 256m
+    # QUIC (the default `auto` prefers it) is what Workers VPC needs: outbound UDP 7844.
     command: ['tunnel', '--no-autoupdate', 'run']
     # TUNNEL_TOKEN, read by cloudflared itself.
     env_file:

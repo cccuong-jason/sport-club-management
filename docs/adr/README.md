@@ -54,6 +54,7 @@ supersedes the old one and update the old one's status line.
 | 0047 | [Former-ward mapping from the 2025 resolutions, OSM ward outlines for pins](0047-ward-mapping-from-resolutions-and-osm-ward-outlines.md) | Accepted |
 | 0048 | [Source independence by organisation, sources on probation, OSM to directory matching](0048-source-independence-probation-and-matcher-recall.md) | Accepted |
 | 0049 | [Self-host the whole stack on the owner's own machine](0049-self-host-on-the-owners-machine.md) | Accepted |
+| 0050 | [Ingress without a domain: edge Workers through Workers VPC](0050-ingress-without-a-domain-workers-vpc.md) | Accepted |
 
 Template:
 

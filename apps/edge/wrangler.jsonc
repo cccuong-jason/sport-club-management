@@ -1,0 +1,35 @@
+// Edge Workers of the self-hosted stack with INGRESS=workers-vpc (ADR 0050): two Workers from
+// one script, each on <name>.<subdomain>.workers.dev, each bound to one Workers VPC service on
+// the stack's Cloudflare tunnel (web:3000, api:4000). The tunnel has no public hostname.
+//
+// Deploy (owner's Cloudflare login; never from CI):
+//   EDGE_WEB_VPC_SERVICE_ID=<id> EDGE_API_VPC_SERVICE_ID=<id> pnpm --filter @scm/edge run deploy
+// scripts/deploy.ts puts the two ids in place of the placeholders below and runs
+// `wrangler deploy --env web` and `--env api`. The worker names must match EDGE_*_WORKER in
+// deploy/selfhost/install.sh (a test checks it).
+{
+  "name": "scm-edge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "env": {
+    "web": {
+      "name": "scm-web",
+      "workers_dev": true,
+      "preview_urls": false,
+      // Server actions accept 5 MB (apps/web/next.config.mjs); images are at most 2 MB.
+      "vars": { "TARGET": "web", "MAX_BODY_BYTES": "6291456" },
+      "vpc_services": [{ "binding": "ORIGIN", "service_id": "${EDGE_WEB_VPC_SERVICE_ID}" }],
+    },
+    "api": {
+      "name": "scm-api",
+      "workers_dev": true,
+      "preview_urls": false,
+      // JSON only; the API takes no uploads.
+      "vars": { "TARGET": "api", "MAX_BODY_BYTES": "1048576" },
+      "vpc_services": [{ "binding": "ORIGIN", "service_id": "${EDGE_API_VPC_SERVICE_ID}" }],
+    },
+  },
+}

@@ -94,12 +94,15 @@ export function scanComposeVariables(source: string): Set<string> {
 }
 
 /**
- * Names a deploy script reads from the deploy directory's `.env` with `$(dotenv_get NAME)`
- * (ADR 0049). Reads of other files (`dotenv_get NAME tunnel.env`) are not compose settings.
+ * Names a deploy script reads from the deploy directory's `.env` with `$(dotenv_get NAME)`, or
+ * the installer with `$(dotenv_get NAME "$DIR/.env")` (ADR 0049). Reads of other files
+ * (`dotenv_get NAME tunnel.env`, `"$DIR/api.env"`) are not compose settings.
  */
 export function scanDotenvReads(source: string): Set<string> {
   const out = new Set<string>()
-  for (const m of source.matchAll(/\$\(dotenv_get ([A-Z][A-Z0-9_]*)\)/g)) out.add(m[1])
+  for (const m of source.matchAll(/\$\(dotenv_get ([A-Z][A-Z0-9_]*)(?: "\$DIR\/\.env")?\)/g)) {
+    out.add(m[1])
+  }
   return out
 }
 

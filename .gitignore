@@ -46,3 +46,7 @@ deploy/*.env
 
 # self-host env files (selfhost/install.sh writes them outside the repo)
 deploy/selfhost/*.env
+
+# edge Workers: generated at deploy time with the VPC service ids (apps/edge/scripts/deploy.ts)
+apps/edge/wrangler.deploy.jsonc
+apps/edge/.wrangler/

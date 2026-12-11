@@ -42,10 +42,17 @@ export const ENV_SCHEMA_FILES = ['apps/worker/src/env.ts']
 export const COMPOSE_FILES = ['deploy/compose.yml', 'deploy/selfhost/compose.yml']
 
 /** Scripts that read settings from the deploy directory's .env (`$(dotenv_get NAME)`). */
+/**
+ * docker compose's own settings, which the installer writes into `.env` itself. Never in a
+ * template: an empty `COMPOSE_FILE=` line breaks compose (deploy/compose.env.example says so).
+ */
+export const COMPOSE_OWN_SETTINGS: readonly string[] = ['COMPOSE_FILE', 'COMPOSE_PROJECT_NAME']
+
 export const DEPLOY_SCRIPTS = [
   'deploy/deploy.sh',
   'deploy/selfhost/pull-deploy.sh',
   'deploy/selfhost/backup.sh',
+  'deploy/selfhost/install.sh',
 ]
 
 /** Read by code, never set on a deployed service. Each needs a reason. */
