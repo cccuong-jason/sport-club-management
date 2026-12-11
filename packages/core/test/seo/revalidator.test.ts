@@ -81,6 +81,19 @@ describe('httpRevalidator', () => {
     ).not.toThrow()
   })
 
+  test('config: plain http to a compose service name (self-host, ADR 0049), not to an address', () => {
+    expect(() =>
+      httpRevalidator({ url: 'http://web:3000/api/revalidate', secret: SECRET }),
+    ).not.toThrow()
+    for (const url of [
+      'http://10.0.0.5:3000/api/revalidate',
+      'http://web.internal/api/revalidate',
+      'ftp://web/api/revalidate',
+    ]) {
+      expect(() => httpRevalidator({ url, secret: SECRET }), url).toThrow(/https/)
+    }
+  })
+
   test('from env: both values or none', () => {
     expect(revalidatorFromEnv({})).toBeNull()
     expect(revalidatorFromEnv({ SEO_REVALIDATE_URL: URL_ })).toBeNull()
