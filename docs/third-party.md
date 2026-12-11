@@ -105,13 +105,15 @@ copyleft, used unmodified), and one exception:
 | --- | --- | --- |
 | `sentry` 0.50.0 (Sentry CLI) | FSL-1.1-Apache-2.0 | Pulled in by `lighthouse` -> `@sentry/node` -> `@sentry/bundler-plugins`. The Functional Source License allows any use except a competing product, and each release becomes Apache-2.0 after two years. It runs nowhere here: install scripts are off (its binary is never downloaded) and Lighthouse's error reporting stays off. |
 
-## Container base images, `Dockerfile` and `deploy/compose.yml`
+## Container base images, `Dockerfile`, `deploy/compose.yml` and `deploy/selfhost/compose.yml`
 
 | Image | Pin | License | Used for |
 | --- | --- | --- | --- |
 | `node:22.23.5-bookworm-slim` | digest `sha256:be979e55...d6eb` (multi-arch index) | Node.js MIT; Debian packages under their own licences | Every stage of the API, worker and web images |
 | `caddy:2.11.8-alpine` | digest `sha256:003a9780...36f0` | Apache-2.0 | TLS in front of the API on the VPS |
-| `postgis/postgis:17-3.5` | tag (CI only) | PostgreSQL License, GPL-2.0 (PostGIS, run as a separate server, not linked) | CI smoke test and integration jobs |
+| `postgis/postgis:17-3.5` | digest `sha256:01a6a70e...b6f6` in `deploy/selfhost/compose.yml`; tag in CI | PostgreSQL License, GPL-2.0 (PostGIS, run as a separate server, not linked) | Self-host database and its `pg_dump` (ADR 0049); CI smoke test and integration jobs |
+| `cloudflare/cloudflared:2026.11.2` | digest `sha256:55c7e3e8...a3af6` (multi-arch index) | Apache-2.0 | Self-host: outbound tunnel, the only way in (ADR 0049) |
+| `rclone/rclone:1.75.2` | digest `sha256:2687085f...3eb5` (multi-arch index) | MIT | Self-host: copies the nightly dumps to R2 (ADR 0049) |
 
 The worker image also contains the Chromium headless shell that `playwright-core` installs
 (BSD-3-Clause with third-party notices, see playwright-core above) and the Debian libraries it

@@ -33,6 +33,17 @@ export type HttpRevalidatorOptions = {
 
 export const MIN_REVALIDATE_SECRET_LENGTH = 32
 
+/**
+ * Plain http is allowed only where the request never leaves the machine: localhost, and a
+ * single-label host name such as `web`, which is a service on the same compose network
+ * (self-host mode, ADR 0049). Anything with a dot goes over https.
+ */
+function isLocalHost(host: string): boolean {
+  return (
+    host === 'localhost' || host === '127.0.0.1' || /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(host)
+  )
+}
+
 export function httpRevalidator(o: HttpRevalidatorOptions): Revalidator {
   if (o.secret.length < MIN_REVALIDATE_SECRET_LENGTH) {
     throw new Error(
@@ -40,8 +51,8 @@ export function httpRevalidator(o: HttpRevalidatorOptions): Revalidator {
     )
   }
   const url = new URL(o.url)
-  if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
-    throw new Error('SEO_REVALIDATE_URL must be https (or localhost)')
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLocalHost(url.hostname))) {
+    throw new Error('SEO_REVALIDATE_URL must be https (or localhost, or a compose service name)')
   }
   const doFetch = o.fetch ?? fetch
   return {

@@ -4,6 +4,7 @@ import {
   checkEnvDocs,
   parseTemplate,
   scanComposeVariables,
+  scanDotenvReads,
   scanEnvNames,
   SERVICES,
   type EnvDocsProblem,
@@ -12,7 +13,8 @@ import {
   type TemplateProblem,
 } from './env-docs'
 import {
-  COMPOSE_FILE,
+  COMPOSE_FILES,
+  DEPLOY_SCRIPTS,
   ENV_LIBRARY_READS,
   ENV_SCHEMA_FILES,
   ENV_SOURCES,
@@ -58,6 +60,18 @@ function namesIn(root: string, entries: string[]): Set<string> {
   return out
 }
 
+/** Compose-level names: the compose files' interpolations and the deploy scripts' .env reads. */
+export function composeNames(root: string): Set<string> {
+  const out = new Set<string>()
+  for (const f of COMPOSE_FILES) {
+    for (const n of scanComposeVariables(readFileSync(join(root, f), 'utf8'))) out.add(n)
+  }
+  for (const f of DEPLOY_SCRIPTS) {
+    for (const n of scanDotenvReads(readFileSync(join(root, f), 'utf8'))) out.add(n)
+  }
+  return out
+}
+
 export function loadAndCheckEnvDocs(root: string): {
   templateProblems: TemplateProblem[]
   problems: EnvDocsProblem[]
@@ -79,7 +93,7 @@ export function loadAndCheckEnvDocs(root: string): {
   const problems = checkEnvDocs({
     used,
     shared: namesIn(root, ENV_SOURCES.shared),
-    compose: scanComposeVariables(readFileSync(join(root, COMPOSE_FILE), 'utf8')),
+    compose: composeNames(root),
     templates,
     notDeployed: NOT_DEPLOYED,
   })

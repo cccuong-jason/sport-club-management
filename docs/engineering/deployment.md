@@ -1,6 +1,8 @@
 # Deployment
 
-Where each part runs (ADR 0034, ADR 0042):
+Where each part runs (ADR 0034, ADR 0042). Three supported modes: Supabase + VPS + Vercel
+(sections 1-10), or everything on one machine of the owner's behind a Cloudflare tunnel
+(section 11, ADR 0049, the current production plan).
 
 | Part | Runs on | Section |
 | --- | --- | --- |
@@ -8,6 +10,7 @@ Where each part runs (ADR 0034, ADR 0042):
 | API and worker | One VPS with Docker: Caddy (TLS) -> API, worker, images from GHCR | 6-8 |
 | Web | Vercel (production and preview deploys) | 9 |
 | Lab performance gate | GitHub Actions, Lighthouse CI on every PR | 10 |
+| All of the above on the owner's machine | PostGIS, API, worker, web, Cloudflare tunnel, backups; pull-based deploy | 11 |
 
 ## Rules that keep the move cheap
 
@@ -264,6 +267,17 @@ only in the worker image, log rotation, a dry-run crawl on the fixtures, a real 
 worker through the API's ingest into PostGIS, then a rollback and a deploy forward. Image sizes
 and the counts go to the job summary.
 
+The same job builds the `web` image (with the `NEXT_PUBLIC_*` repository variables, section 11)
+and runs `.github/ci/selfhost-smoke.sh`: the real `install.sh` into a temporary directory (twice;
+env files 0600, no secret printed), two deploys through the self-host overlay with PostGIS
+initialised by `db-init.sh` (the `scm` login is checked: not superuser, owns every table,
+extensions in `extensions`), the API and web app over the compose network as the tunnel reaches
+them, no host port and the limits on every container, a real crawl, `backup.sh`, a restore into a
+scratch database with equal counts, and a rollback of api, worker and web. The tunnel is not
+started in CI. Every script under `deploy/` and `.github/ci/` passes shellcheck; the decision
+logic of `pull-deploy.sh`, the backup rotation, the installer and `deploy.sh`'s exit codes are
+unit-tested with fakes (`tooling/ci/test/selfhost-scripts.test.ts`).
+
 ## 8. Environment templates
 
 `deploy/compose.env.example`, `api.env.example`, `worker.env.example` and `vercel.env.example`
@@ -271,7 +285,11 @@ list every variable with a comment and **no values**. `pnpm verify` runs a check
 (`tooling/ci`, `pnpm --filter @scm/ci env-docs`) that fails when code reads a variable no
 template documents, when a template lists one nothing reads, or when a template line has a value.
 A new variable therefore lands in the right template in the same PR. Variables only tests read
-are listed in `tooling/ci/src/env-docs-config.ts` with a reason.
+are listed in `tooling/ci/src/env-docs-config.ts` with a reason. The compose template also covers
+the self-host overlay's interpolations and the `.env` settings the deploy scripts read
+(`$(dotenv_get NAME)`). The self-host mode adds `deploy/selfhost/{db,tunnel,backup}.env.example`
+(checked against the scripts that read them in `deploy-files.test.ts`); its `web.env` is made
+from `vercel.env.example`.
 
 ## 9. Web on Vercel (production and previews)
 
@@ -315,3 +333,267 @@ page against the DESIGN.md budgets and the stored baseline; results are a workfl
   `pnpm --filter @scm/ci lighthouse baseline` (values only go down; `--reset` raises them and
   needs a reason in the PR). The report's proposed baseline is also in the artifact
   (`proposed-baseline.json`).
+
+## 11. Self-host on your own machine (ADR 0049)
+
+Everything runs on one Linux machine behind NAT (today the owner's laptop): PostGIS, the API,
+the worker, the web app, a Cloudflare tunnel (the only way in: no inbound port, no public IP)
+and nightly backups. The machine **pulls** each release; GitHub never reaches it and no
+self-hosted runner exists (the repository is public).
+
+| Piece | Where |
+| --- | --- |
+| Compose | `deploy/compose.yml` + overlay `deploy/selfhost/compose.yml` (`COMPOSE_FILE` in `.env`) |
+| Services | `db` (PostGIS 17), `api`, `worker`, `web`, `cloudflared`; one-offs `migrate`, `backup`, `backup-upload` |
+| Limits | at most 4 CPUs and 12 GB together, worker the largest (table in the overlay header and ADR 0049) |
+| Deploy directory | `~/scm-prod` (outside any git checkout), made by `deploy/selfhost/install.sh` |
+| Timers (`systemd --user`) | `scm-deploy` every 5 min (`selfhost/pull-deploy.sh`), `scm-backup` nightly 03:30 Vietnam time |
+| Images | `ghcr.io/cccuong-jason/sport-club-management-{api,worker,web}:sha-<commit>` |
+
+Requirements: Ubuntu 24.04 (or any systemd Linux), Docker Engine with the compose plugin v2.24
+or newer, `curl`, `jq`, `flock` (all present on Ubuntu 24.04), and a Cloudflare account with the
+site's domain on it.
+
+### 11.1 One-time sudo block (the owner, once)
+
+Exactly these, as the owner (user `team`); nothing else needs root:
+
+```sh
+# Docker without sudo for this user (the docker group is root-equivalent: keep the user private)
+sudo usermod -aG docker team
+# Keep the user's systemd manager (and its timers) running without a login session, also at boot
+sudo loginctl enable-linger team
+# Closing the lid must not suspend the machine, on battery or on power
+sudo mkdir -p /etc/systemd/logind.conf.d
+printf '[Login]\nHandleLidSwitch=ignore\nHandleLidSwitchExternalPower=ignore\n' |
+  sudo tee /etc/systemd/logind.conf.d/scm-no-lid-suspend.conf
+# Never sleep, suspend or hibernate
+sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+```
+
+Then log out and in again (or reboot) so the `docker` group applies; the lid setting takes effect
+at the next reboot. Check: `docker info` works without sudo, `loginctl show-user team -p Linger`
+says `yes`.
+
+### 11.2 Cloudflare: tunnel and host names
+
+The site's domain must use Cloudflare's name servers. Two host names: the site (e.g.
+`sanchuan.vn`) and the API (e.g. `api.sanchuan.vn`).
+
+**Dashboard:** Zero Trust, Networks, Tunnels, Create a tunnel, type Cloudflared, name
+`scm-home`. On "Install connector" copy only the token (the long string after `--token`); do not
+run the install command shown there (the stack runs the connector). Public hostnames:
+
+| Public hostname | Service |
+| --- | --- |
+| `<site>` | `HTTP` `web:3000` |
+| `api.<site>` | `HTTP` `api:4000` |
+
+Cloudflare creates the proxied DNS records itself. Under SSL/TLS, Edge Certificates, turn on
+"Always Use HTTPS".
+
+**API instead** (an API token with Account, Cloudflare Tunnel, Edit and Zone, DNS, Edit):
+
+```sh
+A=<account id>; Z=<zone id>
+read -rsp 'Cloudflare API token: ' T; echo     # typed, not kept in the shell history
+H=(-H "Authorization: Bearer $T" -H 'Content-Type: application/json')
+ID=$(curl -s "${H[@]}" -X POST "https://api.cloudflare.com/client/v4/accounts/$A/cfd_tunnel" \
+  --data '{"name":"scm-home","config_src":"cloudflare"}' | jq -r .result.id)
+curl -s "${H[@]}" -X PUT "https://api.cloudflare.com/client/v4/accounts/$A/cfd_tunnel/$ID/configurations" \
+  --data '{"config":{"ingress":[{"hostname":"<site>","service":"http://web:3000"},{"hostname":"api.<site>","service":"http://api:4000"},{"service":"http_status:404"}]}}'
+for name in '<site>' 'api.<site>'; do
+  curl -s "${H[@]}" -X POST "https://api.cloudflare.com/client/v4/zones/$Z/dns_records" \
+    --data "{\"type\":\"CNAME\",\"name\":\"$name\",\"content\":\"$ID.cfargotunnel.com\",\"proxied\":true}"
+done
+# The connector token, straight into tunnel.env (after 11.4 created it; sed keeps its mode 0600)
+tok=$(curl -s "${H[@]}" "https://api.cloudflare.com/client/v4/accounts/$A/cfd_tunnel/$ID/token" | jq -r .result)
+sed -i "s|^TUNNEL_TOKEN=.*|TUNNEL_TOKEN=$tok|" ~/scm-prod/tunnel.env; unset tok T
+```
+
+`/health` and `/health/jobs` on the API host stay public for an uptime monitor.
+
+### 11.3 R2: buckets and tokens (optional, recommended)
+
+Cloudflare dashboard, R2: note the account id; the S3 endpoint is
+`https://<account id>.r2.cloudflarestorage.com`, region `auto`. Create three buckets and one
+API token per bucket (R2, Manage R2 API Tokens, Object Read & Write, "Apply to specific buckets
+only"):
+
+| Bucket | Holds | Env file and names | Public? |
+| --- | --- | --- | --- |
+| `scm-crawl` | raw crawl documents (ADR 0034) | `worker.env`: `CRAWL_BLOB_STORE=s3`, `CRAWL_S3_ENDPOINT`, `CRAWL_S3_BUCKET`, `CRAWL_S3_ACCESS_KEY_ID`, `CRAWL_S3_SECRET_ACCESS_KEY`, `CRAWL_S3_REGION=auto` | no |
+| `scm-uploads` | club logos and photos | `web.env`: `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_URL` (a custom domain on the bucket, e.g. `https://files.<site>`) | read via its custom domain |
+| `scm-backups` | nightly database dumps | `backup.env`: `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | no |
+
+Left empty, each falls back to local disk: the `worker_data`, `web_uploads` and `backups`
+volumes. Then a lost disk loses that data too.
+
+### 11.4 Install
+
+From a checkout of the repository (any directory; the deploy directory is separate):
+
+```sh
+git pull
+deploy/selfhost/install.sh            # or --dir <path>; idempotent, safe to re-run after a pull
+```
+
+It copies the files listed in `deploy/selfhost/files.txt` into `~/scm-prod`, creates `.env`,
+`db.env`, `api.env`, `worker.env`, `web.env`, `tunnel.env` and `backup.env` (mode 0600) from the
+templates, generates the database passwords, `INTERNAL_SERVICE_TOKEN`, `INTERNAL_OPERATOR_TOKENS`
+(`owner:<token>`), `SMS_WEBHOOK_TOKEN`, `VENUE_CLAIM_CODE_SECRET`, `PHONE_VERIFICATION_SECRET`,
+`SEO_REVALIDATE_SECRET` and `VOTE_ENC_KEY`, sets `DATABASE_URL` (`postgres://scm:...@db:5432/scm`),
+`INGEST_URL` and `SEO_REVALIDATE_URL` to the internal addresses, installs and starts the two
+timers, checks whether the images can be pulled anonymously, and prints what is left. It never
+prints a secret and never overwrites a value that is set.
+
+Fill in with an editor (`nano ~/scm-prod/api.env`):
+
+| File | Name | Needed |
+| --- | --- | --- |
+| `tunnel.env` | `TUNNEL_TOKEN` | yes |
+| `api.env`, `web.env` | `NEXT_PUBLIC_APP_URL` = `https://<site>` | yes |
+| `api.env`, `web.env` | `CLERK_SECRET_KEY` (Clerk production instance) | yes, for sign-in |
+| `api.env` | `CLERK_AUTHORIZED_PARTIES` = `https://<site>` | yes, for sign-in |
+| `worker.env` | `CRAWLER_CONTACT_URL`, `OVERPASS_URL` | recommended |
+| `worker.env` | `ANTHROPIC_API_KEY` (or the `LLM_*` set, ADR 0045) | optional |
+| `worker.env`, `web.env`, `backup.env` | R2 (11.3) | optional |
+| `api.env`, `worker.env` | `VAPID_*`, `ESMS_*`, `SMS_*`, `SENTRY_DSN` | optional |
+
+**GitHub repository variables** (Settings, Secrets and variables, Actions, Variables; public
+values only): `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`,
+`NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`, optionally
+`NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`. Next inlines them
+into the web image at build time, so after setting or changing one, re-run the latest Images
+workflow run on main (Actions, Images, Re-run all jobs). Without them the web app builds in
+fallback mode (sign-in shows a setup notice).
+
+**Clerk:** in the production instance add `https://<site>` as the home URL and allowed origin.
+
+**GHCR access:** the install output lists any image that cannot be pulled anonymously. The API
+and worker packages are public today; a web package pushed for the first time may be private.
+Either make it public on GitHub (the package's settings, an owner decision) or log Docker in
+with a read-only token: GitHub, Settings, Developer settings, Personal access tokens (classic),
+scope `read:packages` only, then `docker login ghcr.io -u <github user>` and paste the token
+(stored in `~/.docker/config.json`).
+
+### 11.5 First deploy
+
+The timer deploys by itself once the files are complete (it backs off up to an hour while they
+are not). To deploy now:
+
+```sh
+~/scm-prod/selfhost/pull-deploy.sh --force      # the newest main commit whose Images run passed
+```
+
+It downloads the deploy files at that commit and runs `./deploy.sh sha-<commit>`: pull, the
+database's first start (`selfhost/db-init.sh` creates the `scm` login, its database and the
+`extensions` schema), migrations once, then api, worker, web and the tunnel, with the health
+gate and automatic rollback of section 6. Check `https://api.<site>/health`, `https://<site>`.
+
+**Staff grant** (ops portal, ADR 0044): sign in on the site once, then
+
+```sh
+cd ~/scm-prod && export SCM_IMAGE_TAG=$(tail -n 1 .deploy/history)
+docker compose run --rm worker staff grant --email <you> --role admin
+```
+
+### 11.6 Operations
+
+Run in `~/scm-prod`. Ad-hoc `docker compose` commands need the deployed tag:
+`export SCM_IMAGE_TAG=$(tail -n 1 .deploy/history)`.
+
+| Task | Command |
+| --- | --- |
+| Status and tags | `./deploy.sh --status` |
+| Deploy log, backup log | `journalctl --user -u scm-deploy -n 50`, `journalctl --user -u scm-backup -n 50` |
+| Timers | `systemctl --user list-timers 'scm-*'` |
+| What would deploy now | `selfhost/pull-deploy.sh --dry-run` |
+| Pause or resume auto-deploy | `systemctl --user stop scm-deploy.timer` / `systemctl --user start scm-deploy.timer` |
+| Container logs (5 x 20 MB each) | `docker compose logs -f --tail 100 api worker web cloudflared` |
+| SQL shell | `docker compose exec db psql -U postgres -d scm` |
+| Database check, one crawl, Chromium | `docker compose run --rm worker db-check` (and `crawl ...`, `browser-check`, section 6) |
+| Resource use | `docker stats --no-stream` |
+| Disk use of volumes | `docker system df -v` |
+
+**Rollback:** `./deploy.sh --rollback` (previous tag, no migrations, section 6). The timer does
+not undo it: a commit that was rolled back (by hand or by a failed health check) is not deployed
+again until a newer commit lands or `selfhost/pull-deploy.sh --force`. A deploy that was
+interrupted (power loss) is retried.
+
+**Pull-deploy rules:** only a push to main whose Images workflow succeeded (both compose smoke
+tests passed and the images were pushed); conditional requests to GitHub's public API, no token;
+back-off from 5 minutes to 1 hour on API, download or pull errors and on missing configuration;
+state in `.deploy/pull-*`.
+
+**Extra mounts** (social sources' browser profile, ADR 0033): put the override in a file such as
+`local.yml` and append it to `COMPOSE_FILE` in `.env` (`compose.yml:selfhost/compose.yml:local.yml`);
+a `compose.override.yml` is not read when `COMPOSE_FILE` is set.
+
+### 11.7 Backups and restore
+
+`scm-backup` runs `selfhost/backup.sh` nightly at 03:30 (a missed night runs at the next boot):
+`pg_dump -Fc` as the superuser, checked with `pg_restore --list`, kept as 7 daily and 4 weekly
+dumps in the `backups` volume, then copied to the R2 backup bucket when `backup.env` names one
+(remote dumps older than 8 days for daily and 36 days for weekly are pruned, only after a copy
+that succeeded). By hand:
+
+```sh
+cd ~/scm-prod
+selfhost/backup.sh                    # dump now (and copy)
+selfhost/backup.sh list               # daily/scm-<UTC stamp>.dump, weekly/...
+selfhost/backup.sh restore daily/scm-20261211T203000Z.dump scm_restored   # into a NEW database
+selfhost/backup.sh verify scm_restored   # counts; compare with: selfhost/backup.sh verify scm
+```
+
+A restore never touches the live database. To switch to the restored one (downtime of a minute):
+
+```sh
+export SCM_IMAGE_TAG=$(tail -n 1 .deploy/history)
+docker compose stop cloudflared web worker api
+docker compose exec db psql -U postgres -d postgres \
+  -c 'ALTER DATABASE scm RENAME TO scm_before_restore' -c 'ALTER DATABASE scm_restored RENAME TO scm'
+./deploy.sh "$SCM_IMAGE_TAG"          # migrations (a no-op or the missing ones), health gate
+```
+
+Drop `scm_before_restore` once the site looks right. **From R2 after losing the machine:**
+install on the new machine (11.4, keep the old `db.env` if you have it), download a dump from the
+backup bucket (dashboard or `rclone`), then restore it through a bind mount named like a dump:
+
+```sh
+docker compose run --rm -v "$PWD/scm.dump:/backups/daily/scm-20261211T203000Z.dump:ro" \
+  backup restore daily/scm-20261211T203000Z.dump scm_restored
+```
+
+and switch as above. CI restores a fresh dump into a scratch database and compares the counts on
+every pull request (`.github/ci/selfhost-smoke.sh`).
+
+### 11.8 Reboot, power loss and laptop caveats
+
+- **Reboot:** Docker starts at boot and brings back every container (`restart: unless-stopped`);
+  lingering starts the user manager and both timers without a login. The site is back within a
+  minute or two of boot.
+- **Power loss:** Postgres recovers from its WAL. A deploy cut off halfway is retried by the
+  next timer run (the history only records finished deploys; migrations are idempotent). Only
+  the data since the last off-site dump is at risk if the disk itself is lost.
+- **Lid and sleep:** the sudo block stops lid-close suspend and masks every sleep target. The
+  screen may still turn off; that is fine.
+- **Wi-Fi:** the tunnel reconnects by itself after a drop; meanwhile Cloudflare shows an error
+  page. A cable is better when possible.
+- **Battery:** keep it on power. If the BIOS offers a charge limit (Dell: "Primarily AC use"),
+  use it: a battery held at 100 % ages fast.
+- **Shared machine:** the limits cap the stack at 4 CPUs and 12 GB. `docker stats` shows use.
+- **Residential IP:** the crawler's requests leave from this home IP (ADR 0049, consequences).
+
+### 11.9 Moving to a VPS or Supabase later
+
+- **Database:** publish the db on the host for the duration of the move (a `local.yml` with
+  `services.db.ports: ['127.0.0.1:5432:5432']` appended to `COMPOSE_FILE`), install the
+  PostgreSQL 17 client tools, then `pnpm db:export` from this database and `pnpm db:import` into
+  the target (section 5; `EXPORT_DATABASE_URL=postgres://scm:<SCM_DB_APP_PASSWORD>@127.0.0.1:5432/scm`).
+  A nightly dump restored with `pg_restore` works for another self-managed PostGIS too.
+- **Supabase:** sections 1-2, then point `DATABASE_URL` in `api.env`, `worker.env` and `web.env`
+  at it (transaction pooler for api and web, session pooler for the worker).
+- **VPS:** section 6 with the same images; or copy `~/scm-prod` (and the volumes) to the VPS and
+  run the self-host overlay there unchanged.
+- **Raw crawl documents** in R2 stay where they are; keys are content hashes (ADR 0034).

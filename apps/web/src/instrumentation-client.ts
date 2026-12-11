@@ -15,7 +15,7 @@ if (sentryDsn) {
 if (posthogKey) {
   void import('posthog-js').then(({ default: posthog }) =>
     posthog.init(posthogKey, {
-      api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST ?? 'https://eu.i.posthog.com',
+      api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',
       person_profiles: 'identified_only',
       capture_pageview: 'history_change',
     }),

@@ -1,0 +1,12 @@
+# Files of the self-hosted deploy directory (ADR 0049): <repo path> <path there> <mode>.
+# selfhost/install.sh copies them from a checkout; selfhost/pull-deploy.sh downloads them at the
+# commit it deploys, so compose and script changes on main arrive with the images they belong to.
+deploy/compose.yml compose.yml 644
+deploy/deploy.sh deploy.sh 755
+deploy/selfhost/files.txt selfhost/files.txt 644
+deploy/selfhost/compose.yml selfhost/compose.yml 644
+deploy/selfhost/db-init.sh selfhost/db-init.sh 755
+deploy/selfhost/pg-backup.sh selfhost/pg-backup.sh 755
+deploy/selfhost/backup-upload.sh selfhost/backup-upload.sh 755
+deploy/selfhost/backup.sh selfhost/backup.sh 755
+deploy/selfhost/pull-deploy.sh selfhost/pull-deploy.sh 755

@@ -2,7 +2,7 @@
 # Images for the monorepo (ADR 0042). Build from the repo root:
 #   docker build --target api    -t scm-api .
 #   docker build --target worker -t scm-worker .     (also runs migrations: `migrate`)
-#   docker build --target web    -t scm-web .        (local compose only; production web is Vercel)
+#   docker build --target web    -t scm-web .        (self-host mode, ADR 0049; also local compose)
 # Bases are pinned by digest; bump the tag and digest together (docs/third-party.md).
 
 ARG NODE_IMAGE=node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
@@ -67,8 +67,17 @@ WORKDIR /repo/apps/worker
 ENTRYPOINT ["/usr/local/bin/scm-worker"]
 CMD ["worker"]
 
-# ---- Web (local compose only) ---------------------------------------------------------------
+# ---- Web (self-host mode, ADR 0049; local compose) -------------------------------------------
 FROM fetch AS web-build
+# Next inlines NEXT_PUBLIC_* into the bundles at build time, so they are build arguments: public
+# values only (CI passes GitHub repository variables, never secrets). Empty: fallback mode.
+ARG NEXT_PUBLIC_APP_URL=
+ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+ARG NEXT_PUBLIC_CLERK_SIGN_IN_URL=
+ARG NEXT_PUBLIC_CLERK_SIGN_UP_URL=
+ARG NEXT_PUBLIC_POSTHOG_HOST=
+ARG NEXT_PUBLIC_POSTHOG_KEY=
+ARG NEXT_PUBLIC_SENTRY_DSN=
 COPY . .
 RUN pnpm install --frozen-lockfile --offline --filter '@scm/web...' \
  && pnpm --filter @scm/web build
@@ -82,6 +91,8 @@ WORKDIR /app
 COPY --from=web-build --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=web-build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=web-build --chown=node:node /repo/apps/web/public ./apps/web/public
+# Local-disk uploads (no R2): the storage adapter's default directory, a volume in self-host.
+RUN install -d -o node -g node /app/.data/uploads
 USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]

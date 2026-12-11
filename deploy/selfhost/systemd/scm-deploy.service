@@ -1,0 +1,11 @@
+# Installed by selfhost/install.sh into ~/.config/systemd/user (ADR 0049). @SCM_DIR@ is the
+# deploy directory. Output goes to the journal: journalctl --user -u scm-deploy
+[Unit]
+Description=Self-hosted stack: deploy the newest good commit of main (pull-based)
+
+[Service]
+Type=oneshot
+WorkingDirectory=@SCM_DIR@
+ExecStart=@SCM_DIR@/selfhost/pull-deploy.sh
+TimeoutStartSec=30min
+Nice=5

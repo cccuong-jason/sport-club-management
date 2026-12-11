@@ -47,7 +47,7 @@ export function snapshotBytesFromEnv(
 ): SnapshotBytes | null {
   if (!env.CRAWL_BLOB_STORE?.trim() && !env.CRAWL_STORAGE_DIR?.trim()) return null
   try {
-    const choice = blobStoreChoice(env, env.CRAWL_STORAGE_DIR ?? '')
+    const choice = blobStoreChoice(env, env.CRAWL_STORAGE_DIR || '')
     if (choice.kind === 'postgres') return pgSnapshotBytes(db)
     if (choice.kind === 'fs' && !choice.dir) return null
     return contentStoreFor(choice)

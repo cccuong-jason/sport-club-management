@@ -1,0 +1,12 @@
+# Installed by selfhost/install.sh (ADR 0049). Persistent: a run missed while the machine was
+# off happens at the next boot.
+[Unit]
+Description=Self-hosted stack: nightly database dump at 03:30 Vietnam time
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Ho_Chi_Minh
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
