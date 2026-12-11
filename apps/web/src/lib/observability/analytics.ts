@@ -5,11 +5,11 @@ let client: PostHog | null | undefined
 
 async function getClient(): Promise<PostHog | null> {
   if (client !== undefined) return client
-  const key = process.env.POSTHOG_KEY ?? process.env.NEXT_PUBLIC_POSTHOG_KEY
+  const key = process.env.POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_KEY
   if (!key) return (client = null)
   const { PostHog } = await import('posthog-node')
   client = new PostHog(key, {
-    host: process.env.NEXT_PUBLIC_POSTHOG_HOST ?? 'https://eu.i.posthog.com',
+    host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',
     flushAt: 1,
   })
   return client

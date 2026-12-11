@@ -22,7 +22,7 @@ import { openSingleConnection } from '../src/db/postgres'
 const { values } = parseArgs({
   options: { from: { type: 'string' }, 'verify-only': { type: 'boolean', default: false } },
 })
-const url = process.env.IMPORT_DATABASE_URL ?? process.env.DATABASE_URL
+const url = process.env.IMPORT_DATABASE_URL || process.env.DATABASE_URL
 if (!url || url.startsWith('pglite:') || !values.from) {
   console.error('db:import: set IMPORT_DATABASE_URL (or DATABASE_URL) and pass --from <dir>')
   process.exit(1)

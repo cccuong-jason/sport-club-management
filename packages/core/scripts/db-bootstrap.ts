@@ -28,7 +28,7 @@ if (args.print) {
   process.exit(0)
 }
 
-const url = process.env.DATABASE_MIGRATION_URL ?? process.env.DATABASE_URL
+const url = process.env.DATABASE_MIGRATION_URL || process.env.DATABASE_URL
 if (!url || url.startsWith('pglite:')) {
   console.error('db:bootstrap: set DATABASE_MIGRATION_URL or DATABASE_URL to a postgres:// URL')
   process.exit(1)

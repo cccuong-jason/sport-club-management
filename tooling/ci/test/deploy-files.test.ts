@@ -429,3 +429,12 @@ describe('web image build (ADR 0049)', () => {
     expect(images).toContain("if: steps.secrets.outputs.enabled == 'true'")
   })
 })
+
+describe('env files made from the templates (empty NAME= lines)', () => {
+  it('the deploy-time scripts treat an empty URL as unset, not as the value', () => {
+    for (const f of ['migrate', 'db-bootstrap', 'db-check', 'db-export', 'db-import', 'staff']) {
+      const src = read(`packages/core/scripts/${f}.ts`)
+      expect(src, f).not.toMatch(/process\.env\.\w+ \?\? process\.env\./)
+    }
+  })
+})

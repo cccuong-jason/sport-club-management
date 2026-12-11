@@ -102,8 +102,8 @@ if (db) {
   )
 }
 
-const port = Number(process.env.PORT ?? 4000)
-const hostname = process.env.HOST ?? '127.0.0.1'
+const port = Number(process.env.PORT || 4000)
+const hostname = process.env.HOST || '127.0.0.1'
 
 serve(
   {

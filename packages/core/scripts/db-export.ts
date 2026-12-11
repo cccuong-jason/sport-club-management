@@ -16,7 +16,7 @@ import { openSingleConnection } from '../src/db/postgres'
 const { values } = parseArgs({
   options: { out: { type: 'string' }, 'with-queue': { type: 'boolean', default: false } },
 })
-const url = process.env.EXPORT_DATABASE_URL ?? process.env.DATABASE_URL
+const url = process.env.EXPORT_DATABASE_URL || process.env.DATABASE_URL
 if (!url || url.startsWith('pglite:') || !values.out) {
   console.error('db:export: set EXPORT_DATABASE_URL (or DATABASE_URL) and pass --out <dir>')
   process.exit(1)
