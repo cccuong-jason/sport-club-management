@@ -344,6 +344,18 @@ if ! command -v docker >/dev/null 2>&1; then
   warnings+=("docker is not installed")
 elif ! docker info >/dev/null 2>&1; then
   warnings+=("this user cannot reach Docker: run the one-time sudo block, then log in again")
+elif [ -z "$(dotenv_get SCM_NO_NEW_PRIVILEGES "$DIR/.env")" ] && [ "$OFFLINE" = 0 ]; then
+  # Some kernels refuse every exec under no-new-privileges. Probe once with the db image (the
+  # first deploy pulls it anyway); a value already in .env is kept.
+  probe_image="$(sed -n 's/^ *image: \(postgis\/postgis:[^ ]*\)$/\1/p' "$DIR/selfhost/compose.yml" | head -n 1)"
+  if [ -n "$probe_image" ] && docker pull -q "$probe_image" >/dev/null 2>&1; then
+    if docker run --rm --security-opt no-new-privileges:true --entrypoint /bin/sh "$probe_image" -c true >/dev/null 2>&1; then
+      set_key "$DIR/.env" SCM_NO_NEW_PRIVILEGES true
+    elif docker run --rm --entrypoint /bin/sh "$probe_image" -c true >/dev/null 2>&1; then
+      set_key "$DIR/.env" SCM_NO_NEW_PRIVILEGES false
+      warnings+=("this kernel refuses exec under no-new-privileges: SCM_NO_NEW_PRIVILEGES=false in .env (capabilities stay dropped)")
+    fi
+  fi
 fi
 if command -v loginctl >/dev/null 2>&1 &&
   [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null || true)" != yes ]; then

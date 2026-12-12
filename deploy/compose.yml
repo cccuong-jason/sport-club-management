@@ -18,7 +18,9 @@ x-logging: &logging # Rotated JSON logs: at most 5 x 20 MB per container.
 
 x-hardening: &hardening
   security_opt:
-    - no-new-privileges:true
+    # SCM_NO_NEW_PRIVILEGES in .env: true unless the kernel refuses every exec under it (see
+    # compose.env.example); capabilities stay dropped either way.
+    - no-new-privileges:${SCM_NO_NEW_PRIVILEGES:-true}
   cap_drop:
     - ALL
 

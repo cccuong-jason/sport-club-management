@@ -33,7 +33,8 @@ x-logging: &logging # Rotated JSON logs: at most 5 x 20 MB per container.
 
 x-hardening: &hardening
   security_opt:
-    - no-new-privileges:true
+    # Same switch as ../compose.yml (SCM_NO_NEW_PRIVILEGES; install.sh probes it).
+    - no-new-privileges:${SCM_NO_NEW_PRIVILEGES:-true}
   cap_drop:
     - ALL
 
