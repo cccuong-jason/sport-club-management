@@ -586,12 +586,23 @@ Run in `~/scm-prod`. Ad-hoc `docker compose` commands need the deployed tag:
 **Rollback:** `./deploy.sh --rollback` (previous tag, no migrations, section 6). The timer does
 not undo it: a commit that was rolled back (by hand or by a failed health check) is not deployed
 again until a newer commit lands or `selfhost/pull-deploy.sh --force`. A deploy that was
-interrupted (power loss) is retried.
+interrupted (power loss) is retried. When `deploy.sh` fails, `pull-deploy.sh` also puts back the
+deploy files it had replaced (and removes the ones it added). After a rollback (exit 1) it then
+starts the previous tag again with those files (`docker compose up`, no migrations, startup check
+off), so the running containers match the files on disk.
+`selfhost/pull-deploy.sh --force` deploys the newest good commit even when it already runs: it
+downloads its deploy files again and runs `deploy.sh`, the way back from damaged deploy files.
 
 **Pull-deploy rules:** only a push to main whose Images workflow succeeded (both compose smoke
-tests passed and the images were pushed); conditional requests to GitHub's public API, no token;
-back-off from 5 minutes to 1 hour on API, download or pull errors and on missing configuration;
-state in `.deploy/pull-*`.
+tests passed and the images were pushed). While the Images run of the newest push is queued or in
+progress, a re-run included, it waits instead of taking an older commit. It never deploys a commit
+older than the deployed one (last line of `.deploy/history`): GitHub's compare API
+(`compare/<deployed>...<candidate>`) must answer `ahead`; `behind` and `identical` are skipped,
+`diverged` (a force-push on main) or a deployed commit GitHub does not know is deployed only with
+`--force`. A skip is logged once per pair of commits (always with `--dry-run`); to go back to an
+older commit, use `./deploy.sh --rollback` or `./deploy.sh sha-<commit>`. Conditional requests to
+GitHub's public API and a cached comparison, no token; back-off from 5 minutes to 1 hour on API,
+download or pull errors and on missing configuration; state in `.deploy/pull-*`.
 
 **Extra mounts** (social sources' browser profile, ADR 0033): put the override in a file such as
 `local.yml` and append it to `COMPOSE_FILE` in `.env` (`compose.yml:selfhost/compose.yml:local.yml`);
