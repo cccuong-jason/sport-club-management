@@ -7,7 +7,8 @@
 # deployed commit (last line of .deploy/history): GitHub's compare API must call it "ahead";
 # "behind" and "identical" skip, "diverged" (a force-push) needs --force. Then it downloads the
 # deploy files at that commit (selfhost/files.txt) and runs ./deploy.sh sha-<commit>. When
-# deploy.sh fails (and rolls back), the previous deploy files are put back.
+# deploy.sh fails (and rolls back), the previous deploy files are put back, and after a rollback
+# the previous tag is started again with them (docker compose up), so containers match files.
 #
 #   selfhost/pull-deploy.sh            check once; deploy when there is something new
 #   selfhost/pull-deploy.sh --dry-run  print the decision, change nothing
@@ -223,6 +224,29 @@ restore_files() {
   log "put the previous deploy files back"
 }
 
+# After a failed deploy: deploy.sh rolled back to tag $1 with the new deploy files. Starts it
+# again with the restored ones, so the running containers match the files on disk. No
+# migrations, and the startup check is off as in deploy.sh's rollback (the newer migrations ran).
+restart_previous() {
+  local tag="$1" services list
+  services="${SCM_SERVICES:-$(dotenv_get SCM_SERVICES)}"
+  services="${services:-api worker caddy}"
+  read -r -a list <<<"$services"
+  exec 9>"$STATE_DIR/deploy.lock"
+  if ! flock -n 9; then
+    log "error: another deploy is running; $tag was not started again with the restored files"
+    exec 9>&-
+    return 0
+  fi
+  log "starting $tag again with the restored deploy files"
+  if SCM_IMAGE_TAG="$tag" SCM_DB_STARTUP_CHECK=false docker compose up -d --remove-orphans "${list[@]}"; then
+    log "$tag runs with the restored deploy files"
+  else
+    log "error: docker compose up of $tag with the restored deploy files failed; investigate now"
+  fi
+  exec 9>&-
+}
+
 # Downloads the deploy files at commit $1 and replaces the local copies (each atomically),
 # keeping copies of the ones it replaces for restore_files.
 sync_files() {
@@ -350,6 +374,10 @@ case "$rc" in
   *)
     echo "$sha" >"$ATTEMPTED_FILE"
     log "deploy of $tag failed (exit $rc) and was rolled back; not retried until a newer commit or --force"
+    # deploy.sh rolled back to the previous tag (it is still the last line of the history).
+    if [ -n "$current" ] && [ "$current" != "$tag" ] && [ -s "$PREV_LIST" ]; then
+      restart_previous "$current"
+    fi
     exit 1
     ;;
 esac

@@ -587,7 +587,9 @@ Run in `~/scm-prod`. Ad-hoc `docker compose` commands need the deployed tag:
 not undo it: a commit that was rolled back (by hand or by a failed health check) is not deployed
 again until a newer commit lands or `selfhost/pull-deploy.sh --force`. A deploy that was
 interrupted (power loss) is retried. When `deploy.sh` fails, `pull-deploy.sh` also puts back the
-deploy files it had replaced (and removes the ones it added), so the directory matches what runs.
+deploy files it had replaced (and removes the ones it added). After a rollback (exit 1) it then
+starts the previous tag again with those files (`docker compose up`, no migrations, startup check
+off), so the running containers match the files on disk.
 `selfhost/pull-deploy.sh --force` deploys the newest good commit even when it already runs: it
 downloads its deploy files again and runs `deploy.sh`, the way back from damaged deploy files.
 

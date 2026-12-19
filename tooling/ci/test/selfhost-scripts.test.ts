@@ -158,6 +158,17 @@ describe('selfhost/pull-deploy.sh', { timeout: 30_000 }, () => {
       ].join('\n'),
     )
     chmodSync(join(dir, 'fake-deploy.sh'), 0o755)
+    // Stands in for docker: records the tag, the startup check, the arguments and the compose
+    // file it saw (pull-deploy.sh runs it in the deploy directory).
+    stub(
+      join(dir, 'bin'),
+      'docker',
+      [
+        'echo "$SCM_IMAGE_TAG $SCM_DB_STARTUP_CHECK $*" >> docker-calls',
+        'cp compose.yml docker-saw.yml',
+        'exit "$(cat docker-rc 2>/dev/null || echo 0)"',
+      ].join('\n'),
+    )
     gh.requests = []
     gh.rawStatus = 200
     gh.rawOverride.clear()
@@ -169,12 +180,17 @@ describe('selfhost/pull-deploy.sh', { timeout: 30_000 }, () => {
   const pull = (args: string[] = [], env: Record<string, string> = {}) =>
     run('bash', [join(dir, 'selfhost/pull-deploy.sh'), ...args], {
       env: baseEnv({
+        PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
         GITHUB_API_URL: gh.base,
         GITHUB_RAW_URL: `${gh.base}/raw`,
         SCM_DEPLOY_CMD: join(dir, 'fake-deploy.sh'),
         ...env,
       }),
     })
+  const dockerCalls = () =>
+    existsSync(join(dir, 'docker-calls'))
+      ? readFileSync(join(dir, 'docker-calls'), 'utf8').trim().split('\n')
+      : []
   const deployCalls = () =>
     existsSync(join(dir, 'deploy-calls'))
       ? readFileSync(join(dir, 'deploy-calls'), 'utf8').trim().split('\n')
@@ -344,6 +360,55 @@ describe('selfhost/pull-deploy.sh', { timeout: 30_000 }, () => {
     expect((statSync(join(dir, 'deploy.sh')).mode & 0o777).toString(8)).toBe('755')
     expect(existsSync(join(dir, 'extra.yml'))).toBe(false)
     expect(readdirSync(dir).filter((f) => f.endsWith('.new'))).toEqual([])
+    if (rc === 1) {
+      // deploy.sh rolled back to A with the new files: A starts again with the restored ones.
+      expect(dockerCalls()).toEqual([
+        `sha-${SHA_A} false compose up -d --remove-orphans api worker caddy`,
+      ])
+      expect(readFileSync(join(dir, 'docker-saw.yml'), 'utf8')).toBe(original)
+    } else {
+      // Exit 2, 3 or 4: deploy.sh started nothing, so nothing is started again.
+      expect(dockerCalls()).toEqual([])
+    }
+  })
+
+  it('starts the previous tag again with the services of .env, under the deploy lock', async () => {
+    writeFileSync(
+      join(dir, '.env'),
+      'SCM_GITHUB_REPO=o/r\nSCM_SERVICES="db api worker web cloudflared"\n',
+    )
+    await pull()
+    gh.runs = { status: 200, body: runsBody(SHA_B), headers: { etag: '"e2"' } }
+    writeFileSync(join(dir, 'deploy-rc'), '1')
+    writeFileSync(join(dir, 'docker-rc'), '1')
+    const r = await pull()
+    expect(r.code).toBe(1)
+    expect(dockerCalls()).toEqual([
+      `sha-${SHA_A} false compose up -d --remove-orphans db api worker web cloudflared`,
+    ])
+    expect(r.stderr).toContain('investigate now')
+
+    // While another deploy holds deploy.sh's lock, nothing is started; the log says so.
+    rmSync(join(dir, 'docker-calls'))
+    rmSync(join(dir, '.deploy/pull-attempted'))
+    const holder = spawn('flock', [join(dir, '.deploy/deploy.lock'), 'sleep', '3'])
+    await new Promise((res) => setTimeout(res, 300))
+    const locked = await pull()
+    holder.kill()
+    expect(locked.code).toBe(1)
+    expect(locked.stderr).toContain('another deploy is running')
+    expect(dockerCalls()).toEqual([])
+  })
+
+  it('starts nothing again when there was no previous tag or the same one failed', async () => {
+    writeFileSync(join(dir, 'deploy-rc'), '1')
+    expect((await pull()).code).toBe(1)
+    writeFileSync(join(dir, 'deploy-rc'), '0')
+    await pull(['--force'])
+    writeFileSync(join(dir, 'deploy-rc'), '1')
+    expect((await pull(['--force'])).code).toBe(1)
+    expect(deployCalls()).toEqual([`sha-${SHA_A}`, `sha-${SHA_A}`, `sha-${SHA_A}`])
+    expect(dockerCalls()).toEqual([])
   })
 
   it('tries again a commit whose deploy was interrupted (power loss, kill)', async () => {
