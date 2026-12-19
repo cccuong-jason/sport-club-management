@@ -122,6 +122,10 @@ export const WorkerEnv = z.object({
   LLM_JUDGE_DAILY_TOKENS: boundedInt(400_000, 50_000_000),
   LLM_JUDGE_DAILY_COST_MICROS: boundedInt(500_000, 100_000_000),
   LLM_JUDGE_MAX_VENUES_PER_RUN: boundedInt(200, 5000),
+  /** Least ms between two judge calls (0: none; 3500 for OpenRouter's free tier). */
+  LLM_MIN_CALL_INTERVAL_MS: wholeInt(0),
+  /** Rate-limit answers in a row before the judge waits once or stops (rate_limited). */
+  LLM_MAX_CONSECUTIVE_RATE_LIMITS: boundedInt(3, 50),
   GOOGLE_PLACES_API_KEY: optionalString,
   INGEST_URL: optionalUrl,
   INTERNAL_SERVICE_TOKEN: optionalString,
@@ -410,6 +414,8 @@ export function describeConfig(e: WorkerEnv) {
           : Boolean(e.LLM_BASE_URL && e.LLM_API_KEY && e.LLM_MODEL),
       dailyTokens: e.LLM_JUDGE_DAILY_TOKENS,
       dailyCostMicros: e.LLM_JUDGE_DAILY_COST_MICROS,
+      minCallIntervalMs: e.LLM_MIN_CALL_INTERVAL_MS,
+      maxConsecutiveRateLimits: e.LLM_MAX_CONSECUTIVE_RATE_LIMITS,
     },
     venueInquiries: e.VENUE_INQUIRIES,
     ingest: Boolean(e.INGEST_URL),

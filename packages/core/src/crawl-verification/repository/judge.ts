@@ -36,6 +36,7 @@ import {
   type JudgeRequest,
   type JudgeSnapshot,
   type JudgeSnapshotMeta,
+  type JudgeValidation,
   type LlmJudgeConfig,
 } from '../domain'
 
@@ -86,11 +87,16 @@ export type JudgeRunStatus = 'succeeded' | 'stopped' | 'failed' | 'not_configure
 export type JudgeRunResult = {
   runId: string
   status: JudgeRunStatus
+  /** budget_tokens, budget_cost, rate_limited, lease_lost; null when the run did all its work. */
   stopReason: string | null
   errorCode: string | null
   venuesConsidered: number
   judged: number
   calls: number
+  /** Calls the provider answered with a rate limit (429); each was retried or ended the run. */
+  rateLimited: number
+  /** Time spent waiting between calls (pacing and Retry-After), in ms. */
+  waitedMs: number
   cacheHits: number
   accepted: number
   rejected: number
@@ -105,12 +111,57 @@ const JUDGED: readonly FieldVerdictKind[] = ['conflicting', 'stale']
 
 type VenueWork = { venueId: string }
 
-/** Venues to judge, most urgent first: conflicts, then stale facts, then single sources. */
-async function selectVenues(tx: Tx, cfg: LlmJudgeConfig): Promise<VenueWork[]> {
+/** `urgent` (the job's order) or `top` (the venues with the most evidence first). */
+export type JudgeSelection = 'urgent' | 'top'
+
+/**
+ * Venues to judge, among those with a conflicting or stale fact or a single-source existence.
+ *
+ * `urgent` (the job): a venue with no stored snapshot behind its observations goes last (the
+ * judge reads snapshot text only; it would be skipped `no_snapshot`). Then conflicts, then
+ * stale facts, then single sources; never judged before judged long ago; and among equals the
+ * venues with the most evidence: named before unnamed (an unnamed OSM pitch's text is a few
+ * tags), more snapshots, more source families.
+ *
+ * `top` (an operator proving a model on the best-documented venues): only venues with a
+ * snapshot, most source families first, then most snapshots, named before unnamed.
+ *
+ * With `areaIds`, only venues placed in one of those provinces or cities (crawl coverage or
+ * SEO placement).
+ */
+export async function selectVenuesToJudge(
+  tx: Tx,
+  cfg: LlmJudgeConfig,
+  opts: { areaIds?: readonly string[]; selection?: JudgeSelection } = {},
+): Promise<VenueWork[]> {
   const fields = sql.join(
     cfg.fields.map((f) => sql`${f}`),
     sql`, `,
   )
+  const areas = opts.areaIds?.length
+    ? sql.join(
+        opts.areaIds.map((a) => sql`${a}`),
+        sql`, `,
+      )
+    : null
+  const area = areas
+    ? sql`and (
+        exists (select 1 from venue_coverage vc
+                where vc.venue_id = w.venue_id and vc.province_id in (${areas}))
+        or exists (select 1 from venue_pages vp
+                   where vp.venue_id = w.venue_id and vp.province_id in (${areas})))`
+    : sql``
+  const top = opts.selection === 'top'
+  const order = top
+    ? sql`coalesce(e.families, 0) desc, coalesce(e.snapshots, 0) desc,
+             (v.display_name <> '') desc, w.venue_id`
+    : sql`(coalesce(e.snapshots, 0) > 0) desc,
+             w.prio,
+             j.last_judged asc nulls first,
+             (v.display_name <> '') desc,
+             coalesce(e.snapshots, 0) desc,
+             coalesce(e.families, 0) desc,
+             w.venue_id`
   const rows = await tx.execute(sql`
     select w.venue_id as "venueId"
     from (
@@ -126,11 +177,23 @@ async function selectVenues(tx: Tx, cfg: LlmJudgeConfig): Promise<VenueWork[]> {
          or (vfv.field = 'existence' and vfv.verdict = 'single_source')
       group by vfv.venue_id
     ) w
+    join venues v on v.id = w.venue_id
+    left join (
+      -- One pass over the observations; a merged member's evidence counts for its venue.
+      select coalesce(ov.merged_into_id, ov.id) as venue_id,
+             count(distinct o.evidence_key) as snapshots,
+             count(distinct o.source_family) as families
+      from observations o
+      join venues ov on ov.id = o.venue_id
+      where o.source <> 'llm_assessment'
+      group by 1
+    ) e on e.venue_id = w.venue_id
     left join (
       select venue_id, max(created_at) as last_judged
       from llm_judge_verdicts group by venue_id
     ) j on j.venue_id = w.venue_id
-    order by w.prio, j.last_judged asc nulls first, w.venue_id
+    where true ${area} ${top ? sql`and coalesce(e.snapshots, 0) > 0` : sql``}
+    order by ${order}
     limit ${cfg.maxVenuesPerRun}
   `)
   return rowsOf<VenueWork>(rows)
@@ -377,10 +440,21 @@ export async function settleBudget(
 const errorCode = (e: unknown) =>
   e && typeof e === 'object' && 'code' in e && typeof e.code === 'string' ? e.code : 'llm_error'
 
+/** A rate-limited call's Retry-After, in ms, when the provider gave one. */
+export const retryAfterOf = (e: unknown): number | null => {
+  const v =
+    e && typeof e === 'object' && 'retryAfterMs' in e
+      ? (e as { retryAfterMs?: unknown }).retryAfterMs
+      : null
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null
+}
+
 const usageOf = (e: unknown): JudgeUsage => {
   const u = e && typeof e === 'object' && 'usage' in e ? (e as { usage?: JudgeUsage }).usage : null
   return u ?? { inputTokens: 0, outputTokens: 0 }
 }
+
+const RATE_LIMITED = 'llm_rate_limited'
 
 /** Errors after which another call in this run cannot succeed. */
 const FATAL = new Set(['llm_auth', 'llm_not_configured', 'extractor_not_configured'])
@@ -390,6 +464,43 @@ export function judgeExtractorId(model: string): string {
   const m = /^claude-([a-z]+)-(\d+)(?:-(\d+))?/.exec(model)
   const tag = m ? `${m[1]}-${m[2]}${m[3] ? `.${m[3]}` : ''}` : model.replace(/[^\w.-]+/g, '_')
   return `judge-${tag}@${JUDGE_PROMPT_VERSION}`.slice(0, 200)
+}
+
+/**
+ * How a run spaces its model calls and answers rate limits. A property of the provider and
+ * key (the worker reads it from the environment), not of the judging: a free OpenRouter key
+ * allows about 20 requests a minute and 50 (or 1000) a day.
+ */
+export type JudgePacing = {
+  /** Least time between the starts of two model calls; 0 = no pacing. */
+  minCallIntervalMs: number
+  /**
+   * Rate-limit answers in a row (the same venue is retried) before the run waits for the
+   * provider's Retry-After once, or stops with `rate_limited` when there is none or it is
+   * longer than `maxRetryAfterMs` (a daily cap: try again tomorrow).
+   */
+  maxConsecutiveRateLimits: number
+  maxRetryAfterMs: number
+}
+
+export const DEFAULT_JUDGE_PACING: JudgePacing = {
+  minCallIntervalMs: 0,
+  maxConsecutiveRateLimits: 3,
+  maxRetryAfterMs: 60_000,
+}
+
+/** Waits `ms`, or less when `signal` aborts first. */
+export function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted || ms <= 0) return resolve()
+    const done = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', done)
+      resolve()
+    }
+    const timer = setTimeout(done, ms)
+    signal?.addEventListener('abort', done, { once: true })
+  })
 }
 
 export async function runLlmJudge(
@@ -403,10 +514,36 @@ export async function runLlmJudge(
     signal?: AbortSignal
     /** Judge only these venues (operator re-check, tests). */
     venueIds?: readonly string[]
+    /** Only venues placed in these provinces or cities (area ids); ignored with `venueIds`. */
+    areaIds?: readonly string[]
+    /** Selection order; default `urgent` (the job's). Ignored with `venueIds`. */
+    selection?: JudgeSelection
+    /**
+     * Evaluation (the golden set): ask about every venue even if its request was judged, and
+     * hand each validated answer to `onJudged` instead of recording it. Nothing is written for
+     * the venue (no verdict, no observation, no recompute); the answer cache and the run log
+     * are, so a second evaluation replays answers without calls, and the budget is charged.
+     */
+    dryRun?: boolean
+    onJudged?: (judged: {
+      venueId: string
+      request: JudgeRequest
+      validation: JudgeValidation
+      cached: boolean
+    }) => void | Promise<void>
+    /** Call spacing and rate-limit handling; default: no pacing, stop after 3 rate limits. */
+    pacing?: JudgePacing
+    /** Waits (tests pass a fake); must return early when the signal aborts. */
+    sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
+    /** Monotonic milliseconds for pacing (tests pass a fake). */
+    elapsed?: () => number
   } = {},
 ): Promise<JudgeRunResult> {
   const clock = opts.now ?? (() => new Date())
   const cfg = opts.config ?? DEFAULT_LLM_JUDGE_CONFIG
+  const pacing = opts.pacing ?? DEFAULT_JUDGE_PACING
+  const sleep = opts.sleep ?? abortableSleep
+  const elapsed = opts.elapsed ?? (() => performance.now())
   const startedAt = clock()
   const model = deps.model
   const availability = model?.availability() ?? {
@@ -421,6 +558,8 @@ export async function runLlmJudge(
     venuesConsidered: 0,
     judged: 0,
     calls: 0,
+    rateLimited: 0,
+    waitedMs: 0,
     cacheHits: 0,
     accepted: 0,
     rejected: 0,
@@ -472,15 +611,118 @@ export async function runLlmJudge(
   const skip = (reason: string) => {
     result.skipped[reason] = (result.skipped[reason] ?? 0) + 1
   }
+  const stop = (reason: string) => {
+    result.status = 'stopped'
+    result.stopReason = reason
+  }
+  /** Waits, counted; false when the lease was lost meanwhile (the run stops). */
+  const wait = async (ms: number) => {
+    if (ms <= 0) return !opts.signal?.aborted
+    const from = elapsed()
+    await sleep(ms, opts.signal)
+    result.waitedMs += Math.max(0, Math.round(elapsed() - from))
+    return !opts.signal?.aborted
+  }
+  let lastCallAt: number | null = null
+  let rateLimitStreak = 0
+  let waitedInStreak = false
+
+  type CallOutcome =
+    | { kind: 'ok'; output: unknown; usage: JudgeUsage }
+    | { kind: 'error'; code: string }
+    | { kind: 'stop' }
+  /**
+   * One model answer for a prompt: paced, reserved against the budget, retried on a rate
+   * limit (the same request) until the streak ends the run. Nothing is written for the venue
+   * unless an answer comes back, so a stopped run leaves it unjudged for the next one.
+   */
+  const callModel = async (judgeModel: JudgeModel, prompt: JudgePrompt): Promise<CallOutcome> => {
+    for (;;) {
+      if (lastCallAt !== null) {
+        if (!(await wait(lastCallAt + pacing.minCallIntervalMs - elapsed()))) {
+          stop('lease_lost')
+          return { kind: 'stop' }
+        }
+      }
+      const est = estimateJudgeTokens(prompt, cfg.maxOutputTokens)
+      const reserved = {
+        tokens: est,
+        costMicros: costMicros(cfg, judgeModel.model, {
+          inputTokens: est - cfg.maxOutputTokens,
+          outputTokens: cfg.maxOutputTokens,
+        }),
+      }
+      const day = localDay(clock(), cfg.timezone)
+      const ok = await reserveBudget(db, actor, day, reserved, cfg, clock())
+      if (ok !== 'ok') {
+        stop(ok)
+        return { kind: 'stop' }
+      }
+      result.calls++
+      lastCallAt = elapsed()
+      let usage: JudgeUsage
+      let failure: unknown = null
+      let output: unknown
+      try {
+        const r = await judgeModel.judge(prompt)
+        output = r.output
+        usage = r.usage
+      } catch (e) {
+        failure = e
+        usage = usageOf(e)
+      }
+      const cost = costMicros(cfg, judgeModel.model, usage)
+      await settleBudget(
+        db,
+        actor,
+        day,
+        reserved,
+        { tokens: usage.inputTokens + usage.outputTokens, costMicros: cost },
+        clock(),
+      )
+      result.inputTokens += usage.inputTokens
+      result.outputTokens += usage.outputTokens
+      result.costMicros += cost
+      if (failure === null) {
+        rateLimitStreak = 0
+        waitedInStreak = false
+        return { kind: 'ok', output, usage }
+      }
+      const code = errorCode(failure)
+      if (code !== RATE_LIMITED) {
+        rateLimitStreak = 0
+        waitedInStreak = false
+        return { kind: 'error', code }
+      }
+      result.rateLimited++
+      rateLimitStreak++
+      if (rateLimitStreak < pacing.maxConsecutiveRateLimits) continue
+      const retryAfter = retryAfterOf(failure)
+      if (!waitedInStreak && retryAfter !== null && retryAfter <= pacing.maxRetryAfterMs) {
+        waitedInStreak = true
+        if (!(await wait(retryAfter))) {
+          stop('lease_lost')
+          return { kind: 'stop' }
+        }
+        continue
+      }
+      stop('rate_limited')
+      return { kind: 'stop' }
+    }
+  }
 
   try {
     const work = opts.venueIds
       ? opts.venueIds.map((venueId) => ({ venueId }))
-      : await withVenueWriter(db, actor, (tx) => selectVenues(tx, cfg))
+      : await withVenueWriter(db, actor, (tx) =>
+          selectVenuesToJudge(tx, cfg, {
+            areaIds: opts.areaIds,
+            selection: opts.selection,
+          }),
+        )
     for (const { venueId } of work) {
       if (opts.signal?.aborted) {
-        result.status = 'stopped'
-        result.stopReason = 'lease_lost'
+        stop('lease_lost')
         break
       }
       result.venuesConsidered++
@@ -504,7 +746,7 @@ export async function runLlmJudge(
           .limit(1)
         return Boolean(hit)
       })
-      if (done) {
+      if (done && !opts.dryRun) {
         skip('unchanged')
         continue
       }
@@ -545,56 +787,19 @@ export async function runLlmJudge(
           user: judgeUserPrompt(request),
           maxOutputTokens: cfg.maxOutputTokens,
         }
-        const est = estimateJudgeTokens(prompt, cfg.maxOutputTokens)
-        const reserved = {
-          tokens: est,
-          costMicros: costMicros(cfg, model.model, {
-            inputTokens: est - cfg.maxOutputTokens,
-            outputTokens: cfg.maxOutputTokens,
-          }),
-        }
-        const day = localDay(clock(), cfg.timezone)
-        const ok = await reserveBudget(db, actor, day, reserved, cfg, clock())
-        if (ok !== 'ok') {
-          result.status = 'stopped'
-          result.stopReason = ok
-          break
-        }
-        result.calls++
-        let usage: JudgeUsage
-        try {
-          const r = await model.judge(prompt)
-          output = r.output
-          usage = r.usage
-        } catch (e) {
-          usage = usageOf(e)
-          const used = usage.inputTokens + usage.outputTokens
-          const cost = costMicros(cfg, model.model, usage)
-          await settleBudget(db, actor, day, reserved, { tokens: used, costMicros: cost }, clock())
-          result.inputTokens += usage.inputTokens
-          result.outputTokens += usage.outputTokens
-          result.costMicros += cost
-          const code = errorCode(e)
-          skip(`error:${code}`)
-          if (FATAL.has(code)) {
+        const answer = await callModel(model, prompt)
+        if (answer.kind === 'stop') break
+        if (answer.kind === 'error') {
+          skip(`error:${answer.code}`)
+          if (FATAL.has(answer.code)) {
             result.status = 'failed'
-            result.errorCode = code
+            result.errorCode = answer.code
             break
           }
           continue
         }
-        const cost = costMicros(cfg, model.model, usage)
-        await settleBudget(
-          db,
-          actor,
-          day,
-          reserved,
-          { tokens: usage.inputTokens + usage.outputTokens, costMicros: cost },
-          clock(),
-        )
-        result.inputTokens += usage.inputTokens
-        result.outputTokens += usage.outputTokens
-        result.costMicros += cost
+        output = answer.output
+        const usage = answer.usage
         judgedAt = clock()
         await withVenueWriter(db, actor, (tx) =>
           tx
@@ -612,6 +817,15 @@ export async function runLlmJudge(
         )
       }
 
+      if (opts.dryRun) {
+        const validation = validateJudgeResponse(request, output, cfg)
+        await opts.onJudged?.({ venueId, request, validation, cached: Boolean(cached) })
+        result.judged++
+        result.accepted += validation.accepted.length
+        result.rejected += validation.rejected.length
+        result.missing += validation.missing.length
+        continue
+      }
       const counts = await recordJudgement(db, actor, {
         runId: result.runId,
         venueId,

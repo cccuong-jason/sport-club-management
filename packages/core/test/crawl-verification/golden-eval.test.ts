@@ -1,6 +1,6 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
-import golden from '../fixtures/crawl-verification-golden.json'
+import golden from '../../config/crawl-verification-golden.json'
 import {
   goldenReport,
   originsBelowGate,

@@ -1,7 +1,7 @@
 # Crawl verification golden set (ADR 0045)
 
 The golden set measures how far the deterministic verdicts of crawl-only verification can be
-trusted. It lives in `packages/core/test/fixtures/crawl-verification-golden.json`; the test
+trusted. It lives in `packages/core/config/crawl-verification-golden.json`; the test
 `packages/core/test/crawl-verification/golden-eval.test.ts` recomputes every verdict from the
 stored observations, prints the table below into the CI log and fails below the floors.
 
@@ -133,8 +133,12 @@ number) joins them as one organisation.
 
 ## The LLM judge
 
-The judge has not been measured on the golden set: there is no LLM key on the development
-host (ADR 0045). With a key, run `crawl --dry-run --judge` on the same areas, then compare its
-accepted answers with these labels: an `outdated` or `wrong` answer about a value labelled
-correct is a judge error. The fixture-recorded responses in the tests check the plumbing (quote
-validation, observations, budget), not the model's accuracy.
+The fixture-recorded responses in the tests check the plumbing (quote validation,
+observations, budget), not the model's accuracy. The model is measured on production data with
+`judge --golden [--limit <n>]` (ADR 0045 amendment, `docs/engineering/deployment.md` 11.6): each
+golden venue is found in the live database by its sources' references, the judge reads that
+venue's stored snapshots in a dry run (nothing recorded), and its accepted answers are compared
+with these labels. A `supported` answer on a value labelled wrong is a judge error (it should
+have refused); a `contradicted` or `outdated` answer on a value labelled wrong is an error
+caught. Venues the database no longer holds are listed as not found. Answers are cached, so
+the evaluation can be resumed after the free tier's daily cap without paying twice.

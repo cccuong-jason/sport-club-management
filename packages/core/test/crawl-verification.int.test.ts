@@ -10,6 +10,7 @@ import {
   DEFAULT_LLM_JUDGE_CONFIG,
   DEFAULT_SOURCE_ACCURACY_CONFIG,
   decidePriorProposal,
+  evaluateJudgeOnGolden,
   getJudgeBudget,
   getVenueVerdicts,
   judgeExtractorId,
@@ -23,6 +24,7 @@ import {
   refreshSourceAccuracy,
   reserveBudget,
   runLlmJudge,
+  selectVenuesToJudge,
   venueEvidence,
   venueJudgeWork,
   verdictDistribution,
@@ -30,8 +32,10 @@ import {
   type JudgePrompt,
   type SnapshotTextSource,
 } from '../src/crawl-verification'
+import { venueCoverage } from '../src/db/crawl-coverage-schema'
 import { crawlSnapshots } from '../src/db/crawler-schema'
-import { llmJudgeCache, llmJudgeVerdicts } from '../src/db/crawl-verification-schema'
+import { llmJudgeCache, llmJudgeRuns, llmJudgeVerdicts } from '../src/db/crawl-verification-schema'
+import { venuePages } from '../src/db/seo-schema'
 import { observations, venues } from '../src/db/venue-schema'
 import { withOpsRole } from '../src/ops/repository/tx'
 import { DEFAULT_VENUE_TRUTH_CONFIG, priorOf } from '../src/venue-truth/domain'
@@ -465,7 +469,7 @@ describe('LLM judge', () => {
     const v = await conflictingVenue('Arena Errors')
     const transient = fakeModel(() =>
       Object.assign(new Error('x'), {
-        code: 'llm_rate_limited',
+        code: 'llm_unavailable',
         usage: { inputTokens: 10, outputTokens: 0 },
       }),
     )
@@ -479,7 +483,7 @@ describe('LLM judge', () => {
       status: 'succeeded',
       calls: 1,
       inputTokens: 10,
-      skipped: { 'error:llm_rate_limited': 1 },
+      skipped: { 'error:llm_unavailable': 1 },
     })
     const fatal = fakeModel(() => Object.assign(new Error('x'), { code: 'llm_auth' }))
     const r2 = await runLlmJudge(
@@ -590,6 +594,485 @@ describe('LLM judge', () => {
         sql`${observations.venueId} = ${v.venueId} and ${observations.source} = 'llm_assessment'`,
       )
     expect(llmObs).toHaveLength(1)
+  })
+})
+
+/** A fake clock for pacing: sleeping advances it, and every wait is recorded. */
+function fakeTime() {
+  let ms = 0
+  const sleeps: number[] = []
+  return {
+    sleeps,
+    elapsed: () => ms,
+    sleep: async (d: number) => {
+      sleeps.push(d)
+      ms += d
+    },
+  }
+}
+
+const rateLimited = (retryAfterMs: number | null = null) =>
+  Object.assign(new Error('429'), { code: 'llm_rate_limited', retryAfterMs })
+
+/** A model that plays a script of outcomes, one per call; `ok` (and after it) answers. */
+function scriptedModel(
+  script: ('ok' | Error)[],
+  answer: (p: JudgePrompt) => { answers: Answer[] } = () => ({ answers: [] }),
+  model = 'nvidia/nemotron-3.5-super-vl:free',
+) {
+  let i = 0
+  return fakeModel((p) => {
+    const step = script[i++] ?? 'ok'
+    return step === 'ok' ? answer(p) : step
+  }, model)
+}
+
+const PACED = { minCallIntervalMs: 3_500, maxConsecutiveRateLimits: 3, maxRetryAfterMs: 60_000 }
+
+describe('LLM judge pacing and rate limits', () => {
+  test('calls are spaced by the minimum interval; cache hits and skips are not', async () => {
+    const a = await conflictingVenue('Arena Pace A')
+    const b = await conflictingVenue('Arena Pace B')
+    const time = fakeTime()
+    const model = scriptedModel([])
+    const r = await runLlmJudge(
+      t.db,
+      service,
+      { model, snapshots: reader },
+      {
+        now: () => NOW,
+        config: cfg,
+        venueIds: [a.venueId, '01890000-0000-7000-8000-000000000002', b.venueId],
+        pacing: PACED,
+        ...time,
+      },
+    )
+    expect(r).toMatchObject({ status: 'succeeded', calls: 2, judged: 2, rateLimited: 0 })
+    expect(time.sleeps).toEqual([3_500])
+    expect(r.waitedMs).toBe(3_500)
+    // A free model costs nothing; its tokens still count against the daily token budget.
+    expect(r.costMicros).toBe(0)
+    expect(r.inputTokens).toBe(4_000)
+  })
+
+  test('a daily cap (long Retry-After) stops the run; unjudged venues wait for the next run', async () => {
+    const vs = [
+      await conflictingVenue('Arena Cap A'),
+      await conflictingVenue('Arena Cap B'),
+      await conflictingVenue('Arena Cap C'),
+    ]
+    const ids = vs.map((v) => v.venueId)
+    const time = fakeTime()
+    const sixHours = 6 * 3_600_000
+    const capped = scriptedModel(
+      ['ok', rateLimited(sixHours), rateLimited(sixHours), rateLimited(sixHours), 'ok'],
+      supportsDirectoryPhone,
+    )
+    const r = await runLlmJudge(
+      t.db,
+      service,
+      { model: capped, snapshots: reader },
+      { now: () => NOW, config: cfg, venueIds: ids, pacing: PACED, ...time },
+    )
+    expect(r).toMatchObject({
+      status: 'stopped',
+      stopReason: 'rate_limited',
+      calls: 4,
+      rateLimited: 3,
+      judged: 1,
+      venuesConsidered: 2,
+    })
+    // Rate-limited calls are retried on the same venue (paced), never counted as its error.
+    expect(r.skipped).toEqual({})
+    expect(time.sleeps).toEqual([3_500, 3_500, 3_500])
+    const run = await t.db
+      .select()
+      .from(llmJudgeRuns)
+      .where(sql`${llmJudgeRuns.id} = ${r.runId}`)
+    expect(run[0]).toMatchObject({ status: 'stopped', stopReason: 'rate_limited', calls: 4 })
+    // Only the first venue is judged: the others have no verdict and no cached answer.
+    const judged = await t.db
+      .select({ venueId: llmJudgeVerdicts.venueId })
+      .from(llmJudgeVerdicts)
+      .where(sql`${llmJudgeVerdicts.venueId} in (${sql.join(ids, sql`, `)})`)
+    expect(new Set(judged.map((j) => j.venueId))).toEqual(new Set([ids[0]]))
+
+    // The next run (the provider's cap reset) judges the rest and skips the first.
+    const next = await runLlmJudge(
+      t.db,
+      service,
+      { model: scriptedModel([], supportsDirectoryPhone), snapshots: reader },
+      { now: () => NOW, config: cfg, venueIds: ids, pacing: PACED, ...fakeTime() },
+    )
+    expect(next).toMatchObject({ status: 'succeeded', judged: 2, skipped: { unchanged: 1 } })
+  })
+
+  test('a short Retry-After is honoured once per streak, then the run stops', async () => {
+    const v = await conflictingVenue('Arena Retry')
+    const time = fakeTime()
+    const recovers = scriptedModel([
+      rateLimited(20_000),
+      rateLimited(20_000),
+      rateLimited(20_000),
+      'ok',
+    ])
+    const r = await runLlmJudge(
+      t.db,
+      service,
+      { model: recovers, snapshots: reader },
+      { now: () => NOW, config: cfg, venueIds: [v.venueId], pacing: PACED, ...time },
+    )
+    expect(r).toMatchObject({ status: 'succeeded', calls: 4, rateLimited: 3, judged: 1 })
+    expect(time.sleeps).toEqual([3_500, 3_500, 20_000])
+
+    const w = await conflictingVenue('Arena Retry Again')
+    const time2 = fakeTime()
+    const stuck = scriptedModel(Array.from({ length: 10 }, () => rateLimited(20_000)))
+    const r2 = await runLlmJudge(
+      t.db,
+      service,
+      { model: stuck, snapshots: reader },
+      { now: () => NOW, config: cfg, venueIds: [w.venueId], pacing: PACED, ...time2 },
+    )
+    expect(r2).toMatchObject({ status: 'stopped', stopReason: 'rate_limited', calls: 4 })
+    expect(time2.sleeps).toEqual([3_500, 3_500, 20_000])
+
+    // No hint at all: three answers in a row and the run stops without waiting longer.
+    const time3 = fakeTime()
+    const r3 = await runLlmJudge(
+      t.db,
+      service,
+      { model: scriptedModel([rateLimited(), rateLimited(), rateLimited()]), snapshots: reader },
+      { now: () => NOW, config: cfg, venueIds: [w.venueId], ...time3 },
+    )
+    expect(r3).toMatchObject({ status: 'stopped', stopReason: 'rate_limited', calls: 3 })
+    expect(time3.sleeps).toEqual([])
+  })
+
+  test('the streak resets after an answer; the budget is charged only for what was used', async () => {
+    const a = await conflictingVenue('Arena Streak A')
+    const b = await conflictingVenue('Arena Streak B')
+    const r = await runLlmJudge(
+      t.db,
+      service,
+      {
+        model: scriptedModel([
+          rateLimited(),
+          rateLimited(),
+          'ok',
+          rateLimited(),
+          rateLimited(),
+          'ok',
+        ]),
+        snapshots: reader,
+      },
+      {
+        now: () => NOW,
+        config: cfg,
+        venueIds: [a.venueId, b.venueId],
+        pacing: PACED,
+        ...fakeTime(),
+      },
+    )
+    expect(r).toMatchObject({ status: 'succeeded', calls: 6, rateLimited: 4, judged: 2 })
+    expect(r.inputTokens).toBe(4_000)
+  })
+
+  test('a lost lease during a wait stops the run', async () => {
+    const v = await conflictingVenue('Arena Lease Wait')
+    const ac = new AbortController()
+    const r = await runLlmJudge(
+      t.db,
+      service,
+      { model: scriptedModel([rateLimited(), rateLimited()]), snapshots: reader },
+      {
+        now: () => NOW,
+        config: cfg,
+        venueIds: [v.venueId],
+        pacing: PACED,
+        signal: ac.signal,
+        elapsed: () => 0,
+        sleep: async () => ac.abort(),
+      },
+    )
+    expect(r).toMatchObject({ status: 'stopped', stopReason: 'lease_lost', calls: 1 })
+  })
+})
+
+describe('LLM judge selection', () => {
+  /** A single-source OSM venue, named or not, with or without a stored snapshot. */
+  async function osmOnly(opts: { name?: string; snapshot: boolean }) {
+    place++
+    const ref = `way/${70_000 + place}`
+    const key = opts.snapshot ? `snap-single-${place}` : null
+    if (key) await snapshot(key, 'osm', ref, `name=${opts.name ?? ''}\nleisure=pitch`)
+    const meta = {
+      source: 'osm' as const,
+      sourceRef: ref,
+      observedAt: daysAgo(10).toISOString(),
+      fetchedAt: daysAgo(10).toISOString(),
+      evidenceKey: key,
+      extractor: 'test',
+      extractorConfidence: 0.8,
+    }
+    const r = await ingestCandidate(
+      t.db,
+      service,
+      {
+        source: 'osm',
+        sourceRef: ref,
+        fetchedAt: meta.fetchedAt,
+        observations: [
+          ...(opts.name ? [{ ...meta, field: 'name' as const, value: opts.name }] : []),
+          {
+            ...meta,
+            field: 'location',
+            value: { lat: 20 + place * 0.05, lng: 105.8, accuracyM: 20 },
+          },
+          { ...meta, field: 'status', value: 'open' },
+        ],
+        ...(opts.name ? {} : { nameLabel: { key: 'nearStreet', params: { place: 'Road' } } }),
+      },
+      { now: daysAgo(10) },
+    )
+    return r.venueId!
+  }
+
+  test('evidence first: named venues with snapshots, then unnamed ones, then no snapshot', async () => {
+    const noSnapshot = await osmOnly({ name: 'Arena Bare', snapshot: false })
+    const unnamed = await osmOnly({ snapshot: true })
+    const named = await osmOnly({ name: 'Arena Named', snapshot: true })
+    const conflict = await conflictingVenue('Arena Order Conflict')
+    const order = (
+      await withVenueWriter(t.db, service, (tx) =>
+        selectVenuesToJudge(tx, { ...cfg, maxVenuesPerRun: 10_000 }),
+      )
+    ).map((w) => w.venueId)
+    const at = (id: string) => {
+      expect(order).toContain(id)
+      return order.indexOf(id)
+    }
+    expect(at(conflict.venueId)).toBeLessThan(at(named))
+    expect(at(named)).toBeLessThan(at(unnamed))
+    expect(at(unnamed)).toBeLessThan(at(noSnapshot))
+  })
+
+  test('top: the most source families and snapshots first, named first, snapshots required', async () => {
+    const bare = await osmOnly({ name: 'Arena Top Bare', snapshot: false })
+    const unnamed = await osmOnly({ snapshot: true })
+    const named = await osmOnly({ name: 'Arena Top Named', snapshot: true })
+    const twoSources = await conflictingVenue('Arena Top Two')
+    const order = (
+      await withVenueWriter(t.db, service, (tx) =>
+        selectVenuesToJudge(tx, { ...cfg, maxVenuesPerRun: 10_000 }, { selection: 'top' }),
+      )
+    ).map((w) => w.venueId)
+    expect(order[0]).toBeDefined()
+    expect(order.indexOf(twoSources.venueId)).toBeGreaterThanOrEqual(0)
+    expect(order.indexOf(twoSources.venueId)).toBeLessThan(order.indexOf(named))
+    expect(order.indexOf(named)).toBeLessThan(order.indexOf(unnamed))
+    expect(order).not.toContain(bare)
+    const two = await withVenueWriter(t.db, service, (tx) =>
+      selectVenuesToJudge(tx, { ...cfg, maxVenuesPerRun: 2 }, { selection: 'top' }),
+    )
+    expect(two).toHaveLength(2)
+  })
+
+  test('an area keeps only venues placed in it (coverage or SEO placement)', async () => {
+    const hanoi = await osmOnly({ name: 'Arena Ha Noi', snapshot: true })
+    const hcmc = await osmOnly({ name: 'Arena Saigon', snapshot: true })
+    const elsewhere = await osmOnly({ name: 'Arena Elsewhere', snapshot: true })
+    await t.db
+      .update(venuePages)
+      .set({ provinceId: 'ha-noi', provinceBasis: 'location' })
+      .where(sql`${venuePages.venueId} = ${hanoi}`)
+    await t.db.insert(venueCoverage).values({
+      venueId: hcmc,
+      provinceId: 'ho-chi-minh-city',
+      provinceBasis: 'address',
+      hasPrice: false,
+      hasPhone: false,
+      hasZalo: false,
+      locationPrecision: 'precise',
+      hasHours: false,
+      photoCount: 0,
+      venueStatus: 'open',
+      sourceCount: 1,
+      rowHash: 'x'.repeat(64),
+      refreshedAt: NOW,
+    })
+    const pick = async (...areaIds: string[]) =>
+      (
+        await withVenueWriter(t.db, service, (tx) =>
+          selectVenuesToJudge(tx, { ...cfg, maxVenuesPerRun: 10_000 }, { areaIds }),
+        )
+      ).map((w) => w.venueId)
+    expect(await pick('ha-noi')).toEqual([hanoi])
+    expect(await pick('ho-chi-minh-city')).toEqual([hcmc])
+    expect(await pick('can-tho')).toEqual([])
+    expect(await pick('ha-noi')).not.toContain(elsewhere)
+    expect(new Set(await pick('ha-noi', 'ho-chi-minh-city'))).toEqual(new Set([hanoi, hcmc]))
+
+    // The run takes the same filter.
+    const model = scriptedModel([])
+    const r = await runLlmJudge(
+      t.db,
+      service,
+      { model, snapshots: reader },
+      { now: () => NOW, config: cfg, areaIds: ['ha-noi'] },
+    )
+    expect(r.venuesConsidered).toBe(1)
+    expect(model.prompts.every((p) => p.user.includes('Arena Ha Noi'))).toBe(true)
+  })
+})
+
+describe('LLM judge on the golden set', () => {
+  test('finds golden venues by their sources, scores answers, records nothing, caches', async () => {
+    const v = await conflictingVenue('Arena Gold')
+    const [osmObs] = await t.db
+      .select({ sourceRef: observations.sourceRef })
+      .from(observations)
+      .where(sql`${observations.venueId} = ${v.venueId} and ${observations.source} = 'osm'`)
+      .limit(1)
+    const dirRef = (
+      await t.db
+        .select({ sourceRef: observations.sourceRef })
+        .from(observations)
+        .where(
+          sql`${observations.venueId} = ${v.venueId} and ${observations.source} = 'directory_site'`,
+        )
+        .limit(1)
+    )[0]!.sourceRef
+    const obs = (
+      source: 'osm' | 'directory_site',
+      sourceRef: string,
+      field: string,
+      value: unknown,
+    ) => ({
+      id: `g-${source}-${field}`,
+      field: field as 'name',
+      factKey: '',
+      value,
+      source,
+      sourceRef,
+      observedAt: daysAgo(5).toISOString(),
+      evidenceHash: null,
+      assessment: null,
+    })
+    const golden = [
+      {
+        key: 'g-arena',
+        stratum: 'test',
+        isVenue: true,
+        observations: [
+          obs('osm', osmObs!.sourceRef, 'name', 'Arena Gold'),
+          // Placeholders stand for the real numbers, by source.
+          obs('osm', osmObs!.sourceRef, 'phone', '0900000001'),
+          obs('directory_site', dirRef, 'phone', '0900000002'),
+        ],
+        labels: [
+          { field: 'phone' as const, factKey: '', value: '0900000002', label: 'wrong' as const },
+          { field: 'phone' as const, factKey: '', value: '0900000001', label: 'correct' as const },
+        ],
+      },
+      {
+        key: 'g-missing',
+        stratum: 'test',
+        isVenue: true,
+        observations: [obs('osm', 'way/999999999', 'name', 'Nowhere')],
+        labels: [],
+      },
+    ]
+    const model = scriptedModel([], supportsDirectoryPhone)
+    const report = await evaluateJudgeOnGolden(
+      t.db,
+      service,
+      { model, snapshots: reader },
+      { golden, limit: 5, config: cfg, now: () => NOW, pacing: PACED, ...fakeTime() },
+    )
+    expect(report).toMatchObject({
+      goldenVenues: 2,
+      found: 1,
+      liveVenues: 1,
+      notFound: ['g-missing'],
+      evaluated: 1,
+      run: { status: 'succeeded', calls: 1, judged: 1 },
+    })
+    // The judge supported the directory's number, labelled wrong; the status answer had no
+    // exact quote (rejected).
+    expect(report.byField.phone).toMatchObject({ supportedWrong: 1, supportedCorrect: 0 })
+    expect(report.byField.status).toMatchObject({ rejected: 1 })
+    expect(report.byField.total).toMatchObject({ supportedWrong: 1, rejected: 1, precision: 0 })
+    // Nothing recorded for the venue.
+    const rows = await t.db
+      .select()
+      .from(llmJudgeVerdicts)
+      .where(sql`${llmJudgeVerdicts.venueId} = ${v.venueId}`)
+    expect(rows).toEqual([])
+    const llmObs = await t.db
+      .select()
+      .from(observations)
+      .where(
+        sql`${observations.venueId} = ${v.venueId} and ${observations.source} = 'llm_assessment'`,
+      )
+    expect(llmObs).toEqual([])
+    const run = await t.db
+      .select()
+      .from(llmJudgeRuns)
+      .where(sql`${llmJudgeRuns.id} = ${report.run.runId}`)
+    expect(run[0]).toMatchObject({ trigger: 'golden', status: 'succeeded' })
+
+    // A second evaluation replays the cached answer: no call, the same scores.
+    const again = await evaluateJudgeOnGolden(
+      t.db,
+      service,
+      { model, snapshots: reader },
+      { golden, limit: 5, config: cfg, now: () => NOW, ...fakeTime() },
+    )
+    expect(again.run).toMatchObject({ calls: 0, cacheHits: 1, judged: 1 })
+    expect(again.byField.total).toEqual(report.byField.total)
+    expect(model.prompts).toHaveLength(1)
+  })
+
+  test('the daily rate limit stops an evaluation like a run', async () => {
+    const v = await conflictingVenue('Arena Gold Capped')
+    const [o] = await t.db
+      .select({ sourceRef: observations.sourceRef })
+      .from(observations)
+      .where(sql`${observations.venueId} = ${v.venueId} and ${observations.source} = 'osm'`)
+      .limit(1)
+    const golden = [
+      {
+        key: 'g-capped',
+        stratum: 'test',
+        isVenue: true,
+        observations: [
+          {
+            id: 'x',
+            field: 'name' as const,
+            factKey: '',
+            value: 'Arena Gold Capped',
+            source: 'osm' as const,
+            sourceRef: o!.sourceRef,
+            observedAt: daysAgo(5).toISOString(),
+            evidenceHash: null,
+            assessment: null,
+          },
+        ],
+        labels: [],
+      },
+    ]
+    const report = await evaluateJudgeOnGolden(
+      t.db,
+      service,
+      {
+        model: scriptedModel([rateLimited(), rateLimited(), rateLimited()]),
+        snapshots: reader,
+      },
+      { golden, limit: 5, config: cfg, now: () => NOW, pacing: PACED, ...fakeTime() },
+    )
+    expect(report.run).toMatchObject({ status: 'stopped', stopReason: 'rate_limited', judged: 0 })
+    expect(report.byField).toEqual({})
   })
 })
 

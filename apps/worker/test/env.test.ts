@@ -26,6 +26,8 @@ describe('worker env', () => {
         configured: false,
         dailyTokens: 400_000,
         dailyCostMicros: 500_000,
+        minCallIntervalMs: 0,
+        maxConsecutiveRateLimits: 3,
       },
       venueInquiries: false,
       ingest: false,

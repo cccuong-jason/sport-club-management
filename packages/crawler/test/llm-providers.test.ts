@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { z } from 'zod'
+import { rateLimitWaitMs } from '../src/errors'
 import { anthropicProvider } from '../src/llm/anthropic-provider'
 import { openAiCompatibleProvider } from '../src/llm/openai-compatible'
 import type { LlmRequest } from '../src/llm/provider'
@@ -143,6 +144,17 @@ describe('anthropic provider', () => {
       .catch((e: unknown) => e)
     expect(err).toMatchObject({ code })
   })
+  test('a 429 carries its Retry-After', async () => {
+    const f = fakeFetch(() =>
+      json({ type: 'error', error: { type: 'rate_limit_error', message: 'm' } }, 429, {
+        'retry-after': '12',
+      }),
+    )
+    const err = await anthropicProvider({ apiKey: KEY, fetch: f, maxRetries: 0 })
+      .generate(req)
+      .catch((e: unknown) => e)
+    expect(err).toMatchObject({ code: 'llm_rate_limited', retryAfterMs: 12_000 })
+  })
 })
 
 describe('openai-compatible provider', () => {
@@ -230,6 +242,53 @@ describe('openai-compatible provider', () => {
       .generate(req)
       .catch((e: unknown) => e)
     expect(err).toMatchObject({ code, retryable })
+  })
+
+  test('a 429 carries the wait it asks for: Retry-After, else an X-RateLimit-Reset time', async () => {
+    const limited = async (res: Response) =>
+      openAiCompatibleProvider({ ...opts, fetch: fakeFetch(() => res) })
+        .generate(req)
+        .catch((e: unknown) => e)
+    expect(
+      await limited(json({ error: { message: 'm' } }, 429, { 'retry-after': '20' })),
+    ).toMatchObject({ code: 'llm_rate_limited', retryAfterMs: 20_000 })
+    // OpenRouter's daily free cap: the reset (epoch ms) in the error body's metadata.
+    const reset = Date.now() + 6 * 3_600_000
+    const daily = (await limited(
+      json(
+        {
+          error: {
+            code: 429,
+            message: 'Rate limit exceeded: free-models-per-day',
+            metadata: {
+              headers: { 'X-RateLimit-Limit': '50', 'X-RateLimit-Reset': String(reset) },
+            },
+          },
+        },
+        429,
+      ),
+    )) as { retryAfterMs: number }
+    expect(daily.retryAfterMs).toBeGreaterThan(5 * 3_600_000)
+    expect(await limited(json({ error: { message: 'm' } }, 429))).toMatchObject({
+      code: 'llm_rate_limited',
+      retryAfterMs: null,
+    })
+    expect(await limited(new Response('busy', { status: 429 }))).toMatchObject({
+      retryAfterMs: null,
+    })
+  })
+
+  test('rateLimitWaitMs reads seconds, HTTP dates and epoch resets', () => {
+    const now = Date.parse('2026-12-20T10:00:00Z')
+    expect(rateLimitWaitMs({ retryAfter: '3' }, now)).toBe(3_000)
+    expect(rateLimitWaitMs({ retryAfter: 'Sun, 20 Dec 2026 10:01:00 GMT' }, now)).toBe(60_000)
+    expect(rateLimitWaitMs({ reset: String(now + 5_000) }, now)).toBe(5_000)
+    expect(rateLimitWaitMs({ reset: (now + 7_000) / 1000 }, now)).toBe(7_000)
+    expect(rateLimitWaitMs({ reset: now - 1 }, now)).toBe(0)
+    expect(rateLimitWaitMs({ reset: '6m0s' }, now)).toBeNull()
+    expect(rateLimitWaitMs({ reset: 42 }, now)).toBeNull()
+    expect(rateLimitWaitMs({ retryAfter: 'soon' }, now)).toBeNull()
+    expect(rateLimitWaitMs({}, now)).toBeNull()
   })
 
   test('network failures, bad JSON, refusals, truncation and empty answers', async () => {

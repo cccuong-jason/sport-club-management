@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest'
 import {
   goldenReport,
   labelOf,
+  scoreGoldenJudgement,
+  type GoldenJudgeScore,
   type GoldenObservation,
   type GoldenVenue,
 } from '../../src/crawl-verification/domain'
@@ -170,5 +172,77 @@ describe('goldenReport', () => {
     expect(e.corroboratedRecall).toBeNull()
     expect(e.conflicts.precision).toBeNull()
     expect(e.byVerdict.corroborated.precision).toBeNull()
+  })
+})
+
+describe('scoreGoldenJudgement', () => {
+  const v = venue({
+    key: 'g9',
+    labels: [
+      { field: 'name', factKey: '', value: 'Arena Delta', label: 'correct' },
+      { field: 'phone', factKey: '', value: '0900000001', label: 'wrong' },
+      { field: 'phone', factKey: '', value: '0900000002', label: 'correct' },
+    ],
+  })
+  const a = (
+    field: string,
+    answer: 'supported' | 'contradicted' | 'outdated' | 'not_enough_evidence',
+    value: unknown,
+  ) => ({
+    field,
+    factKey: '',
+    answer,
+    candidate: answer === 'not_enough_evidence' ? null : { value },
+  })
+
+  test('supported and contradicted answers against the labels, abstentions, refusals', () => {
+    const into: Record<string, GoldenJudgeScore> = {}
+    // Live numbers map back to the set's placeholders.
+    const live: Record<string, string> = {
+      '+84911111111': '0900000001',
+      '+84922222222': '0900000002',
+    }
+    scoreGoldenJudgement(
+      v,
+      {
+        accepted: [
+          a('name', 'supported', 'Arena Delta'),
+          a('phone', 'supported', '+84911111111'),
+          a('phone', 'contradicted', '+84911111111'),
+          a('phone', 'outdated', '+84922222222'),
+          a('name', 'not_enough_evidence', null),
+          a('name', 'supported', 'Arena Omega'),
+        ],
+        rejected: [a('phone', 'supported', '+84922222222')],
+        missingFields: ['opening_hours'],
+      },
+      into,
+      (field, value) => (field === 'phone' ? (live[String(value)] ?? value) : value),
+    )
+    expect(into.name).toMatchObject({
+      supportedCorrect: 1,
+      abstained: 1,
+      unlabelled: 1,
+      precision: 1,
+    })
+    expect(into.phone).toMatchObject({
+      supportedWrong: 1,
+      contradictedWrong: 1,
+      contradictedCorrect: 1,
+      rejected: 1,
+      precision: 0,
+    })
+    expect(into.opening_hours).toMatchObject({ missing: 1, precision: null })
+    expect(into.total).toMatchObject({
+      supportedCorrect: 1,
+      supportedWrong: 1,
+      contradictedWrong: 1,
+      contradictedCorrect: 1,
+      abstained: 1,
+      unlabelled: 1,
+      rejected: 1,
+      missing: 1,
+      precision: 0.5,
+    })
   })
 })

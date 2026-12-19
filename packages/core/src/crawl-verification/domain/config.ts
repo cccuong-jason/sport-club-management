@@ -32,7 +32,11 @@ export const LlmJudgeConfig = z.object({
   /** Hard stops per local day (Asia/Ho_Chi_Minh), reserved before each call. */
   dailyTokenBudget: z.number().int().min(0),
   dailyCostMicros: z.number().int().min(0),
-  /** Prices by model id; unknown models use `fallbackPrice`, so the cost stop still holds. */
+  /**
+   * Prices by model id; unknown models use `fallbackPrice`, so the cost stop still holds.
+   * An OpenRouter free variant (id ending in `:free`) costs nothing unless listed here: the
+   * token budget is then the stop that counts.
+   */
   prices: z.record(z.string(), ModelPrice),
   fallbackPrice: ModelPrice,
   timezone: z.string().min(1),
@@ -146,13 +150,27 @@ export function localWeekStart(at: Date, timezone: string): string {
   return new Date(d.getTime() - dow * 86_400_000).toISOString().slice(0, 10)
 }
 
+/** Price of an OpenRouter free model variant (`vendor/model:free`). */
+export const FREE_MODEL_PRICE: ModelPrice = { inputPerMTokMicros: 0, outputPerMTokMicros: 0 }
+
+/** OpenRouter's free variants carry the `:free` suffix; they are rate-limited, not billed. */
+export const isFreeModel = (model: string): boolean => /:free$/.test(model.trim())
+
+/** The price of a model: listed, else free for a `:free` variant, else the fallback. */
+export function modelPrice(
+  cfg: Pick<LlmJudgeConfig, 'prices' | 'fallbackPrice'>,
+  model: string,
+): ModelPrice {
+  return cfg.prices[model] ?? (isFreeModel(model) ? FREE_MODEL_PRICE : cfg.fallbackPrice)
+}
+
 /** Cost of a call in micro-dollars, rounded up. */
 export function costMicros(
   cfg: Pick<LlmJudgeConfig, 'prices' | 'fallbackPrice'>,
   model: string,
   usage: { inputTokens: number; outputTokens: number },
 ): number {
-  const p = cfg.prices[model] ?? cfg.fallbackPrice
+  const p = modelPrice(cfg, model)
   return Math.ceil(
     (usage.inputTokens * p.inputPerMTokMicros + usage.outputTokens * p.outputPerMTokMicros) /
       1_000_000,

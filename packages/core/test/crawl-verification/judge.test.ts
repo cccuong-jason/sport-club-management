@@ -3,6 +3,9 @@ import { describe, expect, test } from 'vitest'
 import {
   buildJudgeRequest,
   costMicros,
+  FREE_MODEL_PRICE,
+  isFreeModel,
+  modelPrice,
   CrawlVerificationConfig,
   DEFAULT_CRAWL_VERIFICATION_CONFIG,
   DEFAULT_LLM_JUDGE_CONFIG,
@@ -390,6 +393,26 @@ describe('budget helpers', () => {
         outputTokens: 0,
       }),
     ).toBe(5_000_000)
+  })
+
+  test('an OpenRouter :free model costs nothing unless priced; the token budget still counts', () => {
+    const free = 'nvidia/nemotron-3.5-super-vl:free'
+    const usage = { inputTokens: 1_000_000, outputTokens: 1_000_000 }
+    expect(isFreeModel(free)).toBe(true)
+    expect(isFreeModel('nvidia/nemotron-3.5-super-vl')).toBe(false)
+    expect(isFreeModel('free-model')).toBe(false)
+    expect(modelPrice(DEFAULT_LLM_JUDGE_CONFIG, free)).toEqual(FREE_MODEL_PRICE)
+    expect(costMicros(DEFAULT_LLM_JUDGE_CONFIG, free, usage)).toBe(0)
+    // The same model without the suffix is billed: the high fallback applies.
+    expect(costMicros(DEFAULT_LLM_JUDGE_CONFIG, 'nvidia/nemotron-3.5-super-vl', usage)).toBe(
+      30_000_000,
+    )
+    // An explicit price wins over the suffix.
+    const priced = {
+      ...DEFAULT_LLM_JUDGE_CONFIG,
+      prices: { [free]: { inputPerMTokMicros: 1, outputPerMTokMicros: 2 } },
+    }
+    expect(costMicros(priced, free, usage)).toBe(3)
   })
 
   test('token estimate covers the prompt and the output cap', () => {

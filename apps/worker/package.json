@@ -6,6 +6,7 @@
   "scripts": {
     "crawl": "tsx --env-file-if-exists=../../.env.local src/crawl.ts",
     "coverage": "tsx --env-file-if-exists=../../.env.local src/coverage-main.ts",
+    "judge": "tsx --env-file-if-exists=../../.env.local src/judge.ts",
     "start": "tsx --env-file-if-exists=../../.env.local src/main.ts",
     "zalo:login": "tsx --env-file-if-exists=../../.env.local src/zalo-login.ts",
     "fb:login": "tsx --env-file-if-exists=../../.env.local src/social-login.ts",

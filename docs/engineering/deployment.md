@@ -239,6 +239,7 @@ A migration that removes or rewrites data needs its own plan before it ships; no
 | Dry-run crawl (in-memory database) | `docker compose run --rm worker crawl --area <id> --source osm --dry-run` |
 | Grant roles to per-service logins | `docker compose run --rm worker db-bootstrap --web-login ... --api-login ... --worker-login ...` |
 | Chromium works | `docker compose run --rm worker browser-check` |
+| LLM judge now (section 11.6) | `docker compose run --rm worker judge --limit 50` (`--top 20`, `--golden`) |
 | Restart the worker | `docker compose restart worker` (graceful: 60 s to finish jobs) |
 
 - **Health:** `https://<API_DOMAIN>/health` (API up) and `https://<API_DOMAIN>/health/jobs`
@@ -580,8 +581,42 @@ Run in `~/scm-prod`. Ad-hoc `docker compose` commands need the deployed tag:
 | Container logs (5 x 20 MB each) | `docker compose logs -f --tail 100 api worker web cloudflared` |
 | SQL shell | `docker compose exec db psql -U postgres -d scm` |
 | Database check, one crawl, Chromium | `docker compose run --rm worker db-check` (and `crawl ...`, `browser-check`, section 6) |
+| LLM judge now, golden set, top venues (below) | `docker compose run --rm worker judge --golden --limit 20` (and `--top 20`, `--limit 50`) |
 | Resource use | `docker stats --no-stream` |
 | Disk use of volumes | `docker system df -v` |
+
+**LLM judge by hand** (ADR 0045): the daily job runs at 04:30. Before paying for credits, prove
+the free model on the golden set and on the best-documented venues, then judge the rest:
+
+```sh
+cd ~/scm-prod && export SCM_IMAGE_TAG=$(tail -n 1 .deploy/history)
+# 1. The golden set: judge the hand-labelled venues found in the database, record nothing,
+#    print per field supported+correct / supported+wrong / contradictions / abstentions.
+docker compose run --rm worker judge --golden --limit 20
+# 2. The venues with the most evidence (most source families and snapshots, named first),
+#    in Ha Noi and Ho Chi Minh City unless --area says otherwise.
+docker compose run --rm worker judge --top 20
+# 3. The most urgent venues (the job's order), optionally per area.
+docker compose run --rm worker judge --limit 50 --area ha-noi,ho-chi-minh-city
+```
+
+Every mode is the job's own code: the same budgets, pacing and config, and the job's lease, so
+it exits 3 (`lease_held`) while the scheduled run is in progress, and the job skips while this
+one runs. Runs are logged with trigger `cli` (`golden` for the evaluation). `--area` takes
+province or city ids, comma separated (`judge --list-areas`). Answers are cached: running the
+golden evaluation again replays them without calls (and the real judge reuses them for the same
+question), so it can be resumed the next day after a rate-limit stop. The evaluation writes no
+verdict and no observation; it charges the daily budget like any run. It prints its report as
+JSON on stdout and a table on stderr. A `--top` or `--limit` run prints the run's counters as
+JSON. Exit 0 when the run finished or stopped on a budget or a rate limit (`stopReason`), 1
+when it failed or no model is configured, 2 on a usage error.
+
+With an OpenRouter free model (`LLM_MODEL=...:free`) set `LLM_MIN_CALL_INTERVAL_MS=3500` in
+`worker.env`: about 20 requests a minute. The free tier caps a day at 50 requests (1000 after
+buying 10 USD of credits), and the scheduled run uses the same key: keep `--limit`/`--top` at
+20 or so, and pause the 04:30 run while evaluating if needed. Over the cap the run stops with
+`rate_limited` and the next one goes on. Free models cost 0, so `LLM_JUDGE_DAILY_TOKENS` is the
+daily stop. Runs show in the ops portal (Verification) and `/health/jobs`.
 
 **Rollback:** `./deploy.sh --rollback` (previous tag, no migrations, section 6). The timer does
 not undo it: a commit that was rolled back (by hand or by a failed health check) is not deployed
