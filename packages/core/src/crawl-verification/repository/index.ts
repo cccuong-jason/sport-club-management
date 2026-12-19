@@ -1,5 +1,6 @@
 export * from './accuracy'
 export * from './errors'
+export * from './golden-judge'
 export * from './judge'
 export * from './priors'
 export * from './verdicts'

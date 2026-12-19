@@ -283,3 +283,89 @@ export function originsBelowGate(
     .map(([origin]) => origin)
     .sort()
 }
+
+/** The judge against the golden labels, per field (`judge --golden`). */
+export type GoldenJudgeScore = {
+  /** Accepted `supported` answers whose value is labelled correct. */
+  supportedCorrect: number
+  /** Accepted `supported` answers on a value labelled wrong: the judge should have refused. */
+  supportedWrong: number
+  /** Accepted `contradicted` / `outdated` answers on a value labelled wrong: errors caught. */
+  contradictedWrong: number
+  /** Accepted `contradicted` / `outdated` answers on a value labelled correct. */
+  contradictedCorrect: number
+  /** Accepted `not_enough_evidence` answers. */
+  abstained: number
+  /** Answers the validator refused (no exact quote, low confidence...). */
+  rejected: number
+  /** Questions the model did not answer. */
+  missing: number
+  /** Accepted answers on a value the golden set does not label (or labels unknown). */
+  unlabelled: number
+  /** supportedCorrect / (supportedCorrect + supportedWrong); null without either. */
+  precision: number | null
+}
+
+export const emptyGoldenJudgeScore = (): GoldenJudgeScore => ({
+  supportedCorrect: 0,
+  supportedWrong: 0,
+  contradictedWrong: 0,
+  contradictedCorrect: 0,
+  abstained: 0,
+  rejected: 0,
+  missing: 0,
+  unlabelled: 0,
+  precision: null,
+})
+
+type ScoredAnswer = {
+  field: string | null
+  factKey: string
+  answer: 'supported' | 'contradicted' | 'outdated' | 'not_enough_evidence' | null
+  candidate: { value: unknown } | null
+}
+
+/**
+ * Adds one venue's validated judge answers to the per-field scores (and `total`). `translate`
+ * maps a live value back to the golden set's (its phone numbers are placeholders).
+ */
+export function scoreGoldenJudgement(
+  venue: GoldenVenue,
+  answers: {
+    accepted: readonly ScoredAnswer[]
+    rejected: readonly ScoredAnswer[]
+    /** Fields of the questions the model did not answer. */
+    missingFields: readonly string[]
+  },
+  into: Record<string, GoldenJudgeScore>,
+  translate: (field: string, value: unknown) => unknown = (_f, v) => v,
+  cfg: VenueTruthConfig = DEFAULT_VENUE_TRUTH_CONFIG,
+) {
+  const bump = (field: string, key: Exclude<keyof GoldenJudgeScore, 'precision'>) => {
+    for (const f of [field, 'total']) {
+      const s = (into[f] ??= emptyGoldenJudgeScore())
+      s[key]++
+      s.precision = ratio(s.supportedCorrect, s.supportedCorrect + s.supportedWrong)
+    }
+  }
+  for (const a of answers.accepted) {
+    const field = a.field ?? 'unknown'
+    if (a.answer === 'not_enough_evidence' || !a.candidate) {
+      bump(field, 'abstained')
+      continue
+    }
+    const label = labelOf(
+      venue,
+      field as ObservationField,
+      a.factKey,
+      translate(field, a.candidate.value),
+      cfg,
+    )
+    if (label === 'unknown') bump(field, 'unlabelled')
+    else if (a.answer === 'supported')
+      bump(field, label === 'correct' ? 'supportedCorrect' : 'supportedWrong')
+    else bump(field, label === 'wrong' ? 'contradictedWrong' : 'contradictedCorrect')
+  }
+  for (const r of answers.rejected) bump(r.field ?? 'unknown', 'rejected')
+  for (const f of answers.missingFields) bump(f, 'missing')
+}

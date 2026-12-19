@@ -120,8 +120,10 @@ independent):
   replaces the reservation. Every run is a row in `llm_judge_runs` (status, stop reason,
   error code, counters, tokens, cost). The Batch API is not used in this version: a daily
   run of at most a few hundred requests does not need it; it is a later cost lever.
-- **Schedule**: `crawl_verification_judge`, daily at 04:30 (after the 03:00 recompute), and
-  `pnpm --filter @scm/worker crawl ... --dry-run --judge` for a one-off run.
+- **Schedule**: `crawl_verification_judge`, daily at 04:30 (after the 03:00 recompute),
+  `judge --limit <n> [--area <id>]` for a real run now (amendment below), and
+  `pnpm --filter @scm/worker crawl ... --dry-run --judge` for a one-off run on an in-memory
+  database.
 
 ### 4. Per-source accuracy and priors
 
@@ -147,7 +149,7 @@ independent):
 
 - 100 venues sampled (seed 41) from a real dry-run crawl of Hanoi, every value their stored
   snapshot texts state labelled correct, wrong or unknown, and each venue labelled football
-  venue or not (`packages/core/test/fixtures/crawl-verification-golden.json`, method in
+  venue or not (`packages/core/config/crawl-verification-golden.json`, method in
   `docs/engineering/crawl-verification-golden-set.md`). Phones are placeholders; the labels
   were made by Claude from the snapshot texts and should be spot-checked by an operator.
 - `goldenReport` recomputes the verdicts from the stored observations; the eval test prints
@@ -249,6 +251,55 @@ Migrations 0049 (generated) and 0050 (roles, RLS, grants), forward-only and addi
   leave-one-out reference is mostly "two other families agree", which favours sources that
   copy the majority. Proposals need operator approval for exactly this reason.
 - `venue_field_verdicts` adds about one row per venue and field (8 to 15 per venue).
+
+## Amendment (2026-12-20): rate limits, free models, a run by hand
+
+Production runs the judge on an OpenRouter free model (`LLM_PROVIDER=openai_compatible`,
+`nvidia/nemotron-3.5-super-vl:free`). The free tier allows about 20 requests a minute and 50 a
+day (1000 once the account has bought credits) and answers 429 above that. Before this change a
+429 skipped the venue and the loop went straight on, so one run burned every remaining venue
+as `error:llm_rate_limited`.
+
+- **Pacing**: the run leaves at least `LLM_MIN_CALL_INTERVAL_MS` between the starts of two
+  model calls (default 0, Anthropic; 3500 for OpenRouter's free tier). Cache hits and skipped
+  venues are not paced.
+- **Rate limits**: a 429 is retried on the same venue (paced). After
+  `LLM_MAX_CONSECUTIVE_RATE_LIMITS` (default 3) in a row, the run waits once for the
+  provider's hint if it is at most 60 s (`Retry-After`, or OpenRouter's `X-RateLimit-Reset`,
+  also read from the error body's metadata), and otherwise stops with status `stopped` and
+  stop reason `rate_limited`: a daily cap means try again tomorrow. An answer resets the
+  streak. A venue whose call never got an answer has no verdict and no cached answer, so the
+  next run (never-judged venues first) picks it up again. Runs log `rateLimited` and
+  `waitedMs`. Pacing is the provider's property, so it comes from the environment, not the
+  config store.
+- **Free models**: a model id ending in `:free` costs 0 unless `prices` lists it, so the cost
+  stop no longer ends a free run after a handful of calls at the fallback price. The daily
+  token budget (400,000 by default, roughly 50 to 80 calls) is the stop that counts.
+- **Selection**: a venue whose observations cite no stored snapshot goes last (the judge reads
+  snapshot text only). Then, as before, conflicts, stale facts, single sources, never judged
+  before judged long ago; among equals named venues before unnamed ones (an unnamed OSM
+  pitch's text is a few tags), then more snapshots, then more source families.
+- **A run by hand**: `judge --limit <n> [--area <ids>]` (worker image entry point, or
+  `pnpm --filter @scm/worker judge`) runs the same handler as the job with trigger `cli`: the
+  live config with set `LLM_JUDGE_*` on top, the same budgets and pacing, under the job's lease
+  (exit 3 while the scheduled run holds it; the job skips while this one does). `--area` keeps
+  the venues placed in those provinces or cities (crawl coverage or SEO placement). Exit 0 also
+  when the run stops on a budget or a rate limit.
+- **Prove a model before paying** (owner, 2026-12-20): `judge --top <n>` judges the n venues
+  with the most evidence (most source families, then snapshots, named first; only venues with
+  a snapshot), in Ha Noi and Ho Chi Minh City unless `--area` says otherwise. `judge --golden
+  [--limit <n>]` runs the judge on the golden set (section 5) as a dry run: the set holds
+  observations and labels, not texts, so each golden venue is found in the live database by its
+  sources' references (merges followed; two golden venues merged since are judged once against
+  both label sets) and the judge reads that venue's stored snapshots. Nothing is recorded for
+  the venue (no verdict, no observation, no recompute); answers are scored per field against
+  the labels: supported on a correct value, supported on a wrong value (should have been
+  refused), contradicted or outdated on a wrong value (caught) or on a correct one, abstained
+  (`not_enough_evidence`), refused by the validator, missing, or unlabelled. Phone placeholders
+  are mapped back through the same source's observation. The answer cache, the budget, pacing,
+  the rate-limit stop and the lease are the real run's, so a second evaluation replays cached
+  answers without calls. The golden set moved to `packages/core/config/` so the worker image
+  ships it (the image leaves `test/` out).
 
 ## Owner actions and open questions
 

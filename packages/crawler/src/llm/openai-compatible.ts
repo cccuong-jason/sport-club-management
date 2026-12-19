@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CrawlError } from '../errors'
+import { CrawlError, rateLimitWaitMs, withRetryAfter } from '../errors'
 import { withUsage } from '../extract/anthropic'
 import type { LlmProvider, LlmRequest, LlmResult } from './provider'
 
@@ -49,6 +49,35 @@ function statusError(status: number): CrawlError {
   return new CrawlError('llm_error', false)
 }
 
+/** OpenRouter puts the provider's rate-limit headers in the error body's metadata. */
+const RateLimitBody = z.object({
+  error: z.object({
+    metadata: z
+      .object({ headers: z.record(z.string(), z.unknown()).optional() })
+      .optional()
+      .nullable(),
+  }),
+})
+
+/** The wait a 429 answer asks for (Retry-After, or an X-RateLimit-Reset time), or null. */
+async function rateLimitHint(res: Response): Promise<number | null> {
+  let bodyReset: unknown = null
+  try {
+    const body = RateLimitBody.safeParse(await res.json())
+    const headers = body.success ? body.data.error.metadata?.headers : undefined
+    if (headers) {
+      const key = Object.keys(headers).find((k) => k.toLowerCase() === 'x-ratelimit-reset')
+      bodyReset = key ? headers[key] : null
+    }
+  } catch {
+    // Not JSON: the headers alone decide.
+  }
+  return rateLimitWaitMs({
+    retryAfter: res.headers.get('retry-after'),
+    reset: res.headers.get('x-ratelimit-reset') ?? bodyReset,
+  })
+}
+
 export function openAiCompatibleProvider(opts: OpenAiCompatibleOptions): LlmProvider {
   const configured = Boolean(opts.baseUrl && opts.apiKey && opts.model)
   const doFetch = opts.fetch ?? fetch
@@ -92,6 +121,7 @@ export function openAiCompatibleProvider(opts: OpenAiCompatibleOptions): LlmProv
       } catch {
         throw new CrawlError('llm_unavailable', true)
       }
+      if (res.status === 429) throw withRetryAfter(statusError(429), await rateLimitHint(res))
       if (!res.ok) throw statusError(res.status)
       let json: unknown
       try {

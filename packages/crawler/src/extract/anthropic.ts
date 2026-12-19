@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
-import { CrawlError } from '../errors'
+import { CrawlError, rateLimitWaitMs, withRetryAfter } from '../errors'
 import { PROMPT_VERSION, SYSTEM_PROMPT, userPrompt } from './prompt-v1'
 import { ExtractedPage, type ExtractInput, type ExtractResult, type Extractor } from './types'
 
@@ -134,7 +134,13 @@ export function withUsage(e: CrawlError, usage: { inputTokens: number; outputTok
 
 export function toCrawlError(e: unknown): CrawlError {
   if (e instanceof CrawlError) return e
-  if (e instanceof Anthropic.RateLimitError) return new CrawlError('llm_rate_limited', true)
+  if (e instanceof Anthropic.RateLimitError) {
+    const headers = e.headers as { get(name: string): string | null } | undefined
+    return withRetryAfter(
+      new CrawlError('llm_rate_limited', true),
+      rateLimitWaitMs({ retryAfter: headers?.get?.('retry-after') ?? null }),
+    )
+  }
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
     return new CrawlError('llm_auth', false)
   }

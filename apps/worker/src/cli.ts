@@ -25,6 +25,7 @@ import {
   JUDGE_ACTOR,
   judgeConfig,
   judgeModel,
+  judgePacing,
   llmProviderFromEnv,
   storeSnapshotText,
 } from './crawl-verification'
@@ -72,7 +73,8 @@ const HELP = `Usage: crawl --area <id> --sources <id,id,...> [options]
   --verify-dump <file>    Dry run: write each venue's observations, verdicts and filtered
                           snapshot text as JSON lines (golden-set labelling)
   --judge                 Dry run: run the LLM judge once (needs a key; logs not_configured
-                          otherwise, and the daily budget applies)
+                          otherwise, and the daily budget applies). For a real run on the
+                          live database use the judge command: judge --limit <n> [--area <id>]
   --list-areas            Print the configured areas and exit
 `
 
@@ -523,7 +525,7 @@ export async function main(
           model: judgeModel(llmProviderFromEnv(config)),
           snapshots: storeSnapshotText(rt.blobs),
         },
-        { config: judgeConfig(config), trigger: 'cli' },
+        { config: judgeConfig(config), trigger: 'cli', pacing: judgePacing(config) },
       )
     }
     if (args.verify || args.judge) report.verdicts = await verdictDistribution(rt.db)

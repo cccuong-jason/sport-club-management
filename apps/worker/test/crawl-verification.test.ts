@@ -10,6 +10,7 @@ import {
   crawlVerificationLive,
   judgeConfig,
   judgeModel,
+  judgePacing,
   llmProviderFromEnv,
   storeSnapshotText,
 } from '../src/crawl-verification'
@@ -48,6 +49,29 @@ describe('llmProviderFromEnv', () => {
       }),
     )
     expect(full.availability()).toEqual({ enabled: true })
+  })
+
+  test('pacing from LLM_MIN_CALL_INTERVAL_MS and LLM_MAX_CONSECUTIVE_RATE_LIMITS', () => {
+    expect(judgePacing(loadEnv(base))).toEqual({
+      minCallIntervalMs: 0,
+      maxConsecutiveRateLimits: 3,
+      maxRetryAfterMs: 60_000,
+    })
+    expect(
+      judgePacing(
+        loadEnv({
+          ...base,
+          LLM_MIN_CALL_INTERVAL_MS: '3500',
+          LLM_MAX_CONSECUTIVE_RATE_LIMITS: '5',
+        }),
+      ),
+    ).toMatchObject({ minCallIntervalMs: 3_500, maxConsecutiveRateLimits: 5 })
+    expect(() => loadEnv({ ...base, LLM_MIN_CALL_INTERVAL_MS: '-1' })).toThrow(
+      /LLM_MIN_CALL_INTERVAL_MS/,
+    )
+    expect(() => loadEnv({ ...base, LLM_MAX_CONSECUTIVE_RATE_LIMITS: '0' })).toThrow(
+      /LLM_MAX_CONSECUTIVE_RATE_LIMITS/,
+    )
   })
 
   test('bad values are refused by name', () => {

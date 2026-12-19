@@ -4,6 +4,7 @@
 #   worker (default)      the long-running worker: queues and scheduler
 #   crawl ...             the crawl CLI, e.g. crawl --area hcmc-district-7 --source osm --dry-run
 #   coverage ...          the crawl coverage report CLI
+#   judge ...             one LLM judge run now, e.g. judge --limit 50 --area ha-noi
 #   migrate               bootstrap roles and extensions, then apply migrations (idempotent)
 #   db-check              report missing extensions, roles and migrations (exit 1 on a problem)
 #   db-bootstrap ...      grant roles to service logins (docs/engineering/deployment.md)
@@ -24,6 +25,7 @@ case "$cmd" in
   worker) run_ts src/main.ts "$@" ;;
   crawl) run_ts src/crawl.ts "$@" ;;
   coverage) run_ts src/coverage-main.ts "$@" ;;
+  judge) run_ts src/judge.ts "$@" ;;
   migrate) run_ts /repo/packages/core/scripts/migrate.ts "$@" ;;
   db-check) run_ts /repo/packages/core/scripts/db-check.ts "$@" ;;
   db-bootstrap) run_ts /repo/packages/core/scripts/db-bootstrap.ts "$@" ;;

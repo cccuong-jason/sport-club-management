@@ -58,6 +58,7 @@ import {
   crawlVerificationHandlers,
   crawlVerificationLive,
   judgeModel,
+  judgePacing,
   llmProviderFromEnv,
 } from './crawl-verification'
 import { geocodeHandlers, geocoderFromEnv } from './geocode'
@@ -134,7 +135,7 @@ const notConfiguredSink: IngestSink = {
 }
 
 /** The content store for raw crawl documents (ADR 0034), from CRAWL_BLOB_STORE. */
-function crawlContentStore(env: WorkerEnv, db: Database): ContentStore {
+export function crawlContentStore(env: WorkerEnv, db: Database): ContentStore {
   const choice = crawlBlobChoice(env)
   return choice.kind === 'postgres' ? pgContentStore(db) : contentStoreFor(choice)
 }
@@ -144,7 +145,7 @@ function crawlContentStore(env: WorkerEnv, db: Database): ContentStore {
  * session connection (pg-boss, long jobs), its roles, reachable extensions and current
  * migrations. DB_STARTUP_CHECK=false skips the checks (never the session rule).
  */
-async function openDatabase(
+export async function openDatabase(
   env: WorkerEnv,
   log: (event: Record<string, unknown>) => void,
 ): Promise<{ db: Database; boss: PgBoss; close: () => Promise<void> }> {
@@ -402,6 +403,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
         blobs,
         model: judgeModel(llmProviderFromEnv(env, { fetch: opts.anthropicFetch })),
         config: crawlVerificationLive(config, env, rawEnv),
+        pacing: judgePacing(env),
         venueTruth: () => liveVenueTruthConfig(config),
       }),
       crawl_coverage_refresh: coverageRefreshHandler({

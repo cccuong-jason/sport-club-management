@@ -1,5 +1,7 @@
 import {
+  DEFAULT_JUDGE_PACING,
   DEFAULT_LLM_JUDGE_CONFIG,
+  evaluateJudgeOnGolden,
   JudgeResponse,
   refreshSourceAccuracy,
   runLlmJudge,
@@ -7,7 +9,12 @@ import {
   type ContentStore,
   type CrawlVerificationConfig,
   type Database,
+  type GoldenJudgeReport,
+  type GoldenVenue,
   type JudgeModel,
+  type JudgePacing,
+  type JudgeSelection,
+  type JudgeRunResult,
   type LlmJudgeConfig,
   type SnapshotTextSource,
   type VenueActor,
@@ -114,6 +121,15 @@ export function judgeConfig(
   return out
 }
 
+/** Call spacing and rate-limit handling of the configured provider (its key's limits). */
+export function judgePacing(env: WorkerEnv): JudgePacing {
+  return {
+    ...DEFAULT_JUDGE_PACING,
+    minCallIntervalMs: env.LLM_MIN_CALL_INTERVAL_MS,
+    maxConsecutiveRateLimits: env.LLM_MAX_CONSECUTIVE_RATE_LIMITS,
+  }
+}
+
 /** The config store's crawl_verification at each run, with set LLM_JUDGE_* variables on top. */
 export function crawlVerificationLive(
   reader: ConfigReader,
@@ -126,34 +142,126 @@ export function crawlVerificationLive(
   }
 }
 
-export function crawlVerificationHandlers(deps: {
+/** A judge run's scope: the scheduled job judges everything due; an operator may narrow it. */
+export type JudgeRunScope = {
+  /** `job` for the schedule, `cli` for an operator's run. */
+  trigger: string
+  /** Most venues this run (default: the config's maxVenuesPerRun). */
+  limit?: number
+  /** Only venues placed in these provinces or cities. */
+  areaIds?: readonly string[]
+  /** `urgent` (the job's order) or `top` (most evidence first). */
+  selection?: JudgeSelection
+  /** Receives the run's result (the CLI prints it). */
+  onResult?: (r: JudgeRunResult) => void
+}
+
+export type CrawlVerificationDeps = {
   db: Database
   blobs: Pick<ContentStore, 'get'>
   model: JudgeModel | null
   /** A fixed config, or a getter read at each run (the config store, ADR 0044). */
   config: CrawlVerificationConfig | (() => Promise<CrawlVerificationConfig>)
+  /** Call spacing and rate-limit handling; default none (Anthropic's own limits are high). */
+  pacing?: JudgePacing
+  /** Waits between calls (tests). */
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
   /** The venue truth config approved priors are laid over; default: the code's. */
   venueTruth?: () => Promise<VenueTruthConfig>
-}) {
+}
+
+/**
+ * The `crawl_verification_judge` handler for one scope. The scheduler runs it under the job's
+ * lease, so an operator's run and the scheduled one never overlap.
+ */
+export function judgeHandler(deps: CrawlVerificationDeps, scope: JudgeRunScope) {
+  return async (ctx: JobContext) => {
+    const stored = typeof deps.config === 'function' ? await deps.config() : deps.config
+    const config = scope.limit ? { ...stored.judge, maxVenuesPerRun: scope.limit } : stored.judge
+    const r = await runLlmJudge(
+      deps.db,
+      JUDGE_ACTOR,
+      { model: deps.model, snapshots: storeSnapshotText(deps.blobs) },
+      {
+        now: ctx.now,
+        config,
+        trigger: scope.trigger,
+        signal: ctx.signal,
+        areaIds: scope.areaIds,
+        selection: scope.selection,
+        pacing: deps.pacing,
+        sleep: deps.sleep,
+      },
+    )
+    scope.onResult?.(r)
+    ctx.log({ event: 'crawl_verification_judge', ...r })
+    const result = counters({
+      ...r,
+      stopped: r.status === 'stopped' ? 1 : 0,
+      notConfigured: r.status === 'not_configured' ? 1 : 0,
+    })
+    if (r.status === 'failed') throw new JobError(r.errorCode ?? 'judge_failed', result)
+    return result
+  }
+}
+
+/**
+ * The judge against the golden set (ADR 0045, section 5) as a `crawl_verification_judge`
+ * handler, so it runs under the job's lease: it shares the provider's rate limit and budget
+ * with the job. Records nothing for the venues; the report goes to `onReport`.
+ */
+export function goldenJudgeHandler(
+  deps: CrawlVerificationDeps,
+  scope: {
+    golden: readonly GoldenVenue[]
+    limit: number
+    onReport: (r: GoldenJudgeReport) => void
+  },
+) {
+  return async (ctx: JobContext) => {
+    const stored = typeof deps.config === 'function' ? await deps.config() : deps.config
+    const report = await evaluateJudgeOnGolden(
+      deps.db,
+      JUDGE_ACTOR,
+      { model: deps.model, snapshots: storeSnapshotText(deps.blobs) },
+      {
+        golden: scope.golden,
+        limit: scope.limit,
+        config: stored.judge,
+        pacing: deps.pacing,
+        sleep: deps.sleep,
+        now: ctx.now,
+        signal: ctx.signal,
+        trigger: 'golden',
+      },
+    )
+    scope.onReport(report)
+    const r = report.run
+    ctx.log({ event: 'crawl_verification_golden', ...r })
+    const result = counters({ ...r, stopped: r.status === 'stopped' ? 1 : 0 })
+    if (r.status === 'failed') throw new JobError(r.errorCode ?? 'judge_failed', result)
+    return result
+  }
+}
+
+/** Reads the golden set file (`packages/core/config/crawl-verification-golden.json`). */
+export function parseGoldenSet(json: unknown): GoldenVenue[] {
+  const venues = (json as { venues?: unknown })?.venues
+  if (!Array.isArray(venues)) throw new Error('golden_set_invalid')
+  for (const v of venues as unknown[]) {
+    const g = v as Partial<GoldenVenue>
+    if (typeof g?.key !== 'string' || !Array.isArray(g.observations) || !Array.isArray(g.labels)) {
+      throw new Error('golden_set_invalid')
+    }
+  }
+  return venues as GoldenVenue[]
+}
+
+export function crawlVerificationHandlers(deps: CrawlVerificationDeps) {
   const current = async () =>
     typeof deps.config === 'function' ? await deps.config() : deps.config
   return {
-    async crawl_verification_judge(ctx: JobContext) {
-      const r = await runLlmJudge(
-        deps.db,
-        JUDGE_ACTOR,
-        { model: deps.model, snapshots: storeSnapshotText(deps.blobs) },
-        { now: ctx.now, config: (await current()).judge, trigger: 'job', signal: ctx.signal },
-      )
-      ctx.log({ event: 'crawl_verification_judge', ...r })
-      const result = counters({
-        ...r,
-        stopped: r.status === 'stopped' ? 1 : 0,
-        notConfigured: r.status === 'not_configured' ? 1 : 0,
-      })
-      if (r.status === 'failed') throw new JobError(r.errorCode ?? 'judge_failed', result)
-      return result
-    },
+    crawl_verification_judge: judgeHandler(deps, { trigger: 'job' }),
     async source_accuracy_refresh(ctx: JobContext) {
       const r = await refreshSourceAccuracy(deps.db, ACCURACY_ACTOR, {
         now: ctx.now(),

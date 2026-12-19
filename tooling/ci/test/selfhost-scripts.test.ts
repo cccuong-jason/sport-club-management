@@ -391,10 +391,14 @@ describe('selfhost/pull-deploy.sh', { timeout: 30_000 }, () => {
     // While another deploy holds deploy.sh's lock, nothing is started; the log says so.
     rmSync(join(dir, 'docker-calls'))
     rmSync(join(dir, '.deploy/pull-attempted'))
-    const holder = spawn('flock', [join(dir, '.deploy/deploy.lock'), 'sleep', '3'])
+    // Held for longer than the pull can take on a slow runner (3 s was not); its own process
+    // group, so killing it also ends the sleep that keeps the lock.
+    const holder = spawn('flock', [join(dir, '.deploy/deploy.lock'), 'sleep', '60'], {
+      detached: true,
+      stdio: 'ignore',
+    })
     await new Promise((res) => setTimeout(res, 300))
-    const locked = await pull()
-    holder.kill()
+    const locked = await pull().finally(() => process.kill(-holder.pid!, 'SIGKILL'))
     expect(locked.code).toBe(1)
     expect(locked.stderr).toContain('another deploy is running')
     expect(dockerCalls()).toEqual([])

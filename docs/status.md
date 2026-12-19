@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-20_
 
 ## Where we are
 
@@ -572,6 +572,12 @@ These are outside the code and need the owner's accounts or authority:
     `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`) on the worker; review the daily budget
     (`LLM_JUDGE_DAILY_TOKENS`, `LLM_JUDGE_DAILY_COST_MICROS`, default 400,000 tokens and $0.50).
     Approve or reject prior proposals at `/internal/crawl/verification/prior-proposals`.
+    With an OpenRouter free model (`...:free`, about 20 requests a minute and 50 a day) set
+    `LLM_MIN_CALL_INTERVAL_MS=3500`; a free model costs 0, so the token budget is the stop. A run
+    that meets the daily cap stops with `rate_limited` and the next one goes on. Before buying
+    credits, prove the model: `judge --golden --limit 20` (golden set, dry run, accuracy per
+    field), then `judge --top 20` (best-documented venues of Ha Noi and Ho Chi Minh City), then
+    `judge --limit 50` (deployment.md 11.6).
 
 17. **Self-host** (ADRs 0049 and 0050, `docs/engineering/deployment.md` section 11): the
     one-time sudo block (11.1, done), a Cloudflare tunnel without public host names, two VPC
