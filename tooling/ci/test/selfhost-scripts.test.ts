@@ -73,6 +73,7 @@ type Seen = { url: string; headers: IncomingHttpHeaders }
 class FakeGitHub {
   server: Server
   runs: Reply | ((req: Seen) => Reply) = { status: 500 }
+  compare: Reply | ((req: Seen) => Reply) = { status: 500 }
   rawStatus = 200
   rawOverride = new Map<string, string>()
   requests: Seen[] = []
@@ -83,7 +84,8 @@ class FakeGitHub {
       const seen = { url: req.url ?? '', headers: req.headers }
       this.requests.push(seen)
       if (seen.url.startsWith('/repos/')) {
-        const r = typeof this.runs === 'function' ? this.runs(seen) : this.runs
+        const handler = seen.url.startsWith('/repos/o/r/compare/') ? this.compare : this.runs
+        const r = typeof handler === 'function' ? handler(seen) : handler
         res.writeHead(r.status, { 'content-type': 'application/json', ...r.headers })
         res.end(r.body ?? '')
         return
@@ -109,15 +111,26 @@ class FakeGitHub {
   apiRequests() {
     return this.requests.filter((r) => r.url.startsWith('/repos/'))
   }
+
+  compareRequests() {
+    return this.requests.filter((r) => r.url.startsWith('/repos/o/r/compare/'))
+  }
 }
 
-const runsBody = (sha: string, over: Record<string, string> = {}) =>
-  JSON.stringify({
-    total_count: 1,
-    workflow_runs: [
-      { head_sha: sha, head_branch: 'main', event: 'push', conclusion: 'success', ...over },
-    ],
-  })
+type RunOver = Record<string, string | null>
+const run1 = (sha: string, over: RunOver = {}) => ({
+  head_sha: sha,
+  head_branch: 'main',
+  event: 'push',
+  status: 'completed',
+  conclusion: 'success',
+  ...over,
+})
+// Runs newest first, as GitHub lists them.
+const runsList = (...runs: ReturnType<typeof run1>[]) =>
+  JSON.stringify({ total_count: runs.length, workflow_runs: runs })
+const runsBody = (sha: string, over: RunOver = {}) => runsList(run1(sha, over))
+const compareBody = (status: string) => ({ status: 200, body: JSON.stringify({ status }) })
 
 describe('selfhost/pull-deploy.sh', { timeout: 30_000 }, () => {
   const gh = new FakeGitHub()
@@ -149,6 +162,7 @@ describe('selfhost/pull-deploy.sh', { timeout: 30_000 }, () => {
     gh.rawStatus = 200
     gh.rawOverride.clear()
     gh.runs = { status: 200, body: runsBody(SHA_A), headers: { etag: '"e1"' } }
+    gh.compare = compareBody('ahead')
   })
   afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
@@ -173,7 +187,7 @@ describe('selfhost/pull-deploy.sh', { timeout: 30_000 }, () => {
     expect(deployCalls()).toEqual([`sha-${SHA_A}`])
     const api = gh.apiRequests()[0]!
     expect(api.url).toBe(
-      '/repos/o/r/actions/workflows/images.yml/runs?branch=main&event=push&status=success&per_page=1',
+      '/repos/o/r/actions/workflows/images.yml/runs?branch=main&event=push&per_page=20',
     )
     expect(api.headers.authorization).toBeUndefined()
     expect(api.headers['if-none-match']).toBeUndefined()
@@ -191,6 +205,8 @@ describe('selfhost/pull-deploy.sh', { timeout: 30_000 }, () => {
     expect(state('pull-attempted')).toBe(SHA_A)
     expect(state('pull-etag')).toBe('"e1"')
     expect(existsSync(join(dir, '.deploy/pull-backoff'))).toBe(false)
+    // Nothing deployed yet: nothing to compare with.
+    expect(gh.compareRequests()).toEqual([])
   })
 
   it('does nothing when the newest good commit already runs, and asks with the ETag', async () => {
@@ -210,6 +226,124 @@ describe('selfhost/pull-deploy.sh', { timeout: 30_000 }, () => {
     gh.runs = { status: 200, body: runsBody(SHA_B), headers: { etag: '"e2"' } }
     await pull()
     expect(deployCalls()).toEqual([`sha-${SHA_A}`, `sha-${SHA_B}`])
+    expect(gh.compareRequests().map((r) => r.url)).toEqual([
+      `/repos/o/r/compare/${SHA_A}...${SHA_B}?per_page=1`,
+    ])
+  })
+
+  it.each(['behind', 'identical'])(
+    'never deploys a commit GitHub compares as %s the deployed one, and logs it once',
+    async (relation) => {
+      await pull()
+      gh.runs = { status: 200, body: runsBody(SHA_B), headers: { etag: '"e2"' } }
+      gh.compare = compareBody(relation)
+      const first = await pull()
+      expect(first.code, first.stderr).toBe(0)
+      expect(first.stderr).toContain(`not deploying sha-${SHA_B}`)
+      expect(first.stderr).toContain(relation)
+      // The answer is cached: no second comparison, no second log line, even with --force.
+      const second = await pull()
+      expect(second.stderr).not.toContain('not deploying')
+      await pull(['--force'])
+      expect(gh.compareRequests()).toHaveLength(1)
+      expect(deployCalls()).toEqual([`sha-${SHA_A}`])
+      expect((await pull(['--dry-run'])).stderr).toContain(`not deploying sha-${SHA_B}`)
+    },
+  )
+
+  it.each([
+    ['diverged', compareBody('diverged')],
+    ['unknown', { status: 404 }],
+  ] as const)(
+    'deploys a commit that is %s from the deployed one only with --force',
+    async (_, reply) => {
+      await pull()
+      gh.runs = { status: 200, body: runsBody(SHA_B), headers: { etag: '"e2"' } }
+      gh.compare = reply
+      const r = await pull()
+      expect(r.code, r.stderr).toBe(0)
+      expect(r.stderr).toContain('--force deploys it')
+      expect(deployCalls()).toEqual([`sha-${SHA_A}`])
+      const forced = await pull(['--force'])
+      expect(forced.code, forced.stderr).toBe(0)
+      expect(deployCalls()).toEqual([`sha-${SHA_A}`, `sha-${SHA_B}`])
+    },
+  )
+
+  it('backs off when the comparison fails, and deploys nothing', async () => {
+    await pull()
+    gh.runs = { status: 200, body: runsBody(SHA_B), headers: { etag: '"e2"' } }
+    const now = 1_800_000_000
+    gh.compare = { status: 502 }
+    await pull([], { SCM_NOW: String(now) })
+    expect(state('pull-backoff')).toBe(`${now + 300} 1`)
+    gh.compare = { status: 200, body: '{"files":[]}' }
+    await pull([], { SCM_NOW: String(now + 301) })
+    expect(state('pull-backoff')).toBe(`${now + 301 + 300} 1`)
+    expect(deployCalls()).toEqual([`sha-${SHA_A}`])
+  })
+
+  it('waits while the run of the newest commit is queued or in progress, a re-run included', async () => {
+    // 19 Dec 2026: B runs; its Images run is re-run; the older A must not be deployed meanwhile.
+    gh.runs = { status: 200, body: runsBody(SHA_B) }
+    await pull()
+    for (const status of ['queued', 'in_progress']) {
+      gh.runs = {
+        status: 200,
+        body: runsList(run1(SHA_B, { status, conclusion: null }), run1(SHA_A)),
+      }
+      const r = await pull()
+      expect(r.code, r.stderr).toBe(0)
+      expect(r.stderr).toContain(`newest commit ${SHA_B} is ${status}; waiting`)
+    }
+    // Nothing deployed yet: wait for the newest commit too, rather than take an older one.
+    rmSync(join(dir, '.deploy'), { recursive: true })
+    await pull()
+    expect(deployCalls()).toEqual([`sha-${SHA_B}`])
+    expect(gh.compareRequests()).toEqual([])
+  })
+
+  it('takes the newest successful commit when the run of the newest one failed', async () => {
+    gh.runs = {
+      status: 200,
+      body: runsList(run1(SHA_B, { conclusion: 'failure' }), run1(SHA_A)),
+    }
+    await pull()
+    expect(deployCalls()).toEqual([`sha-${SHA_A}`])
+  })
+
+  it('--force deploys the running commit again, with its deploy files', async () => {
+    await pull()
+    rmSync(join(dir, 'compose.yml'))
+    const r = await pull(['--force'])
+    expect(r.code, r.stderr).toBe(0)
+    expect(r.stderr).toContain('again (--force)')
+    expect(deployCalls()).toEqual([`sha-${SHA_A}`, `sha-${SHA_A}`])
+    expect(readFileSync(join(dir, 'compose.yml'), 'utf8')).toBe(
+      readFileSync(join(ROOT, 'deploy/compose.yml'), 'utf8'),
+    )
+    expect(gh.compareRequests()).toEqual([])
+  })
+
+  it.each([1, 3])('puts the previous deploy files back when deploy.sh exits %i', async (rc) => {
+    await pull()
+    const original = readFileSync(join(dir, 'compose.yml'), 'utf8')
+    gh.runs = { status: 200, body: runsBody(SHA_B), headers: { etag: '"e2"' } }
+    gh.rawOverride.set('deploy/compose.yml', 'services: {}\n')
+    const manifest = readFileSync(join(ROOT, 'deploy/selfhost/files.txt'), 'utf8')
+    gh.rawOverride.set('deploy/selfhost/files.txt', `${manifest}deploy/compose.yml extra.yml 644\n`)
+    // The stand-in deploy.sh sees the new files.
+    writeFileSync(
+      join(dir, 'fake-deploy.sh'),
+      `#!/bin/sh\ncp "$(dirname "$0")/compose.yml" "$(dirname "$0")/seen.yml"\nexit ${rc}\n`,
+    )
+    await pull()
+    expect(readFileSync(join(dir, 'seen.yml'), 'utf8')).toBe('services: {}\n')
+    expect(readFileSync(join(dir, 'compose.yml'), 'utf8')).toBe(original)
+    expect(readFileSync(join(dir, 'selfhost/files.txt'), 'utf8')).toBe(manifest)
+    expect((statSync(join(dir, 'deploy.sh')).mode & 0o777).toString(8)).toBe('755')
+    expect(existsSync(join(dir, 'extra.yml'))).toBe(false)
+    expect(readdirSync(dir).filter((f) => f.endsWith('.new'))).toEqual([])
   })
 
   it('tries again a commit whose deploy was interrupted (power loss, kill)', async () => {
