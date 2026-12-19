@@ -43,7 +43,10 @@ import {
 } from '../src/venue-truth'
 import { createTestDb, type TestDb } from './helpers/db'
 
-const NOW = new Date('2026-12-10T00:00:00Z')
+// The real time, not a fixed date: the database stamps the slug history with its own clock
+// (now(), trigger venues_slug_history), and the rename cooldown compares that stamp with the
+// clock these tests pass in. A fixed date drifts away from now() and the cooldown tests expire.
+const NOW = new Date()
 const DAY = 86_400_000
 const SITE = 'https://example.test'
 const service: VenueActor = { kind: 'service', id: 'seo-test' }

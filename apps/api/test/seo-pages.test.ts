@@ -21,7 +21,10 @@ import { createApp } from '../src/app'
 import { fixedWindowLimiter } from '../src/rate-limit'
 import { PAGE_CACHE, REDIRECT_CACHE } from '../src/seo-pages'
 
-const NOW = new Date('2026-12-10T00:00:00Z')
+// The real time, not a fixed date: the database stamps the slug history with its own clock
+// (now(), trigger venues_slug_history), and the rename cooldown compares that stamp with the
+// clock these tests pass in. A fixed date drifts away from now() and the cooldown tests expire.
+const NOW = new Date()
 const SITE = 'https://pages.example'
 const service: VenueActor = { kind: 'service', id: 'api-seo-test' }
 
