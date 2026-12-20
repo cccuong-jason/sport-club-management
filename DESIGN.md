@@ -18,23 +18,23 @@ layout is designed with Vietnamese strings, which run longer and carry stacked d
 HSL channel triplets in CSS variables, used through Tailwind (`bg-pitch`, `text-action-ink`,
 `border-line/20`) or `hsl(var(--token))`.
 
-| Token                           | Light                              | Dark                | Use                                                                 |
-| ------------------------------- | ---------------------------------- | ------------------- | ------------------------------------------------------------------- |
-| `--stadium` (+ `-foreground`, `-muted`, `-raised`, `-border`) | 222 39% 12% / white | 222 42% 8% / white | App chrome: the two-row top bar and the phone menu sheet. |
-| `--pitch` / `-foreground`       | 152 58% 22% / white                | 152 50% 14% / white | Public brand surfaces: landing hero, section bands.                 |
-| `--pitch-muted`                 | 152 35% 30%                        | 152 35% 20%         | Hover/active rows on pitch surfaces.                                |
-| `--line`                        | white                              | white               | Pitch markings: rules, outlines, dividers on pitch surfaces.        |
-| `--action` / `-foreground`      | 84 81% 44% / ink                   | 84 81% 50% / ink    | **Actions only**: primary buttons, active nav, toggles, focus ring. |
-| `--action-ink`                  | 86 80% 26%                         | 84 81% 55%          | Lime text/links that must pass 4.5:1 on the current surface.        |
-| `--danger` / `-foreground`      | 6 72% 47% / white                  | 6 85% 64% / ink     | **Errors only**: coral. Validation, destructive buttons, overdue.   |
-| `--success`, `--warning`        | green / amber                      | green / amber       | Status badges (paid, pending). Never decorative.                    |
-| `--background`, `--foreground`  | white / 150 30% 8%                 | 155 45% 5% / 97%    | Page.                                                               |
-| `--card`, `--popover`           | white                              | 155 38% 8%          | Raised surfaces.                                                    |
-| `--muted`, `--muted-foreground` | 140 14% 95% / 38%                  | 155 25% 13% / 65%   | Secondary surfaces and text.                                        |
-| `--border`, `--input`           | 140 14% 88%                        | 155 22% 17%         | Hairlines.                                                          |
-| `--chart-1..5`                  | pitch, action, teal, amber, danger | same, lifted        | Charts, in that order.                                              |
-| `--family-{field,court,hoop,other}` (+ `-deep`) | green, blue, orange, violet | same | Trading-card gradients by sport family (`lib/sport.ts`). Never by score. |
-| `--band-1..5` (+ `-foreground`) | slate, green, blue, violet, gold   | same                | Level band chip only (common .. legendary). No game words in the UI. |
+| Token                                                         | Light                              | Dark                | Use                                                                      |
+| ------------------------------------------------------------- | ---------------------------------- | ------------------- | ------------------------------------------------------------------------ |
+| `--stadium` (+ `-foreground`, `-muted`, `-raised`, `-border`) | 222 39% 12% / white                | 222 42% 8% / white  | App chrome: the two-row top bar and the phone menu sheet.                |
+| `--pitch` / `-foreground`                                     | 152 58% 22% / white                | 152 50% 14% / white | Public brand surfaces: landing hero, section bands.                      |
+| `--pitch-muted`                                               | 152 35% 30%                        | 152 35% 20%         | Hover/active rows on pitch surfaces.                                     |
+| `--line`                                                      | white                              | white               | Pitch markings: rules, outlines, dividers on pitch surfaces.             |
+| `--action` / `-foreground`                                    | 84 81% 44% / ink                   | 84 81% 50% / ink    | **Actions only**: primary buttons, active nav, toggles, focus ring.      |
+| `--action-ink`                                                | 86 80% 26%                         | 84 81% 55%          | Lime text/links that must pass 4.5:1 on the current surface.             |
+| `--danger` / `-foreground`                                    | 6 72% 47% / white                  | 6 85% 64% / ink     | **Errors only**: coral. Validation, destructive buttons, overdue.        |
+| `--success` (+ `-foreground`), `--warning`                    | green / amber                      | green / amber       | Status badges (paid, pending, fits your level). Never decorative.        |
+| `--background`, `--foreground`                                | white / 150 30% 8%                 | 155 45% 5% / 97%    | Page.                                                                    |
+| `--card`, `--popover`                                         | white                              | 155 38% 8%          | Raised surfaces.                                                         |
+| `--muted`, `--muted-foreground`                               | 140 14% 95% / 38%                  | 155 25% 13% / 65%   | Secondary surfaces and text.                                             |
+| `--border`, `--input`                                         | 140 14% 88%                        | 155 22% 17%         | Hairlines.                                                               |
+| `--chart-1..5`                                                | pitch, action, teal, amber, danger | same, lifted        | Charts, in that order.                                                   |
+| `--family-{field,court,hoop,other}` (+ `-deep`)               | green, blue, orange, violet        | same                | Trading-card gradients by sport family (`lib/sport.ts`). Never by score. |
+| `--band-1..5` (+ `-foreground`)                               | slate, green, blue, violet, gold   | same                | Level band chip only (common .. legendary). No game words in the UI.     |
 
 Rules:
 
@@ -151,6 +151,16 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   Gradient body by sport family, `rounded-card`, `shadow-card`, Anton name, big numerals. A
   clickable card uses a full-card cover link or button inside it (never a card inside a
   button). Every number on a card comes from core; a missing number is a dash.
+- Fixture cards (`components/games/FixtureCard.tsx`): an open game as a sports fixture, used on
+  Games and Home. A solid `family-*-deep` date band (weekday, big day/month and kick-off in Anton,
+  a countdown pill from the server clock, the pitch type chip) with pitch markings drawn in the
+  band's own ink at 10%; then the posting team's crest against a dashed "?" open slot; venue with
+  its trust status from core; a five-segment level scale in band colours with a solid "fits"
+  badge; the price per team as the big numeral, deposit below. Corners 6px, no shadow; when a
+  real destination exists the whole card is the link (stretched link, ring on focus, 2px lift and
+  an action-ink border on hover). Grid: 1 column on phones, 2 from 1024px, 3 from 1920px.
+- Filters are a segmented control (`bg-muted` track, active segment on `card` with a lime
+  underline), with the count per option when one page of results holds them all.
 - Empty states say what to do next, with one action (`EmptyState`). Errors say what happened and how to fix it,
   in coral, next to the field.
 - No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or

@@ -25,6 +25,7 @@
   --danger: 6 72% 47%;
   --danger-foreground: 0 0% 100%;
   --success: 152 58% 30%;
+  --success-foreground: 0 0% 100%;
   --warning: 38 92% 42%;
 
   /* app chrome: the two-row top bar sits on the stadium in both themes */
@@ -109,6 +110,7 @@
   --danger: 6 85% 64%;
   --danger-foreground: 150 40% 7%;
   --success: 152 50% 45%;
+  --success-foreground: 150 40% 7%;
   --warning: 38 92% 55%;
 
   --stadium: 222 42% 8%;

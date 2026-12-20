@@ -1,7 +1,8 @@
 import { CircleDollarSign, MailQuestion } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { PlayerTradingCard, TeamTradingCard, cardCoverClass } from '@/components/cards/TradingCards'
-import { AgendaList, OpenGamesList } from '@/components/games/GameLists'
+import { FixtureGrid } from '@/components/games/FixtureCard'
+import { AgendaList } from '@/components/games/GameLists'
 import { AsideLink, EmptyState, PageHeader, Section } from '@/components/layout/page'
 import { ClubLink } from '@/components/shell/ClubLink'
 import { formatDate, formatVnd } from '@/lib/format'
@@ -22,12 +23,13 @@ export default async function HomePage() {
     getTranslations('Shell'),
     getLocale(),
   ])
+  const now = new Date()
   const [agenda, dues, teams, card, open] = await Promise.all([
     loadAgenda(session),
     loadDues(session),
     loadTeams(session),
     loadOwnCard(session),
-    loadOpenGames(session, { limit: 6 }),
+    loadOpenGames(session, { limit: 4 }),
   ])
   const activeClubId = session.ctx?.clubId ?? null
   const replies = agenda.filter((i) => i.kind === 'event' && i.rsvpOpen && i.myRsvp === null)
@@ -61,7 +63,7 @@ export default async function HomePage() {
                 action={{ href: '/games', label: tShell('actions.findGame') }}
               />
             ) : (
-              <AgendaList items={agenda.slice(0, 6)} activeClubId={activeClubId} />
+              <AgendaList items={agenda.slice(0, 6)} activeClubId={activeClubId} now={now} />
             )}
           </Section>
 
@@ -83,7 +85,12 @@ export default async function HomePage() {
                 }
               />
             ) : (
-              <OpenGamesList items={open.items} locale={locale} />
+              <FixtureGrid
+                items={open.items}
+                venues={open.venues}
+                now={now}
+                className="md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
+              />
             )}
           </Section>
         </div>

@@ -31,6 +31,35 @@ export const FAMILY_GRADIENT: Record<SportFamily, string> = {
   other: 'from-family-other to-family-other-deep',
 }
 
+/** Solid family colours: the fixture card's header band (deep) and its chips and crest. */
+export const FAMILY_DEEP: Record<SportFamily, string> = {
+  field: 'bg-family-field-deep',
+  court: 'bg-family-court-deep',
+  hoop: 'bg-family-hoop-deep',
+  other: 'bg-family-other-deep',
+}
+export const FAMILY_SOLID: Record<SportFamily, string> = {
+  field: 'bg-family-field',
+  court: 'bg-family-court',
+  hoop: 'bg-family-hoop',
+  other: 'bg-family-other',
+}
+
+/**
+ * Match posts carry a pitch type but no sport yet (ADR 0051, data gap 1); every pitch type is
+ * football's, so open games take the football family until posts carry a sport.
+ */
+export const MATCH_POST_SPORT = 'football'
+
+/** Level band fills for the segmented level scale. */
+export const BAND_BG: Record<number, string> = {
+  1: 'bg-band-1',
+  2: 'bg-band-2',
+  3: 'bg-band-3',
+  4: 'bg-band-4',
+  5: 'bg-band-5',
+}
+
 /** Level band chip colours (1 common .. 5 legendary), written out for Tailwind. */
 export const BAND_CHIP: Record<number, string> = {
   1: 'bg-band-1 text-band-1-foreground',

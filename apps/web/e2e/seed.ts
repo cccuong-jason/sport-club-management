@@ -432,22 +432,56 @@ const upcoming = await createMatchPost(db, rivalCtx, {
 await openMatchPost(db, rivalCtx, upcoming.id)
 await acceptMatchPost(db, ctx, upcoming.shareToken)
 
-// Open games other teams can take.
-for (const [days, hour, pitchType, venueName, fee, deposit] of [
-  [3, 18, 'seven_a_side', 'Thao Dien sports park', 900_000, 200_000],
-  [9, 20, 'five_a_side', 'Pitch Forty-Two', 400_000, 0],
-] as const) {
-  const start = kickoff(days, hour)
+// Open games other teams can take: one at a free-text venue, one at the crawled venue above
+// (trust badge, position for the venue link) and one with no fee, deposit or level limit.
+const openGames = [
+  {
+    days: 3,
+    hour: 18,
+    pitchType: 'seven_a_side',
+    venueName: 'Thao Dien sports park',
+    venueAddress: 'Thao Dien, Ho Chi Minh City',
+    fee: 900_000,
+    deposit: 200_000,
+    levels: [1, 3],
+  },
+  {
+    days: 9,
+    hour: 20,
+    pitchType: 'five_a_side',
+    venueName: 'Pitch Forty-Two',
+    venueAddress: 'Ba Dinh, Hanoi',
+    venueId: venue.venueId!,
+    venueLocation: { lat: 21.03, lng: 105.85 },
+    fee: 400_000,
+    deposit: 0,
+    levels: [1, 3],
+  },
+  {
+    days: 12,
+    hour: 7,
+    pitchType: 'eleven_a_side',
+    venueName: 'Riverside field',
+    fee: undefined,
+    deposit: 0,
+    levels: [1, 5],
+  },
+] as const
+for (const g of openGames) {
+  const start = kickoff(g.days, g.hour)
   const post = await createMatchPost(db, rivalCtx, {
-    venueName,
+    venueName: g.venueName,
+    venueAddress: 'venueAddress' in g ? g.venueAddress : undefined,
+    venueId: 'venueId' in g ? g.venueId : undefined,
+    venueLocation: 'venueLocation' in g ? g.venueLocation : undefined,
     startsAt: start.toISOString(),
     endsAt: new Date(start.getTime() + 1.5 * H).toISOString(),
-    pitchType,
-    levelMin: 1,
-    levelMax: 3,
+    pitchType: g.pitchType,
+    levelMin: g.levels[0],
+    levelMax: g.levels[1],
     feeSplit: 'split_even',
-    pitchFee: fee,
-    depositAmount: deposit,
+    pitchFee: g.fee,
+    depositAmount: g.deposit,
     visibility: 'public',
   })
   await openMatchPost(db, rivalCtx, post.id)

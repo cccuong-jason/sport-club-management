@@ -110,6 +110,9 @@ test('top bar: sections and sub-tabs navigate (sheet on phones)', async ({ page 
     'aria-current',
     'page',
   )
+  // My games: countdown and RSVP pills on the agenda rows.
+  await expect(page.locator('main')).toContainText(vi('Games.countdown.days', { count: 5 }))
+  await expectNoSeriousA11yViolations(page)
   await tabs.getByRole('link', { name: vi('Shell.tabs.gamesOpen') }).click()
   await expect(h1(page, viRe('Games.title'))).toBeVisible()
   await expectNoSeriousA11yViolations(page)
@@ -130,4 +133,55 @@ test('venues near a point show their trust status', async ({ page }) => {
   await expect(page.locator('main')).toContainText('Pitch Forty-Two')
   await expect(page.locator('main')).toContainText(vi('Venues.status.multi_source'))
   await expectNoSeriousA11yViolations(page)
+})
+
+test('open games are fixture cards: countdown, trust, level fit, price; filters count', async ({
+  page,
+}) => {
+  await signIn(page, 'e2e_admin', '/vi/games')
+  await expect(h1(page, viRe('Games.title'))).toBeVisible()
+  const cards = page.locator('main').getByRole('article')
+  await expect(cards).toHaveCount(3)
+
+  // Soonest first, from the seed: 7-a-side in 3 days with a deposit.
+  const first = cards.first()
+  await expect(first).toContainText(vi('Games.countdown.days', { count: 3 }))
+  await expect(first).toContainText(vi('Games.pitchTypes.seven_a_side'))
+  await expect(first).toContainText('FC Thao Dien')
+  await expect(first).toContainText(vi('Games.card.challenger'))
+  await expect(first).toContainText(vi('Games.fits'))
+  // Partial states: the free-text venue has no badge and no venue link.
+  await expect(first.getByRole('link')).toHaveCount(0)
+
+  // The post at the crawled venue carries its trust status and opens the venue.
+  const linked = cards.filter({ hasText: 'Pitch Forty-Two' })
+  await expect(linked).toContainText(vi('Venues.status.multi_source'))
+  await expect(linked).toContainText(vi('Games.card.noDeposit'))
+
+  // No fee, any level.
+  const open = cards.filter({ hasText: 'Riverside field' })
+  await expect(open).toContainText(vi('Games.noFee'))
+  await expect(open).toContainText(vi('Games.card.anyLevel'))
+  await noHorizontalScroll(page)
+  await expectNoSeriousA11yViolations(page)
+
+  // Segmented filter with counts from the same page of results.
+  const filters = page.getByRole('navigation', { name: vi('Games.filters.label') })
+  await filters
+    .getByRole('link', {
+      name: `${vi('Games.pitchTypes.five_a_side')} (${vi('Games.filterCount', { count: 1 })})`,
+    })
+    .click()
+  await expect(page).toHaveURL(/pitchType=five_a_side/)
+  await expect(cards).toHaveCount(1)
+  await expect(
+    filters.getByRole('link', { name: new RegExp(vi('Games.pitchTypes.five_a_side')) }),
+  ).toHaveAttribute('aria-current', 'page')
+
+  await cards
+    .first()
+    .getByRole('link', { name: new RegExp(vi('Games.card.viewVenue')) })
+    .click()
+  await expect(h1(page, viRe('Venues.title'))).toBeVisible()
+  await expect(page.locator('main')).toContainText('Pitch Forty-Two')
 })

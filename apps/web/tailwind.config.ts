@@ -55,7 +55,7 @@ export default {
           ink: token('action-ink'),
         },
         danger: { DEFAULT: token('danger'), foreground: token('danger-foreground') },
-        success: token('success'),
+        success: { DEFAULT: token('success'), foreground: token('success-foreground') },
         warning: token('warning'),
         card: { DEFAULT: token('card'), foreground: token('card-foreground') },
         popover: { DEFAULT: token('popover'), foreground: token('popover-foreground') },

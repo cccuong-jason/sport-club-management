@@ -39,7 +39,7 @@ export default async function MyGamesPage() {
             }
           />
         ) : (
-          <AgendaList items={agenda} activeClubId={session.ctx?.clubId ?? null} />
+          <AgendaList items={agenda} activeClubId={session.ctx?.clubId ?? null} now={new Date()} />
         )}
       </Section>
     </div>

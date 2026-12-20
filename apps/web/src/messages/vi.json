@@ -1438,13 +1438,6 @@
       "eleven_a_side": "Sân 11",
       "futsal": "Futsal"
     },
-    "columns": {
-      "when": "Ngày",
-      "host": "Đội đăng kèo",
-      "where": "Địa điểm",
-      "level": "Trình độ",
-      "fee": "Tiền sân mỗi đội"
-    },
     "level": "Trình độ {band}",
     "levelRange": "Trình độ {min} đến {max}",
     "fits": "Hợp với đội bạn",
@@ -1479,7 +1472,26 @@
       "no": "Không đến",
       "maybe": "Có thể",
       "none": "Chưa trả lời"
-    }
+    },
+    "countdown": {
+      "hours": "{count, plural, other {Còn # giờ}}",
+      "today": "Hôm nay",
+      "tonight": "Tối nay",
+      "tomorrow": "Ngày mai",
+      "days": "Còn {count} ngày"
+    },
+    "card": {
+      "vs": "VS",
+      "challenger": "Đội bạn?",
+      "challengerHint": "Còn trống",
+      "fee": "Tiền sân mỗi đội",
+      "noDeposit": "Không cọc",
+      "anyLevel": "Mọi trình độ",
+      "viewVenue": "Xem sân",
+      "viewVenueLabel": "Xem sân {venue}: kèo của {host}, {when}",
+      "label": "Kèo của {host}, {when}"
+    },
+    "filterCount": "{count, plural, =0 {không có kèo} other {# kèo}}"
   },
   "Teams": {
     "title": "Đội của tôi",

@@ -1,6 +1,6 @@
 import { DISCOVERY_LIMITS, VenueSearchQuery } from '@scm/contract'
 import { searchVenues } from '@scm/core'
-import { MapPin, ShieldCheck } from 'lucide-react'
+import { MapPin, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { EmptyState, PageHeader, Section } from '@/components/layout/page'
 import { Input } from '@/components/ui/input'
@@ -107,11 +107,14 @@ export default async function VenuesPage({
                         trusted
                           ? 'text-success'
                           : v.status === 'possibly_closed'
-                            ? 'text-warning'
+                            ? 'text-foreground'
                             : 'text-muted-foreground',
                       )}
                     >
                       {trusted && <ShieldCheck className="size-3.5" aria-hidden />}
+                      {v.status === 'possibly_closed' && (
+                        <TriangleAlert className="size-3.5 text-warning" aria-hidden />
+                      )}
                       {t(`status.${v.status}`)}
                       {v.lastVerifiedAt && (
                         <span className="font-normal text-muted-foreground">

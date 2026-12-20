@@ -1,7 +1,7 @@
-import { MatchPitchType } from '@scm/contract'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { OpenGamesList } from '@/components/games/GameLists'
-import { EmptyState, PageHeader, Section, labelClass } from '@/components/layout/page'
+import { DISCOVERY_LIMITS, MatchPitchType } from '@scm/contract'
+import { getTranslations } from 'next-intl/server'
+import { FixtureGrid } from '@/components/games/FixtureCard'
+import { EmptyState, PageHeader, Section } from '@/components/layout/page'
 import { Link } from '@/i18n/routing'
 import { loadOpenGames, loadTeams } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
@@ -12,7 +12,14 @@ export async function generateMetadata() {
   return { title: t('title') }
 }
 
-const PAGE = 50
+const PAGE = DISCOVERY_LIMITS.pageMax
+
+const segment = cn(
+  'relative inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-semibold text-muted-foreground transition-colors duration-fast',
+  'hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+  'aria-[current=page]:bg-card aria-[current=page]:text-foreground',
+  "aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:bottom-1 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-action aria-[current=page]:after:content-['']",
+)
 
 /** Open games ("keo") other teams posted, soonest first, filtered by pitch type. */
 export default async function OpenGamesPage({
@@ -24,15 +31,23 @@ export default async function OpenGamesPage({
   const { pitchType: raw } = await searchParams
   const parsed = MatchPitchType.safeParse(raw)
   const pitchType = parsed.success ? parsed.data : undefined
-  const [t, tShell, locale, open, teams] = await Promise.all([
+  const now = new Date()
+  const [t, tShell, all, teams] = await Promise.all([
     getTranslations('Games'),
     getTranslations('Shell'),
-    getLocale(),
-    loadOpenGames(session, { limit: PAGE, pitchType }),
+    loadOpenGames(session, { limit: PAGE }),
     loadTeams(session),
   ])
-  const chip =
-    'inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium transition-colors duration-fast hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:border-foreground aria-[current=true]:bg-foreground aria-[current=true]:text-background'
+  // One page holds every open game in the window: count and filter it here. Past one page the
+  // counts would be partial, so they are left out and a filter runs its own query.
+  const complete = all.nextCursor === null
+  const counts = new Map<string, number>()
+  for (const i of all.items) counts.set(i.post.pitchType, (counts.get(i.post.pitchType) ?? 0) + 1)
+  const open = !pitchType
+    ? all
+    : complete
+      ? { ...all, items: all.items.filter((i) => i.post.pitchType === pitchType) }
+      : await loadOpenGames(session, { limit: PAGE, pitchType })
   const filters = [undefined, ...MatchPitchType.options]
 
   return (
@@ -43,18 +58,40 @@ export default async function OpenGamesPage({
         title={t('listTitle')}
         aside={t('count', { count: open.items.length })}
       >
-        <nav aria-label={t('filters.label')} className="mb-4 flex flex-wrap items-center gap-2">
-          <span className={cn(labelClass, 'mr-1')}>{t('filters.label')}</span>
-          {filters.map((f) => (
-            <Link
-              key={f ?? 'all'}
-              href={f ? `/games?pitchType=${f}` : '/games'}
-              aria-current={f === pitchType ? 'true' : undefined}
-              className={chip}
-            >
-              {f ? t(`pitchTypes.${f}`) : t('filters.any')}
-            </Link>
-          ))}
+        <nav
+          aria-label={t('filters.label')}
+          className="-mx-4 mb-5 overflow-x-auto px-4 lg:mx-0 lg:px-0"
+        >
+          <ul className="inline-flex gap-1 rounded-lg border bg-muted p-1">
+            {filters.map((f) => {
+              const count = complete ? (f ? (counts.get(f) ?? 0) : all.items.length) : null
+              return (
+                <li key={f ?? 'all'}>
+                  <Link
+                    href={f ? `/games?pitchType=${f}` : '/games'}
+                    aria-current={f === pitchType ? 'page' : undefined}
+                    className={segment}
+                  >
+                    {f ? t(`pitchTypes.${f}`) : t('filters.any')}
+                    {count !== null && (
+                      <>
+                        <span
+                          aria-hidden
+                          className={cn(
+                            'min-w-5 rounded-full bg-background px-1.5 text-center text-xs tabular-nums',
+                            count === 0 && 'opacity-60',
+                          )}
+                        >
+                          {count}
+                        </span>
+                        <span className="sr-only">({t('filterCount', { count })})</span>
+                      </>
+                    )}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
         </nav>
         {open.items.length === 0 ? (
           <EmptyState
@@ -65,9 +102,12 @@ export default async function OpenGamesPage({
             }
           />
         ) : (
-          <div className="max-h-[calc(100vh-16rem)] min-h-64 overflow-y-auto">
-            <OpenGamesList items={open.items} locale={locale} />
-          </div>
+          <FixtureGrid
+            items={open.items}
+            venues={open.venues}
+            now={now}
+            className="lg:grid-cols-2 min-[1920px]:grid-cols-3"
+          />
         )}
       </Section>
     </div>

@@ -1438,13 +1438,6 @@
       "eleven_a_side": "11-a-side",
       "futsal": "Futsal"
     },
-    "columns": {
-      "when": "When",
-      "host": "Host team",
-      "where": "Where",
-      "level": "Level",
-      "fee": "Pitch fee per team"
-    },
     "level": "Level {band}",
     "levelRange": "Level {min} to {max}",
     "fits": "Fits your team",
@@ -1479,7 +1472,26 @@
       "no": "Not going",
       "maybe": "Maybe",
       "none": "Not answered"
-    }
+    },
+    "countdown": {
+      "hours": "{count, plural, one {In # hour} other {In # hours}}",
+      "today": "Today",
+      "tonight": "Tonight",
+      "tomorrow": "Tomorrow",
+      "days": "In {count} days"
+    },
+    "card": {
+      "vs": "VS",
+      "challenger": "Your team?",
+      "challengerHint": "Open slot",
+      "fee": "Pitch fee per team",
+      "noDeposit": "No deposit",
+      "anyLevel": "Any level",
+      "viewVenue": "View venue",
+      "viewVenueLabel": "View venue {venue}: game posted by {host}, {when}",
+      "label": "Game posted by {host}, {when}"
+    },
+    "filterCount": "{count, plural, =0 {no games} one {# game} other {# games}}"
   },
   "Teams": {
     "title": "My teams",

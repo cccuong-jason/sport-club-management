@@ -11,12 +11,18 @@ import {
   listMembers,
   myOpenDues,
   searchOpenMatches,
+  venueStatusesById,
   type ClubContext,
   type EventType,
   type PlayerCardRules,
   type RsvpStatus,
 } from '@scm/core'
-import { OpenMatchQuery, type MatchPitchType, type OwnPlayerCard } from '@scm/contract'
+import {
+  OpenMatchQuery,
+  type MatchPitchType,
+  type OwnPlayerCard,
+  type VenueStatus,
+} from '@scm/contract'
 import { getDb } from './db'
 import type { Session } from './session'
 import { opsConfig } from './staff'
@@ -226,9 +232,17 @@ export async function loadOpenGames(
   session: Session,
   opts: { limit: number; pitchType?: MatchPitchType },
 ) {
-  return searchOpenMatches(
-    await getDb(),
+  const db = await getDb()
+  const page = await searchOpenMatches(
+    db,
     session.ctx,
     OpenMatchQuery.parse({ level: 'any', limit: opts.limit, pitchType: opts.pitchType }),
   )
+  // Trust status of the venues posts link to (a free-text venue has none).
+  const linked = page.items.flatMap((i) => (i.post.venue.venueId ? [i.post.venue.venueId] : []))
+  const venues: Record<string, VenueStatus> = {}
+  for (const v of await venueStatusesById(db, linked)) venues[v.venueId] = v.status
+  return { ...page, venues }
 }
+
+export type OpenGames = Awaited<ReturnType<typeof loadOpenGames>>

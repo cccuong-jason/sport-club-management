@@ -17,6 +17,7 @@ import {
   listVenues,
   listVerificationTasks,
   recomputeVenueTruth,
+  venueStatusesById,
   withVenueReader,
   withVenueWriter,
   type VenueActor,
@@ -288,6 +289,22 @@ describe('public reads', () => {
     ]) {
       expect(json).not.toContain(secret)
     }
+  })
+
+  test('statuses by id: known venues only, malformed and unknown ids dropped', async () => {
+    const a = venueIdOf(FIXTURE_CASES.directoryCopies)
+    const statuses = await venueStatusesById(t.db, [
+      a,
+      a,
+      '00000000-0000-4000-8000-000000000000',
+      "x' or 1=1",
+    ])
+    expect(statuses).toEqual([
+      { venueId: a, slug: slugOf(FIXTURE_CASES.directoryCopies), status: expect.any(String) },
+    ])
+    const detail = await getVenueBySlug(t.db, slugOf(FIXTURE_CASES.directoryCopies))
+    expect(statuses[0]!.status).toBe(detail.status)
+    expect(await venueStatusesById(t.db, [])).toEqual([])
   })
 
   test('unknown and malformed slugs are not found', async () => {

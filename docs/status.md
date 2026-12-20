@@ -284,7 +284,11 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     is football-shaped (positions GK..FWD); no web flow to post, open or accept a game, and no
     match detail page; the notification inbox is per club (empty without one); no player
     location or "near me" for open games (posts are listed soonest first); no per-player match
-    history read model.
+    history read model; no structured district on venues or posts (the card shows the post's
+    free-text address); no public team page (a fixture card links to its venue only).
+  - Open games are fixture cards (owner feedback on #51): date band with a countdown from the
+    server clock, host against an open slot, venue trust from core (`venueStatusesById`), level
+    scale, price per team; a segmented pitch filter with counts. Same card on Home.
 
 - **Backend debt: result disputes, phone verification, API sign-up** (`feat/backend-debt-disputes-otp-signup`,
   ADR 0041, migrations 0043-0044). Core, API, and the web formatter and service worker only.
