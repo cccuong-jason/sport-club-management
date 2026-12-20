@@ -65,7 +65,7 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
         {results.map((c) => (
           <li
             key={c.id}
-            className="flex items-center justify-between gap-2 rounded-xl border bg-card p-4"
+            className="flex items-center justify-between gap-2 rounded-lg border bg-card p-4"
           >
             <div>
               <p className="font-semibold">{c.name}</p>
@@ -88,7 +88,7 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
         ))}
       </ul>
       {!searching && results.length === 0 && (
-        <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
+        <p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground">
           {t('empty')}
         </p>
       )}

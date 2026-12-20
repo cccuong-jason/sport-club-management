@@ -22,7 +22,7 @@ export function CreateClubForm({ onBack }: { onBack: () => void }) {
           if (r && !r.success) show(r)
         })
       }
-      className="space-y-4 rounded-xl border bg-card p-6 text-left"
+      className="space-y-4 rounded-lg border bg-card p-6 text-left"
     >
       <div className="space-y-1">
         <Label htmlFor="club-name">{t('name')}</Label>

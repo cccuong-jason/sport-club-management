@@ -5,7 +5,7 @@ import { TEST_AUTH_COOKIE, signTestSession, testAuthEnabled } from '@/lib/server
 export async function GET(req: NextRequest) {
   if (!testAuthEnabled()) return new NextResponse('Not found', { status: 404 })
   const as = req.nextUrl.searchParams.get('as') ?? ''
-  const next = req.nextUrl.searchParams.get('next') ?? '/vi/dashboard'
+  const next = req.nextUrl.searchParams.get('next') ?? '/vi/home'
   if (!/^[\w-]{1,64}$/.test(as) || !next.startsWith('/') || next.startsWith('//')) {
     return new NextResponse('Bad request', { status: 400 })
   }

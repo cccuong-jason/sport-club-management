@@ -1,0 +1,111 @@
+'use client'
+
+import { LogOut, Users, UserRound } from 'lucide-react'
+import { useClerk } from '@clerk/nextjs'
+import { useLocale, useTranslations } from 'next-intl'
+import { useTheme } from 'next-themes'
+import { Link, usePathname, useRouter } from '@/i18n/routing'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { monogram } from '@/lib/sport'
+
+const THEMES = ['dark', 'light', 'system'] as const
+const LOCALES = ['vi', 'en'] as const
+
+function ClerkSignOutItem() {
+  const { signOut } = useClerk()
+  const t = useTranslations('Shell')
+  return (
+    <DropdownMenuItem onClick={() => signOut({ redirectUrl: '/' })} className="cursor-pointer">
+      <LogOut className="size-4" aria-hidden />
+      {t('signOut')}
+    </DropdownMenuItem>
+  )
+}
+
+/** The avatar menu: profile, teams, theme, language, sign out. */
+export function AvatarMenu({
+  player,
+  authMode,
+  buttonClassName,
+}: {
+  player: { name: string; email: string; photoUrl: string | null }
+  authMode: 'clerk' | 'test'
+  buttonClassName?: string
+}) {
+  const t = useTranslations('Shell')
+  const { theme, setTheme } = useTheme()
+  const locale = useLocale()
+  const router = useRouter()
+  const pathname = usePathname() ?? '/'
+  const label = 'text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground'
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={buttonClassName}>
+        <Avatar className="size-8">
+          {player.photoUrl && <AvatarImage src={player.photoUrl} alt="" />}
+          <AvatarFallback className="bg-stadium-raised text-xs font-bold text-stadium-foreground">
+            {monogram(player.name)}
+          </AvatarFallback>
+        </Avatar>
+        <span className="sr-only">{t('accountMenu')}</span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <div className="px-2 py-1.5">
+          <p className="truncate text-sm font-semibold">{player.name}</p>
+          <p className="truncate text-xs text-muted-foreground">{player.email}</p>
+        </div>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/profile" className="cursor-pointer">
+            <UserRound className="size-4" aria-hidden />
+            {t('profile')}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/teams" className="cursor-pointer">
+            <Users className="size-4" aria-hidden />
+            {t('tabs.teamsMine')}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className={label}>{t('theme.label')}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={theme ?? 'system'} onValueChange={setTheme}>
+          {THEMES.map((th) => (
+            <DropdownMenuRadioItem key={th} value={th} className="cursor-pointer">
+              {t(`theme.${th}`)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className={label}>{t('language.label')}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={locale}
+          onValueChange={(l) => router.replace(pathname, { locale: l })}
+        >
+          {LOCALES.map((l) => (
+            <DropdownMenuRadioItem key={l} value={l} lang={l} className="cursor-pointer">
+              {t(`language.${l}`)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        {authMode === 'clerk' && (
+          <>
+            <DropdownMenuSeparator />
+            <ClerkSignOutItem />
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

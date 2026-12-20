@@ -238,7 +238,10 @@
     "opsProposalApproved": "Đã phê duyệt; lần tính lại tiếp theo sẽ dùng hệ số này.",
     "opsProposalRejected": "Đã từ chối đề xuất.",
     "opsProposalNotPending": "Đề xuất này đã được quyết định hoặc thay thế.",
-    "opsProposalOutdated": "Hệ số đang áp dụng đã thay đổi kể từ đề xuất này; hãy chờ đề xuất của tuần tới."
+    "opsProposalOutdated": "Hệ số đang áp dụng đã thay đổi kể từ đề xuất này; hãy chờ đề xuất của tuần tới.",
+    "playerCardCreated": "Đã tạo thẻ người chơi.",
+    "playerCardInvalid": "Kiểm tra lại tên (2 đến 40 ký tự) và chọn từ một đến bốn vị trí.",
+    "playerCardTermsChanged": "Điều khoản đã thay đổi. Hãy tải lại trang và đọc lại."
   },
   "Notifications": {
     "title": "Thông báo",
@@ -614,30 +617,66 @@
     },
     "openMenu": "Mở menu",
     "signOut": "Đăng xuất",
-    "nav": {
-      "dashboard": "Tổng quan",
-      "team": "Thành viên",
-      "events": "Sự kiện",
-      "calendar": "Lịch",
-      "voting": "Bình chọn MVP",
-      "seasons": "Mùa giải",
-      "funds": "Quỹ đội",
-      "reports": "Báo cáo"
-    },
-    "noClub": "Chưa chọn CLB",
-    "switchClub": "Đổi CLB",
+    "switchClub": "Đổi đội",
     "selected": "Đang chọn",
-    "createOrJoin": "Tạo hoặc tham gia CLB khác",
+    "createOrJoin": "Tham gia hoặc tạo đội khác",
     "menu": "Menu",
     "profile": "Hồ sơ",
     "language": {
       "label": "Ngôn ngữ",
       "vi": "Tiếng Việt",
       "en": "English"
+    },
+    "sections": {
+      "home": "Trang chủ",
+      "games": "Kèo",
+      "profile": "Hồ sơ",
+      "teams": "Đội",
+      "venues": "Sân"
+    },
+    "tabs": {
+      "home": "Dành cho bạn",
+      "gamesOpen": "Kèo đang mở",
+      "gamesMine": "Lịch của tôi",
+      "profileCard": "Thẻ người chơi",
+      "profileEdit": "Thông tin cá nhân",
+      "teamsMine": "Đội của tôi",
+      "teamsOverview": "Tổng quan",
+      "teamsMembers": "Thành viên",
+      "teamsEvents": "Sự kiện",
+      "teamsCalendar": "Lịch",
+      "teamsVoting": "Bình chọn MVP",
+      "teamsSeasons": "Mùa giải",
+      "teamsFunds": "Quỹ đội",
+      "teamsReports": "Báo cáo",
+      "venues": "Tìm sân"
+    },
+    "actions": {
+      "findGame": "Tìm kèo",
+      "findVenue": "Tìm sân",
+      "editProfile": "Sửa hồ sơ",
+      "joinTeam": "Tham gia hoặc tạo đội",
+      "newEvent": "Tạo sự kiện",
+      "teamEvents": "Sự kiện của đội"
+    },
+    "crest": {
+      "player": "{count, plural, =0 {Người chơi · chưa có đội} other {Người chơi · # đội}}"
+    },
+    "skipToContent": "Bỏ qua, đến nội dung chính",
+    "back": "Quay lại",
+    "forward": "Đi tiếp",
+    "sectionsLabel": "Các mục",
+    "tabsLabel": "{section}: các trang",
+    "accountMenu": "Tài khoản",
+    "theme": {
+      "label": "Giao diện",
+      "dark": "Tối",
+      "light": "Sáng",
+      "system": "Theo thiết bị"
     }
   },
   "Profile": {
-    "title": "Hồ sơ của tôi",
+    "title": "Thông tin cá nhân",
     "form": {
       "title": "Thông tin cá nhân",
       "avatar": "Ảnh đại diện",
@@ -649,6 +688,54 @@
       "dateOfBirth": "Ngày sinh",
       "saving": "Đang lưu...",
       "save": "Lưu thay đổi"
+    },
+    "editSubtitle": "Tên, ảnh và thông tin liên lạc. Chỉ quản trị CLB thấy số điện thoại của bạn.",
+    "cardTitle": "Thẻ người chơi",
+    "noCardSubtitle": "Tạo thẻ để lưu độ tin cậy, trình độ và điểm mạnh của bạn ở một chỗ.",
+    "memberSince": "Chơi từ {date}",
+    "visibilityPrivate": "Thẻ của bạn đang ở chế độ riêng tư: chỉ bạn xem được.",
+    "visibilityPublic": "Thẻ của bạn đang công khai: ai có đường link đều thấy điểm mạnh, không bao giờ thấy điểm yếu.",
+    "reliability": "Độ tin cậy",
+    "reliabilityNote": "Chỉ tính các trận đội trưởng hai bên đã xác nhận.",
+    "streaks": "Chuỗi",
+    "level": "Trình độ",
+    "levelNone": "Chưa có trình độ: sẽ hiện sau trận đầu tiên có kết quả được xác nhận.",
+    "levelPublic": "Hiện trên thẻ công khai",
+    "attributes": "Chỉ số",
+    "attributesNote": "Điểm trung bình do người chơi khác chấm, trên thang 5. Chỉ điểm mạnh mới được công khai.",
+    "publicStrength": "Điểm mạnh công khai",
+    "badges": "Huy hiệu",
+    "badgesEmpty": "Huy hiệu đến từ các trận đã được xác nhận.",
+    "teams": "Đội",
+    "teamsEmpty": "Chưa ở đội nào.",
+    "stats": {
+      "matches": "Số trận",
+      "showUp": "Tỉ lệ có mặt",
+      "noShows": "Vắng không báo",
+      "lateCancels": "Huỷ muộn",
+      "streak": "Chuỗi hiện tại",
+      "bestStreak": "Chuỗi dài nhất",
+      "punctual": "Đúng giờ liên tiếp",
+      "bestPunctual": "Đúng giờ dài nhất",
+      "ratedMatches": "Trận được tính",
+      "levelVisibility": "Ai xem được"
+    },
+    "card": {
+      "matches": "Trận",
+      "showUp": "Có mặt",
+      "streak": "Chuỗi",
+      "unrated": "Chưa xếp hạng"
+    },
+    "create": {
+      "title": "Tạo thẻ của bạn",
+      "sportNote": "Hiện vị trí trên thẻ là vị trí bóng đá; vị trí cho các môn khác sẽ có sau.",
+      "displayName": "Tên trên thẻ",
+      "positions": "Vị trí",
+      "positionsHint": "Chọn từ một đến bốn vị trí.",
+      "province": "Tỉnh/thành (không bắt buộc)",
+      "provinceNone": "Không chọn",
+      "accept": "Tôi đồng ý, tạo thẻ",
+      "creating": "Đang tạo..."
     }
   },
   "Dashboard": {
@@ -673,13 +760,13 @@
     "income": "Thu"
   },
   "Onboarding": {
-    "title": "Chào mừng",
-    "intro": "Bạn tham gia với vai trò nào? Có thể tạo hoặc tham gia thêm CLB khác sau.",
+    "title": "Tham gia hoặc tạo đội",
+    "intro": "Bạn có thể tham gia hoặc tạo thêm đội sau, mỗi môn một đội.",
     "options": {
-      "player": "Tôi là cầu thủ",
-      "playerHint": "Tìm CLB của bạn và gửi yêu cầu tham gia.",
-      "manager": "Tôi quản lý đội",
-      "managerHint": "Tạo CLB mới, bạn sẽ là quản trị viên."
+      "player": "Tham gia đội",
+      "playerHint": "Tìm đội của bạn và gửi yêu cầu tham gia.",
+      "manager": "Tạo đội",
+      "managerHint": "Lập đội mới, bạn sẽ là quản trị viên."
     },
     "create": {
       "name": "Tên CLB",
@@ -699,10 +786,6 @@
       "join": "Xin tham gia",
       "empty": "Không tìm thấy CLB công khai nào.",
       "back": "Quay lại"
-    },
-    "pending": {
-      "title": "Đang chờ duyệt",
-      "body": "Yêu cầu tham gia {clubs} đã được gửi tới quản trị viên. Bạn sẽ vào được bảng điều khiển ngay khi được duyệt."
     }
   },
   "VenueInquiry": {
@@ -1308,6 +1391,144 @@
       "reject": "Từ chối",
       "applied": "Hệ số đang áp dụng (đã phê duyệt)",
       "noApplied": "Mọi nguồn đang dùng hệ số mặc định."
+    }
+  },
+  "Home": {
+    "title": "Chào {name}",
+    "subtitle": "Kèo, thẻ người chơi và các đội của bạn ở cùng một chỗ.",
+    "nextUp": "Sắp tới",
+    "nextUpAside": "{count, plural, =0 {Chưa có gì trong 14 ngày tới} other {# lịch trong 14 ngày tới}}",
+    "nextUpEmpty": "14 ngày tới bạn chưa có lịch nào.",
+    "nextUpEmptyNoTeam": "Trận đấu và buổi tập của đội sẽ hiện ở đây khi bạn đã vào đội.",
+    "openGames": "Kèo đang mở",
+    "openGamesEmpty": "Chưa có kèo nào mở trong 14 ngày tới.",
+    "openGamesEmptyNoTeam": "Kèo do các đội đăng. Hãy tham gia hoặc tạo đội để đăng hoặc nhận kèo.",
+    "openGamesEmptyTeam": "Hãy quay lại sau: kèo mới hiện ở đây ngay khi có đội đăng.",
+    "seeAll": "Xem tất cả",
+    "myCard": "Thẻ người chơi",
+    "openCard": "Mở",
+    "cardEmpty": "Bạn chưa có thẻ người chơi",
+    "cardEmptyBody": "Thẻ cho thấy độ tin cậy của bạn và, khi người khác chấm điểm, cả điểm mạnh của bạn.",
+    "cardCreate": "Tạo thẻ của tôi",
+    "todo": "Việc cần làm",
+    "todoAside": "{count, plural, =0 {Đã xong hết} other {# việc}}",
+    "todoEmpty": "Không có khoản cần đóng và không có lời mời nào chờ bạn trả lời.",
+    "dueLine": "{club} · hạn {date}",
+    "replyLine": "{club} · {date}",
+    "reply": "Trả lời",
+    "myTeams": "Đội của tôi",
+    "allTeams": "Tất cả đội",
+    "activeTeam": "Đang chọn",
+    "openTeam": "Mở {team}",
+    "teamsEmpty": "Bạn chưa ở đội nào",
+    "teamsEmptyBody": "Kèo và thẻ người chơi vẫn dùng được khi chưa có đội. Vào đội để xem lịch, quỹ và bình chọn."
+  },
+  "Games": {
+    "title": "Kèo đang mở",
+    "subtitle": "Kèo các đội khác đã đăng và vẫn còn nhận, sắp diễn ra trước.",
+    "listTitle": "14 ngày tới",
+    "count": "{count, plural, =0 {Không có kèo} other {# kèo}}",
+    "filters": {
+      "label": "Loại sân",
+      "any": "Tất cả"
+    },
+    "pitchTypes": {
+      "five_a_side": "Sân 5",
+      "seven_a_side": "Sân 7",
+      "eleven_a_side": "Sân 11",
+      "futsal": "Futsal"
+    },
+    "columns": {
+      "when": "Ngày",
+      "host": "Đội đăng kèo",
+      "where": "Địa điểm",
+      "level": "Trình độ",
+      "fee": "Tiền sân mỗi đội"
+    },
+    "level": "Trình độ {band}",
+    "levelRange": "Trình độ {min} đến {max}",
+    "fits": "Hợp với đội bạn",
+    "newTeam": "Đội mới",
+    "hostMatches": "{count, plural, other {Đã chơi # trận}}",
+    "noShowRate": "Bỏ kèo {percent}%",
+    "venueTbc": "Chưa chốt sân",
+    "noFee": "Không tính tiền sân",
+    "deposit": "Cọc {amount}",
+    "empty": "Chưa có kèo nào mở trong 14 ngày tới.",
+    "emptyNoTeam": "Kèo do các đội đăng. Hãy tham gia hoặc tạo đội để đăng hoặc nhận kèo.",
+    "emptyTeam": "Hãy quay lại sau: kèo mới hiện ở đây ngay khi có đội đăng.",
+    "mineTitle": "Lịch của tôi",
+    "mineSubtitle": "Trận đấu và buổi tập của tất cả các đội bạn, gần nhất trước.",
+    "upcoming": "Sắp diễn ra",
+    "mineAside": "{count, plural, =0 {Không có gì trong {days} ngày tới} other {# lịch trong {days} ngày tới}}",
+    "mineEmpty": "Các đội của bạn chưa có lịch nào trong 30 ngày tới.",
+    "mineNoTeam": "Vào một đội để xem trận đấu và buổi tập của đội ở đây.",
+    "versus": "Kèo với {opponent}",
+    "awaitingOpponent": "Kèo đang chờ đối thủ",
+    "kinds": {
+      "game": "Kèo"
+    },
+    "matchStatus": {
+      "draft": "Nháp",
+      "open": "Đang mở",
+      "pending_deposit": "Chờ đặt cọc",
+      "confirmed": "Đã chốt"
+    },
+    "rsvp": {
+      "yes": "Sẽ đến",
+      "no": "Không đến",
+      "maybe": "Có thể",
+      "none": "Chưa trả lời"
+    }
+  },
+  "Teams": {
+    "title": "Đội của tôi",
+    "subtitle": "Các đội bạn đang chơi. Mở một đội để quản lý lịch, thành viên và quỹ.",
+    "listTitle": "Các đội",
+    "active": "Đang chọn",
+    "open": "Mở {team}",
+    "stats": {
+      "members": "Thành viên",
+      "matches": "Kèo"
+    },
+    "emptyTitle": "Bạn chưa ở đội nào",
+    "emptyBody": "Tham gia đội của bạn để xem lịch, quỹ và bình chọn, hoặc tạo đội mới rồi mời người chơi. Kèo và thẻ người chơi vẫn dùng được khi chưa có đội.",
+    "waitingTitle": "Yêu cầu",
+    "pending": "Đang chờ duyệt",
+    "leaving": "Đang rời đội"
+  },
+  "Venues": {
+    "title": "Tìm sân",
+    "subtitle": "Sân gần bạn, kèm mức độ chắc chắn của thông tin từng sân.",
+    "query": "Tên sân",
+    "queryPlaceholder": "Ví dụ: Chảo Lửa",
+    "useLocation": "Dùng vị trí của tôi",
+    "locating": "Đang xác định vị trí...",
+    "locationDenied": "Không lấy được vị trí. Hãy cho phép truy cập vị trí rồi thử lại.",
+    "search": "Tìm",
+    "needLocationTitle": "Chia sẻ vị trí để xem sân gần bạn",
+    "needLocationBody": "Vị trí chỉ dùng cho lần tìm này và không được lưu lại.",
+    "results": "Gần bạn",
+    "count": "{count, plural, =0 {Không có sân nào} other {# sân}} trong bán kính {km} km",
+    "empty": "Không tìm thấy sân nào gần bạn.",
+    "emptyBody": "Hãy thử tên ngắn hơn, hoặc tìm không cần tên.",
+    "distance": "{km} km",
+    "priceFrom": "Từ {amount}",
+    "perHour": "mỗi giờ",
+    "perMatch": "mỗi trận",
+    "lastVerified": "Kiểm tra ngày {date}",
+    "status": {
+      "verified": "Đã xác minh",
+      "multi_source": "Nhiều nguồn khớp nhau",
+      "unverified": "Chưa xác minh",
+      "possibly_closed": "Có thể đã đóng cửa",
+      "owner_claimed": "Chủ sân quản lý"
+    },
+    "pitch": {
+      "5": "Sân 5",
+      "7": "Sân 7",
+      "11": "Sân 11",
+      "other": "Sân khác"
     }
   }
 }

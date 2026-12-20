@@ -238,7 +238,10 @@
     "opsProposalApproved": "Prior approved; the next recompute uses it.",
     "opsProposalRejected": "Proposal rejected.",
     "opsProposalNotPending": "This proposal was already decided or replaced.",
-    "opsProposalOutdated": "The prior in force has changed since this proposal; wait for the next weekly proposal."
+    "opsProposalOutdated": "The prior in force has changed since this proposal; wait for the next weekly proposal.",
+    "playerCardCreated": "Your player card is ready.",
+    "playerCardInvalid": "Check the name (2 to 40 characters) and pick one to four positions.",
+    "playerCardTermsChanged": "The terms changed. Reload the page and read them again."
   },
   "Notifications": {
     "title": "Notifications",
@@ -614,30 +617,66 @@
     },
     "openMenu": "Open menu",
     "signOut": "Sign out",
-    "nav": {
-      "dashboard": "Overview",
-      "team": "Members",
-      "events": "Events",
-      "calendar": "Calendar",
-      "voting": "MVP voting",
-      "seasons": "Seasons",
-      "funds": "Club funds",
-      "reports": "Reports"
-    },
-    "noClub": "No club selected",
-    "switchClub": "Switch club",
+    "switchClub": "Switch team",
     "selected": "Selected",
-    "createOrJoin": "Create or join another club",
+    "createOrJoin": "Join or create another team",
     "menu": "Menu",
     "profile": "Profile",
     "language": {
       "label": "Language",
       "vi": "Tiếng Việt",
       "en": "English"
+    },
+    "sections": {
+      "home": "Home",
+      "games": "Games",
+      "profile": "Profile",
+      "teams": "Teams",
+      "venues": "Venues"
+    },
+    "tabs": {
+      "home": "For you",
+      "gamesOpen": "Open games",
+      "gamesMine": "My games",
+      "profileCard": "Player card",
+      "profileEdit": "Personal details",
+      "teamsMine": "My teams",
+      "teamsOverview": "Overview",
+      "teamsMembers": "Members",
+      "teamsEvents": "Events",
+      "teamsCalendar": "Calendar",
+      "teamsVoting": "MVP voting",
+      "teamsSeasons": "Seasons",
+      "teamsFunds": "Club funds",
+      "teamsReports": "Reports",
+      "venues": "Find a venue"
+    },
+    "actions": {
+      "findGame": "Find a game",
+      "findVenue": "Find a venue",
+      "editProfile": "Edit profile",
+      "joinTeam": "Join or create a team",
+      "newEvent": "New event",
+      "teamEvents": "Team events"
+    },
+    "crest": {
+      "player": "{count, plural, =0 {Player · no team yet} one {Player · # team} other {Player · # teams}}"
+    },
+    "skipToContent": "Skip to content",
+    "back": "Back",
+    "forward": "Forward",
+    "sectionsLabel": "Sections",
+    "tabsLabel": "{section}: pages",
+    "accountMenu": "Account",
+    "theme": {
+      "label": "Theme",
+      "dark": "Dark",
+      "light": "Light",
+      "system": "Same as device"
     }
   },
   "Profile": {
-    "title": "My profile",
+    "title": "Personal details",
     "form": {
       "title": "Personal details",
       "avatar": "Profile photo",
@@ -649,6 +688,54 @@
       "dateOfBirth": "Date of birth",
       "saving": "Saving...",
       "save": "Save changes"
+    },
+    "editSubtitle": "Your name, photo and contact details. Only club admins see your phone number.",
+    "cardTitle": "Player card",
+    "noCardSubtitle": "Create your card to keep your reliability, level and strengths in one place.",
+    "memberSince": "Player since {date}",
+    "visibilityPrivate": "Your card is private: only you can see it.",
+    "visibilityPublic": "Your card is public: anyone with its link sees your strengths, never your weak points.",
+    "reliability": "Reliability",
+    "reliabilityNote": "Counted only from matches both captains confirmed.",
+    "streaks": "Streaks",
+    "level": "Level",
+    "levelNone": "No level yet: it appears after your first confirmed result.",
+    "levelPublic": "Shown on your public card",
+    "attributes": "Attributes",
+    "attributesNote": "Averages from other players' ratings, out of 5. Only your strengths are ever public.",
+    "publicStrength": "Public strength",
+    "badges": "Badges",
+    "badgesEmpty": "Badges come with confirmed matches.",
+    "teams": "Teams",
+    "teamsEmpty": "Not on a team yet.",
+    "stats": {
+      "matches": "Matches",
+      "showUp": "Show-up rate",
+      "noShows": "No-shows",
+      "lateCancels": "Late cancels",
+      "streak": "Current streak",
+      "bestStreak": "Best streak",
+      "punctual": "On time in a row",
+      "bestPunctual": "Best on-time run",
+      "ratedMatches": "Rated matches",
+      "levelVisibility": "Who sees it"
+    },
+    "card": {
+      "matches": "Matches",
+      "showUp": "Show-up",
+      "streak": "Streak",
+      "unrated": "Unrated"
+    },
+    "create": {
+      "title": "Create your card",
+      "sportNote": "Card positions are football positions for now; positions for other sports will follow.",
+      "displayName": "Name on the card",
+      "positions": "Positions",
+      "positionsHint": "Pick one to four.",
+      "province": "Home province or city (optional)",
+      "provinceNone": "Not set",
+      "accept": "I agree, create my card",
+      "creating": "Creating..."
     }
   },
   "Dashboard": {
@@ -673,13 +760,13 @@
     "income": "Income"
   },
   "Onboarding": {
-    "title": "Welcome",
-    "intro": "How are you joining? You can create or join more clubs later.",
+    "title": "Join or create a team",
+    "intro": "You can join or create more teams later, one per sport.",
     "options": {
-      "player": "I'm a player",
-      "playerHint": "Find your club and ask to join.",
-      "manager": "I manage a team",
-      "managerHint": "Create a new club; you will be its admin."
+      "player": "Join a team",
+      "playerHint": "Find your team and ask to join.",
+      "manager": "Create a team",
+      "managerHint": "Start a new team; you will be its admin."
     },
     "create": {
       "name": "Club name",
@@ -699,10 +786,6 @@
       "join": "Ask to join",
       "empty": "No public clubs found.",
       "back": "Back"
-    },
-    "pending": {
-      "title": "Waiting for approval",
-      "body": "Your request to join {clubs} was sent to the admins. You can open the dashboard as soon as it is approved."
     }
   },
   "VenueInquiry": {
@@ -1308,6 +1391,144 @@
       "reject": "Reject",
       "applied": "Priors in force (approved)",
       "noApplied": "Every source uses its default prior."
+    }
+  },
+  "Home": {
+    "title": "Hi, {name}",
+    "subtitle": "Your games, your player card and your teams in one place.",
+    "nextUp": "Next up",
+    "nextUpAside": "{count, plural, =0 {Nothing in the next 14 days} one {# in the next 14 days} other {# in the next 14 days}}",
+    "nextUpEmpty": "Nothing on your calendar for the next 14 days.",
+    "nextUpEmptyNoTeam": "Your teams' matches and sessions show up here once you are on a team.",
+    "openGames": "Open games",
+    "openGamesEmpty": "No open games in the next 14 days yet.",
+    "openGamesEmptyNoTeam": "Games are posted by teams. Join or create a team to post one or take one.",
+    "openGamesEmptyTeam": "Check back soon: new games appear here as soon as a team posts one.",
+    "seeAll": "See all",
+    "myCard": "My player card",
+    "openCard": "Open",
+    "cardEmpty": "You have no player card yet",
+    "cardEmptyBody": "Your card shows how reliable you are and, once others rate you, your strengths.",
+    "cardCreate": "Create my card",
+    "todo": "To do",
+    "todoAside": "{count, plural, =0 {All done} one {# item} other {# items}}",
+    "todoEmpty": "Nothing to pay and no invitations waiting for your answer.",
+    "dueLine": "{club} · due {date}",
+    "replyLine": "{club} · {date}",
+    "reply": "Answer",
+    "myTeams": "My teams",
+    "allTeams": "All teams",
+    "activeTeam": "Selected",
+    "openTeam": "Open {team}",
+    "teamsEmpty": "You are not on a team yet",
+    "teamsEmptyBody": "Games and your player card work without a team. Join one to see its schedule, funds and votes."
+  },
+  "Games": {
+    "title": "Open games",
+    "subtitle": "Games other teams posted that can still be taken, soonest first.",
+    "listTitle": "Next 14 days",
+    "count": "{count, plural, =0 {No games} one {# game} other {# games}}",
+    "filters": {
+      "label": "Pitch",
+      "any": "All"
+    },
+    "pitchTypes": {
+      "five_a_side": "5-a-side",
+      "seven_a_side": "7-a-side",
+      "eleven_a_side": "11-a-side",
+      "futsal": "Futsal"
+    },
+    "columns": {
+      "when": "When",
+      "host": "Host team",
+      "where": "Where",
+      "level": "Level",
+      "fee": "Pitch fee per team"
+    },
+    "level": "Level {band}",
+    "levelRange": "Level {min} to {max}",
+    "fits": "Fits your team",
+    "newTeam": "New team",
+    "hostMatches": "{count, plural, one {# match played} other {# matches played}}",
+    "noShowRate": "{percent}% no-shows",
+    "venueTbc": "Venue to be confirmed",
+    "noFee": "No pitch fee",
+    "deposit": "Deposit {amount}",
+    "empty": "No open games in the next 14 days.",
+    "emptyNoTeam": "Games are posted by teams. Join or create a team to post one or take one.",
+    "emptyTeam": "Check back soon: new games appear here as soon as a team posts one.",
+    "mineTitle": "My games",
+    "mineSubtitle": "Matches and sessions of all your teams, soonest first.",
+    "upcoming": "Coming up",
+    "mineAside": "{count, plural, =0 {Nothing in the next {days} days} one {# in the next {days} days} other {# in the next {days} days}}",
+    "mineEmpty": "Your teams have nothing scheduled in the next 30 days.",
+    "mineNoTeam": "Join a team to see its matches and sessions here.",
+    "versus": "Game vs {opponent}",
+    "awaitingOpponent": "Game, waiting for an opponent",
+    "kinds": {
+      "game": "Game"
+    },
+    "matchStatus": {
+      "draft": "Draft",
+      "open": "Open",
+      "pending_deposit": "Deposit due",
+      "confirmed": "Confirmed"
+    },
+    "rsvp": {
+      "yes": "Going",
+      "no": "Not going",
+      "maybe": "Maybe",
+      "none": "Not answered"
+    }
+  },
+  "Teams": {
+    "title": "My teams",
+    "subtitle": "The teams you play for. Open one to manage its schedule, members and funds.",
+    "listTitle": "Teams",
+    "active": "Selected",
+    "open": "Open {team}",
+    "stats": {
+      "members": "Members",
+      "matches": "Games"
+    },
+    "emptyTitle": "You are not on a team yet",
+    "emptyBody": "Join your team to see its schedule, funds and votes, or create one and invite your players. Games and your player card work without a team.",
+    "waitingTitle": "Requests",
+    "pending": "Waiting for approval",
+    "leaving": "Leaving"
+  },
+  "Venues": {
+    "title": "Find a venue",
+    "subtitle": "Venues near you, and how sure we are about each one.",
+    "query": "Venue name",
+    "queryPlaceholder": "For example: Chao Lua",
+    "useLocation": "Use my location",
+    "locating": "Finding you...",
+    "locationDenied": "We could not get your location. Allow location access and try again.",
+    "search": "Search",
+    "needLocationTitle": "Share your location to see venues near you",
+    "needLocationBody": "It is used for this search only and is not stored.",
+    "results": "Near you",
+    "count": "{count, plural, =0 {No venues} one {# venue} other {# venues}} within {km} km",
+    "empty": "No venues found near you.",
+    "emptyBody": "Try a shorter name, or search without a name.",
+    "distance": "{km} km",
+    "priceFrom": "From {amount}",
+    "perHour": "per hour",
+    "perMatch": "per match",
+    "lastVerified": "Checked {date}",
+    "status": {
+      "verified": "Verified",
+      "multi_source": "Several sources agree",
+      "unverified": "Not verified yet",
+      "possibly_closed": "May have closed",
+      "owner_claimed": "Run by its owner"
+    },
+    "pitch": {
+      "5": "5-a-side",
+      "7": "7-a-side",
+      "11": "11-a-side",
+      "other": "Other pitch"
     }
   }
 }

@@ -1,0 +1,108 @@
+# 0051. Player-first app shell, information architecture and a multi-sport brand
+
+- Status: Proposed (owner decision of 20 Dec 2026 on the direction; the owner reviews the UI
+  taste before merging)
+- Date: 2026-12-20
+- Related: DESIGN.md sections 1, 2, 4, 5 and 8 follow this ADR.
+
+## Context
+
+The signed-in web app was a club-management dashboard: a sidebar on the pitch green (Overview,
+Members, Events, Calendar, MVP voting, Seasons, Funds, Reports), and `requireClub()` sent anyone
+without an active membership to a forced "I am a player / I manage a team" choice. Nothing
+worked before that choice.
+
+On 20 Dec 2026 the owner changed direction: the product is **player-first and multi-sport**.
+A player finds a game ("keo"), builds a player card and belongs to teams; managing a club is one
+area among the others. Football is one sport of several (futsal, badminton, pickleball, tennis,
+basketball, volleyball). The cores for matches and deposits (ADRs 0021-0026), discovery (0027),
+venue truth (0014-0017), the player card (0039) and notifications (0029) already exist; the web
+had no screens for them.
+
+The owner likes the layout of a football-manager style tool: no sidebar, a two-row top bar,
+full-width panel dashboards, structure from thin rules, big tabular numbers and one expressive
+object, a trading card. Only the patterns are taken; the brand stays our own.
+
+## Decision
+
+### Information architecture
+
+Five sections, each with sub-tabs, defined once in `apps/web/src/lib/nav.ts` (pure data, unit
+tested):
+
+| Section | Sub-tabs                                                                        | Needs a club |
+| ------- | ------------------------------------------------------------------------------- | ------------ |
+| Home    | For you (`/home`)                                                               | no           |
+| Games   | Open games (`/games`), My games (`/games/mine`)                                 | no           |
+| Profile | Player card (`/profile`), Personal details (`/profile/edit`)                    | no           |
+| Teams   | My teams (`/teams`), then the active club's pages: Overview, Members, Events,  | club pages   |
+|         | Calendar, MVP voting, Seasons, Funds, Reports (admins)                          | only         |
+| Venues  | Find a venue (`/venues`)                                                        | no           |
+
+- The club pages keep their URLs (`/dashboard`, `/team`, `/events`, ...). They sit under Teams
+  in the navigation only; moving their URLs under `/teams/...` is left for later (redirects and
+  every `revalidatePath` would move with them).
+- A tab owns its detail pages through `also` prefixes (`/attendance` belongs to Events,
+  `/match-payments` to MVP voting). The longest matching prefix wins.
+- Signed-in landing is `/home` (was `/dashboard`).
+
+### No club required outside Teams
+
+- The `(main)` layout needs a session only (`requireSession`). Every Teams page keeps its own
+  `requireClub()`, which now redirects to `/teams` (My teams: the player's teams, pending
+  requests, and how to join or create one) instead of a forced onboarding screen.
+- `/onboarding` (join or create a team) moved inside the shell and is optional;
+  `/onboarding/pending` redirects to `/teams`, which lists pending requests.
+- Player read models (`apps/web/src/lib/server/player.ts`) read every club the player is an
+  active member of, **each with its own `ClubContext`**: no query spans clubs. A link into a page
+  of a club that is not the active one switches the active club first, through a server action
+  (`openClubAction`, a POST, no client JS; the target path is allow-listed).
+
+### The shell
+
+- Row 1 (56px, on the `stadium` surface in both themes): back and forward (desktop), the context
+  crest (the active club in Teams, with a club switcher; the player elsewhere), section menus
+  (dropdown buttons at full bar height; the active one white with a 2px lime underline), then
+  the view's one primary action, notifications and the avatar menu (profile, teams, theme,
+  language, sign out).
+- Row 2 (40px, on `card`): the current section's sub-tabs; active = bold with a 2px underline;
+  counts beside labels where the number is already known.
+- Below 1024px the section menus fold into a left sheet and the sub-tab row scrolls sideways.
+- A skip link leads to `<main id="main">`.
+
+### Brand: the stadium at night
+
+The pitch green was a football colour. The new palette keeps the floodlight lime for actions
+(it reads as a tennis ball and a shuttlecock as much as a pitch) and moves the chrome to a
+night-sky ink:
+
+- `stadium` (+ `-foreground`, `-muted`, `-raised`, `-border`): the top bar, both themes.
+- `family-{field,court,hoop,other}` (+ `-deep`): trading-card gradients by sport family
+  (`apps/web/src/lib/sport.ts` maps each sport id to a family; a new sport is one entry there and
+  one `Sports.<id>` label). Cards are coloured by family, never by a score.
+- `band-1..5` (+ `-foreground`): level bands borrow card-rarity colours (slate, green, blue,
+  violet, gold) on the level chip only. The UI never uses game words for them.
+- `pitch` stays for the public landing pages and as the field family's root.
+- Radius 6px everywhere except pills, avatars and the cards (`--radius-card`, 14px). No shadows
+  on chrome; only floating menus, dialogs and the trading cards (`shadow-card`) are lifted.
+
+### Data rules for the new screens
+
+Every number on Home, Games, Profile and Teams comes from core. Where core has no data yet, the
+screen shows a designed empty state; nothing is invented. Gaps found while building this slice
+are listed in the pull request and in `docs/status.md`.
+
+## Consequences
+
+- A player can sign in and use Home, Games, Profile and Venues with no team. Teams pages still
+  need one, and say how to get one.
+- The player card can be created from the web (consent text from ADR 0039, the current terms
+  version sent back and checked by core). The web reads the live `player_card` rules from the
+  config store (`web_player_card` is listed as a live consumer).
+- Home costs one query set per active club (events + RSVP state, matches, dues, members, team
+  reputation). Players are in few clubs (one per sport); revisit with a per-player read model
+  if that changes.
+- Old sidebar code (`app-sidebar`, `ui/sidebar`, `use-mobile`) and its tokens are gone.
+- Open: sports on match posts (posts have pitch types only, so Games cannot filter by sport),
+  per-sport player cards, a web flow to post and accept a game, and a player-level notification
+  inbox (the inbox is per club today).

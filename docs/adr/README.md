@@ -55,6 +55,7 @@ supersedes the old one and update the old one's status line.
 | 0048 | [Source independence by organisation, sources on probation, OSM to directory matching](0048-source-independence-probation-and-matcher-recall.md) | Accepted |
 | 0049 | [Self-host the whole stack on the owner's own machine](0049-self-host-on-the-owners-machine.md) | Accepted |
 | 0050 | [Ingress without a domain: edge Workers through Workers VPC](0050-ingress-without-a-domain-workers-vpc.md) | Accepted |
+| 0051 | [Player-first app shell, information architecture and a multi-sport brand](0051-player-first-shell-and-multi-sport-brand.md) | Proposed |
 | 0052 | [Sports and game formats on match posts](0052-sports-and-game-formats-on-match-posts.md) | Accepted |
 | 0053 | [Games individual players join](0053-games-individual-players-join.md) | Accepted |
 | 0054 | [Map-first Games page (plan)](0054-map-first-games-page.md) | Proposed |

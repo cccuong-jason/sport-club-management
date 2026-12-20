@@ -3,9 +3,21 @@
  * Run by playwright.config.ts before `next start`. Never used against Postgres.
  */
 import { rm } from 'node:fs/promises'
+import { PLAYER_CARD_TERMS_VERSION } from '@scm/contract'
 import {
   acceptMatchPost,
   addMemberByEmail,
+  answerOpponentRoster,
+  createMatchPost,
+  getMatchPlayerRatings,
+  openMatchPost,
+  ratePlayer,
+  refreshVenueSearch,
+  reportMatchResult,
+  runPlayerStatsRefresh,
+  setPaymentAccount,
+  submitMatchRoster,
+  upsertPlayerProfile,
   assignPenalty,
   cancelGame,
   cancelMatch,
@@ -291,153 +303,191 @@ await withVenueWriter(db, venueActor, (tx) =>
   ),
 )
 
-// Host reliability and the viewer's schedule (ADR 0057). Everything goes through the real flows:
-// history is played in the past, so the counts are earned and not written.
-const HOUR = 3_600_000
-const nowMs = Date.now()
-const hoursFrom = (h: number) => new Date(nowMs + h * HOUR)
-/** An evening start in Vietnam (19:00), `days` local days from today. */
-const evening = (days: number) => {
-  const local = new Date(nowMs + 7 * HOUR + days * 24 * HOUR)
-  return new Date(
-    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 12, 0, 0),
+// ---------------------------------------------------------------------------
+// Player shell (ADR 0051): a second club, one played match with confirmed rosters (so the
+// player card has real numbers), one upcoming confirmed match, open games, a badminton club
+// and a player without a club. Every number on the new screens comes from these flows.
+const H = 3_600_000
+const NOW = Date.now()
+const at = (hours: number) => new Date(NOW + hours * H)
+/** A whole hour in Vietnam time, `days` from today (19 = 19:00 local). */
+const kickoff = (days: number, localHour: number) => {
+  const d = new Date(NOW + days * 24 * H)
+  d.setUTCHours(localHour - 7, 0, 0, 0)
+  return d
+}
+
+const rivalAdmin = await upsertUserFromIdentity(db, {
+  clerkId: 'e2e_rival',
+  email: 'rival@e2e.test',
+  name: 'Hoang Rival',
+})
+const rival = await createClub(
+  db,
+  { userId: rivalAdmin.id },
+  { name: 'FC Thao Dien', sport: 'football' },
+)
+const rivalCtx = { clubId: rival.clubId, userId: rivalAdmin.id, role: 'admin' as const }
+const rivalIds: string[] = [rivalAdmin.id]
+for (const [name, email] of [
+  ['Hoang Long', 'long@e2e.test'],
+  ['Dang Minh', 'minh@e2e.test'],
+  ['Bui Quang', 'quang@e2e.test'],
+  ['Ngo Tuan', 'tuan@e2e.test'],
+] as const) {
+  rivalIds.push(
+    (await addMemberByEmail(db, rivalCtx, { name, email, position: 'Defender' })).userId,
   )
 }
-const person = async (key: string, name: string) =>
-  (await upsertUserFromIdentity(db, { clerkId: `e2e_${key}`, email: `${key}@e2e.test`, name })).id
-const rivalClub = async (key: string, name: string) => {
-  const userId = await person(key, `${name} Captain`)
-  const c = await createClub(db, { userId }, { name, sport: 'football' })
-  return { clubId: c.clubId, userId, role: 'admin' as const }
-}
-type Captain = Awaited<ReturnType<typeof rivalClub>>
-
-const matchAt = (start: Date, over: Partial<MatchPostInput> = {}): MatchPostInput => ({
-  venueName: 'Hoa Lu Pitch',
-  venueAddress: '2 Dinh Tien Hoang, Q.1, TP.HCM',
-  venueLocation: { lat: 10.7876, lng: 106.7032 },
-  startsAt: start.toISOString(),
-  endsAt: new Date(start.getTime() + 2 * HOUR).toISOString(),
-  pitchType: 'seven_a_side',
-  levelMin: 1,
-  levelMax: 5,
-  feeSplit: 'split_even',
-  depositAmount: 0,
-  visibility: 'public',
-  ...over,
+const account = (n: string, name: string) => ({
+  bankBin: '970436',
+  accountNumber: n,
+  accountName: name,
 })
-async function hostMatch(host: Captain, input: MatchPostInput, when: Date, guest?: Captain) {
-  const post = await createMatchPost(db, host, input, when)
-  await openMatchPost(db, host, post.id, when)
-  if (guest) await acceptMatchPost(db, guest, post.shareToken, when)
-  return post.id
-}
-async function playedMatch(host: Captain, guest: Captain, daysAgo: number) {
-  const start = hoursFrom(-24 * daysAgo)
-  const id = await hostMatch(host, matchAt(start), new Date(start.getTime() - 72 * HOUR), guest)
-  const after = new Date(start.getTime() + 3 * HOUR)
-  const result = { outcome: 'played' as const, hostScore: 2, guestScore: 1 }
-  await reportMatchResult(db, host, id, result, after)
-  await confirmMatchResult(db, guest, id, after)
-}
+await setPaymentAccount(db, ctx, account('0011001234567', 'TRAN MANAGER'))
+await setPaymentAccount(db, rivalCtx, account('0011007654321', 'HOANG RIVAL'))
 
-const tanDinh = await rivalClub('tan_dinh', 'Tan Dinh United') // never cancelled
-const baDinh = await rivalClub('ba_dinh', 'Ba Dinh Veterans') // 4 of 5 kept: 80%
-const newClub = await rivalClub('phu_my', 'Phu My Newcomers') // new
-for (const d of [40, 33, 26]) await playedMatch(tanDinh, baDinh, d)
-for (const d of [41, 34, 27, 20]) await playedMatch(baDinh, tanDinh, d)
-{
-  const start = hoursFrom(-24 * 13)
-  const id = await hostMatch(baDinh, matchAt(start), new Date(start.getTime() - 72 * HOUR), tanDinh)
-  await cancelMatch(db, baDinh, id, new Date(start.getTime() - 5 * HOUR))
-}
-for (const host of [tanDinh, baDinh, newClub]) {
-  await hostMatch(host, matchAt(evening(6)), hoursFrom(0))
-}
-
-const gameAt = (start: Date, over: Partial<GameInput> = {}): GameInput => ({
-  sport: 'badminton',
-  format: 'open_session',
-  venueName: 'Phu Nhuan Hall',
-  venueAddress: '3 Hoang Minh Giam, Quan Phu Nhuan, TP.HCM',
-  venueLocation: { lat: 10.8011, lng: 106.6787 },
-  startsAt: start.toISOString(),
-  endsAt: new Date(start.getTime() + 2 * HOUR).toISOString(),
-  capacity: 6,
-  organiserPlays: true,
-  ...over,
-})
-const lan = { userId: await person('lan', 'Lan Organiser') } // never cancelled
-const minh = { userId: await person('minh', 'Minh Organiser') } // 3 of 4 kept: 75%
-const newHost = { userId: await person('hoa', 'Hoa Newcomer') } // new
-const regular = { userId: ids[2]! }
-async function pastGame(host: { userId: string }, daysAgo: number, cancelled = false) {
-  const start = hoursFrom(-24 * daysAgo)
-  const opened = new Date(start.getTime() - 72 * HOUR)
-  const game = await createGame(db, host, gameAt(start), opened)
-  await joinGame(db, regular, game.id, {}, opened)
-  if (cancelled) await cancelGame(db, host, game.id, {}, new Date(start.getTime() - 3 * HOUR))
-}
-for (const d of [23, 16, 9]) {
-  await pastGame(lan, d)
-  await pastGame(minh, d)
-}
-await pastGame(minh, 5, true)
-await runGameSweep(db, { now: hoursFrom(0) })
-await createGame(db, newHost, gameAt(evening(4)), hoursFrom(0))
-
-// The club admin's next seven days: a game they joined, a confirmed match, a cancelled one.
-const joinedGame = await createGame(db, lan, gameAt(evening(2)), hoursFrom(0))
-await joinGame(db, { userId: admin.id }, joinedGame.id, {}, hoursFrom(0))
-const unlisted = { visibility: 'unlisted' as const }
-const upcomingId = await hostMatch(tanDinh, matchAt(evening(4), unlisted), hoursFrom(0), ctx)
-const offId = await hostMatch(ctx, matchAt(evening(5), unlisted), hoursFrom(0), baDinh)
-await cancelMatch(db, baDinh, offId, hoursFrom(0))
-await createGame(db, minh, gameAt(evening(3), { sport: 'football' }), hoursFrom(0))
-
-const schedule = await getMySchedule(db, { userId: admin.id }, {}, hoursFrom(0))
-const statuses = schedule.items.map((i) => i.status).join()
-if (statuses !== 'joined,confirmed,cancelled') throw new Error(`seed: schedule is ${statuses}`)
-const feed = await searchOpenFeed(db, null, OpenFeedQuery.parse({}), { now: hoursFrom(0) })
-const kinds = (kind: 'match' | 'game') =>
-  feed.items
-    .flatMap((i) => (i.kind !== kind ? [] : [i.kind === 'match' ? i.match.post : i.game.game]))
-    .map((x) => x.hostReliability.kind)
-for (const kind of ['match', 'game'] as const) {
-  if (new Set(kinds(kind)).size !== 3) throw new Error(`seed: ${kind} hosts are ${kinds(kind)}`)
-}
-
-// Attendance on the confirmed match above (ADR 0056): 6 of FC Ben Nghe's 7 members are going, the
-// club admin (e2e_admin) has not answered yet, and the host captain left a note for both teams.
-for (const [name, email] of [
-  ['Hoang Giang', 'giang@e2e.test'],
-  ['Bui Hai', 'hai@e2e.test'],
-] as const) {
-  const { userId } = await addMemberByEmail(db, ctx, { name, email, position: 'Defender' })
-  ids.push(userId)
-}
-const { userId: hostPlayer } = await addMemberByEmail(db, tanDinh, {
-  name: 'Do Long',
-  email: 'long@tandinh.e2e.test',
-  position: 'Midfielder',
-})
-await setOrganiserNote(db, tanDinh, upcomingId, {
-  text: 'Wear white. Pay your share of the pitch at the venue.',
-})
-const going = { state: 'going' as const }
-for (const userId of ids) {
-  await setMyMatchAttendance(db, { clubId, userId, role: 'member' }, upcomingId, going)
-}
-await setMyMatchAttendance(
+// The player card exists before the match, so the stats refresh builds it.
+await upsertPlayerProfile(
   db,
-  { clubId: tanDinh.clubId, userId: hostPlayer, role: 'member' },
-  upcomingId,
-  going,
+  { userId: admin.id },
+  {
+    displayName: 'Tran Manager',
+    positions: ['MID', 'FWD'],
+    homeProvince: 'ho-chi-minh-city',
+    acceptedTermsVersion: PLAYER_CARD_TERMS_VERSION,
+  },
+  at(-400),
 )
-const seeded = await getClubMatch(db, ctx, upcomingId)
-if (seeded.attendance?.guest.going !== 6 || !seeded.viewerTodo.needsAttendance) {
-  throw new Error('seed: the upcoming match should have 6 of 7 going and the admin pending')
+
+// Played 10 days ago: FC Ben Nghe hosts FC Thao Dien, 3-1, both results and rosters confirmed.
+const playedStart = kickoff(-10, 19)
+const played = await createMatchPost(
+  db,
+  ctx,
+  {
+    venueName: 'Chao Lua pitch',
+    startsAt: playedStart.toISOString(),
+    endsAt: new Date(playedStart.getTime() + 1.5 * H).toISOString(),
+    pitchType: 'five_a_side',
+    levelMin: 1,
+    levelMax: 5,
+    feeSplit: 'split_even',
+    pitchFee: 500_000,
+    depositAmount: 0,
+  },
+  new Date(playedStart.getTime() - 100 * H),
+)
+const after = (hours: number) => new Date(playedStart.getTime() + hours * H)
+await openMatchPost(db, ctx, played.id, after(-100))
+await acceptMatchPost(db, rivalCtx, played.shareToken, after(-99))
+const score = { outcome: 'played' as const, hostScore: 3, guestScore: 1 }
+await reportMatchResult(db, ctx, played.id, score, after(2))
+await reportMatchResult(db, rivalCtx, played.id, score, after(2.5))
+const roster = (userIds: string[]) => ({
+  entries: userIds.map((userId) => ({ userId, attendance: 'played' as const })),
+})
+await submitMatchRoster(db, ctx, played.id, roster([admin.id, ...ids]), after(3))
+await submitMatchRoster(db, rivalCtx, played.id, roster(rivalIds), after(3))
+await answerOpponentRoster(db, rivalCtx, played.id, { action: 'confirm', version: 1 }, after(3))
+await answerOpponentRoster(db, ctx, played.id, { action: 'confirm', version: 1 }, after(3))
+// Three opponents rate the admin (enough for the owner to see averages; one team is not
+// enough to make anything a public strength).
+for (const [i, scores] of [
+  [1, { passing: 4, stamina: 5 }],
+  [2, { passing: 4, stamina: 4, pace: 3 }],
+  [3, { passing: 5, stamina: 4 }],
+] as const) {
+  const raterCtx = { clubId: rival.clubId, userId: rivalIds[i]!, role: 'member' as const }
+  // Only players with a card can rate.
+  await upsertPlayerProfile(
+    db,
+    { userId: raterCtx.userId },
+    {
+      displayName: `Rival ${i}`,
+      positions: ['DEF'],
+      acceptedTermsVersion: PLAYER_CARD_TERMS_VERSION,
+    },
+    at(-400),
+  )
+  const view = await getMatchPlayerRatings(db, raterCtx, played.id, after(4))
+  const target = view.rateable.find((p) => p.displayName === 'Tran Manager')
+  if (target) await ratePlayer(db, raterCtx, played.id, target.entryId, scores, after(4))
 }
+await runPlayerStatsRefresh(db, new Date())
+
+// Upcoming: FC Thao Dien hosts FC Ben Nghe in 5 days (confirmed, no deposit).
+const nextStart = kickoff(5, 19)
+const upcoming = await createMatchPost(db, rivalCtx, {
+  venueName: 'Hoa Lu pitch',
+  startsAt: nextStart.toISOString(),
+  endsAt: new Date(nextStart.getTime() + 1.5 * H).toISOString(),
+  pitchType: 'seven_a_side',
+  levelMin: 2,
+  levelMax: 4,
+  feeSplit: 'split_even',
+  pitchFee: 800_000,
+  depositAmount: 0,
+})
+await openMatchPost(db, rivalCtx, upcoming.id)
+await acceptMatchPost(db, ctx, upcoming.shareToken)
+
+// Open games other teams can take.
+for (const [days, hour, pitchType, venueName, fee, deposit] of [
+  [3, 18, 'seven_a_side', 'Thao Dien sports park', 900_000, 200_000],
+  [9, 20, 'five_a_side', 'Pitch Forty-Two', 400_000, 0],
+] as const) {
+  const start = kickoff(days, hour)
+  const post = await createMatchPost(db, rivalCtx, {
+    venueName,
+    startsAt: start.toISOString(),
+    endsAt: new Date(start.getTime() + 1.5 * H).toISOString(),
+    pitchType,
+    levelMin: 1,
+    levelMax: 3,
+    feeSplit: 'split_even',
+    pitchFee: fee,
+    depositAmount: deposit,
+    visibility: 'public',
+  })
+  await openMatchPost(db, rivalCtx, post.id)
+}
+
+// A badminton club the admin also plays for (a second sport family on My teams).
+const smashAdmin = await upsertUserFromIdentity(db, {
+  clerkId: 'e2e_smash',
+  email: 'smash@e2e.test',
+  name: 'Ly Smash',
+})
+const smash = await createClub(
+  db,
+  { userId: smashAdmin.id },
+  { name: 'Saigon Smash', sport: 'badminton' },
+)
+await addMemberByEmail(
+  db,
+  { clubId: smash.clubId, userId: smashAdmin.id, role: 'admin' },
+  { name: 'Tran Manager', email: 'admin@e2e.test', position: null },
+)
+
+// A player with no club: Home, Games and Profile must work without one.
+await upsertUserFromIdentity(db, {
+  clerkId: 'e2e_player',
+  email: 'free@e2e.test',
+  name: 'Mai Free Agent',
+})
+
+// One fresh player per e2e project, to create a player card from the web.
+for (const project of ['mobile-390', 'desktop-1440']) {
+  await upsertUserFromIdentity(db, {
+    clerkId: `e2e_card_${project}`,
+    email: `card-${project}@e2e.test`,
+    name: 'Kim New Card',
+  })
+}
+
+// The venue search read model (Venues page).
+await refreshVenueSearch(db, venueActor, { all: true })
 
 const check = await resolveClubContext(db, { userId: ids[0]! })
 if (check.ctx?.clubId !== clubId) throw new Error('seed: member has no active club')

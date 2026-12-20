@@ -81,5 +81,5 @@ export async function joinClubAction(clubId: string): Promise<ActionResult> {
     return fail('onboardingJoinFailed')
   }
   revalidatePath('/', 'layout')
-  redirect('/onboarding/pending')
+  redirect('/teams')
 }

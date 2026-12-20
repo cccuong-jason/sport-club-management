@@ -2,21 +2,8 @@
   "$comment": "Known first-load JS debt in KB (gzip). Entries may only go down; delete a route once it meets its budget.",
   "routes": {
     "/[locale]": 150,
-    "/[locale]/(main)/attendance/[eventId]": 245,
-    "/[locale]/(main)/calendar": 243,
-    "/[locale]/(main)/dashboard": 243,
-    "/[locale]/(main)/events": 255,
-    "/[locale]/(main)/events/[eventId]": 244,
-    "/[locale]/(main)/funds": 250,
-    "/[locale]/(main)/invite": 243,
-    "/[locale]/(main)/leaderboard": 243,
-    "/[locale]/(main)/match-payments/[matchId]": 246,
-    "/[locale]/(main)/profile": 248,
-    "/[locale]/(main)/reports/attendance": 243,
-    "/[locale]/(main)/seasons": 245,
-    "/[locale]/(main)/team": 248,
-    "/[locale]/(main)/team/[memberId]": 244,
-    "/[locale]/(main)/voting": 243,
-    "/[locale]/(main)/voting/[matchId]": 258
+    "/[locale]/(main)/events": 246,
+    "/[locale]/(main)/team": 242,
+    "/[locale]/(main)/voting/[matchId]": 249
   }
 }

@@ -44,8 +44,8 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
         {t('back')}
       </Link>
       <div>
-        <h1 className="font-heading text-3xl uppercase">{event.title}</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl font-bold leading-tight tracking-tight">{event.title}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           {formatDate(event.startsAt, locale, { weekday: true })}
         </p>
       </div>

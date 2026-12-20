@@ -15,7 +15,7 @@ export default async function Home() {
   const { userId } = clerkConfigured ? await auth() : { userId: null }
 
   if (userId) {
-    redirect('/dashboard')
+    redirect('/home')
   }
 
   return (

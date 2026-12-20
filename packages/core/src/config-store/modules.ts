@@ -119,7 +119,7 @@ export const CONFIG_MODULES = {
     schema: PlayerCardRulesSchema,
     defaults: PLAYER_CARD_RULES_JSON,
     toRuntime: playerCardRulesFromJson,
-    liveConsumers: ['api_player_card', 'player_stats_refresh'],
+    liveConsumers: ['api_player_card', 'web_player_card', 'player_stats_refresh'],
   }),
   // SEO page rules (ADR 0043), registered by ADR 0046 so they are versioned and visible; slugs,
   // pages and sitemaps still use the code's defaults (wiring them is a separate change).

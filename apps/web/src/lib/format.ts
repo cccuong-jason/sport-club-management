@@ -79,3 +79,25 @@ export type Sport = (typeof SPORTS)[number]
 export function isSport(s: string): s is Sport {
   return (SPORTS as readonly string[]).includes(s)
 }
+
+/** "19:00", Vietnam time. */
+export function formatTime(d: Date | string, locale: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    timeZone: TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(d))
+}
+
+/** Short weekday, Vietnam time: vi "T7", en "Sat". */
+export function formatWeekday(d: Date | string, locale: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: TZ, weekday: 'short' }).format(
+    new Date(d),
+  )
+}
+
+/** A 0..1 share as a whole percent, or null. */
+export function percent(share: number | null): number | null {
+  return share === null ? null : Math.round(share * 100)
+}

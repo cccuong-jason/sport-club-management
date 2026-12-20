@@ -264,6 +264,28 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     filters by sport and format.
   - Planned next for the web: map-first Games (ADR 0054, proposed).
 
+- **Player-first shell, first slice** (`cccuong-jason/player-first-shell`, ADR 0051, owner
+  decision 2026-12-20; in review, the owner checks the UI taste before merging). No migration.
+  - The signed-in web app is player-first and multi-sport: Home, Games (open games, my games),
+    Profile (player card + stats, card creation with the ADR 0039 consent), Teams (my teams;
+    the club pages moved under it, URLs unchanged) and Venues (search near the browser's
+    position). A two-row top bar replaces the sidebar; the section menus fold into a sheet
+    below 1024px.
+  - No club needed outside Teams: `requireClub()` redirects to `/teams`; `/onboarding` (join or
+    create a team) is optional and inside the shell; signed-in landing is `/home`.
+  - New palette: `stadium` chrome, lime kept for actions, `family-*` card gradients by sport
+    family, `band-1..5` level chips; radius 6px; flat chrome.
+  - Every signed-in page is about 11 KB lighter (mobile sheet loaded on first open, no Radix
+    scroll area); 13 routes left the bundle baseline.
+  - E2E seed: a second club, a played match with confirmed rosters and three opponent ratings,
+    an upcoming confirmed match, two open games, a badminton club and a player without a club.
+  - Data gaps found (not invented on screen; designed empty states instead): match posts have
+    no sport (pitch types are football-only), so Games cannot filter by sport; the player card
+    is football-shaped (positions GK..FWD); no web flow to post, open or accept a game, and no
+    match detail page; the notification inbox is per club (empty without one); no player
+    location or "near me" for open games (posts are listed soonest first); no per-player match
+    history read model.
+
 - **Backend debt: result disputes, phone verification, API sign-up** (`feat/backend-debt-disputes-otp-signup`,
   ADR 0041, migrations 0043-0044). Core, API, and the web formatter and service worker only.
   - Disputed results: operators list, read (claims, check-in evidence, event log) and decide a
@@ -661,11 +683,19 @@ These are outside the code and need the owner's accounts or authority:
 7. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
 8. App shell weight (see debt).
 
+1. Owner actions above (self-host setup, Clerk, Overpass endpoint).
+2. Point an uptime monitor at `https://api.<site>/health/jobs` once the self-hosted stack runs.
+3. Venue and area pages in the web app on the ADR 0043 payloads.
+4. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
+5. App shell weight (see debt).
+6. Player-first slice 2 (ADR 0051): post and accept a game from the web, a match page, sport
+   on match posts, card visibility (share/hide) and data rights on the profile.
+
 ## Known debt (tracked, shrinking)
 
 | Item                                                                                                                                                                                                                                                                     | Where                                      | Plan                                                                                                                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| First-load JS over budget: landing 148 KB vs 120; 16 signed-in pages 241-257 KB vs the 240 KB ceiling (goal 180). The signed-in floor is React+Next (~102 KB) + Clerk's provider (~37 KB chunk + its deps, ~70 KB total) + the shell (sidebar/dropdowns/popover ~60 KB). | `apps/web/bundle-baseline.json` (ratchet)  | Landing: server components, no client i18n runtime. Shell: native `<details>` menus instead of Radix dropdown/popover/tooltip, which should bring every app page under 240 and toward 180. |
+| First-load JS over budget: landing 148 KB vs 120; 3 signed-in pages 241-248 KB vs the 240 KB ceiling (goal 180; most app pages are 232 KB since ADR 0051). The signed-in floor is React+Next (~102 KB) + Clerk's provider (~70 KB total) + the shell (dropdowns/popover). | `apps/web/bundle-baseline.json` (ratchet)  | Landing: server components, no client i18n runtime. Shell: native `<details>` menus instead of Radix dropdown/popover/tooltip, which should bring every app page under 240 and toward 180. |
 | Landing still uses the static `motion` shim (no animation yet)                                                                                                                                                                                                           | `components/landing/motion.tsx`            | Landing rewrite with CSS reveals                                                                                                                                                           |
 | Tailwind palette classes (`bg-zinc-*`) on the landing                                                                                                                                                                                                                    | `components/landing/*`                     | Landing rewrite                                                                                                                                                                            |
 | Removed photo is still in git history                                                                                                                                                                                                                                    | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2                                                                                                                                                                             |

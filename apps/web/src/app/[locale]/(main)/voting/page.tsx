@@ -18,8 +18,8 @@ export default async function VotingPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-heading text-3xl uppercase">{t('title')}</h1>
-        <p className="text-muted-foreground">{t('subtitle')}</p>
+        <h1 className="text-2xl font-bold leading-tight tracking-tight">{t('title')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
       </div>
       {matches.length === 0 ? (
         <p className="text-muted-foreground">{t('noMatches')}</p>

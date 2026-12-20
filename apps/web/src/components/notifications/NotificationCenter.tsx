@@ -3,7 +3,6 @@
 import { Bell } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
@@ -18,7 +17,7 @@ import { formatRelative } from '@/lib/format'
 import { messageValues } from '@/lib/message-values'
 import type { NotificationKey } from '@/lib/action-result'
 
-export function NotificationCenter() {
+export function NotificationCenter({ triggerClassName }: { triggerClassName?: string } = {}) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [isOpen, setIsOpen] = useState(false)
@@ -59,10 +58,10 @@ export function NotificationCenter() {
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5" />
+        <Button variant="ghost" size="icon" className={cn('relative', triggerClassName)}>
+          <Bell className="h-5 w-5" aria-hidden />
           {unreadCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-danger ring-2 ring-background" />
+            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger ring-2 ring-stadium" />
           )}
           <span className="sr-only">{t('title')}</span>
         </Button>
@@ -81,7 +80,7 @@ export function NotificationCenter() {
             </Button>
           )}
         </div>
-        <ScrollArea className="h-[300px]">
+        <div className="max-h-[300px] overflow-y-auto">
           {notifications.length === 0 ? (
             <div className="p-4 text-center text-sm text-muted-foreground">{t('empty')}</div>
           ) : (
@@ -120,7 +119,7 @@ export function NotificationCenter() {
               ))}
             </div>
           )}
-        </ScrollArea>
+        </div>
       </PopoverContent>
     </Popover>
   )

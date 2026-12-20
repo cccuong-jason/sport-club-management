@@ -58,7 +58,7 @@ export function LandingHeader({ userId }: { userId: string | null }) {
               asChild
               className="bg-primary text-primary-foreground hover:bg-primary/90 font-bold px-6 rounded-none uppercase tracking-wider text-sm transition-colors border border-transparent hover:border-zinc-200"
             >
-              <Link href="/dashboard">{t('dashboard')}</Link>
+              <Link href="/home">{t('dashboard')}</Link>
             </Button>
           ) : (
             <UnauthenticatedCta label={t('getStarted')} />
@@ -105,7 +105,7 @@ export function LandingHeader({ userId }: { userId: string | null }) {
                     size="lg"
                     className="w-full bg-primary text-black hover:bg-white font-bold rounded-none uppercase tracking-wider text-lg transition-colors border border-transparent hover:border-zinc-200"
                   >
-                    <Link href="/dashboard">{t('dashboard')}</Link>
+                    <Link href="/home">{t('dashboard')}</Link>
                   </Button>
                 ) : (
                   <UnauthenticatedCta label={t('getStarted')} size="lg" fullWidth />

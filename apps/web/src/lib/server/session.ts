@@ -88,16 +88,14 @@ export async function requireSession(): Promise<Session> {
   return session
 }
 
-/** For club screens: an active membership, or a redirect to onboarding. */
+/**
+ * For Teams screens only: an active membership, or a redirect to "My teams", which shows
+ * how to join or create one (and pending requests). Home, Games, Profile and Venues work
+ * without a club (ADR 0051).
+ */
 export async function requireClub(): Promise<{ session: Session; ctx: ClubContext }> {
   const session = await requireSession()
-  if (!session.ctx) {
-    redirect(
-      session.memberships.some((m) => m.status === 'pending_approval')
-        ? '/onboarding/pending'
-        : '/onboarding',
-    )
-  }
+  if (!session.ctx) redirect('/teams')
   return { session, ctx: session.ctx }
 }
 

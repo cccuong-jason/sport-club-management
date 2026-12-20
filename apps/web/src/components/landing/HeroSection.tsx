@@ -126,7 +126,7 @@ export function HeroSection({ userId }: { userId: string | null }) {
                   size="lg"
                   className="w-full sm:w-auto bg-primary text-black hover:bg-primary/90 font-bold px-8 py-7 text-lg rounded-none transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/20"
                 >
-                  <Link href="/dashboard">{t('returnToDashboard')}</Link>
+                  <Link href="/home">{t('returnToDashboard')}</Link>
                 </Button>
               ) : (
                 <UnauthenticatedHeroCta label={t('getStartedFree')} />
