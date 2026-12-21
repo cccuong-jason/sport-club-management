@@ -268,6 +268,22 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     every state.
   - Next: step 2, fixed sides (singles, doubles) for racket sports.
 
+- **Map-first Games page** (`cccuong-jason/games-map`, ADR 0055 building on the ADR 0054 plan;
+  stacked on the player-first shell PR, which is stacked on main). No migration.
+  - `/games` is a map: MapLibre GL 6.23.0 on OpenFreeMap tiles with a token-built light and dark
+    style, loaded lazily (first-load JS 239.8 of 240 KB). Split view on desktop, bottom sheet on
+    phones; one pin per place with sport colour, count, level-fit ring and a closing-soon pulse;
+    clusters below zoom 13; a scoreboard popup; search by city, ward or venue; sport chips and a
+    14-day strip; the URL holds the view.
+  - Core and API: `searchOpenMatchPins` (`GET /v1/discovery/match-pins`, public and per club),
+    `searchMapPlaces` (`GET /v1/discovery/places`), map boxes on the open-match query and a
+    `placement=unplaced` filter for games with no position.
+  - Location stays on the client: geolocation only on request, the map and URL centre on a
+    2-decimal (about 1 km) point, and the PostHog and Sentry SDKs drop `box`, `lat` and `lng`
+    from every event.
+  - Open: where "Create game" goes on the web (it links to Teams today), and whether the side list
+    should use a compact row instead of the full match card.
+
 - **Sports and game formats on match posts** (`cccuong-jason/match-post-formats`, ADR 0052,
   migrations 0054-0055). Core, contract and API only; the web match card builds on it (ADR 0051).
   - `sports` table (eight seeded sports with their formats and pitch sizes); `match_posts` gains

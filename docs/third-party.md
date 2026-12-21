@@ -151,3 +151,45 @@ and serve them with the app; we do not modify them.
 | Used by | `apps/web/src/components/games/PaymentQr.tsx` draws the VietQR a player scans to pay a game's organiser (ADR 0053) as one SVG path on the server. No client JavaScript ships. |
 | Why | The payment code must be scannable without a third-party image service (the payload names a bank account and amount, so it never leaves our server). The payload itself is built in core (EMVCo VietQR, ADR 0022); this package only encodes it. |
 | Upgrade rule | Keep the exact pin. After a bump, scan a game's code with a banking app in light and dark mode before committing. |
+
+## maplibre-gl (map renderer) and OpenFreeMap (tiles), `apps/web` only
+
+| | |
+| --- | --- |
+| Package | [`maplibre-gl`](https://github.com/maplibre/maplibre-gl-js), exact pin `6.23.0` |
+| License | BSD-3-Clause |
+| Used by | The Games map (ADR 0055): `apps/web/src/components/games-map/MapCanvas.tsx`, loaded lazily on `/games` only (its own chunk and a separate web worker file) |
+| Service | Vector tiles and glyphs from [OpenFreeMap](https://openfreemap.org) (`tiles.openfreemap.org`, no key, no SLA). Data (c) OpenStreetMap contributors (ODbL), schema (c) OpenMapTiles; the attribution control is always shown. Never `tile.openstreetmap.org`. |
+| Risk | A free service with no SLA: if it is down the map is blank, the list still works. The ADR 0054 fallback is Protomaps PMTiles on our R2, which changes `MAP_TILES_URL`, `MAP_GLYPHS_URL` and `MAP_HOSTS` in `apps/web/src/lib/map-style.ts`. |
+| Upgrade rule | Keep the exact pin. After a bump: rebuild, check `/games` first-load JS (the map must stay out of it), and run `e2e/games-map.spec.ts` at both viewports. |
+
+Runtime dependencies it brings in (versions as resolved in the lockfile when it was added):
+
+| Package | Version | License |
+| --- | --- | --- |
+| `@mapbox/jsonlint-lines-primitives` | 2.0.3 | MIT |
+| `@mapbox/point-geometry` | 1.1.0 | ISC |
+| `@mapbox/tiny-sdf` | 2.3.0 | BSD-2-Clause |
+| `@mapbox/unitbezier` | 1.0.0 | BSD-2-Clause |
+| `@mapbox/vector-tile` | 3.0.0 | BSD-3-Clause |
+| `@maplibre/geojson-vt` | 7.1.1 | ISC |
+| `@maplibre/maplibre-gl-style-spec` | 27.6.0 | ISC |
+| `@maplibre/mlt` | 1.6.1 | MIT OR Apache-2.0 |
+| `@maplibre/vt-pbf` | 4.3.5 | MIT |
+| `@types/geojson` | 7946.0.16 | MIT |
+| `bidi-js` | 1.1.0 | MIT |
+| `earcut` | 3.2.5 | ISC |
+| `gl-matrix` | 3.4.4 | MIT |
+| `json-stringify-pretty-compact` | 4.0.0 | MIT |
+| `kdbush` | 4.1.0 | ISC |
+| `minimist` | 1.2.8 | MIT |
+| `murmurhash-js` | 1.0.0 | MIT |
+| `pbf` | 5.2.1 | BSD-3-Clause |
+| `potpack` | 2.1.0 | ISC |
+| `protocol-buffers-schema` | 3.6.1 | MIT |
+| `quickselect` | 3.0.0 | ISC |
+| `require-from-string` | 2.0.2 | MIT |
+| `tinyqueue` | 3.0.0 | ISC |
+| `zustand` | 5.1.0 | MIT |
+
+All are permissive. None is copyleft.

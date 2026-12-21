@@ -38,6 +38,7 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 | `--court-<id>` | the sport's hue, very deep | its light tint | The playing surface behind a card's content; text sits on it. |
 | `--court-band`, `--court-line` | white 2%, off-white 10% | white 28%, white 85% | A surface's second tone and its lines. |
 | `--pitch*`, `--line` | green / white | same | The landing page. |
+| `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water | near-black greys | The Games map style only (`lib/map-style.ts`): muted so pins carry the status. |
 | `--chart-1..5` | pitch, action, teal, amber, danger | same | Charts, in that order. |
 
 Rules:
@@ -203,6 +204,16 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   state on the right.
 - Filters are links or toggle buttons (`.chip`), with the count per option when one page of
   results holds them all.
+- Games map (`components/games-map/`, ADR 0055): the map is an enhancement, the list is the
+  primary path. Pins are buttons: `sport-<id>` fill, the sport's Material glyph and the count of
+  games at the place, a lime ring when a game fits the viewer (lime: it answers "can I play
+  this?"), one soft pulse ring while the next game's accept cut-off is under 2 hours away (none
+  under reduced motion). Clusters are `foreground` circles with the total and up to four sport
+  dots. The popup is a small scoreboard (crest, Anton time on `stadium`, dashed "?" opponent).
+  Floating controls sit on `card/95` with `shadow-float`: search, sport chips (a dot of the
+  sport colour, the chosen chip inverted), the pill (count, "Search this area", "Zoom in"),
+  zoom and locate buttons, and the 14-day strip (today first, lime for the chosen day). On
+  phones the list is a bottom sheet (peek 132px, half, full).
 - Empty states say what to do next, with one action (`EmptyState`). Errors say what happened and how to fix it,
   in red, next to the field.
 - No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or
