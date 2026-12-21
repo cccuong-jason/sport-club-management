@@ -211,6 +211,12 @@ importers:
       '@axe-core/playwright':
         specifier: 4.14.1
         version: 4.14.1(playwright-core@1.65.2)
+      '@fontsource/oswald':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/share-tech-mono':
+        specifier: 5.3.1
+        version: 5.3.1
       '@material-symbols/svg-700':
         specifier: 0.51.0
         version: 0.51.0
@@ -1112,6 +1118,12 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource/oswald@5.3.1':
+    resolution: {integrity: sha512-O361rZh0GFNCui7R9o8i2meojQS0u5INNqZdSk5hQ0lRRmoz5Ua4Q8qu2Bl2F97R7rz7oupTsQPeUW4rEwFPSw==}
+
+  '@fontsource/share-tech-mono@5.3.1':
+    resolution: {integrity: sha512-QmsitwQJrPROoa7K+31Fik5fCMSI8guDcOQ10UBUIP/Eh9c7C4byol/182c9UvVCKDmIQ/uoTGHJE5TzHa82kQ==}
 
   '@formatjs/fast-memoize@3.1.7':
     resolution: {integrity: sha512-zXfhLpvA6T7+efdt9JLbBwZ00tT7NsBMDVnDu8rpHeNNv8KfRZAMo2gkG0k9lK/Nzc//3kJ9pImsfuJxk3KhUA==}
@@ -5204,6 +5216,10 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource/oswald@5.3.1': {}
+
+  '@fontsource/share-tech-mono@5.3.1': {}
 
   '@formatjs/fast-memoize@3.1.7': {}
 

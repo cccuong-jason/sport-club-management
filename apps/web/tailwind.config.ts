@@ -51,6 +51,41 @@ export default {
           },
           other: { DEFAULT: token('sport-other'), deep: token('sport-other-deep') },
         },
+        night: {
+          DEFAULT: token('night'),
+          raised: token('night-raised'),
+          text: token('night-text'),
+          muted: token('night-muted'),
+        },
+        beam: token('beam'),
+        lamp: token('lamp'),
+        led: {
+          DEFAULT: token('led'),
+          glow: token('led-glow'),
+          housing: token('led-housing'),
+          dim: token('led-dim'),
+        },
+        metal: {
+          hi: token('metal-hi'),
+          mid: token('metal-mid'),
+          lo: token('metal-lo'),
+          ink: token('metal-ink'),
+        },
+        signal: token('signal'),
+        glow: {
+          people: token('glow-people'),
+          ok: token('glow-ok'),
+          warn: token('glow-warn'),
+          info: token('glow-info'),
+          bad: token('glow-bad'),
+          gold: token('glow-gold'),
+        },
+        sticker: {
+          sun: token('sticker-sun'),
+          mint: token('sticker-mint'),
+          paper: token('sticker-paper'),
+          ink: token('sticker-ink'),
+        },
         band: {
           '1': token('band-1'),
           '1-foreground': token('band-1-foreground'),
@@ -96,6 +131,10 @@ export default {
       fontFamily: {
         sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
         heading: ['var(--font-display)', 'Impact', 'sans-serif'],
+        // Condensed labels (Oswald 700): the latin face, then the Vietnamese one by unicode-range.
+        label: ['var(--font-label)', 'var(--font-label-vi)', 'var(--font-body)', 'sans-serif'],
+        // The LED clock: Share Tech Mono for digits and the colon only (no Vietnamese in it).
+        led: ['var(--font-led)', 'var(--font-label)', 'ui-monospace', 'monospace'],
       },
       borderRadius: {
         lg: 'var(--radius)',

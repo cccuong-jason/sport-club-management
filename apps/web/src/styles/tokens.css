@@ -14,6 +14,8 @@
  *   sport-*  match cards (ADR 0051): the sport's colour (header strip, court surface) and its
  *            deep stop (the stage around the court); white text on both, >= 6:1
  *   info     neutral news (a new post), on badges only
+ *   night-*  Floodlight (DESIGN.md section 9): the match card's night surface, the same in both
+ *            themes (a media card); its text, LED clock, metal, glows and stickers
  */
 :root {
   /* brand */
@@ -69,6 +71,36 @@
   --sport-table-tennis-deep: 340 56% 14%;
   --sport-other: 262 42% 36%;
   --sport-other-deep: 250 46% 16%;
+
+  /* Floodlight: the night surface of match cards, identical in both themes (DESIGN.md section 9).
+     Text pairs, measured on --night with the beams and turf behind it (e2e contrast test):
+     night-text >= 15:1, night-muted >= 8:1, led on led-housing >= 15:1, every glow >= 7:1. */
+  --night: 222 47% 4%;
+  --night-raised: 220 42% 9%;
+  --night-shadow: 0 0% 0%;
+  --night-text: 214 100% 96%;
+  --night-muted: 214 33% 74%;
+  --beam: 204 100% 95%;
+  --lamp: 206 100% 90%;
+  --led: 78 100% 72%;
+  --led-glow: 86 100% 52%;
+  --led-housing: 140 30% 2%;
+  --led-dim: 88 20% 62%;
+  --metal-hi: 0 0% 100%;
+  --metal-mid: 215 30% 80%;
+  --metal-lo: 215 16% 58%;
+  --metal-ink: 222 52% 9%;
+  --signal: 80 84% 69%;
+  --glow-people: 214 100% 76%;
+  --glow-ok: 146 83% 66%;
+  --glow-warn: 37 100% 66%;
+  --glow-info: 205 100% 76%;
+  --glow-bad: 6 100% 76%;
+  --glow-gold: 45 100% 64%;
+  --sticker-sun: 54 100% 52%;
+  --sticker-mint: 148 96% 60%;
+  --sticker-paper: 0 0% 100%;
+  --sticker-ink: 222 40% 8%;
 
   /* level bands 1..5, card-rarity colours (the chip only) */
   --band-1: 215 14% 42%;
