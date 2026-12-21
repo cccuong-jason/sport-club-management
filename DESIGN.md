@@ -161,27 +161,34 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   clickable card uses a full-card cover link or button inside it (never a card inside a
   button). Every number on a card comes from core; a missing number is a dash.
 - Match cards (`components/match/MatchCard.tsx`): one shell, four variants picked by what the
-  player is looking for (`variantOf`): **scoreboard** (a team waiting for a team: crest, kick-off
-  in Anton, a dashed "?" opponent), **sides** (singles and doubles: the court split by the net, a
-  player per place, empty places dashed), **ticket** (an open session: people grid and fill bar,
-  a ticket stub footer with the price per person) and **lineup** (a team short of players on a
-  pitch with positions: the formation with the missing positions dashed in lime). Same
-  footprint for all: a `sport-<id>` header strip (sport and format, kick-off urgency), a stage of
-  fixed height on `sport-<id>-deep` with the court in true proportions (`Court.tsx`), the facts
-  (title, when, where with the venue's trust status from core, level scale, badges) and a footer
-  (price, fit, the one action that works). The stage is decorative (`aria-hidden`); every fact on
-  it is also in the text. Corners 6px, no shadow; stretched link when a destination exists.
-  Today core has team matches only (ADR 0052): real screens show scoreboards; the other three
-  variants are the ADR 0053 proposal and live in the gallery.
+  player is looking for (`variantOf`): **scoreboard** (a team waiting for a team: two crests and
+  the LED clock between them, a pulsing "?" for the open slot), **sides** (singles and doubles:
+  each side's players lit or as ghosts, the clock between), **ticket** (an open session: the
+  clock, the people and a glowing fill bar) and **lineup** (a team short of players: the clock,
+  who is missing, the formation drawn on the pitch with the missing positions ringed in lime).
+  Same fixed footprint for all (264px from sm up, 216px on a phone, so two fit a phone screen):
+  a top row (sport and format chip, kick-off urgency), the stage, and the venue row (venue with
+  its trust status from core, level, at most three badges, the price). The material, type and
+  badge rules are section 9. The stage drawings are decorative (`aria-hidden`); every fact on
+  them is also text. Scoreboard and sides name the teams on the stage, so their title is
+  screen-reader only; no line repeats the clock, and "Futsal · Futsal" says it once. Today core
+  has team matches only (ADR 0052): real screens show scoreboards; the other three variants are
+  the ADR 0053 proposal and live in the gallery.
 - Badges (`components/match/Badge.tsx`): a Material glyph and a short label, colour by meaning:
-  `ok` trust (green), `gold` standing, `warn` places running out (amber tint), `bad` cancelled
-  (coral tint), `hot` kick-off within hours (solid amber), `info` news (blue), `fit` fits you
-  (solid lime: it answers "can I play this?"), `mute` facts. Tints keep foreground text and put
-  the meaning in the tint and the icon. A badge appears only when core data backs it.
-- Component gallery: `/gallery/match-cards`, every variant, sport and state, the badges, icons
-  and courts, light and dark, from typed fixtures (`components/match/fixtures.ts`). It is a 404
+  `ok` trust (green), `gold` standing, `warn` places running out (amber), `bad` cancelled
+  (coral), `hot` kick-off within hours (amber), `info` news (blue), `fit` fits you (lime: it
+  answers "can I play this?"), `mute` facts. `Badge` is the page version (agenda rows, lists):
+  tints keep foreground text and put the meaning in the tint and the icon. `NightBadge` is the
+  card version (section 9). A badge appears only when core data backs it.
+- Component gallery: `/gallery/match-cards`, every variant, sport and state, the badges on both
+  surfaces, icons and courts, in a light-theme and a dark-theme panel (the cards look the same
+  in both: that is the night-surface rule), from typed fixtures (`components/match/fixtures.ts`). It is a 404
   unless `COMPONENT_GALLERY=true` (local review and the e2e server; never set in production).
 - Grid for cards: 1 column on phones, 2 from 1024px, 3 from 1920px.
+- Agenda rows (`AgendaList`, Home "Upcoming" and My games): the date block, then the sport as a
+  40px tile in its colour, then the title on up to two lines (never truncated to one) and the
+  facts, which wrap. The status pill sits on the right from sm up and under the facts on a
+  phone.
 - Filters are a segmented control (`bg-muted` track, active segment on `card` with a lime
   underline), with the count per option when one page of results holds them all.
 - Empty states say what to do next, with one action (`EmptyState`). Errors say what happened and how to fix it,
@@ -189,7 +196,101 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or
   nothing.
 
-## 9. Checklist before handing off UI
+## 9. Art direction: Floodlight (match cards)
+
+Owner decision, 21 Dec 2026 (ADR 0051, addendum of that date). The player app's match cards are
+a night stadium seen from the stand: deep navy and black, the sport's playing surface in
+perspective under two floodlights, an LED clock, metal crests. Base: "Floodlight". Borrowed: the
+perforated ticket stub (from "Matchday print") for a per-player price, and stickers (from "Street
+court") for three high-salience states only. The aim is the richness of a matchday object,
+drawn in production CSS and SVG: no primitive rectangles, no generic chips.
+
+**Materials and lighting** (`styles/floodlight.css`, tokens `--night-*` and friends in
+`tokens.css`). Layers, bottom to top, all decorative:
+
+1. The night base, `--night`.
+2. The plane: the sport's surface tilted away (`perspective` + `rotateX(56deg)`, origin at the
+   bottom), in the sport's deep and lit colours (`--sport-<id>` pair, set per card as
+   `--fl-deep`/`--fl-lit` by `sportVars`). Field sports get mowing stripes; court sports a floor
+   with a soft sheen. The sport's real court lines (`Court.tsx`, true proportions) are drawn on
+   the plane, so they recede with it; a lineup's formation is drawn there too.
+3. Two beams from the top corners, blurred gradients in `--beam`/`--lamp`, `mix-blend-mode:
+   screen`, crossing over the pitch.
+4. The vignette: dark at the edges and under the venue row, so text never sits on the brightest
+   light.
+5. Film grain: fractal noise from a 140px SVG tile in the stylesheet (`feTurbulence`, no image
+   file), `overlay` at 16%.
+6. The lamp heads with a glint, above the vignette.
+7. A lit top edge (an inset 1px highlight) and a hairline rim.
+
+The card keeps this surface in **both themes**, like a photo or a media card. Only the page
+around it follows light and dark (its drop shadow is softer on the light page). A cancelled card
+loses its colour (`grayscale`), never its contrast.
+
+**Type.**
+
+| Role | Family | Use |
+| --- | --- | --- |
+| LED clock | **Share Tech Mono** 400 (`font-led`, `--font-led`) | The kick-off time only. The face has no Vietnamese, so it is loaded for the digits and the colon (`unicode-range: U+0030-003A`); anything else falls to Oswald. Lit `--led` on the `--led-housing`, a glow in `--led-glow`, a dot-matrix screen over it. |
+| Labels | **Oswald** 700 (`font-label`, `.fl-caps`) | Chips, team names, captions: uppercase, tracked 0.1em (0.05em on a phone for team names). Two faces split by unicode-range (latin, Vietnamese). |
+| Numerals | **Anton** 400 | The price, in brushed metal (`.fl-metal-text`, `--metal-hi` to `--metal-lo`), and the crest monograms. |
+| Body | **Be Vietnam Pro** | The venue name, the meta line, badges. |
+
+Oswald and Share Tech Mono are self-hosted from exact-pinned Fontsource packages through
+`next/font/local` (docs/third-party.md), not preloaded: they appear only on match cards. The
+night card is the one place under the 12px floor: captions in tracked bold caps may go to 10px
+and badges and the meta line to 11px, because every text pair on it clears 7:1 (see contrast).
+
+**Crests.** Our own shield (`.fl-shield`): a raised centre point, square shoulders and a long
+point, in brushed metal with an inner bevel and a drop shadow, the team's monogram in Anton. It
+is not a federation's or any league's shape. The open slot is the same outline dashed in
+`--signal` with a glow and a "?" that breathes.
+
+**People.** A taken place is a lit figure (`--night-text` with a `--glow-people` halo); an open
+place is a dim ghost of the same figure. The fill bar is a `--glow-people` to `--signal`
+gradient with a glow.
+
+**Price.** Large Anton numerals in metal on the right of the venue row, "per team" and the
+deposit under them. A per-player price is a **ticket stub**: a column in the sport's colours
+with a halftone, a perforated edge (dashed) and two notches cut out of the card (a CSS mask).
+No call to action on the stub until there is one that works.
+
+**Badges.** On the card, `NightBadge`:
+
+- Normal states are glow-outline chips: the label and a 1px outline in the tone's glow colour
+  (`--glow-ok`, `--glow-warn`, `--glow-info`, `--glow-bad`, `--glow-gold`, `--signal`,
+  `--night-muted`) on `--night-raised`.
+- Stickers, only for **starts soon** (within hours: `--sticker-sun`, and it pulses), **last
+  places** (two or fewer, almost full: `--sticker-mint`) and **new** (`--sticker-paper`). A
+  sticker has a white keyline, a slight tilt and a shadow, with ink text. Nothing else becomes
+  a sticker.
+- At most three badges show (two beside a ticket stub, one on a phone, where the price shares
+  the row). The rest fold into "+N", a native popover (`popover` attribute, no script) listing
+  every badge, with a close button; Escape and an outside click close it too.
+- Order: places and state, news, fit, people, cost, trust, amenities.
+
+**Motion.** Three, all CSS:
+
+- the "?" pulse;
+- the starts-soon sticker pulse;
+- a light sweep across the card on hover and keyboard focus.
+
+They animate filter, opacity and transform only, so nothing shifts the layout. All three stop
+under `prefers-reduced-motion`. Card heights are fixed, so late fonts cannot move the list.
+
+**Contrast.** Every text pair on the night surface is AA or better, measured on what is drawn,
+not on token pairs: the e2e helper `e2e/night-contrast.ts` hides the text, screenshots the cards
+and checks the pixels behind every text box (90% of them must give 4.5:1, or 3:1 for large text;
+text shadows are not counted). It runs on the gallery and the Games page at both widths. Token
+pairs are held well above the bar: `--night-text` 15:1 and more, `--night-muted` 8:1, every
+glow 7:1 on `--night-raised`, `--led` on `--led-housing` 15:1; the darkest metal stop
+`--metal-lo` 6:1 on `--night`.
+
+**Performance.** CSS, inline SVG and one data-URI noise tile; no images, no client JS, no new
+library. Cards are server components; the "+N" popover is HTML. Fonts are about 30 KB of woff2,
+loaded only where a card is shown.
+
+## 10. Checklist before handing off UI
 
 - [ ] Tokens only; lint is clean.
 - [ ] 390px and 1440px, light and dark, checked in the running app.

@@ -127,3 +127,45 @@ with variants per kind of game, and badges, reviewed in a gallery.
   cancellations; kick-off urgency is solid amber.
 - **Gallery** at `/gallery/match-cards`, a 404 unless `COMPONENT_GALLERY=true` (local review and
   e2e only), checked by axe in both themes.
+
+## Addendum (21 Dec 2026): Floodlight art direction for match cards
+
+The owner reviewed the first match cards and rejected the look as flat ("low poly"): primitive
+rectangles and generic chips. Three directions were mocked (Floodlight, Matchday print, Street
+court). Decision: **Floodlight** as the base, plus two borrowed elements. DESIGN.md section 9 has
+the rules; this records the decision.
+
+- **Floodlight base.** A match card is a night stadium seen from the stand. The sport's surface
+  sits in perspective with its real court lines, under two floodlight beams with lamp glints, a
+  vignette, film grain and a lit top edge. Card parts:
+  - the kick-off in an LED treatment;
+  - crests as our own metallic shield, not a federation shape;
+  - the open slot as a dashed, glowing "?";
+  - players as lit figures, with empty places as ghosts;
+  - prices in metal numerals.
+- **Night surface in both themes.** Cards keep the night surface in the light theme too, as a
+  media card does; only the page chrome follows light and dark. This replaces the sport-coloured
+  header strip of the first pass. The brand stays "the stadium at night", now literally.
+- **Borrowed from Matchday print:** the perforated ticket stub, for a per-player price.
+- **Borrowed from Street court:** sticker badges (white keyline, tilt, shadow), only for starts
+  soon, last places and new. Every other badge is a glow-outline chip.
+- **Type.** Two faces join Anton and Be Vietnam Pro:
+  - Oswald 700, condensed and Vietnamese-capable, for labels and team names;
+  - Share Tech Mono, for the LED digits only (it has no Vietnamese).
+
+  Both are OFL. They are self-hosted from exact-pinned Fontsource packages via
+  `next/font/local`, not preloaded (docs/third-party.md).
+- **Density** (owner review of the screenshots):
+  - cards are a fixed 264px from sm up and 216px on a phone, down from about 450px, so two fit a
+    phone screen;
+  - at most three badges show, with the rest behind "+N" (a native popover, no script);
+  - nothing repeats: no date line under the clock, no title that repeats the team, no "Futsal ·
+    Futsal";
+  - team names wrap to two lines instead of truncating next to the clock;
+  - the Home agenda rows lead with a sport tile and let titles wrap.
+- **Contrast is tested on what is drawn.** An e2e helper hides the text, screenshots the cards
+  and checks the pixels behind every text box against AA. axe cannot judge text over gradients
+  and light.
+- **Cost.** CSS, inline SVG and a data-URI noise tile; no images, no client JS, no library. About
+  30 KB of fonts, loaded only where cards render.
+- **Unchanged and still open:** the "fits your team" badge logic (owner decision pending).

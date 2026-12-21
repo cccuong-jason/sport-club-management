@@ -296,6 +296,14 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     (scoreboards) with a sport filter with counts; My games rows carry the sport glyph and the
     post state. Every variant, sport, state and badge is in the env-gated gallery
     (`/gallery/match-cards`, `COMPONENT_GALLERY=true`) from typed fixtures.
+  - Floodlight art direction (owner, 21 Dec 2026; DESIGN.md section 9, ADR 0051 addendum): the
+    cards are a night stadium in both themes (sport surface in perspective with its court lines,
+    beams, lamps, vignette, grain), with an LED clock (Share Tech Mono, digits only), Oswald
+    labels, metal crests and prices, glow chips, stickers for starts soon, last places and new,
+    and a ticket stub for a per-player price. Fixed heights (264px, 216px on a phone), at most
+    three badges with the rest behind "+N" (native popover), no repeated lines. Home agenda rows
+    lead with a sport tile and wrap their titles. An e2e helper measures text contrast on the
+    drawn surface (`e2e/night-contrast.ts`).
   - Card data gaps: the "fits your team" badge needs a settled level, and with the interval
     width core uses (k = 2) even a settled team spans almost every band, so core's
     declared-band fit says yes to nearly every post (the card claims a fit only once the viewer's
@@ -689,7 +697,7 @@ These are outside the code and need the owner's accounts or authority:
 ## Next
 
 1. Match-card gallery and team-match cards on Games and Home (ADR 0051, PR #51), on the sports
-   and formats of ADR 0052.
+   and formats of ADR 0052, in the Floodlight art direction; the owner reviews the look.
 2. Map-first Games page (ADR 0054, proposed): MapLibre GL JS with OpenFreeMap tiles, split view
    on desktop and a bottom sheet on mobile, pins per venue. Needs a bounding-box open-game
    search and a per-venue pin aggregation in discovery; the player's position stays on the
