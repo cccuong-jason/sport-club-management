@@ -16,9 +16,10 @@ import {
   type MapBox,
   type MapPin,
 } from '@/lib/games-map'
-import { clusterPins, type MapNode } from '@/lib/map-clusters'
+import { clusterPins, expansionZoom, type MapNode } from '@/lib/map-clusters'
 import { buildMapStyle, readMapColors } from '@/lib/map-style'
-import { ClusterPin, MeDot, PinPopup, VenuePin } from './Pins'
+import { ClusterMarker, FanChip, type FanPlace } from './ClusterMarker'
+import { MeDot, PinPopup, VenuePin } from './Pins'
 import { kickoffTime, weekdayDate, whenKey } from './time'
 
 /*
@@ -30,7 +31,6 @@ import { kickoffTime, weekdayDate, whenKey } from './time'
 // The worker ships as its own file next to the main module; webpack emits it as an asset.
 setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href)
 
-const CLUSTER = { radiusPx: 60, maxZoom: 13 } as const
 /** Height of the overlays above the map (search, chips, pill) plus an open card. */
 const POPUP_CLEAR_TOP = 400
 
@@ -95,6 +95,10 @@ export default function MapCanvas(props: MapCanvasProps) {
     const w = whenKey(iso, props.now)
     return `${w ? t(`when.${w}`) : weekdayDate(iso, locale)} ${kickoffTime(iso, locale)}`
   }
+  const dayLabel = (iso: string) => {
+    const w = whenKey(iso, props.now)
+    return w ? t(`when.${w}`) : weekdayDate(iso, locale)
+  }
   const pinLabel = (p: MapPin) =>
     [
       t('pin.label', { venue: p.venueName, count: p.count, when: whenLabel(p.next.startsAt) }),
@@ -109,6 +113,10 @@ export default function MapCanvas(props: MapCanvasProps) {
   const [mounted, setMounted] = useState<Slot[]>([])
   const [popupEl, setPopupEl] = useState<HTMLElement | null>(null)
   const [meEl, setMeEl] = useState<HTMLElement | null>(null)
+  // The cluster fanned out (one block of places), and on phones the place its chip shows.
+  const [fan, setFan] = useState<string | null>(null)
+  const [chip, setChip] = useState<FanPlace | null>(null)
+  const phone = props.paddingBottom > 0
 
   // Create the map once; props reach handlers through `live`.
   useEffect(() => {
@@ -149,8 +157,12 @@ export default function MapCanvas(props: MapCanvasProps) {
     })
     map.on('moveend', (e: { originalEvent?: unknown }) => emit(Boolean(e.originalEvent)))
     map.on('zoomend', () => setZoom(map.getZoom()))
+    // A fan belongs to one view: any move or zoom folds it back.
+    map.on('movestart', () => setFan(null))
     map.on('click', (e: MapMouseEvent) => {
-      if (e.originalEvent.target === map.getCanvas()) live.current.onSelect(null)
+      if (e.originalEvent.target !== map.getCanvas()) return
+      setFan(null)
+      live.current.onSelect(null)
     })
 
     // Follow the theme: rebuild the style from the tokens when <html class> changes.
@@ -194,10 +206,21 @@ export default function MapCanvas(props: MapCanvasProps) {
   // Pins and clusters for the current zoom (clusters do not depend on panning).
   const zoomStep = zoom === null ? null : Math.floor(zoom)
   const nodes = useMemo<MapNode<MapPin>[]>(
-    () => (zoomStep === null ? [] : clusterPins(props.pins, zoomStep, CLUSTER)),
+    () => (zoomStep === null ? [] : clusterPins(props.pins, zoomStep)),
     [props.pins, zoomStep],
   )
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes])
+  const fanOpen = fan !== null && byId.has(fan)
+
+  // Esc folds the fan wherever focus is (inside it, the marker hands focus back itself).
+  useEffect(() => {
+    if (!fanOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFan(null)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [fanOpen])
 
   // Keep one MapLibre marker per node; React renders into each marker's element.
   useEffect(() => {
@@ -231,9 +254,9 @@ export default function MapCanvas(props: MapCanvasProps) {
   useEffect(() => {
     for (const s of mounted) {
       const active = s.id === props.hoverKey || s.id === props.selectedKey
-      s.el.style.zIndex = active ? '3' : s.id.startsWith('c:') ? '1' : '2'
+      s.el.style.zIndex = s.id === fan ? '4' : active ? '3' : s.id.startsWith('c:') ? '1' : '2'
     }
-  }, [mounted, props.hoverKey, props.selectedKey])
+  }, [mounted, props.hoverKey, props.selectedKey, fan])
 
   // The player's approximate position.
   useEffect(() => {
@@ -346,19 +369,41 @@ export default function MapCanvas(props: MapCanvasProps) {
               onHover={(on) => props.onHover(on ? n.id : null)}
             />
           ) : (
-            <ClusterPin
+            <ClusterMarker
               total={n.total}
               sports={n.sports}
-              label={t('pin.cluster', { count: n.total, places: n.members.length })}
-              onZoom={() =>
-                mapRef.current?.fitBounds(
-                  [
-                    [n.bounds.minLng, n.bounds.minLat],
-                    [n.bounds.maxLng, n.bounds.maxLat],
-                  ],
-                  { padding: 80, maxZoom: CLUSTER.maxZoom + 1 },
-                )
-              }
+              label={t('cluster.label', { count: n.total, places: n.members.length })}
+              places={n.members.map((m) => ({
+                key: m.key,
+                label: pinLabel(m),
+                venueName: m.venueName,
+                verified: m.venueStatus === 'verified' || m.venueStatus === 'owner_claimed',
+                sport: m.sports[0]!.sport,
+                count: m.count,
+                time: kickoffTime(m.next.startsAt, locale),
+                day: dayLabel(m.next.startsAt),
+              }))}
+              closing={n.members.some((m) => closingSoon(m.next, props.now))}
+              fits={n.members.some((m) => m.fitsLevel)}
+              open={fanOpen && fan === n.id}
+              phone={phone}
+              onActivate={() => {
+                const map = mapRef.current
+                if (!map) return
+                // Zoom in while that tells the places apart; one block fans out instead.
+                const z = expansionZoom(n.members, map.getZoom(), MAP_ZOOM.max)
+                if (z !== null && z < MAP_ZOOM.max) {
+                  map.easeTo({ center: [n.location.lng, n.location.lat], zoom: z })
+                } else {
+                  setFan(n.id)
+                }
+              }}
+              onClose={() => setFan(null)}
+              onPick={(key) => {
+                setFan(null)
+                props.onSelect(key)
+              }}
+              onChip={setChip}
             />
           ),
           s.el,
@@ -366,6 +411,15 @@ export default function MapCanvas(props: MapCanvasProps) {
         )
       })}
       {meEl && createPortal(<MeDot label={t('location.you')} />, meEl)}
+      {phone && fanOpen && chip && (
+        // Phones: the chip sits above the list sheet, where a finger does not cover it.
+        <div
+          style={{ bottom: props.controlsBottom }}
+          className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3"
+        >
+          <FanChip place={chip} />
+        </div>
+      )}
       {popupEl &&
         selected &&
         createPortal(

@@ -52,9 +52,30 @@ how it was built, the choices the plan left open, and where the build differs fr
   team match can only be taken until 3 hours before kick-off (`MATCH_RULES`), so no listed game
   ever starts within 2 hours. The pin pulses instead while its next game's accept cut-off is
   less than 2 hours away. There is no pulse under `prefers-reduced-motion`.
-- **Clusters** below zoom 13: greedy screen-space grouping (60 px, MapLibre's 512 px tiles),
-  recomputed per zoom step, not per pan. A cluster shows the total and up to four sport dots;
-  clicking it zooms to its places.
+- **Clusters: no two markers overlap, at any zoom** (owner, 21 Dec 2026; the interaction
+  pattern of a "pin cluster" component, rebuilt in our stack with CSS transitions and our own
+  glyphs). Each marker takes its drawn box (a pin 68 x 42 px from its tip, a cluster pill as wide
+  as its discs and digits) plus an 8 px gap; any two that touch merge, and the pass repeats until
+  none do. It runs per whole zoom step (the smallest scale in the step, so zooming in only moves
+  markers apart), not per pan. There is no zoom cut-off: places on one block stay a cluster up
+  to the max zoom.
+- **A cluster is a night pill**: up to three stacked sport discs (the cluster's top sports by
+  games, each ringed in the night surface), then the total in LED digits. A `signal` ring when a
+  place in it fits the viewer, the `sticker-sun` pulse when one closes soon. Its label is
+  "N games at M places".
+- **Clicking a cluster** zooms to the first zoom that tells its places apart, when that is below
+  the max zoom. Otherwise (one block) it **fans out**: the pill becomes a close button and the
+  places spring out on a circle (74 px; 84 px with 44 px discs on phones), the first at the top,
+  24 ms apart with a slight overshoot, on thin spokes. Each place is a sport disc with its count
+  when above one; hovering or focusing one shows a chip (name, trust, LED kick-off, games) under
+  the circle, or above the list sheet on phones. Clicking a disc opens that place's popup and its
+  cards in the list. Past seven places the fan shows six and a "More places" pager.
+- The fan closes on Esc, a click on the empty map, and any move or zoom; Esc and the close
+  button hand focus back to the cluster. The cluster button has `aria-expanded` and
+  `aria-controls`; the discs are buttons labelled like pins, and the arrow keys, Home and End
+  move between them. MapLibre's keyboard handler sees key events on the map container before
+  React, so the fan listens natively and stops the keys it uses. With reduced motion the fan
+  opens at once: no spring, no stagger.
 - The **popup** is a compact scoreboard of the place's next game (host, kick-off, fee per team)
   and "N games here", with a button that moves focus to the place's first card. The map pans so
   the popup clears the search field, chips and sheet.

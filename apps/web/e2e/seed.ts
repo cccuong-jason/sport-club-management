@@ -1330,6 +1330,13 @@ await setDiscoveryProfile(db, ctx, {
 // A place with both kinds of open game: a team match and a game paid per player at the same
 // pitch, so the map shows one pin with both counts (the game is sooner: the popup shows it).
 const GO_VAP_PITCH = near(HCMC, 0.065, -0.045)
+// One block of three places about 11 m apart (two team matches, one game): no zoom tells them
+// apart, so their cluster fans out. In the map's first view (central HCMC).
+const RIVERSIDE = [
+  near(HCMC, -0.02, 0.03),
+  near(HCMC, -0.02, 0.0301),
+  near(HCMC, -0.0199, 0.03),
+] as const
 const MAP_GAMES: {
   host: string
   sport: string
@@ -1395,6 +1402,22 @@ const MAP_GAMES: {
     at: GO_VAP_PITCH,
     levels: [2, 4],
   },
+  {
+    host: 'hoops',
+    sport: 'basketball',
+    start: kickoff(7, 18),
+    venueName: 'Saigon Riverside court 1',
+    at: RIVERSIDE[0],
+    levels: [2, 4],
+  },
+  {
+    host: 'sgtennis',
+    sport: 'tennis',
+    start: kickoff(8, 17),
+    venueName: 'Saigon Riverside court 2',
+    at: RIVERSIDE[1],
+    levels: [1, 3],
+  },
 ]
 for (const g of MAP_GAMES) {
   const host = hostCtx[g.host]!
@@ -1427,6 +1450,15 @@ const both = await game(organiserId, 32, {
   levelMax: 4,
 })
 console.log(`e2e seed: game at a match pitch ${both.id}`)
+await game(organiserId, 80, {
+  sport: 'pickleball',
+  format: 'open_session',
+  venueName: 'Saigon Riverside court 3',
+  venueAddress: 'Thu Thiem, HCMC',
+  venueLocation: RIVERSIDE[2],
+  capacity: 4,
+  pricePerPerson: 70_000,
+})
 
 // The venue search read model (Venues page).
 await refreshVenueSearch(db, venueActor, { all: true })

@@ -212,8 +212,10 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   the viewer, a `beam` ring when chosen, and a `sticker-sun` ring that pulses while the next game
   closes within 2 hours (a still ring under reduced motion). A place with games paid per player
   (ADR 0053) adds a small ticket glyph (`confirmation_number`, `night-muted`) after the count; a
-  legend at the top of the list names the marks on the map. Clusters are round LED housings with
-  the total and up to four sport dots. The popup is a night scoreboard: metal crest, LED kick-off,
+  legend at the top of the list names the marks on the map. Clusters are night pills: up to three
+  stacked sport discs ringed in the night surface, then the LED total; no two markers ever
+  overlap. A cluster on one block fans out into sport discs on a circle (74 px; 44 px discs on
+  phones) with thin spokes and a details chip, by CSS transition only. The popup is a night scoreboard: metal crest, LED kick-off,
   the dashed glowing "?"; for a game, the ticket mark, the places left in the slot, the price per
   player and a link to the game. Floating controls follow the theme on `card/95` with `shadow-float`:
   search, sport chips, the pill, zoom and locate, the 14-day strip. On phones the list is a

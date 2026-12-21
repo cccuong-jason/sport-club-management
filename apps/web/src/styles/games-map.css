@@ -78,7 +78,8 @@
     0 0 0 2px hsl(var(--beam)),
     0 0 18px hsl(var(--beam) / 0.75);
 }
-/* A cluster: an LED count in a round housing (no dot matrix: it would blur digits this small). */
+/* A cluster: a night pill (sport discs and the LED total) in an LED housing, no dot matrix:
+   it would blur digits this small. Open, it is the fan's round close button. */
 .scm-cluster {
   border-radius: 9999px;
   border: 1px solid hsl(var(--led-dim) / 0.35);
@@ -87,6 +88,28 @@
     inset 0 0 0.9rem hsl(var(--night-shadow)),
     0 0 0 3px hsl(var(--night-raised)),
     0 8px 18px hsl(var(--night-shadow) / 0.6);
+}
+.scm-cluster-fit {
+  box-shadow:
+    inset 0 0 0.9rem hsl(var(--night-shadow)),
+    0 0 0 2px hsl(var(--signal)),
+    0 0 14px hsl(var(--signal) / 0.6),
+    0 8px 18px hsl(var(--night-shadow) / 0.6);
+}
+/* A fanned-out place: springs out from the cluster (a slight overshoot), lit like a pin. The
+   stagger is an inline delay per disc. */
+.scm-fan-disc {
+  transition:
+    transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 160ms var(--ease-out);
+  box-shadow:
+    0 4px 12px hsl(var(--night-shadow) / 0.55),
+    0 0 12px hsl(var(--lamp) / 0.2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scm-fan-disc {
+    transition: none;
+  }
 }
 .scm-popup {
   box-shadow:

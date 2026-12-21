@@ -21,7 +21,10 @@ const DISTRICT_7 = box(10.731, 106.72)
 const DA_NANG = box(16.06, 108.22, 0.02)
 // A team match and a game paid per player at one pitch; a game-only place (ADR 0053).
 const GO_VAP = box(10.841, 106.655)
-const AN_PHU = box(10.801, 106.735)
+// Tight enough that its neighbour 300 m away is its own pin on a phone too.
+const AN_PHU = box(10.801, 106.735, 0.003)
+// Three places on one block (about 11 m apart): one cluster that fans out.
+const RIVERSIDE = box(10.75605, 106.73005, 0.002)
 
 const list = (page: Page) => page.getByRole('region', { name: vi('GamesMap.listLabel') })
 /** Games in the map's view (games with no place are listed apart, after them). */
@@ -128,6 +131,92 @@ test('a place with games paid per player only carries the ticket mark', async ({
   await expect(pin(page, 'An Phu pickleball courts')).toHaveAccessibleName(perPlayer)
   // Its neighbour 300 m away has a team match only.
   await expect(pin(page, 'Thao Dien pickleball courts')).not.toHaveAccessibleName(perPlayer)
+})
+
+/** Every marker's drawn box (pins with their tail, cluster pills), in page pixels. */
+const markerBoxes = (page: Page) =>
+  page.locator('.maplibregl-marker > :first-child').evaluateAll((els) =>
+    els
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom })),
+  )
+
+test('markers never overlap: close places merge into a cluster at the first zoom', async ({
+  page,
+}) => {
+  await signIn(page, '/vi/games')
+  const clusters = page.locator('.maplibregl-marker button[aria-expanded]')
+  await expect(clusters.first()).toBeVisible()
+  const boxes = await markerBoxes(page)
+  expect(boxes.length).toBeGreaterThan(1)
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i]!
+      const b = boxes[j]!
+      const apart = a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+      expect(apart, `markers ${i} and ${j} overlap`).toBe(true)
+    }
+})
+
+test('one block of places fans out; keys move through it; Esc folds it; a disc opens the place', async ({
+  page,
+}) => {
+  await signIn(page, `/vi/games?box=${RIVERSIDE}`)
+  const cluster = page.getByRole('button', {
+    name: vi('GamesMap.cluster.label', { count: 3, places: 3 }),
+  })
+  await expect(cluster).toHaveAttribute('aria-expanded', 'false')
+  await cluster.click()
+  await expect(cluster).toHaveAttribute('aria-expanded', 'true')
+  const fan = page.getByRole('group', { name: vi('GamesMap.cluster.fan') })
+  const discs = fan.getByRole('button')
+  await expect(discs).toHaveCount(3)
+  await expect(discs.first()).toBeFocused()
+  await expect(discs.first()).toHaveAccessibleName(/^Saigon Riverside court 1/)
+  // The focused place's details chip.
+  await expect(page.locator('.scm-popup', { hasText: 'Saigon Riverside court 1' })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(discs.nth(1)).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(discs.nth(2)).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(discs.first()).toBeFocused()
+  await expectNoSeriousA11yViolations(page)
+  expect(await nightTextContrast(page, '.maplibregl-marker')).toEqual([])
+
+  await page.keyboard.press('Escape')
+  await expect(cluster).toHaveAttribute('aria-expanded', 'false')
+  await expect(cluster).toBeFocused()
+  await expect(fan).toBeHidden()
+
+  await cluster.click()
+  await fan.getByRole('button', { name: /^Saigon Riverside court 2/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Saigon Riverside court 2' })).toBeVisible()
+  await expect(fan).toBeHidden()
+})
+
+test('reduced motion: the fan is in place at once, with no spring', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await signIn(page, `/vi/games?box=${RIVERSIDE}`)
+  const cluster = page.getByRole('button', {
+    name: vi('GamesMap.cluster.label', { count: 3, places: 3 }),
+  })
+  await cluster.click()
+  const top = page.getByRole('group', { name: vi('GamesMap.cluster.fan') }).getByRole('button')
+  const first = top.first()
+  await expect(first).toBeVisible()
+  expect(await first.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe('none')
+  // The first place sits straight above the cluster, one radius away (74 px; 84 on phones).
+  const c = (await cluster.boundingBox())!
+  const d = (await first.boundingBox())!
+  const radius = info.project.name === 'mobile-390' ? 84 : 74
+  expect(Math.round(c.x + c.width / 2 - (d.x + d.width / 2))).toBe(0)
+  expect(Math.round(c.y + c.height / 2 - (d.y + d.height / 2))).toBe(radius)
+  await info.attach('fan-reduced-motion', {
+    body: await page.locator('main').screenshot(),
+    contentType: 'image/png',
+  })
 })
 
 test('a place whose next game closes soon says so on its pin', async ({ page }) => {

@@ -1947,7 +1947,6 @@
       "label": "{venue}: {count, plural, other {# kèo}}, kèo gần nhất {when}",
       "fits": "hợp trình độ của bạn",
       "closing": "sắp hết hạn nhận kèo",
-      "cluster": "{count, plural, other {# kèo}} ở {places} địa điểm. Phóng to",
       "perPlayer": "{count, plural, other {# kèo tính tiền theo người}}"
     },
     "popup": {
@@ -1998,6 +1997,13 @@
       "perPlayer": "Tính tiền theo người",
       "fits": "Hợp trình độ của bạn",
       "closing": "Sắp hết hạn nhận"
+    },
+    "cluster": {
+      "label": "{count, plural, other {# kèo}} ở {places} sân",
+      "fan": "Các sân trong cụm",
+      "games": "{count, plural, other {# kèo}}",
+      "more": "Thêm sân (trang {page}/{pages})",
+      "moreShort": "Thêm sân"
     }
   }
 }

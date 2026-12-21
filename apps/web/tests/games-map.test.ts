@@ -15,7 +15,14 @@ import {
   tooWide,
   vnDayKey,
 } from '@/lib/games-map'
-import { clusterPins, worldPx } from '@/lib/map-clusters'
+import {
+  clusterPillWidth,
+  clusterPins,
+  expansionZoom,
+  fanOffset,
+  MARKER_GAP_PX,
+  worldPx,
+} from '@/lib/map-clusters'
 
 const view = { minLat: 10.7, minLng: 106.6, maxLat: 10.8, maxLng: 106.7 }
 
@@ -217,10 +224,9 @@ describe('clusterPins', () => {
     pin('v:b', 10.781, 106.701, 1, 'futsal'),
     pin('v:c', 21.03, 105.85, 2),
   ]
-  const opts = { radiusPx: 60, maxZoom: 13 }
 
-  test('groups close places below the max zoom, keeps far ones apart', () => {
-    const nodes = clusterPins(near, 11, opts)
+  test('groups places whose markers would overlap, keeps far ones apart', () => {
+    const nodes = clusterPins(near, 11)
     expect(nodes).toHaveLength(2)
     const cluster = nodes.find((n) => n.kind === 'cluster')
     expect(cluster).toMatchObject({
@@ -235,8 +241,47 @@ describe('clusterPins', () => {
     expect(nodes.find((n) => n.kind === 'pin')?.id).toBe('v:c')
   })
 
-  test('every place is a pin from the max zoom', () => {
-    expect(clusterPins(near, 13, opts).every((n) => n.kind === 'pin')).toBe(true)
+  test('there is no zoom cut-off: places 110 m apart merge at 15, part at 16', () => {
+    expect(clusterPins(near, 15).filter((n) => n.kind === 'cluster')).toHaveLength(1)
+    expect(clusterPins(near, 16).every((n) => n.kind === 'pin')).toBe(true)
+    expect(expansionZoom(near.slice(0, 2), 11, 18)).toBe(16)
+  })
+
+  test('places on one block never part: no expansion zoom, the map fans them out', () => {
+    const block = [pin('p:1', 10.78, 106.7, 1), pin('p:2', 10.7801, 106.7, 2, 'futsal')]
+    expect(clusterPins(block, 18)).toHaveLength(1)
+    expect(expansionZoom(block, 17, 18)).toBeNull()
+  })
+
+  test('no two markers overlap at any zoom', () => {
+    // A dense, uneven spread over central HCMC (a fixed sequence, not random per run).
+    let seed = 7
+    const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const pins = Array.from({ length: 160 }, (_, i) =>
+      pin(`p:${i}`, 10.7 + next() ** 2 * 0.15, 106.62 + next() * 0.15, 1 + Math.floor(next() * 4)),
+    )
+    for (let z = 10; z <= 18; z++) {
+      const boxes = clusterPins(pins, z).map((n) => {
+        const px = worldPx(n.location, z)
+        return n.kind === 'pin'
+          ? { x: px.x, y: px.y - 21, w: 68, h: 42 }
+          : { x: px.x, y: px.y, w: clusterPillWidth(n.sports.length, n.total), h: 40 }
+      })
+      for (let i = 0; i < boxes.length; i++)
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i]!
+          const b = boxes[j]!
+          const apart =
+            Math.abs(a.x - b.x) * 2 >= a.w + b.w + 2 * MARKER_GAP_PX ||
+            Math.abs(a.y - b.y) * 2 >= a.h + b.h + 2 * MARKER_GAP_PX
+          expect(apart, `zoom ${z}: nodes ${i} and ${j}`).toBe(true)
+        }
+    }
+  })
+
+  test('a fan starts at the top and goes clockwise', () => {
+    expect(fanOffset(0, 4, 74)).toEqual({ x: 0, y: -74 })
+    expect(fanOffset(1, 4, 74)).toEqual({ x: 74, y: 0 })
   })
 
   test('world pixels double per zoom step on 512 px tiles', () => {

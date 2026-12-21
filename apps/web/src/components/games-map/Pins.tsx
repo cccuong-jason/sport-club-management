@@ -6,7 +6,6 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Icon, SportIcon } from '@/components/icons/Icon'
 import { Link } from '@/i18n/routing'
 import type { MapPin } from '@/lib/games-map'
-import type { SportCount } from '@/lib/map-clusters'
 import { formatVnd } from '@/lib/money'
 import { monogram } from '@/lib/sport'
 import { cn } from '@/lib/utils'
@@ -90,40 +89,6 @@ export function VenuePin({ pin, label, active, closing, onSelect, onHover }: Pin
           pin.fitsLevel ? 'border-signal' : active ? 'border-beam' : 'border-night-muted/30',
         )}
       />
-    </button>
-  )
-}
-
-export function ClusterPin({
-  total,
-  sports,
-  label,
-  onZoom,
-}: {
-  total: number
-  sports: SportCount[]
-  label: string
-  onZoom: () => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={(e) => {
-        e.stopPropagation()
-        onZoom()
-      }}
-      className="scm-cluster flex size-14 flex-col items-center justify-center outline-none transition-transform duration-fast hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-    >
-      <span className="fl-led-digits text-2xl">{total}</span>
-      <span aria-hidden className="mt-1 flex gap-0.5">
-        {sports.slice(0, 4).map((s) => (
-          <span
-            key={s.sport}
-            className={cn('size-1.5 rounded-full ring-1 ring-night-text/50', sportBg(s.sport))}
-          />
-        ))}
-      </span>
     </button>
   )
 }

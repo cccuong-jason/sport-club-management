@@ -1947,7 +1947,6 @@
       "label": "{venue}: {count, plural, one {# game} other {# games}}, next {when}",
       "fits": "fits your level",
       "closing": "closing soon",
-      "cluster": "{count, plural, one {# game} other {# games}} in {places} places. Zoom in",
       "perPlayer": "{count, plural, one {# paid per player} other {# paid per player}}"
     },
     "popup": {
@@ -1998,6 +1997,13 @@
       "perPlayer": "Paid per player",
       "fits": "Fits your level",
       "closing": "Closing soon"
+    },
+    "cluster": {
+      "label": "{count, plural, one {# game} other {# games}} at {places} places",
+      "fan": "Places in this cluster",
+      "games": "{count, plural, one {# game} other {# games}}",
+      "more": "More places (page {page} of {pages})",
+      "moreShort": "More"
     }
   }
 }
