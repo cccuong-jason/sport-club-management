@@ -8,6 +8,7 @@ import {
   acceptMatchPost,
   addMemberByEmail,
   answerOpponentRoster,
+  setDiscoveryProfile,
   assignPenalty,
   cancelGame,
   cancelMatch,
@@ -1316,6 +1317,92 @@ console.log(`e2e seed: games open ${openGame.id}, full ${full.id}, request ${req
 
 // The admin gave up the game they joined, so their next match is the one that waits for an answer.
 await leaveGame(db, { userId: admin.id }, joinedGame.id)
+
+// Games map (ADR 0055): the admin's club has a home area, so the map opens there, and a few
+// more places so the map shows clusters in the outer districts, a pin with two sports, a pin
+// that is closing soon (accept cut-off within 2 hours), and empty cities (Da Nang, Hue).
+await setDiscoveryProfile(db, ctx, {
+  discoverable: true,
+  home: { lat: 10.7769, lng: 106.7009 },
+  areaLabel: 'District 1',
+  pitchTypes: ['seven_a_side'],
+})
+const MAP_GAMES: {
+  host: string
+  sport: string
+  start: Date
+  venueName: string
+  at: { lat: number; lng: number }
+  levels: [number, number]
+  fee?: number
+  pitchType?: 'five_a_side' | 'seven_a_side' | 'eleven_a_side' | 'futsal'
+}[] = [
+  {
+    // Kick-off in 4.5 hours: the 3-hour cut-off is 1.5 hours away.
+    host: 'sgtennis',
+    sport: 'tennis',
+    start: new Date(Math.ceil(at(4.5).getTime() / (30 * 60_000)) * 30 * 60_000),
+    venueName: 'District 7 tennis courts',
+    at: near(HCMC, -0.045, 0.02),
+    levels: [2, 4],
+    fee: 300_000,
+  },
+  {
+    host: 'hoops',
+    sport: 'basketball',
+    start: kickoff(2, 19),
+    venueName: 'Thu Duc sports hall',
+    at: near(HCMC, 0.075, 0.07),
+    levels: [2, 4],
+  },
+  {
+    host: 'shuttlers',
+    sport: 'badminton',
+    start: kickoff(3, 18),
+    venueName: 'Thu Duc sports hall',
+    at: near(HCMC, 0.075, 0.07),
+    levels: [1, 3],
+    fee: 200_000,
+  },
+  {
+    host: 'govap',
+    sport: 'futsal',
+    start: kickoff(5, 20),
+    pitchType: 'futsal',
+    venueName: 'Binh Tan futsal court',
+    at: near(HCMC, 0.0, -0.11),
+    levels: [3, 5],
+  },
+  {
+    host: 'badinh',
+    sport: 'football',
+    start: kickoff(4, 17),
+    pitchType: 'seven_a_side',
+    venueName: 'Ha Dong pitch',
+    at: near(HANOI, -0.06, -0.06),
+    levels: [2, 3],
+    fee: 600_000,
+  },
+]
+for (const g of MAP_GAMES) {
+  const host = hostCtx[g.host]!
+  const post = await createMatchPost(db, host, {
+    sport: g.sport,
+    pitchType: g.pitchType,
+    venueName: g.venueName,
+    venueLocation: g.at,
+    startsAt: g.start.toISOString(),
+    endsAt: new Date(g.start.getTime() + 1.5 * H).toISOString(),
+    levelMin: g.levels[0],
+    levelMax: g.levels[1],
+    feeSplit: 'split_even',
+    pitchFee: g.fee,
+    depositAmount: 0,
+    amenities: [],
+    visibility: 'public',
+  })
+  await openMatchPost(db, host, post.id)
+}
 
 // The venue search read model (Venues page).
 await refreshVenueSearch(db, venueActor, { all: true })

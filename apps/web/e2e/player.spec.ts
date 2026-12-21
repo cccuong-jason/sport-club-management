@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
+import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
 import { expectCardTextContrast } from './card-contrast'
 import { expectNoLines, expectSharp, expectTouchTargets } from './calm'
