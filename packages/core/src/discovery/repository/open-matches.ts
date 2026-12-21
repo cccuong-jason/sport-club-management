@@ -1,5 +1,9 @@
 import {
   DISCOVERY_LIMITS,
+  type FieldPosition,
+  type GameAmenity,
+  type GameFormat,
+  type GenderMix,
   type LevelRange,
   type MatchPitchType,
   type OpenMatchItem,
@@ -11,6 +15,7 @@ import { withClub, type Database, type Tx } from '../../db/client'
 import type { ClubContext } from '../../domain/context'
 import { REPUTATION, reliabilityRates } from '../../matches/domain/reputation'
 import { MATCH_RULES } from '../../matches/domain/rules'
+import { slotState } from '../../matches/domain/slots'
 import { acceptBy, feeShares } from '../../matches/domain/state-machine'
 import { rowsOf } from '../../venue-truth/repository/tx'
 import { DEFAULT_DISCOVERY_CONFIG, type DiscoveryConfig } from '../domain/config'
@@ -121,9 +126,19 @@ type PostRow = ReputationRow & {
   venue_lng: number | null
   starts_at: Date | string
   ends_at: Date | string
-  pitch_type: MatchPitchType
+  sport: string
+  format: GameFormat
+  pitch_type: MatchPitchType | null
   level_min: number
   level_max: number
+  capacity: number | null
+  slots_filled: number
+  waitlist: boolean
+  needed_positions: FieldPosition[] | string
+  gender_mix: GenderMix | null
+  price_per_person: number | string | null
+  amenities: GameAmenity[] | string
+  created_at: Date | string
   fee_split: OpenMatchItem['post']['feeSplit']
   pitch_fee: number | string | null
   host_fee_share: number | string | null
@@ -140,6 +155,8 @@ export type OpenMatchPlan = {
   area: SearchArea | null
   window: { from: Date; to: Date }
   pitchType: MatchPitchType | null
+  sport: string | null
+  format: GameFormat | null
   level: 'compatible' | 'any'
   sort: 'soonest' | 'distance'
   limit: number
@@ -166,6 +183,8 @@ export function planOpenMatchSearch(q: OpenMatchQueryParsed, now: Date): OpenMat
       },
     ),
     pitchType: q.pitchType ?? null,
+    sport: q.sport ?? null,
+    format: q.format ?? null,
     level: q.level,
     sort: q.sort,
     limit: parseLimit(q.limit, DISCOVERY_LIMITS.pageMax, DISCOVERY_LIMITS.pageDefault),
@@ -205,6 +224,8 @@ export async function searchOpenMatches(
       sql`m.starts_at < ${plan.window.to.toISOString()}::timestamptz`,
     ]
     if (plan.pitchType) where.push(sql`m.pitch_type = ${plan.pitchType}`)
+    if (plan.sport) where.push(sql`m.sport = ${plan.sport}`)
+    if (plan.format) where.push(sql`m.format = ${plan.format}`)
     const ref = plan.area ? geoPoint(plan.area.center) : null
     if (plan.area && plan.area.kind === 'point') {
       where.push(sql`m.venue_lat is not null`)
@@ -237,6 +258,8 @@ export async function searchOpenMatches(
       await tx.execute(sql`
         select m.id, ${dist} as dist, m.share_token, m.status, m.club_id, m.host_club_name, m.venue_id,
           m.venue_name, m.venue_address, m.venue_lat, m.venue_lng, m.starts_at, m.ends_at, m.pitch_type,
+          m.sport, m.format, m.capacity, m.slots_filled, m.waitlist, m.needed_positions, m.gender_mix,
+          m.price_per_person, m.amenities, m.created_at,
           m.level_min, m.level_max, m.fee_split, m.pitch_fee, m.host_fee_share, m.guest_fee_share,
           m.deposit_amount,
           m.late_cancel_hours, m.visibility, m.note, ${startKey} as k_start, ${REP_COLUMNS}
@@ -287,6 +310,8 @@ function toItem(
       ? { lat: toNum(r.venue_lat), lng: toNum(r.venue_lng) }
       : null
   const rel = reliabilityOf(r)
+  const capacity = r.capacity === null ? null : toNum(r.capacity)
+  const slotsFilled = toNum(r.slots_filled)
   return {
     post: {
       id: r.id,
@@ -297,9 +322,26 @@ function toItem(
       venue: { venueId: r.venue_id, name: r.venue_name, address: r.venue_address, location },
       startsAt: startsAt.toISOString(),
       endsAt: toDate(r.ends_at)!.toISOString(),
+      sport: r.sport,
+      format: r.format,
       pitchType: r.pitch_type,
       levelMin: toNum(r.level_min),
       levelMax: toNum(r.level_max),
+      capacity,
+      slotsFilled,
+      waitlist: r.waitlist,
+      slotState: slotState({
+        status: r.status,
+        format: r.format,
+        capacity,
+        slotsFilled,
+        waitlist: r.waitlist,
+      }),
+      neededPositions: pgArray<FieldPosition>(r.needed_positions),
+      genderMix: r.gender_mix,
+      pricePerPerson: r.price_per_person === null ? null : toNum(r.price_per_person),
+      amenities: pgArray<GameAmenity>(r.amenities),
+      postedAt: toDate(r.created_at)!.toISOString(),
       feeSplit: r.fee_split,
       pitchFee: r.pitch_fee === null ? null : toNum(r.pitch_fee),
       feeShares: feeShares(
@@ -327,4 +369,11 @@ function toItem(
         }
       : null,
   }
+}
+
+/** A text[] column from raw SQL: drivers return an array, or the '{a,b}' literal. */
+function pgArray<T extends string>(v: T[] | string): T[] {
+  if (Array.isArray(v)) return v
+  const inner = v.replace(/^\{|\}$/g, '')
+  return (inner ? inner.split(',') : []) as T[]
 }

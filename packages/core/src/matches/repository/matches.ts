@@ -1,6 +1,11 @@
 import { randomBytes } from 'node:crypto'
 import type {
   AnswerWaiverInput,
+  FieldPosition,
+  GameAmenity,
+  GameFormat,
+  GenderMix,
+  SlotState,
   CancelMatchInput,
   CheckinInput,
   FairPlayInput,
@@ -30,6 +35,7 @@ import {
   matchPosts,
   matchResults,
   paymentAccounts,
+  sports,
 } from '../../db/schema-matches'
 import type { ClubContext } from '../../domain/context'
 import { assertId, notFound, requireAdmin } from '../../repositories/guards'
@@ -59,6 +65,7 @@ import {
   type ResultProposal,
   type TerminalStatus,
 } from '../domain/state-machine'
+import { slotState } from '../domain/slots'
 import { buildVietQr } from '../domain/vietqr'
 import { finalizationDue } from '../domain/result-dispute'
 import {
@@ -113,9 +120,20 @@ export type MatchPostPublicView = {
   }
   startsAt: Date
   endsAt: Date
+  sport: string
+  format: GameFormat
   pitchType: PostRow['pitchType']
   levelMin: number
   levelMax: number
+  capacity: number | null
+  slotsFilled: number
+  waitlist: boolean
+  slotState: SlotState
+  neededPositions: FieldPosition[]
+  genderMix: GenderMix | null
+  pricePerPerson: number | null
+  amenities: GameAmenity[]
+  postedAt: Date
   feeSplit: PostRow['feeSplit']
   pitchFee: number | null
   feeShares: { host: number; guest: number } | null
@@ -203,9 +221,20 @@ function toPublic(r: PostRow): MatchPostPublicView {
     },
     startsAt: r.startsAt,
     endsAt: r.endsAt,
+    sport: r.sport,
+    format: r.format,
     pitchType: r.pitchType,
     levelMin: r.levelMin,
     levelMax: r.levelMax,
+    capacity: r.capacity,
+    slotsFilled: r.slotsFilled,
+    waitlist: r.waitlist,
+    slotState: slotState(r),
+    neededPositions: r.neededPositions,
+    genderMix: r.genderMix,
+    pricePerPerson: r.pricePerPerson,
+    amenities: r.amenities,
+    postedAt: r.createdAt,
     feeSplit: r.feeSplit,
     pitchFee: r.pitchFee,
     feeShares: postFeeShares(r),
@@ -532,6 +561,35 @@ async function insertDeposit(tx: Tx, values: Omit<typeof deposits.$inferInsert, 
 // ---------------------------------------------------------------------------
 // Host
 
+/**
+ * Rules that depend on the sport row (ADR 0052): the sport exists and is active, allows the
+ * format, the post names a pitch size exactly when the sport has them, and only sports with
+ * field positions take a positions list. Format rules that hold for every sport are in the
+ * contract (`formatIssues`).
+ */
+async function checkSport(
+  tx: Tx,
+  input: {
+    sport: string
+    format: GameFormat
+    pitchType?: PostRow['pitchType'] | null
+    neededPositions: readonly FieldPosition[]
+  },
+) {
+  const [sport] = await tx.select().from(sports).where(eq(sports.id, input.sport))
+  if (!sport || !sport.active) throw new MatchError('sport_not_supported')
+  if (!sport.formats.includes(input.format)) throw new MatchError('format_not_supported')
+  const pitch = input.pitchType ?? null
+  if (
+    sport.pitchTypes.length > 0
+      ? pitch === null || !sport.pitchTypes.includes(pitch)
+      : pitch !== null
+  )
+    throw new MatchError('pitch_type_mismatch')
+  if (input.neededPositions.length > 0 && !sport.positions)
+    throw new MatchError('positions_not_supported')
+}
+
 /** Creates a draft. A deposit needs the club's receiving account (snapshotted now). */
 export async function createMatchPost(
   db: Database,
@@ -557,6 +615,7 @@ export async function createMatchPost(
         .where(eq(venues.id, input.venueId))
       if (!venue) throw notFound('Venue')
     }
+    await checkSport(tx, input)
     const startsAt = new Date(input.startsAt)
     if (startsAt <= now) throw new MatchError('match_already_started')
     const [row] = await tx
@@ -575,9 +634,18 @@ export async function createMatchPost(
         venueLng: input.venueLocation?.lng ?? null,
         startsAt,
         endsAt: new Date(input.endsAt),
-        pitchType: input.pitchType,
+        sport: input.sport,
+        format: input.format,
+        pitchType: input.pitchType ?? null,
         levelMin: input.levelMin,
         levelMax: input.levelMax,
+        capacity: input.capacity ?? null,
+        slotsFilled: input.slotsFilled,
+        waitlist: input.waitlist,
+        neededPositions: input.neededPositions,
+        genderMix: input.genderMix ?? null,
+        pricePerPerson: input.pricePerPerson ?? null,
+        amenities: input.amenities,
         feeSplit: input.feeSplit,
         pitchFee: input.pitchFee ?? null,
         hostFeeShare: input.feeSplit === 'custom' ? (input.customFeeShares?.host ?? null) : null,
@@ -730,6 +798,9 @@ export async function acceptMatchPost(
         .where(eq(matchPosts.shareToken, shareToken))
         .for('update')
       if (!row) throw notFound('Match')
+      // Only a team match waits for a club; players joining the other formats is not a
+      // club action (ADR 0052).
+      if (row.format !== 'team_match') throw new MatchError('format_not_acceptable')
       const actor: MatchActor = sideOf(row, ctx.clubId) ?? 'outsider'
       const d = decideOrThrow(row, actor, { type: 'accept' }, now)
 

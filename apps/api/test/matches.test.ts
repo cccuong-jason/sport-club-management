@@ -522,6 +522,55 @@ describe('the match flow over HTTP', () => {
   })
 })
 
+describe('sports and formats (ADR 0052)', () => {
+  test('an open session carries its places; a club cannot accept it', async () => {
+    clock = T0
+    const startsAt = new Date(T0.getTime() + 200 * H)
+    const created = await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, {
+      venueName: 'Court 3',
+      startsAt: startsAt.toISOString(),
+      endsAt: new Date(startsAt.getTime() + 2 * H).toISOString(),
+      sport: 'badminton',
+      format: 'open_session',
+      levelMin: 1,
+      levelMax: 2,
+      capacity: 10,
+      slotsFilled: 7,
+      pricePerPerson: 80_000,
+      feeSplit: 'host_pays',
+      depositAmount: 0,
+      visibility: 'public',
+    })
+    expect(created.status).toBe(201)
+    const draft = MatchView.parse(await created.json())
+    expect(draft).toMatchObject({
+      sport: 'badminton',
+      format: 'open_session',
+      pitchType: null,
+      capacity: 10,
+      slotsFilled: 7,
+      slotState: 'open',
+      pricePerPerson: 80_000,
+    })
+    await call('POST', `/v1/clubs/${host.id}/matches/${draft.id}/open`, host.admin)
+    await problem(
+      await call('POST', `/v1/clubs/${guest.id}/match-acceptances`, guest.admin, {
+        shareToken: draft.shareToken,
+      }),
+      409,
+      'format_not_acceptable',
+    )
+    await problem(
+      await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, {
+        ...postBody,
+        sport: 'curling',
+      }),
+      400,
+      'sport_not_supported',
+    )
+  })
+})
+
 describe('contract', () => {
   test('every match route is in the OpenAPI document with problem responses', () => {
     const doc = buildOpenApiDocument({ title: 't', version: '0' })

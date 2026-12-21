@@ -120,6 +120,8 @@ export const PlayerCardProblemCode = z.enum([
   'roster_player_not_member',
   'roster_player_duplicate',
   'roster_player_on_other_side',
+  /** Player cards rate football and futsal; a match without a pitch size has none (ADR 0052). */
+  'roster_not_supported',
   'rosters_not_confirmed',
   'not_a_confirmed_participant',
   'rating_window_closed',

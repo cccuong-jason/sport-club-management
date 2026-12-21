@@ -4,6 +4,8 @@ export * from './repositories'
 export * from './matches/payments'
 export * from './matches/repository'
 export * from './matches/sweeper'
+// Sports are global reference data, not club-scoped (ADR 0052).
+export { listSports } from './matches/repository/sports'
 // Disputed results: operator side (ADR 0041); the clubs' side is in matches/repository.
 export {
   decideResultDispute,

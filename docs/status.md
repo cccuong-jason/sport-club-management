@@ -205,6 +205,16 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Sports and game formats on match posts** (`cccuong-jason/match-post-formats`, ADR 0052,
+  migrations 0054-0055). Core, contract and API only; the web match card builds on it (ADR 0051).
+  - `sports` table (eight seeded sports with their formats, pitch sizes and positions flag);
+    `match_posts` gains `sport`, `format` (team match, singles, doubles, open session, fill-in),
+    `capacity`, `slots_filled`, `waitlist`, `needed_positions`, `gender_mix`, `price_per_person`
+    and `amenities`; `pitch_type` is nullable. Existing posts are football team matches.
+  - Derived `slotState` (open, almost full, full, waitlist, locked, cancelled); feed filters by
+    sport and format; only a team match can be accepted by a club.
+  - Not yet: a single player taking a place (the counter is the host's), sport on clubs as rows.
+
 - **Backend debt: result disputes, phone verification, API sign-up** (`feat/backend-debt-disputes-otp-signup`,
   ADR 0041, migrations 0043-0044). Core, API, and the web formatter and service worker only.
   - Disputed results: operators list, read (claims, check-in evidence, event log) and decide a
