@@ -1,4 +1,4 @@
-import type { OpenMatchPin } from '@scm/contract'
+import type { MapPin } from './games-map'
 import type { LatLng, MapBox } from './games-map'
 
 /*
@@ -35,7 +35,7 @@ export function worldPx(p: LatLng, zoom: number): { x: number; y: number } {
  * `maxZoom`, the busiest place takes every place within `radiusPx` of it. A cluster's id is
  * the sorted member keys, so the same group keeps its id (and its marker) across renders.
  */
-export function clusterPins<P extends Pick<OpenMatchPin, 'key' | 'location' | 'count' | 'sports'>>(
+export function clusterPins<P extends Pick<MapPin, 'key' | 'location' | 'count' | 'sports'>>(
   pins: readonly P[],
   zoom: number,
   opts: { radiusPx: number; maxZoom: number },

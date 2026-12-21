@@ -1,9 +1,11 @@
 'use client'
 
-import type { OpenMatchPin, VenueStatus } from '@scm/contract'
+import type { VenueStatus } from '@scm/contract'
 import { ArrowRight, BadgeCheck, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { SportIcon } from '@/components/icons/Icon'
+import { Icon, SportIcon } from '@/components/icons/Icon'
+import { Link } from '@/i18n/routing'
+import type { MapPin } from '@/lib/games-map'
 import type { SportCount } from '@/lib/map-clusters'
 import { formatVnd } from '@/lib/money'
 import { monogram } from '@/lib/sport'
@@ -19,11 +21,12 @@ import { kickoffParts, weekdayDate } from './time'
  *
  * Floodlight (DESIGN.md section 9): pins, clusters and the popup are night objects lit from
  * above in both themes, like the match cards; only the basemap follows the theme. The sport
- * keeps its colour on the icon tile; lime means "fits you" (the ring) and actions only.
+ * keeps its colour on the icon tile; lime means "fits you" (the ring) and actions only. A place
+ * with games paid per player (ADR 0053) carries a small ticket mark after its count.
  */
 
 type PinProps = {
-  pin: OpenMatchPin
+  pin: MapPin
   label: string
   active: boolean
   closing: boolean
@@ -76,6 +79,9 @@ export function VenuePin({ pin, label, active, closing, onSelect, onHover }: Pin
         <span className="min-w-[1ch] font-led text-base leading-none tabular-nums">
           {pin.count}
         </span>
+        {pin.games > 0 && (
+          <Icon name="confirmation_number" className="-ml-0.5 size-3.5 text-night-muted" />
+        )}
       </span>
       <span
         aria-hidden
@@ -122,6 +128,9 @@ export function ClusterPin({
   )
 }
 
+const POPUP_ACTION =
+  'inline-flex min-h-8 items-center gap-1 rounded font-bold text-action hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
 /** The player's rounded position: a dot and a soft ring (about the rounding's size). */
 export function MeDot({ label }: { label: string }) {
   return (
@@ -140,7 +149,11 @@ export function MeDot({ label }: { label: string }) {
   )
 }
 
-/** The scoreboard popup: the place's next game and how many games are there. */
+/**
+ * The scoreboard popup: the place's next game and how many games are there. A team match shows
+ * the host's crest against the open slot; a game paid per player shows its ticket mark against
+ * the places left, and links to the game's page.
+ */
 export function PinPopup({
   pin,
   sportLabel,
@@ -149,7 +162,7 @@ export function PinPopup({
   onClose,
   onView,
 }: {
-  pin: OpenMatchPin
+  pin: MapPin
   sportLabel: string
   statusLabel: (s: VenueStatus) => string
   now: Date
@@ -157,6 +170,7 @@ export function PinPopup({
   onView: () => void
 }) {
   const t = useTranslations('GamesMap')
+  const tMatch = useTranslations('Match')
   const locale = useLocale()
   const next = pin.next
   const when = kickoffParts(next.startsAt, now, locale)
@@ -196,11 +210,18 @@ export function PinPopup({
         </button>
       </div>
       <div className="scm-popup-stage flex items-center justify-around gap-2 px-3 py-3">
-        <span className="fl-shield w-10" aria-hidden>
-          <span className="fl-shield-metal" />
-          <span className="fl-shield-face" />
-          <span className="fl-shield-mark text-sm">{monogram(next.hostClubName)}</span>
-        </span>
+        {next.kind === 'match' ? (
+          <span className="fl-shield w-10" aria-hidden>
+            <span className="fl-shield-metal" />
+            <span className="fl-shield-face" />
+            <span className="fl-shield-mark text-sm">{monogram(next.hostName)}</span>
+          </span>
+        ) : (
+          <span className="grid h-11 w-10 place-items-center rounded-md border border-night-muted/30 bg-night-raised">
+            <Icon name="confirmation_number" className="size-6 text-night-text" />
+            <span className="sr-only">{t('popup.ticket')}</span>
+          </span>
+        )}
         <span className="fl-led flex flex-col items-center px-2.5 pb-1 pt-1.5">
           <span className="fl-led-digits relative text-[2rem]">{when.time}</span>
           <span className="fl-caps relative mt-1 whitespace-nowrap text-[0.6875rem] leading-tight tracking-[0.1em] text-led-dim">
@@ -211,27 +232,52 @@ export function PinPopup({
           aria-hidden
           className="fl-slot grid h-11 w-10 place-items-center rounded-md border-2 border-dashed border-signal bg-signal/[0.06]"
         >
-          <span className="fl-slot-mark fl-pulse text-xl">?</span>
+          <span className={cn('fl-slot-mark text-xl', next.kind === 'match' && 'fl-pulse')}>
+            {next.kind === 'match' ? '?' : next.placesLeft}
+          </span>
         </span>
       </div>
-      <div className="flex items-baseline justify-between gap-2 px-3 pb-2 text-xs text-night-muted">
-        <span className="fl-caps min-w-0 truncate tracking-[0.06em]">{next.hostClubName}</span>
-        <span className="shrink-0 text-sm font-bold text-night-text tabular-nums">
-          {next.guestFee === null || next.guestFee === 0
-            ? t('popup.noFee')
-            : t('popup.perTeam', { amount: formatVnd(next.guestFee) })}
-        </span>
-      </div>
+      {next.kind === 'match' ? (
+        <div className="flex items-baseline justify-between gap-2 px-3 pb-2 text-xs text-night-muted">
+          <span className="fl-caps min-w-0 truncate tracking-[0.06em]">{next.hostName}</span>
+          <span className="shrink-0 text-sm font-bold text-night-text tabular-nums">
+            {next.fee === null || next.fee === 0
+              ? t('popup.noFee')
+              : t('popup.perTeam', { amount: formatVnd(next.fee) })}
+          </span>
+        </div>
+      ) : (
+        <div className="flex items-end justify-between gap-2 px-3 pb-2 text-xs text-night-muted">
+          <span className="flex min-w-0 flex-col">
+            <span className="fl-caps truncate tracking-[0.06em]">
+              {tMatch.has(`formats.${next.format}` as Parameters<typeof tMatch>[0])
+                ? tMatch(`formats.${next.format}` as Parameters<typeof tMatch>[0])
+                : next.format}
+            </span>
+            <span className="text-night-text">
+              {t('popup.placesLeft', { count: next.placesLeft })}
+            </span>
+          </span>
+          <span className="shrink-0 text-sm font-bold text-night-text tabular-nums">
+            {next.pricePerPerson === 0
+              ? t('popup.free')
+              : t('popup.perPlayer', { amount: formatVnd(next.pricePerPerson) })}
+          </span>
+        </div>
+      )}
       <div className="flex items-center justify-between gap-2 border-t border-night-muted/20 px-3 py-1.5 text-xs">
         <span className="text-night-muted">{t('popup.here', { count: pin.count })}</span>
-        <button
-          type="button"
-          onClick={onView}
-          className="inline-flex min-h-8 items-center gap-1 rounded font-bold text-action hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {t('popup.view')}
-          <ArrowRight aria-hidden className="size-3.5" />
-        </button>
+        {next.kind === 'game' ? (
+          <Link href={`/games/${next.id}`} className={POPUP_ACTION}>
+            {t('popup.openGame')}
+            <ArrowRight aria-hidden className="size-3.5" />
+          </Link>
+        ) : (
+          <button type="button" onClick={onView} className={POPUP_ACTION}>
+            {t('popup.view')}
+            <ArrowRight aria-hidden className="size-3.5" />
+          </button>
+        )}
       </div>
     </div>
   )

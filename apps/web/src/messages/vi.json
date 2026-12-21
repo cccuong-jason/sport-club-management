@@ -1947,7 +1947,8 @@
       "label": "{venue}: {count, plural, other {# kèo}}, kèo gần nhất {when}",
       "fits": "hợp trình độ của bạn",
       "closing": "sắp hết hạn nhận kèo",
-      "cluster": "{count, plural, other {# kèo}} ở {places} địa điểm. Phóng to"
+      "cluster": "{count, plural, other {# kèo}} ở {places} địa điểm. Phóng to",
+      "perPlayer": "{count, plural, other {# kèo tính tiền theo người}}"
     },
     "popup": {
       "close": "Đóng",
@@ -1955,7 +1956,12 @@
       "view": "Xem kèo",
       "noFee": "Không tiền sân",
       "perTeam": "{amount}/đội",
-      "closesAt": "Hạn nhận {time}"
+      "closesAt": "Hạn nhận {time}",
+      "perPlayer": "{amount}/người",
+      "free": "Miễn phí",
+      "placesLeft": "{count, plural, =0 {Đã đủ người: vào danh sách chờ} other {Còn # chỗ}}",
+      "openGame": "Xem kèo",
+      "ticket": "Tính tiền theo người"
     },
     "sheet": {
       "handle": "Danh sách kèo",
@@ -1986,6 +1992,12 @@
       "tomorrow": "Ngày mai"
     },
     "more": "Đang hiện 50 kèo gần nhất ở đây. Phóng to để xem các kèo còn lại.",
-    "elsewhere": "Chưa có trên bản đồ"
+    "elsewhere": "Chưa có trên bản đồ",
+    "legend": {
+      "label": "Trên bản đồ",
+      "perPlayer": "Tính tiền theo người",
+      "fits": "Hợp trình độ của bạn",
+      "closing": "Sắp hết hạn nhận"
+    }
   }
 }

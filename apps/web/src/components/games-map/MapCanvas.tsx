@@ -1,6 +1,6 @@
 'use client'
 
-import type { OpenMatchPin, VenueStatus } from '@scm/contract'
+import type { VenueStatus } from '@scm/contract'
 import { Map as MapLibre, Marker, Popup, setWorkerUrl, type MapMouseEvent } from 'maplibre-gl'
 import { Locate, Minus, Plus } from 'lucide-react'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -8,7 +8,14 @@ import '@/styles/games-map.css'
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocale, useTranslations } from 'next-intl'
-import { closingSoon, inBox, MAP_ZOOM, type LatLng, type MapBox } from '@/lib/games-map'
+import {
+  closingSoon,
+  inBox,
+  MAP_ZOOM,
+  type LatLng,
+  type MapBox,
+  type MapPin,
+} from '@/lib/games-map'
 import { clusterPins, type MapNode } from '@/lib/map-clusters'
 import { buildMapStyle, readMapColors } from '@/lib/map-style'
 import { ClusterPin, MeDot, PinPopup, VenuePin } from './Pins'
@@ -40,7 +47,7 @@ export type MapCanvasProps = {
   handleRef: Ref<MapHandle>
   /** The box the map opens on. */
   initialBox: MapBox
-  pins: OpenMatchPin[]
+  pins: MapPin[]
   me: LatLng | null
   hoverKey: string | null
   selectedKey: string | null
@@ -55,7 +62,7 @@ export type MapCanvasProps = {
   controlsBottom: number
   onLocate: () => void
   onPopupClose: () => void
-  onPopupView: (pin: OpenMatchPin) => void
+  onPopupView: (pin: MapPin) => void
 }
 
 type Slot = { id: string; el: HTMLElement; marker: Marker }
@@ -88,9 +95,10 @@ export default function MapCanvas(props: MapCanvasProps) {
     const w = whenKey(iso, props.now)
     return `${w ? t(`when.${w}`) : weekdayDate(iso, locale)} ${kickoffTime(iso, locale)}`
   }
-  const pinLabel = (p: OpenMatchPin) =>
+  const pinLabel = (p: MapPin) =>
     [
       t('pin.label', { venue: p.venueName, count: p.count, when: whenLabel(p.next.startsAt) }),
+      p.games > 0 ? t('pin.perPlayer', { count: p.games }) : null,
       p.fitsLevel ? t('pin.fits') : null,
       closingSoon(p.next, props.now) ? t('pin.closing') : null,
     ]
@@ -185,7 +193,7 @@ export default function MapCanvas(props: MapCanvasProps) {
 
   // Pins and clusters for the current zoom (clusters do not depend on panning).
   const zoomStep = zoom === null ? null : Math.floor(zoom)
-  const nodes = useMemo<MapNode<OpenMatchPin>[]>(
+  const nodes = useMemo<MapNode<MapPin>[]>(
     () => (zoomStep === null ? [] : clusterPins(props.pins, zoomStep, CLUSTER)),
     [props.pins, zoomStep],
   )

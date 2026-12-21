@@ -19,6 +19,9 @@ const box = (lat: number, lng: number, half = 0.006) =>
 const THU_DUC = box(10.851, 106.77)
 const DISTRICT_7 = box(10.731, 106.72)
 const DA_NANG = box(16.06, 108.22, 0.02)
+// A team match and a game paid per player at one pitch; a game-only place (ADR 0053).
+const GO_VAP = box(10.841, 106.655)
+const AN_PHU = box(10.801, 106.735)
 
 const list = (page: Page) => page.getByRole('region', { name: vi('GamesMap.listLabel') })
 /** Games in the map's view (games with no place are listed apart, after them). */
@@ -86,6 +89,47 @@ test('the list is server-rendered; pins are labelled buttons with a popup', asyn
   await noHorizontalScroll(page)
 })
 
+test('games paid per player share the pins: one pin per place, the popup opens the game', async ({
+  page,
+}) => {
+  await signIn(page, `/vi/games?box=${GO_VAP}`)
+  const cards = inView(page)
+  await expect(cards).toHaveCount(2)
+  // Soonest first: the game (its ticket card leads to its page), then the team match.
+  await expect(cards.first().getByRole('link', { name: viRe('Match.viewGame') })).toBeAttached()
+  await expect(cards.nth(1).getByRole('link', { name: viRe('Match.viewGame') })).toHaveCount(0)
+
+  // One pin with both counts; its label and the legend name the per-player game.
+  const place = pin(page, 'Go Vap community pitch')
+  const label = vi('GamesMap.pin.label', { venue: 'Go Vap community pitch', count: 2, when: '@' })
+  await expect(place).toHaveAccessibleName(new RegExp(`^${label.split('@')[0]}`))
+  await expect(place).toHaveAccessibleName(viRe('GamesMap.pin.perPlayer', { count: 1 }))
+  await expect(list(page).getByRole('list', { name: vi('GamesMap.legend.label') })).toContainText(
+    vi('GamesMap.legend.perPlayer'),
+  )
+
+  await place.click()
+  const popup = page.getByRole('dialog', { name: 'Go Vap community pitch' })
+  await expect(popup).toContainText(vi('GamesMap.popup.here', { count: 2 }))
+  await expect(popup).toContainText(vi('GamesMap.popup.placesLeft', { count: 10 }))
+  await expect(popup).toContainText(vi('GamesMap.popup.ticket'))
+  await expectNoSeriousA11yViolations(page)
+  expect(await nightTextContrast(page, '.scm-popup')).toEqual([])
+  expect(await nightTextContrast(page, '.maplibregl-marker')).toEqual([])
+
+  await popup.getByRole('link', { name: vi('GamesMap.popup.openGame') }).click()
+  await expect(page).toHaveURL(/\/vi\/games\/[0-9a-f-]{36}$/)
+  await expect(page.locator('main')).toContainText('Go Vap community pitch')
+})
+
+test('a place with games paid per player only carries the ticket mark', async ({ page }) => {
+  await signIn(page, `/vi/games?box=${AN_PHU}`)
+  const perPlayer = viRe('GamesMap.pin.perPlayer', { count: 1 })
+  await expect(pin(page, 'An Phu pickleball courts')).toHaveAccessibleName(perPlayer)
+  // Its neighbour 300 m away has a team match only.
+  await expect(pin(page, 'Thao Dien pickleball courts')).not.toHaveAccessibleName(perPlayer)
+})
+
 test('a place whose next game closes soon says so on its pin', async ({ page }) => {
   await signIn(page, `/vi/games?box=${DISTRICT_7}`)
   await expect(pin(page, 'District 7 tennis courts')).toHaveAccessibleName(
@@ -137,7 +181,7 @@ test('an empty area offers to zoom out, other filters or creating a game', async
   // The list header (phones) has the same link; the empty state's is the last one.
   await expect(empty.getByRole('link', { name: vi('GamesMap.create') }).last()).toHaveAttribute(
     'href',
-    '/vi/teams',
+    '/vi/games/new',
   )
   await expectNoSeriousA11yViolations(page)
 })

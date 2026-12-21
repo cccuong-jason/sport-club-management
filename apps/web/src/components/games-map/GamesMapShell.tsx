@@ -1,6 +1,6 @@
 'use client'
 
-import type { MapPlace, OpenMatchPin } from '@scm/contract'
+import type { MapPlace } from '@scm/contract'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
@@ -28,6 +28,7 @@ import {
   tooWide,
   type LatLng,
   type MapBox,
+  type MapPin,
 } from '@/lib/games-map'
 import { clsx as cn } from 'clsx'
 import { BottomSheet, PEEK_PX, type Snap } from './BottomSheet'
@@ -92,7 +93,7 @@ export function GamesMapShell({
 }: {
   /** The page's h1. */
   title: string
-  pins: OpenMatchPin[]
+  pins: MapPin[]
   /** The box the server searched (the view and a margin). */
   loadedBox: MapBox
   /** The box the map opens on (the URL's). */

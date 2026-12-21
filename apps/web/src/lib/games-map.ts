@@ -1,9 +1,17 @@
-import type { OpenMatchPin } from '@scm/contract'
+import type {
+  GamePlacePin,
+  OpenFeedItem,
+  OpenGameItem,
+  OpenMatchItem,
+  OpenMatchPin,
+  VenueStatus,
+} from '@scm/contract'
 
 /*
  * Pure helpers of the map-first Games page (ADR 0055), isomorphic and unit tested: map boxes,
  * the rounding that keeps a player's position coarse, the date strip in Vietnam days, pin keys
- * for list items and the "closing soon" rule. Clustering is in lib/map-clusters.
+ * for list items, merging match-post and game pins, and the "closing soon" rule. Clustering is
+ * in lib/map-clusters.
  */
 
 export type LatLng = { lat: number; lng: number }
@@ -159,7 +167,7 @@ export function pinKeyOf(venue: {
   return `p:${venue.location.lat.toFixed(4)},${venue.location.lng.toFixed(4)}`
 }
 
-export function pinFor<P extends Pick<OpenMatchPin, 'key' | 'location'>>(
+export function pinFor<P extends Pick<MapPin, 'key' | 'location'>>(
   pins: readonly P[],
   venue: { venueId: string | null; location: LatLng | null },
 ): P | null {
@@ -190,14 +198,182 @@ export function metres(a: LatLng, b: LatLng): number {
   return 2 * r * Math.asin(Math.sqrt(s))
 }
 
+/** A place's next game as the popup shows it: a team match (ADR 0052) or a game (ADR 0053). */
+export type MapPinNext = {
+  /** The post's id (match) or the game's id (game: its page is `/games/<id>`). */
+  id: string
+  startsAt: string
+  /** The last moment to take it: a match's accept cut-off, a game's kick-off. */
+  closesAt: string
+  sport: string
+} & (
+  | {
+      kind: 'match'
+      hostName: string
+      /** What the guest team pays toward the pitch; null without a pitch fee. */
+      fee: number | null
+    }
+  | {
+      kind: 'game'
+      format: string
+      placesLeft: number
+      pricePerPerson: number
+    }
+)
+
 /**
- * "Closing soon": a pin pulses while the last moment to take its next game (the accept
- * cut-off, before kick-off) is less than this far away. For team matches that cut-off is
- * 3 hours before kick-off (ADR 0024), so a team match pulses from 5 hours before kick-off.
+ * One place on the map: team matches and games individual players join together, under the
+ * key both cores use (`v:<venueId>`, else `p:<lat>,<lng>` at 4 decimals).
+ */
+export type MapPin = {
+  key: string
+  venueId: string | null
+  venueStatus: VenueStatus | null
+  venueName: string
+  location: LatLng
+  /** Open games here, both kinds. */
+  count: number
+  /** Of `count`, games individual players join (paid per person): the pin's ticket mark. */
+  games: number
+  /** Games per sport, most first (ties by sport id). */
+  sports: { sport: string; count: number }[]
+  /** Whether a team match here fits the viewer's level; games have no club level (null). */
+  fitsLevel: boolean | null
+  next: MapPinNext
+}
+
+const fromMatchPin = (p: OpenMatchPin): MapPin => ({
+  key: p.key,
+  venueId: p.venueId,
+  venueStatus: p.venueStatus,
+  venueName: p.venueName,
+  location: p.location,
+  count: p.count,
+  games: 0,
+  sports: p.sports,
+  fitsLevel: p.fitsLevel,
+  next: {
+    kind: 'match',
+    id: p.next.postId,
+    startsAt: p.next.startsAt,
+    closesAt: p.next.acceptBy,
+    sport: p.next.sport,
+    hostName: p.next.hostClubName,
+    fee: p.next.guestFee,
+  },
+})
+
+const fromGamePin = (p: GamePlacePin): MapPin => ({
+  key: p.key,
+  venueId: p.venueId,
+  venueStatus: p.venueStatus,
+  venueName: p.venueName,
+  location: p.location,
+  count: p.count,
+  games: p.count,
+  sports: p.sports,
+  fitsLevel: null,
+  next: {
+    kind: 'game',
+    id: p.next.gameId,
+    startsAt: p.next.startsAt,
+    // A player can join a game until it starts.
+    closesAt: p.next.startsAt,
+    sport: p.next.sport,
+    format: p.next.format,
+    placesLeft: p.next.placesLeft,
+    pricePerPerson: p.next.pricePerPerson,
+  },
+})
+
+/**
+ * Match-post pins and game pins as one pin per place: counts and sports added, the soonest
+ * next game (a game first at the same minute, as in the open feed), soonest place first.
+ */
+export function mergePins(matches: readonly OpenMatchPin[], games: readonly GamePlacePin[]) {
+  const out = new Map<string, MapPin>()
+  for (const p of matches) out.set(p.key, fromMatchPin(p))
+  for (const g of games) {
+    const add = fromGamePin(g)
+    const m = out.get(g.key)
+    if (!m) {
+      out.set(g.key, add)
+      continue
+    }
+    const sports = new Map(m.sports.map((s) => [s.sport, s.count]))
+    for (const s of add.sports) sports.set(s.sport, (sports.get(s.sport) ?? 0) + s.count)
+    out.set(g.key, {
+      ...m,
+      venueName: m.venueName || add.venueName,
+      count: m.count + add.count,
+      games: add.games,
+      sports: [...sports]
+        .map(([sport, count]) => ({ sport, count }))
+        .sort((a, b) => b.count - a.count || (a.sport < b.sport ? -1 : 1)),
+      next: Date.parse(add.next.startsAt) <= Date.parse(m.next.startsAt) ? add.next : m.next,
+    })
+  }
+  return [...out.values()].sort(
+    (a, b) => Date.parse(a.next.startsAt) - Date.parse(b.next.startsAt) || (a.key < b.key ? -1 : 1),
+  )
+}
+
+/**
+ * "Closing soon": a pin pulses while the last moment to take its next game is less than this
+ * far away. For team matches that is the accept cut-off, 3 hours before kick-off (ADR 0024),
+ * so a team match pulses from 5 hours before kick-off; a game takes players until it starts.
  */
 export const CLOSING_SOON_MS = 2 * 3_600_000
 
-export function closingSoon(next: { acceptBy: string }, now: Date): boolean {
-  const left = Date.parse(next.acceptBy) - now.getTime()
+export function closingSoon(next: { closesAt: string }, now: Date): boolean {
+  const left = Date.parse(next.closesAt) - now.getTime()
   return left > 0 && left <= CLOSING_SOON_MS
+}
+
+// ---------------------------------------------------------------------------
+// The list
+
+/** A list entry: a team match or a game (the open feed's item shape). */
+export type MapListItem = OpenFeedItem
+
+export const listFacts = (i: MapListItem) =>
+  i.kind === 'match'
+    ? { id: i.match.post.id, startsAt: i.match.post.startsAt, venue: i.match.post.venue }
+    : { id: i.game.game.id, startsAt: i.game.game.startsAt, venue: i.game.game.venue }
+
+/**
+ * Two soonest-first pages as one: soonest first, a game before a match at the same minute (as
+ * in the open feed). When a source has more than its page, the list stops at that source's last
+ * kick-off, so it never skips one of its games; then at most `max` entries.
+ */
+export function mergeList(
+  matches: { items: OpenMatchItem[]; more: boolean },
+  games: { items: OpenGameItem[]; more: boolean },
+  max: number,
+): { items: MapListItem[]; more: boolean } {
+  const lastOf = (more: boolean, items: { startsAt: string }[]) =>
+    more && items.length > 0 ? Date.parse(items[items.length - 1]!.startsAt) : Infinity
+  const cut = Math.min(
+    lastOf(
+      matches.more,
+      matches.items.map((m) => m.post),
+    ),
+    lastOf(
+      games.more,
+      games.items.map((g) => g.game),
+    ),
+  )
+  const all: MapListItem[] = [
+    ...games.items.map((game) => ({ kind: 'game' as const, game })),
+    ...matches.items.map((match) => ({ kind: 'match' as const, match })),
+  ]
+  const key = (i: MapListItem) => Date.parse(listFacts(i).startsAt)
+  const sorted = all
+    .map((item, order) => ({ item, at: key(item), order }))
+    .sort((a, b) => a.at - b.at || a.order - b.order)
+  const kept = sorted.filter((x) => x.at <= cut)
+  return {
+    items: kept.slice(0, max).map((x) => x.item),
+    more: matches.more || games.more || kept.length > max,
+  }
 }

@@ -59,6 +59,29 @@ how it was built, the choices the plan left open, and where the build differs fr
   and "N games here", with a button that moves focus to the place's first card. The map pans so
   the popup clears the search field, chips and sheet.
 
+### Games individual players join on the same map (ADR 0053, owner, 21 Dec 2026)
+
+- **Both kinds, one pin per place.** The page reads the match-post pins and the game pins
+  (`searchOpenGamePins`, `GET /v1/discovery/game-pins`) with the same box, sport and day, and
+  merges them on the server by place key (`mergePins` in `lib/games-map.ts`): counts and sports
+  added, the soonest next game (a game first at the same minute, as in the open feed). The two
+  cores build the key the same way, so a game and a match post at one pitch are one pin.
+- **The list** holds both, soonest first: team matches as match cards, games as their ticket
+  card (`fromGame`, which links to `/games/<id>`). Each source gives one page; when a source
+  has more than its page, the list stops at that source's last kick-off so it never skips a game
+  (`mergeList`). Games with no position join "Not on the map". Core gains `searchOpenGames`
+  (box, or `placement: 'unplaced'`; contract `OpenGameQuery`), read directly by the web page; no
+  new API route (mobile clients have the open feed and the game pins).
+- **Ticket mark.** A place with games paid per player shows a small ticket glyph after its count
+  (Material `confirmation_number`, `night-muted`); its label says how many, and a legend at the
+  top of the list (server-rendered) names only the marks on the map now. Games have no club level
+  to compare, so they never light the fit ring.
+- **Popup for a game:** the ticket mark instead of the host's crest, the LED kick-off, the
+  places left in the slot, the format and the price per player, and a link to the game's page.
+- **Closing soon for a game** is its kick-off: players can join until it starts.
+- **"Create game"** opens `/games/new` (a game individual players join); it linked to Teams
+  before there was a web create flow.
+
 ### Layout and state
 
 - **The URL holds the state**: `box=minLat,minLng,maxLat,maxLng`, `sport`, `day`. The page is a
@@ -114,7 +137,10 @@ how it was built, the choices the plan left open, and where the build differs fr
   ADR 0054 option) changes `MAP_TILES_URL`, `MAP_GLYPHS_URL` and `MAP_HOSTS` only.
 - `/games` is at the edge of its bundle budget: client code added to the shell or the layout will
   push it over. The map island, the cluster code and the popup are already outside first load.
-- New contract surface: `OpenMatchPin*`, `MapPlace*`, `DISCOVERY_LIMITS.matchMaxBoxDeg` and the
-  `placement` filter; ADR 0053 games will add their own pins with the same base shape, so the map
-  can merge both.
+- New contract surface: `OpenMatchPin*`, `MapPlace*`, `DISCOVERY_LIMITS.matchMaxBoxDeg`, the
+  `placement` filter, and `OpenGameQuery` / `OpenGameList` for the map's game list. ADR 0053's
+  game pins share the base shape, so the map merges both.
+- The Games page runs seven discovery reads per view (pins, list and unplaced list for each kind,
+  plus the viewer's level). They run in parallel; a combined pin read is the follow-up if it
+  shows up in latency.
 - E2E stubs the tile host; the screenshots in the PR use the live tiles.

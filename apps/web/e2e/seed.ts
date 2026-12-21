@@ -1327,6 +1327,9 @@ await setDiscoveryProfile(db, ctx, {
   areaLabel: 'District 1',
   pitchTypes: ['seven_a_side'],
 })
+// A place with both kinds of open game: a team match and a game paid per player at the same
+// pitch, so the map shows one pin with both counts (the game is sooner: the popup shows it).
+const GO_VAP_PITCH = near(HCMC, 0.065, -0.045)
 const MAP_GAMES: {
   host: string
   sport: string
@@ -1383,6 +1386,15 @@ const MAP_GAMES: {
     levels: [2, 3],
     fee: 600_000,
   },
+  {
+    host: 'govap',
+    sport: 'football',
+    start: kickoff(6, 19),
+    pitchType: 'five_a_side',
+    venueName: 'Go Vap community pitch',
+    at: GO_VAP_PITCH,
+    levels: [2, 4],
+  },
 ]
 for (const g of MAP_GAMES) {
   const host = hostCtx[g.host]!
@@ -1403,6 +1415,18 @@ for (const g of MAP_GAMES) {
   })
   await openMatchPost(db, host, post.id)
 }
+const both = await game(organiserId, 32, {
+  sport: 'football',
+  format: 'open_session',
+  venueName: 'Go Vap community pitch',
+  venueAddress: 'Go Vap, HCMC',
+  venueLocation: GO_VAP_PITCH,
+  capacity: 10,
+  pricePerPerson: 50_000,
+  levelMin: 1,
+  levelMax: 4,
+})
+console.log(`e2e seed: game at a match pitch ${both.id}`)
 
 // The venue search read model (Venues page).
 await refreshVenueSearch(db, venueActor, { all: true })

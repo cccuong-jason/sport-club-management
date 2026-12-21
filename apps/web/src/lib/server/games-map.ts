@@ -1,10 +1,12 @@
 import 'server-only'
 import {
   DISCOVERY_LIMITS,
+  GAME_DISCOVERY_LIMITS,
+  GamePinQuery,
+  OpenGameQuery,
   OpenMatchPinQuery,
   OpenMatchQuery,
   SportId,
-  type OpenMatchPin,
   type OpenMatchItem,
   type VenueStatus,
 } from '@scm/contract'
@@ -13,6 +15,8 @@ import {
   getTeamReputation,
   getDiscoveryProfile,
   listSports,
+  searchOpenGamePins,
+  searchOpenGames,
   searchOpenMatchPins,
   searchOpenMatches,
   venueStatusesById,
@@ -21,10 +25,15 @@ import {
   dayWindow,
   HCMC_CENTRE,
   MAP_ZOOM,
+  listFacts,
+  mergeList,
+  mergePins,
   parseDay,
   roundCoord,
   type LatLng,
   type MapBox,
+  type MapListItem,
+  type MapPin,
 } from '@/lib/games-map'
 import { getDb } from './db'
 import type { Session } from './session'
@@ -34,6 +43,9 @@ import type { Session } from './session'
  * The page renders pins and the list on the server (the list works without JavaScript and uses
  * the match cards of ADR 0051); the map island changes the URL with a soft navigation when the
  * player searches another area or filter, and the page renders again.
+ *
+ * Both kinds of open game are on it: team matches (ADR 0052) and games individual players
+ * join (ADR 0053). Their pins share the place keys, so a place with both is one pin.
  */
 
 /** The date strip's length: today and the next 13 days (the discovery window is 14 days). */
@@ -43,12 +55,12 @@ export type GamesMapFilters = { sport: string | null; day: string | null }
 
 export type GamesMapData = {
   box: MapBox
-  pins: OpenMatchPin[]
+  pins: MapPin[]
   /** Games matching the filters that have no position (free-text venue without a pin). */
   unplaced: number
-  items: OpenMatchItem[]
+  items: MapListItem[]
   /** The soonest of the games with no position, listed apart (not filtered by the map). */
-  elsewhere: OpenMatchItem[]
+  elsewhere: MapListItem[]
   /** More games in the box than the list holds (the soonest page is shown). */
   more: boolean
   /** Trust status of the directory venues the listed posts link to. */
@@ -82,9 +94,9 @@ export async function loadGamesMap(
   }
   const common = { ...box, ...filtered }
   // The pins are all the places in the box (one page holds the API's maximum); the list is
-  // the soonest page.
+  // the soonest page. Games are public and read anonymously (ADR 0053).
   const ctx = session.ctx
-  const [pins, list, elsewhere, own] = await Promise.all([
+  const [pins, list, elsewhere, gamePins, gameList, gamesElsewhere, own] = await Promise.all([
     searchOpenMatchPins(
       db,
       ctx,
@@ -105,6 +117,15 @@ export async function loadGamesMap(
         limit: DISCOVERY_LIMITS.pageMax,
       }),
     ),
+    searchOpenGamePins(
+      db,
+      GamePinQuery.parse({ ...common, limit: GAME_DISCOVERY_LIMITS.pinPageMax }),
+    ),
+    searchOpenGames(db, OpenGameQuery.parse({ ...common, limit: DISCOVERY_LIMITS.pageMax })),
+    searchOpenGames(
+      db,
+      OpenGameQuery.parse({ ...filtered, placement: 'unplaced', limit: DISCOVERY_LIMITS.pageMax }),
+    ),
     ctx
       ? getTeamReputation(db, { userId: session.userId }, ctx.clubId).catch((e: unknown) => {
           if (e instanceof DomainError) return null
@@ -117,16 +138,32 @@ export async function loadGamesMap(
   const settled = own !== null && !own.level.provisional
   const strip = (items: OpenMatchItem[]) =>
     settled ? items : items.map((i) => ({ ...i, levelFit: null }))
-  const linked = list.items.flatMap((i) => (i.post.venue.venueId ? [i.post.venue.venueId] : []))
+  const inBox = mergeList(
+    { items: strip(list.items), more: list.nextCursor !== null },
+    gameList,
+    DISCOVERY_LIMITS.pageMax,
+  )
+  const apart = mergeList(
+    { items: strip(elsewhere.items), more: elsewhere.nextCursor !== null },
+    gamesElsewhere,
+    DISCOVERY_LIMITS.pageMax,
+  )
+  const linked = inBox.items.flatMap((i) => {
+    const id = listFacts(i).venue.venueId
+    return id ? [id] : []
+  })
   const venues: Record<string, VenueStatus> = {}
   for (const v of await venueStatusesById(db, linked)) venues[v.venueId] = v.status
   return {
     box,
-    pins: settled ? pins.pins : pins.pins.map((p) => ({ ...p, fitsLevel: null })),
-    unplaced: pins.unplaced,
-    items: strip(list.items),
-    elsewhere: strip(elsewhere.items),
-    more: list.nextCursor !== null,
+    pins: mergePins(
+      settled ? pins.pins : pins.pins.map((p) => ({ ...p, fitsLevel: null })),
+      gamePins.pins,
+    ),
+    unplaced: pins.unplaced + gamePins.unplaced,
+    items: inBox.items,
+    elsewhere: apart.items,
+    more: inBox.more,
     venues,
     asOf: pins.asOf,
   }

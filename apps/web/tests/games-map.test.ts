@@ -6,6 +6,8 @@ import {
   dayWindow,
   fetchBox,
   inBox,
+  mergeList,
+  mergePins,
   parseDay,
   pinFor,
   pinKeyOf,
@@ -103,11 +105,103 @@ describe('pins', () => {
     expect(pinFor(pins, { venueId: 'venue-2', location: { lat: 10.78, lng: 106.69 } })).toBeNull()
   })
 
-  test('closing soon: the accept cut-off is less than 2 hours away', () => {
+  test('closing soon: the last moment to take the game is less than 2 hours away', () => {
     const now = new Date('2026-12-21T10:00:00Z')
-    expect(closingSoon({ acceptBy: '2026-12-21T11:59:00Z' }, now)).toBe(true)
-    expect(closingSoon({ acceptBy: '2026-12-21T12:01:00Z' }, now)).toBe(false)
-    expect(closingSoon({ acceptBy: '2026-12-21T09:59:00Z' }, now)).toBe(false)
+    expect(closingSoon({ closesAt: '2026-12-21T11:59:00Z' }, now)).toBe(true)
+    expect(closingSoon({ closesAt: '2026-12-21T12:01:00Z' }, now)).toBe(false)
+    expect(closingSoon({ closesAt: '2026-12-21T09:59:00Z' }, now)).toBe(false)
+  })
+})
+
+describe('mergePins', () => {
+  const at = { lat: 10.78, lng: 106.7 }
+  const match = (key: string, startsAt: string, sports: [string, number][], fits = true) => ({
+    key,
+    venueId: null,
+    venueStatus: null,
+    venueName: 'Pitch',
+    location: at,
+    count: sports.reduce((n, [, c]) => n + c, 0),
+    sports: sports.map(([sport, count]) => ({ sport, count })),
+    fitsLevel: fits,
+    next: {
+      postId: `post-${key}`,
+      hostClubName: 'Host FC',
+      startsAt,
+      acceptBy: new Date(Date.parse(startsAt) - 3 * 3_600_000).toISOString(),
+      sport: sports[0]![0],
+      pitchType: null,
+      guestFee: 300_000,
+      levelMin: 2,
+      levelMax: 3,
+    },
+  })
+  const game = (key: string, startsAt: string, sports: [string, number][]) => ({
+    key,
+    venueId: null,
+    venueStatus: null,
+    venueName: '',
+    location: at,
+    count: sports.reduce((n, [, c]) => n + c, 0),
+    sports: sports.map(([sport, count]) => ({ sport, count })),
+    fitsLevel: null,
+    next: {
+      gameId: `game-${key}`,
+      startsAt,
+      sport: sports[0]![0],
+      format: 'open_session' as const,
+      placesLeft: 3,
+      pricePerPerson: 60_000,
+    },
+  })
+
+  test('a place with both kinds is one pin with the counts and sports added', () => {
+    const [pin, ...rest] = mergePins(
+      [match('p:1', '2026-12-22T12:00:00Z', [['football', 2]])],
+      [
+        game('p:1', '2026-12-22T11:00:00Z', [
+          ['badminton', 2],
+          ['football', 1],
+        ]),
+      ],
+    )
+    expect(rest).toEqual([])
+    expect(pin).toMatchObject({
+      key: 'p:1',
+      venueName: 'Pitch',
+      count: 5,
+      games: 3,
+      fitsLevel: true,
+      sports: [
+        { sport: 'football', count: 3 },
+        { sport: 'badminton', count: 2 },
+      ],
+      // The game is sooner: it is the popup's next game, and a player can join until kick-off.
+      next: { kind: 'game', id: 'game-p:1', closesAt: '2026-12-22T11:00:00Z' },
+    })
+  })
+
+  test('the sooner match stays next; separate places stay apart, soonest first', () => {
+    const pins = mergePins(
+      [
+        match('p:1', '2026-12-22T10:00:00Z', [['football', 1]]),
+        match('p:2', '2026-12-23T10:00:00Z', [['futsal', 1]], false),
+      ],
+      [
+        game('p:1', '2026-12-22T11:00:00Z', [['football', 1]]),
+        game('p:3', '2026-12-22T18:00:00Z', [['pickleball', 1]]),
+      ],
+    )
+    expect(pins.map((p) => [p.key, p.count, p.games, p.next.kind])).toEqual([
+      ['p:1', 2, 1, 'match'],
+      ['p:3', 1, 1, 'game'],
+      ['p:2', 1, 0, 'match'],
+    ])
+    expect(pins[0]!.next).toMatchObject({
+      hostName: 'Host FC',
+      closesAt: '2026-12-22T07:00:00.000Z',
+    })
+    expect(pins[1]!.fitsLevel).toBeNull()
   })
 })
 
@@ -148,5 +242,47 @@ describe('clusterPins', () => {
   test('world pixels double per zoom step on 512 px tiles', () => {
     expect(worldPx({ lat: 0, lng: 180 }, 0).x).toBe(512)
     expect(worldPx({ lat: 0, lng: 0 }, 1)).toEqual({ x: 512, y: 512 })
+  })
+})
+
+describe('mergeList', () => {
+  const m = (id: string, startsAt: string) =>
+    ({ post: { id, startsAt, venue: { venueId: null, location: null } } }) as unknown as Parameters<
+      typeof mergeList
+    >[0]['items'][number]
+  const g = (id: string, startsAt: string) =>
+    ({
+      game: { id, startsAt, venue: { venueId: null, location: null } },
+      distanceM: null,
+    }) as unknown as Parameters<typeof mergeList>[1]['items'][number]
+  const ids = (r: ReturnType<typeof mergeList>) =>
+    r.items.map((i) => (i.kind === 'match' ? i.match.post.id : i.game.game.id))
+
+  test('soonest first, a game before a match at the same minute', () => {
+    const r = mergeList(
+      { items: [m('m1', '2026-12-22T10:00:00Z'), m('m2', '2026-12-22T12:00:00Z')], more: false },
+      { items: [g('g1', '2026-12-22T12:00:00Z'), g('g2', '2026-12-22T08:00:00Z')], more: false },
+      50,
+    )
+    expect(ids(r)).toEqual(['g2', 'm1', 'g1', 'm2'])
+    expect(r.more).toBe(false)
+  })
+
+  test('a source with more stops the list at its last kick-off; then the cap', () => {
+    const r = mergeList(
+      { items: [m('m1', '2026-12-22T10:00:00Z')], more: true },
+      { items: [g('g1', '2026-12-22T09:00:00Z'), g('g2', '2026-12-22T11:00:00Z')], more: false },
+      50,
+    )
+    // g2 is after the last match fetched: a later match may come before it, so it waits.
+    expect(ids(r)).toEqual(['g1', 'm1'])
+    expect(r.more).toBe(true)
+    const capped = mergeList(
+      { items: [m('m1', '2026-12-22T10:00:00Z')], more: false },
+      { items: [g('g1', '2026-12-22T09:00:00Z')], more: false },
+      1,
+    )
+    expect(ids(capped)).toEqual(['g1'])
+    expect(capped.more).toBe(true)
   })
 })

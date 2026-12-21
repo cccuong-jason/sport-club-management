@@ -1,18 +1,23 @@
-import { DISCOVERY_LIMITS, type OpenMatchItem } from '@scm/contract'
+import { DISCOVERY_LIMITS } from '@scm/contract'
 import { getLocale, getTranslations } from 'next-intl/server'
+import type { ReactNode } from 'react'
 import { GameDayGroup, GameListItem, GamesMapShell } from '@/components/games-map/GamesMapShell'
+import { Icon } from '@/components/icons/Icon'
 import { DateStrip, EmptyArea, SportChips, type StripDay } from '@/components/games-map/MapFilters'
 import { weekdayDate, whenKey } from '@/components/games-map/time'
-import { fromOpenMatch } from '@/components/match/data'
+import { fromGame, fromOpenMatch } from '@/components/match/data'
 import { MatchCard } from '@/components/match/MatchCard'
 import {
   boxAround,
+  closingSoon,
   dateStrip,
   dayDate,
   fetchBox,
+  listFacts,
   pinFor,
   vnDayKey,
   type MapBox,
+  type MapListItem,
 } from '@/lib/games-map'
 import {
   INITIAL_HALF_DEG,
@@ -25,8 +30,8 @@ import {
 } from '@/lib/server/games-map'
 import { requireSession } from '@/lib/server/session'
 
-/** No web flow creates an open game yet; teams is where a captain starts (open question). */
-const CREATE_HREF = '/teams'
+/** "Create game" opens a game individual players join (ADR 0053), the web's create flow. */
+const CREATE_HREF = '/games/new'
 
 const boxParam = (b: MapBox) =>
   [b.minLat, b.minLng, b.maxLat, b.maxLng].map((v) => v.toFixed(4)).join(',')
@@ -38,6 +43,29 @@ const zoomedOut = (b: MapBox): MapBox => {
   return { minLat: b.minLat - h, minLng: b.minLng - w, maxLat: b.maxLat + h, maxLng: b.maxLng + w }
 }
 
+type LegendItem = { key: string; label: string; mark: ReactNode }
+
+/** What the pins' marks mean, only the ones on the map now (the pins' labels say it too). */
+function MapLegend({ label, items }: { label: string; items: (LegendItem | false)[] }) {
+  const shown = items.filter((i): i is LegendItem => i !== false)
+  if (shown.length === 0) return null
+  return (
+    <ul
+      aria-label={label}
+      className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground"
+    >
+      {shown.map((i) => (
+        <li key={i.key} className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="inline-flex">
+            {i.mark}
+          </span>
+          {i.label}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export async function generateMetadata() {
   const t = await getTranslations('Games')
   return { title: t('title') }
@@ -45,7 +73,8 @@ export async function generateMetadata() {
 
 /**
  * Find a game (ADR 0055): open games on a map, with the list of match cards beside it (below
- * it in a sheet on phones). The URL holds the view and the filters, so a view can be shared
+ * it in a sheet on phones). Team matches and games individual players join (ADR 0053) are on
+ * the same pins and in the same list, soonest first; a game's card is its ticket. The URL holds the view and the filters, so a view can be shared
  * and the list works without JavaScript; the map island only changes the URL.
  */
 export default async function OpenGamesPage({
@@ -96,13 +125,18 @@ export default async function OpenGamesPage({
       : id
 
   // The list by Vietnam day, soonest first (the order core returns).
-  const days = new Map<string, OpenMatchItem[]>()
+  const days = new Map<string, MapListItem[]>()
   for (const item of data.items) {
-    const day = vnDayKey(new Date(item.post.startsAt))
+    const day = vnDayKey(new Date(listFacts(item).startsAt))
     days.set(day, [...(days.get(day) ?? []), item])
   }
-  const dayTitle = (items: OpenMatchItem[]) => {
-    const start = items[0]!.post.startsAt
+  const status = (venueId: string | null) => (venueId ? (data.venues[venueId] ?? null) : null)
+  const card = (item: MapListItem, withStatus: boolean) =>
+    item.kind === 'match'
+      ? fromOpenMatch(item.match, withStatus ? status(item.match.post.venue.venueId) : null)
+      : fromGame(item.game.game, withStatus ? status(item.game.game.venue.venueId) : null)
+  const dayTitle = (items: MapListItem[]) => {
+    const start = listFacts(items[0]!).startsAt
     const w = whenKey(start, now)
     return w === 'tonight' ? t('when.today') : w ? t(`when.${w}`) : weekdayDate(start, locale)
   }
@@ -158,25 +192,42 @@ export default async function OpenGamesPage({
         />
       }
     >
+      <MapLegend
+        label={t('legend.label')}
+        items={[
+          data.pins.some((p) => p.games > 0) && {
+            key: 'ticket',
+            label: t('legend.perPlayer'),
+            mark: (
+              <span className="grid size-5 place-items-center rounded bg-night-raised text-night-muted">
+                <Icon name="confirmation_number" className="size-3.5" />
+              </span>
+            ),
+          },
+          data.pins.some((p) => p.fitsLevel) && {
+            key: 'fits',
+            label: t('legend.fits'),
+            mark: <span className="size-4 rounded border-2 border-signal bg-night-raised" />,
+          },
+          data.pins.some((p) => closingSoon(p.next, now)) && {
+            key: 'closing',
+            label: t('legend.closing'),
+            mark: <span className="size-4 rounded-full border-2 border-sticker-sun" />,
+          },
+        ]}
+      />
       {[...days].map(([day, items]) => (
         <GameDayGroup
           key={day}
           title={dayTitle(items)}
-          locations={items.map((i) => i.post.venue.location)}
+          locations={items.map((i) => listFacts(i).venue.location)}
         >
           {items.map((item) => {
-            const venueId = item.post.venue.venueId
-            const pin = pinFor(data.pins, item.post.venue)
+            const { id, venue } = listFacts(item)
+            const pin = pinFor(data.pins, venue)
             return (
-              <GameListItem
-                key={item.post.id}
-                pinKey={pin?.key ?? null}
-                location={item.post.venue.location}
-              >
-                <MatchCard
-                  d={fromOpenMatch(item, venueId ? (data.venues[venueId] ?? null) : null)}
-                  now={now}
-                />
+              <GameListItem key={id} pinKey={pin?.key ?? null} location={venue.location}>
+                <MatchCard d={card(item, true)} now={now} />
               </GameListItem>
             )
           })}
@@ -185,8 +236,8 @@ export default async function OpenGamesPage({
       {data.elsewhere.length > 0 && (
         <GameDayGroup title={t('elsewhere')} locations={data.elsewhere.map(() => null)}>
           {data.elsewhere.map((item) => (
-            <GameListItem key={item.post.id} pinKey={null} location={null}>
-              <MatchCard d={fromOpenMatch(item, null)} now={now} />
+            <GameListItem key={listFacts(item).id} pinKey={null} location={null}>
+              <MatchCard d={card(item, false)} now={now} />
             </GameListItem>
           ))}
         </GameDayGroup>
