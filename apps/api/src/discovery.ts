@@ -4,6 +4,8 @@ import {
   ClubBlock,
   ClubBlockList,
   DiscoveryProfile,
+  MapPlaceList,
+  OpenMatchPinResponse,
   OpenMatchResponse,
   OpponentSuggestionList,
   VenueSearchResponse,
@@ -14,6 +16,8 @@ import {
   getDiscoveryProfile,
   listClubBlocks,
   resolveClubContext,
+  searchMapPlaces,
+  searchOpenMatchPins,
   searchOpenMatches,
   searchVenues,
   setDiscoveryProfile,
@@ -138,6 +142,23 @@ export function mountDiscoveryRoutes(app: Hono, deps: DiscoveryDeps) {
       const q = r.discoverMatchesForClub.query.parse(c.req.query())
       const res = await searchOpenMatches(db(), ctx, q, { now: deps.now() })
       return sendCached(c, OpenMatchResponse, res, PRIVATE_SEARCH_CACHE)
+    },
+    searchOpenMatchPins: async (c) => {
+      await limitPublic(c)
+      const q = r.searchOpenMatchPins.query.parse(c.req.query())
+      const res = await searchOpenMatchPins(db(), null, q, { now: deps.now() })
+      return sendCached(c, OpenMatchPinResponse, res, PUBLIC_SEARCH_CACHE)
+    },
+    discoverMatchPinsForClub: async (c) => {
+      const ctx = await club(c, true)
+      const q = r.discoverMatchPinsForClub.query.parse(c.req.query())
+      const res = await searchOpenMatchPins(db(), ctx, q, { now: deps.now() })
+      return sendCached(c, OpenMatchPinResponse, res, PRIVATE_SEARCH_CACHE)
+    },
+    searchMapPlaces: async (c) => {
+      await limitPublic(c)
+      const q = r.searchMapPlaces.query.parse(c.req.query())
+      return sendCached(c, MapPlaceList, await searchMapPlaces(db(), q), PUBLIC_SEARCH_CACHE)
     },
     suggestOpponents: async (c) => {
       const ctx = await club(c, true)

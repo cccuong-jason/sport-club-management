@@ -5,6 +5,8 @@
  * blocks, and cross-club isolation of every exported discovery repository function.
  */
 import {
+  MapPlaceQuery,
+  OpenMatchPinQuery,
   OpenMatchQuery,
   OpponentQuery,
   VenueSearchQuery,
@@ -642,6 +644,37 @@ describe('cross-club isolation', () => {
       expect(ids(r)).not.toContain(posts.unlisted)
       expect(ids(r)).not.toContain(posts.draft)
       expect(ids(r)).toContain(posts.own)
+    },
+    searchOpenMatchPins: async () => {
+      const box = {
+        minLat: C.lat - 0.2,
+        minLng: C.lng - 0.2,
+        maxLat: C.lat + 0.2,
+        maxLng: C.lng + 0.2,
+      }
+      const r = await repos.searchOpenMatchPins(
+        t.db,
+        member(A()),
+        OpenMatchPinQuery.parse({ ...box, level: 'any', to: at(24 * 25).toISOString() }),
+        { now: NOW },
+      )
+      const next = r.pins.map((p) => p.next.postId)
+      expect(next).not.toContain(posts.unlisted)
+      expect(next).not.toContain(posts.draft)
+      // Counts never include B's unlisted or draft posts either: every pin's count matches
+      // the open list for the same box.
+      const list = await repos.searchOpenMatches(
+        t.db,
+        member(A()),
+        OpenMatchQuery.parse({ ...box, level: 'any', to: at(24 * 25).toISOString(), limit: 50 }),
+        { now: NOW },
+      )
+      expect(r.pins.reduce((n, p) => n + p.count, 0)).toBe(list.items.length)
+    },
+    searchMapPlaces: async () => {
+      // Public read models only (wards, venue_search): nothing of any club.
+      const r = await repos.searchMapPlaces(t.db, MapPlaceQuery.parse({ q: 'fc', ...C }))
+      expect(JSON.stringify(r)).not.toContain(B().id)
     },
     suggestOpponents: async () => {
       const r = await repos.suggestOpponents(t.db, member(A()), OpponentQuery.parse({}), {

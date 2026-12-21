@@ -55,6 +55,11 @@ export const DISCOVERY_LIMITS = {
   /** Open-match time window. */
   matchMaxWindowDays: 30,
   matchDefaultWindowDays: 14,
+  /** Open-match and pin search map box: at most this much on each side (degrees, about 220 km). */
+  matchMaxBoxDeg: 2,
+  /** Map pins per page (one pin per place). */
+  pinPageMax: 500,
+  pinPageDefault: 300,
   /** Opponent suggestion radius (metres). */
   opponentMaxRadiusM: 30_000,
   opponentDefaultRadiusM: 10_000,
@@ -166,9 +171,15 @@ export type VenueSearchResponse = z.infer<typeof VenueSearchResponse>
 export const MatchDiscoverySort = z.enum(['soonest', 'distance'])
 
 export const OpenMatchQuery = z.object({
+  /** Near a point (with radiusM)... */
   lat: num().optional(),
   lng: num().optional(),
   radiusM: int().optional(),
+  /** ...or inside a map box (ADR 0055); distances are then from the box centre. */
+  minLat: num().optional(),
+  minLng: num().optional(),
+  maxLat: num().optional(),
+  maxLng: num().optional(),
   /** Kick-off window; defaults to now .. now + 14 days. */
   from: z.iso.datetime({ offset: true }).optional(),
   to: z.iso.datetime({ offset: true }).optional(),
@@ -178,6 +189,11 @@ export const OpenMatchQuery = z.object({
   format: GameFormat.optional(),
   /** compatible (default for a club): only posts whose level band fits the club's rating. */
   level: z.enum(['compatible', 'any']).default('compatible'),
+  /**
+   * unplaced: only posts with no position (a free-text pitch), which no map can show, so a
+   * map's list can still offer them (ADR 0055). Takes no point or box.
+   */
+  placement: z.enum(['any', 'unplaced']).default('any'),
   sort: MatchDiscoverySort.default('soonest'),
   cursor: z.string().max(600).optional(),
   limit: int().default(DISCOVERY_LIMITS.pageDefault),
@@ -227,6 +243,116 @@ export const OpenMatchResponse = z.object({
   viewerLevel: LevelRange.nullable(),
 })
 export type OpenMatchResponse = z.input<typeof OpenMatchResponse>
+
+// ---------------------------------------------------------------------------
+// Open-game map pins (ADR 0055): one pin per place for the map-first Games page
+
+export const OpenMatchPinQuery = z.object({
+  /** The map box, required (core refuses a pin search without one: `invalid_location`). */
+  minLat: num().optional(),
+  minLng: num().optional(),
+  maxLat: num().optional(),
+  maxLng: num().optional(),
+  /** Same filters and defaults as OpenMatchQuery, so the pins and the list agree. */
+  from: z.iso.datetime({ offset: true }).optional(),
+  to: z.iso.datetime({ offset: true }).optional(),
+  pitchType: MatchPitchType.optional(),
+  sport: SportId.optional(),
+  format: GameFormat.optional(),
+  level: z.enum(['compatible', 'any']).default('compatible'),
+  cursor: z.string().max(600).optional(),
+  limit: int().default(DISCOVERY_LIMITS.pinPageDefault),
+})
+export type OpenMatchPinQuery = z.input<typeof OpenMatchPinQuery>
+export type OpenMatchPinQueryParsed = z.output<typeof OpenMatchPinQuery>
+
+/** The soonest open game at a place: enough for the map popup. */
+export const OpenMatchPinNext = z.object({
+  postId: Id,
+  hostClubName: z.string(),
+  startsAt: z.iso.datetime({ offset: true }),
+  /** Taking the game closes at this time (the accept cut-off). */
+  acceptBy: z.iso.datetime({ offset: true }),
+  sport: SportId,
+  pitchType: MatchPitchType.nullable(),
+  /** What the guest team pays toward the pitch; null when the post has no pitch fee. */
+  guestFee: MoneyVnd.nullable(),
+  levelMin: LevelBand,
+  levelMax: LevelBand,
+})
+export type OpenMatchPinNext = z.infer<typeof OpenMatchPinNext>
+
+export const OpenMatchPin = z.object({
+  /**
+   * Stable per place: `v:<venueId>` for a directory venue, `p:<lat>,<lng>` (4 decimals,
+   * about 11 m) for a free-text venue with a position.
+   */
+  key: z.string().min(3).max(80),
+  venueId: Id.nullable(),
+  /** Trust status of a directory venue; null for a free-text venue. */
+  venueStatus: VenueStatus.nullable(),
+  /** Empty for an unnamed directory venue. */
+  venueName: z.string(),
+  location: LatLng,
+  /** Open games at this place in the window. */
+  count: z.number().int().positive(),
+  /** Games per sport, most first (ties by sport id). */
+  sports: z.array(z.object({ sport: SportId, count: z.number().int().positive() })).min(1),
+  /** Null for anonymous searches; otherwise whether any game here fits the viewer's level. */
+  fitsLevel: z.boolean().nullable(),
+  next: OpenMatchPinNext,
+})
+export type OpenMatchPin = z.infer<typeof OpenMatchPin>
+
+export const OpenMatchPinResponse = z.object({
+  /** Soonest next game first. */
+  pins: z.array(OpenMatchPin),
+  nextCursor: z.string().nullable(),
+  asOf: z.iso.datetime({ offset: true }),
+  /** Games matching the filters (any place) that have no position and so cannot be pinned. */
+  unplaced: z.number().int().nonnegative(),
+})
+export type OpenMatchPinResponse = z.infer<typeof OpenMatchPinResponse>
+
+// ---------------------------------------------------------------------------
+// Map places (ADR 0055): the Games map's search field, wards and venues by name
+
+export const MapPlaceQuery = z.object({
+  /** Accent-insensitive name text (at least 2 letters or digits: `query_too_short`). */
+  q: z.string().max(DISCOVERY_LIMITS.queryMaxLength),
+  /** Rank by distance from here (the map centre, not the player's position). */
+  lat: num().optional(),
+  lng: num().optional(),
+  limit: int().default(8),
+})
+export type MapPlaceQuery = z.input<typeof MapPlaceQuery>
+export type MapPlaceQueryParsed = z.output<typeof MapPlaceQuery>
+
+export const MapPlace = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('ward'),
+    /** `<provinceId>/<wardSlug>` (ADR 0046 ward list). */
+    id: z.string().min(3).max(160),
+    provinceId: z.string(),
+    name: z.string(),
+    /** Centroid of the ward's placed venues. */
+    location: LatLng,
+    venueCount: z.number().int().nonnegative(),
+  }),
+  z.object({
+    kind: z.literal('venue'),
+    id: Id,
+    /** Empty for a venue nobody named; render `nameLabel` then (ADR 0040). */
+    name: z.string(),
+    nameLabel: GeneratedNameLabel.nullable(),
+    status: VenueStatus,
+    location: LatLng,
+  }),
+])
+export type MapPlace = z.infer<typeof MapPlace>
+
+export const MapPlaceList = z.object({ items: z.array(MapPlace) })
+export type MapPlaceList = z.infer<typeof MapPlaceList>
 
 // ---------------------------------------------------------------------------
 // Opponent suggestions
