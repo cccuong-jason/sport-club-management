@@ -46,10 +46,42 @@ export const FAMILY_SOLID: Record<SportFamily, string> = {
 }
 
 /**
- * Match posts carry a pitch type but no sport yet (ADR 0051, data gap 1); every pitch type is
- * football's, so open games take the football family until posts carry a sport.
+ * Match-card colours per sport (ADR 0051): the strip and court surface, and the deep stage
+ * around the court. Written out so Tailwind sees every class; a sport without its own colour
+ * (a new row in core's `sports` table) takes `other` until it gets one.
  */
-export const MATCH_POST_SPORT = 'football'
+const SPORT_TOKEN: Record<string, string> = {
+  football: 'football',
+  futsal: 'futsal',
+  volleyball: 'volleyball',
+  basketball: 'basketball',
+  badminton: 'badminton',
+  pickleball: 'pickleball',
+  tennis: 'tennis',
+  table_tennis: 'table-tennis',
+}
+const SPORT_CLASSES = {
+  football: ['bg-sport-football', 'bg-sport-football-deep', 'text-sport-football'],
+  futsal: ['bg-sport-futsal', 'bg-sport-futsal-deep', 'text-sport-futsal'],
+  volleyball: ['bg-sport-volleyball', 'bg-sport-volleyball-deep', 'text-sport-volleyball'],
+  basketball: ['bg-sport-basketball', 'bg-sport-basketball-deep', 'text-sport-basketball'],
+  badminton: ['bg-sport-badminton', 'bg-sport-badminton-deep', 'text-sport-badminton'],
+  pickleball: ['bg-sport-pickleball', 'bg-sport-pickleball-deep', 'text-sport-pickleball'],
+  tennis: ['bg-sport-tennis', 'bg-sport-tennis-deep', 'text-sport-tennis'],
+  'table-tennis': [
+    'bg-sport-table-tennis',
+    'bg-sport-table-tennis-deep',
+    'text-sport-table-tennis',
+  ],
+  other: ['bg-sport-other', 'bg-sport-other-deep', 'text-sport-other'],
+} as const
+
+/** `strip`: header and chips; `deep`: the stage; `court`: the court surface (as text colour). */
+export function sportColours(sport: string) {
+  const [strip, deep, court] =
+    SPORT_CLASSES[(SPORT_TOKEN[sport] ?? 'other') as keyof typeof SPORT_CLASSES]
+  return { strip, deep, court }
+}
 
 /** Level band fills for the segmented level scale. */
 export const BAND_BG: Record<number, string> = {

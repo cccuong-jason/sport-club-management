@@ -103,6 +103,27 @@ are listed in the pull request and in `docs/status.md`.
   reputation). Players are in few clubs (one per sport); revisit with a per-player read model
   if that changes.
 - Old sidebar code (`app-sidebar`, `ui/sidebar`, `use-mobile`) and its tokens are gone.
-- Open: sports on match posts (posts have pitch types only, so Games cannot filter by sport),
-  per-sport player cards, a web flow to post and accept a game, and a player-level notification
-  inbox (the inbox is per club today).
+- Open: per-sport player cards, a web flow to post and accept a game, and a player-level
+  notification inbox (the inbox is per club today). Sports on match posts came with ADR 0052.
+
+## Amendment (21 Dec 2026): match cards and icons
+
+The owner asked for a component-first pass before more layout work: an icon set, one match card
+with variants per kind of game, and badges, reviewed in a gallery.
+
+- **Icons.** Material Symbols Rounded, filled, weight 700, Apache-2.0, generated at build time
+  from an exact pin into a typed map (docs/third-party.md). Lucide is outline-only and has few
+  sports; filled glyphs read on a coloured strip at 14px. Lucide stays for generic chrome so the
+  rest of the app does not churn. Our own glyphs in the same style where Material has none.
+- **Courts** drawn per sport in true proportions (football 11/7/5, futsal, volleyball,
+  basketball, badminton, pickleball, tennis, table tennis), and a `sport-<id>` colour pair per
+  sport (white text >= 6:1 on both).
+- **One card, four variants** chosen by what the player is looking for: scoreboard (team vs
+  team), sides (singles, doubles), ticket (open session), lineup (players wanted on a pitch with
+  positions). Same footprint, header, facts and footer. Real screens use scoreboards only: core
+  posts are club against club (ADR 0052); the other variants show the ADR 0053 proposal in the
+  gallery from typed fixtures.
+- **Badges by meaning**, each backed by a core field or not shown. Coral stays for errors and
+  cancellations; kick-off urgency is solid amber.
+- **Gallery** at `/gallery/match-cards`, a 404 unless `COMPONENT_GALLERY=true` (local review and
+  e2e only), checked by axe in both themes.

@@ -1,9 +1,11 @@
 import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { CountdownPill } from '@/components/games/FixtureCard'
+import { SportIcon } from '@/components/icons/Icon'
+import { Badge, type BadgeTone } from '@/components/match/Badge'
+import { CountdownPill } from '@/components/match/CountdownPill'
 import { DateBlock } from '@/components/layout/page'
 import { ClubLink } from '@/components/shell/ClubLink'
-import { formatDayMonth, formatTime, formatWeekday, isSport } from '@/lib/format'
+import { formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
 import { kickoffCountdown } from '@/lib/kickoff'
 import type { AgendaItem } from '@/lib/server/player'
 import { cn } from '@/lib/utils'
@@ -28,6 +30,13 @@ function Pill({ tone, children }: { tone: 'ok' | 'wait' | 'none'; children: Reac
       {children}
     </span>
   )
+}
+
+/** Match state, in the card's badge language: waiting, locked in, cancelled. */
+const MATCH_TONE: Record<string, [BadgeTone, 'pending' | 'lock' | 'cancel']> = {
+  open: ['warn', 'pending'],
+  locked: ['ok', 'lock'],
+  cancelled: ['bad', 'cancel'],
 }
 
 /** Events open their page (switching club if needed); matches have no web page yet. */
@@ -69,7 +78,10 @@ export async function AgendaList({
   return (
     <ul className="divide-y border-y">
       {items.map((item) => {
-        const sport = isSport(item.sport) ? tSports(item.sport) : item.sport
+        const sportId = item.kind === 'match' ? item.matchSport : item.sport
+        const sport = tSports.has(sportId as Parameters<typeof tSports>[0])
+          ? tSports(sportId as Parameters<typeof tSports>[0])
+          : sportId
         const title =
           item.kind === 'event'
             ? item.title
@@ -80,7 +92,10 @@ export async function AgendaList({
           item.kind === 'event' ? (item.startTime ?? '') : formatTime(item.startsAt, locale)
         const where = item.kind === 'event' ? item.location : item.venue
         const kind = item.kind === 'event' ? tEvents(`type.${item.eventType}`) : t('kinds.game')
-        const countdown = kickoffCountdown(item.startsAt, now)
+        const countdown =
+          item.kind === 'match' && item.postState === 'cancelled'
+            ? null
+            : kickoffCountdown(item.startsAt, now)
         return (
           <li key={item.key}>
             <RowLink item={item} activeClubId={activeClubId}>
@@ -89,7 +104,10 @@ export async function AgendaList({
                 dayMonth={formatDayMonth(item.startsAt, locale)}
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{title}</span>
+                <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+                  <SportIcon sport={sportId} className="text-muted-foreground" />
+                  <span className="truncate">{title}</span>
+                </span>
                 <span className="mt-0.5 flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
                   {countdown && <CountdownPill countdown={countdown} />}
                   <span className="truncate">
@@ -104,9 +122,12 @@ export async function AgendaList({
                   </Pill>
                 ) : null
               ) : (
-                <Pill tone={item.status === 'confirmed' ? 'ok' : 'wait'}>
+                <Badge
+                  tone={(MATCH_TONE[item.postState] ?? MATCH_TONE.open!)[0]}
+                  icon={(MATCH_TONE[item.postState] ?? MATCH_TONE.open!)[1]}
+                >
                   {t.has(statusKey(item.status)) ? t(statusKey(item.status)) : item.status}
-                </Pill>
+                </Badge>
               )}
             </RowLink>
           </li>

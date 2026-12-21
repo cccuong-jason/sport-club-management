@@ -29,7 +29,8 @@ test('signing in lands on Home: next game, open games, card, to-dos and teams', 
   const main = page.locator('main')
   // Upcoming confirmed game against the seeded rival, and its open games.
   await expect(main).toContainText(vi('Games.versus', { opponent: 'FC Thao Dien' }))
-  await expect(main.getByText('Thao Dien sports park')).toBeVisible()
+  // Home lists the soonest open games: a futsal game in Hanoi a few hours away.
+  await expect(main.getByText('Cau Giay indoor hall').first()).toBeVisible()
   // The card shows the confirmed match from the seed, never an invented number.
   const card = main.getByRole('article', { name: vi('Home.myCard') })
   await expect(card).toContainText(vi('Profile.card.matches'))
@@ -48,7 +49,8 @@ test('a player without a team uses Home, Games and Profile; team pages send them
   await signIn(page, 'e2e_player', '/vi/home')
   await expect(h1(page, viRe('Home.title', { name: 'Mai Free Agent' }))).toBeVisible()
   await expect(page.locator('main')).toContainText(vi('Home.teamsEmpty'))
-  await expect(page.locator('main')).toContainText('FC Thao Dien')
+  // Open games still show without a team (the soonest is a futsal game in Hanoi).
+  await expect(page.locator('main')).toContainText('Cau Giay Futsal')
   await expectNoSeriousA11yViolations(page)
 
   await page.goto('/vi/games')
@@ -110,8 +112,9 @@ test('top bar: sections and sub-tabs navigate (sheet on phones)', async ({ page 
     'aria-current',
     'page',
   )
-  // My games: countdown and RSVP pills on the agenda rows.
+  // My games: countdown and RSVP pills on the agenda rows, and the match FC Thao Dien called off.
   await expect(page.locator('main')).toContainText(vi('Games.countdown.days', { count: 5 }))
+  await expect(page.locator('main')).toContainText(vi('Games.matchStatus.cancelled_by_host'))
   await expectNoSeriousA11yViolations(page)
   await tabs.getByRole('link', { name: vi('Shell.tabs.gamesOpen') }).click()
   await expect(h1(page, viRe('Games.title'))).toBeVisible()
@@ -135,53 +138,77 @@ test('venues near a point show their trust status', async ({ page }) => {
   await expectNoSeriousA11yViolations(page)
 })
 
-test('open games are fixture cards: countdown, trust, level fit, price; filters count', async ({
+test('open games are match cards: any sport, countdown, trust, price; sport filter counts', async ({
   page,
 }) => {
   await signIn(page, 'e2e_admin', '/vi/games')
   await expect(h1(page, viRe('Games.title'))).toBeVisible()
-  const cards = page.locator('main').getByRole('article')
-  await expect(cards).toHaveCount(3)
+  const main = page.locator('main')
+  const cards = main.getByRole('article')
+  // Every open team match the seed posted in the next 14 days, eight sports, both cities.
+  await expect(cards).toHaveCount(25)
 
-  // Soonest first, from the seed: 7-a-side in 3 days with a deposit.
+  // Soonest first: a futsal game a few hours away, waiting for an opponent.
   const first = cards.first()
-  await expect(first).toContainText(vi('Games.countdown.days', { count: 3 }))
-  await expect(first).toContainText(vi('Games.pitchTypes.seven_a_side'))
-  await expect(first).toContainText('FC Thao Dien')
-  await expect(first).toContainText(vi('Games.card.challenger'))
-  await expect(first).toContainText(vi('Games.fits'))
-  // Partial states: the free-text venue has no badge and no venue link.
-  await expect(first.getByRole('link')).toHaveCount(0)
+  await expect(first).toContainText('Cau Giay Futsal')
+  await expect(first).toContainText(vi('Games.pitchTypes.futsal'))
+  await expect(first).toContainText(vi('Match.challenger'))
 
-  // The post at the crawled venue carries its trust status and opens the venue.
-  const linked = cards.filter({ hasText: 'Pitch Forty-Two' })
+  // A free-text venue has no trust badge and no venue link.
+  const freeText = cards.filter({ hasText: 'Thao Dien sports park' })
+  await expect(freeText.getByRole('link')).toHaveCount(0)
+  await expect(freeText).toContainText(vi('Match.badges.amenities.bibs'))
+
+  // The crawled venue carries its trust status.
+  const linked = cards.filter({ hasText: 'FC Thao Dien' }).filter({ hasText: 'Pitch Forty-Two' })
   await expect(linked).toContainText(vi('Venues.status.multi_source'))
-  await expect(linked).toContainText(vi('Games.card.noDeposit'))
+  await expect(linked).toContainText(vi('Match.noDeposit'))
 
   // No fee, any level.
   const open = cards.filter({ hasText: 'Riverside field' })
-  await expect(open).toContainText(vi('Games.noFee'))
-  await expect(open).toContainText(vi('Games.card.anyLevel'))
+  await expect(open).toContainText(vi('Match.price.none'))
+  await expect(open).toContainText(vi('Match.anyLevel'))
+
+  // The viewer's team has one rated match: its level is provisional, so no card claims a fit.
+  await expect(main).not.toContainText(vi('Match.badges.fits'))
   await noHorizontalScroll(page)
   await expectNoSeriousA11yViolations(page)
 
-  // Segmented filter with counts from the same page of results.
-  const filters = page.getByRole('navigation', { name: vi('Games.filters.label') })
+  // Sport filter with counts from the same page of results.
+  const filters = page.getByRole('navigation', { name: vi('Games.filters.sport') })
   await filters
     .getByRole('link', {
-      name: `${vi('Games.pitchTypes.five_a_side')} (${vi('Games.filterCount', { count: 1 })})`,
+      name: `${vi('Sports.volleyball')} (${vi('Games.filterCount', { count: 2 })})`,
     })
     .click()
-  await expect(page).toHaveURL(/pitchType=five_a_side/)
-  await expect(cards).toHaveCount(1)
+  await expect(page).toHaveURL(/sport=volleyball/)
+  await expect(cards).toHaveCount(2)
   await expect(
-    filters.getByRole('link', { name: new RegExp(vi('Games.pitchTypes.five_a_side')) }),
+    filters.getByRole('link', { name: new RegExp(vi('Sports.volleyball')) }),
   ).toHaveAttribute('aria-current', 'page')
+  // The host pays the pitch: nothing for the visitors to pay.
+  const hostPays = cards.filter({ hasText: vi('Match.badges.split.host_pays') })
+  await expect(hostPays).toContainText(vi('Match.price.none'))
+  await expect(hostPays).toContainText(vi('Match.badges.gender.women'))
 
+  await filters.getByRole('link', { name: new RegExp(vi('Sports.football')) }).click()
+  await expect(page).toHaveURL(/sport=football/)
   await cards
+    .filter({ hasText: 'Pitch Forty-Two' })
     .first()
-    .getByRole('link', { name: new RegExp(vi('Games.card.viewVenue')) })
+    .getByRole('link', { name: new RegExp(vi('Match.viewVenue')) })
     .click()
   await expect(h1(page, viRe('Venues.title'))).toBeVisible()
   await expect(page.locator('main')).toContainText('Pitch Forty-Two')
+})
+
+test('the match-card gallery shows every variant and the badge set', async ({ page }) => {
+  await page.goto('/vi/gallery/match-cards')
+  await expect(h1(page, viRe('Gallery.title'))).toBeVisible()
+  for (const section of ['scoreboard', 'sides', 'ticket', 'lineup', 'badges', 'courts'])
+    await expect(
+      page.getByRole('heading', { name: vi(`Gallery.sections.${section}`) }).first(),
+    ).toBeVisible()
+  await noHorizontalScroll(page)
+  await expectNoSeriousA11yViolations(page)
 })

@@ -9,6 +9,7 @@ import {
   listClubMatches,
   listEvents,
   listMembers,
+  listSports,
   myOpenDues,
   searchOpenMatches,
   venueStatusesById,
@@ -19,8 +20,11 @@ import {
 } from '@scm/core'
 import {
   OpenMatchQuery,
+  type GameFormat,
   type MatchPitchType,
   type OwnPlayerCard,
+  type PostState,
+  type SportInfo,
   type VenueStatus,
 } from '@scm/contract'
 import { getDb } from './db'
@@ -79,9 +83,12 @@ export type AgendaItem = {
     }
   | {
       kind: 'match'
+      /** The match's own sport (the club's sport is `sport`). */
+      matchSport: string
       opponent: string | null
       status: string
-      pitchType: MatchPitchType
+      postState: PostState
+      pitchType: MatchPitchType | null
       venue: string | null
     }
 )
@@ -97,10 +104,16 @@ export const loadAgenda = cache(async (session: Session, days = 14): Promise<Age
   const perClub = await Promise.all(
     activeClubs(session).map(async ({ ctx, clubName, sport }) => {
       const base = { clubId: ctx.clubId, clubName, sport }
-      const [events, matches] = await Promise.all([
+      const [events, active, past] = await Promise.all([
         listEvents(db, ctx, { from, to, limit: EVENTS_PER_CLUB }),
         listClubMatches(db, ctx, 'active', now),
+        listClubMatches(db, ctx, 'past', now),
       ])
+      // A game cancelled before its kick-off still belongs on the agenda, marked cancelled.
+      const matches = [
+        ...active,
+        ...past.filter((m) => m.postState === 'cancelled' && m.startsAt >= now),
+      ]
       // The RSVP state is per event; a handful of events per club.
       const details = await Promise.all(events.map((e) => getEvent(db, ctx, e.id)))
       const items: AgendaItem[] = details.map((e) => ({
@@ -125,8 +138,10 @@ export const loadAgenda = cache(async (session: Session, days = 14): Promise<Age
           kind: 'match',
           href: '/games/mine',
           startsAt,
+          matchSport: m.sport,
           opponent: m.viewerSide === 'host' ? m.guestClubName : m.hostClubName,
           status: m.status,
+          postState: m.postState,
           pitchType: m.pitchType,
           venue: m.venue.name || null,
         })
@@ -230,19 +245,40 @@ export const loadOwnCard = cache(async (session: Session): Promise<OwnPlayerCard
  */
 export async function loadOpenGames(
   session: Session,
-  opts: { limit: number; pitchType?: MatchPitchType },
+  opts: { limit: number; sport?: string; format?: GameFormat },
 ) {
   const db = await getDb()
-  const page = await searchOpenMatches(
-    db,
-    session.ctx,
-    OpenMatchQuery.parse({ level: 'any', limit: opts.limit, pitchType: opts.pitchType }),
-  )
+  const ctx = session.ctx
+  const [page, own] = await Promise.all([
+    searchOpenMatches(
+      db,
+      ctx,
+      OpenMatchQuery.parse({
+        level: 'any',
+        limit: opts.limit,
+        sport: opts.sport,
+        format: opts.format,
+      }),
+    ),
+    ctx
+      ? getTeamReputation(db, { userId: session.userId }, ctx.clubId).catch((e: unknown) => {
+          if (e instanceof DomainError) return null
+          throw e
+        })
+      : null,
+  ])
+  // A provisional level's interval spans almost every band, so it "fits" everything: the card
+  // only claims a fit once the viewer's own team has a settled level.
+  const settled = own !== null && !own.level.provisional
+  const items = settled ? page.items : page.items.map((i) => ({ ...i, levelFit: null }))
   // Trust status of the venues posts link to (a free-text venue has none).
   const linked = page.items.flatMap((i) => (i.post.venue.venueId ? [i.post.venue.venueId] : []))
   const venues: Record<string, VenueStatus> = {}
   for (const v of await venueStatusesById(db, linked)) venues[v.venueId] = v.status
-  return { ...page, venues }
+  return { ...page, items, venues }
 }
 
 export type OpenGames = Awaited<ReturnType<typeof loadOpenGames>>
+
+/** The sports a game can be for, in display order (core reference data, ADR 0052). */
+export const loadSports = cache(async (): Promise<SportInfo[]> => listSports(await getDb()))

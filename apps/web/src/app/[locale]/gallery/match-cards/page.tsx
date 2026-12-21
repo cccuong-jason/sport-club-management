@@ -1,0 +1,232 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+import { GlyphIcon, SportIcon, type Glyph } from '@/components/icons/Icon'
+import type { MaterialSymbol } from '@/components/icons/material-symbols'
+import { Badge, type BadgeTone } from '@/components/match/Badge'
+import { COURT_KINDS, Court } from '@/components/match/Court'
+import { gallerySections } from '@/components/match/fixtures'
+import { MatchGrid } from '@/components/match/MatchCard'
+import { sportColours } from '@/lib/sport'
+import { cn } from '@/lib/utils'
+
+/*
+ * Component gallery for the owner's review (ADR 0051): every match-card variant, sport and state,
+ * the badge set, the icons and the courts, in a light and a dark panel. Typed fixtures only, no
+ * data. Gated: it exists only where COMPONENT_GALLERY=true (local review and the e2e server);
+ * everywhere else it is a 404.
+ */
+
+export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = { robots: { index: false, follow: false } }
+
+const enabled = () => process.env.COMPONENT_GALLERY === 'true'
+
+const SPORTS = [
+  'football',
+  'futsal',
+  'volleyball',
+  'basketball',
+  'badminton',
+  'pickleball',
+  'tennis',
+  'table_tennis',
+]
+const GLYPHS: Glyph[] = ['personStanding', 'personRacket', 'personKicking', 'futsalBall', 'paddle']
+const COURT_SPORT: Record<(typeof COURT_KINDS)[number], string> = {
+  football_11: 'football',
+  football_7: 'football',
+  football_5: 'football',
+  futsal: 'futsal',
+  volleyball: 'volleyball',
+  basketball: 'basketball',
+  badminton: 'badminton',
+  pickleball: 'pickleball',
+  tennis: 'tennis',
+  table_tennis: 'table_tennis',
+}
+
+async function BadgeSet() {
+  const [t, tVenue, tGames] = await Promise.all([
+    getTranslations('Match.badges'),
+    getTranslations('Venues.status'),
+    getTranslations('Games.countdown'),
+  ])
+  const groups: { key: string; items: [BadgeTone, MaterialSymbol, string][] }[] = [
+    {
+      key: 'trust',
+      items: [
+        ['ok', 'verified', tVenue('verified')],
+        ['ok', 'verified', tVenue('owner_claimed')],
+        ['mute', 'done_all', tVenue('multi_source')],
+        ['warn', 'warning', tVenue('possibly_closed')],
+        ['ok', 'verified_user', t('reliability', { percent: 96 })],
+        ['gold', 'workspace_premium', t('longStanding')],
+        ['ok', 'paid', t('depositPaid')],
+      ],
+    },
+    {
+      key: 'places',
+      items: [
+        ['warn', 'groups', t('placesLeft', { count: 3 })],
+        ['gold', 'hourglass_top', t('almostFull', { count: 1 })],
+        ['mute', 'check_circle', t('full')],
+        ['mute', 'pending', t('waitlist')],
+        ['mute', 'lock', t('locked')],
+        ['bad', 'cancel', t('cancelled')],
+      ],
+    },
+    {
+      key: 'time',
+      items: [
+        ['hot', 'bolt', tGames('hours', { count: 2 })],
+        ['fit', 'nightlight', tGames('tonight')],
+        ['fit', 'event', tGames('tomorrow')],
+        ['mute', 'schedule', tGames('days', { count: 5 })],
+        ['info', 'fiber_new', t('new')],
+      ],
+    },
+    {
+      key: 'fit',
+      items: [
+        ['fit', 'how_to_reg', t('fits')],
+        ['fit', 'star', t('beginners')],
+        ['info', 'swap_horiz', t('rotating')],
+      ],
+    },
+    {
+      key: 'people',
+      items: [
+        ['mute', 'man', t('gender.men')],
+        ['mute', 'woman', t('gender.women')],
+        ['mute', 'wc', t('gender.mixed')],
+        ['mute', 'call_split', t('split.split_even')],
+        ['mute', 'payments', t('split.host_pays')],
+        ['mute', 'payments', t('split.guest_pays')],
+        ['mute', 'payments', t('split.custom')],
+        ['mute', 'confirmation_number', t('split.per_person')],
+      ],
+    },
+    {
+      key: 'amenities',
+      items: [
+        ['mute', 'roofing', t('amenities.roof')],
+        ['mute', 'local_parking', t('amenities.parking')],
+        ['mute', 'shower', t('amenities.shower')],
+        ['mute', 'apparel', t('amenities.bibs')],
+        ['mute', 'water_full', t('amenities.water')],
+      ],
+    },
+  ]
+  const tg = await getTranslations('Gallery.badgeGroups')
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {groups.map((g) => (
+        <div key={g.key}>
+          <h4 className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+            {tg(g.key as Parameters<typeof tg>[0])}
+          </h4>
+          <ul className="flex flex-wrap gap-1.5">
+            {g.items.map(([tone, icon, label], i) => (
+              <li key={i}>
+                <Badge tone={tone} icon={icon}>
+                  {label}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+async function Panel({ dark, now }: { dark: boolean; now: Date }) {
+  const [t, tSports] = await Promise.all([getTranslations('Gallery'), getTranslations('Sports')])
+  const sections = gallerySections(now)
+  const label = (id: string) =>
+    tSports.has(id as Parameters<typeof tSports>[0])
+      ? tSports(id as Parameters<typeof tSports>[0])
+      : id
+  return (
+    <section
+      aria-label={dark ? t('dark') : t('light')}
+      className={cn('space-y-10 bg-background p-4 text-foreground lg:p-6', dark && 'dark')}
+    >
+      <h2 className="font-heading text-2xl uppercase">{dark ? t('dark') : t('light')}</h2>
+      {sections.map((s) => (
+        <div key={s.key} className="space-y-3">
+          <h3 className="text-lg font-semibold">
+            {t(`sections.${s.key}` as Parameters<typeof t>[0])}
+          </h3>
+          <MatchGrid cards={s.cards} now={now} className="md:grid-cols-2 2xl:grid-cols-3" />
+        </div>
+      ))}
+      <div className="space-y-3">
+        <h3 className="text-lg font-semibold">{t('sections.badges')}</h3>
+        <BadgeSet />
+      </div>
+      <div className="space-y-3">
+        <h3 className="text-lg font-semibold">{t('sections.icons')}</h3>
+        <ul className="flex flex-wrap gap-2">
+          {SPORTS.map((sport) => (
+            <li
+              key={sport}
+              className={cn(
+                'inline-flex h-9 items-center gap-2 rounded px-3 text-sm font-semibold text-family-foreground',
+                sportColours(sport).strip,
+              )}
+            >
+              <SportIcon sport={sport} className="size-5" />
+              {label(sport)}
+            </li>
+          ))}
+        </ul>
+        <ul className="flex flex-wrap gap-3 text-foreground" aria-label={t('glyphs')}>
+          {GLYPHS.map((g) => (
+            <li key={g} className="flex gap-1 rounded border p-2">
+              <GlyphIcon name={g} className="size-8" />
+              <GlyphIcon name={g} outline className="size-8 text-muted-foreground" />
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="space-y-3">
+        <h3 className="text-lg font-semibold">{t('sections.courts')}</h3>
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          {COURT_KINDS.map((k) => {
+            const c = sportColours(COURT_SPORT[k])
+            return (
+              <li key={k} className={cn('rounded p-2', c.deep)}>
+                <Court kind={k} className={cn('h-24 w-full', c.court)} />
+                <p className="mt-1 text-center text-xs font-semibold text-family-foreground">
+                  {t(`courts.${k}` as Parameters<typeof t>[0])}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+export default async function MatchCardGalleryPage() {
+  if (!enabled()) notFound()
+  const t = await getTranslations('Gallery')
+  // A fixed clock would freeze the countdowns; the gallery shows them as of now.
+  const now = new Date()
+  return (
+    <main id="main" className="min-h-screen bg-background">
+      <header className="space-y-1 border-b p-4 lg:p-6">
+        <h1 className="font-heading text-3xl uppercase">{t('title')}</h1>
+        <p className="max-w-3xl text-sm text-muted-foreground">{t('subtitle')}</p>
+      </header>
+      <div className="grid min-[1800px]:grid-cols-2">
+        <Panel dark={false} now={now} />
+        <Panel dark now={now} />
+      </div>
+    </main>
+  )
+}

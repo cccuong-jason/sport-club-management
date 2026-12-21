@@ -278,17 +278,32 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - Every signed-in page is about 11 KB lighter (mobile sheet loaded on first open, no Radix
     scroll area); 13 routes left the bundle baseline.
   - E2E seed: a second club, a played match with confirmed rosters and three opponent ratings,
-    an upcoming confirmed match, two open games, a badminton club and a player without a club.
-  - Data gaps found (not invented on screen; designed empty states instead): match posts have
-    no sport (pitch types are football-only), so Games cannot filter by sport; the player card
+    an upcoming confirmed match and one the host called off, 25 open team matches from twelve
+    host clubs (eight sports, Ho Chi Minh City and Hanoi, crawled and free-text venues, with and
+    without deposit, every level range, gender mixes, amenities, sparse rows), a badminton club
+    and a player without a club.
+  - Data gaps found (not invented on screen; designed empty states instead): the player card
     is football-shaped (positions GK..FWD); no web flow to post, open or accept a game, and no
     match detail page; the notification inbox is per club (empty without one); no player
     location or "near me" for open games (posts are listed soonest first); no per-player match
     history read model; no structured district on venues or posts (the card shows the post's
-    free-text address); no public team page (a fixture card links to its venue only).
-  - Open games are fixture cards (owner feedback on #51): date band with a countdown from the
-    server clock, host against an open slot, venue trust from core (`venueStatusesById`), level
-    scale, price per team; a segmented pitch filter with counts. Same card on Home.
+    free-text address); no public team page (a match card links to its venue only).
+  - Match cards (component-first pass): Material Symbols (filled, Apache-2.0, generated at build
+    time) for cards and badges, lucide for chrome; own glyphs (people in poses, futsal ball,
+    paddle) and top-down courts per sport in true proportions; a `sport-<id>` colour pair per
+    sport. One `MatchCard` shell, four variants (scoreboard, sides, ticket, lineup) and badges
+    by meaning, shown only when core data backs them. Games and Home show real team matches
+    (scoreboards) with a sport filter with counts; My games rows carry the sport glyph and the
+    post state. Every variant, sport, state and badge is in the env-gated gallery
+    (`/gallery/match-cards`, `COMPONENT_GALLERY=true`) from typed fixtures.
+  - Card data gaps: the "fits your team" badge needs a settled level, and with the interval
+    width core uses (k = 2) even a settled team spans almost every band, so core's
+    declared-band fit says yes to nearly every post (the card claims a fit only once the viewer's
+    level is settled; no seeded team is); "deposit paid" and the opponent's name need the
+    player's own match views on a card (My games is still an agenda list); "long-standing host"
+    needs 20 settled matches (no seeded team has them); no venue in the seed is `verified` or
+    `owner_claimed` (crawl-only data reaches `multi_source`); places, waitlist and per-person
+    price wait for ADR 0053.
 
 - **Backend debt: result disputes, phone verification, API sign-up** (`feat/backend-debt-disputes-otp-signup`,
   ADR 0041, migrations 0043-0044). Core, API, and the web formatter and service worker only.

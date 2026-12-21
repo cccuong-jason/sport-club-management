@@ -35,6 +35,8 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-pitch`, `text-
 | `--chart-1..5`                                                | pitch, action, teal, amber, danger | same, lifted        | Charts, in that order.                                                   |
 | `--family-{field,court,hoop,other}` (+ `-deep`)               | green, blue, orange, violet        | same                | Trading-card gradients by sport family (`lib/sport.ts`). Never by score. |
 | `--band-1..5` (+ `-foreground`)                               | slate, green, blue, violet, gold   | same                | Level band chip only (common .. legendary). No game words in the UI.     |
+| `--sport-<id>` (+ `-deep`)                                    | one hue per sport                  | same                | Match cards only: the header strip and the stage behind the court.       |
+| `--info`                                                      | 212 76% 42%                        | 212 85% 66%         | Badges for news (a new post, rotating). Never for actions.               |
 
 Rules:
 
@@ -146,19 +148,40 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 
 - Primitives: shadcn/ui (Radix) in `apps/web/src/components/ui`. Extend them; do not fork ad hoc
   markup.
-- Icons: `lucide-react`. **No emoji as icons**, anywhere.
+- Icons: **No emoji as icons**, anywhere. Two sets, by job:
+  - `lucide-react` (outline) for generic interface chrome: navigation, menus, buttons, forms.
+  - Material Symbols Rounded, filled, weight 700 (`components/icons/Icon.tsx`, generated from
+    `@material-symbols/svg-700`, docs/third-party.md) for match cards and badges: sports, trust,
+    places, time, amenities. Filled glyphs read on a coloured strip at 14px; outline ones do not.
+    Our own glyphs in the same style where Material has none: people in poses (standing, racket,
+    kicking; dashed for an empty place), the futsal ball, the table-tennis paddle. `SportIcon`
+    maps a sport id to its glyph.
 - Trading cards (`components/cards/TradingCards.tsx`): the player card and the team squad card.
   Gradient body by sport family, `rounded-card`, `shadow-card`, Anton name, big numerals. A
   clickable card uses a full-card cover link or button inside it (never a card inside a
   button). Every number on a card comes from core; a missing number is a dash.
-- Fixture cards (`components/games/FixtureCard.tsx`): an open game as a sports fixture, used on
-  Games and Home. A solid `family-*-deep` date band (weekday, big day/month and kick-off in Anton,
-  a countdown pill from the server clock, the pitch type chip) with pitch markings drawn in the
-  band's own ink at 10%; then the posting team's crest against a dashed "?" open slot; venue with
-  its trust status from core; a five-segment level scale in band colours with a solid "fits"
-  badge; the price per team as the big numeral, deposit below. Corners 6px, no shadow; when a
-  real destination exists the whole card is the link (stretched link, ring on focus, 2px lift and
-  an action-ink border on hover). Grid: 1 column on phones, 2 from 1024px, 3 from 1920px.
+- Match cards (`components/match/MatchCard.tsx`): one shell, four variants picked by what the
+  player is looking for (`variantOf`): **scoreboard** (a team waiting for a team: crest, kick-off
+  in Anton, a dashed "?" opponent), **sides** (singles and doubles: the court split by the net, a
+  player per place, empty places dashed), **ticket** (an open session: people grid and fill bar,
+  a ticket stub footer with the price per person) and **lineup** (a team short of players on a
+  pitch with positions: the formation with the missing positions dashed in lime). Same
+  footprint for all: a `sport-<id>` header strip (sport and format, kick-off urgency), a stage of
+  fixed height on `sport-<id>-deep` with the court in true proportions (`Court.tsx`), the facts
+  (title, when, where with the venue's trust status from core, level scale, badges) and a footer
+  (price, fit, the one action that works). The stage is decorative (`aria-hidden`); every fact on
+  it is also in the text. Corners 6px, no shadow; stretched link when a destination exists.
+  Today core has team matches only (ADR 0052): real screens show scoreboards; the other three
+  variants are the ADR 0053 proposal and live in the gallery.
+- Badges (`components/match/Badge.tsx`): a Material glyph and a short label, colour by meaning:
+  `ok` trust (green), `gold` standing, `warn` places running out (amber tint), `bad` cancelled
+  (coral tint), `hot` kick-off within hours (solid amber), `info` news (blue), `fit` fits you
+  (solid lime: it answers "can I play this?"), `mute` facts. Tints keep foreground text and put
+  the meaning in the tint and the icon. A badge appears only when core data backs it.
+- Component gallery: `/gallery/match-cards`, every variant, sport and state, the badges, icons
+  and courts, light and dark, from typed fixtures (`components/match/fixtures.ts`). It is a 404
+  unless `COMPONENT_GALLERY=true` (local review and the e2e server; never set in production).
+- Grid for cards: 1 column on phones, 2 from 1024px, 3 from 1920px.
 - Filters are a segmented control (`bg-muted` track, active segment on `card` with a lime
   underline), with the count per option when one page of results holds them all.
 - Empty states say what to do next, with one action (`EmptyState`). Errors say what happened and how to fix it,

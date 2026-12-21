@@ -1,9 +1,10 @@
 import { CircleDollarSign, MailQuestion } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { PlayerTradingCard, TeamTradingCard, cardCoverClass } from '@/components/cards/TradingCards'
-import { FixtureGrid } from '@/components/games/FixtureCard'
 import { AgendaList } from '@/components/games/GameLists'
 import { AsideLink, EmptyState, PageHeader, Section } from '@/components/layout/page'
+import { fromOpenMatch } from '@/components/match/data'
+import { MatchGrid } from '@/components/match/MatchCard'
 import { ClubLink } from '@/components/shell/ClubLink'
 import { formatDate, formatVnd } from '@/lib/format'
 import { playerCardData, teamCardData } from '@/lib/server/card-view'
@@ -85,9 +86,13 @@ export default async function HomePage() {
                 }
               />
             ) : (
-              <FixtureGrid
-                items={open.items}
-                venues={open.venues}
+              <MatchGrid
+                cards={open.items.map((i) =>
+                  fromOpenMatch(
+                    i,
+                    i.post.venue.venueId ? (open.venues[i.post.venue.venueId] ?? null) : null,
+                  ),
+                )}
                 now={now}
                 className="md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
               />

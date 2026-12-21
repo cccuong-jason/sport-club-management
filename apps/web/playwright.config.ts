@@ -21,6 +21,8 @@ const serverEnv = {
   CLERK_SECRET_KEY: '',
   // The ops portal's snapshot viewer reads documents from Postgres (seeded).
   CRAWL_BLOB_STORE: 'postgres',
+  // The match-card gallery (dev and test only) is checked by axe.
+  COMPONENT_GALLERY: 'true',
 }
 
 /**

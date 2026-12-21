@@ -1429,8 +1429,10 @@
     "listTitle": "14 ngày tới",
     "count": "{count, plural, =0 {Không có kèo} other {# kèo}}",
     "filters": {
-      "label": "Loại sân",
-      "any": "Tất cả"
+      "sport": "Môn",
+      "format": "Hình thức",
+      "any": "Tất cả",
+      "anyFormat": "Mọi hình thức"
     },
     "pitchTypes": {
       "five_a_side": "Sân 5",
@@ -1438,15 +1440,6 @@
       "eleven_a_side": "Sân 11",
       "futsal": "Futsal"
     },
-    "level": "Trình độ {band}",
-    "levelRange": "Trình độ {min} đến {max}",
-    "fits": "Hợp với đội bạn",
-    "newTeam": "Đội mới",
-    "hostMatches": "{count, plural, other {Đã chơi # trận}}",
-    "noShowRate": "Bỏ kèo {percent}%",
-    "venueTbc": "Chưa chốt sân",
-    "noFee": "Không tính tiền sân",
-    "deposit": "Cọc {amount}",
     "empty": "Chưa có kèo nào mở trong 14 ngày tới.",
     "emptyNoTeam": "Kèo do các đội đăng. Hãy tham gia hoặc tạo đội để đăng hoặc nhận kèo.",
     "emptyTeam": "Hãy quay lại sau: kèo mới hiện ở đây ngay khi có đội đăng.",
@@ -1465,7 +1458,9 @@
       "draft": "Nháp",
       "open": "Đang mở",
       "pending_deposit": "Chờ đặt cọc",
-      "confirmed": "Đã chốt"
+      "confirmed": "Đã chốt",
+      "cancelled_by_host": "Chủ kèo đã huỷ",
+      "cancelled_by_guest": "Đội khách đã huỷ"
     },
     "rsvp": {
       "yes": "Sẽ đến",
@@ -1480,18 +1475,90 @@
       "tomorrow": "Ngày mai",
       "days": "Còn {count} ngày"
     },
-    "card": {
-      "vs": "VS",
-      "challenger": "Đội bạn?",
-      "challengerHint": "Còn trống",
-      "fee": "Tiền sân mỗi đội",
-      "noDeposit": "Không cọc",
-      "anyLevel": "Mọi trình độ",
-      "viewVenue": "Xem sân",
-      "viewVenueLabel": "Xem sân {venue}: kèo của {host}, {when}",
-      "label": "Kèo của {host}, {when}"
+    "filterCount": "{count, plural, other {# kèo}}"
+  },
+  "Match": {
+    "formats": {
+      "team_match": "Đội vs đội",
+      "singles": "Đánh đơn",
+      "doubles": "Đánh đôi",
+      "open_session": "Giao lưu",
+      "fill_in": "Tìm người"
     },
-    "filterCount": "{count, plural, =0 {không có kèo} other {# kèo}}"
+    "titles": {
+      "team_match": "{host} tìm đối",
+      "singles": "Đánh đơn với {host}",
+      "doubles": "Đánh đôi với {host}",
+      "open_session": "Giao lưu cùng {host}",
+      "fill_in": "{host} cần thêm người"
+    },
+    "label": "{title}, {when}",
+    "vs": "VS",
+    "challenger": "Chờ đối",
+    "newTeam": "Đội mới",
+    "people": "{filled}/{capacity} người",
+    "rotating": "xoay vòng",
+    "positionShort": {
+      "gk": "GK",
+      "df": "DF",
+      "mf": "MF",
+      "fw": "FW"
+    },
+    "positionCount": {
+      "gk": "{count} thủ môn",
+      "df": "{count} hậu vệ",
+      "mf": "{count} tiền vệ",
+      "fw": "{count} tiền đạo"
+    },
+    "missing": "Thiếu {list}",
+    "venueTbc": "Chưa chốt sân",
+    "viewVenue": "Xem sân",
+    "viewVenueLabel": "Xem sân {venue}: {title}, {when}",
+    "price": {
+      "team": "Mỗi đội",
+      "person": "Mỗi người",
+      "none": "Không tính tiền sân",
+      "personNone": "Chưa có giá"
+    },
+    "deposit": "Cọc {amount}",
+    "noDeposit": "Không cọc",
+    "level": "Trình độ {band}",
+    "levelRange": "Trình độ {min}–{max}",
+    "anyLevel": "Mọi trình độ",
+    "badges": {
+      "placesLeft": "{count, plural, other {Còn # chỗ}}",
+      "almostFull": "{count, plural, other {Sắp đủ · còn #}}",
+      "full": "Đủ người",
+      "waitlist": "Danh sách chờ",
+      "locked": "Đã chốt",
+      "cancelled": "Đã huỷ",
+      "new": "Mới đăng",
+      "beginners": "Mới chơi OK",
+      "rotating": "Xoay vòng",
+      "fits": "Hợp trình độ đội bạn",
+      "reliability": "Uy tín {percent}%",
+      "longStanding": "Chủ kèo lâu năm",
+      "depositPaid": "Đã đặt cọc",
+      "gender": {
+        "men": "Nam",
+        "women": "Nữ",
+        "mixed": "Nam nữ"
+      },
+      "split": {
+        "split_even": "Chia đôi tiền sân",
+        "host_pays": "Chủ kèo trả sân",
+        "guest_pays": "Đội nhận kèo trả sân",
+        "custom": "Chia theo thoả thuận",
+        "per_person": "Tính tiền theo người"
+      },
+      "amenities": {
+        "roof": "Có mái che",
+        "parking": "Gửi xe",
+        "shower": "Phòng tắm",
+        "bibs": "Có áo bib",
+        "water": "Nước miễn phí"
+      }
+    }
   },
   "Teams": {
     "title": "Đội của tôi",
@@ -1541,6 +1608,43 @@
       "7": "Sân 7",
       "11": "Sân 11",
       "other": "Sân khác"
+    }
+  },
+  "Gallery": {
+    "title": "Bộ thẻ kèo",
+    "subtitle": "Trang soát giao diện, chỉ có ở bản dev và test: mọi kiểu thẻ, môn và trạng thái, bộ huy hiệu, biểu tượng và sân. Dữ liệu mẫu, không phải kèo thật; các kiểu theo người chơi là đề xuất ADR 0053.",
+    "light": "Nền sáng",
+    "dark": "Nền tối",
+    "glyphs": "Hình người và dụng cụ",
+    "sections": {
+      "scoreboard": "Đội đấu đội: bảng tỉ số",
+      "scoreboardStates": "Đội đấu đội: trạng thái",
+      "sides": "Đơn và đôi: hai bên lưới (đề xuất)",
+      "ticket": "Buổi chơi chung: vé (đề xuất)",
+      "lineup": "Tìm người đá cùng: đội hình (đề xuất)",
+      "badges": "Huy hiệu",
+      "icons": "Biểu tượng môn",
+      "courts": "Sân theo đúng tỉ lệ"
+    },
+    "badgeGroups": {
+      "trust": "Uy tín",
+      "places": "Chỗ",
+      "time": "Thời gian",
+      "fit": "Hợp với bạn",
+      "people": "Người chơi và chi phí",
+      "amenities": "Tiện ích"
+    },
+    "courts": {
+      "football_11": "Sân 11",
+      "football_7": "Sân 7",
+      "football_5": "Sân 5",
+      "futsal": "Futsal",
+      "volleyball": "Bóng chuyền",
+      "basketball": "Bóng rổ",
+      "badminton": "Cầu lông",
+      "pickleball": "Pickleball",
+      "tennis": "Quần vợt",
+      "table_tennis": "Bóng bàn"
     }
   }
 }

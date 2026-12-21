@@ -1429,8 +1429,10 @@
     "listTitle": "Next 14 days",
     "count": "{count, plural, =0 {No games} one {# game} other {# games}}",
     "filters": {
-      "label": "Pitch",
-      "any": "All"
+      "sport": "Sport",
+      "format": "Format",
+      "any": "All",
+      "anyFormat": "Any format"
     },
     "pitchTypes": {
       "five_a_side": "5-a-side",
@@ -1438,15 +1440,6 @@
       "eleven_a_side": "11-a-side",
       "futsal": "Futsal"
     },
-    "level": "Level {band}",
-    "levelRange": "Level {min} to {max}",
-    "fits": "Fits your team",
-    "newTeam": "New team",
-    "hostMatches": "{count, plural, one {# match played} other {# matches played}}",
-    "noShowRate": "{percent}% no-shows",
-    "venueTbc": "Venue to be confirmed",
-    "noFee": "No pitch fee",
-    "deposit": "Deposit {amount}",
     "empty": "No open games in the next 14 days.",
     "emptyNoTeam": "Games are posted by teams. Join or create a team to post one or take one.",
     "emptyTeam": "Check back soon: new games appear here as soon as a team posts one.",
@@ -1465,7 +1458,9 @@
       "draft": "Draft",
       "open": "Open",
       "pending_deposit": "Deposit due",
-      "confirmed": "Confirmed"
+      "confirmed": "Confirmed",
+      "cancelled_by_host": "Cancelled by the host",
+      "cancelled_by_guest": "Cancelled by the visitors"
     },
     "rsvp": {
       "yes": "Going",
@@ -1480,18 +1475,90 @@
       "tomorrow": "Tomorrow",
       "days": "In {count} days"
     },
-    "card": {
-      "vs": "VS",
-      "challenger": "Your team?",
-      "challengerHint": "Open slot",
-      "fee": "Pitch fee per team",
-      "noDeposit": "No deposit",
-      "anyLevel": "Any level",
-      "viewVenue": "View venue",
-      "viewVenueLabel": "View venue {venue}: game posted by {host}, {when}",
-      "label": "Game posted by {host}, {when}"
+    "filterCount": "{count, plural, one {# game} other {# games}}"
+  },
+  "Match": {
+    "formats": {
+      "team_match": "Team vs team",
+      "singles": "Singles",
+      "doubles": "Doubles",
+      "open_session": "Open session",
+      "fill_in": "Players wanted"
     },
-    "filterCount": "{count, plural, =0 {no games} one {# game} other {# games}}"
+    "titles": {
+      "team_match": "{host} wants a game",
+      "singles": "Singles with {host}",
+      "doubles": "Doubles with {host}",
+      "open_session": "Open session with {host}",
+      "fill_in": "{host} needs players"
+    },
+    "label": "{title}, {when}",
+    "vs": "VS",
+    "challenger": "Your team?",
+    "newTeam": "New team",
+    "people": "{filled}/{capacity} players",
+    "rotating": "rotating",
+    "positionShort": {
+      "gk": "GK",
+      "df": "DF",
+      "mf": "MF",
+      "fw": "FW"
+    },
+    "positionCount": {
+      "gk": "{count, plural, one {# goalkeeper} other {# goalkeepers}}",
+      "df": "{count, plural, one {# defender} other {# defenders}}",
+      "mf": "{count, plural, one {# midfielder} other {# midfielders}}",
+      "fw": "{count, plural, one {# forward} other {# forwards}}"
+    },
+    "missing": "Short of {list}",
+    "venueTbc": "Venue to be confirmed",
+    "viewVenue": "View venue",
+    "viewVenueLabel": "View venue {venue}: {title}, {when}",
+    "price": {
+      "team": "Per team",
+      "person": "Per player",
+      "none": "No pitch fee",
+      "personNone": "No price yet"
+    },
+    "deposit": "Deposit {amount}",
+    "noDeposit": "No deposit",
+    "level": "Level {band}",
+    "levelRange": "Level {min}–{max}",
+    "anyLevel": "Any level",
+    "badges": {
+      "placesLeft": "{count, plural, one {# place left} other {# places left}}",
+      "almostFull": "{count, plural, other {Almost full · # left}}",
+      "full": "Full",
+      "waitlist": "Waitlist",
+      "locked": "Locked in",
+      "cancelled": "Cancelled",
+      "new": "New",
+      "beginners": "Beginners welcome",
+      "rotating": "Rotating",
+      "fits": "Fits your team",
+      "reliability": "{percent}% reliable",
+      "longStanding": "Long-standing host",
+      "depositPaid": "Deposit paid",
+      "gender": {
+        "men": "Men",
+        "women": "Women",
+        "mixed": "Mixed"
+      },
+      "split": {
+        "split_even": "Pitch fee split",
+        "host_pays": "Host pays the pitch",
+        "guest_pays": "Visitors pay the pitch",
+        "custom": "Agreed shares",
+        "per_person": "Paid per player"
+      },
+      "amenities": {
+        "roof": "Covered",
+        "parking": "Parking",
+        "shower": "Showers",
+        "bibs": "Bibs",
+        "water": "Free water"
+      }
+    }
   },
   "Teams": {
     "title": "My teams",
@@ -1541,6 +1608,43 @@
       "7": "7-a-side",
       "11": "11-a-side",
       "other": "Other pitch"
+    }
+  },
+  "Gallery": {
+    "title": "Match card kit",
+    "subtitle": "A review page, only in dev and test builds: every card variant, sport and state, the badge set, icons and courts. Sample data, not real games; the player formats are the ADR 0053 proposal.",
+    "light": "Light",
+    "dark": "Dark",
+    "glyphs": "People and kit",
+    "sections": {
+      "scoreboard": "Team vs team: scoreboard",
+      "scoreboardStates": "Team vs team: states",
+      "sides": "Singles and doubles: sides of the net (proposal)",
+      "ticket": "Open session: ticket (proposal)",
+      "lineup": "Players wanted: lineup (proposal)",
+      "badges": "Badges",
+      "icons": "Sport icons",
+      "courts": "Courts in true proportion"
+    },
+    "badgeGroups": {
+      "trust": "Trust",
+      "places": "Places",
+      "time": "Time",
+      "fit": "Fit",
+      "people": "People and cost",
+      "amenities": "Amenities"
+    },
+    "courts": {
+      "football_11": "11-a-side",
+      "football_7": "7-a-side",
+      "football_5": "5-a-side",
+      "futsal": "Futsal",
+      "volleyball": "Volleyball",
+      "basketball": "Basketball",
+      "badminton": "Badminton",
+      "pickleball": "Pickleball",
+      "tennis": "Tennis",
+      "table_tennis": "Table tennis"
     }
   }
 }

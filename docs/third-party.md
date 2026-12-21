@@ -119,3 +119,13 @@ copyleft, used unmodified), and one exception:
 The worker image also contains the Chromium headless shell that `playwright-core` installs
 (BSD-3-Clause with third-party notices, see playwright-core above) and the Debian libraries it
 needs. Bump a base by changing its tag and digest together; CI builds and smoke-tests the result.
+
+## Material Symbols (icon artwork), `apps/web` build time only
+
+| | |
+| --- | --- |
+| Package | [`@material-symbols/svg-700`](https://github.com/marella/material-symbols), exact pin `0.51.0`, a dev dependency |
+| License | Apache-2.0. The icons are Google's [Material Symbols](https://github.com/google/material-design-icons); the package repackages them as SVG files. The licence text ships next to the generated file (`apps/web/src/components/icons/LICENSE-material-symbols.txt`). Neither the package nor Google's repository has a NOTICE file, so there is nothing more to carry. |
+| Used by | `apps/web/scripts/material-symbols.mjs` (`pnpm --filter @scm/web icons`) copies the path of each listed icon (Rounded, filled, weight 700) into `apps/web/src/components/icons/material-symbols.ts`. Nothing from the package is imported at runtime. |
+| Why | Match cards need filled sport and status glyphs that `lucide-react` does not have (sports, verified, deposit, amenities). Lucide stays for generic interface chrome (ADR 0051). |
+| Upgrade rule | Keep the exact pin. Bump, rerun the `icons` script, and look at the gallery (`/gallery/match-cards` with `COMPONENT_GALLERY=true`) before committing. |

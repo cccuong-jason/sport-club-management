@@ -6,6 +6,7 @@ import { rm } from 'node:fs/promises'
 import { PLAYER_CARD_TERMS_VERSION } from '@scm/contract'
 import {
   acceptMatchPost,
+  cancelMatch,
   addMemberByEmail,
   answerOpponentRoster,
   createMatchPost,
@@ -432,23 +433,135 @@ const upcoming = await createMatchPost(db, rivalCtx, {
 await openMatchPost(db, rivalCtx, upcoming.id)
 await acceptMatchPost(db, ctx, upcoming.shareToken)
 
-// Open games other teams can take: one at a free-text venue, one at the crawled venue above
-// (trust badge, position for the venue link) and one with no fee, deposit or level limit.
-const openGames = [
+// Cancelled: FC Thao Dien called off a match with FC Ben Nghe in 4 days (My games
+// shows it struck through, without a countdown).
+const offStart = kickoff(4, 18)
+const calledOff = await createMatchPost(db, rivalCtx, {
+  venueName: 'Ky Hoa pitch',
+  startsAt: offStart.toISOString(),
+  endsAt: new Date(offStart.getTime() + 1.5 * H).toISOString(),
+  pitchType: 'five_a_side',
+  levelMin: 2,
+  levelMax: 4,
+  feeSplit: 'split_even',
+  pitchFee: 450_000,
+  depositAmount: 0,
+})
+await openMatchPost(db, rivalCtx, calledOff.id)
+await acceptMatchPost(db, ctx, calledOff.shareToken)
+await cancelMatch(db, rivalCtx, calledOff.id)
+
+// A second crawled venue in Ho Chi Minh City, seen by two sources (a trust badge there too).
+const park = await ingestCandidate(
+  db,
+  venueActor,
   {
-    days: 3,
-    hour: 18,
+    source: 'osm',
+    sourceRef: 'way/77',
+    fetchedAt: seen.toISOString(),
+    observations: [
+      { ...obs('osm', 'way/77'), field: 'name', value: 'Phu Tho sports hall' },
+      {
+        ...obs('osm', 'way/77'),
+        field: 'location',
+        value: { lat: 10.765, lng: 106.659, accuracyM: 10 },
+      },
+    ],
+  },
+  { now: seen },
+)
+await recordVenueObservations(
+  db,
+  venueActor,
+  park.venueId!,
+  [
+    {
+      ...obs('directory_site', 'https://dir.example.vn/77'),
+      field: 'name',
+      value: 'Phu Tho sports hall',
+    },
+  ],
+  { now: seen },
+)
+await recomputeVenueTruth(db, venueActor, { now: seen })
+
+// Open games other teams posted (ADR 0052: club against club, any sport). Spread over both
+// cities, eight sports, kick-offs from hours to weeks away, verified and free-text venues, with
+// and without a deposit, every level range, and sparse rows (no fee, no address, no limits).
+// Each host is its own club with its own admin, as in real life.
+type Host = { key: string; name: string; sport: Parameters<typeof createClub>[2]['sport'] }
+const HOSTS: Host[] = [
+  { key: 'spikers', name: 'Q3 Spikers', sport: 'volleyball' },
+  { key: 'hoops', name: 'Binh Thanh Hoops', sport: 'basketball' },
+  { key: 'shuttlers', name: 'Phu Nhuan Shuttlers', sport: 'badminton' },
+  { key: 'pickle', name: 'Thao Dien Pickle', sport: 'pickleball' },
+  { key: 'govap', name: 'Go Vap Futsal', sport: 'futsal' },
+  { key: 'sgtennis', name: 'Saigon Tennis Club', sport: 'tennis' },
+  { key: 'badinh', name: 'Ba Dinh Veterans', sport: 'football' },
+  { key: 'caugiay', name: 'Cau Giay Futsal', sport: 'futsal' },
+  { key: 'longbien', name: 'Long Bien Hoops', sport: 'basketball' },
+  { key: 'tayho', name: 'Tay Ho Tennis', sport: 'tennis' },
+  { key: 'dongda', name: 'Dong Da Paddlers', sport: 'other' },
+]
+const hostCtx: Record<string, ClubContextLike> = { rival: rivalCtx }
+type ClubContextLike = { clubId: string; userId: string; role: 'admin' }
+for (const h of HOSTS) {
+  const user = await upsertUserFromIdentity(db, {
+    clerkId: `e2e_host_${h.key}`,
+    email: `host-${h.key}@e2e.test`,
+    name: `${h.name} admin`,
+  })
+  const club = await createClub(db, { userId: user.id }, { name: h.name, sport: h.sport })
+  hostCtx[h.key] = { clubId: club.clubId, userId: user.id, role: 'admin' }
+  const n = String(HOSTS.indexOf(h) + 10).padStart(2, '0')
+  await setPaymentAccount(db, hostCtx[h.key]!, account(`00110099000${n}`, 'E2E HOST'))
+}
+
+const HCMC = { lat: 10.776, lng: 106.7 }
+const HANOI = { lat: 21.028, lng: 105.834 }
+const near = (c: { lat: number; lng: number }, dLat: number, dLng: number) => ({
+  lat: Number((c.lat + dLat).toFixed(4)),
+  lng: Number((c.lng + dLng).toFixed(4)),
+})
+type Game = {
+  host: string
+  sport?: string
+  pitchType?: 'five_a_side' | 'seven_a_side' | 'eleven_a_side' | 'futsal'
+  /** Hours from now (posts close 3 hours before kick-off), or a day and a local hour. */
+  inHours?: number
+  day?: [number, number]
+  hours?: number
+  venueName: string
+  venueAddress?: string
+  venueId?: string
+  venueLocation?: { lat: number; lng: number }
+  fee?: number
+  split?: 'split_even' | 'host_pays' | 'guest_pays'
+  deposit: number
+  levels: [number, number]
+  genderMix?: 'men' | 'women' | 'mixed'
+  amenities?: ('roof' | 'parking' | 'shower' | 'bibs' | 'water')[]
+  /** How long ago it was posted (hours); within a day it reads as new. */
+  postedHoursAgo: number
+}
+const GAMES: Game[] = [
+  // The first three keep the names earlier specs look for.
+  {
+    host: 'rival',
     pitchType: 'seven_a_side',
+    day: [3, 18],
     venueName: 'Thao Dien sports park',
     venueAddress: 'Thao Dien, Ho Chi Minh City',
     fee: 900_000,
     deposit: 200_000,
     levels: [1, 3],
+    amenities: ['parking', 'bibs'],
+    postedHoursAgo: 50,
   },
   {
-    days: 9,
-    hour: 20,
+    host: 'rival',
     pitchType: 'five_a_side',
+    day: [9, 20],
     venueName: 'Pitch Forty-Two',
     venueAddress: 'Ba Dinh, Hanoi',
     venueId: venue.venueId!,
@@ -456,35 +569,348 @@ const openGames = [
     fee: 400_000,
     deposit: 0,
     levels: [1, 3],
+    postedHoursAgo: 30,
   },
   {
-    days: 12,
-    hour: 7,
+    host: 'rival',
     pitchType: 'eleven_a_side',
+    day: [12, 7],
     venueName: 'Riverside field',
-    fee: undefined,
     deposit: 0,
     levels: [1, 5],
+    postedHoursAgo: 120,
   },
-] as const
-for (const g of openGames) {
-  const start = kickoff(g.days, g.hour)
-  const post = await createMatchPost(db, rivalCtx, {
-    venueName: g.venueName,
-    venueAddress: 'venueAddress' in g ? g.venueAddress : undefined,
-    venueId: 'venueId' in g ? g.venueId : undefined,
-    venueLocation: 'venueLocation' in g ? g.venueLocation : undefined,
-    startsAt: start.toISOString(),
-    endsAt: new Date(start.getTime() + 1.5 * H).toISOString(),
+  // Ho Chi Minh City
+  {
+    host: 'govap',
+    sport: 'futsal',
+    pitchType: 'futsal',
+    inHours: 6.5,
+    venueName: 'Go Vap indoor court',
+    venueAddress: 'Go Vap, Ho Chi Minh City',
+    venueLocation: near(HCMC, 0.06, -0.02),
+    fee: 500_000,
+    deposit: 100_000,
+    levels: [2, 3],
+    genderMix: 'men',
+    amenities: ['roof', 'water'],
+    postedHoursAgo: 5,
+  },
+  {
+    host: 'spikers',
+    sport: 'volleyball',
+    day: [1, 20],
+    venueName: 'District 3 sports hall',
+    venueAddress: 'Vo Van Tan, District 3',
+    venueLocation: near(HCMC, 0.0, -0.01),
+    fee: 300_000,
+    split: 'host_pays',
+    deposit: 0,
+    levels: [1, 2],
+    genderMix: 'women',
+    amenities: ['roof'],
+    postedHoursAgo: 8,
+  },
+  {
+    host: 'hoops',
+    sport: 'basketball',
+    day: [1, 18],
+    venueName: 'Phu Tho sports hall',
+    venueId: park.venueId!,
+    venueLocation: { lat: 10.765, lng: 106.659 },
+    fee: 600_000,
+    deposit: 200_000,
+    levels: [3, 4],
+    genderMix: 'mixed',
+    amenities: ['roof', 'parking', 'shower'],
+    postedHoursAgo: 70,
+  },
+  {
+    host: 'shuttlers',
+    sport: 'badminton',
+    day: [1, 19],
+    venueName: 'Phu Nhuan badminton hall',
+    venueAddress: 'Phan Xich Long, Phu Nhuan',
+    venueLocation: near(HCMC, 0.02, -0.01),
+    fee: 240_000,
+    deposit: 0,
+    levels: [2, 4],
+    genderMix: 'mixed',
+    amenities: ['roof', 'water'],
+    postedHoursAgo: 20,
+  },
+  {
+    host: 'pickle',
+    sport: 'pickleball',
+    day: [2, 7],
+    venueName: 'Thao Dien pickleball courts',
+    venueAddress: 'Thao Dien, Thu Duc',
+    venueLocation: near(HCMC, 0.027, 0.033),
+    fee: 320_000,
+    deposit: 0,
+    levels: [1, 2],
+    amenities: ['parking'],
+    postedHoursAgo: 2,
+  },
+  {
+    host: 'rival',
+    pitchType: 'five_a_side',
+    day: [2, 19],
+    venueName: 'Ky Hoa pitch',
+    venueAddress: 'District 10, Ho Chi Minh City',
+    venueLocation: near(HCMC, -0.006, -0.03),
+    fee: 450_000,
+    deposit: 100_000,
+    levels: [4, 5],
+    genderMix: 'men',
+    amenities: ['bibs', 'water'],
+    postedHoursAgo: 40,
+  },
+  {
+    host: 'sgtennis',
+    sport: 'tennis',
+    day: [4, 6],
+    venueName: 'Lan Anh tennis courts',
+    venueAddress: 'District 10, Ho Chi Minh City',
+    venueLocation: near(HCMC, 0.0, -0.03),
+    fee: 400_000,
+    split: 'guest_pays',
+    deposit: 0,
+    levels: [3, 5],
+    postedHoursAgo: 96,
+  },
+  {
+    host: 'govap',
+    sport: 'futsal',
+    pitchType: 'futsal',
+    day: [5, 20],
+    venueName: 'Phu Tho sports hall',
+    venueId: park.venueId!,
+    venueLocation: { lat: 10.765, lng: 106.659 },
+    fee: 550_000,
+    deposit: 150_000,
+    levels: [5, 5],
+    amenities: ['roof', 'shower'],
+    postedHoursAgo: 26,
+  },
+  {
+    host: 'hoops',
+    sport: 'basketball',
+    day: [6, 17],
+    venueName: 'Binh Thanh outdoor court',
+    venueLocation: near(HCMC, 0.03, 0.01),
+    deposit: 0,
+    levels: [1, 5],
+    postedHoursAgo: 150,
+  },
+  {
+    host: 'rival',
+    pitchType: 'seven_a_side',
+    day: [7, 19],
+    venueName: 'Tan Binh stadium pitch',
+    venueAddress: 'Tan Binh, Ho Chi Minh City',
+    venueLocation: near(HCMC, 0.03, -0.04),
+    fee: 1_000_000,
+    deposit: 300_000,
+    levels: [2, 4],
+    amenities: ['parking', 'shower', 'bibs'],
+    postedHoursAgo: 12,
+  },
+  {
+    host: 'spikers',
+    sport: 'volleyball',
+    day: [8, 18],
+    venueName: 'District 3 sports hall',
+    venueAddress: 'Vo Van Tan, District 3',
+    venueLocation: near(HCMC, 0.0, -0.01),
+    fee: 300_000,
+    deposit: 0,
+    levels: [3, 4],
+    genderMix: 'mixed',
+    amenities: ['roof'],
+    postedHoursAgo: 60,
+  },
+  {
+    host: 'shuttlers',
+    sport: 'badminton',
+    day: [10, 6],
+    venueName: 'Phu Nhuan badminton hall',
+    venueAddress: 'Phan Xich Long, Phu Nhuan',
+    venueLocation: near(HCMC, 0.02, -0.01),
+    fee: 200_000,
+    deposit: 50_000,
+    levels: [4, 5],
+    genderMix: 'men',
+    postedHoursAgo: 48,
+  },
+  // Hanoi
+  {
+    host: 'caugiay',
+    sport: 'futsal',
+    pitchType: 'futsal',
+    inHours: 5,
+    venueName: 'Cau Giay indoor hall',
+    venueAddress: 'Cau Giay, Hanoi',
+    venueLocation: near(HANOI, 0.008, -0.034),
+    fee: 450_000,
+    deposit: 0,
+    levels: [1, 3],
+    genderMix: 'mixed',
+    amenities: ['roof', 'water'],
+    postedHoursAgo: 3,
+  },
+  {
+    host: 'badinh',
+    pitchType: 'eleven_a_side',
+    day: [1, 16],
+    venueName: 'Pitch Forty-Two',
+    venueAddress: 'Ba Dinh, Hanoi',
+    venueId: venue.venueId!,
+    venueLocation: { lat: 21.03, lng: 105.85 },
+    fee: 2_000_000,
+    deposit: 500_000,
+    levels: [3, 5],
+    genderMix: 'men',
+    amenities: ['shower', 'parking', 'bibs'],
+    postedHoursAgo: 80,
+  },
+  {
+    host: 'longbien',
+    sport: 'basketball',
+    day: [2, 18],
+    venueName: 'Long Bien court',
+    venueAddress: 'Long Bien, Hanoi',
+    venueLocation: near(HANOI, 0.012, 0.056),
+    fee: 400_000,
+    deposit: 0,
+    levels: [2, 3],
+    postedHoursAgo: 22,
+  },
+  {
+    host: 'tayho',
+    sport: 'tennis',
+    day: [3, 7],
+    venueName: 'West Lake tennis club',
+    venueAddress: 'Tay Ho, Hanoi',
+    venueLocation: near(HANOI, 0.04, 0.0),
+    fee: 500_000,
+    deposit: 100_000,
+    levels: [2, 4],
+    amenities: ['parking', 'shower'],
+    postedHoursAgo: 100,
+  },
+  {
+    host: 'dongda',
+    sport: 'table_tennis',
+    day: [3, 19],
+    venueName: 'Dong Da table tennis club',
+    venueAddress: 'Dong Da, Hanoi',
+    venueLocation: near(HANOI, -0.01, -0.01),
+    fee: 120_000,
+    deposit: 0,
+    levels: [1, 4],
+    genderMix: 'mixed',
+    amenities: ['roof', 'water'],
+    postedHoursAgo: 6,
+  },
+  {
+    host: 'badinh',
+    pitchType: 'seven_a_side',
+    day: [4, 19],
+    venueName: 'Hang Day stadium annex',
+    venueAddress: 'Hang Day, Dong Da',
+    venueLocation: near(HANOI, -0.001, -0.012),
+    fee: 800_000,
+    deposit: 200_000,
+    levels: [4, 5],
+    genderMix: 'men',
+    postedHoursAgo: 28,
+  },
+  {
+    host: 'caugiay',
+    sport: 'futsal',
+    pitchType: 'futsal',
+    day: [6, 20],
+    venueName: 'Cau Giay indoor hall',
+    venueAddress: 'Cau Giay, Hanoi',
+    venueLocation: near(HANOI, 0.008, -0.034),
+    fee: 450_000,
+    deposit: 0,
+    levels: [2, 3],
+    amenities: ['roof'],
+    postedHoursAgo: 72,
+  },
+  {
+    host: 'dongda',
+    sport: 'table_tennis',
+    day: [8, 19],
+    venueName: 'Dong Da table tennis club',
+    venueLocation: near(HANOI, -0.01, -0.01),
+    deposit: 0,
+    levels: [1, 5],
+    postedHoursAgo: 200,
+  },
+  {
+    host: 'longbien',
+    sport: 'basketball',
+    day: [11, 17],
+    venueName: 'Long Bien court',
+    venueAddress: 'Long Bien, Hanoi',
+    venueLocation: near(HANOI, 0.012, 0.056),
+    fee: 400_000,
+    deposit: 100_000,
+    levels: [4, 5],
+    genderMix: 'women',
+    postedHoursAgo: 15,
+  },
+  {
+    host: 'badinh',
+    pitchType: 'five_a_side',
+    day: [13, 18],
+    venueName: 'Thanh Xuan pitch',
+    venueAddress: 'Thanh Xuan, Hanoi',
+    venueLocation: near(HANOI, -0.03, -0.02),
+    fee: 350_000,
+    deposit: 0,
+    levels: [1, 2],
+    amenities: ['water'],
+    postedHoursAgo: 4,
+  },
+]
+const client = (db as unknown as { $client: PgliteClient }).$client
+type PgliteClient = { query(q: string, params: unknown[]): Promise<unknown> }
+for (const g of GAMES) {
+  // Kick-offs fall on the half hour, as real bookings do.
+  const HALF = 30 * 60_000
+  const start =
+    g.inHours !== undefined
+      ? new Date(Math.ceil(at(g.inHours).getTime() / HALF) * HALF)
+      : kickoff(g.day![0], g.day![1])
+  const host = hostCtx[g.host]!
+  const post = await createMatchPost(db, host, {
+    sport: g.sport ?? 'football',
     pitchType: g.pitchType,
+    venueName: g.venueName,
+    venueAddress: g.venueAddress,
+    venueId: g.venueId,
+    venueLocation: g.venueLocation,
+    startsAt: start.toISOString(),
+    endsAt: new Date(start.getTime() + (g.hours ?? 1.5) * H).toISOString(),
     levelMin: g.levels[0],
     levelMax: g.levels[1],
-    feeSplit: 'split_even',
+    feeSplit: g.split ?? 'split_even',
     pitchFee: g.fee,
     depositAmount: g.deposit,
+    genderMix: g.genderMix,
+    amenities: g.amenities ?? [],
     visibility: 'public',
   })
-  await openMatchPost(db, rivalCtx, post.id)
+  await openMatchPost(db, host, post.id)
+  // Posts are written "now"; the feed's "new" badge needs real ages, so date them back.
+  await client.query('update match_posts set created_at = $1 where id = $2', [
+    at(-g.postedHoursAgo),
+    post.id,
+  ])
 }
 
 // A badminton club the admin also plays for (a second sport family on My teams).
