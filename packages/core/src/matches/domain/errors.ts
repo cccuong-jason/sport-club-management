@@ -40,8 +40,6 @@ const BASE: Record<MatchProblemCode, DomainError['code']> = {
   sport_not_supported: 'validation_failed',
   format_not_supported: 'validation_failed',
   pitch_type_mismatch: 'validation_failed',
-  positions_not_supported: 'validation_failed',
-  format_not_acceptable: 'conflict',
   dispute_not_open: 'conflict',
   dispute_already_decided: 'conflict',
   result_under_review: 'conflict',

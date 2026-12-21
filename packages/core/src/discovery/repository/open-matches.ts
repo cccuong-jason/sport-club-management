@@ -1,6 +1,5 @@
 import {
   DISCOVERY_LIMITS,
-  type FieldPosition,
   type GameAmenity,
   type GameFormat,
   type GenderMix,
@@ -15,7 +14,7 @@ import { withClub, type Database, type Tx } from '../../db/client'
 import type { ClubContext } from '../../domain/context'
 import { REPUTATION, reliabilityRates } from '../../matches/domain/reputation'
 import { MATCH_RULES } from '../../matches/domain/rules'
-import { slotState } from '../../matches/domain/slots'
+import { postState } from '../../matches/domain/post-state'
 import { acceptBy, feeShares } from '../../matches/domain/state-machine'
 import { rowsOf } from '../../venue-truth/repository/tx'
 import { DEFAULT_DISCOVERY_CONFIG, type DiscoveryConfig } from '../domain/config'
@@ -131,12 +130,7 @@ type PostRow = ReputationRow & {
   pitch_type: MatchPitchType | null
   level_min: number
   level_max: number
-  capacity: number | null
-  slots_filled: number
-  waitlist: boolean
-  needed_positions: FieldPosition[] | string
   gender_mix: GenderMix | null
-  price_per_person: number | string | null
   amenities: GameAmenity[] | string
   created_at: Date | string
   fee_split: OpenMatchItem['post']['feeSplit']
@@ -258,8 +252,7 @@ export async function searchOpenMatches(
       await tx.execute(sql`
         select m.id, ${dist} as dist, m.share_token, m.status, m.club_id, m.host_club_name, m.venue_id,
           m.venue_name, m.venue_address, m.venue_lat, m.venue_lng, m.starts_at, m.ends_at, m.pitch_type,
-          m.sport, m.format, m.capacity, m.slots_filled, m.waitlist, m.needed_positions, m.gender_mix,
-          m.price_per_person, m.amenities, m.created_at,
+          m.sport, m.format, m.gender_mix, m.amenities, m.created_at,
           m.level_min, m.level_max, m.fee_split, m.pitch_fee, m.host_fee_share, m.guest_fee_share,
           m.deposit_amount,
           m.late_cancel_hours, m.visibility, m.note, ${startKey} as k_start, ${REP_COLUMNS}
@@ -310,8 +303,6 @@ function toItem(
       ? { lat: toNum(r.venue_lat), lng: toNum(r.venue_lng) }
       : null
   const rel = reliabilityOf(r)
-  const capacity = r.capacity === null ? null : toNum(r.capacity)
-  const slotsFilled = toNum(r.slots_filled)
   return {
     post: {
       id: r.id,
@@ -327,19 +318,8 @@ function toItem(
       pitchType: r.pitch_type,
       levelMin: toNum(r.level_min),
       levelMax: toNum(r.level_max),
-      capacity,
-      slotsFilled,
-      waitlist: r.waitlist,
-      slotState: slotState({
-        status: r.status,
-        format: r.format,
-        capacity,
-        slotsFilled,
-        waitlist: r.waitlist,
-      }),
-      neededPositions: pgArray<FieldPosition>(r.needed_positions),
+      postState: postState(r.status),
       genderMix: r.gender_mix,
-      pricePerPerson: r.price_per_person === null ? null : toNum(r.price_per_person),
       amenities: pgArray<GameAmenity>(r.amenities),
       postedAt: toDate(r.created_at)!.toISOString(),
       feeSplit: r.fee_split,

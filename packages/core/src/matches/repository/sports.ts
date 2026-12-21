@@ -21,7 +21,6 @@ export async function listSports(db: Database): Promise<SportInfo[]> {
         id: r.id,
         formats: r.formats,
         pitchTypes: r.pitchTypes,
-        positions: r.positions,
       }),
     )
   })

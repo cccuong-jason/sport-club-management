@@ -42,11 +42,11 @@ const clubProblems = {
 const ruleProblems = {
   ...clubProblems,
   400: problem(
-    'Validation failed (`validation_failed`), or the sport row refuses the post (`sport_not_supported`, `format_not_supported`, `pitch_type_mismatch`, `positions_not_supported`; ADR 0052)',
+    'Validation failed (`validation_failed`), or the sport row refuses the post (`sport_not_supported`, `format_not_supported`, `pitch_type_mismatch`; ADR 0052)',
   ),
   403: problem('Forbidden (`forbidden`, `not_a_participant`, `not_host`, `not_deposit_payee`)'),
   409: problem(
-    'The match is not in a state that allows this (`match_not_open`, `accept_window_closed`, `deposit_deadline_passed`, `format_not_acceptable`, ...)',
+    'The match is not in a state that allows this (`match_not_open`, `accept_window_closed`, `deposit_deadline_passed`, ...)',
   ),
 }
 

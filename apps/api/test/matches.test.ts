@@ -523,43 +523,32 @@ describe('the match flow over HTTP', () => {
 })
 
 describe('sports and formats (ADR 0052)', () => {
-  test('an open session carries its places; a club cannot accept it', async () => {
+  test('a volleyball team match posts without a pitch size; unknown sports are refused', async () => {
     clock = T0
     const startsAt = new Date(T0.getTime() + 200 * H)
     const created = await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, {
-      venueName: 'Court 3',
+      venueName: 'Hall 3',
       startsAt: startsAt.toISOString(),
       endsAt: new Date(startsAt.getTime() + 2 * H).toISOString(),
-      sport: 'badminton',
-      format: 'open_session',
+      sport: 'volleyball',
       levelMin: 1,
       levelMax: 2,
-      capacity: 10,
-      slotsFilled: 7,
-      pricePerPerson: 80_000,
-      feeSplit: 'host_pays',
+      genderMix: 'mixed',
+      amenities: ['roof'],
+      feeSplit: 'split_even',
+      pitchFee: 400_000,
       depositAmount: 0,
       visibility: 'public',
     })
     expect(created.status).toBe(201)
-    const draft = MatchView.parse(await created.json())
-    expect(draft).toMatchObject({
-      sport: 'badminton',
-      format: 'open_session',
+    expect(MatchView.parse(await created.json())).toMatchObject({
+      sport: 'volleyball',
+      format: 'team_match',
       pitchType: null,
-      capacity: 10,
-      slotsFilled: 7,
-      slotState: 'open',
-      pricePerPerson: 80_000,
+      postState: 'open',
+      genderMix: 'mixed',
+      amenities: ['roof'],
     })
-    await call('POST', `/v1/clubs/${host.id}/matches/${draft.id}/open`, host.admin)
-    await problem(
-      await call('POST', `/v1/clubs/${guest.id}/match-acceptances`, guest.admin, {
-        shareToken: draft.shareToken,
-      }),
-      409,
-      'format_not_acceptable',
-    )
     await problem(
       await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, {
         ...postBody,
@@ -567,6 +556,14 @@ describe('sports and formats (ADR 0052)', () => {
       }),
       400,
       'sport_not_supported',
+    )
+    await problem(
+      await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, {
+        ...postBody,
+        format: 'open_session',
+      }),
+      400,
+      'validation_failed',
     )
   })
 })

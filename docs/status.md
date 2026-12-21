@@ -207,13 +207,15 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 - **Sports and game formats on match posts** (`cccuong-jason/match-post-formats`, ADR 0052,
   migrations 0054-0055). Core, contract and API only; the web match card builds on it (ADR 0051).
-  - `sports` table (eight seeded sports with their formats, pitch sizes and positions flag);
-    `match_posts` gains `sport`, `format` (team match, singles, doubles, open session, fill-in),
-    `capacity`, `slots_filled`, `waitlist`, `needed_positions`, `gender_mix`, `price_per_person`
-    and `amenities`; `pitch_type` is nullable. Existing posts are football team matches.
-  - Derived `slotState` (open, almost full, full, waitlist, locked, cancelled); feed filters by
-    sport and format; only a team match can be accepted by a club.
-  - Not yet: a single player taking a place (the counter is the host's), sport on clubs as rows.
+  - `sports` table (eight seeded sports with their formats and pitch sizes); `match_posts` gains
+    `sport`, `format` (`team_match` only: a post stays club against club), `gender_mix` and
+    `amenities`; `pitch_type` is nullable. Existing posts are football team matches.
+  - Derived `postState` (open, locked, cancelled) and `postedAt` on the public post; the feed
+    filters by sport and format.
+  - Proposed, not built: games individual players join (fixed sides, open sessions, fill-ins)
+    as a separate `games` domain with places, waitlist, per-person payment and notifications
+    (ADR 0053, the owner said yes to the model; the draft waits for approval).
+  - Planned next for the web: map-first Games (ADR 0054, proposed).
 
 - **Backend debt: result disputes, phone verification, API sign-up** (`feat/backend-debt-disputes-otp-signup`,
   ADR 0041, migrations 0043-0044). Core, API, and the web formatter and service worker only.
@@ -598,11 +600,18 @@ These are outside the code and need the owner's accounts or authority:
 
 ## Next
 
-1. Owner actions above (self-host setup, Clerk, Overpass endpoint).
-2. Point an uptime monitor at `https://api.<site>/health/jobs` once the self-hosted stack runs.
-3. Venue and area pages in the web app on the ADR 0043 payloads.
-4. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
-5. App shell weight (see debt).
+1. Match-card gallery and team-match cards on Games and Home (ADR 0051, PR #51), on the sports
+   and formats of ADR 0052.
+2. Map-first Games page (ADR 0054, proposed): MapLibre GL JS with OpenFreeMap tiles, split view
+   on desktop and a bottom sheet on mobile, pins per venue. Needs a bounding-box open-game
+   search and a per-venue pin aggregation in discovery; the player's position stays on the
+   client (rounded), with an area picker as the fallback.
+3. Games individual players join (ADR 0053, waiting for the owner's approval of the draft).
+4. Owner actions above (self-host setup, Clerk, Overpass endpoint).
+5. Point an uptime monitor at `https://api.<site>/health/jobs` once the self-hosted stack runs.
+6. Venue and area pages in the web app on the ADR 0043 payloads.
+7. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
+8. App shell weight (see debt).
 
 ## Known debt (tracked, shrinking)
 

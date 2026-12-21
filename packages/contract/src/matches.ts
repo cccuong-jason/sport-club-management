@@ -51,24 +51,16 @@ export const SportId = z.string().regex(/^[a-z][a-z0-9_]{1,31}$/, 'Expected a sp
 export type SportId = z.infer<typeof SportId>
 
 /**
- * How a game is played and who the post is looking for (ADR 0052).
- * - team_match: one team waits for another team (the only format a club can accept).
- * - singles / doubles: fixed sides of 1 or 2 players.
- * - open_session: a group of players without sides, usually rotating, paid per person.
- * - fill_in: a team needs extra players for its own game.
+ * The shape of a game (ADR 0052). A match post is club against club (ADR 0021): a host club and
+ * one guest club, two sides. That is `team_match`, the only format today. Games individual
+ * players join (fixed singles or doubles, open sessions, fill-ins) need their own participation
+ * model, proposed in ADR 0053 and not built yet; they will be new values here.
  */
-export const GAME_FORMATS = ['team_match', 'singles', 'doubles', 'open_session', 'fill_in'] as const
+export const GAME_FORMATS = ['team_match'] as const
 export const GameFormat = z.enum(GAME_FORMATS)
 export type GameFormat = z.infer<typeof GameFormat>
 
-/** Players a fixed-sides format always has. */
-export const FIXED_SIDES_CAPACITY = { singles: 2, doubles: 4 } as const
-
-/** Field positions a fill-in post may ask for (football and futsal). */
-export const FIELD_POSITIONS = ['gk', 'df', 'mf', 'fw'] as const
-export const FieldPosition = z.enum(FIELD_POSITIONS)
-export type FieldPosition = z.infer<typeof FieldPosition>
-
+/** Who the teams are (declared by the host). */
 export const GENDER_MIXES = ['men', 'women', 'mixed'] as const
 export const GenderMix = z.enum(GENDER_MIXES)
 export type GenderMix = z.infer<typeof GenderMix>
@@ -79,12 +71,12 @@ export const GameAmenity = z.enum(GAME_AMENITIES)
 export type GameAmenity = z.infer<typeof GameAmenity>
 
 /**
- * Where a post's places stand, derived from status and counts (never stored):
- * open, almost_full (few places left), full, waitlist (full, the host keeps a waitlist),
- * locked (the opponent or roster is settled), cancelled.
+ * Where a post stands for someone looking for a game, derived from its status (never stored):
+ * open (waiting for an opponent), locked (an opponent took it) or cancelled (cancelled,
+ * expired or voided).
  */
-export const SlotState = z.enum(['open', 'almost_full', 'full', 'waitlist', 'locked', 'cancelled'])
-export type SlotState = z.infer<typeof SlotState>
+export const PostState = z.enum(['open', 'locked', 'cancelled'])
+export type PostState = z.infer<typeof PostState>
 
 /** A sport as the `sports` table lists it. */
 export const SportInfo = z.object({
@@ -92,8 +84,6 @@ export const SportInfo = z.object({
   formats: z.array(GameFormat),
   /** Pitch sizes a post of this sport must name; empty when the sport has none. */
   pitchTypes: z.array(MatchPitchType),
-  /** Whether a fill-in post may name the field positions it misses. */
-  positions: z.boolean(),
 })
 export type SportInfo = z.infer<typeof SportInfo>
 
@@ -172,8 +162,6 @@ export const MatchProblemCode = z.enum([
   'sport_not_supported',
   'format_not_supported',
   'pitch_type_mismatch',
-  'positions_not_supported',
-  'format_not_acceptable',
 ])
 export type MatchProblemCode = z.infer<typeof MatchProblemCode>
 
@@ -184,59 +172,6 @@ const Latitude = z.number().min(-90).max(90)
 const Longitude = z.number().min(-180).max(180)
 export const GeoPoint = z.object({ lat: Latitude, lng: Longitude })
 export type GeoPoint = z.infer<typeof GeoPoint>
-
-type FormatFields = {
-  format: GameFormat
-  capacity?: number | null
-  slotsFilled: number
-  waitlist: boolean
-  neededPositions: readonly FieldPosition[]
-  pricePerPerson?: number | null
-  feeSplit: FeeSplitRule
-  depositAmount: number
-}
-
-/**
- * Format rules that do not depend on the sport (ADR 0052). A team match has no places to
- * count and no per-person price; the other formats count places, are paid per person to
- * the host (feeSplit host_pays) and carry no club deposit, since no club accepts them.
- */
-export function formatIssues(v: FormatFields): { message: string; path: string[] }[] {
-  const out: { message: string; path: string[] }[] = []
-  if (v.format === 'team_match') {
-    if (v.capacity != null)
-      out.push({ message: 'A team match has no capacity', path: ['capacity'] })
-    if (v.slotsFilled !== 0 || v.waitlist)
-      out.push({ message: 'A team match counts no places', path: ['slotsFilled'] })
-    if (v.pricePerPerson != null)
-      out.push({ message: 'A team match has no per-person price', path: ['pricePerPerson'] })
-  } else {
-    const fixed =
-      v.format === 'singles' || v.format === 'doubles' ? FIXED_SIDES_CAPACITY[v.format] : null
-    if (v.capacity == null)
-      out.push({ message: 'capacity is required for this format', path: ['capacity'] })
-    else if (fixed !== null && v.capacity !== fixed)
-      out.push({ message: `capacity must be ${fixed} for ${v.format}`, path: ['capacity'] })
-    else if (v.slotsFilled > v.capacity)
-      out.push({ message: 'slotsFilled exceeds capacity', path: ['slotsFilled'] })
-    if (v.depositAmount !== 0)
-      out.push({ message: 'Only a team match takes a deposit', path: ['depositAmount'] })
-    if (v.feeSplit !== 'host_pays')
-      out.push({
-        message: 'Players pay the host per person: feeSplit host_pays',
-        path: ['feeSplit'],
-      })
-  }
-  if (v.format !== 'fill_in' && v.neededPositions.length > 0)
-    out.push({ message: 'Only a fill-in post names positions', path: ['neededPositions'] })
-  if (
-    v.format === 'fill_in' &&
-    v.capacity != null &&
-    v.neededPositions.length > v.capacity - Math.min(v.slotsFilled, v.capacity)
-  )
-    out.push({ message: 'More positions than open places', path: ['neededPositions'] })
-  return out
-}
 
 export const MatchPostInput = z
   .object({
@@ -255,20 +190,10 @@ export const MatchPostInput = z
     pitchType: MatchPitchType.nullish(),
     levelMin: LevelBand,
     levelMax: LevelBand,
-    /** Players wanted in total; null for team_match, 2 singles, 4 doubles. */
-    capacity: z.number().int().min(1).max(40).nullish(),
-    /** Places already taken (the host's own players included). */
-    slotsFilled: z.number().int().min(0).max(40).default(0),
-    /** When full, the host keeps a waitlist. */
-    waitlist: z.boolean().default(false),
-    /** fill_in only: the positions still missing (repeats allowed: two forwards). */
-    neededPositions: z.array(FieldPosition).max(11).default([]),
     genderMix: GenderMix.nullish(),
-    /** What one player pays the host; formats other than team_match only. */
-    pricePerPerson: PositiveMoneyVnd.nullish(),
     amenities: z
       .array(GameAmenity)
-      .max(GameAmenity.options.length)
+      .max(GAME_AMENITIES.length)
       .default([])
       .refine((a) => new Set(a).size === a.length, 'Amenities must be unique'),
     feeSplit: FeeSplitRule,
@@ -311,9 +236,6 @@ export const MatchPostInput = z
       (v.pitchFee != null && v.customFeeShares.host + v.customFeeShares.guest === v.pitchFee),
     { message: 'customFeeShares must add up to pitchFee', path: ['customFeeShares'] },
   )
-  .superRefine((v, ctx) => {
-    for (const issue of formatIssues(v)) ctx.addIssue({ code: 'custom', ...issue })
-  })
 export type MatchPostInput = z.input<typeof MatchPostInput>
 
 export const AcceptMatchInput = z.object({ shareToken: z.string().min(16).max(64) })
@@ -386,14 +308,8 @@ export const MatchPostPublic = z.object({
   pitchType: MatchPitchType.nullable(),
   levelMin: LevelBand,
   levelMax: LevelBand,
-  /** Places: null capacity for a team match (it waits for one team, not for players). */
-  capacity: z.number().int().nullable(),
-  slotsFilled: z.number().int().nonnegative(),
-  waitlist: z.boolean(),
-  slotState: SlotState,
-  neededPositions: z.array(FieldPosition),
+  postState: PostState,
   genderMix: GenderMix.nullable(),
-  pricePerPerson: MoneyVnd.nullable(),
   amenities: z.array(GameAmenity),
   /** When the host created the post. */
   postedAt: TimestampOut,

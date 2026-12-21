@@ -1,5 +1,5 @@
 {
-  "id": "4db2d1e6-a760-426f-a74f-58e86cd4a1fd",
+  "id": "377fb87e-732f-412a-a923-05227127a2e1",
   "prevId": "02b3f324-e1da-4dca-a53e-d7e39ae2dca8",
   "version": "7",
   "dialect": "postgresql",
@@ -4298,42 +4298,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "capacity": {
-          "name": "capacity",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "slots_filled": {
-          "name": "slots_filled",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "waitlist": {
-          "name": "waitlist",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "needed_positions": {
-          "name": "needed_positions",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
         "gender_mix": {
           "name": "gender_mix",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "price_per_person": {
-          "name": "price_per_person",
-          "type": "bigint",
           "primaryKey": false,
           "notNull": false
         },
@@ -4737,27 +4704,7 @@
         },
         "match_posts_format_ck": {
           "name": "match_posts_format_ck",
-          "value": "format in ('team_match', 'singles', 'doubles', 'open_session', 'fill_in')"
-        },
-        "match_posts_capacity_ck": {
-          "name": "match_posts_capacity_ck",
-          "value": "case \"match_posts\".\"format\"\n        when 'team_match' then \"match_posts\".\"capacity\" is null and \"match_posts\".\"slots_filled\" = 0 and not \"match_posts\".\"waitlist\"\n          and \"match_posts\".\"price_per_person\" is null\n        when 'singles' then coalesce(\"match_posts\".\"capacity\" = 2, false)\n        when 'doubles' then coalesce(\"match_posts\".\"capacity\" = 4, false)\n        else coalesce(\"match_posts\".\"capacity\" between 1 and 40, false) end"
-        },
-        "match_posts_slots_ck": {
-          "name": "match_posts_slots_ck",
-          "value": "\"match_posts\".\"slots_filled\" >= 0 and \"match_posts\".\"slots_filled\" <= coalesce(\"match_posts\".\"capacity\", 0)"
-        },
-        "match_posts_per_person_ck": {
-          "name": "match_posts_per_person_ck",
-          "value": "\"match_posts\".\"format\" = 'team_match' or (\"match_posts\".\"deposit_amount\" = 0 and \"match_posts\".\"fee_split\" = 'host_pays')"
-        },
-        "match_posts_price_per_person_ck": {
-          "name": "match_posts_price_per_person_ck",
-          "value": "\"match_posts\".\"price_per_person\" is null or \"match_posts\".\"price_per_person\" > 0"
-        },
-        "match_posts_positions_ck": {
-          "name": "match_posts_positions_ck",
-          "value": "needed_positions <@ array['gk', 'df', 'mf', 'fw']::text[] and (format = 'fill_in' or cardinality(needed_positions) = 0)"
+          "value": "format in ('team_match')"
         },
         "match_posts_gender_mix_ck": {
           "name": "match_posts_gender_mix_ck",
@@ -5068,13 +5015,6 @@
           "notNull": true,
           "default": "'{}'::text[]"
         },
-        "positions": {
-          "name": "positions",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "active": {
           "name": "active",
           "type": "boolean",
@@ -5095,7 +5035,7 @@
         },
         "sports_formats_ck": {
           "name": "sports_formats_ck",
-          "value": "cardinality(formats) > 0 and formats <@ array['team_match', 'singles', 'doubles', 'open_session', 'fill_in']::text[]"
+          "value": "cardinality(formats) > 0 and formats <@ array['team_match']::text[]"
         },
         "sports_pitch_types_ck": {
           "name": "sports_pitch_types_ck",

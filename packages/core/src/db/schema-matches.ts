@@ -16,7 +16,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { FIELD_POSITIONS, GAME_AMENITIES, GAME_FORMATS, GENDER_MIXES } from '@scm/contract'
+import { GAME_AMENITIES, GAME_FORMATS, GENDER_MIXES } from '@scm/contract'
 import { clubs, users } from './schema'
 import { venues } from './venue-schema'
 
@@ -94,9 +94,8 @@ export const bankTxMatchStatusEnum = pgEnum('bank_tx_match_status', [
 
 /**
  * Sports a game post can be for (ADR 0052). Reference data, not code: a new sport is a row
- * (seeded by a migration) with the formats it allows, the pitch sizes a post must name
- * (empty when it has none) and whether a fill-in post may name missing field positions.
- * Global and read-only for the app.
+ * (seeded by a migration) with the formats it allows and the pitch sizes a post must name
+ * (empty when it has none). Global and read-only for the app.
  */
 export const sports = pgTable(
   'sports',
@@ -108,7 +107,6 @@ export const sports = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
-    positions: boolean('positions').notNull().default(false),
     active: boolean('active').notNull().default(true),
   },
   (t) => [
@@ -175,18 +173,9 @@ export const matchPosts = pgTable(
     pitchType: pitchTypeEnum('pitch_type'),
     levelMin: smallint('level_min').notNull(),
     levelMax: smallint('level_max').notNull(),
-    /** Players wanted in total; null for a team match. */
-    capacity: smallint('capacity'),
-    /** Places taken, the host's own players included. Set by the host. */
-    slotsFilled: smallint('slots_filled').notNull().default(0),
-    waitlist: boolean('waitlist').notNull().default(false),
-    neededPositions: text('needed_positions', { enum: FIELD_POSITIONS })
-      .array()
-      .notNull()
-      .default(sql`'{}'::text[]`),
+    /** Who the teams are, declared by the host. */
     genderMix: text('gender_mix', { enum: GENDER_MIXES }),
-    /** What one player pays the host (formats other than team_match). */
-    pricePerPerson: vnd('price_per_person'),
+    /** What the game comes with, declared by the host for this game (not venue facts). */
     amenities: text('amenities', { enum: GAME_AMENITIES })
       .array()
       .notNull()
@@ -256,35 +245,8 @@ export const matchPosts = pgTable(
       sql`${t.depositAmount} = 0 or (${t.payeeBankBin} is not null and ${t.payeeAccountNumber} is not null and ${t.payeeAccountName} is not null)`,
     ),
     check('match_posts_location_ck', sql`(${t.venueLat} is null) = (${t.venueLng} is null)`),
-    // Formats (ADR 0052). Branches use coalesce so a NULL never passes a check by accident.
+    // Sports and formats (ADR 0052). Only club-against-club team matches exist so far.
     check('match_posts_format_ck', sql.raw(`format in (${list(GAME_FORMATS)})`)),
-    check(
-      'match_posts_capacity_ck',
-      sql`case ${t.format}
-        when 'team_match' then ${t.capacity} is null and ${t.slotsFilled} = 0 and not ${t.waitlist}
-          and ${t.pricePerPerson} is null
-        when 'singles' then coalesce(${t.capacity} = 2, false)
-        when 'doubles' then coalesce(${t.capacity} = 4, false)
-        else coalesce(${t.capacity} between 1 and 40, false) end`,
-    ),
-    check(
-      'match_posts_slots_ck',
-      sql`${t.slotsFilled} >= 0 and ${t.slotsFilled} <= coalesce(${t.capacity}, 0)`,
-    ),
-    check(
-      'match_posts_per_person_ck',
-      sql`${t.format} = 'team_match' or (${t.depositAmount} = 0 and ${t.feeSplit} = 'host_pays')`,
-    ),
-    check(
-      'match_posts_price_per_person_ck',
-      sql`${t.pricePerPerson} is null or ${t.pricePerPerson} > 0`,
-    ),
-    check(
-      'match_posts_positions_ck',
-      sql.raw(
-        `needed_positions <@ array[${list(FIELD_POSITIONS)}]::text[] and (format = 'fill_in' or cardinality(needed_positions) = 0)`,
-      ),
-    ),
     check(
       'match_posts_gender_mix_ck',
       sql.raw(`gender_mix is null or gender_mix in (${list(GENDER_MIXES)})`),
