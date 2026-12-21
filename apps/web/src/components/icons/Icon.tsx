@@ -99,29 +99,6 @@ export function GlyphIcon({
   )
 }
 
-/** A glyph placed inside another SVG (a court), in that SVG's units. */
-export function GlyphShape({
-  name,
-  x,
-  y,
-  size,
-  outline = false,
-  className,
-}: {
-  name: Glyph
-  x: number
-  y: number
-  size: number
-  outline?: boolean
-  className?: string
-}) {
-  return (
-    <svg x={x} y={y} width={size} height={size} viewBox="0 0 24 24" className={className}>
-      {outline ? <g {...OUTLINE}>{GLYPHS[name]}</g> : GLYPHS[name]}
-    </svg>
-  )
-}
-
 const SPORT_ICON: Record<string, MaterialSymbol | Glyph> = {
   football: 'sports_soccer',
   futsal: 'futsalBall',

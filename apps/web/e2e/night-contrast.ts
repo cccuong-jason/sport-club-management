@@ -1,0 +1,174 @@
+import { expect, type Page } from '@playwright/test'
+
+/*
+ * Text contrast on the Floodlight night surface (DESIGN.md section 9). axe cannot judge text over
+ * gradients, beams and grain, so this measures what is drawn. For each match card it records
+ * every text box with its colour, hides the text, screenshots the card at CSS scale and reads the
+ * pixels behind each box. A box passes when 90% of the pixels behind it give WCAG AA against
+ * the text colour (4.5:1, or 3:1 for large text). Text shadows are hidden too: the measure does
+ * not lean on them. Fixed bars (the app's top bar and bottom nav) are hidden while it measures,
+ * so they never sit between a card and the camera.
+ *
+ * Gradient-filled text (the metal price) has no single colour; its darkest stop, --metal-lo, is
+ * held to the same bar on --night by the token comment in tokens.css.
+ */
+
+type Box = {
+  x: number
+  y: number
+  w: number
+  h: number
+  rgba: [number, number, number, number]
+  large: boolean
+  text: string
+}
+
+export type ContrastFailure = { text: string; ratio: number; needed: number }
+
+const MARK = 'data-contrast-card'
+
+export async function nightTextContrast(
+  page: Page,
+  scope = '.fl-card',
+): Promise<ContrastFailure[]> {
+  const count = await page.evaluate(
+    ({ scope, mark }) => {
+      // Fixed and sticky bars could cover a card in a screenshot: hide them while measuring.
+      for (const el of document.querySelectorAll<HTMLElement>('body *')) {
+        const pos = getComputedStyle(el).position
+        if ((pos === 'fixed' || pos === 'sticky') && !el.closest(scope)) {
+          el.dataset.contrastHidden = el.style.visibility
+          el.style.visibility = 'hidden'
+        }
+      }
+      const cards = document.querySelectorAll(scope)
+      cards.forEach((c, i) => c.setAttribute(mark, String(i)))
+      return cards.length
+    },
+    { scope, mark: MARK },
+  )
+
+  const perCard: Box[][] = []
+  for (let i = 0; i < count; i++) {
+    const card = page.locator(`[${MARK}="${i}"]`)
+    if (!(await card.isVisible())) {
+      perCard.push([])
+      continue
+    }
+    perCard.push(
+      await card.evaluate((root) => {
+        const out: Box[] = []
+        const parse = (c: string): [number, number, number, number] | null => {
+          const m = c.match(/rgba?\(([^)]+)\)/)
+          if (!m) return null
+          const [r, g, b, a = '1'] = m[1]!.split(/[ ,/]+/).filter(Boolean)
+          return [Number(r), Number(g), Number(b), Number(a)]
+        }
+        const origin = root.getBoundingClientRect()
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const text = n.textContent?.trim()
+          const el = n.parentElement
+          if (!text || !el) continue
+          // Screen-reader-only text is clipped to a pixel: nothing to see.
+          if (el.closest('.sr-only')) continue
+          const style = getComputedStyle(el)
+          if (style.visibility === 'hidden') continue
+          const range = document.createRange()
+          range.selectNodeContents(n)
+          const r = range.getBoundingClientRect()
+          if (r.width < 2 || r.height < 2) continue
+          if (style.webkitTextFillColor && parse(style.webkitTextFillColor)?.[3] === 0) continue
+          const rgba = parse(style.color)
+          if (!rgba || rgba[3] === 0) continue
+          const size = parseFloat(style.fontSize)
+          const bold = Number(style.fontWeight) >= 700
+          out.push({
+            x: r.left - origin.left,
+            y: r.top - origin.top,
+            w: r.width,
+            h: r.height,
+            rgba,
+            large: size >= 24 || (bold && size >= 18.66),
+            text,
+          })
+        }
+        return out
+      }),
+    )
+  }
+
+  const hide = await page.addStyleTag({
+    content: `${scope} *, ${scope} *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; animation: none !important; transition: none !important; }`,
+  })
+  const failures: ContrastFailure[] = []
+  for (let i = 0; i < count; i++) {
+    const boxes = perCard[i]!
+    if (boxes.length === 0) continue
+    const card = page.locator(`[${MARK}="${i}"]`)
+    const png = await card.screenshot({ scale: 'css', animations: 'disabled' })
+    failures.push(
+      ...(await page.evaluate(
+        async ({ b64, boxes }) => {
+          const bitmap = await createImageBitmap(
+            await (await fetch(`data:image/png;base64,${b64}`)).blob(),
+          )
+          const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+          const ctx = canvas.getContext('2d')!
+          ctx.drawImage(bitmap, 0, 0)
+          const lin = (v: number) => {
+            const s = v / 255
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+          }
+          const lum = (r: number, g: number, b: number) =>
+            0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+          const out: { text: string; ratio: number; needed: number }[] = []
+          for (const box of boxes) {
+            const x = Math.max(0, Math.floor(box.x))
+            const y = Math.max(0, Math.floor(box.y))
+            const w = Math.min(bitmap.width - x, Math.ceil(box.w))
+            const h = Math.min(bitmap.height - y, Math.ceil(box.h))
+            // Text cut off by the card's edge is not drawn: nothing to measure.
+            if (w < 2 || h < 2) continue
+            const px = ctx.getImageData(x, y, w, h).data
+            const [fr, fg, fb, fa] = box.rgba
+            const ratios: number[] = []
+            for (let i = 0; i < px.length; i += 4) {
+              const [br, bg, bb] = [px[i]!, px[i + 1]!, px[i + 2]!]
+              // A translucent text colour is drawn over what is behind it.
+              const tl = lum(
+                fr * fa + br * (1 - fa),
+                fg * fa + bg * (1 - fa),
+                fb * fa + bb * (1 - fa),
+              )
+              const bl = lum(br, bg, bb)
+              ratios.push((Math.max(tl, bl) + 0.05) / (Math.min(tl, bl) + 0.05))
+            }
+            ratios.sort((a, b) => a - b)
+            const ratio = ratios[Math.floor(ratios.length * 0.1)] ?? 0
+            const needed = box.large ? 3 : 4.5
+            if (ratio < needed)
+              out.push({ text: box.text, ratio: Math.round(ratio * 100) / 100, needed })
+          }
+          return out
+        },
+        { b64: png.toString('base64'), boxes },
+      )),
+    )
+  }
+  await hide.evaluate((el) => el.parentNode?.removeChild(el))
+  await page.evaluate((mark) => {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-contrast-hidden]')) {
+      el.style.visibility = el.dataset.contrastHidden ?? ''
+      delete el.dataset.contrastHidden
+    }
+    for (const el of document.querySelectorAll(`[${mark}]`)) el.removeAttribute(mark)
+  }, MARK)
+  return failures
+}
+
+/** Every text box on the match cards meets AA against the pixels drawn behind it. */
+export async function expectNightTextContrast(page: Page) {
+  await page.evaluate(() => document.fonts.ready)
+  expect(await nightTextContrast(page)).toEqual([])
+}

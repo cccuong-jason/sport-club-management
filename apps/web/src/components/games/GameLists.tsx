@@ -7,6 +7,7 @@ import { DateBlock } from '@/components/layout/page'
 import { ClubLink } from '@/components/shell/ClubLink'
 import { formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
 import { kickoffCountdown } from '@/lib/kickoff'
+import { sportColours } from '@/lib/sport'
 import type { AgendaItem } from '@/lib/server/player'
 import { cn } from '@/lib/utils'
 
@@ -96,6 +97,21 @@ export async function AgendaList({
           item.kind === 'match' && item.postState === 'cancelled'
             ? null
             : kickoffCountdown(item.startsAt, now)
+        const status =
+          item.kind === 'event' ? (
+            item.rsvpOpen ? (
+              <Pill tone={item.myRsvp === 'yes' ? 'ok' : item.myRsvp ? 'none' : 'wait'}>
+                {t(`rsvp.${item.myRsvp ?? 'none'}`)}
+              </Pill>
+            ) : null
+          ) : (
+            <Badge
+              tone={(MATCH_TONE[item.postState] ?? MATCH_TONE.open!)[0]}
+              icon={(MATCH_TONE[item.postState] ?? MATCH_TONE.open!)[1]}
+            >
+              {t.has(statusKey(item.status)) ? t(statusKey(item.status)) : item.status}
+            </Badge>
+          )
         return (
           <li key={item.key}>
             <RowLink item={item} activeClubId={activeClubId}>
@@ -103,32 +119,27 @@ export async function AgendaList({
                 weekday={formatWeekday(item.startsAt, locale)}
                 dayMonth={formatDayMonth(item.startsAt, locale)}
               />
+              {/* The sport first: a tile in its colour, so a mixed agenda scans by sport. */}
+              <span
+                aria-hidden
+                className={cn(
+                  'grid size-10 shrink-0 place-items-center rounded-md text-family-foreground shadow-sm',
+                  sportColours(sportId).strip,
+                )}
+              >
+                <SportIcon sport={sportId} className="size-5" />
+              </span>
               <span className="min-w-0 flex-1">
-                <span className="flex min-w-0 items-center gap-1.5 font-semibold">
-                  <SportIcon sport={sportId} className="text-muted-foreground" />
-                  <span className="truncate">{title}</span>
-                </span>
-                <span className="mt-0.5 flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                <span className="line-clamp-2 break-words font-semibold leading-snug">{title}</span>
+                <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                   {countdown && <CountdownPill countdown={countdown} />}
-                  <span className="truncate">
+                  <span className="min-w-0 break-words">
                     {[time, kind, item.clubName, sport, where].filter(Boolean).join(' · ')}
                   </span>
+                  {status && <span className="sm:hidden">{status}</span>}
                 </span>
               </span>
-              {item.kind === 'event' ? (
-                item.rsvpOpen ? (
-                  <Pill tone={item.myRsvp === 'yes' ? 'ok' : item.myRsvp ? 'none' : 'wait'}>
-                    {t(`rsvp.${item.myRsvp ?? 'none'}`)}
-                  </Pill>
-                ) : null
-              ) : (
-                <Badge
-                  tone={(MATCH_TONE[item.postState] ?? MATCH_TONE.open!)[0]}
-                  icon={(MATCH_TONE[item.postState] ?? MATCH_TONE.open!)[1]}
-                >
-                  {t.has(statusKey(item.status)) ? t(statusKey(item.status)) : item.status}
-                </Badge>
-              )}
+              {status && <span className="shrink-0 max-sm:hidden">{status}</span>}
             </RowLink>
           </li>
         )

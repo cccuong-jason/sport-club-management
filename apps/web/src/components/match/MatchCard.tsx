@@ -1,13 +1,13 @@
+import type { CSSProperties, ReactNode } from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { GlyphIcon, GlyphShape, Icon, SportIcon, type Glyph } from '@/components/icons/Icon'
+import { GlyphIcon, Icon, SportIcon, type Glyph } from '@/components/icons/Icon'
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
-import { labelClass } from '@/components/layout/page'
 import { Link } from '@/i18n/routing'
 import { formatDayMonth, formatTime, formatVnd, formatWeekday } from '@/lib/format'
 import { kickoffCountdown, type Countdown } from '@/lib/kickoff'
-import { BAND_BG, monogram, sportColours } from '@/lib/sport'
+import { BAND_BG, monogram, sportVars } from '@/lib/sport'
 import { cn } from '@/lib/utils'
-import { Badge, type BadgeTone } from './Badge'
+import { NightBadge, type BadgeTone, type Sticker } from './Badge'
 import { COURT_SIZE, Court, courtKindOf, type CourtKind } from './Court'
 import {
   FIELD_POSITIONS,
@@ -22,56 +22,40 @@ import {
 } from './data'
 
 /*
- * The match card (ADR 0051): one shell, four variants chosen by what the player is looking for.
- * Every variant has the same footprint: a header strip (sport chip and kick-off urgency), a stage
- * of the same height (the variant's drawing), the facts (title, when, where, level, badges) and a
- * footer (price, fit, the one action that works today). A mixed list stays coherent.
+ * The match card (ADR 0051), in the Floodlight direction (DESIGN.md section 9): a night stadium
+ * card that keeps its surface in both themes. One shell, four variants chosen by what the player
+ * is looking for; every variant has the same fixed footprint (no layout shift, a mixed list stays
+ * coherent): a top row (sport, kick-off urgency), the stage (the variant), the venue row (venue,
+ * trust, at most three badges, the price). A per-player price tears off as a ticket stub.
  *
- * The stage is decorative (aria-hidden): every fact on it is also in the text below it.
+ * The stage drawings are decorative (aria-hidden); every fact on them is also text on the card.
  */
 
 type T = Awaited<ReturnType<typeof getTranslations<'Match'>>>
 
 const BANDS = [1, 2, 3, 4, 5] as const
 
-/** Five segments, the post's bands filled in their band colour. */
-function LevelScale({ min, max, label }: { min: number; max: number; label: string }) {
-  return (
-    <span className="inline-flex h-6 items-center gap-1.5 pr-1">
-      <span className="flex gap-0.5" aria-hidden>
-        {BANDS.map((b) => (
-          <span
-            key={b}
-            className={cn(
-              'h-2 w-3 rounded-full',
-              b >= min && b <= max ? BAND_BG[b] : 'bg-muted-foreground/25',
-            )}
-          />
-        ))}
-      </span>
-      <span className="text-xs font-semibold tabular-nums">{label}</span>
-    </span>
-  )
-}
+/**
+ * Badges shown before "+N": up to three. How many fit is the card's width, not the screen's
+ * (a card in Home's side column is narrower than one on Games), so CSS container queries pick
+ * one, two or three (`.fl-b*`, `.fl-more-*` in floodlight.css; a ticket stub takes its share).
+ */
+const MAX_BADGES = 3
 
-/** Kick-off urgency on the strip: coral within hours, lime today or tomorrow, plain later. */
-function TimeBadge({ countdown, label }: { countdown: Countdown; label: string }) {
-  const [tone, icon]: [BadgeTone, MaterialSymbol] =
-    countdown.key === 'hours'
-      ? ['hot', 'bolt']
-      : countdown.key === 'tonight'
-        ? ['fit', 'nightlight']
-        : countdown.key === 'days'
-          ? ['mute', 'schedule']
-          : ['fit', 'event']
-  return (
-    <Badge tone={tone} icon={icon} onBand>
-      {label}
-    </Badge>
-  )
-}
+/** Places left at or under this read as last places (a sticker). */
+const LAST_PLACES = 2
 
-type BadgeSpec = { key: string; tone: BadgeTone; icon: MaterialSymbol; label: string }
+// ---------------------------------------------------------------------------
+// Badges
+
+type BadgeSpec = {
+  key: string
+  tone: BadgeTone
+  /** None for "new": Material's glyph spells NEW in English. */
+  icon?: MaterialSymbol
+  label: string
+  sticker?: Sticker
+}
 
 const GENDER_ICON = { men: 'man', women: 'woman', mixed: 'wc' } as const
 const AMENITY_ICON = {
@@ -82,7 +66,10 @@ const AMENITY_ICON = {
   water: 'water_full',
 } as const
 
-/** Badges backed by data, in reading order: places, news, fit, people, cost, trust, amenities. */
+/**
+ * Badges backed by data, most important first: places and state, news, fit, people, cost, trust,
+ * amenities. The card shows the first few and folds the rest into "+N".
+ */
 function badgesFor(d: MatchCardData, variant: MatchCardVariant, now: Date, t: T): BadgeSpec[] {
   const out: BadgeSpec[] = []
   const left = placesLeft(d)
@@ -94,6 +81,7 @@ function badgesFor(d: MatchCardData, variant: MatchCardVariant, now: Date, t: T)
           tone: 'warn',
           icon: 'groups',
           label: t('badges.placesLeft', { count: left }),
+          sticker: left <= LAST_PLACES ? 'mint' : undefined,
         })
       break
     case 'almost_full':
@@ -102,6 +90,7 @@ function badgesFor(d: MatchCardData, variant: MatchCardVariant, now: Date, t: T)
         tone: 'gold',
         icon: 'hourglass_top',
         label: t('badges.almostFull', { count: left ?? 0 }),
+        sticker: 'mint',
       })
       break
     case 'full':
@@ -111,7 +100,7 @@ function badgesFor(d: MatchCardData, variant: MatchCardVariant, now: Date, t: T)
       out.push({ key: 'slots', tone: 'mute', icon: 'pending', label: t('badges.waitlist') })
       break
     case 'locked':
-      out.push({ key: 'slots', tone: 'mute', icon: 'lock', label: t('badges.locked') })
+      out.push({ key: 'slots', tone: 'ok', icon: 'lock', label: t('badges.locked') })
       break
     case 'cancelled':
       out.push({ key: 'slots', tone: 'bad', icon: 'cancel', label: t('badges.cancelled') })
@@ -119,7 +108,13 @@ function badgesFor(d: MatchCardData, variant: MatchCardVariant, now: Date, t: T)
   }
   const age = now.getTime() - d.postedAt.getTime()
   if (age >= 0 && age < NEW_POST_MS && d.slotState !== 'cancelled')
-    out.push({ key: 'new', tone: 'info', icon: 'fiber_new', label: t('badges.new') })
+    out.push({
+      key: 'new',
+      tone: 'info',
+      label: t('badges.new'),
+      sticker: 'paper',
+    })
+  if (d.fits) out.push({ key: 'fits', tone: 'fit', icon: 'how_to_reg', label: t('badges.fits') })
   if (d.levelMin === 1 && d.levelMax < 5)
     out.push({ key: 'beginners', tone: 'fit', icon: 'star', label: t('badges.beginners') })
   if (d.format === 'open_session')
@@ -131,14 +126,7 @@ function badgesFor(d: MatchCardData, variant: MatchCardVariant, now: Date, t: T)
       icon: GENDER_ICON[d.genderMix],
       label: t(`badges.gender.${d.genderMix}`),
     })
-  if (d.pricePerPerson !== null)
-    out.push({
-      key: 'split',
-      tone: 'mute',
-      icon: 'confirmation_number',
-      label: t('badges.split.per_person'),
-    })
-  else if (d.format === 'team_match' && d.teamShare !== null)
+  if (d.format === 'team_match' && d.teamShare !== null)
     out.push({
       key: 'split',
       tone: 'mute',
@@ -173,215 +161,235 @@ function badgesFor(d: MatchCardData, variant: MatchCardVariant, now: Date, t: T)
   return out
 }
 
-/** Venue trust from core, next to the venue name; unverified venues get nothing. */
-async function VenueTrust({ status }: { status: MatchCardData['venue']['status'] }) {
-  if (!status || status === 'unverified') return null
-  const t = await getTranslations('Venues.status')
-  const [tone, icon]: [BadgeTone, MaterialSymbol] =
-    status === 'possibly_closed'
-      ? ['warn', 'warning']
-      : status === 'multi_source'
-        ? ['mute', 'done_all']
-        : ['ok', 'verified']
+/**
+ * At most three badges (two on a phone), the rest behind "+N": a native popover (no script),
+ * opened by a button above the card's stretched link.
+ */
+function BadgeRow({ badges, id, t }: { badges: BadgeSpec[]; id: string; t: T }) {
+  if (badges.length === 0) return null
   return (
-    <Badge tone={tone} icon={icon}>
-      {t(status)}
-    </Badge>
+    <>
+      <ul className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden py-0.5 pl-0.5">
+        {badges.slice(0, MAX_BADGES).map((b, i) => (
+          <li key={b.key} className={cn('min-w-0 shrink', `fl-b${i + 1}`)}>
+            <NightBadge tone={b.tone} icon={b.icon} sticker={b.sticker}>
+              {b.label}
+            </NightBadge>
+          </li>
+        ))}
+        {[1, 2, 3].map(
+          (shown) =>
+            badges.length > shown && (
+              <li key={shown} className={cn('shrink-0', `fl-more-${shown}`)}>
+                <button
+                  type="button"
+                  popoverTarget={id}
+                  aria-label={t('moreBadges', { count: badges.length - shown })}
+                  className="fl-chip relative z-20 inline-flex h-[1.375rem] items-center rounded-[0.2rem] px-1.5 text-[0.6875rem] font-bold leading-none hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal"
+                >
+                  +{badges.length - shown}
+                </button>
+              </li>
+            ),
+        )}
+      </ul>
+      <div id={id} popover="auto" className="fl-popover p-4">
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <p className="fl-caps text-xs">{t('allBadges')}</p>
+          <button
+            type="button"
+            popoverTarget={id}
+            popoverTargetAction="hide"
+            aria-label={t('close')}
+            className="grid size-7 place-items-center rounded text-night-muted hover:text-night-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal"
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        <ul className="flex flex-wrap gap-2">
+          {badges.map((b) => (
+            <li key={b.key}>
+              <NightBadge tone={b.tone} icon={b.icon} sticker={b.sticker}>
+                {b.label}
+              </NightBadge>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
   )
 }
 
-// ---------------------------------------------------------------------------
-// Stages
-
-const STAGE = 'relative h-36 overflow-hidden text-family-foreground'
-
-/** The court behind a stage, faint, or none for a sport without a drawing. */
-function Backdrop({ court, colour }: { court: CourtKind | null; colour: string }) {
-  if (!court) return null
+/** Kick-off urgency: a pulsing sticker within hours, a lit chip today or tomorrow, plain later. */
+function TimeBadge({ countdown, label }: { countdown: Countdown; label: string }) {
+  if (countdown.key === 'hours')
+    return (
+      <NightBadge tone="hot" icon="bolt" sticker="sun" pulse>
+        {label}
+      </NightBadge>
+    )
+  const [tone, icon]: [BadgeTone, MaterialSymbol] =
+    countdown.key === 'tonight'
+      ? ['fit', 'nightlight']
+      : countdown.key === 'days'
+        ? ['mute', 'schedule']
+        : ['fit', 'event']
   return (
-    <span className="absolute inset-3 opacity-35">
-      <Court kind={court} className={cn('h-full w-full', colour)} />
+    <NightBadge tone={tone} icon={icon}>
+      {label}
+    </NightBadge>
+  )
+}
+
+/** Venue trust from core as glowing text by the venue name; unverified venues get nothing. */
+async function VenueTrust({ status }: { status: MatchCardData['venue']['status'] }) {
+  if (!status || status === 'unverified') return null
+  const t = await getTranslations('Venues.status')
+  const [colour, icon]: [string, MaterialSymbol] =
+    status === 'possibly_closed'
+      ? ['text-glow-warn', 'warning']
+      : status === 'multi_source'
+        ? ['text-night-muted', 'done_all']
+        : ['text-glow-ok', 'verified']
+  return (
+    <span className={cn('inline-flex min-w-0 items-center gap-0.5 font-semibold', colour)}>
+      <Icon name={icon} className="size-3 shrink-0" />
+      <span className="truncate">{t(status)}</span>
     </span>
   )
 }
 
-function Scoreboard({
-  d,
-  court,
-  colours,
-  time,
-  date,
-  reliability,
-  t,
-}: {
-  d: MatchCardData
-  court: CourtKind | null
-  colours: ReturnType<typeof sportColours>
-  time: string
-  date: string
-  reliability: string | null
-  t: T
-}) {
+// ---------------------------------------------------------------------------
+// Parts of the stage
+
+/** Our own metallic shield with the team's monogram. */
+function Shield({ name, className }: { name: string; className?: string }) {
   return (
-    <div className={cn(STAGE, colours.deep)} aria-hidden>
-      <Backdrop court={court} colour={colours.court} />
-      <div className="relative grid h-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3">
-        <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-          <span
-            className={cn(
-              'grid size-11 place-items-center rounded-md bg-family-foreground font-heading text-lg',
-              colours.court,
-            )}
-          >
-            {monogram(d.hostName)}
-          </span>
-          <span className="w-full truncate text-xs font-bold uppercase">{d.hostName}</span>
-          {reliability && (
-            <span className="inline-flex items-center gap-0.5 text-xs text-family-foreground/85">
-              <Icon name="verified_user" className="size-3" />
-              {reliability}
-            </span>
-          )}
-        </div>
-        <div className="flex flex-col items-center">
-          <span className="rounded-md bg-family-foreground/10 px-3 py-1.5 font-heading text-4xl leading-none tabular-nums text-action ring-1 ring-inset ring-family-foreground/25">
-            {time}
-          </span>
-          <span className="mt-1.5 text-xs font-bold uppercase tracking-[0.1em] text-family-foreground/85">
-            {date}
-          </span>
-        </div>
-        <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-          {d.opponentName ? (
-            <span
-              className={cn(
-                'grid size-11 place-items-center rounded-md bg-family-foreground font-heading text-lg',
-                colours.court,
-              )}
-            >
-              {monogram(d.opponentName)}
-            </span>
-          ) : (
-            <span className="grid size-11 place-items-center rounded-md border-2 border-dashed border-family-foreground/75 font-heading text-xl">
-              ?
-            </span>
-          )}
-          <span className="w-full truncate text-xs font-bold uppercase">
-            {d.opponentName ?? t('challenger')}
-          </span>
-        </div>
-      </div>
-    </div>
+    <span className={cn('fl-shield', className)} aria-hidden>
+      <span className="fl-shield-metal" />
+      <span className="fl-shield-face" />
+      <span className="fl-shield-mark text-base sm:text-xl">{monogram(name)}</span>
+    </span>
   )
 }
+
+const SHIELD_PATH =
+  'M32 1 41 6h17a2 2 0 0 1 2 2v29c0 16-13 27-28 34C17 64 4 53 4 37V8a2 2 0 0 1 2-2h17Z'
+
+/** The open slot: the same shield, dashed and glowing, a "?" that breathes. */
+function Slot({ className }: { className?: string }) {
+  return (
+    <span className={cn('fl-slot relative grid aspect-[64/72] place-items-center', className)}>
+      <svg viewBox="0 0 64 72" aria-hidden focusable="false" className="absolute inset-0 size-full">
+        <path
+          d={SHIELD_PATH}
+          className="fill-signal/[0.06] stroke-current"
+          strokeWidth={2}
+          strokeDasharray="5 3.5"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <span aria-hidden className="fl-slot-mark fl-pulse relative -mt-[8%] text-2xl sm:text-3xl">
+        ?
+      </span>
+    </span>
+  )
+}
+
+/** The kick-off clock: lit digits in a housing, the day and end time under them. */
+function Led({
+  time,
+  sub,
+  compact = false,
+}: {
+  time: string
+  sub: { date: string; end: string }
+  compact?: boolean
+}) {
+  return (
+    <span className="fl-led flex flex-col items-center px-2.5 pb-1 pt-1.5 sm:px-3">
+      <span
+        className={cn(
+          'fl-led-digits relative',
+          compact ? 'text-[1.4rem] sm:text-[2.1rem]' : 'text-[1.8rem] sm:text-[2.5rem]',
+        )}
+      >
+        {time}
+      </span>
+      <span className="fl-caps relative mt-1 whitespace-nowrap text-[0.625rem] tracking-[0.12em] text-led-dim sm:text-[0.6875rem]">
+        {sub.date}
+        <span className="max-sm:hidden"> · {sub.end}</span>
+      </span>
+    </span>
+  )
+}
+
+/** Five pips, the post's bands lit in their band colour, and the level in words. */
+function Level({
+  min,
+  max,
+  label,
+  inline = false,
+}: {
+  min: number
+  max: number
+  label: string
+  /** In the venue row: no pips on a phone, and the words may truncate. */
+  inline?: boolean
+}) {
+  return (
+    <span className={cn('inline-flex min-w-0 items-center gap-1.5', inline && 'shrink')}>
+      <span className={cn('flex shrink-0 gap-0.5', inline && 'max-sm:hidden')} aria-hidden>
+        {BANDS.map((b) => (
+          <span
+            key={b}
+            className={cn(
+              'h-1 w-2 rounded-full sm:w-2.5',
+              b >= min && b <= max ? BAND_BG[b] : 'bg-night-text/20',
+            )}
+          />
+        ))}
+      </span>
+      <span
+        className={cn(
+          'whitespace-nowrap text-[0.6875rem] font-semibold text-night-muted',
+          inline && 'truncate',
+        )}
+      >
+        {label}
+      </span>
+    </span>
+  )
+}
+
+const teamName =
+  'fl-caps fl-lift line-clamp-2 w-full break-words text-center text-[0.6875rem] leading-tight tracking-[0.05em] sm:text-[0.8125rem] sm:tracking-[0.1em]'
 
 const RACKET = new Set(['badminton', 'pickleball', 'tennis', 'table_tennis'])
+const glyphOf = (sport: string): Glyph => (RACKET.has(sport) ? 'personRacket' : 'personStanding')
 
-/** Fixed sides: the court split by the net, a player per place, empty places dashed. */
-function Sides({
-  d,
-  court,
-  colours,
-  t,
+/** A row of players: lit for a taken place, a dim ghost for an open one. */
+function People({
+  glyph,
+  filled,
+  total,
+  className,
 }: {
-  d: MatchCardData
-  court: CourtKind | null
-  colours: ReturnType<typeof sportColours>
-  t: T
+  glyph: Glyph
+  filled: number
+  total: number
+  className?: string
 }) {
-  const perSide = Math.max(1, Math.floor((d.capacity ?? 2) / 2))
-  const inA = Math.min(d.slotsFilled, perSide)
-  const inB = Math.min(Math.max(d.slotsFilled - perSide, 0), perSide)
-  const glyph: Glyph = RACKET.has(d.sport) ? 'personRacket' : 'personStanding'
-  if (!court) return <div className={cn(STAGE, colours.deep)} aria-hidden />
-  const { l, w } = COURT_SIZE[court]
-  const size = w * (perSide === 1 ? 0.5 : 0.4)
-  const ys = perSide === 1 ? [w / 2] : [w * 0.27, w * 0.73]
-  // The far side faces the net too: mirrored around its own centre line (an SVG transform; a
-  // CSS flip on a nested <svg> moves it off the court).
-  const side = (cx: number, filled: number, mirror: boolean) => (
-    <g transform={mirror ? `translate(${2 * cx} 0) scale(-1 1)` : undefined}>
-      {ys.map((cy, i) => (
-        <GlyphShape
+  return (
+    <span className={cn('flex justify-center gap-0.5', total > 2 && 'flex-wrap')} aria-hidden>
+      {Array.from({ length: total }, (_, i) => (
+        <GlyphIcon
           key={i}
           name={glyph}
-          x={cx - size / 2}
-          y={cy - size / 2}
-          size={size}
-          outline={i >= filled}
-          className={i >= filled ? 'text-family-foreground/80' : 'fill-family-foreground'}
+          className={cn(className, i < filled ? 'fl-person' : 'fl-ghost')}
         />
       ))}
-    </g>
-  )
-  return (
-    <div className={cn(STAGE, colours.deep)} aria-hidden>
-      <span className="absolute inset-3">
-        <Court kind={court} className={cn('h-full w-full', colours.court)}>
-          {side(l / 4, inA, false)}
-          {side((3 * l) / 4, inB, true)}
-          <text
-            x={l / 2}
-            y={w / 2}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontSize={w * 0.17}
-            className="fill-family-foreground font-heading italic"
-          >
-            {t('vs')}
-          </text>
-        </Court>
-      </span>
-    </div>
-  )
-}
-
-/** A group without sides: people in a grid and a fill bar. */
-function Ticket({
-  d,
-  court,
-  colours,
-  t,
-}: {
-  d: MatchCardData
-  court: CourtKind | null
-  colours: ReturnType<typeof sportColours>
-  t: T
-}) {
-  const capacity = d.capacity ?? 0
-  const filled = Math.min(d.slotsFilled, capacity)
-  const glyph: Glyph = RACKET.has(d.sport) ? 'personRacket' : 'personStanding'
-  const showPeople = capacity > 0 && capacity <= 16
-  return (
-    <div className={cn(STAGE, colours.deep)} aria-hidden>
-      <Backdrop court={court} colour={colours.court} />
-      <div className="relative flex h-full flex-col items-center justify-center gap-2 px-4">
-        {showPeople && (
-          <span
-            className={cn('grid gap-x-1.5 gap-y-1', capacity <= 10 ? 'grid-cols-5' : 'grid-cols-8')}
-          >
-            {Array.from({ length: capacity }, (_, i) => (
-              <GlyphIcon
-                key={i}
-                name={glyph}
-                outline={i >= filled}
-                className={cn('size-6', i >= filled && 'text-family-foreground/75')}
-              />
-            ))}
-          </span>
-        )}
-        <span className="h-1.5 w-40 overflow-hidden rounded-full bg-family-foreground/20">
-          <span
-            className="block h-full rounded-full bg-action"
-            style={{ width: `${capacity ? Math.round((filled / capacity) * 100) : 0}%` }}
-          />
-        </span>
-        <span className="text-xs font-bold">
-          {t('people', { filled, capacity })}
-          {d.format === 'open_session' && ` · ${t('rotating')}`}
-        </span>
-      </div>
-    </div>
+    </span>
   )
 }
 
@@ -394,76 +402,205 @@ const FORMATION: Partial<Record<CourtKind, readonly [number, number, number, num
 }
 const LINE_X = [0.07, 0.28, 0.52, 0.76] as const
 
-/** A team short of players: its formation, the missing positions dashed in lime. */
-function Lineup({
-  d,
-  court,
-  colours,
-  t,
-}: {
-  d: MatchCardData
-  court: CourtKind | null
-  colours: ReturnType<typeof sportColours>
-  t: T
-}) {
-  const lines = court ? FORMATION[court] : undefined
-  if (!court || !lines) return <div className={cn(STAGE, colours.deep)} aria-hidden />
+/** A team short of players, drawn on the pitch: players lit, missing positions as lime rings. */
+function Formation({ court, needed }: { court: CourtKind; needed: FieldPosition[] }) {
+  const lines = FORMATION[court]
+  if (!lines) return null
   const { l, w } = COURT_SIZE[court]
-  const r = w * 0.075
+  const r = w * 0.06
   const missing = new Map<FieldPosition, number>()
-  for (const p of d.neededPositions) missing.set(p, (missing.get(p) ?? 0) + 1)
+  for (const p of needed) missing.set(p, (missing.get(p) ?? 0) + 1)
   return (
-    <div className={cn(STAGE, colours.deep)} aria-hidden>
-      <span className="absolute inset-3">
-        <Court kind={court} className={cn('h-full w-full', colours.court)}>
-          {FIELD_POSITIONS.map((pos, li) => {
-            const n = lines[li]!
-            const open = Math.min(missing.get(pos) ?? 0, n)
-            return Array.from({ length: n }, (_, i) => {
-              const cx = l * LINE_X[li]!
-              const cy = (w * (i + 1)) / (n + 1)
-              const isOpen = i >= n - open
-              return isOpen ? (
-                <g key={`${pos}-${i}`}>
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r={r * 1.6}
-                    strokeWidth={2}
-                    strokeDasharray="3 2"
-                    vectorEffect="non-scaling-stroke"
-                    className="fill-stadium/40 stroke-action"
-                  />
-                  <text
-                    x={cx}
-                    y={cy}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fontSize={r * 1.25}
-                    className="fill-action font-sans font-bold"
-                  >
-                    {t(`positionShort.${pos}`)}
-                  </text>
-                </g>
-              ) : (
-                <circle
-                  key={`${pos}-${i}`}
-                  cx={cx}
-                  cy={cy}
-                  r={r * 0.75}
-                  className="fill-family-foreground"
-                />
-              )
-            })
-          })}
-        </Court>
-      </span>
+    <>
+      {FIELD_POSITIONS.map((pos, li) => {
+        const n = lines[li]!
+        const open = Math.min(missing.get(pos) ?? 0, n)
+        return Array.from({ length: n }, (_, i) => {
+          const cx = l * LINE_X[li]!
+          const cy = (w * (i + 1)) / (n + 1)
+          return i >= n - open ? (
+            <circle
+              key={`${pos}-${i}`}
+              cx={cx}
+              cy={cy}
+              r={r * 1.4}
+              strokeWidth={2.5}
+              strokeDasharray="3 2"
+              vectorEffect="non-scaling-stroke"
+              className="fill-signal/20 stroke-signal"
+            />
+          ) : (
+            <g key={`${pos}-${i}`}>
+              <circle cx={cx} cy={cy} r={r * 1.3} className="fill-glow-people/30" />
+              <circle cx={cx} cy={cy} r={r * 0.7} className="fill-night-text" />
+            </g>
+          )
+        })
+      })}
+    </>
+  )
+}
+
+/**
+ * The night stadium behind the card: the sport's surface in perspective (its real court lines,
+ * a lineup's formation on it), two beams and their lamps, the vignette and the grain.
+ */
+function Stadium({ court, needed }: { court: CourtKind | null; needed: FieldPosition[] | null }) {
+  const grass = court !== null && court.startsWith('football')
+  return (
+    <div className="fl-layer" aria-hidden>
+      <div className="fl-plane" data-surface={grass ? 'grass' : 'floor'}>
+        {court && (
+          <Court
+            kind={court}
+            className={cn(
+              'absolute inset-x-[7%] inset-y-[10%]',
+              grass ? 'text-transparent' : 'text-[hsl(var(--fl-lit)/0.55)]',
+            )}
+          >
+            {needed && <Formation court={court} needed={needed} />}
+          </Court>
+        )}
+      </div>
+      <div className="fl-beam" data-side="l" />
+      <div className="fl-beam" data-side="r" />
+      <div className="fl-layer fl-vignette" />
+      <div className="fl-layer fl-grain" />
+      <div className="fl-lamp" data-side="l" />
+      <div className="fl-lamp" data-side="r" />
     </div>
   )
 }
 
 // ---------------------------------------------------------------------------
+// Stages
+
+type StageProps = {
+  d: MatchCardData
+  t: T
+  time: string
+  sub: { date: string; end: string }
+  levelLabel: string
+  reliability: string | null
+  title: string
+  missing: string
+}
+
+/** A team waiting for a team: two crests and the clock between them. */
+function Scoreboard({ d, t, time, sub, levelLabel, reliability }: StageProps) {
+  const crest = 'w-10 sm:w-[3.25rem]'
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+      <div className="flex min-w-0 flex-col items-center gap-1">
+        <Shield name={d.hostName} className={crest} />
+        <span className={teamName}>{d.hostName}</span>
+        {reliability && (
+          <span className="inline-flex items-center gap-0.5 text-[0.6875rem] text-night-text/90 fl-lift max-sm:hidden">
+            <Icon name="verified_user" className="size-3" />
+            {reliability}
+          </span>
+        )}
+      </div>
+      <Led time={time} sub={sub} />
+      <div className="flex min-w-0 flex-col items-center gap-1">
+        {d.opponentName ? (
+          <Shield name={d.opponentName} className={crest} />
+        ) : (
+          <Slot className={crest} />
+        )}
+        <span className={teamName}>{d.opponentName ?? t('challenger')}</span>
+        <span className="max-sm:hidden">
+          <Level min={d.levelMin} max={d.levelMax} label={levelLabel} />
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/** Fixed sides: each side's players, lit or ghosts, either side of the clock. */
+function Sides({ d, t, time, sub }: StageProps) {
+  const perSide = Math.max(1, Math.floor((d.capacity ?? 2) / 2))
+  const inA = Math.min(d.slotsFilled, perSide)
+  const inB = Math.min(Math.max(d.slotsFilled - perSide, 0), perSide)
+  const glyph = glyphOf(d.sport)
+  const size = perSide === 1 ? 'size-8 sm:size-12' : 'size-6 sm:size-10'
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+      <div className="flex min-w-0 flex-col items-center gap-1">
+        <People glyph={glyph} filled={inA} total={perSide} className={size} />
+        <span className={teamName}>{d.hostName}</span>
+      </div>
+      <Led time={time} sub={sub} compact />
+      <div className="flex min-w-0 flex-col items-center gap-1">
+        <People glyph={glyph} filled={inB} total={perSide} className={size} />
+        <span className={teamName}>{inB < perSide ? t('openSide') : (d.opponentName ?? '')}</span>
+      </div>
+    </div>
+  )
+}
+
+/** A group without sides: the clock, the people and a glowing fill bar. */
+function Ticket({ d, t, time, sub, title }: StageProps) {
+  const capacity = d.capacity ?? 0
+  const filled = Math.min(d.slotsFilled, capacity)
+  return (
+    <div className="flex items-center gap-3 sm:gap-4">
+      <Led time={time} sub={sub} compact />
+      <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+        <h3 className="fl-lift line-clamp-2 w-full break-words text-center text-xs font-semibold leading-tight sm:line-clamp-1 sm:text-sm">
+          {title}
+        </h3>
+        {capacity > 0 && capacity <= 12 && (
+          <People
+            glyph={glyphOf(d.sport)}
+            filled={filled}
+            total={capacity}
+            className="size-3 sm:size-5"
+          />
+        )}
+        <span className="h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-night-text/15">
+          <span
+            className="fl-fill block h-full rounded-full"
+            style={{ width: `${capacity ? Math.round((filled / capacity) * 100) : 0}%` }}
+          />
+        </span>
+        <span className="fl-caps fl-lift text-[0.625rem] sm:text-[0.6875rem]">
+          {t('people', { filled, capacity })}
+          {d.format === 'open_session' && ` · ${t('rotating')}`}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/** A team short of players: the clock, who is missing (the pitch behind shows where). */
+function Lineup({ time, sub, title, missing, t }: StageProps) {
+  return (
+    <div className="flex items-center gap-3 sm:gap-4">
+      <Led time={time} sub={sub} compact />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <h3 className="fl-lift truncate text-xs font-semibold sm:text-sm">{title}</h3>
+        {missing && (
+          <p className="fl-caps fl-lift line-clamp-2 text-[0.6875rem] text-signal sm:text-xs">
+            {t('missing', { list: missing })}
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const STAGES: Record<MatchCardVariant, (p: StageProps) => ReactNode> = {
+  scoreboard: Scoreboard,
+  sides: Sides,
+  ticket: Ticket,
+  lineup: Lineup,
+}
+
+// ---------------------------------------------------------------------------
 // The card
+
+let popoverSeq = 0
 
 export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
   const [t, tGames, tSports, locale] = await Promise.all([
@@ -473,9 +610,9 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
     getLocale(),
   ])
   const variant = variantOf(d)
-  const colours = sportColours(d.sport)
   const court = courtKindOf(d.sport, d.pitchType)
-  const countdown = d.slotState === 'cancelled' ? null : kickoffCountdown(d.startsAt, now)
+  const cancelled = d.slotState === 'cancelled'
+  const countdown = cancelled ? null : kickoffCountdown(d.startsAt, now)
   const weekday = formatWeekday(d.startsAt, locale)
   const dayMonth = formatDayMonth(d.startsAt, locale)
   const time = formatTime(d.startsAt, locale)
@@ -486,6 +623,11 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
     d.format === 'team_match' && d.pitchType
       ? tGames(`pitchTypes.${d.pitchType}`)
       : t(`formats.${d.format}`)
+  // "Futsal · Futsal" says one thing twice.
+  const chip =
+    kind.toLocaleLowerCase(locale) === sportLabel.toLocaleLowerCase(locale)
+      ? sportLabel
+      : `${sportLabel} · ${kind}`
   const title = t(`titles.${d.format}`, { host: d.hostName })
   const reliable = reliabilityPercent(d.host)
   const reliability =
@@ -506,7 +648,7 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
     .join(' + ')
   const where = d.venue.location
   const href =
-    where && d.slotState !== 'cancelled'
+    where && !cancelled
       ? `/venues?${new URLSearchParams({
           lat: String(where.lat),
           lng: String(where.lng),
@@ -516,139 +658,141 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
   const person = d.format !== 'team_match'
   // A zero team share (the host pays the pitch) reads as no fee, not as 0 VND.
   const price = person ? d.pricePerPerson : d.teamShare || null
+  const priceText = price !== null ? formatVnd(price) : null
+  // Server-rendered once: a per-render id is stable between the HTML and the RSC payload.
+  const popoverId = `fl-badges-${d.id}-${(popoverSeq = (popoverSeq + 1) % 1_000_000)}`
+  const Stage = STAGES[variant]
+  const sub = {
+    date: `${weekday} ${dayMonth}`,
+    end: t('ledEnd', { end: formatTime(d.endsAt, locale) }),
+  }
+  // Scoreboard and sides name the teams on the stage; the title is for screen readers there.
+  const titleOnStage = variant === 'ticket' || variant === 'lineup'
 
-  const stageProps = { d, court, colours, t }
   return (
-    <article
-      aria-label={t('label', { title, when })}
+    <div
       className={cn(
-        'relative flex h-full flex-col overflow-hidden rounded-md border bg-card text-card-foreground',
+        'fl-wrap h-full rounded-lg',
         href &&
-          'transition-[transform,border-color] duration-fast hover:border-action-ink motion-safe:hover:-translate-y-0.5 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-offset-2 has-[a:focus-visible]:ring-offset-background',
+          'transition-transform duration-fast motion-safe:hover:-translate-y-0.5 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-offset-2 has-[a:focus-visible]:ring-offset-background',
       )}
     >
-      <div
-        className={cn(
-          'flex h-10 items-center justify-between gap-2 px-3 text-family-foreground',
-          colours.strip,
-        )}
+      <article
+        aria-label={t('label', { title, when })}
+        style={sportVars(d.sport) as CSSProperties}
+        className={cn('fl-card flex h-[13.5rem] sm:h-[16.5rem]', person && 'fl-ticket')}
       >
-        <span className="flex min-w-0 items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em]">
-          <SportIcon sport={d.sport} className="size-4" />
-          <span className="truncate">
-            {sportLabel} · {kind}
-          </span>
-        </span>
-        {countdown && (
-          <TimeBadge
-            countdown={countdown}
-            label={tGames(`countdown.${countdown.key}`, { count: countdown.count })}
-          />
-        )}
-      </div>
+        <div className={cn('contents', cancelled && '[&>.fl-layer]:grayscale')}>
+          <Stadium court={court} needed={variant === 'lineup' ? d.neededPositions : null} />
+        </div>
 
-      {/* Cancelled: the stage loses its colour, not its contrast. */}
-      <div className={cn(d.slotState === 'cancelled' && 'grayscale')}>
-        {variant === 'scoreboard' && (
-          <Scoreboard
-            {...stageProps}
-            time={time}
-            date={`${weekday} ${dayMonth}`}
-            reliability={reliability}
-          />
-        )}
-        {variant === 'sides' && <Sides {...stageProps} />}
-        {variant === 'ticket' && <Ticket {...stageProps} />}
-        {variant === 'lineup' && <Lineup {...stageProps} />}
-      </div>
-
-      <div className="space-y-2 px-4 pt-3">
-        <h3 className="truncate font-semibold leading-tight">{title}</h3>
-        <p className="flex items-center gap-1.5 text-sm">
-          <Icon name="event" className="text-muted-foreground" />
-          <span className="tabular-nums">
-            {when}–{formatTime(d.endsAt, locale)}
-          </span>
-        </p>
-        <div className="flex gap-1.5 text-sm">
-          <Icon name="location_on" className="mt-0.5 text-muted-foreground" />
-          <div className="min-w-0">
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className={cn('font-medium', !d.venue.name && 'text-muted-foreground')}>
-                {d.venue.name || t('venueTbc')}
-              </span>
-              <VenueTrust status={d.venue.status} />
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-2 px-3 pb-2.5 pt-3 sm:gap-3 sm:px-4 sm:pb-3 sm:pt-4">
+          {!titleOnStage && <h3 className="sr-only">{title}</h3>}
+          <div className="flex items-center justify-between gap-2">
+            <span className="fl-chip fl-caps inline-flex h-[1.375rem] min-w-0 items-center gap-1.5 rounded-[0.2rem] px-2 text-[0.625rem] tracking-[0.06em] text-night-text sm:text-[0.6875rem] sm:tracking-[0.1em]">
+              <SportIcon sport={d.sport} className="size-3.5 shrink-0" />
+              <span className="truncate">{chip}</span>
             </span>
-            {d.venue.address && (
-              <span className="block truncate text-xs text-muted-foreground">
-                {d.venue.address}
-              </span>
+            {countdown ? (
+              <TimeBadge
+                countdown={countdown}
+                label={tGames(`countdown.${countdown.key}`, { count: countdown.count })}
+              />
+            ) : cancelled ? (
+              <NightBadge tone="bad" icon="cancel">
+                {t('badges.cancelled')}
+              </NightBadge>
+            ) : null}
+          </div>
+
+          <div className={cn('flex flex-1 flex-col justify-center', cancelled && 'grayscale')}>
+            <Stage
+              d={d}
+              t={t}
+              time={time}
+              sub={sub}
+              levelLabel={levelLabel}
+              reliability={reliability}
+              title={title}
+              missing={missing}
+            />
+          </div>
+
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="fl-lift truncate text-[0.8125rem] font-semibold leading-tight sm:text-sm">
+                {href ? (
+                  <Link
+                    href={href}
+                    aria-label={t('viewVenueLabel', { venue: d.venue.name, title, when })}
+                    className="after:absolute after:inset-0 after:z-10 after:content-[''] hover:underline focus-visible:outline-none"
+                  >
+                    {d.venue.name}
+                  </Link>
+                ) : (
+                  <span className={cn(!d.venue.name && 'text-night-muted')}>
+                    {d.venue.name || t('venueTbc')}
+                  </span>
+                )}
+              </p>
+              <p className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-night-muted">
+                <VenueTrust status={d.venue.status} />
+                <span className={cn('flex min-w-0', variant === 'scoreboard' && 'sm:hidden')}>
+                  <Level min={d.levelMin} max={d.levelMax} label={levelLabel} inline />
+                </span>
+                {d.venue.address && (
+                  <span className="truncate max-sm:hidden">{d.venue.address}</span>
+                )}
+              </p>
+              <BadgeRow badges={badges} id={popoverId} t={t} />
+            </div>
+            {!person && (
+              <div className="shrink-0 text-right">
+                {priceText ? (
+                  <p className="fl-metal-text whitespace-nowrap text-[1.55rem] leading-none sm:text-[2rem]">
+                    {priceText}
+                  </p>
+                ) : (
+                  <p className="fl-caps max-w-[7.5rem] text-[0.6875rem] leading-tight text-night-text">
+                    {t('price.none')}
+                  </p>
+                )}
+                <p className="fl-caps mt-1 text-[0.625rem] leading-tight text-night-muted sm:text-[0.6875rem]">
+                  {t('price.team')}
+                </p>
+                <p className="fl-caps text-[0.625rem] leading-tight text-night-muted sm:text-[0.6875rem]">
+                  {d.depositAmount > 0
+                    ? t('deposit', { amount: formatVnd(d.depositAmount) })
+                    : t('noDeposit')}
+                </p>
+              </div>
             )}
           </div>
         </div>
-        {variant === 'lineup' && missing && (
-          <p className="text-sm font-semibold">{t('missing', { list: missing })}</p>
-        )}
-        <ul className="flex flex-wrap items-center gap-1.5">
-          <li>
-            <LevelScale min={d.levelMin} max={d.levelMax} label={levelLabel} />
-          </li>
-          {badges.map((b) => (
-            <li key={b.key} className="max-w-full">
-              <Badge tone={b.tone} icon={b.icon}>
-                {b.label}
-              </Badge>
-            </li>
-          ))}
-        </ul>
-      </div>
 
-      <div
-        className={cn(
-          'relative mt-auto flex items-end justify-between gap-3 px-4 pb-3 pt-3',
-          variant === 'ticket'
-            ? "mt-3 border-t-2 border-dashed before:absolute before:-left-2 before:-top-2 before:size-4 before:rounded-full before:border before:bg-background before:content-[''] after:absolute after:-right-2 after:-top-2 after:size-4 after:rounded-full after:border after:bg-background after:content-['']"
-            : 'mt-3 border-t',
-        )}
-      >
-        <div className="min-w-0">
-          <p className={labelClass}>{person ? t('price.person') : t('price.team')}</p>
-          <p className="mt-1 font-heading text-2xl leading-none tabular-nums">
-            {price !== null ? (
-              formatVnd(price)
-            ) : (
-              <span className="font-sans text-sm font-semibold text-muted-foreground">
-                {person ? t('price.personNone') : t('price.none')}
-              </span>
-            )}
-          </p>
-          {!person && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {d.depositAmount > 0
-                ? t('deposit', { amount: formatVnd(d.depositAmount) })
-                : t('noDeposit')}
+        {person && (
+          <div className="fl-stub relative z-10 flex shrink-0 flex-col items-center justify-center gap-1 px-2 text-center text-night-text">
+            <p className="fl-caps text-[0.625rem] tracking-[0.18em] sm:text-[0.6875rem]">
+              {t('price.person')}
             </p>
-          )}
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          {d.fits && (
-            <Badge tone="fit" icon="how_to_reg">
-              {t('badges.fits')}
-            </Badge>
-          )}
-          {href && (
-            <Link
-              href={href}
-              aria-label={t('viewVenueLabel', { venue: d.venue.name, title, when })}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-action-ink after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
-            >
-              {t('viewVenue')}
-              <Icon name="arrow_forward" />
-            </Link>
-          )}
-        </div>
-      </div>
-    </article>
+            {priceText ? (
+              <p
+                className={cn(
+                  'fl-lift whitespace-nowrap font-heading leading-none',
+                  priceText.length > 8
+                    ? 'text-[0.95rem] sm:text-[1.45rem]'
+                    : 'text-lg sm:text-[1.75rem]',
+                )}
+              >
+                {priceText}
+              </p>
+            ) : (
+              <p className="fl-caps text-[0.6875rem] leading-tight">{t('price.personNone')}</p>
+            )}
+          </div>
+        )}
+      </article>
+    </div>
   )
 }
 
@@ -663,7 +807,7 @@ export function MatchGrid({
   className?: string
 }) {
   return (
-    <ul className={cn('grid grid-cols-1 gap-4', className)}>
+    <ul className={cn('grid grid-cols-1 gap-3 sm:gap-4', className)}>
       {cards.map((d) => (
         <li key={d.id}>
           <MatchCard d={d} now={now} />

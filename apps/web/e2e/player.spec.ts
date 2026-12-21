@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { msg, msgRe } from './messages'
+import { expectNightTextContrast } from './night-contrast'
 
 // The player-first shell (ADR 0051). Copy comes from the messages files; names from the seed.
 const vi = (key: string, values?: Record<string, string | number>) => msg('vi', key, values)
@@ -11,6 +12,16 @@ async function signIn(page: Page, as: string, next: string) {
 }
 
 const h1 = (page: Page, name: RegExp) => page.getByRole('heading', { level: 1, name })
+
+/** Match cards are compact: about 264 px from sm up, 216 px on a phone (two per screen). */
+async function expectCompactCards(page: Page) {
+  const max = (page.viewportSize()?.width ?? 1440) < 640 ? 220 : 270
+  const heights = await page
+    .locator('main article.fl-card')
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
+  expect(heights.length).toBeGreaterThan(0)
+  for (const h of heights) expect(h).toBeLessThanOrEqual(max)
+}
 
 async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
@@ -40,7 +51,10 @@ test('signing in lands on Home: next game, open games, card, to-dos and teams', 
   await expect(main.getByRole('article', { name: 'FC Ben Nghe' })).toBeVisible()
   await expect(main.getByRole('article', { name: 'Saigon Smash' })).toBeVisible()
   await noHorizontalScroll(page)
+  await expectCompactCards(page)
   await expectNoSeriousA11yViolations(page)
+  // Home's card column is narrower than Games': the night text still clears AA there.
+  await expectNightTextContrast(page)
 })
 
 test('a player without a team uses Home, Games and Profile; team pages send them to My teams', async ({
@@ -153,6 +167,8 @@ test('open games are match cards: any sport, countdown, trust, price; sport filt
   await expect(first).toContainText('Cau Giay Futsal')
   await expect(first).toContainText(vi('Games.pitchTypes.futsal'))
   await expect(first).toContainText(vi('Match.challenger'))
+  // A futsal game on a futsal pitch says it once.
+  await expect(first).not.toContainText(`${vi('Sports.futsal')} · ${vi('Games.pitchTypes.futsal')}`)
 
   // A free-text venue has no trust badge and no venue link.
   const freeText = cards.filter({ hasText: 'Thao Dien sports park' })
@@ -172,7 +188,9 @@ test('open games are match cards: any sport, countdown, trust, price; sport filt
   // The viewer's team has one rated match: its level is provisional, so no card claims a fit.
   await expect(main).not.toContainText(vi('Match.badges.fits'))
   await noHorizontalScroll(page)
+  await expectCompactCards(page)
   await expectNoSeriousA11yViolations(page)
+  await expectNightTextContrast(page)
 
   // Sport filter with counts from the same page of results.
   const filters = page.getByRole('navigation', { name: vi('Games.filters.sport') })
@@ -210,5 +228,18 @@ test('the match-card gallery shows every variant and the badge set', async ({ pa
       page.getByRole('heading', { name: vi(`Gallery.sections.${section}`) }).first(),
     ).toBeVisible()
   await noHorizontalScroll(page)
+  await expectCompactCards(page)
   await expectNoSeriousA11yViolations(page)
+  // The night surface is the same in both panels: every card's text clears AA on it.
+  await expectNightTextContrast(page)
+
+  // Badges past the first few fold into "+N": a native popover with all of them.
+  const more = page.locator('main article.fl-card button[popovertarget]:visible').first()
+  const popover = page.locator(`[id="${await more.getAttribute('popovertarget')}"]`)
+  await expect(popover).toBeHidden()
+  await more.click()
+  await expect(popover).toBeVisible()
+  await expect(popover).toContainText(vi('Match.allBadges'))
+  await page.keyboard.press('Escape')
+  await expect(popover).toBeHidden()
 })

@@ -1,5 +1,12 @@
 import { SPORTS, formatTime, formatWeekday, percent } from '@/lib/format'
-import { BAND_CHIP, FAMILY_GRADIENT, SPORT_FAMILY, familyOf, monogram } from '@/lib/sport'
+import {
+  BAND_CHIP,
+  FAMILY_GRADIENT,
+  SPORT_FAMILY,
+  familyOf,
+  monogram,
+  sportVars,
+} from '@/lib/sport'
 
 test('every sport has a family, and every family a gradient', () => {
   for (const s of SPORTS) expect(FAMILY_GRADIENT[SPORT_FAMILY[s]]).toBeTruthy()
@@ -26,4 +33,15 @@ test('times and weekdays are Vietnam time', () => {
   expect(formatWeekday(d, 'en')).toBe('Sat')
   expect(percent(0.876)).toBe(88)
   expect(percent(null)).toBeNull()
+})
+
+test('the night card takes its sport pair as CSS variables, unknown sports the other pair', () => {
+  expect(sportVars('table_tennis')).toEqual({
+    '--fl-deep': 'var(--sport-table-tennis-deep)',
+    '--fl-lit': 'var(--sport-table-tennis)',
+  })
+  expect(sportVars('curling')).toEqual({
+    '--fl-deep': 'var(--sport-other-deep)',
+    '--fl-lit': 'var(--sport-other)',
+  })
 })

@@ -56,6 +56,7 @@ const ICONS = [
   // Card furniture
   'location_on',
   'arrow_forward',
+  'close',
   'person',
 ]
 

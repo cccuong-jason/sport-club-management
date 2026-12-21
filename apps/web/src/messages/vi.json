@@ -1558,7 +1558,12 @@
         "bibs": "Có áo bib",
         "water": "Nước miễn phí"
       }
-    }
+    },
+    "openSide": "Còn trống",
+    "moreBadges": "Xem thêm {count} nhãn",
+    "allBadges": "Tất cả nhãn",
+    "close": "Đóng",
+    "ledEnd": "đến {end}"
   },
   "Teams": {
     "title": "Đội của tôi",
@@ -1613,8 +1618,8 @@
   "Gallery": {
     "title": "Bộ thẻ kèo",
     "subtitle": "Trang soát giao diện, chỉ có ở bản dev và test: mọi kiểu thẻ, môn và trạng thái, bộ huy hiệu, biểu tượng và sân. Dữ liệu mẫu, không phải kèo thật; các kiểu theo người chơi là đề xuất ADR 0053.",
-    "light": "Nền sáng",
-    "dark": "Nền tối",
+    "light": "Giao diện sáng",
+    "dark": "Giao diện tối",
     "glyphs": "Hình người và dụng cụ",
     "sections": {
       "scoreboard": "Đội đấu đội: bảng tỉ số",
@@ -1645,6 +1650,9 @@
       "pickleball": "Pickleball",
       "tennis": "Quần vợt",
       "table_tennis": "Bóng bàn"
-    }
+    },
+    "surfaceNote": "Thẻ trận luôn dùng nền sân đêm ở cả hai giao diện; chỉ phần trang quanh thẻ đổi sáng tối.",
+    "onCard": "Trên thẻ trận (nền sân đêm)",
+    "onPage": "Trên trang (theo giao diện)"
   }
 }

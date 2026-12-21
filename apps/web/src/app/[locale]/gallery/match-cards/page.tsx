@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { GlyphIcon, SportIcon, type Glyph } from '@/components/icons/Icon'
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
-import { Badge, type BadgeTone } from '@/components/match/Badge'
+import { Badge, NightBadge, type BadgeTone, type Sticker } from '@/components/match/Badge'
 import { COURT_KINDS, Court } from '@/components/match/Court'
 import { gallerySections } from '@/components/match/fixtures'
 import { MatchGrid } from '@/components/match/MatchCard'
@@ -53,7 +53,10 @@ async function BadgeSet() {
     getTranslations('Venues.status'),
     getTranslations('Games.countdown'),
   ])
-  const groups: { key: string; items: [BadgeTone, MaterialSymbol, string][] }[] = [
+  const groups: {
+    key: string
+    items: [BadgeTone, MaterialSymbol | undefined, string, Sticker?][]
+  }[] = [
     {
       key: 'trust',
       items: [
@@ -70,21 +73,22 @@ async function BadgeSet() {
       key: 'places',
       items: [
         ['warn', 'groups', t('placesLeft', { count: 3 })],
-        ['gold', 'hourglass_top', t('almostFull', { count: 1 })],
+        ['warn', 'groups', t('placesLeft', { count: 2 }), 'mint'],
+        ['gold', 'hourglass_top', t('almostFull', { count: 1 }), 'mint'],
         ['mute', 'check_circle', t('full')],
         ['mute', 'pending', t('waitlist')],
-        ['mute', 'lock', t('locked')],
+        ['ok', 'lock', t('locked')],
         ['bad', 'cancel', t('cancelled')],
       ],
     },
     {
       key: 'time',
       items: [
-        ['hot', 'bolt', tGames('hours', { count: 2 })],
+        ['hot', 'bolt', tGames('hours', { count: 2 }), 'sun'],
         ['fit', 'nightlight', tGames('tonight')],
         ['fit', 'event', tGames('tomorrow')],
         ['mute', 'schedule', tGames('days', { count: 5 })],
-        ['info', 'fiber_new', t('new')],
+        ['info', undefined, t('new'), 'paper'],
       ],
     },
     {
@@ -120,24 +124,51 @@ async function BadgeSet() {
     },
   ]
   const tg = await getTranslations('Gallery.badgeGroups')
+  const tGallery = await getTranslations('Gallery')
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {groups.map((g) => (
-        <div key={g.key}>
-          <h4 className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-            {tg(g.key as Parameters<typeof tg>[0])}
-          </h4>
-          <ul className="flex flex-wrap gap-1.5">
-            {g.items.map(([tone, icon, label], i) => (
-              <li key={i}>
-                <Badge tone={tone} icon={icon}>
-                  {label}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+    <div className="space-y-4">
+      {/* On a match card: glow chips, and stickers for the three high-salience states. */}
+      <div className="fl-card grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
+        <p className="fl-caps text-xs sm:col-span-2 xl:col-span-3">{tGallery('onCard')}</p>
+        {groups.map((g) => (
+          <div key={g.key}>
+            <h4 className="fl-caps mb-2 text-[0.6875rem] text-night-muted">
+              {tg(g.key as Parameters<typeof tg>[0])}
+            </h4>
+            <ul className="flex flex-wrap gap-2 p-0.5">
+              {g.items.map(([tone, icon, label, sticker], i) => (
+                <li key={i}>
+                  <NightBadge tone={tone} icon={icon} sticker={sticker}>
+                    {label}
+                  </NightBadge>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {/* On the page (agenda rows, lists): tinted tones that follow the theme. */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] sm:col-span-2 xl:col-span-3">
+          {tGallery('onPage')}
+        </p>
+        {groups.map((g) => (
+          <div key={g.key}>
+            <h4 className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              {tg(g.key as Parameters<typeof tg>[0])}
+            </h4>
+            <ul className="flex flex-wrap gap-1.5">
+              {g.items.map(([tone, icon, label], i) => (
+                <li key={i}>
+                  <Badge tone={tone} icon={icon}>
+                    {label}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -154,7 +185,10 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
       aria-label={dark ? t('dark') : t('light')}
       className={cn('space-y-10 bg-background p-4 text-foreground lg:p-6', dark && 'dark')}
     >
-      <h2 className="font-heading text-2xl uppercase">{dark ? t('dark') : t('light')}</h2>
+      <div className="space-y-1">
+        <h2 className="font-heading text-2xl uppercase">{dark ? t('dark') : t('light')}</h2>
+        <p className="max-w-2xl text-sm text-muted-foreground">{t('surfaceNote')}</p>
+      </div>
       {sections.map((s) => (
         <div key={s.key} className="space-y-3">
           <h3 className="text-lg font-semibold">

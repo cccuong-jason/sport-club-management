@@ -83,6 +83,12 @@ export function sportColours(sport: string) {
   return { strip, deep, court }
 }
 
+/** The Floodlight card's sport pair as CSS variables: the surface's deep and lit stops. */
+export function sportVars(sport: string): Record<'--fl-deep' | '--fl-lit', string> {
+  const token = SPORT_TOKEN[sport] ?? 'other'
+  return { '--fl-deep': `var(--sport-${token}-deep)`, '--fl-lit': `var(--sport-${token})` }
+}
+
 /** Level band fills for the segmented level scale. */
 export const BAND_BG: Record<number, string> = {
   1: 'bg-band-1',
