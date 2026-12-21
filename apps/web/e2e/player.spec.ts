@@ -333,10 +333,7 @@ test('the match-card gallery shows every variant and the badge set', async ({ pa
   await expectCardContentFits(page)
   // In a narrow column (a game page's side column), the card sizes itself by its own width:
   // compact even on a desktop, and a long title takes two lines instead of being cut.
-  const narrow = page
-    .getByRole('heading', { name: vi('Gallery.sections.narrow'), exact: true })
-    .first()
-    .locator('xpath=..')
+  const narrow = page.locator('[data-gallery="narrow"]').first()
   const narrowHeights = await narrow
     .locator('article.fl-card')
     .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
@@ -353,6 +350,16 @@ test('the match-card gallery shows every variant and the badge set', async ({ pa
   // In the 26rem column on a desktop both titles fit whole; on a phone (narrower still, beside
   // the stub) a long one may end in an ellipsis after its two lines.
   if (!test.info().project.name.includes('390')) for (const x of titles) expect(x.cut).toBe(false)
+  // At exactly 28rem (the first wide width) the stage is tightest: the level under "waiting for
+  // an opponent" wraps instead of spilling.
+  const edge = page.locator('[data-gallery="edge"]').first()
+  if (!test.info().project.name.includes('390')) {
+    const widths = await edge
+      .locator('article.fl-card')
+      .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))
+    expect(widths).toEqual([448, 448])
+  }
+  await expectCardContentFits(page, edge)
   await expectNoSeriousA11yViolations(page)
   // The night surface is the same in both panels: every card's text clears AA on it.
   await expectNightTextContrast(page)

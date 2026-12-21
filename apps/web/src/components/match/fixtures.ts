@@ -408,6 +408,33 @@ export function narrowSamples(now: Date): MatchCardData[] {
   ]
 }
 
+/**
+ * Cards at the edge of the wide layout (exactly 28rem): the stage columns are tightest there,
+ * so a level range with its pips must still fit under "waiting for an opponent".
+ */
+export function edgeSamples(now: Date): MatchCardData[] {
+  const s = (o: Parameters<typeof sample>[1]) => sample(now, o)
+  return [
+    s({
+      id: 'eg-scoreboard',
+      sport: 'football',
+      hostName: 'Ba Dinh Veterans',
+      levelMin: 3,
+      levelMax: 5,
+      inHours: 30,
+    }),
+    s({
+      id: 'eg-scoreboard-fits',
+      sport: 'basketball',
+      hostName: 'Long Bien Hoops',
+      levelMin: 2,
+      levelMax: 3,
+      fits: true,
+      inHours: 54,
+    }),
+  ]
+}
+
 /** Home's next-match card: an agreed match five days away, on a verified venue. */
 export function nextMatchSample(now: Date): NextMatch {
   return {

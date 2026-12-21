@@ -173,7 +173,12 @@ export function Level({
 }) {
   return (
     <span
-      className={cn('inline-flex min-w-0 items-center gap-1.5', inline && 'shrink')}
+      className={cn(
+        'inline-flex min-w-0 max-w-full items-center gap-1.5',
+        // On the stage the column can be tighter than pips and words side by side (a 28rem
+        // card): the words wrap under the pips rather than spill.
+        inline ? 'shrink' : 'flex-wrap justify-center gap-y-0.5',
+      )}
       data-fits={fits || undefined}
     >
       <span className={cn('flex shrink-0 gap-0.5', inline && 'card-narrow:hidden')} aria-hidden>
@@ -189,12 +194,13 @@ export function Level({
       </span>
       <span
         className={cn(
-          'inline-flex min-w-0 items-center gap-0.5 whitespace-nowrap text-[0.6875rem] font-semibold',
-          fits ? 'text-signal' : 'text-night-muted',
+          'inline-flex min-w-0 max-w-full items-center gap-0.5 whitespace-nowrap text-[0.6875rem] font-semibold',
+          // On the stage the words sit on the pitch, brighter than the muted venue row.
+          fits ? 'text-signal' : inline ? 'text-night-muted' : 'text-night-text/90',
         )}
       >
         {fits && <Icon name="check_circle" className="size-3 shrink-0" />}
-        <span className={cn(inline && 'truncate')}>{label}</span>
+        <span className="truncate">{label}</span>
         {fits && <span className="sr-only">, {fitsLabel}</span>}
       </span>
     </span>

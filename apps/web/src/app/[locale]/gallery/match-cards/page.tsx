@@ -7,6 +7,7 @@ import { Badge, NightBadge, type BadgeTone, type Sticker } from '@/components/ma
 import { COURT_KINDS, Court } from '@/components/match/Court'
 import {
   compactSamples,
+  edgeSamples,
   gallerySections,
   narrowSamples,
   nextMatchSample,
@@ -248,7 +249,13 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
       <div className="space-y-3">
         <h3 className="text-lg font-semibold">{t('sections.narrow')}</h3>
         <p className="max-w-2xl text-sm text-muted-foreground">{t('narrowNote')}</p>
-        <MatchGrid cards={narrowSamples(now)} now={now} className="max-w-[26rem]" />
+        <div data-gallery="narrow">
+          <MatchGrid cards={narrowSamples(now)} now={now} className="max-w-[26rem]" />
+        </div>
+        {/* Exactly 28rem: the first width of the wide layout, where the stage is tightest. */}
+        <div data-gallery="edge">
+          <MatchGrid cards={edgeSamples(now)} now={now} className="max-w-[28rem]" />
+        </div>
       </div>
       <div className="space-y-3">
         <h3 className="text-lg font-semibold">{t('sections.badges')}</h3>

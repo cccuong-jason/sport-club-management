@@ -145,7 +145,7 @@ function Scoreboard({ d, t, time, sub, levelLabel, fitsLabel, reliability }: Sta
           <Slot className={crest} />
         )}
         <span className={teamName}>{d.opponentName ?? t('challenger')}</span>
-        <span className="card-narrow:hidden">
+        <span className="flex max-w-full justify-center card-narrow:hidden">
           <Level
             min={d.levelMin}
             max={d.levelMax}
