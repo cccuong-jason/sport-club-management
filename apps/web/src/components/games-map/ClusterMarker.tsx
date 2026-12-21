@@ -1,9 +1,10 @@
 'use client'
 
-import { BadgeCheck, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { SportIcon } from '@/components/icons/Icon'
+import { TrustMark, type TrustKey } from '@/components/match/parts'
 import { CLUSTER_DISCS, clusterPillWidth, FAN_MAX, fanOffset } from '@/lib/map-clusters'
 import type { SportCount } from '@/lib/map-clusters'
 import { cn } from '@/lib/utils'
@@ -22,7 +23,8 @@ export type FanPlace = {
   /** The place's full label (venue, games, next kick-off), as on its pin. */
   label: string
   venueName: string
-  verified: boolean
+  /** The venue's trust mark, if it has one (as on the cards). */
+  trust: TrustKey | null
   sport: string
   count: number
   /** Next kick-off as "HH:mm", for the LED. */
@@ -34,17 +36,26 @@ export type FanPlace = {
 /** The details chip of a fanned-out place: name, trust, next kick-off, games. */
 export function FanChip({ place, className }: { place: FanPlace; className?: string }) {
   const t = useTranslations('GamesMap')
+  const tMatch = useTranslations('Match')
   return (
     <span
       aria-hidden
+      // A small night card: its LED housing is card art (DESIGN.md 5.1).
+      data-card-art
       className={cn(
-        'scm-popup flex max-w-[18rem] flex-col gap-1 rounded-md border border-night-muted/25 bg-night px-2.5 py-1.5 text-xs text-night-text',
+        'scm-popup flex max-w-[18rem] flex-col gap-1 rounded-lg bg-night px-2.5 py-1.5 text-xs text-night-text',
         className,
       )}
     >
       <span className="flex min-w-0 items-center gap-1">
         <span className="fl-caps truncate tracking-[0.06em]">{place.venueName}</span>
-        {place.verified && <BadgeCheck className="size-3.5 shrink-0 text-night-muted" />}
+        {place.trust && (
+          <TrustMark
+            trust={place.trust}
+            label={tMatch(`venueTrust.${place.trust}`)}
+            className="size-3.5"
+          />
+        )}
       </span>
       <span className="flex items-center gap-2">
         <span className="fl-led shrink-0 px-1.5 py-0.5">
@@ -176,7 +187,7 @@ export function ClusterMarker(p: Props) {
       {p.closing && !p.open && (
         <span
           aria-hidden
-          className="scm-pin-pulse pointer-events-none absolute -inset-1.5 rounded-full border-2 border-sticker-sun"
+          className="scm-pin-pulse pointer-events-none absolute -inset-1.5 rounded-full ring-2 ring-sticker-sun"
         />
       )}
       <button
@@ -327,7 +338,7 @@ export function ClusterMarker(p: Props) {
                   opacity: out ? 1 : 0,
                   ...spring(i),
                 }}
-                className="scm-fan-disc absolute left-0 top-0 grid place-items-center rounded-full border border-night-muted/40 bg-night-raised text-night-text outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-beam"
+                className="scm-fan-disc absolute left-0 top-0 grid place-items-center rounded-full bg-night-raised text-night-text outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-beam"
               >
                 <span aria-hidden className="fl-caps text-[0.5625rem] leading-tight">
                   {t('cluster.moreShort')}

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
+import { expectNoLines } from './calm'
 import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
 import { nightTextContrast } from './night-contrast'
@@ -79,6 +80,8 @@ test('the list is server-rendered; pins are labelled buttons with a popup', asyn
   const popup = page.getByRole('dialog', { name: 'Thu Duc sports hall' })
   await expect(popup).toBeVisible()
   await expect(popup).toContainText(vi('GamesMap.popup.here', { count: 2 }))
+  // Calm (DESIGN.md 5.1): no outlines on the map's chrome, pins or popup; only form fields.
+  await expectNoLines(page)
   await expectNoSeriousA11yViolations(page)
   // Pins and the popup are Floodlight night objects in both themes: AA on what is drawn.
   expect(await nightTextContrast(page, '.scm-popup')).toEqual([])
@@ -182,6 +185,7 @@ test('one block of places fans out; keys move through it; Esc folds it; a disc o
   await expect(discs.nth(2)).toBeFocused()
   await page.keyboard.press('ArrowRight')
   await expect(discs.first()).toBeFocused()
+  await expectNoLines(page)
   await expectNoSeriousA11yViolations(page)
   expect(await nightTextContrast(page, '.maplibregl-marker')).toEqual([])
 

@@ -374,7 +374,7 @@ export function GamesMapShell({
       >
         <div className="relative min-w-0 flex-1 bg-muted" aria-label={t('mapLabel')} role="region">
           {layout === null ? null : mapFailed ? (
-            <p className="absolute inset-x-4 top-40 rounded-md border bg-card p-3 text-sm">
+            <p className="absolute inset-x-4 top-40 rounded-xl bg-surface p-3 text-sm">
               {t('mapUnavailable')}
             </p>
           ) : (
@@ -423,14 +423,14 @@ export function GamesMapShell({
             </div>
             <div className="pointer-events-auto">{sportFilter}</div>
             <div className="flex justify-center">
-              <div className="pointer-events-auto inline-flex min-h-9 items-center gap-2 rounded-full border bg-card/95 px-3 text-sm shadow-float">
+              <div className="pointer-events-auto inline-flex min-h-9 items-center gap-2 rounded-full bg-surface px-3 text-sm shadow-float">
                 {pill}
               </div>
             </div>
             <p
               aria-live="polite"
               className={cn(
-                'pointer-events-auto max-w-md rounded-md border bg-card/95 p-2 text-xs shadow-float',
+                'pointer-events-auto max-w-md rounded-xl bg-surface p-2 text-xs shadow-float',
                 !locMessage && 'sr-only',
               )}
             >

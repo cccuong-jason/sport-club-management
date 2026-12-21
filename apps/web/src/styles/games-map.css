@@ -82,7 +82,6 @@
    it would blur digits this small. Open, it is the fan's round close button. */
 .scm-cluster {
   border-radius: 9999px;
-  border: 1px solid hsl(var(--led-dim) / 0.35);
   background: hsl(var(--led-housing));
   box-shadow:
     inset 0 0 0.9rem hsl(var(--night-shadow)),

@@ -132,8 +132,8 @@ export function BottomSheet({
       // The classes alone give the right layout before hydration (a peeking sheet below 1024px,
       // a column from 1024px); the inline style takes over on phones once measured.
       className={cn(
-        'absolute inset-x-0 bottom-0 z-20 flex h-[132px] min-h-0 flex-col rounded-t-card border-t bg-background shadow-float',
-        'lg:relative lg:inset-auto lg:h-full lg:w-[26rem] lg:shrink-0 lg:rounded-none lg:border-l lg:border-t-0 lg:shadow-none xl:w-[30rem]',
+        'absolute inset-x-0 bottom-0 z-20 flex h-[132px] min-h-0 flex-col rounded-t-card bg-background shadow-float',
+        'lg:relative lg:inset-auto lg:h-full lg:w-[26rem] lg:shrink-0 lg:rounded-none lg:shadow-none xl:w-[31rem]',
         !desktop && drag === null && 'transition-transform duration-base ease-out',
       )}
     >

@@ -215,11 +215,17 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   legend at the top of the list names the marks on the map. Clusters are night pills: up to three
   stacked sport discs ringed in the night surface, then the LED total; no two markers ever
   overlap. A cluster on one block fans out into sport discs on a circle (74 px; 44 px discs on
-  phones) with thin spokes and a details chip, by CSS transition only. The popup is a night scoreboard: metal crest, LED kick-off,
-  the dashed glowing "?"; for a game, the ticket mark, the places left in the slot, the price per
-  player and a link to the game. Floating controls follow the theme on `card/95` with `shadow-float`:
-  search, sport chips, the pill, zoom and locate, the 14-day strip. On phones the list is a
-  bottom sheet (peek 132px, half, full).
+  phones) with thin spokes and a details chip, by CSS transition only. A pin shows its place's
+  busiest sport (on a tie, the next game's, so it agrees with the popup). The popup is a small
+  night card under the calm rules (5.1) with the card's own parts (`components/match/parts.tsx`):
+  the sport line on a soft fill, the venue name and its trust mark, then shield, LED (the relative
+  day in its caption) and the open slot; for a game, the ticket and the places left. Money is
+  compact with the "per team" / "per player" caption, the full amount for screen readers. No
+  outlines anywhere on the map: floating controls (search, sport chips, the pill, zoom and
+  locate, the 14-day strip) are filled `surface` with `shadow-float`, and the night objects are
+  lifted by their lamp glow; fit, chosen and closing-soon are lit rings (box shadows). On phones
+  the list is a bottom sheet (peek 132px, half, full); on wide screens it is a 31rem column (the
+  cards sit at their wide layout).
 - Empty states say what to do next, with one action (`EmptyState`). Errors say what happened and how to fix it,
   in red, next to the field.
 - No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or

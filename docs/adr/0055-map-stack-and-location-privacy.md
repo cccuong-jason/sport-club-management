@@ -44,8 +44,12 @@ how it was built, the choices the plan left open, and where the build differs fr
   (`openPostConditions`), so they always agree.
 - **Floodlight look** (owner, 21 Dec 2026; DESIGN.md section 9): the basemap is page surface and
   follows the theme (dark is the night stadium); pins, clusters and the popup are night objects
-  in both themes, like the match cards.
-- The pin shows the sport colour and icon of the most frequent sport and the count (LED digits);
+  in both themes, like the match cards. The map follows the calm rules of the player pages
+  (owner, 22 Dec 2026; DESIGN.md 5.1): no outlines on its controls, markers or popup (only the
+  day picker, a form field, keeps one); controls are filled surfaces, and the popup is a small
+  night card built from the match card's parts, with compact money.
+- The pin shows the sport colour and icon of the most frequent sport (on a tie, the next game's)
+  and the count (LED digits);
   a **lime ring** when a game fits the viewer's level. As on the card list (ADR 0051), a club whose level
   is still provisional sees no fit claims at all.
 - **Pulse = closing soon.** The plan asked for a pulse when a game starts within 2 hours, but a

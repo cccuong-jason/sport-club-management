@@ -287,6 +287,16 @@ const fromGamePin = (p: GamePlacePin): MapPin => ({
 })
 
 /**
+ * The sport a place shows: its busiest; on a tie, the next game's, so the pin and its popup
+ * agree.
+ */
+export function pinSport(pin: MapPin): string {
+  const top = pin.sports[0]!
+  const next = pin.sports.find((s) => s.sport === pin.next.sport)
+  return next && next.count === top.count ? next.sport : top.sport
+}
+
+/**
  * Match-post pins and game pins as one pin per place: counts and sports added, the soonest
  * next game (a game first at the same minute, as in the open feed), soonest place first.
  */

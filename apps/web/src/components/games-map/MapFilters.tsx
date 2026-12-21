@@ -37,10 +37,8 @@ export function SportChips({
                 data-nav="sport"
                 aria-current={on ? 'true' : undefined}
                 className={cn(
-                  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm font-semibold shadow-float transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  on
-                    ? 'border-foreground bg-foreground text-background'
-                    : 'bg-card/95 hover:bg-muted',
+                  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold shadow-float transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  on ? 'bg-foreground text-background' : 'bg-surface hover:bg-surface-raised',
                 )}
               >
                 {s && (
@@ -78,7 +76,7 @@ export function DateStrip({
 }) {
   return (
     <nav aria-label={label} className={className}>
-      <ul className="flex gap-1 overflow-x-auto rounded-md border bg-card/95 p-1 shadow-float [scrollbar-width:none]">
+      <ul className="flex gap-1 overflow-x-auto rounded-xl bg-surface p-1 shadow-float [scrollbar-width:none]">
         {[null, ...days].map((d) => {
           const on = current === (d?.key ?? null)
           return (
@@ -133,9 +131,9 @@ export function EmptyArea({
   create: { href: string; label: string }
 }) {
   const secondary =
-    'inline-flex h-9 items-center rounded-md border px-3 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+    'inline-flex h-9 items-center rounded-lg bg-surface-raised px-3 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
   return (
-    <div className="flex flex-col items-start gap-3 border border-dashed px-4 py-5">
+    <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface px-4 py-5">
       <p className="font-semibold">{title}</p>
       <p className="text-sm text-muted-foreground">{body}</p>
       <div className="flex flex-wrap gap-2">

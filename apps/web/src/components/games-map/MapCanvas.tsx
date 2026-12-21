@@ -1,6 +1,5 @@
 'use client'
 
-import type { VenueStatus } from '@scm/contract'
 import { Map as MapLibre, Marker, Popup, setWorkerUrl, type MapMouseEvent } from 'maplibre-gl'
 import { Locate, Minus, Plus } from 'lucide-react'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -12,12 +11,14 @@ import {
   closingSoon,
   inBox,
   MAP_ZOOM,
+  pinSport,
   type LatLng,
   type MapBox,
   type MapPin,
 } from '@/lib/games-map'
 import { clusterPins, expansionZoom, type MapNode } from '@/lib/map-clusters'
 import { buildMapStyle, readMapColors } from '@/lib/map-style'
+import { trustKeyOf } from '@/components/match/parts'
 import { ClusterMarker, FanChip, type FanPlace } from './ClusterMarker'
 import { MeDot, PinPopup, VenuePin } from './Pins'
 import { kickoffTime, weekdayDate, whenKey } from './time'
@@ -31,8 +32,11 @@ import { kickoffTime, weekdayDate, whenKey } from './time'
 // The worker ships as its own file next to the main module; webpack emits it as an asset.
 setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href)
 
-/** Height of the overlays above the map (search, chips, pill) plus an open card. */
-const POPUP_CLEAR_TOP = 400
+/**
+ * Where a place's tip must sit for its open card to clear the overlays above the map: the
+ * search, chips and pill (about 150px) plus the card (about 230px) and the pin.
+ */
+const POPUP_CLEAR_TOP = 450
 
 export type MapHandle = {
   zoomBy(delta: number): void
@@ -80,7 +84,6 @@ export default function MapCanvas(props: MapCanvasProps) {
   live.current = props
   const t = useTranslations('GamesMap')
   const tSports = useTranslations('Sports')
-  const tVenues = useTranslations('Venues')
   const locale = useLocale()
   const localeRef = useRef(locale)
   localeRef.current = locale
@@ -327,7 +330,7 @@ export default function MapCanvas(props: MapCanvasProps) {
         role="group"
         aria-label={t('controls.label')}
         style={{ bottom: props.controlsBottom }}
-        className="absolute right-3 z-10 flex flex-col overflow-hidden rounded-md border bg-card/95 shadow-float lg:right-4"
+        className="absolute right-3 z-10 flex flex-col overflow-hidden rounded-xl bg-surface shadow-float lg:right-4"
       >
         {(
           [
@@ -349,7 +352,7 @@ export default function MapCanvas(props: MapCanvasProps) {
             type="button"
             aria-label={label}
             onClick={run}
-            className="grid size-11 place-items-center border-b last:border-b-0 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="grid size-11 place-items-center hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             <Icon aria-hidden className="size-5" />
           </button>
@@ -377,8 +380,8 @@ export default function MapCanvas(props: MapCanvasProps) {
                 key: m.key,
                 label: pinLabel(m),
                 venueName: m.venueName,
-                verified: m.venueStatus === 'verified' || m.venueStatus === 'owner_claimed',
-                sport: m.sports[0]!.sport,
+                trust: trustKeyOf(m.venueStatus),
+                sport: pinSport(m),
                 count: m.count,
                 time: kickoffTime(m.next.startsAt, locale),
                 day: dayLabel(m.next.startsAt),
@@ -427,7 +430,6 @@ export default function MapCanvas(props: MapCanvasProps) {
             pin={selected}
             now={props.now}
             sportLabel={sportLabel(selected.next.sport)}
-            statusLabel={(st: VenueStatus) => tVenues(`status.${st}`)}
             onClose={props.onPopupClose}
             onView={() => props.onPopupView(selected)}
           />,

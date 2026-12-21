@@ -11,6 +11,7 @@ import {
   parseDay,
   pinFor,
   pinKeyOf,
+  pinSport,
   roundPosition,
   tooWide,
   vnDayKey,
@@ -160,6 +161,22 @@ describe('mergePins', () => {
       placesLeft: 3,
       pricePerPerson: 60_000,
     },
+  })
+
+  test('a pin shows its busiest sport; on a tie, the next game sport, as its popup does', () => {
+    const soon = '2026-12-23T12:00:00Z'
+    const later = '2026-12-24T12:00:00Z'
+    const [tie] = mergePins(
+      [match('k', later, [['badminton', 1]])],
+      [game('k', soon, [['basketball', 1]])],
+    )
+    expect(tie!.next.sport).toBe('basketball')
+    expect(pinSport(tie!)).toBe('basketball')
+    const [busy] = mergePins(
+      [match('k', later, [['badminton', 2]])],
+      [game('k', soon, [['basketball', 1]])],
+    )
+    expect(pinSport(busy!)).toBe('badminton')
   })
 
   test('a place with both kinds is one pin with the counts and sports added', () => {

@@ -129,17 +129,16 @@ export function MapSearch({
 
   return (
     <div className="relative min-w-0 flex-1">
-      <div className="flex h-11 items-center gap-1 rounded-md border bg-card/95 pl-1 pr-1 shadow-float backdrop-blur">
+      <div className="flex h-11 items-center gap-1 rounded-xl bg-surface pl-1 pr-1 shadow-float">
         <button
           type="button"
           onClick={onNearMe}
           aria-busy={locating}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded px-2 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-surface-raised px-2 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <LocateFixed aria-hidden className={cn('size-4', locating && 'animate-pulse')} />
           {t('nearMe')}
         </button>
-        <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
         <Search aria-hidden className="ml-1 size-4 shrink-0 text-muted-foreground" />
         <input
           ref={input}
@@ -197,7 +196,7 @@ export function MapSearch({
         role="listbox"
         aria-label={t('results')}
         hidden={!showList}
-        className="absolute inset-x-0 top-12 z-30 max-h-80 overflow-y-auto rounded-md border bg-popover py-1 text-popover-foreground shadow-float"
+        className="absolute inset-x-0 top-12 z-30 max-h-80 overflow-y-auto rounded-xl bg-surface py-1 shadow-float"
       >
         {options.length === 0 && places !== null && (
           <li role="presentation" className="px-3 py-2 text-sm text-muted-foreground">

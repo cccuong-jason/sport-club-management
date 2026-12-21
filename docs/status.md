@@ -271,9 +271,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 - **Map-first Games page** (`cccuong-jason/games-map`, ADR 0055 building on the ADR 0054 plan;
   stacked on the games web PR, which is stacked on the player-first shell PR). No migration.
   - `/games` is a map: MapLibre GL 6.23.0 on OpenFreeMap tiles with a token-built light and dark
-    style, loaded lazily (first-load JS 239.8 of 240 KB). Split view on desktop, bottom sheet on
+    style, loaded lazily (first-load JS 238.5 of 240 KB). Split view on desktop, bottom sheet on
     phones; one pin per place with sport colour, count, level-fit ring and a closing-soon pulse;
-    clusters below zoom 13; a scoreboard popup; search by city, ward or venue; sport chips and a
+    clusters wherever markers would overlap; a scoreboard popup; search by city, ward or venue; sport chips and a
     14-day strip; the URL holds the view.
   - Core and API: `searchOpenMatchPins` (`GET /v1/discovery/match-pins`, public and per club),
     `searchMapPlaces` (`GET /v1/discovery/places`), map boxes on the open-match query and a
@@ -285,6 +285,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     pins per place (one pin, combined count, a ticket mark), game tickets in the list next to match
     cards, a popup link to the game; "Create game" opens `/games/new`. Stacked on the games web
     PR (`cccuong-jason/games-individual-web`).
+  - Clusters never overlap (a drawn-box rule at every zoom); a cluster is a night pill with sport
+    discs and fans out when its places share one block. The map follows the calm rules (no
+    outlines; the popup uses the match card's parts and compact money).
   - Open: whether the side list should use a compact row instead of the full match card.
 
 - **Sports and game formats on match posts** (`cccuong-jason/match-post-formats`, ADR 0052,
