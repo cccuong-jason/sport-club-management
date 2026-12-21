@@ -1,0 +1,376 @@
+'use client'
+
+import type { OpenMatchPin, VenueStatus } from '@scm/contract'
+import { Map as MapLibre, Marker, Popup, setWorkerUrl, type MapMouseEvent } from 'maplibre-gl'
+import { Locate, Minus, Plus } from 'lucide-react'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import '@/styles/games-map.css'
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
+import { createPortal } from 'react-dom'
+import { useLocale, useTranslations } from 'next-intl'
+import { closingSoon, inBox, MAP_ZOOM, type LatLng, type MapBox } from '@/lib/games-map'
+import { clusterPins, type MapNode } from '@/lib/map-clusters'
+import { buildMapStyle, readMapColors } from '@/lib/map-style'
+import { ClusterPin, MeDot, PinPopup, VenuePin } from './Pins'
+import { kickoffTime, weekdayDate, whenKey } from './time'
+
+/*
+ * The map island (ADR 0055), loaded lazily by the Games page only: MapLibre GL JS on OpenFreeMap
+ * vector tiles in our own token colours. Pins, clusters, the player's dot and the popup are
+ * React elements portalled into MapLibre markers, so they are real buttons with labels.
+ */
+
+// The worker ships as its own file next to the main module; webpack emits it as an asset.
+setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href)
+
+const CLUSTER = { radiusPx: 60, maxZoom: 13 } as const
+/** Height of the overlays above the map (search, chips, pill) plus an open card. */
+const POPUP_CLEAR_TOP = 400
+
+export type MapHandle = {
+  zoomBy(delta: number): void
+  flyTo(centre: LatLng, zoom?: number): void
+  /** Pans so a place is in view (no zoom change when it already is). */
+  reveal(at: LatLng): void
+}
+
+export type MapMove = { view: MapBox; zoom: number; byUser: boolean }
+
+export type MapCanvasProps = {
+  handleRef: Ref<MapHandle>
+  /** The box the map opens on. */
+  initialBox: MapBox
+  pins: OpenMatchPin[]
+  me: LatLng | null
+  hoverKey: string | null
+  selectedKey: string | null
+  /** Map space covered by the list sheet (phones), kept clear when the map centres. */
+  paddingBottom: number
+  now: Date
+  onMove: (m: MapMove) => void
+  onSelect: (key: string | null) => void
+  onHover: (key: string | null) => void
+  onFailed: () => void
+  /** Zoom and "near me" buttons, drawn with the map (they need it). */
+  controlsBottom: number
+  onLocate: () => void
+  onPopupClose: () => void
+  onPopupView: (pin: OpenMatchPin) => void
+}
+
+type Slot = { id: string; el: HTMLElement; marker: Marker }
+
+const boxOf = (map: MapLibre): MapBox => {
+  const b = map.getBounds()
+  return { minLat: b.getSouth(), minLng: b.getWest(), maxLat: b.getNorth(), maxLng: b.getEast() }
+}
+
+export default function MapCanvas(props: MapCanvasProps) {
+  const container = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<MapLibre | null>(null)
+  const slots = useRef(new Map<string, Slot>())
+  const live = useRef(props)
+  live.current = props
+  const t = useTranslations('GamesMap')
+  const tSports = useTranslations('Sports')
+  const tVenues = useTranslations('Venues')
+  const locale = useLocale()
+  const localeRef = useRef(locale)
+  localeRef.current = locale
+  const label = t('mapLabel')
+  const labelRef = useRef(label)
+  labelRef.current = label
+  const sportLabel = (id: string) =>
+    tSports.has(id as Parameters<typeof tSports>[0])
+      ? tSports(id as Parameters<typeof tSports>[0])
+      : id
+  const whenLabel = (iso: string) => {
+    const w = whenKey(iso, props.now)
+    return `${w ? t(`when.${w}`) : weekdayDate(iso, locale)} ${kickoffTime(iso, locale)}`
+  }
+  const pinLabel = (p: OpenMatchPin) =>
+    [
+      t('pin.label', { venue: p.venueName, count: p.count, when: whenLabel(p.next.startsAt) }),
+      p.fitsLevel ? t('pin.fits') : null,
+      closingSoon(p.next, props.now) ? t('pin.closing') : null,
+    ]
+      .filter(Boolean)
+      .join(', ')
+  const [ready, setReady] = useState(false)
+  const [zoom, setZoom] = useState<number | null>(null)
+  const [mounted, setMounted] = useState<Slot[]>([])
+  const [popupEl, setPopupEl] = useState<HTMLElement | null>(null)
+  const [meEl, setMeEl] = useState<HTMLElement | null>(null)
+
+  // Create the map once; props reach handlers through `live`.
+  useEffect(() => {
+    const el = container.current
+    if (!el) return
+    let map: MapLibre
+    try {
+      map = new MapLibre({
+        container: el,
+        style: buildMapStyle(readMapColors(el), { locale: localeRef.current }),
+        bounds: [
+          [live.current.initialBox.minLng, live.current.initialBox.minLat],
+          [live.current.initialBox.maxLng, live.current.initialBox.maxLat],
+        ],
+        fitBoundsOptions: { padding: 0 },
+        minZoom: MAP_ZOOM.min,
+        maxZoom: MAP_ZOOM.max,
+        dragRotate: false,
+        pitchWithRotate: false,
+        attributionControl: { compact: true },
+        // The canvas is a keyboard target (arrows pan, +/- zoom); its label says what it is.
+        keyboard: true,
+      })
+    } catch {
+      live.current.onFailed()
+      return
+    }
+    map.touchZoomRotate.disableRotation()
+    map.getCanvas().setAttribute('aria-label', labelRef.current)
+    map.getCanvas().setAttribute('role', 'region')
+    mapRef.current = map
+    const emit = (byUser: boolean) =>
+      live.current.onMove({ view: boxOf(map), zoom: map.getZoom(), byUser })
+    map.on('load', () => {
+      setReady(true)
+      setZoom(map.getZoom())
+      emit(false)
+    })
+    map.on('moveend', (e: { originalEvent?: unknown }) => emit(Boolean(e.originalEvent)))
+    map.on('zoomend', () => setZoom(map.getZoom()))
+    map.on('click', (e: MapMouseEvent) => {
+      if (e.originalEvent.target === map.getCanvas()) live.current.onSelect(null)
+    })
+
+    // Follow the theme: rebuild the style from the tokens when <html class> changes.
+    const observer = new MutationObserver(() =>
+      map.setStyle(buildMapStyle(readMapColors(el), { locale: localeRef.current })),
+    )
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+
+    const placed = slots.current
+    return () => {
+      observer.disconnect()
+      for (const s of placed.values()) s.marker.remove()
+      placed.clear()
+      map.remove()
+      mapRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    // A number, not an object: setPadding fires a move, and a move re-renders the shell.
+    mapRef.current?.setPadding({ top: 0, right: 0, bottom: props.paddingBottom, left: 0 })
+  }, [props.paddingBottom])
+
+  useImperativeHandle(
+    props.handleRef,
+    () => ({
+      zoomBy: (delta) => {
+        const map = mapRef.current
+        if (map) map.easeTo({ zoom: map.getZoom() + delta })
+      },
+      flyTo: (centre, z) =>
+        mapRef.current?.flyTo({ center: [centre.lng, centre.lat], zoom: z, maxDuration: 2500 }),
+      reveal: (at) => {
+        const map = mapRef.current
+        if (map && !inBox(boxOf(map), at)) map.easeTo({ center: [at.lng, at.lat] })
+      },
+    }),
+    [],
+  )
+
+  // Pins and clusters for the current zoom (clusters do not depend on panning).
+  const zoomStep = zoom === null ? null : Math.floor(zoom)
+  const nodes = useMemo<MapNode<OpenMatchPin>[]>(
+    () => (zoomStep === null ? [] : clusterPins(props.pins, zoomStep, CLUSTER)),
+    [props.pins, zoomStep],
+  )
+  const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes])
+
+  // Keep one MapLibre marker per node; React renders into each marker's element.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    const seen = new Set<string>()
+    for (const n of nodes) {
+      seen.add(n.id)
+      const lngLat: [number, number] = [n.location.lng, n.location.lat]
+      const slot = slots.current.get(n.id)
+      if (slot) {
+        slot.marker.setLngLat(lngLat)
+        continue
+      }
+      const el = document.createElement('div')
+      const marker = new Marker({ element: el, anchor: n.kind === 'pin' ? 'bottom' : 'center' })
+        .setLngLat(lngLat)
+        .addTo(map)
+      slots.current.set(n.id, { id: n.id, el, marker })
+    }
+    for (const [id, s] of slots.current) {
+      if (!seen.has(id)) {
+        s.marker.remove()
+        slots.current.delete(id)
+      }
+    }
+    setMounted([...slots.current.values()])
+  }, [nodes, ready])
+
+  // The active pin sits above its neighbours.
+  useEffect(() => {
+    for (const s of mounted) {
+      const active = s.id === props.hoverKey || s.id === props.selectedKey
+      s.el.style.zIndex = active ? '3' : s.id.startsWith('c:') ? '1' : '2'
+    }
+  }, [mounted, props.hoverKey, props.selectedKey])
+
+  // The player's approximate position.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready || !props.me) return
+    const el = document.createElement('div')
+    const marker = new Marker({ element: el }).setLngLat([props.me.lng, props.me.lat]).addTo(map)
+    setMeEl(el)
+    return () => {
+      marker.remove()
+      setMeEl(null)
+    }
+  }, [props.me, ready])
+
+  // The popup of the selected place.
+  const selected = props.selectedKey
+    ? (props.pins.find((p) => p.key === props.selectedKey) ?? null)
+    : null
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready || !selected) return
+    // Popups do not pan the map: bring the place to where its card fits clear of the search
+    // field, the chips and (phones) the sheet, if it is not there already.
+    const at = map.project([selected.location.lng, selected.location.lat])
+    const { clientWidth: w, clientHeight: h } = map.getContainer()
+    const bottom = h - props.paddingBottom
+    if (at.y < POPUP_CLEAR_TOP || at.y > bottom - 48 || at.x < 150 || at.x > w - 150) {
+      map.panBy([at.x - w / 2, at.y - Math.max(POPUP_CLEAR_TOP, (POPUP_CLEAR_TOP + bottom) / 2)])
+    }
+    const el = document.createElement('div')
+    const popup = new Popup({
+      closeButton: false,
+      closeOnClick: false,
+      focusAfterOpen: false,
+      // MapLibre picks the side that keeps it on screen; the offsets clear the pin.
+      offset: {
+        center: [0, 0],
+        top: [0, 8],
+        bottom: [0, -44],
+        left: [24, -22],
+        right: [-24, -22],
+        'top-left': [12, 8],
+        'top-right': [-12, 8],
+        'bottom-left': [12, -44],
+        'bottom-right': [-12, -44],
+      },
+      maxWidth: 'none',
+    })
+      .setLngLat([selected.location.lng, selected.location.lat])
+      .setDOMContent(el)
+      .addTo(map)
+    setPopupEl(el)
+    return () => {
+      popup.remove()
+      setPopupEl(null)
+    }
+    // Re-open only when the selected place changes, not on every pins refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.key, ready])
+
+  return (
+    <>
+      {/* MapLibre makes its container position: relative, so the box is the wrapper's. */}
+      <div className="absolute inset-0">
+        <div ref={container} className="scm-map h-full w-full" />
+      </div>
+      <div
+        role="group"
+        aria-label={t('controls.label')}
+        style={{ bottom: props.controlsBottom }}
+        className="absolute right-3 z-10 flex flex-col overflow-hidden rounded-md border bg-card/95 shadow-float lg:right-4"
+      >
+        {(
+          [
+            [
+              t('controls.zoomIn'),
+              Plus,
+              () => mapRef.current?.easeTo({ zoom: mapRef.current.getZoom() + 1 }),
+            ],
+            [
+              t('controls.zoomOut'),
+              Minus,
+              () => mapRef.current?.easeTo({ zoom: mapRef.current.getZoom() - 1 }),
+            ],
+            [t('controls.locate'), Locate, props.onLocate],
+          ] as const
+        ).map(([label, Icon, run]) => (
+          <button
+            key={label}
+            type="button"
+            aria-label={label}
+            onClick={run}
+            className="grid size-11 place-items-center border-b last:border-b-0 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <Icon aria-hidden className="size-5" />
+          </button>
+        ))}
+      </div>
+      {mounted.map((s) => {
+        const n = byId.get(s.id)
+        if (!n) return null
+        return createPortal(
+          n.kind === 'pin' ? (
+            <VenuePin
+              pin={n.pin}
+              label={pinLabel(n.pin)}
+              active={n.id === props.hoverKey || n.id === props.selectedKey}
+              closing={closingSoon(n.pin.next, props.now)}
+              onSelect={() => props.onSelect(n.id)}
+              onHover={(on) => props.onHover(on ? n.id : null)}
+            />
+          ) : (
+            <ClusterPin
+              total={n.total}
+              sports={n.sports}
+              label={t('pin.cluster', { count: n.total, places: n.members.length })}
+              onZoom={() =>
+                mapRef.current?.fitBounds(
+                  [
+                    [n.bounds.minLng, n.bounds.minLat],
+                    [n.bounds.maxLng, n.bounds.maxLat],
+                  ],
+                  { padding: 80, maxZoom: CLUSTER.maxZoom + 1 },
+                )
+              }
+            />
+          ),
+          s.el,
+          s.id,
+        )
+      })}
+      {meEl && createPortal(<MeDot label={t('location.you')} />, meEl)}
+      {popupEl &&
+        selected &&
+        createPortal(
+          <PinPopup
+            pin={selected}
+            now={props.now}
+            sportLabel={sportLabel(selected.next.sport)}
+            statusLabel={(st: VenueStatus) => tVenues(`status.${st}`)}
+            onClose={props.onPopupClose}
+            onView={() => props.onPopupView(selected)}
+          />,
+          popupEl,
+        )}
+    </>
+  )
+}

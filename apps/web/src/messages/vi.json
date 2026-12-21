@@ -1894,5 +1894,98 @@
     "note": "Lời nhắn cho người chơi (không bắt buộc)",
     "submit": "Mở kèo",
     "creating": "Đang mở..."
+  },
+  "GamesMap": {
+    "mapLabel": "Bản đồ các kèo đang mở. Danh sách kèo nằm bên cạnh.",
+    "mapAttribution": "Dữ liệu bản đồ",
+    "listLabel": "Kèo đang mở trong vùng bản đồ",
+    "inView": "{count, plural, =0 {Không có kèo nào trong vùng này} other {# kèo trong vùng này}}",
+    "searchArea": "Tìm trong vùng này",
+    "searching": "Đang tìm...",
+    "zoomInToSearch": "Phóng to để xem kèo",
+    "loadMore": "Xem thêm kèo",
+    "unplaced": "{count, plural, other {# kèo chưa có vị trí trên bản đồ, xem ở cuối danh sách}}",
+    "error": "Không tải được danh sách kèo. Hãy kiểm tra kết nối rồi thử lại.",
+    "retry": "Thử lại",
+    "mapUnavailable": "Không tải được bản đồ. Danh sách kèo vẫn dùng được.",
+    "search": {
+      "label": "Tìm khu vực hoặc sân",
+      "placeholder": "Tên phường hoặc tên sân",
+      "nearMe": "Gần bạn",
+      "cities": "Thành phố",
+      "results": "Địa điểm",
+      "ward": "Phường",
+      "venue": "Sân",
+      "venues": "{count, plural, other {# sân}}",
+      "none": "Không có phường hay sân nào gần đây trùng tên này.",
+      "clear": "Xóa tìm kiếm"
+    },
+    "location": {
+      "locating": "Đang xác định vị trí...",
+      "denied": "Vị trí đang tắt. Hãy chọn một khu vực.",
+      "unavailable": "Chưa lấy được vị trí của bạn. Hãy chọn một khu vực.",
+      "privacy": "Vị trí chỉ dùng trong trình duyệt này để di chuyển bản đồ, được làm tròn và không bao giờ lưu lại.",
+      "you": "Vị trí gần đúng của bạn"
+    },
+    "sports": {
+      "label": "Môn",
+      "all": "Tất cả"
+    },
+    "days": {
+      "label": "Ngày",
+      "all": "14 ngày",
+      "today": "Hôm nay"
+    },
+    "controls": {
+      "label": "Điều khiển bản đồ",
+      "zoomIn": "Phóng to",
+      "zoomOut": "Thu nhỏ",
+      "locate": "Xem kèo gần bạn"
+    },
+    "create": "Tạo kèo",
+    "pin": {
+      "label": "{venue}: {count, plural, other {# kèo}}, kèo gần nhất {when}",
+      "fits": "hợp trình độ của bạn",
+      "closing": "sắp hết hạn nhận kèo",
+      "cluster": "{count, plural, other {# kèo}} ở {places} địa điểm. Phóng to"
+    },
+    "popup": {
+      "close": "Đóng",
+      "here": "{count, plural, other {# kèo ở sân này}}",
+      "view": "Xem kèo",
+      "noFee": "Không tiền sân",
+      "perTeam": "{amount}/đội",
+      "closesAt": "Hạn nhận {time}"
+    },
+    "sheet": {
+      "handle": "Danh sách kèo",
+      "expand": "Mở rộng danh sách",
+      "collapse": "Thu gọn danh sách"
+    },
+    "card": {
+      "closing": "Sắp hết hạn",
+      "fits": "Hợp trình độ",
+      "anyLevel": "Mọi trình độ",
+      "levels": "Trình độ {min} đến {max}",
+      "noFee": "Không tiền sân",
+      "perTeam": "mỗi đội",
+      "venueTbc": "Sân chưa xác nhận",
+      "label": "{host}, {sport}, {when}, {venue}"
+    },
+    "empty": {
+      "title": "Chưa có kèo nào đang mở trong vùng này",
+      "titleDay": "Chưa có kèo nào ở đây vào {day}",
+      "zoomOut": "Thu nhỏ bản đồ",
+      "allDays": "Xem cả 14 ngày",
+      "allSports": "Xem mọi môn",
+      "body": "Kèo sẽ hiện ở đây ngay khi có đội đăng."
+    },
+    "when": {
+      "today": "Hôm nay",
+      "tonight": "Tối nay",
+      "tomorrow": "Ngày mai"
+    },
+    "more": "Đang hiện 50 kèo gần nhất ở đây. Phóng to để xem các kèo còn lại.",
+    "elsewhere": "Chưa có trên bản đồ"
   }
 }

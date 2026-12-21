@@ -1,160 +1,196 @@
-import { getTranslations } from 'next-intl/server'
-import { SportIcon } from '@/components/icons/Icon'
-import { EmptyState, PageHeader, Section } from '@/components/layout/page'
-import { MatchGrid } from '@/components/match/MatchCard'
-import { Plus } from 'lucide-react'
-import { Link } from '@/i18n/routing'
-import { captainOf, loadTeamMatches } from '@/lib/server/games'
-import { loadGamesFeed } from '@/lib/server/games-feed'
-import { loadSports } from '@/lib/server/player'
+import { DISCOVERY_LIMITS, type OpenMatchItem } from '@scm/contract'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { GameDayGroup, GameListItem, GamesMapShell } from '@/components/games-map/GamesMapShell'
+import { DateStrip, EmptyArea, SportChips, type StripDay } from '@/components/games-map/MapFilters'
+import { weekdayDate, whenKey } from '@/components/games-map/time'
+import { fromOpenMatch } from '@/components/match/data'
+import { MatchCard } from '@/components/match/MatchCard'
+import {
+  boxAround,
+  dateStrip,
+  dayDate,
+  fetchBox,
+  pinFor,
+  vnDayKey,
+  type MapBox,
+} from '@/lib/games-map'
+import {
+  INITIAL_HALF_DEG,
+  STRIP_DAYS,
+  initialMapView,
+  loadGamesMap,
+  loadSportIds,
+  parseBoxParam,
+  parseFilters,
+} from '@/lib/server/games-map'
 import { requireSession } from '@/lib/server/session'
+
+/** No web flow creates an open game yet; teams is where a captain starts (open question). */
+const CREATE_HREF = '/teams'
+
+const boxParam = (b: MapBox) =>
+  [b.minLat, b.minLng, b.maxLat, b.maxLng].map((v) => v.toFixed(4)).join(',')
+
+/** The box twice as wide and tall (a zoom-out by one step on a map that cannot zoom). */
+const zoomedOut = (b: MapBox): MapBox => {
+  const h = (b.maxLat - b.minLat) / 2
+  const w = (b.maxLng - b.minLng) / 2
+  return { minLat: b.minLat - h, minLng: b.minLng - w, maxLat: b.maxLat + h, maxLng: b.maxLng + w }
+}
 
 export async function generateMetadata() {
   const t = await getTranslations('Games')
   return { title: t('title') }
 }
 
-const DAYS = 14
-
-type Filter = { key: string; href: string; label: string; count: number | null; icon?: string }
-
-/** A row of filters as links; the count is read out in brackets, not as a bare number. */
-async function Filters({
-  label,
-  items,
-  current,
-}: {
-  label: string
-  items: Filter[]
-  current: string
-}) {
-  const t = await getTranslations('Games')
-  return (
-    <nav
-      aria-label={label}
-      className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
-    >
-      <ul className="flex w-max gap-1 lg:w-auto lg:flex-wrap">
-        {items.map((f) => (
-          <li key={f.key}>
-            <Link
-              href={f.href}
-              aria-current={f.key === current ? 'page' : undefined}
-              className="chip"
-            >
-              {f.icon && <SportIcon sport={f.icon} className="size-4" />}
-              {f.label}
-              {f.count !== null && (
-                <>
-                  <span aria-hidden className="tabular-nums">
-                    {f.count}
-                  </span>
-                  <span className="sr-only">({t('filterCount', { count: f.count })})</span>
-                </>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
-}
-
 /**
- * Games to play, soonest first. A player sees games they can join themselves (ADR 0053); match
- * posts between clubs (ADR 0052) show only to someone who runs a team, on their own tab.
+ * Find a game (ADR 0055): open games on a map, with the list of match cards beside it (below
+ * it in a sheet on phones). The URL holds the view and the filters, so a view can be shared
+ * and the list works without JavaScript; the map island only changes the URL.
  */
 export default async function OpenGamesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sport?: string; for?: string }>
+  searchParams: Promise<{ box?: string; sport?: string; day?: string }>
 }) {
   const session = await requireSession()
   const params = await searchParams
   const now = new Date()
-  const captain = captainOf(session)
-  const forTeam = captain !== null && params.for === 'team'
-  const [t, tSports, sports, list] = await Promise.all([
-    getTranslations('Games'),
+  const [sports, locale, t, tSports, tGames] = await Promise.all([
+    loadSportIds(),
+    getLocale(),
+    getTranslations('GamesMap'),
     getTranslations('Sports'),
-    loadSports(),
-    forTeam ? loadTeamMatches(session, DAYS) : loadGamesFeed(session, DAYS),
+    getTranslations('Games'),
   ])
-  const sport = sports.some((s) => s.id === params.sport) ? params.sport : undefined
-  const bySport = new Map<string, number>()
-  for (const c of list.cards) bySport.set(c.sport, (bySport.get(c.sport) ?? 0) + 1)
-  const cards = sport ? list.cards.filter((c) => c.sport === sport) : list.cards
+  const filters = parseFilters(params, sports, now)
+  const view =
+    parseBoxParam(params.box) ?? boxAround((await initialMapView(session)).centre, INITIAL_HALF_DEG)
+  const box = fetchBox(view, DISCOVERY_LIMITS.matchMaxBoxDeg)
+  const data = await loadGamesMap(session, box, filters)
 
-  const query = (next: { sport?: string; team?: boolean }) => {
-    const q = new URLSearchParams()
-    if (next.team) q.set('for', 'team')
-    if (next.sport) q.set('sport', next.sport)
-    const s = q.toString()
-    return s ? `/games?${s}` : '/games'
+  // Filter links; the map island swaps in its current view when one is followed.
+  const href = (next: { sport?: string | null; day?: string | null; box?: MapBox }) => {
+    const f = { ...filters, ...next }
+    const q = new URLSearchParams({ box: boxParam(next.box ?? view) })
+    if (f.sport) q.set('sport', f.sport)
+    if (f.day) q.set('day', f.day)
+    return `/${locale}/games?${q}`
   }
-  type SportKey = Parameters<typeof tSports>[0]
-  const count = (n: number) => (list.complete ? n : null)
-  const sportFilters: Filter[] = [
-    {
-      key: 'all',
-      href: query({ team: forTeam }),
-      label: t('filters.any'),
-      count: count(list.cards.length),
-    },
-    ...sports.map((s) => ({
-      key: s.id,
-      href: query({ sport: s.id, team: forTeam }),
-      label: tSports.has(s.id as SportKey) ? tSports(s.id as SportKey) : s.id,
-      count: count(bySport.get(s.id) ?? 0),
-      icon: s.id,
-    })),
-  ]
+  const weekday = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'vi-VN', {
+    weekday: 'short',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  })
+  const strip: StripDay[] = dateStrip(now, STRIP_DAYS).map((key, i) => {
+    const date = dayDate(key)
+    return {
+      key,
+      weekday: i === 0 ? t('days.today') : weekday.format(date),
+      day: key.slice(8, 10),
+      label: i === 0 ? t('days.today') : weekdayDate(date.toISOString(), locale),
+    }
+  })
+  const sportLabel = (id: string) =>
+    tSports.has(id as Parameters<typeof tSports>[0])
+      ? tSports(id as Parameters<typeof tSports>[0])
+      : id
+
+  // The list by Vietnam day, soonest first (the order core returns).
+  const days = new Map<string, OpenMatchItem[]>()
+  for (const item of data.items) {
+    const day = vnDayKey(new Date(item.post.startsAt))
+    days.set(day, [...(days.get(day) ?? []), item])
+  }
+  const dayTitle = (items: OpenMatchItem[]) => {
+    const start = items[0]!.post.startsAt
+    const w = whenKey(start, now)
+    return w === 'tonight' ? t('when.today') : w ? t(`when.${w}`) : weekdayDate(start, locale)
+  }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t('title')}
-        subtitle={forTeam ? t('subtitleTeam', { team: captain.name }) : t('subtitle')}
-        aside={
-          <Link href="/games/new" className="btn btn-primary">
-            <Plus aria-hidden className="size-4" />
-            {t('create')}
-          </Link>
-        }
-      />
-      {captain && (
-        <Filters
-          label={t('filters.who')}
-          current={forTeam ? 'team' : 'me'}
-          items={[
-            { key: 'me', href: query({}), label: t('filters.forMe'), count: null },
-            { key: 'team', href: query({ team: true }), label: t('filters.forTeam'), count: null },
-          ]}
+    <GamesMapShell
+      title={tGames('title')}
+      pins={data.pins}
+      loadedBox={box}
+      viewBox={view}
+      filters={filters}
+      sportFilter={
+        <SportChips
+          sports={sports}
+          current={filters.sport}
+          href={href}
+          label={t('sports.label')}
+          allLabel={t('sports.all')}
+          sportLabel={sportLabel}
         />
+      }
+      dayFilter={
+        <DateStrip
+          days={strip}
+          current={filters.day}
+          href={href}
+          label={t('days.label')}
+          allLabel={t('days.all')}
+        />
+      }
+      days={strip.map(({ key, label }) => ({ key, label }))}
+      nowIso={now.toISOString()}
+      maxBoxDeg={DISCOVERY_LIMITS.matchMaxBoxDeg}
+      createHref={CREATE_HREF}
+      unplaced={data.unplaced}
+      more={data.more}
+      empty={
+        <EmptyArea
+          title={
+            filters.day
+              ? t('empty.titleDay', {
+                  day: strip.find((d) => d.key === filters.day)?.label ?? filters.day,
+                })
+              : t('empty.title')
+          }
+          body={t('empty.body')}
+          zoomOut={{ href: href({ box: zoomedOut(view) }), label: t('empty.zoomOut') }}
+          allDays={filters.day ? { href: href({ day: null }), label: t('empty.allDays') } : null}
+          allSports={
+            filters.sport ? { href: href({ sport: null }), label: t('empty.allSports') } : null
+          }
+          create={{ href: CREATE_HREF, label: t('create') }}
+        />
+      }
+    >
+      {[...days].map(([day, items]) => (
+        <GameDayGroup
+          key={day}
+          title={dayTitle(items)}
+          locations={items.map((i) => i.post.venue.location)}
+        >
+          {items.map((item) => {
+            const venueId = item.post.venue.venueId
+            const pin = pinFor(data.pins, item.post.venue)
+            return (
+              <GameListItem
+                key={item.post.id}
+                pinKey={pin?.key ?? null}
+                location={item.post.venue.location}
+              >
+                <MatchCard
+                  d={fromOpenMatch(item, venueId ? (data.venues[venueId] ?? null) : null)}
+                  now={now}
+                />
+              </GameListItem>
+            )
+          })}
+        </GameDayGroup>
+      ))}
+      {data.elsewhere.length > 0 && (
+        <GameDayGroup title={t('elsewhere')} locations={data.elsewhere.map(() => null)}>
+          {data.elsewhere.map((item) => (
+            <GameListItem key={item.post.id} pinKey={null} location={null}>
+              <MatchCard d={fromOpenMatch(item, null)} now={now} />
+            </GameListItem>
+          ))}
+        </GameDayGroup>
       )}
-      <Section
-        id="open-games"
-        title={t('listTitle')}
-        aside={list.complete ? t('count', { count: cards.length }) : null}
-      >
-        <div className="mb-4">
-          <Filters label={t('filters.sport')} items={sportFilters} current={sport ?? 'all'} />
-        </div>
-        {cards.length === 0 ? (
-          <EmptyState
-            title={t('empty')}
-            body={forTeam ? t('emptyTeam') : t('emptyOpenOne')}
-            action={forTeam ? undefined : { href: '/games/new', label: t('create') }}
-          />
-        ) : (
-          <MatchGrid
-            cards={cards}
-            now={now}
-            captain={captain}
-            className="sm:grid-cols-2 xl:grid-cols-3 min-[1920px]:grid-cols-4"
-          />
-        )}
-      </Section>
-    </div>
+    </GamesMapShell>
   )
 }

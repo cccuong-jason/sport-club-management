@@ -14,6 +14,8 @@
  *   crest-*  the team crest's plate
  *   stadium  the top bar (it follows the theme)
  *   pitch, line   public brand surfaces (the landing page)
+ *   map-*    the Games map's base style (land, water, roads, labels) and the player's dot;
+ *            read at runtime by lib/map-style.ts (ADR 0055)
  * tests/tokens-contrast.test.ts holds every text pair to WCAG AA in both themes.
  */
 /* `.light` resets a subtree to the light theme inside a dark page (the gallery's light panel). */
@@ -122,6 +124,19 @@
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 400ms;
+
+  /* map (ADR 0055): the Games map's own style, muted so the sport pins carry the colour */
+  --map-land: 220 20% 95%;
+  --map-water: 208 42% 84%;
+  --map-park: 140 24% 88%;
+  --map-building: 220 14% 89%;
+  --map-road: 0 0% 100%;
+  --map-road-major: 36 30% 99%;
+  --map-road-casing: 220 14% 83%;
+  --map-boundary: 220 10% 68%;
+  --map-label: 220 10% 40%;
+  --map-label-halo: 0 0% 100%;
+  --map-me: 212 76% 46%;
 }
 
 .dark {
@@ -175,6 +190,18 @@
 
   --chart-3: 190 50% 50%;
   --chart-4: 38 92% 60%;
+
+  --map-land: 222 30% 9%;
+  --map-water: 218 34% 15%;
+  --map-park: 152 20% 12%;
+  --map-building: 222 24% 12%;
+  --map-road: 222 18% 17%;
+  --map-road-major: 222 16% 23%;
+  --map-road-casing: 222 30% 7%;
+  --map-boundary: 222 14% 32%;
+  --map-label: 220 12% 60%;
+  --map-label-halo: 222 38% 6%;
+  --map-me: 212 85% 62%;
 }
 
 /*

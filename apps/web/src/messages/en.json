@@ -1894,5 +1894,98 @@
     "note": "Note for players (optional)",
     "submit": "Open the game",
     "creating": "Opening..."
+  },
+  "GamesMap": {
+    "mapLabel": "Map of open games. The list of games is next to it.",
+    "mapAttribution": "Map data",
+    "listLabel": "Open games in the map area",
+    "inView": "{count, plural, =0 {No games in this area} one {# game in this area} other {# games in this area}}",
+    "searchArea": "Search this area",
+    "searching": "Searching...",
+    "zoomInToSearch": "Zoom in to see games",
+    "loadMore": "Show more games",
+    "unplaced": "{count, plural, one {# game has no place on the map: it is listed at the end} other {# games have no place on the map: they are listed at the end}}",
+    "error": "Could not load games. Check your connection and try again.",
+    "retry": "Try again",
+    "mapUnavailable": "The map could not load. The list still works.",
+    "search": {
+      "label": "Search an area or a venue",
+      "placeholder": "Ward or venue name",
+      "nearMe": "Near me",
+      "cities": "Cities",
+      "results": "Places",
+      "ward": "Ward",
+      "venue": "Venue",
+      "venues": "{count, plural, one {# venue} other {# venues}}",
+      "none": "No ward or venue by that name nearby.",
+      "clear": "Clear search"
+    },
+    "location": {
+      "locating": "Finding your position...",
+      "denied": "Location is off. Pick an area instead.",
+      "unavailable": "Your position is not available. Pick an area instead.",
+      "privacy": "Your position is only used in this browser to move the map. It is rounded and never saved.",
+      "you": "Your approximate position"
+    },
+    "sports": {
+      "label": "Sport",
+      "all": "All"
+    },
+    "days": {
+      "label": "Day",
+      "all": "14 days",
+      "today": "Today"
+    },
+    "controls": {
+      "label": "Map controls",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "locate": "Show games near me"
+    },
+    "create": "Create a game",
+    "pin": {
+      "label": "{venue}: {count, plural, one {# game} other {# games}}, next {when}",
+      "fits": "fits your level",
+      "closing": "closing soon",
+      "cluster": "{count, plural, one {# game} other {# games}} in {places} places. Zoom in"
+    },
+    "popup": {
+      "close": "Close",
+      "here": "{count, plural, one {# game here} other {# games here}}",
+      "view": "View games",
+      "noFee": "No pitch fee",
+      "perTeam": "{amount} per team",
+      "closesAt": "Closes {time}"
+    },
+    "sheet": {
+      "handle": "Games list",
+      "expand": "Show more of the list",
+      "collapse": "Show more of the map"
+    },
+    "card": {
+      "closing": "Closing soon",
+      "fits": "Fits your level",
+      "anyLevel": "Any level",
+      "levels": "Level {min} to {max}",
+      "noFee": "No pitch fee",
+      "perTeam": "per team",
+      "venueTbc": "Venue to be confirmed",
+      "label": "{host}, {sport}, {when}, {venue}"
+    },
+    "empty": {
+      "title": "No open games in this area",
+      "titleDay": "No open games here on {day}",
+      "zoomOut": "Zoom out",
+      "allDays": "Show all 14 days",
+      "allSports": "Show all sports",
+      "body": "Games appear here as soon as a team posts one."
+    },
+    "when": {
+      "today": "Today",
+      "tonight": "Tonight",
+      "tomorrow": "Tomorrow"
+    },
+    "more": "Showing the soonest 50 games here. Zoom in to see the rest.",
+    "elsewhere": "Not on the map"
   }
 }

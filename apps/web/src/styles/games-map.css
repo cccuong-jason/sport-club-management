@@ -1,0 +1,58 @@
+/*
+ * MapLibre overrides and pin motion for the Games map (ADR 0055). Loaded with the map island
+ * only. Colours are tokens.
+ */
+.scm-map .maplibregl-popup-content {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.scm-map .maplibregl-popup-tip {
+  display: none;
+}
+.scm-map .maplibregl-ctrl-attrib {
+  background: hsl(var(--card) / 0.85);
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+}
+.scm-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.scm-map .maplibregl-ctrl-attrib-button {
+  background-color: hsl(var(--card));
+}
+/* Attribution: left of the zoom buttons, above the date strip (desktop) or the sheet (phones). */
+.scm-map .maplibregl-ctrl-bottom-right {
+  right: 60px;
+  bottom: var(--map-attrib-bottom, 0px);
+}
+/* The open popup sits above every pin. */
+.scm-map .maplibregl-popup {
+  z-index: 5;
+}
+.scm-map .maplibregl-canvas:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+/* A pin whose next game closes soon: one soft ring, never on reduced motion. */
+@keyframes scm-pin-pulse {
+  from {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.scm-pin-pulse {
+  animation: scm-pin-pulse 1.8s var(--ease-out) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scm-pin-pulse {
+    animation: none;
+    opacity: 0;
+  }
+}
