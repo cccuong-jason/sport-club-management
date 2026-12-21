@@ -15,6 +15,8 @@ export type ReputationFact = {
   attendance: RosterAttendance
   /** The player's check-in, if any (ADR 0024). */
   checkedInAt: Date | null
+  /** False for facts without a check-in to judge (games, ADR 0053): left out of punctuality. */
+  punctualityApplies?: boolean
 }
 
 export type Reputation = {
@@ -54,7 +56,7 @@ export function computeReputation(
   const count = (a: RosterAttendance) => ordered.filter((f) => f.attendance === a).length
   const showUp = streaks(ordered, (f) => f.attendance === 'played')
   const punctual = streaks(
-    ordered,
+    ordered.filter((f) => f.punctualityApplies !== false),
     (f) =>
       f.attendance === 'played' &&
       f.checkedInAt !== null &&

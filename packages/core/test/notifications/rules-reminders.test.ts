@@ -247,6 +247,17 @@ describe('rules', () => {
         }
         continue
       }
+      if (code === 'game.joined' || code === 'game.request_accepted' || code === 'game.removed') {
+        const base = DomainEventParams[code].parse(SAMPLE_PARAMS[code])
+        const variants =
+          code === 'game.joined'
+            ? (['confirmed', 'waitlisted', 'requested'] as const).map((outcome) => ({ outcome }))
+            : code === 'game.request_accepted'
+              ? (['confirmed', 'waitlisted'] as const).map((outcome) => ({ outcome }))
+              : [{ wasRequest: true }, { wasRequest: false }]
+        for (const v of variants) produced.add(r.messageKey({ ...base, ...v } as never, ''))
+        continue
+      }
       const p = DomainEventParams[code].parse(SAMPLE_PARAMS[code])
       for (const club of [HOST, GUEST]) produced.add(r.messageKey(p as never, club))
     }

@@ -231,6 +231,16 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: true,
     catchUp: true,
   },
+  // Games (ADR 0053): lapse move-up offers past their confirm deadline and pass the place on,
+  // remind unpaid players before kick-off, mark finished games played.
+  game_sweep: {
+    name: 'game_sweep',
+    cron: '* * * * *',
+    staleAfterSeconds: 5 * MINUTE,
+    leaseTtlSeconds: 2 * MINUTE,
+    logNoop: false,
+    catchUp: false,
+  },
 }
 
 export const JOB_NAMES = JobName.options

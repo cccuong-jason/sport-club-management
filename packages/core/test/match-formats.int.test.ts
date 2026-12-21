@@ -1,7 +1,7 @@
 /**
  * Sports and formats on match posts (ADR 0052): the sports table, the rules that depend on it,
  * the host-declared team fields, the derived post state and the feed filters. A post stays
- * club against club; formats for individual players are a proposal (ADR 0053).
+ * club against club; individual players join games instead (ADR 0053).
  */
 import { MatchPostInput, OpenMatchQuery } from '@scm/contract'
 import { sql } from 'drizzle-orm'
@@ -86,10 +86,11 @@ describe('sports table', () => {
     ])
     expect(list[0]).toEqual({
       id: 'football',
-      formats: ['team_match'],
+      formats: ['team_match', 'open_session', 'fill_in'],
       pitchTypes: ['five_a_side', 'seven_a_side', 'eleven_a_side'],
     })
-    expect(list.every((s) => s.formats.join() === 'team_match')).toBe(true)
+    // Every sport takes team matches, open sessions and fill-ins (ADR 0053 step 1).
+    expect(list.every((s) => s.formats.join() === 'team_match,open_session,fill_in')).toBe(true)
   })
 
   test('the app role reads the list but cannot change it', async () => {
@@ -147,7 +148,7 @@ describe('posting', () => {
     await t.db.execute(sql`update sports set active = true where id = 'table_tennis'`)
   })
 
-  test('only team matches exist: the contract and the database refuse other formats', async () => {
+  test('a post is a team match: the contract and the database refuse other formats', async () => {
     expect(MatchPostInput.safeParse({ ...base(), format: 'open_session' }).success).toBe(false)
     expect(MatchPostInput.safeParse({ ...base(), amenities: ['roof', 'roof'] }).success).toBe(false)
     const row = await m.createMatchPost(t.db, admin(host), volleyball(), at(0))

@@ -267,7 +267,18 @@
       "matchResultDisputeDecided": "{final, select, 1 {Quyết định cuối cùng} other {Quyết định}} về kết quả tranh chấp với {opponent}: {absentSide, select, us {đội bạn bị ghi vắng mặt} them {{opponent} bị ghi vắng mặt} other {{scored, select, 1 {{ourScore} - {theirScore}} other {trận đã diễn ra}}}}{final, select, 1 {} other {. Hai đội có thể kháng nghị đến {appealClosesAt}}}",
       "matchResultDisputeVoidDecided": "{final, select, 1 {Quyết định cuối cùng} other {Quyết định}} về kết quả tranh chấp với {opponent}: trận đấu bị huỷ kết quả{final, select, 1 {} other {. Hai đội có thể kháng nghị đến {appealClosesAt}}}",
       "matchResultDisputeAppealed": "{byUs, select, 1 {Đội bạn đã kháng nghị} other {{opponent} đã kháng nghị}} quyết định về kết quả trận tại {venue}",
-      "matchVoided": "Trận với {opponent} tại {venue} đã bị huỷ kết quả sau tranh chấp"
+      "matchVoided": "Trận với {opponent} tại {venue} đã bị huỷ kết quả sau tranh chấp",
+      "gameJoined": "{player} đã tham gia trận của bạn tại {venue}",
+      "gameJoinedWaitlist": "{player} đã vào danh sách chờ trận của bạn tại {venue}",
+      "gameJoinRequested": "{player} xin tham gia trận của bạn tại {venue}",
+      "gameRequestAccepted": "Bạn đã được nhận vào trận tại {venue}",
+      "gameRequestWaitlisted": "Người tổ chức đã nhận bạn vào trận tại {venue}; bạn đang trong danh sách chờ",
+      "gameWaitlistMovedUp": "Đã có chỗ cho bạn tại {venue}. Hãy xác nhận trước khi chỗ chuyển cho người tiếp theo",
+      "gameRequestDeclined": "Yêu cầu tham gia trận tại {venue} của bạn đã bị từ chối",
+      "gameRemoved": "Người tổ chức đã đưa bạn ra khỏi trận tại {venue}",
+      "gameChanged": "Trận tại {venue} đã thay đổi{time, select, 1 { (giờ mới)} other {}}{place, select, 1 { (sân mới)} other {}}",
+      "gameCancelled": "Người tổ chức đã huỷ trận tại {venue}",
+      "gamePaymentReminder": "Nhớ chuyển {amount} cho người tổ chức trận tại {venue}"
     }
   },
   "Sports": {

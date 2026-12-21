@@ -16,6 +16,7 @@ import {
   scheduledReminders,
   venueFollows,
 } from '../../db/notification-schema'
+import { games } from '../../db/games-schema'
 import { domainEvents, outboxPending } from '../../db/outbox-schema'
 import { clubMembers, clubs, notifications, users } from '../../db/schema'
 import { retryDelayMs } from '../domain/backoff'
@@ -113,6 +114,25 @@ export async function resolveRecipients(
         const c = str(params[spec.clubParam])
         onlyUser = str(params[spec.userParam])
         clubIds = c && onlyUser && audience.has(c) ? [c] : []
+        break
+      }
+      case 'game_users': {
+        // Only the game's organiser and people who hold or held a place in it (ADR 0053).
+        if (event.subjectType !== 'game') break
+        const named = params[spec.param]
+        const ids = Array.isArray(named)
+          ? named.filter((x): x is string => typeof x === 'string')
+          : []
+        if (ids.length === 0) break
+        const [g] = await tx
+          .select({ organiserId: games.organiserId, memberIds: games.memberIds })
+          .from(games)
+          .where(eq(games.id, event.subjectId))
+        if (!g) break
+        const allowed = new Set([g.organiserId, ...g.memberIds])
+        for (const userId of [...new Set(ids)].sort()) {
+          if (allowed.has(userId)) out.push({ clubId: null, userId, role: 'member' })
+        }
         break
       }
       case 'venue_followers': {

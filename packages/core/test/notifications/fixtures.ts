@@ -12,6 +12,20 @@ export const NOW = new Date('2027-03-01T03:00:00Z') // 10:00 local
 export const STARTS = new Date('2027-03-06T11:00:00Z')
 export const ENDS = new Date('2027-03-06T12:30:00Z')
 
+export const GAME = '77777777-7777-4777-8777-777777777777'
+export const PLACE = '88888888-8888-4888-8888-888888888888'
+
+export const gameRef = {
+  gameId: GAME,
+  organiserId: USER,
+  sport: 'badminton',
+  format: 'open_session' as const,
+  venueName: 'Hall 3',
+  startsAt: STARTS.toISOString(),
+  endsAt: ENDS.toISOString(),
+  userIds: [USER],
+}
+
 export const parties = {
   matchId: MATCH,
   hostClubId: HOST,
@@ -126,5 +140,21 @@ export const SAMPLE_PARAMS: Record<DomainEventCode, unknown> = {
     intoVenueId: VENUE,
     intoSlug: 'san-b',
     areas: [],
+  },
+  'game.joined': { ...gameRef, placeId: PLACE, playerName: 'Lan', outcome: 'confirmed' },
+  'game.request_accepted': { ...gameRef, placeId: PLACE, outcome: 'confirmed' },
+  'game.waitlist_moved_up': {
+    ...gameRef,
+    placeId: PLACE,
+    confirmBy: new Date(NOW.getTime() + 2 * 3_600_000).toISOString(),
+  },
+  'game.removed': { ...gameRef, placeId: PLACE, wasRequest: false },
+  'game.changed': { ...gameRef, changes: ['time'] },
+  'game.cancelled': gameRef,
+  'game.payment_reminder': {
+    ...gameRef,
+    placeId: PLACE,
+    amount: 60_000,
+    paymentRef: 'GP7K3M9QXA5',
   },
 }

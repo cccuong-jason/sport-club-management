@@ -30,6 +30,10 @@ import type {
 } from '../channels/types'
 import { withNotifier } from './tx'
 
+/** Same club, where null (a person's own notification) equals null. */
+const sameClub = (col: Parameters<typeof eq>[0], clubId: string | null) =>
+  clubId === null ? isNull(col) : eq(col, clubId)
+
 export type DeliverOptions = {
   channels: ChannelRegistry
   now?: () => Date
@@ -129,7 +133,9 @@ async function fallbackNotNeeded(
   const [n] = await tx
     .select({ readAt: notifications.readAt, acknowledgedAt: notifications.acknowledgedAt })
     .from(notifications)
-    .where(and(eq(notifications.id, row.notificationId), eq(notifications.clubId, row.clubId)))
+    .where(
+      and(eq(notifications.id, row.notificationId), sameClub(notifications.clubId, row.clubId)),
+    )
   const primaries = await tx
     .select({ status: notificationDeliveries.status })
     .from(notificationDeliveries)
@@ -258,7 +264,7 @@ async function claimNext(
           eq(notificationDeliveries.digestible, true),
           eq(notificationDeliveries.recipientId, row.recipientId),
           eq(notificationDeliveries.channel, row.channel),
-          eq(notificationDeliveries.clubId, row.clubId),
+          sameClub(notificationDeliveries.clubId, row.clubId),
           eq(notificationDeliveries.attempts, 0),
           lte(notificationDeliveries.nextAttemptAt, now),
         ),
@@ -288,7 +294,9 @@ async function claimNext(
       link: notifications.link,
     })
     .from(notifications)
-    .where(and(eq(notifications.id, row.notificationId), eq(notifications.clubId, row.clubId)))
+    .where(
+      and(eq(notifications.id, row.notificationId), sameClub(notifications.clubId, row.clubId)),
+    )
   const [contact] = await tx
     .select({ email: users.email, phone: users.phoneNumber })
     .from(users)

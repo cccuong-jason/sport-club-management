@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-20_
+_Last updated: 2026-12-21_
 
 ## Where we are
 
@@ -205,6 +205,23 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Games individual players join, step 1** (`cccuong-jason/games-individual`, ADR 0053 accepted
+  21 Dec 2026, migrations 0056-0057). Core, contract, API and worker only; the web flows stack on
+  PR #51.
+  - `games`, `game_places`, `game_events`; instant join by default, request mode, capacity under
+    a row lock, one live place per player, waitlist per slot with move-up offers (2 h to
+    confirm, 30 min within 6 h of kick-off), leave cut-off with late leaves on the player's
+    reliability record, organiser actions (accept, remove, lock, cancel, mark paid, no-show).
+  - Games without a club; RLS by organiser, participation, public visibility and share token;
+    role `scm_game_system` for the sweep and the organiser webhook.
+  - Per-person payment by VietQR to the organiser's own account (`GP` references), optional
+    SePay matching on the organiser's own webhook; reminders 24 h before kick-off.
+  - Seven `game.*` notifications addressed to people (club-less notifications).
+  - `game_sweep` job (every minute): lapsed offers, payment reminders, played games.
+  - One open feed for match posts and games (`/v1/discovery/feed`) and game pins for the map
+    (`/v1/discovery/game-pins`, same pin shape as ADR 0055).
+  - Next: step 2, fixed sides (singles, doubles) for racket sports.
+
 - **Sports and game formats on match posts** (`cccuong-jason/match-post-formats`, ADR 0052,
   migrations 0054-0055). Core, contract and API only; the web match card builds on it (ADR 0051).
   - `sports` table (eight seeded sports with their formats and pitch sizes); `match_posts` gains
@@ -212,9 +229,6 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     `amenities`; `pitch_type` is nullable. Existing posts are football team matches.
   - Derived `postState` (open, locked, cancelled) and `postedAt` on the public post; the feed
     filters by sport and format.
-  - Proposed, not built: games individual players join (fixed sides, open sessions, fill-ins)
-    as a separate `games` domain with places, waitlist, per-person payment and notifications
-    (ADR 0053, the owner said yes to the model; the draft waits for approval).
   - Planned next for the web: map-first Games (ADR 0054, proposed).
 
 - **Backend debt: result disputes, phone verification, API sign-up** (`feat/backend-debt-disputes-otp-signup`,
@@ -606,7 +620,8 @@ These are outside the code and need the owner's accounts or authority:
    on desktop and a bottom sheet on mobile, pins per venue. Needs a bounding-box open-game
    search and a per-venue pin aggregation in discovery; the player's position stays on the
    client (rounded), with an area picker as the fallback.
-3. Games individual players join (ADR 0053, waiting for the owner's approval of the draft).
+3. Games individual players join: web flows (create, detail, join/leave/waitlist, organiser
+   view, My games) stacked on PR #51; then fixed sides (ADR 0053 step 2).
 4. Owner actions above (self-host setup, Clerk, Overpass endpoint).
 5. Point an uptime monitor at `https://api.<site>/health/jobs` once the self-hosted stack runs.
 6. Venue and area pages in the web app on the ADR 0043 payloads.

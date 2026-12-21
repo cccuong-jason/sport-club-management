@@ -1,7 +1,6 @@
-# 0053. Games individual players join (draft)
+# 0053. Games individual players join
 
-- Status: Proposed (owner decision of 21 Dec 2026: yes to an individual-player model; this
-  draft waits for the owner's approval before anything is built)
+- Status: Accepted (owner, 21 Dec 2026: Option B with the four decisions below)
 - Date: 2026-12-21
 - Relates to: [0021](0021-matches-cross-club-tenancy.md) (club-against-club matches),
   [0026](0026-deposit-commitment-art-328.md) (deposits), [0029](0029-domain-events-and-notification-delivery.md)
@@ -112,11 +111,81 @@ Option B, built in two steps:
 2. **Fixed sides** (singles, doubles): sides on places, side-balanced joining, results per side
    and the player-card link for racket sports.
 
-Decisions for the owner before building: request versus instant join as the default; whether a
-late leave ever costs money (an Art. 328 deposit per player) or only reliability; whether a game
-without a club is allowed from day one; how long a waitlisted player has to confirm a place.
+## Decision
 
-## Consequences (if accepted)
+Option B, approved by the owner on 21 Dec 2026 with these decisions:
+
+1. **Instant join by default.** The organiser can switch a game to request mode (approval), at
+   creation or later.
+2. **A late leave costs reliability only.** Leaving after `leave_cutoff_hours` marks the place
+   late and counts as a late cancellation on the player's reliability record (ADR 0039). No
+   per-player deposit and no Art. 328 penalty in this version.
+3. **Games without any club from day one.** The organiser is a user; a club is optional (a club
+   admin may open a game on the club's behalf).
+4. **Confirm window after a move-up.** A player moved up from the waitlist holds the place for
+   2 hours to confirm it, or 30 minutes when the game starts within 6 hours (never past
+   kick-off). Unconfirmed in time, the place lapses and passes to the next in line. The
+   scheduler sweep (`game_sweep`, every minute) applies this; it is idempotent.
+
+## As built (step 1: fill-in and open sessions)
+
+- **Tables** (`packages/core/src/db/games-schema.ts`, migrations 0056 and 0057): `games`,
+  `game_places`, `game_events` (append-only), `organiser_payment_accounts` and
+  `game_bank_transactions`. A game has no draft state: it opens when created
+  (`open`, `locked`, `played`, `cancelled`).
+- **Place states**: `requested`, `confirmed`, `waitlisted`, `offered` (moved up, waiting for
+  the player's confirmation until `offer_expires_at`) are live; `left`, `removed`, `declined`
+  (a refused request), `lapsed` (an offer not confirmed in time) and `no_show` are final. A
+  partial unique index keeps one live place per player and game.
+- **Capacity**: places count in slots: one slot (`*`) for open sessions and plain fill-ins, one
+  per position for a fill-in that asks for positions, one per side for singles and doubles
+  (step 2). The counters (`confirmed_count`, `offered_count`, `waitlist_count`,
+  `request_count`, `slot_taken`) live on the game row and change only with that row locked
+  (`for update`), so parallel joins never take more places than there are. An offered place
+  holds its slot: it is not free for the next joiner.
+- **Move-up** runs whenever a place is freed (a leave, a removal, a lapsed offer, an unlock),
+  before kick-off, in queue order per slot. A request accepted while the game is full joins the
+  waitlist.
+- **Tenancy** (RLS, ADR 0021's two walls): the organiser reads and writes the game; anyone reads
+  public open games; the share token opens an unlisted game; people who ever held a place read
+  the game through `games.member_ids` (append-only; it keeps policies on `game_places` from
+  reading `game_places`); the club reads games opened on its behalf. Players read and write
+  their own place; the line-up of a game is visible to the organiser and to live players only;
+  a player's paid status is the organiser's to see. Guard triggers limit what a non-organiser
+  may change: the counters and their own place (leave, confirm an offer), plus moving another
+  player from waitlisted to offered. A new role, `scm_game_system`, runs the sweep and the
+  organiser webhook.
+- **Payments**: a priced game snapshots the organiser's receiving account
+  (`organiser_payment_accounts`, set under My account); each confirmed place gets a `GP`
+  reference (ADR 0022 format) and a VietQR to the organiser's own account. The platform holds
+  nothing. Paid is marked by the organiser, or by the organiser's own SePay webhook
+  (`/v1/webhooks/sepay/organisers/{userId}`) when exactly one unpaid place carries the
+  reference and the exact amount. The sweep reminds unpaid players 24 hours before kick-off,
+  once per place.
+- **Reliability**: a late leave of a game that was not cancelled is a late cancellation; a
+  no-show marked by the organiser (after kick-off, until 48 hours after the end) is a no-show; a
+  confirmed place in a played game is a game played. Games have no check-in, so they never
+  count towards the punctuality streak.
+- **Notifications**: the seven event codes above go through the outbox. Recipients are people,
+  not clubs: a game notification has no `club_id` (the inbox shows a person's own notifications
+  in every club and outside any club), and the dispatcher only addresses the organiser and people
+  who hold or held a place in the game. Channels: in-app and web push; no SMS (see open
+  questions).
+- **Feed and map**: `GET /v1/discovery/feed` lists open match posts and open public games in
+  one keyset-paged list (soonest first; an item is `{ kind: 'match' }` or `{ kind: 'game' }` so
+  the card picks its variant). `GET /v1/discovery/game-pins` aggregates open games per place for
+  the map (ADR 0054), with the same pin fields and keys as the match-post pins (ADR 0055), so the
+  map can add both counts.
+
+## Open questions
+
+- SMS for game messages: the owner's critical list (ADR 0030) has no game keys, so a move-up
+  offer and a cancellation go by push only. A move-up 30 minutes before kick-off is the case
+  where an SMS fallback would help.
+- Step 2 (fixed sides): add `singles` and `doubles` to the racket sports' formats, per-side
+  results and the player-card link.
+
+## Consequences
 
 - New migrations, a new repository with its own isolation tests (player A cannot read or change
   player B's places in a private game), new API routes and web flows (join, leave, organiser

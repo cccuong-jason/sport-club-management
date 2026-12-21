@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm'
-import { withClub, type Database } from '../../db/client'
+import type { Database } from '../../db/client'
 import { notifications } from '../../db/schema'
-import type { ClubContext } from '../../domain/context'
+import { inboxOf, withInbox, type InboxContext } from './inbox'
 import { assertId, notFound } from '../../repositories/guards'
 
 /**
@@ -11,20 +11,16 @@ import { assertId, notFound } from '../../repositories/guards'
  */
 export async function acknowledgeNotification(
   db: Database,
-  ctx: ClubContext,
+  ctx: InboxContext,
   id: string,
 ): Promise<void> {
   const nid = assertId(id, 'Notification')
-  await withClub(db, ctx, async (tx) => {
+  await withInbox(db, ctx, async (tx) => {
     const r = await tx
       .update(notifications)
       .set({ acknowledgedAt: sql`coalesce(${notifications.acknowledgedAt}, now())` })
       .where(
-        and(
-          eq(notifications.clubId, ctx.clubId),
-          eq(notifications.recipientId, ctx.userId),
-          eq(notifications.id, nid),
-        ),
+        and(inboxOf(ctx), eq(notifications.recipientId, ctx.userId), eq(notifications.id, nid)),
       )
       .returning({ id: notifications.id })
     if (r.length === 0) throw notFound('Notification')

@@ -4,6 +4,7 @@ import { createConfigReader, noopVenueObservationSink, type ConfigReader } from 
 import { disabledAuthenticator } from './auth'
 import { mountDiscoveryRoutes, type DiscoveryDeps } from './discovery'
 import { mountInquiryAgentRoutes, type InquiryAgentDeps } from './inquiry-agent'
+import { mountGameRoutes } from './games'
 import { mountMatchRoutes, type MatchDeps } from './matches'
 import { mountMeRoutes, type MeDeps } from './me'
 import { mountNotificationRoutes, type NotificationDeps } from './notifications'
@@ -86,6 +87,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
   mountMeRoutes(app, { ...resolved, phone: deps.phone, config })
   mountPlayerCardRoutes(app, { ...resolved, internalAuth: deps.internalAuth, config })
   mountDiscoveryRoutes(app, { ...resolved, limiters: deps.limiters })
+  mountGameRoutes(app, { ...resolved, limiters: deps.limiters })
   mountVerificationRoutes(app, {
     ...resolved,
     internalAuth: deps.internalAuth,

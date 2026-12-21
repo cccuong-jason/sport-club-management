@@ -44,9 +44,9 @@ export function generateReferenceCode(
   return prefix + body + luhnCheckSymbol(body)
 }
 
-export function isValidReferenceCode(code: string): boolean {
-  if (code.length !== REFERENCE_LENGTH || !code.startsWith(REFERENCE_PREFIX)) return false
-  const rest = code.slice(REFERENCE_PREFIX.length)
+export function isValidReferenceCode(code: string, prefix: string = REFERENCE_PREFIX): boolean {
+  if (code.length !== prefix.length + RANDOM_LENGTH + 1 || !code.startsWith(prefix)) return false
+  const rest = code.slice(prefix.length)
   if ([...rest].some((c) => !ALPHABET.includes(c))) return false
   return luhnCheckSymbol(rest.slice(0, -1)) === rest.slice(-1)
 }
@@ -58,7 +58,7 @@ const LOOKALIKE: Record<string, string> = { O: '0', I: '1', L: '1' }
  * Every valid reference code found anywhere in a transfer content, however the
  * bank or the payer wrapped it ("NGUYEN VAN A TRANSFER dp7k-3m9q xa5 DEPOSIT").
  */
-export function extractReferenceCodes(text: string): string[] {
+export function extractReferenceCodes(text: string, prefix: string = REFERENCE_PREFIX): string[] {
   const squashed = text
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
@@ -66,16 +66,12 @@ export function extractReferenceCodes(text: string): string[] {
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
   const found = new Set<string>()
-  for (
-    let i = squashed.indexOf(REFERENCE_PREFIX);
-    i >= 0;
-    i = squashed.indexOf(REFERENCE_PREFIX, i + 1)
-  ) {
+  for (let i = squashed.indexOf(prefix); i >= 0; i = squashed.indexOf(prefix, i + 1)) {
     const tail = squashed
-      .slice(i + REFERENCE_PREFIX.length, i + REFERENCE_LENGTH)
+      .slice(i + prefix.length, i + prefix.length + RANDOM_LENGTH + 1)
       .replace(/[OIL]/g, (c) => LOOKALIKE[c]!)
-    const candidate = REFERENCE_PREFIX + tail
-    if (isValidReferenceCode(candidate)) found.add(candidate)
+    const candidate = prefix + tail
+    if (isValidReferenceCode(candidate, prefix)) found.add(candidate)
   }
   return [...found]
 }

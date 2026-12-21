@@ -56,7 +56,7 @@ supersedes the old one and update the old one's status line.
 | 0049 | [Self-host the whole stack on the owner's own machine](0049-self-host-on-the-owners-machine.md) | Accepted |
 | 0050 | [Ingress without a domain: edge Workers through Workers VPC](0050-ingress-without-a-domain-workers-vpc.md) | Accepted |
 | 0052 | [Sports and game formats on match posts](0052-sports-and-game-formats-on-match-posts.md) | Accepted |
-| 0053 | [Games individual players join (draft)](0053-games-individual-players-join.md) | Proposed |
+| 0053 | [Games individual players join](0053-games-individual-players-join.md) | Accepted |
 | 0054 | [Map-first Games page (plan)](0054-map-first-games-page.md) | Proposed |
 
 Template:

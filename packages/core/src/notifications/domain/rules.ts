@@ -23,6 +23,12 @@ export type RecipientSpec =
   | { kind: 'user_param'; clubParam: string; userParam: string }
   /** Members of the clubs that follow the venue params[param]. */
   | { kind: 'venue_followers'; param: string; roles: Roles }
+  /**
+   * People named in params[param] (games individual players join, ADR 0053), kept only when
+   * they organise the event's game or hold or held a place in it. No club: the notification
+   * is the person's own (club_id null).
+   */
+  | { kind: 'game_users'; param: string }
 
 export type NotificationRule<C extends DomainEventCode = DomainEventCode> = {
   code: C
@@ -78,6 +84,115 @@ const noExpiry = () => null
 
 function rule<C extends DomainEventCode>(r: NotificationRule<C>): NotificationRule<C> {
   return r
+}
+
+const gameParams = (p: {
+  gameId: string
+  sport: string
+  format: string
+  venueName: string
+  startsAt: string
+}): NotificationParams => ({
+  gameId: p.gameId,
+  sport: p.sport,
+  format: p.format,
+  venue: p.venueName,
+  startsAt: p.startsAt,
+})
+
+const gameRule = <C extends GameCode>(
+  r: Omit<NotificationRule<C>, 'recipients' | 'excludeActor'>,
+): NotificationRule<C> =>
+  rule({ ...r, recipients: [{ kind: 'game_users', param: 'userIds' }], excludeActor: true })
+
+type GameCode = Extract<NotifiableEventCode, `game.${string}`>
+
+/** Games individual players join (ADR 0053): each person is addressed directly, no club. */
+const GAME_RULES_BY_CODE: { [C in GameCode]: NotificationRule<C> } = {
+  'game.joined': gameRule({
+    code: 'game.joined',
+    category: 'matches',
+    type: 'info',
+    timeCritical: never,
+    digestible: true,
+    expiresAt: (p) => new Date(p.startsAt),
+    messageKey: (p) =>
+      p.outcome === 'requested'
+        ? 'gameJoinRequested'
+        : p.outcome === 'waitlisted'
+          ? 'gameJoinedWaitlist'
+          : 'gameJoined',
+    params: (p) => ({ ...gameParams(p), player: p.playerName }),
+  }),
+  'game.request_accepted': gameRule({
+    code: 'game.request_accepted',
+    category: 'matches',
+    type: 'success',
+    timeCritical: never,
+    digestible: false,
+    expiresAt: (p) => new Date(p.startsAt),
+    messageKey: (p) =>
+      p.outcome === 'confirmed' ? 'gameRequestAccepted' : 'gameRequestWaitlisted',
+    params: (p) => gameParams(p),
+  }),
+  // The place is held for 2 h, or 30 min close to kick-off: the player must act quickly.
+  'game.waitlist_moved_up': gameRule({
+    code: 'game.waitlist_moved_up',
+    category: 'matches',
+    type: 'success',
+    timeCritical: () => true,
+    digestible: false,
+    expiresAt: (p) => new Date(p.confirmBy),
+    messageKey: () => 'gameWaitlistMovedUp',
+    params: (p) => ({ ...gameParams(p), confirmBy: p.confirmBy }),
+  }),
+  'game.removed': gameRule({
+    code: 'game.removed',
+    category: 'matches',
+    type: 'warning',
+    timeCritical: never,
+    digestible: false,
+    expiresAt: (p) => new Date(p.startsAt),
+    messageKey: (p) => (p.wasRequest ? 'gameRequestDeclined' : 'gameRemoved'),
+    params: (p) => gameParams(p),
+  }),
+  'game.changed': gameRule({
+    code: 'game.changed',
+    category: 'matches',
+    type: 'info',
+    timeCritical: (p, now) =>
+      p.changes.some((c) => c === 'time' || c === 'venue') &&
+      new Date(p.startsAt).getTime() - now.getTime() <= 12 * HOUR,
+    digestible: true,
+    expiresAt: (p) => new Date(p.startsAt),
+    messageKey: () => 'gameChanged',
+    params: (p) => ({
+      ...gameParams(p),
+      time: p.changes.includes('time') ? 1 : 0,
+      place: p.changes.includes('venue') ? 1 : 0,
+    }),
+  }),
+  'game.cancelled': gameRule({
+    code: 'game.cancelled',
+    category: 'matches',
+    type: 'warning',
+    // Players may be on their way: a cancellation shortly before kick-off cannot wait.
+    timeCritical: (p, now) => new Date(p.startsAt).getTime() - now.getTime() <= 12 * HOUR,
+    digestible: false,
+    expiresAt: (p) => new Date(p.startsAt),
+    messageKey: () => 'gameCancelled',
+    params: (p) => gameParams(p),
+  }),
+  'game.payment_reminder': gameRule({
+    code: 'game.payment_reminder',
+    category: 'payments',
+    type: 'info',
+    timeCritical: never,
+    digestible: false,
+    expiresAt: (p) => new Date(p.startsAt),
+    messageKey: () => 'gamePaymentReminder',
+    params: (p) => ({ ...gameParams(p), amount: p.amount, paymentRef: p.paymentRef }),
+  }),
 }
 
 /**
@@ -333,6 +448,7 @@ export const NOTIFICATION_RULES: { [C in NotifiableEventCode]: NotificationRule<
     messageKey: () => 'matchVoided',
     params: (p, club, names) => ({ ...matchParams(p, club, names), disputeId: p.disputeId }),
   }),
+  ...GAME_RULES_BY_CODE,
 }
 
 export function ruleFor<C extends NotifiableEventCode>(code: C): NotificationRule<C> {
@@ -361,5 +477,16 @@ export const RULE_MESSAGE_KEYS = [
   'matchResultDisputeVoidDecided',
   'matchResultDisputeAppealed',
   'matchVoided',
+  'gameJoined',
+  'gameJoinedWaitlist',
+  'gameJoinRequested',
+  'gameRequestAccepted',
+  'gameRequestWaitlisted',
+  'gameWaitlistMovedUp',
+  'gameRequestDeclined',
+  'gameRemoved',
+  'gameChanged',
+  'gameCancelled',
+  'gamePaymentReminder',
   'digest',
 ] as const
