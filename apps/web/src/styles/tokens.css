@@ -191,17 +191,18 @@
   --chart-3: 190 50% 50%;
   --chart-4: 38 92% 60%;
 
-  --map-land: 222 30% 9%;
-  --map-water: 218 34% 15%;
-  --map-park: 152 20% 12%;
-  --map-building: 222 24% 12%;
-  --map-road: 222 18% 17%;
-  --map-road-major: 222 16% 23%;
-  --map-road-casing: 222 30% 7%;
-  --map-boundary: 222 14% 32%;
-  --map-label: 220 12% 60%;
-  --map-label-halo: 222 38% 6%;
-  --map-me: 212 85% 62%;
+  /* Floodlight night (owner, 21 Dec): near-black land, navy roads, cool muted labels. */
+  --map-land: 222 47% 5%;
+  --map-water: 214 52% 11%;
+  --map-park: 150 38% 8%;
+  --map-building: 220 38% 8%;
+  --map-road: 220 40% 12%;
+  --map-road-major: 214 34% 18%;
+  --map-road-casing: 222 47% 3%;
+  --map-boundary: 214 24% 30%;
+  --map-label: 214 33% 74%;
+  --map-label-halo: 222 47% 4%;
+  --map-me: 214 100% 76%;
 }
 
 /*
