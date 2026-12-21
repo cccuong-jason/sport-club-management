@@ -304,17 +304,18 @@
 /* ---- badges ---------------------------------------------------------------------------- */
 
 /* Normal states: a glowing outline in the tone, text in the tone, on the dark chip. */
+/* A filled chip, no outline (calm, DESIGN.md section 5): the tone's glow as text on a tint of
+   it over the raised night, with a soft glow. */
 .fl-chip {
   --fl-tone: var(--night-muted);
-  border: 1px solid hsl(var(--fl-tone) / 0.45);
-  background: hsl(var(--night-raised) / 0.85);
+  background:
+    linear-gradient(hsl(var(--fl-tone) / 0.16), hsl(var(--fl-tone) / 0.16)),
+    hsl(var(--night-raised) / 0.92);
   color: hsl(var(--fl-tone));
-  box-shadow:
-    inset 0 0 8px hsl(var(--fl-tone) / 0.16),
-    0 0 8px hsl(var(--fl-tone) / 0.12);
+  box-shadow: 0 0 10px hsl(var(--fl-tone) / 0.12);
 }
 
-/* High salience only (starts soon, last places, new): a sticker with a white keyline. */
+/* High salience only (closing soon, last places, new): a sticker with a white keyline. */
 .fl-sticker {
   color: hsl(var(--sticker-ink));
   box-shadow:

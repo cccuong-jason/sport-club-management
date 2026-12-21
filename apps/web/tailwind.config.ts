@@ -6,7 +6,8 @@ import plugin from 'tailwindcss/plugin'
 const token = (name: string) => `hsl(var(--${name}) / <alpha-value>)`
 
 export default {
-  darkMode: ['class'],
+  // `dark:` applies inside `.dark` but not inside a `.light` subtree (the gallery's light panel).
+  darkMode: ['variant', '&:is(.dark *):not(.light *)'],
   content: ['./src/**/*.{ts,tsx,mdx}'],
   theme: {
     extend: {
@@ -51,6 +52,10 @@ export default {
             deep: token('sport-table-tennis-deep'),
           },
           other: { DEFAULT: token('sport-other'), deep: token('sport-other-deep') },
+        },
+        surface: {
+          DEFAULT: 'hsl(var(--surface))',
+          raised: 'hsl(var(--surface-raised))',
         },
         night: {
           DEFAULT: token('night'),

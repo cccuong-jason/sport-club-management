@@ -36,7 +36,7 @@ export default async function ProfilePage() {
 
   if (!card) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-10">
         <PageHeader title={t('cardTitle')} subtitle={t('noCardSubtitle')} />
         <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[1600px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Section id="consent" title={tCard('consent.title')}>
@@ -79,7 +79,7 @@ export default async function ProfilePage() {
   const clubs = session.memberships.filter((m) => m.status === 'active')
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <PageHeader
         title={card.profile.displayName}
         subtitle={t('memberSince', { date: formatDate(r.memberSince, locale) })}
@@ -92,7 +92,7 @@ export default async function ProfilePage() {
           </p>
         </div>
 
-        <div className="space-y-8">
+        <div className="space-y-10">
           <Section
             id="reliability"
             title={t('reliability')}
@@ -120,12 +120,10 @@ export default async function ProfilePage() {
             {card.level ? (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="rounded-full bg-stadium p-1">
-                    <LevelChip
-                      band={card.level.band}
-                      label={tCard('level.band', { band: card.level.band })}
-                    />
-                  </span>
+                  <LevelChip
+                    band={card.level.band}
+                    label={tCard('level.band', { band: card.level.band })}
+                  />
                   {card.level.provisional && (
                     <span className="text-sm text-muted-foreground">
                       {tCard('level.provisional')}
@@ -150,14 +148,14 @@ export default async function ProfilePage() {
           </Section>
         </div>
 
-        <div className="space-y-8 lg:col-start-2 min-[1600px]:col-start-auto">
+        <div className="space-y-10 lg:col-start-2 min-[1600px]:col-start-auto">
           <Section id="attributes" title={t('attributes')}>
             <p className="mb-3 max-w-prose text-sm text-muted-foreground">{t('attributesNote')}</p>
-            <ul className="divide-y border-y">
+            <ul className="space-y-1 rounded-2xl bg-surface p-2">
               {card.attributes.map((a) => (
                 <li
                   key={a.attribute}
-                  className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-sm"
+                  className="grid min-h-11 grid-cols-[minmax(0,8rem)_minmax(0,1fr)_auto] items-center gap-3 px-2 text-sm"
                 >
                   <span className="font-semibold">{tCard(`attributes.${a.attribute}`)}</span>
                   {a.value === null ? (
@@ -175,7 +173,7 @@ export default async function ProfilePage() {
                       <span className="flex items-center gap-2 tabular-nums">
                         <span className="font-semibold">{a.value.toFixed(1)}</span>
                         {a.public && (
-                          <span className="rounded-full border px-2 text-xs font-semibold text-success">
+                          <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
                             {t('publicStrength')}
                           </span>
                         )}
@@ -193,7 +191,10 @@ export default async function ProfilePage() {
             ) : (
               <ul className="flex flex-wrap gap-2">
                 {r.badges.map((b) => (
-                  <li key={b.id} className="rounded-full border px-3 py-1 text-sm font-semibold">
+                  <li
+                    key={b.id}
+                    className="rounded-xl bg-surface px-3 py-1.5 text-sm font-semibold"
+                  >
                     {tCard.has(badgeKey(b.id)) ? tCard(badgeKey(b.id)) : b.id}
                   </li>
                 ))}
@@ -205,11 +206,11 @@ export default async function ProfilePage() {
             {clubs.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('teamsEmpty')}</p>
             ) : (
-              <ul className="divide-y border-y">
+              <ul className="space-y-1 rounded-2xl bg-surface p-2">
                 {clubs.map((m) => (
                   <li
                     key={m.clubId}
-                    className="flex items-center justify-between gap-3 py-2.5 text-sm"
+                    className="flex min-h-11 items-center justify-between gap-3 px-2 text-sm"
                   >
                     <span className="min-w-0 truncate font-semibold">{m.clubName}</span>
                     <span className={cn('shrink-0 text-muted-foreground')}>

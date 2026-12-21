@@ -87,19 +87,45 @@ Contrast: body text >= 4.5:1, large text and UI parts >= 3:1, in both themes. ax
 - Mobile first. Design at 390px, then 1440px. No horizontal scroll at 390px.
 - Touch targets >= 44x44px. Primary actions reachable by thumb on mobile (bottom of the card or a
   sticky bar).
-- App shell (ADR 0051), no sidebar. Row 1 (56px, `bg-stadium`): back/forward, the context crest
-  (active club in Teams, else the player), section menus (Home, Games, Profile, Teams, Venues)
-  as full-height dropdown buttons, the active one white with a 2px lime underline; then the
-  view's one primary action, notifications and the avatar menu. Row 2 (40px, `bg-card`): the
-  section's sub-tabs, active bold with a 2px underline, counts beside labels. Below 1024px the
-  section menus fold into a left sheet (loaded on first open) and row 2 scrolls sideways. The
-  navigation is data in `apps/web/src/lib/nav.ts`.
+- App shell (ADR 0051), no sidebar. One row (64px, `bg-stadium`): the brand (links to Home), the
+  section menus (Home, Games, Profile, Teams, Venues; the current one filled `bg-stadium-raised`),
+  then on the right only "Find a game" (lime), the bell and the avatar. No back/forward, no
+  team block: the avatar menu switches teams, and so does Teams. A row of pages under it only
+  when the section has more than one page, as filled pills on the page background (the current
+  one on `bg-surface`), counts as plain text. Below 1024px the section menus fold into a left
+  sheet (loaded on first open). The navigation is data in `apps/web/src/lib/nav.ts`.
 - Full-width panel dashboards: use the viewport; add columns at 1600px and 1920px instead of
   stretching. Grids start from `grid-cols-1` (minmax 0) so long text truncates instead of
   pushing the page wider. Long lists scroll inside their panel, never the page.
-- Structure from thin rules, not boxes: a 1px hairline opens each section; lists are ruled
-  (`divide-y border-y`); boxes only when content must be set apart. Tables scroll horizontally
-  inside their panel.
+
+### 5.1 Calm (player pages)
+
+The owner's calm rules (22 Dec 2026) for Home, Games, My games, Teams, Venues and Profile. The
+club dashboard and /ops still use the older ruled style until they get the same pass.
+
+- **No lines.** No hairline above a section, no row separators, no vertical rules. Groups sit
+  about 40px apart (`space-y-10`). A group is a filled surface (`bg-surface`, `rounded-2xl`, no
+  border): white tiles on the light-grey page, a lifted slate in dark. `bg-surface-raised` is the
+  hover and the date block. A section heading is a small muted caption (`text-sm`, still an
+  `h2` that labels its `section`), with an optional lime link on the right.
+- **No outlines.** Chips, pills, the sport line and the date block are filled. The status is one
+  filled sticker or tinted chip. "Active" is lime text, not a pill. Only form fields keep a
+  border; focus rings stay.
+- **Less text.** The greeting is "Hi <first name>" without a subtitle. A list row is one title
+  and one meta line of two or three items (time and place; the sport as an icon; never the
+  viewer's own team). Cards and rows show compact money (`150K`, `1tr`; `formatVndCompact`,
+  the full amount for screen readers); detail pages show the full amount.
+- **One focal point.** Home opens with the next agreed match as the only large night card
+  (`NextMatchCard`). The list under it leaves that match out. Open games are compact night
+  cards (`MatchCardCompact` in a `MatchRail`: three columns on wide screens, a sideways swipe on
+  phones) with "See on the map" to /games. The night surface is for matches only: the side tiles
+  (to-dos, teams) are neutral surfaces. The player card keeps its look.
+- **Cancelled:** the row is muted, the title struck through, with a small red "Host cancelled",
+  never a red pill.
+
+e2e `expectNoLines` checks that nothing in `main` on these pages draws a border, apart from
+form fields and the inside of the night and player cards.
+
 - Corners: 6px (`rounded-lg`) everywhere except pills, avatars and trading cards
   (`rounded-card`, 14px).
 - Money: integer VND, `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`

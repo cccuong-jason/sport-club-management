@@ -34,7 +34,7 @@ export default async function TeamsPage() {
   )
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <Section
         id="teams"
@@ -72,9 +72,9 @@ export default async function TeamsPage() {
       </Section>
       {waiting.length > 0 && (
         <Section id="waiting" title={t('waitingTitle')}>
-          <ul className="divide-y border-y">
+          <ul className="space-y-1 rounded-2xl bg-surface p-2">
             {waiting.map((m) => (
-              <li key={m.clubId} className="flex items-center gap-3 py-3 text-sm">
+              <li key={m.clubId} className="flex min-h-14 items-center gap-3 p-2 text-sm">
                 <Clock className="size-4 shrink-0 text-warning" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{m.clubName}</span>

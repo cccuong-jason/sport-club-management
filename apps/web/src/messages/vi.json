@@ -148,6 +148,10 @@
     "save": "Lưu",
     "cancel": "Hủy"
   },
+  "Money": {
+    "thousands": "{amount}K",
+    "millions": "{amount}tr"
+  },
   "Actions": {
     "validationFailed": "Dữ liệu chưa hợp lệ.",
     "forbidden": "Bạn không có quyền thực hiện thao tác này.",
@@ -659,12 +663,7 @@
       "newEvent": "Tạo sự kiện",
       "teamEvents": "Sự kiện của đội"
     },
-    "crest": {
-      "player": "{count, plural, =0 {Người chơi · chưa có đội} other {Người chơi · # đội}}"
-    },
     "skipToContent": "Bỏ qua, đến nội dung chính",
-    "back": "Quay lại",
-    "forward": "Đi tiếp",
     "sectionsLabel": "Các mục",
     "tabsLabel": "{section}: các trang",
     "accountMenu": "Tài khoản",
@@ -1395,23 +1394,22 @@
   },
   "Home": {
     "title": "Chào {name}",
-    "subtitle": "Kèo, thẻ người chơi và các đội của bạn ở cùng một chỗ.",
-    "nextUp": "Sắp tới",
-    "nextUpAside": "{count, plural, =0 {Chưa có gì trong 14 ngày tới} other {# lịch trong 14 ngày tới}}",
+    "nextMatch": "Trận tiếp theo",
+    "nextMatchEmpty": "Chưa có trận nào đã chốt trong 14 ngày tới.",
+    "nextUp": "Lịch 14 ngày tới",
     "nextUpEmpty": "14 ngày tới bạn chưa có lịch nào.",
     "nextUpEmptyNoTeam": "Trận đấu và buổi tập của đội sẽ hiện ở đây khi bạn đã vào đội.",
     "openGames": "Kèo đang mở",
     "openGamesEmpty": "Chưa có kèo nào mở trong 14 ngày tới.",
     "openGamesEmptyNoTeam": "Kèo do các đội đăng. Hãy tham gia hoặc tạo đội để đăng hoặc nhận kèo.",
     "openGamesEmptyTeam": "Hãy quay lại sau: kèo mới hiện ở đây ngay khi có đội đăng.",
-    "seeAll": "Xem tất cả",
+    "seeOnMap": "Xem trên bản đồ",
     "myCard": "Thẻ người chơi",
     "openCard": "Mở",
     "cardEmpty": "Bạn chưa có thẻ người chơi",
     "cardEmptyBody": "Thẻ cho thấy độ tin cậy của bạn và, khi người khác chấm điểm, cả điểm mạnh của bạn.",
     "cardCreate": "Tạo thẻ của tôi",
-    "todo": "Việc cần làm",
-    "todoAside": "{count, plural, =0 {Đã xong hết} other {# việc}}",
+    "todo": "Cần bạn xử lý",
     "todoEmpty": "Không có khoản cần đóng và không có lời mời nào chờ bạn trả lời.",
     "dueLine": "{club} · hạn {date}",
     "replyLine": "{club} · {date}",
@@ -1419,7 +1417,7 @@
     "myTeams": "Đội của tôi",
     "allTeams": "Tất cả đội",
     "activeTeam": "Đang chọn",
-    "openTeam": "Mở {team}",
+    "members": "{count, plural, other {# thành viên}}",
     "teamsEmpty": "Bạn chưa ở đội nào",
     "teamsEmptyBody": "Kèo và thẻ người chơi vẫn dùng được khi chưa có đội. Vào đội để xem lịch, quỹ và bình chọn."
   },
@@ -1639,7 +1637,9 @@
       "badges": "Huy hiệu",
       "icons": "Biểu tượng môn",
       "courts": "Sân theo đúng tỉ lệ",
-      "narrow": "Trong cột hẹp"
+      "narrow": "Trong cột hẹp",
+      "compact": "Thẻ gọn (Trang chủ)",
+      "nextMatch": "Trận tiếp theo (Trang chủ)"
     },
     "badgeGroups": {
       "status": "Trạng thái trên thẻ (tối đa một, theo thứ tự ưu tiên)",

@@ -17,7 +17,7 @@ const h1 = (page: Page, name: RegExp) => page.getByRole('heading', { level: 1, n
 async function expectCompactCards(page: Page) {
   const max = (page.viewportSize()?.width ?? 1440) < 640 ? 220 : 270
   const heights = await page
-    .locator('main article.fl-card')
+    .locator('main article.fl-card:not([data-focal])')
     .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
   expect(heights.length).toBeGreaterThan(0)
   for (const h of heights) expect(h).toBeLessThanOrEqual(max)
@@ -67,6 +67,31 @@ async function expectDeclutteredCards(page: Page) {
   await expect(main).not.toContainText(vi('Match.deposit', { amount: '' }).trim())
 }
 
+/**
+ * Calm (DESIGN.md section 5): no rules and no outlines on a player page. Groups are filled
+ * surfaces apart by space, so nothing in main draws a border, except form fields (inputs keep
+ * theirs) and the inside of the night cards and the player card (art, not chrome).
+ */
+async function expectNoLines(page: Page) {
+  const lines = await page.locator('main').evaluate((main) => {
+    const found: string[] = []
+    for (const el of main.querySelectorAll<HTMLElement>('*')) {
+      if (el.closest('.fl-wrap, [data-card-art], input, textarea, select, svg')) continue
+      const cs = getComputedStyle(el)
+      for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+        const w = parseFloat(cs.getPropertyValue(`border-${side.toLowerCase()}-width`))
+        const style = cs.getPropertyValue(`border-${side.toLowerCase()}-style`)
+        if (w > 0 && style !== 'none' && el.getBoundingClientRect().width > 0) {
+          found.push(`${el.tagName.toLowerCase()}.${el.className.toString().slice(0, 60)}`)
+          break
+        }
+      }
+    }
+    return found
+  })
+  expect(lines).toEqual([])
+}
+
 async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -80,21 +105,44 @@ test('signing in lands on Home: next game, open games, card, to-dos and teams', 
   // The sign-in route's default target is Home.
   await page.goto('/api/test-auth?as=e2e_admin')
   await expect(page).toHaveURL(/\/vi\/home$/)
-  await expect(h1(page, viRe('Home.title', { name: 'Tran Manager' }))).toBeVisible()
+  // The greeting uses the first name only.
+  await expect(h1(page, viRe('Home.title', { name: 'Tran' }))).toBeVisible()
   const main = page.locator('main')
-  // Upcoming confirmed game against the seeded rival, and its open games.
-  await expect(main).toContainText(vi('Games.versus', { opponent: 'FC Thao Dien' }))
+  // One focal point: the next agreed match, the seeded rival, as the one large night card.
+  const next = main.getByRole('region', { name: vi('Home.nextMatch') })
+  await expect(next.locator('article.fl-card')).toHaveCount(1)
+  await expect(next).toContainText('FC Thao Dien')
+  await expect(next).toContainText(vi('Games.matchStatus.confirmed'))
+  // The 14 days below leave it out: only the match FC Thao Dien called off is there, muted.
+  const upcoming = main.getByRole('region', { name: vi('Home.nextUp') })
+  await expect(upcoming).toContainText(vi('Games.matchStatus.cancelled_by_host'))
+  await expect(upcoming).not.toContainText(vi('Games.matchStatus.confirmed'))
+  // Open games as compact cards in a rail (at most three); the full card stays on /games.
+  const rail = main.getByRole('list', { name: vi('Home.openGames') })
+  const compact = rail.locator('article[data-compact]')
+  expect(await compact.count()).toBeGreaterThan(0)
+  expect(await compact.count()).toBeLessThanOrEqual(3)
   // Home lists the soonest open games: a futsal game in Hanoi a few hours away.
-  await expect(main.getByText('Cau Giay indoor hall').first()).toBeVisible()
+  await expect(rail.getByText('Cau Giay indoor hall').first()).toBeVisible()
+  await expect(
+    main.getByRole('region', { name: vi('Home.openGames') }).getByRole('link', {
+      name: vi('Home.seeOnMap'),
+    }),
+  ).toHaveAttribute('href', /\/games$/)
   // The card shows the confirmed match from the seed, never an invented number.
   const card = main.getByRole('article', { name: vi('Home.myCard') })
   await expect(card).toContainText(vi('Profile.card.matches'))
   await expect(card).toContainText('100%')
   // Unpaid monthly dues of the seeded club, and both teams.
   await expect(main).toContainText('December 2026 fund')
-  await expect(main.getByRole('article', { name: 'FC Ben Nghe' })).toBeVisible()
-  await expect(main.getByRole('article', { name: 'Saigon Smash' })).toBeVisible()
+  const teams = main.getByRole('region', { name: vi('Home.myTeams') })
+  // The active team is a link; another team is a button that switches to it first.
+  await expect(teams.getByRole('link', { name: /FC Ben Nghe/ })).toContainText(
+    vi('Home.activeTeam'),
+  )
+  await expect(teams.getByRole('button', { name: /Saigon Smash/ })).toBeVisible()
   await noHorizontalScroll(page)
+  await expectNoLines(page)
   await expectCompactCards(page)
   await expectDeclutteredCards(page)
   // With deposits hidden, a match waiting for its deposit reads as accepted.
@@ -108,7 +156,7 @@ test('a player without a team uses Home, Games and Profile; team pages send them
   page,
 }) => {
   await signIn(page, 'e2e_player', '/vi/home')
-  await expect(h1(page, viRe('Home.title', { name: 'Mai Free Agent' }))).toBeVisible()
+  await expect(h1(page, viRe('Home.title', { name: 'Mai' }))).toBeVisible()
   await expect(page.locator('main')).toContainText(vi('Home.teamsEmpty'))
   // Open games still show without a team (the soonest is a futsal game in Hanoi).
   await expect(page.locator('main')).toContainText('Cau Giay Futsal')
@@ -148,6 +196,7 @@ test('profile shows the card and every number beside it', async ({ page }) => {
   await expect(attributes).toContainText(vi('PlayerCard.attributes.passing'))
   await expect(attributes).not.toContainText(vi('Profile.publicStrength'))
   await noHorizontalScroll(page)
+  await expectNoLines(page)
   await expectNoSeriousA11yViolations(page)
 })
 
@@ -174,8 +223,12 @@ test('top bar: sections and sub-tabs navigate (sheet on phones)', async ({ page 
     'page',
   )
   // My games: countdown and RSVP pills on the agenda rows, and the match FC Thao Dien called off.
-  await expect(page.locator('main')).toContainText(vi('Games.countdown.days', { count: 5 }))
+  // The seeded match is a few days ahead; the count depends on today.
+  await expect(page.locator('main')).toContainText(
+    new RegExp(vi('Games.countdown.days', { count: 7 }).replace('7', '\\d+')),
+  )
   await expect(page.locator('main')).toContainText(vi('Games.matchStatus.cancelled_by_host'))
+  await expectNoLines(page)
   await expectNoSeriousA11yViolations(page)
   await tabs.getByRole('link', { name: vi('Shell.tabs.gamesOpen') }).click()
   await expect(h1(page, viRe('Games.title'))).toBeVisible()
@@ -185,10 +238,16 @@ test('top bar: sections and sub-tabs navigate (sheet on phones)', async ({ page 
 test('My teams opens another team and makes it the active club', async ({ page }) => {
   await signIn(page, 'e2e_admin', '/vi/teams')
   await expect(h1(page, viRe('Teams.title'))).toBeVisible()
+  await expectNoLines(page)
   await expectNoSeriousA11yViolations(page)
   await page.getByRole('button', { name: vi('Teams.open', { team: 'Saigon Smash' }) }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
-  await expect(page.getByRole('banner')).toContainText('Saigon Smash')
+  // The top bar has no team block: the avatar menu switches teams and shows the active one.
+  await page.getByRole('button', { name: vi('Shell.accountMenu') }).click()
+  await expect(page.getByRole('menuitemradio', { name: 'Saigon Smash' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
 })
 
 test('venues near a point show their trust status', async ({ page }) => {
@@ -196,6 +255,10 @@ test('venues near a point show their trust status', async ({ page }) => {
   await expect(h1(page, viRe('Venues.title'))).toBeVisible()
   await expect(page.locator('main')).toContainText('Pitch Forty-Two')
   await expect(page.locator('main')).toContainText(vi('Venues.status.multi_source'))
+  await expect(
+    page.locator('main').getByRole('img', { name: vi('Match.venueTrust.multiSource') }),
+  ).toBeVisible()
+  await expectNoLines(page)
   await expectNoSeriousA11yViolations(page)
 })
 
@@ -242,6 +305,7 @@ test('open games are match cards: any sport, countdown, trust, price; sport filt
   // The viewer's team has one rated match: its level is provisional, so no card claims a fit.
   await expect(main).not.toContainText(vi('Match.badges.fits'))
   await noHorizontalScroll(page)
+  await expectNoLines(page)
   await expectCompactCards(page)
   await expectCardContentFits(page)
   await expectDeclutteredCards(page)
@@ -334,7 +398,7 @@ test('the match-card gallery shows every variant and the badge set', async ({ pa
   // A verified venue is a labelled mark after its name, not a badge.
   await expect(
     page
-      .locator('main article.fl-card')
+      .locator('main article.fl-card:not([data-focal])')
       .getByRole('img', { name: vi('Match.venueTrust.verified') })
       .first(),
   ).toBeVisible()

@@ -1,15 +1,16 @@
 import { DISCOVERY_LIMITS, VenueSearchQuery } from '@scm/contract'
 import { searchVenues } from '@scm/core'
-import { MapPin, ShieldCheck, TriangleAlert } from 'lucide-react'
-import { getLocale, getTranslations } from 'next-intl/server'
+import { MapPin } from 'lucide-react'
+import { getTranslations } from 'next-intl/server'
 import { EmptyState, PageHeader, Section } from '@/components/layout/page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocateButton } from '@/components/venues/LocateButton'
-import { formatDate, formatVnd } from '@/lib/format'
+import { compactUnits } from '@/components/match/CompactVnd'
+import { TrustMark, trustKeyOf } from '@/components/match/parts'
+import { formatVndCompact } from '@/lib/money'
 import { getDb } from '@/lib/server/db'
 import { requireSession } from '@/lib/server/session'
-import { cn } from '@/lib/utils'
 
 export async function generateMetadata() {
   const t = await getTranslations('Venues')
@@ -32,10 +33,11 @@ export default async function VenuesPage({
   const lat = coord(sp.lat, 90)
   const lng = coord(sp.lng, 180)
   const q = (sp.q ?? '').trim().slice(0, DISCOVERY_LIMITS.queryMaxLength)
-  const [t, tName, locale] = await Promise.all([
+  const [t, tName, tTrust, units] = await Promise.all([
     getTranslations('Venues'),
     getTranslations('VenueName.generated'),
-    getLocale(),
+    getTranslations('Match.venueTrust'),
+    compactUnits(),
   ])
   const radiusKm = DISCOVERY_LIMITS.venueDefaultRadiusM / 1000
   const result =
@@ -47,7 +49,7 @@ export default async function VenuesPage({
       : null
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <form method="get" className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
@@ -66,7 +68,7 @@ export default async function VenuesPage({
             <input type="hidden" name="lng" value={lng} />
             <button
               type="submit"
-              className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-11 items-center rounded-xl bg-surface px-4 text-sm font-semibold hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t('search')}
             </button>
@@ -90,52 +92,40 @@ export default async function VenuesPage({
           {result.items.length === 0 ? (
             <EmptyState title={t('empty')} body={q ? t('emptyBody') : undefined} />
           ) : (
-            <ul className="divide-y border-y">
+            <ul className="space-y-1 rounded-2xl bg-surface p-2">
               {result.items.map((v) => {
                 const name =
                   v.name || (v.nameLabel ? tName(v.nameLabel.key, v.nameLabel.params) : v.slug)
-                const trusted = v.status === 'verified' || v.status === 'owner_claimed'
+                const trust = trustKeyOf(v.status)
+                // One title, one meta line: the trust status, the pitch sizes, the lowest price.
+                const meta = [
+                  t(`status.${v.status}`),
+                  v.pitchTypes.map((p) => t(`pitch.${p}`)).join(', ') || null,
+                  v.priceFrom
+                    ? `${t('priceFrom', { amount: formatVndCompact(v.priceFrom.amountVnd, units) })} ${t(v.priceFrom.unit === 'hour' ? 'perHour' : 'perMatch')}`
+                    : null,
+                ].filter(Boolean)
                 return (
-                  <li
-                    key={v.slug}
-                    className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,2fr)_auto] sm:items-center"
-                  >
-                    <p className="min-w-0 font-semibold">{name}</p>
-                    <p
-                      className={cn(
-                        'flex items-center gap-1.5 text-xs font-semibold',
-                        trusted
-                          ? 'text-success'
-                          : v.status === 'possibly_closed'
-                            ? 'text-foreground'
-                            : 'text-muted-foreground',
-                      )}
-                    >
-                      {trusted && <ShieldCheck className="size-3.5" aria-hidden />}
-                      {v.status === 'possibly_closed' && (
-                        <TriangleAlert className="size-3.5 text-warning" aria-hidden />
-                      )}
-                      {t(`status.${v.status}`)}
-                      {v.lastVerifiedAt && (
-                        <span className="font-normal text-muted-foreground">
-                          {' · '}
-                          {t('lastVerified', { date: formatDate(v.lastVerifiedAt, locale) })}
-                        </span>
-                      )}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {[
-                        ...v.pitchTypes.map((p) => t(`pitch.${p}`)),
-                        v.priceFrom
-                          ? `${t('priceFrom', { amount: formatVnd(v.priceFrom.amountVnd) })} ${t(v.priceFrom.unit === 'hour' ? 'perHour' : 'perMatch')}`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                    <p className="font-heading text-xl leading-none tabular-nums sm:text-right">
+                  <li key={v.slug} className="flex min-h-14 items-center gap-3 p-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="flex min-w-0 items-center gap-1 font-semibold">
+                        <span className="truncate">{name}</span>
+                        {trust && (
+                          <TrustMark
+                            trust={trust}
+                            label={tTrust(trust)}
+                            onPage
+                            className="size-4"
+                          />
+                        )}
+                      </span>
+                      <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+                        {meta.join(' · ')}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-heading text-lg leading-none tabular-nums">
                       {t('distance', { km: (v.distanceM / 1000).toFixed(1) })}
-                    </p>
+                    </span>
                   </li>
                 )
               })}

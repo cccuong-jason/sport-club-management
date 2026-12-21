@@ -25,6 +25,7 @@ function CardShell({
   return (
     <article
       aria-label={label}
+      data-card-art
       className={cn(
         'relative isolate overflow-hidden rounded-card bg-gradient-to-br p-4 text-family-foreground shadow-card ring-1 ring-line/10',
         FAMILY_GRADIENT[family],

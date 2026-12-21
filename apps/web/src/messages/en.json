@@ -148,6 +148,10 @@
     "save": "Save",
     "cancel": "Cancel"
   },
+  "Money": {
+    "thousands": "{amount}K",
+    "millions": "{amount}M"
+  },
   "Actions": {
     "validationFailed": "Some of the data is not valid.",
     "forbidden": "You are not allowed to do this.",
@@ -659,12 +663,7 @@
       "newEvent": "New event",
       "teamEvents": "Team events"
     },
-    "crest": {
-      "player": "{count, plural, =0 {Player · no team yet} one {Player · # team} other {Player · # teams}}"
-    },
     "skipToContent": "Skip to content",
-    "back": "Back",
-    "forward": "Forward",
     "sectionsLabel": "Sections",
     "tabsLabel": "{section}: pages",
     "accountMenu": "Account",
@@ -1395,23 +1394,22 @@
   },
   "Home": {
     "title": "Hi, {name}",
-    "subtitle": "Your games, your player card and your teams in one place.",
-    "nextUp": "Next up",
-    "nextUpAside": "{count, plural, =0 {Nothing in the next 14 days} one {# in the next 14 days} other {# in the next 14 days}}",
+    "nextMatch": "Next match",
+    "nextMatchEmpty": "No confirmed match in the next 14 days.",
+    "nextUp": "Next 14 days",
     "nextUpEmpty": "Nothing on your calendar for the next 14 days.",
     "nextUpEmptyNoTeam": "Your teams' matches and sessions show up here once you are on a team.",
     "openGames": "Open games",
     "openGamesEmpty": "No open games in the next 14 days yet.",
     "openGamesEmptyNoTeam": "Games are posted by teams. Join or create a team to post one or take one.",
     "openGamesEmptyTeam": "Check back soon: new games appear here as soon as a team posts one.",
-    "seeAll": "See all",
+    "seeOnMap": "See on the map",
     "myCard": "My player card",
     "openCard": "Open",
     "cardEmpty": "You have no player card yet",
     "cardEmptyBody": "Your card shows how reliable you are and, once others rate you, your strengths.",
     "cardCreate": "Create my card",
-    "todo": "To do",
-    "todoAside": "{count, plural, =0 {All done} one {# item} other {# items}}",
+    "todo": "Needs you",
     "todoEmpty": "Nothing to pay and no invitations waiting for your answer.",
     "dueLine": "{club} · due {date}",
     "replyLine": "{club} · {date}",
@@ -1419,7 +1417,7 @@
     "myTeams": "My teams",
     "allTeams": "All teams",
     "activeTeam": "Selected",
-    "openTeam": "Open {team}",
+    "members": "{count, plural, one {# member} other {# members}}",
     "teamsEmpty": "You are not on a team yet",
     "teamsEmptyBody": "Games and your player card work without a team. Join one to see its schedule, funds and votes."
   },
@@ -1639,7 +1637,9 @@
       "badges": "Badges",
       "icons": "Sport icons",
       "courts": "Courts in true proportion",
-      "narrow": "In a narrow column"
+      "narrow": "In a narrow column",
+      "compact": "Compact (Home)",
+      "nextMatch": "Next match (Home)"
     },
     "badgeGroups": {
       "status": "Card status (at most one, in priority order)",

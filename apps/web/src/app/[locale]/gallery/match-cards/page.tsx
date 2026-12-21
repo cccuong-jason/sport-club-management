@@ -5,8 +5,14 @@ import { GlyphIcon, Icon, SportIcon, type Glyph } from '@/components/icons/Icon'
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
 import { Badge, NightBadge, type BadgeTone, type Sticker } from '@/components/match/Badge'
 import { COURT_KINDS, Court } from '@/components/match/Court'
-import { gallerySections, narrowSamples } from '@/components/match/fixtures'
-import { MatchGrid } from '@/components/match/MatchCard'
+import {
+  compactSamples,
+  gallerySections,
+  narrowSamples,
+  nextMatchSample,
+} from '@/components/match/fixtures'
+import { MatchGrid, MatchRail } from '@/components/match/MatchCard'
+import { NextMatchCard } from '@/components/match/NextMatchCard'
 import { sportColours } from '@/lib/sport'
 import { SHOW_DEPOSIT } from '@/lib/features'
 import { cn } from '@/lib/utils'
@@ -197,7 +203,11 @@ async function BadgeSet() {
 }
 
 async function Panel({ dark, now }: { dark: boolean; now: Date }) {
-  const [t, tSports] = await Promise.all([getTranslations('Gallery'), getTranslations('Sports')])
+  const [t, tSports, tGames] = await Promise.all([
+    getTranslations('Gallery'),
+    getTranslations('Sports'),
+    getTranslations('Games'),
+  ])
   const sections = gallerySections(now)
   const label = (id: string) =>
     tSports.has(id as Parameters<typeof tSports>[0])
@@ -206,7 +216,7 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
   return (
     <section
       aria-label={dark ? t('dark') : t('light')}
-      className={cn('space-y-10 bg-background p-4 text-foreground lg:p-6', dark && 'dark')}
+      className={cn('space-y-10 bg-background p-4 text-foreground lg:p-6', dark ? 'dark' : 'light')}
     >
       <div className="space-y-1">
         <h2 className="font-heading text-2xl uppercase">{dark ? t('dark') : t('light')}</h2>
@@ -220,6 +230,21 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
           <MatchGrid cards={s.cards} now={now} className="md:grid-cols-2 2xl:grid-cols-3" />
         </div>
       ))}
+      <div className="space-y-3">
+        <h3 className="text-lg font-semibold">{t('sections.nextMatch')}</h3>
+        <div className="max-w-4xl">
+          <NextMatchCard
+            m={{ ...nextMatchSample(now), statusLabel: tGames('matchStatus.confirmed') }}
+            now={now}
+          />
+        </div>
+      </div>
+      <div className="space-y-3">
+        <h3 className="text-lg font-semibold">{t('sections.compact')}</h3>
+        <div className="max-w-4xl">
+          <MatchRail cards={compactSamples(now)} now={now} label={t('sections.compact')} />
+        </div>
+      </div>
       <div className="space-y-3">
         <h3 className="text-lg font-semibold">{t('sections.narrow')}</h3>
         <p className="max-w-2xl text-sm text-muted-foreground">{t('narrowNote')}</p>

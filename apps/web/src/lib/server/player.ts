@@ -90,6 +90,10 @@ export type AgendaItem = {
       postState: PostState
       pitchType: MatchPitchType | null
       venue: string | null
+      venueAddress: string | null
+      /** The directory venue the post links, for its trust status; null for free text. */
+      venueId: string | null
+      endsAt: Date
     }
 )
 
@@ -144,6 +148,9 @@ export const loadAgenda = cache(async (session: Session, days = 14): Promise<Age
           postState: m.postState,
           pitchType: m.pitchType,
           venue: m.venue.name || null,
+          venueAddress: m.venue.address,
+          venueId: m.venue.venueId,
+          endsAt: new Date(m.endsAt),
         })
       }
       return items
@@ -282,3 +289,10 @@ export type OpenGames = Awaited<ReturnType<typeof loadOpenGames>>
 
 /** The sports a game can be for, in display order (core reference data, ADR 0052). */
 export const loadSports = cache(async (): Promise<SportInfo[]> => listSports(await getDb()))
+
+/** One directory venue's trust status (the next-match card); null when it has none. */
+export async function loadVenueStatus(venueId: string | null): Promise<VenueStatus | null> {
+  if (!venueId) return null
+  const [v] = await venueStatusesById(await getDb(), [venueId])
+  return v?.status ?? null
+}

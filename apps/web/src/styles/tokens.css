@@ -14,10 +14,13 @@
  *   sport-*  match cards (ADR 0051): the sport's colour (header strip, court surface) and its
  *            deep stop (the stage around the court); white text on both, >= 6:1
  *   info     neutral news (a new post), on badges only
+ *   surface  calm filled tiles for groups and lists (white on the light page), raised inside them
  *   night-*  Floodlight (DESIGN.md section 9): the match card's night surface, the same in both
  *            themes (a media card); its text, LED clock, metal, glows and stickers
  */
-:root {
+/* `.light` resets a subtree to the light theme inside a dark page (the gallery's light panel). */
+:root,
+.light {
   /* brand */
   --pitch: 152 58% 22%;
   --pitch-foreground: 0 0% 100%;
@@ -123,6 +126,9 @@
   --popover-foreground: 222 35% 10%;
   --muted: 220 18% 93%;
   --muted-foreground: 220 12% 36%;
+  /* Calm surfaces (DESIGN.md section 5): groups sit on filled tiles, never inside lines. */
+  --surface: 0 0% 100%;
+  --surface-raised: 220 20% 94%;
   --border: 220 15% 86%;
   --input: 220 15% 80%;
   --ring: var(--action-ink);
@@ -182,6 +188,8 @@
   --popover-foreground: 210 25% 96%;
   --muted: 222 24% 13%;
   --muted-foreground: 220 14% 68%;
+  --surface: 222 28% 10%;
+  --surface-raised: 222 24% 15%;
   --border: 222 22% 17%;
   --input: 222 20% 26%;
   --shadow: 0 0% 0%;

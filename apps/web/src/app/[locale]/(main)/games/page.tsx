@@ -16,11 +16,11 @@ export async function generateMetadata() {
 
 const PAGE = DISCOVERY_LIMITS.pageMax
 
+// Calm (DESIGN.md section 5): filled pills, the current one on the surface; no box, no outline.
 const segment = cn(
-  'relative inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded px-3 text-sm font-semibold text-muted-foreground transition-colors duration-fast',
+  'relative inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold text-muted-foreground transition-colors duration-fast',
   'hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-  'aria-[current=page]:bg-card aria-[current=page]:text-foreground',
-  "aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:bottom-1 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-action aria-[current=page]:after:content-['']",
+  'aria-[current=page]:bg-surface aria-[current=page]:text-foreground',
 )
 
 type Filter = { key: string; href: string; label: string; count: number | null; icon?: string }
@@ -38,7 +38,7 @@ async function Segments({
   const t = await getTranslations('Games')
   return (
     <nav aria-label={label} className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-      <ul className="inline-flex gap-1 rounded-md border bg-muted p-1">
+      <ul className="inline-flex gap-1">
         {items.map((f) => (
           <li key={f.key}>
             <Link
@@ -52,10 +52,7 @@ async function Segments({
                 <>
                   <span
                     aria-hidden
-                    className={cn(
-                      'min-w-5 rounded-full bg-background px-1.5 text-center text-xs tabular-nums',
-                      f.count === 0 && 'opacity-60',
-                    )}
+                    className="text-xs font-normal tabular-nums text-muted-foreground"
                   >
                     {f.count}
                   </span>
@@ -156,7 +153,7 @@ export default async function OpenGamesPage({
   ]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <Section id="open-games" title={t('listTitle')} aside={t('count', { count: cards.length })}>
         <div className="mb-5 flex flex-col gap-2">

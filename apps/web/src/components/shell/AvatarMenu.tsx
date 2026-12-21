@@ -5,6 +5,7 @@ import { useClerk } from '@clerk/nextjs'
 import { useLocale, useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { Link, usePathname, useRouter } from '@/i18n/routing'
+import { setClubContextAction } from '@/app/[locale]/(main)/settings/actions'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -32,13 +33,20 @@ function ClerkSignOutItem() {
   )
 }
 
-/** The avatar menu: profile, teams, theme, language, sign out. */
+/**
+ * The avatar menu: profile, the team switcher (the top bar has no team block), teams, theme,
+ * language, sign out.
+ */
 export function AvatarMenu({
   player,
+  clubs,
+  activeClubId,
   authMode,
   buttonClassName,
 }: {
   player: { name: string; email: string; photoUrl: string | null }
+  clubs: { clubId: string; clubName: string }[]
+  activeClubId: string | null
   authMode: 'clerk' | 'test'
   buttonClassName?: string
 }) {
@@ -78,6 +86,22 @@ export function AvatarMenu({
             {t('tabs.teamsMine')}
           </Link>
         </DropdownMenuItem>
+        {clubs.length > 1 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className={label}>{t('switchClub')}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={activeClubId ?? ''}
+              onValueChange={(id) => setClubContextAction(id)}
+            >
+              {clubs.map((c) => (
+                <DropdownMenuRadioItem key={c.clubId} value={c.clubId} className="cursor-pointer">
+                  <span className="truncate">{c.clubName}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuLabel className={label}>{t('theme.label')}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={theme ?? 'system'} onValueChange={setTheme}>

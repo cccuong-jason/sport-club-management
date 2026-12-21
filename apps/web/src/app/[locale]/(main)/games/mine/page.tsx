@@ -22,7 +22,7 @@ export default async function MyGamesPage() {
   const hasTeam = session.memberships.some((m) => m.status === 'active')
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <PageHeader title={t('mineTitle')} subtitle={t('mineSubtitle')} />
       <Section
         id="agenda"

@@ -1,4 +1,5 @@
 import type { MatchCardData } from './data'
+import type { NextMatch } from './NextMatchCard'
 
 /*
  * Typed samples for the component gallery only (dev and test builds, COMPONENT_GALLERY=true).
@@ -403,6 +404,65 @@ export function narrowSamples(now: Date): MatchCardData[] {
       pitchType: 'seven_a_side',
       hostName: 'Saigon South Sunday Morning Friends',
       inHours: 76,
+    }),
+  ]
+}
+
+/** Home's next-match card: an agreed match five days away, on a verified venue. */
+export function nextMatchSample(now: Date): NextMatch {
+  return {
+    ownTeam: 'FC Ben Nghe',
+    opponent: 'FC Thao Dien',
+    startsAt: new Date(Math.ceil((now.getTime() + 5 * 24 * H) / H) * H),
+    sport: 'football',
+    pitchType: 'seven_a_side',
+    venue: 'Hoa Lu pitch',
+    venueAddress: 'District 1',
+    venueStatus: 'verified',
+    statusLabel: '',
+  }
+}
+
+/** Home's compact cards: a team match that fits, one closing soon, and a per-player game. */
+export function compactSamples(now: Date): MatchCardData[] {
+  const s = (o: Parameters<typeof sample>[1]) => sample(now, o)
+  return [
+    s({
+      id: 'cp-tennis',
+      sport: 'tennis',
+      hostName: 'Saigon Tennis Club',
+      teamShare: 150_000,
+      levelMin: 2,
+      levelMax: 4,
+      fits: true,
+      postedAt: new Date(now.getTime() - 2 * H),
+      inHours: 30,
+    }),
+    s({
+      id: 'cp-futsal',
+      sport: 'futsal',
+      pitchType: 'futsal',
+      hostName: 'Cau Giay Futsal',
+      teamShare: 225_000,
+      levelMin: 1,
+      levelMax: 3,
+      venue: {
+        name: 'Cau Giay hall',
+        address: 'Cau Giay, Hanoi',
+        location: { lat: 21.03, lng: 105.79 },
+        status: 'verified',
+      },
+      inHours: 4.5,
+    }),
+    s({
+      id: 'cp-badminton',
+      sport: 'badminton',
+      format: 'open_session',
+      hostName: 'Binh Thanh Badminton',
+      capacity: 10,
+      slotsFilled: 8,
+      pricePerPerson: 80_000,
+      inHours: 52,
     }),
   ]
 }

@@ -309,6 +309,11 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     as a mark after the venue name. Deposits are hidden from every screen behind
     `SHOW_DEPOSIT` (`lib/features.ts`); the data and core are unchanged. The card sizes itself
     by its own width (compact in a narrow column too).
+  - Calm player pages (owner, 22 Dec 2026; DESIGN.md section 5.1, ADR 0051 third addendum): no
+    dividers or outlines (filled `surface` tiles apart by space), a one-row top bar (brand,
+    sections, Find a game, bell, avatar with the team switcher), Home with one focal point (the
+    next agreed match as the only large night card, compact open-game cards in a rail, neutral
+    side tiles), one-line meta rows, compact money in cards and rows, first-name greeting.
   - Card data gaps: the "fits your team" badge needs a settled level, and with the interval
     width core uses (k = 2) even a settled team spans almost every band, so core's
     declared-band fit says yes to nearly every post (the card claims a fit only once the viewer's

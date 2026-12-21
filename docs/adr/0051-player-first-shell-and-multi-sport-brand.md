@@ -191,3 +191,23 @@ only: sport, when, where, who against whom, level and price.
   the API and the data are untouched. A match waiting for its deposit reads as accepted.
 - **The card sizes itself by its own width** (container queries split at 27rem), so it is
   compact in a narrow column as on a phone.
+
+## Addendum (22 Dec 2026): calm player pages
+
+The owner approved a calmer direction for the player pages (the rules are in DESIGN.md section
+5.1). Floodlight and the data stay the same.
+
+- **No lines, no outlines:** groups are filled rounded surfaces apart by space. Two new tokens,
+  `--surface` and `--surface-raised`, carry them in both themes.
+- **The shell has one row:** the brand, the sections, then Find a game, the bell and the
+  avatar. Back/forward and the team block are gone; the avatar menu switches teams. The row of
+  pages shows only for a section with more than one page.
+- **Home has one focal point:** the next agreed match (confirmed, or accepted while deposits are
+  hidden) is the only large night card. The other matches and events of the next 14 days are
+  rows, and open games are compact night cards.
+- **Compact money** in cards and rows (`150K`, `1tr`), from `Money.thousands` and
+  `Money.millions`; the full amount stays for screen readers and on detail pages.
+- **The greeting** uses the first word of the display name.
+- **Open games on Home** keep the honest heading "Open games": they are not yet filtered by fit,
+  so "Games that fit you" would claim more than they do (the fit rule is still the owner's call).
+
