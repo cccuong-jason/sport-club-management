@@ -51,12 +51,15 @@ list sorted by kick-off. The owner wants it map-first.
    search (`invalid_bbox`, `bbox_too_large`), keeping sport, format, level and time filters.
 2. **Per-venue aggregation**: one row per pin for the box: venue id (or the rounded position of
    a free-text venue), position, venue name and trust status, count of open games, counts per
-   sport, the soonest kick-off. A new discovery read (`openGamePins`) and its API route, so the
-   map does not page through every post to draw pins.
+   sport, the soonest kick-off. A new discovery read and its API route, so the map does not
+   page through every post to draw pins. Built as `searchOpenMatchPins`
+   (`GET /v1/discovery/match-pins`, ADR 0055) for team match posts.
 3. **Posts without a position**: a post with a free-text venue and no location cannot be
    pinned; it stays in the list under "no location yet". Encouraging hosts to pick a directory
    venue (which has a position) fixes most of these.
-4. **Games for individual players** (ADR 0053), once built, join the same pins and list.
+4. **Games for individual players** (ADR 0053), once built, join the same pins and list. Their
+   pins are `searchOpenGamePins` (`GET /v1/discovery/game-pins`), with the same base fields as
+   the match pins.
 5. **Area picker data**: provinces, districts and wards with a centre and bounds (the ADR 0046
    ward list plus OSM outlines already carry them).
 
