@@ -522,6 +522,52 @@ describe('the match flow over HTTP', () => {
   })
 })
 
+describe('sports and formats (ADR 0052)', () => {
+  test('a volleyball team match posts without a pitch size; unknown sports are refused', async () => {
+    clock = T0
+    const startsAt = new Date(T0.getTime() + 200 * H)
+    const created = await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, {
+      venueName: 'Hall 3',
+      startsAt: startsAt.toISOString(),
+      endsAt: new Date(startsAt.getTime() + 2 * H).toISOString(),
+      sport: 'volleyball',
+      levelMin: 1,
+      levelMax: 2,
+      genderMix: 'mixed',
+      amenities: ['roof'],
+      feeSplit: 'split_even',
+      pitchFee: 400_000,
+      depositAmount: 0,
+      visibility: 'public',
+    })
+    expect(created.status).toBe(201)
+    expect(MatchView.parse(await created.json())).toMatchObject({
+      sport: 'volleyball',
+      format: 'team_match',
+      pitchType: null,
+      postState: 'open',
+      genderMix: 'mixed',
+      amenities: ['roof'],
+    })
+    await problem(
+      await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, {
+        ...postBody,
+        sport: 'curling',
+      }),
+      400,
+      'sport_not_supported',
+    )
+    await problem(
+      await call('POST', `/v1/clubs/${host.id}/matches`, host.admin, {
+        ...postBody,
+        format: 'open_session',
+      }),
+      400,
+      'validation_failed',
+    )
+  })
+})
+
 describe('contract', () => {
   test('every match route is in the OpenAPI document with problem responses', () => {
     const doc = buildOpenApiDocument({ title: 't', version: '0' })

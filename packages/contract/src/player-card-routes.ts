@@ -132,7 +132,7 @@ export const playerCardRoutes = {
       200: { description: 'Submitted', schema: MatchRostersView },
       ...clubProblems,
       409: problem(
-        'Refused by the roster rules (`match_not_played`, `roster_window_closed`, `roster_already_confirmed`, `roster_too_small`, `roster_too_large`, `roster_player_not_member`, `roster_player_duplicate`, `roster_player_on_other_side`)',
+        'Refused by the roster rules (`match_not_played`, `roster_window_closed`, `roster_already_confirmed`, `roster_too_small`, `roster_too_large`, `roster_player_not_member`, `roster_player_duplicate`, `roster_player_on_other_side`, `roster_not_supported`)',
       ),
     },
   },

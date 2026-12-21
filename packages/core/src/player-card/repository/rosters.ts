@@ -188,6 +188,7 @@ export async function submitMatchRoster(
   return withMatchClub(db, ctx, async (tx) => {
     const { match, side } = await loadClubMatch(tx, ctx.clubId, id, now, true)
     if (match.status !== 'played') throw new PlayerCardError('match_not_played')
+    if (match.pitchType === null) throw new PlayerCardError('roster_not_supported')
     await applyDueAutoConfirmations(tx, match, now, rules)
     if (!rosterWindowOpen(match.endsAt, now, rules.roster))
       throw new PlayerCardError('roster_window_closed')

@@ -16,6 +16,7 @@ const BASE: Record<PlayerCardProblemCode, DomainError['code']> = {
   roster_player_not_member: 'conflict',
   roster_player_duplicate: 'conflict',
   roster_player_on_other_side: 'conflict',
+  roster_not_supported: 'conflict',
   rosters_not_confirmed: 'conflict',
   not_a_confirmed_participant: 'forbidden',
   rating_window_closed: 'conflict',

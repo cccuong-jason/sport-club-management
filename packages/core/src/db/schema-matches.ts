@@ -16,6 +16,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { GAME_AMENITIES, GAME_FORMATS, GENDER_MIXES } from '@scm/contract'
 import { clubs, users } from './schema'
 import { venues } from './venue-schema'
 
@@ -91,6 +92,40 @@ export const bankTxMatchStatusEnum = pgEnum('bank_tx_match_status', [
   'ignored',
 ])
 
+/**
+ * Sports a game post can be for (ADR 0052). Reference data, not code: a new sport is a row
+ * (seeded by a migration) with the formats it allows and the pitch sizes a post must name
+ * (empty when it has none). Global and read-only for the app.
+ */
+export const sports = pgTable(
+  'sports',
+  {
+    id: text('id').primaryKey(),
+    sortOrder: smallint('sort_order').notNull(),
+    formats: text('formats').array().notNull(),
+    pitchTypes: text('pitch_types')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    active: boolean('active').notNull().default(true),
+  },
+  (t) => [
+    check('sports_id_ck', sql`${t.id} ~ '^[a-z][a-z0-9_]{1,31}$'`),
+    check(
+      'sports_formats_ck',
+      sql.raw(
+        `cardinality(formats) > 0 and formats <@ array[${GAME_FORMATS.map((f) => `'${f}'`).join(', ')}]::text[]`,
+      ),
+    ),
+    check(
+      'sports_pitch_types_ck',
+      sql`${t.pitchTypes} <@ array['five_a_side', 'seven_a_side', 'eleven_a_side', 'futsal']::text[]`,
+    ),
+  ],
+)
+
+const list = (values: readonly string[]) => values.map((v) => `'${v}'`).join(', ')
+
 /** Receiving account of a club: deposits owed to it are paid here directly. */
 export const paymentAccounts = pgTable('payment_accounts', {
   id: id(),
@@ -128,9 +163,23 @@ export const matchPosts = pgTable(
     venueLng: doublePrecision('venue_lng'),
     startsAt: ts('starts_at').notNull(),
     endsAt: ts('ends_at').notNull(),
-    pitchType: pitchTypeEnum('pitch_type').notNull(),
+    /** A row of `sports` (ADR 0052); posts made before sports existed are football. */
+    sport: text('sport')
+      .notNull()
+      .default('football')
+      .references(() => sports.id),
+    format: text('format', { enum: GAME_FORMATS }).notNull().default('team_match'),
+    /** Pitch size; null for sports without one (the sport row says which). */
+    pitchType: pitchTypeEnum('pitch_type'),
     levelMin: smallint('level_min').notNull(),
     levelMax: smallint('level_max').notNull(),
+    /** Who the teams are, declared by the host. */
+    genderMix: text('gender_mix', { enum: GENDER_MIXES }),
+    /** What the game comes with, declared by the host for this game (not venue facts). */
+    amenities: text('amenities', { enum: GAME_AMENITIES })
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     feeSplit: text('fee_split', { enum: FEE_SPLIT_RULES }).notNull(),
     pitchFee: vnd('pitch_fee'),
     /** Fixed shares of a `custom` split, agreed in the post; null for every other rule. */
@@ -196,6 +245,17 @@ export const matchPosts = pgTable(
       sql`${t.depositAmount} = 0 or (${t.payeeBankBin} is not null and ${t.payeeAccountNumber} is not null and ${t.payeeAccountName} is not null)`,
     ),
     check('match_posts_location_ck', sql`(${t.venueLat} is null) = (${t.venueLng} is null)`),
+    // Sports and formats (ADR 0052). Only club-against-club team matches exist so far.
+    check('match_posts_format_ck', sql.raw(`format in (${list(GAME_FORMATS)})`)),
+    check(
+      'match_posts_gender_mix_ck',
+      sql.raw(`gender_mix is null or gender_mix in (${list(GENDER_MIXES)})`),
+    ),
+    check(
+      'match_posts_amenities_ck',
+      sql.raw(`amenities <@ array[${list(GAME_AMENITIES)}]::text[]`),
+    ),
+    index('match_posts_feed_sport_idx').on(t.sport, t.format, t.startsAt),
     check(
       'match_posts_not_self_ck',
       sql`${t.guestClubId} is null or ${t.guestClubId} <> ${t.clubId}`,

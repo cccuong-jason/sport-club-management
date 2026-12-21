@@ -43,6 +43,50 @@ export type MatchPitchType = z.infer<typeof MatchPitchType>
 export const FeeSplitRule = z.enum(['split_even', 'host_pays', 'guest_pays', 'custom'])
 export type FeeSplitRule = z.infer<typeof FeeSplitRule>
 
+/**
+ * A sport id from the core `sports` table (ADR 0052). The list is data, not code: a new
+ * sport is a row (with the formats it allows), so the contract checks only the shape.
+ */
+export const SportId = z.string().regex(/^[a-z][a-z0-9_]{1,31}$/, 'Expected a sport id')
+export type SportId = z.infer<typeof SportId>
+
+/**
+ * The shape of a game (ADR 0052). A match post is club against club (ADR 0021): a host club and
+ * one guest club, two sides. That is `team_match`, the only format today. Games individual
+ * players join (fixed singles or doubles, open sessions, fill-ins) need their own participation
+ * model, proposed in ADR 0053 and not built yet; they will be new values here.
+ */
+export const GAME_FORMATS = ['team_match'] as const
+export const GameFormat = z.enum(GAME_FORMATS)
+export type GameFormat = z.infer<typeof GameFormat>
+
+/** Who the teams are (declared by the host). */
+export const GENDER_MIXES = ['men', 'women', 'mixed'] as const
+export const GenderMix = z.enum(GENDER_MIXES)
+export type GenderMix = z.infer<typeof GenderMix>
+
+/** What the host says the game comes with. Declared per post, not a venue fact. */
+export const GAME_AMENITIES = ['roof', 'parking', 'shower', 'bibs', 'water'] as const
+export const GameAmenity = z.enum(GAME_AMENITIES)
+export type GameAmenity = z.infer<typeof GameAmenity>
+
+/**
+ * Where a post stands for someone looking for a game, derived from its status (never stored):
+ * open (waiting for an opponent), locked (an opponent took it) or cancelled (cancelled,
+ * expired or voided).
+ */
+export const PostState = z.enum(['open', 'locked', 'cancelled'])
+export type PostState = z.infer<typeof PostState>
+
+/** A sport as the `sports` table lists it. */
+export const SportInfo = z.object({
+  id: SportId,
+  formats: z.array(GameFormat),
+  /** Pitch sizes a post of this sport must name; empty when the sport has none. */
+  pitchTypes: z.array(MatchPitchType),
+})
+export type SportInfo = z.infer<typeof SportInfo>
+
 /** Self-declared playing level, 1 (casual) to 5 (strong). */
 export const LevelBand = z.number().int().min(1).max(5)
 export type LevelBand = z.infer<typeof LevelBand>
@@ -114,6 +158,10 @@ export const MatchProblemCode = z.enum([
   'decision_reason_not_allowed',
   // Phone verification (ADR 0041)
   'phone_verification_required',
+  // Sports and formats (ADR 0052)
+  'sport_not_supported',
+  'format_not_supported',
+  'pitch_type_mismatch',
 ])
 export type MatchProblemCode = z.infer<typeof MatchProblemCode>
 
@@ -135,9 +183,19 @@ export const MatchPostInput = z
     venueLocation: GeoPoint.nullish(),
     startsAt: z.iso.datetime({ offset: true }),
     endsAt: z.iso.datetime({ offset: true }),
-    pitchType: MatchPitchType,
+    /** A row of the `sports` table; existing clients that send none post football. */
+    sport: SportId.default('football'),
+    format: GameFormat.default('team_match'),
+    /** Required for sports with pitch sizes (football, futsal), absent for the others. */
+    pitchType: MatchPitchType.nullish(),
     levelMin: LevelBand,
     levelMax: LevelBand,
+    genderMix: GenderMix.nullish(),
+    amenities: z
+      .array(GameAmenity)
+      .max(GAME_AMENITIES.length)
+      .default([])
+      .refine((a) => new Set(a).size === a.length, 'Amenities must be unique'),
     feeSplit: FeeSplitRule,
     /** Total pitch rental, split by feeSplit. */
     pitchFee: PositiveMoneyVnd.nullish(),
@@ -244,9 +302,17 @@ export const MatchPostPublic = z.object({
   venue: MatchVenue,
   startsAt: TimestampOut,
   endsAt: TimestampOut,
-  pitchType: MatchPitchType,
+  sport: SportId,
+  format: GameFormat,
+  /** Null for sports without pitch sizes. */
+  pitchType: MatchPitchType.nullable(),
   levelMin: LevelBand,
   levelMax: LevelBand,
+  postState: PostState,
+  genderMix: GenderMix.nullable(),
+  amenities: z.array(GameAmenity),
+  /** When the host created the post. */
+  postedAt: TimestampOut,
   feeSplit: FeeSplitRule,
   pitchFee: MoneyVnd.nullable(),
   /** Pitch fee per side, known from the post (it never depends on the result); null without a fee. */

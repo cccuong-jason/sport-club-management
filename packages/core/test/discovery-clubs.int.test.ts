@@ -103,7 +103,7 @@ async function reputation(
 async function profile(
   c: Club,
   northM: number,
-  over: { discoverable?: boolean; pitchTypes?: MatchPostInput['pitchType'][] } = {},
+  over: { discoverable?: boolean; pitchTypes?: NonNullable<MatchPostInput['pitchType']>[] } = {},
 ) {
   const home = offsetM(C, northM, 0)
   return repos.setDiscoveryProfile(t.db, admin(c), {

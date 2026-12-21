@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { Id, MoneyVnd } from './common'
-import { LevelBand, MatchPitchType, MatchPostPublic } from './matches'
+import { GameFormat, LevelBand, MatchPitchType, MatchPostPublic, SportId } from './matches'
 import { GeneratedNameLabel, pitchType } from './venue-ingest'
 import { Confidence, LatLng, VenueSlug, VenueStatus } from './venues'
 
@@ -167,6 +167,9 @@ export const OpenMatchQuery = z.object({
   from: z.iso.datetime({ offset: true }).optional(),
   to: z.iso.datetime({ offset: true }).optional(),
   pitchType: MatchPitchType.optional(),
+  /** Only posts of this sport / format (ADR 0052). */
+  sport: SportId.optional(),
+  format: GameFormat.optional(),
   /** compatible (default for a club): only posts whose level band fits the club's rating. */
   level: z.enum(['compatible', 'any']).default('compatible'),
   sort: MatchDiscoverySort.default('soonest'),

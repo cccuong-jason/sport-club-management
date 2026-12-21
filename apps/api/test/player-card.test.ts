@@ -133,8 +133,11 @@ const roster = (c: Club, n = 5, from = 0) => ({
 })
 const admin = (c: Club) => ({ clubId: c.id, userId: c.admin, role: 'admin' as const })
 
-/** A match A hosts against B at `kickoff` hours, both results in (A wins). */
-async function match(kickoff: number, report = true) {
+/**
+ * A match A hosts against B at `kickoff` hours, both results in (A wins). Football unless
+ * `sport` says otherwise (a sport without pitch sizes has no player card, ADR 0052).
+ */
+async function match(kickoff: number, report = true, sport?: 'volleyball') {
   const d = await createMatchPost(
     db,
     admin(A),
@@ -142,7 +145,7 @@ async function match(kickoff: number, report = true) {
       venueName: 'Pitch 4',
       startsAt: at(kickoff).toISOString(),
       endsAt: at(kickoff + 1.5).toISOString(),
-      pitchType: 'five_a_side',
+      ...(sport ? { sport, pitchType: null } : { pitchType: 'five_a_side' as const }),
       levelMin: 1,
       levelMax: 5,
       feeSplit: 'split_even',
@@ -329,6 +332,14 @@ describe('rosters', () => {
       409,
       'match_not_played',
     )
+    const volleyball = await match(310, true, 'volleyball')
+    clock = at(313)
+    await problem(
+      await call('PUT', `${mbase(A, volleyball)}/roster`, A.admin, roster(A)),
+      409,
+      'roster_not_supported',
+    )
+    clock = at(103)
     await problem(
       await call('PUT', `${mbase(A, m)}/roster`, A.admin, roster(A, 3)),
       409,

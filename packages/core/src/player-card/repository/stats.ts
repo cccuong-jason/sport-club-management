@@ -160,7 +160,8 @@ export async function applyMatchSkill(
     })
     .from(matchPosts)
     .where(eq(matchPosts.id, matchId))
-  if (!m || m.status !== 'played') return 'not_eligible'
+  // Skill is rated per pitch size (football, futsal); other sports have no player card yet.
+  if (!m || m.status !== 'played' || m.pitchType === null) return 'not_eligible'
   const [res] = await tx
     .select({
       outcome: matchResults.outcome,
