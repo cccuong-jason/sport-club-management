@@ -13,9 +13,21 @@ async function signIn(page: Page, as: string, next: string) {
   await page.goto(`/api/test-auth?as=${as}&next=${encodeURIComponent(next)}`)
 }
 
-/** Opens a game from the open-games feed by its venue. */
+/** The Games page is a map (ADR 0055): on phones the list is a sheet, opened here to full. */
+async function openList(page: Page) {
+  const handle = page.getByRole('button', { name: vi('GamesMap.sheet.handle') })
+  await expect(page.locator('main article').first()).toBeAttached()
+  if (await handle.isVisible()) {
+    await handle.click()
+    await handle.click()
+    await expect(handle).toHaveAttribute('aria-expanded', 'true')
+  }
+}
+
+/** Opens a game from the open games (the map's list) by its venue. */
 async function openFromFeed(page: Page, venue: string) {
   await page.goto('/vi/games')
+  await openList(page)
   const card = page.locator('article').filter({ hasText: venue }).first()
   await card
     .getByRole('link', { name: viRe('Match.viewGame') })
@@ -33,17 +45,22 @@ async function openFromMine(page: Page, venue: string) {
 
 const myPlace = (page: Page) => page.getByRole('region', { name: vi('GameDetail.myPlace') })
 
-test('the open feed lists games to join and offers to open one', async ({ page }) => {
+test('the open games list shows games to join and offers to open one', async ({ page }) => {
   await signIn(page, 'e2e_player', '/vi/games')
   const main = page.locator('main')
-  // Games of individual players; match posts between clubs are on the team tab (#51).
+  await openList(page)
+  // Games of individual players only: match posts between clubs show to captains (card v4).
   await expect(main.getByText('Tao Dan pitch 3').first()).toBeVisible()
+  await expect(main.getByText('District 3 sports hall')).toHaveCount(0)
   await expect(main.getByText('Cau Giay indoor hall')).toHaveCount(0)
   // Locked, cancelled and unlisted games are not listed.
   await expect(main.getByText('Ky Hoa volleyball court')).toHaveCount(0)
   await expect(main.getByText('Ky Dong tennis courts')).toHaveCount(0)
   await expect(main.getByText('Phu Lam beach volleyball')).toHaveCount(0)
-  await expect(main.getByRole('link', { name: vi('Games.create') })).toBeVisible()
+  await expect(main.getByRole('link', { name: vi('GamesMap.create') }).first()).toHaveAttribute(
+    'href',
+    '/vi/games/new',
+  )
   await expectNoSeriousA11yViolations(page)
 })
 
