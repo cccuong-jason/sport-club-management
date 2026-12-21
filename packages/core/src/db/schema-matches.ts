@@ -16,7 +16,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { GAME_AMENITIES, GAME_FORMATS, GENDER_MIXES } from '@scm/contract'
+import { GAME_AMENITIES, GAME_FORMATS, GENDER_MIXES, MATCH_POST_FORMATS } from '@scm/contract'
 import { clubs, users } from './schema'
 import { venues } from './venue-schema'
 
@@ -168,7 +168,7 @@ export const matchPosts = pgTable(
       .notNull()
       .default('football')
       .references(() => sports.id),
-    format: text('format', { enum: GAME_FORMATS }).notNull().default('team_match'),
+    format: text('format', { enum: MATCH_POST_FORMATS }).notNull().default('team_match'),
     /** Pitch size; null for sports without one (the sport row says which). */
     pitchType: pitchTypeEnum('pitch_type'),
     levelMin: smallint('level_min').notNull(),
@@ -246,7 +246,7 @@ export const matchPosts = pgTable(
     ),
     check('match_posts_location_ck', sql`(${t.venueLat} is null) = (${t.venueLng} is null)`),
     // Sports and formats (ADR 0052). Only club-against-club team matches exist so far.
-    check('match_posts_format_ck', sql.raw(`format in (${list(GAME_FORMATS)})`)),
+    check('match_posts_format_ck', sql.raw(`format in (${list(MATCH_POST_FORMATS)})`)),
     check(
       'match_posts_gender_mix_ck',
       sql.raw(`gender_mix is null or gender_mix in (${list(GENDER_MIXES)})`),

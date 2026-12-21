@@ -267,7 +267,18 @@
       "matchResultDisputeDecided": "{final, select, 1 {Final decision} other {A decision}} on the disputed result against {opponent}: {absentSide, select, us {your team was a no-show} them {{opponent} was a no-show} other {{scored, select, 1 {{ourScore} - {theirScore}} other {the match was played}}}}{final, select, 1 {} other {. Either team may appeal until {appealClosesAt}}}",
       "matchResultDisputeVoidDecided": "{final, select, 1 {Final decision} other {A decision}} on the disputed result against {opponent}: the match is void{final, select, 1 {} other {. Either team may appeal until {appealClosesAt}}}",
       "matchResultDisputeAppealed": "{byUs, select, 1 {Your team appealed} other {{opponent} appealed}} the decision on the result of the match at {venue}",
-      "matchVoided": "The match against {opponent} at {venue} was voided after a result dispute"
+      "matchVoided": "The match against {opponent} at {venue} was voided after a result dispute",
+      "gameJoined": "{player} joined your game at {venue}",
+      "gameJoinedWaitlist": "{player} joined the waitlist of your game at {venue}",
+      "gameJoinRequested": "{player} asked to join your game at {venue}",
+      "gameRequestAccepted": "You are in: the organiser accepted you for the game at {venue}",
+      "gameRequestWaitlisted": "The organiser accepted you for the game at {venue}; you are on the waitlist",
+      "gameWaitlistMovedUp": "A place opened up for you at {venue}. Confirm it before it passes to the next player",
+      "gameRequestDeclined": "Your request to join the game at {venue} was declined",
+      "gameRemoved": "The organiser removed you from the game at {venue}",
+      "gameChanged": "The game at {venue} was updated{time, select, 1 { (new time)} other {}}{place, select, 1 { (new venue)} other {}}",
+      "gameCancelled": "The organiser cancelled the game at {venue}",
+      "gamePaymentReminder": "Remember to pay {amount} to the organiser of the game at {venue}"
     }
   },
   "Sports": {

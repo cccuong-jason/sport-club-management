@@ -397,7 +397,11 @@ export const notifications = pgTable(
   'notifications',
   {
     id: id(),
-    clubId: clubId().references(() => clubs.id, { onDelete: 'cascade' }),
+    /**
+     * The club the notification is about, or null for a person's own notifications that no
+     * club owns (games individual players join, ADR 0053): those show in every inbox of theirs.
+     */
+    clubId: uuid('club_id').references(() => clubs.id, { onDelete: 'cascade' }),
     recipientId: uuid('recipient_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -427,6 +431,9 @@ export const notifications = pgTable(
     uniqueIndex('notifications_dedupe_idx')
       .on(t.clubId, t.recipientId, t.dedupeKey)
       .where(sql`${t.dedupeKey} is not null`),
+    uniqueIndex('notifications_user_dedupe_idx')
+      .on(t.recipientId, t.dedupeKey)
+      .where(sql`${t.clubId} is null and ${t.dedupeKey} is not null`),
     check(
       'notifications_category_ck',
       sql`${t.category} is null or ${t.category} in ('matches', 'payments', 'reminders', 'venues', 'club')`,

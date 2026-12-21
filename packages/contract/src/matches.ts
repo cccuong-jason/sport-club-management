@@ -51,14 +51,20 @@ export const SportId = z.string().regex(/^[a-z][a-z0-9_]{1,31}$/, 'Expected a sp
 export type SportId = z.infer<typeof SportId>
 
 /**
- * The shape of a game (ADR 0052). A match post is club against club (ADR 0021): a host club and
- * one guest club, two sides. That is `team_match`, the only format today. Games individual
- * players join (fixed singles or doubles, open sessions, fill-ins) need their own participation
- * model, proposed in ADR 0053 and not built yet; they will be new values here.
+ * The shape of a game (ADR 0052, 0053). A match post is club against club (ADR 0021): a host
+ * club and one guest club, two sides: that is `team_match`, the only format a match post takes
+ * (`MATCH_POST_FORMATS`). Games individual players join (ADR 0053) take the others: fixed
+ * `singles` or `doubles` sides, an `open_session` without sides, and a `fill_in` for a team short
+ * of players. A sport row lists which formats it allows.
  */
-export const GAME_FORMATS = ['team_match'] as const
+export const GAME_FORMATS = ['team_match', 'singles', 'doubles', 'open_session', 'fill_in'] as const
 export const GameFormat = z.enum(GAME_FORMATS)
 export type GameFormat = z.infer<typeof GameFormat>
+
+/** The formats a match post (club against club) takes. */
+export const MATCH_POST_FORMATS = ['team_match'] as const
+export const MatchPostFormat = z.enum(MATCH_POST_FORMATS)
+export type MatchPostFormat = z.infer<typeof MatchPostFormat>
 
 /** Who the teams are (declared by the host). */
 export const GENDER_MIXES = ['men', 'women', 'mixed'] as const
@@ -185,7 +191,7 @@ export const MatchPostInput = z
     endsAt: z.iso.datetime({ offset: true }),
     /** A row of the `sports` table; existing clients that send none post football. */
     sport: SportId.default('football'),
-    format: GameFormat.default('team_match'),
+    format: MatchPostFormat.default('team_match'),
     /** Required for sports with pitch sizes (football, futsal), absent for the others. */
     pitchType: MatchPitchType.nullish(),
     levelMin: LevelBand,
@@ -303,6 +309,7 @@ export const MatchPostPublic = z.object({
   startsAt: TimestampOut,
   endsAt: TimestampOut,
   sport: SportId,
+  /** Always `team_match` (MatchPostFormat); typed as any format so feeds share one type. */
   format: GameFormat,
   /** Null for sports without pitch sizes. */
   pitchType: MatchPitchType.nullable(),

@@ -2,6 +2,7 @@ import { and, count, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { withClub, type Database, type Tx } from '../db/client'
 import { clubMembers, notifications } from '../db/schema'
 import { DomainError, type ClubContext } from '../domain/context'
+import { inboxOf, withInbox, type InboxContext } from '../notifications/repository/inbox'
 import { decodeCursor, encodeCursor } from '../notifications/domain/cursor'
 import { assertId, notFound } from './guards'
 
@@ -77,14 +78,11 @@ export async function notify(
 
 export async function listMyNotifications(
   db: Database,
-  ctx: ClubContext,
+  ctx: InboxContext,
   opts: { limit?: number } = {},
 ): Promise<{ items: NotificationView[]; unread: number }> {
-  return withClub(db, ctx, async (tx) => {
-    const mine = and(
-      eq(notifications.clubId, ctx.clubId),
-      eq(notifications.recipientId, ctx.userId),
-    )
+  return withInbox(db, ctx, async (tx) => {
+    const mine = and(inboxOf(ctx), eq(notifications.recipientId, ctx.userId))
     const items = await tx
       .select({
         id: notifications.id,
@@ -109,18 +107,14 @@ export async function listMyNotifications(
 }
 
 /** Marks one of the acting user's own notifications as read. Idempotent: the first read time stays. */
-export async function markNotificationRead(db: Database, ctx: ClubContext, id: string) {
+export async function markNotificationRead(db: Database, ctx: InboxContext, id: string) {
   const nid = assertId(id, 'Notification')
-  await withClub(db, ctx, async (tx) => {
+  await withInbox(db, ctx, async (tx) => {
     const r = await tx
       .update(notifications)
       .set({ readAt: sql`coalesce(${notifications.readAt}, now())` })
       .where(
-        and(
-          eq(notifications.clubId, ctx.clubId),
-          eq(notifications.recipientId, ctx.userId),
-          eq(notifications.id, nid),
-        ),
+        and(inboxOf(ctx), eq(notifications.recipientId, ctx.userId), eq(notifications.id, nid)),
       )
       .returning({ id: notifications.id })
     if (r.length === 0) throw notFound('Notification')
@@ -128,17 +122,13 @@ export async function markNotificationRead(db: Database, ctx: ClubContext, id: s
 }
 
 /** Marks all of the acting user's notifications in this club as read. Nobody else's. */
-export async function markAllNotificationsRead(db: Database, ctx: ClubContext): Promise<number> {
-  return withClub(db, ctx, async (tx) => {
+export async function markAllNotificationsRead(db: Database, ctx: InboxContext): Promise<number> {
+  return withInbox(db, ctx, async (tx) => {
     const r = await tx
       .update(notifications)
       .set({ readAt: new Date() })
       .where(
-        and(
-          eq(notifications.clubId, ctx.clubId),
-          eq(notifications.recipientId, ctx.userId),
-          isNull(notifications.readAt),
-        ),
+        and(inboxOf(ctx), eq(notifications.recipientId, ctx.userId), isNull(notifications.readAt)),
       )
       .returning({ id: notifications.id })
     return r.length
@@ -152,7 +142,7 @@ export async function markAllNotificationsRead(db: Database, ctx: ClubContext): 
  */
 export async function listNotificationsPage(
   db: Database,
-  ctx: ClubContext,
+  ctx: InboxContext,
   opts: { limit?: number; cursor?: string; unreadOnly?: boolean } = {},
 ): Promise<{ items: NotificationView[]; unread: number; nextCursor: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 20, 1), 100)
@@ -160,11 +150,8 @@ export async function listNotificationsPage(
   if (opts.cursor !== undefined && !cursor) {
     throw new DomainError('validation_failed', 'Invalid cursor')
   }
-  return withClub(db, ctx, async (tx) => {
-    const mine = and(
-      eq(notifications.clubId, ctx.clubId),
-      eq(notifications.recipientId, ctx.userId),
-    )
+  return withInbox(db, ctx, async (tx) => {
+    const mine = and(inboxOf(ctx), eq(notifications.recipientId, ctx.userId))
     const rows = await tx
       .select({
         id: notifications.id,

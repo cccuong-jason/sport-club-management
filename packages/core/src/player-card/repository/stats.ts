@@ -16,6 +16,7 @@ import {
   type STATS_QUEUE_KINDS,
 } from '../../db/player-card-schema'
 import { users } from '../../db/schema'
+import { gamePlaces, games } from '../../db/games-schema'
 import { checkins, matchPosts, matchResults } from '../../db/schema-matches'
 import {
   aggregateAttributes,
@@ -82,7 +83,50 @@ export async function loadReputationFacts(tx: Tx, userId: string): Promise<Reput
       ),
     )
     .where(eq(matchRosterEntries.userId, userId))
-  return rows.map((r) => ({ ...r, checkedInAt: r.checkedInAt ?? null }))
+  return [
+    ...rows.map((r) => ({ ...r, checkedInAt: r.checkedInAt ?? null })),
+    ...(await loadGameFacts(tx, userId)),
+  ]
+}
+
+/**
+ * Facts from games individual players join (ADR 0053): a confirmed place in a played game is
+ * played, a marked no-show is a no-show, a late leave (after the leave cut-off) of a game that
+ * was not cancelled is a late cancel. Games have no check-in, so they never count as punctual.
+ */
+async function loadGameFacts(tx: Tx, userId: string): Promise<ReputationFact[]> {
+  const rows = await tx
+    .select({
+      gameId: games.id,
+      startsAt: games.startsAt,
+      status: games.status,
+      state: gamePlaces.state,
+      late: gamePlaces.late,
+    })
+    .from(gamePlaces)
+    .innerJoin(games, eq(games.id, gamePlaces.gameId))
+    .where(eq(gamePlaces.userId, userId))
+  const facts: ReputationFact[] = []
+  for (const r of rows) {
+    const attendance =
+      r.state === 'confirmed' && r.status === 'played'
+        ? 'played'
+        : r.state === 'no_show' && r.status !== 'cancelled'
+          ? 'no_show'
+          : r.state === 'left' && r.late && r.status !== 'cancelled'
+            ? 'late_cancel'
+            : null
+    if (attendance) {
+      facts.push({
+        matchId: r.gameId,
+        startsAt: r.startsAt,
+        attendance,
+        checkedInAt: null,
+        punctualityApplies: false,
+      })
+    }
+  }
+  return facts
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   recomputeVenueTruth,
   refreshVenueSearch,
   runCrawlRetention,
+  runGameSweep,
   runPlayerStatsRefresh,
   runRetention,
   venueTruthConfigOf,
@@ -57,7 +58,8 @@ export function coreJobHandlers(
   | 'retention'
   | 'rate_limit_cleanup'
   | 'crawl_retention'
-  | 'player_stats_refresh',
+  | 'player_stats_refresh'
+  | 'game_sweep',
   JobHandler
 > {
   return {
@@ -111,6 +113,11 @@ export function coreJobHandlers(
       const rules = deps.config ? await deps.config.get('player_card') : undefined
       const r = await runPlayerStatsRefresh(deps.db, now(), rules ? { rules } : {})
       return { ...r, attributes: r.attributes ?? 0 }
+    },
+    // Games individual players join (ADR 0053): lapsed move-up offers pass the place on,
+    // payment reminders, finished games marked played. Idempotent on the rows it changes.
+    async game_sweep({ now }: JobContext) {
+      return runGameSweep(deps.db, { now: now() })
     },
   }
 }

@@ -50,7 +50,7 @@ export const domainEvents = pgTable(
     check('domain_events_code_ck', sql.raw(`code in (${codes})`)),
     check(
       'domain_events_subject_type_ck',
-      sql`${t.subjectType} in ('match', 'venue', 'obligation')`,
+      sql`${t.subjectType} in ('match', 'venue', 'obligation', 'game')`,
     ),
     check('domain_events_dedupe_key_ck', sql`length(${t.dedupeKey}) between 1 and 300`),
   ],

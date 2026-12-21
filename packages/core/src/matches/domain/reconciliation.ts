@@ -1,5 +1,5 @@
 import type { DepositStatus } from '@scm/contract'
-import { extractReferenceCodes } from './reference'
+import { REFERENCE_PREFIX, extractReferenceCodes } from './reference'
 
 /** A bank transaction as reported by a payment provider, normalised. */
 export type IncomingTransaction = {
@@ -38,11 +38,14 @@ export type ReconciliationResult =
   | { status: 'ignored'; reason: 'outgoing' }
 
 /** Reference codes in a transaction: the provider's code first, then the free text. */
-export function referencesIn(tx: Pick<IncomingTransaction, 'content' | 'providerCode'>): string[] {
+export function referencesIn(
+  tx: Pick<IncomingTransaction, 'content' | 'providerCode'>,
+  prefix: string = REFERENCE_PREFIX,
+): string[] {
   return [
     ...new Set([
-      ...extractReferenceCodes(tx.providerCode ?? ''),
-      ...extractReferenceCodes(tx.content),
+      ...extractReferenceCodes(tx.providerCode ?? '', prefix),
+      ...extractReferenceCodes(tx.content, prefix),
     ]),
   ]
 }
@@ -55,9 +58,11 @@ export function referencesIn(tx: Pick<IncomingTransaction, 'content' | 'provider
 export function reconcile(
   tx: IncomingTransaction,
   candidates: ReadonlyArray<DepositCandidate>,
+  /** Reference family: deposits (DP) by default; game payments use GP (ADR 0053). */
+  prefix: string = REFERENCE_PREFIX,
 ): ReconciliationResult {
   if (tx.direction === 'out') return { status: 'ignored', reason: 'outgoing' }
-  const refs = referencesIn(tx)
+  const refs = referencesIn(tx, prefix)
   if (refs.length === 0) return { status: 'unmatched', reason: 'no_reference' }
   const known = candidates.filter((c) => refs.includes(c.referenceCode))
   if (known.length === 0) return { status: 'unmatched', reason: 'unknown_reference' }

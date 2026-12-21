@@ -21,6 +21,7 @@ import * as phoneVerificationSchema from '../src/db/phone-verification-schema'
 import * as seoSchema from '../src/db/seo-schema'
 import * as opsPortalSchema from '../src/db/ops-portal-schema'
 import * as crawlVerificationSchema from '../src/db/crawl-verification-schema'
+import * as gamesSchema from '../src/db/games-schema'
 import * as crawlerSchema from '../src/db/crawler-schema'
 import * as inquiryAgentSchema from '../src/db/inquiry-agent-schema'
 import * as socialSchema from '../src/db/social-schema'
@@ -62,6 +63,7 @@ const modules = [
   seoSchema,
   opsPortalSchema,
   crawlVerificationSchema,
+  gamesSchema,
 ]
 const exported = modules.flatMap((mod) => Object.values(mod) as unknown[])
 const tables = [...new Set(exported.filter((x): x is PgTable => is(x, PgTable)))]
@@ -90,6 +92,8 @@ const CUSTOM_INDEXES: Record<string, string[]> = {
     'crawl_snapshots_related_gin',
   ],
   crawl_job_keys: ['crawl_job_keys_completed_brin'],
+  // Games (ADR 0053, migration 0057): partial GiST on the venue point of open public games.
+  games: ['games_discovery_geo'],
 }
 
 /** drizzle's SQL type spelling -> Postgres format_type spelling. */

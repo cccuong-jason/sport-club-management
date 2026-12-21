@@ -22,6 +22,7 @@ export const DB_ROLES = [
   'scm_player_stats',
   'scm_phone_verifier',
   'scm_ops_portal',
+  'scm_game_system',
 ] as const
 export type DbRole = (typeof DB_ROLES)[number]
 
@@ -47,6 +48,8 @@ export const SERVICE_ROLES: Record<Service, readonly DbRole[]> = {
     'scm_match_system',
     'scm_phone_verifier',
     'scm_ops_portal',
+    // SePay webhooks for organiser accounts (ADR 0053).
+    'scm_game_system',
   ],
   worker: [
     'scm_app',
@@ -57,6 +60,8 @@ export const SERVICE_ROLES: Record<Service, readonly DbRole[]> = {
     'scm_scheduler',
     'scm_retention',
     'scm_player_stats',
+    // The game sweep (ADR 0053).
+    'scm_game_system',
   ],
 }
 

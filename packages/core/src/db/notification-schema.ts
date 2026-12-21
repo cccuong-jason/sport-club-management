@@ -145,7 +145,8 @@ export const notificationDeliveries = pgTable(
   'notification_deliveries',
   {
     id: uuid('id').primaryKey(),
-    clubId: uuid('club_id').notNull(),
+    /** Null for a person's own notifications (ADR 0053), like the notification itself. */
+    clubId: uuid('club_id'),
     notificationId: uuid('notification_id').notNull(),
     recipientId: uuid('recipient_id')
       .notNull()

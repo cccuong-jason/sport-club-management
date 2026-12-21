@@ -14,7 +14,8 @@ export type OutboundNotification = {
   deliveryId: string
   attempt: number
   channel: ExternalChannelKind
-  clubId: string
+  /** Null for a person's own notification (games, ADR 0053). */
+  clubId: string | null
   notificationId: string
   category: NotificationCategory
   /** Key under Notifications.messages; `digest` for a summary. */

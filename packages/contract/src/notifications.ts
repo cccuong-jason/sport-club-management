@@ -33,6 +33,14 @@ export const DomainEventCode = z.enum([
   'match.voided',
   'venue.page_changed',
   'venue.merged',
+  // Games individual players join (ADR 0053)
+  'game.joined',
+  'game.request_accepted',
+  'game.waitlist_moved_up',
+  'game.removed',
+  'game.changed',
+  'game.cancelled',
+  'game.payment_reminder',
 ])
 export type DomainEventCode = z.infer<typeof DomainEventCode>
 
@@ -69,6 +77,33 @@ const MatchParties = z.object({
   startsAt: IsoInstant,
   endsAt: IsoInstant,
 })
+
+/**
+ * A game individual players join (ADR 0053). `userIds` are the people to tell; the dispatcher
+ * keeps only the game's organiser and people who hold or held a place in it.
+ */
+const GameRef = z.object({
+  gameId: Id,
+  organiserId: Id,
+  sport: z.string().min(1).max(32),
+  format: z.enum(['singles', 'doubles', 'open_session', 'fill_in']),
+  venueName: z.string().min(1).max(300),
+  startsAt: IsoInstant,
+  endsAt: IsoInstant,
+  userIds: z.array(Id).max(60),
+})
+
+/** What changed about a game, for `game.changed`. */
+export const GameChange = z.enum([
+  'time',
+  'venue',
+  'capacity',
+  'join_mode',
+  'leave_cutoff',
+  'level',
+  'note',
+])
+export type GameChange = z.infer<typeof GameChange>
 
 /** Typed params of every event code. */
 export const DomainEventParams = {
@@ -188,6 +223,30 @@ export const DomainEventParams = {
     intoSlug: VenueSlug,
     areas: z.array(PageArea).max(4),
   }),
+  /** Someone took, requested or queued for a place: the organiser hears about it. */
+  'game.joined': GameRef.extend({
+    placeId: Id,
+    playerName: z.string().min(1).max(100),
+    outcome: z.enum(['confirmed', 'waitlisted', 'requested']),
+  }),
+  /** The organiser accepted a request: a place, or a place in line. */
+  'game.request_accepted': GameRef.extend({
+    placeId: Id,
+    outcome: z.enum(['confirmed', 'waitlisted']),
+  }),
+  /** A place opened for the first in line, held until `confirmBy`. */
+  'game.waitlist_moved_up': GameRef.extend({ placeId: Id, confirmBy: IsoInstant }),
+  /** The organiser removed the player (or turned the request down). */
+  'game.removed': GameRef.extend({ placeId: Id, wasRequest: z.boolean() }),
+  /** The organiser changed the time, venue or terms. */
+  'game.changed': GameRef.extend({ changes: z.array(GameChange).min(1).max(7) }),
+  'game.cancelled': GameRef,
+  /** A confirmed place on a priced game is still unpaid as kick-off nears. */
+  'game.payment_reminder': GameRef.extend({
+    placeId: Id,
+    amount: z.number().int().positive(),
+    paymentRef: z.string().min(4).max(25),
+  }),
 } satisfies Record<DomainEventCode, z.ZodObject>
 
 export type DomainEventParamsOf<C extends DomainEventCode> = z.infer<(typeof DomainEventParams)[C]>
@@ -200,7 +259,7 @@ export type DomainEventInput = {
     /** Clubs the event concerns. The writer must be one of them (RLS). */
     audienceClubIds: string[]
     /** The aggregate the event is about, e.g. ('match', matchId). */
-    subject: { type: 'match' | 'venue' | 'obligation'; id: string }
+    subject: { type: 'match' | 'venue' | 'obligation' | 'game'; id: string }
     /** Same key, same event: a replayed write never produces a second event. */
     dedupeKey: string
     occurredAt: Date

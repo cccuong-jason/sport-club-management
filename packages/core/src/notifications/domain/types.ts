@@ -27,13 +27,16 @@ import type { NotificationParams } from '../../repositories/notifications'
 
 export type NotificationKind = 'info' | 'success' | 'warning'
 
-/** A member of a club who should hear about an event, with their role there. */
-export type Recipient = { clubId: string; userId: string; role: 'admin' | 'member' }
+/**
+ * A member of a club who should hear about an event, with their role there; clubId is null for
+ * a person's own notifications (games, ADR 0053).
+ */
+export type Recipient = { clubId: string | null; userId: string; role: 'admin' | 'member' }
 
 /** One in-app notification to write. */
 export type PlannedNotification = {
   id: string
-  clubId: string
+  clubId: string | null
   recipientId: string
   eventId: string
   category: NotificationCategory
@@ -48,7 +51,7 @@ export type PlannedNotification = {
 export type PlannedDelivery = {
   id: string
   notificationId: string
-  clubId: string
+  clubId: string | null
   recipientId: string
   channel: ExternalChannelKind
   category: NotificationCategory

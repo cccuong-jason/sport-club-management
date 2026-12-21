@@ -53,6 +53,7 @@ export const JOB_QUEUES: Record<JobName, string> = {
   crawl_run_requests: 'crawl-run-requests',
   crawl_verification_judge: 'crawl-verification-judge',
   source_accuracy_refresh: 'source-accuracy-refresh',
+  game_sweep: 'game-sweep',
 }
 
 /** Schedules earlier versions wrote under other keys; removed on start so nothing fires twice. */

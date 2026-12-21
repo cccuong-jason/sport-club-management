@@ -66,6 +66,20 @@ export const CHANNEL_POLICY: Record<(typeof RULE_MESSAGE_KEYS)[number], KeyPolic
   matchResultDisputeVoidDecided: normal,
   matchResultDisputeAppealed: normal,
   matchVoided: normal,
+  // Games individual players join (ADR 0053).
+  gameJoined: low,
+  gameJoinedWaitlist: low,
+  gameJoinRequested: normal,
+  gameRequestAccepted: normal,
+  gameRequestWaitlisted: normal,
+  // A place is held for 30 min to 2 h. SMS stays with the owner's critical list (ADR 0030)
+  // until the owner adds game keys to it (open question in ADR 0053).
+  gameWaitlistMovedUp: normal,
+  gameRequestDeclined: normal,
+  gameRemoved: normal,
+  gameChanged: normal,
+  gameCancelled: normal,
+  gamePaymentReminder: normal,
   digest: low,
 }
 
