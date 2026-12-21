@@ -166,7 +166,11 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   each side's players lit or as ghosts, the clock between), **ticket** (an open session: the
   clock, the people and a glowing fill bar) and **lineup** (a team short of players: the clock,
   who is missing, the formation drawn on the pitch with the missing positions ringed in lime).
-  Same fixed footprint for all (264px from sm up, 216px on a phone, so two fit a phone screen):
+  Same fixed footprint for all: 264px on a wide card, 216px on a narrow one, so two fit a phone
+  screen. Narrow and wide are the card's own width, not the screen's (container queries,
+  `card-narrow:` / `card-wide:`, split at 27rem): a card in a game page's 26rem side column is
+  as compact as on a phone, and a title on the stage takes two lines there, then an ellipsis.
+  The parts:
   a top row (sport and format chip, kick-off urgency), the stage, and the venue row (venue with
   its trust status from core, level, at most three badges, the price). The material, type and
   badge rules are section 9. The stage drawings are decorative (`aria-hidden`); every fact on

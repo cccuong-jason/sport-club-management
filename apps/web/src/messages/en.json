@@ -1629,7 +1629,8 @@
       "lineup": "Players wanted: lineup (proposal)",
       "badges": "Badges",
       "icons": "Sport icons",
-      "courts": "Courts in true proportion"
+      "courts": "Courts in true proportion",
+      "narrow": "In a narrow column"
     },
     "badgeGroups": {
       "trust": "Trust",
@@ -1652,6 +1653,7 @@
       "table_tennis": "Table tennis"
     },
     "surfaceNote": "Match cards keep their night-stadium surface in both themes; only the page around them turns light or dark.",
+    "narrowNote": "Like the side column of a game’s own page (26rem on desktop): a long title takes two lines instead of being cut.",
     "onCard": "On a match card (night surface)",
     "onPage": "On the page (follows the theme)"
   }

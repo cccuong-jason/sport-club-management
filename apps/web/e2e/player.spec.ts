@@ -23,6 +23,30 @@ async function expectCompactCards(page: Page) {
   for (const h of heights) expect(h).toBeLessThanOrEqual(max)
 }
 
+/**
+ * Nothing inside a card spills past its edges: the card has a fixed height and clips, so a stage
+ * that does not fit would lose its bottom row silently. Decorative layers and the popover are
+ * positioned and do not count.
+ */
+async function expectCardContentFits(page: Page, scope = page.locator('main')) {
+  const spill = await scope.locator('article.fl-card').evaluateAll((cards) =>
+    cards.map((card) => {
+      const box = card.getBoundingClientRect()
+      let worst = 0
+      for (const el of card.querySelectorAll('*')) {
+        if (el.closest('.fl-layer, [popover]') || getComputedStyle(el).position === 'absolute')
+          continue
+        const r = el.getBoundingClientRect()
+        if (r.width && r.height)
+          worst = Math.max(worst, r.bottom - box.bottom, r.right - box.right, box.left - r.left)
+      }
+      return worst
+    }),
+  )
+  expect(spill.length).toBeGreaterThan(0)
+  for (const s of spill) expect(s).toBeLessThanOrEqual(0.5)
+}
+
 async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -189,6 +213,7 @@ test('open games are match cards: any sport, countdown, trust, price; sport filt
   await expect(main).not.toContainText(vi('Match.badges.fits'))
   await noHorizontalScroll(page)
   await expectCompactCards(page)
+  await expectCardContentFits(page)
   await expectNoSeriousA11yViolations(page)
   await expectNightTextContrast(page)
 
@@ -229,6 +254,29 @@ test('the match-card gallery shows every variant and the badge set', async ({ pa
     ).toBeVisible()
   await noHorizontalScroll(page)
   await expectCompactCards(page)
+  await expectCardContentFits(page)
+  // In a narrow column (a game page's side column), the card sizes itself by its own width:
+  // compact even on a desktop, and a long title takes two lines instead of being cut.
+  const narrow = page
+    .getByRole('heading', { name: vi('Gallery.sections.narrow'), exact: true })
+    .first()
+    .locator('xpath=..')
+  const narrowHeights = await narrow
+    .locator('article.fl-card')
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
+  expect(narrowHeights).toHaveLength(3)
+  for (const h of narrowHeights) expect(h).toBeLessThanOrEqual(220)
+  const titles = await narrow.locator('.fl-title').evaluateAll((els) =>
+    els.map((e) => ({
+      cut: e.scrollHeight > e.clientHeight + 1,
+      lines: Math.round(e.clientHeight / parseFloat(getComputedStyle(e).lineHeight)),
+    })),
+  )
+  expect(titles).toHaveLength(2)
+  for (const x of titles) expect(x.lines).toBe(2)
+  // The ticket's title fits whole; the line-up's longer one ends in an ellipsis on a phone.
+  expect(titles[0]?.cut).toBe(false)
+  if (!test.info().project.name.includes('390')) expect(titles[1]?.cut).toBe(false)
   await expectNoSeriousA11yViolations(page)
   // The night surface is the same in both panels: every card's text clears AA on it.
   await expectNightTextContrast(page)

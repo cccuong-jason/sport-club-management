@@ -5,7 +5,7 @@ import { GlyphIcon, SportIcon, type Glyph } from '@/components/icons/Icon'
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
 import { Badge, NightBadge, type BadgeTone, type Sticker } from '@/components/match/Badge'
 import { COURT_KINDS, Court } from '@/components/match/Court'
-import { gallerySections } from '@/components/match/fixtures'
+import { gallerySections, narrowSamples } from '@/components/match/fixtures'
 import { MatchGrid } from '@/components/match/MatchCard'
 import { sportColours } from '@/lib/sport'
 import { cn } from '@/lib/utils'
@@ -197,6 +197,11 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
           <MatchGrid cards={s.cards} now={now} className="md:grid-cols-2 2xl:grid-cols-3" />
         </div>
       ))}
+      <div className="space-y-3">
+        <h3 className="text-lg font-semibold">{t('sections.narrow')}</h3>
+        <p className="max-w-2xl text-sm text-muted-foreground">{t('narrowNote')}</p>
+        <MatchGrid cards={narrowSamples(now)} now={now} className="max-w-[26rem]" />
+      </div>
       <div className="space-y-3">
         <h3 className="text-lg font-semibold">{t('sections.badges')}</h3>
         <BadgeSet />

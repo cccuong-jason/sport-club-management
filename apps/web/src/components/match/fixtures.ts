@@ -359,3 +359,41 @@ export function gallerySections(now: Date): GallerySection[] {
     },
   ]
 }
+
+/**
+ * Long titles in a narrow column, like the side column of a game's own page (26rem at desktop):
+ * the stage title takes two lines there instead of losing its words.
+ */
+export function narrowSamples(now: Date): MatchCardData[] {
+  const s = (o: Parameters<typeof sample>[1]) => sample(now, o)
+  return [
+    s({
+      id: 'nr-ticket',
+      sport: 'badminton',
+      format: 'open_session',
+      hostName: 'Thu Duc Evening Badminton Club',
+      capacity: 10,
+      slotsFilled: 6,
+      pricePerPerson: 80_000,
+      inHours: 30,
+    }),
+    s({
+      id: 'nr-lineup',
+      sport: 'football',
+      format: 'fill_in',
+      pitchType: 'seven_a_side',
+      hostName: 'Saigon South Sunday Morning Friends',
+      capacity: 2,
+      neededPositions: ['df', 'fw'],
+      pricePerPerson: 60_000,
+      inHours: 52,
+    }),
+    s({
+      id: 'nr-scoreboard',
+      sport: 'football',
+      pitchType: 'seven_a_side',
+      hostName: 'Saigon South Sunday Morning Friends',
+      inHours: 76,
+    }),
+  ]
+}

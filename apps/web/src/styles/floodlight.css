@@ -29,8 +29,12 @@
     inset 0 0 0 1px hsl(var(--night-text) / 0.08);
 }
 
-/* Shadow outside the card's own mask (the ticket stub's notches would clip it). */
+/* Shadow outside the card's own mask (the ticket stub's notches would clip it). The wrapper is
+   also the card's own query container: the card sizes itself by its width, not the screen's, so
+   it is compact on a phone and in a narrow column alike (the card-narrow / card-wide variants,
+   split at 27rem: a game page's 26rem side column is narrow, Home's 28rem column is wide). */
 .fl-wrap {
+  container-type: inline-size;
   filter: drop-shadow(0 18px 22px hsl(var(--shadow) / 0.42))
     drop-shadow(0 2px 4px hsl(var(--shadow) / 0.3));
 }
@@ -369,6 +373,21 @@
   }
 }
 
+/* A title on the stage (ticket, line-up): one line on a wide card; on a narrow one (a phone,
+   a detail page's side column) two lines, then an ellipsis, so a long title keeps its words. */
+.fl-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+@container (width < 27rem) {
+  .fl-title {
+    -webkit-line-clamp: 2;
+  }
+}
+
 /* ---- the "+N" popover ------------------------------------------------------------------ */
 
 .fl-popover {
@@ -408,7 +427,7 @@
   }
 }
 
-@media (min-width: 640px) {
+@container (width >= 27rem) {
   .fl-ticket {
     --fl-stub: 7.5rem;
   }

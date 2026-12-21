@@ -268,7 +268,7 @@ function Shield({ name, className }: { name: string; className?: string }) {
     <span className={cn('fl-shield', className)} aria-hidden>
       <span className="fl-shield-metal" />
       <span className="fl-shield-face" />
-      <span className="fl-shield-mark text-base sm:text-xl">{monogram(name)}</span>
+      <span className="fl-shield-mark text-base card-wide:text-xl">{monogram(name)}</span>
     </span>
   )
 }
@@ -289,7 +289,10 @@ function Slot({ className }: { className?: string }) {
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <span aria-hidden className="fl-slot-mark fl-pulse relative -mt-[8%] text-2xl sm:text-3xl">
+      <span
+        aria-hidden
+        className="fl-slot-mark fl-pulse relative -mt-[8%] text-2xl card-wide:text-3xl"
+      >
         ?
       </span>
     </span>
@@ -307,18 +310,20 @@ function Led({
   compact?: boolean
 }) {
   return (
-    <span className="fl-led flex flex-col items-center px-2.5 pb-1 pt-1.5 sm:px-3">
+    <span className="fl-led flex flex-col items-center px-2.5 pb-1 pt-1.5 card-wide:px-3">
       <span
         className={cn(
           'fl-led-digits relative',
-          compact ? 'text-[1.4rem] sm:text-[2.1rem]' : 'text-[1.8rem] sm:text-[2.5rem]',
+          compact
+            ? 'text-[1.4rem] card-wide:text-[2.1rem]'
+            : 'text-[1.8rem] card-wide:text-[2.5rem]',
         )}
       >
         {time}
       </span>
-      <span className="fl-caps relative mt-1 whitespace-nowrap text-[0.625rem] tracking-[0.12em] text-led-dim sm:text-[0.6875rem]">
+      <span className="fl-caps relative mt-1 whitespace-nowrap text-[0.625rem] tracking-[0.12em] text-led-dim card-wide:text-[0.6875rem]">
         {sub.date}
-        <span className="max-sm:hidden"> · {sub.end}</span>
+        <span className="card-narrow:hidden"> · {sub.end}</span>
       </span>
     </span>
   )
@@ -339,12 +344,12 @@ function Level({
 }) {
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-1.5', inline && 'shrink')}>
-      <span className={cn('flex shrink-0 gap-0.5', inline && 'max-sm:hidden')} aria-hidden>
+      <span className={cn('flex shrink-0 gap-0.5', inline && 'card-narrow:hidden')} aria-hidden>
         {BANDS.map((b) => (
           <span
             key={b}
             className={cn(
-              'h-1 w-2 rounded-full sm:w-2.5',
+              'h-1 w-2 rounded-full card-wide:w-2.5',
               b >= min && b <= max ? BAND_BG[b] : 'bg-night-text/20',
             )}
           />
@@ -363,7 +368,7 @@ function Level({
 }
 
 const teamName =
-  'fl-caps fl-lift line-clamp-2 w-full break-words text-center text-[0.6875rem] leading-tight tracking-[0.05em] sm:text-[0.8125rem] sm:tracking-[0.1em]'
+  'fl-caps fl-lift line-clamp-2 w-full break-words text-center text-[0.6875rem] leading-tight tracking-[0.05em] card-wide:text-[0.8125rem] card-wide:tracking-[0.1em]'
 
 const RACKET = new Set(['badminton', 'pickleball', 'tennis', 'table_tennis'])
 const glyphOf = (sport: string): Glyph => (RACKET.has(sport) ? 'personRacket' : 'personStanding')
@@ -488,14 +493,14 @@ type StageProps = {
 
 /** A team waiting for a team: two crests and the clock between them. */
 function Scoreboard({ d, t, time, sub, levelLabel, reliability }: StageProps) {
-  const crest = 'w-10 sm:w-[3.25rem]'
+  const crest = 'w-10 card-wide:w-[3.25rem]'
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 card-wide:gap-3">
       <div className="flex min-w-0 flex-col items-center gap-1">
         <Shield name={d.hostName} className={crest} />
         <span className={teamName}>{d.hostName}</span>
         {reliability && (
-          <span className="inline-flex items-center gap-0.5 text-[0.6875rem] text-night-text/90 fl-lift max-sm:hidden">
+          <span className="inline-flex items-center gap-0.5 text-[0.6875rem] text-night-text/90 fl-lift card-narrow:hidden">
             <Icon name="verified_user" className="size-3" />
             {reliability}
           </span>
@@ -509,7 +514,7 @@ function Scoreboard({ d, t, time, sub, levelLabel, reliability }: StageProps) {
           <Slot className={crest} />
         )}
         <span className={teamName}>{d.opponentName ?? t('challenger')}</span>
-        <span className="max-sm:hidden">
+        <span className="card-narrow:hidden">
           <Level min={d.levelMin} max={d.levelMax} label={levelLabel} />
         </span>
       </div>
@@ -523,9 +528,9 @@ function Sides({ d, t, time, sub }: StageProps) {
   const inA = Math.min(d.slotsFilled, perSide)
   const inB = Math.min(Math.max(d.slotsFilled - perSide, 0), perSide)
   const glyph = glyphOf(d.sport)
-  const size = perSide === 1 ? 'size-8 sm:size-12' : 'size-6 sm:size-10'
+  const size = perSide === 1 ? 'size-8 card-wide:size-12' : 'size-6 card-wide:size-10'
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 card-wide:gap-3">
       <div className="flex min-w-0 flex-col items-center gap-1">
         <People glyph={glyph} filled={inA} total={perSide} className={size} />
         <span className={teamName}>{d.hostName}</span>
@@ -544,10 +549,10 @@ function Ticket({ d, t, time, sub, title }: StageProps) {
   const capacity = d.capacity ?? 0
   const filled = Math.min(d.slotsFilled, capacity)
   return (
-    <div className="flex items-center gap-3 sm:gap-4">
+    <div className="flex items-center gap-3 card-wide:gap-4">
       <Led time={time} sub={sub} compact />
       <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
-        <h3 className="fl-lift line-clamp-2 w-full break-words text-center text-xs font-semibold leading-tight sm:line-clamp-1 sm:text-sm">
+        <h3 className="fl-title fl-lift w-full text-center text-xs font-semibold leading-tight card-wide:text-sm">
           {title}
         </h3>
         {capacity > 0 && capacity <= 12 && (
@@ -555,7 +560,7 @@ function Ticket({ d, t, time, sub, title }: StageProps) {
             glyph={glyphOf(d.sport)}
             filled={filled}
             total={capacity}
-            className="size-3 sm:size-5"
+            className="size-3 card-wide:size-5"
           />
         )}
         <span className="h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-night-text/15">
@@ -564,7 +569,7 @@ function Ticket({ d, t, time, sub, title }: StageProps) {
             style={{ width: `${capacity ? Math.round((filled / capacity) * 100) : 0}%` }}
           />
         </span>
-        <span className="fl-caps fl-lift text-[0.625rem] sm:text-[0.6875rem]">
+        <span className="fl-caps fl-lift text-[0.625rem] card-wide:text-[0.6875rem]">
           {t('people', { filled, capacity })}
           {d.format === 'open_session' && ` · ${t('rotating')}`}
         </span>
@@ -576,12 +581,14 @@ function Ticket({ d, t, time, sub, title }: StageProps) {
 /** A team short of players: the clock, who is missing (the pitch behind shows where). */
 function Lineup({ time, sub, title, missing, t }: StageProps) {
   return (
-    <div className="flex items-center gap-3 sm:gap-4">
+    <div className="flex items-center gap-3 card-wide:gap-4">
       <Led time={time} sub={sub} compact />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h3 className="fl-lift truncate text-xs font-semibold sm:text-sm">{title}</h3>
+        <h3 className="fl-title fl-lift text-xs font-semibold leading-tight card-wide:text-sm">
+          {title}
+        </h3>
         {missing && (
-          <p className="fl-caps fl-lift line-clamp-2 text-[0.6875rem] text-signal sm:text-xs">
+          <p className="fl-caps fl-lift line-clamp-2 text-[0.6875rem] text-signal card-wide:text-xs">
             {t('missing', { list: missing })}
           </p>
         )}
@@ -680,16 +687,16 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
       <article
         aria-label={t('label', { title, when })}
         style={sportVars(d.sport) as CSSProperties}
-        className={cn('fl-card flex h-[13.5rem] sm:h-[16.5rem]', person && 'fl-ticket')}
+        className={cn('fl-card flex h-[13.5rem] card-wide:h-[16.5rem]', person && 'fl-ticket')}
       >
         <div className={cn('contents', cancelled && '[&>.fl-layer]:grayscale')}>
           <Stadium court={court} needed={variant === 'lineup' ? d.neededPositions : null} />
         </div>
 
-        <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-2 px-3 pb-2.5 pt-3 sm:gap-3 sm:px-4 sm:pb-3 sm:pt-4">
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-2 px-3 pb-2.5 pt-3 card-wide:gap-3 card-wide:px-4 card-wide:pb-3 card-wide:pt-4">
           {!titleOnStage && <h3 className="sr-only">{title}</h3>}
           <div className="flex items-center justify-between gap-2">
-            <span className="fl-chip fl-caps inline-flex h-[1.375rem] min-w-0 items-center gap-1.5 rounded-[0.2rem] px-2 text-[0.625rem] tracking-[0.06em] text-night-text sm:text-[0.6875rem] sm:tracking-[0.1em]">
+            <span className="fl-chip fl-caps inline-flex h-[1.375rem] min-w-0 items-center gap-1.5 rounded-[0.2rem] px-2 text-[0.625rem] tracking-[0.06em] text-night-text card-wide:text-[0.6875rem] card-wide:tracking-[0.1em]">
               <SportIcon sport={d.sport} className="size-3.5 shrink-0" />
               <span className="truncate">{chip}</span>
             </span>
@@ -720,7 +727,7 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
 
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="fl-lift truncate text-[0.8125rem] font-semibold leading-tight sm:text-sm">
+              <p className="fl-lift truncate text-[0.8125rem] font-semibold leading-tight card-wide:text-sm">
                 {href ? (
                   <Link
                     href={href}
@@ -737,11 +744,13 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
               </p>
               <p className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-night-muted">
                 <VenueTrust status={d.venue.status} />
-                <span className={cn('flex min-w-0', variant === 'scoreboard' && 'sm:hidden')}>
+                <span
+                  className={cn('flex min-w-0', variant === 'scoreboard' && 'card-wide:hidden')}
+                >
                   <Level min={d.levelMin} max={d.levelMax} label={levelLabel} inline />
                 </span>
                 {d.venue.address && (
-                  <span className="truncate max-sm:hidden">{d.venue.address}</span>
+                  <span className="truncate card-narrow:hidden">{d.venue.address}</span>
                 )}
               </p>
               <BadgeRow badges={badges} id={popoverId} t={t} />
@@ -749,7 +758,7 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
             {!person && (
               <div className="shrink-0 text-right">
                 {priceText ? (
-                  <p className="fl-metal-text whitespace-nowrap text-[1.55rem] leading-none sm:text-[2rem]">
+                  <p className="fl-metal-text whitespace-nowrap text-[1.55rem] leading-none card-wide:text-[2rem]">
                     {priceText}
                   </p>
                 ) : (
@@ -757,10 +766,10 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
                     {t('price.none')}
                   </p>
                 )}
-                <p className="fl-caps mt-1 text-[0.625rem] leading-tight text-night-muted sm:text-[0.6875rem]">
+                <p className="fl-caps mt-1 text-[0.625rem] leading-tight text-night-muted card-wide:text-[0.6875rem]">
                   {t('price.team')}
                 </p>
-                <p className="fl-caps text-[0.625rem] leading-tight text-night-muted sm:text-[0.6875rem]">
+                <p className="fl-caps text-[0.625rem] leading-tight text-night-muted card-wide:text-[0.6875rem]">
                   {d.depositAmount > 0
                     ? t('deposit', { amount: formatVnd(d.depositAmount) })
                     : t('noDeposit')}
@@ -772,7 +781,7 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
 
         {person && (
           <div className="fl-stub relative z-10 flex shrink-0 flex-col items-center justify-center gap-1 px-2 text-center text-night-text">
-            <p className="fl-caps text-[0.625rem] tracking-[0.18em] sm:text-[0.6875rem]">
+            <p className="fl-caps text-[0.625rem] tracking-[0.18em] card-wide:text-[0.6875rem]">
               {t('price.person')}
             </p>
             {priceText ? (
@@ -780,8 +789,8 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
                 className={cn(
                   'fl-lift whitespace-nowrap font-heading leading-none',
                   priceText.length > 8
-                    ? 'text-[0.95rem] sm:text-[1.45rem]'
-                    : 'text-lg sm:text-[1.75rem]',
+                    ? 'text-[0.95rem] card-wide:text-[1.45rem]'
+                    : 'text-lg card-wide:text-[1.75rem]',
                 )}
               >
                 {priceText}

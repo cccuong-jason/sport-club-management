@@ -1,5 +1,6 @@
 import type { Config } from 'tailwindcss'
 import animate from 'tailwindcss-animate'
+import plugin from 'tailwindcss/plugin'
 
 // Every color here points at a token in src/styles/tokens.css.
 const token = (name: string) => `hsl(var(--${name}) / <alpha-value>)`
@@ -175,5 +176,13 @@ export default {
       },
     },
   },
-  plugins: [animate],
+  plugins: [
+    animate,
+    // The match card sizes itself by its own width (its .fl-wrap and .fl-card are query
+    // containers): compact on a phone and in a narrow column, full on a wide card.
+    plugin(({ addVariant }) => {
+      addVariant('card-narrow', '@container (width < 27rem)')
+      addVariant('card-wide', '@container (width >= 27rem)')
+    }),
+  ],
 } satisfies Config
