@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
+import { nightTextContrast } from './night-contrast'
 
 // The map-first Games page (ADR 0055). Copy comes from the messages files; places from the
 // seed. The map's tiles are stubbed, so nothing here depends on OpenFreeMap being up.
@@ -73,6 +74,9 @@ test('the list is server-rendered; pins are labelled buttons with a popup', asyn
   await expect(popup).toBeVisible()
   await expect(popup).toContainText(vi('GamesMap.popup.here', { count: 2 }))
   await expectNoSeriousA11yViolations(page)
+  // Pins and the popup are Floodlight night objects in both themes: AA on what is drawn.
+  expect(await nightTextContrast(page, '.scm-popup')).toEqual([])
+  expect(await nightTextContrast(page, '.maplibregl-marker')).toEqual([])
 
   // "View games" moves focus to the place's first game in the list.
   await popup.getByRole('button', { name: vi('GamesMap.popup.view') }).click()

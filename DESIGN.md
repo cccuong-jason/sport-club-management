@@ -205,15 +205,16 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - Filters are links or toggle buttons (`.chip`), with the count per option when one page of
   results holds them all.
 - Games map (`components/games-map/`, ADR 0055): the map is an enhancement, the list is the
-  primary path. Pins are buttons: `sport-<id>` fill, the sport's Material glyph and the count of
-  games at the place, a lime ring when a game fits the viewer (lime: it answers "can I play
-  this?"), one soft pulse ring while the next game's accept cut-off is under 2 hours away (none
-  under reduced motion). Clusters are `foreground` circles with the total and up to four sport
-  dots. The popup is a small scoreboard (crest, Anton time on `stadium`, dashed "?" opponent).
-  Floating controls sit on `card/95` with `shadow-float`: search, sport chips (a dot of the
-  sport colour, the chosen chip inverted), the pill (count, "Search this area", "Zoom in"),
-  zoom and locate buttons, and the 14-day strip (today first, lime for the chosen day). On
-  phones the list is a bottom sheet (peek 132px, half, full).
+  primary path. The basemap is page surface and follows the theme (`--map-*`; dark is the
+  Floodlight night). Pins, clusters and the popup are Floodlight night objects in both themes,
+  like the cards. A pin is a button on `night-raised`: the sport's Material glyph on a tile in its
+  `sport-<id>` colour, the count in `font-led`, a soft lamp glow. A `signal` ring when a game fits
+  the viewer, a `beam` ring when chosen, and a `sticker-sun` ring that pulses while the next game
+  closes within 2 hours (a still ring under reduced motion). Clusters are round LED housings with
+  the total and up to four sport dots. The popup is a night scoreboard: metal crest, LED kick-off,
+  the dashed glowing "?". Floating controls follow the theme on `card/95` with `shadow-float`:
+  search, sport chips, the pill, zoom and locate, the 14-day strip. On phones the list is a
+  bottom sheet (peek 132px, half, full).
 - Empty states say what to do next, with one action (`EmptyState`). Errors say what happened and how to fix it,
   in red, next to the field.
 - No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or

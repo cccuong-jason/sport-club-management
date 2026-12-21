@@ -50,9 +50,50 @@
 .scm-pin-pulse {
   animation: scm-pin-pulse 1.8s var(--ease-out) infinite;
 }
+/* Without motion the cue stays: a still ring. */
 @media (prefers-reduced-motion: reduce) {
   .scm-pin-pulse {
     animation: none;
-    opacity: 0;
+    transform: scale(0.85);
+    opacity: 0.9;
   }
+}
+
+/* Floodlight pins (DESIGN.md section 9): night bodies lit from above, a lime ring when a game
+   fits, a beam ring when chosen. Glows are decoration; the text never relies on them. */
+.scm-pin-lit {
+  box-shadow:
+    0 4px 12px hsl(var(--night-shadow) / 0.55),
+    0 0 14px hsl(var(--lamp) / 0.22);
+}
+.scm-pin-fit {
+  box-shadow:
+    0 4px 12px hsl(var(--night-shadow) / 0.55),
+    0 0 0 1px hsl(var(--signal)),
+    0 0 12px hsl(var(--signal) / 0.6);
+}
+.scm-pin-active {
+  box-shadow:
+    0 4px 12px hsl(var(--night-shadow) / 0.55),
+    0 0 0 2px hsl(var(--beam)),
+    0 0 18px hsl(var(--beam) / 0.75);
+}
+/* A cluster: an LED count in a round housing (no dot matrix: it would blur digits this small). */
+.scm-cluster {
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--led-dim) / 0.35);
+  background: hsl(var(--led-housing));
+  box-shadow:
+    inset 0 0 0.9rem hsl(var(--night-shadow)),
+    0 0 0 3px hsl(var(--night-raised)),
+    0 8px 18px hsl(var(--night-shadow) / 0.6);
+}
+.scm-popup {
+  box-shadow:
+    0 12px 28px hsl(var(--night-shadow) / 0.6),
+    0 0 0 1px hsl(var(--night-shadow) / 0.4);
+}
+/* The popup's stage: the same floodlit turf glow as the card, flat enough to read on. */
+.scm-popup-stage {
+  background: radial-gradient(ellipse at 50% 0%, hsl(var(--beam) / 0.1), transparent 70%);
 }
