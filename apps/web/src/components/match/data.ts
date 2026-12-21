@@ -43,6 +43,8 @@ export type MatchCardData = {
   startsAt: Date
   endsAt: Date
   postedAt: Date
+  /** The last moment to join or accept (a team match: `acceptBy` from core); null if unknown. */
+  closesAt: Date | null
   venue: {
     name: string
     address: string | null
@@ -111,6 +113,7 @@ export function fromOpenMatch(item: OpenMatchItem, venueStatus: VenueStatus | nu
     startsAt: new Date(post.startsAt),
     endsAt: new Date(post.endsAt),
     postedAt: new Date(post.postedAt),
+    closesAt: new Date(post.acceptBy),
     venue: {
       name: post.venue.name.trim(),
       address: post.venue.address,
@@ -149,3 +152,6 @@ export const LONG_STANDING_HOST_MATCHES = 20
 
 /** A post this recent reads as new. */
 export const NEW_POST_MS = 24 * 3_600_000
+
+/** A post that closes within this reads as closing soon (the same window as the map's pulse). */
+export const CLOSING_SOON_MS = 2 * 3_600_000

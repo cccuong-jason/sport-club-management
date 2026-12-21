@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { isSoon, kickoffCountdown } from '@/lib/kickoff'
+import { isSoon, kickoffCountdown, relativeDay } from '@/lib/kickoff'
 
 // Vietnam is UTC+7 all year.
 const vn = (iso: string) => new Date(`${iso}+07:00`)
@@ -30,5 +30,18 @@ describe('kickoffCountdown', () => {
     expect(kickoffCountdown(vn('2026-12-20T09:00:00'), now)).toBeNull()
     expect(isSoon({ key: 'tomorrow', count: 1 })).toBe(true)
     expect(isSoon({ key: 'days', count: 2 })).toBe(false)
+  })
+})
+
+describe('relativeDay', () => {
+  const now = vn('2026-12-20T23:30:00')
+  test('today and tomorrow are Vietnam calendar days', () => {
+    expect(relativeDay(vn('2026-12-20T23:45:00'), now)).toBe('today')
+    expect(relativeDay(vn('2026-12-21T00:15:00'), now)).toBe('tomorrow')
+    expect(relativeDay(vn('2026-12-21T23:59:00'), now)).toBe('tomorrow')
+  })
+  test('any other day is null', () => {
+    expect(relativeDay(vn('2026-12-22T06:00:00'), now)).toBeNull()
+    expect(relativeDay(vn('2026-12-19T18:00:00'), now)).toBeNull()
   })
 })

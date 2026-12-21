@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
  *   gold  standing (long-standing host)                             gold
  *   warn  places running out (places left, almost full)             amber
  *   bad   cancelled                                                 coral
- *   hot   starts within hours                                       amber, a sticker on cards
+ *   hot   starts within hours, closing soon                         amber, a sticker on cards
  *   info  news (a new post, rotating)                               blue
  *   fit   fits you (your level, beginners welcome)                  lime
  *   mute  state and facts (full, waitlist, locked, amenities...)    neutral
@@ -70,7 +70,7 @@ const NIGHT_TONE: Record<BadgeTone, string> = {
   mute: 'var(--night-muted)',
 }
 
-/** Sticker papers: starts soon (sun), last places (mint), new (paper). Ink text on all three. */
+/** Sticker papers: closing soon (sun), last places (mint), new (paper). Ink text on all three. */
 export type Sticker = 'sun' | 'mint' | 'paper'
 const STICKER: Record<Sticker, string> = {
   sun: 'bg-sticker-sun',
@@ -89,9 +89,9 @@ export function NightBadge({
 }: {
   tone: BadgeTone
   icon?: MaterialSymbol
-  /** High-salience states only: starts soon, last places, new. */
+  /** High-salience states only: closing soon, last places, new. */
   sticker?: Sticker
-  /** The starts-soon sticker breathes (off under reduced motion). */
+  /** The closing-soon sticker breathes (off under reduced motion). */
   pulse?: boolean
   className?: string
   children: ReactNode

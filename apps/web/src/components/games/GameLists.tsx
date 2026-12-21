@@ -5,14 +5,16 @@ import { Badge, type BadgeTone } from '@/components/match/Badge'
 import { CountdownPill } from '@/components/match/CountdownPill'
 import { DateBlock } from '@/components/layout/page'
 import { ClubLink } from '@/components/shell/ClubLink'
+import { SHOW_DEPOSIT } from '@/lib/features'
 import { formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
 import { kickoffCountdown } from '@/lib/kickoff'
 import { sportColours } from '@/lib/sport'
 import type { AgendaItem } from '@/lib/server/player'
 import { cn } from '@/lib/utils'
 
+/** With deposits hidden (`SHOW_DEPOSIT`), a match waiting for its deposit reads as accepted. */
 const statusKey = (s: string) =>
-  `matchStatus.${s}` as `matchStatus.${keyof Messages['Games']['matchStatus']}`
+  `matchStatus.${!SHOW_DEPOSIT && s === 'pending_deposit' ? 'accepted' : s}` as `matchStatus.${keyof Messages['Games']['matchStatus']}`
 
 const row =
   'flex w-full items-center gap-3 py-3 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'

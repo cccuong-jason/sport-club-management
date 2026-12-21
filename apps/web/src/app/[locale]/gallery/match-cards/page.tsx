@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { GlyphIcon, SportIcon, type Glyph } from '@/components/icons/Icon'
+import { GlyphIcon, Icon, SportIcon, type Glyph } from '@/components/icons/Icon'
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
 import { Badge, NightBadge, type BadgeTone, type Sticker } from '@/components/match/Badge'
 import { COURT_KINDS, Court } from '@/components/match/Court'
 import { gallerySections, narrowSamples } from '@/components/match/fixtures'
 import { MatchGrid } from '@/components/match/MatchCard'
 import { sportColours } from '@/lib/sport'
+import { SHOW_DEPOSIT } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
 /*
@@ -48,15 +49,30 @@ const COURT_SPORT: Record<(typeof COURT_KINDS)[number], string> = {
 }
 
 async function BadgeSet() {
-  const [t, tVenue, tGames] = await Promise.all([
+  const [t, tVenue, tGames, tTrust] = await Promise.all([
     getTranslations('Match.badges'),
     getTranslations('Venues.status'),
     getTranslations('Games.countdown'),
+    getTranslations('Match.venueTrust'),
   ])
-  const groups: {
-    key: string
-    items: [BadgeTone, MaterialSymbol | undefined, string, Sticker?][]
-  }[] = [
+  type Item = [BadgeTone, MaterialSymbol | undefined, string, Sticker?]
+  // The card's one status, in its priority order (MatchCard statusOf).
+  const statuses: Item[] = [
+    ['bad', 'cancel', t('cancelled')],
+    ['mute', 'check_circle', t('full')],
+    ['mute', 'pending', t('waitlist')],
+    ['ok', 'lock', t('locked')],
+    ['hot', 'bolt', t('closingSoon'), 'sun'],
+    ['gold', 'groups', t('missing', { count: 2 }), 'mint'],
+    ['warn', 'groups', t('missing', { count: 4 })],
+    ['info', undefined, t('new'), 'paper'],
+  ]
+  const marks: [string, MaterialSymbol, string][] = [
+    ['text-glow-ok', 'verified', tTrust('verified')],
+    ['text-night-muted', 'done_all', tTrust('multiSource')],
+    ['text-glow-warn', 'warning', tTrust('possiblyClosed')],
+  ]
+  const groups: { key: string; items: Item[] }[] = [
     {
       key: 'trust',
       items: [
@@ -66,7 +82,7 @@ async function BadgeSet() {
         ['warn', 'warning', tVenue('possibly_closed')],
         ['ok', 'verified_user', t('reliability', { percent: 96 })],
         ['gold', 'workspace_premium', t('longStanding')],
-        ['ok', 'paid', t('depositPaid')],
+        ...(SHOW_DEPOSIT ? [['ok', 'paid', t('depositPaid')] as Item] : []),
       ],
     },
     {
@@ -127,25 +143,32 @@ async function BadgeSet() {
   const tGallery = await getTranslations('Gallery')
   return (
     <div className="space-y-4">
-      {/* On a match card: glow chips, and stickers for the three high-salience states. */}
-      <div className="fl-card grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
-        <p className="fl-caps text-xs sm:col-span-2 xl:col-span-3">{tGallery('onCard')}</p>
-        {groups.map((g) => (
-          <div key={g.key}>
-            <h4 className="fl-caps mb-2 text-[0.6875rem] text-night-muted">
-              {tg(g.key as Parameters<typeof tg>[0])}
-            </h4>
-            <ul className="flex flex-wrap gap-2 p-0.5">
-              {g.items.map(([tone, icon, label, sticker], i) => (
-                <li key={i}>
-                  <NightBadge tone={tone} icon={icon} sticker={sticker}>
-                    {label}
-                  </NightBadge>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+      {/* On a match card: one status at most, and a trust mark after the venue name. */}
+      <div className="fl-card grid gap-4 p-4 sm:grid-cols-2">
+        <p className="fl-caps text-xs sm:col-span-2">{tGallery('onCard')}</p>
+        <div>
+          <h4 className="fl-caps mb-2 text-[0.6875rem] text-night-muted">{tg('status')}</h4>
+          <ol className="flex flex-wrap gap-2 p-0.5">
+            {statuses.map(([tone, icon, label, sticker], i) => (
+              <li key={i}>
+                <NightBadge tone={tone} icon={icon} sticker={sticker} pulse={sticker === 'sun'}>
+                  {label}
+                </NightBadge>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div>
+          <h4 className="fl-caps mb-2 text-[0.6875rem] text-night-muted">{tg('marks')}</h4>
+          <ul className="space-y-1.5 text-[0.8125rem]">
+            {marks.map(([colour, icon, label]) => (
+              <li key={icon} className="flex items-center gap-1.5">
+                <Icon name={icon} className={cn('size-4', colour)} />
+                {label}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
       {/* On the page (agenda rows, lists): tinted tones that follow the theme. */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

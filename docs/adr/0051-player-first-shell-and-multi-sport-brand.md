@@ -169,3 +169,25 @@ the rules; this records the decision.
 - **Cost.** CSS, inline SVG and a data-URI noise tile; no images, no client JS, no library. About
   30 KB of fonts, loaded only where cards render.
 - **Unchanged and still open:** the "fits your team" badge logic (owner decision pending).
+
+## Addendum (21 Dec 2026, later): the decluttered card
+
+The owner approved Floodlight but found the card cluttered. The card now answers six things
+only: sport, when, where, who against whom, level and price.
+
+- **Top row:** the sport chip only. The relative day ("tomorrow") moves into the LED caption:
+  today, tomorrow or the weekday, then the date and the end time.
+- **One status at most**, no "+N" (it replaces "at most three badges" above). A state that ends
+  the search wins (cancelled, full, waitlist, locked). Otherwise the order is:
+  1. closing soon (the post closes within two hours, from core's `acceptBy`);
+  2. players still missing (a per-player game);
+  3. new.
+
+  Amenities, fee split, gender, reliability and the like belong on the game's own page.
+- **Fit is not a badge:** the level band and words turn lime, with a check and a spoken
+  "fits". The fit logic itself is unchanged and still open.
+- **Trust is a mark:** a small labelled icon after the venue name, not a badge.
+- **Deposits are hidden** from every screen (`SHOW_DEPOSIT = false` in `lib/features.ts`). Core,
+  the API and the data are untouched. A match waiting for its deposit reads as accepted.
+- **The card sizes itself by its own width** (container queries split at 27rem), so it is
+  compact in a narrow column as on a phone.

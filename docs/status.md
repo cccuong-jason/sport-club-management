@@ -304,6 +304,11 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     three badges with the rest behind "+N" (native popover), no repeated lines. Home agenda rows
     lead with a sport tile and wrap their titles. An e2e helper measures text contrast on the
     drawn surface (`e2e/night-contrast.ts`).
+  - Decluttered card (owner, 21 Dec 2026; ADR 0051 second addendum): sport chip only on top,
+    the day in the LED caption, one status at most (no "+N"), fit as a lime level band, trust
+    as a mark after the venue name. Deposits are hidden from every screen behind
+    `SHOW_DEPOSIT` (`lib/features.ts`); the data and core are unchanged. The card sizes itself
+    by its own width (compact in a narrow column too).
   - Card data gaps: the "fits your team" badge needs a settled level, and with the interval
     width core uses (k = 2) even a settled team spans almost every band, so core's
     declared-band fit says yes to nearly every post (the card claims a fit only once the viewer's

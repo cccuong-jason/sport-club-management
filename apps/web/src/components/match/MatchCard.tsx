@@ -4,14 +4,15 @@ import { GlyphIcon, Icon, SportIcon, type Glyph } from '@/components/icons/Icon'
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
 import { Link } from '@/i18n/routing'
 import { formatDayMonth, formatTime, formatVnd, formatWeekday } from '@/lib/format'
-import { kickoffCountdown, type Countdown } from '@/lib/kickoff'
+import { SHOW_DEPOSIT } from '@/lib/features'
+import { relativeDay } from '@/lib/kickoff'
 import { BAND_BG, monogram, sportVars } from '@/lib/sport'
 import { cn } from '@/lib/utils'
 import { NightBadge, type BadgeTone, type Sticker } from './Badge'
 import { COURT_SIZE, Court, courtKindOf, type CourtKind } from './Court'
 import {
+  CLOSING_SOON_MS,
   FIELD_POSITIONS,
-  LONG_STANDING_HOST_MATCHES,
   NEW_POST_MS,
   placesLeft,
   reliabilityPercent,
@@ -25,8 +26,11 @@ import {
  * The match card (ADR 0051), in the Floodlight direction (DESIGN.md section 9): a night stadium
  * card that keeps its surface in both themes. One shell, four variants chosen by what the player
  * is looking for; every variant has the same fixed footprint (no layout shift, a mixed list stays
- * coherent): a top row (sport, kick-off urgency), the stage (the variant), the venue row (venue,
- * trust, at most three badges, the price). A per-player price tears off as a ticket stub.
+ * coherent). The card answers six things only: sport, when, where, who against whom, level and
+ * price. A top row (the sport), the stage (the variant, with the kick-off clock), the venue row
+ * (venue and its trust mark, level, at most one status, the price). A per-player price tears off
+ * as a ticket stub. Everything else (amenities, fee split, gender, reliability details) belongs
+ * on the game's own page.
  *
  * The stage drawings are decorative (aria-hidden); every fact on them is also text on the card.
  */
@@ -35,226 +39,87 @@ type T = Awaited<ReturnType<typeof getTranslations<'Match'>>>
 
 const BANDS = [1, 2, 3, 4, 5] as const
 
-/**
- * Badges shown before "+N": up to three. How many fit is the card's width, not the screen's
- * (a card in Home's side column is narrower than one on Games), so CSS container queries pick
- * one, two or three (`.fl-b*`, `.fl-more-*` in floodlight.css; a ticket stub takes its share).
- */
-const MAX_BADGES = 3
-
 /** Places left at or under this read as last places (a sticker). */
 const LAST_PLACES = 2
 
 // ---------------------------------------------------------------------------
-// Badges
+// The one status
 
-type BadgeSpec = {
-  key: string
+type StatusSpec = {
   tone: BadgeTone
   /** None for "new": Material's glyph spells NEW in English. */
   icon?: MaterialSymbol
   label: string
   sticker?: Sticker
+  pulse?: boolean
 }
 
-const GENDER_ICON = { men: 'man', women: 'woman', mixed: 'wc' } as const
-const AMENITY_ICON = {
-  roof: 'roofing',
-  parking: 'local_parking',
-  shower: 'shower',
-  bibs: 'apparel',
-  water: 'water_full',
-} as const
-
 /**
- * Badges backed by data, most important first: places and state, news, fit, people, cost, trust,
- * amenities. The card shows the first few and folds the rest into "+N".
+ * At most one status on a card, the most useful first. A state that ends the search (cancelled,
+ * full, waitlist, locked) is the status. Otherwise: closing soon, then players still missing
+ * (a per-player game), then new. Fit is not a status: the level band turns lime instead.
  */
-function badgesFor(d: MatchCardData, variant: MatchCardVariant, now: Date, t: T): BadgeSpec[] {
-  const out: BadgeSpec[] = []
-  const left = placesLeft(d)
+function statusOf(d: MatchCardData, now: Date, t: T): StatusSpec | null {
   switch (d.slotState) {
-    case 'open':
-      if (left !== null)
-        out.push({
-          key: 'slots',
-          tone: 'warn',
-          icon: 'groups',
-          label: t('badges.placesLeft', { count: left }),
-          sticker: left <= LAST_PLACES ? 'mint' : undefined,
-        })
-      break
-    case 'almost_full':
-      out.push({
-        key: 'slots',
-        tone: 'gold',
-        icon: 'hourglass_top',
-        label: t('badges.almostFull', { count: left ?? 0 }),
-        sticker: 'mint',
-      })
-      break
-    case 'full':
-      out.push({ key: 'slots', tone: 'mute', icon: 'check_circle', label: t('badges.full') })
-      break
-    case 'waitlist':
-      out.push({ key: 'slots', tone: 'mute', icon: 'pending', label: t('badges.waitlist') })
-      break
-    case 'locked':
-      out.push({ key: 'slots', tone: 'ok', icon: 'lock', label: t('badges.locked') })
-      break
     case 'cancelled':
-      out.push({ key: 'slots', tone: 'bad', icon: 'cancel', label: t('badges.cancelled') })
-      break
+      return { tone: 'bad', icon: 'cancel', label: t('badges.cancelled') }
+    case 'full':
+      return { tone: 'mute', icon: 'check_circle', label: t('badges.full') }
+    case 'waitlist':
+      return { tone: 'mute', icon: 'pending', label: t('badges.waitlist') }
+    case 'locked':
+      return { tone: 'ok', icon: 'lock', label: t('badges.locked') }
   }
+  const closesIn = d.closesAt ? d.closesAt.getTime() - now.getTime() : null
+  if (closesIn !== null && closesIn > 0 && closesIn <= CLOSING_SOON_MS)
+    return {
+      tone: 'hot',
+      icon: 'bolt',
+      label: t('badges.closingSoon'),
+      sticker: 'sun',
+      pulse: true,
+    }
+  const left = placesLeft(d)
+  if (d.format !== 'team_match' && left !== null && left > 0)
+    return left <= LAST_PLACES || d.slotState === 'almost_full'
+      ? {
+          tone: 'gold',
+          icon: 'groups',
+          label: t('badges.missing', { count: left }),
+          sticker: 'mint',
+        }
+      : { tone: 'warn', icon: 'groups', label: t('badges.missing', { count: left }) }
   const age = now.getTime() - d.postedAt.getTime()
-  if (age >= 0 && age < NEW_POST_MS && d.slotState !== 'cancelled')
-    out.push({
-      key: 'new',
-      tone: 'info',
-      label: t('badges.new'),
-      sticker: 'paper',
-    })
-  if (d.fits) out.push({ key: 'fits', tone: 'fit', icon: 'how_to_reg', label: t('badges.fits') })
-  if (d.levelMin === 1 && d.levelMax < 5)
-    out.push({ key: 'beginners', tone: 'fit', icon: 'star', label: t('badges.beginners') })
-  if (d.format === 'open_session')
-    out.push({ key: 'rotating', tone: 'info', icon: 'swap_horiz', label: t('badges.rotating') })
-  if (d.genderMix)
-    out.push({
-      key: 'gender',
-      tone: 'mute',
-      icon: GENDER_ICON[d.genderMix],
-      label: t(`badges.gender.${d.genderMix}`),
-    })
-  if (d.format === 'team_match' && d.teamShare !== null)
-    out.push({
-      key: 'split',
-      tone: 'mute',
-      icon: d.feeSplit === 'split_even' ? 'call_split' : 'payments',
-      label: t(`badges.split.${d.feeSplit}`),
-    })
-  // The scoreboard shows the team's reliability under its crest already.
-  const reliable = reliabilityPercent(d.host)
-  if (reliable !== null && variant !== 'scoreboard')
-    out.push({
-      key: 'reliability',
-      tone: 'ok',
-      icon: 'verified_user',
-      label: t('badges.reliability', { percent: reliable }),
-    })
-  if (d.host && d.host.matches >= LONG_STANDING_HOST_MATCHES)
-    out.push({
-      key: 'standing',
-      tone: 'gold',
-      icon: 'workspace_premium',
-      label: t('badges.longStanding'),
-    })
-  if (d.depositPaid)
-    out.push({ key: 'deposit', tone: 'ok', icon: 'paid', label: t('badges.depositPaid') })
-  for (const a of d.amenities)
-    out.push({
-      key: `amenity-${a}`,
-      tone: 'mute',
-      icon: AMENITY_ICON[a],
-      label: t(`badges.amenities.${a}`),
-    })
-  return out
+  if (age >= 0 && age < NEW_POST_MS)
+    return { tone: 'info', label: t('badges.new'), sticker: 'paper' }
+  return null
 }
 
 /**
- * At most three badges (two on a phone), the rest behind "+N": a native popover (no script),
- * opened by a button above the card's stretched link.
+ * Venue trust from core as one small mark after the venue name, labelled for screen readers;
+ * unverified venues get nothing.
  */
-function BadgeRow({ badges, id, t }: { badges: BadgeSpec[]; id: string; t: T }) {
-  if (badges.length === 0) return null
-  return (
-    <>
-      <ul className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden py-0.5 pl-0.5">
-        {badges.slice(0, MAX_BADGES).map((b, i) => (
-          <li key={b.key} className={cn('min-w-0 shrink', `fl-b${i + 1}`)}>
-            <NightBadge tone={b.tone} icon={b.icon} sticker={b.sticker}>
-              {b.label}
-            </NightBadge>
-          </li>
-        ))}
-        {[1, 2, 3].map(
-          (shown) =>
-            badges.length > shown && (
-              <li key={shown} className={cn('shrink-0', `fl-more-${shown}`)}>
-                <button
-                  type="button"
-                  popoverTarget={id}
-                  aria-label={t('moreBadges', { count: badges.length - shown })}
-                  className="fl-chip relative z-20 inline-flex h-[1.375rem] items-center rounded-[0.2rem] px-1.5 text-[0.6875rem] font-bold leading-none hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal"
-                >
-                  +{badges.length - shown}
-                </button>
-              </li>
-            ),
-        )}
-      </ul>
-      <div id={id} popover="auto" className="fl-popover p-4">
-        <div className="mb-3 flex items-center justify-between gap-4">
-          <p className="fl-caps text-xs">{t('allBadges')}</p>
-          <button
-            type="button"
-            popoverTarget={id}
-            popoverTargetAction="hide"
-            aria-label={t('close')}
-            className="grid size-7 place-items-center rounded text-night-muted hover:text-night-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal"
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        <ul className="flex flex-wrap gap-2">
-          {badges.map((b) => (
-            <li key={b.key}>
-              <NightBadge tone={b.tone} icon={b.icon} sticker={b.sticker}>
-                {b.label}
-              </NightBadge>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </>
-  )
-}
-
-/** Kick-off urgency: a pulsing sticker within hours, a lit chip today or tomorrow, plain later. */
-function TimeBadge({ countdown, label }: { countdown: Countdown; label: string }) {
-  if (countdown.key === 'hours')
-    return (
-      <NightBadge tone="hot" icon="bolt" sticker="sun" pulse>
-        {label}
-      </NightBadge>
-    )
-  const [tone, icon]: [BadgeTone, MaterialSymbol] =
-    countdown.key === 'tonight'
-      ? ['fit', 'nightlight']
-      : countdown.key === 'days'
-        ? ['mute', 'schedule']
-        : ['fit', 'event']
-  return (
-    <NightBadge tone={tone} icon={icon}>
-      {label}
-    </NightBadge>
-  )
-}
-
-/** Venue trust from core as glowing text by the venue name; unverified venues get nothing. */
 async function VenueTrust({ status }: { status: MatchCardData['venue']['status'] }) {
   if (!status || status === 'unverified') return null
-  const t = await getTranslations('Venues.status')
-  const [colour, icon]: [string, MaterialSymbol] =
+  const t = await getTranslations('Match.venueTrust')
+  const [colour, icon, key]: [
+    string,
+    MaterialSymbol,
+    'verified' | 'multiSource' | 'possiblyClosed',
+  ] =
     status === 'possibly_closed'
-      ? ['text-glow-warn', 'warning']
+      ? ['text-glow-warn', 'warning', 'possiblyClosed']
       : status === 'multi_source'
-        ? ['text-night-muted', 'done_all']
-        : ['text-glow-ok', 'verified']
+        ? ['text-night-muted', 'done_all', 'multiSource']
+        : ['text-glow-ok', 'verified', 'verified']
   return (
-    <span className={cn('inline-flex min-w-0 items-center gap-0.5 font-semibold', colour)}>
-      <Icon name={icon} className="size-3 shrink-0" />
-      <span className="truncate">{t(status)}</span>
+    <span
+      role="img"
+      aria-label={t(key)}
+      title={t(key)}
+      className={cn('inline-flex shrink-0', colour)}
+    >
+      <Icon name={icon} className="size-3.5 card-wide:size-4" />
     </span>
   )
 }
@@ -299,7 +164,10 @@ function Slot({ className }: { className?: string }) {
   )
 }
 
-/** The kick-off clock: lit digits in a housing, the day and end time under them. */
+/**
+ * The kick-off clock: lit digits in a housing; under them the day (today, tomorrow or the weekday),
+ * the date and, on a wide card, the end time.
+ */
 function Led({
   time,
   sub,
@@ -329,39 +197,52 @@ function Led({
   )
 }
 
-/** Five pips, the post's bands lit in their band colour, and the level in words. */
+/**
+ * Five pips, the post's bands lit in their band colour, and the level in words. When the level
+ * fits the viewer's team the band and words turn lime, with a check and a spoken "fits" (colour
+ * is never the only signal); there is no separate fit badge.
+ */
 function Level({
   min,
   max,
   label,
+  fits = false,
+  fitsLabel,
   inline = false,
 }: {
   min: number
   max: number
   label: string
+  fits?: boolean
+  fitsLabel: string
   /** In the venue row: no pips on a phone, and the words may truncate. */
   inline?: boolean
 }) {
   return (
-    <span className={cn('inline-flex min-w-0 items-center gap-1.5', inline && 'shrink')}>
+    <span
+      className={cn('inline-flex min-w-0 items-center gap-1.5', inline && 'shrink')}
+      data-fits={fits || undefined}
+    >
       <span className={cn('flex shrink-0 gap-0.5', inline && 'card-narrow:hidden')} aria-hidden>
         {BANDS.map((b) => (
           <span
             key={b}
             className={cn(
               'h-1 w-2 rounded-full card-wide:w-2.5',
-              b >= min && b <= max ? BAND_BG[b] : 'bg-night-text/20',
+              b >= min && b <= max ? (fits ? 'bg-signal' : BAND_BG[b]) : 'bg-night-text/20',
             )}
           />
         ))}
       </span>
       <span
         className={cn(
-          'whitespace-nowrap text-[0.6875rem] font-semibold text-night-muted',
-          inline && 'truncate',
+          'inline-flex min-w-0 items-center gap-0.5 whitespace-nowrap text-[0.6875rem] font-semibold',
+          fits ? 'text-signal' : 'text-night-muted',
         )}
       >
-        {label}
+        {fits && <Icon name="check_circle" className="size-3 shrink-0" />}
+        <span className={cn(inline && 'truncate')}>{label}</span>
+        {fits && <span className="sr-only">, {fitsLabel}</span>}
       </span>
     </span>
   )
@@ -486,13 +367,14 @@ type StageProps = {
   time: string
   sub: { date: string; end: string }
   levelLabel: string
+  fitsLabel: string
   reliability: string | null
   title: string
   missing: string
 }
 
 /** A team waiting for a team: two crests and the clock between them. */
-function Scoreboard({ d, t, time, sub, levelLabel, reliability }: StageProps) {
+function Scoreboard({ d, t, time, sub, levelLabel, fitsLabel, reliability }: StageProps) {
   const crest = 'w-10 card-wide:w-[3.25rem]'
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 card-wide:gap-3">
@@ -500,9 +382,9 @@ function Scoreboard({ d, t, time, sub, levelLabel, reliability }: StageProps) {
         <Shield name={d.hostName} className={crest} />
         <span className={teamName}>{d.hostName}</span>
         {reliability && (
-          <span className="inline-flex items-center gap-0.5 text-[0.6875rem] text-night-text/90 fl-lift card-narrow:hidden">
-            <Icon name="verified_user" className="size-3" />
-            {reliability}
+          <span className="inline-flex max-w-full items-center gap-0.5 text-[0.6875rem] text-night-text/90 fl-lift card-narrow:hidden">
+            <Icon name="verified_user" className="size-3 shrink-0" />
+            <span className="truncate">{reliability}</span>
           </span>
         )}
       </div>
@@ -515,7 +397,13 @@ function Scoreboard({ d, t, time, sub, levelLabel, reliability }: StageProps) {
         )}
         <span className={teamName}>{d.opponentName ?? t('challenger')}</span>
         <span className="card-narrow:hidden">
-          <Level min={d.levelMin} max={d.levelMax} label={levelLabel} />
+          <Level
+            min={d.levelMin}
+            max={d.levelMax}
+            label={levelLabel}
+            fits={d.fits === true}
+            fitsLabel={fitsLabel}
+          />
         </span>
       </div>
     </div>
@@ -607,8 +495,6 @@ const STAGES: Record<MatchCardVariant, (p: StageProps) => ReactNode> = {
 // ---------------------------------------------------------------------------
 // The card
 
-let popoverSeq = 0
-
 export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
   const [t, tGames, tSports, locale] = await Promise.all([
     getTranslations('Match'),
@@ -619,7 +505,6 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
   const variant = variantOf(d)
   const court = courtKindOf(d.sport, d.pitchType)
   const cancelled = d.slotState === 'cancelled'
-  const countdown = cancelled ? null : kickoffCountdown(d.startsAt, now)
   const weekday = formatWeekday(d.startsAt, locale)
   const dayMonth = formatDayMonth(d.startsAt, locale)
   const time = formatTime(d.startsAt, locale)
@@ -649,7 +534,8 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
       : d.levelMin === d.levelMax
         ? t('level', { band: d.levelMin })
         : t('levelRange', { min: d.levelMin, max: d.levelMax })
-  const badges = badgesFor(d, variant, now, t)
+  const fitsLabel = t('badges.fits')
+  const status = statusOf(d, now, t)
   const missing = [...new Set(d.neededPositions)]
     .map((p) => t(`positionCount.${p}`, { count: d.neededPositions.filter((x) => x === p).length }))
     .join(' + ')
@@ -666,15 +552,17 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
   // A zero team share (the host pays the pitch) reads as no fee, not as 0 VND.
   const price = person ? d.pricePerPerson : d.teamShare || null
   const priceText = price !== null ? formatVnd(price) : null
-  // Server-rendered once: a per-render id is stable between the HTML and the RSC payload.
-  const popoverId = `fl-badges-${d.id}-${(popoverSeq = (popoverSeq + 1) % 1_000_000)}`
   const Stage = STAGES[variant]
+  // The clock's caption carries the day: today, tomorrow or the weekday (no separate chip).
+  const day = relativeDay(d.startsAt, now)
   const sub = {
-    date: `${weekday} ${dayMonth}`,
+    date: `${day ? t(`ledDay.${day}`) : weekday} · ${dayMonth}`,
     end: t('ledEnd', { end: formatTime(d.endsAt, locale) }),
   }
   // Scoreboard and sides name the teams on the stage; the title is for screen readers there.
   const titleOnStage = variant === 'ticket' || variant === 'lineup'
+  const caption =
+    'fl-caps text-[0.625rem] leading-tight text-night-muted card-wide:text-[0.6875rem]'
 
   return (
     <div
@@ -695,21 +583,11 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
 
         <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-2 px-3 pb-2.5 pt-3 card-wide:gap-3 card-wide:px-4 card-wide:pb-3 card-wide:pt-4">
           {!titleOnStage && <h3 className="sr-only">{title}</h3>}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0">
             <span className="fl-chip fl-caps inline-flex h-[1.375rem] min-w-0 items-center gap-1.5 rounded-[0.2rem] px-2 text-[0.625rem] tracking-[0.06em] text-night-text card-wide:text-[0.6875rem] card-wide:tracking-[0.1em]">
               <SportIcon sport={d.sport} className="size-3.5 shrink-0" />
               <span className="truncate">{chip}</span>
             </span>
-            {countdown ? (
-              <TimeBadge
-                countdown={countdown}
-                label={tGames(`countdown.${countdown.key}`, { count: countdown.count })}
-              />
-            ) : cancelled ? (
-              <NightBadge tone="bad" icon="cancel">
-                {t('badges.cancelled')}
-              </NightBadge>
-            ) : null}
           </div>
 
           <div className={cn('flex flex-1 flex-col justify-center', cancelled && 'grayscale')}>
@@ -719,6 +597,7 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
               time={time}
               sub={sub}
               levelLabel={levelLabel}
+              fitsLabel={fitsLabel}
               reliability={reliability}
               title={title}
               missing={missing}
@@ -727,33 +606,54 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
 
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="fl-lift truncate text-[0.8125rem] font-semibold leading-tight card-wide:text-sm">
-                {href ? (
-                  <Link
-                    href={href}
-                    aria-label={t('viewVenueLabel', { venue: d.venue.name, title, when })}
-                    className="after:absolute after:inset-0 after:z-10 after:content-[''] hover:underline focus-visible:outline-none"
-                  >
-                    {d.venue.name}
-                  </Link>
-                ) : (
-                  <span className={cn(!d.venue.name && 'text-night-muted')}>
-                    {d.venue.name || t('venueTbc')}
-                  </span>
-                )}
+              <p className="fl-lift flex min-w-0 items-center gap-1 text-[0.8125rem] font-semibold leading-tight card-wide:text-sm">
+                <span className="truncate">
+                  {href ? (
+                    <Link
+                      href={href}
+                      aria-label={t('viewVenueLabel', { venue: d.venue.name, title, when })}
+                      className="after:absolute after:inset-0 after:z-10 after:content-[''] hover:underline focus-visible:outline-none"
+                    >
+                      {d.venue.name}
+                    </Link>
+                  ) : (
+                    <span className={cn(!d.venue.name && 'text-night-muted')}>
+                      {d.venue.name || t('venueTbc')}
+                    </span>
+                  )}
+                </span>
+                <VenueTrust status={d.venue.status} />
               </p>
               <p className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-night-muted">
-                <VenueTrust status={d.venue.status} />
                 <span
                   className={cn('flex min-w-0', variant === 'scoreboard' && 'card-wide:hidden')}
                 >
-                  <Level min={d.levelMin} max={d.levelMax} label={levelLabel} inline />
+                  <Level
+                    min={d.levelMin}
+                    max={d.levelMax}
+                    label={levelLabel}
+                    fits={d.fits === true}
+                    fitsLabel={fitsLabel}
+                    inline
+                  />
                 </span>
                 {d.venue.address && (
                   <span className="truncate card-narrow:hidden">{d.venue.address}</span>
                 )}
               </p>
-              <BadgeRow badges={badges} id={popoverId} t={t} />
+              {status && (
+                <div className="flex min-w-0 py-0.5 pl-0.5" data-card-status>
+                  <NightBadge
+                    tone={status.tone}
+                    icon={status.icon}
+                    sticker={status.sticker}
+                    pulse={status.pulse}
+                    className="min-w-0"
+                  >
+                    {status.label}
+                  </NightBadge>
+                </div>
+              )}
             </div>
             {!person && (
               <div className="shrink-0 text-right">
@@ -766,14 +666,14 @@ export async function MatchCard({ d, now }: { d: MatchCardData; now: Date }) {
                     {t('price.none')}
                   </p>
                 )}
-                <p className="fl-caps mt-1 text-[0.625rem] leading-tight text-night-muted card-wide:text-[0.6875rem]">
-                  {t('price.team')}
-                </p>
-                <p className="fl-caps text-[0.625rem] leading-tight text-night-muted card-wide:text-[0.6875rem]">
-                  {d.depositAmount > 0
-                    ? t('deposit', { amount: formatVnd(d.depositAmount) })
-                    : t('noDeposit')}
-                </p>
+                <p className={cn(caption, 'mt-1')}>{t('price.team')}</p>
+                {SHOW_DEPOSIT && (
+                  <p className={caption}>
+                    {d.depositAmount > 0
+                      ? t('deposit', { amount: formatVnd(d.depositAmount) })
+                      : t('noDeposit')}
+                  </p>
+                )}
               </div>
             )}
           </div>

@@ -1458,6 +1458,7 @@
       "draft": "Nháp",
       "open": "Đang mở",
       "pending_deposit": "Chờ đặt cọc",
+      "accepted": "Đã nhận đối",
       "confirmed": "Đã chốt",
       "cancelled_by_host": "Chủ kèo đã huỷ",
       "cancelled_by_guest": "Đội khách đã huỷ"
@@ -1514,6 +1515,11 @@
     "venueTbc": "Chưa chốt sân",
     "viewVenue": "Xem sân",
     "viewVenueLabel": "Xem sân {venue}: {title}, {when}",
+    "venueTrust": {
+      "verified": "Sân đã xác minh",
+      "multiSource": "Sân khớp nhiều nguồn",
+      "possiblyClosed": "Sân có thể đã đóng cửa"
+    },
     "price": {
       "team": "Mỗi đội",
       "person": "Mỗi người",
@@ -1532,6 +1538,8 @@
       "waitlist": "Danh sách chờ",
       "locked": "Đã chốt",
       "cancelled": "Đã huỷ",
+      "closingSoon": "Sắp đóng kèo",
+      "missing": "Thiếu {count} người",
       "new": "Mới đăng",
       "beginners": "Mới chơi OK",
       "rotating": "Xoay vòng",
@@ -1560,10 +1568,11 @@
       }
     },
     "openSide": "Còn trống",
-    "moreBadges": "Xem thêm {count} nhãn",
-    "allBadges": "Tất cả nhãn",
-    "close": "Đóng",
-    "ledEnd": "đến {end}"
+    "ledEnd": "đến {end}",
+    "ledDay": {
+      "today": "Hôm nay",
+      "tomorrow": "Ngày mai"
+    }
   },
   "Teams": {
     "title": "Đội của tôi",
@@ -1633,6 +1642,8 @@
       "narrow": "Trong cột hẹp"
     },
     "badgeGroups": {
+      "status": "Trạng thái trên thẻ (tối đa một, theo thứ tự ưu tiên)",
+      "marks": "Dấu tin cậy sau tên sân",
       "trust": "Uy tín",
       "places": "Chỗ",
       "time": "Thời gian",
@@ -1655,6 +1666,6 @@
     "surfaceNote": "Thẻ trận luôn dùng nền sân đêm ở cả hai giao diện; chỉ phần trang quanh thẻ đổi sáng tối.",
     "narrowNote": "Như cột bên của trang một trận (26rem trên máy tính): tiêu đề dài xuống hai dòng thay vì bị cắt.",
     "onCard": "Trên thẻ trận (nền sân đêm)",
-    "onPage": "Trên trang (theo giao diện)"
+    "onPage": "Trên trang (trang chi tiết, danh sách; theo giao diện)"
   }
 }

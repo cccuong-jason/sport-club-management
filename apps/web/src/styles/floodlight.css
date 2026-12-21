@@ -347,32 +347,6 @@
   border-left: 2px dashed hsl(var(--night-text) / 0.55);
 }
 
-/* How many badges fit is the card's width (a container query), not the screen's: three on a
-   wide card, two on a medium one, one on a phone-wide card; "+N" counts the rest. A ticket
-   stub's width is inside these steps. */
-.fl-more-1,
-.fl-more-2 {
-  display: none;
-}
-@container (max-width: 37.5rem) {
-  .fl-b3,
-  .fl-more-3 {
-    display: none;
-  }
-  .fl-more-2 {
-    display: block;
-  }
-}
-@container (max-width: 28rem) {
-  .fl-b2,
-  .fl-more-2 {
-    display: none;
-  }
-  .fl-more-1 {
-    display: block;
-  }
-}
-
 /* A title on the stage (ticket, line-up): one line on a wide card; on a narrow one (a phone,
    a detail page's side column) two lines, then an ellipsis, so a long title keeps its words. */
 .fl-title {
@@ -386,21 +360,6 @@
   .fl-title {
     -webkit-line-clamp: 2;
   }
-}
-
-/* ---- the "+N" popover ------------------------------------------------------------------ */
-
-.fl-popover {
-  margin: auto;
-  max-width: min(22rem, calc(100vw - 2rem));
-  border: 1px solid hsl(var(--night-text) / 0.16);
-  border-radius: 0.5rem;
-  background: hsl(var(--night-raised));
-  color: hsl(var(--night-text));
-  box-shadow: 0 24px 48px hsl(var(--night-shadow) / 0.6);
-}
-.fl-popover::backdrop {
-  background: hsl(var(--night) / 0.55);
 }
 
 /* ---- motion ---------------------------------------------------------------------------- */

@@ -47,6 +47,26 @@ async function expectCardContentFits(page: Page, scope = page.locator('main')) {
   for (const s of spill) expect(s).toBeLessThanOrEqual(0.5)
 }
 
+/**
+ * The decluttered card: the top row is the sport alone, at most one status, no "+N" and no
+ * deposit (hidden for now, `SHOW_DEPOSIT`).
+ */
+async function expectDeclutteredCards(page: Page) {
+  const cards = page.locator('main article.fl-card')
+  const counts = await cards.evaluateAll((els) =>
+    els.map((e) => ({
+      statuses: e.querySelectorAll('[data-card-status]').length,
+      more: e.querySelectorAll('button[popovertarget]').length,
+    })),
+  )
+  expect(counts.length).toBeGreaterThan(0)
+  for (const c of counts) expect(c).toEqual({ statuses: expect.any(Number), more: 0 })
+  for (const c of counts) expect(c.statuses).toBeLessThanOrEqual(1)
+  const main = page.locator('main')
+  await expect(main).not.toContainText(vi('Match.noDeposit'))
+  await expect(main).not.toContainText(vi('Match.deposit', { amount: '' }).trim())
+}
+
 async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -76,6 +96,9 @@ test('signing in lands on Home: next game, open games, card, to-dos and teams', 
   await expect(main.getByRole('article', { name: 'Saigon Smash' })).toBeVisible()
   await noHorizontalScroll(page)
   await expectCompactCards(page)
+  await expectDeclutteredCards(page)
+  // With deposits hidden, a match waiting for its deposit reads as accepted.
+  await expect(main).not.toContainText(vi('Games.matchStatus.pending_deposit'))
   await expectNoSeriousA11yViolations(page)
   // Home's card column is narrower than Games': the night text still clears AA there.
   await expectNightTextContrast(page)
@@ -193,16 +216,23 @@ test('open games are match cards: any sport, countdown, trust, price; sport filt
   await expect(first).toContainText(vi('Match.challenger'))
   // A futsal game on a futsal pitch says it once.
   await expect(first).not.toContainText(`${vi('Sports.futsal')} · ${vi('Games.pitchTypes.futsal')}`)
+  // The day is in the clock's caption (no relative-day chip): five hours away is today or,
+  // late in the evening, tomorrow.
+  await expect(first.locator('.fl-led')).toContainText(
+    new RegExp(`${vi('Match.ledDay.today')}|${vi('Match.ledDay.tomorrow')}`),
+  )
 
-  // A free-text venue has no trust badge and no venue link.
+  // A free-text venue has no trust mark and no venue link; amenities stay off the card.
   const freeText = cards.filter({ hasText: 'Thao Dien sports park' })
   await expect(freeText.getByRole('link')).toHaveCount(0)
-  await expect(freeText).toContainText(vi('Match.badges.amenities.bibs'))
+  await expect(freeText.getByRole('img')).toHaveCount(0)
+  await expect(freeText).not.toContainText(vi('Match.badges.amenities.bibs'))
 
-  // The crawled venue carries its trust status.
+  // The crawled venue carries its trust status as one labelled mark after its name.
   const linked = cards.filter({ hasText: 'FC Thao Dien' }).filter({ hasText: 'Pitch Forty-Two' })
-  await expect(linked).toContainText(vi('Venues.status.multi_source'))
-  await expect(linked).toContainText(vi('Match.noDeposit'))
+  await expect(linked.getByRole('img', { name: vi('Match.venueTrust.multiSource') })).toBeVisible()
+  await expect(linked).not.toContainText(vi('Venues.status.multi_source'))
+  await expect(linked).toContainText(vi('Match.price.team'))
 
   // No fee, any level.
   const open = cards.filter({ hasText: 'Riverside field' })
@@ -214,6 +244,7 @@ test('open games are match cards: any sport, countdown, trust, price; sport filt
   await noHorizontalScroll(page)
   await expectCompactCards(page)
   await expectCardContentFits(page)
+  await expectDeclutteredCards(page)
   await expectNoSeriousA11yViolations(page)
   await expectNightTextContrast(page)
 
@@ -229,10 +260,13 @@ test('open games are match cards: any sport, countdown, trust, price; sport filt
   await expect(
     filters.getByRole('link', { name: new RegExp(vi('Sports.volleyball')) }),
   ).toHaveAttribute('aria-current', 'page')
-  // The host pays the pitch: nothing for the visitors to pay.
-  const hostPays = cards.filter({ hasText: vi('Match.badges.split.host_pays') })
+  // The host pays the pitch: nothing for the visitors to pay (the split itself is detail).
+  const hostPays = cards
+    .filter({ hasText: 'District 3 sports hall' })
+    .filter({ hasText: vi('Match.levelRange', { min: 1, max: 2 }) })
   await expect(hostPays).toContainText(vi('Match.price.none'))
-  await expect(hostPays).toContainText(vi('Match.badges.gender.women'))
+  await expect(hostPays).not.toContainText(vi('Match.badges.split.host_pays'))
+  await expect(hostPays).not.toContainText(vi('Match.badges.gender.women'))
 
   await filters.getByRole('link', { name: new RegExp(vi('Sports.football')) }).click()
   await expect(page).toHaveURL(/sport=football/)
@@ -246,6 +280,8 @@ test('open games are match cards: any sport, countdown, trust, price; sport filt
 })
 
 test('the match-card gallery shows every variant and the badge set', async ({ page }) => {
+  // Two panels of cards: axe, the pixel contrast check and the layout checks take a while.
+  test.setTimeout(120_000)
   await page.goto('/vi/gallery/match-cards')
   await expect(h1(page, viRe('Gallery.title'))).toBeVisible()
   for (const section of ['scoreboard', 'sides', 'ticket', 'lineup', 'badges', 'courts'])
@@ -274,20 +310,32 @@ test('the match-card gallery shows every variant and the badge set', async ({ pa
   )
   expect(titles).toHaveLength(2)
   for (const x of titles) expect(x.lines).toBe(2)
-  // The ticket's title fits whole; the line-up's longer one ends in an ellipsis on a phone.
-  expect(titles[0]?.cut).toBe(false)
-  if (!test.info().project.name.includes('390')) expect(titles[1]?.cut).toBe(false)
+  // In the 26rem column on a desktop both titles fit whole; on a phone (narrower still, beside
+  // the stub) a long one may end in an ellipsis after its two lines.
+  if (!test.info().project.name.includes('390')) for (const x of titles) expect(x.cut).toBe(false)
   await expectNoSeriousA11yViolations(page)
   // The night surface is the same in both panels: every card's text clears AA on it.
   await expectNightTextContrast(page)
 
-  // Badges past the first few fold into "+N": a native popover with all of them.
-  const more = page.locator('main article.fl-card button[popovertarget]:visible').first()
-  const popover = page.locator(`[id="${await more.getAttribute('popovertarget')}"]`)
-  await expect(popover).toBeHidden()
-  await more.click()
-  await expect(popover).toBeVisible()
-  await expect(popover).toContainText(vi('Match.allBadges'))
-  await page.keyboard.press('Escape')
-  await expect(popover).toBeHidden()
+  await expectDeclutteredCards(page)
+
+  // One status, by priority: a game that closes within two hours says so before its last place.
+  const pickle = page
+    .getByRole('article')
+    .filter({ hasText: vi('Match.titles.open_session', { host: 'Thao Dien Pickle' }) })
+    .first()
+  await expect(pickle.locator('[data-card-status]')).toHaveText(vi('Match.badges.closingSoon'))
+  // Fit is not a badge: the level turns lime, with a spoken "fits".
+  const fits = page.locator('main article.fl-card [data-fits]').first()
+  await expect(fits).toContainText(vi('Match.badges.fits'))
+  await expect(
+    page.locator('main [data-card-status]', { hasText: vi('Match.badges.fits') }),
+  ).toHaveCount(0)
+  // A verified venue is a labelled mark after its name, not a badge.
+  await expect(
+    page
+      .locator('main article.fl-card')
+      .getByRole('img', { name: vi('Match.venueTrust.verified') })
+      .first(),
+  ).toBeVisible()
 })

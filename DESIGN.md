@@ -171,16 +171,20 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   `card-narrow:` / `card-wide:`, split at 27rem): a card in a game page's 26rem side column is
   as compact as on a phone, and a title on the stage takes two lines there, then an ellipsis.
   The parts:
-  a top row (sport and format chip, kick-off urgency), the stage, and the venue row (venue with
-  its trust status from core, level, at most three badges, the price). The material, type and
-  badge rules are section 9. The stage drawings are decorative (`aria-hidden`); every fact on
+  a top row (the sport and format chip, nothing else), the stage (with the kick-off clock, whose
+  caption carries the day: today, tomorrow or the weekday, then the date and the end), and the
+  venue row (the venue with a trust mark after its name, the level, at most one status, the
+  price). The card answers six things only: sport, when, where, who against whom, level and
+  price; amenities, fee split, gender and the like belong on the game's own page. Deposits are
+  hidden everywhere for now (`SHOW_DEPOSIT` in `lib/features.ts`, owner decision 21 Dec 2026;
+  the data stays). The material, type and badge rules are section 9. The stage drawings are decorative (`aria-hidden`); every fact on
   them is also text. Scoreboard and sides name the teams on the stage, so their title is
   screen-reader only; no line repeats the clock, and "Futsal · Futsal" says it once. Today core
   has team matches only (ADR 0052): real screens show scoreboards; the other three variants are
   the ADR 0053 proposal and live in the gallery.
 - Badges (`components/match/Badge.tsx`): a Material glyph and a short label, colour by meaning:
   `ok` trust (green), `gold` standing, `warn` places running out (amber), `bad` cancelled
-  (coral), `hot` kick-off within hours (amber), `info` news (blue), `fit` fits you (lime: it
+  (coral), `hot` closing or kicking off within hours (amber), `info` news (blue), `fit` fits you (lime: it
   answers "can I play this?"), `mute` facts. `Badge` is the page version (agenda rows, lists):
   tints keep foreground text and put the meaning in the tint and the icon. `NightBadge` is the
   card version (section 9). A badge appears only when core data backs it.
@@ -254,8 +258,8 @@ is not a federation's or any league's shape. The open slot is the same outline d
 place is a dim ghost of the same figure. The fill bar is a `--glow-people` to `--signal`
 gradient with a glow.
 
-**Price.** Large Anton numerals in metal on the right of the venue row, "per team" and the
-deposit under them. A per-player price is a **ticket stub**: a column in the sport's colours
+**Price.** Large Anton numerals in metal on the right of the venue row, "per team" under them
+and nothing else. A per-player price is a **ticket stub**: a column in the sport's colours
 with a halftone, a perforated edge (dashed) and two notches cut out of the card (a CSS mask).
 No call to action on the stub until there is one that works.
 
@@ -264,19 +268,22 @@ No call to action on the stub until there is one that works.
 - Normal states are glow-outline chips: the label and a 1px outline in the tone's glow colour
   (`--glow-ok`, `--glow-warn`, `--glow-info`, `--glow-bad`, `--glow-gold`, `--signal`,
   `--night-muted`) on `--night-raised`.
-- Stickers, only for **starts soon** (within hours: `--sticker-sun`, and it pulses), **last
-  places** (two or fewer, almost full: `--sticker-mint`) and **new** (`--sticker-paper`). A
-  sticker has a white keyline, a slight tilt and a shadow, with ink text. Nothing else becomes
+- Stickers, only for **closing soon** (the post closes within two hours: `--sticker-sun`, and
+  it pulses), **last places** (two or fewer: `--sticker-mint`) and **new** (`--sticker-paper`).
+  A sticker has a white keyline, a slight tilt and a shadow, with ink text. Nothing else becomes
   a sticker.
-- At most three badges show (two beside a ticket stub, one on a phone, where the price shares
-  the row). The rest fold into "+N", a native popover (`popover` attribute, no script) listing
-  every badge, with a close button; Escape and an outside click close it too.
-- Order: places and state, news, fit, people, cost, trust, amenities.
+- **At most one status per card**, no "+N". A state that ends the search wins (cancelled,
+  full, waitlist, locked); otherwise closing soon, then players still missing (a per-player
+  game), then new. Nothing else is a badge on the card.
+- **Fit is not a badge**: the level's band and words turn lime (`--signal`) with a check and a
+  spoken "fits your team". "Beginners welcome" is not shown: the level range says it.
+- **Trust is a mark**, not a badge: one small icon after the venue name (verified, several
+  sources, may have closed), labelled for screen readers.
 
 **Motion.** Three, all CSS:
 
 - the "?" pulse;
-- the starts-soon sticker pulse;
+- the closing-soon sticker pulse;
 - a light sweep across the card on hover and keyboard focus.
 
 They animate filter, opacity and transform only, so nothing shifts the layout. All three stop
@@ -291,7 +298,7 @@ glow 7:1 on `--night-raised`, `--led` on `--led-housing` 15:1; the darkest metal
 `--metal-lo` 6:1 on `--night`.
 
 **Performance.** CSS, inline SVG and one data-URI noise tile; no images, no client JS, no new
-library. Cards are server components; the "+N" popover is HTML. Fonts are about 30 KB of woff2,
+library. Cards are server components. Fonts are about 30 KB of woff2,
 loaded only where a card is shown.
 
 ## 10. Checklist before handing off UI

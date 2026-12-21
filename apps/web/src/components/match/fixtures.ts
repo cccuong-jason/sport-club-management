@@ -23,6 +23,10 @@ export function sample(now: Date, o: Over & { inHours?: number; hours?: number }
     startsAt,
     endsAt: new Date(startsAt.getTime() + (o.hours ?? 1.5) * H),
     postedAt: new Date(now.getTime() - 3 * 24 * H),
+    // Team posts close three hours before kick-off (core's acceptBy); games at kick-off.
+    closesAt: new Date(
+      startsAt.getTime() - ((o.format ?? 'team_match') === 'team_match' ? 3 : 0) * H,
+    ),
     venue: {
       name: 'Thao Dien sports park',
       address: 'Thao Dien, Thu Duc',
@@ -41,7 +45,7 @@ export function sample(now: Date, o: Over & { inHours?: number; hours?: number }
     teamShare: 450_000,
     pricePerPerson: null,
     depositAmount: 200_000,
-    fits: true,
+    fits: null,
     depositPaid: false,
     ...rest,
   }
@@ -55,7 +59,7 @@ export function gallerySections(now: Date): GallerySection[] {
     {
       key: 'scoreboard',
       cards: [
-        s({ id: 'sb-7', sport: 'football', pitchType: 'seven_a_side', inHours: 4 }),
+        s({ id: 'sb-7', sport: 'football', pitchType: 'seven_a_side', inHours: 4, fits: true }),
         s({
           id: 'sb-11',
           sport: 'football',
@@ -182,6 +186,7 @@ export function gallerySections(now: Date): GallerySection[] {
       cards: [
         s({
           id: 'sd-bad-1',
+          fits: true,
           sport: 'badminton',
           format: 'singles',
           hostName: 'Q3 Shuttlers',
@@ -249,6 +254,7 @@ export function gallerySections(now: Date): GallerySection[] {
       cards: [
         s({
           id: 'tk-bad',
+          fits: true,
           sport: 'badminton',
           format: 'open_session',
           hostName: 'Binh Thanh Badminton',
@@ -263,6 +269,7 @@ export function gallerySections(now: Date): GallerySection[] {
         }),
         s({
           id: 'tk-pickle-almost',
+          closesAt: new Date(now.getTime() + 1.5 * H),
           sport: 'pickleball',
           format: 'open_session',
           hostName: 'Thao Dien Pickle',
@@ -312,6 +319,7 @@ export function gallerySections(now: Date): GallerySection[] {
       cards: [
         s({
           id: 'ln-7',
+          fits: true,
           sport: 'football',
           format: 'fill_in',
           pitchType: 'seven_a_side',
@@ -390,6 +398,7 @@ export function narrowSamples(now: Date): MatchCardData[] {
     }),
     s({
       id: 'nr-scoreboard',
+      fits: true,
       sport: 'football',
       pitchType: 'seven_a_side',
       hostName: 'Saigon South Sunday Morning Friends',
