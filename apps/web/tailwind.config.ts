@@ -37,6 +37,20 @@ export default {
           other: token('family-other'),
           'other-deep': token('family-other-deep'),
         },
+        sport: {
+          football: { DEFAULT: token('sport-football'), deep: token('sport-football-deep') },
+          futsal: { DEFAULT: token('sport-futsal'), deep: token('sport-futsal-deep') },
+          volleyball: { DEFAULT: token('sport-volleyball'), deep: token('sport-volleyball-deep') },
+          basketball: { DEFAULT: token('sport-basketball'), deep: token('sport-basketball-deep') },
+          badminton: { DEFAULT: token('sport-badminton'), deep: token('sport-badminton-deep') },
+          pickleball: { DEFAULT: token('sport-pickleball'), deep: token('sport-pickleball-deep') },
+          tennis: { DEFAULT: token('sport-tennis'), deep: token('sport-tennis-deep') },
+          'table-tennis': {
+            DEFAULT: token('sport-table-tennis'),
+            deep: token('sport-table-tennis-deep'),
+          },
+          other: { DEFAULT: token('sport-other'), deep: token('sport-other-deep') },
+        },
         band: {
           '1': token('band-1'),
           '1-foreground': token('band-1-foreground'),
@@ -57,6 +71,7 @@ export default {
         danger: { DEFAULT: token('danger'), foreground: token('danger-foreground') },
         success: { DEFAULT: token('success'), foreground: token('success-foreground') },
         warning: token('warning'),
+        info: token('info'),
         card: { DEFAULT: token('card'), foreground: token('card-foreground') },
         popover: { DEFAULT: token('popover'), foreground: token('popover-foreground') },
         primary: { DEFAULT: token('primary'), foreground: token('primary-foreground') },

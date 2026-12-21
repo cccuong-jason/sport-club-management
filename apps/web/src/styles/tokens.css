@@ -11,6 +11,9 @@
  *   danger   coral, errors and destructive actions only
  *   family-* card bodies by sport family (field, court, hoop, other); never by score
  *   band-*   level bands 1..5 (common .. legendary), only on the level chip
+ *   sport-*  match cards (ADR 0051): the sport's colour (header strip, court surface) and its
+ *            deep stop (the stage around the court); white text on both, >= 6:1
+ *   info     neutral news (a new post), on badges only
  */
 :root {
   /* brand */
@@ -27,6 +30,7 @@
   --success: 152 58% 30%;
   --success-foreground: 0 0% 100%;
   --warning: 38 92% 42%;
+  --info: 212 76% 42%;
 
   /* app chrome: the two-row top bar sits on the stadium in both themes */
   --stadium: 222 39% 12%;
@@ -45,6 +49,26 @@
   --family-hoop-deep: 6 58% 16%;
   --family-other: 262 42% 36%;
   --family-other-deep: 250 46% 16%;
+
+  /* sports: match-card strip and court (white text on both stops, >= 6:1; same in both themes) */
+  --sport-football: 146 58% 25%;
+  --sport-football-deep: 152 60% 12%;
+  --sport-futsal: 178 64% 22%;
+  --sport-futsal-deep: 184 62% 11%;
+  --sport-volleyball: 268 44% 40%;
+  --sport-volleyball-deep: 262 46% 16%;
+  --sport-basketball: 20 70% 34%;
+  --sport-basketball-deep: 12 58% 14%;
+  --sport-badminton: 226 56% 40%;
+  --sport-badminton-deep: 228 58% 15%;
+  --sport-pickleball: 52 80% 24%;
+  --sport-pickleball-deep: 56 64% 11%;
+  --sport-tennis: 198 80% 28%;
+  --sport-tennis-deep: 206 70% 12%;
+  --sport-table-tennis: 346 62% 38%;
+  --sport-table-tennis-deep: 340 56% 14%;
+  --sport-other: 262 42% 36%;
+  --sport-other-deep: 250 46% 16%;
 
   /* level bands 1..5, card-rarity colours (the chip only) */
   --band-1: 215 14% 42%;
@@ -112,6 +136,7 @@
   --success: 152 50% 45%;
   --success-foreground: 150 40% 7%;
   --warning: 38 92% 55%;
+  --info: 212 85% 66%;
 
   --stadium: 222 42% 8%;
   --stadium-raised: 222 30% 14%;
