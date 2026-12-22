@@ -57,6 +57,8 @@ export type MatchCardData = {
   fits: boolean | null
   /** The viewer's own place in the game, if any. */
   myPlace: PlaceState | null
+  /** The game's own page (ADR 0053); absent for a match post, which has none. */
+  href?: string
   /** Money is never on the card: the confirm step says it before the viewer commits. */
   terms:
     | { kind: 'game'; pricePerPerson: number; joinMode: 'instant' | 'request' }
@@ -153,6 +155,7 @@ export function fromGame(
       .map((p) => p.position),
     fits: fitsPlayer(game, opts.level ?? null),
     myPlace: opts.myPlace ?? null,
+    href: `/games/${game.id}`,
     terms: { kind: 'game', pricePerPerson: game.pricePerPerson, joinMode: game.joinMode },
   }
 }

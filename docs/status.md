@@ -253,6 +253,12 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - `game_sweep` job (every minute): lapsed offers, payment reminders, played games.
   - One open feed for match posts and games (`/v1/discovery/feed`) and game pins for the map
     (`/v1/discovery/game-pins`, same pin shape as ADR 0055).
+  - Web (`cccuong-jason/games-individual-web`, stacked on PR #51): open feed merges match posts
+    and games; create-game form (positions for a fill-in, join mode, cut-off, price with the
+    organiser's bank account); game page with join, leave (late-leave warning), confirm a
+    move-up, waitlist place, VietQR drawn on the server; organiser tools (requests, paid marks,
+    remove, no-show, lock, join mode, cancel, share link, activity); My games lists games next to
+    the team agenda. The e2e seed has a game in every state.
   - Next: step 2, fixed sides (singles, doubles) for racket sports.
 
 - **Sports and game formats on match posts** (`cccuong-jason/match-post-formats`, ADR 0052,
@@ -722,8 +728,8 @@ These are outside the code and need the owner's accounts or authority:
    on desktop and a bottom sheet on mobile, pins per venue. Needs a bounding-box open-game
    search and a per-venue pin aggregation in discovery; the player's position stays on the
    client (rounded), with an area picker as the fallback.
-3. Games individual players join: web flows (create, detail, join/leave/waitlist, organiser
-   view, My games) stacked on PR #51; then fixed sides (ADR 0053 step 2).
+3. Games individual players join: review the web PR (stacked on PR #51); then fixed sides
+   (ADR 0053 step 2).
 4. Owner actions above (self-host setup, Clerk, Overpass endpoint).
 5. Point an uptime monitor at `https://api.<site>/health/jobs` once the self-hosted stack runs.
 6. Venue and area pages in the web app on the ADR 0043 payloads.

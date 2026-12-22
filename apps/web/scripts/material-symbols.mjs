@@ -57,6 +57,8 @@ const ICONS = [
   'location_on',
   'arrow_forward',
   'person',
+  // Games individual players join (ADR 0053)
+  'add',
 ]
 
 const here = dirname(fileURLToPath(import.meta.url))

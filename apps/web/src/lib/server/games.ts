@@ -2,6 +2,8 @@ import 'server-only'
 import { cache } from 'react'
 import {
   DomainError,
+  getGame,
+  getOrganiserPaymentAccount,
   getTeamReputation,
   listMyGames,
   searchOpenFeed,
@@ -15,7 +17,9 @@ import {
   OpenFeedQuery,
   OpenMatchQuery,
   type GamePlayerFormat,
+  type GameView,
   type MyGameItem,
+  type OrganiserPaymentAccountView,
   type PlaceState,
   type VenueStatus,
 } from '@scm/contract'
@@ -37,6 +41,24 @@ import type { Session } from './session'
 
 const DAY_MS = 86_400_000
 const LIVE: readonly PlaceState[] = ['requested', 'confirmed', 'waitlisted', 'offered']
+
+const notFoundAsNull = <T>(p: Promise<T>): Promise<T | null> =>
+  p.catch((e: unknown) => {
+    if (e instanceof DomainError && e.code === 'not_found') return null
+    throw e
+  })
+
+/** One game as the caller sees it (ADR 0053), or null when it is not there for them. */
+export const loadGame = cache(
+  async (session: Session, gameId: string, shareToken?: string): Promise<GameView | null> =>
+    notFoundAsNull(getGame(await getDb(), { userId: session.userId }, gameId, { shareToken })),
+)
+
+/** The caller's receiving account for priced games, or null before they set one. */
+export const loadPaymentAccount = cache(
+  async (session: Session): Promise<OrganiserPaymentAccountView | null> =>
+    notFoundAsNull(getOrganiserPaymentAccount(await getDb(), { userId: session.userId })),
+)
 
 /** Trust status of the directory venues the items link to. */
 async function venueStatuses(ids: (string | null)[]): Promise<Record<string, VenueStatus>> {

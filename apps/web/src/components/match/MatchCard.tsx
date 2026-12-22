@@ -4,6 +4,7 @@ import { districtNumber, formatDayMonth, formatTime, formatWeekday } from '@/lib
 import { dayWord } from '@/lib/kickoff'
 import { formatVnd } from '@/lib/money'
 import { monogram, sportBar } from '@/lib/sport'
+import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import type { HostReliability } from '@scm/contract'
 import { CLOSING_SOON_MS, isTeamMatch, placesLeft, timeLeft, type MatchCardData } from './data'
@@ -158,9 +159,17 @@ type CardProps = {
   captain?: Captain | null
   /** Home's list: the clock without its day, one line of place, distance and fit. */
   compact?: boolean
+  /** False on the game's own page, where the place panel holds the actions. */
+  withAction?: boolean
 }
 
-export async function MatchCard({ d, now, captain = null, compact = false }: CardProps) {
+export async function MatchCard({
+  d,
+  now,
+  captain = null,
+  compact = false,
+  withAction = true,
+}: CardProps) {
   const [t, tGames, tSports, locale] = await Promise.all([
     getTranslations('Match'),
     getTranslations('Games'),
@@ -196,7 +205,7 @@ export async function MatchCard({ d, now, captain = null, compact = false }: Car
           label: t('levelShort', { min: d.levelMin, max: d.levelMax }),
           aria: t('levelRange', { min: d.levelMin, max: d.levelMax }),
         }
-  const action = actionOf(d, { t, title, when, captain })
+  const action = withAction ? actionOf(d, { t, title, when, captain }) : null
   const cancelled = d.slotState === 'cancelled'
 
   return (
@@ -244,7 +253,22 @@ export async function MatchCard({ d, now, captain = null, compact = false }: Car
             <Kickoff time={time} day={compact ? null : day} />
             <div className="min-w-0 space-y-2">
               <h3 className={cn('mc-title font-bold leading-tight', cancelled && 'line-through')}>
-                {title}
+                {d.href ? (
+                  // The game's own page (ADR 0053). Not stretched: the card's button keeps its clicks.
+                  <Link
+                    href={d.href}
+                    aria-label={t('viewGameLabel', {
+                      venue: d.venue.name || t('venueTbc'),
+                      title,
+                      when,
+                    })}
+                    className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  >
+                    {title}
+                  </Link>
+                ) : (
+                  title
+                )}
               </h3>
               {compact ? (
                 <Whereabouts

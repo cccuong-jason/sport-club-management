@@ -141,3 +141,13 @@ needs. Bump a base by changing its tag and digest together; CI builds and smoke-
 Next downloads the files at build time and serves them itself, so there is no request to a font
 service at runtime. The version is whatever Google Fonts serves at that build. OFL lets us bundle
 and serve them with the app; we do not modify them.
+
+## qrcode-generator (QR encoder), `apps/web` server components only
+
+| | |
+| --- | --- |
+| Package | [`qrcode-generator`](https://github.com/kazuhikoarase/qrcode-generator), exact pin `2.0.4`, no dependencies |
+| License | MIT |
+| Used by | `apps/web/src/components/games/PaymentQr.tsx` draws the VietQR a player scans to pay a game's organiser (ADR 0053) as one SVG path on the server. No client JavaScript ships. |
+| Why | The payment code must be scannable without a third-party image service (the payload names a bank account and amount, so it never leaves our server). The payload itself is built in core (EMVCo VietQR, ADR 0022); this package only encodes it. |
+| Upgrade rule | Keep the exact pin. After a bump, scan a game's code with a banking app in light and dark mode before committing. |

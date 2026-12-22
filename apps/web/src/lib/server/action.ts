@@ -59,13 +59,26 @@ export async function clubAction<T>(
 const PROBLEM_CODES: Record<string, ActionCode> = {
   game_not_open: 'gamesNotOpen',
   game_started: 'gamesStarted',
+  game_not_started: 'gamesNotStarted',
   game_finished: 'gamesFinished',
   already_in_game: 'gamesAlreadyIn',
+  not_in_game: 'gamesNotIn',
+  no_offer: 'gamesNoOffer',
+  offer_expired: 'gamesOfferExpired',
+  not_organiser: 'forbidden',
+  place_not_requested: 'conflict',
+  place_not_live: 'conflict',
+  place_not_confirmed: 'conflict',
   position_required: 'gamesPositionRequired',
   position_not_in_game: 'gamesPositionRequired',
+  side_not_in_game: 'validationFailed',
+  capacity_below_taken: 'gamesCapacityBelowTaken',
+  sport_not_supported: 'gamesFormatNotSupported',
+  format_not_supported: 'gamesFormatNotSupported',
   match_not_open: 'matchNotOpen',
   accept_window_closed: 'matchNotOpen',
   own_match: 'matchOwn',
+  // A game action says it in its own words (`problems` in personAction).
   payment_account_required: 'matchPaymentAccountRequired',
   phone_verification_required: 'matchPhoneRequired',
 }
@@ -76,24 +89,27 @@ const PROBLEM_CODES: Record<string, ActionCode> = {
  */
 export async function personAction<T>(
   body: (db: Database, user: { userId: string }) => Promise<T>,
-  codes: { success: ActionCode },
+  codes: {
+    success: ActionCode
+    successValues?: (result: T) => ActionValues
+    /** Codes for this action's refusals, over the shared ones. */
+    problems?: Record<string, ActionCode>
+  },
 ): Promise<ActionResult & { result?: T }> {
   const session = await requireSession()
   const db = await getDb()
   try {
-    return {
-      success: true,
-      code: codes.success,
-      result: await body(db, { userId: session.userId }),
-    }
+    const result = await body(db, { userId: session.userId })
+    return { success: true, code: codes.success, values: codes.successValues?.(result), result }
   } catch (err) {
     if (err instanceof DomainError) {
       const specific =
         'problemCode' in err && typeof err.problemCode === 'string'
-          ? PROBLEM_CODES[err.problemCode]
+          ? (codes.problems?.[err.problemCode] ?? PROBLEM_CODES[err.problemCode])
           : undefined
       return { success: false, code: specific ?? DEFAULT_CODES[err.code] }
     }
+    if (err instanceof Error && err.name === 'ZodError') return fail('validationFailed')
     console.error('[action]', err)
     return { success: false, code: 'unexpected' }
   }

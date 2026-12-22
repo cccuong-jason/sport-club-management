@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { SportIcon } from '@/components/icons/Icon'
 import { DateBlock } from '@/components/layout/page'
 import { ClubLink } from '@/components/shell/ClubLink'
+import { Link } from '@/i18n/routing'
 import { SHOW_DEPOSIT } from '@/lib/features'
 import { formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
 import { isSoon, kickoffCountdown } from '@/lib/kickoff'
@@ -17,7 +18,7 @@ export function matchStatusKey(status: string) {
   return `matchStatus.${!SHOW_DEPOSIT && status === 'pending_deposit' ? 'accepted' : status}` as `matchStatus.${keyof Messages['Games']['matchStatus']}`
 }
 
-/** Events open their page (switching club if needed); matches and games have no web page yet. */
+/** Events open their page (switching club if needed), games theirs (ADR 0053); matches have none yet. */
 function RowLink({
   item,
   activeClubId,
@@ -27,6 +28,12 @@ function RowLink({
   activeClubId: string | null
   children: React.ReactNode
 }) {
+  if (item.kind === 'game')
+    return (
+      <Link href={item.href} className={cn(row, 'hover:bg-surface-raised')}>
+        {children}
+      </Link>
+    )
   if (item.kind !== 'event' || !item.clubId) return <div className={row}>{children}</div>
   return (
     <ClubLink
@@ -91,6 +98,11 @@ export async function AgendaList({
         ) : (item.kind === 'event' && item.rsvpOpen && item.myRsvp === null) ||
           (item.kind === 'match' && item.needsAttendance) ? (
           <span className="text-xs font-semibold text-warning">{t('rsvp.none')}</span>
+        ) : item.kind === 'game' && item.place === 'offered' ? (
+          // A move-up offer lapses: the one game state with something to do (ADR 0053).
+          <span className="text-xs font-semibold text-warning">{tMatch('status.offered')}</span>
+        ) : item.kind === 'game' && (item.place === 'waitlisted' || item.place === 'requested') ? (
+          <span className="text-xs text-muted-foreground">{tMatch(`status.${item.place}`)}</span>
         ) : countdown ? (
           <span
             className={cn(
