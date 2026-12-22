@@ -137,13 +137,22 @@ how it was built, the choices the plan left open, and where the build differs fr
   mounted.
 - The server loads the view box grown by a quarter on each side (at most 2 degrees a side, the
   API limit), so short pans need no new request. Panning past it shows "Search this area";
-  after a place search or "near me" the map searches by itself. Wider than 2 degrees, the pill
+  after a place search or "near me" the map searches by itself. Wider than 2 degrees, the status
   says "Zoom in to see games".
+- **Nothing covers a pin** (owner polish, 23 Dec 2026). The search field, "near me" and (desktop)
+  "create" are one flat bar; the sport chips sit under it. The camera's top padding is that band
+  plus a pin's height (and, on phones, a strip for the status), its bottom padding the phone's
+  peeking sheet, so the map frames its box in the space left clear. The view, and so the URL's
+  `box`, is that clear space, so a reload frames the same view; the first view (no `box`) is
+  1.6 times wider than tall, like the clear space, so arriving does not search again. The status
+  is not a pill over the map: at rest the list header already counts what is in view, so it is
+  only announced; "Searching", "Zoom in" and "Search this area" show in the side list's header on
+  a desktop and in the reserved strip under the chips on a phone.
 - Panning filters the list to what is in view without a request (cards outside are hidden), and
   hovering or focusing a card lights its pin and the other way round. The list is plain
   server-rendered rows (`li[data-row]` with the place's pin key and position); the map's own
   chunk keeps them in step (`list-sync.ts`), since none of it means anything before the map is
-  up. That, the search box, the status pill, the filters sheet, the sheet's handle and "near
+  up. That, the search box, the status, the filters sheet, the sheet's handle and "near
   me" are all lazy chunks, so the page's first load holds the list and the shell only (the
   240 KB budget).
 - **Games with no position** (free-text pitch) cannot be pinned. They are listed after the

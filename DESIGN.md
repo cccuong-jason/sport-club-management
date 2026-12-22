@@ -220,8 +220,8 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   transition only. The popup is a small `.cut-card` with the sport's bar, built from the card's
   parts (`SportLine`, `TrustMark`, `Kickoff`, `Shield`): the venue and its district, the kick-off
   block, then the host's crest (team match) or the ticket and the places left (in `success`), and
-  a `.btn-ghost`; no money, like the cards. Floating controls (search, `.chip` sport chips, the
-  status pill, zoom and locate, the 14-day strip with the current day inverted) are flat
+  a `.btn-ghost`; no money, like the cards. Floating controls (one search bar: the field, "near me" and
+  create; `.chip` sport chips; zoom and locate; the 14-day strip with the current day inverted) are flat
   `surface` blocks with no outline and no shadow; MapLibre's own controls are squared
   (`styles/games-map.css`). Only the popup, the fan chip and the dialogs cast the dialog shadow.
   The list's header is one caps line ("N games · <day>") with a filters button; a captain also

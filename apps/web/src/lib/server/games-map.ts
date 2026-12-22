@@ -348,6 +348,12 @@ export function parseBoxParam(raw: string | null | undefined): MapBox | null {
 
 /** The first box around a centre: about a district (the map then fits it). */
 export const INITIAL_HALF_DEG = 0.045
+/**
+ * And wider than tall, like the map left clear of the search field, the chips and the sheet
+ * (about 2:1 on a desktop, 1.4:1 on a phone): with the margin the server loads around a view,
+ * the first view then holds no more than was loaded, so arriving does not search again.
+ */
+export const INITIAL_ASPECT = 1.6
 
 export type InitialMapView = { centre: LatLng; zoom: number; origin: 'club' | 'default' }
 

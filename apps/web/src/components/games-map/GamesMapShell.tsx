@@ -52,11 +52,16 @@ const MapCanvas = lazy(() =>
 // The phone's peek card, its own chunk for the same reason.
 const PeekCard = lazy(() => import('./PeekCard'))
 const FiltersSheet = lazy(() => import('./FiltersSheet'))
-const MapStatus = lazy(() => import('./MapStatus'))
+const MapLocationNote = lazy(() => import('./MapStatus'))
+const MapStatusLine = lazy(() => import('./MapStatus').then((m) => ({ default: m.MapStatusLine })))
 // The search box rides on the map: its own chunk, like the map, so the first load holds only
 // the list. Its frame is drawn at once (the same size), so nothing moves when it arrives.
 const MapSearch = lazy(() => import('./MapSearch').then((m) => ({ default: m.MapSearch })))
-const SEARCH_FRAME = <div aria-hidden className="h-[3.25rem] min-w-0 flex-1 bg-surface" />
+const searchFrame = (trailing: ReactNode) => (
+  <div className="flex h-[3.25rem] min-w-0 flex-1 items-center justify-end bg-surface pr-1">
+    {trailing}
+  </div>
+)
 
 /**
  * `for`: a captain's view, both kinds, per person or their team's (lib/server/games-map);
@@ -127,6 +132,9 @@ export function GamesMapShell({
   // The page's chrome above the map (top bar, sub-tabs), measured: the map fills the rest of
   // the screen, so the sheet's peek is never below the fold.
   const [chromeTop, setChromeTop] = useState<number | null>(null)
+  // The search field and the chips over the map, measured: the camera keeps pins below them.
+  const band = useRef<HTMLDivElement>(null)
+  const [bandPx, setBandPx] = useState(0)
   const [view, setView] = useState<MapBox | null>(null)
   const viewRef = useRef<MapBox | null>(null)
   const [hoverKey, setHover] = useState<string | null>(null)
@@ -152,6 +160,7 @@ export function GamesMapShell({
     const on = () => {
       setLayout(mq.matches ? 'desktop' : 'phone')
       if (frame.current) setChromeTop(frame.current.getBoundingClientRect().top + window.scrollY)
+      if (band.current) setBandPx(band.current.offsetTop + band.current.offsetHeight)
     }
     on()
     mq.addEventListener('change', on)
@@ -287,6 +296,19 @@ export function GamesMapShell({
     : t('days.all')
   const activeFilters = (filters.sport ? 1 : 0) + (filters.day ? 1 : 0)
 
+  // The status: in the list header on a desktop, under the chips on a phone (kept clear).
+  const statusLine = (variant: 'inline' | 'pill') => (
+    <MapStatusLine
+      variant={variant}
+      pending={pending}
+      wide={wide}
+      stale={stale}
+      inView={inView}
+      onSearchArea={() => view && go({ box: view })}
+    />
+  )
+  const searchEnd = desktop && <span className="flex shrink-0 [&>a]:h-11">{create}</span>
+
   // One line: what is in view and when, the filters, and (phones) the create button. The rest
   // (the day picker on phones, the notes, the legend) is in the filters sheet.
   const header = (
@@ -296,6 +318,7 @@ export function GamesMapShell({
       <h2 className="caps min-w-0 flex-1 truncate text-lg leading-tight lg:text-xl">
         {t('header.count', { count: inView, day: dayLabel })}
       </h2>
+      {desktop && <Suspense fallback={null}>{statusLine('inline')}</Suspense>}
       <button
         type="button"
         aria-haspopup="dialog"
@@ -370,6 +393,8 @@ export function GamesMapShell({
               hoverKey={hoverKey}
               selectedKey={selectedKey}
               paddingBottom={desktop ? 0 : PEEK_PX}
+              // A pin hangs about 44px above its place; phones keep a strip for the status.
+              paddingTop={bandPx + (desktop ? 52 : 96)}
               now={now}
               onMove={onMove}
               onSelect={onSelect}
@@ -386,29 +411,24 @@ export function GamesMapShell({
         )}
 
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col gap-2 lg:inset-x-4 lg:top-4">
-          <div className="pointer-events-auto flex max-w-2xl items-center gap-2">
-            <Suspense fallback={SEARCH_FRAME}>
-              <MapSearch
-                handleRef={search}
-                mapCentre={() => (viewRef.current ? boxCentre(viewRef.current) : null)}
-                onPick={fly}
-                onNearMe={locate}
-                locating={loc === 'locating'}
-              />
-            </Suspense>
-            <span className="hidden shrink-0 lg:flex [&>a]:h-[3.25rem]">{create}</span>
+          <div ref={band} className="flex flex-col gap-2">
+            <div className="pointer-events-auto flex">
+              <Suspense fallback={searchFrame(searchEnd)}>
+                <MapSearch
+                  handleRef={search}
+                  mapCentre={() => (viewRef.current ? boxCentre(viewRef.current) : null)}
+                  onPick={fly}
+                  onNearMe={locate}
+                  locating={loc === 'locating'}
+                  trailing={searchEnd}
+                />
+              </Suspense>
+            </div>
+            <div className="pointer-events-auto">{sportFilter}</div>
           </div>
-          <div className="pointer-events-auto">{sportFilter}</div>
           <Suspense fallback={null}>
-            <MapStatus
-              pending={pending}
-              wide={wide}
-              stale={stale}
-              inView={inView}
-              loc={loc}
-              located={me !== null}
-              onSearchArea={() => view && go({ box: view })}
-            />
+            {layout === 'phone' && <div className="flex justify-center">{statusLine('pill')}</div>}
+            <MapLocationNote loc={loc} located={me !== null} />
           </Suspense>
         </div>
 

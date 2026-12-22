@@ -38,8 +38,8 @@ export const boxContains = (outer: MapBox, inner: MapBox) =>
   inner.maxLng <= outer.maxLng
 
 /** A box around a point, `halfDeg` each way (longitude widened for the latitude). */
-export function boxAround(p: LatLng, halfDeg: number): MapBox {
-  const lngHalf = halfDeg / Math.max(0.2, Math.cos((p.lat * Math.PI) / 180))
+export function boxAround(p: LatLng, halfDeg: number, aspect = 1): MapBox {
+  const lngHalf = (halfDeg * aspect) / Math.max(0.2, Math.cos((p.lat * Math.PI) / 180))
   return clean({
     minLat: p.lat - halfDeg,
     maxLat: p.lat + halfDeg,

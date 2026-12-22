@@ -507,3 +507,58 @@ test('phone: the list sheet opens and closes from the keyboard', async ({ page }
   await expect(handle).toHaveAttribute('aria-expanded', 'true')
   await expectNoSeriousA11yViolations(page)
 })
+
+test('pins start clear of the search field and the chips, even at the edge of the view', async ({
+  page,
+}) => {
+  // The Thu Duc hall sits on the box's northern edge: the camera frames it below the overlays.
+  const edge = [10.8405, 106.764, 10.8512, 106.776].map((v) => v.toFixed(4)).join(',')
+  await signIn(page, `/vi/games?box=${edge}${TEAM}`)
+  const hall = pin(page, 'Thu Duc sports hall')
+  await expect(hall).toBeVisible()
+  const bar = page.getByRole('combobox', { name: vi('GamesMap.search.label') })
+  const chips = page.getByRole('navigation', { name: vi('GamesMap.sports.label') })
+  await expect(bar).toBeVisible()
+  const pinBox = (await hall.boundingBox())!
+  const chipsBox = (await chips.boundingBox())!
+  // Below the chips (the search field is above them).
+  expect(pinBox.y).toBeGreaterThanOrEqual(chipsBox.y + chipsBox.height)
+})
+
+test('desktop: the search bar is one flat row (field, near me, create); the status sits in the list', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop-1440', 'the create button is in the sheet on phones')
+  await signIn(page, `/vi/games?box=${THU_DUC}${TEAM}`)
+  const field = page.getByRole('combobox', { name: vi('GamesMap.search.label') })
+  const near = page.getByRole('button', { name: vi('GamesMap.search.nearMe') })
+  const create = page.getByRole('region', { name: vi('GamesMap.mapLabel') }).getByRole('link', {
+    name: vi('GamesMap.create'),
+  })
+  await expect(create).toBeVisible()
+  const [f, n, c] = await Promise.all(
+    [field, near, create].map(async (l) => (await l.boundingBox())!),
+  )
+  // One row, in that order, and the create button ends the bar: nothing is left to its right.
+  expect(f!.x + f!.width).toBeLessThanOrEqual(n!.x)
+  expect(n!.x + n!.width).toBeLessThanOrEqual(c!.x)
+  const bar = (await field.locator('xpath=..').boundingBox())!
+  expect(Math.abs(bar.x + bar.width - (c!.x + c!.width))).toBeLessThanOrEqual(8)
+  expect(c!.y).toBeGreaterThanOrEqual(bar.y)
+  expect(c!.y + c!.height).toBeLessThanOrEqual(bar.y + bar.height)
+
+  // At rest the count is only announced (the list header says it); nothing sits over the pins.
+  const map = page.getByRole('region', { name: vi('GamesMap.mapLabel') })
+  await expect(map.getByText(viRe('GamesMap.inView', { count: 2 }))).toBeHidden()
+  // Moving the map past what was loaded: "search this area" is in the list's header.
+  const canvas = page.locator('.maplibregl-canvas')
+  const box = (await canvas.boundingBox())!
+  // From empty map on the left (the pin is in the middle), far to the right.
+  await page.mouse.move(box.x + 120, box.y + box.height * 0.6)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 720, box.y + box.height * 0.6 - 200, { steps: 12 })
+  await page.mouse.up()
+  const searchArea = list(page).getByRole('button', { name: vi('GamesMap.searchArea') })
+  await expect(searchArea).toBeVisible()
+  await expect(map.getByRole('button', { name: vi('GamesMap.searchArea') })).toHaveCount(0)
+})

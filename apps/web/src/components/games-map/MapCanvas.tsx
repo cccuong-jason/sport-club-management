@@ -66,6 +66,8 @@ export type MapCanvasProps = {
   selectedKey: string | null
   /** Map space covered by the list sheet (phones), kept clear when the map centres. */
   paddingBottom: number
+  /** Map space under the search field, the chips and (phones) the status: pins are framed below it. */
+  paddingTop: number
   now: Date
   onMove: (m: MapMove) => void
   onSelect: (key: string | null) => void
@@ -84,9 +86,27 @@ export type MapCanvasProps = {
 
 type Slot = { id: string; el: HTMLElement; marker: Marker }
 
+/**
+ * The view: the map left clear of the overlays (the camera's padding), so the URL's box is what
+ * the player can see, and the same box frames the same view on a reload (no search on arrival).
+ * North up, no tilt: two corners are the box.
+ */
 const boxOf = (map: MapLibre): MapBox => {
-  const b = map.getBounds()
-  return { minLat: b.getSouth(), minLng: b.getWest(), maxLat: b.getNorth(), maxLng: b.getEast() }
+  const pad = map.getPadding()
+  const p = {
+    top: pad.top ?? 0,
+    right: pad.right ?? 0,
+    bottom: pad.bottom ?? 0,
+    left: pad.left ?? 0,
+  }
+  const { clientWidth: w, clientHeight: h } = map.getContainer()
+  if (w - p.left - p.right < 40 || h - p.top - p.bottom < 40) {
+    const b = map.getBounds()
+    return { minLat: b.getSouth(), minLng: b.getWest(), maxLat: b.getNorth(), maxLng: b.getEast() }
+  }
+  const nw = map.unproject([p.left, p.top])
+  const se = map.unproject([w - p.right, h - p.bottom])
+  return { minLat: se.lat, minLng: nw.lng, maxLat: nw.lat, maxLng: se.lng }
 }
 
 export default function MapCanvas(props: MapCanvasProps) {
@@ -171,6 +191,22 @@ export default function MapCanvas(props: MapCanvasProps) {
       return
     }
     map.touchZoomRotate.disableRotation()
+    // The search field and the chips cover the top of the map, the sheet its bottom on phones:
+    // the camera frames the URL's box in the space left, so no pin starts under them.
+    const start = live.current.initialBox
+    map.setPadding({
+      top: live.current.paddingTop,
+      right: 0,
+      bottom: live.current.paddingBottom,
+      left: 0,
+    })
+    map.fitBounds(
+      [
+        [start.minLng, start.minLat],
+        [start.maxLng, start.maxLat],
+      ],
+      { padding: 0, duration: 0 },
+    )
     const attrib = el.querySelector<HTMLElement>('.maplibregl-ctrl-bottom-right')
     const attribObserver = new ResizeObserver(() => setAttribPx(attrib?.offsetHeight ?? 0))
     if (attrib) attribObserver.observe(attrib)
@@ -213,8 +249,13 @@ export default function MapCanvas(props: MapCanvasProps) {
 
   useEffect(() => {
     // A number, not an object: setPadding fires a move, and a move re-renders the shell.
-    mapRef.current?.setPadding({ top: 0, right: 0, bottom: props.paddingBottom, left: 0 })
-  }, [props.paddingBottom])
+    mapRef.current?.setPadding({
+      top: props.paddingTop,
+      right: 0,
+      bottom: props.paddingBottom,
+      left: 0,
+    })
+  }, [props.paddingTop, props.paddingBottom, ready])
 
   useImperativeHandle(
     props.handleRef,

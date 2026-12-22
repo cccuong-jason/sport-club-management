@@ -21,6 +21,7 @@ import {
   type MapListItem,
 } from '@/lib/games-map'
 import {
+  INITIAL_ASPECT,
   INITIAL_HALF_DEG,
   STRIP_DAYS,
   initialMapView,
@@ -169,7 +170,8 @@ export default async function OpenGamesPage({
   ])
   const filters = parseFilters(params, sports, now, captainOf(session) !== null)
   const view =
-    parseBoxParam(params.box) ?? boxAround((await initialMapView(session)).centre, INITIAL_HALF_DEG)
+    parseBoxParam(params.box) ??
+    boxAround((await initialMapView(session)).centre, INITIAL_HALF_DEG, INITIAL_ASPECT)
   const box = fetchBox(view, DISCOVERY_LIMITS.matchMaxBoxDeg)
   const data = await loadGamesMap(session, box, filters)
 
