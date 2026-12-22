@@ -1476,8 +1476,9 @@
     "count": "{count, plural, =0 {No games} one {# game} other {# games}}",
     "filters": {
       "who": "Games for",
-      "forMe": "For me",
-      "forTeam": "For my team",
+      "forAll": "All",
+      "forMe": "Per person",
+      "forTeam": "Team",
       "sport": "Sport",
       "any": "All"
     },

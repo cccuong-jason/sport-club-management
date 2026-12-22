@@ -1476,8 +1476,9 @@
     "count": "{count, plural, =0 {Không có kèo} other {# kèo}}",
     "filters": {
       "who": "Xem kèo cho",
-      "forMe": "Cho tôi",
-      "forTeam": "Cho đội",
+      "forAll": "Tất cả",
+      "forMe": "Theo người",
+      "forTeam": "Đội",
       "sport": "Môn",
       "any": "Tất cả"
     },

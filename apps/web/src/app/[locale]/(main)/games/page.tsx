@@ -28,6 +28,7 @@ import {
   loadSportIds,
   parseBoxParam,
   parseFilters,
+  type GamesFor,
 } from '@/lib/server/games-map'
 import { captainOf } from '@/lib/server/games'
 import { requireSession } from '@/lib/server/session'
@@ -80,23 +81,16 @@ function MapLegend({ label, items }: { label: string; items: (LegendItem | false
 function WhoSwitch({
   label,
   current,
-  me,
-  team,
+  links,
 }: {
   label: string
-  current: 'me' | 'team'
-  me: { href: string; label: string }
-  team: { href: string; label: string }
+  current: GamesFor
+  links: readonly (readonly [GamesFor, { href: string; label: string }])[]
 }) {
   return (
     <nav aria-label={label} className="mb-3">
       <ul className="flex gap-1">
-        {(
-          [
-            ['me', me],
-            ['team', team],
-          ] as const
-        ).map(([key, link]) => (
+        {links.map(([key, link]) => (
           <li key={key}>
             <a
               href={link.href}
@@ -153,9 +147,9 @@ export async function generateMetadata() {
 
 /**
  * Find a game (ADR 0055): open games on a map, with the list of match cards beside it (below
- * it in a sheet on phones). Everyone sees the games individual players join (ADR 0053); a
- * viewer who runs a team switches the list to the match posts between teams (`for=team`, owner
- * rule from card v4: only captains see those). The URL holds the view and the filters, so a
+ * it in a sheet on phones). Everyone sees the games individual players join (ADR 0053); only a
+ * viewer who runs a team sees the match posts between teams (owner rule from card v4), both
+ * kinds by default, with "All / Per person / Team" to narrow (`for=me`, `for=team`). The URL holds the view and the filters, so a
  * view can be shared and the list works without JavaScript; the map island only changes the URL.
  */
 export default async function OpenGamesPage({
@@ -183,14 +177,14 @@ export default async function OpenGamesPage({
   const href = (next: {
     sport?: string | null
     day?: string | null
-    for?: 'me' | 'team'
+    for?: GamesFor
     box?: MapBox
   }) => {
     const f = { ...filters, ...next }
     const q = new URLSearchParams({ box: boxParam(next.box ?? view) })
     if (f.sport) q.set('sport', f.sport)
     if (f.day) q.set('day', f.day)
-    if (f.for === 'team') q.set('for', 'team')
+    if (f.for === 'me' || f.for === 'team') q.set('for', f.for)
     return `/${locale}/games?${q}`
   }
   const weekday = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'vi-VN', {
@@ -318,12 +312,15 @@ export default async function OpenGamesPage({
         />
       }
     >
-      {data.captain && (
+      {filters.for && (
         <WhoSwitch
           label={tGames('filters.who')}
           current={filters.for}
-          me={{ href: href({ for: 'me' }), label: tGames('filters.forMe') }}
-          team={{ href: href({ for: 'team' }), label: tGames('filters.forTeam') }}
+          links={[
+            ['all', { href: href({ for: 'all' }), label: tGames('filters.forAll') }],
+            ['me', { href: href({ for: 'me' }), label: tGames('filters.forMe') }],
+            ['team', { href: href({ for: 'team' }), label: tGames('filters.forTeam') }],
+          ]}
         />
       )}
       {[...days].map(([day, items]) => (

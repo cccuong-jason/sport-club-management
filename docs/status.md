@@ -291,8 +291,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - Owner feedback (MAPFIX): ticket titles take two lines in the side list; the phone's peeking
     sheet shows one compact card (nearest or soonest place); the fan chip clears the attribution;
     the list header is one line with a filters sheet (day, notes, legend).
-  - MAPV5 (owner, 23 Dec 2026): team posts on the map only for captains ("For me / For my team"
-    in the list, `for=team`); the map chrome in visual system v5 (sharp, flat, Barlow, status-only
+  - MAPV5 (owner, 23 Dec 2026): team posts on the map only for captains, who get "All / Per
+    person / Team" in the list (All by default; `for=me`, `for=team`); a joined game stays until
+    kick-off even once locked (as #55's feed); the map chrome in visual system v5 (sharp, flat, Barlow, status-only
     colour; neutral basemap); the viewer's own games stay in place ("You're in", #55); #51's
     games list tests run on the map. /games first load 239.7 KB of 240.
   - Open: whether the side list should use a compact row instead of the full match card.

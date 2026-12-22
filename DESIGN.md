@@ -225,8 +225,8 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   `surface` blocks with no outline and no shadow; MapLibre's own controls are squared
   (`styles/games-map.css`). Only the popup, the fan chip and the dialogs cast the dialog shadow.
   The list's header is one caps line ("N games · <day>") with a filters button; a captain also
-  gets the "For me / For my team" `.chip` switch at the top of the list (team posts only for
-  captains). The filters sheet (a native modal `dialog` on the `board` backdrop: a bottom sheet
+  gets the "All / Per person / Team" `.chip` switch at the top of the list (team posts only for
+  captains; All by default). The filters sheet (a native modal `dialog` on the `board` backdrop: a bottom sheet
   on phones, centred from 1024px) holds the day picker, the notes and the legend. On phones the
   list is a bottom sheet (peek 160px: the header and one compact cut card, the place nearest the
   player or else the soonest in view; half; full), and the fan's chip sits above the map

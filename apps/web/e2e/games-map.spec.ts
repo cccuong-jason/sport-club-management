@@ -15,9 +15,11 @@ async function signIn(page: Page, next: string, as = 'e2e_admin') {
   await page.goto(`/api/test-auth?as=${as}&next=${encodeURIComponent(next)}`)
 }
 
-// Match posts between teams show only to a viewer who runs a team, under `for=team` (owner rule,
-// card v4); e2e_admin runs FC Ben Nghe. Without it the map shows the games to join (ADR 0053).
+// Match posts between teams show only to a viewer who runs a team (owner rule, card v4);
+// e2e_admin runs FC Ben Nghe, so sees both kinds by default and narrows with `for=me` (games
+// individual players join, ADR 0053) or `for=team`. Anyone else sees the games to join only.
 const TEAM = '&for=team'
+const ME = '&for=me'
 
 const box = (lat: number, lng: number, half = 0.006) =>
   [lat - half, lng - half, lat + half, lng + half].map((v) => v.toFixed(4)).join(',')
@@ -31,6 +33,8 @@ const GO_VAP = box(10.841, 106.655)
 const AN_PHU = box(10.801, 106.735, 0.003)
 // Places on one block (about 11 m apart): two team matches, one cluster that fans out.
 const RIVERSIDE = box(10.75605, 106.73005, 0.002)
+// A volleyball game e2e_map_holder joined, then the organiser locked (seed, "Games map").
+const PHU_NHUAN = box(10.821, 106.7)
 
 const list = (page: Page) => page.getByRole('region', { name: vi('GamesMap.listLabel') })
 /** Games in the map's view (games with no place are listed apart, after them). */
@@ -115,18 +119,30 @@ test('the list is server-rendered; pins are labelled buttons with a popup', asyn
   await noHorizontalScroll(page)
 })
 
-test('games to join and team posts are two views of the same pins; the popup opens the game', async ({
+test('a captain has three views of the same pins: all, per person, team; the popup opens the game', async ({
   page,
 }) => {
-  await signIn(page, `/vi/games?box=${GO_VAP}`)
+  const who = page.getByRole('navigation', { name: vi('Games.filters.who') })
+  const view = async (name: 'forAll' | 'forMe' | 'forTeam') => {
+    await openList(page)
+    await who.getByRole('link', { name: vi(`Games.filters.${name}`) }).click()
+    await expect(who.getByRole('link', { name: vi(`Games.filters.${name}`) })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  }
+  await signIn(page, `/vi/games?box=${GO_VAP}${ME}`)
   const cards = inView(page)
-  // The viewer's view: the game paid per player only (its ticket card leads to its page).
+  // Per person: the game paid per player only (its ticket card leads to its page).
   await expect(cards).toHaveCount(1)
   await expect(cards.first().getByRole('link', { name: viRe('Match.viewGame') })).toBeAttached()
 
   const place = pin(page, 'Go Vap community pitch')
-  const label = vi('GamesMap.pin.label', { venue: 'Go Vap community pitch', count: 1, when: '@' })
-  await expect(place).toHaveAccessibleName(new RegExp(`^${label.split('@')[0]}`))
+  const label = (count: number) =>
+    new RegExp(
+      `^${vi('GamesMap.pin.label', { venue: 'Go Vap community pitch', count, when: '@' }).split('@')[0]}`,
+    )
+  await expect(place).toHaveAccessibleName(label(1))
   await expect(place).toHaveAccessibleName(viRe('GamesMap.pin.perPlayer', { count: 1 }))
   // The legend is in the filters sheet.
   await filtersButton(page).click()
@@ -144,24 +160,21 @@ test('games to join and team posts are two views of the same pins; the popup ope
   expect(await cardTextContrast(page, '.maplibregl-marker')).toEqual([])
 
   // The team's view of the same place: the match post, no ticket.
-  await openList(page)
-  await page
-    .getByRole('navigation', { name: vi('Games.filters.who') })
-    .getByRole('link', { name: vi('Games.filters.forTeam') })
-    .click()
+  await view('forTeam')
   await expect(page).toHaveURL(/for=team/)
   await expect(page).toHaveURL(/box=/)
   await expect(cards).toHaveCount(1)
   await expect(cards.first().getByRole('link', { name: viRe('Match.viewGame') })).toHaveCount(0)
   await expect(place).not.toHaveAccessibleName(viRe('GamesMap.pin.perPlayer', { count: 1 }))
 
-  await openList(page)
-  await page
-    .getByRole('navigation', { name: vi('Games.filters.who') })
-    .getByRole('link', { name: vi('Games.filters.forMe') })
-    .click()
-  await expect(page).not.toHaveURL(/for=team/)
+  // All: both on one pin, and both cards.
+  await view('forAll')
+  await expect(page).not.toHaveURL(/for=/)
+  await expect(cards).toHaveCount(2)
   await closeList(page)
+  await expect(place).toHaveAccessibleName(label(2))
+  await expect(place).toHaveAccessibleName(viRe('GamesMap.pin.perPlayer', { count: 1 }))
+  // The game is sooner, so the popup shows it and opens its page.
   await place.click()
   await popup.getByRole('link', { name: vi('GamesMap.popup.openGame') }).click()
   await expect(page).toHaveURL(/\/vi\/games\/[0-9a-f-]{36}$/)
@@ -175,24 +188,49 @@ test('team posts are only for captains, whatever the address says', async ({ pag
   await expect(list(page)).not.toContainText('Binh Thanh Hoops')
   await expect(pin(page, 'Thu Duc sports hall')).toHaveCount(0)
 
-  // The captain sees their team's view only when they ask for it.
+  // The captain sees both kinds by default; per person leaves the team posts out.
   await signIn(page, `/vi/games?box=${THU_DUC}`)
   const who = page.getByRole('navigation', { name: vi('Games.filters.who') })
-  await expect(who.getByRole('link', { name: vi('Games.filters.forMe') })).toHaveAttribute(
+  await expect(who.getByRole('link')).toHaveText([
+    vi('Games.filters.forAll'),
+    vi('Games.filters.forMe'),
+    vi('Games.filters.forTeam'),
+  ])
+  await expect(who.getByRole('link', { name: vi('Games.filters.forAll') })).toHaveAttribute(
     'aria-current',
     'page',
   )
-  await expect(pin(page, 'Thu Duc sports hall')).toHaveCount(0)
-  await openList(page)
-  await who.getByRole('link', { name: vi('Games.filters.forTeam') }).click()
-  await expect(page).toHaveURL(/for=team/)
   await expect(inView(page)).toHaveCount(2)
-  await closeList(page)
   await expect(pin(page, 'Thu Duc sports hall')).toBeVisible()
+  await openList(page)
+  await who.getByRole('link', { name: vi('Games.filters.forMe') }).click()
+  await expect(page).toHaveURL(/for=me/)
+  await expect(inView(page)).toHaveCount(0)
+  await expect(pin(page, 'Thu Duc sports hall')).toHaveCount(0)
+})
+
+test('a game the player joined stays on their map until kick-off, even once it is locked', async ({
+  page,
+}) => {
+  await signIn(page, `/vi/games?box=${PHU_NHUAN}`, 'e2e_map_holder')
+  await openList(page)
+  const cards = inView(page)
+  await expect(cards).toHaveCount(1)
+  await expect(cards.first()).toContainText('Phu Nhuan volleyball court')
+  const joined = cards.first().locator('[data-joined="confirmed"]')
+  await expect(joined).toContainText(vi('Match.status.joined'))
+  await expect(joined).toContainText(vi('Match.viewGame'))
+  await closeList(page)
+  await expect(pin(page, 'Phu Nhuan volleyball court')).toBeVisible()
+
+  // Locked, it is no longer open to anyone else.
+  await signIn(page, `/vi/games?box=${PHU_NHUAN}`, 'e2e_player')
+  await expect(pin(page, 'Phu Nhuan volleyball court')).toHaveCount(0)
+  await expect(list(page)).not.toContainText('Phu Nhuan volleyball court')
 })
 
 test('a place with games paid per player only carries the ticket mark', async ({ page }) => {
-  await signIn(page, `/vi/games?box=${AN_PHU}`)
+  await signIn(page, `/vi/games?box=${AN_PHU}${ME}`)
   const perPlayer = viRe('GamesMap.pin.perPlayer', { count: 1 })
   await expect(pin(page, 'An Phu pickleball courts')).toHaveAccessibleName(perPlayer)
   // Its neighbour 300 m away has a team match only: in the team's view, without the mark.
@@ -342,7 +380,7 @@ test('sport chips and days filter the map and the list and keep the view', async
 test('the list header is one line; the filters sheet holds the day, the notes and the legend', async ({
   page,
 }) => {
-  await signIn(page, `/vi/games?box=${GO_VAP}`)
+  await signIn(page, `/vi/games?box=${GO_VAP}${ME}`)
   const header = list(page).getByRole('heading', { level: 2 }).first()
   await expect(header).toHaveText(
     vi('GamesMap.header.count', { count: 1, day: vi('GamesMap.days.all') }),
@@ -373,7 +411,7 @@ test('the list header is one line; the filters sheet holds the day, the notes an
 
 test('a ticket title takes two lines in the side list, never clipped', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop-1440', 'the side column is the desktop layout')
-  await signIn(page, `/vi/games?box=${GO_VAP}`)
+  await signIn(page, `/vi/games?box=${GO_VAP}${ME}`)
   const cards = inView(page)
   await expect(cards).toHaveCount(1)
   const title = cards.first().locator('.mc-title')

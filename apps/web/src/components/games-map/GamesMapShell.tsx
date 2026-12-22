@@ -58,8 +58,12 @@ const MapStatus = lazy(() => import('./MapStatus'))
 const MapSearch = lazy(() => import('./MapSearch').then((m) => ({ default: m.MapSearch })))
 const SEARCH_FRAME = <div aria-hidden className="h-[3.25rem] min-w-0 flex-1 bg-surface" />
 
-/** `for`: whose games, the viewer's or (captains only) their team's (lib/server/games-map). */
-type Filters = { sport: string | null; day: string | null; for: 'me' | 'team' }
+/**
+ * `for`: a captain's view, both kinds, per person or their team's (lib/server/games-map);
+ * null for anyone else (games per person, no switch).
+ */
+type GamesFor = 'all' | 'me' | 'team'
+type Filters = { sport: string | null; day: string | null; for: GamesFor | null }
 
 const boxParam = (b: MapBox) =>
   [b.minLat, b.minLng, b.maxLat, b.maxLng].map((v) => v.toFixed(4)).join(',')
@@ -172,7 +176,7 @@ export function GamesMapShell({
       q.set('box', boxParam(next.box ?? viewRef.current ?? viewBox))
       if (f.sport) q.set('sport', f.sport)
       if (f.day) q.set('day', f.day)
-      if (f.for === 'team') q.set('for', 'team')
+      if (f.for === 'me' || f.for === 'team') q.set('for', f.for)
       setSelected(null)
       startTransition(() => router.replace(`${pathname}?${q.toString()}`, { scroll: false }))
     },
@@ -194,8 +198,10 @@ export function GamesMapShell({
     e.preventDefault()
     // A link changes one filter (its data-nav); the other may have changed since it rendered.
     const params = new URL(a.href).searchParams
-    if (a.dataset.nav === 'for') go({ for: params.get('for') === 'team' ? 'team' : 'me' })
-    else {
+    if (a.dataset.nav === 'for') {
+      const view = params.get('for')
+      go({ for: view === 'me' || view === 'team' ? view : 'all' })
+    } else {
       const field = a.dataset.nav === 'day' ? 'day' : 'sport'
       go({ [field]: params.get(field) })
     }

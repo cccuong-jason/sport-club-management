@@ -107,20 +107,26 @@ how it was built, the choices the plan left open, and where the build differs fr
 - **"Create game"** opens `/games/new` (a game individual players join); it linked to Teams
   before there was a web create flow.
 
-### Team posts for captains only (owner rule from card v4, 23 Dec 2026)
+### Team posts for captains only (owner rules, card v4 and 23 Dec 2026)
 
 - Match posts between teams show only to a viewer who runs a team (`captainOf`: the active club
   when they are its admin, else the first club they run). Everyone sees the games individual
-  players join; a captain switches the pins and the list to their team's match posts with the
-  "For me / For my team" chips at the top of the list (`for=team` in the URL, read with the
-  captain's `ClubContext`, and the cards offer to take a match for that team). Anyone else gets
-  the games to join whatever the URL says, and no switch. So the map shows one kind at a time;
-  the place keys still merge both if a future view shows them together.
+  players join.
+- A captain gets three views, as `.chip`s at the top of the list: **All** (the default: both
+  kinds, one pin per place), **Per person** (`for=me`: games individual players join) and
+  **Team** (`for=team`: match posts their team could take). Team posts are read with the
+  captain's `ClubContext`, and their cards offer to take the match for that team. Anyone else
+  gets the games to join whatever the URL says, and no switch.
 - `/games` stays the map; this replaces #51's list page and its tabs. Home's links to `/games`
   and `/games?for=team` keep working.
 - The viewer's own games stay on the map and in the list, in their place (owner decision on
   #55, 23 Dec 2026): a game they hold a place in shows "You're in" and the way to its page; a
   game they organise shows no join action.
+- A game the viewer holds a place in (in, offered, waiting, asked) stays until kick-off even
+  once the organiser locks it, the same rule as #55's Games feed (owner, 23 Dec 2026). The open
+  search no longer lists it, so the page adds it from the viewer's own games: to the list and a
+  pin when it is in the box, to "not on the map" when it has no position, within the filters
+  and the 14 days. Nobody else sees a locked game.
 
 ### Layout and state
 

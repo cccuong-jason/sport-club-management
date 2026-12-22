@@ -1459,6 +1459,20 @@ await game(organiserId, 80, {
   capacity: 4,
   pricePerPerson: 70_000,
 })
+// A game a player joined that the organiser then locked: it stays on that player's map until
+// kick-off (owner, 23 Dec 2026), and on nobody else's.
+const holderId = await pickupPerson('map_holder', 'Tran Holder')
+const heldLocked = await game(organiserId, 44, {
+  sport: 'volleyball',
+  format: 'open_session',
+  venueName: 'Phu Nhuan volleyball court',
+  venueAddress: 'Phu Nhuan, HCMC',
+  venueLocation: near(HCMC, 0.045, 0.0),
+  capacity: 6,
+  pricePerPerson: 40_000,
+})
+await join(holderId, heldLocked.id)
+await lockGameLineup(db, { userId: organiserId }, heldLocked.id)
 
 // The venue search read model (Venues page).
 await refreshVenueSearch(db, venueActor, { all: true })
