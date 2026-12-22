@@ -13,6 +13,7 @@ import { mountOpsPortalRoutes, type OpsPortalDeps } from './ops-portal'
 import { mountPlayerCardRoutes } from './player-card'
 import { HttpProblem, toProblem } from './problem'
 import { mountResultDisputeRoutes, type ResultDisputeDeps } from './result-disputes'
+import { mountScheduleRoutes } from './schedule'
 import { mountSeoPageRoutes, type SeoPageDeps } from './seo-pages'
 import { mountSettlementRoutes } from './settlement'
 import { mountCrawlCoverageRoutes } from './crawl-coverage'
@@ -85,6 +86,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     config,
   })
   mountMeRoutes(app, { ...resolved, phone: deps.phone, config })
+  mountScheduleRoutes(app, resolved)
   mountPlayerCardRoutes(app, { ...resolved, internalAuth: deps.internalAuth, config })
   mountDiscoveryRoutes(app, { ...resolved, limiters: deps.limiters })
   mountGameRoutes(app, { ...resolved, limiters: deps.limiters })

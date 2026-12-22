@@ -4,22 +4,34 @@
  */
 import { rm } from 'node:fs/promises'
 import {
+  acceptMatchPost,
   addMemberByEmail,
   assignPenalty,
+  cancelGame,
+  cancelMatch,
+  confirmMatchResult,
   grantStaff,
   pgContentStore,
   reportServiceEnv,
   createClub,
   createEvent,
+  createGame,
+  createMatchPost,
   createMonthlyFund,
   createSeason,
+  getMySchedule,
   ingestCandidate,
+  joinGame,
   markAllAttendance,
+  openMatchPost,
   priorOf,
   DEFAULT_VENUE_TRUTH_CONFIG,
   recomputeVenueTruth,
   recordPriorProposals,
   recordVenueObservations,
+  reportMatchResult,
+  runGameSweep,
+  searchOpenFeed,
   withVenueWriter,
   resolveClubContext,
   upsertUserFromIdentity,
@@ -31,6 +43,7 @@ import {
   syncCrawlSources,
   type CrawlSourceDefinition,
 } from '@scm/core/crawler'
+import { OpenFeedQuery, type GameInput, type MatchPostInput } from '@scm/contract'
 import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
 
@@ -260,6 +273,122 @@ await withVenueWriter(db, venueActor, (tx) =>
     { periodStart: '2026-12-07', methodVersion: 'loo-v1', now: seen },
   ),
 )
+
+// Host reliability and the viewer's schedule (ADR 0057). Everything goes through the real flows:
+// history is played in the past, so the counts are earned and not written.
+const HOUR = 3_600_000
+const nowMs = Date.now()
+const hoursFrom = (h: number) => new Date(nowMs + h * HOUR)
+/** An evening start in Vietnam (19:00), `days` local days from today. */
+const evening = (days: number) => {
+  const local = new Date(nowMs + 7 * HOUR + days * 24 * HOUR)
+  return new Date(
+    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 12, 0, 0),
+  )
+}
+const person = async (key: string, name: string) =>
+  (await upsertUserFromIdentity(db, { clerkId: `e2e_${key}`, email: `${key}@e2e.test`, name })).id
+const rivalClub = async (key: string, name: string) => {
+  const userId = await person(key, `${name} Captain`)
+  const c = await createClub(db, { userId }, { name, sport: 'football' })
+  return { clubId: c.clubId, userId, role: 'admin' as const }
+}
+type Captain = Awaited<ReturnType<typeof rivalClub>>
+
+const matchAt = (start: Date, over: Partial<MatchPostInput> = {}): MatchPostInput => ({
+  venueName: 'Hoa Lu Pitch',
+  venueAddress: '2 Dinh Tien Hoang, Q.1, TP.HCM',
+  venueLocation: { lat: 10.7876, lng: 106.7032 },
+  startsAt: start.toISOString(),
+  endsAt: new Date(start.getTime() + 2 * HOUR).toISOString(),
+  pitchType: 'seven_a_side',
+  levelMin: 1,
+  levelMax: 5,
+  feeSplit: 'split_even',
+  depositAmount: 0,
+  visibility: 'public',
+  ...over,
+})
+async function hostMatch(host: Captain, input: MatchPostInput, when: Date, guest?: Captain) {
+  const post = await createMatchPost(db, host, input, when)
+  await openMatchPost(db, host, post.id, when)
+  if (guest) await acceptMatchPost(db, guest, post.shareToken, when)
+  return post.id
+}
+async function playedMatch(host: Captain, guest: Captain, daysAgo: number) {
+  const start = hoursFrom(-24 * daysAgo)
+  const id = await hostMatch(host, matchAt(start), new Date(start.getTime() - 72 * HOUR), guest)
+  const after = new Date(start.getTime() + 3 * HOUR)
+  const result = { outcome: 'played' as const, hostScore: 2, guestScore: 1 }
+  await reportMatchResult(db, host, id, result, after)
+  await confirmMatchResult(db, guest, id, after)
+}
+
+const tanDinh = await rivalClub('tan_dinh', 'Tan Dinh United') // never cancelled
+const baDinh = await rivalClub('ba_dinh', 'Ba Dinh Veterans') // 4 of 5 kept: 80%
+const newClub = await rivalClub('phu_my', 'Phu My Newcomers') // new
+for (const d of [40, 33, 26]) await playedMatch(tanDinh, baDinh, d)
+for (const d of [41, 34, 27, 20]) await playedMatch(baDinh, tanDinh, d)
+{
+  const start = hoursFrom(-24 * 13)
+  const id = await hostMatch(baDinh, matchAt(start), new Date(start.getTime() - 72 * HOUR), tanDinh)
+  await cancelMatch(db, baDinh, id, new Date(start.getTime() - 5 * HOUR))
+}
+for (const host of [tanDinh, baDinh, newClub]) {
+  await hostMatch(host, matchAt(evening(6)), hoursFrom(0))
+}
+
+const gameAt = (start: Date, over: Partial<GameInput> = {}): GameInput => ({
+  sport: 'badminton',
+  format: 'open_session',
+  venueName: 'Phu Nhuan Hall',
+  venueAddress: '3 Hoang Minh Giam, Quan Phu Nhuan, TP.HCM',
+  venueLocation: { lat: 10.8011, lng: 106.6787 },
+  startsAt: start.toISOString(),
+  endsAt: new Date(start.getTime() + 2 * HOUR).toISOString(),
+  capacity: 6,
+  organiserPlays: true,
+  ...over,
+})
+const lan = { userId: await person('lan', 'Lan Organiser') } // never cancelled
+const minh = { userId: await person('minh', 'Minh Organiser') } // 3 of 4 kept: 75%
+const newHost = { userId: await person('hoa', 'Hoa Newcomer') } // new
+const regular = { userId: ids[2]! }
+async function pastGame(host: { userId: string }, daysAgo: number, cancelled = false) {
+  const start = hoursFrom(-24 * daysAgo)
+  const opened = new Date(start.getTime() - 72 * HOUR)
+  const game = await createGame(db, host, gameAt(start), opened)
+  await joinGame(db, regular, game.id, {}, opened)
+  if (cancelled) await cancelGame(db, host, game.id, {}, new Date(start.getTime() - 3 * HOUR))
+}
+for (const d of [23, 16, 9]) {
+  await pastGame(lan, d)
+  await pastGame(minh, d)
+}
+await pastGame(minh, 5, true)
+await runGameSweep(db, { now: hoursFrom(0) })
+await createGame(db, newHost, gameAt(evening(4)), hoursFrom(0))
+
+// The club admin's next seven days: a game they joined, a confirmed match, a cancelled one.
+const joinedGame = await createGame(db, lan, gameAt(evening(2)), hoursFrom(0))
+await joinGame(db, { userId: admin.id }, joinedGame.id, {}, hoursFrom(0))
+const unlisted = { visibility: 'unlisted' as const }
+await hostMatch(ctx, matchAt(evening(4), unlisted), hoursFrom(0), tanDinh)
+const offId = await hostMatch(ctx, matchAt(evening(5), unlisted), hoursFrom(0), baDinh)
+await cancelMatch(db, baDinh, offId, hoursFrom(0))
+await createGame(db, minh, gameAt(evening(3), { sport: 'football' }), hoursFrom(0))
+
+const schedule = await getMySchedule(db, { userId: admin.id }, {}, hoursFrom(0))
+const statuses = schedule.items.map((i) => i.status).join()
+if (statuses !== 'joined,confirmed,cancelled') throw new Error(`seed: schedule is ${statuses}`)
+const feed = await searchOpenFeed(db, null, OpenFeedQuery.parse({}), { now: hoursFrom(0) })
+const kinds = (kind: 'match' | 'game') =>
+  feed.items
+    .flatMap((i) => (i.kind !== kind ? [] : [i.kind === 'match' ? i.match.post : i.game.game]))
+    .map((x) => x.hostReliability.kind)
+for (const kind of ['match', 'game'] as const) {
+  if (new Set(kinds(kind)).size !== 3) throw new Error(`seed: ${kind} hosts are ${kinds(kind)}`)
+}
 
 const check = await resolveClubContext(db, { userId: ids[0]! })
 if (check.ctx?.clubId !== clubId) throw new Error('seed: member has no active club')

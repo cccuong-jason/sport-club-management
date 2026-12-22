@@ -4,6 +4,7 @@ import type {
   GameAmenity,
   GameFormat,
   GenderMix,
+  HostReliability,
   PostState,
   CancelMatchInput,
   CheckinInput,
@@ -37,7 +38,9 @@ import {
   sports,
 } from '../../db/schema-matches'
 import type { ClubContext } from '../../domain/context'
+import { clubHostReliability } from '../../host-reliability/repository'
 import { assertId, notFound, requireAdmin } from '../../repositories/guards'
+import { placeDistricts } from '../../venue-truth/repository/districts'
 import {
   noopVenueObservationSink,
   validateCheckin,
@@ -111,10 +114,12 @@ export type MatchPostPublicView = {
   status: MatchStatus
   hostClubId: string
   hostClubName: string
+  hostReliability: HostReliability
   venue: {
     venueId: string | null
     name: string
     address: string | null
+    district: string | null
     location: { lat: number; lng: number } | null
   }
   startsAt: Date
@@ -199,17 +204,37 @@ export function postFeeShares(
   return feeShares(r.feeSplit, r.pitchFee, custom)
 }
 
-function toPublic(r: PostRow): MatchPostPublicView {
+/** What a post shows beyond its own row (ADR 0057). */
+type PostExtras = { hostReliability: HostReliability; district: string | null }
+
+async function postExtras(tx: Tx, rows: readonly PostRow[]): Promise<PostExtras[]> {
+  const hosts = await clubHostReliability(
+    tx,
+    rows.map((r) => r.clubId),
+  )
+  const districts = await placeDistricts(
+    tx,
+    rows.map((r) => ({ venueId: r.venueId, address: r.venueAddress })),
+  )
+  return rows.map((r, i) => ({
+    hostReliability: hosts.get(r.clubId)!,
+    district: districts[i] ?? null,
+  }))
+}
+
+function toPublic(r: PostRow, x: PostExtras): MatchPostPublicView {
   return {
     id: r.id,
     shareToken: r.shareToken,
     status: r.status,
     hostClubId: r.clubId,
     hostClubName: r.hostClubName,
+    hostReliability: x.hostReliability,
     venue: {
       venueId: r.venueId,
       name: r.venueName,
       address: r.venueAddress,
+      district: x.district,
       location:
         r.venueLat !== null && r.venueLng !== null ? { lat: r.venueLat, lng: r.venueLng } : null,
     },
@@ -255,6 +280,7 @@ async function buildView(
   ctx: ClubContext,
   r: PostRow,
   now: Date = new Date(),
+  extras?: PostExtras,
 ): Promise<MatchViewDto> {
   const side = sideOf(r, ctx.clubId)!
   // Sequential on purpose: one transaction is one connection.
@@ -271,8 +297,9 @@ async function buildView(
     .where(and(eq(checkins.clubId, ctx.clubId), eq(checkins.matchId, r.id)))
   const admin = ctx.role === 'admin'
   const settlement = await settlementOfMatch(tx, ctx, r.id, now)
+  const x = extras ?? (await postExtras(tx, [r]))[0]!
   return {
-    ...toPublic(r),
+    ...toPublic(r, x),
     viewerSide: side,
     guestClubId: r.guestClubId,
     guestClubName: parts.find((p) => p.side === 'guest')?.clubName ?? null,
@@ -679,7 +706,9 @@ export async function listClubMatches(
     for (const r of rows) current.push(await applyTimeouts(tx, r, now))
     const wanted = current.filter((r) => ACTIVE.includes(r.status) === (scope === 'active'))
     const views: MatchViewDto[] = []
-    for (const r of wanted.slice(0, 100)) views.push(await buildView(tx, ctx, r, now))
+    const shown = wanted.slice(0, 100)
+    const extras = await postExtras(tx, shown)
+    for (const [i, r] of shown.entries()) views.push(await buildView(tx, ctx, r, now, extras[i]))
     return views
   })
 }
@@ -717,7 +746,9 @@ export async function listOpenMatchPosts(
       )
       .orderBy(asc(matchPosts.startsAt))
       .limit(100)
-    return rows.map(toPublic).filter((p) => p.acceptBy > now)
+    const open = rows.filter((r) => acceptBy(facts(r)) > now)
+    const extras = await postExtras(tx, open)
+    return open.map((r, i) => toPublic(r, extras[i]!))
   })
 }
 
@@ -736,7 +767,7 @@ export async function getMatchPostByShareToken(
   return withShareToken(db, shareToken, async (tx) => {
     const [row] = await tx.select().from(matchPosts).where(eq(matchPosts.shareToken, shareToken))
     if (!row) throw notFound('Match')
-    const view = toPublic(row)
+    const view = toPublic(row, (await postExtras(tx, [row]))[0]!)
     return view.acceptBy <= now ? { ...view, status: 'expired' } : view
   })
 }

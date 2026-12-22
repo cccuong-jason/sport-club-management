@@ -19,6 +19,7 @@ import { venueResolutionRoutes } from './venue-resolution-routes'
 import { playerCardRoutes } from './player-card-routes'
 import { phoneVerificationRoutes } from './phone-verification'
 import { meRoutes } from './me'
+import { scheduleRoutes } from './schedule-routes'
 import { seoPageRoutes } from './seo-pages-routes'
 import { opsPortalRoutes } from './ops-portal-routes'
 
@@ -82,6 +83,7 @@ export const routes = {
   ...venueClosureRoutes,
   ...playerCardRoutes,
   ...meRoutes,
+  ...scheduleRoutes,
   ...phoneVerificationRoutes,
   ...seoPageRoutes,
   ...opsPortalRoutes,

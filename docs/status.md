@@ -205,6 +205,14 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Host reliability, schedule and district reads for card v5 and Home v5**
+  (`cccuong-jason/reliability-schedule`, ADR 0057, migration 0058). Core, contract and API only;
+  the UI wires them on PR #51.
+  - `hostReliability` (`new`, `never_cancelled`, `rate`) on every match-post and game read,
+    counted from history as the read-only role `scm_host_stats`; separate from fair play.
+  - `GET /v1/me/schedule`: the caller's club matches and games, 7 days by default.
+  - `district` on match, game, pin, schedule and venue list reads; null when unknown.
+
 - **Games individual players join, step 1** (`cccuong-jason/games-individual`, ADR 0053 accepted
   21 Dec 2026, migrations 0056-0057). Core, contract, API and worker only; the web flows stack on
   PR #51.

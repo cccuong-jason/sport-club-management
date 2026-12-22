@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { Id, MoneyVnd, PositiveMoneyVnd } from './common'
+import { District, Id, MoneyVnd, PositiveMoneyVnd } from './common'
+import { HostReliability } from './host-reliability'
 import { BankAccount, MatchSide } from './match-parties'
 import { CancelReason, SettlementObligationView, SettlementWaiverView } from './settlement'
 
@@ -292,8 +293,10 @@ export const MatchVenue = z.object({
   venueId: Id.nullable(),
   name: z.string(),
   address: z.string().nullable(),
+  district: District.nullable(),
   location: GeoPoint.nullable(),
 })
+export type MatchVenue = z.infer<typeof MatchVenue>
 
 /** Pitch fee per side (integer VND). */
 export const FeeShares = z.object({ host: MoneyVnd, guest: MoneyVnd })
@@ -305,6 +308,8 @@ export const MatchPostPublic = z.object({
   status: MatchStatus,
   hostClubId: Id,
   hostClubName: z.string(),
+  /** Whether the host club keeps the matches it posts (ADR 0057). */
+  hostReliability: HostReliability,
   venue: MatchVenue,
   startsAt: TimestampOut,
   endsAt: TimestampOut,

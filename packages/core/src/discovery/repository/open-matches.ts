@@ -3,6 +3,7 @@ import {
   type GameAmenity,
   type GameFormat,
   type GenderMix,
+  type HostReliability,
   type LevelRange,
   type MatchPitchType,
   type OpenMatchItem,
@@ -16,6 +17,8 @@ import { REPUTATION, reliabilityRates } from '../../matches/domain/reputation'
 import { MATCH_RULES } from '../../matches/domain/rules'
 import { postState } from '../../matches/domain/post-state'
 import { acceptBy, feeShares } from '../../matches/domain/state-machine'
+import { clubHostReliability } from '../../host-reliability/repository'
+import { placeDistricts } from '../../venue-truth/repository/districts'
 import { rowsOf } from '../../venue-truth/repository/tx'
 import { DEFAULT_DISCOVERY_CONFIG, type DiscoveryConfig } from '../domain/config'
 import { decodeCursor, encodeCursor, fingerprint } from '../domain/cursor'
@@ -262,7 +265,17 @@ export async function searchOpenMatches(
         limit ${plan.limit + 1}`),
     )
     const page = rows.slice(0, plan.limit)
-    const items: OpenMatchItem[] = page.map((r) => toItem(r, me, now, config))
+    const hosts = await clubHostReliability(
+      tx,
+      page.map((r) => r.club_id),
+    )
+    const districts = await placeDistricts(
+      tx,
+      page.map((r) => ({ venueId: r.venue_id, address: r.venue_address })),
+    )
+    const items: OpenMatchItem[] = page.map((r, i) =>
+      toItem(r, me, now, config, hosts.get(r.club_id)!, districts[i] ?? null),
+    )
     const last = page[page.length - 1]
     const nextCursor =
       rows.length > plan.limit && last
@@ -295,6 +308,8 @@ function toItem(
   me: (LevelRange & { interval: Interval }) | null,
   now: Date,
   config: DiscoveryConfig,
+  hostReliability: HostReliability,
+  district: string | null,
 ): OpenMatchItem {
   const startsAt = toDate(r.starts_at)!
   const hostLevel = levelRange(storedLevelOf(r), now, config.levelIntervalK)
@@ -310,7 +325,14 @@ function toItem(
       status: r.status,
       hostClubId: r.club_id,
       hostClubName: r.host_club_name,
-      venue: { venueId: r.venue_id, name: r.venue_name, address: r.venue_address, location },
+      hostReliability,
+      venue: {
+        venueId: r.venue_id,
+        name: r.venue_name,
+        address: r.venue_address,
+        district,
+        location,
+      },
       startsAt: startsAt.toISOString(),
       endsAt: toDate(r.ends_at)!.toISOString(),
       sport: r.sport,

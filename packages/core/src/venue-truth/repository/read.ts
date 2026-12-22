@@ -14,6 +14,7 @@ import type { Database } from '../../db/client'
 import { venueFacts, venueSources, venues } from '../../db/venue-schema'
 import { DomainError } from '../../domain/context'
 import { notFound } from '../../repositories/guards'
+import { venueDistricts } from './districts'
 import { factsOf } from './truth'
 import { iso, rowsOf, withVenueReader } from './tx'
 
@@ -117,6 +118,10 @@ export async function listVenues(db: Database, q: VenueListQuery): Promise<Venue
       page.map((r) => r.id),
       ['pitch_types', 'price'],
     )
+    const districts = await venueDistricts(
+      tx,
+      page.map((r) => r.id),
+    )
     const items: VenueSummary[] = page.map((r) => {
       const mine = facts.filter((f) => f.venueId === r.id)
       const pitchTypes = new Set<string>()
@@ -139,6 +144,7 @@ export async function listVenues(db: Database, q: VenueListQuery): Promise<Venue
         status: r.status,
         location:
           r.lat === null || r.lng === null ? null : { lat: Number(r.lat), lng: Number(r.lng) },
+        district: districts.get(r.id) ?? null,
         distanceM: r.dist === null ? null : Math.round(Number(r.dist)),
         pitchTypes: [...pitchTypes].sort() as VenueSummary['pitchTypes'],
         priceFrom,

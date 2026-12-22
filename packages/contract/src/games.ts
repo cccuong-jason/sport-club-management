@@ -1,6 +1,7 @@
 import { z } from 'zod'
-import { Id, MoneyVnd } from './common'
+import { District, Id, MoneyVnd } from './common'
 import { DISCOVERY_LIMITS, LevelRange, OpenMatchItem } from './discovery'
+import { HostReliability } from './host-reliability'
 import { BankAccount } from './match-parties'
 import {
   GAME_AMENITIES,
@@ -298,6 +299,8 @@ export const GamePublic = z.object({
   status: GameStatus,
   slotState: GameSlotState,
   organiserName: z.string(),
+  /** Whether the organiser keeps the games they open (ADR 0057). */
+  hostReliability: HostReliability,
   /** The club the game is posted for, if any. */
   club: z.object({ id: Id, name: z.string() }).nullable(),
   sport: SportId,
@@ -514,6 +517,7 @@ export const GamePlacePin = z.object({
   venueId: Id.nullable(),
   venueStatus: VenueStatus.nullable(),
   venueName: z.string(),
+  district: District.nullable(),
   /** Average position of the games there (one venue: its pin). */
   location: LatLng,
   /** Open games at this place in the window. */

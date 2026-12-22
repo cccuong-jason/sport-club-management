@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { District } from './common'
 import {
   GeneratedNameLabel,
   observationField,
@@ -116,6 +117,7 @@ export const VenueSummary = z.object({
   ...nameFields,
   status: VenueStatus,
   location: LatLng.nullable(),
+  district: District.nullable(),
   /** Present when searching near a point. */
   distanceM: z.number().int().nonnegative().nullable(),
   pitchTypes: z.array(pitchType),
