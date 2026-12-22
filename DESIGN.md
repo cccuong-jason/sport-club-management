@@ -209,7 +209,7 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   Floodlight night). Pins, clusters and the popup are Floodlight night objects in both themes,
   like the cards. A pin is a button on `night-raised`: the sport's Material glyph on a tile in its
   `sport-<id>` colour, the count in `font-led`, a soft lamp glow. A `signal` ring when a game fits
-  the viewer, a `beam` ring when chosen, and a `sticker-sun` ring that pulses while the next game
+  the viewer, a `beam` ring when chosen, and a `glow-warn` ring (the closing-soon tone) that pulses while the next game
   closes within 2 hours (a still ring under reduced motion). A place with games paid per player
   (ADR 0053) adds a small ticket glyph (`confirmation_number`, `night-muted`) after the count; a
   legend at the top of the list names the marks on the map. Clusters are night pills: up to three

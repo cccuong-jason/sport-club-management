@@ -7,7 +7,6 @@ import { Link } from '@/i18n/routing'
 import { pinSport, type MapPin } from '@/lib/games-map'
 import { Led, Shield, Slot, TrustMark, trustKeyOf } from '@/components/match/parts'
 import { relativeDay } from '@/lib/kickoff'
-import { formatVnd, formatVndCompact } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { sportBg } from './sport-style'
 import { kickoffTime, weekdayDate } from './time'
@@ -57,7 +56,7 @@ export function VenuePin({ pin, label, active, closing, onSelect, onHover }: Pin
       {closing && (
         <span
           aria-hidden
-          className="scm-pin-pulse pointer-events-none absolute -top-2.5 left-1/2 -ml-6 size-12 rounded-full ring-2 ring-sticker-sun"
+          className="scm-pin-pulse pointer-events-none absolute -top-2.5 left-1/2 -ml-6 size-12 rounded-full ring-2 ring-glow-warn"
         />
       )}
       <span
@@ -128,20 +127,11 @@ export function PinPopup({
 }) {
   const t = useTranslations('GamesMap')
   const tMatch = useTranslations('Match')
-  const tMoney = useTranslations('Money')
   const locale = useLocale()
   const next = pin.next
   const rel = relativeDay(next.startsAt, now)
   const caption = rel ? tMatch(`ledDay.${rel}`) : weekdayDate(next.startsAt, locale)
   const trust = trustKeyOf(pin.venueStatus)
-  const units = {
-    thousands: (amount: string) => tMoney('thousands', { amount }),
-    millions: (amount: string) => tMoney('millions', { amount }),
-  }
-  const person = next.kind === 'game'
-  // A zero team share (the host pays the pitch) reads as no fee; a free game says free.
-  const amount = person ? next.pricePerPerson : next.fee || null
-  const noPrice = person ? tMatch('price.free') : tMatch('price.none')
   return (
     <div
       role="dialog"
@@ -217,21 +207,6 @@ export function PinPopup({
               </span>
             </>
           )}
-        </span>
-        <span className="flex shrink-0 flex-col items-end">
-          {amount ? (
-            <span className="font-heading text-lg leading-none text-night-text">
-              <span aria-hidden>{formatVndCompact(amount, units)}</span>
-              <span className="sr-only">{formatVnd(amount)}</span>
-            </span>
-          ) : (
-            <span className="fl-caps text-[0.6875rem] leading-tight text-night-text">
-              {noPrice}
-            </span>
-          )}
-          <span className="fl-caps mt-1 text-[0.625rem] leading-tight">
-            {person ? tMatch('price.person') : tMatch('price.team')}
-          </span>
         </span>
       </div>
       <div className="flex items-center justify-between gap-2 bg-night-raised/70 px-3 py-1.5 text-xs">

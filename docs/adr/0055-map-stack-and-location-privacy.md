@@ -47,7 +47,7 @@ how it was built, the choices the plan left open, and where the build differs fr
   in both themes, like the match cards. The map follows the calm rules of the player pages
   (owner, 22 Dec 2026; DESIGN.md 5.1): no outlines on its controls, markers or popup (only the
   day picker, a form field, keeps one); controls are filled surfaces, and the popup is a small
-  night card built from the match card's parts, with compact money.
+  night card built from the match card's parts. Like the cards (card v3), it shows no money.
 - The pin shows the sport colour and icon of the most frequent sport (on a tie, the next game's)
   and the count (LED digits);
   a **lime ring** when a game fits the viewer's level. As on the card list (ADR 0051), a club whose level
@@ -65,7 +65,7 @@ how it was built, the choices the plan left open, and where the build differs fr
   to the max zoom.
 - **A cluster is a night pill**: up to three stacked sport discs (the cluster's top sports by
   games, each ringed in the night surface), then the total in LED digits. A `signal` ring when a
-  place in it fits the viewer, the `sticker-sun` pulse when one closes soon. Its label is
+  place in it fits the viewer, the `glow-warn` pulse (the closing-soon tone) when one closes soon. Its label is
   "N games at M places".
 - **Clicking a cluster** zooms to the first zoom that tells its places apart, when that is below
   the max zoom. Otherwise (one block) it **fans out**: the pill becomes a close button and the
@@ -80,7 +80,7 @@ how it was built, the choices the plan left open, and where the build differs fr
   move between them. MapLibre's keyboard handler sees key events on the map container before
   React, so the fan listens natively and stops the keys it uses. With reduced motion the fan
   opens at once: no spring, no stagger.
-- The **popup** is a compact scoreboard of the place's next game (host, kick-off, fee per team)
+- The **popup** is a compact scoreboard of the place's next game (host, kick-off; no money, like the cards)
   and "N games here", with a button that moves focus to the place's first card. The map pans so
   the popup clears the search field, chips and sheet.
 
@@ -102,7 +102,7 @@ how it was built, the choices the plan left open, and where the build differs fr
   top of the list (server-rendered) names only the marks on the map now. Games have no club level
   to compare, so they never light the fit ring.
 - **Popup for a game:** the ticket mark instead of the host's crest, the LED kick-off, the
-  places left in the slot, the format and the price per player, and a link to the game's page.
+  places left in the slot, and the format (no price, like the cards), and a link to the game's page.
 - **Closing soon for a game** is its kick-off: players can join until it starts.
 - **"Create game"** opens `/games/new` (a game individual players join); it linked to Teams
   before there was a web create flow.

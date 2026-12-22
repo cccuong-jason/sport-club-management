@@ -212,7 +212,7 @@ export default async function OpenGamesPage({
           data.pins.some((p) => closingSoon(p.next, now)) && {
             key: 'closing',
             label: t('legend.closing'),
-            mark: <span className="size-4 rounded-full ring-2 ring-inset ring-sticker-sun" />,
+            mark: <span className="size-4 rounded-full ring-2 ring-inset ring-glow-warn" />,
           },
         ]}
       />

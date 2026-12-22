@@ -187,7 +187,7 @@ export function ClusterMarker(p: Props) {
       {p.closing && !p.open && (
         <span
           aria-hidden
-          className="scm-pin-pulse pointer-events-none absolute -inset-1.5 rounded-full ring-2 ring-sticker-sun"
+          className="scm-pin-pulse pointer-events-none absolute -inset-1.5 rounded-full ring-2 ring-glow-warn"
         />
       )}
       <button
