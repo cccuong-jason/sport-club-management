@@ -4,8 +4,10 @@ import { ChevronUp } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { CSSProperties } from 'react'
 import { Icon, SportIcon } from '@/components/icons/Icon'
+import { Surface } from '@/components/match/Surface'
 import { pinSport, type LatLng, type MapPin } from '@/lib/games-map'
 import { sportBar } from '@/lib/sport'
+import { cn } from '@/lib/utils'
 import { kickoffTime, weekdayDate, whenKey } from './time'
 
 /*
@@ -70,12 +72,9 @@ export default function PeekCard({
   const detail =
     next.kind === 'match'
       ? next.hostName
-      : [
-          tMatch.has(`formats.${next.format}` as Parameters<typeof tMatch>[0])
-            ? tMatch(`formats.${next.format}` as Parameters<typeof tMatch>[0])
-            : next.format,
-          t('popup.placesLeft', { count: next.placesLeft }),
-        ].join(' · ')
+      : tMatch.has(`formats.${next.format}` as Parameters<typeof tMatch>[0])
+        ? tMatch(`formats.${next.format}` as Parameters<typeof tMatch>[0])
+        : next.format
   const reason = me ? t('peek.nearest') : t('peek.soonest')
   return (
     <button
@@ -83,8 +82,10 @@ export default function PeekCard({
       data-peek-card
       onClick={() => onOpen(pin)}
       style={sportBar(sport) as CSSProperties}
-      className="cut-card flex h-[4.5rem] w-full items-stretch text-left text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="cut-card mc-card flex h-[4.5rem] w-full items-stretch text-left text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
+      {/* The sport's court behind the content, as on the match cards (#51). */}
+      <Surface sport={next.sport} pitchType={next.kind === 'match' ? next.pitchType : null} />
       {/* Its words are its name, in reading order: why, where, what, when. */}
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 pl-3 pt-[3px]">
         <span className="caps flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
@@ -100,6 +101,17 @@ export default function PeekCard({
             <Icon name="confirmation_number" className="size-3.5 shrink-0" />
           )}
           <span className="truncate">{detail}</span>
+          {next.kind === 'game' && (
+            // Status on a solid plate: the court never shows through under it.
+            <span
+              className={cn(
+                'shrink-0 px-1 font-semibold',
+                next.placesLeft > 0 ? 'plate-ok text-success' : 'bg-surface-strong text-foreground',
+              )}
+            >
+              {t('popup.placesLeft', { count: next.placesLeft })}
+            </span>
+          )}
         </span>
       </span>
       <span className="my-2.5 ml-2 flex shrink-0 flex-col items-center justify-center bg-board px-2 text-board-foreground">

@@ -1,5 +1,6 @@
 import type {
   GamePlacePin,
+  MatchPitchType,
   OpenFeedItem,
   OpenGameItem,
   OpenMatchItem,
@@ -144,6 +145,8 @@ export type MapPinNext = {
   | {
       kind: 'match'
       hostName: string
+      /** The pitch, for the popup's court (Surface); null when the post does not say. */
+      pitchType: MatchPitchType | null
       /** What the guest team pays toward the pitch; null without a pitch fee. */
       fee: number | null
     }
@@ -196,6 +199,7 @@ const fromMatchPin = (p: OpenMatchPin): MapPin => ({
     closesAt: p.next.acceptBy,
     sport: p.next.sport,
     hostName: p.next.hostClubName,
+    pitchType: p.next.pitchType,
     fee: p.next.guestFee,
   },
 })

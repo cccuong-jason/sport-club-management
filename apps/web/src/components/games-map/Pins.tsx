@@ -7,6 +7,8 @@ import { Icon, SportIcon } from '@/components/icons/Icon'
 import { Link } from '@/i18n/routing'
 import { pinSport, type MapPin } from '@/lib/games-map'
 import { Kickoff, Shield, SportLine, TrustMark, trustKeyOf } from '@/components/match/parts'
+import { Surface } from '@/components/match/Surface'
+import { Tag } from '@/components/match/Tag'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
 import { sportBg } from './sport-style'
@@ -157,8 +159,10 @@ export function PinPopup({
       role="dialog"
       aria-label={pin.venueName}
       style={sportBar(next.sport) as CSSProperties}
-      className="scm-popup cut-card w-[17rem] text-foreground"
+      className="scm-popup cut-card mc-card w-[17rem] text-foreground"
     >
+      {/* The sport's court behind the content, as on the match cards (#51). */}
+      <Surface sport={next.sport} pitchType={next.kind === 'match' ? next.pitchType : null} />
       <div className="flex items-start gap-2 pl-3.5 pt-3">
         <div className="min-w-0 flex-1 pt-1.5">
           <SportLine sport={next.sport} label={sportLabel} kind={kind} />
@@ -189,19 +193,15 @@ export function PinPopup({
             <span className="caps line-clamp-2 text-sm leading-tight">{next.hostName}</span>
           </span>
         ) : (
-          <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
             <span className="caps inline-flex items-center gap-1 text-sm text-muted-foreground">
               <Icon name="confirmation_number" className="size-4" />
               {t('popup.ticket')}
             </span>
-            <span
-              className={cn(
-                'text-sm font-semibold',
-                next.placesLeft > 0 ? 'text-success' : 'text-muted-foreground',
-              )}
-            >
+            {/* Status on a solid plate: the court never shows through under it. */}
+            <Tag tone={next.placesLeft > 0 ? 'ok' : 'mute'}>
               {t('popup.placesLeft', { count: next.placesLeft })}
-            </span>
+            </Tag>
           </span>
         )}
       </div>
