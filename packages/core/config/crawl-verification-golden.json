@@ -12,17 +12,19 @@
   },
   "measured": {
     "probation": ["commoncrawl"],
-    "allSingleSourcePrecision": 0.873,
+    "allSingleSourcePrecision": 0.893,
     "byOrigin": {
       "commoncrawl": 0,
       "thegioithethao": 1,
       "datsan247": null,
-      "osm_extract": 1
+      "osm_extract": 1,
+      "zidosport": 1
     },
     "existenceByOrigin": {
       "commoncrawl": 0,
       "thegioithethao": 1,
-      "osm_extract": 1
+      "osm_extract": 1,
+      "zidosport": 1
     },
     "unpublished": {
       "venues": 16,
@@ -8905,6 +8907,1494 @@
         }
       ],
       "note": "unnamed OSM pitch with sport=soccer and size tags"
+    },
+    {
+      "key": "g101",
+      "stratum": "directory_multisport",
+      "isVenue": true,
+      "closureFlagged": false,
+      "observations": [
+        {
+          "id": "b9336fe8-ed96-522b-bdc6-89d86595eb1c",
+          "field": "name",
+          "factKey": "",
+          "value": "HI Tennis- AI sport B\u00ecnh T\u00e2n",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/hi-tennis-ai-sport-binh-tan.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "f0d0e6dc-5fea-5b84-8099-b987cfcd3ddc",
+          "field": "address",
+          "factKey": "",
+          "value": "191 L\u00ea T\u1ea5n B\u00ea, Qu\u1eadn B\u00ecnh T\u00e2n, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/hi-tennis-ai-sport-binh-tan.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "a905b69e-74cd-5e0e-8028-d8c3900fc209",
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000045",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/hi-tennis-ai-sport-binh-tan.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "579afaa3-c081-5c9b-8588-57953f73ab58",
+          "field": "sport",
+          "factKey": "tennis|offered",
+          "value": {
+            "sport": "tennis",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/hi-tennis-ai-sport-binh-tan.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "4e6875f4-fa0a-5444-85d6-1a190f1e97cc",
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.717793799999999,
+            "lng": 106.6060509,
+            "accuracyM": null
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/hi-tennis-ai-sport-binh-tan.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        }
+      ],
+      "labels": [
+        {
+          "field": "name",
+          "factKey": "",
+          "value": "HI Tennis- AI sport B\u00ecnh T\u00e2n",
+          "label": "correct"
+        },
+        {
+          "field": "address",
+          "factKey": "",
+          "value": "191 L\u00ea T\u1ea5n B\u00ea, Qu\u1eadn B\u00ecnh T\u00e2n, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "label": "correct"
+        },
+        {
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000045",
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "tennis|offered",
+          "value": {
+            "sport": "tennis",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.717793799999999,
+            "lng": 106.6060509,
+            "accuracyM": null
+          },
+          "label": "unknown"
+        }
+      ],
+      "note": "page lists tennis hours per weekday and weekend; no single range"
+    },
+    {
+      "key": "g102",
+      "stratum": "directory_multisport",
+      "isVenue": true,
+      "closureFlagged": false,
+      "observations": [
+        {
+          "id": "47609596-463c-537d-9e17-8ef6487f5391",
+          "field": "name",
+          "factKey": "",
+          "value": "S\u00e2n tennis - c\u1ea7u l\u00f4ng - pickleball Gia \u0110\u1ecbnh",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-tennis-cau-long-pickleball-gia-dinh.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "ce4492e6-3ba0-59d5-90c6-a3baa0884933",
+          "field": "address",
+          "factKey": "",
+          "value": "Q12, 26 Nguy\u1ec5n Th\u00e0nh V\u0129nh, Qu\u1eadn 12, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-tennis-cau-long-pickleball-gia-dinh.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "515617de-77fd-53f4-b498-88caa0c6df65",
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000046",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-tennis-cau-long-pickleball-gia-dinh.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "9560a6ca-ca84-5fb8-9aa4-be1ef7ebb35c",
+          "field": "sport",
+          "factKey": "tennis|offered",
+          "value": {
+            "sport": "tennis",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-tennis-cau-long-pickleball-gia-dinh.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "8aa31acd-ab9d-5679-886a-eea0f6e08ed5",
+          "field": "sport",
+          "factKey": "badminton|offered",
+          "value": {
+            "sport": "badminton",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-tennis-cau-long-pickleball-gia-dinh.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "2e6a3210-8d1f-57f2-8df2-b9fa22861b12",
+          "field": "sport",
+          "factKey": "pickleball|offered",
+          "value": {
+            "sport": "pickleball",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-tennis-cau-long-pickleball-gia-dinh.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "063bc9a9-6c26-5d8a-a4ca-c5060dc2fbca",
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.8632505,
+            "lng": 106.61457209999999,
+            "accuracyM": null
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-tennis-cau-long-pickleball-gia-dinh.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "3b18d643-b03f-5d68-81b1-8eb4647d7626",
+          "field": "opening_hours",
+          "factKey": "",
+          "value": [
+            {
+              "days": [0, 1, 2, 3, 4, 5, 6],
+              "open": "00:00",
+              "close": "23:59"
+            }
+          ],
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-tennis-cau-long-pickleball-gia-dinh.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        }
+      ],
+      "labels": [
+        {
+          "field": "name",
+          "factKey": "",
+          "value": "S\u00e2n tennis - c\u1ea7u l\u00f4ng - pickleball Gia \u0110\u1ecbnh",
+          "label": "correct"
+        },
+        {
+          "field": "address",
+          "factKey": "",
+          "value": "Q12, 26 Nguy\u1ec5n Th\u00e0nh V\u0129nh, Qu\u1eadn 12, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "label": "correct"
+        },
+        {
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000046",
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "tennis|offered",
+          "value": {
+            "sport": "tennis",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "badminton|offered",
+          "value": {
+            "sport": "badminton",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "pickleball|offered",
+          "value": {
+            "sport": "pickleball",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.8632505,
+            "lng": 106.61457209999999,
+            "accuracyM": null
+          },
+          "label": "unknown"
+        },
+        {
+          "field": "opening_hours",
+          "factKey": "",
+          "value": [
+            {
+              "days": [0, 1, 2, 3, 4, 5, 6],
+              "open": "00:00",
+              "close": "23:59"
+            }
+          ],
+          "label": "unknown"
+        }
+      ],
+      "note": "the listing says 00:00-23:59, the site default for unknown hours"
+    },
+    {
+      "key": "g103",
+      "stratum": "directory_multisport",
+      "isVenue": true,
+      "closureFlagged": false,
+      "observations": [
+        {
+          "id": "64da56ba-18b1-5d42-89e2-9ba4221e0f2e",
+          "field": "name",
+          "factKey": "",
+          "value": "AURORA SPORT - C\u1ea7u L\u00f4ng, Pickleball, B\u00f3ng B\u00e0n",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/aurora-sport-cau-long-pickleball-bong-ban.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "aa6b9de0-765a-5396-97f8-f1a4aab91545",
+          "field": "address",
+          "factKey": "",
+          "value": "158 \u0110. s\u1ed1 17, Th\u00e0nh Ph\u1ed1 Th\u1ee7 \u0110\u1ee9c, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/aurora-sport-cau-long-pickleball-bong-ban.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "019371cb-63a5-53a8-b4d0-047b3450d5ad",
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000047",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/aurora-sport-cau-long-pickleball-bong-ban.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "04bbc423-1c6f-54de-872f-56843cd5a457",
+          "field": "sport",
+          "factKey": "badminton|offered",
+          "value": {
+            "sport": "badminton",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/aurora-sport-cau-long-pickleball-bong-ban.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "d519f466-d99e-54ec-8ed9-213352a0a11f",
+          "field": "sport",
+          "factKey": "pickleball|offered",
+          "value": {
+            "sport": "pickleball",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/aurora-sport-cau-long-pickleball-bong-ban.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "155eee09-197b-5265-ab2d-47679058a66f",
+          "field": "sport",
+          "factKey": "table_tennis|offered",
+          "value": {
+            "sport": "table_tennis",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/aurora-sport-cau-long-pickleball-bong-ban.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "abcf3657-7b87-585d-a7ed-2bb0b034d00d",
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.866280399999999,
+            "lng": 106.78759939999999,
+            "accuracyM": null
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/aurora-sport-cau-long-pickleball-bong-ban.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "da181968-ffdf-5fea-994e-41b6ce3766f2",
+          "field": "opening_hours",
+          "factKey": "",
+          "value": [
+            {
+              "days": [0, 1, 2, 3, 4, 5, 6],
+              "open": "05:00",
+              "close": "23:00"
+            }
+          ],
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/aurora-sport-cau-long-pickleball-bong-ban.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        }
+      ],
+      "labels": [
+        {
+          "field": "name",
+          "factKey": "",
+          "value": "AURORA SPORT - C\u1ea7u L\u00f4ng, Pickleball, B\u00f3ng B\u00e0n",
+          "label": "correct"
+        },
+        {
+          "field": "address",
+          "factKey": "",
+          "value": "158 \u0110. s\u1ed1 17, Th\u00e0nh Ph\u1ed1 Th\u1ee7 \u0110\u1ee9c, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "label": "correct"
+        },
+        {
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000047",
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "badminton|offered",
+          "value": {
+            "sport": "badminton",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "pickleball|offered",
+          "value": {
+            "sport": "pickleball",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "table_tennis|offered",
+          "value": {
+            "sport": "table_tennis",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.866280399999999,
+            "lng": 106.78759939999999,
+            "accuracyM": null
+          },
+          "label": "unknown"
+        },
+        {
+          "field": "opening_hours",
+          "factKey": "",
+          "value": [
+            {
+              "days": [0, 1, 2, 3, 4, 5, 6],
+              "open": "05:00",
+              "close": "23:00"
+            }
+          ],
+          "label": "correct"
+        }
+      ]
+    },
+    {
+      "key": "g104",
+      "stratum": "directory_multisport",
+      "isVenue": true,
+      "closureFlagged": false,
+      "observations": [
+        {
+          "id": "15a90540-6f52-5f6b-9796-a2118e83d5d5",
+          "field": "name",
+          "factKey": "",
+          "value": "CLB b\u00f3ng b\u00e0n Hi\u1ec7p B\u00ecnh Ph\u01b0\u1edbc",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/clb-bong-ban-hiep-binh-phuoc.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "2e92424e-da78-5c6a-b249-9df86e734c27",
+          "field": "address",
+          "factKey": "",
+          "value": "2 \u0110. S\u1ed1 17, P, Th\u00e0nh Ph\u1ed1 Th\u1ee7 \u0110\u1ee9c, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/clb-bong-ban-hiep-binh-phuoc.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "00c01abf-f22e-5db2-87e0-b8b8bae803fa",
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000048",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/clb-bong-ban-hiep-binh-phuoc.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "51f10ff9-a028-5e4f-8d17-d0e4a981323e",
+          "field": "sport",
+          "factKey": "table_tennis|offered",
+          "value": {
+            "sport": "table_tennis",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/clb-bong-ban-hiep-binh-phuoc.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "6ad72259-717c-56ed-8f13-d94289f7ec60",
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.8607219,
+            "lng": 106.7236597,
+            "accuracyM": null
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/clb-bong-ban-hiep-binh-phuoc.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "aec7e4dc-6336-55a5-9d97-2aa795f44f60",
+          "field": "opening_hours",
+          "factKey": "",
+          "value": [
+            {
+              "days": [0, 1, 2, 3, 4, 5, 6],
+              "open": "00:00",
+              "close": "23:59"
+            }
+          ],
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/clb-bong-ban-hiep-binh-phuoc.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        }
+      ],
+      "labels": [
+        {
+          "field": "name",
+          "factKey": "",
+          "value": "CLB b\u00f3ng b\u00e0n Hi\u1ec7p B\u00ecnh Ph\u01b0\u1edbc",
+          "label": "correct"
+        },
+        {
+          "field": "address",
+          "factKey": "",
+          "value": "2 \u0110. S\u1ed1 17, P, Th\u00e0nh Ph\u1ed1 Th\u1ee7 \u0110\u1ee9c, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "label": "correct"
+        },
+        {
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000048",
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "table_tennis|offered",
+          "value": {
+            "sport": "table_tennis",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.8607219,
+            "lng": 106.7236597,
+            "accuracyM": null
+          },
+          "label": "unknown"
+        },
+        {
+          "field": "opening_hours",
+          "factKey": "",
+          "value": [
+            {
+              "days": [0, 1, 2, 3, 4, 5, 6],
+              "open": "00:00",
+              "close": "23:59"
+            }
+          ],
+          "label": "unknown"
+        }
+      ],
+      "note": "the listing says 00:00-23:59, the site default for unknown hours; listed under gyms"
+    },
+    {
+      "key": "g105",
+      "stratum": "directory_multisport",
+      "isVenue": true,
+      "closureFlagged": false,
+      "observations": [
+        {
+          "id": "d5d4968e-d642-552a-997a-33714ff7b494",
+          "field": "name",
+          "factKey": "",
+          "value": "\u0110\u1ea1i \u0110\u1ed3ng Coffee&Pickleball",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/dai-dong-coffee-pickleball.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "4584391a-d89e-5c60-a253-668aeb7cff4a",
+          "field": "address",
+          "factKey": "",
+          "value": "5/7 S\u1ed1 8, Th\u00e0nh Ph\u1ed1 Th\u1ee7 \u0110\u1ee9c, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/dai-dong-coffee-pickleball.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "b45b054c-1c28-560c-9f77-359e10708a2f",
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000049",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/dai-dong-coffee-pickleball.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "f22a9088-754b-5c36-a246-a702052df980",
+          "field": "sport",
+          "factKey": "pickleball|offered",
+          "value": {
+            "sport": "pickleball",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/dai-dong-coffee-pickleball.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "b826bac7-70cd-553f-997b-c1fdc9b022c2",
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.8459393,
+            "lng": 106.7605451,
+            "accuracyM": null
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/dai-dong-coffee-pickleball.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        }
+      ],
+      "labels": [
+        {
+          "field": "name",
+          "factKey": "",
+          "value": "\u0110\u1ea1i \u0110\u1ed3ng Coffee&Pickleball",
+          "label": "correct"
+        },
+        {
+          "field": "address",
+          "factKey": "",
+          "value": "5/7 S\u1ed1 8, Th\u00e0nh Ph\u1ed1 Th\u1ee7 \u0110\u1ee9c, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "label": "correct"
+        },
+        {
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000049",
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "pickleball|offered",
+          "value": {
+            "sport": "pickleball",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.8459393,
+            "lng": 106.7605451,
+            "accuracyM": null
+          },
+          "label": "unknown"
+        }
+      ],
+      "note": "coffee shop with pickleball courts; Friday missing from its hours"
+    },
+    {
+      "key": "g106",
+      "stratum": "directory_multisport",
+      "isVenue": true,
+      "closureFlagged": false,
+      "observations": [
+        {
+          "id": "812bc645-37cb-5239-8f16-65a787cd654a",
+          "field": "name",
+          "factKey": "",
+          "value": "S\u00e2n c\u1ea7u l\u00f4ng 291",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-291.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "9074577e-73b3-5d8f-af40-3c08b4e332ea",
+          "field": "address",
+          "factKey": "",
+          "value": "14/25 Ho\u00e0ng D\u01b0 Kh\u01b0\u01a1ng, Qu\u1eadn 10, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-291.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "a2df05ca-e1e7-555c-9013-b5fd7d1d53b0",
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000050",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-291.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "aab2de1f-4539-5221-a031-5f31149ef127",
+          "field": "sport",
+          "factKey": "badminton|offered",
+          "value": {
+            "sport": "badminton",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-291.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "0ceda65f-2a4b-5514-82a3-94c668f1dedf",
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.7759172,
+            "lng": 106.6721113,
+            "accuracyM": null
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-291.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "a3e2d9e7-ad66-5213-b2d8-883d963d147b",
+          "field": "opening_hours",
+          "factKey": "",
+          "value": [
+            {
+              "days": [0, 1, 2, 3, 4, 5, 6],
+              "open": "06:00",
+              "close": "22:00"
+            }
+          ],
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-291.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        }
+      ],
+      "labels": [
+        {
+          "field": "name",
+          "factKey": "",
+          "value": "S\u00e2n c\u1ea7u l\u00f4ng 291",
+          "label": "correct"
+        },
+        {
+          "field": "address",
+          "factKey": "",
+          "value": "14/25 Ho\u00e0ng D\u01b0 Kh\u01b0\u01a1ng, Qu\u1eadn 10, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "label": "correct"
+        },
+        {
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000050",
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "badminton|offered",
+          "value": {
+            "sport": "badminton",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.7759172,
+            "lng": 106.6721113,
+            "accuracyM": null
+          },
+          "label": "unknown"
+        },
+        {
+          "field": "opening_hours",
+          "factKey": "",
+          "value": [
+            {
+              "days": [0, 1, 2, 3, 4, 5, 6],
+              "open": "06:00",
+              "close": "22:00"
+            }
+          ],
+          "label": "correct"
+        }
+      ]
+    },
+    {
+      "key": "g107",
+      "stratum": "directory_multisport",
+      "isVenue": true,
+      "closureFlagged": false,
+      "observations": [
+        {
+          "id": "94d19952-7cb8-5367-b1b4-0f243825d3c8",
+          "field": "name",
+          "factKey": "",
+          "value": "S\u00e2n c\u1ea7u l\u00f4ng \u0111\u00e1 banh B\u1ea3o Ch\u00e2u",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-da-banh-bao-chau.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "cd48f271-b035-5c57-b37a-ec4930fa0784",
+          "field": "address",
+          "factKey": "",
+          "value": "29 B\u00ecnh Chi\u1ec3u, Th\u00e0nh Ph\u1ed1 Th\u1ee7 \u0110\u1ee9c, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-da-banh-bao-chau.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "ca8fab93-886c-5d50-8706-64983b7dcb5c",
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000051",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-da-banh-bao-chau.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "a6a91aec-db3a-53d9-93c4-ae87ef4dc125",
+          "field": "sport",
+          "factKey": "badminton|offered",
+          "value": {
+            "sport": "badminton",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-da-banh-bao-chau.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "c197a168-8b86-5268-a272-c8ae4fd572af",
+          "field": "sport",
+          "factKey": "football|offered",
+          "value": {
+            "sport": "football",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-da-banh-bao-chau.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "3324cbf3-600a-53c7-938c-2b92a589393c",
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.875568699999999,
+            "lng": 106.7355602,
+            "accuracyM": null
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-da-banh-bao-chau.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "7841cc60-ff16-50e0-b404-e513086b171f",
+          "field": "opening_hours",
+          "factKey": "",
+          "value": [
+            {
+              "days": [0, 1, 2, 3, 4, 5, 6],
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-da-banh-bao-chau.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        }
+      ],
+      "labels": [
+        {
+          "field": "name",
+          "factKey": "",
+          "value": "S\u00e2n c\u1ea7u l\u00f4ng \u0111\u00e1 banh B\u1ea3o Ch\u00e2u",
+          "label": "correct"
+        },
+        {
+          "field": "address",
+          "factKey": "",
+          "value": "29 B\u00ecnh Chi\u1ec3u, Th\u00e0nh Ph\u1ed1 Th\u1ee7 \u0110\u1ee9c, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "label": "correct"
+        },
+        {
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000051",
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "badminton|offered",
+          "value": {
+            "sport": "badminton",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "football|offered",
+          "value": {
+            "sport": "football",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.875568699999999,
+            "lng": 106.7355602,
+            "accuracyM": null
+          },
+          "label": "unknown"
+        },
+        {
+          "field": "opening_hours",
+          "factKey": "",
+          "value": [
+            {
+              "days": [0, 1, 2, 3, 4, 5, 6],
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "label": "correct"
+        }
+      ]
+    },
+    {
+      "key": "g108",
+      "stratum": "directory_multisport",
+      "isVenue": true,
+      "closureFlagged": false,
+      "observations": [
+        {
+          "id": "1c0f10f3-fea4-55ef-9613-2ebe1f3fb475",
+          "field": "name",
+          "factKey": "",
+          "value": "S\u00e2n C\u1ea7u L\u00f4ng - B\u00f3ng R\u1ed5 Phong S\u01a1n B\u00ecnh Ph\u00fa",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-bong-ro-phong-son-binh-phu.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "5e5f42ca-d995-5840-97f5-5ce1608a1863",
+          "field": "address",
+          "factKey": "",
+          "value": "102 \u0110. Tr\u1ea7n V\u0103n Ki\u1ec3u, Khu II, Qu\u1eadn 6, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-bong-ro-phong-son-binh-phu.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "e711c4d2-74e8-53cd-9584-73a36e6501da",
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000052",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-bong-ro-phong-son-binh-phu.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "d9d804b6-f250-5b89-af7a-97894f39876c",
+          "field": "sport",
+          "factKey": "badminton|offered",
+          "value": {
+            "sport": "badminton",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-bong-ro-phong-son-binh-phu.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "3613ea1b-c6a3-54d2-9cde-e9e9d87cf530",
+          "field": "sport",
+          "factKey": "basketball|offered",
+          "value": {
+            "sport": "basketball",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-bong-ro-phong-son-binh-phu.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "27ffd490-2dde-52de-b6da-6b83e4675f53",
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.7357749,
+            "lng": 106.6270888,
+            "accuracyM": null
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-cau-long-bong-ro-phong-son-binh-phu.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        }
+      ],
+      "labels": [
+        {
+          "field": "name",
+          "factKey": "",
+          "value": "S\u00e2n C\u1ea7u L\u00f4ng - B\u00f3ng R\u1ed5 Phong S\u01a1n B\u00ecnh Ph\u00fa",
+          "label": "correct"
+        },
+        {
+          "field": "address",
+          "factKey": "",
+          "value": "102 \u0110. Tr\u1ea7n V\u0103n Ki\u1ec3u, Khu II, Qu\u1eadn 6, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "label": "correct"
+        },
+        {
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000052",
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "badminton|offered",
+          "value": {
+            "sport": "badminton",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "basketball|offered",
+          "value": {
+            "sport": "basketball",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.7357749,
+            "lng": 106.6270888,
+            "accuracyM": null
+          },
+          "label": "unknown"
+        }
+      ]
+    },
+    {
+      "key": "g109",
+      "stratum": "directory_multisport",
+      "isVenue": true,
+      "closureFlagged": false,
+      "observations": [
+        {
+          "id": "722b9def-5f6c-5e13-a253-1c175cd268cb",
+          "field": "name",
+          "factKey": "",
+          "value": "S\u00e2n b\u00f3ng \u0111\u00e1, b\u00f3ng r\u1ed5, b\u00f3ng chuy\u1ec1n, c\u1ea7u l\u00f4ng, pickleball Phong S\u01a1n Nam S\u00e0i G\u00f2n",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-bong-da-bong-ro-bong-chuyen-cau-long-pickleball-phong-son-nam-sai-gon.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "2f1b464d-910b-587e-9e56-60f80f207f7e",
+          "field": "address",
+          "factKey": "",
+          "value": "Khu A, \u0110\u00f4 th\u1ecb m\u1edbi Nam Nguy\u1ec5n L\u01b0\u01a1ng B\u1eb1ng, Khu \u0111\u00f4 th\u1ecb Ph\u00fa M\u1ef9 H\u01b0ng, Qu\u1eadn 7, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-bong-da-bong-ro-bong-chuyen-cau-long-pickleball-phong-son-nam-sai-gon.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "a8555614-59e9-55d0-88ee-215d25df07dd",
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000053",
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-bong-da-bong-ro-bong-chuyen-cau-long-pickleball-phong-son-nam-sai-gon.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "e501d227-1f91-5ed1-906b-d950823db2eb",
+          "field": "sport",
+          "factKey": "football|offered",
+          "value": {
+            "sport": "football",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-bong-da-bong-ro-bong-chuyen-cau-long-pickleball-phong-son-nam-sai-gon.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "26b313e3-c981-59a4-80b7-5c9f88c00b1a",
+          "field": "sport",
+          "factKey": "basketball|offered",
+          "value": {
+            "sport": "basketball",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-bong-da-bong-ro-bong-chuyen-cau-long-pickleball-phong-son-nam-sai-gon.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "9dab4d0f-7377-55d7-b7a0-05b64ef9ea9e",
+          "field": "sport",
+          "factKey": "volleyball|offered",
+          "value": {
+            "sport": "volleyball",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-bong-da-bong-ro-bong-chuyen-cau-long-pickleball-phong-son-nam-sai-gon.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "5f5b8fb8-8f89-5822-98b9-407b41a02399",
+          "field": "sport",
+          "factKey": "badminton|offered",
+          "value": {
+            "sport": "badminton",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-bong-da-bong-ro-bong-chuyen-cau-long-pickleball-phong-son-nam-sai-gon.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "f022b1d2-a5b6-5999-9684-cc29b30438f2",
+          "field": "sport",
+          "factKey": "pickleball|offered",
+          "value": {
+            "sport": "pickleball",
+            "attr": "offered",
+            "value": true
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-bong-da-bong-ro-bong-chuyen-cau-long-pickleball-phong-son-nam-sai-gon.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "482f18c7-6045-59d2-9906-c335b9353322",
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.7238872,
+            "lng": 106.72443829999999,
+            "accuracyM": null
+          },
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-bong-da-bong-ro-bong-chuyen-cau-long-pickleball-phong-son-nam-sai-gon.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        },
+        {
+          "id": "f1fd32a8-493f-5f9a-9901-55b6d6bcc41f",
+          "field": "opening_hours",
+          "factKey": "",
+          "value": [
+            {
+              "days": [0, 1, 2, 3, 4, 5, 6],
+              "open": "06:00",
+              "close": "23:00"
+            }
+          ],
+          "source": "directory_site",
+          "sourceRef": "https://zidosport.com/vi/venues/san-bong-da-bong-ro-bong-chuyen-cau-long-pickleball-phong-son-nam-sai-gon.html",
+          "observedAt": "2026-12-23T01:00:00.000Z",
+          "evidenceHash": null,
+          "assessment": null,
+          "origin": "zidosport"
+        }
+      ],
+      "labels": [
+        {
+          "field": "name",
+          "factKey": "",
+          "value": "S\u00e2n b\u00f3ng \u0111\u00e1, b\u00f3ng r\u1ed5, b\u00f3ng chuy\u1ec1n, c\u1ea7u l\u00f4ng, pickleball Phong S\u01a1n Nam S\u00e0i G\u00f2n",
+          "label": "correct"
+        },
+        {
+          "field": "address",
+          "factKey": "",
+          "value": "Khu A, \u0110\u00f4 th\u1ecb m\u1edbi Nam Nguy\u1ec5n L\u01b0\u01a1ng B\u1eb1ng, Khu \u0111\u00f4 th\u1ecb Ph\u00fa M\u1ef9 H\u01b0ng, Qu\u1eadn 7, Th\u00e0nh Ph\u1ed1 H\u1ed3 Ch\u00ed Minh",
+          "label": "correct"
+        },
+        {
+          "field": "phone",
+          "factKey": "",
+          "value": "0900000053",
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "football|offered",
+          "value": {
+            "sport": "football",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "basketball|offered",
+          "value": {
+            "sport": "basketball",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "volleyball|offered",
+          "value": {
+            "sport": "volleyball",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "badminton|offered",
+          "value": {
+            "sport": "badminton",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "sport",
+          "factKey": "pickleball|offered",
+          "value": {
+            "sport": "pickleball",
+            "attr": "offered",
+            "value": true
+          },
+          "label": "correct"
+        },
+        {
+          "field": "location",
+          "factKey": "",
+          "value": {
+            "lat": 10.7238872,
+            "lng": 106.72443829999999,
+            "accuracyM": null
+          },
+          "label": "unknown"
+        },
+        {
+          "field": "opening_hours",
+          "factKey": "",
+          "value": [
+            {
+              "days": [0, 1, 2, 3, 4, 5, 6],
+              "open": "06:00",
+              "close": "23:00"
+            }
+          ],
+          "label": "correct"
+        }
+      ]
     }
   ]
 }

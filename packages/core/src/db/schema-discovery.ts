@@ -58,6 +58,17 @@ export const VENUE_STATUS_VALUES = [
 ] as const
 /** Venue pitch types (PitchType in the contract). */
 export const VENUE_PITCH_TYPE_VALUES = ['5', '7', '11', 'other'] as const
+/** Sports a venue can offer (VenueSport in the contract, ADR 0058). */
+export const VENUE_SPORT_VALUES = [
+  'football',
+  'futsal',
+  'volleyball',
+  'basketball',
+  'badminton',
+  'pickleball',
+  'tennis',
+  'table_tennis',
+] as const
 /** Match pitch types (MatchPitchType in the contract). */
 export const MATCH_PITCH_TYPE_VALUES = [
   'five_a_side',
@@ -90,11 +101,17 @@ export const venueSearch = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    /** Every sport known at the venue; rows from before ADR 0058 are football. */
+    sports: text('sports')
+      .array()
+      .notNull()
+      .default(sql`'{football}'::text[]`),
     /** When the venue is open, as minutes of the week (local time); null = unknown. */
     openHours: weekMinutes('open_hours'),
     priceFromVnd: bigint('price_from_vnd', { mode: 'number' }),
     priceFromUnit: text('price_from_unit'),
     priceFromPitchType: text('price_from_pitch_type'),
+    priceFromSport: text('price_from_sport'),
     lastVerifiedAt: tstz('last_verified_at'),
     /** Newest of last verification and last observation: feeds the freshness score. */
     freshAt: tstz('fresh_at'),
@@ -111,6 +128,16 @@ export const venueSearch = pgTable(
     check(
       'venue_search_pitch_types_ck',
       sql`${t.pitchTypes} <@ array[${inList(VENUE_PITCH_TYPE_VALUES)}]::text[]`,
+    ),
+    check(
+      'venue_search_sports_ck',
+      sql`cardinality(${t.sports}) > 0
+        and ${t.sports} <@ array[${inList(VENUE_SPORT_VALUES)}]::text[]`,
+    ),
+    check(
+      'venue_search_price_sport_ck',
+      sql`${t.priceFromSport} is null or (${t.priceFromVnd} is not null
+        and ${t.priceFromSport} in (${inList(VENUE_SPORT_VALUES)}))`,
     ),
     check(
       'venue_search_price_ck',
@@ -131,6 +158,7 @@ export const venueSearchPrices = pgTable(
     /** The price fact's key in venue_facts. */
     factKey: text('fact_key').notNull(),
     pitchType: text('pitch_type').notNull(),
+    sport: text('sport').notNull().default('football'),
     weekMinutes: weekMinutes('week_minutes').notNull(),
     amountVnd: bigint('amount_vnd', { mode: 'number' }).notNull(),
     unit: text('unit').notNull(),
@@ -141,6 +169,7 @@ export const venueSearchPrices = pgTable(
       'venue_search_prices_pitch_ck',
       sql`${t.pitchType} in (${inList(VENUE_PITCH_TYPE_VALUES)})`,
     ),
+    check('venue_search_prices_sport_ck', sql`${t.sport} in (${inList(VENUE_SPORT_VALUES)})`),
     check('venue_search_prices_amount_ck', sql`${t.amountVnd} >= 0`),
     check('venue_search_prices_unit_ck', sql`${t.unit} in ('hour', 'match')`),
   ],

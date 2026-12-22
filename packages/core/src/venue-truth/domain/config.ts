@@ -113,6 +113,7 @@ export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
     parking: 730,
     status: 45,
     photo: 365,
+    sport: 365,
   },
   verifyingSources: ['zalo_inquiry', 'player_checkin', 'owner', 'operator', 'operator_inquiry'],
   // Decided by owner, 3 Dec 2026 (ADR 0014). Not a calibration value.

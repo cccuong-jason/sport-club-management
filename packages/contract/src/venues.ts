@@ -1,11 +1,15 @@
 import { z } from 'zod'
 import { District } from './common'
 import {
+  courtCover,
+  courtSurface,
   GeneratedNameLabel,
   observationField,
+  openingHoursValue,
   pitchType,
   sourceKind,
   VenueNameSource,
+  venueSport,
 } from './venue-ingest'
 
 /*
@@ -66,6 +70,8 @@ export const VenueListQuery = z
     maxLat: coerceNumber(-90, 90).optional(),
     maxLng: coerceNumber(-180, 180).optional(),
     pitchType: pitchType.optional(),
+    /** Only venues that offer this sport (ADR 0058). */
+    sport: venueSport.optional(),
     status: VenueStatus.optional(),
     priceMinVnd: z.coerce.number().int().nonnegative().optional(),
     priceMaxVnd: z.coerce.number().int().nonnegative().optional(),
@@ -99,6 +105,17 @@ export const VenueListQuery = z
   })
 export type VenueListQuery = z.infer<typeof VenueListQuery>
 
+/** What is known about one sport at a venue; null for what no source says (ADR 0058). */
+export const VenueSportInfo = z.object({
+  sport: venueSport,
+  courts: z.number().int().positive().nullable(),
+  surface: courtSurface.nullable(),
+  cover: courtCover.nullable(),
+  /** The sport's own hours; null when only the venue's hours are known. */
+  hours: openingHoursValue.nullable(),
+})
+export type VenueSportInfo = z.infer<typeof VenueSportInfo>
+
 export const LatLng = z.object({ lat: z.number(), lng: z.number() })
 
 /**
@@ -121,7 +138,9 @@ export const VenueSummary = z.object({
   /** Present when searching near a point. */
   distanceM: z.number().int().nonnegative().nullable(),
   pitchTypes: z.array(pitchType),
-  /** Lowest known price (any slot), integer VND. */
+  /** Sports known at the venue (ADR 0058). */
+  sports: z.array(venueSport),
+  /** Lowest known price (any slot; of the sport asked for, if any), integer VND. */
   priceFrom: z
     .object({ amountVnd: z.number().int().nonnegative(), unit: z.enum(['hour', 'match']) })
     .nullable(),
@@ -160,6 +179,8 @@ export const VenueDetail = z.object({
   location: LatLng.nullable(),
   confidence: Confidence,
   lastVerifiedAt: z.iso.datetime({ offset: true }).nullable(),
+  /** What is known per sport (ADR 0058), read from `facts`. */
+  sports: z.array(VenueSportInfo),
   facts: z.array(VenueFact),
   /** How many distinct references each kind of source contributed. */
   sources: z.array(z.object({ source: sourceKind, count: z.number().int().positive() })),

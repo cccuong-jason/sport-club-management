@@ -15,6 +15,7 @@ export const VERIFIED_FIELDS = [
   'pitch_types',
   'price',
   'opening_hours',
+  'sport',
 ] as const
 export type VerifiedField = (typeof VERIFIED_FIELDS)[number]
 
@@ -42,6 +43,7 @@ export const CorroborationConfig = z.object({
     pitch_types: days,
     price: days,
     opening_hours: days,
+    sport: days,
   }),
   /** Independent families needed for `corroborated`. */
   minFamilies: z.number().int().min(2).max(10),
@@ -81,6 +83,7 @@ export const DEFAULT_CORROBORATION_CONFIG: CorroborationConfig = {
     // Prices change every season (price half-life is 90 days).
     price: 180,
     opening_hours: 365,
+    sport: 730,
   },
   minFamilies: 2,
   derivedSources: ['geocoder', 'llm_assessment'],

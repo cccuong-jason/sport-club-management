@@ -52,6 +52,20 @@ export const ExtractedPage = z.object({
 })
 export type ExtractedPage = z.infer<typeof ExtractedPage>
 
+/** What a page says about one sport at a venue, as written (ADR 0058). */
+export type SportFacts = {
+  /** The sport in the page's words; mapped to an id by detectSports(). */
+  sport: string
+  courts: number | null
+  surface: string | null
+  cover: string | null
+  hours: string | null
+  /** Football only. */
+  pitchSizes: string[]
+  /** `terms`: who the rate is for (walk-in, fixed schedule), when the page says so. */
+  prices: (ExtractedVenue['prices'][number] & { terms?: string | null })[]
+}
+
 /**
  * What a deterministic reader can add that the model's schema does not ask for (prompt-v1 is
  * frozen): coordinates from JSON-LD or map links, and photo URLs a directory publishes.
@@ -59,6 +73,11 @@ export type ExtractedPage = z.infer<typeof ExtractedPage>
 export type VenueExtras = {
   location?: { lat: number; lng: number } | null
   photos?: string[]
+  /**
+   * Facts per sport (prompt-v2, site parsers, rules-v3). Absent: the reader knows football
+   * only, and the venue's own fields are about football pitches.
+   */
+  sports?: SportFacts[]
 }
 
 /** A page as the mapping step reads it: the model's shape, optionally with extras. */

@@ -49,6 +49,8 @@ export const observationField = z.enum([
   'parking',
   'status',
   'photo',
+  /** One attribute of one sport the venue offers (ADR 0058), keyed by sport and attribute. */
+  'sport',
 ])
 export type ObservationField = z.infer<typeof observationField>
 
@@ -59,6 +61,42 @@ export const clockTime = z
 
 export const pitchType = z.enum(['5', '7', '11', 'other'])
 export type PitchType = z.infer<typeof pitchType>
+
+/**
+ * The sports a venue can offer (ADR 0058): the ids of the `sports` reference table (ADR 0052).
+ * A venue without any `sport` fact is a football venue: everything collected before sports
+ * existed was.
+ */
+export const venueSport = z.enum([
+  'football',
+  'futsal',
+  'volleyball',
+  'basketball',
+  'badminton',
+  'pickleball',
+  'tennis',
+  'table_tennis',
+])
+export type VenueSport = z.infer<typeof venueSport>
+
+/** What a court is made of; wider than `pitchSurface`, which describes football pitches. */
+export const courtSurface = z.enum([
+  'artificial_grass',
+  'natural_grass',
+  'hard_court',
+  'acrylic',
+  'clay',
+  'wood',
+  'synthetic_mat',
+  'concrete',
+  'sand',
+  'other',
+])
+export type CourtSurface = z.infer<typeof courtSurface>
+
+/** indoor: in a hall. covered: outdoors under a roof. outdoor: open air. */
+export const courtCover = z.enum(['indoor', 'covered', 'outdoor'])
+export type CourtCover = z.infer<typeof courtCover>
 
 export const venueOperatingStatus = z.enum(['open', 'temporarily_closed', 'closed'])
 export type VenueOperatingStatus = z.infer<typeof venueOperatingStatus>
@@ -112,6 +150,11 @@ export const priceValue = z.object({
   to: clockTime,
   amountVnd: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   unit: z.enum(['hour', 'match']),
+  /**
+   * Optional (ADR 0058): the sport the price is for; absent means football, whose rows keep
+   * their pitch size. Every other sport uses pitchType `other`.
+   */
+  sport: venueSport.optional(),
 })
 export type PriceValue = z.infer<typeof priceValue>
 
@@ -125,6 +168,24 @@ export const openingHoursValue = z
   )
   .min(1)
 export type OpeningHoursValue = z.infer<typeof openingHoursValue>
+
+/**
+ * One attribute of one sport at a venue (ADR 0058). Separate facts, so two sources that each
+ * know a part never contradict each other: `offered` says the sport can be played there,
+ * the rest describe its courts.
+ */
+export const sportValue = z.discriminatedUnion('attr', [
+  z.object({ sport: venueSport, attr: z.literal('offered'), value: z.literal(true) }),
+  z.object({
+    sport: venueSport,
+    attr: z.literal('courts'),
+    value: z.number().int().min(1).max(200),
+  }),
+  z.object({ sport: venueSport, attr: z.literal('surface'), value: courtSurface }),
+  z.object({ sport: venueSport, attr: z.literal('cover'), value: courtCover }),
+  z.object({ sport: venueSport, attr: z.literal('hours'), value: openingHoursValue }),
+])
+export type SportValue = z.infer<typeof sportValue>
 
 /** Provenance shared by every observation. */
 const observationMeta = {
@@ -185,6 +246,7 @@ export const observationInput = z.discriminatedUnion('field', [
   obs('parking', z.boolean()),
   obs('status', venueOperatingStatus),
   obs('photo', photoUrl),
+  obs('sport', sportValue),
 ])
 export type ObservationInput = z.infer<typeof observationInput>
 

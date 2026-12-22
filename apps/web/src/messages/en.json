@@ -295,6 +295,7 @@
     "badminton": "Badminton",
     "tennis": "Tennis",
     "pickleball": "Pickleball",
+    "table_tennis": "Table tennis",
     "other": "Other"
   },
   "Events": {
@@ -854,6 +855,8 @@
     "venue": {
       "title": "{name}: football pitch, prices and opening hours | {brand}",
       "description": "{name}: address, pitch sizes, prices and opening hours from {sources, plural, one {# source} other {# sources}}, with how well each fact is verified.",
+      "titleCourts": "{name}: courts, prices and opening hours | {brand}",
+      "descriptionCourts": "{name}: address, sports, prices and opening hours from {sources, plural, one {# source} other {# sources}}, with how well each fact is verified.",
       "titleGenerated": {
         "nearStreet": "Football pitch near {place} | {brand}",
         "nearLandmark": "Football pitch near {place} | {brand}",
@@ -1024,7 +1027,13 @@
       "disagree": "Disagree",
       "week": "Week",
       "prior": "Prior",
-      "applied": "Applied"
+      "applied": "Applied",
+      "sport": "Sport",
+      "publishable": "Shown",
+      "withCourts": "With court count",
+      "withSurface": "With surface",
+      "withCover": "With roof info",
+      "withContact": "With contact"
     },
     "units": {
       "ms": "{value} ms",
@@ -1055,7 +1064,10 @@
       "recent": "Latest runs",
       "coverage": "Coverage by province",
       "coverageAsOf": "Refreshed {at}: {venues} venues.",
-      "coverageNever": "The coverage report has not been built yet."
+      "coverageNever": "The coverage report has not been built yet.",
+      "sports": "Coverage by sport",
+      "sportsByProvince": "Venues by province and sport",
+      "sportsByProvinceHint": "Shaded cells are gaps: no venue of that sport is known there yet."
     },
     "sources": {
       "title": "Sources",

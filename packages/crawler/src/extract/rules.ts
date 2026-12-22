@@ -2,13 +2,14 @@ import keywords from '../../config/keywords.vi.json'
 import { findElements, htmlToText, innerText, jsonLd } from '../html'
 import { findVnPhones, normalizeVnPhone } from '../normalize/phone'
 import { detectPitchTypes } from '../normalize/pitch'
+import { detectSports, findCourtCounts } from '../normalize/sport'
 import { parsePriceLine } from '../normalize/price'
 import { alternation, fold } from '../text'
 import { labelledFields } from './labels'
 import type { ExtractedVenue, Extractor, VenueExtras } from './types'
 
 /*
- * The extractor without a model (rules-v2). Good enough to run the whole pipeline with no
+ * The extractor without a model (rules-v3). Good enough to run the whole pipeline with no
  * API key: it reads, in this order,
  *   1. schema.org JSON-LD (SportsActivityLocation, LocalBusiness...): name, address, phone,
  *      coordinates, hours, price range;
@@ -17,10 +18,14 @@ import type { ExtractedVenue, Extractor, VenueExtras } from './types'
  *   3. a single venue page: the title as the name, labelled fields, phones, Zalo links,
  *      price rows, pitch sizes and map coordinates.
  * It copies strings as the page writes them; the normalizers convert them (to-candidates.ts).
- * A page without football words is not a venue page.
+ * A page without football words, whose title names no other sport either, is not a venue page.
+ *
+ * rules-v3 (ADR 0058) also reads the other sports: the ones a page's title, main heading and
+ * venue name state, never those only its text or menu mentions. A page that names none reads
+ * exactly as before, as football.
  */
 
-export const RULES_EXTRACTOR = 'rules-v2'
+export const RULES_EXTRACTOR = 'rules-v3'
 
 /** "Name | Site", "Name - Site" or "Name <en dash> Site" in a page title. */
 const TITLE_SEPARATOR = new RegExp(`\\s[|\\-${String.fromCodePoint(0x2013)}]\\s`)
@@ -244,7 +249,12 @@ function listVenues(html: string, confidence: number): RulesVenue[] {
   const out: RulesVenue[] = []
   for (const s of sections(html.replace(/<!--[\s\S]*?-->/g, ' '))) {
     const heading = s.heading.replace(RANK, '').trim()
-    if (!heading || heading.length > 120 || !RELEVANT.test(fold(heading))) continue
+    if (
+      !heading ||
+      heading.length > 120 ||
+      !(RELEVANT.test(fold(heading)) || others(heading).length > 0)
+    )
+      continue
     const text = htmlToText(s.html)
     const f = labelledFields(text)
     if (!f.address.length && !f.phone.length && !telLinks(s.html).length) continue
@@ -255,6 +265,28 @@ function listVenues(html: string, confidence: number): RulesVenue[] {
   return out
 }
 
+/** Football words in the words every page of a booking site shares do not make a sport. */
+const others = (text: string) => detectSports(text).filter((s) => s !== 'football')
+
+/**
+ * Adds the sports a venue's own heading states. Its rows then belong to the sport they name
+ * (to-candidates.ts), and pitch sizes only count when football is one of them.
+ */
+function addSports(v: RulesVenue, stated: string, text: string) {
+  const sports = detectSports(stated)
+  if (!others(stated).length) return
+  const counts = findCourtCounts(text)
+  v.sports = sports.map((sport) => ({
+    sport,
+    courts: counts.get(sport) ?? null,
+    surface: null,
+    cover: null,
+    hours: null,
+    pitchSizes: [],
+    prices: [],
+  }))
+}
+
 /** The extractor without a model; it costs no tokens and is always available. */
 export function rulesExtractor(): Extractor {
   return {
@@ -263,7 +295,10 @@ export function rulesExtractor(): Extractor {
     estimateTokens: () => 0,
     async extract(input) {
       const html = input.html ?? ''
-      const relevant = RELEVANT.test(fold(`${input.title ?? ''}\n${input.text}`))
+      const h1 = html ? innerText(findElements(html, { tag: 'h1' })[0]) : ''
+      const heading = `${input.title ?? ''}\n${h1}`
+      const relevant =
+        RELEVANT.test(fold(`${input.title ?? ''}\n${input.text}`)) || others(heading).length > 0
       let venues: RulesVenue[] = []
       if (relevant) {
         venues = html ? fromJsonLd(html, 0.5) : []
@@ -273,13 +308,18 @@ export function rulesExtractor(): Extractor {
           if (list.length >= 2) venues = list
         }
         if (venues.length === 0) {
-          const h1 = html ? innerText(findElements(html, { tag: 'h1' })[0]) : ''
           const name = (input.title?.split(TITLE_SEPARATOR)[0]?.trim() || h1).slice(0, 200)
           if (name) {
             const v = blank(name, 0.35)
             fillFromBlock(v, input.text, html, true)
             venues = [v]
           }
+        }
+        const single = venues.length === 1
+        for (const v of venues) {
+          // A list's title gives the sport of the venues whose own heading names none.
+          const own = others(v.name).length > 0 && !single
+          addSports(v, own ? v.name : `${heading}\n${v.name}`, single ? input.text : '')
         }
       }
       return {

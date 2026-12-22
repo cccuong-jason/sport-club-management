@@ -6,6 +6,7 @@ import {
   type VenueSearchItem,
   type VenueSearchQueryParsed,
   type VenueSearchResponse,
+  type VenueSport,
 } from '@scm/contract'
 import { sql, type SQL } from 'drizzle-orm'
 import type { Database } from '../../db/client'
@@ -28,6 +29,7 @@ export type VenueSearchPlan = {
   area: SearchArea
   text: string | null
   pitchType: PitchType | null
+  sport: VenueSport | null
   openAt: Date | null
   minute: number | null
   price: { min: number; max: number } | null
@@ -54,6 +56,7 @@ export function planVenueSearch(q: VenueSearchQueryParsed): VenueSearchPlan {
     area,
     text: parseSearchText(q.q),
     pitchType: q.pitchType ?? null,
+    sport: q.sport ?? null,
     openAt,
     minute: openAt ? minuteOfWeek(openAt) : null,
     price: parsePriceRange(q.priceMinVnd, q.priceMaxVnd),
@@ -71,9 +74,11 @@ type Row = {
   status: VenueStatus
   confidence: number
   pitch_types: string[] | string
+  sports: string[] | string
   price_from_vnd: number | string | null
   price_from_unit: 'hour' | 'match' | null
   price_from_pitch_type: PitchType | null
+  price_from_sport: VenueSport | null
   last_verified_at: Date | string | null
   lat: number
   lng: number
@@ -86,6 +91,7 @@ type Row = {
   at_amount: number | string | null
   at_unit: 'hour' | 'match' | null
   at_pitch_type: PitchType | null
+  at_sport: VenueSport | null
 }
 
 /** Postgres text[] on either driver. */
@@ -153,6 +159,7 @@ export async function searchVenues(
     )})`,
   )
   if (plan.pitchType) where.push(sql`s.pitch_types @> array[${plan.pitchType}]::text[]`)
+  if (plan.sport) where.push(sql`s.sports @> array[${plan.sport}]::text[]`)
   if (plan.text) {
     where.push(sql`(s.name_search like ${`%${plan.text}%`} or ${plan.text} <% s.name_search)`)
   }
@@ -162,6 +169,7 @@ export async function searchVenues(
   const slot = (alias: SQL) => {
     const on: SQL[] = [sql`p.venue_id = ${alias}.venue_id`]
     if (plan.pitchType) on.push(sql`p.pitch_type = ${plan.pitchType}`)
+    if (plan.sport) on.push(sql`p.sport = ${plan.sport}`)
     if (plan.minute !== null) on.push(sql`p.week_minutes @> ${plan.minute}::int4`)
     if (plan.price) {
       on.push(sql`p.amount_vnd between ${plan.price.min}::bigint and ${plan.price.max}::bigint`)
@@ -172,9 +180,17 @@ export async function searchVenues(
     where.push(sql`exists (select 1 from venue_search_prices p where ${slot(sql`s`)})`)
   }
   const atSlot = plan.openAt
-    ? sql`(select p.amount_vnd, p.unit, p.pitch_type from venue_search_prices p
+    ? sql`(select p.amount_vnd, p.unit, p.pitch_type, p.sport from venue_search_prices p
         where ${slot(sql`r`)} order by p.amount_vnd, p.fact_key limit 1)`
-    : sql`(select null::bigint as amount_vnd, null::text as unit, null::text as pitch_type)`
+    : sql`(select null::bigint as amount_vnd, null::text as unit, null::text as pitch_type,
+        null::text as sport)`
+  // "From" price: the venue's cheapest slot, or the cheapest of the sport asked for.
+  const from = plan.sport
+    ? sql`(select p.amount_vnd, p.unit, p.pitch_type, p.sport from venue_search_prices p
+        where p.venue_id = r.venue_id and p.sport = ${plan.sport}
+        order by p.amount_vnd, p.fact_key limit 1)`
+    : sql`(select r.price_from_vnd as amount_vnd, r.price_from_unit as unit,
+        r.price_from_pitch_type as pitch_type, r.price_from_sport as sport)`
 
   const parts = rankParts(config, now)
   const after = cursor
@@ -202,10 +218,13 @@ export async function searchVenues(
           from c
         )
         select r.venue_id, r.slug, r.name, r.name_label, r.status, r.confidence, r.pitch_types,
-          r.price_from_vnd, r.price_from_unit, r.price_from_pitch_type, r.last_verified_at,
+          r.sports, fp.amount_vnd as price_from_vnd, fp.unit as price_from_unit,
+          fp.pitch_type as price_from_pitch_type, fp.sport as price_from_sport, r.last_verified_at,
           r.lat, r.lng, r.dist, r.p_distance, r.p_trust, r.p_freshness, r.p_completeness, r.score,
-          at.amount_vnd as at_amount, at.unit as at_unit, at.pitch_type as at_pitch_type
+          at.amount_vnd as at_amount, at.unit as at_unit, at.pitch_type as at_pitch_type,
+          at.sport as at_sport
         from r left join lateral ${atSlot} at on true
+        left join lateral ${from} fp on true
         ${after}
         ${order}
         limit ${plan.limit + 1}`),
@@ -224,18 +243,26 @@ export async function searchVenues(
       district: districts.get(r.venue_id) ?? null,
       distanceM: Math.round(toNum(r.dist)),
       pitchTypes: textArray(r.pitch_types).sort() as PitchType[],
+      sports: textArray(r.sports) as VenueSport[],
       priceFrom:
         r.price_from_vnd === null
           ? null
           : {
               pitchType: r.price_from_pitch_type!,
+              // Rows not rebuilt since ADR 0058 hold football prices only.
+              sport: r.price_from_sport ?? 'football',
               amountVnd: toNum(r.price_from_vnd),
               unit: r.price_from_unit!,
             },
       priceAt:
         r.at_amount === null
           ? null
-          : { pitchType: r.at_pitch_type!, amountVnd: toNum(r.at_amount), unit: r.at_unit! },
+          : {
+              pitchType: r.at_pitch_type!,
+              sport: r.at_sport ?? 'football',
+              amountVnd: toNum(r.at_amount),
+              unit: r.at_unit!,
+            },
       confidence: toNum(r.confidence),
       lastVerifiedAt:
         r.last_verified_at === null ? null : new Date(r.last_verified_at).toISOString(),

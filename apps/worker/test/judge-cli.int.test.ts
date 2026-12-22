@@ -130,11 +130,11 @@ describe('judge command', () => {
       notFound: string[]
       run: { status: string; calls: number }
     }
-    // The real set (100 venues); none of them is in this empty database.
-    expect(report.goldenVenues).toBe(100)
+    // The real set (109 venues); none of them is in this empty database.
+    expect(report.goldenVenues).toBe(109)
     expect(report).toMatchObject({ found: 0, evaluated: 0, run: { status: 'succeeded', calls: 0 } })
-    expect(report.notFound).toHaveLength(100)
-    expect(o.err.join('')).toContain('golden: 0 of 100 venues found')
+    expect(report.notFound).toHaveLength(109)
+    expect(o.err.join('')).toContain('golden: 0 of 109 venues found')
     expect((await judgeRuns()).at(-1)).toEqual({ trigger: 'golden', status: 'succeeded' })
   })
 

@@ -1,0 +1,27 @@
+{
+  "$comment": "Messages API response in the shape Claude Opus 5.6 returns for prompt-v2 (structured output, thinking always on, display omitted). Hand-built: no API key was used to record it.",
+  "id": "msg_fixture_extract_v2_01",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-6",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "fixture-signature"
+    },
+    {
+      "type": "text",
+      "text": "{\"isVenuePage\": true, \"postDate\": \"2026-12-01\", \"venues\": [{\"address\": \"12 Example Street, Qu\u1eadn 7, TP.HCM\", \"phones\": [\"0903.111.222\"], \"zalo\": [], \"website\": null, \"openingHours\": \"5h - 23h h\u00e0ng ng\u00e0y\", \"lighting\": null, \"parking\": true, \"statusNotice\": null, \"sports\": [{\"sport\": \"s\u00e2n c\u1ea7u l\u00f4ng\", \"courts\": 8, \"surface\": \"th\u1ea3m PVC\", \"cover\": \"trong nh\u00e0\", \"hours\": null, \"pitchSizes\": [], \"prices\": [{\"text\": \"C\u1ea7u l\u00f4ng 5h-17h 80k/h\", \"size\": null, \"days\": null, \"time\": \"5h-17h\", \"amount\": \"80k/h\", \"terms\": null}, {\"text\": \"C\u1ea7u l\u00f4ng 17h-23h 120k/h\", \"size\": null, \"days\": null, \"time\": \"17h-23h\", \"amount\": \"120k/h\", \"terms\": \"v\u00e3ng lai\"}, {\"text\": \"C\u1ea7u l\u00f4ng c\u1ed1 \u0111\u1ecbnh 17h-23h 100k/h\", \"size\": null, \"days\": null, \"time\": \"17h-23h\", \"amount\": \"100k/h\", \"terms\": \"c\u1ed1 \u0111\u1ecbnh\"}]}, {\"sport\": \"Pickleball\", \"courts\": 4, \"surface\": \"s\u01a1n acrylic\", \"cover\": \"c\u00f3 m\u00e1i che\", \"hours\": \"6h - 22h\", \"pitchSizes\": [], \"prices\": [{\"text\": \"Pickleball T2-T6 6h-16h 150.000\u0111/h\", \"size\": null, \"days\": \"T2-T6\", \"time\": \"6h-16h\", \"amount\": \"150.000\u0111/h\", \"terms\": null}, {\"text\": \"X\u00e9 v\u00e9 pickleball 50k/ng\u01b0\u1eddi\", \"size\": null, \"days\": null, \"time\": null, \"amount\": \"50k/ng\u01b0\u1eddi\", \"terms\": null}]}, {\"sport\": \"s\u00e2n b\u00f3ng \u0111\u00e1\", \"courts\": 2, \"surface\": \"c\u1ecf nh\u00e2n t\u1ea1o\", \"cover\": null, \"hours\": null, \"pitchSizes\": [\"S\u00e2n 7\"], \"prices\": [{\"text\": \"S\u00e2n 7 17h-22h 500k/h\", \"size\": \"S\u00e2n 7\", \"days\": null, \"time\": \"17h-22h\", \"amount\": \"500k/h\", \"terms\": null}]}, {\"sport\": \"b\u01a1i l\u1ed9i\", \"courts\": null, \"surface\": null, \"cover\": null, \"hours\": null, \"pitchSizes\": [], \"prices\": []}], \"confidence\": 0.9, \"name\": \"C\u00e2u l\u1ea1c b\u1ed9 Th\u1ec3 thao Kappa\"}, {\"address\": null, \"phones\": [\"0901234567\"], \"zalo\": [], \"website\": null, \"openingHours\": null, \"lighting\": null, \"parking\": null, \"statusNotice\": null, \"sports\": [{\"sport\": \"tennis\", \"courts\": 1, \"surface\": null, \"cover\": null, \"hours\": null, \"pitchSizes\": [], \"prices\": []}], \"confidence\": 0.9, \"name\": \"S\u00e2n Demo\"}, {\"address\": null, \"phones\": [], \"zalo\": [], \"website\": null, \"openingHours\": null, \"lighting\": null, \"parking\": null, \"statusNotice\": null, \"sports\": [{\"sport\": \"gym\", \"courts\": null, \"surface\": null, \"cover\": null, \"hours\": null, \"pitchSizes\": [], \"prices\": []}], \"confidence\": 0.9, \"name\": \"Lambda Gym\"}]}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 3100,
+    "output_tokens": 1450,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0
+  }
+}

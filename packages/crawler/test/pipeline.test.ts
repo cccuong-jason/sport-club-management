@@ -99,7 +99,12 @@ describe('pipeline', () => {
     const s = setup({
       fetch: placesWeb(),
       googlePlacesApiKey: 'test-key',
-      extractor: anthropicExtractor({ apiKey: 'test-llm-key', fetch: llm, maxRetries: 0 }),
+      extractor: anthropicExtractor({
+        prompt: 'prompt-v1',
+        apiKey: 'test-llm-key',
+        fetch: llm,
+        maxRetries: 0,
+      }),
     })
     const started = await s.pipeline.startRun({
       areaId: 'test-area',
@@ -132,7 +137,12 @@ describe('pipeline', () => {
     const s = setup({
       fetch: placesWeb(),
       googlePlacesApiKey: 'test-key',
-      extractor: anthropicExtractor({ apiKey: 'k', fetch: llm, maxRetries: 0 }),
+      extractor: anthropicExtractor({
+        prompt: 'prompt-v1',
+        apiKey: 'k',
+        fetch: llm,
+        maxRetries: 0,
+      }),
       limits: { maxLlmTokensPerRun: 1_000 },
     })
     const started = await s.pipeline.startRun({
@@ -327,7 +337,7 @@ describe('pipeline', () => {
     const [c] = s.dry.received
     expect(c!.observations.find((o) => o.field === 'status')).toMatchObject({
       value: 'closed',
-      extractor: 'rules-v2',
+      extractor: 'rules-v3',
     })
     expect(s.run(a.id).status).toBe('succeeded')
   })

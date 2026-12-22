@@ -45,7 +45,13 @@ describe('registry config', () => {
       env: {},
     })
     for (const d of cfg.sources.filter((s) => s.adapter === 'directory')) {
-      expect(sources[d.id]!.availability()).toEqual({ enabled: true })
+      const a = sources[d.id]!.availability()
+      if (d.enabled) expect(a).toEqual({ enabled: true })
+      else {
+        // Kept as a record of the decision: no parser, and the reason in the description.
+        expect(a).toEqual({ enabled: false, code: 'parser_not_found' })
+        expect(d.description).toMatch(/^Disabled: .*2026-12-23/)
+      }
     }
     // Keyless sources only: Places and SearXNG say why they are off.
     expect(sources.google_places!.availability()).toEqual({

@@ -5,15 +5,18 @@ import {
   bumpCrawlRun,
   createCrawlRun,
   finishCrawlRun,
+  getApiUsage,
   getCrawlRun,
   getCrawlSnapshot,
   isCrawlJobDone,
   listCrawlRuns,
   markCrawlJobDone,
+  reserveApiCall,
   reserveCrawlPage,
   reserveCrawlTokens,
   reserveHostSlot,
   saveCrawlSnapshot,
+  settleApiCall,
   settleCrawlTokens,
   withCrawler,
 } from '../src/crawler'
@@ -194,12 +197,66 @@ describe('roles: crawler tables and club tables do not cross', () => {
 
   test('RLS is enabled and forced on every crawler table', async () => {
     const r = await t.raw.execute(
-      sql`select relname, relrowsecurity, relforcerowsecurity from pg_class where relname in ('crawl_runs','crawl_snapshots','crawl_job_keys','crawl_host_slots')`,
+      sql`select relname, relrowsecurity, relforcerowsecurity from pg_class where relname in ('crawl_runs','crawl_snapshots','crawl_job_keys','crawl_host_slots','crawl_api_usage')`,
     )
     const rows = (
       r as unknown as { rows: { relrowsecurity: boolean; relforcerowsecurity: boolean }[] }
     ).rows
     expect(rows).toHaveLength(CRAWLER_TABLES.length)
     expect(rows.every((x) => x.relrowsecurity && x.relforcerowsecurity)).toBe(true)
+  })
+})
+
+describe('paid API ledger (ADR 0058)', () => {
+  const RUN = '0190a000-0000-7000-8000-000000000001'
+  const OTHER = '0190a000-0000-7000-8000-000000000002'
+  const call = (over: Partial<Parameters<typeof reserveApiCall>[1]> = {}) => ({
+    provider: 'exa',
+    day: '2026-12-23',
+    runId: RUN,
+    costMicros: 7_000,
+    ...over,
+  })
+
+  test('parallel reservations never pass the daily cap', async () => {
+    const limits = { maxRequestsPerRun: 100, dailyCostMicros: 21_000 }
+    const got = await Promise.all(
+      Array.from({ length: 8 }, () => reserveApiCall(t.db, call(), limits)),
+    )
+    expect(got.filter((r) => r === 'ok')).toHaveLength(3)
+    expect(got.filter((r) => r === 'budget_cost')).toHaveLength(5)
+    expect(await getApiUsage(t.db, 'exa', { day: '2026-12-23' })).toEqual({
+      requests: 3,
+      costMicros: 21_000,
+    })
+  })
+
+  test('settling frees what the call did not cost; another day starts at zero', async () => {
+    await settleApiCall(t.db, call(), 5_000)
+    expect(await getApiUsage(t.db, 'exa', { runId: RUN })).toEqual({
+      requests: 3,
+      costMicros: 19_000,
+    })
+    const next = call({ day: '2026-12-24' })
+    expect(await reserveApiCall(t.db, next, { maxRequestsPerRun: 4, dailyCostMicros: 7_000 })).toBe(
+      'ok',
+    )
+    // The run cap counts every day of the run; another run has its own.
+    expect(
+      await reserveApiCall(t.db, next, { maxRequestsPerRun: 4, dailyCostMicros: 1_000_000 }),
+    ).toBe('budget_requests')
+    expect(
+      await reserveApiCall(t.db, call({ day: '2026-12-25', runId: OTHER }), {
+        maxRequestsPerRun: 4,
+        dailyCostMicros: 7_000,
+      }),
+    ).toBe('ok')
+  })
+
+  test('the crawler cannot delete the ledger', async () => {
+    await expectDenied(
+      withCrawler(t.db, (tx) => tx.execute(sql`delete from crawl_api_usage`)),
+      'delete ledger',
+    )
   })
 })

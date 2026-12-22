@@ -14,7 +14,7 @@ import {
   type QueueName,
 } from '../src/pipeline'
 import { dryRunSink, memoryIngestSink, type IngestSink } from '../src/sink'
-import { buildSources } from '../src/sources'
+import { buildSources, type SourcesConfig } from '../src/sources'
 import { loadRegistryConfig, urlRouter, type SourceDefinition } from '../src/registry'
 import { memoryBlobStore, memoryCrawlStore, type BlobStore } from '../src/store'
 import { testHttp } from './helpers'
@@ -89,6 +89,7 @@ export function setup(over: {
   /** Registry rows (defaults to config/sources.json) and routing by them. */
   registry?: SourceDefinition[]
   route?: boolean
+  exa?: SourcesConfig['exa']
   env?: Record<string, string>
   /** Wraps the store's blob writes (ordering tests); the memory store stays the one returned. */
   blobs?: (store: ReturnType<typeof memoryCrawlStore>) => BlobStore
@@ -121,6 +122,7 @@ export function setup(over: {
     sources: buildSources({
       registry: over.registry,
       env: over.env,
+      exa: over.exa,
       googlePlacesApiKey: over.googlePlacesApiKey,
       webPage: {
         respectRobots: true,

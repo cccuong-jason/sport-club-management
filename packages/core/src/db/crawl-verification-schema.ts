@@ -53,6 +53,7 @@ export const VERDICT_FIELDS = [
   'pitch_types',
   'price',
   'opening_hours',
+  'sport',
 ] as const
 export const VERDICT_KINDS = ['corroborated', 'single_source', 'conflicting', 'stale'] as const
 export const JUDGE_RUN_STATUSES = [

@@ -38,9 +38,9 @@ from the stored snapshot texts of that venue (no outside lookup, no phone call):
 - **unknown**: the texts cannot settle it. Most coordinates are unknown: a pin cannot be
   checked from text. Unknown values are left out of precision and recall.
 
-Each venue also gets `isVenue`: yes when the texts describe a football pitch or a cluster of
-pitches (an OpenStreetMap `leisure=pitch` with `sport=soccer` counts), no when they describe
-something else (a turf shop, a news item, another sport only), unknown when unclear.
+Each venue also gets `isVenue`: yes when the texts describe a place to play a supported sport
+(ADR 0058; an OpenStreetMap `leisure=pitch` with `sport=soccer` counts), no when they describe
+something else (a turf shop, a news item), unknown when unclear.
 
 The labels were made by Claude (the agent that built this feature), reading the snapshot
 texts venue by venue with the rules above, before looking at the measured numbers. They are
@@ -109,6 +109,19 @@ What this says:
 
 Recall of corroboration is 0% (no correct value was corroborated). The CI floors are 85% for
 single-source values and for single-source existence.
+
+## Multi-sport venues (ADR 0058)
+
+Nine venues from zidosport.com (g101-g109, stratum `directory_multisport`) were added on
+2026-12-23: detail pages drawn at random (seed 41) from the site's sitemap by sport word, covering
+tennis, badminton, pickleball, table tennis, basketball, volleyball and football. Their facts per
+sport are labelled like any other value. Coordinates are unknown, as before; opening hours of
+00:00 to 23:59 are labelled unknown, because they look like a default for missing hours.
+
+The site's parser reads the page's structured data and the labels were read from the same pages,
+so 100% here says the parser does not misread. It does not say the listing is true on the ground.
+The tables under Results are the first 100 venues; the current ones are in the CI log. Exa pages
+are not in the set yet: a sample must be labelled before the source can leave probation.
 
 ## Origins, probation and organisations (ADR 0048)
 

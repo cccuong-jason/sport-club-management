@@ -1,0 +1,92 @@
+{
+  "$comment": "Sport words, court surfaces and covers as written on Vietnamese pages (ADR 0058).",
+  "sports": [
+    ["s\u00e2n c\u1ea7u l\u00f4ng", ["badminton"]],
+    ["San cau long quan 7", ["badminton"]],
+    ["s\u00e2n pickleball", ["pickleball"]],
+    ["Pickle Ball", ["pickleball"]],
+    ["qu\u1ea7n v\u1ee3t", ["tennis"]],
+    ["s\u00e2n tennis", ["tennis"]],
+    ["s\u00e2n b\u00f3ng r\u1ed5", ["basketball"]],
+    ["s\u00e2n b\u00f3ng chuy\u1ec1n", ["volleyball"]],
+    ["b\u00f3ng chuy\u1ec1n b\u00e3i bi\u1ec3n", ["volleyball"]],
+    ["b\u00f3ng b\u00e0n", ["table_tennis"]],
+    ["table tennis club", ["table_tennis"]],
+    ["s\u00e2n futsal", ["futsal"]],
+    ["s\u00e2n b\u00f3ng \u0111\u00e1 futsal", ["football", "futsal"]],
+    ["s\u00e2n 5/7/11", ["football"]],
+    ["s\u00e2n c\u1ecf nh\u00e2n t\u1ea1o", ["football"]],
+    ["S\u00e2n B\u00f3ng Ph\u00fa Th\u1ecd", ["football"]],
+    ["san-cau-long-tennis-abc", ["badminton", "tennis"]],
+    [
+      "C\u1ea7u l\u00f4ng, b\u00f3ng \u0111\u00e1 v\u00e0 b\u00f3ng r\u1ed5",
+      ["badminton", "football", "basketball"]
+    ],
+    ["s\u00e2n golf", []],
+    ["kh\u00e1ch s\u1ea1n 5 sao", []],
+    ["", []]
+  ],
+  "counts": [
+    [
+      "C\u1ee5m 8 s\u00e2n c\u1ea7u l\u00f4ng v\u00e0 4 s\u00e2n pickleball",
+      {
+        "badminton": 8,
+        "pickleball": 4
+      }
+    ],
+    [
+      "10 b\u00e0n b\u00f3ng b\u00e0n",
+      {
+        "table_tennis": 10
+      }
+    ],
+    [
+      "6 pickleball courts",
+      {
+        "pickleball": 6
+      }
+    ],
+    ["8 s\u00e2n c\u1ea7u l\u00f4ng ... 6 s\u00e2n c\u1ea7u l\u00f4ng", {}],
+    ["m\u1edf c\u1eeda 24/7 s\u00e2n tennis", {}],
+    ["500 s\u00e2n tennis", {}],
+    ["s\u00e2n 7 b\u00f3ng \u0111\u00e1", {}],
+    ["Qu\u1eadn 7 s\u00e2n c\u1ea7u l\u00f4ng", {}],
+    [
+      "Q.7\nS\u00e2n c\u1ea7u l\u00f4ng Nu\nC\u1ee5m 6 s\u00e2n c\u1ea7u l\u00f4ng",
+      {
+        "badminton": 6
+      }
+    ],
+    ["S\u00e2n s\u1ed1 3 pickleball", {}]
+  ],
+  "surfaces": [
+    ["th\u1ea3m PVC", "badminton", "synthetic_mat"],
+    ["s\u00e0n g\u1ed7", "badminton", "wood"],
+    ["s\u01a1n acrylic", "pickleball", "acrylic"],
+    ["\u0111\u1ea5t n\u1ec7n", "tennis", "clay"],
+    ["s\u00e2n c\u1ee9ng", "tennis", "hard_court"],
+    ["c\u1ecf nh\u00e2n t\u1ea1o", "tennis", "artificial_grass"],
+    ["b\u00e3i c\u00e1t", "volleyball", "sand"],
+    ["b\u00ea t\u00f4ng", "basketball", "concrete"],
+    ["c\u1ecf nh\u00e2n t\u1ea1o", "badminton", null],
+    ["\u0111\u1eb9p", "tennis", null],
+    ["", "tennis", null]
+  ],
+  "covers": [
+    ["s\u00e2n trong nh\u00e0", "indoor"],
+    ["c\u00f3 m\u00e1i che", "covered"],
+    ["ngo\u00e0i tr\u1eddi", "outdoor"],
+    ["kh\u00f4ng c\u00f3 m\u00e1i che", "outdoor"],
+    ["trong nh\u00e0, c\u00f3 m\u00e1i che", "indoor"],
+    ["trong nh\u00e0 v\u00e0 ngo\u00e0i tr\u1eddi", null],
+    ["tho\u00e1ng m\u00e1t", null],
+    ["", null]
+  ],
+  "terms": [
+    ["c\u1ed1 \u0111\u1ecbnh 100k/h", "price_fixed_schedule"],
+    ["h\u1ed9i vi\u00ean", "price_fixed_schedule"],
+    ["50k/ng\u01b0\u1eddi", "price_per_person"],
+    ["X\u00e9 v\u00e9 60k", "price_per_person"],
+    ["v\u00e3ng lai 120k/h", null]
+  ]
+}

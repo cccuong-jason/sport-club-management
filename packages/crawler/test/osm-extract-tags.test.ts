@@ -88,7 +88,10 @@ describe('classify', () => {
   test('pitch by name only without a sport tag', () => {
     expect(classify({ leisure: 'pitch', name: SAN_BONG })).toEqual({ role: 'pitch', by: 'name' })
     // Another sport is never overridden by the name.
-    expect(classify({ leisure: 'pitch', sport: 'basketball', name: SAN_BONG })).toBeNull()
+    expect(classify({ leisure: 'pitch', sport: 'basketball', name: SAN_BONG })).toEqual({
+      role: 'court',
+    })
+    expect(classify({ leisure: 'pitch', sport: 'golf', name: SAN_BONG })).toBeNull()
     expect(classify({ leisure: 'pitch' })).toBeNull()
   })
   test('every sports centre is kept, football or not', () => {

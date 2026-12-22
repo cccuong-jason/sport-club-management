@@ -1,14 +1,16 @@
 import { createHash } from 'node:crypto'
 import { asc, desc, eq, inArray, sql } from 'drizzle-orm'
-import type { SourceKind } from '@scm/contract'
+import { venueSport, type SourceKind, type SportCoverage } from '@scm/contract'
 import type { Database, Tx } from '../../db/client'
 import {
   coverageOverlap,
+  coverageSportStats,
   coverageStats,
   venueCoverage,
   venueCoverageSources,
 } from '../../db/crawl-coverage-schema'
 import { withOpsRole } from '../../ops/repository/tx'
+import { sportsSql } from '../../venue-truth/repository/sports'
 import { rowsOf, withVenueWriter, type VenueActor } from '../../venue-truth/repository/tx'
 import {
   ALL,
@@ -280,6 +282,7 @@ async function rebuildAggregates(db: Database, now: Date) {
     ).length
     await tx.delete(coverageStats)
     await tx.delete(coverageOverlap)
+    await tx.delete(coverageSportStats)
     // All sources per province, and nationwide (grouping set ()).
     await tx.execute(sql`
       insert into coverage_stats (province_id, source_label, venues, with_price, with_phone,
@@ -336,6 +339,37 @@ async function rebuildAggregates(db: Database, now: Date) {
       join venue_coverage v on v.venue_id = a.venue_id
       group by grouping sets ((v.province_id, a.source_label, b.source_label),
         (a.source_label, b.source_label))`)
+    // Per sport (ADR 0058), straight from the facts: a venue counts once for each of its sports.
+    // Football's courts and surface are the venue's pitch facts; other sports have their own.
+    await tx.execute(sql`
+      insert into coverage_sport_stats (province_id, sport, venues, publishable, with_price,
+        with_courts, with_surface, with_cover, with_contact, refreshed_at)
+      with s as (
+        select vs.venue_id, vs.sport, c.province_id, v.publishable,
+          c.has_phone or c.has_zalo as contact
+        from ${sportsSql(sql`(select venue_id from venue_coverage) x`)} vs
+        join venue_coverage c on c.venue_id = vs.venue_id
+        join venues v on v.id = vs.venue_id
+      ), known as (
+        select s.*,
+          exists (select 1 from venue_facts f where f.venue_id = s.venue_id
+            and f.field::text = 'price' and coalesce(f.value->>'sport', 'football') = s.sport) as price,
+          exists (select 1 from venue_facts f where f.venue_id = s.venue_id and (
+            (f.field::text = 'sport' and f.fact_key = s.sport || '|courts')
+            or (f.field::text = 'pitch_count' and s.sport = 'football'))) as courts,
+          exists (select 1 from venue_facts f where f.venue_id = s.venue_id and (
+            (f.field::text = 'sport' and f.fact_key = s.sport || '|surface')
+            or (f.field::text = 'surface' and s.sport = 'football'))) as surface,
+          exists (select 1 from venue_facts f where f.venue_id = s.venue_id
+            and f.field::text = 'sport' and f.fact_key = s.sport || '|cover') as cover
+        from s
+      )
+      select ${P}, sport, count(*), count(*) filter (where publishable),
+        count(*) filter (where price), count(*) filter (where courts),
+        count(*) filter (where surface), count(*) filter (where cover),
+        count(*) filter (where contact), ${at}::timestamptz
+      from known
+      group by grouping sets ((province_id, sport), (sport))`)
     const [counts] = rowsOf<{ stats: number | string; overlaps: number | string }>(
       await tx.execute(sql`
         select (select count(*) from coverage_stats) as stats,
@@ -356,7 +390,32 @@ export type CoverageReport = {
   sources: (CoverageCounts & { sourceLabel: string })[]
   /** Nationwide report only: one row per province (and 'unknown'), all sources. */
   provinces: (CoverageCounts & { provinceId: string })[]
+  /** Every sport of the provinces shown, zero rows included. */
+  sports: SportCoverage[]
   overlap: { sourceA: string; sourceB: string; venues: number }[]
+}
+
+type SportRow = typeof coverageSportStats.$inferSelect
+
+/** Fills the grid: a sport nobody covers in a province is the gap the report is for. */
+function sportGrid(rows: readonly SportRow[], provinceIds: readonly string[]): SportCoverage[] {
+  const byKey = new Map(rows.map((r) => [`${r.provinceId}|${r.sport}`, r]))
+  return provinceIds.flatMap((provinceId) =>
+    venueSport.options.map((sport) => {
+      const r = byKey.get(`${provinceId}|${sport}`)
+      return {
+        provinceId,
+        sport,
+        venues: r?.venues ?? 0,
+        publishable: r?.publishable ?? 0,
+        withPrice: r?.withPrice ?? 0,
+        withCourts: r?.withCourts ?? 0,
+        withSurface: r?.withSurface ?? 0,
+        withCover: r?.withCover ?? 0,
+        withContact: r?.withContact ?? 0,
+      }
+    }),
+  )
 }
 
 type StatRow = typeof coverageStats.$inferSelect
@@ -410,9 +469,13 @@ export async function getCoverageReport(
         asc(coverageOverlap.sourceA),
         asc(coverageOverlap.sourceB),
       )
-    return { stats, provinces, overlap }
+    const sports = await tx
+      .select()
+      .from(coverageSportStats)
+      .where(key === ALL ? sql`true` : eq(coverageSportStats.provinceId, key))
+    return { stats, provinces, overlap, sports }
   }
-  const { stats, provinces, overlap } =
+  const { stats, provinces, overlap, sports } =
     opts.as === 'worker'
       ? await withVenueWriter(db, COVERAGE_ACTOR, read)
       : await withOpsRole(db, 'scm_ops_reader', read)
@@ -427,6 +490,10 @@ export async function getCoverageReport(
       .map((s) => ({ sourceLabel: s.sourceLabel, ...countsOf(s) }))
       .sort((a, b) => b.venues - a.venues || a.sourceLabel.localeCompare(b.sourceLabel)),
     provinces: provinces.map((p) => ({ provinceId: p.provinceId, ...countsOf(p) })),
+    // Nationwide: the '*' totals first, then every province.
+    sports: asOf
+      ? sportGrid(sports, key === ALL ? [ALL, ...provinces.map((p) => p.provinceId)] : [key])
+      : [],
     overlap: overlap.map((o) => ({ sourceA: o.sourceA, sourceB: o.sourceB, venues: o.venues })),
   }
 }

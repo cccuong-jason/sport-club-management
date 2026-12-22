@@ -81,7 +81,7 @@ export async function seedExtractCache(
   await writeFile(
     join(dir, `venues-${EXTRACT_MD5}.json`),
     JSON.stringify({
-      format: 'osm-extract-venues-v2',
+      format: 'osm-extract-venues-v3',
       version: EXTRACT_VERSION,
       md5: EXTRACT_MD5,
       sourceUrl: 'https://download.geofabrik.de/asia/vietnam-261207.osm.pbf',

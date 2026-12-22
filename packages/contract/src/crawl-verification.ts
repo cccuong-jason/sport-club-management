@@ -22,6 +22,7 @@ export const VerifiedField = z.enum([
   'pitch_types',
   'price',
   'opening_hours',
+  'sport',
 ])
 export type VerifiedField = z.infer<typeof VerifiedField>
 

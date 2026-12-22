@@ -1,5 +1,5 @@
 {
-  "$comment": "Search input data in Vietnamese. Phrases under signals, imageHints, labels and webSearch.relevant are matched against folded text (lowercase, diacritics removed, d for d-stroke), so write them folded. webSearch.templates are sent to search engines as written, with {place} replaced by a locality and its province. osmExtract.namePhrases decide whether an OSM pitch or sports centre without a sport tag is a football venue (excludePhrases win). commonCrawl.urlKeywords are URL slug fragments (compound phrases: single words collide once accents are gone); excludeUrlKeywords are whole slug words or phrases (news sections, projects, products, construction and lighting, other rentals; ADR 0048); excludeHostPatterns are regular expressions on host names; commonCrawl.areaAliases are extra URL slugs per area id.",
+  "$comment": "Search input data in Vietnamese. Phrases under signals, imageHints, labels and webSearch.relevant are matched against folded text (lowercase, diacritics removed, d for d-stroke), so write them folded. webSearch.templates are sent to search engines as written, with {place} replaced by a locality and its province. osmExtract.namePhrases decide whether an OSM pitch or sports centre without a sport tag is a football venue (excludePhrases win). commonCrawl.urlKeywords are URL slug fragments (compound phrases: single words collide once accents are gone); excludeUrlKeywords are whole slug words or phrases (news sections, projects, products, construction and lighting, other rentals; ADR 0048); excludeHostPatterns are regular expressions on host names; commonCrawl.areaAliases are extra URL slugs per area id. exa: names and templates sent to Exa as written (ADR 0058); sports in `order`, thin ones first.",
   "search": {
     "google_places": [
       "s\u00e2n b\u00f3ng \u0111\u00e1",
@@ -50,7 +50,14 @@
       "s\u00e2n b\u00f3ng \u0111\u00e1 mini {place}",
       "cho thu\u00ea s\u00e2n b\u00f3ng \u0111\u00e1 {place}",
       "s\u00e2n c\u1ecf nh\u00e2n t\u1ea1o {place}",
-      "\u0111\u1eb7t s\u00e2n b\u00f3ng {place}"
+      "\u0111\u1eb7t s\u00e2n b\u00f3ng {place}",
+      "s\u00e2n c\u1ea7u l\u00f4ng {place}",
+      "s\u00e2n pickleball {place}",
+      "s\u00e2n tennis {place}",
+      "s\u00e2n b\u00f3ng r\u1ed5 {place}",
+      "s\u00e2n b\u00f3ng chuy\u1ec1n {place}",
+      "s\u00e2n b\u00f3ng b\u00e0n {place}",
+      "s\u00e2n futsal {place}"
     ],
     "relevant": [
       "san bong",
@@ -83,6 +90,11 @@
     "website": ["website", "web"],
     "price": ["gia san", "gia thue san", "gia thue", "bang gia", "gia tham khao", "gia"],
     "facebook": ["fanpage", "facebook", "fb"]
+  },
+  "placeholders": {
+    "$comment": "Folded words in the names of demo entries, and the sample phone numbers they carry.",
+    "names": ["demo", "san test", "test san", "san mau", "sample"],
+    "phones": ["0901234567", "0912345678", "0123456789", "0987654321"]
   },
   "contactOnly": ["lien he", "goi de biet gia", "call", "contact", "thoa thuan"],
   "osmExtract": {
@@ -197,6 +209,62 @@
       "da-nang": ["danang"],
       "hai-phong": ["haiphong"],
       "can-tho": ["cantho"]
+    }
+  },
+  "exa": {
+    "order": [
+      "basketball",
+      "volleyball",
+      "table_tennis",
+      "futsal",
+      "badminton",
+      "tennis",
+      "pickleball",
+      "football"
+    ],
+    "names": {
+      "badminton": {
+        "vi": "c\u1ea7u l\u00f4ng",
+        "en": "badminton"
+      },
+      "pickleball": {
+        "vi": "pickleball",
+        "en": "pickleball"
+      },
+      "tennis": {
+        "vi": "tennis",
+        "en": "tennis"
+      },
+      "basketball": {
+        "vi": "b\u00f3ng r\u1ed5",
+        "en": "basketball"
+      },
+      "volleyball": {
+        "vi": "b\u00f3ng chuy\u1ec1n",
+        "en": "volleyball"
+      },
+      "table_tennis": {
+        "vi": "b\u00f3ng b\u00e0n",
+        "en": "table tennis"
+      },
+      "futsal": {
+        "vi": "futsal",
+        "en": "futsal"
+      },
+      "football": {
+        "vi": "b\u00f3ng \u0111\u00e1",
+        "en": "football"
+      }
+    },
+    "templates": {
+      "province": {
+        "vi": [
+          "s\u00e2n {sport} {place} \u0111\u1ecba ch\u1ec9 gi\u00e1 thu\u00ea",
+          "danh s\u00e1ch s\u00e2n {sport} \u1edf {place} s\u1ed1 \u0111i\u1ec7n tho\u1ea1i gi\u1edd m\u1edf c\u1eeda"
+        ],
+        "en": ["{sport} courts in {place}, Vietnam: address and rental price"]
+      },
+      "locality": ["s\u00e2n {sport} {place} \u0111\u1ecba ch\u1ec9 gi\u00e1 thu\u00ea"]
     }
   }
 }

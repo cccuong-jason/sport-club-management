@@ -428,6 +428,20 @@
       "when": 1797960211265,
       "tag": "0060_match_attendance_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797962763996,
+      "tag": "0061_multi_sport_venues",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797962764912,
+      "tag": "0062_multi_sport_rls",
+      "breakpoints": true
     }
   ]
 }

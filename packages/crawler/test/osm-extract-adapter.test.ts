@@ -167,6 +167,7 @@ describe('osmExtractAdapter', () => {
     expect(r.stats).toEqual({
       osm_venues: 4,
       osm_named_venues: 3,
+      osm_court_venues: 0,
       osm_generated_names: 1,
       osm_generated_near_street: 0,
       osm_generated_near_landmark: 0,

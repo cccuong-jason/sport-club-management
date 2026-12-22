@@ -20,6 +20,7 @@ describe('worker env', () => {
       googlePlaces: false,
       searxng: false,
       datasetCache: false,
+      exa: { configured: false, maxRequestsPerRun: 200, dailyCostMicros: 2_000_000 },
       llmExtractor: false,
       llmJudge: {
         provider: 'anthropic',

@@ -63,6 +63,18 @@ describe('coverageClassifier', () => {
   })
 })
 
+const sportRow = (provinceId: string, sport: 'tennis' | 'badminton', venues: number) => ({
+  provinceId,
+  sport,
+  venues,
+  publishable: venues,
+  withPrice: 0,
+  withCourts: 0,
+  withSurface: 0,
+  withCover: 0,
+  withContact: 0,
+})
+
 describe('coverageTable', () => {
   test('never refreshed', () => {
     const r: CoverageReport = {
@@ -72,6 +84,7 @@ describe('coverageTable', () => {
       sources: [],
       provinces: [],
       overlap: [],
+      sports: [],
     }
     const text = coverageTable(r)
     expect(text).toMatch(/^coverage: ha-noi {2}as of never/)
@@ -125,7 +138,17 @@ describe('coverageTable', () => {
         .filter((s) => s.provinceId !== '*' && s.sourceLabel === '*')
         .map(({ sourceLabel: _l, ...s }) => s),
       overlap: overlap.filter((o) => o.provinceId === '*').map(({ provinceId: _p, ...o }) => o),
+      sports: [
+        sportRow('*', 'tennis', 3),
+        sportRow('*', 'badminton', 0),
+        sportRow('ha-noi', 'tennis', 2),
+        sportRow('ha-noi', 'badminton', 0),
+      ],
     })
+    expect(text).toMatch(/^sport\s+venues\s+shown\s+price\s+courts/m)
+    expect(text).toMatch(/^tennis\s+3\s+3\s+0%/m)
+    expect(text).toMatch(/^venues by sport\s+tennis\s+badminton$/m)
+    expect(text).toMatch(/^ha-noi\s+2\s+0$/m)
     expect(text).toMatch(/^coverage: vietnam {2}as of 2026-12-08/)
     expect(text).toMatch(/^all\s+1\s+100%\s+0%/m)
     expect(text).toMatch(/^toplist\s+1\s+100%/m)

@@ -56,6 +56,12 @@ test('overview shows runs, blocked sources and queue depth; light and dark pass 
   await expect(main).toContainText(vi('Ops.blockKinds.robots'))
   await expect(main).toContainText('robots_disallowed')
   await expect(main.getByText(vi('Ops.overview.queueItems.jobsPending'))).toBeVisible()
+  // Coverage by sport and province, gaps included (ADR 0058).
+  const badminton = main.getByRole('row').filter({ hasText: vi('Sports.badminton') })
+  await expect(badminton.first()).toContainText('1')
+  await expect(
+    main.getByRole('heading', { level: 3, name: vi('Ops.overview.sportsByProvince') }),
+  ).toBeVisible()
   await expectNoSeriousA11yViolations(page)
   await shot(page, info, 'overview-light')
   await page.emulateMedia({ colorScheme: 'dark' })

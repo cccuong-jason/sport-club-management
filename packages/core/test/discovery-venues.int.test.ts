@@ -385,9 +385,15 @@ describe('searchVenues', () => {
       priceMaxVnd: 350_000,
     })
     expect(names(weekday)).toEqual(['Alpha Arena'])
-    expect(weekday.items[0]!.priceAt).toEqual({ pitchType: '5', amountVnd: 300_000, unit: 'hour' })
+    expect(weekday.items[0]!.priceAt).toEqual({
+      pitchType: '5',
+      sport: 'football',
+      amountVnd: 300_000,
+      unit: 'hour',
+    })
     expect(weekday.items[0]!.priceFrom).toEqual({
       pitchType: '5',
+      sport: 'football',
       amountVnd: 300_000,
       unit: 'hour',
     })
@@ -399,7 +405,12 @@ describe('searchVenues', () => {
       pitchType: '5',
       openAt: '2026-12-05T03:00:00Z',
     })
-    expect(weekend.items[0]!.priceAt).toEqual({ pitchType: '5', amountVnd: 400_000, unit: 'hour' })
+    expect(weekend.items[0]!.priceAt).toEqual({
+      pitchType: '5',
+      sport: 'football',
+      amountVnd: 400_000,
+      unit: 'hour',
+    })
     expect(
       names(
         await search({
@@ -419,7 +430,12 @@ describe('searchVenues', () => {
       pitchType: '7',
       openAt: '2026-12-05T17:30:00Z',
     })
-    expect(night.items[0]!.priceAt).toEqual({ pitchType: '7', amountVnd: 500_000, unit: 'match' })
+    expect(night.items[0]!.priceAt).toEqual({
+      pitchType: '7',
+      sport: 'football',
+      amountVnd: 500_000,
+      unit: 'match',
+    })
 
     // Without openAt the price filter looks at any slot, and priceAt stays null.
     const any = await search({ lat: C.lat, lng: C.lng, priceMinVnd: 450_000 })

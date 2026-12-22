@@ -336,8 +336,8 @@ describe('LLM judge', () => {
       extractor: judgeExtractorId('claude-haiku-5-5'),
       extractorConfidence: 0.9,
     })
-    expect(judgeExtractorId('claude-haiku-5-5')).toBe('judge-haiku-5.5@judge-v1')
-    expect(judgeExtractorId('gpt-x/mini')).toBe('judge-gpt-x_mini@judge-v1')
+    expect(judgeExtractorId('claude-haiku-5-5')).toBe('judge-haiku-5.5@judge-v2')
+    expect(judgeExtractorId('gpt-x/mini')).toBe('judge-gpt-x_mini@judge-v2')
     // Status untouched by the judge.
     expect(view.status).toBe(before.status)
 

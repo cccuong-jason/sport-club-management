@@ -295,6 +295,7 @@
     "badminton": "Cầu lông",
     "tennis": "Quần vợt",
     "pickleball": "Pickleball",
+    "table_tennis": "Bóng bàn",
     "other": "Khác"
   },
   "Events": {
@@ -854,6 +855,8 @@
     "venue": {
       "title": "{name}: sân bóng đá, giá thuê và giờ mở cửa | {brand}",
       "description": "{name}: địa chỉ, loại sân, giá thuê và giờ mở cửa từ {sources, plural, other {# nguồn}}, kèm mức độ xác minh của từng thông tin.",
+      "titleCourts": "{name}: sân thể thao, giá thuê và giờ mở cửa | {brand}",
+      "descriptionCourts": "{name}: địa chỉ, môn chơi, giá thuê và giờ mở cửa từ {sources, plural, other {# nguồn}}, kèm mức độ xác minh của từng thông tin.",
       "titleGenerated": {
         "nearStreet": "Sân bóng gần {place} | {brand}",
         "nearLandmark": "Sân bóng gần {place} | {brand}",
@@ -1024,7 +1027,13 @@
       "disagree": "Lệch",
       "week": "Tuần",
       "prior": "Hệ số tin cậy",
-      "applied": "Áp dụng lúc"
+      "applied": "Áp dụng lúc",
+      "sport": "Môn",
+      "publishable": "Hiển thị",
+      "withCourts": "Có số sân",
+      "withSurface": "Có mặt sân",
+      "withCover": "Có thông tin mái che",
+      "withContact": "Có liên hệ"
     },
     "units": {
       "ms": "{value} ms",
@@ -1055,7 +1064,10 @@
       "recent": "Lượt chạy mới nhất",
       "coverage": "Độ phủ theo tỉnh",
       "coverageAsOf": "Cập nhật {at}: {venues} sân.",
-      "coverageNever": "Báo cáo độ phủ chưa được tạo."
+      "coverageNever": "Báo cáo độ phủ chưa được tạo.",
+      "sports": "Độ phủ theo môn",
+      "sportsByProvince": "Số sân theo tỉnh và môn",
+      "sportsByProvinceHint": "Ô tô nền là chỗ còn trống: chưa biết sân nào của môn đó ở tỉnh này."
     },
     "sources": {
       "title": "Nguồn",

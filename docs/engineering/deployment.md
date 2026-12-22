@@ -237,6 +237,8 @@ A migration that removes or rewrites data needs its own plan before it ships; no
 | Database check | `docker compose run --rm worker db-check` |
 | One crawl by hand | `docker compose run --rm worker crawl --area <id> --source osm_extract` |
 | Dry-run crawl (in-memory database) | `docker compose run --rm worker crawl --area <id> --source osm --dry-run` |
+| Exa: planned queries and cost, no call (ADR 0058) | `docker compose run --rm worker crawl --source exa --dry-run` |
+| Exa: paid run, Ho Chi Minh City and Ha Noi, within the caps | `docker compose run --rm worker crawl --source exa` |
 | Grant roles to per-service logins | `docker compose run --rm worker db-bootstrap --web-login ... --api-login ... --worker-login ...` |
 | Chromium works | `docker compose run --rm worker browser-check` |
 | LLM judge now (section 11.6) | `docker compose run --rm worker judge --limit 50` (`--top 20`, `--golden`) |

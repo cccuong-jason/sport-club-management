@@ -1,4 +1,4 @@
-import { CrawlChangeKind } from '@scm/contract'
+import { CrawlChangeKind, venueSport } from '@scm/contract'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -35,6 +35,7 @@ import { venues } from './venue-schema'
  *   venue_coverage_sources projection: one row per (venue, source label) with what the source
  *                          contributed.
  *   coverage_stats         pre-aggregated counts per (province, source label), '*' = all.
+ *   coverage_sport_stats   pre-aggregated venues per (province, sport), ADR 0058.
  *   coverage_overlap       pre-aggregated venues shared by two source labels per province.
  *
  * Roles (drizzle 0034): scm_crawler writes targets, ref state and events; scm_venue_writer
@@ -301,6 +302,38 @@ export const coverageOverlap = pgTable(
   ],
 )
 
+/** Venues per sport and province ('*': nationwide), with what is known for that sport (ADR 0058). */
+export const coverageSportStats = pgTable(
+  'coverage_sport_stats',
+  {
+    provinceId: text('province_id').notNull(),
+    sport: text('sport').notNull(),
+    venues: integer('venues').notNull(),
+    publishable: integer('publishable').notNull(),
+    withPrice: integer('with_price').notNull(),
+    withCourts: integer('with_courts').notNull(),
+    withSurface: integer('with_surface').notNull(),
+    withCover: integer('with_cover').notNull(),
+    withContact: integer('with_contact').notNull(),
+    refreshedAt: tstz('refreshed_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'coverage_sport_stats_pk', columns: [t.provinceId, t.sport] }),
+    check('coverage_sport_stats_province_ck', sql.raw(`province_id ~ ${PROVINCE}`)),
+    check(
+      'coverage_sport_stats_sport_ck',
+      sql.raw(`sport in (${venueSport.options.map((s) => `'${s}'`).join(', ')})`),
+    ),
+    check(
+      'coverage_sport_stats_counts_ck',
+      sql`${t.venues} > 0 and ${t.publishable} between 0 and ${t.venues}
+        and ${t.withPrice} between 0 and ${t.venues} and ${t.withCourts} between 0 and ${t.venues}
+        and ${t.withSurface} between 0 and ${t.venues} and ${t.withCover} between 0 and ${t.venues}
+        and ${t.withContact} between 0 and ${t.venues}`,
+    ),
+  ],
+)
+
 export const CRAWL_COVERAGE_TABLES = [
   'crawl_social_targets',
   'crawl_ref_state',
@@ -308,5 +341,6 @@ export const CRAWL_COVERAGE_TABLES = [
   'venue_coverage',
   'venue_coverage_sources',
   'coverage_stats',
+  'coverage_sport_stats',
   'coverage_overlap',
 ] as const

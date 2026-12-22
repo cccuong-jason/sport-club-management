@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { venueSport } from './venue-ingest'
 import { SocialPlatform, SocialTargetKind } from './social'
 
 /*
@@ -57,6 +58,22 @@ export const CoverageCounts = z.object({
 })
 export type CoverageCounts = z.input<typeof CoverageCounts>
 
+/** Venues of one sport in one province, and how many have each fact for that sport (ADR 0058). */
+export const SportCoverage = z.object({
+  /** A province, or '*' for the whole country. */
+  provinceId: z.union([ProvinceKey, z.literal('*')]),
+  sport: venueSport,
+  venues: Count,
+  /** Shown to players: known to more than sources on probation. */
+  publishable: Count,
+  withPrice: Count,
+  withCourts: Count,
+  withSurface: Count,
+  withCover: Count,
+  withContact: Count,
+})
+export type SportCoverage = z.input<typeof SportCoverage>
+
 export const CoverageReport = z.object({
   /** When the projection was refreshed; null before the first refresh. */
   asOf: Instant.nullable(),
@@ -67,6 +84,11 @@ export const CoverageReport = z.object({
   sources: z.array(CoverageCounts.extend({ sourceLabel: SourceLabel })),
   /** Nationwide report only: every province with all sources. */
   provinces: z.array(CoverageCounts.extend({ provinceId: ProvinceKey })),
+  /**
+   * Per sport (ADR 0058), every sport present even at zero, so gaps show. The nationwide
+   * report has the country ('*') and every province; a province's report only its own rows.
+   */
+  sports: z.array(SportCoverage).default([]),
   /** Venues two sources both know; each pair once, largest first. */
   overlap: z.array(z.object({ sourceA: SourceLabel, sourceB: SourceLabel, venues: Count })),
 })

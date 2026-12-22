@@ -30,7 +30,6 @@ import { migratePglite } from '@scm/core/migrate'
 import { openPglite } from '@scm/core/pglite'
 import {
   anthropicConversationReader,
-  anthropicExtractor,
   createHttp,
   createPipeline,
   CrawlError,
@@ -61,6 +60,7 @@ import {
   judgePacing,
   llmProviderFromEnv,
 } from './crawl-verification'
+import { exaMeter, extractorFromEnv } from './extraction'
 import { geocodeHandlers, geocoderFromEnv } from './geocode'
 import { coreJobHandlers, retentionArchiveFromEnv } from './jobs'
 import {
@@ -223,13 +223,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     ...opts.limits,
   }
 
-  const llm = env.ANTHROPIC_API_KEY
-    ? anthropicExtractor({
-        apiKey: env.ANTHROPIC_API_KEY,
-        model: env.ANTHROPIC_MODEL,
-        fetch: opts.anthropicFetch,
-      })
-    : null
+  const llm = extractorFromEnv(env, { fetch: opts.anthropicFetch })
   const extractor = llm ?? rulesExtractor()
 
   const sink = env.INGEST_URL
@@ -268,6 +262,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
       },
       env: { SEARXNG_URL: env.SEARXNG_URL },
       datasets,
+      exa: { apiKey: env.EXA_API_KEY, meter: exaMeter(db, store, env, opts.now) },
     },
     registryConfig,
   )
@@ -473,6 +468,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     areas,
     registry,
     sources: rows,
+    /** Adapters by registry id (the CLI's plans). */
+    adapters: wiring.sources,
     /** Province and source labels for the coverage projection (ADR 0036). */
     coverageClassifier: coverageClassifier(wiring.directoryHosts, areas),
     /** The SEO placement classifier, with the extract's ward outlines when cached (ADR 0047). */
