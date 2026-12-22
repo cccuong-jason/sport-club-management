@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId, useOptimistic, useRef, useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -9,10 +9,10 @@ import {
   joinGameAction,
   leaveGameAction,
 } from '@/app/[locale]/(main)/games/actions'
+import { HELD_STATUS, JoinedAction } from '@/components/games/JoinedAction'
 import { outcomeOfCode, UNDO_MS, undoIsFree, type JoinOutcome } from '@/components/games/quick-join'
 import { useAction, useActionMessage } from '@/hooks/use-action'
 import { useRouter } from '@/i18n/routing'
-import { cn } from '@/lib/utils'
 
 type GameTarget = {
   kind: 'game'
@@ -32,12 +32,6 @@ export type JoinButtonProps = {
   confirm: { title: string; lines: string[]; positions: { id: string; label: string }[] } | null
 }
 
-const STATUS = {
-  confirmed: { key: 'joined', tone: 'bg-success/10 text-success' },
-  waitlisted: { key: 'waitlisted', tone: 'bg-surface-strong text-foreground' },
-  requested: { key: 'requested', tone: 'bg-surface-strong text-foreground' },
-} as const
-
 /**
  * The card's one action. A free game takes the place at once; anything that costs money, needs
  * a position or commits a team asks first, in a native dialog that is empty until it opens (the
@@ -56,7 +50,7 @@ export function JoinButton({ target, label, name, confirm }: JoinButtonProps) {
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState(confirm?.positions[0]?.id ?? '')
   const [error, setError] = useState<string | null>(null)
-  // Set when core said yes; the card leaves the list once the page refreshes.
+  // Set when core said yes; the refreshed card then draws the same place itself.
   const [settled, setSettled] = useState<JoinOutcome | null>(null)
   const [optimistic, setOptimistic] = useOptimistic<JoinOutcome | null>(null)
   const titleId = useId()
@@ -104,20 +98,18 @@ export function JoinButton({ target, label, name, confirm }: JoinButtonProps) {
     )
   }
 
+  // The place at once, drawn as the card draws it after the refresh: it stays in the feed.
   const shown = optimistic ?? settled
-  if (shown) {
-    const s = STATUS[shown]
+  if (shown && target.kind === 'game')
     return (
-      <p
-        role="status"
-        data-joined={shown}
-        className={cn('caps flex min-h-11 items-center justify-center gap-2 px-3 text-sm', s.tone)}
-      >
-        <Check aria-hidden className="size-4 shrink-0" />
-        <span className="line-clamp-2 break-words">{t(`status.${s.key}`)}</span>
-      </p>
+      <JoinedAction
+        href={`/games/${target.gameId}`}
+        state={shown}
+        status={t(`status.${HELD_STATUS[shown]}`)}
+        view={t('viewGame')}
+        name={name}
+      />
     )
-  }
 
   return (
     <>

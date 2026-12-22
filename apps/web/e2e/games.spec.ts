@@ -17,7 +17,10 @@ async function signIn(page: Page, as: string, next: string) {
 async function openFromFeed(page: Page, venue: string) {
   await page.goto('/vi/games')
   const card = page.locator('article').filter({ hasText: venue }).first()
-  await card.getByRole('link', { name: viRe('Match.viewGame') }).click()
+  await card
+    .getByRole('link', { name: viRe('Match.viewGame') })
+    .first()
+    .click()
   await expect(page.locator('main')).toContainText(venue)
 }
 
@@ -200,14 +203,22 @@ test('quick join from the card: a free game joins at once, undo gives the place 
     feedCard(page, venue).getByRole('button', { name: viRe('Match.cta.join') }),
   ).toBeVisible()
 
-  // Join for good: the card leaves the feed for the viewer's schedule.
+  // Join for good: the card stays in its place, green "You're in", and its button is now the
+  // way to the game's page, where leaving is.
   await feedCard(page, venue)
     .getByRole('button', { name: viRe('Match.cta.join') })
     .click()
   await expect(
     page.locator('[data-sonner-toast]').filter({ hasText: vi('Actions.gamesJoined') }),
   ).toBeVisible()
-  await expect(page.locator('main article').filter({ hasText: venue })).toHaveCount(0)
+  const joined = feedCard(page, venue).locator('[data-joined="confirmed"]')
+  await expect(joined).toContainText(vi('Match.status.joined'))
+  await expect(joined).toContainText(vi('Match.viewGame'))
+  await expect(feedCard(page, venue).getByRole('button')).toHaveCount(0)
+  // After a reload too: the feed keeps the games the viewer holds a place in.
+  await page.reload()
+  await expect(feedCard(page, venue).locator('[data-joined="confirmed"]')).toBeVisible()
+  await expectNoSeriousA11yViolations(page)
 
   // The stale tab's join is refused in place, on the card, not only in a toast.
   const staleCard = feedCard(stale, venue)
@@ -218,6 +229,14 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   // Home's seven days list the game the player just joined.
   await page.goto('/vi/home')
   await expect(page.locator('section[aria-labelledby="week"]')).toContainText(venue)
+
+  // "View game" opens the game's page, with the place and the way to leave.
+  await page.goto('/vi/games')
+  await feedCard(page, venue).locator('[data-joined="confirmed"]').click()
+  await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
+  await expect(
+    myPlace(page).getByRole('button', { name: vi('GameDetail.actions.leave') }),
+  ).toBeVisible()
 })
 
 test('quick join from the card: a priced game shows the price first', async ({

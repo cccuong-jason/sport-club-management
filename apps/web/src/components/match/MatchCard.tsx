@@ -7,6 +7,7 @@ import { monogram, sportBar } from '@/lib/sport'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import type { HostReliability } from '@scm/contract'
+import { HELD_STATUS, JoinedAction, type HeldState } from '@/components/games/JoinedAction'
 import { expectedOutcome } from '@/components/games/quick-join'
 import { CLOSING_SOON_MS, isTeamMatch, placesLeft, timeLeft, type MatchCardData } from './data'
 import { JoinButton, type JoinButtonProps } from './JoinButton'
@@ -224,6 +225,17 @@ export async function MatchCard({
           aria: t('levelRange', { min: d.levelMin, max: d.levelMax }),
         }
   const action = withAction ? actionOf(d, { t, title, when, captain, now, locale }) : null
+  // A game the viewer holds a place in: its state and the way to its page (#55).
+  const held =
+    d.myPlace && d.myPlace in HELD_STATUS && d.href ? (
+      <JoinedAction
+        href={d.href}
+        state={d.myPlace as HeldState}
+        status={t(`status.${HELD_STATUS[d.myPlace as HeldState]}`)}
+        view={t('viewGame')}
+        name={`${title}, ${when}`}
+      />
+    ) : null
   const cancelled = d.slotState === 'cancelled'
 
   return (
@@ -363,6 +375,7 @@ export async function MatchCard({
             <JoinButton {...action} />
           </div>
         )}
+        {withAction && !action && held && <div className="mt-auto pt-0.5">{held}</div>}
       </article>
     </div>
   )

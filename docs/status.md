@@ -261,8 +261,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     open the game page. Quick join on the card: a free game joins at once (optimistic), a price
     or a position asks first in the confirm sheet with the leave rule; the toast offers undo
     while leaving is free (a held place before its cut-off, a waitlist place or a request
-    always); a refusal shows under the button. Joined games are on Home's seven days and My
-    games (#51's `loadMyGames`) until CORE-B's schedule read lands. The e2e seed has a game in
+    always); a refusal shows under the button. A joined card stays in the Games feed in its
+    place until kick-off (owner, 23 Dec 2026: `loadGamesFeed` adds the public games the viewer
+    holds a place in), green "You're in" with "View game" to the page where leaving is. Joined
+    games are also on Home's seven days and My games. The e2e seed has a game in
     every state.
   - Next: step 2, fixed sides (singles, doubles) for racket sports.
 

@@ -229,8 +229,11 @@ test('a player joins a game; the price is said before, not on the card', async (
   await expectNoSeriousA11yViolations(page)
   await dialog.getByRole('button', { name: vi('Match.confirm.yes') }).click()
   await expect(page.getByText(vi('Actions.gamesJoined')).first()).toBeVisible()
-  // It leaves the list of games to join and shows on the player's own schedule.
-  await expect(page.getByRole('article', { name: label!, exact: true })).toHaveCount(0)
+  // It stays in the feed in its place, now "You're in" with the way to its page (#55), and
+  // shows on the player's own schedule.
+  await expect(
+    page.getByRole('article', { name: label!, exact: true }).locator('[data-joined="confirmed"]'),
+  ).toContainText(vi('Match.status.joined'))
   await page.goto('/vi/home')
   await expect(page.locator('main [data-focal]')).toContainText(vi('Match.status.joined'))
 })

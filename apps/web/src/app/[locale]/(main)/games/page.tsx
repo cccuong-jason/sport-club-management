@@ -4,7 +4,8 @@ import { EmptyState, PageHeader, Section } from '@/components/layout/page'
 import { MatchGrid } from '@/components/match/MatchCard'
 import { Plus } from 'lucide-react'
 import { Link } from '@/i18n/routing'
-import { captainOf, loadJoinableGames, loadTeamMatches } from '@/lib/server/games'
+import { captainOf, loadTeamMatches } from '@/lib/server/games'
+import { loadGamesFeed } from '@/lib/server/games-feed'
 import { loadSports } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
 
@@ -77,7 +78,7 @@ export default async function OpenGamesPage({
     getTranslations('Games'),
     getTranslations('Sports'),
     loadSports(),
-    forTeam ? loadTeamMatches(session, DAYS) : loadJoinableGames(session, DAYS),
+    forTeam ? loadTeamMatches(session, DAYS) : loadGamesFeed(session, DAYS),
   ])
   const sport = sports.some((s) => s.id === params.sport) ? params.sport : undefined
   const bySport = new Map<string, number>()
