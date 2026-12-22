@@ -359,6 +359,8 @@ export const DeliveryErrorCode = z.enum([
   'acknowledged',
   /** A fallback that was not needed: the primary channel delivered it. */
   'primary_delivered',
+  /** The recipient answered `absent` for the match before the message went out (ADR 0056). */
+  'recipient_absent',
   /** Cost guards (ADR 0030): the recipient's SMS for the local day, or everyone's. */
   'sms_user_cap',
   'sms_budget_exhausted',

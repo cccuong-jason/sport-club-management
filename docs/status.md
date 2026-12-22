@@ -233,8 +233,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - `MatchView` gains `attendance` (counts for both sides, the viewer's answer), `organiserNote`
     and `viewerTodo`; `GET .../attendance` lists the caller's own side by person.
   - Counts of the other side come through the read-only role `scm_match_counts`.
-  - Reminders to pending members 24 h and 3 h before kick-off (`match.attendance_reminder`).
-  - Open for the owner: squad selection per match; "starts in 3 hours" for absent members.
+  - Notifications follow the answer (`cccuong-jason/absent-mute`, ADR 0056 addendum, migration
+    0063): absent members get no match or attendance reminders, but
+    still hear of a cancellation, the result and captain duties; pending members are asked 24 h
+    before, and in the same message as "starts in 3 hours". No squad selection (owner decision).
 
 - **Games individual players join, step 1** (`cccuong-jason/games-individual`, ADR 0053 accepted
   21 Dec 2026, migrations 0056-0057). Core, contract, API and worker only; the web flows stack on

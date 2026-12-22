@@ -31,7 +31,16 @@ export type NotificationKind = 'info' | 'success' | 'warning'
  * A member of a club who should hear about an event, with their role there; clubId is null for
  * a person's own notifications (games, ADR 0053).
  */
-export type Recipient = { clubId: string | null; userId: string; role: 'admin' | 'member' }
+export type Recipient = {
+  clubId: string | null
+  userId: string
+  role: 'admin' | 'member'
+  /** Their answer for the event's match, while it is confirmed (ADR 0056). */
+  attendance?: RecipientAttendance
+}
+
+/** `absent` is left unset: those members get no reminders, and no other message depends on it. */
+export type RecipientAttendance = 'going' | 'pending'
 
 /** One in-app notification to write. */
 export type PlannedNotification = {

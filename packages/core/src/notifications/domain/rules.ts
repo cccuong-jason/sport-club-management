@@ -4,7 +4,7 @@ import type {
   NotifiableEventCode,
   NotificationCategory,
 } from '@scm/contract'
-import type { NotificationKind, NotificationParams } from './types'
+import type { NotificationKind, NotificationParams, RecipientAttendance } from './types'
 
 /*
  * Who hears about what. One rule per event code: the category users switch on
@@ -43,13 +43,23 @@ export type NotificationRule<C extends DomainEventCode = DomainEventCode> = {
   recipients: RecipientSpec[]
   /** Never notify the user who caused the event. */
   excludeActor: boolean
+  /**
+   * A reminder to turn up: members who answered `absent` for the event's match do not get it
+   * (owner decision, ADR 0056). Everything else still reaches them: a cancellation, the result
+   * and a captain's duties (confirming the result, disputes, deposits).
+   */
+  mutedForAbsent?: true
   /** Goes out during quiet hours (deadline reminders, a cancellation hours before kick-off). */
   timeCritical: (p: DomainEventParamsOf<C>, now: Date) => boolean
   /** May be folded into a summary with other updates of the same category. */
   digestible: boolean
   /** No point sending after this instant. */
   expiresAt: (p: DomainEventParamsOf<C>) => Date | null
-  messageKey: (p: DomainEventParamsOf<C>, recipientClubId: string) => string
+  messageKey: (
+    p: DomainEventParamsOf<C>,
+    recipientClubId: string,
+    attendance?: RecipientAttendance,
+  ) => string
   params: (
     p: DomainEventParamsOf<C>,
     recipientClubId: string,
@@ -303,10 +313,13 @@ export const NOTIFICATION_RULES: { [C in NotifiableEventCode]: NotificationRule<
     type: 'info',
     recipients: [{ kind: 'audience', roles: 'all' }],
     excludeActor: false,
+    mutedForAbsent: true,
     timeCritical: () => true,
     digestible: false,
     expiresAt: (p) => new Date(p.startsAt),
-    messageKey: () => 'matchStartingSoon',
+    // One message 3 h before: who has not answered is asked in the same breath (ADR 0056).
+    messageKey: (_p, _club, attendance) =>
+      attendance === 'pending' ? 'matchStartingSoonUnanswered' : 'matchStartingSoon',
     params: (p, club, names) => matchParams(p, club, names),
   }),
   'match.attendance_reminder': rule({
@@ -315,8 +328,9 @@ export const NOTIFICATION_RULES: { [C in NotifiableEventCode]: NotificationRule<
     type: 'info',
     recipients: [{ kind: 'attendance_pending' }],
     excludeActor: false,
-    // The last call cannot wait for the morning; the day-before one can.
-    timeCritical: (p) => p.hoursBefore <= 3,
+    mutedForAbsent: true,
+    // The day before: it can wait for the morning. The last call is part of match.starting_soon.
+    timeCritical: never,
     digestible: false,
     expiresAt: (p) => new Date(p.startsAt),
     messageKey: () => 'matchAttendanceReminder',
@@ -474,6 +488,13 @@ export function ruleFor<C extends NotifiableEventCode>(code: C): NotificationRul
   return NOTIFICATION_RULES[code] as NotificationRule<C>
 }
 
+/** Reminders that members who answered `absent` for the match do not get (ADR 0056). */
+export const MUTED_FOR_ABSENT_CODES: readonly NotifiableEventCode[] = Object.values(
+  NOTIFICATION_RULES,
+)
+  .filter((r) => r.mutedForAbsent)
+  .map((r) => r.code as NotifiableEventCode)
+
 /** Every message key a rule can produce (kept in step with the web messages files by a test). */
 export const RULE_MESSAGE_KEYS = [
   'matchAccepted',
@@ -485,6 +506,7 @@ export const RULE_MESSAGE_KEYS = [
   'matchNoShowConfirmed',
   'matchDepositDueSoon',
   'matchStartingSoon',
+  'matchStartingSoonUnanswered',
   'matchResultConfirmationDue',
   'matchAttendanceReminder',
   'venueStatusChanged',

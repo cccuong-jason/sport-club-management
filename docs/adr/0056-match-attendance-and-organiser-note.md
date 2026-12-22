@@ -1,7 +1,7 @@
 # 0056. Attendance on club matches and the organiser's note
 
-- Status: Accepted (Home v5 is owner-approved; the open questions below are the owner's)
-- Date: 2026-12-22
+- Status: Accepted (Home v5 is owner-approved)
+- Date: 2026-12-22, addendum 2026-12-23 (notifications by answer)
 - Relates to: [0021](0021-matches-cross-club-tenancy.md) (cross-club tenancy),
   [0024](0024-match-lifecycle.md) (match lifecycle),
   [0029](0029-domain-events-and-notification-delivery.md) and
@@ -78,6 +78,8 @@ loads them for all its matches in one pass.
 
 ### Reminders
 
+_Changed by the addendum below: the 3 h reminder is now part of "match starts in 3 hours"._
+
 Acceptance schedules two more reminders next to the existing ones, 24 h and 3 h before kick-off
 (`scheduled_reminders`, `attendance_24h` and `attendance_3h`). Both publish
 `match.attendance_reminder`. Recipients are resolved when the event is dispatched: active members
@@ -90,11 +92,33 @@ list (ADR 0030). Quiet hours hold the first one back but not the last.
 - Migrations 0059 (tables, codes) and 0060 (RLS, role). `scm_match_counts` is new for the web and
   API logins; `pnpm db:migrate` grants it (ADR 0034), and split logins need the bootstrap run again.
 - Matches accepted before this release have no attendance reminders; answers work for them.
-- Three hours before kick-off a pending member gets two messages: the existing "match starts in 3
-  hours" and "are you coming?".
 
-## Open questions for the owner
+## Addendum (2026-12-23): notifications follow the answer
 
-- Should a captain pick a squad for a match, so the count reads against the players called up
-  instead of the whole club?
-- Should members who answered `absent` stop getting "match starts in 3 hours"?
+The owner answered both open questions: no squad selection, and a member who answered `absent`
+gets no more reminders for that match.
+
+| Answer | 24 h before | 3 h before | Match cancelled | Everything else (result, captain duties) |
+| --- | --- | --- | --- | --- |
+| `going` | nothing | "starts in 3 hours" | sent | sent |
+| `pending` | "are you coming?" | one message: "starts in 3 hours, are you coming?" | sent | sent |
+| `absent` | nothing | nothing | sent | sent |
+
+- **Only reminders to turn up are muted**, in the app and on every channel: the rules with
+  `mutedForAbsent`, `match.starting_soon` and `match.attendance_reminder`. A cancellation still
+  goes out. A confirmed match cannot change its time or venue today; an event for that, if one is
+  added, reaches everybody unless its rule says otherwise, which is what the owner wants.
+- **A captain keeps the captain's duties** (owner decision). An absent captain still gets "confirm
+  the result", dispute decisions and appeals, and deposit messages: they are about running the
+  club, not about playing.
+- **The answer is per club**, like the row. Someone in both clubs who is absent for one side still
+  gets the reminders as a member of the other.
+- **The answer is read twice**: when the event is dispatched, and again just before each push, email
+  or SMS goes out. A message held by quiet hours or an SMS fallback waiting its 10 minutes is
+  cancelled with `recipient_absent`. Withdrawing the answer (`pending`) ends the mute.
+- **One reminder at 3 h.** `match.starting_soon` picks its message by the recipient's answer:
+  `matchStartingSoon`, or `matchStartingSoonUnanswered` for a pending member of a confirmed match.
+  Both keep the SMS fallback of "starts in 3 hours" (ADR 0030) with the same SMS wording.
+  `attendance_3h` is no longer scheduled, and rows scheduled earlier are skipped when due.
+
+Migration 0063 adds the delivery code `recipient_absent`.

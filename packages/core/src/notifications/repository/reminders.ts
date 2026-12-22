@@ -28,7 +28,7 @@ export async function fireReminder(
     if (!r) return 'not_found'
     const decision: FireDecision = fireDecision(r, now)
     if (decision === 'skip_not_scheduled') return 'not_scheduled'
-    if (decision === 'skip_due_passed') {
+    if (decision !== 'fire') {
       await tx
         .update(scheduledReminders)
         .set({ status: 'skipped', updatedAt: now })

@@ -7,8 +7,10 @@ import {
 import { describe, expect, test } from 'vitest'
 import {
   fireDecision,
+  MUTED_FOR_ABSENT_CODES,
   NOTIFICATION_RULES,
   opponentOf,
+  REMINDER_KINDS,
   REMINDER_TIMING,
   reminderChanges,
   ruleFor,
@@ -163,11 +165,25 @@ describe('rules', () => {
     })
   })
 
-  test('the attendance reminder asks pending members; only the last one ignores quiet hours', () => {
+  test('members who answered absent miss the match and attendance reminders, nothing else', () => {
+    expect([...MUTED_FOR_ABSENT_CODES].sort()).toEqual([
+      'match.attendance_reminder',
+      'match.starting_soon',
+    ])
+  })
+
+  test('starting soon: a pending member is asked in the same message', () => {
+    const r = ruleFor('match.starting_soon')
+    expect(r.messageKey(parties, HOST, 'going')).toBe('matchStartingSoon')
+    expect(r.messageKey(parties, HOST, 'pending')).toBe('matchStartingSoonUnanswered')
+    // No answer can be given (the match is not confirmed): the plain reminder.
+    expect(r.messageKey(parties, HOST)).toBe('matchStartingSoon')
+  })
+
+  test('the attendance reminder asks pending members the day before, after quiet hours', () => {
     const r = ruleFor('match.attendance_reminder')
     expect(r.recipients).toEqual([{ kind: 'attendance_pending' }])
     expect(r.timeCritical({ ...parties, hoursBefore: 24 }, NOW)).toBe(false)
-    expect(r.timeCritical({ ...parties, hoursBefore: 3 }, NOW)).toBe(true)
     expect(r.expiresAt({ ...parties, hoursBefore: 24 })).toEqual(STARTS)
     expect(r.params({ ...parties, hoursBefore: 24 }, HOST, names)).toMatchObject({
       matchId: MATCH,
@@ -271,7 +287,10 @@ describe('rules', () => {
         continue
       }
       const p = DomainEventParams[code].parse(SAMPLE_PARAMS[code])
-      for (const club of [HOST, GUEST]) produced.add(r.messageKey(p as never, club))
+      for (const club of [HOST, GUEST]) {
+        for (const answer of ['going', 'pending'] as const)
+          produced.add(r.messageKey(p as never, club, answer))
+      }
     }
     produced.add('digest')
     expect([...produced].sort()).toEqual([...RULE_MESSAGE_KEYS].sort())
@@ -297,7 +316,6 @@ describe('reminder changes', () => {
         `deposit_due:${GUEST}`,
         'match_starting:null',
         'attendance_24h:null',
-        'attendance_3h:null',
         'result_confirmation:null',
       ].sort(),
     )
@@ -316,16 +334,11 @@ describe('reminder changes', () => {
     const start = schedule.find((r) => r.kind === 'match_starting')!
     expect(start.fireAt).toEqual(new Date(STARTS.getTime() - 3 * H))
     expect(start.dueAt).toEqual(STARTS)
-    for (const [kind, hoursBefore] of [
-      ['attendance_24h', 24],
-      ['attendance_3h', 3],
-    ] as const) {
-      const r = schedule.find((x) => x.kind === kind)!
-      expect(r.fireAt).toEqual(new Date(STARTS.getTime() - hoursBefore * H))
-      expect(r.dueAt).toEqual(STARTS)
-      expect(r.eventCode).toBe('match.attendance_reminder')
-      expect(r.params).toMatchObject({ matchId: MATCH, hoursBefore })
-    }
+    const ask = schedule.find((r) => r.kind === 'attendance_24h')!
+    expect(ask.fireAt).toEqual(new Date(STARTS.getTime() - 24 * H))
+    expect(ask.dueAt).toEqual(STARTS)
+    expect(ask.eventCode).toBe('match.attendance_reminder')
+    expect(ask.params).toMatchObject({ matchId: MATCH, hoursBefore: 24 })
     const res = schedule.find((r) => r.kind === 'result_confirmation')!
     expect(res.fireAt).toEqual(new Date(ENDS.getTime() + H))
     expect(res.dueAt.getTime() - res.fireAt.getTime()).toBe(REMINDER_TIMING.resultConfirmationTtlMs)
@@ -339,7 +352,6 @@ describe('reminder changes', () => {
     )
     expect(schedule.map((r) => r.kind).sort()).toEqual([
       'attendance_24h',
-      'attendance_3h',
       'match_starting',
       'result_confirmation',
     ])
@@ -398,12 +410,19 @@ describe('reminder changes', () => {
   })
 
   test('fire decisions: only scheduled, strictly before due', () => {
-    expect(
-      fireDecision({ status: 'scheduled', dueAt: STARTS }, new Date(STARTS.getTime() - 1)),
-    ).toBe('fire')
-    expect(fireDecision({ status: 'scheduled', dueAt: STARTS }, STARTS)).toBe('skip_due_passed')
+    const r = { kind: 'match_starting', status: 'scheduled', dueAt: STARTS }
+    expect(fireDecision(r, new Date(STARTS.getTime() - 1))).toBe('fire')
+    expect(fireDecision(r, STARTS)).toBe('skip_due_passed')
     for (const status of ['fired', 'cancelled', 'skipped']) {
-      expect(fireDecision({ status, dueAt: STARTS }, NOW)).toBe('skip_not_scheduled')
+      expect(fireDecision({ ...r, status }, NOW)).toBe('skip_not_scheduled')
+    }
+  })
+
+  test('the separate 3 h attendance reminder is retired: old rows never fire', () => {
+    for (const kind of REMINDER_KINDS) {
+      expect(fireDecision({ kind, status: 'scheduled', dueAt: STARTS }, NOW)).toBe(
+        kind === 'attendance_3h' ? 'skip_retired' : 'fire',
+      )
     }
   })
 })

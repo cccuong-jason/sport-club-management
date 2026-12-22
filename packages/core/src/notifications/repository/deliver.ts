@@ -7,7 +7,9 @@ import {
   notificationRateWindows,
   pushSubscriptions,
 } from '../../db/notification-schema'
+import { domainEvents } from '../../db/outbox-schema'
 import { notifications, users } from '../../db/schema'
+import { matchAttendance } from '../../db/schema-matches'
 import type { FallbackWhen } from '../../db/notification-schema'
 import { DEFAULT_SMS_CAPS, type SmsCaps } from '../../sms/domain/budget'
 import { recordSms, reserveSmsSlot } from '../../sms/repository/usage'
@@ -21,6 +23,7 @@ import {
 import { decideDigest } from '../domain/digest'
 import { uuidv7 } from '../domain/ids'
 import { DEFAULT_RATE_LIMITS, windowEnd, windowStart, type RateLimit } from '../domain/rate-limit'
+import { MUTED_FOR_ABSENT_CODES } from '../domain/rules'
 import type { NotificationParams } from '../domain/types'
 import type {
   ChannelRegistry,
@@ -155,6 +158,37 @@ async function fallbackNotNeeded(
   return d.send ? null : d.reason
 }
 
+/**
+ * The recipient answered `absent` for the match after this message was queued (held by quiet
+ * hours, an SMS fallback, a retry), and it is a reminder absent members do not get (ADR 0056).
+ */
+async function recipientIsAbsent(tx: Tx, row: DeliveryRow): Promise<boolean> {
+  if (row.clubId === null) return false
+  const rows = await tx
+    .select({ userId: matchAttendance.userId })
+    .from(notifications)
+    .innerJoin(domainEvents, eq(domainEvents.id, notifications.eventId))
+    .innerJoin(
+      matchAttendance,
+      and(
+        eq(matchAttendance.matchId, domainEvents.subjectId),
+        eq(matchAttendance.clubId, notifications.clubId),
+        eq(matchAttendance.userId, notifications.recipientId),
+      ),
+    )
+    .where(
+      and(
+        eq(notifications.id, row.notificationId),
+        eq(notifications.clubId, row.clubId),
+        eq(domainEvents.subjectType, 'match'),
+        inArray(domainEvents.code, [...MUTED_FOR_ABSENT_CODES]),
+        eq(matchAttendance.state, 'absent'),
+      ),
+    )
+    .limit(1)
+  return rows.length > 0
+}
+
 type Claimed = { message: OutboundNotification; row: DeliveryRow; items: number }
 
 /** Claims the next due delivery and builds its message, or settles it without sending. */
@@ -193,6 +227,20 @@ async function claimNext(
     await tx
       .update(notificationDeliveries)
       .set({ status: 'cancelled', lastErrorCode: 'expired', leaseUntil: null, updatedAt: now })
+      .where(byId)
+    result.cancelled++
+    return 'settled'
+  }
+
+  if (await recipientIsAbsent(tx, row)) {
+    await tx
+      .update(notificationDeliveries)
+      .set({
+        status: 'cancelled',
+        lastErrorCode: 'recipient_absent',
+        leaseUntil: null,
+        updatedAt: now,
+      })
       .where(byId)
     result.cancelled++
     return 'settled'

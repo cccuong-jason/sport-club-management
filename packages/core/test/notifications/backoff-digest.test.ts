@@ -96,6 +96,8 @@ describe('failure classification', () => {
         'payload_too_large',
         'acknowledged',
         'primary_delivered',
+        // ADR 0056: the member is not coming.
+        'recipient_absent',
         'sms_user_cap',
         'sms_budget_exhausted',
       ].sort(),

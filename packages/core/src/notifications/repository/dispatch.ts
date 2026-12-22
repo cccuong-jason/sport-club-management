@@ -25,7 +25,7 @@ import { uuidv7 } from '../domain/ids'
 import { planEvent } from '../domain/planner'
 import { resolvePreferences, type ResolvedPreferences } from '../domain/preferences'
 import { reminderChanges, type ReminderChanges } from '../domain/reminders'
-import { ruleFor, type RecipientSpec } from '../domain/rules'
+import { ruleFor, type NotificationRule } from '../domain/rules'
 import type { Recipient, StoredEvent } from '../domain/types'
 import { withNotifier } from './tx'
 
@@ -86,47 +86,60 @@ function toStoredEvent(row: EventRow): StoredEvent {
 
 const str = (v: unknown) => (typeof v === 'string' ? v : null)
 
+type MatchAnswers = {
+  /** Members can answer (and be asked) only while the match is confirmed. */
+  confirmed: boolean
+  /** The answer of a member as part of one club; no row means `pending`. */
+  of: (clubId: string, userId: string) => 'pending' | 'going' | 'absent'
+}
+
+/** Who answered what for the event's match (ADR 0056); null for events about anything else. */
+async function loadMatchAnswers(tx: Tx, event: StoredEvent): Promise<MatchAnswers | null> {
+  if (event.subjectType !== 'match') return null
+  const [m] = await tx
+    .select({ status: matchPosts.status })
+    .from(matchPosts)
+    .where(eq(matchPosts.id, event.subjectId))
+  const rows = await tx
+    .select({
+      clubId: matchAttendance.clubId,
+      userId: matchAttendance.userId,
+      state: matchAttendance.state,
+    })
+    .from(matchAttendance)
+    .where(eq(matchAttendance.matchId, event.subjectId))
+  const states = new Map(rows.map((r) => [`${r.clubId}/${r.userId}`, r.state]))
+  return {
+    confirmed: m?.status === 'confirmed',
+    of: (clubId, userId) => states.get(`${clubId}/${userId}`) ?? 'pending',
+  }
+}
+
 /**
- * Members who should hear about an event. Club ids named in params must be
+ * Members who should hear about an event. Members who answered `absent` for its match are left
+ * out of its reminders (ADR 0056); the answer is read now, so one given a minute earlier counts. Club ids named in params must be
  * in the event's audience (the producer was allowed to speak for those clubs
  * only); venue followers are the exception, since venue events have none.
  */
 export async function resolveRecipients(
   tx: Tx,
   event: StoredEvent,
-  specs: readonly RecipientSpec[],
+  rule: Pick<NotificationRule, 'recipients' | 'mutedForAbsent'>,
 ): Promise<Recipient[]> {
   const params = event.params as Record<string, unknown>
   const audience = new Set(event.audienceClubIds)
+  const answers = await loadMatchAnswers(tx, event)
   const out: Recipient[] = []
-  for (const spec of specs) {
+  for (const spec of rule.recipients) {
     let clubIds: string[] = []
     let onlyUser: string | null = null
-    let answered: ReadonlySet<string> | null = null
     switch (spec.kind) {
       case 'audience':
         clubIds = [...audience]
         break
-      case 'attendance_pending': {
-        if (event.subjectType !== 'match') break
-        const [m] = await tx
-          .select({ status: matchPosts.status })
-          .from(matchPosts)
-          .where(eq(matchPosts.id, event.subjectId))
-        if (m?.status !== 'confirmed') break
-        const rows = await tx
-          .select({ clubId: matchAttendance.clubId, userId: matchAttendance.userId })
-          .from(matchAttendance)
-          .where(
-            and(
-              eq(matchAttendance.matchId, event.subjectId),
-              inArray(matchAttendance.state, ['going', 'absent']),
-            ),
-          )
-        answered = new Set(rows.map((r) => `${r.clubId}/${r.userId}`))
-        clubIds = [...audience]
+      case 'attendance_pending':
+        clubIds = answers?.confirmed ? [...audience] : []
         break
-      }
       case 'club_param': {
         const c = str(params[spec.param])
         clubIds = c && audience.has(c) ? [c] : []
@@ -182,7 +195,13 @@ export async function resolveRecipients(
         ),
       )
       .orderBy(asc(clubMembers.clubId), asc(clubMembers.userId))
-    out.push(...(answered ? rows.filter((r) => !answered.has(`${r.clubId}/${r.userId}`)) : rows))
+    for (const r of rows) {
+      const state = answers?.of(r.clubId, r.userId)
+      if (state === 'absent' && rule.mutedForAbsent) continue
+      if (spec.kind === 'attendance_pending' && state !== 'pending') continue
+      const attendance = answers?.confirmed && state !== 'absent' ? state : undefined
+      out.push(attendance ? { ...r, attendance } : r)
+    }
   }
   return out
 }
@@ -324,7 +343,7 @@ export async function processEvent(
     return { notifications: 0, deliveries: 0, scheduled: [], cancelled: 0 }
   }
   const rule = ruleFor(event.code as Code)
-  const recipients = await resolveRecipients(tx, event, rule.recipients)
+  const recipients = await resolveRecipients(tx, event, rule as unknown as NotificationRule)
   const userIds = [...new Set(recipients.map((r) => r.userId))]
   const [preferences, reachable, clubNames] = await Promise.all([
     loadPreferences(tx, userIds),

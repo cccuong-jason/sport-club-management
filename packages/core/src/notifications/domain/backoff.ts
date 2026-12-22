@@ -35,6 +35,7 @@ const PERMANENT: ReadonlySet<DeliveryErrorCode> = new Set<DeliveryErrorCode>([
   'payload_too_large',
   'acknowledged',
   'primary_delivered',
+  'recipient_absent',
   'sms_user_cap',
   'sms_budget_exhausted',
 ])
