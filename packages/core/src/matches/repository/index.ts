@@ -56,3 +56,15 @@ export {
   type ResultDisputeCoreDto,
   type ResultDisputeDto,
 } from './result-disputes'
+export {
+  getMatchAttendance,
+  setMemberMatchAttendance,
+  setMyMatchAttendance,
+  setOrganiserNote,
+  type MatchAttendanceSheetDto,
+} from './attendance'
+export type {
+  AttendanceAnswerDto,
+  MatchAttendanceSummaryDto,
+  OrganiserNoteDto,
+} from './attendance-store'

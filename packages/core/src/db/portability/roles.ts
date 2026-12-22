@@ -24,6 +24,7 @@ export const DB_ROLES = [
   'scm_ops_portal',
   'scm_game_system',
   'scm_host_stats',
+  'scm_match_counts',
 ] as const
 export type DbRole = (typeof DB_ROLES)[number]
 
@@ -44,6 +45,8 @@ export const SERVICE_ROLES: Record<Service, readonly DbRole[]> = {
     'scm_ops_portal',
     // Host reliability on match and game reads (ADR 0057).
     'scm_host_stats',
+    // Attendance counts of both sides on a match read (ADR 0056).
+    'scm_match_counts',
   ],
   api: [
     'scm_app',
@@ -60,6 +63,8 @@ export const SERVICE_ROLES: Record<Service, readonly DbRole[]> = {
     // SePay webhooks for organiser accounts (ADR 0053).
     'scm_game_system',
     'scm_host_stats',
+    // Attendance counts of both sides on a match read (ADR 0056).
+    'scm_match_counts',
   ],
   worker: [
     'scm_app',

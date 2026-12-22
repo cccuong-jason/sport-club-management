@@ -1,3 +1,4 @@
+export * from './attendance'
 export * from './checkin'
 export * from './errors'
 export * from './reconciliation'

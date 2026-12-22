@@ -21,6 +21,12 @@ export type RecipientSpec =
   | { kind: 'club_param'; param: string; roles: Roles }
   /** One user (params[userParam]) if an active member of params[clubParam]. */
   | { kind: 'user_param'; clubParam: string; userParam: string }
+  /**
+   * Members of both clubs of the event's match who have not said whether they are coming, while
+   * the match is confirmed (ADR 0056). Read when the event is dispatched, so an answer given a
+   * minute earlier counts.
+   */
+  | { kind: 'attendance_pending' }
   /** Members of the clubs that follow the venue params[param]. */
   | { kind: 'venue_followers'; param: string; roles: Roles }
   /**
@@ -303,6 +309,19 @@ export const NOTIFICATION_RULES: { [C in NotifiableEventCode]: NotificationRule<
     messageKey: () => 'matchStartingSoon',
     params: (p, club, names) => matchParams(p, club, names),
   }),
+  'match.attendance_reminder': rule({
+    code: 'match.attendance_reminder',
+    category: 'reminders',
+    type: 'info',
+    recipients: [{ kind: 'attendance_pending' }],
+    excludeActor: false,
+    // The last call cannot wait for the morning; the day-before one can.
+    timeCritical: (p) => p.hoursBefore <= 3,
+    digestible: false,
+    expiresAt: (p) => new Date(p.startsAt),
+    messageKey: () => 'matchAttendanceReminder',
+    params: (p, club, names) => matchParams(p, club, names),
+  }),
   'match.result_confirmation_due': rule({
     code: 'match.result_confirmation_due',
     category: 'reminders',
@@ -467,6 +486,7 @@ export const RULE_MESSAGE_KEYS = [
   'matchDepositDueSoon',
   'matchStartingSoon',
   'matchResultConfirmationDue',
+  'matchAttendanceReminder',
   'venueStatusChanged',
   'venueUnnamedStatusChanged',
   'obligationOverdue',

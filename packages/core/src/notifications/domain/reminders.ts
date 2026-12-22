@@ -9,7 +9,13 @@ import type { StoredEvent } from './types'
  * outbox, and the notification rules take it from there.
  */
 
-export const REMINDER_KINDS = ['deposit_due', 'match_starting', 'result_confirmation'] as const
+export const REMINDER_KINDS = [
+  'deposit_due',
+  'match_starting',
+  'result_confirmation',
+  'attendance_24h',
+  'attendance_3h',
+] as const
 export type ReminderKind = (typeof REMINDER_KINDS)[number]
 
 const HOUR = 3_600_000
@@ -19,6 +25,8 @@ export const REMINDER_TIMING = {
   depositDueLeadMs: 2 * HOUR,
   /** "Match starts in 3 h". */
   matchStartingLeadMs: 3 * HOUR,
+  /** "Are you coming?", to members who have not answered (ADR 0056). */
+  attendanceLeadHours: { attendance_24h: 24, attendance_3h: 3 },
   /** "Confirm the result", this long after the match ends... */
   resultConfirmationDelayMs: 1 * HOUR,
   /** ...and pointless after this long (results auto-confirm after 48 h). */
@@ -27,7 +35,10 @@ export const REMINDER_TIMING = {
 
 type ReminderEventCode = Extract<
   DomainEventCode,
-  'match.deposit_due_soon' | 'match.starting_soon' | 'match.result_confirmation_due'
+  | 'match.deposit_due_soon'
+  | 'match.starting_soon'
+  | 'match.result_confirmation_due'
+  | 'match.attendance_reminder'
 >
 
 export type ReminderPlan = {
@@ -102,6 +113,20 @@ export function reminderChanges(event: StoredEvent, now: Date): ReminderChanges 
         params: parties,
         audienceClubIds: audience,
       })
+      for (const kind of ['attendance_24h', 'attendance_3h'] as const) {
+        const hoursBefore = REMINDER_TIMING.attendanceLeadHours[kind]
+        plans.push({
+          kind,
+          subjectId: p.matchId,
+          clubId: null,
+          dedupeKey: `${kind}:${p.matchId}:${startsAt.toISOString()}`,
+          fireAt: new Date(startsAt.getTime() - hoursBefore * HOUR),
+          dueAt: startsAt,
+          eventCode: 'match.attendance_reminder',
+          params: { ...parties, hoursBefore },
+          audienceClubIds: audience,
+        })
+      }
       const confirmAt = new Date(endsAt.getTime() + REMINDER_TIMING.resultConfirmationDelayMs)
       plans.push({
         kind: 'result_confirmation',

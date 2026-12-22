@@ -21,11 +21,14 @@ import {
   WebhookAck,
   WebhookKeyIssued,
 } from './matches'
+import { MatchAttendanceInput, MatchAttendanceSheet, OrganiserNoteInput } from './match-attendance'
 import type { RouteDef } from './routes'
 import { CancelMatchInput } from './settlement'
 
 const ClubParams = z.object({ clubId: Id })
 const MatchParams = z.object({ clubId: Id, matchId: Id })
+
+const MatchMemberParams = MatchParams.extend({ userId: Id })
 
 const problem = (description: string) => ({ description, schema: Problem })
 
@@ -90,6 +93,49 @@ export const matchRoutes = {
     auth: 'user',
     params: MatchParams,
     responses: { 200: { description: 'Match', schema: MatchView }, ...clubProblems },
+  },
+  getMatchAttendance: {
+    method: 'get',
+    path: '/v1/clubs/{clubId}/matches/{matchId}/attendance',
+    operationId: 'getMatchAttendance',
+    summary: "Who of the caller's own team is coming, person by person (ADR 0056)",
+    tags: ['matches'],
+    auth: 'user',
+    params: MatchParams,
+    responses: { 200: { description: 'Own side', schema: MatchAttendanceSheet }, ...ruleProblems },
+  },
+  setMyMatchAttendance: {
+    method: 'put',
+    path: '/v1/clubs/{clubId}/matches/{matchId}/attendance/me',
+    operationId: 'setMyMatchAttendance',
+    summary: 'Say whether the caller is coming; can change until kick-off',
+    tags: ['matches'],
+    auth: 'user',
+    params: MatchParams,
+    body: MatchAttendanceInput,
+    responses: { 200: { description: 'Saved', schema: MatchView }, ...ruleProblems },
+  },
+  setMemberMatchAttendance: {
+    method: 'put',
+    path: '/v1/clubs/{clubId}/matches/{matchId}/attendance/{userId}',
+    operationId: 'setMemberMatchAttendance',
+    summary: 'A captain answers for a member of the team; can change until kick-off',
+    tags: ['matches'],
+    auth: 'user',
+    params: MatchMemberParams,
+    body: MatchAttendanceInput,
+    responses: { 200: { description: 'Own side', schema: MatchAttendanceSheet }, ...ruleProblems },
+  },
+  setOrganiserNote: {
+    method: 'put',
+    path: '/v1/clubs/{clubId}/matches/{matchId}/organiser-note',
+    operationId: 'setOrganiserNote',
+    summary: "The host captain's note to both teams (kit colour, how the pitch fee is split)",
+    tags: ['matches'],
+    auth: 'user',
+    params: MatchParams,
+    body: OrganiserNoteInput,
+    responses: { 200: { description: 'Saved', schema: MatchView }, ...ruleProblems },
   },
   openMatch: {
     method: 'post',

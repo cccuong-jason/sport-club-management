@@ -48,6 +48,19 @@ export function withMatchSystem<T>(db: Database, fn: (tx: Tx) => PromiseLike<T>)
   })
 }
 
+/**
+ * Runs one read inside a club's transaction as scm_match_counts, then returns to scm_app. That
+ * role sees members and answers of the two clubs of the acting club's own matches (RLS on
+ * app.club_id), and nothing else; callers take counts or a yes/no from it, never a list of the
+ * other club's people (ADR 0056). An error aborts the transaction, and the role with it.
+ */
+export async function asMatchCounts<T>(tx: Tx, read: () => PromiseLike<T>): Promise<T> {
+  await tx.execute(sql`set local role scm_match_counts`)
+  const result = await read()
+  await tx.execute(sql`set local role scm_app`)
+  return result
+}
+
 /** No club, no user: only an open post whose share token is presented is visible. */
 export function withShareToken<T>(
   db: Database,

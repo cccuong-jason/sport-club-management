@@ -24,6 +24,7 @@ export const DomainEventCode = z.enum([
   'match.deposit_due_soon',
   'match.starting_soon',
   'match.result_confirmation_due',
+  'match.attendance_reminder',
   'venue.status_changed',
   'obligation.overdue',
   'settlement.obligation_overdue',
@@ -135,6 +136,8 @@ export const DomainEventParams = {
   }),
   'match.starting_soon': MatchParties,
   'match.result_confirmation_due': MatchParties,
+  /** Members of both teams who have not said whether they are coming (ADR 0056). */
+  'match.attendance_reminder': MatchParties.extend({ hoursBefore: z.number().int().positive() }),
   'venue.status_changed': z
     .object({
       venueId: Id,

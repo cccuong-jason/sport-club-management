@@ -163,6 +163,18 @@ describe('rules', () => {
     })
   })
 
+  test('the attendance reminder asks pending members; only the last one ignores quiet hours', () => {
+    const r = ruleFor('match.attendance_reminder')
+    expect(r.recipients).toEqual([{ kind: 'attendance_pending' }])
+    expect(r.timeCritical({ ...parties, hoursBefore: 24 }, NOW)).toBe(false)
+    expect(r.timeCritical({ ...parties, hoursBefore: 3 }, NOW)).toBe(true)
+    expect(r.expiresAt({ ...parties, hoursBefore: 24 })).toEqual(STARTS)
+    expect(r.params({ ...parties, hoursBefore: 24 }, HOST, names)).toMatchObject({
+      matchId: MATCH,
+      opponent: 'Guest FC',
+    })
+  })
+
   test('venue and obligation rules', () => {
     const v = {
       venueId: VENUE,
@@ -284,6 +296,8 @@ describe('reminder changes', () => {
         `deposit_due:${HOST}`,
         `deposit_due:${GUEST}`,
         'match_starting:null',
+        'attendance_24h:null',
+        'attendance_3h:null',
         'result_confirmation:null',
       ].sort(),
     )
@@ -302,6 +316,16 @@ describe('reminder changes', () => {
     const start = schedule.find((r) => r.kind === 'match_starting')!
     expect(start.fireAt).toEqual(new Date(STARTS.getTime() - 3 * H))
     expect(start.dueAt).toEqual(STARTS)
+    for (const [kind, hoursBefore] of [
+      ['attendance_24h', 24],
+      ['attendance_3h', 3],
+    ] as const) {
+      const r = schedule.find((x) => x.kind === kind)!
+      expect(r.fireAt).toEqual(new Date(STARTS.getTime() - hoursBefore * H))
+      expect(r.dueAt).toEqual(STARTS)
+      expect(r.eventCode).toBe('match.attendance_reminder')
+      expect(r.params).toMatchObject({ matchId: MATCH, hoursBefore })
+    }
     const res = schedule.find((r) => r.kind === 'result_confirmation')!
     expect(res.fireAt).toEqual(new Date(ENDS.getTime() + H))
     expect(res.dueAt.getTime() - res.fireAt.getTime()).toBe(REMINDER_TIMING.resultConfirmationTtlMs)
@@ -313,7 +337,12 @@ describe('reminder changes', () => {
       accepted({ depositPayerClubIds: [], depositDueAt: null }),
       NOW,
     )
-    expect(schedule.map((r) => r.kind).sort()).toEqual(['match_starting', 'result_confirmation'])
+    expect(schedule.map((r) => r.kind).sort()).toEqual([
+      'attendance_24h',
+      'attendance_3h',
+      'match_starting',
+      'result_confirmation',
+    ])
   })
 
   test('only reminders strictly in the future are scheduled (boundary: fire time == now)', () => {

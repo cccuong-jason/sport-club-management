@@ -75,6 +75,7 @@ import {
   type PhoneVerificationConfig,
 } from '../../phone-verification/domain'
 import { hasVerifiedPhone } from '../../phone-verification/repository'
+import { loadAttendanceParts, type AttendanceParts } from './attendance-store'
 import { recordFairPlay, recordPlayedResult, recordReliability } from './reputation'
 import {
   applyDisputeCommand,
@@ -182,7 +183,7 @@ export type MatchViewDto = MatchPostPublicView & {
   myCheckins: number
   obligations: SettlementObligationDto[]
   waiver: SettlementWaiverDto | null
-}
+} & AttendanceParts
 
 const facts = (r: PostRow): MatchFacts => ({
   status: r.status,
@@ -275,16 +276,18 @@ function toProposal(r: ResultRow | undefined): ResultProposal | null {
   }
 }
 
-async function buildView(
+/** `parts` comes preloaded when many matches are read at once. */
+export async function buildView(
   tx: Tx,
   ctx: ClubContext,
   r: PostRow,
   now: Date = new Date(),
   extras?: PostExtras,
+  parts?: AttendanceParts,
 ): Promise<MatchViewDto> {
   const side = sideOf(r, ctx.clubId)!
   // Sequential on purpose: one transaction is one connection.
-  const parts = await tx.select().from(matchParticipants).where(eq(matchParticipants.matchId, r.id))
+  const sides = await tx.select().from(matchParticipants).where(eq(matchParticipants.matchId, r.id))
   const deps = await tx
     .select()
     .from(deposits)
@@ -298,11 +301,12 @@ async function buildView(
   const admin = ctx.role === 'admin'
   const settlement = await settlementOfMatch(tx, ctx, r.id, now)
   const x = extras ?? (await postExtras(tx, [r]))[0]!
+  const attendance = parts ?? (await loadAttendanceParts(tx, ctx, [r], now)).get(r.id)!
   return {
     ...toPublic(r, x),
     viewerSide: side,
     guestClubId: r.guestClubId,
-    guestClubName: parts.find((p) => p.side === 'guest')?.clubName ?? null,
+    guestClubName: sides.find((p) => p.side === 'guest')?.clubName ?? null,
     acceptedAt: r.acceptedAt,
     depositDueAt: r.depositDueAt,
     lateCancelFrom: lateCancelFrom(facts(r)),
@@ -324,6 +328,7 @@ async function buildView(
     myCheckins: mine?.n ?? 0,
     obligations: settlement.obligations,
     waiver: settlement.waiver,
+    ...attendance,
   }
 }
 
@@ -353,7 +358,7 @@ function toDepositDto(d: DepositRow, viewerSide: MatchSide, admin: boolean): Dep
 // Internals shared by every operation
 
 /** Loads a match the acting club takes part in, locked, with due timeouts applied. */
-async function loadForUpdate(tx: Tx, ctx: ClubContext, matchId: string, now: Date) {
+export async function loadForUpdate(tx: Tx, ctx: ClubContext, matchId: string, now: Date) {
   const [row] = await tx
     .select()
     .from(matchPosts)
@@ -705,10 +710,12 @@ export async function listClubMatches(
     const current: PostRow[] = []
     for (const r of rows) current.push(await applyTimeouts(tx, r, now))
     const wanted = current.filter((r) => ACTIVE.includes(r.status) === (scope === 'active'))
+    const page = wanted.slice(0, 100)
+    const parts = await loadAttendanceParts(tx, ctx, page, now)
     const views: MatchViewDto[] = []
-    const shown = wanted.slice(0, 100)
-    const extras = await postExtras(tx, shown)
-    for (const [i, r] of shown.entries()) views.push(await buildView(tx, ctx, r, now, extras[i]))
+    const extras = await postExtras(tx, page)
+    for (const [i, r] of page.entries())
+      views.push(await buildView(tx, ctx, r, now, extras[i], parts.get(r.id)))
     return views
   })
 }

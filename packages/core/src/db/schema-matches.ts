@@ -9,6 +9,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   real,
   smallint,
   text,
@@ -16,7 +17,15 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { GAME_AMENITIES, GAME_FORMATS, GENDER_MIXES, MATCH_POST_FORMATS } from '@scm/contract'
+import {
+  GAME_AMENITIES,
+  GAME_FORMATS,
+  GENDER_MIXES,
+  MATCH_ATTENDANCE_STATES,
+  MATCH_POST_FORMATS,
+  ORGANISER_NOTE_MAX,
+} from '@scm/contract'
+import { uuidv7 } from '../matches/domain/uuidv7'
 import { clubs, users } from './schema'
 import { venues } from './venue-schema'
 
@@ -31,6 +40,9 @@ import { venues } from './venue-schema'
  *   (match_id, host_club_id, guest_club_id), and are visible to those two clubs
  *   only.
  * - payment_accounts, bank_transactions, checkins: ordinary tenant rows (club_id).
+ * - match_attendance, match_attendance_log: tenant rows of a match (ADR 0056). The other club
+ *   gets counts only, through the scm_match_counts role.
+ * - match_organiser_notes: shared to read, written by the host club only (ADR 0056).
  * - team_reputations: public read; written only for the acting club itself or
  *   a club it has a match with.
  */
@@ -477,6 +489,98 @@ export const checkins = pgTable(
   ],
 )
 
+/** `(match_id, host_club_id, guest_club_id)` names a real match and club_id is one of its sides. */
+const sideRow = () => ({
+  ...shared(),
+  clubId: uuid('club_id').notNull(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+})
+const ATTENDANCE_STATES = list(MATCH_ATTENDANCE_STATES)
+
+/**
+ * A member's answer for a match (ADR 0056). No row means pending: the roster is the club's
+ * active members, never a copy of them.
+ */
+export const matchAttendance = pgTable(
+  'match_attendance',
+  {
+    ...sideRow(),
+    state: text('state', { enum: MATCH_ATTENDANCE_STATES }).notNull(),
+    /** The player, or the captain who answered for them. */
+    answeredBy: uuid('answered_by').references(() => users.id, { onDelete: 'set null' }),
+    answeredBySelf: boolean('answered_by_self').notNull(),
+    answeredAt: ts('answered_at').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ name: 'match_attendance_pk', columns: [t.matchId, t.clubId, t.userId] }),
+    index('match_attendance_user_idx').on(t.userId),
+    foreignKey({
+      name: 'match_attendance_match_fk',
+      columns: [t.matchId, t.hostClubId, t.guestClubId],
+      foreignColumns: [matchPosts.id, matchPosts.clubId, matchPosts.guestClubId],
+    }).onDelete('cascade'),
+    check('match_attendance_club_ck', sql`${t.clubId} in (${t.hostClubId}, ${t.guestClubId})`),
+    check('match_attendance_state_ck', sql.raw(`state in (${ATTENDANCE_STATES})`)),
+  ],
+)
+
+/** Append-only: every change of an answer, with who made it. */
+export const matchAttendanceLog = pgTable(
+  'match_attendance_log',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    ...sideRow(),
+    fromState: text('from_state', { enum: MATCH_ATTENDANCE_STATES }).notNull(),
+    toState: text('to_state', { enum: MATCH_ATTENDANCE_STATES }).notNull(),
+    actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'set null' }),
+    at: ts('at').notNull(),
+  },
+  (t) => [
+    index('match_attendance_log_match_idx').on(t.matchId, t.clubId, t.at),
+    index('match_attendance_log_user_idx').on(t.userId),
+    foreignKey({
+      name: 'match_attendance_log_match_fk',
+      columns: [t.matchId, t.hostClubId, t.guestClubId],
+      foreignColumns: [matchPosts.id, matchPosts.clubId, matchPosts.guestClubId],
+    }).onDelete('cascade'),
+    check('match_attendance_log_club_ck', sql`${t.clubId} in (${t.hostClubId}, ${t.guestClubId})`),
+    check(
+      'match_attendance_log_states_ck',
+      sql.raw(
+        `from_state in (${ATTENDANCE_STATES}) and to_state in (${ATTENDANCE_STATES}) and from_state <> to_state`,
+      ),
+    ),
+  ],
+)
+
+/** The host captain's practical note to both teams; no row means no note. */
+export const matchOrganiserNotes = pgTable(
+  'match_organiser_notes',
+  {
+    ...shared(),
+    text: text('text').notNull(),
+    updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+    updatedAt: ts('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'match_organiser_notes_pk', columns: [t.matchId] }),
+    foreignKey({
+      name: 'match_organiser_notes_match_fk',
+      columns: [t.matchId, t.hostClubId, t.guestClubId],
+      foreignColumns: [matchPosts.id, matchPosts.clubId, matchPosts.guestClubId],
+    }).onDelete('cascade'),
+    check(
+      'match_organiser_notes_text_ck',
+      sql.raw(`char_length(text) between 1 and ${ORGANISER_NOTE_MAX}`),
+    ),
+  ],
+)
+
 /** Incrementally maintained reputation (ADR 0023). Public read. */
 export const teamReputations = pgTable(
   'team_reputations',
@@ -519,7 +623,13 @@ export const teamReputations = pgTable(
 )
 
 /** Plain tenant tables of the matches domain (RLS: club_id = app_club_id()). */
-export const MATCH_TENANT_TABLES = ['payment_accounts', 'bank_transactions', 'checkins'] as const
+export const MATCH_TENANT_TABLES = [
+  'payment_accounts',
+  'bank_transactions',
+  'checkins',
+  'match_attendance',
+  'match_attendance_log',
+] as const
 
 /** Rows shared by exactly the two clubs of a match (RLS: host or guest). */
 export const MATCH_SHARED_TABLES = [
@@ -527,4 +637,5 @@ export const MATCH_SHARED_TABLES = [
   'deposits',
   'match_results',
   'fair_play_ratings',
+  'match_organiser_notes',
 ] as const

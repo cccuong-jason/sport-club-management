@@ -53,6 +53,8 @@ export const CHANNEL_POLICY: Record<(typeof RULE_MESSAGE_KEYS)[number], KeyPolic
   // The reminder fires 3 h before kick-off.
   matchStartingSoon: critical(10),
   matchResultConfirmationDue: normal,
+  // Push and email only: SMS stays with the owner's critical list (ADR 0030).
+  matchAttendanceReminder: normal,
   venueStatusChanged: low,
   venueUnnamedStatusChanged: low,
   obligationOverdue: normal,

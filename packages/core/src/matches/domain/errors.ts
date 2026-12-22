@@ -47,6 +47,7 @@ const BASE: Record<MatchProblemCode, DomainError['code']> = {
   appeal_not_allowed: 'conflict',
   decision_reason_not_allowed: 'validation_failed',
   phone_verification_required: 'forbidden',
+  attendance_on_other_side: 'conflict',
 }
 
 /**

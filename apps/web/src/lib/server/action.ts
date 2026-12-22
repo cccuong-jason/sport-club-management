@@ -1,7 +1,7 @@
 import 'server-only'
 import { DomainError } from '@scm/core'
 import { getDb } from './db'
-import { requireClub } from './session'
+import { requireClub, type Session } from './session'
 import type { ClubContext, Database } from '@scm/core'
 import type { ActionCode, ActionResult, ActionValues } from '@/lib/action-result'
 
@@ -19,8 +19,13 @@ export function fail(code: ActionCode, values?: ActionValues): ActionResult {
   return { success: false, code, values }
 }
 
+function clubContext(session: Session, clubId: string): ClubContext | null {
+  const m = session.memberships.find((x) => x.clubId === clubId && x.status === 'active')
+  return m ? { clubId: m.clubId, userId: session.userId, role: m.role } : null
+}
+
 /**
- * Runs a server action body for the active club and turns domain errors into a
+ * Runs a server action body for the active club (or `clubId`) and turns domain errors into a
  * result code. The client renders the code from the messages files in the
  * reader's locale. Unexpected errors are logged and answered generically.
  */
@@ -31,8 +36,12 @@ export async function clubAction<T>(
     /** Values for the success message, from the body's return value. */
     successValues?: (result: T) => ActionValues
   } & Partial<Record<DomainError['code'], ActionCode>>,
+  /** Acts in this club instead of the active one; the caller must be an active member there. */
+  clubId?: string,
 ): Promise<ActionResult> {
-  const { ctx } = await requireClub()
+  const { ctx: active, session } = await requireClub()
+  const ctx = clubId === undefined ? active : clubContext(session, clubId)
+  if (!ctx) return fail('notFound')
   const db = await getDb()
   try {
     const result = await body(db, ctx)
