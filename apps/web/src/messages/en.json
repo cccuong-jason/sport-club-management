@@ -1601,6 +1601,8 @@
       "price": "Price per player: {amount}",
       "free": "Free",
       "position": "Position",
+      "leaveFree": "Free to leave until {time}",
+      "leaveLate": "Leaving after you join counts as a late leave",
       "yes": "Confirm",
       "no": "Not now"
     },
@@ -1609,6 +1611,10 @@
       "df": "Defender",
       "mf": "Midfielder",
       "fw": "Forward"
+    },
+    "quick": {
+      "undo": "Undo",
+      "lateNote": "The leave cut-off has passed: leaving now counts as a late leave."
     },
     "district": "District {number}"
   },

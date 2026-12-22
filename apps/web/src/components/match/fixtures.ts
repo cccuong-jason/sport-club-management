@@ -1,6 +1,9 @@
 import type { MatchCardData } from './data'
 import type { NextMatch } from './NextMatchCard'
 
+/** Gallery games are free to leave for a few more hours (ADR 0053's leave cut-off). */
+const LEAVE_FREE = new Date(Date.now() + 6 * 3_600_000).toISOString()
+
 /*
  * Typed samples for the component gallery only (dev and test builds, COMPONENT_GALLERY=true).
  * They show every card and state. Never shown on a real screen.
@@ -38,7 +41,7 @@ function sample(now: Date, { inHours = 72, venue, ...o }: Over): MatchCardData {
     myPlace: null,
     terms: team
       ? { kind: 'match', shareToken: 'gallery-sample-token', pitchShare: 300_000, deposit: 0 }
-      : { kind: 'game', pricePerPerson: 60_000, joinMode: 'instant' },
+      : { kind: 'game', pricePerPerson: 60_000, joinMode: 'instant', leaveFreeUntil: LEAVE_FREE },
     ...o,
     venue: {
       name: 'Hoa Lu pitch',
@@ -125,7 +128,12 @@ export function gallerySections(
           sport: 'pickleball',
           capacity: 20,
           slotsFilled: 11,
-          terms: { kind: 'game', pricePerPerson: 0, joinMode: 'request' },
+          terms: {
+            kind: 'game',
+            pricePerPerson: 0,
+            joinMode: 'request',
+            leaveFreeUntil: LEAVE_FREE,
+          },
           venue: { status: 'possibly_closed' },
           inHours: 60,
         }),

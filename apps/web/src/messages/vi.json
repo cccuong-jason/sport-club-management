@@ -1601,6 +1601,8 @@
       "price": "Mỗi người trả: {amount}",
       "free": "Miễn phí",
       "position": "Vị trí",
+      "leaveFree": "Rút miễn phí trước {time}",
+      "leaveLate": "Đã qua hạn rút: rút sau khi vào sẽ tính là rút muộn",
       "yes": "Chốt",
       "no": "Để sau"
     },
@@ -1609,6 +1611,10 @@
       "df": "Hậu vệ",
       "mf": "Tiền vệ",
       "fw": "Tiền đạo"
+    },
+    "quick": {
+      "undo": "Hoàn tác",
+      "lateNote": "Đã qua hạn rút: rút bây giờ sẽ tính là rút muộn."
     },
     "district": "Quận {number}"
   },

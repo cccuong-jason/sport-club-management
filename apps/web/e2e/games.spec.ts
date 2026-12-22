@@ -158,3 +158,86 @@ test('a player opens a free game and lands on its organiser view', async ({ page
   await expect(page.getByText(vi('Actions.gamesCreated'))).toBeVisible()
   await expect(page.getByRole('button', { name: vi('GameDetail.actions.copyLink') })).toBeVisible()
 })
+
+/** A game's card in the open feed, by its venue. */
+const feedCard = (page: Page, venue: string) =>
+  page.locator('main article').filter({ hasText: venue }).first()
+
+test('quick join from the card: a free game joins at once, undo gives the place back', async ({
+  page,
+  context,
+}, testInfo) => {
+  const venue = 'Thong Nhat futsal court'
+  await signIn(page, `e2e_quick_${testInfo.project.name}`, '/vi/games')
+  // A second tab with the same feed, still showing the join button after the first one joins.
+  const stale = await context.newPage()
+  await stale.goto('/vi/games')
+
+  const card = feedCard(page, venue)
+  await card.getByRole('button', { name: viRe('Match.cta.join') }).click()
+  // The place shows at once; the toast says it and offers undo while leaving is still free.
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: vi('Actions.gamesJoined') })
+  await expect(toast).toBeVisible()
+  await expectNoSeriousA11yViolations(page)
+  await toast.getByRole('button', { name: vi('Match.quick.undo') }).click()
+  await expect(page.getByText(vi('Actions.gamesLeft'))).toBeVisible()
+  // The game is back in the feed with its button.
+  await expect(
+    feedCard(page, venue).getByRole('button', { name: viRe('Match.cta.join') }),
+  ).toBeVisible()
+
+  // Join for good: the card leaves the feed for the viewer's schedule.
+  await feedCard(page, venue)
+    .getByRole('button', { name: viRe('Match.cta.join') })
+    .click()
+  await expect(
+    page.locator('[data-sonner-toast]').filter({ hasText: vi('Actions.gamesJoined') }),
+  ).toBeVisible()
+  await expect(page.locator('main article').filter({ hasText: venue })).toHaveCount(0)
+
+  // The stale tab's join is refused in place, on the card, not only in a toast.
+  const staleCard = feedCard(stale, venue)
+  await staleCard.getByRole('button', { name: viRe('Match.cta.join') }).click()
+  await expect(staleCard.getByRole('alert')).toContainText(vi('Actions.gamesAlreadyIn'))
+  await stale.close()
+
+  // Home's seven days list the game the player just joined.
+  await page.goto('/vi/home')
+  await expect(page.locator('section[aria-labelledby="week"]')).toContainText(venue)
+})
+
+test('quick join from the card: a priced game shows the price first', async ({
+  page,
+}, testInfo) => {
+  const venue = 'Tao Dan pitch 3'
+  const price = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+    60_000,
+  )
+  await signIn(page, `e2e_quick_${testInfo.project.name}`, '/vi/games')
+  const join = () => feedCard(page, venue).getByRole('button', { name: viRe('Match.cta.join') })
+
+  // Not now: nothing is joined.
+  await join().click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet).toContainText(vi('Match.confirm.price', { amount: price }))
+  // The leave rule, without its time: "free to leave until".
+  await expect(sheet).toContainText(
+    vi('Match.confirm.leaveFree', { time: '|' }).split('|')[0].trim(),
+  )
+  await expectNoSeriousA11yViolations(page)
+  await sheet.getByRole('button', { name: vi('Match.confirm.no') }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(join()).toBeVisible()
+
+  // Confirm: the place is taken; undo leaves it again, so the feed stays as seeded.
+  await join().click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: vi('Match.confirm.yes') })
+    .click()
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: vi('Actions.gamesJoined') })
+  await expect(toast).toBeVisible()
+  await toast.getByRole('button', { name: vi('Match.quick.undo') }).click()
+  await expect(page.getByText(vi('Actions.gamesLeft'))).toBeVisible()
+  await expect(join()).toBeVisible()
+})
