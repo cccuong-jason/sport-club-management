@@ -20,9 +20,9 @@ export function PaymentQr({ payload, label }: { payload: string; label: string }
       aria-label={label}
       viewBox={`0 0 ${size} ${size}`}
       shapeRendering="crispEdges"
-      className="size-48 rounded-md bg-family-foreground"
+      className="size-48 bg-board-foreground"
     >
-      <path d={d} className="fill-stadium" />
+      <path d={d} className="fill-board" />
     </svg>
   )
 }
