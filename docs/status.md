@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-22_
 
 ## Where we are
 
@@ -212,6 +212,17 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     counted from history as the read-only role `scm_host_stats`; separate from fair play.
   - `GET /v1/me/schedule`: the caller's club matches and games, 7 days by default.
   - `district` on match, game, pin, schedule and venue list reads; null when unknown.
+
+- **Attendance on club matches and the organiser's note** (`cccuong-jason/match-attendance`,
+  ADR 0056, migrations 0059-0060). Core, contract, API and web server actions only; Home v5 wires
+  the screens.
+  - Each member of the two clubs is pending, going or absent, set by the player or their captain
+    until kick-off, with an append-only log. The roster is the club's active members, live.
+  - `MatchView` gains `attendance` (counts for both sides, the viewer's answer), `organiserNote`
+    and `viewerTodo`; `GET .../attendance` lists the caller's own side by person.
+  - Counts of the other side come through the read-only role `scm_match_counts`.
+  - Reminders to pending members 24 h and 3 h before kick-off (`match.attendance_reminder`).
+  - Open for the owner: squad selection per match; "starts in 3 hours" for absent members.
 
 - **Games individual players join, step 1** (`cccuong-jason/games-individual`, ADR 0053 accepted
   21 Dec 2026, migrations 0056-0057). Core, contract, API and worker only; the web flows stack on

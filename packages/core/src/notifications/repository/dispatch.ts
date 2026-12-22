@@ -17,6 +17,7 @@ import {
   venueFollows,
 } from '../../db/notification-schema'
 import { games } from '../../db/games-schema'
+import { matchAttendance, matchPosts } from '../../db/schema-matches'
 import { domainEvents, outboxPending } from '../../db/outbox-schema'
 import { clubMembers, clubs, notifications, users } from '../../db/schema'
 import { retryDelayMs } from '../domain/backoff'
@@ -101,10 +102,31 @@ export async function resolveRecipients(
   for (const spec of specs) {
     let clubIds: string[] = []
     let onlyUser: string | null = null
+    let answered: ReadonlySet<string> | null = null
     switch (spec.kind) {
       case 'audience':
         clubIds = [...audience]
         break
+      case 'attendance_pending': {
+        if (event.subjectType !== 'match') break
+        const [m] = await tx
+          .select({ status: matchPosts.status })
+          .from(matchPosts)
+          .where(eq(matchPosts.id, event.subjectId))
+        if (m?.status !== 'confirmed') break
+        const rows = await tx
+          .select({ clubId: matchAttendance.clubId, userId: matchAttendance.userId })
+          .from(matchAttendance)
+          .where(
+            and(
+              eq(matchAttendance.matchId, event.subjectId),
+              inArray(matchAttendance.state, ['going', 'absent']),
+            ),
+          )
+        answered = new Set(rows.map((r) => `${r.clubId}/${r.userId}`))
+        clubIds = [...audience]
+        break
+      }
       case 'club_param': {
         const c = str(params[spec.param])
         clubIds = c && audience.has(c) ? [c] : []
@@ -160,7 +182,7 @@ export async function resolveRecipients(
         ),
       )
       .orderBy(asc(clubMembers.clubId), asc(clubMembers.userId))
-    out.push(...rows)
+    out.push(...(answered ? rows.filter((r) => !answered.has(`${r.clubId}/${r.userId}`)) : rows))
   }
   return out
 }

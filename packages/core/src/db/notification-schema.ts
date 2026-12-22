@@ -292,7 +292,7 @@ export const scheduledReminders = pgTable(
       .where(sql`${t.status} = 'scheduled'`),
     check(
       'scheduled_reminders_kind_ck',
-      sql`${t.kind} in ('deposit_due', 'match_starting', 'result_confirmation')`,
+      sql`${t.kind} in ('deposit_due', 'match_starting', 'result_confirmation', 'attendance_24h', 'attendance_3h')`,
     ),
     check(
       'scheduled_reminders_status_ck',

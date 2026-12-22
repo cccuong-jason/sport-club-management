@@ -414,6 +414,20 @@
       "when": 1797957652626,
       "tag": "0058_host_stats_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797960210332,
+      "tag": "0059_match_attendance",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797960211265,
+      "tag": "0060_match_attendance_rls",
+      "breakpoints": true
     }
   ]
 }

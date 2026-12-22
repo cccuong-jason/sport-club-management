@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import {
   CheckinView,
   DepositList,
+  MatchAttendanceSheet,
   MatchList,
   MatchPostList,
   MatchPostPublic,
@@ -386,6 +387,88 @@ describe('the match flow over HTTP', () => {
       host.admin,
     )
     expect(((await txs.json()) as { items: unknown[] }).items).toHaveLength(1)
+  })
+
+  test('attendance: own answer, captain on behalf, own-side sheet, organiser note', async () => {
+    const path = (c: Club, rest: string) => `/v1/clubs/${c.id}/matches/${matchId}/${rest}`
+    const mine = await call('PUT', path(guest, 'attendance/me'), guest.member, { state: 'going' })
+    expect(mine.status).toBe(200)
+    expect(MatchView.parse(await mine.json())).toMatchObject({
+      attendance: {
+        open: true,
+        guest: { going: 1, absent: 0, pending: 1, rosterSize: 2 },
+        viewer: { state: 'going', answeredBySelf: true },
+      },
+      viewerTodo: { needsAttendance: false },
+    })
+
+    const byCaptain = await call('PUT', path(host, `attendance/${host.member}`), host.admin, {
+      state: 'absent',
+    })
+    expect(byCaptain.status).toBe(200)
+    expect(MatchAttendanceSheet.parse(await byCaptain.json()).counts).toEqual({
+      going: 0,
+      absent: 1,
+      pending: 1,
+      rosterSize: 2,
+    })
+    const sheet = MatchAttendanceSheet.parse(
+      await (await call('GET', path(host, 'attendance'), host.member)).json(),
+    )
+    expect(sheet.members.map((m) => [m.displayName, m.state])).toEqual([
+      ['host admin', 'pending'],
+      ['host member', 'absent'],
+    ])
+
+    const note = await call('PUT', path(host, 'organiser-note'), host.admin, { text: 'White kit' })
+    expect(note.status).toBe(200)
+    const theirs = MatchView.parse(
+      await (await call('GET', `/v1/clubs/${guest.id}/matches/${matchId}`, guest.admin)).json(),
+    )
+    expect(theirs.organiserNote?.text).toBe('White kit')
+    expect(theirs.viewerTodo.needsAttendance).toBe(true)
+
+    // Refusals.
+    const going = { state: 'going' }
+    await problem(
+      await call('PUT', path(host, 'attendance/me'), undefined, going),
+      401,
+      'unauthenticated',
+    )
+    await problem(
+      await call('PUT', path(host, 'attendance/me'), host.member, { state: 'maybe' }),
+      400,
+      'validation_failed',
+    )
+    await problem(
+      await call('PUT', path(host, `attendance/${host.admin}`), host.member, going),
+      403,
+      'forbidden',
+    )
+    await problem(
+      await call('PUT', path(host, `attendance/${guest.member}`), host.admin, going),
+      404,
+      'not_found',
+    )
+    await problem(
+      await call('PUT', path(guest, 'organiser-note'), guest.admin, { text: 'x' }),
+      403,
+      'not_host',
+    )
+    await problem(await call('GET', path(outsider, 'attendance'), outsider.admin), 404, 'not_found')
+    await problem(
+      await call('PUT', path(outsider, 'attendance/me'), outsider.admin, going),
+      404,
+      'not_found',
+    )
+    const saved = clock
+    clock = kickoff
+    await problem(
+      await call('PUT', path(host, 'attendance/me'), host.member, going),
+      409,
+      'match_already_started',
+    )
+    clock = saved
   })
 
   test('check-in, result, rating, reputation', async () => {

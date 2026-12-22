@@ -78,6 +78,7 @@ export const SAMPLE_PARAMS: Record<DomainEventCode, unknown> = {
   },
   'match.starting_soon': parties,
   'match.result_confirmation_due': parties,
+  'match.attendance_reminder': { ...parties, hoursBefore: 24 },
   'venue.status_changed': {
     venueId: VENUE,
     venueName: 'x',

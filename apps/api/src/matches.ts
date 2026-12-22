@@ -5,6 +5,7 @@ import {
   CheckinView,
   DepositList,
   FairPlayView,
+  MatchAttendanceSheet,
   MatchList,
   MatchPostList,
   MatchPostPublic,
@@ -23,6 +24,7 @@ import {
   confirmMatchResult,
   createMatchPost,
   getClubMatch,
+  getMatchAttendance,
   getMatchPostByShareToken,
   getPaymentAccount,
   getTeamReputation,
@@ -36,6 +38,9 @@ import {
   receivePaymentWebhook,
   reportMatchResult,
   resolveClubContext,
+  setMemberMatchAttendance,
+  setMyMatchAttendance,
+  setOrganiserNote,
   setPaymentAccount,
   type ClubContext,
   type ConfigReader,
@@ -124,6 +129,31 @@ export function mountMatchRoutes(app: Hono, deps: MatchDeps) {
     getMatch: async (c) => {
       const { ctx, p } = await club(c, r.getMatch)
       return send(c, MatchView, await getClubMatch(db(), ctx, p.matchId!, deps.now()))
+    },
+    getMatchAttendance: async (c) => {
+      const { ctx, p } = await club(c, r.getMatchAttendance)
+      const sheet = await getMatchAttendance(db(), ctx, p.matchId!, deps.now())
+      return send(c, MatchAttendanceSheet, sheet)
+    },
+    setMyMatchAttendance: async (c) => {
+      const { ctx, p } = await club(c, r.setMyMatchAttendance)
+      const input = await body(c, r.setMyMatchAttendance.body)
+      const view = await setMyMatchAttendance(db(), ctx, p.matchId!, input, deps.now())
+      return send(c, MatchView, view)
+    },
+    setMemberMatchAttendance: async (c) => {
+      const { ctx, p } = await club(c, r.setMemberMatchAttendance)
+      const input = await body(c, r.setMemberMatchAttendance.body)
+      return send(
+        c,
+        MatchAttendanceSheet,
+        await setMemberMatchAttendance(db(), ctx, p.matchId!, p.userId!, input, deps.now()),
+      )
+    },
+    setOrganiserNote: async (c) => {
+      const { ctx, p } = await club(c, r.setOrganiserNote)
+      const input = await body(c, r.setOrganiserNote.body)
+      return send(c, MatchView, await setOrganiserNote(db(), ctx, p.matchId!, input, deps.now()))
     },
     openMatch: async (c) => {
       const { ctx, p } = await club(c, r.openMatch)

@@ -46,6 +46,8 @@ let bcPlayed: { id: string; obligationId: string }
 let bcLate: { id: string; obligationId: string }
 /** A B–C match whose result the clubs dispute (ADR 0041). */
 let bcDisputed: { id: string }
+/** A confirmed B–C match before kick-off, with answers and an organiser's note (ADR 0056). */
+let bcAhead: { id: string }
 
 const ctx = (c: Club) => ctxOf(c.id, c.admin, 'admin')
 const notFound = { code: 'not_found' }
@@ -200,6 +202,14 @@ beforeAll(async () => {
     at(KICKOFF + 2),
   )
   bcDisputed = { id: disputed }
+
+  // B–C answers and B's note, on a match still ahead (ADR 0056).
+  const ahead = await confirmedBc()
+  for (const c of [B, C]) {
+    await repos.setMyMatchAttendance(t.db, ctx(c), ahead, { state: 'going' }, at(3))
+  }
+  await repos.setOrganiserNote(t.db, ctx(B), ahead, { text: 'White shirts' }, at(3))
+  bcAhead = { id: ahead }
 
   before = await fingerprint()
 })
@@ -418,6 +428,33 @@ const cases: Record<string, () => Promise<void>> = {
       repos.appealResultDispute(t.db, ctx(A), bcDisputed.id, { reason: 'new_evidence' }, now),
     ).rejects.toMatchObject(notFound)
   },
+  getMatchAttendance: async () => {
+    await expect(repos.getMatchAttendance(t.db, ctx(A), bcAhead.id, at(4))).rejects.toMatchObject(
+      notFound,
+    )
+    // On a shared match, A's sheet holds A's people only.
+    const own = await repos.getMatchAttendance(t.db, ctx(A), ab.id, at(4))
+    expect(own.members.map((x) => x.userId)).toEqual([A.admin])
+  },
+  setMyMatchAttendance: async () => {
+    await expect(
+      repos.setMyMatchAttendance(t.db, ctx(A), bcAhead.id, { state: 'going' }, at(4)),
+    ).rejects.toMatchObject(notFound)
+  },
+  setMemberMatchAttendance: async () => {
+    await expect(
+      repos.setMemberMatchAttendance(t.db, ctx(A), bcAhead.id, B.admin, { state: 'absent' }, at(4)),
+    ).rejects.toMatchObject(notFound)
+    // B's member through A's own match with B: not A's to answer for.
+    await expect(
+      repos.setMemberMatchAttendance(t.db, ctx(A), ab.id, B.admin, { state: 'absent' }, at(4)),
+    ).rejects.toMatchObject(notFound)
+  },
+  setOrganiserNote: async () => {
+    await expect(
+      repos.setOrganiserNote(t.db, ctx(A), bcAhead.id, { text: 'x' }, at(4)),
+    ).rejects.toMatchObject(notFound)
+  },
   listMatchEvents: async () => {
     for (const id of [bcPlayed.id, bcLate.id, bc.id, bcDisputed.id]) {
       await expect(repos.listMatchEvents(t.db, ctx(A), id)).rejects.toMatchObject(notFound)
@@ -472,12 +509,13 @@ describe('matches tenancy: club A versus the B–C match', () => {
 
   test('RLS: shared rows are visible to the two parties only', async () => {
     for (const table of MATCH_SHARED_TABLES) {
+      const match = table === 'match_organiser_notes' ? bcAhead : bc
       const n = await asA<{ n: number }>(
-        `select count(*)::int as n from ${table} where match_id = '${bc.id}'`,
+        `select count(*)::int as n from ${table} where match_id = '${match.id}'`,
       )
       expect(n.n, `${table} leaks to A`).toBe(0)
       const own = await asB<{ n: number }>(
-        `select count(*)::int as n from ${table} where match_id = '${bc.id}'`,
+        `select count(*)::int as n from ${table} where match_id = '${match.id}'`,
       )
       if (table !== 'fair_play_ratings') expect(own.n, `${table} visible to B`).toBeGreaterThan(0)
     }

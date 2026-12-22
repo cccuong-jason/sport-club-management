@@ -10,6 +10,7 @@ import {
   cancelGame,
   cancelMatch,
   confirmMatchResult,
+  getClubMatch,
   grantStaff,
   pgContentStore,
   reportServiceEnv,
@@ -32,6 +33,8 @@ import {
   reportMatchResult,
   runGameSweep,
   searchOpenFeed,
+  setMyMatchAttendance,
+  setOrganiserNote,
   withVenueWriter,
   resolveClubContext,
   upsertUserFromIdentity,
@@ -373,7 +376,7 @@ await createGame(db, newHost, gameAt(evening(4)), hoursFrom(0))
 const joinedGame = await createGame(db, lan, gameAt(evening(2)), hoursFrom(0))
 await joinGame(db, { userId: admin.id }, joinedGame.id, {}, hoursFrom(0))
 const unlisted = { visibility: 'unlisted' as const }
-await hostMatch(ctx, matchAt(evening(4), unlisted), hoursFrom(0), tanDinh)
+const upcomingId = await hostMatch(tanDinh, matchAt(evening(4), unlisted), hoursFrom(0), ctx)
 const offId = await hostMatch(ctx, matchAt(evening(5), unlisted), hoursFrom(0), baDinh)
 await cancelMatch(db, baDinh, offId, hoursFrom(0))
 await createGame(db, minh, gameAt(evening(3), { sport: 'football' }), hoursFrom(0))
@@ -388,6 +391,38 @@ const kinds = (kind: 'match' | 'game') =>
     .map((x) => x.hostReliability.kind)
 for (const kind of ['match', 'game'] as const) {
   if (new Set(kinds(kind)).size !== 3) throw new Error(`seed: ${kind} hosts are ${kinds(kind)}`)
+}
+
+// Attendance on the confirmed match above (ADR 0056): 6 of FC Ben Nghe's 7 members are going, the
+// club admin (e2e_admin) has not answered yet, and the host captain left a note for both teams.
+for (const [name, email] of [
+  ['Hoang Giang', 'giang@e2e.test'],
+  ['Bui Hai', 'hai@e2e.test'],
+] as const) {
+  const { userId } = await addMemberByEmail(db, ctx, { name, email, position: 'Defender' })
+  ids.push(userId)
+}
+const { userId: hostPlayer } = await addMemberByEmail(db, tanDinh, {
+  name: 'Do Long',
+  email: 'long@tandinh.e2e.test',
+  position: 'Midfielder',
+})
+await setOrganiserNote(db, tanDinh, upcomingId, {
+  text: 'Wear white. Pay your share of the pitch at the venue.',
+})
+const going = { state: 'going' as const }
+for (const userId of ids) {
+  await setMyMatchAttendance(db, { clubId, userId, role: 'member' }, upcomingId, going)
+}
+await setMyMatchAttendance(
+  db,
+  { clubId: tanDinh.clubId, userId: hostPlayer, role: 'member' },
+  upcomingId,
+  going,
+)
+const seeded = await getClubMatch(db, ctx, upcomingId)
+if (seeded.attendance?.guest.going !== 6 || !seeded.viewerTodo.needsAttendance) {
+  throw new Error('seed: the upcoming match should have 6 of 7 going and the admin pending')
 }
 
 const check = await resolveClubContext(db, { userId: ids[0]! })

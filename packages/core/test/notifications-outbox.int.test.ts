@@ -386,9 +386,15 @@ describe('dispatching an accepted match', () => {
       .from(scheduledReminders)
       .where(eq(scheduledReminders.subjectId, g.id))
     expect(rows.map((x) => `${x.kind}/${x.clubId ?? '-'}`).sort()).toEqual(
-      [`deposit_due/${guest.id}`, 'match_starting/-', 'result_confirmation/-'].sort(),
+      [
+        `deposit_due/${guest.id}`,
+        'attendance_24h/-',
+        'attendance_3h/-',
+        'match_starting/-',
+        'result_confirmation/-',
+      ].sort(),
     )
-    expect(r.remindersScheduled).toHaveLength(3)
+    expect(r.remindersScheduled).toHaveLength(5)
     const due = new Date(g.depositDueAt!)
     const deposit = rows.find((x) => x.kind === 'deposit_due')!
     expect(deposit.fireAt.getTime()).toBe(due.getTime() - REMINDER_TIMING.depositDueLeadMs)
@@ -400,7 +406,7 @@ describe('dispatching an accepted match', () => {
       (await upcomingReminders(t.db, at(KICKOFF_H + 100))).filter((x) =>
         rows.some((y) => y.id === x.id),
       ),
-    ).toHaveLength(3)
+    ).toHaveLength(5)
   })
 
   test('a replayed outbox row adds nothing (idempotent consumer)', async () => {
@@ -442,7 +448,7 @@ describe('dispatching an accepted match', () => {
     const kinds = (
       await t.raw.select().from(scheduledReminders).where(eq(scheduledReminders.subjectId, g.id))
     ).map((x) => x.kind)
-    expect(kinds.sort()).toEqual(['match_starting', 'result_confirmation'])
+    expect(kinds.sort()).toEqual(['attendance_3h', 'match_starting', 'result_confirmation'])
   })
 })
 
@@ -559,6 +565,45 @@ describe('reminders', () => {
       .from(notificationDeliveries)
       .where(eq(notificationDeliveries.notificationId, ns[0]!.id))
     expect(d!.timeCritical).toBe(true)
+  })
+
+  test('the attendance reminder asks only who has not answered, once the match is confirmed', async () => {
+    const remind = async (matchId: string, kind: 'attendance_24h' | 'attendance_3h') => {
+      const [r] = await t.raw
+        .select()
+        .from(scheduledReminders)
+        .where(and(eq(scheduledReminders.subjectId, matchId), eq(scheduledReminders.kind, kind)))
+      expect(await fireReminder(t.db, r!.id, r!.fireAt)).toBe('fired')
+      await drain(r!.fireAt)
+      const [e] = await t.raw
+        .select()
+        .from(domainEvents)
+        .where(eq(domainEvents.dedupeKey, `reminder:${r!.id}`))
+      expect(e!.code).toBe('match.attendance_reminder')
+      return notificationsOf(e!.id)
+    }
+    // Still waiting for the deposit: nobody can answer, so nobody is asked.
+    const unpaid = await acceptedMatch()
+    await drain(at(1))
+    expect(await remind(unpaid.id, 'attendance_24h')).toEqual([])
+
+    const g = await acceptedMatch({ depositAmount: 0 })
+    await drain(at(1))
+    const player = (c: Club) => ctxOf(c.id, c.member, 'member')
+    await m.setMyMatchAttendance(t.db, player(host), g.id, { state: 'going' }, at(2))
+    const first = await remind(g.id, 'attendance_24h')
+    expect(first.map((n) => n.recipientId).sort()).toEqual(
+      [host.admin, guest.admin, guest.member].sort(),
+    )
+    expect(first.every((n) => n.messageKey === 'matchAttendanceReminder')).toBe(true)
+
+    // Absent is an answer; a withdrawn one is not.
+    await m.setMyMatchAttendance(t.db, admin(guest), g.id, { state: 'absent' }, at(3))
+    await m.setMyMatchAttendance(t.db, player(host), g.id, { state: 'pending' }, at(3))
+    const last = await remind(g.id, 'attendance_3h')
+    expect(last.map((n) => n.recipientId).sort()).toEqual(
+      [host.admin, host.member, guest.member].sort(),
+    )
   })
 
   test('a cancelled reminder is a no-op when its job runs', async () => {

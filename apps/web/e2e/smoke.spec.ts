@@ -24,7 +24,7 @@ test('admin dashboard shows real numbers in VND and passes axe', async ({ page }
   const main = page.locator('main')
   await expect(main).toContainText('\u20ab')
   await expect(main).not.toContainText('$')
-  await expect(main).toContainText('5') // active members: admin + 4 players
+  await expect(main).toContainText('7') // active members: admin + 6 players
   await expectNoSeriousA11yViolations(page)
 })
 

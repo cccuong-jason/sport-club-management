@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { District, Id, MoneyVnd, PositiveMoneyVnd } from './common'
 import { HostReliability } from './host-reliability'
+import { MatchAttendanceSummary, MatchViewerTodo, OrganiserNoteView } from './match-attendance'
 import { BankAccount, MatchSide } from './match-parties'
 import { CancelReason, SettlementObligationView, SettlementWaiverView } from './settlement'
 
@@ -169,6 +170,8 @@ export const MatchProblemCode = z.enum([
   'sport_not_supported',
   'format_not_supported',
   'pitch_type_mismatch',
+  // Attendance (ADR 0056)
+  'attendance_on_other_side',
 ])
 export type MatchProblemCode = z.infer<typeof MatchProblemCode>
 
@@ -391,6 +394,11 @@ export const MatchView = MatchPostPublic.extend({
   obligations: z.array(SettlementObligationView),
   /** A proposal to waive the penalty, and its answer. */
   waiver: SettlementWaiverView.nullable(),
+  /** Who is coming (ADR 0056); null until the match is confirmed and once it is called off. */
+  attendance: MatchAttendanceSummary.nullable(),
+  /** The host captain's practical note, for members of the two teams only (`note` is public). */
+  organiserNote: OrganiserNoteView.nullable(),
+  viewerTodo: MatchViewerTodo,
 })
 export type MatchView = z.input<typeof MatchView>
 
