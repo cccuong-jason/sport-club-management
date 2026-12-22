@@ -19,11 +19,12 @@ export const HELD_STATUS = {
   requested: 'requested',
 } as const satisfies Record<HeldState, string>
 
+// Opaque plates (styles/match.css): the card's court never shows through under status text.
 const TONE: Record<HeldState, string> = {
-  confirmed: 'bg-success/10 text-success hover:bg-success/15',
-  offered: 'bg-warning/10 text-warning hover:bg-warning/15',
-  waitlisted: 'bg-surface-strong text-foreground hover:bg-surface-strong/75',
-  requested: 'bg-surface-strong text-foreground hover:bg-surface-strong/75',
+  confirmed: 'plate-ok text-success',
+  offered: 'plate-warn text-warning',
+  waitlisted: 'bg-surface-strong text-foreground',
+  requested: 'bg-surface-strong text-foreground',
 }
 
 export function JoinedAction({
@@ -47,7 +48,7 @@ export function JoinedAction({
       href={href}
       data-joined={state}
       className={cn(
-        'caps flex min-h-11 w-full items-center justify-between gap-3 px-4 text-sm transition-colors duration-fast',
+        'group caps flex min-h-11 w-full items-center justify-between gap-3 px-4 text-sm',
         'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring',
         TONE[state],
       )}
@@ -56,7 +57,7 @@ export function JoinedAction({
         {state === 'confirmed' && <Check aria-hidden className="size-4 shrink-0" />}
         <span className="truncate">{status}</span>
       </span>
-      <span className="flex shrink-0 items-center gap-1 text-foreground">
+      <span className="flex shrink-0 items-center gap-1 text-foreground underline-offset-4 group-hover:underline">
         {view}
         <ChevronRight aria-hidden className="size-4" />
         <span className="sr-only">: {name}</span>
