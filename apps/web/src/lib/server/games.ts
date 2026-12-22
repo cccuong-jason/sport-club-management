@@ -90,7 +90,7 @@ export const loadMyGames = cache(async (session: Session): Promise<MyGameItem[]>
  * The viewer's own level, once it is settled. Core rates skill from football and futsal matches
  * only (ADR 0039), so it says nothing about a badminton game.
  */
-async function viewerLevel(session: Session): Promise<ViewerLevel | null> {
+export async function viewerLevel(session: Session): Promise<ViewerLevel | null> {
   const level = (await loadOwnCard(session))?.level
   return level && !level.provisional ? { band: level.band, sports: ['football', 'futsal'] } : null
 }

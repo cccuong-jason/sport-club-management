@@ -26,4 +26,4 @@ export {
   setOrganiserPaymentAccount,
 } from './payments'
 export { runGameSweep, type GameSweepResult } from './sweep'
-export { searchOpenFeed, searchOpenGamePins } from './discovery'
+export { searchOpenFeed, searchOpenGamePins, searchOpenGames } from './discovery'

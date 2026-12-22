@@ -59,6 +59,7 @@ supersedes the old one and update the old one's status line.
 | 0052 | [Sports and game formats on match posts](0052-sports-and-game-formats-on-match-posts.md) | Accepted |
 | 0053 | [Games individual players join](0053-games-individual-players-join.md) | Accepted |
 | 0054 | [Map-first Games page (plan)](0054-map-first-games-page.md) | Proposed |
+| 0055 | [Games map: map stack, pins and location privacy](0055-map-stack-and-location-privacy.md) | Proposed |
 | 0057 | [Host reliability, the viewer's schedule and district labels](0057-host-reliability-schedule-and-district-labels.md) | Accepted |
 | 0058 | [Multi-sport venue facts, Exa discovery with cost caps, extraction prompt v2 for Opus 5.6](0058-multi-sport-venues-exa-and-extraction-v2.md) | Accepted |
 

@@ -23,12 +23,13 @@ import {
   runGameSweep,
   searchOpenFeed,
   searchOpenGamePins,
+  searchOpenGames,
   setGamePlacePaid,
   setOrganiserPaymentAccount,
   unlockGameLineup,
   updateGame,
 } from '../src/games'
-import { OpenFeedQuery, GamePinQuery } from '@scm/contract'
+import { OpenFeedQuery, GamePinQuery, OpenGameQuery } from '@scm/contract'
 import { playerProfiles } from '../src/db/player-card-schema'
 import { dispatchOutbox } from '../src/notifications/repository/dispatch'
 import { listMyNotifications } from '../src/repositories/notifications'
@@ -462,6 +463,48 @@ describe('open feed and pins', () => {
       expect(pins.pins).toHaveLength(1)
       expect(pins.pins[0]).toMatchObject({ count: 1, next: { gameId: pub.id, placesLeft: 4 } })
       expect(pins.unplaced).toBe(1)
+    } finally {
+      await fresh.close()
+    }
+  })
+
+  test('the map list: games in a box, filtered, soonest first; unplaced ones apart', async () => {
+    const fresh = await createTestDb()
+    try {
+      const o = await seedUser(fresh, 'MapOrg')
+      const mk = (h: number, over: Record<string, unknown> = {}) =>
+        createGame(
+          fresh.db,
+          { userId: o },
+          game({ startsAt: at(h).toISOString(), endsAt: at(h + 1).toISOString(), ...over }),
+          T0,
+        )
+      const later = await mk(72)
+      const sooner = await mk(30, { sport: 'pickleball' })
+      await mk(40, { venueLocation: { lat: 21.03, lng: 105.85 } }) // Hanoi: outside the box
+      await mk(50, { visibility: 'unlisted' })
+      const nowhere = await mk(60, { venueLocation: null })
+      const box = { minLat: 10.7, minLng: 106.6, maxLat: 10.9, maxLng: 106.8 }
+      const list = (q: Record<string, unknown>) =>
+        searchOpenGames(fresh.db, OpenGameQuery.parse(q), { now: T0 })
+
+      const all = await list(box)
+      expect(all.items.map((i) => i.game.id)).toEqual([sooner.id, later.id])
+      expect(all.items[0]!.distanceM).not.toBeNull()
+      expect(all.more).toBe(false)
+      expect((await list({ ...box, sport: 'badminton' })).items.map((i) => i.game.id)).toEqual([
+        later.id,
+      ])
+      const day = await list({ ...box, from: at(24).toISOString(), to: at(48).toISOString() })
+      expect(day.items.map((i) => i.game.id)).toEqual([sooner.id])
+      const page = await list({ ...box, limit: 1 })
+      expect(page.items).toHaveLength(1)
+      expect(page.more).toBe(true)
+
+      const apart = await list({ placement: 'unplaced' })
+      expect(apart.items.map((i) => i.game.id)).toEqual([nowhere.id])
+      expect(apart.items[0]!.distanceM).toBeNull()
+      await expect(list({})).rejects.toMatchObject({ problemCode: 'invalid_location' })
     } finally {
       await fresh.close()
     }

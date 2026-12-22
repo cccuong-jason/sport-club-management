@@ -1,0 +1,70 @@
+/*
+ * MapLibre overrides and the fan's motion for the Games map (ADR 0055). Loaded with the map
+ * island only. Colours are tokens. Visual system v5 (DESIGN.md 5.1): no radius, no glow, no
+ * text shadow, so MapLibre's own controls are squared here too.
+ */
+.scm-map .maplibregl-popup-content {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.scm-map .maplibregl-popup-tip {
+  display: none;
+}
+.scm-map .maplibregl-ctrl,
+.scm-map .maplibregl-ctrl-attrib,
+.scm-map .maplibregl-ctrl-attrib.maplibregl-compact,
+.scm-map .maplibregl-ctrl-attrib-button,
+.scm-map .maplibregl-ctrl-attrib-inner {
+  border-radius: 0;
+  box-shadow: none;
+}
+.scm-map .maplibregl-ctrl-attrib {
+  background: hsl(var(--surface));
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+}
+.scm-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.scm-map .maplibregl-ctrl-attrib-button {
+  background-color: hsl(var(--surface));
+}
+/* Attribution: left of the zoom buttons, above the date strip (desktop) or the sheet (phones). */
+.scm-map .maplibregl-ctrl-bottom-right {
+  right: 60px;
+  bottom: var(--map-attrib-bottom, 0px);
+}
+/* The open popup sits above every pin. */
+.scm-map .maplibregl-popup {
+  z-index: 5;
+}
+.scm-map .maplibregl-canvas:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+/* A fanned-out place springs out from the cluster (a slight overshoot); the stagger is an
+   inline delay per tile. Under reduced motion it is in place at once. */
+.scm-fan-tile {
+  transition:
+    transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 160ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scm-fan-tile {
+    transition: none;
+  }
+}
+/* Floating over the map: the popup and the fan's chip cast the dialog shadow. */
+.scm-popup {
+  box-shadow: 0 12px 28px hsl(var(--board) / 0.35);
+}
+
+/* The list row of the lit or open pin (list-sync.ts): a frame of the ink, off the card. */
+li[data-lit] {
+  box-shadow:
+    0 0 0 2px hsl(var(--background)),
+    0 0 0 4px hsl(var(--foreground));
+}

@@ -17,7 +17,7 @@ import type { Session } from './session'
  */
 
 /** Places that keep a game on the viewer's feed: in, offered, waiting, asked. */
-const HELD: readonly PlaceState[] = ['confirmed', 'offered', 'waitlisted', 'requested']
+export const HELD: readonly PlaceState[] = ['confirmed', 'offered', 'waitlisted', 'requested']
 
 export const loadGamesFeed = cache(
   async (session: Session, days: number): Promise<OpenGameList> => {

@@ -37,7 +37,7 @@ import { geoPoint, toDate, toNum, withDiscoveryReader } from './tx'
 const HOUR_MS = 3_600_000
 
 /** Same expression as the match_posts_discovery_geo index (migration 0016). */
-const POST_GEO = sql`(ST_SetSRID(ST_MakePoint(m.venue_lng, m.venue_lat), 4326)::geography)`
+export const POST_GEO = sql`(ST_SetSRID(ST_MakePoint(m.venue_lng, m.venue_lat), 4326)::geography)`
 
 /** Reputation columns every level/reliability calculation reads. */
 export type ReputationRow = {
@@ -155,6 +155,8 @@ export type OpenMatchPlan = {
   sport: string | null
   format: GameFormat | null
   level: 'compatible' | 'any'
+  /** Only posts with no position (ADR 0055). */
+  unplaced: boolean
   sort: 'soonest' | 'distance'
   limit: number
 }
@@ -163,10 +165,15 @@ export function planOpenMatchSearch(q: OpenMatchQueryParsed, now: Date): OpenMat
   const area = parseArea(q, {
     maxRadiusM: DISCOVERY_LIMITS.matchMaxRadiusM,
     defaultRadiusM: DISCOVERY_LIMITS.matchDefaultRadiusM,
+    maxBoxDeg: DISCOVERY_LIMITS.matchMaxBoxDeg,
     optional: true,
   })
   if (q.sort === 'distance' && !area) {
     throw new DiscoveryError('invalid_location', 'sort=distance needs lat and lng')
+  }
+  const unplaced = q.placement === 'unplaced'
+  if (unplaced && area) {
+    throw new DiscoveryError('invalid_location', 'placement=unplaced takes no point or box')
   }
   return {
     area,
@@ -183,18 +190,84 @@ export function planOpenMatchSearch(q: OpenMatchQueryParsed, now: Date): OpenMat
     sport: q.sport ?? null,
     format: q.format ?? null,
     level: q.level,
+    unplaced,
     sort: q.sort,
     limit: parseLimit(q.limit, DISCOVERY_LIMITS.pageMax, DISCOVERY_LIMITS.pageDefault),
   }
 }
 
+/** What every open-post read filters on: the plan's filters, minus its area and sort. */
+export type OpenPostFilters = Pick<
+  OpenMatchPlan,
+  'area' | 'window' | 'pitchType' | 'sport' | 'format' | 'level' | 'unplaced'
+>
+
+type ViewerLevel = (LevelRange & { interval: Interval }) | null
+
+/**
+ * The WHERE conditions on `match_posts m` (joined to `team_reputations r`) shared by the
+ * open-match list and the map pins (ADR 0027, 0055): open, public, before the accept
+ * cut-off, kicking off in the window, the sport/format/pitch filters, inside the area,
+ * and for a viewer club: not its own posts, no blocks either way, and with
+ * level=compatible only posts whose bands and host rating overlap the viewer's.
+ */
+export function openPostConditions(
+  plan: OpenPostFilters,
+  o: { now: Date; viewer: ClubContext | null; me: ViewerLevel; config: DiscoveryConfig },
+  opts: { area?: boolean } = {},
+): SQL[] {
+  const { now, viewer, me, config } = o
+  const where: SQL[] = [
+    sql`m.status = 'open'`,
+    sql`m.visibility = 'public'`,
+    sql`m.starts_at > ${new Date(now.getTime() + MATCH_RULES.acceptCutoffBeforeStartHours * HOUR_MS).toISOString()}::timestamptz`,
+    sql`m.starts_at >= ${plan.window.from.toISOString()}::timestamptz`,
+    sql`m.starts_at < ${plan.window.to.toISOString()}::timestamptz`,
+  ]
+  if (plan.pitchType) where.push(sql`m.pitch_type = ${plan.pitchType}`)
+  if (plan.sport) where.push(sql`m.sport = ${plan.sport}`)
+  if (plan.format) where.push(sql`m.format = ${plan.format}`)
+  const area = opts.area === false ? null : plan.area
+  if (area?.kind === 'point') {
+    where.push(sql`m.venue_lat is not null`)
+    where.push(sql`ST_DWithin(${POST_GEO}, ${geoPoint(area.center)}, ${area.radiusM}::float8)`)
+  } else if (area?.kind === 'box') {
+    // `&&` on the geography expression uses the partial GiST index (migration 0016).
+    const env = sql`ST_MakeEnvelope(${area.minLng}::float8, ${area.minLat}::float8, ${area.maxLng}::float8, ${area.maxLat}::float8, 4326)`
+    where.push(sql`m.venue_lat is not null`)
+    where.push(sql`${POST_GEO} && ${env}::geography`)
+    where.push(sql`ST_Intersects(${POST_GEO}::geometry, ${env})`)
+  }
+  if (plan.unplaced) where.push(sql`(m.venue_lat is null or m.venue_lng is null)`)
+  if (viewer) {
+    where.push(sql`m.club_id <> ${viewer.clubId}::uuid`)
+    where.push(sql`not exists (select 1 from club_blocks b
+      where (b.club_id = ${viewer.clubId}::uuid and b.blocked_club_id = m.club_id)
+         or (b.club_id = m.club_id and b.blocked_club_id = ${viewer.clubId}::uuid))`)
+  }
+  if (me && plan.level === 'compatible') where.push(levelFitSql(me, now, config))
+  return where
+}
+
+/** SQL boolean: the post's declared bands and its host's rating both overlap the viewer's. */
+export function levelFitSql(
+  me: LevelRange & { interval: Interval },
+  now: Date,
+  config: DiscoveryConfig,
+): SQL {
+  const host = hostInterval(now, config.levelIntervalK)
+  return sql`(m.level_max >= ${me.bandMin} and m.level_min <= ${me.bandMax}
+    and ${host.lo} <= ${me.interval.hi}::float8 and ${host.hi} >= ${me.interval.lo}::float8)`
+}
+
 /**
  * Open match posts another club can join (ADR 0027): status open, visibility public
  * (link-only posts are never listed), still before the accept cut-off, kicking off in
- * the window, optionally near a point and of a pitch type. With a viewer club: never its
- * own posts nor posts of clubs it blocked or that blocked it, and with level=compatible
- * only posts whose declared bands and host rating interval overlap the viewer's rating
- * interval (Glicko-2, +-2 deviations). Keyset pagination by kick-off or distance.
+ * the window, optionally near a point or in a map box (ADR 0055) and of a sport or pitch
+ * type. With a viewer club: never its own posts nor posts of clubs it blocked or that
+ * blocked it, and with level=compatible only posts whose declared bands and host rating
+ * interval overlap the viewer's rating interval (Glicko-2, +-2 deviations). Keyset
+ * pagination by kick-off or distance. Filters: `openPostConditions`.
  */
 export async function searchOpenMatches(
   db: Database,
@@ -213,34 +286,8 @@ export async function searchOpenMatches(
 
   const run = async (tx: Tx): Promise<OpenMatchResponse> => {
     const me = viewer ? await viewerLevel(tx, viewer.clubId, now, config) : null
-    const where: SQL[] = [
-      sql`m.status = 'open'`,
-      sql`m.visibility = 'public'`,
-      sql`m.starts_at > ${new Date(now.getTime() + MATCH_RULES.acceptCutoffBeforeStartHours * HOUR_MS).toISOString()}::timestamptz`,
-      sql`m.starts_at >= ${plan.window.from.toISOString()}::timestamptz`,
-      sql`m.starts_at < ${plan.window.to.toISOString()}::timestamptz`,
-    ]
-    if (plan.pitchType) where.push(sql`m.pitch_type = ${plan.pitchType}`)
-    if (plan.sport) where.push(sql`m.sport = ${plan.sport}`)
-    if (plan.format) where.push(sql`m.format = ${plan.format}`)
+    const where = openPostConditions(plan, { now, viewer, me, config })
     const ref = plan.area ? geoPoint(plan.area.center) : null
-    if (plan.area && plan.area.kind === 'point') {
-      where.push(sql`m.venue_lat is not null`)
-      where.push(sql`ST_DWithin(${POST_GEO}, ${ref}, ${plan.area.radiusM}::float8)`)
-    }
-    if (viewer) {
-      where.push(sql`m.club_id <> ${viewer.clubId}::uuid`)
-      where.push(sql`not exists (select 1 from club_blocks b
-        where (b.club_id = ${viewer.clubId}::uuid and b.blocked_club_id = m.club_id)
-           or (b.club_id = m.club_id and b.blocked_club_id = ${viewer.clubId}::uuid))`)
-    }
-    const host = hostInterval(now, config.levelIntervalK)
-    if (me && plan.level === 'compatible') {
-      where.push(sql`m.level_max >= ${me.bandMin} and m.level_min <= ${me.bandMax}`)
-      where.push(
-        sql`${host.lo} <= ${me.interval.hi}::float8 and ${host.hi} >= ${me.interval.lo}::float8`,
-      )
-    }
     const dist = ref ? sql`ST_Distance(${POST_GEO}, ${ref})` : sql`null::float8`
     const startKey = sql`(extract(epoch from m.starts_at) * 1000000)::bigint`
     if (cursor) {

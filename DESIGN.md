@@ -38,6 +38,7 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 | `--court-<id>` | the sport's hue, very deep | its light tint | The playing surface behind a card's content; text sits on it. |
 | `--court-band`, `--court-line` | white 2%, off-white 10% | white 28%, white 85% | A surface's second tone and its lines. |
 | `--pitch*`, `--line` | green / white | same | The landing page. |
+| `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water | near-black greys | The Games map style only (`lib/map-style.ts`): muted so pins carry the status. |
 | `--chart-1..5` | pitch, action, teal, amber, danger | same | Charts, in that order. |
 
 Rules:
@@ -203,6 +204,34 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   state on the right.
 - Filters are links or toggle buttons (`.chip`), with the count per option when one page of
   results holds them all.
+- Games map (`components/games-map/`, ADR 0055): the map is an enhancement, the list is the
+  primary path. Visual system v5 like the rest (section 9): sharp, flat, no glow or rounding,
+  Barlow Condensed for labels and numerals, colour for status only. The basemap is neutral greys
+  (`--map-*`: warm greys in light, near-black in dark) so the markers carry the contrast. A pin
+  is a solid block in the foreground colour (ink in light, off-white in dark) with the sport's
+  3 px bar on top, the sport's Material glyph and the count in `.numerals`, and a small tail; the
+  chosen pin is inverted. Status marks only: a green check square when a game fits the viewer,
+  an amber `.blink` square while the next game closes within 2 hours (still under reduced
+  motion). A place with games paid per player adds a ticket glyph after the count; a legend in
+  the filters sheet names the marks on the map now. A cluster is the same block with up to three
+  stacked sport tiles (each with its bar) and the total; no two markers ever overlap. On one
+  block it fans out into square sport tiles on a circle (74 px; 44 px tiles on phones) with thin
+  spokes and a details chip (the kick-off on a `board` block, name, trust, day), by CSS
+  transition only. The popup is a small `.cut-card` with the sport's bar, built from the card's
+  parts (`SportLine`, `TrustMark`, `Kickoff`, `Shield`): the venue and its district, the kick-off
+  block, then the host's crest (team match) or the ticket and the places left (in `success`), and
+  a `.btn-ghost`; no money, like the cards. Floating controls (one search bar: the field, "near me" and
+  create; `.chip` sport chips; zoom and locate; the 14-day strip with the current day inverted) are flat
+  `surface` blocks with no outline and no shadow; MapLibre's own controls are squared
+  (`styles/games-map.css`). Only the popup, the fan chip and the dialogs cast the dialog shadow.
+  The list's header is one caps line ("N games · <day>") with a filters button; a captain also
+  gets the "All / Per person / Team" `.chip` switch at the top of the list (team posts only for
+  captains; All by default). The filters sheet (a native modal `dialog` on the `board` backdrop: a bottom sheet
+  on phones, centred from 1024px) holds the day picker, the notes and the legend. On phones the
+  list is a bottom sheet (peek 160px: the header and one compact cut card, the place nearest the
+  player or else the soonest in view; half; full), and the fan's chip sits above the map
+  attribution, inside the safe area; on wide screens it is a 31rem column. The map fills the
+  screen under the page's chrome (measured), so nothing sits below the fold.
 - Empty states say what to do next, with one action (`EmptyState`). Errors say what happened and how to fix it,
   in red, next to the field.
 - No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or

@@ -268,6 +268,36 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     every state.
   - Next: step 2, fixed sides (singles, doubles) for racket sports.
 
+- **Map-first Games page** (`cccuong-jason/games-map`, ADR 0055 building on the ADR 0054 plan;
+  stacked on the games web PR, which is stacked on the player-first shell PR). No migration.
+  - `/games` is a map: MapLibre GL 6.23.0 on OpenFreeMap tiles with a token-built light and dark
+    style, loaded lazily (first-load JS 238.5 of 240 KB). Split view on desktop, bottom sheet on
+    phones; one pin per place with sport colour, count, level-fit ring and a closing-soon pulse;
+    clusters wherever markers would overlap; a scoreboard popup; search by city, ward or venue; sport chips and a
+    14-day strip; the URL holds the view.
+  - Core and API: `searchOpenMatchPins` (`GET /v1/discovery/match-pins`, public and per club),
+    `searchMapPlaces` (`GET /v1/discovery/places`), map boxes on the open-match query and a
+    `placement=unplaced` filter for games with no position.
+  - Location stays on the client: geolocation only on request, the map and URL centre on a
+    2-decimal (about 1 km) point, and the PostHog and Sentry SDKs drop `box`, `lat` and `lng`
+    from every event.
+  - Games individual players join (ADR 0053) are on the same map: game pins merged with match
+    pins per place (one pin, combined count, a ticket mark), game tickets in the list next to match
+    cards, a popup link to the game; "Create game" opens `/games/new`. Stacked on the games web
+    PR (`cccuong-jason/games-individual-web`).
+  - Clusters never overlap (a drawn-box rule at every zoom); a cluster is a night pill with sport
+    discs and fans out when its places share one block. The map follows the calm rules (no
+    outlines; the popup uses the match card's parts and, like the cards, shows no money).
+  - Owner feedback (MAPFIX): ticket titles take two lines in the side list; the phone's peeking
+    sheet shows one compact card (nearest or soonest place); the fan chip clears the attribution;
+    the list header is one line with a filters sheet (day, notes, legend).
+  - MAPV5 (owner, 23 Dec 2026): team posts on the map only for captains, who get "All / Per
+    person / Team" in the list (All by default; `for=me`, `for=team`); a joined game stays until
+    kick-off even once locked (as #55's feed); the map chrome in visual system v5 (sharp, flat, Barlow, status-only
+    colour; neutral basemap); the viewer's own games stay in place ("You're in", #55); #51's
+    games list tests run on the map. /games first load 239.7 KB of 240.
+  - Open: whether the side list should use a compact row instead of the full match card.
+
 - **Sports and game formats on match posts** (`cccuong-jason/match-post-formats`, ADR 0052,
   migrations 0054-0055). Core, contract and API only; the web match card builds on it (ADR 0051).
   - `sports` table (eight seeded sports with their formats and pitch sizes); `match_posts` gains

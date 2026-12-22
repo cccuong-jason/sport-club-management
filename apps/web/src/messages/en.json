@@ -1476,8 +1476,9 @@
     "count": "{count, plural, =0 {No games} one {# game} other {# games}}",
     "filters": {
       "who": "Games for",
-      "forMe": "For me",
-      "forTeam": "For my team",
+      "forAll": "All",
+      "forMe": "Per person",
+      "forTeam": "Team",
       "sport": "Sport",
       "any": "All"
     },
@@ -1894,5 +1895,116 @@
     "note": "Note for players (optional)",
     "submit": "Open the game",
     "creating": "Opening..."
+  },
+  "GamesMap": {
+    "mapLabel": "Map of open games. The list of games is next to it.",
+    "mapAttribution": "Map data",
+    "listLabel": "Open games in the map area",
+    "inView": "{count, plural, =0 {No games in this area} one {# game in this area} other {# games in this area}}",
+    "searchArea": "Search this area",
+    "searching": "Searching...",
+    "zoomInToSearch": "Zoom in to see games",
+    "loadMore": "Show more games",
+    "unplaced": "{count, plural, one {# game has no place on the map: it is listed at the end} other {# games have no place on the map: they are listed at the end}}",
+    "error": "Could not load games. Check your connection and try again.",
+    "retry": "Try again",
+    "mapUnavailable": "The map could not load. The list still works.",
+    "search": {
+      "label": "Search an area or a venue",
+      "placeholder": "Ward or venue name",
+      "nearMe": "Near me",
+      "cities": "Cities",
+      "results": "Places",
+      "ward": "Ward",
+      "venue": "Venue",
+      "venues": "{count, plural, one {# venue} other {# venues}}",
+      "none": "No ward or venue by that name nearby.",
+      "clear": "Clear search"
+    },
+    "location": {
+      "locating": "Finding your position...",
+      "denied": "Location is off. Pick an area instead.",
+      "unavailable": "Your position is not available. Pick an area instead.",
+      "privacy": "Your position is only used in this browser to move the map. It is rounded and never saved.",
+      "you": "Your approximate position"
+    },
+    "sports": {
+      "label": "Sport",
+      "all": "All"
+    },
+    "days": {
+      "label": "Day",
+      "all": "14 days",
+      "today": "Today"
+    },
+    "controls": {
+      "label": "Map controls",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "locate": "Show games near me"
+    },
+    "create": "Create a game",
+    "pin": {
+      "label": "{venue}: {count, plural, one {# game} other {# games}}, next {when}",
+      "fits": "fits your level",
+      "closing": "closing soon",
+      "perPlayer": "{count, plural, one {# paid per player} other {# paid per player}}"
+    },
+    "popup": {
+      "close": "Close",
+      "here": "{count, plural, one {# game here} other {# games here}}",
+      "view": "View games",
+      "placesLeft": "{count, plural, =0 {Full: join the waitlist} one {# place left} other {# places left}}",
+      "openGame": "View game",
+      "ticket": "Paid per player"
+    },
+    "sheet": {
+      "handle": "Games list",
+      "expand": "Show more of the list",
+      "collapse": "Show more of the map"
+    },
+    "empty": {
+      "title": "No open games in this area",
+      "titleDay": "No open games here on {day}",
+      "zoomOut": "Zoom out",
+      "allDays": "Show all 14 days",
+      "allSports": "Show all sports",
+      "body": "Games appear here as soon as a team posts one."
+    },
+    "when": {
+      "today": "Today",
+      "tonight": "Tonight",
+      "tomorrow": "Tomorrow"
+    },
+    "more": "Showing the soonest 50 games here. Zoom in to see the rest.",
+    "elsewhere": "Not on the map",
+    "legend": {
+      "label": "On the map",
+      "perPlayer": "Paid per player",
+      "fits": "Fits your level",
+      "closing": "Closing soon"
+    },
+    "cluster": {
+      "label": "{count, plural, one {# game} other {# games}} at {places} places",
+      "fan": "Places in this cluster",
+      "games": "{count, plural, one {# game} other {# games}}",
+      "more": "More places (page {page} of {pages})",
+      "moreShort": "More"
+    },
+    "header": {
+      "count": "{count, plural, one {# game} other {# games}} · {day}"
+    },
+    "filters": {
+      "open": "Filters",
+      "title": "Filters",
+      "close": "Close filters",
+      "active": "{count, plural, one {# filter on} other {# filters on}}"
+    },
+    "peek": {
+      "soonest": "Soonest",
+      "nearest": "Nearest to you",
+      "none": "No games in this area. Drag or zoom out the map to find more.",
+      "open": "Open in the list"
+    }
   }
 }

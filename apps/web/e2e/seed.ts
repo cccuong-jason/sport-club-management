@@ -8,6 +8,7 @@ import {
   acceptMatchPost,
   addMemberByEmail,
   answerOpponentRoster,
+  setDiscoveryProfile,
   assignPenalty,
   cancelGame,
   cancelMatch,
@@ -1316,6 +1317,162 @@ console.log(`e2e seed: games open ${openGame.id}, full ${full.id}, request ${req
 
 // The admin gave up the game they joined, so their next match is the one that waits for an answer.
 await leaveGame(db, { userId: admin.id }, joinedGame.id)
+
+// Games map (ADR 0055): the admin's club has a home area, so the map opens there, and a few
+// more places so the map shows clusters in the outer districts, a pin with two sports, a pin
+// that is closing soon (accept cut-off within 2 hours), and empty cities (Da Nang, Hue).
+await setDiscoveryProfile(db, ctx, {
+  discoverable: true,
+  home: { lat: 10.7769, lng: 106.7009 },
+  areaLabel: 'District 1',
+  pitchTypes: ['seven_a_side'],
+})
+// A place with both kinds of open game: a team match and a game paid per player at the same
+// pitch, so the map shows one pin with both counts (the game is sooner: the popup shows it).
+const GO_VAP_PITCH = near(HCMC, 0.065, -0.045)
+// One block of three places about 11 m apart (two team matches, one game): no zoom tells them
+// apart, so their cluster fans out. In the map's first view (central HCMC).
+const RIVERSIDE = [
+  near(HCMC, -0.02, 0.03),
+  near(HCMC, -0.02, 0.0301),
+  near(HCMC, -0.0199, 0.03),
+] as const
+const MAP_GAMES: {
+  host: string
+  sport: string
+  start: Date
+  venueName: string
+  at: { lat: number; lng: number }
+  levels: [number, number]
+  fee?: number
+  pitchType?: 'five_a_side' | 'seven_a_side' | 'eleven_a_side' | 'futsal'
+}[] = [
+  {
+    // Kick-off in 4.5 hours: the 3-hour cut-off is 1.5 hours away.
+    host: 'sgtennis',
+    sport: 'tennis',
+    start: new Date(Math.ceil(at(4.5).getTime() / (30 * 60_000)) * 30 * 60_000),
+    venueName: 'District 7 tennis courts',
+    at: near(HCMC, -0.045, 0.02),
+    levels: [2, 4],
+    fee: 300_000,
+  },
+  {
+    host: 'hoops',
+    sport: 'basketball',
+    start: kickoff(2, 19),
+    venueName: 'Thu Duc sports hall',
+    at: near(HCMC, 0.075, 0.07),
+    levels: [2, 4],
+  },
+  {
+    host: 'shuttlers',
+    sport: 'badminton',
+    start: kickoff(3, 18),
+    venueName: 'Thu Duc sports hall',
+    at: near(HCMC, 0.075, 0.07),
+    levels: [1, 3],
+    fee: 200_000,
+  },
+  {
+    host: 'govap',
+    sport: 'futsal',
+    start: kickoff(5, 20),
+    pitchType: 'futsal',
+    venueName: 'Binh Tan futsal court',
+    at: near(HCMC, 0.0, -0.11),
+    levels: [3, 5],
+  },
+  {
+    host: 'badinh',
+    sport: 'football',
+    start: kickoff(4, 17),
+    pitchType: 'seven_a_side',
+    venueName: 'Ha Dong pitch',
+    at: near(HANOI, -0.06, -0.06),
+    levels: [2, 3],
+    fee: 600_000,
+  },
+  {
+    host: 'govap',
+    sport: 'football',
+    start: kickoff(6, 19),
+    pitchType: 'five_a_side',
+    venueName: 'Go Vap community pitch',
+    at: GO_VAP_PITCH,
+    levels: [2, 4],
+  },
+  {
+    host: 'hoops',
+    sport: 'basketball',
+    start: kickoff(7, 18),
+    venueName: 'Saigon Riverside court 1',
+    at: RIVERSIDE[0],
+    levels: [2, 4],
+  },
+  {
+    host: 'sgtennis',
+    sport: 'tennis',
+    start: kickoff(8, 17),
+    venueName: 'Saigon Riverside court 2',
+    at: RIVERSIDE[1],
+    levels: [1, 3],
+  },
+]
+for (const g of MAP_GAMES) {
+  const host = hostCtx[g.host]!
+  const post = await createMatchPost(db, host, {
+    sport: g.sport,
+    pitchType: g.pitchType,
+    venueName: g.venueName,
+    venueLocation: g.at,
+    startsAt: g.start.toISOString(),
+    endsAt: new Date(g.start.getTime() + 1.5 * H).toISOString(),
+    levelMin: g.levels[0],
+    levelMax: g.levels[1],
+    feeSplit: 'split_even',
+    pitchFee: g.fee,
+    depositAmount: 0,
+    amenities: [],
+    visibility: 'public',
+  })
+  await openMatchPost(db, host, post.id)
+}
+const both = await game(organiserId, 32, {
+  sport: 'football',
+  format: 'open_session',
+  venueName: 'Go Vap community pitch',
+  venueAddress: 'Go Vap, HCMC',
+  venueLocation: GO_VAP_PITCH,
+  capacity: 10,
+  pricePerPerson: 50_000,
+  levelMin: 1,
+  levelMax: 4,
+})
+console.log(`e2e seed: game at a match pitch ${both.id}`)
+await game(organiserId, 80, {
+  sport: 'pickleball',
+  format: 'open_session',
+  venueName: 'Saigon Riverside court 3',
+  venueAddress: 'Thu Thiem, HCMC',
+  venueLocation: RIVERSIDE[2],
+  capacity: 4,
+  pricePerPerson: 70_000,
+})
+// A game a player joined that the organiser then locked: it stays on that player's map until
+// kick-off (owner, 23 Dec 2026), and on nobody else's.
+const holderId = await pickupPerson('map_holder', 'Tran Holder')
+const heldLocked = await game(organiserId, 44, {
+  sport: 'volleyball',
+  format: 'open_session',
+  venueName: 'Phu Nhuan volleyball court',
+  venueAddress: 'Phu Nhuan, HCMC',
+  venueLocation: near(HCMC, 0.045, 0.0),
+  capacity: 6,
+  pricePerPerson: 40_000,
+})
+await join(holderId, heldLocked.id)
+await lockGameLineup(db, { userId: organiserId }, heldLocked.id)
 
 // The venue search read model (Venues page).
 await refreshVenueSearch(db, venueActor, { all: true })

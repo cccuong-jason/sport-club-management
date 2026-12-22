@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
+import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
 import { expectCardTextContrast } from './card-contrast'
 import { expectNoLines, expectSharp, expectTouchTargets } from './calm'
+import { closeList, listedCards, openList } from './map-list'
 
 // The player-first shell (ADR 0051). Copy comes from the messages files; names from the seed.
 const vi = (key: string, values?: Record<string, string | number>) => msg('vi', key, values)
@@ -13,6 +15,11 @@ async function signIn(page: Page, as: string, next: string) {
 }
 
 const h1 = (page: Page, name: RegExp) => page.getByRole('heading', { level: 1, name })
+
+// The Games page is a map (ADR 0055): its tiles are stubbed, so nothing here needs OpenFreeMap.
+test.beforeEach(async ({ page }) => {
+  await stubMapTiles(page)
+})
 
 /**
  * Nothing in a card spills past its edges: the cut corner clips, so it would be lost silently. The
@@ -213,8 +220,8 @@ test('a player without a team: games to join, no team matches; team pages send t
 
 test('a player joins a game; the price is said before, not on the card', async ({ page }, info) => {
   await signIn(page, `e2e_join_${info.project.name}`, '/vi/games?sport=football')
-  const card = page
-    .locator('main [data-match-card]')
+  await openList(page)
+  const card = listedCards(page)
     .filter({ has: page.getByRole('button', { name: viRe('Match.cta.join') }) })
     .filter({ has: page.locator('[data-seat]') })
     .first()
@@ -331,13 +338,36 @@ test('venues near a point show their trust status', async ({ page }) => {
   await expectNoSeriousA11yViolations(page)
 })
 
-test('games to join are match cards: seats, clock, host, level; sport filter counts', async ({
+/** Every button, link and field a finger can hit in the map's list is at least 44px high. */
+async function expectListTouchTargets(page: Page) {
+  const small = await page
+    .getByRole('region', { name: vi('GamesMap.listLabel') })
+    .evaluate((list) =>
+      [...list.querySelectorAll<HTMLElement>('a[href], button, select')]
+        .filter((el) => {
+          const r = el.getBoundingClientRect()
+          // The sheet's handle is a full-width bar (24px, WCAG 2.5.8); sentence links are exempt.
+          return (
+            !el.hasAttribute('data-sheet-handle') &&
+            r.width > 0 &&
+            r.height > 1 &&
+            getComputedStyle(el).display !== 'inline' &&
+            r.height < 43.5
+          )
+        })
+        .map((el) => `${el.tagName.toLowerCase()} "${el.textContent?.trim().slice(0, 40)}"`),
+    )
+  expect(small).toEqual([])
+}
+
+test('games to join are match cards on the map: seats, clock, host, level; sport filter', async ({
   page,
 }) => {
   await signIn(page, 'e2e_player', '/vi/games')
-  await expect(h1(page, viRe('Games.title'))).toBeVisible()
+  await expect(h1(page, viRe('Games.title'))).toBeAttached()
+  await openList(page)
   const main = page.locator('main')
-  const cards = main.locator('[data-match-card]')
+  const cards = listedCards(page)
   const total = await cards.count()
   expect(total).toBeGreaterThan(0)
   // Each card has a kick-off block, places as words and a level for screen readers.
@@ -345,67 +375,56 @@ test('games to join are match cards: seats, clock, host, level; sport filter cou
   await expect(cards.first().getByRole('img', { name: /\d+\/\d+/ })).toBeVisible()
   // One plain answer about each organiser, from the games they really hosted (ADR 0057).
   await expect(cards.locator('[data-trust] b')).toHaveCount(total)
-  const by = (name: string) => cards.filter({ hasText: name }).first().locator('[data-trust]')
+  const by = (name: string) =>
+    main.locator('[data-match-card]').filter({ hasText: name }).first().locator('[data-trust]')
   await expect(by('Lan Organiser')).toContainText(vi('Match.trust.neverCancelled'))
   await expect(by('Minh Organiser')).toContainText(vi('Match.trust.onTime', { percent: 75 }))
   await expect(by('Hoa Newcomer')).toContainText(vi('Match.trust.new'))
   // The district label from core, not the whole address.
-  await expect(cards.filter({ hasText: 'Lan Organiser' }).first()).not.toContainText(
-    'Hoang Minh Giam',
-  )
+  await expect(
+    main.locator('[data-match-card]').filter({ hasText: 'Lan Organiser' }).first(),
+  ).not.toContainText('Hoang Minh Giam')
   // No settled level: no card claims a fit.
   await expect(main.locator('[data-fits]')).toHaveCount(0)
   await noHorizontalScroll(page)
   await expectNoLines(page)
   await expectSharp(page)
-  await expectTouchTargets(page)
+  await expectListTouchTargets(page)
   await expectPlainCards(page)
   await expectCardContentFits(page)
   await expectNoSeriousA11yViolations(page)
   await expectCardTextContrast(page)
 
-  const filters = page.getByRole('navigation', { name: vi('Games.filters.sport') })
-  await filters.getByRole('link', { name: new RegExp(`^${vi('Sports.football')}`) }).click()
+  // The map's sport chips filter the pins and the list, and keep the view.
+  await closeList(page)
+  const filters = page.getByRole('navigation', { name: vi('GamesMap.sports.label') })
+  await filters.getByRole('link', { name: vi('Sports.football'), exact: true }).click()
   await expect(page).toHaveURL(/sport=football/)
+  await expect(page).toHaveURL(/box=/)
   await expect(
-    filters.getByRole('link', { name: new RegExp(`^${vi('Sports.football')}`) }),
+    filters.getByRole('link', { name: vi('Sports.football'), exact: true }),
   ).toHaveAttribute('aria-current', 'page')
-  const football = await cards.count()
-  expect(football).toBeLessThanOrEqual(total)
-  await expect(
-    filters.getByRole('link', {
-      name: `${vi('Sports.football')} (${vi('Games.filterCount', { count: football })})`,
-    }),
-  ).toBeVisible()
+  await expect(main.locator('[data-match-card]').first()).toBeAttached()
+  for (const text of await main.locator('[data-match-card]').allTextContents())
+    expect(text).toContain(vi('Sports.football'))
 })
 
-test('a captain sees matches between teams on their own tab and confirms before taking one', async ({
+test('a captain sees matches between teams on the map, on their own switch, and confirms before taking one', async ({
   page,
 }) => {
   await signIn(page, 'e2e_admin', '/vi/games')
+  await openList(page)
   await page
     .getByRole('navigation', { name: vi('Games.filters.who') })
     .getByRole('link', { name: vi('Games.filters.forTeam') })
     .click()
   await expect(page).toHaveURL(/for=team/)
+  await openList(page)
   const main = page.locator('main')
-  const cards = main.locator('[data-match-card]')
-  // Every open team match the seed posted in the next 14 days, eight sports, both cities.
-  await expect(cards).toHaveCount(28)
-  const first = cards.first()
-  await expect(first).toContainText('Cau Giay Futsal')
-  await expect(first).toContainText(vi('Match.yourTeam'))
-  // A futsal game on a futsal pitch says it once.
-  await expect(first).not.toContainText(`${vi('Sports.futsal')} · ${vi('Games.pitchTypes.futsal')}`)
-  // The crawled venue carries its trust status as one labelled mark after its name.
-  const linked = cards.filter({ hasText: 'FC Thao Dien' }).filter({ hasText: 'Pitch Forty-Two' })
-  await expect(linked.getByRole('img', { name: vi('Match.venueTrust.multiSource') })).toBeVisible()
-  // Any level: one spoken label. The team's level is provisional, so no card claims a fit.
-  await expect(
-    cards
-      .filter({ hasText: 'Riverside field' })
-      .getByRole('img', { name: vi('Match.levelRange', { min: 1, max: 5 }) }),
-  ).toBeVisible()
+  const cards = listedCards(page)
+  // The open team matches in the map's view (the club's home area).
+  await expect(cards.first()).toBeVisible()
+  // The team's level is provisional, so no card claims a fit.
   await expect(main.locator('[data-fits]')).toHaveCount(0)
   await noHorizontalScroll(page)
   await expectNoLines(page)
