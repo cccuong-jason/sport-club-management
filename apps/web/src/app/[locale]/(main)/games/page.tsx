@@ -1,7 +1,8 @@
 import { DISCOVERY_LIMITS } from '@scm/contract'
+import { Check } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
-import { GameDayGroup, GameListItem, GamesMapShell } from '@/components/games-map/GamesMapShell'
+import { GamesMapShell } from '@/components/games-map/GamesMapShell'
 import { Icon } from '@/components/icons/Icon'
 import { DateStrip, EmptyArea, SportChips, type StripDay } from '@/components/games-map/MapFilters'
 import { weekdayDate, whenKey } from '@/components/games-map/time'
@@ -28,7 +29,9 @@ import {
   parseBoxParam,
   parseFilters,
 } from '@/lib/server/games-map'
+import { captainOf } from '@/lib/server/games'
 import { requireSession } from '@/lib/server/session'
+import { Link } from '@/i18n/routing'
 
 /** "Create game" opens a game individual players join (ADR 0053), the web's create flow. */
 const CREATE_HREF = '/games/new'
@@ -54,7 +57,7 @@ function MapLegend({ label, items }: { label: string; items: (LegendItem | false
   if (shown.length === 0) return null
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">{label}</h3>
+      <h3 className="caps text-sm text-muted-foreground">{label}</h3>
       <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
         {shown.map((i) => (
           <li key={i.key} className="inline-flex items-center gap-1.5">
@@ -69,6 +72,80 @@ function MapLegend({ label, items }: { label: string; items: (LegendItem | false
   )
 }
 
+/**
+ * Whose games the list and the pins show, for a viewer who runs a team: theirs (games to join)
+ * or their team's (match posts between teams). Links: they work without JavaScript, and the map
+ * island keeps its view when one is followed (`data-nav="for"`).
+ */
+function WhoSwitch({
+  label,
+  current,
+  me,
+  team,
+}: {
+  label: string
+  current: 'me' | 'team'
+  me: { href: string; label: string }
+  team: { href: string; label: string }
+}) {
+  return (
+    <nav aria-label={label} className="mb-3">
+      <ul className="flex gap-1">
+        {(
+          [
+            ['me', me],
+            ['team', team],
+          ] as const
+        ).map(([key, link]) => (
+          <li key={key}>
+            <a
+              href={link.href}
+              data-nav="for"
+              aria-current={current === key ? 'page' : undefined}
+              className="chip"
+            >
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+/**
+ * A day of the list, its heading kept in view while its games scroll. Plain markup: the map
+ * keeps the rows in step with its view once it is up (games-map/list-sync.ts).
+ */
+const DayGroup = ({ heading, children }: { heading: string; children: ReactNode }) => (
+  <section data-day className="mt-4 first:mt-0">
+    <h3 className="caps sticky top-0 z-[1] -mx-1 mb-2 bg-background px-1 py-1 text-sm text-muted-foreground">
+      {heading}
+    </h3>
+    <ul className="flex flex-col gap-3">{children}</ul>
+  </section>
+)
+
+/** One game in the list: its place's pin and position, for the map (list-sync.ts). */
+const Row = ({
+  pinKey,
+  at,
+  children,
+}: {
+  pinKey: string | null
+  at: { lat: number; lng: number } | null
+  children: ReactNode
+}) => (
+  <li
+    data-row
+    data-pin-key={pinKey ?? undefined}
+    data-at={at ? `${at.lat},${at.lng}` : undefined}
+    className="scroll-mt-4 transition-shadow duration-fast"
+  >
+    {children}
+  </li>
+)
+
 export async function generateMetadata() {
   const t = await getTranslations('Games')
   return { title: t('title') }
@@ -76,14 +153,15 @@ export async function generateMetadata() {
 
 /**
  * Find a game (ADR 0055): open games on a map, with the list of match cards beside it (below
- * it in a sheet on phones). Team matches and games individual players join (ADR 0053) are on
- * the same pins and in the same list, soonest first; a game's card is its ticket. The URL holds the view and the filters, so a view can be shared
- * and the list works without JavaScript; the map island only changes the URL.
+ * it in a sheet on phones). Everyone sees the games individual players join (ADR 0053); a
+ * viewer who runs a team switches the list to the match posts between teams (`for=team`, owner
+ * rule from card v4: only captains see those). The URL holds the view and the filters, so a
+ * view can be shared and the list works without JavaScript; the map island only changes the URL.
  */
 export default async function OpenGamesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ box?: string; sport?: string; day?: string }>
+  searchParams: Promise<{ box?: string; sport?: string; day?: string; for?: string }>
 }) {
   const session = await requireSession()
   const params = await searchParams
@@ -95,18 +173,24 @@ export default async function OpenGamesPage({
     getTranslations('Sports'),
     getTranslations('Games'),
   ])
-  const filters = parseFilters(params, sports, now)
+  const filters = parseFilters(params, sports, now, captainOf(session) !== null)
   const view =
     parseBoxParam(params.box) ?? boxAround((await initialMapView(session)).centre, INITIAL_HALF_DEG)
   const box = fetchBox(view, DISCOVERY_LIMITS.matchMaxBoxDeg)
   const data = await loadGamesMap(session, box, filters)
 
   // Filter links; the map island swaps in its current view when one is followed.
-  const href = (next: { sport?: string | null; day?: string | null; box?: MapBox }) => {
+  const href = (next: {
+    sport?: string | null
+    day?: string | null
+    for?: 'me' | 'team'
+    box?: MapBox
+  }) => {
     const f = { ...filters, ...next }
     const q = new URLSearchParams({ box: boxParam(next.box ?? view) })
     if (f.sport) q.set('sport', f.sport)
     if (f.day) q.set('day', f.day)
+    if (f.for === 'team') q.set('for', 'team')
     return `/${locale}/games?${q}`
   }
   const weekday = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'vi-VN', {
@@ -133,11 +217,16 @@ export default async function OpenGamesPage({
     const day = vnDayKey(new Date(listFacts(item).startsAt))
     days.set(day, [...(days.get(day) ?? []), item])
   }
+  const hosting = new Set(data.hosting)
   const status = (venueId: string | null) => (venueId ? (data.venues[venueId] ?? null) : null)
   const card = (item: MapListItem, withStatus: boolean) =>
     item.kind === 'match'
       ? fromOpenMatch(item.match, withStatus ? status(item.match.post.venue.venueId) : null)
-      : fromGame(item.game.game, withStatus ? status(item.game.game.venue.venueId) : null)
+      : fromGame(item.game.game, {
+          venueStatus: withStatus ? status(item.game.game.venue.venueId) : null,
+          level: data.level,
+          myPlace: data.myPlaces[item.game.game.id] ?? null,
+        })
   const dayTitle = (items: MapListItem[]) => {
     const start = listFacts(items[0]!).startsAt
     const w = whenKey(start, now)
@@ -173,7 +262,11 @@ export default async function OpenGamesPage({
       days={strip.map(({ key, label }) => ({ key, label }))}
       nowIso={now.toISOString()}
       maxBoxDeg={DISCOVERY_LIMITS.matchMaxBoxDeg}
-      createHref={CREATE_HREF}
+      create={
+        <Link href={CREATE_HREF} className="btn btn-primary px-3">
+          {t('create')}
+        </Link>
+      }
       unplaced={data.unplaced}
       more={data.more}
       empty={
@@ -202,7 +295,7 @@ export default async function OpenGamesPage({
               key: 'ticket',
               label: t('legend.perPlayer'),
               mark: (
-                <span className="grid size-5 place-items-center rounded bg-night-raised text-night-muted">
+                <span className="grid size-5 place-items-center bg-foreground text-background">
                   <Icon name="confirmation_number" className="size-3.5" />
                 </span>
               ),
@@ -211,43 +304,59 @@ export default async function OpenGamesPage({
               key: 'fits',
               label: t('legend.fits'),
               mark: (
-                <span className="size-4 rounded bg-night-raised ring-2 ring-inset ring-signal" />
+                <span className="grid size-4 place-items-center bg-success text-success-foreground">
+                  <Check className="size-3" strokeWidth={3} />
+                </span>
               ),
             },
             data.pins.some((p) => closingSoon(p.next, now)) && {
               key: 'closing',
               label: t('legend.closing'),
-              mark: <span className="size-4 rounded-full ring-2 ring-inset ring-glow-warn" />,
+              mark: <span className="size-2.5 bg-warning" />,
             },
           ]}
         />
       }
     >
+      {data.captain && (
+        <WhoSwitch
+          label={tGames('filters.who')}
+          current={filters.for}
+          me={{ href: href({ for: 'me' }), label: tGames('filters.forMe') }}
+          team={{ href: href({ for: 'team' }), label: tGames('filters.forTeam') }}
+        />
+      )}
       {[...days].map(([day, items]) => (
-        <GameDayGroup
-          key={day}
-          title={dayTitle(items)}
-          locations={items.map((i) => listFacts(i).venue.location)}
-        >
+        <DayGroup key={day} heading={dayTitle(items)}>
           {items.map((item) => {
             const { id, venue } = listFacts(item)
             const pin = pinFor(data.pins, venue)
             return (
-              <GameListItem key={id} pinKey={pin?.key ?? null} location={venue.location}>
-                <MatchCard d={card(item, true)} now={now} />
-              </GameListItem>
+              <Row key={id} pinKey={pin?.key ?? null} at={venue.location}>
+                <MatchCard
+                  d={card(item, true)}
+                  now={now}
+                  captain={data.captain}
+                  withAction={!hosting.has(id)}
+                />
+              </Row>
             )
           })}
-        </GameDayGroup>
+        </DayGroup>
       ))}
       {data.elsewhere.length > 0 && (
-        <GameDayGroup title={t('elsewhere')} locations={data.elsewhere.map(() => null)}>
+        <DayGroup heading={t('elsewhere')}>
           {data.elsewhere.map((item) => (
-            <GameListItem key={listFacts(item).id} pinKey={null} location={null}>
-              <MatchCard d={card(item, false)} now={now} />
-            </GameListItem>
+            <Row key={listFacts(item).id} pinKey={null} at={null}>
+              <MatchCard
+                d={card(item, false)}
+                now={now}
+                captain={data.captain}
+                withAction={!hosting.has(listFacts(item).id)}
+              />
+            </Row>
           ))}
-        </GameDayGroup>
+        </DayGroup>
       )}
     </GamesMapShell>
   )

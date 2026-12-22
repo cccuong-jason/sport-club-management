@@ -4,7 +4,16 @@ import { Map as MapLibre, Marker, Popup, setWorkerUrl, type MapMouseEvent } from
 import { Locate, Minus, Plus } from 'lucide-react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '@/styles/games-map.css'
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
+import { useListSync } from './list-sync'
+import {
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type Ref,
+  type RefObject,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { useLocale, useTranslations } from 'next-intl'
 import {
@@ -67,6 +76,10 @@ export type MapCanvasProps = {
   onLocate: () => void
   onPopupClose: () => void
   onPopupView: (pin: MapPin) => void
+  /** The server-rendered list, kept in step with the map (list-sync.ts). */
+  list: RefObject<HTMLElement | null>
+  /** The view the list follows; null while it is not inside the loaded box. */
+  listView: MapBox | null
 }
 
 type Slot = { id: string; el: HTMLElement; marker: Marker }
@@ -78,6 +91,13 @@ const boxOf = (map: MapLibre): MapBox => {
 
 export default function MapCanvas(props: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null)
+  useListSync(props.list, {
+    view: props.listView,
+    hoverKey: props.hoverKey,
+    selectedKey: props.selectedKey,
+    onHover: props.onHover,
+    rows: props.pins,
+  })
   const mapRef = useRef<MapLibre | null>(null)
   const slots = useRef(new Map<string, Slot>())
   const live = useRef(props)
@@ -337,7 +357,7 @@ export default function MapCanvas(props: MapCanvasProps) {
         role="group"
         aria-label={t('controls.label')}
         style={{ bottom: props.controlsBottom }}
-        className="absolute right-3 z-10 flex flex-col overflow-hidden rounded-xl bg-surface shadow-float lg:right-4"
+        className="absolute right-3 z-10 flex flex-col gap-0.5 lg:right-4"
       >
         {(
           [
@@ -359,7 +379,7 @@ export default function MapCanvas(props: MapCanvasProps) {
             type="button"
             aria-label={label}
             onClick={run}
-            className="grid size-11 place-items-center hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="grid size-11 place-items-center bg-surface hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             <Icon aria-hidden className="size-5" />
           </button>

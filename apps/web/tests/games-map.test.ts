@@ -150,6 +150,7 @@ describe('mergePins', () => {
     venueId: null,
     venueStatus: null,
     venueName: '',
+    district: null,
     location: at,
     count: sports.reduce((n, [, c]) => n + c, 0),
     sports: sports.map(([sport, count]) => ({ sport, count })),

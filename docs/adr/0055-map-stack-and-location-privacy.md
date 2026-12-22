@@ -42,20 +42,21 @@ how it was built, the choices the plan left open, and where the build differs fr
   It carries the count of open games, the count per sport, the soonest game and whether any game
   there fits the viewer club's level. Pins and the list share one set of filters
   (`openPostConditions`), so they always agree.
-- **Floodlight look** (owner, 21 Dec 2026; DESIGN.md section 9): the basemap is page surface and
-  follows the theme (dark is the night stadium); pins, clusters and the popup are night objects
-  in both themes, like the match cards. The map follows the calm rules of the player pages
-  (owner, 22 Dec 2026; DESIGN.md 5.1): no outlines on its controls, markers or popup (only the
-  day picker, a form field, keeps one); controls are filled surfaces, and the popup is a small
-  night card built from the match card's parts. Like the cards (card v3), it shows no money.
-- The pin shows the sport colour and icon of the most frequent sport (on a tie, the next game's)
-  and the count (LED digits);
-  a **lime ring** when a game fits the viewer's level. As on the card list (ADR 0051), a club whose level
-  is still provisional sees no fit claims at all.
+- **Look: visual system v5** (owner, 23 Dec 2026; DESIGN.md section 9; it replaces the
+  Floodlight night objects of 21 Dec). Sharp and flat: no rounding, glow or text shadow, Barlow
+  Condensed labels and numerals, colour for status only. The basemap is neutral greys in both
+  themes. The map keeps the calm rules (DESIGN.md 5.1): no outlines on its controls, markers or
+  popup; the popup is a small cut card built from the match card's parts and, like the cards
+  (card v3), shows no money. MapLibre's own controls and attribution are squared in CSS.
+- The pin is a solid foreground block with the 3 px bar of the most frequent sport (on a tie,
+  the next game's), its icon and the count; a **green check square** when a game fits the
+  viewer's level. As on the card list (ADR 0051), a club whose level is still provisional sees
+  no fit claims at all.
 - **Pulse = closing soon.** The plan asked for a pulse when a game starts within 2 hours, but a
   team match can only be taken until 3 hours before kick-off (`MATCH_RULES`), so no listed game
   ever starts within 2 hours. The pin pulses instead while its next game's accept cut-off is
-  less than 2 hours away. There is no pulse under `prefers-reduced-motion`.
+  less than 2 hours away. In v5 the cue is an amber blinking square on the pin (still under
+  `prefers-reduced-motion`).
 - **Clusters: no two markers overlap, at any zoom** (owner, 21 Dec 2026; the interaction
   pattern of a "pin cluster" component, rebuilt in our stack with CSS transitions and our own
   glyphs). Each marker takes its drawn box (a pin 68 x 42 px from its tip, a cluster pill as wide
@@ -63,15 +64,14 @@ how it was built, the choices the plan left open, and where the build differs fr
   none do. It runs per whole zoom step (the smallest scale in the step, so zooming in only moves
   markers apart), not per pan. There is no zoom cut-off: places on one block stay a cluster up
   to the max zoom.
-- **A cluster is a night pill**: up to three stacked sport discs (the cluster's top sports by
-  games, each ringed in the night surface), then the total in LED digits. A `signal` ring when a
-  place in it fits the viewer, the `glow-warn` pulse (the closing-soon tone) when one closes soon. Its label is
-  "N games at M places".
+- **A cluster is a block like a pin**: up to three stacked sport tiles (the cluster's top sports
+  by games, each with its bar), then the total. The same check and amber squares when a place in
+  it fits the viewer or closes soon. Its label is "N games at M places".
 - **Clicking a cluster** zooms to the first zoom that tells its places apart, when that is below
   the max zoom. Otherwise (one block) it **fans out**: the pill becomes a close button and the
-  places spring out on a circle (74 px; 84 px with 44 px discs on phones), the first at the top,
-  24 ms apart with a slight overshoot, on thin spokes. Each place is a sport disc with its count
-  when above one; hovering or focusing one shows a chip (name, trust, LED kick-off, games) under
+  places spring out on a circle (74 px; 84 px with 44 px tiles on phones), the first at the top,
+  24 ms apart with a slight overshoot, on thin spokes. Each place is a square sport tile with its count
+  when above one; hovering or focusing one shows a chip (kick-off block, name, trust, games) under
   the circle, or above the list sheet and the map attribution on phones (inside the safe area). Clicking a disc opens that place's popup and its
   cards in the list. Past seven places the fan shows six and a "More places" pager.
 - The fan closes on Esc, a click on the empty map, and any move or zoom; Esc and the close
@@ -98,18 +98,33 @@ how it was built, the choices the plan left open, and where the build differs fr
   (box, or `placement: 'unplaced'`; contract `OpenGameQuery`), read directly by the web page; no
   new API route (mobile clients have the open feed and the game pins).
 - **Ticket mark.** A place with games paid per player shows a small ticket glyph after its count
-  (Material `confirmation_number`, `night-muted`); its label says how many, and a legend in the
+  (Material `confirmation_number`); its label says how many, and a legend in the
   list's filters sheet (server-rendered) names only the marks on the map now. Games have no club level
   to compare, so they never light the fit ring.
-- **Popup for a game:** the ticket mark instead of the host's crest, the LED kick-off, the
+- **Popup for a game:** the ticket mark instead of the host's crest, the kick-off block, the
   places left in the slot, and the format (no price, like the cards), and a link to the game's page.
 - **Closing soon for a game** is its kick-off: players can join until it starts.
 - **"Create game"** opens `/games/new` (a game individual players join); it linked to Teams
   before there was a web create flow.
 
+### Team posts for captains only (owner rule from card v4, 23 Dec 2026)
+
+- Match posts between teams show only to a viewer who runs a team (`captainOf`: the active club
+  when they are its admin, else the first club they run). Everyone sees the games individual
+  players join; a captain switches the pins and the list to their team's match posts with the
+  "For me / For my team" chips at the top of the list (`for=team` in the URL, read with the
+  captain's `ClubContext`, and the cards offer to take a match for that team). Anyone else gets
+  the games to join whatever the URL says, and no switch. So the map shows one kind at a time;
+  the place keys still merge both if a future view shows them together.
+- `/games` stays the map; this replaces #51's list page and its tabs. Home's links to `/games`
+  and `/games?for=team` keep working.
+- The viewer's own games stay on the map and in the list, in their place (owner decision on
+  #55, 23 Dec 2026): a game they hold a place in shows "You're in" and the way to its page; a
+  game they organise shows no join action.
+
 ### Layout and state
 
-- **The URL holds the state**: `box=minLat,minLng,maxLat,maxLng`, `sport`, `day`. The page is a
+- **The URL holds the state**: `box=minLat,minLng,maxLat,maxLng`, `sport`, `day`, `for`. The page is a
   server component: it reads the URL, loads the pins and the list (the ADR 0051 `MatchCard`,
   unchanged), and renders both, so the list works without JavaScript and a view can be shared.
   The map island changes the URL with soft navigations (`router.replace`); the map itself stays
@@ -119,7 +134,12 @@ how it was built, the choices the plan left open, and where the build differs fr
   after a place search or "near me" the map searches by itself. Wider than 2 degrees, the pill
   says "Zoom in to see games".
 - Panning filters the list to what is in view without a request (cards outside are hidden), and
-  hovering or focusing a card lights its pin and the other way round.
+  hovering or focusing a card lights its pin and the other way round. The list is plain
+  server-rendered rows (`li[data-row]` with the place's pin key and position); the map's own
+  chunk keeps them in step (`list-sync.ts`), since none of it means anything before the map is
+  up. That, the search box, the status pill, the filters sheet, the sheet's handle and "near
+  me" are all lazy chunks, so the page's first load holds the list and the shell only (the
+  240 KB budget).
 - **Games with no position** (free-text pitch) cannot be pinned. They are listed after the
   map's games under "Not on the map", whatever the map shows (`placement=unplaced` on the
   open-match query), and the header counts them.
@@ -131,7 +151,7 @@ how it was built, the choices the plan left open, and where the build differs fr
   and returns focus): the day picker, the list's notes (more than 50, games not on the map) and
   the legend.
 - **Phones**: full-screen map and a bottom sheet with three stops (peek, half, full). Peeking, it
-  shows the header and one compact night card: the place nearest the player when they shared
+  shows the header and one compact cut card: the place nearest the player when they shared
   their position (on the client only, like the dot), else the one whose next game starts
   soonest in view; tapping it opens the list at that place. It is its own lazy chunk. The handle
   is a button: Enter steps up, arrows move a stop, `aria-expanded` says whether it is open;

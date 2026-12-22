@@ -205,32 +205,32 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - Filters are links or toggle buttons (`.chip`), with the count per option when one page of
   results holds them all.
 - Games map (`components/games-map/`, ADR 0055): the map is an enhancement, the list is the
-  primary path. The basemap is page surface and follows the theme (`--map-*`; dark is the
-  Floodlight night). Pins, clusters and the popup are Floodlight night objects in both themes,
-  like the cards. A pin is a button on `night-raised`: the sport's Material glyph on a tile in its
-  `sport-<id>` colour, the count in `font-led`, a soft lamp glow. A `signal` ring when a game fits
-  the viewer, a `beam` ring when chosen, and a `glow-warn` ring (the closing-soon tone) that pulses while the next game
-  closes within 2 hours (a still ring under reduced motion). A place with games paid per player
-  (ADR 0053) adds a small ticket glyph (`confirmation_number`, `night-muted`) after the count; a
-  legend in the list's filters sheet names the marks on the map. Clusters are night pills: up to three
-  stacked sport discs ringed in the night surface, then the LED total; no two markers ever
-  overlap. A cluster on one block fans out into sport discs on a circle (74 px; 44 px discs on
-  phones) with thin spokes and a details chip, by CSS transition only. A pin shows its place's
-  busiest sport (on a tie, the next game's, so it agrees with the popup). The popup is a small
-  night card under the calm rules (5.1) with the card's own parts (`components/match/parts.tsx`):
-  the sport line on a soft fill, the venue name and its trust mark, then shield, LED (the relative
-  day in its caption) and the open slot; for a game, the ticket and the places left. No money,
-  like the cards (card v3). No
-  outlines anywhere on the map: floating controls (search, sport chips, the pill, zoom and
-  locate, the 14-day strip) are filled `surface` with `shadow-float`, and the night objects are
-  lifted by their lamp glow; fit, chosen and closing-soon are lit rings (box shadows). The list's
-  header is one line ("N games · <day>") with a filters button; the filters sheet (a native
-  modal `dialog`: a bottom sheet on phones, centred from 1024px) holds the day picker, the notes
-  and the legend. In the side list a ticket's or line-up's title may take two lines (the card's
-  height is fixed, so rows keep their height). On phones the list is a bottom sheet (peek 160px:
-  the header and one compact night card, the place nearest the player or else the soonest in
-  view; half; full), and the fan's chip sits above the map attribution, inside the safe area; on
-  wide screens it is a 31rem column (the cards sit at their wide layout). The map fills the
+  primary path. Visual system v5 like the rest (section 9): sharp, flat, no glow or rounding,
+  Barlow Condensed for labels and numerals, colour for status only. The basemap is neutral greys
+  (`--map-*`: warm greys in light, near-black in dark) so the markers carry the contrast. A pin
+  is a solid block in the foreground colour (ink in light, off-white in dark) with the sport's
+  3 px bar on top, the sport's Material glyph and the count in `.numerals`, and a small tail; the
+  chosen pin is inverted. Status marks only: a green check square when a game fits the viewer,
+  an amber `.blink` square while the next game closes within 2 hours (still under reduced
+  motion). A place with games paid per player adds a ticket glyph after the count; a legend in
+  the filters sheet names the marks on the map now. A cluster is the same block with up to three
+  stacked sport tiles (each with its bar) and the total; no two markers ever overlap. On one
+  block it fans out into square sport tiles on a circle (74 px; 44 px tiles on phones) with thin
+  spokes and a details chip (the kick-off on a `board` block, name, trust, day), by CSS
+  transition only. The popup is a small `.cut-card` with the sport's bar, built from the card's
+  parts (`SportLine`, `TrustMark`, `Kickoff`, `Shield`): the venue and its district, the kick-off
+  block, then the host's crest (team match) or the ticket and the places left (in `success`), and
+  a `.btn-ghost`; no money, like the cards. Floating controls (search, `.chip` sport chips, the
+  status pill, zoom and locate, the 14-day strip with the current day inverted) are flat
+  `surface` blocks with no outline and no shadow; MapLibre's own controls are squared
+  (`styles/games-map.css`). Only the popup, the fan chip and the dialogs cast the dialog shadow.
+  The list's header is one caps line ("N games · <day>") with a filters button; a captain also
+  gets the "For me / For my team" `.chip` switch at the top of the list (team posts only for
+  captains). The filters sheet (a native modal `dialog` on the `board` backdrop: a bottom sheet
+  on phones, centred from 1024px) holds the day picker, the notes and the legend. On phones the
+  list is a bottom sheet (peek 160px: the header and one compact cut card, the place nearest the
+  player or else the soonest in view; half; full), and the fan's chip sits above the map
+  attribution, inside the safe area; on wide screens it is a 31rem column. The map fills the
   screen under the page's chrome (measured), so nothing sits below the fold.
 - Empty states say what to do next, with one action (`EmptyState`). Errors say what happened and how to fix it,
   in red, next to the field.

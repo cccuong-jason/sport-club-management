@@ -2,16 +2,17 @@
 
 import { ChevronUp } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import type { CSSProperties } from 'react'
 import { Icon, SportIcon } from '@/components/icons/Icon'
 import { pinSport, type LatLng, type MapPin } from '@/lib/games-map'
-import { cn } from '@/lib/utils'
-import { sportBg } from './sport-style'
+import { sportBar } from '@/lib/sport'
 import { kickoffTime, weekdayDate, whenKey } from './time'
 
 /*
  * The peeking sheet's compact card (phones, ADR 0055): one place in view, the one nearest the
- * player when they shared their position, else the one whose next game starts soonest. A night
- * object like the pins and the popup. Tapping it opens the list at that place's first game.
+ * player when they shared their position, else the one whose next game starts soonest. A small
+ * cut card like the match cards (v5): the sport's bar, the kick-off block. Tapping it opens the
+ * list at that place's first game.
  * Its own lazy chunk: it costs the page's first load nothing.
  */
 
@@ -53,7 +54,7 @@ export default function PeekCard({
   const pin = peekPin(pins, me)
   if (!pin) {
     return (
-      <p className="flex h-full items-center rounded-xl bg-surface px-3 text-sm text-muted-foreground">
+      <p className="flex h-full items-center bg-surface px-3 text-sm text-muted-foreground">
         {t('peek.none')}
       </p>
     )
@@ -80,44 +81,35 @@ export default function PeekCard({
     <button
       type="button"
       data-peek-card
-      // A small night card: its LED housing is card art, like the popup's (DESIGN.md 5.1).
-      data-card-art
       onClick={() => onOpen(pin)}
-      className="flex h-[4.5rem] w-full items-center gap-3 rounded-xl bg-night px-3 text-left text-night-text shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-beam focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      style={sportBar(sport) as CSSProperties}
+      className="cut-card flex h-[4.5rem] w-full items-stretch text-left text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
-      <span
-        aria-hidden
-        className={cn(
-          'grid size-10 shrink-0 place-items-center rounded-full text-white',
-          sportBg(sport),
-        )}
-      >
-        <SportIcon sport={sport} className="size-5" />
-      </span>
       {/* Its words are its name, in reading order: why, where, what, when. */}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="fl-caps truncate text-[0.625rem] tracking-[0.08em] text-night-muted">
-          {reason} · {sportName}
-          {pin.count > 1 && ` · ${t('popup.here', { count: pin.count })}`}
+      <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 pl-3 pt-[3px]">
+        <span className="caps flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+          <SportIcon sport={sport} className="size-3.5 shrink-0" />
+          <span className="truncate">
+            {reason} · {sportName}
+            {pin.count > 1 && ` · ${t('popup.here', { count: pin.count })}`}
+          </span>
         </span>
         <span className="truncate text-sm font-semibold leading-tight">{pin.venueName}</span>
-        <span className="flex min-w-0 items-center gap-1 text-xs text-night-muted">
+        <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
           {next.kind === 'game' && (
             <Icon name="confirmation_number" className="size-3.5 shrink-0" />
           )}
           <span className="truncate">{detail}</span>
         </span>
       </span>
-      <span className="flex shrink-0 flex-col items-center gap-1">
-        <span className="fl-led px-1.5 py-0.5">
-          <span className="fl-led-digits relative text-base">{time}</span>
-        </span>
-        <span className="fl-caps text-[0.625rem] leading-none tracking-[0.06em] text-night-muted">
-          {day}
-        </span>
+      <span className="my-2.5 ml-2 flex shrink-0 flex-col items-center justify-center bg-board px-2 text-board-foreground">
+        <span className="numerals text-lg">{time}</span>
+        <span className="caps mt-0.5 text-[0.6875rem] leading-none text-board-muted">{day}</span>
       </span>
       <span className="sr-only">{t('peek.open')}</span>
-      <ChevronUp aria-hidden className="size-4 shrink-0 text-night-muted" />
+      <span className="grid w-8 shrink-0 place-items-center text-muted-foreground">
+        <ChevronUp aria-hidden className="size-4" />
+      </span>
     </button>
   )
 }

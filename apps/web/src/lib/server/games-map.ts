@@ -8,6 +8,7 @@ import {
   OpenMatchQuery,
   SportId,
   type OpenMatchItem,
+  type PlaceState,
   type VenueStatus,
 } from '@scm/contract'
 import {
@@ -35,7 +36,10 @@ import {
   type MapListItem,
   type MapPin,
 } from '@/lib/games-map'
+import type { ViewerLevel } from '@/components/match/data'
+import type { Captain } from '@/components/match/MatchCard'
 import { getDb } from './db'
+import { captainOf, loadMyGames, viewerLevel } from './games'
 import type { Session } from './session'
 
 /*
@@ -44,14 +48,19 @@ import type { Session } from './session'
  * the match cards of ADR 0051); the map island changes the URL with a soft navigation when the
  * player searches another area or filter, and the page renders again.
  *
- * Both kinds of open game are on it: team matches (ADR 0052) and games individual players
- * join (ADR 0053). Their pins share the place keys, so a place with both is one pin.
+ * Two kinds of open game, one at a time (owner rule, card v4): games individual players join
+ * (ADR 0053) for everyone, and match posts between teams (ADR 0052) only for a viewer who runs a
+ * team, under `for=team`. Someone who captains no team never sees team posts, whatever the URL
+ * says. Their pins share the place keys (lib/games-map.ts merges them).
  */
 
 /** The date strip's length: today and the next 13 days (the discovery window is 14 days). */
 export const STRIP_DAYS = DISCOVERY_LIMITS.matchDefaultWindowDays
 
-export type GamesMapFilters = { sport: string | null; day: string | null }
+/** Whose games: the viewer's own (games to join) or their team's (match posts, captains only). */
+export type GamesFor = 'me' | 'team'
+
+export type GamesMapFilters = { sport: string | null; day: string | null; for: GamesFor }
 
 export type GamesMapData = {
   box: MapBox
@@ -65,19 +74,32 @@ export type GamesMapData = {
   more: boolean
   /** Trust status of the directory venues the listed posts link to. */
   venues: Record<string, VenueStatus>
+  /** The viewer's place in each listed game they are in (their own games stay on the map). */
+  myPlaces: Record<string, PlaceState | null>
+  /** Games the viewer organises: on the map, without a join action on their cards. */
+  hosting: string[]
+  /** The viewer's settled level, for the games' level fit; null when it is not settled. */
+  level: ViewerLevel | null
+  /** The team the viewer runs (they see team posts and take one for it), or null. */
+  captain: Captain | null
   asOf: string
 }
 
-/** Filters from search params; anything unknown is dropped, never an error. */
+/**
+ * Filters from search params; anything unknown is dropped, never an error. `for=team` holds
+ * only for a captain (`isCaptain`); anyone else gets the games to join.
+ */
 export function parseFilters(
-  params: { sport?: string | null; day?: string | null },
+  params: { sport?: string | null; day?: string | null; for?: string | null },
   sports: readonly string[],
   now: Date,
+  isCaptain: boolean,
 ): GamesMapFilters {
   const sport = SportId.safeParse(params.sport)
   return {
     sport: sport.success && sports.includes(sport.data) ? sport.data : null,
     day: parseDay(params.day, now, STRIP_DAYS),
+    for: isCaptain && params.for === 'team' ? 'team' : 'me',
   }
 }
 
@@ -93,59 +115,16 @@ export async function loadGamesMap(
     level: 'any' as const,
   }
   const common = { ...box, ...filtered }
-  // The pins are all the places in the box (one page holds the API's maximum); the list is
-  // the soonest page. Games are public and read anonymously (ADR 0053).
-  const ctx = session.ctx
-  const [pins, list, elsewhere, gamePins, gameList, gamesElsewhere, own] = await Promise.all([
-    searchOpenMatchPins(
-      db,
-      ctx,
-      OpenMatchPinQuery.parse({ ...common, limit: DISCOVERY_LIMITS.pinPageMax }),
-    ),
-    searchOpenMatches(
-      db,
-      ctx,
-      OpenMatchQuery.parse({ ...common, limit: DISCOVERY_LIMITS.pageMax }),
-    ),
-    // Games with no position (a free-text pitch): no map shows them, the list still does.
-    searchOpenMatches(
-      db,
-      ctx,
-      OpenMatchQuery.parse({
-        ...filtered,
-        placement: 'unplaced',
-        limit: DISCOVERY_LIMITS.pageMax,
-      }),
-    ),
-    searchOpenGamePins(
-      db,
-      GamePinQuery.parse({ ...common, limit: GAME_DISCOVERY_LIMITS.pinPageMax }),
-    ),
-    searchOpenGames(db, OpenGameQuery.parse({ ...common, limit: DISCOVERY_LIMITS.pageMax })),
-    searchOpenGames(
-      db,
-      OpenGameQuery.parse({ ...filtered, placement: 'unplaced', limit: DISCOVERY_LIMITS.pageMax }),
-    ),
-    ctx
-      ? getTeamReputation(db, { userId: session.userId }, ctx.clubId).catch((e: unknown) => {
-          if (e instanceof DomainError) return null
-          throw e
-        })
-      : null,
-  ])
-  // As on the old list (loadOpenGames): a provisional level spans almost every band, so
-  // neither a card nor a pin claims a fit until the viewer's team has a settled level.
-  const settled = own !== null && !own.level.provisional
-  const strip = (items: OpenMatchItem[]) =>
-    settled ? items : items.map((i) => ({ ...i, levelFit: null }))
-  const inBox = mergeList(
-    { items: strip(list.items), more: list.nextCursor !== null },
-    gameList,
-    DISCOVERY_LIMITS.pageMax,
-  )
+  const captain = captainOf(session)
+  const club = filters.for === 'team' ? captain : null
+  const games = club ? null : await loadGames(session, common, filtered)
+  const matches = club ? await loadMatches(session, club, common, filtered) : null
+
+  const empty = { items: [], more: false }
+  const inBox = mergeList(matches?.list ?? empty, games?.list ?? empty, DISCOVERY_LIMITS.pageMax)
   const apart = mergeList(
-    { items: strip(elsewhere.items), more: elsewhere.nextCursor !== null },
-    gamesElsewhere,
+    matches?.elsewhere ?? empty,
+    games?.elsewhere ?? empty,
     DISCOVERY_LIMITS.pageMax,
   )
   const linked = inBox.items.flatMap((i) => {
@@ -156,16 +135,85 @@ export async function loadGamesMap(
   for (const v of await venueStatusesById(db, linked)) venues[v.venueId] = v.status
   return {
     box,
-    pins: mergePins(
-      settled ? pins.pins : pins.pins.map((p) => ({ ...p, fitsLevel: null })),
-      gamePins.pins,
-    ),
-    unplaced: pins.unplaced + gamePins.unplaced,
+    pins: mergePins(matches?.pins.pins ?? [], games?.pins.pins ?? []),
+    unplaced: (matches?.pins.unplaced ?? 0) + (games?.pins.unplaced ?? 0),
     items: inBox.items,
     elsewhere: apart.items,
     more: inBox.more,
     venues,
-    asOf: pins.asOf,
+    myPlaces: games?.myPlaces ?? {},
+    hosting: games?.hosting ?? [],
+    level: games?.level ?? null,
+    captain: captain && { clubId: captain.clubId, name: captain.name },
+    asOf: (matches?.pins ?? games!.pins).asOf,
+  }
+}
+
+type Window = Record<string, unknown>
+
+/** Games individual players join, read anonymously (ADR 0053), with the viewer's own places. */
+async function loadGames(session: Session, common: Window, filtered: Window) {
+  const db = await getDb()
+  const [pins, list, elsewhere, mine, level] = await Promise.all([
+    searchOpenGamePins(
+      db,
+      GamePinQuery.parse({ ...common, limit: GAME_DISCOVERY_LIMITS.pinPageMax }),
+    ),
+    searchOpenGames(db, OpenGameQuery.parse({ ...common, limit: DISCOVERY_LIMITS.pageMax })),
+    // Games with no position (a free-text pitch): no map shows them, the list still does.
+    searchOpenGames(
+      db,
+      OpenGameQuery.parse({ ...filtered, placement: 'unplaced', limit: DISCOVERY_LIMITS.pageMax }),
+    ),
+    loadMyGames(session),
+    viewerLevel(session),
+  ])
+  // A game the viewer holds a place in stays in its place, showing that (owner decision, #55).
+  const myPlaces: Record<string, PlaceState | null> = {}
+  for (const i of mine) myPlaces[i.game.id] = i.myPlace?.state ?? null
+  const hosting = mine.filter((i) => i.role === 'organiser').map((i) => i.game.id)
+  return { pins, list, elsewhere, myPlaces, hosting, level }
+}
+
+/** Match posts the captain's team could take, read for that team (ADR 0052). */
+async function loadMatches(
+  session: Session,
+  captain: NonNullable<ReturnType<typeof captainOf>>,
+  common: Window,
+  filtered: Window,
+) {
+  const db = await getDb()
+  const ctx = captain.ctx
+  const [pins, list, elsewhere, own] = await Promise.all([
+    searchOpenMatchPins(
+      db,
+      ctx,
+      OpenMatchPinQuery.parse({ ...common, limit: DISCOVERY_LIMITS.pinPageMax }),
+    ),
+    searchOpenMatches(
+      db,
+      ctx,
+      OpenMatchQuery.parse({ ...common, limit: DISCOVERY_LIMITS.pageMax }),
+    ),
+    searchOpenMatches(
+      db,
+      ctx,
+      OpenMatchQuery.parse({ ...filtered, placement: 'unplaced', limit: DISCOVERY_LIMITS.pageMax }),
+    ),
+    getTeamReputation(db, { userId: session.userId }, captain.clubId).catch((e: unknown) => {
+      if (e instanceof DomainError) return null
+      throw e
+    }),
+  ])
+  // A provisional level spans almost every band, so neither a card nor a pin claims a fit
+  // until the team has a settled level.
+  const settled = own !== null && !own.level.provisional
+  const strip = (items: OpenMatchItem[]) =>
+    settled ? items : items.map((i) => ({ ...i, levelFit: null }))
+  return {
+    pins: settled ? pins : { ...pins, pins: pins.pins.map((p) => ({ ...p, fitsLevel: null })) },
+    list: { items: strip(list.items), more: list.nextCursor !== null },
+    elsewhere: { items: strip(elsewhere.items), more: elsewhere.nextCursor !== null },
   }
 }
 

@@ -1,11 +1,13 @@
 import { clsx as cn } from 'clsx'
+import { SportIcon } from '@/components/icons/Icon'
 import { Link } from '@/i18n/routing'
-import { sportBg } from './sport-style'
 
 /*
  * The Games map's filters (ADR 0055), server-rendered links: they work without JavaScript, and
  * the map island turns a click on an `a[data-nav="sport"|"day"]` into a soft navigation that
  * changes that one filter and keeps the current map view. Nothing here ships to the client.
+ * Visual system v5: the sports are the shared `.chip`s (inverted when current), the days a flat
+ * strip with the current day inverted.
  */
 
 type Href = (next: { sport?: string | null; day?: string | null }) => string
@@ -27,7 +29,7 @@ export function SportChips({
 }) {
   return (
     <nav aria-label={label} className="-mx-3 overflow-x-auto px-3 [scrollbar-width:none]">
-      <ul className="flex gap-1.5">
+      <ul className="flex gap-1">
         {[null, ...sports].map((s) => {
           const on = current === s
           return (
@@ -35,18 +37,10 @@ export function SportChips({
               <a
                 href={href({ sport: s })}
                 data-nav="sport"
-                aria-current={on ? 'true' : undefined}
-                className={cn(
-                  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold shadow-float transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  on ? 'bg-foreground text-background' : 'bg-surface hover:bg-surface-raised',
-                )}
+                aria-current={on ? 'page' : undefined}
+                className={cn('chip', !on && 'bg-surface')}
               >
-                {s && (
-                  <span
-                    aria-hidden
-                    className={cn('size-2.5 rounded-full ring-1 ring-background', sportBg(s))}
-                  />
-                )}
+                {s && <SportIcon sport={s} className="size-4" />}
                 {s ? sportLabel(s) : allLabel}
               </a>
             </li>
@@ -76,7 +70,7 @@ export function DateStrip({
 }) {
   return (
     <nav aria-label={label} className={className}>
-      <ul className="flex gap-1 overflow-x-auto rounded-xl bg-surface p-1 shadow-float [scrollbar-width:none]">
+      <ul className="flex overflow-x-auto bg-surface [scrollbar-width:none]">
         {[null, ...days].map((d) => {
           const on = current === (d?.key ?? null)
           return (
@@ -84,23 +78,25 @@ export function DateStrip({
               <a
                 href={href({ day: d?.key ?? null })}
                 data-nav="day"
-                aria-current={on ? 'true' : undefined}
+                aria-current={on ? 'page' : undefined}
                 className={cn(
-                  'flex h-11 min-w-11 flex-col items-center justify-center whitespace-nowrap rounded px-2 text-[11px] leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  on ? 'bg-action text-action-foreground' : 'text-muted-foreground hover:bg-muted',
+                  'flex h-12 min-w-12 flex-col items-center justify-center gap-0.5 whitespace-nowrap px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                  on
+                    ? 'bg-action text-action-foreground'
+                    : 'text-muted-foreground hover:bg-surface-raised',
                 )}
               >
                 {d ? (
                   <>
                     {/* Named by what it shows (WCAG 2.5.3), the month for screen readers. */}
-                    <span>{d.weekday}</span>
-                    <b className={cn('text-sm tabular-nums', !on && 'text-foreground')}>
+                    <span className="caps text-xs leading-none">{d.weekday}</span>
+                    <b className={cn('numerals text-lg', !on && 'text-foreground')}>
                       {d.day}
                       <span className="sr-only">/{d.key.slice(5, 7)}</span>
                     </b>
                   </>
                 ) : (
-                  <b className={cn('text-xs', !on && 'text-foreground')}>{allLabel}</b>
+                  <b className={cn('caps text-sm', !on && 'text-foreground')}>{allLabel}</b>
                 )}
               </a>
             </li>
@@ -130,10 +126,9 @@ export function EmptyArea({
   allSports: { href: string; label: string } | null
   create: { href: string; label: string }
 }) {
-  const secondary =
-    'inline-flex h-9 items-center rounded-lg bg-surface-raised px-3 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  const secondary = 'btn btn-secondary'
   return (
-    <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface px-4 py-5">
+    <div className="flex flex-col items-start gap-3 bg-surface px-4 py-5">
       <p className="font-semibold">{title}</p>
       <p className="text-sm text-muted-foreground">{body}</p>
       <div className="flex flex-wrap gap-2">
@@ -150,10 +145,7 @@ export function EmptyArea({
             {allSports.label}
           </a>
         )}
-        <Link
-          href={create.href}
-          className="inline-flex h-9 items-center rounded-md bg-action px-3 text-sm font-semibold text-action-foreground hover:bg-action/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
+        <Link href={create.href} className="btn btn-primary">
           {create.label}
         </Link>
       </div>

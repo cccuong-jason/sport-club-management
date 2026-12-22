@@ -1,27 +1,56 @@
 'use client'
 
-import { ArrowRight, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import type { CSSProperties } from 'react'
 import { Icon, SportIcon } from '@/components/icons/Icon'
 import { Link } from '@/i18n/routing'
 import { pinSport, type MapPin } from '@/lib/games-map'
-import { Led, Shield, Slot, TrustMark, trustKeyOf } from '@/components/match/parts'
-import { relativeDay } from '@/lib/kickoff'
+import { Kickoff, Shield, SportLine, TrustMark, trustKeyOf } from '@/components/match/parts'
+import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
 import { sportBg } from './sport-style'
-import { kickoffTime, weekdayDate } from './time'
+import { kickoffTime, weekdayDate, whenKey } from './time'
 
 /*
- * What the map draws (ADR 0055): a pin per place ("a mini card": the sport's colour and filled
- * icon, the number of open games), clusters at low zoom, the player's approximate position and
- * the scoreboard popup. Pins are real buttons with full labels; the list stays the primary way
- * through the games, the map is a second way in.
+ * What the map draws (ADR 0055): a pin per place (the sport's glyph, the number of open games),
+ * clusters, the player's approximate position and the popup. Pins are real buttons with full
+ * labels; the list stays the primary way through the games, the map is a second way in.
  *
- * Floodlight (DESIGN.md section 9): pins, clusters and the popup are night objects lit from
- * above in both themes, like the match cards; only the basemap follows the theme. The sport
- * keeps its colour on the icon tile; lime means "fits you" (the ring) and actions only. A place
- * with games paid per player (ADR 0053) carries a small ticket mark after its count.
+ * Visual system v5 (DESIGN.md 5.1 and 9): sharp and flat. A pin is a solid block in the
+ * foreground colour (ink on the light map, off-white on the dark one) with the sport's thin bar
+ * on top; colour is status only: a green check square when a game fits the viewer, an amber
+ * blinking square when the next one closes soon. The popup is a cut card like the match cards.
  */
+
+/** The status marks on a pin or a cluster: fits (green check), closing soon (amber, blinking). */
+export function PinMarks({ fits, closing }: { fits: boolean; closing: boolean }) {
+  return (
+    <>
+      {fits && (
+        <span
+          aria-hidden
+          className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center bg-success text-success-foreground"
+        >
+          <Check className="size-3" strokeWidth={3} />
+        </span>
+      )}
+      {closing && (
+        <span aria-hidden className="blink absolute -left-1 -top-1 size-2.5 bg-warning" />
+      )}
+    </>
+  )
+}
+
+/** The sport's thin bar along a block's top edge (the only hue that is not a status). */
+export function SportBar({ sport, className }: { sport: string; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn('absolute inset-x-0 top-0 h-[3px]', sportBg(sport), className)}
+    />
+  )
+}
 
 type PinProps = {
   pin: MapPin
@@ -53,64 +82,50 @@ export function VenuePin({ pin, label, active, closing, onSelect, onHover }: Pin
         active ? 'z-10 scale-125' : 'hover:scale-110',
       )}
     >
-      {closing && (
-        <span
-          aria-hidden
-          className="scm-pin-pulse pointer-events-none absolute -top-2.5 left-1/2 -ml-6 size-12 rounded-full ring-2 ring-glow-warn"
-        />
-      )}
       <span
         className={cn(
-          // No outline (calm): the lamp glow lifts the pin; fit and the open pin are lit rings
-          // (box shadows in games-map.css).
-          'scm-pin-lit relative flex h-8 items-center gap-1 rounded-md bg-night-raised py-0.5 pl-0.5 pr-1.5 text-night-text',
-          pin.fitsLevel && 'scm-pin-fit',
-          active && 'scm-pin-active',
+          'relative flex h-8 items-center gap-1 pl-1.5 pr-2 pt-[3px]',
+          // The chosen place is inverted: the page colour with a foreground frame of space.
+          active
+            ? 'bg-background text-foreground ring-2 ring-inset ring-foreground'
+            : 'bg-foreground text-background',
           'group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-background',
         )}
       >
-        <span className={cn('grid size-6 place-items-center rounded text-white', sportBg(sport))}>
-          <SportIcon sport={sport} className="size-4" />
-        </span>
-        <span className="min-w-[1ch] font-led text-base leading-none tabular-nums">
-          {pin.count}
-        </span>
-        {pin.games > 0 && (
-          <Icon name="confirmation_number" className="-ml-0.5 size-3.5 text-night-muted" />
-        )}
+        <SportBar sport={sport} />
+        <SportIcon sport={sport} className="size-4" />
+        <span className="numerals min-w-[1ch] text-lg">{pin.count}</span>
+        {pin.games > 0 && <Icon name="confirmation_number" className="-ml-0.5 size-3.5" />}
+        <PinMarks fits={pin.fitsLevel === true} closing={closing} />
       </span>
-      <span aria-hidden className="relative -mt-[5px] size-2.5 rotate-45 bg-night-raised" />
+      <span
+        aria-hidden
+        className="h-1.5 w-3 bg-foreground [clip-path:polygon(0_0,100%_0,50%_100%)]"
+      />
     </button>
   )
 }
 
-const POPUP_ACTION =
-  'inline-flex min-h-8 items-center gap-1 rounded font-bold text-action hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-
-/** The player's rounded position: a dot and a soft ring (about the rounding's size). */
+/** The player's rounded position: a dot in a faint disc about the rounding's size (SVG). */
 export function MeDot({ label }: { label: string }) {
   return (
-    <span role="img" aria-label={label} className="relative block size-5">
-      <span
-        aria-hidden
-        className="absolute -inset-5 rounded-full"
-        style={{ background: 'hsl(var(--map-me) / 0.12)' }}
+    <svg role="img" aria-label={label} viewBox="0 0 60 60" className="block size-[60px]">
+      <circle cx="30" cy="30" r="30" style={{ fill: 'hsl(var(--map-me) / 0.12)' }} />
+      <circle
+        cx="30"
+        cy="30"
+        r="9"
+        style={{ fill: 'hsl(var(--map-me))', stroke: 'hsl(var(--background))', strokeWidth: 3 }}
       />
-      <span
-        aria-hidden
-        className="absolute inset-0 rounded-full shadow-float ring-[3px] ring-inset ring-white"
-        style={{ background: 'hsl(var(--map-me))' }}
-      />
-    </span>
+    </svg>
   )
 }
 
 /**
- * The scoreboard popup, calm like the cards (DESIGN.md 5.1, no outlines): the sport line, the
- * place's name with its trust mark, then its next game. A team match shows the host's shield
- * against the open slot; a game paid per player shows its ticket against the places left and
- * links to the game's page. Money is compact (the full amount for screen readers), with the
- * card's "per team" / "per player" caption.
+ * The popup: a small cut card like the match cards (v5). The sport line and close, the place
+ * and its trust mark, its district; then the next game: the kick-off block and either the host
+ * team's crest (a match between teams) or the places left (a game of individual players, which
+ * links to its page). No money, like the cards.
  */
 export function PinPopup({
   pin,
@@ -129,97 +144,78 @@ export function PinPopup({
   const tMatch = useTranslations('Match')
   const locale = useLocale()
   const next = pin.next
-  const rel = relativeDay(next.startsAt, now)
-  const caption = rel ? tMatch(`ledDay.${rel}`) : weekdayDate(next.startsAt, locale)
+  const w = whenKey(next.startsAt, now)
+  const day = w ? t(`when.${w}`) : weekdayDate(next.startsAt, locale)
   const trust = trustKeyOf(pin.venueStatus)
+  const formatKey = next.kind === 'game' ? (`formats.${next.format}` as const) : null
+  const kind =
+    formatKey && tMatch.has(formatKey as Parameters<typeof tMatch>[0])
+      ? tMatch(formatKey as Parameters<typeof tMatch>[0])
+      : null
   return (
     <div
       role="dialog"
       aria-label={pin.venueName}
-      // A small night card: its LED housing is card art, like the match card's (DESIGN.md 5.1).
-      data-card-art
-      className="scm-popup w-[17rem] overflow-hidden rounded-xl bg-night text-night-text"
+      style={sportBar(next.sport) as CSSProperties}
+      className="scm-popup cut-card w-[17rem] text-foreground"
     >
-      <div className="flex items-start gap-2 px-3 pt-2.5">
-        <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-          <span className="fl-caps inline-flex h-[1.375rem] max-w-full items-center gap-1.5 rounded-full bg-night-raised pl-0.5 pr-2 text-[0.6875rem] tracking-[0.08em]">
-            <span
-              aria-hidden
-              className={cn(
-                'grid size-[1.125rem] shrink-0 place-items-center rounded-full text-white',
-                sportBg(next.sport),
-              )}
-            >
-              <SportIcon sport={next.sport} className="size-3" />
-            </span>
-            <span className="truncate">{sportLabel}</span>
-          </span>
-          <span className="flex min-w-0 max-w-full items-center gap-1 text-sm font-semibold leading-tight">
-            <span className="line-clamp-2">{pin.venueName}</span>
-            {trust && (
-              <TrustMark trust={trust} label={tMatch(`venueTrust.${trust}`)} className="size-3.5" />
-            )}
-          </span>
-        </span>
+      <div className="flex items-start gap-2 pl-3.5 pt-3">
+        <div className="min-w-0 flex-1 pt-1.5">
+          <SportLine sport={next.sport} label={sportLabel} kind={kind} />
+        </div>
         <button
           type="button"
           onClick={onClose}
           aria-label={t('popup.close')}
-          className="-mr-1.5 grid size-7 shrink-0 place-items-center rounded-full text-night-muted hover:bg-night-raised hover:text-night-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-beam"
+          className="mr-2 grid size-11 shrink-0 place-items-center text-muted-foreground hover:bg-surface-raised hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
-          <X aria-hidden className="size-4" />
+          <X aria-hidden className="size-5" />
         </button>
       </div>
-      <div className="scm-popup-stage flex items-center justify-around gap-2 px-3 py-3">
-        {next.kind === 'match' ? (
-          <Shield name={next.hostName} className="w-10" />
-        ) : (
-          <span className="grid h-11 w-10 place-items-center rounded-lg bg-night-raised">
-            <Icon name="confirmation_number" className="size-6 text-night-text" />
-            <span className="sr-only">{t('popup.ticket')}</span>
-          </span>
-        )}
-        <Led time={kickoffTime(next.startsAt, locale)} sub={{ date: caption, end: '' }} />
-        {next.kind === 'match' ? (
-          <Slot className="w-10" />
-        ) : (
-          <span
-            aria-hidden
-            className="fl-slot grid h-11 w-10 place-items-center rounded-lg bg-signal/10"
-          >
-            <span className="fl-slot-mark text-xl">{next.placesLeft}</span>
-          </span>
-        )}
-      </div>
-      <div className="flex items-end justify-between gap-2 px-3 pb-2.5 text-xs text-night-muted">
-        <span className="flex min-w-0 flex-col">
-          {next.kind === 'match' ? (
-            <span className="fl-caps truncate tracking-[0.06em]">{next.hostName}</span>
-          ) : (
-            <>
-              <span className="fl-caps truncate tracking-[0.06em]">
-                {tMatch.has(`formats.${next.format}` as Parameters<typeof tMatch>[0])
-                  ? tMatch(`formats.${next.format}` as Parameters<typeof tMatch>[0])
-                  : next.format}
-              </span>
-              <span className="text-night-text">
-                {t('popup.placesLeft', { count: next.placesLeft })}
-              </span>
-            </>
+      <div className="px-3.5">
+        <p className="flex min-w-0 items-center gap-1 text-base font-semibold leading-tight">
+          <span className="line-clamp-2">{pin.venueName}</span>
+          {trust && (
+            <TrustMark trust={trust} label={tMatch(`venueTrust.${trust}`)} className="size-4" />
           )}
-        </span>
+        </p>
+        {pin.district && <p className="mt-0.5 text-sm text-muted-foreground">{pin.district}</p>}
       </div>
-      <div className="flex items-center justify-between gap-2 bg-night-raised/70 px-3 py-1.5 text-xs">
-        <span className="text-night-muted">{t('popup.here', { count: pin.count })}</span>
+      <div className="flex items-center gap-3 px-3.5 py-3">
+        <Kickoff time={kickoffTime(next.startsAt, locale)} day={day} />
+        {next.kind === 'match' ? (
+          <span className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center">
+            <Shield name={next.hostName} className="w-9 text-sm" />
+            <span className="caps line-clamp-2 text-sm leading-tight">{next.hostName}</span>
+          </span>
+        ) : (
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="caps inline-flex items-center gap-1 text-sm text-muted-foreground">
+              <Icon name="confirmation_number" className="size-4" />
+              {t('popup.ticket')}
+            </span>
+            <span
+              className={cn(
+                'text-sm font-semibold',
+                next.placesLeft > 0 ? 'text-success' : 'text-muted-foreground',
+              )}
+            >
+              {t('popup.placesLeft', { count: next.placesLeft })}
+            </span>
+          </span>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-2 bg-surface-raised py-1 pl-3.5 pr-1">
+        <span className="text-sm text-muted-foreground">
+          {t('popup.here', { count: pin.count })}
+        </span>
         {next.kind === 'game' ? (
-          <Link href={`/games/${next.id}`} className={POPUP_ACTION}>
+          <Link href={`/games/${next.id}`} className="btn btn-ghost">
             {t('popup.openGame')}
-            <ArrowRight aria-hidden className="size-3.5" />
           </Link>
         ) : (
-          <button type="button" onClick={onView} className={POPUP_ACTION}>
+          <button type="button" onClick={onView} className="btn btn-ghost">
             {t('popup.view')}
-            <ArrowRight aria-hidden className="size-3.5" />
           </button>
         )}
       </div>

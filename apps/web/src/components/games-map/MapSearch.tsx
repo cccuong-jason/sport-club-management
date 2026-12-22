@@ -30,8 +30,6 @@ export function MapSearch({
   onPick,
   onNearMe,
   locating,
-  cityName,
-  venueLabel,
 }: {
   handleRef?: Ref<MapSearchHandle>
   /** Ranks wards and venues near the map's centre (rounded before it leaves the browser). */
@@ -39,10 +37,20 @@ export function MapSearch({
   onPick: (p: PlacePick) => void
   onNearMe: () => void
   locating: boolean
-  cityName: (id: string) => string
-  venueLabel: (p: Extract<MapPlace, { kind: 'venue' }>) => string
 }) {
   const t = useTranslations('GamesMap.search')
+  const tProvinces = useTranslations('SeoPages.provinces')
+  const tName = useTranslations('VenueName')
+  const cityName = (id: string) =>
+    tProvinces.has(id as Parameters<typeof tProvinces>[0])
+      ? tProvinces(id as Parameters<typeof tProvinces>[0])
+      : id
+  // An unnamed directory venue has a generated label (ADR 0040).
+  const venueLabel = (p: Extract<MapPlace, { kind: 'venue' }>) =>
+    p.name ||
+    (p.nameLabel
+      ? tName(p.nameLabel.key as Parameters<typeof tName>[0], p.nameLabel.params ?? {})
+      : '')
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [q, setQ] = useState('')
@@ -129,12 +137,12 @@ export function MapSearch({
 
   return (
     <div className="relative min-w-0 flex-1">
-      <div className="flex h-11 items-center gap-1 rounded-xl bg-surface pl-1 pr-1 shadow-float">
+      <div className="flex h-[3.25rem] items-center gap-1 bg-surface pl-1 pr-1">
         <button
           type="button"
           onClick={onNearMe}
           aria-busy={locating}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-surface-raised px-2 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="caps inline-flex h-11 shrink-0 items-center gap-1.5 bg-surface-raised px-2.5 text-sm hover:bg-surface-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <LocateFixed aria-hidden className={cn('size-4', locating && 'animate-pulse')} />
           {t('nearMe')}
@@ -185,7 +193,7 @@ export function MapSearch({
               setQ('')
               input.current?.focus()
             }}
-            className="grid size-9 shrink-0 place-items-center rounded hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="grid size-11 shrink-0 place-items-center hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             <X aria-hidden className="size-4" />
           </button>
@@ -196,7 +204,7 @@ export function MapSearch({
         role="listbox"
         aria-label={t('results')}
         hidden={!showList}
-        className="absolute inset-x-0 top-12 z-30 max-h-80 overflow-y-auto rounded-xl bg-surface py-1 shadow-float"
+        className="absolute inset-x-0 top-14 z-30 max-h-80 overflow-y-auto bg-popover py-1 shadow-float"
       >
         {options.length === 0 && places !== null && (
           <li role="presentation" className="px-3 py-2 text-sm text-muted-foreground">
@@ -214,7 +222,7 @@ export function MapSearch({
             onMouseEnter={() => setActive(i)}
             className={cn(
               'flex min-h-11 cursor-pointer items-center gap-2 px-3 py-1.5 text-sm',
-              i === active && 'bg-muted',
+              i === active && 'bg-surface-raised',
             )}
           >
             <span className="min-w-0 flex-1 truncate font-medium">{o.label}</span>

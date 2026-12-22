@@ -14,8 +14,22 @@ import type {
  * in lib/map-clusters.
  */
 
-export type LatLng = { lat: number; lng: number }
-export type MapBox = { minLat: number; minLng: number; maxLat: number; maxLng: number }
+import type { LatLng } from './map-box'
+
+// The box helpers live in lib/map-box (the page's first load needs only them).
+export {
+  MAP_ZOOM,
+  boxAround,
+  boxCentre,
+  boxContains,
+  fetchBox,
+  inBox,
+  roundCoord,
+  roundPosition,
+  tooWide,
+  type LatLng,
+  type MapBox,
+} from './map-box'
 
 /** Where the map opens with no club home area and no position: central Ho Chi Minh City. */
 export const HCMC_CENTRE: LatLng = { lat: 10.7769, lng: 106.7009 }
@@ -33,86 +47,6 @@ export const MAP_CITIES = [
   { id: 'can-tho', centre: { lat: 10.0452, lng: 105.7469 } },
   { id: 'hue', centre: { lat: 16.4637, lng: 107.5909 } },
 ] as const
-
-/** Zoom levels: a city, a district, a street. */
-export const MAP_ZOOM = { city: 11, area: 13, place: 15, min: 5, max: 18 } as const
-
-/**
- * A player's position goes into a query rounded to 3 decimals (about 110 m north-south), on
- * the client, and is never stored or logged (ADR 0055).
- */
-export const roundCoord = (v: number, decimals = 3) => {
-  const f = 10 ** decimals
-  return Math.round(v * f) / f
-}
-export const roundPosition = (p: LatLng): LatLng => ({
-  lat: roundCoord(p.lat),
-  lng: roundCoord(p.lng),
-})
-
-export const boxCentre = (b: MapBox): LatLng => ({
-  lat: (b.minLat + b.maxLat) / 2,
-  lng: (b.minLng + b.maxLng) / 2,
-})
-
-export const inBox = (b: MapBox, p: LatLng) =>
-  p.lat >= b.minLat && p.lat <= b.maxLat && p.lng >= b.minLng && p.lng <= b.maxLng
-
-export const boxContains = (outer: MapBox, inner: MapBox) =>
-  inner.minLat >= outer.minLat &&
-  inner.maxLat <= outer.maxLat &&
-  inner.minLng >= outer.minLng &&
-  inner.maxLng <= outer.maxLng
-
-/** A box around a point, `halfDeg` each way (longitude widened for the latitude). */
-export function boxAround(p: LatLng, halfDeg: number): MapBox {
-  const lngHalf = halfDeg / Math.max(0.2, Math.cos((p.lat * Math.PI) / 180))
-  return clean({
-    minLat: p.lat - halfDeg,
-    maxLat: p.lat + halfDeg,
-    minLng: p.lng - lngHalf,
-    maxLng: p.lng + lngHalf,
-  })
-}
-
-/**
- * The box to fetch for a viewport: grown by `ratio` on each side so short pans need no new
- * request, then cut to `maxDeg` a side around its centre (the API's limit), rounded to 4
- * decimals so equal views give equal (cacheable) queries.
- */
-export function fetchBox(view: MapBox, maxDeg: number, ratio = 0.25): MapBox {
-  const dLat = (view.maxLat - view.minLat) * ratio
-  const dLng = (view.maxLng - view.minLng) * ratio
-  const grown = {
-    minLat: view.minLat - dLat,
-    maxLat: view.maxLat + dLat,
-    minLng: view.minLng - dLng,
-    maxLng: view.maxLng + dLng,
-  }
-  const c = boxCentre(grown)
-  const halfLat = Math.min(maxDeg, grown.maxLat - grown.minLat) / 2
-  const halfLng = Math.min(maxDeg, grown.maxLng - grown.minLng) / 2
-  return clean({
-    minLat: c.lat - halfLat,
-    maxLat: c.lat + halfLat,
-    minLng: c.lng - halfLng,
-    maxLng: c.lng + halfLng,
-  })
-}
-
-/** True when a viewport is wider or taller than the API serves (then: "zoom in"). */
-export const tooWide = (view: MapBox, maxDeg: number) =>
-  view.maxLat - view.minLat > maxDeg || view.maxLng - view.minLng > maxDeg
-
-function clean(b: MapBox): MapBox {
-  const r = (v: number) => Math.round(v * 1e4) / 1e4
-  return {
-    minLat: Math.max(-90, r(b.minLat)),
-    maxLat: Math.min(90, r(b.maxLat)),
-    minLng: Math.max(-180, r(b.minLng)),
-    maxLng: Math.min(180, r(b.maxLng)),
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Days (Vietnam time, UTC+7 all year)
@@ -230,6 +164,8 @@ export type MapPin = {
   venueId: string | null
   venueStatus: VenueStatus | null
   venueName: string
+  /** The district label from core (games only today); null when it does not know it. */
+  district: string | null
   location: LatLng
   /** Open games here, both kinds. */
   count: number
@@ -247,6 +183,7 @@ const fromMatchPin = (p: OpenMatchPin): MapPin => ({
   venueId: p.venueId,
   venueStatus: p.venueStatus,
   venueName: p.venueName,
+  district: null,
   location: p.location,
   count: p.count,
   games: 0,
@@ -268,6 +205,7 @@ const fromGamePin = (p: GamePlacePin): MapPin => ({
   venueId: p.venueId,
   venueStatus: p.venueStatus,
   venueName: p.venueName,
+  district: p.district,
   location: p.location,
   count: p.count,
   games: p.count,
@@ -315,6 +253,7 @@ export function mergePins(matches: readonly OpenMatchPin[], games: readonly Game
     out.set(g.key, {
       ...m,
       venueName: m.venueName || add.venueName,
+      district: m.district ?? add.district,
       count: m.count + add.count,
       games: add.games,
       sports: [...sports]

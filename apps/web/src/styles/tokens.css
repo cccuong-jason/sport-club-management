@@ -126,17 +126,18 @@
   --duration-slow: 400ms;
 
   /* map (ADR 0055): the Games map's own style, muted so the sport pins carry the colour */
-  --map-land: 220 20% 95%;
-  --map-water: 208 42% 84%;
-  --map-park: 140 24% 88%;
-  --map-building: 220 14% 89%;
-  --map-road: 0 0% 100%;
-  --map-road-major: 36 30% 99%;
-  --map-road-casing: 220 14% 83%;
-  --map-boundary: 220 10% 68%;
-  --map-label: 220 10% 40%;
-  --map-label-halo: 0 0% 100%;
-  --map-me: 212 76% 46%;
+  /* The Games map base (v5): neutral greys, warm under the light page; ink pins carry the contrast. */
+  --map-land: 48 10% 87%;
+  --map-water: 205 14% 78%;
+  --map-park: 90 8% 82%;
+  --map-building: 48 6% 82%;
+  --map-road: 0 0% 97%;
+  --map-road-major: 0 0% 100%;
+  --map-road-casing: 48 6% 76%;
+  --map-boundary: 215 5% 60%;
+  --map-label: 215 7% 34%;
+  --map-label-halo: 48 10% 90%;
+  --map-me: 216 10.6% 9.2%;
 }
 
 .dark {
@@ -192,17 +193,18 @@
   --chart-4: 38 92% 60%;
 
   /* Floodlight night (owner, 21 Dec): near-black land, navy roads, cool muted labels. */
-  --map-land: 222 47% 5%;
-  --map-water: 214 52% 11%;
-  --map-park: 150 38% 8%;
-  --map-building: 220 38% 8%;
-  --map-road: 220 40% 12%;
-  --map-road-major: 214 34% 18%;
-  --map-road-casing: 222 47% 3%;
-  --map-boundary: 214 24% 30%;
-  --map-label: 214 33% 74%;
-  --map-label-halo: 222 47% 4%;
-  --map-me: 214 100% 76%;
+  /* The Games map base (v5): neutral greys, a step above the dark page; off-white pins carry the contrast. */
+  --map-land: 216 9% 11%;
+  --map-water: 214 12% 16%;
+  --map-park: 150 5% 13%;
+  --map-building: 216 9% 14%;
+  --map-road: 216 9% 18%;
+  --map-road-major: 216 9% 23%;
+  --map-road-casing: 220 11% 7%;
+  --map-boundary: 215 5% 36%;
+  --map-label: 216 6% 64%;
+  --map-label-halo: 220 11% 7%;
+  --map-me: 48 17.2% 94.3%;
 }
 
 /*

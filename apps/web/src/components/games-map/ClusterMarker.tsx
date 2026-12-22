@@ -8,14 +8,15 @@ import { TrustMark, type TrustKey } from '@/components/match/parts'
 import { CLUSTER_DISCS, clusterPillWidth, FAN_MAX, fanOffset } from '@/lib/map-clusters'
 import type { SportCount } from '@/lib/map-clusters'
 import { cn } from '@/lib/utils'
-import { sportBg } from './sport-style'
+import { PinMarks, SportBar } from './Pins'
 
 /*
- * A cluster on the Games map (ADR 0055): a night pill with the top sports' discs and the total
- * in LED digits. When its places cannot be told apart by zooming (one block), it fans them out:
- * the pill turns into a close button and the places spring out on a circle, each a sport disc,
- * with a details chip for the one under the pointer or focus. CSS transitions only; with
- * reduced motion the fan opens at once.
+ * A cluster on the Games map (ADR 0055): a solid block like a pin (v5: sharp, flat) with the top
+ * sports' tiles stacked and the total in numerals. When its places cannot be told apart by
+ * zooming (one block), it fans them out: the block turns into a close button and the places
+ * spring out on a circle, each a square tile with its sport's bar, with a details chip for the
+ * one under the pointer or focus. CSS transitions only; with reduced motion the fan opens at
+ * once.
  */
 
 export type FanPlace = {
@@ -27,7 +28,7 @@ export type FanPlace = {
   trust: TrustKey | null
   sport: string
   count: number
-  /** Next kick-off as "HH:mm", for the LED. */
+  /** Next kick-off as "HH:mm", for the kick-off block. */
   time: string
   /** "Today", "Tue 24/12": the kick-off's day. */
   day: string
@@ -40,28 +41,26 @@ export function FanChip({ place, className }: { place: FanPlace; className?: str
   return (
     <span
       aria-hidden
-      // A small night card: its LED housing is card art (DESIGN.md 5.1).
-      data-card-art
       className={cn(
-        'scm-popup flex max-w-[18rem] flex-col gap-1 rounded-lg bg-night px-2.5 py-1.5 text-xs text-night-text',
+        'scm-popup flex max-w-[18rem] items-center gap-2.5 bg-surface py-1.5 pl-1.5 pr-3 text-sm text-foreground',
         className,
       )}
     >
-      <span className="flex min-w-0 items-center gap-1">
-        <span className="fl-caps truncate tracking-[0.06em]">{place.venueName}</span>
-        {place.trust && (
-          <TrustMark
-            trust={place.trust}
-            label={tMatch(`venueTrust.${place.trust}`)}
-            className="size-3.5"
-          />
-        )}
+      <span className="numerals shrink-0 bg-board px-2 py-1.5 text-lg text-board-foreground">
+        {place.time}
       </span>
-      <span className="flex items-center gap-2">
-        <span className="fl-led shrink-0 px-1.5 py-0.5">
-          <span className="fl-led-digits relative text-sm">{place.time}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className="flex min-w-0 items-center gap-1 font-semibold leading-tight">
+          <span className="truncate">{place.venueName}</span>
+          {place.trust && (
+            <TrustMark
+              trust={place.trust}
+              label={tMatch(`venueTrust.${place.trust}`)}
+              className="size-4"
+            />
+          )}
         </span>
-        <span className="whitespace-nowrap text-night-muted">
+        <span className="whitespace-nowrap text-muted-foreground">
           {place.day} · {t('cluster.games', { count: place.count })}
         </span>
       </span>
@@ -120,7 +119,7 @@ export function ClusterMarker(p: Props) {
       setPage(0)
       setActive(0)
       // Closing from inside the fan (Esc, the close button) hands focus back to the cluster.
-      // (A hidden disc may already have dropped focus to the body.)
+      // (A hidden tile may already have dropped focus to the body.)
       const at = document.activeElement
       if (closed && (wrap.current?.contains(at) || at === document.body)) button.current?.focus()
       return
@@ -129,7 +128,7 @@ export function ClusterMarker(p: Props) {
     return () => cancelAnimationFrame(id)
   }, [p.open])
 
-  // The first disc takes focus when the fan opens (and after paging, the pager keeps it).
+  // The first tile takes focus when the fan opens (and after paging, the pager keeps it).
   useEffect(() => {
     if (p.open && shown) discs.current[active]?.focus({ preventScroll: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -184,12 +183,6 @@ export function ClusterMarker(p: Props) {
 
   return (
     <div ref={wrap} className="relative grid place-items-center">
-      {p.closing && !p.open && (
-        <span
-          aria-hidden
-          className="scm-pin-pulse pointer-events-none absolute -inset-1.5 rounded-full ring-2 ring-glow-warn"
-        />
-      )}
       <button
         ref={button}
         type="button"
@@ -203,32 +196,33 @@ export function ClusterMarker(p: Props) {
         }}
         style={{ width: p.open ? size : pillW, height: p.open ? size : 40 }}
         className={cn(
-          'scm-cluster relative z-[1] flex items-center overflow-hidden outline-none transition-[width,height] duration-200 ease-out motion-reduce:transition-none',
+          'relative z-[1] flex items-center bg-foreground text-background outline-none transition-[width,height] duration-200 ease-out motion-reduce:transition-none',
           'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-          p.open ? 'justify-center' : 'gap-1.5 pl-1 pr-3',
-          p.fits && !p.open && 'scm-cluster-fit',
+          p.open ? 'justify-center' : 'gap-1.5 pl-1.5 pr-3',
         )}
       >
         {p.open ? (
-          <X aria-hidden className="size-5 shrink-0 text-night-text" />
+          <X aria-hidden className="size-5 shrink-0" />
         ) : (
           <>
+            {/* The top sports, stacked tiles, each with its sport's bar. */}
             <span aria-hidden className="flex shrink-0">
               {top.map((s, i) => (
                 <span
                   key={s.sport}
                   className={cn(
-                    'grid size-7 place-items-center rounded-full text-white ring-2 ring-night-raised',
-                    sportBg(s.sport),
+                    'relative grid size-7 place-items-center bg-surface-strong pt-[3px] text-foreground ring-2 ring-foreground',
                     i > 0 && '-ml-2.5',
                   )}
                   style={{ zIndex: CLUSTER_DISCS - i }}
                 >
+                  <SportBar sport={s.sport} />
                   <SportIcon sport={s.sport} className="size-4" />
                 </span>
               ))}
             </span>
-            <span className="fl-led-digits shrink-0 text-xl leading-none">{p.total}</span>
+            <span className="numerals shrink-0 text-xl">{p.total}</span>
+            <PinMarks fits={p.fits} closing={p.closing} />
           </>
         )}
       </button>
@@ -252,7 +246,7 @@ export function ClusterMarker(p: Props) {
                 transform: `rotate(${angle}deg) scaleX(${out ? 1 : 0})`,
                 ...spring(i),
               }}
-              className="absolute left-0 top-0 h-px origin-left bg-night-muted/50 transition-transform duration-200 ease-out motion-reduce:transition-none"
+              className="absolute left-0 top-0 h-px origin-left bg-foreground/40 transition-transform duration-200 ease-out motion-reduce:transition-none"
             />
           )
         })}
@@ -289,16 +283,16 @@ export function ClusterMarker(p: Props) {
                 ...spring(i),
               }}
               className={cn(
-                'scm-fan-disc absolute left-0 top-0 grid place-items-center rounded-full text-white ring-2 ring-night',
-                'outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-beam',
-                sportBg(place.sport),
+                'scm-fan-tile absolute left-0 top-0 grid place-items-center bg-foreground pt-[3px] text-background',
+                'outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
               )}
             >
+              <SportBar sport={place.sport} />
               <SportIcon sport={place.sport} className={p.phone ? 'size-6' : 'size-5'} />
               {place.count > 1 && (
                 <span
                   aria-hidden
-                  className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-night px-1 font-led text-[0.6875rem] leading-none text-night-text ring-1 ring-night-muted/40"
+                  className="numerals absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center bg-background px-1 text-xs text-foreground"
                 >
                   {place.count}
                 </span>
@@ -338,9 +332,9 @@ export function ClusterMarker(p: Props) {
                   opacity: out ? 1 : 0,
                   ...spring(i),
                 }}
-                className="scm-fan-disc absolute left-0 top-0 grid place-items-center rounded-full bg-night-raised text-night-text outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-beam"
+                className="scm-fan-tile absolute left-0 top-0 grid place-items-center bg-surface-strong text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <span aria-hidden className="fl-caps text-[0.5625rem] leading-tight">
+                <span aria-hidden className="caps text-xs leading-tight">
                   {t('cluster.moreShort')}
                 </span>
               </button>
@@ -348,7 +342,7 @@ export function ClusterMarker(p: Props) {
           })()}
       </div>
       {!p.phone && chip && p.open && (
-        // Under the circle, clear of the bottom disc.
+        // Under the circle, clear of the bottom tile.
         <span
           className="pointer-events-none absolute left-1/2 w-max -translate-x-1/2"
           style={{ top: `calc(50% + ${radius + size / 2 + 10}px)` }}

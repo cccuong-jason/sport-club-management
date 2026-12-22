@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { nearestSnap, PEEK_PX, visibleHeight } from '@/components/games-map/BottomSheet'
+import { PEEK_PX, visibleHeight } from '@/components/games-map/BottomSheet'
+import { nearestSnap } from '@/components/games-map/SheetHandle'
 import {
   buildMapStyle,
   MAP_COLOR_TOKENS,
