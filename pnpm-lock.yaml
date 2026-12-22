@@ -92,7 +92,7 @@ importers:
     dependencies:
       '@clerk/nextjs':
         specifier: 7.10.11
-        version: 7.10.11(next@15.5.29(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 7.10.11(next@15.5.29(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@electric-sql/pglite':
         specifier: 0.6.1
         version: 0.6.1
@@ -152,7 +152,7 @@ importers:
         version: link:../../packages/core
       '@sentry/nextjs':
         specifier: 11.23.0
-        version: 11.23.0(next@15.5.29(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@1.21.7)(tsx@4.23.15))
+        version: 11.23.0(next@15.5.29(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@1.21.7)(tsx@4.23.15))
       autoprefixer:
         specifier: ^10.4.20
         version: 10.7.1(postcss@8.5.34)
@@ -173,10 +173,10 @@ importers:
         version: 0.556.0(react@19.3.1)
       next:
         specifier: 15.5.29
-        version: 15.5.29(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 15.5.29(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next-intl:
         specifier: 4.16.2
-        version: 4.16.2(@types/react@19.3.3)(next@15.5.29(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 4.16.2(@types/react@19.3.3)(next@15.5.29(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       next-themes:
         specifier: ^0.4.6
         version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -211,12 +211,6 @@ importers:
       '@axe-core/playwright':
         specifier: 4.14.1
         version: 4.14.1(playwright-core@1.65.2)
-      '@fontsource/oswald':
-        specifier: 5.3.1
-        version: 5.3.1
-      '@fontsource/share-tech-mono':
-        specifier: 5.3.1
-        version: 5.3.1
       '@material-symbols/svg-700':
         specifier: 0.51.0
         version: 0.51.0
@@ -1118,12 +1112,6 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
-
-  '@fontsource/oswald@5.3.1':
-    resolution: {integrity: sha512-O361rZh0GFNCui7R9o8i2meojQS0u5INNqZdSk5hQ0lRRmoz5Ua4Q8qu2Bl2F97R7rz7oupTsQPeUW4rEwFPSw==}
-
-  '@fontsource/share-tech-mono@5.3.1':
-    resolution: {integrity: sha512-QmsitwQJrPROoa7K+31Fik5fCMSI8guDcOQ10UBUIP/Eh9c7C4byol/182c9UvVCKDmIQ/uoTGHJE5TzHa82kQ==}
 
   '@formatjs/fast-memoize@3.1.7':
     resolution: {integrity: sha512-zXfhLpvA6T7+efdt9JLbBwZ00tT7NsBMDVnDu8rpHeNNv8KfRZAMo2gkG0k9lK/Nzc//3kJ9pImsfuJxk3KhUA==}
@@ -4838,12 +4826,12 @@ snapshots:
       - react
       - react-dom
 
-  '@clerk/nextjs@7.10.11(next@15.5.29(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@clerk/nextjs@7.10.11(next@15.5.29(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@clerk/backend': 3.34.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@clerk/react': 6.19.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@clerk/shared': 4.50.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next: 15.5.29(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 15.5.29(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       server-only: 0.0.1
@@ -5216,10 +5204,6 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.12': {}
-
-  '@fontsource/oswald@5.3.1': {}
-
-  '@fontsource/share-tech-mono@5.3.1': {}
 
   '@formatjs/fast-memoize@3.1.7': {}
 
@@ -6239,7 +6223,7 @@ snapshots:
     dependencies:
       '@sentry/core': 11.23.0
 
-  '@sentry/nextjs@11.23.0(next@15.5.29(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@1.21.7)(tsx@4.23.15))':
+  '@sentry/nextjs@11.23.0(next@15.5.29(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@1.21.7)(tsx@4.23.15))':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@rollup/plugin-commonjs': 28.0.1(rollup@4.69.3)
@@ -6254,7 +6238,7 @@ snapshots:
       '@sentry/server-runtime-injection': 11.23.0
       '@sentry/server-utils': 11.23.0
       '@sentry/vercel-edge': 11.23.0
-      next: 15.5.29(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 15.5.29(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       rollup: 4.69.3
       stacktrace-parser: 0.1.11
     transitivePeerDependencies:
@@ -7557,7 +7541,7 @@ snapshots:
 
   next-intl-swc-plugin-extractor@4.15.1: {}
 
-  next-intl@4.16.2(@types/react@19.3.3)(next@15.5.29(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
+  next-intl@4.16.2(@types/react@19.3.3)(next@15.5.29(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
     dependencies:
       '@eloqnt/config': 0.1.2
       '@eloqnt/extractor': 0.1.0
@@ -7569,7 +7553,7 @@ snapshots:
       '@swc/core': 1.16.22
       icu-minify: 4.15.3
       negotiator: 1.1.0
-      next: 15.5.29(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 15.5.29(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next-intl-swc-plugin-extractor: 4.15.1
       react: 19.3.1
       use-intl: 4.15.1(@types/react@19.3.3)(react@19.3.1)
@@ -7583,7 +7567,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  next@15.5.29(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  next@15.5.29(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@next/env': 15.5.29
       '@swc/helpers': 0.5.15
@@ -7591,7 +7575,7 @@ snapshots:
       postcss: 8.4.31
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      styled-jsx: 5.1.6(@babel/core@7.29.17)(react@19.3.1)
+      styled-jsx: 5.1.6(react@19.3.1)
     optionalDependencies:
       '@next/swc-darwin-arm64': 15.5.29
       '@next/swc-darwin-x64': 15.5.29
@@ -8090,12 +8074,10 @@ snapshots:
 
   strip-json-comments@3.1.1: {}
 
-  styled-jsx@5.1.6(@babel/core@7.29.17)(react@19.3.1):
+  styled-jsx@5.1.6(react@19.3.1):
     dependencies:
       client-only: 0.0.1
       react: 19.3.1
-    optionalDependencies:
-      '@babel/core': 7.29.17
 
   sucrase@3.35.1:
     dependencies:

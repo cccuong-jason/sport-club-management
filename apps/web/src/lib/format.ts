@@ -97,6 +97,13 @@ export function formatWeekday(d: Date | string, locale: string): string {
   )
 }
 
+/** "Saturday, 26 December 2026", for screen readers. */
+export function formatFullDate(d: Date | string, locale: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: TZ, dateStyle: 'full' }).format(
+    new Date(d),
+  )
+}
+
 /** A 0..1 share as a whole percent, or null. */
 export function percent(share: number | null): number | null {
   return share === null ? null : Math.round(share * 100)

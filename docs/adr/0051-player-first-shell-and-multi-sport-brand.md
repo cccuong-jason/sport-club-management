@@ -231,3 +231,29 @@ rules. They apply to the full card (Games) and the compact card (Home's rail):
 On hold until the card v4 brief: the venue footer with distance and amenities, the fair-play
 stars under a team's name, the per-player "6/8 joined" slot, and the Home layout (calendar on
 the left, next matches on the right).
+
+## Addendum (22 Dec 2026, last): visual system v5, card v5 and Home v5
+
+The owner approved a new direction from a mock. It replaces the Floodlight look, the card v3 rules
+where they differ, and the calm Home. DESIGN.md sections 1 to 5, 8 and 9 hold the rules.
+
+- **Look:** no neon, glow, text shadow or rounded corners; colour only for status; Barlow Condensed
+  replaces Anton, Oswald and the LED face. Primary buttons are off-white (ink in light), not lime.
+- **Cards follow the theme.** Floodlight kept a night surface in both themes; v5 has a light
+  version by the same rules. The kick-off block stays black in both.
+- **The landing page keeps its look** (its colours and corners sit in a `.landing` scope), except
+  for the display font.
+- **A player's feed is games they can join themselves** (ADR 0053). Matches between teams show only
+  to someone who runs a club, on their own tab of Games (`?for=team`) and through one row on Home.
+- **The card has an action.** Joining a free game is one tap. A price, a position or a team's
+  commitment is confirmed first, and that step is the one place that names money, the deposit
+  included: `SHOW_DEPOSIT` hides deposits as information, but a captain must know what they accept.
+- **Reliability as words.** A team's line comes from its no-show rate (ADR 0023) once it has enough
+  matches, else "New here". "Never cancelled" needs a cancellation record, which core does not have
+  yet, so it is not derived from anything else.
+- **Home answers three questions:** what is next, what do I have to do, what can I join this week.
+  Counts per day come from the list on the page; past the point where that list was cut there is no
+  number.
+- **Waiting for core**, built against optional data and absent until then: attendance (the to-do
+  bar, the confirmed count, confirm and decline), the organiser's note to players, an organiser's
+  reliability, venue districts. "Post a game for this day" waits for the page it leads to.

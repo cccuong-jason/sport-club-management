@@ -1,0 +1,184 @@
+import 'server-only'
+import { cache } from 'react'
+import {
+  DomainError,
+  getTeamReputation,
+  listMyGames,
+  searchOpenFeed,
+  searchOpenMatches,
+  venueStatusesById,
+  type ClubContext,
+} from '@scm/core'
+import {
+  DISCOVERY_LIMITS,
+  GAME_PLAYER_FORMATS,
+  OpenFeedQuery,
+  OpenMatchQuery,
+  type GamePlayerFormat,
+  type MyGameItem,
+  type PlaceState,
+  type VenueStatus,
+} from '@scm/contract'
+import {
+  fromGame,
+  fromOpenMatch,
+  type MatchCardData,
+  type ViewerLevel,
+} from '@/components/match/data'
+import type { Captain } from '@/components/match/MatchCard'
+import { getDb } from './db'
+import { loadOwnCard } from './player'
+import type { Session } from './session'
+
+/*
+ * Read models for the match cards (ADR 0051): games individual players join (ADR 0053), read as
+ * the signed-in person, and match posts between clubs, read for the club the viewer runs.
+ */
+
+const DAY_MS = 86_400_000
+const LIVE: readonly PlaceState[] = ['requested', 'confirmed', 'waitlisted', 'offered']
+
+/** Trust status of the directory venues the items link to. */
+async function venueStatuses(ids: (string | null)[]): Promise<Record<string, VenueStatus>> {
+  const linked = ids.filter((id) => id !== null)
+  const out: Record<string, VenueStatus> = {}
+  if (linked.length === 0) return out
+  for (const v of await venueStatusesById(await getDb(), linked)) out[v.venueId] = v.status
+  return out
+}
+
+/** The viewer's games: upcoming ones, and those called off before their kick-off. */
+export const loadMyGames = cache(async (session: Session): Promise<MyGameItem[]> => {
+  const db = await getDb()
+  const user = { userId: session.userId }
+  const now = new Date()
+  const [active, past] = await Promise.all([
+    listMyGames(db, user, { scope: 'active' }),
+    listMyGames(db, user, { scope: 'past' }),
+  ])
+  const mine = (i: MyGameItem) =>
+    i.role === 'organiser' || (i.myPlace !== null && LIVE.includes(i.myPlace.state))
+  return [
+    ...active.items.filter(mine),
+    ...past.items.filter((i) => i.game.status === 'cancelled' && new Date(i.game.startsAt) > now),
+  ]
+})
+
+/**
+ * The viewer's own level, once it is settled. Core rates skill from football and futsal matches
+ * only (ADR 0039), so it says nothing about a badminton game.
+ */
+async function viewerLevel(session: Session): Promise<ViewerLevel | null> {
+  const level = (await loadOwnCard(session))?.level
+  return level && !level.provisional ? { band: level.band, sports: ['football', 'futsal'] } : null
+}
+
+export type OpenGameList = {
+  cards: MatchCardData[]
+  /** False when more games exist than one page of a format holds. */
+  complete: boolean
+  hasLevel: boolean
+}
+
+/** Games individual players can join in the next `days` days, soonest first. */
+export const loadJoinableGames = cache(
+  async (session: Session, days: number): Promise<OpenGameList> => {
+    const db = await getDb()
+    const to = new Date(Date.now() + days * DAY_MS).toISOString()
+    // One bounded read per format: the mixed feed would spend its page on match posts.
+    const page = (format: GamePlayerFormat) =>
+      searchOpenFeed(
+        db,
+        null,
+        OpenFeedQuery.parse({ format, to, level: 'any', limit: DISCOVERY_LIMITS.pageMax }),
+      )
+    const [pages, mine, level] = await Promise.all([
+      Promise.all(GAME_PLAYER_FORMATS.map(page)),
+      loadMyGames(session),
+      viewerLevel(session),
+    ])
+    const games = pages.flatMap((p) =>
+      p.items.flatMap((i) => (i.kind === 'game' ? [i.game.game] : [])),
+    )
+    // A cut page hides later games of its format: stop the merged list where the first cut is.
+    const cuts = pages.flatMap((p) => {
+      const last = p.nextCursor ? p.items.at(-1) : undefined
+      return last?.kind === 'game' ? [Date.parse(last.game.game.startsAt)] : []
+    })
+    const until = Math.min(...cuts, Infinity)
+    const kept = games
+      .filter((g) => Date.parse(g.startsAt) <= until)
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+    const statuses = await venueStatuses(kept.map((g) => g.venue.venueId))
+    const places = new Map(mine.map((i) => [i.game.id, i.myPlace?.state ?? null]))
+    return {
+      cards: kept
+        // The viewer's own games are on their schedule, not in the list of games to join.
+        .filter((g) => !places.has(g.id))
+        .map((g) =>
+          fromGame(g, {
+            venueStatus: g.venue.venueId ? (statuses[g.venue.venueId] ?? null) : null,
+            level,
+          }),
+        ),
+      complete: cuts.length === 0,
+      hasLevel: level !== null,
+    }
+  },
+)
+
+/**
+ * The team the viewer runs: the active club when they are its admin, otherwise the first club
+ * where they are. Match posts between clubs show only to such a captain.
+ */
+export function captainOf(session: Session): (Captain & { ctx: ClubContext }) | null {
+  const runs = session.memberships.filter((m) => m.status === 'active' && m.role === 'admin')
+  const club = runs.find((m) => m.clubId === session.ctx?.clubId) ?? runs[0]
+  return club
+    ? {
+        clubId: club.clubId,
+        name: club.clubName,
+        ctx: { clubId: club.clubId, userId: session.userId, role: club.role },
+      }
+    : null
+}
+
+/** Match posts the captain's team could take in the next `days` days, soonest first. */
+export const loadTeamMatches = cache(
+  async (
+    session: Session,
+    days: number,
+  ): Promise<{ cards: MatchCardData[]; complete: boolean }> => {
+    const captain = captainOf(session)
+    if (!captain) return { cards: [], complete: true }
+    const db = await getDb()
+    const [page, own] = await Promise.all([
+      searchOpenMatches(
+        db,
+        captain.ctx,
+        OpenMatchQuery.parse({
+          level: 'any',
+          to: new Date(Date.now() + days * DAY_MS).toISOString(),
+          limit: DISCOVERY_LIMITS.pageMax,
+        }),
+      ),
+      getTeamReputation(db, { userId: session.userId }, captain.clubId).catch((e: unknown) => {
+        if (e instanceof DomainError) return null
+        throw e
+      }),
+    ])
+    // A provisional level spans almost every band, so it "fits" everything: a card only claims a
+    // fit once the team has a settled level.
+    const settled = own !== null && !own.level.provisional
+    const statuses = await venueStatuses(page.items.map((i) => i.post.venue.venueId))
+    return {
+      cards: page.items.map((i) =>
+        fromOpenMatch(
+          settled ? i : { ...i, levelFit: null },
+          i.post.venue.venueId ? (statuses[i.post.venue.venueId] ?? null) : null,
+        ),
+      ),
+      complete: page.nextCursor === null,
+    }
+  },
+)

@@ -36,16 +36,16 @@ export type TopBarProps = {
 }
 
 const barItem =
-  'flex h-9 items-center gap-1 rounded-lg px-3 text-sm font-semibold text-stadium-muted transition-colors duration-fast hover:bg-stadium-raised hover:text-stadium-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action data-[state=open]:bg-stadium-raised data-[state=open]:text-stadium-foreground'
+  'caps flex h-11 items-center gap-1 px-3.5 text-[0.9375rem] text-stadium-muted transition-colors duration-fast hover:bg-stadium-raised hover:text-stadium-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=open]:bg-stadium-raised data-[state=open]:text-stadium-foreground'
 const barItemActive = 'bg-stadium-raised text-stadium-foreground'
 const iconButton =
-  'inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-stadium-muted transition-colors duration-fast hover:bg-stadium-raised hover:text-stadium-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action'
+  'inline-flex size-11 shrink-0 items-center justify-center text-stadium-muted transition-colors duration-fast hover:bg-stadium-raised hover:text-stadium-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
 
 /**
- * The top bar, calm (DESIGN.md section 5): the brand on the left, the sections (the current one
+ * The top bar (DESIGN.md section 5): the brand on the left, the sections (the current one
  * filled), and on the right only "Find a game", the bell and the avatar (whose menu switches
  * teams). No rule under it. A second row of pages appears only for a section with more than one,
- * as filled pills on the page.
+ * as flat tabs on the page, the current one inverted.
  */
 export function TopBar({ player, club, clubs, counts, authMode }: TopBarProps) {
   const t = useTranslations('Shell')
@@ -60,15 +60,12 @@ export function TopBar({ player, club, clubs, counts, authMode }: TopBarProps) {
   const tabs = visibleTabs(section, viewer)
   const tabLabel = (tab: NavTab) => t(`tabs.${tab.id}`)
   const isCurrent = (tab: NavTab) => current?.tab.id === tab.id
-  // The brand's last word lit, the rest white.
-  const brand = tBrand('name').split(' ')
-  const lit = brand.pop()
 
   return (
     <header className="sticky top-0 z-40">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-action focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-action-foreground"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-action focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-action-foreground"
       >
         {t('skipToContent')}
       </a>
@@ -100,10 +97,9 @@ export function TopBar({ player, club, clubs, counts, authMode }: TopBarProps) {
 
           <Link
             href="/home"
-            className="inline-flex min-h-11 items-center rounded-lg px-1 font-heading text-xl uppercase tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action lg:mr-4"
+            className="inline-flex min-h-11 items-center px-1 font-heading text-[1.375rem] font-extrabold uppercase focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:mr-4"
           >
-            {brand.join(' ')}
-            <span className="text-action">{lit}</span>
+            {tBrand('name')}
           </Link>
 
           <nav aria-label={t('sectionsLabel')} className="hidden items-center gap-1 lg:flex">
@@ -121,10 +117,7 @@ export function TopBar({ player, club, clubs, counts, authMode }: TopBarProps) {
           </nav>
 
           <div className="ml-auto flex items-center gap-1 pl-1">
-            <Link
-              href="/games"
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-action px-3 text-sm font-semibold text-action-foreground transition-colors duration-fast hover:bg-action/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stadium-foreground sm:px-4"
-            >
+            <Link href="/games" className="btn btn-primary px-3 sm:px-4">
               <Search className="size-4" aria-hidden />
               <span className="sr-only sm:not-sr-only">{t('actions.findGame')}</span>
             </Link>
@@ -151,13 +144,11 @@ export function TopBar({ player, club, clubs, counts, authMode }: TopBarProps) {
                 <Link
                   href={tab.href}
                   aria-current={isCurrent(tab) ? 'page' : undefined}
-                  className="flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+                  className="chip"
                 >
                   {tabLabel(tab)}
                   {counts[tab.id] !== undefined && (
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      {counts[tab.id]}
-                    </span>
+                    <span className="tabular-nums opacity-80">{counts[tab.id]}</span>
                   )}
                 </Link>
               </li>

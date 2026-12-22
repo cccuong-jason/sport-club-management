@@ -1,32 +1,23 @@
-import { DISCOVERY_LIMITS, GameFormat } from '@scm/contract'
 import { getTranslations } from 'next-intl/server'
 import { SportIcon } from '@/components/icons/Icon'
 import { EmptyState, PageHeader, Section } from '@/components/layout/page'
-import { fromOpenMatch } from '@/components/match/data'
 import { MatchGrid } from '@/components/match/MatchCard'
 import { Link } from '@/i18n/routing'
-import { loadOpenGames, loadSports, loadTeams } from '@/lib/server/player'
+import { captainOf, loadJoinableGames, loadTeamMatches } from '@/lib/server/games'
+import { loadSports } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
-import { cn } from '@/lib/utils'
 
 export async function generateMetadata() {
   const t = await getTranslations('Games')
   return { title: t('title') }
 }
 
-const PAGE = DISCOVERY_LIMITS.pageMax
-
-// Calm (DESIGN.md section 5): filled pills, the current one on the surface; no box, no outline.
-const segment = cn(
-  'relative inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold text-muted-foreground transition-colors duration-fast',
-  'hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-  'aria-[current=page]:bg-surface aria-[current=page]:text-foreground',
-)
+const DAYS = 14
 
 type Filter = { key: string; href: string; label: string; count: number | null; icon?: string }
 
-/** A segmented control of links; the count is read out in brackets, not as a bare number. */
-async function Segments({
+/** A row of filters as links; the count is read out in brackets, not as a bare number. */
+async function Filters({
   label,
   items,
   current,
@@ -37,23 +28,23 @@ async function Segments({
 }) {
   const t = await getTranslations('Games')
   return (
-    <nav aria-label={label} className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-      <ul className="inline-flex gap-1">
+    <nav
+      aria-label={label}
+      className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
+    >
+      <ul className="flex w-max gap-1 lg:w-auto lg:flex-wrap">
         {items.map((f) => (
           <li key={f.key}>
             <Link
               href={f.href}
               aria-current={f.key === current ? 'page' : undefined}
-              className={segment}
+              className="chip"
             >
               {f.icon && <SportIcon sport={f.icon} className="size-4" />}
               {f.label}
               {f.count !== null && (
                 <>
-                  <span
-                    aria-hidden
-                    className="text-xs font-normal tabular-nums text-muted-foreground"
-                  >
+                  <span aria-hidden className="tabular-nums opacity-80">
                     {f.count}
                   </span>
                   <span className="sr-only">({t('filterCount', { count: f.count })})</span>
@@ -68,110 +59,88 @@ async function Segments({
 }
 
 /**
- * Open games ("keo") other teams posted, soonest first, filtered by sport and format. Sports come
- * from core's sports table; a match post is club against club (ADR 0052), so today every game is
- * a team match and the format control appears once core has a second format (ADR 0053).
+ * Games to play, soonest first. A player sees games they can join themselves (ADR 0053); match
+ * posts between clubs (ADR 0052) show only to someone who runs a team, on their own tab.
  */
 export default async function OpenGamesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sport?: string; format?: string }>
+  searchParams: Promise<{ sport?: string; for?: string }>
 }) {
   const session = await requireSession()
   const params = await searchParams
   const now = new Date()
-  const [t, tShell, tSports, tMatch, sports, all, teams] = await Promise.all([
+  const captain = captainOf(session)
+  const forTeam = captain !== null && params.for === 'team'
+  const [t, tSports, sports, list] = await Promise.all([
     getTranslations('Games'),
-    getTranslations('Shell'),
     getTranslations('Sports'),
-    getTranslations('Match'),
     loadSports(),
-    loadOpenGames(session, { limit: PAGE }),
-    loadTeams(session),
+    forTeam ? loadTeamMatches(session, DAYS) : loadJoinableGames(session, DAYS),
   ])
   const sport = sports.some((s) => s.id === params.sport) ? params.sport : undefined
-  const parsedFormat = GameFormat.safeParse(params.format)
-  const format = parsedFormat.success ? parsedFormat.data : undefined
-  const formats = [...new Set(sports.flatMap((s) => s.formats))]
-
-  // One page holds every open game in the window: count and filter it here. Past one page the
-  // counts would be partial, so they are left out and a filter runs its own query.
-  const complete = all.nextCursor === null
   const bySport = new Map<string, number>()
-  const byFormat = new Map<string, number>()
-  for (const i of all.items) {
-    bySport.set(i.post.sport, (bySport.get(i.post.sport) ?? 0) + 1)
-    byFormat.set(i.post.format, (byFormat.get(i.post.format) ?? 0) + 1)
-  }
-  const filtered =
-    !sport && !format
-      ? all
-      : complete
-        ? {
-            ...all,
-            items: all.items.filter(
-              (i) => (!sport || i.post.sport === sport) && (!format || i.post.format === format),
-            ),
-          }
-        : await loadOpenGames(session, { limit: PAGE, sport, format })
-  const cards = filtered.items.map((i) =>
-    fromOpenMatch(i, i.post.venue.venueId ? (filtered.venues[i.post.venue.venueId] ?? null) : null),
-  )
+  for (const c of list.cards) bySport.set(c.sport, (bySport.get(c.sport) ?? 0) + 1)
+  const cards = sport ? list.cards.filter((c) => c.sport === sport) : list.cards
 
-  const query = (next: { sport?: string; format?: string }) => {
+  const query = (next: { sport?: string; team?: boolean }) => {
     const q = new URLSearchParams()
+    if (next.team) q.set('for', 'team')
     if (next.sport) q.set('sport', next.sport)
-    if (next.format) q.set('format', next.format)
     const s = q.toString()
     return s ? `/games?${s}` : '/games'
   }
   type SportKey = Parameters<typeof tSports>[0]
-  const sportLabel = (id: string) => (tSports.has(id as SportKey) ? tSports(id as SportKey) : id)
+  const count = (n: number) => (list.complete ? n : null)
   const sportFilters: Filter[] = [
     {
       key: 'all',
-      href: query({ format }),
+      href: query({ team: forTeam }),
       label: t('filters.any'),
-      count: complete ? all.items.length : null,
+      count: count(list.cards.length),
     },
     ...sports.map((s) => ({
       key: s.id,
-      href: query({ sport: s.id, format }),
-      label: sportLabel(s.id),
-      count: complete ? (bySport.get(s.id) ?? 0) : null,
+      href: query({ sport: s.id, team: forTeam }),
+      label: tSports.has(s.id as SportKey) ? tSports(s.id as SportKey) : s.id,
+      count: count(bySport.get(s.id) ?? 0),
       icon: s.id,
-    })),
-  ]
-  const formatFilters: Filter[] = [
-    { key: 'all', href: query({ sport }), label: t('filters.anyFormat'), count: null },
-    ...formats.map((f) => ({
-      key: f,
-      href: query({ sport, format: f }),
-      label: tMatch(`formats.${f}`),
-      count: complete ? (byFormat.get(f) ?? 0) : null,
     })),
   ]
 
   return (
-    <div className="space-y-10">
-      <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <Section id="open-games" title={t('listTitle')} aside={t('count', { count: cards.length })}>
-        <div className="mb-5 flex flex-col gap-2">
-          <Segments label={t('filters.sport')} items={sportFilters} current={sport ?? 'all'} />
-          {formats.length > 1 && (
-            <Segments label={t('filters.format')} items={formatFilters} current={format ?? 'all'} />
-          )}
+    <div className="space-y-6">
+      <PageHeader
+        title={t('title')}
+        subtitle={forTeam ? t('subtitleTeam', { team: captain.name }) : t('subtitle')}
+      />
+      {captain && (
+        <Filters
+          label={t('filters.who')}
+          current={forTeam ? 'team' : 'me'}
+          items={[
+            { key: 'me', href: query({}), label: t('filters.forMe'), count: null },
+            { key: 'team', href: query({ team: true }), label: t('filters.forTeam'), count: null },
+          ]}
+        />
+      )}
+      <Section
+        id="open-games"
+        title={t('listTitle')}
+        aside={list.complete ? t('count', { count: cards.length }) : null}
+      >
+        <div className="mb-4">
+          <Filters label={t('filters.sport')} items={sportFilters} current={sport ?? 'all'} />
         </div>
         {cards.length === 0 ? (
-          <EmptyState
-            title={t('empty')}
-            body={teams.length === 0 ? t('emptyNoTeam') : t('emptyTeam')}
-            action={
-              teams.length === 0 ? { href: '/teams', label: tShell('actions.joinTeam') } : undefined
-            }
-          />
+          <EmptyState title={t('empty')} body={forTeam ? t('emptyTeam') : t('emptyBody')} />
         ) : (
-          <MatchGrid cards={cards} now={now} className="lg:grid-cols-2 min-[1920px]:grid-cols-3" />
+          <MatchGrid
+            cards={cards}
+            now={now}
+            captain={captain}
+            className="sm:grid-cols-2 xl:grid-cols-3 min-[1920px]:grid-cols-4"
+          />
         )}
       </Section>
     </div>

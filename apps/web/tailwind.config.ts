@@ -28,75 +28,27 @@ export default {
           raised: token('stadium-raised'),
           border: token('stadium-border'),
         },
-        family: {
-          foreground: token('family-foreground'),
-          field: token('family-field'),
-          'field-deep': token('family-field-deep'),
-          court: token('family-court'),
-          'court-deep': token('family-court-deep'),
-          hoop: token('family-hoop'),
-          'hoop-deep': token('family-hoop-deep'),
-          other: token('family-other'),
-          'other-deep': token('family-other-deep'),
-        },
         sport: {
-          football: { DEFAULT: token('sport-football'), deep: token('sport-football-deep') },
-          futsal: { DEFAULT: token('sport-futsal'), deep: token('sport-futsal-deep') },
-          volleyball: { DEFAULT: token('sport-volleyball'), deep: token('sport-volleyball-deep') },
-          basketball: { DEFAULT: token('sport-basketball'), deep: token('sport-basketball-deep') },
-          badminton: { DEFAULT: token('sport-badminton'), deep: token('sport-badminton-deep') },
-          pickleball: { DEFAULT: token('sport-pickleball'), deep: token('sport-pickleball-deep') },
-          tennis: { DEFAULT: token('sport-tennis'), deep: token('sport-tennis-deep') },
-          'table-tennis': {
-            DEFAULT: token('sport-table-tennis'),
-            deep: token('sport-table-tennis-deep'),
-          },
-          other: { DEFAULT: token('sport-other'), deep: token('sport-other-deep') },
+          football: token('sport-football'),
+          futsal: token('sport-futsal'),
+          volleyball: token('sport-volleyball'),
+          basketball: token('sport-basketball'),
+          badminton: token('sport-badminton'),
+          pickleball: token('sport-pickleball'),
+          tennis: token('sport-tennis'),
+          'table-tennis': token('sport-table-tennis'),
+          other: token('sport-other'),
         },
         surface: {
-          DEFAULT: 'hsl(var(--surface))',
-          raised: 'hsl(var(--surface-raised))',
+          DEFAULT: token('surface'),
+          raised: token('surface-raised'),
+          strong: token('surface-strong'),
         },
-        night: {
-          DEFAULT: token('night'),
-          raised: token('night-raised'),
-          text: token('night-text'),
-          muted: token('night-muted'),
-        },
-        beam: token('beam'),
-        lamp: token('lamp'),
-        led: {
-          DEFAULT: token('led'),
-          glow: token('led-glow'),
-          housing: token('led-housing'),
-          dim: token('led-dim'),
-        },
-        metal: {
-          hi: token('metal-hi'),
-          mid: token('metal-mid'),
-          lo: token('metal-lo'),
-          ink: token('metal-ink'),
-        },
-        signal: token('signal'),
-        glow: {
-          people: token('glow-people'),
-          ok: token('glow-ok'),
-          warn: token('glow-warn'),
-          info: token('glow-info'),
-          bad: token('glow-bad'),
-          gold: token('glow-gold'),
-        },
-        band: {
-          '1': token('band-1'),
-          '1-foreground': token('band-1-foreground'),
-          '2': token('band-2'),
-          '2-foreground': token('band-2-foreground'),
-          '3': token('band-3'),
-          '3-foreground': token('band-3-foreground'),
-          '4': token('band-4'),
-          '4-foreground': token('band-4-foreground'),
-          '5': token('band-5'),
-          '5-foreground': token('band-5-foreground'),
+        faint: token('faint'),
+        board: {
+          DEFAULT: token('board'),
+          foreground: token('board-foreground'),
+          muted: token('board-muted'),
         },
         action: {
           DEFAULT: token('action'),
@@ -130,16 +82,18 @@ export default {
       },
       fontFamily: {
         sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
-        heading: ['var(--font-display)', 'Impact', 'sans-serif'],
-        // Condensed labels (Oswald 700): the latin face, then the Vietnamese one by unicode-range.
-        label: ['var(--font-label)', 'var(--font-label-vi)', 'var(--font-body)', 'sans-serif'],
-        // The LED clock: Share Tech Mono for digits and the colon only (no Vietnamese in it).
-        led: ['var(--font-led)', 'var(--font-label)', 'ui-monospace', 'monospace'],
+        // Barlow Condensed: kick-off times, labels, buttons and headings.
+        heading: ['var(--font-display)', 'Arial Narrow', 'sans-serif'],
       },
+      // One switch (--radius, tokens.css): 0 in the app; the landing page still sets its own.
       borderRadius: {
+        DEFAULT: 'calc(var(--radius) * 0.667)',
+        sm: 'calc(var(--radius) * 0.333)',
+        md: 'calc(var(--radius) * 0.667)',
         lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        xl: 'calc(var(--radius) * 2)',
+        '2xl': 'calc(var(--radius) * 2.667)',
+        '3xl': 'calc(var(--radius) * 4)',
         card: 'var(--radius-card)',
       },
       boxShadow: {
@@ -177,8 +131,8 @@ export default {
   },
   plugins: [
     animate,
-    // The match card sizes itself by its own width (its .fl-wrap and .fl-card are query
-    // containers): compact on a phone and in a narrow column, full on a wide card.
+    // The match card sizes itself by its own width (its .mc-wrap is the query container):
+    // compact on a phone and in a narrow column, full on a wide card.
     plugin(({ addVariant }) => {
       addVariant('card-narrow', '@container (width < 27rem)')
       addVariant('card-wide', '@container (width >= 27rem)')

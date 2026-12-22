@@ -1,7 +1,7 @@
 import 'server-only'
 import { DomainError } from '@scm/core'
 import { getDb } from './db'
-import { requireClub, type Session } from './session'
+import { requireClub, requireSession, type Session } from './session'
 import type { ClubContext, Database } from '@scm/core'
 import type { ActionCode, ActionResult, ActionValues } from '@/lib/action-result'
 
@@ -49,6 +49,50 @@ export async function clubAction<T>(
   } catch (err) {
     if (err instanceof DomainError) {
       return { success: false, code: codes[err.code] ?? DEFAULT_CODES[err.code] }
+    }
+    console.error('[action]', err)
+    return { success: false, code: 'unexpected' }
+  }
+}
+
+/** Refusals by the game and match rules (`problemCode`) and the result code each shows. */
+const PROBLEM_CODES: Record<string, ActionCode> = {
+  game_not_open: 'gamesNotOpen',
+  game_started: 'gamesStarted',
+  game_finished: 'gamesFinished',
+  already_in_game: 'gamesAlreadyIn',
+  position_required: 'gamesPositionRequired',
+  position_not_in_game: 'gamesPositionRequired',
+  match_not_open: 'matchNotOpen',
+  accept_window_closed: 'matchNotOpen',
+  own_match: 'matchOwn',
+  payment_account_required: 'matchPaymentAccountRequired',
+  phone_verification_required: 'matchPhoneRequired',
+}
+
+/**
+ * Runs a server action body as the signed-in person (games individual players join belong to
+ * people, not clubs, ADR 0053) and turns domain errors into a result code.
+ */
+export async function personAction<T>(
+  body: (db: Database, user: { userId: string }) => Promise<T>,
+  codes: { success: ActionCode },
+): Promise<ActionResult & { result?: T }> {
+  const session = await requireSession()
+  const db = await getDb()
+  try {
+    return {
+      success: true,
+      code: codes.success,
+      result: await body(db, { userId: session.userId }),
+    }
+  } catch (err) {
+    if (err instanceof DomainError) {
+      const specific =
+        'problemCode' in err && typeof err.problemCode === 'string'
+          ? PROBLEM_CODES[err.problemCode]
+          : undefined
+      return { success: false, code: specific ?? DEFAULT_CODES[err.code] }
     }
     console.error('[action]', err)
     return { success: false, code: 'unexpected' }

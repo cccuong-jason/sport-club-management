@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { isSoon, kickoffCountdown, relativeDay } from '@/lib/kickoff'
+import { dayWord, isSoon, kickoffCountdown } from '@/lib/kickoff'
 
 // Vietnam is UTC+7 all year.
 const vn = (iso: string) => new Date(`${iso}+07:00`)
@@ -33,15 +33,16 @@ describe('kickoffCountdown', () => {
   })
 })
 
-describe('relativeDay', () => {
+describe('dayWord', () => {
   const now = vn('2026-12-20T23:30:00')
   test('today and tomorrow are Vietnam calendar days', () => {
-    expect(relativeDay(vn('2026-12-20T23:45:00'), now)).toBe('today')
-    expect(relativeDay(vn('2026-12-21T00:15:00'), now)).toBe('tomorrow')
-    expect(relativeDay(vn('2026-12-21T23:59:00'), now)).toBe('tomorrow')
+    expect(dayWord(vn('2026-12-20T23:45:00'), now)).toBe('tonight')
+    expect(dayWord(vn('2026-12-20T09:00:00'), vn('2026-12-20T07:00:00'))).toBe('today')
+    expect(dayWord(vn('2026-12-21T00:15:00'), now)).toBe('tomorrow')
+    expect(dayWord(vn('2026-12-21T23:59:00'), now)).toBe('tomorrow')
   })
   test('any other day is null', () => {
-    expect(relativeDay(vn('2026-12-22T06:00:00'), now)).toBeNull()
-    expect(relativeDay(vn('2026-12-19T18:00:00'), now)).toBeNull()
+    expect(dayWord(vn('2026-12-22T06:00:00'), now)).toBeNull()
+    expect(dayWord(vn('2026-12-19T18:00:00'), now)).toBeNull()
   })
 })

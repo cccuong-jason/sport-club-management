@@ -1,289 +1,267 @@
-import { CircleDollarSign, MailQuestion } from 'lucide-react'
+import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { PlayerTradingCard } from '@/components/cards/TradingCards'
-import { AgendaList, matchStatusKey } from '@/components/games/GameLists'
-import { AsideLink, EmptyState, PageHeader, Section } from '@/components/layout/page'
-import { CompactVnd } from '@/components/match/CompactVnd'
-import { fromOpenMatch } from '@/components/match/data'
-import { MatchRail } from '@/components/match/MatchCard'
-import { NextMatchCard } from '@/components/match/NextMatchCard'
-import { Shield } from '@/components/match/parts'
-import { ClubLink } from '@/components/shell/ClubLink'
-import { formatDate, isSport } from '@/lib/format'
-import { playerCardData } from '@/lib/server/card-view'
+import { matchStatusKey } from '@/components/games/GameLists'
 import {
-  loadAgenda,
-  loadDues,
-  loadOpenGames,
-  loadOwnCard,
-  loadTeams,
-  loadVenueStatus,
-  type AgendaItem,
-} from '@/lib/server/player'
+  HomeBoard,
+  type BoardDay,
+  type BoardGame,
+  type BoardOwn,
+} from '@/components/home/HomeBoard'
+import { AsideLink } from '@/components/layout/AsideLink'
+import { EmptyState } from '@/components/layout/page'
+import { compactUnits } from '@/components/match/CompactVnd'
+import { MatchCard } from '@/components/match/MatchCard'
+import { NextMatchCard, type NextMatch } from '@/components/match/NextMatchCard'
+import { Shield } from '@/components/match/parts'
+import type { Tone } from '@/components/match/Tag'
+import { postGameHref } from '@/lib/features'
+import { formatDayMonth, formatFullDate, formatTime, formatWeekday } from '@/lib/format'
+import { formatVndCompact } from '@/lib/money'
+import { captainOf, loadJoinableGames, loadTeamMatches } from '@/lib/server/games'
+import { isCancelled, loadAgenda, loadVenueStatus, type AgendaItem } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
-import { cn } from '@/lib/utils'
+import { WEEK_DAYS, buildWeek, dayStart } from '@/lib/week'
 
 export async function generateMetadata() {
   const t = await getTranslations('Shell.sections')
   return { title: t('home') }
 }
 
+/** How far ahead the next match and the tiles under it look. */
+const AGENDA_DAYS = 30
+/** The price filter's ceiling, integer VND a player. */
+const PRICE_CAP = 80_000
+
 /** The name to greet: the first word of the display name, as the owner's mock does. */
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name
 
-/** An agreed match: an opponent, not cancelled, confirmed (or, deposits hidden, accepted). */
-const isAgreed = (i: AgendaItem): i is Extract<AgendaItem, { kind: 'match' }> =>
-  i.kind === 'match' &&
-  i.opponent !== null &&
-  i.postState !== 'cancelled' &&
-  (i.status === 'confirmed' || i.status === 'pending_deposit')
-
-const tileRow =
-  'flex min-h-14 w-full items-center gap-3 rounded-xl p-2 text-left text-sm hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+type OwnMatch = Extract<AgendaItem, { kind: 'match' }> & { opponent: string; clubName: string }
+type OwnGame = Extract<AgendaItem, { kind: 'game' }>
 
 /**
- * The player's home (ADR 0051), calm (DESIGN.md section 5): one focal point, the next agreed
- * match as the only large night card; the rest of the next 14 days as rows; open games as
- * compact cards; the player card, what needs the player and their teams on neutral tiles.
+ * A match the viewer will play: agreed with an opponent (deposits are hidden, so waiting for one
+ * reads as agreed), or a game where they hold a place or that they organise.
+ */
+function isAgreed(i: AgendaItem): i is OwnMatch | OwnGame {
+  if (isCancelled(i)) return false
+  if (i.kind === 'match')
+    return i.opponent !== null && (i.status === 'confirmed' || i.status === 'pending_deposit')
+  return i.kind === 'game' && (i.place === 'confirmed' || i.place === null)
+}
+
+/**
+ * The player's home (ADR 0051, Home v5): what is next and what to do about it, the seven days
+ * around it, and the games to join on the day they pick. The player card, funds and teams have
+ * their own pages.
  */
 export default async function HomePage() {
   const session = await requireSession()
-  const [t, tShell, tGames, tSports, locale] = await Promise.all([
-    getTranslations('Home'),
-    getTranslations('Shell'),
-    getTranslations('Games'),
-    getTranslations('Sports'),
-    getLocale(),
-  ])
   const now = new Date()
-  const [agenda, dues, teams, card, open] = await Promise.all([
-    loadAgenda(session),
-    loadDues(session),
-    loadTeams(session),
-    loadOwnCard(session),
-    loadOpenGames(session, { limit: 3 }),
-  ])
-  const activeClubId = session.ctx?.clubId ?? null
+  const [t, tGames, tMatch, tSports, tShell, locale, units, agenda, open, team] = await Promise.all(
+    [
+      getTranslations('Home'),
+      getTranslations('Games'),
+      getTranslations('Match'),
+      getTranslations('Sports'),
+      getTranslations('Shell'),
+      getLocale(),
+      compactUnits(),
+      loadAgenda(session, AGENDA_DAYS),
+      loadJoinableGames(session, WEEK_DAYS),
+      loadTeamMatches(session, WEEK_DAYS),
+    ],
+  )
+  const captain = captainOf(session)
   const next = agenda.find(isAgreed) ?? null
-  const rest = next ? agenda.filter((i) => i.key !== next.key) : agenda
-  const replies = agenda.filter((i) => i.kind === 'event' && i.rsvpOpen && i.myRsvp === null)
-  const [cardData, nextVenueStatus] = await Promise.all([
-    card ? playerCardData(card) : null,
-    next ? loadVenueStatus(next.venueId) : null,
-  ])
-  const todoCount = dues.length + replies.length
-  const sportLabel = (s: string) => (isSport(s) ? tSports(s) : s)
+  const nextStatus = next ? await loadVenueStatus(next.venueId) : null
+  const later = agenda.filter((i) => i.key !== next?.key && !isCancelled(i)).slice(0, 2)
+
+  const sportName = (id: string) =>
+    tSports.has(id as Parameters<typeof tSports>[0])
+      ? tSports(id as Parameters<typeof tSports>[0])
+      : id
+  const gameTitle = (g: OwnGame) => g.note ?? tMatch(`titles.${g.format}`, { host: g.hostName })
+  const titleOf = (i: AgendaItem) =>
+    i.kind === 'event'
+      ? i.title
+      : i.kind === 'game'
+        ? gameTitle(i)
+        : i.opponent
+          ? t('next.versus', { home: i.clubName ?? '', away: i.opponent })
+          : tGames('awaitingOpponent')
+  const placeOf = (i: AgendaItem) => (i.kind === 'event' ? i.location : i.venue)
+  const timeOf = (i: AgendaItem) =>
+    i.kind === 'event' ? (i.startTime ?? '') : formatTime(i.startsAt, locale)
+
+  const stateOf = (i: AgendaItem): { status: string; tone: Tone } => {
+    if (isCancelled(i)) return { status: tMatch('status.cancelled'), tone: 'bad' }
+    if (i.kind === 'event')
+      return i.myRsvp
+        ? {
+            status: tGames(`rsvp.${i.myRsvp}` as `rsvp.${keyof Messages['Games']['rsvp']}`),
+            tone: i.myRsvp === 'yes' ? 'ok' : 'mute',
+          }
+        : { status: i.rsvpOpen ? tGames('rsvp.none') : '', tone: 'warn' }
+    if (i.kind === 'game') {
+      if (i.place === null) return { status: t('week.organising'), tone: 'ok' }
+      if (i.place === 'confirmed') return { status: tMatch('status.joined'), tone: 'ok' }
+      if (i.place === 'offered') return { status: tMatch('status.offered'), tone: 'warn' }
+      return {
+        status: tMatch(i.place === 'requested' ? 'status.requested' : 'status.waitlisted'),
+        tone: 'mute',
+      }
+    }
+    return { status: tGames(matchStatusKey(i.status)), tone: isAgreed(i) ? 'ok' : 'mute' }
+  }
+
+  const week = buildWeek({ now, own: agenda, games: open.cards, complete: open.complete })
+  const days = week.map((d, i): BoardDay => {
+    const at = dayStart(d.key)
+    const date = `${formatWeekday(at, locale)} ${formatDayMonth(at, locale)}`
+    // The day opens with what is on; a cancelled item leads only when it is alone.
+    const own = [...d.own].sort((a, b) => Number(isCancelled(a)) - Number(isCancelled(b)))
+    const earliest = d.games[0]
+    return {
+      key: d.key,
+      weekday: i === 0 ? t('week.today') : formatWeekday(at, locale),
+      day: Number(d.key.slice(8)),
+      label: formatFullDate(at, locale),
+      heading: i === 0 ? tMatch('day.today') : i === 1 ? tMatch('day.tomorrow') : date,
+      own: own.map((o): BoardOwn => ({
+        key: o.key,
+        time: timeOf(o),
+        title: [titleOf(o), placeOf(o)].filter(Boolean).join(' · '),
+        cancelled: isCancelled(o),
+        ...stateOf(o),
+      })),
+      count: d.count,
+      earliest: earliest ? formatTime(earliest.startsAt, locale) : null,
+      postHref: postGameHref(d.key),
+    }
+  })
+  const games = week.flatMap((d) =>
+    d.games.map((g): BoardGame => ({
+      id: g.id,
+      day: d.key,
+      sport: g.sport,
+      format: g.format,
+      price: g.terms.kind === 'game' ? g.terms.pricePerPerson : 0,
+      fits: g.fits === true,
+      card: <MatchCard d={g} now={now} compact />,
+    })),
+  )
+  const distinct = (xs: string[]) => [...new Set(xs)]
+  const under = games.filter((g) => g.price < PRICE_CAP).length
+
+  const hero: NextMatch | null = next && {
+    startsAt: next.startsAt,
+    sport: next.kind === 'match' ? next.matchSport : next.sport,
+    pitchType: next.kind === 'match' ? next.pitchType : null,
+    format: next.kind === 'match' ? 'team_match' : next.format,
+    venue: {
+      name: next.venue,
+      address: next.venueAddress,
+      district: null,
+      location: next.venueLocation,
+      status: nextStatus,
+    },
+    statusLabel: stateOf(next).status,
+    ...(next.kind === 'match'
+      ? { kind: 'match', ownTeam: next.clubName, opponent: next.opponent }
+      : {
+          kind: 'game',
+          title: gameTitle(next),
+          hostName: next.hostName,
+          taken: next.taken,
+          capacity: next.capacity,
+        }),
+  }
 
   return (
-    <div className="space-y-10">
-      <PageHeader title={t('title', { name: firstName(session.name) })} />
-
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-x-8">
-        <div className="min-w-0 space-y-10 lg:col-span-8">
-          <Section id="next-match" title={t('nextMatch')}>
-            {next ? (
-              <NextMatchCard
-                now={now}
-                m={{
-                  ownTeam: next.clubName,
-                  opponent: next.opponent,
-                  startsAt: next.startsAt,
-                  sport: next.matchSport,
-                  pitchType: next.pitchType,
-                  venue: next.venue,
-                  venueAddress: next.venueAddress,
-                  venueStatus: nextVenueStatus,
-                  statusLabel: tGames(matchStatusKey(next.status)),
-                }}
-              />
+    <div className="space-y-4 lg:space-y-5">
+      <h1 className="font-heading text-2xl font-extrabold uppercase leading-tight lg:text-[2.125rem]">
+        {t('title', { name: firstName(session.name) })}
+      </h1>
+      <HomeBoard
+        days={days}
+        games={games}
+        sports={distinct(games.map((g) => g.sport)).map((id) => ({ id, label: sportName(id) }))}
+        formats={distinct(games.map((g) => g.format)).map((id) => ({
+          id,
+          label: tMatch(`formats.${id}` as `formats.${keyof Messages['Match']['formats']}`),
+        }))}
+        priceCap={
+          under > 0 && under < games.length
+            ? {
+                amount: PRICE_CAP,
+                label: t('games.under', { amount: formatVndCompact(PRICE_CAP, units) }),
+              }
+            : null
+        }
+        hasLevel={open.hasLevel}
+        hero={
+          <section aria-labelledby="next-match">
+            <h2
+              id="next-match"
+              className="caps mb-3 text-sm leading-6 tracking-[0.12em] text-muted-foreground max-lg:sr-only"
+            >
+              {t('nextMatch')}
+            </h2>
+            {hero ? (
+              <NextMatchCard now={now} m={hero} />
             ) : (
               <EmptyState
                 title={t('nextMatchEmpty')}
-                body={teams.length === 0 ? t('nextUpEmptyNoTeam') : undefined}
                 action={{ href: '/games', label: tShell('actions.findGame') }}
               />
             )}
-          </Section>
-
-          {(rest.length > 0 || !next) && (
-            <Section id="next-up" title={t('nextUp')}>
-              {rest.length === 0 ? (
-                <EmptyState title={t('nextUpEmpty')} />
-              ) : (
-                <AgendaList items={rest.slice(0, 6)} activeClubId={activeClubId} now={now} />
-              )}
-            </Section>
-          )}
-
-          <Section
-            id="open-games"
-            title={t('openGames')}
-            aside={
-              open.items.length > 0 ? <AsideLink href="/games">{t('seeOnMap')}</AsideLink> : null
-            }
-          >
-            {open.items.length === 0 ? (
-              <EmptyState
-                title={t('openGamesEmpty')}
-                body={teams.length === 0 ? t('openGamesEmptyNoTeam') : t('openGamesEmptyTeam')}
-                action={
-                  teams.length === 0
-                    ? { href: '/teams', label: tShell('actions.joinTeam') }
-                    : undefined
-                }
-              />
-            ) : (
-              <MatchRail
-                label={t('openGames')}
-                now={now}
-                cards={open.items.map((i) =>
-                  fromOpenMatch(
-                    i,
-                    i.post.venue.venueId ? (open.venues[i.post.venue.venueId] ?? null) : null,
-                  ),
-                )}
-              />
-            )}
-          </Section>
-        </div>
-
-        <div className="min-w-0 space-y-10 lg:col-span-4">
-          <Section
-            id="my-card"
-            title={t('myCard')}
-            aside={card ? <AsideLink href="/profile">{t('openCard')}</AsideLink> : null}
-          >
-            {cardData ? (
-              <PlayerTradingCard data={cardData} label={t('myCard')} size="compact" />
-            ) : (
-              <EmptyState
-                title={t('cardEmpty')}
-                body={t('cardEmptyBody')}
-                action={{ href: '/profile', label: t('cardCreate') }}
-              />
-            )}
-          </Section>
-
-          <Section id="todo" title={t('todo')}>
-            {todoCount === 0 ? (
-              <p className="rounded-2xl bg-surface px-4 py-4 text-sm text-muted-foreground">
-                {t('todoEmpty')}
-              </p>
-            ) : (
-              <ul className="space-y-1 rounded-2xl bg-surface p-2">
-                {dues.map((d) => (
-                  <li key={d.key}>
-                    <ClubLink
-                      clubId={d.clubId}
-                      activeClubId={activeClubId}
-                      href="/funds"
-                      className={tileRow}
-                    >
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-raised">
-                        <CircleDollarSign className="size-5 text-warning" aria-hidden />
+            {later.length > 0 && (
+              <ul className="mt-2 hidden gap-2 sm:grid-cols-2 lg:grid" data-later>
+                {later.map((i) => (
+                  <li
+                    key={i.key}
+                    className="flex min-w-0 items-center gap-3 bg-surface px-3.5 py-3"
+                  >
+                    <span className="numerals shrink-0 text-[1.375rem]">{timeOf(i)}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold">{titleOf(i)}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {[
+                          `${formatWeekday(i.startsAt, locale)} ${formatDayMonth(i.startsAt, locale)}`,
+                          placeOf(i),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{d.title}</span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {d.dueDate
-                            ? t('dueLine', {
-                                club: d.clubName,
-                                date: formatDate(d.dueDate, locale),
-                              })
-                            : d.clubName}
-                        </span>
-                      </span>
-                      <CompactVnd
-                        amount={d.amount}
-                        className="shrink-0 font-heading text-lg tabular-nums"
-                      />
-                    </ClubLink>
-                  </li>
-                ))}
-                {replies.map((r) => (
-                  <li key={r.key}>
-                    <ClubLink
-                      clubId={r.clubId}
-                      activeClubId={activeClubId}
-                      href={r.href}
-                      className={tileRow}
-                    >
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-raised">
-                        <MailQuestion className="size-5 text-muted-foreground" aria-hidden />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">
-                          {r.kind === 'event' ? r.title : ''}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {t('replyLine', {
-                            club: r.clubName,
-                            date: formatDate(r.startsAt, locale, { weekday: true }),
-                          })}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-xs font-semibold text-action-ink">
-                        {t('reply')}
-                      </span>
-                    </ClubLink>
+                    </span>
                   </li>
                 ))}
               </ul>
             )}
-          </Section>
-
-          <Section
-            id="my-teams"
-            title={t('myTeams')}
-            aside={<AsideLink href="/teams">{t('allTeams')}</AsideLink>}
-          >
-            {teams.length === 0 ? (
-              <EmptyState
-                title={t('teamsEmpty')}
-                body={t('teamsEmptyBody')}
-                action={{ href: '/onboarding', label: tShell('actions.joinTeam') }}
-              />
-            ) : (
-              <ul className="space-y-1 rounded-2xl bg-surface p-2">
-                {teams.map((team) => {
-                  const active = team.clubId === activeClubId
-                  return (
-                    <li key={team.clubId}>
-                      <ClubLink
-                        clubId={team.clubId}
-                        activeClubId={activeClubId}
-                        href="/dashboard"
-                        className={tileRow}
-                      >
-                        <Shield name={team.clubName} className="w-9 shrink-0" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-heading text-base uppercase leading-tight tracking-wide">
-                            {team.clubName}
-                          </span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {[
-                              sportLabel(team.sport),
-                              t('members', { count: team.activeMembers }),
-                              team.role === 'admin' ? tShell('roles.admin') : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </span>
-                        </span>
-                        {active && (
-                          <span className={cn('shrink-0 text-xs font-semibold text-action-ink')}>
-                            {t('activeTeam')}
-                          </span>
-                        )}
-                      </ClubLink>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </Section>
-        </div>
-      </div>
+          </section>
+        }
+        footer={
+          captain && (
+            <div
+              className="mt-3.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 bg-surface px-4 py-3.5"
+              data-captain
+            >
+              <Shield name={captain.name} className="w-9 text-sm" />
+              <div className="min-w-0 flex-1 basis-52">
+                <p className="break-words font-semibold">
+                  {t('captain.title', { team: captain.name })}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {team.complete
+                    ? t('captain.count', { count: team.cards.length })
+                    : t('captain.many', { count: team.cards.length })}
+                </p>
+              </div>
+              <AsideLink href="/games?for=team">{t('captain.link')}</AsideLink>
+            </div>
+          )
+        }
+      />
     </div>
   )
 }

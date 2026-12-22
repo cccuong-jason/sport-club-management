@@ -1,5 +1,5 @@
 @import '../styles/tokens.css';
-@import '../styles/floodlight.css';
+@import '../styles/match.css';
 
 @tailwind base;
 @tailwind components;
@@ -27,7 +27,8 @@
 
 @layer utilities {
   .font-heading {
-    font-family: var(--font-display), Impact, 'Arial Narrow Bold', sans-serif;
-    letter-spacing: 0.04em;
+    font-family: var(--font-display), 'Arial Narrow', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.03em;
   }
 }

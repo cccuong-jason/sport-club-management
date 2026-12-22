@@ -130,30 +130,14 @@ needs. Bump a base by changing its tag and digest together; CI builds and smoke-
 | Why | Match cards need filled sport and status glyphs that `lucide-react` does not have (sports, verified, deposit, amenities). Lucide stays for generic interface chrome (ADR 0051). |
 | Upgrade rule | Keep the exact pin. Bump, rerun the `icons` script, and look at the gallery (`/gallery/match-cards` with `COMPONENT_GALLERY=true`) before committing. |
 
-## Fonts (Oswald, Share Tech Mono), `apps/web` build time only
+## Fonts (Barlow Condensed, Be Vietnam Pro), `apps/web` build time only
 
-The match cards' type (ADR 0051 addendum of 21 Dec 2026, DESIGN.md section 9). Both are
-self-hosted: `next/font/local` copies the woff2 files into the build, so there is no request to
-a font service at build time or at runtime.
-
-| | Oswald | Share Tech Mono |
+| | Barlow Condensed | Be Vietnam Pro |
 | --- | --- | --- |
-| Package | [`@fontsource/oswald`](https://github.com/fontsource/font-files), exact pin `5.3.1`, a dev dependency | [`@fontsource/share-tech-mono`](https://github.com/fontsource/font-files), exact pin `5.3.1`, a dev dependency |
-| Font version | Google Fonts `v57` (Fontsource metadata, last modified 2025-09-11) | Google Fonts `v16` (Fontsource metadata, last modified 2025-09-16) |
-| Files used | `oswald-latin-700-normal.woff2`, `oswald-vietnamese-700-normal.woff2` | `share-tech-mono-latin-400-normal.woff2` |
-| License | SIL Open Font License 1.1. Copyright 2016 The Oswald Project Authors. | SIL Open Font License 1.1. Copyright 2012 Carrois Type Design, Ralph du Carrois, with Reserved Font Name "Share". |
-| Used by | `apps/web/src/app/[locale]/layout.tsx` (`--font-label`, `--font-label-vi`): labels and team names on match cards | Same file (`--font-led`): the digits and colon of the LED kick-off clock |
+| Source | `next/font/google`, weights 600/700/800, subsets latin and vietnamese | `next/font/google`, weights 400-700, subsets latin and vietnamese |
+| License | SIL Open Font License 1.1 | SIL Open Font License 1.1 |
+| Used by | `apps/web/src/app/[locale]/layout.tsx` (`--font-display`): titles, labels, buttons, times | Same file (`--font-body`): everything else |
 
-The licence travels in each package (`LICENSE`). OFL lets us bundle and serve the fonts with the
-app. We do not modify, subset or rename the files: `unicode-range` only tells the browser which
-characters to take from each file. That matters for Share Tech Mono, whose Reserved Font Name
-forbids calling a modified version "Share".
-
-Upgrade rule: keep the exact pins. Bump both packages together, check that the file names in
-`layout.tsx` still exist, compare the `unicode-range` values with the package's CSS
-(`latin-700.css`, `vietnamese-700.css`), and look at the gallery in Vietnamese. Stacked
-diacritics must not clip.
-
-Anton and Be Vietnam Pro (also OFL) come through `next/font/google`. Next downloads them at
-build time and serves them itself; their version is whatever Google Fonts serves at that build.
-Moving them to pinned Fontsource packages like the two above is a possible follow-up.
+Next downloads the files at build time and serves them itself, so there is no request to a font
+service at runtime. The version is whatever Google Fonts serves at that build. OFL lets us bundle
+and serve them with the app; we do not modify them.

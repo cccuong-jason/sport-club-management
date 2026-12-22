@@ -58,8 +58,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@fontsource/oswald": "5.3.1",
-    "@fontsource/share-tech-mono": "5.3.1",
     "@material-symbols/svg-700": "0.51.0",
     "@playwright/test": "1.65.2",
     "@testing-library/jest-dom": "^6.5.0",

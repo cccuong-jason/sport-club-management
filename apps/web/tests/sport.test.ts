@@ -1,24 +1,5 @@
-import { SPORTS, formatTime, formatWeekday, percent } from '@/lib/format'
-import {
-  BAND_CHIP,
-  FAMILY_GRADIENT,
-  SPORT_FAMILY,
-  familyOf,
-  monogram,
-  sportVars,
-} from '@/lib/sport'
-
-test('every sport has a family, and every family a gradient', () => {
-  for (const s of SPORTS) expect(FAMILY_GRADIENT[SPORT_FAMILY[s]]).toBeTruthy()
-  expect(familyOf('badminton')).toBe('court')
-  expect(familyOf('basketball')).toBe('hoop')
-  expect(familyOf('curling')).toBe('other')
-})
-
-test('level bands 1..5 each have a chip colour', () => {
-  for (const b of [1, 2, 3, 4, 5])
-    expect(BAND_CHIP[b]).toMatch(/^bg-band-\d text-band-\d-foreground$/)
-})
+import { formatTime, formatWeekday, percent } from '@/lib/format'
+import { monogram, sportBar } from '@/lib/sport'
 
 test('monogram takes the first and last word, skipping club prefixes', () => {
   expect(monogram('FC Ben Nghe')).toBe('BN')
@@ -35,13 +16,7 @@ test('times and weekdays are Vietnam time', () => {
   expect(percent(null)).toBeNull()
 })
 
-test('the night card takes its sport pair as CSS variables, unknown sports the other pair', () => {
-  expect(sportVars('table_tennis')).toEqual({
-    '--fl-deep': 'var(--sport-table-tennis-deep)',
-    '--fl-lit': 'var(--sport-table-tennis)',
-  })
-  expect(sportVars('curling')).toEqual({
-    '--fl-deep': 'var(--sport-other-deep)',
-    '--fl-lit': 'var(--sport-other)',
-  })
+test('a card takes its sport bar as a CSS variable, unknown sports the other bar', () => {
+  expect(sportBar('table_tennis')).toEqual({ '--bar': 'var(--sport-table-tennis)' })
+  expect(sportBar('curling')).toEqual({ '--bar': 'var(--sport-other)' })
 })

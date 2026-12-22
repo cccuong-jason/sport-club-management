@@ -36,14 +36,19 @@ export function kickoffCountdown(startsAt: Date | string, now: Date): Countdown 
   return { key: 'days', count: days }
 }
 
-/** Soon enough to light the countdown in the action colour. */
+/** Soon enough to say it in the foreground colour. */
 export const isSoon = (c: Countdown) => c.key !== 'days'
 
 /**
- * Today or tomorrow, in Vietnam days, for the kick-off clock's caption; null on any other day
- * (the clock names the weekday then).
+ * Tonight, today or tomorrow, in Vietnam days, for the kick-off block's caption; null on any
+ * other day (the block names the date then).
  */
-export function relativeDay(startsAt: Date | string, now: Date): 'today' | 'tomorrow' | null {
-  const days = vnDay(new Date(startsAt)) - vnDay(now)
-  return days === 0 ? 'today' : days === 1 ? 'tomorrow' : null
+export function dayWord(
+  startsAt: Date | string,
+  now: Date,
+): 'today' | 'tonight' | 'tomorrow' | null {
+  const start = new Date(startsAt)
+  const days = vnDay(start) - vnDay(now)
+  if (days === 1) return 'tomorrow'
+  return days === 0 ? (vnHour(start) >= EVENING_HOUR ? 'tonight' : 'today') : null
 }

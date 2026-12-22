@@ -59,17 +59,14 @@ export default async function VenuesPage({
             name="q"
             defaultValue={q}
             placeholder={t('queryPlaceholder')}
-            className="h-10 w-72 max-w-full"
+            className="h-11 w-72 max-w-full"
           />
         </div>
         {lat !== null && lng !== null && (
           <>
             <input type="hidden" name="lat" value={lat} />
             <input type="hidden" name="lng" value={lng} />
-            <button
-              type="submit"
-              className="inline-flex h-11 items-center rounded-xl bg-surface px-4 text-sm font-semibold hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
+            <button type="submit" className="btn btn-secondary">
               {t('search')}
             </button>
           </>
@@ -92,7 +89,7 @@ export default async function VenuesPage({
           {result.items.length === 0 ? (
             <EmptyState title={t('empty')} body={q ? t('emptyBody') : undefined} />
           ) : (
-            <ul className="space-y-1 rounded-2xl bg-surface p-2">
+            <ul className="space-y-1">
               {result.items.map((v) => {
                 const name =
                   v.name || (v.nameLabel ? tName(v.nameLabel.key, v.nameLabel.params) : v.slug)
@@ -106,24 +103,22 @@ export default async function VenuesPage({
                     : null,
                 ].filter(Boolean)
                 return (
-                  <li key={v.slug} className="flex min-h-14 items-center gap-3 p-2">
+                  <li
+                    key={v.slug}
+                    className="flex min-h-14 items-center gap-3 bg-surface px-3 py-2"
+                  >
                     <span className="min-w-0 flex-1">
                       <span className="flex min-w-0 items-center gap-1 font-semibold">
                         <span className="truncate">{name}</span>
                         {trust && (
-                          <TrustMark
-                            trust={trust}
-                            label={tTrust(trust)}
-                            onPage
-                            className="size-4"
-                          />
+                          <TrustMark trust={trust} label={tTrust(trust)} className="size-4" />
                         )}
                       </span>
                       <span className="mt-0.5 block truncate text-sm text-muted-foreground">
                         {meta.join(' · ')}
                       </span>
                     </span>
-                    <span className="shrink-0 font-heading text-lg leading-none tabular-nums">
+                    <span className="shrink-0 numerals text-lg">
                       {t('distance', { km: (v.distanceM / 1000).toFixed(1) })}
                     </span>
                   </li>

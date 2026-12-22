@@ -60,9 +60,7 @@ export function NotificationCenter({ triggerClassName }: { triggerClassName?: st
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className={cn('relative', triggerClassName)}>
           <Bell className="h-5 w-5" aria-hidden />
-          {unreadCount > 0 && (
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger ring-2 ring-stadium" />
-          )}
+          {unreadCount > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 bg-danger" />}
           <span className="sr-only">{t('title')}</span>
         </Button>
       </PopoverTrigger>
@@ -108,9 +106,7 @@ export function NotificationCenter({ triggerClassName }: { triggerClassName?: st
                         text(notification)
                       )}
                     </p>
-                    {!notification.read && (
-                      <span className="flex h-2 w-2 rounded-full bg-action shrink-0" />
-                    )}
+                    {!notification.read && <span className="flex h-2 w-2 bg-action shrink-0" />}
                   </div>
                   <span className="text-xs text-muted-foreground">
                     {formatRelative(notification.createdAt, locale)}

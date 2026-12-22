@@ -6,18 +6,18 @@ import { ClubLink } from '@/components/shell/ClubLink'
 import { SHOW_DEPOSIT } from '@/lib/features'
 import { formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
 import { isSoon, kickoffCountdown } from '@/lib/kickoff'
-import type { AgendaItem } from '@/lib/server/player'
+import { isCancelled, type AgendaItem } from '@/lib/server/player'
 import { cn } from '@/lib/utils'
 
 const row =
-  'relative flex min-h-16 w-full items-center gap-3 rounded-xl p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+  'relative flex min-h-16 w-full items-center gap-3 bg-surface p-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
 
 /** With deposits hidden (`SHOW_DEPOSIT`), a match waiting for its deposit reads as accepted. */
 export function matchStatusKey(status: string) {
   return `matchStatus.${!SHOW_DEPOSIT && status === 'pending_deposit' ? 'accepted' : status}` as `matchStatus.${keyof Messages['Games']['matchStatus']}`
 }
 
-/** Events open their page (switching club if needed); matches have no web page yet. */
+/** Events open their page (switching club if needed); matches and games have no web page yet. */
 function RowLink({
   item,
   activeClubId,
@@ -27,7 +27,7 @@ function RowLink({
   activeClubId: string | null
   children: React.ReactNode
 }) {
-  if (item.kind === 'match') return <div className={row}>{children}</div>
+  if (item.kind !== 'event' || !item.clubId) return <div className={row}>{children}</div>
   return (
     <ClubLink
       clubId={item.clubId}
@@ -41,11 +41,10 @@ function RowLink({
 }
 
 /**
- * The player's upcoming events and matches across clubs, calm (DESIGN.md section 5): one filled
- * tile, rows apart by space, no separators. A row is a date block, one title and one meta line
- * (the sport as an icon, then the time and the place; never the viewer's own team), and on the
- * right one short state: how far off it is, the RSVP to give, or a cancellation in small red
- * text (the title struck through, the row muted).
+ * The player's upcoming events, matches and games: a filled row each (DESIGN.md section 5). A
+ * date block, one title and one meta line (the sport as an icon, then the time and the place), and
+ * on the right one short state: how far off it is, the RSVP to give, or a cancellation in red
+ * (the title struck through, the row muted).
  */
 export async function AgendaList({
   items,
@@ -57,35 +56,40 @@ export async function AgendaList({
   /** Server clock for the countdowns. */
   now: Date
 }) {
-  const [t, tSports, locale] = await Promise.all([
+  const [t, tMatch, tSports, locale] = await Promise.all([
     getTranslations('Games'),
+    getTranslations('Match'),
     getTranslations('Sports'),
     getLocale(),
   ])
   return (
-    <ul className="space-y-1 rounded-2xl bg-surface p-2">
+    <ul className="space-y-1">
       {items.map((item) => {
         const sportId = item.kind === 'match' ? item.matchSport : item.sport
         const sport = tSports.has(sportId as Parameters<typeof tSports>[0])
           ? tSports(sportId as Parameters<typeof tSports>[0])
           : sportId
-        const cancelled = item.kind === 'match' && item.postState === 'cancelled'
+        const cancelled = isCancelled(item)
         const title =
           item.kind === 'event'
             ? item.title
-            : item.opponent
-              ? t('versus', { opponent: item.opponent })
-              : t('awaitingOpponent')
+            : item.kind === 'game'
+              ? (item.note ?? tMatch(`titles.${item.format}`, { host: item.hostName }))
+              : item.opponent
+                ? t('versus', { opponent: item.opponent })
+                : t('awaitingOpponent')
         const time =
           item.kind === 'event' ? (item.startTime ?? '') : formatTime(item.startsAt, locale)
         const where = item.kind === 'event' ? item.location : item.venue
         const countdown = cancelled ? null : kickoffCountdown(item.startsAt, now)
         const state = cancelled ? (
           <span className="text-xs font-semibold text-danger">
-            {t.has(matchStatusKey(item.status)) ? t(matchStatusKey(item.status)) : item.status}
+            {item.kind === 'match' && t.has(matchStatusKey(item.status))
+              ? t(matchStatusKey(item.status))
+              : tMatch('status.cancelled')}
           </span>
         ) : item.kind === 'event' && item.rsvpOpen && item.myRsvp === null ? (
-          <span className="text-xs font-semibold text-action-ink">{t('rsvp.none')}</span>
+          <span className="text-xs font-semibold text-warning">{t('rsvp.none')}</span>
         ) : countdown ? (
           <span
             className={cn(

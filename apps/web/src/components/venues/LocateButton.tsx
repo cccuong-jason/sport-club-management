@@ -37,7 +37,7 @@ export function LocateButton({ query }: { query: string }) {
         type="button"
         onClick={locate}
         disabled={state === 'locating'}
-        className="inline-flex h-11 items-center gap-2 rounded-xl bg-action px-4 text-sm font-semibold text-action-foreground hover:bg-action/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+        className="btn btn-primary"
       >
         <LocateFixed className="size-4" aria-hidden />
         {state === 'locating' ? t('locating') : t('useLocation')}

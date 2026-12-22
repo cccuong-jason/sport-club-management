@@ -2,14 +2,15 @@ import type { ReactNode } from 'react'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 
+export { AsideLink } from './AsideLink'
+
 /*
- * Page structure for the player shell (DESIGN.md section 5), calm: no rules and no outlines.
- * Groups are separated by space (40px between sections) and sit on filled rounded tiles
- * (`bg-surface`, radius 16); section headings are small muted captions that stay real headings.
- * Server components only.
+ * Page structure for the player shell (DESIGN.md section 5): no rules, no outlines, no rounded
+ * corners. Groups are separated by space and sit on filled tiles (`bg-surface`); headings are
+ * condensed capitals. Server components only.
  */
 
-/** The page title row: 24px bold title, a muted line, an optional aside on the right. */
+/** The page title row: condensed capitals, a muted line, an optional aside on the right. */
 export function PageHeader({
   title,
   subtitle,
@@ -22,7 +23,9 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold leading-tight tracking-tight">{title}</h1>
+        <h1 className="font-heading text-2xl font-extrabold uppercase leading-tight lg:text-[2.125rem]">
+          {title}
+        </h1>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {aside && <div className="flex items-center gap-2 text-sm">{aside}</div>}
@@ -50,7 +53,7 @@ export function Section({
   return (
     <section aria-labelledby={id} className={cn('min-w-0', className)}>
       <div className="mb-3 flex min-h-6 items-baseline justify-between gap-4">
-        <h2 id={id} className="text-sm font-semibold leading-tight text-muted-foreground">
+        <h2 id={id} className="caps text-sm leading-tight tracking-[0.12em] text-muted-foreground">
           {title}
         </h2>
         {aside && <div className="shrink-0 text-sm text-muted-foreground">{aside}</div>}
@@ -60,22 +63,10 @@ export function Section({
   )
 }
 
-/** A section's link on the right: lime text, a 44px target. */
-export function AsideLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="-my-3 inline-flex min-h-11 items-center font-semibold text-action-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {children}
-    </Link>
-  )
-}
-
 /** Small uppercase tracked label (stat labels, column heads). */
-export const labelClass = 'text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground'
+export const labelClass = 'caps text-[0.8125rem] leading-tight text-muted-foreground'
 
-/** A filled rounded tile: the calm way to group things (no border). */
+/** A filled tile: the way to group things (no border). */
 export function Surface({
   children,
   className,
@@ -85,7 +76,7 @@ export function Surface({
   className?: string
   as?: 'div' | 'ul' | 'ol'
 }) {
-  return <Tag className={cn('rounded-2xl bg-surface', className)}>{children}</Tag>
+  return <Tag className={cn('bg-surface', className)}>{children}</Tag>
 }
 
 /** A row of stats on filled tiles, spaced apart (no rules). */
@@ -116,9 +107,9 @@ export function Stat({
   hint?: ReactNode
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-surface px-3 py-3">
+    <div className="flex min-w-0 flex-col gap-1.5 bg-surface px-3 py-3">
       <dt className={labelClass}>{label}</dt>
-      <dd className="font-heading text-3xl leading-none tabular-nums">{value}</dd>
+      <dd className="numerals text-3xl">{value}</dd>
       {hint && <dd className="text-xs text-muted-foreground">{hint}</dd>}
     </div>
   )
@@ -137,15 +128,12 @@ export function EmptyState({
   icon?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-start gap-2 rounded-2xl bg-surface px-5 py-5">
+    <div className="flex flex-col items-start gap-2 bg-surface px-5 py-5">
       {icon && <div className="text-muted-foreground">{icon}</div>}
       <p className="font-semibold">{title}</p>
       {body && <p className="max-w-prose text-sm text-muted-foreground">{body}</p>}
       {action && (
-        <Link
-          href={action.href}
-          className="mt-1 inline-flex h-11 items-center rounded-xl bg-action px-4 text-sm font-semibold text-action-foreground hover:bg-action/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
+        <Link href={action.href} className="btn btn-primary mt-1">
           {action.label}
         </Link>
       )}
@@ -153,14 +141,14 @@ export function EmptyState({
   )
 }
 
-/** A date block for list rows: a filled rounded square, weekday over the day and month. */
+/** A date block for list rows: a filled square, weekday over the day and month. */
 export function DateBlock({ weekday, dayMonth }: { weekday: string; dayMonth: string }) {
   return (
-    <div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-surface-raised text-center">
-      <span className="whitespace-nowrap text-[0.6875rem] font-semibold uppercase leading-none text-muted-foreground">
+    <div className="flex size-14 shrink-0 flex-col items-center justify-center bg-surface-raised text-center">
+      <span className="caps whitespace-nowrap text-xs leading-none text-muted-foreground">
         {weekday}
       </span>
-      <span className="mt-1 font-heading text-lg leading-none tabular-nums">{dayMonth}</span>
+      <span className="numerals mt-1 text-lg">{dayMonth}</span>
     </div>
   )
 }

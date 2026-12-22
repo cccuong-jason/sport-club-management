@@ -3,20 +3,17 @@
  * Values are HSL channel triplets so Tailwind can apply opacity
  * (bg-action/80). Components never use raw hex/rgb/hsl values; lint enforces it.
  *
- * Palette (ADR 0051: a multi-sport brand, "the stadium at night")
- *   stadium  night-sky ink, the app chrome (top bar) in both themes
- *   pitch    deep turf green, public brand surfaces (landing) and the field sport family
- *   line     marking white, rules and outlines on dark surfaces
- *   action   floodlight lime, interactive elements only (primary buttons, focus ring, active nav)
- *   danger   coral, errors and destructive actions only
- *   family-* card bodies by sport family (field, court, hoop, other); never by score
- *   band-*   level bands 1..5 (common .. legendary), only on the level chip
- *   sport-*  match cards (ADR 0051): the sport's colour (header strip, court surface) and its
- *            deep stop (the stage around the court); white text on both, >= 6:1
- *   info     neutral news (a new post), on badges only
- *   surface  calm filled tiles for groups and lists (white on the light page), raised inside them
- *   night-*  Floodlight (DESIGN.md section 9): the match card's night surface, the same in both
- *            themes (a media card); its text, LED clock, metal and glows
+ * Visual system v5 (owner, 22 Dec 2026; ADR 0051): sharp, flat, colour only for status.
+ *   background, surface, surface-raised, surface-strong   the four neutral steps, page to control
+ *   foreground, muted-foreground   text; `faint` is for marks (an empty seat), never for text
+ *   action   the primary button: off-white on dark, ink on light; never a hue
+ *   success, warning, danger   status only: fits or confirmed, closing soon or to do, cancelled
+ *   sport-*  the thin bar on top of a card, one muted hue per sport; no text sits on it
+ *   board    the kick-off block: black with white numerals in both themes
+ *   crest-*  the team crest's plate
+ *   stadium  the top bar (it follows the theme)
+ *   pitch, line   public brand surfaces (the landing page)
+ * tests/tokens-contrast.test.ts holds every text pair to WCAG AA in both themes.
  */
 /* `.light` resets a subtree to the light theme inside a dark page (the gallery's light panel). */
 :root,
@@ -25,109 +22,64 @@
   --pitch: 152 58% 22%;
   --pitch-foreground: 0 0% 100%;
   --pitch-muted: 152 35% 30%;
-  --pitch-ink: 152 58% 24%; /* brand-green text on the current surface (>= 4.5:1) */
+  --pitch-ink: 152 58% 24%;
   --line: 0 0% 100%;
-  --action: 84 81% 44%;
-  --action-foreground: 150 40% 7%;
-  --action-ink: 86 80% 26%; /* lime dark enough for text on light surfaces (>= 4.5:1) */
-  --danger: 6 72% 47%;
+  --action: 216 10.6% 9.2%;
+  --action-foreground: 48 17.2% 94.3%;
+  --action-ink: 216 10.6% 9.2%;
+  --danger: 3 71.3% 41%;
   --danger-foreground: 0 0% 100%;
-  --success: 152 58% 30%;
+  --success: 156 73.6% 25.3%;
   --success-foreground: 0 0% 100%;
-  --warning: 38 92% 42%;
-  --info: 212 76% 42%;
+  --warning: 36 100% 26.3%;
+  --info: 216 10.6% 9.2%;
 
-  /* app chrome: the two-row top bar sits on the stadium in both themes */
-  --stadium: 222 39% 12%;
-  --stadium-foreground: 0 0% 100%;
-  --stadium-muted: 220 22% 74%; /* inactive menu text on the stadium (>= 4.5:1) */
-  --stadium-raised: 222 30% 19%; /* hover and open states on the stadium */
-  --stadium-border: 222 26% 22%;
+  /* app chrome: the top bar */
+  --stadium: 0 0% 100%;
+  --stadium-foreground: 216 10.6% 9.2%;
+  --stadium-muted: 215 6.6% 35.7%;
+  --stadium-raised: 48 12.2% 92%;
+  --stadium-border: 51 9.3% 85.3%;
 
-  /* sport families: trading-card bodies (white text on both stops, >= 4.5:1) */
-  --family-foreground: 0 0% 100%;
-  --family-field: 152 55% 26%;
-  --family-field-deep: 160 62% 11%;
-  --family-court: 199 72% 29%;
-  --family-court-deep: 214 64% 14%;
-  --family-hoop: 21 72% 35%;
-  --family-hoop-deep: 6 58% 16%;
-  --family-other: 262 42% 36%;
-  --family-other-deep: 250 46% 16%;
+  /* sports: the thin bar on top of a card (decoration: the sport is always named beside it) */
+  --sport-football: 144 54.1% 40.2%;
+  --sport-futsal: 172 45% 38%;
+  --sport-volleyball: 266 36% 58%;
+  --sport-basketball: 20 58% 50%;
+  --sport-badminton: 220 66.8% 53.9%;
+  --sport-pickleball: 54 48% 44%;
+  --sport-tennis: 196 52% 46%;
+  --sport-table-tennis: 344 46% 54%;
+  --sport-other: 215 8% 52%;
 
-  /* sports: match-card strip and court (white text on both stops, >= 6:1; same in both themes) */
-  --sport-football: 146 58% 25%;
-  --sport-football-deep: 152 60% 12%;
-  --sport-futsal: 178 64% 22%;
-  --sport-futsal-deep: 184 62% 11%;
-  --sport-volleyball: 268 44% 40%;
-  --sport-volleyball-deep: 262 46% 16%;
-  --sport-basketball: 20 70% 34%;
-  --sport-basketball-deep: 12 58% 14%;
-  --sport-badminton: 226 56% 40%;
-  --sport-badminton-deep: 228 58% 15%;
-  --sport-pickleball: 52 80% 24%;
-  --sport-pickleball-deep: 56 64% 11%;
-  --sport-tennis: 198 80% 28%;
-  --sport-tennis-deep: 206 70% 12%;
-  --sport-table-tennis: 346 62% 38%;
-  --sport-table-tennis-deep: 340 56% 14%;
-  --sport-other: 262 42% 36%;
-  --sport-other-deep: 250 46% 16%;
-
-  /* Floodlight: the night surface of match cards, identical in both themes (DESIGN.md section 9).
-     Text pairs, measured on --night with the beams and turf behind it (e2e contrast test):
-     night-text >= 15:1, night-muted >= 8:1, led on led-housing >= 15:1, every glow >= 7:1. */
-  --night: 222 47% 4%;
-  --night-raised: 220 42% 9%;
-  --night-shadow: 0 0% 0%;
-  --night-text: 214 100% 96%;
-  --night-muted: 214 33% 74%;
-  --beam: 204 100% 95%;
-  --lamp: 206 100% 90%;
-  --led: 78 100% 72%;
-  --led-glow: 86 100% 52%;
-  --led-housing: 140 30% 2%;
-  --led-dim: 88 20% 62%;
-  --metal-hi: 0 0% 100%;
-  --metal-mid: 215 30% 80%;
-  --metal-lo: 215 16% 58%;
-  --metal-ink: 222 52% 9%;
-  --signal: 80 84% 69%;
-  --glow-people: 214 100% 76%;
-  --glow-ok: 146 83% 66%;
-  --glow-warn: 37 100% 66%;
-  --glow-info: 205 100% 76%;
-  --glow-bad: 6 100% 76%;
-  --glow-gold: 45 100% 64%;
-
-  /* level bands 1..5, card-rarity colours (the chip only) */
-  --band-1: 215 14% 42%;
-  --band-1-foreground: 0 0% 100%;
-  --band-2: 145 58% 28%;
-  --band-2-foreground: 0 0% 100%;
-  --band-3: 212 76% 42%;
-  --band-3-foreground: 0 0% 100%;
-  --band-4: 274 52% 46%;
-  --band-4-foreground: 0 0% 100%;
-  --band-5: 42 96% 52%;
-  --band-5-foreground: 222 45% 9%;
+  /* the kick-off block and the crests, the same in both themes */
+  --board: 210 12.5% 3.1%;
+  --board-foreground: 48 17.2% 94.3%;
+  --board-muted: 216 5.7% 65.9%;
+  --crest-hi: 0 0% 100%;
+  --crest-lo: 212 7% 65%;
+  --crest-away-hi: 213 52% 92%;
+  --crest-away-lo: 214 30% 58%;
+  --crest-ink: 213 13% 10%;
 
   /* surfaces (light) */
-  --background: 220 22% 97%;
-  --foreground: 222 35% 10%;
+  --background: 48 12.2% 92%;
+  --foreground: 216 10.6% 9.2%;
   --card: 0 0% 100%;
-  --card-foreground: 222 35% 10%;
+  --card-foreground: 216 10.6% 9.2%;
   --popover: 0 0% 100%;
-  --popover-foreground: 222 35% 10%;
-  --muted: 220 18% 93%;
-  --muted-foreground: 220 12% 36%;
-  /* Calm surfaces (DESIGN.md section 5): groups sit on filled tiles, never inside lines. */
+  --popover-foreground: 216 10.6% 9.2%;
+  --muted: 48 12% 89%;
+  --muted-foreground: 215 6.6% 35.7%;
+  /* Groups sit on filled tiles, never inside lines (DESIGN.md section 5). */
   --surface: 0 0% 100%;
-  --surface-raised: 220 20% 94%;
-  --border: 220 15% 86%;
-  --input: 220 15% 80%;
-  --ring: var(--action-ink);
+  --surface-raised: 48 14% 94.5%;
+  --surface-strong: 51 9.3% 85.3%;
+  --faint: 215 4.8% 50.6%; /* marks only, >= 3:1 */
+  --stripe: 216 10.6% 9.2% / 0.025;
+  --border: 51 9.3% 82%;
+  --input: 215 5% 55%;
+  --ring: 216 10.6% 9.2%;
   --shadow: 222 45% 8%;
   --glow: var(--action);
 
@@ -148,9 +100,9 @@
   --chart-4: 38 92% 50%;
   --chart-5: var(--danger);
 
-  /* square-ish: 6px everywhere except pills, avatars and the trading cards */
-  --radius: 0.375rem;
-  --radius-card: 0.875rem;
+  /* sharp: no rounded corners (cards and buttons cut one corner instead, styles/match.css) */
+  --radius: 0rem;
+  --radius-card: 0rem;
 
   /* motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -163,35 +115,57 @@
   --pitch: 152 50% 14%;
   --pitch-muted: 152 35% 20%;
   --pitch-ink: 150 45% 62%;
-  --action: 84 81% 50%;
-  --action-ink: 84 81% 55%;
-  --danger: 6 85% 64%;
-  --danger-foreground: 150 40% 7%;
-  --success: 152 50% 45%;
-  --success-foreground: 150 40% 7%;
-  --warning: 38 92% 55%;
-  --info: 212 85% 66%;
+  --action: 48 17.2% 94.3%;
+  --action-foreground: 220 11.1% 5.3%;
+  --action-ink: 48 17.2% 94.3%;
+  --danger: 1 83.2% 62.5%;
+  --danger-foreground: 220 11.1% 5.3%;
+  --success: 153 60.2% 52.7%;
+  --success-foreground: 220 11.1% 5.3%;
+  --warning: 36 85.8% 58.4%;
+  --info: 48 17.2% 94.3%;
 
-  --stadium: 222 42% 8%;
-  --stadium-raised: 222 30% 14%;
-  --stadium-border: 222 26% 16%;
+  --stadium: 216 10.6% 9.2%;
+  --stadium-foreground: 48 17.2% 94.3%;
+  --stadium-muted: 216 5.7% 65.9%;
+  --stadium-raised: 216 11.4% 17.3%;
+  --stadium-border: 216 11.4% 17.3%;
 
-  --background: 222 38% 5%;
-  --foreground: 210 25% 96%;
-  --card: 222 32% 8%;
-  --card-foreground: 210 25% 96%;
-  --popover: 222 30% 10%;
-  --popover-foreground: 210 25% 96%;
-  --muted: 222 24% 13%;
-  --muted-foreground: 220 14% 68%;
-  --surface: 222 28% 10%;
-  --surface-raised: 222 24% 15%;
-  --border: 222 22% 17%;
-  --input: 222 20% 26%;
+  --background: 220 11.1% 5.3%;
+  --foreground: 48 17.2% 94.3%;
+  --card: 216 10.6% 9.2%;
+  --card-foreground: 48 17.2% 94.3%;
+  --popover: 214 11.1% 12.4%;
+  --popover-foreground: 48 17.2% 94.3%;
+  --muted: 214 11.1% 12.4%;
+  --muted-foreground: 216 5.7% 65.9%;
+  --surface: 216 10.6% 9.2%;
+  --surface-raised: 214 11.1% 12.4%;
+  --surface-strong: 216 11.4% 17.3%;
+  --faint: 215 5.3% 44.3%;
+  --stripe: 0 0% 100% / 0.022;
+  --border: 216 11.4% 17.3%;
+  --input: 215 5.3% 44.3%;
+  --ring: 48 17.2% 94.3%;
   --shadow: 0 0% 0%;
 
   --chart-3: 190 50% 50%;
   --chart-4: 38 92% 60%;
+}
+
+/*
+ * The public landing page keeps its own look (floodlight lime, soft corners) until it gets its
+ * own pass; v5 covers the signed-in app.
+ */
+.landing {
+  --action: 84 81% 50%;
+  --action-foreground: 150 40% 7%;
+  --action-ink: 84 81% 55%;
+  --ring: 84 81% 55%;
+  --glow: 84 81% 50%;
+  --primary: 84 81% 50%;
+  --primary-foreground: 150 40% 7%;
+  --radius: 0.375rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

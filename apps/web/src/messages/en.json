@@ -245,7 +245,20 @@
     "opsProposalOutdated": "The prior in force has changed since this proposal; wait for the next weekly proposal.",
     "playerCardCreated": "Your player card is ready.",
     "playerCardInvalid": "Check the name (2 to 40 characters) and pick one to four positions.",
-    "playerCardTermsChanged": "The terms changed. Reload the page and read them again."
+    "playerCardTermsChanged": "The terms changed. Reload the page and read them again.",
+    "gamesNotOpen": "This game is not taking players.",
+    "gamesStarted": "The game has started.",
+    "gamesFinished": "This game is over or cancelled.",
+    "gamesAlreadyIn": "You already have a place in this game.",
+    "gamesPositionRequired": "Pick a position the game still needs.",
+    "gamesJoined": "You have a place.",
+    "gamesJoinedWaitlist": "The game is full: you are number {position} on the waitlist.",
+    "gamesRequested": "Request sent. The organiser will accept or decline.",
+    "matchAccepted": "Match accepted for your team.",
+    "matchNotOpen": "This match is no longer open.",
+    "matchOwn": "This is your own team's match.",
+    "matchPaymentAccountRequired": "This match has a deposit: add your team's bank account first.",
+    "matchPhoneRequired": "This match has a deposit: verify your phone number first."
   },
   "Notifications": {
     "title": "Notifications",
@@ -1395,42 +1408,55 @@
   "Home": {
     "title": "Hi, {name}",
     "nextMatch": "Next match",
-    "nextMatchEmpty": "No confirmed match in the next 14 days.",
-    "nextUp": "Next 14 days",
-    "nextUpEmpty": "Nothing on your calendar for the next 14 days.",
-    "nextUpEmptyNoTeam": "Your teams' matches and sessions show up here once you are on a team.",
-    "openGames": "Open games",
-    "openGamesEmpty": "No open games in the next 14 days yet.",
-    "openGamesEmptyNoTeam": "Games are posted by teams. Join or create a team to post one or take one.",
-    "openGamesEmptyTeam": "Check back soon: new games appear here as soon as a team posts one.",
-    "seeOnMap": "See on the map",
-    "myCard": "My player card",
-    "openCard": "Open",
-    "cardEmpty": "You have no player card yet",
-    "cardEmptyBody": "Your card shows how reliable you are and, once others rate you, your strengths.",
-    "cardCreate": "Create my card",
-    "todo": "Needs you",
-    "todoEmpty": "Nothing to pay and no invitations waiting for your answer.",
-    "dueLine": "{club} · due {date}",
-    "replyLine": "{club} · {date}",
-    "reply": "Answer",
-    "myTeams": "My teams",
-    "allTeams": "All teams",
-    "activeTeam": "Selected",
-    "members": "{count, plural, one {# member} other {# members}}",
-    "teamsEmpty": "You are not on a team yet",
-    "teamsEmptyBody": "Games and your player card work without a team. Join one to see its schedule, funds and votes."
+    "nextMatchEmpty": "You have no confirmed match yet.",
+    "next": {
+      "versus": "{home} vs {away}",
+      "confirmed": "confirmed",
+      "pending": "You have not answered yet",
+      "confirm": "I'm going",
+      "going": "Confirmed",
+      "directions": "Directions",
+      "decline": "Can't make it",
+      "absent": "Marked absent"
+    },
+    "week": {
+      "title": "Next 7 days",
+      "month": "See the month",
+      "today": "Today",
+      "count": "{count, plural, one {# game to join} other {# games to join}}",
+      "none": "No games yet",
+      "unknown": "See the Games page",
+      "earliest": "From {time}",
+      "organising": "You host",
+      "post": "Post a game for this day"
+    },
+    "games": {
+      "title": "Games to join · {day}",
+      "all": "See all",
+      "filters": "Filter games",
+      "fits": "Fits my level",
+      "under": "Under {amount} a player",
+      "empty": "No games to join on this day yet.",
+      "noMatch": "No game matches these filters on this day."
+    },
+    "captain": {
+      "title": "You captain {team}",
+      "count": "{count, plural, =0 {No team is looking for an opponent this week} one {# team match is looking for an opponent this week} other {# team matches are looking for an opponent this week}}",
+      "many": "More than {count} team matches are looking for an opponent this week",
+      "link": "Matches for my team"
+    }
   },
   "Games": {
     "title": "Open games",
-    "subtitle": "Games other teams posted that can still be taken, soonest first.",
+    "subtitle": "Games you can join, soonest first.",
     "listTitle": "Next 14 days",
     "count": "{count, plural, =0 {No games} one {# game} other {# games}}",
     "filters": {
+      "who": "Games for",
+      "forMe": "For me",
+      "forTeam": "For my team",
       "sport": "Sport",
-      "format": "Format",
-      "any": "All",
-      "anyFormat": "Any format"
+      "any": "All"
     },
     "pitchTypes": {
       "five_a_side": "5-a-side",
@@ -1439,19 +1465,14 @@
       "futsal": "Futsal"
     },
     "empty": "No open games in the next 14 days.",
-    "emptyNoTeam": "Games are posted by teams. Join or create a team to post one or take one.",
-    "emptyTeam": "Check back soon: new games appear here as soon as a team posts one.",
+    "emptyTeam": "Check back soon: new matches appear here as soon as a team posts one.",
     "mineTitle": "My games",
-    "mineSubtitle": "Matches and sessions of all your teams, soonest first.",
+    "mineSubtitle": "Your teams' matches and sessions and the games you joined, soonest first.",
     "upcoming": "Coming up",
     "mineAside": "{count, plural, =0 {Nothing in the next {days} days} one {# in the next {days} days} other {# in the next {days} days}}",
-    "mineEmpty": "Your teams have nothing scheduled in the next 30 days.",
-    "mineNoTeam": "Join a team to see its matches and sessions here.",
+    "mineEmpty": "Nothing on your schedule in the next 30 days.",
     "versus": "Game vs {opponent}",
     "awaitingOpponent": "Game, waiting for an opponent",
-    "kinds": {
-      "game": "Game"
-    },
     "matchStatus": {
       "draft": "Draft",
       "open": "Open",
@@ -1474,7 +1495,9 @@
       "tomorrow": "Tomorrow",
       "days": "In {count} days"
     },
-    "filterCount": "{count, plural, one {# game} other {# games}}"
+    "filterCount": "{count, plural, one {# game} other {# games}}",
+    "subtitleTeam": "Matches looking for an opponent that {team} can take.",
+    "emptyBody": "Check back soon: new games appear here as soon as someone posts one."
   },
   "Match": {
     "formats": {
@@ -1486,33 +1509,22 @@
     },
     "titles": {
       "team_match": "{host} wants a game",
-      "singles": "Singles with {host}",
-      "doubles": "Doubles with {host}",
-      "open_session": "Open session with {host}",
-      "fill_in": "{host} needs players"
+      "singles": "Singles, looking for a partner",
+      "doubles": "Doubles, players wanted",
+      "open_session": "Open session, anyone can join",
+      "fill_in": "Players wanted to complete a team"
     },
     "label": "{title}, {when}",
-    "vs": "VS",
-    "challenger": "Your team?",
-    "newTeam": "New team",
     "people": "{filled}/{capacity} players",
-    "rotating": "rotating",
-    "positionShort": {
-      "gk": "GK",
-      "df": "DF",
-      "mf": "MF",
-      "fw": "FW"
+    "yourTeam": "Your team",
+    "hostTeam": "Host team",
+    "hostedBy": "Hosted by {host}",
+    "trust": {
+      "neverCancelled": "Never cancelled",
+      "onTime": "Shows up {percent}%",
+      "new": "New here"
     },
-    "positionCount": {
-      "gk": "{count, plural, one {# goalkeeper} other {# goalkeepers}}",
-      "df": "{count, plural, one {# defender} other {# defenders}}",
-      "mf": "{count, plural, one {# midfielder} other {# midfielders}}",
-      "fw": "{count, plural, one {# forward} other {# forwards}}"
-    },
-    "missing": "Short of {list}",
     "venueTbc": "Venue to be confirmed",
-    "viewVenue": "View venue",
-    "viewVenueLabel": "View venue {venue}: {title}, {when}",
     "venueTrust": {
       "verified": "Verified venue",
       "multiSource": "Venue confirmed by several sources",
@@ -1523,51 +1535,53 @@
     "levelShort": "{min}–{max}",
     "levelShortOne": "{band}",
     "fitsYou": "Fits you",
+    "fitsTeam": "Fits your team",
+    "distance": "{distance} away",
     "duration": {
       "minutes": "{minutes} min",
       "hours": "{hours}h",
       "hoursMinutes": "{hours}h{minutes}"
     },
-    "badges": {
-      "placesLeft": "{count, plural, one {# place left} other {# places left}}",
-      "almostFull": "{count, plural, other {Almost full · # left}}",
+    "day": {
+      "today": "Today",
+      "tonight": "Tonight",
+      "tomorrow": "Tomorrow"
+    },
+    "status": {
+      "cancelled": "Cancelled",
+      "joined": "You're in",
+      "offered": "Confirm your place",
+      "waitlisted": "On the waitlist",
+      "requested": "Request sent",
       "full": "Full",
       "waitlist": "Waitlist",
       "locked": "Locked in",
-      "cancelled": "Cancelled",
-      "closingIn": "{time} left to accept",
-      "missing": "Needs {count} more",
-      "beginners": "Beginners welcome",
-      "rotating": "Rotating",
-      "fits": "Fits your team",
-      "reliability": "{percent}% reliable",
-      "longStanding": "Long-standing host",
-      "depositPaid": "Deposit paid",
-      "gender": {
-        "men": "Men",
-        "women": "Women",
-        "mixed": "Mixed"
-      },
-      "split": {
-        "split_even": "Pitch fee split",
-        "host_pays": "Host pays the pitch",
-        "guest_pays": "Visitors pay the pitch",
-        "custom": "Agreed shares",
-        "per_person": "Paid per player"
-      },
-      "amenities": {
-        "roof": "Covered",
-        "parking": "Parking",
-        "shower": "Showers",
-        "bibs": "Bibs",
-        "water": "Free water"
-      }
+      "closing": "{time} left",
+      "closingGame": "{time} left to join",
+      "closingMatch": "{time} left to accept",
+      "placesLeft": "{count, plural, one {# place left} other {# places left}}"
     },
-    "openSide": "Open",
-    "ledEnd": "to {end}",
-    "ledDay": {
-      "today": "Today",
-      "tomorrow": "Tomorrow"
+    "cta": {
+      "join": "Join",
+      "request": "Ask to join",
+      "waitlist": "Join the waitlist",
+      "accept": "Accept for {team}"
+    },
+    "confirm": {
+      "acceptTitle": "Accept {host}'s match for {team}?",
+      "pitchShare": "Your team's share of the pitch: {amount}",
+      "deposit": "Your team pays a deposit: {amount}",
+      "price": "Price per player: {amount}",
+      "free": "Free",
+      "position": "Position",
+      "yes": "Confirm",
+      "no": "Not now"
+    },
+    "positions": {
+      "gk": "Goalkeeper",
+      "df": "Defender",
+      "mf": "Midfielder",
+      "fw": "Forward"
     }
   },
   "Teams": {
@@ -1621,49 +1635,20 @@
     }
   },
   "Gallery": {
-    "title": "Match card kit",
-    "subtitle": "A review page, only in dev and test builds: every card variant, sport and state, the badge set, icons and courts. Sample data, not real games; the player formats are the ADR 0053 proposal.",
+    "title": "Match cards",
+    "subtitle": "A review page for dev and test builds only: every card and state, the next match, tags and sports. Sample data, not real games.",
     "light": "Light theme",
     "dark": "Dark theme",
-    "glyphs": "People and kit",
     "sections": {
-      "scoreboard": "Team vs team: scoreboard",
-      "scoreboardStates": "Team vs team: states",
-      "sides": "Singles and doubles: sides of the net (proposal)",
-      "ticket": "Open session: ticket (proposal)",
-      "lineup": "Players wanted: lineup (proposal)",
-      "badges": "Badges",
-      "icons": "Sport icons",
-      "courts": "Courts in true proportion",
+      "people": "Games for players",
+      "team": "Team matches (captains)",
+      "states": "States",
+      "compact": "Compact cards (Home)",
+      "nextMatch": "Next match (Home)",
       "narrow": "In a narrow column",
-      "compact": "Compact (Home)",
-      "nextMatch": "Next match (Home)"
-    },
-    "badgeGroups": {
-      "status": "Card status (at most one, in priority order)",
-      "marks": "Trust mark after the venue name",
-      "trust": "Trust",
-      "places": "Places",
-      "time": "Time",
-      "fit": "Fit",
-      "people": "People and cost",
-      "amenities": "Amenities"
-    },
-    "courts": {
-      "football_11": "11-a-side",
-      "football_7": "7-a-side",
-      "football_5": "5-a-side",
-      "futsal": "Futsal",
-      "volleyball": "Volleyball",
-      "basketball": "Basketball",
-      "badminton": "Badminton",
-      "pickleball": "Pickleball",
-      "tennis": "Tennis",
-      "table_tennis": "Table tennis"
-    },
-    "surfaceNote": "Match cards keep their night-stadium surface in both themes; only the page around them turns light or dark.",
-    "narrowNote": "Like the side column of a game’s own page (26rem on desktop): a long title takes two lines instead of being cut.",
-    "onCard": "On a match card (night surface)",
-    "onPage": "On the page (detail pages, lists; follows the theme)"
+      "tags": "Status tags",
+      "controls": "Buttons and filters",
+      "sports": "Sport bars"
+    }
   }
 }

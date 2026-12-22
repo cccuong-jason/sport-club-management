@@ -19,7 +19,6 @@ export default async function MyGamesPage() {
     getTranslations('Shell'),
     loadAgenda(session, DAYS),
   ])
-  const hasTeam = session.memberships.some((m) => m.status === 'active')
 
   return (
     <div className="space-y-10">
@@ -31,12 +30,8 @@ export default async function MyGamesPage() {
       >
         {agenda.length === 0 ? (
           <EmptyState
-            title={hasTeam ? t('mineEmpty') : t('mineNoTeam')}
-            action={
-              hasTeam
-                ? { href: '/games', label: tShell('actions.findGame') }
-                : { href: '/teams', label: tShell('actions.joinTeam') }
-            }
+            title={t('mineEmpty')}
+            action={{ href: '/games', label: tShell('actions.findGame') }}
           />
         ) : (
           <AgendaList items={agenda} activeClubId={session.ctx?.clubId ?? null} now={new Date()} />

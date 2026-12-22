@@ -19,7 +19,7 @@ export default async function Home() {
   }
 
   return (
-    <main className="bg-zinc-950 text-white flex flex-col min-h-screen">
+    <main className="landing bg-zinc-950 text-white flex flex-col min-h-screen">
       <LandingHeader userId={userId} />
       <HeroSection userId={userId} />
       <HowItWorksSection />

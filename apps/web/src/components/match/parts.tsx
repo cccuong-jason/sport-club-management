@@ -1,18 +1,15 @@
 import type { VenueStatus } from '@scm/contract'
-import { GlyphIcon, Icon, type Glyph } from '@/components/icons/Icon'
+import type { ReactNode } from 'react'
+import { Icon, SportIcon } from '@/components/icons/Icon'
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
 import { monogram } from '@/lib/sport'
 import { cn } from '@/lib/utils'
-import { COURT_SIZE, Court, type CourtKind } from './Court'
-import { FIELD_POSITIONS, type FieldPosition } from './data'
+import { Distance } from './Distance'
 
 /*
- * The parts of a Floodlight match card (DESIGN.md section 9), shared by the full card, the
- * compact card, the next-match card and the map's popup. Plain sync components with no server
- * imports, so a client component may use them too. The CSS is styles/floodlight.css.
+ * The parts of a match card (DESIGN.md section 9), shared by the full and the compact card and
+ * the next-match hero. Plain sync components with no server imports. CSS: styles/match.css.
  */
-
-const BANDS = [1, 2, 3, 4, 5] as const
 
 export type TrustKey = 'verified' | 'multiSource' | 'possiblyClosed'
 
@@ -27,303 +24,226 @@ export function trustKeyOf(status: VenueStatus | null): TrustKey | null {
 }
 
 const TRUST: Record<TrustKey, [string, MaterialSymbol]> = {
-  verified: ['text-glow-ok', 'verified'],
-  multiSource: ['text-night-muted', 'done_all'],
-  possiblyClosed: ['text-glow-warn', 'warning'],
+  verified: ['text-success', 'verified'],
+  multiSource: ['text-muted-foreground', 'done_all'],
+  possiblyClosed: ['text-warning', 'warning'],
 }
 
-/**
- * Venue trust from core as one small mark after the venue name, labelled for screen readers.
- * `onPage` swaps the night glow colours for the page's own (a row on a light page).
- */
+/** Venue trust from core as one small mark after the venue name, labelled for screen readers. */
 export function TrustMark({
   trust,
   label,
-  onPage = false,
   className,
 }: {
   trust: TrustKey
   label: string
-  onPage?: boolean
   className?: string
 }) {
   const [colour, icon] = TRUST[trust]
-  const pageColour =
-    trust === 'verified'
-      ? 'text-success'
-      : trust === 'possiblyClosed'
-        ? 'text-warning'
-        : 'text-muted-foreground'
   return (
     <span
       role="img"
       aria-label={label}
       title={label}
-      className={cn('inline-flex shrink-0', onPage ? pageColour : colour, className)}
+      className={cn('inline-flex shrink-0', colour, className)}
     >
       <Icon name={icon} className="size-full" />
     </span>
   )
 }
 
-// ---------------------------------------------------------------------------
-// Parts of the stage
-
-/** Our own metallic shield with the team's monogram. */
-export function Shield({ name, className }: { name: string; className?: string }) {
+/** The sport and the kind of game: "FOOTBALL · 7-A-SIDE". */
+export function SportLine({
+  sport,
+  label,
+  kind,
+}: {
+  sport: string
+  label: string
+  kind: string | null
+}) {
   return (
-    <span className={cn('fl-shield', className)} aria-hidden>
-      <span className="fl-shield-metal" />
-      <span className="fl-shield-face" />
-      <span className="fl-shield-mark text-base card-wide:text-xl">{monogram(name)}</span>
-    </span>
-  )
-}
-
-const SHIELD_PATH =
-  'M32 1 41 6h17a2 2 0 0 1 2 2v29c0 16-13 27-28 34C17 64 4 53 4 37V8a2 2 0 0 1 2-2h17Z'
-
-/** The open slot: the same shield, dashed and glowing, a "?" that breathes. */
-export function Slot({ className }: { className?: string }) {
-  return (
-    <span className={cn('fl-slot relative grid aspect-[64/72] place-items-center', className)}>
-      <svg viewBox="0 0 64 72" aria-hidden focusable="false" className="absolute inset-0 size-full">
-        <path
-          d={SHIELD_PATH}
-          className="fill-signal/[0.06] stroke-current"
-          strokeWidth={2}
-          strokeDasharray="5 3.5"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <span
-        aria-hidden
-        className="fl-slot-mark fl-pulse relative -mt-[8%] text-2xl card-wide:text-3xl"
-      >
-        ?
+    <span className="caps flex min-w-0 items-center gap-1.5 text-sm leading-none tracking-[0.08em] text-muted-foreground">
+      <SportIcon sport={sport} className="size-4 shrink-0" />
+      <span className="truncate py-0.5">
+        <b className="font-bold text-foreground">{label}</b>
+        {kind && ` · ${kind}`}
       </span>
     </span>
   )
 }
 
-/**
- * The kick-off clock: lit digits in a housing; under them the day (today, tomorrow or the weekday),
- * the date and, on a wide card, the end time.
- */
-export function Led({
+/** A team's crest: its monogram on a plain shield. `open` is the side still to be taken. */
+export function Shield({
+  name,
+  side,
+  className,
+}: {
+  name: string
+  side?: 'away' | 'open'
+  className?: string
+}) {
+  return (
+    <span className={cn('crest', className)} data-side={side} aria-hidden>
+      {side === 'open' ? '?' : monogram(name)}
+    </span>
+  )
+}
+
+/** The kick-off time as white numerals on a black block, the day under it. */
+export function Kickoff({
   time,
-  sub,
-  compact = false,
+  day,
   large = false,
 }: {
   time: string
-  /** The caption: the day and date, then (on a wide card) the end time, if any. */
-  sub: { date: string; end: string }
-  compact?: boolean
-  /** The next-match card's clock: the biggest digits. */
+  day: string | null
   large?: boolean
 }) {
   return (
     <span
+      data-kickoff
       className={cn(
-        'fl-led flex flex-col items-center px-2.5 pb-1 pt-1.5 card-wide:px-3',
-        large && 'card-wide:px-5 card-wide:pb-2 card-wide:pt-2.5',
+        'block shrink-0 bg-board px-3.5 py-2 text-center text-board-foreground',
+        large && 'card-wide:px-6 card-wide:py-2.5',
       )}
     >
-      <span
-        className={cn(
-          'fl-led-digits relative',
-          large
-            ? 'text-[2rem] card-wide:text-[3.5rem]'
-            : compact
-              ? 'text-[1.4rem] card-wide:text-[2.1rem]'
-              : 'text-[1.8rem] card-wide:text-[2.5rem]',
-        )}
-      >
+      <span className={cn('numerals block text-[2.125rem]', large && 'card-wide:text-[3.5rem]')}>
         {time}
       </span>
-      <span className="fl-caps relative mt-1 whitespace-nowrap text-[0.625rem] tracking-[0.12em] text-led-dim card-wide:text-[0.6875rem]">
-        {sub.date}
-        {sub.end && <span className="card-narrow:hidden"> · {sub.end}</span>}
+      {day && (
+        <span className="caps mt-1 block whitespace-nowrap text-xs leading-tight text-board-muted">
+          {day}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** One square per place, filled when taken, then "8/10". Past 16 places only the count. */
+export function Seats({
+  filled,
+  capacity,
+  label,
+}: {
+  filled: number
+  capacity: number
+  label: string
+}) {
+  return (
+    <span className="flex flex-wrap items-center gap-[3px]" role="img" aria-label={label}>
+      {capacity <= 16 &&
+        Array.from({ length: capacity }, (_, i) => (
+          <span
+            key={i}
+            data-seat={i < filled ? 'taken' : 'open'}
+            className={cn(
+              'size-3',
+              i < filled ? 'bg-foreground' : 'shadow-[inset_0_0_0_1.5px_hsl(var(--faint))]',
+            )}
+          />
+        ))}
+      <span
+        className={cn(
+          'caps text-sm leading-none tracking-[0.04em] text-muted-foreground',
+          capacity <= 16 && 'ml-1.5',
+        )}
+      >
+        {filled}/{capacity}
       </span>
     </span>
   )
 }
 
+const BANDS = [1, 2, 3, 4, 5] as const
 /** Bar heights, ascending like a signal meter. */
-const BAR_HEIGHT = ['h-2', 'h-[0.6875rem]', 'h-3.5', 'h-[1.0625rem]', 'h-5'] as const
+const BAR = ['h-[7px]', 'h-[10px]', 'h-[13px]', 'h-4', 'h-[19px]'] as const
 
 /**
- * The level as a signal meter (card v3): five ascending bars with the post's bands lit and the
- * range under them ("3–5"). When it fits the viewer the lit bars glow lime and the words say so
- * ("3–5 · fits you"); colour is never the only signal. One label for screen readers.
+ * The level as five ascending bars. When it fits, the lit bars turn green and the words say so;
+ * otherwise the range follows ("2–4"). One label for screen readers.
  */
 export function Level({
   min,
   max,
   label,
   ariaLabel,
-  fits = false,
   fitsLabel,
-  className,
 }: {
   min: number
   max: number
-  /** The short range, "3–5". */
+  /** The short range. */
   label: string
-  /** The level in words, "Level 3 to 5". */
+  /** The level in words. */
   ariaLabel: string
-  fits?: boolean
-  fitsLabel: string
-  className?: string
+  /** Set only when the level fits the viewer or their team. */
+  fitsLabel: string | null
 }) {
   return (
     <span
       role="img"
-      aria-label={fits ? `${ariaLabel}, ${fitsLabel}` : ariaLabel}
-      className={cn('flex shrink-0 flex-col items-end gap-1', className)}
-      data-fits={fits || undefined}
+      aria-label={fitsLabel ? `${ariaLabel}, ${fitsLabel}` : ariaLabel}
+      className="flex shrink-0 items-center gap-1.5"
+      data-fits={fitsLabel ? true : undefined}
     >
-      <span className="flex items-end gap-[0.1875rem]">
-        {BANDS.map((b) => {
-          const on = b >= min && b <= max
-          return (
-            <span
-              key={b}
-              className={cn(
-                'w-[0.4375rem] rounded-[0.125rem]',
-                BAR_HEIGHT[b - 1],
-                on ? (fits ? 'fl-meter-fit bg-signal' : 'bg-night-text') : 'bg-night-text/15',
-              )}
-            />
-          )
-        })}
+      <span className="flex items-end gap-0.5">
+        {BANDS.map((b) => (
+          <span
+            key={b}
+            className={cn(
+              'w-1.5',
+              BAR[b - 1],
+              b < min || b > max ? 'bg-surface-strong' : fitsLabel ? 'bg-success' : 'bg-foreground',
+            )}
+          />
+        ))}
       </span>
       <span
         className={cn(
-          'fl-caps fl-lift whitespace-nowrap text-[0.625rem] leading-none tracking-[0.1em]',
-          fits ? 'text-signal' : 'text-night-muted',
+          'caps whitespace-nowrap text-sm leading-none',
+          fitsLabel ? 'text-success' : 'text-muted-foreground',
         )}
       >
-        {fits ? `${label} · ${fitsLabel}` : label}
+        {fitsLabel ?? label}
       </span>
+    </span>
+  )
+}
+
+/** "District 1 · 2.1 km": the place from data, the distance worked out on the device. */
+export function Whereabouts({
+  place,
+  location,
+  className,
+  children,
+}: {
+  place: string | null
+  location: { lat: number; lng: number } | null
+  className?: string
+  /** What follows on the same line, with its own separator. */
+  children?: ReactNode
+}) {
+  if (!place && !location && !children) return null
+  return (
+    <span className={cn('flex min-w-0 items-center text-xs text-muted-foreground', className)}>
+      {place && <span className="truncate">{place}</span>}
+      {location && (
+        <Distance lat={location.lat} lng={location.lng} separator={place ? ' · ' : ''} />
+      )}
+      {children}
     </span>
   )
 }
 
 export const teamName =
-  'fl-caps fl-lift line-clamp-2 w-full break-words text-center text-[0.6875rem] leading-tight tracking-[0.05em] card-wide:text-[0.8125rem] card-wide:tracking-[0.1em]'
+  'caps line-clamp-2 w-full break-words text-center text-[0.9375rem] leading-[1.15] tracking-[0.04em]'
 
-const RACKET = new Set(['badminton', 'pickleball', 'tennis', 'table_tennis'])
-export const glyphOf = (sport: string): Glyph =>
-  RACKET.has(sport) ? 'personRacket' : 'personStanding'
-
-/** A row of players: lit for a taken place, a dim ghost for an open one. */
-export function People({
-  glyph,
-  filled,
-  total,
-  className,
-}: {
-  glyph: Glyph
-  filled: number
-  total: number
-  className?: string
-}) {
+/** A side of a head to head: the crest centred over the name. */
+export function Side({ crest, children }: { crest: ReactNode; children: ReactNode }) {
   return (
-    <span className={cn('flex justify-center gap-0.5', total > 2 && 'flex-wrap')} aria-hidden>
-      {Array.from({ length: total }, (_, i) => (
-        <GlyphIcon
-          key={i}
-          name={glyph}
-          className={cn(className, i < filled ? 'fl-person' : 'fl-ghost')}
-        />
-      ))}
-    </span>
-  )
-}
-
-/** Lines of a formation per pitch: goalkeeper, defence, midfield, attack. */
-const FORMATION: Partial<Record<CourtKind, readonly [number, number, number, number]>> = {
-  football_11: [1, 4, 4, 2],
-  football_7: [1, 2, 3, 1],
-  football_5: [1, 2, 1, 1],
-  futsal: [1, 2, 1, 1],
-}
-const LINE_X = [0.07, 0.28, 0.52, 0.76] as const
-
-/** A team short of players, drawn on the pitch: players lit, missing positions as lime rings. */
-function Formation({ court, needed }: { court: CourtKind; needed: FieldPosition[] }) {
-  const lines = FORMATION[court]
-  if (!lines) return null
-  const { l, w } = COURT_SIZE[court]
-  const r = w * 0.06
-  const missing = new Map<FieldPosition, number>()
-  for (const p of needed) missing.set(p, (missing.get(p) ?? 0) + 1)
-  return (
-    <>
-      {FIELD_POSITIONS.map((pos, li) => {
-        const n = lines[li]!
-        const open = Math.min(missing.get(pos) ?? 0, n)
-        return Array.from({ length: n }, (_, i) => {
-          const cx = l * LINE_X[li]!
-          const cy = (w * (i + 1)) / (n + 1)
-          return i >= n - open ? (
-            <circle
-              key={`${pos}-${i}`}
-              cx={cx}
-              cy={cy}
-              r={r * 1.4}
-              strokeWidth={2.5}
-              strokeDasharray="3 2"
-              vectorEffect="non-scaling-stroke"
-              className="fill-signal/20 stroke-signal"
-            />
-          ) : (
-            <g key={`${pos}-${i}`}>
-              <circle cx={cx} cy={cy} r={r * 1.3} className="fill-glow-people/30" />
-              <circle cx={cx} cy={cy} r={r * 0.7} className="fill-night-text" />
-            </g>
-          )
-        })
-      })}
-    </>
-  )
-}
-
-/**
- * The night stadium behind the card: the sport's surface in perspective (its real court lines,
- * a lineup's formation on it), two beams and their lamps, the vignette and the grain.
- */
-export function Stadium({
-  court,
-  needed,
-}: {
-  court: CourtKind | null
-  needed: FieldPosition[] | null
-}) {
-  const grass = court !== null && court.startsWith('football')
-  return (
-    <div className="fl-layer" aria-hidden>
-      <div className="fl-plane" data-surface={grass ? 'grass' : 'floor'}>
-        {court && (
-          <Court
-            kind={court}
-            className={cn(
-              'absolute inset-x-[7%] inset-y-[10%]',
-              grass ? 'text-transparent' : 'text-[hsl(var(--fl-lit)/0.55)]',
-            )}
-          >
-            {needed && <Formation court={court} needed={needed} />}
-          </Court>
-        )}
-      </div>
-      <div className="fl-beam" data-side="l" />
-      <div className="fl-beam" data-side="r" />
-      <div className="fl-layer fl-vignette" />
-      <div className="fl-layer fl-grain" />
-      <div className="fl-lamp" data-side="l" />
-      <div className="fl-lamp" data-side="r" />
+    <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+      {crest}
+      {children}
     </div>
   )
 }

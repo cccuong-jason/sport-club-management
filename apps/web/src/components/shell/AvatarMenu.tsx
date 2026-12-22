@@ -55,14 +55,14 @@ export function AvatarMenu({
   const locale = useLocale()
   const router = useRouter()
   const pathname = usePathname() ?? '/'
-  const label = 'text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground'
+  const label = 'caps text-[0.8125rem] text-muted-foreground'
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={buttonClassName}>
-        <Avatar className="size-8">
+        <Avatar className="size-8 rounded-none">
           {player.photoUrl && <AvatarImage src={player.photoUrl} alt="" />}
-          <AvatarFallback className="bg-stadium-raised text-xs font-bold text-stadium-foreground">
+          <AvatarFallback className="rounded-none bg-stadium-raised text-xs font-bold text-stadium-foreground">
             {monogram(player.name)}
           </AvatarFallback>
         </Avatar>

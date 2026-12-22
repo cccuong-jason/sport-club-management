@@ -1,16 +1,12 @@
 import { expect, type Page } from '@playwright/test'
 
 /*
- * Text contrast on the Floodlight night surface (DESIGN.md section 9). axe cannot judge text over
- * gradients, beams and grain, so this measures what is drawn. For each match card it records
- * every text box with its colour, hides the text, screenshots the card at CSS scale and reads the
- * pixels behind each box. A box passes when 90% of the pixels behind it give WCAG AA against
- * the text colour (4.5:1, or 3:1 for large text). Text shadows are hidden too: the measure does
- * not lean on them. Fixed bars (the app's top bar and bottom nav) are hidden while it measures,
- * so they never sit between a card and the camera.
- *
- * Gradient-filled text (the metal price) has no single colour; its darkest stop, --metal-lo, is
- * held to the same bar on --night by the token comment in tokens.css.
+ * Text contrast on the match cards (DESIGN.md section 9). axe skips text over a gradient, and
+ * the cards have a stripe texture, so this measures what is drawn. For each card it records every
+ * text box with its colour, hides the text, screenshots the card at CSS scale and reads the
+ * pixels behind each box. A box passes when 90% of the pixels behind it give WCAG AA against the
+ * text colour (4.5:1, or 3:1 for large text). Fixed bars are hidden while it measures, so they
+ * never sit between a card and the camera.
  */
 
 type Box = {
@@ -27,10 +23,7 @@ export type ContrastFailure = { text: string; ratio: number; needed: number }
 
 const MARK = 'data-contrast-card'
 
-export async function nightTextContrast(
-  page: Page,
-  scope = '.fl-card',
-): Promise<ContrastFailure[]> {
+export async function cardTextContrast(page: Page, scope = '.mc-card'): Promise<ContrastFailure[]> {
   const count = await page.evaluate(
     ({ scope, mark }) => {
       // Fixed and sticky bars could cover a card in a screenshot: hide them while measuring.
@@ -168,7 +161,7 @@ export async function nightTextContrast(
 }
 
 /** Every text box on the match cards meets AA against the pixels drawn behind it. */
-export async function expectNightTextContrast(page: Page) {
+export async function expectCardTextContrast(page: Page) {
   await page.evaluate(() => document.fonts.ready)
-  expect(await nightTextContrast(page)).toEqual([])
+  expect(await cardTextContrast(page)).toEqual([])
 }

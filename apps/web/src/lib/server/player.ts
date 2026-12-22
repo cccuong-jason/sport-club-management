@@ -10,24 +10,23 @@ import {
   listEvents,
   listMembers,
   listSports,
-  myOpenDues,
-  searchOpenMatches,
   venueStatusesById,
   type ClubContext,
   type EventType,
   type PlayerCardRules,
   type RsvpStatus,
 } from '@scm/core'
-import {
-  OpenMatchQuery,
-  type GameFormat,
-  type MatchPitchType,
-  type OwnPlayerCard,
-  type PostState,
-  type SportInfo,
-  type VenueStatus,
+import type {
+  GamePlayerFormat,
+  MatchPitchType,
+  OwnPlayerCard,
+  PlaceState,
+  PostState,
+  SportInfo,
+  VenueStatus,
 } from '@scm/contract'
 import { getDb } from './db'
+import { loadMyGames } from './games'
 import type { Session } from './session'
 import { opsConfig } from './staff'
 
@@ -65,8 +64,9 @@ export function activeClubs(session: Session): PlayerClub[] {
 
 export type AgendaItem = {
   key: string
-  clubId: string
-  clubName: string
+  /** Null for a game that belongs to a person, not a club. */
+  clubId: string | null
+  clubName: string | null
   sport: string
   startsAt: Date
   /** Path inside the item's club. */
@@ -93,13 +93,32 @@ export type AgendaItem = {
       venueAddress: string | null
       /** The directory venue the post links, for its trust status; null for free text. */
       venueId: string | null
-      endsAt: Date
+      venueLocation: { lat: number; lng: number } | null
+    }
+  | {
+      /** A game of individual players the viewer joined or organises (ADR 0053). */
+      kind: 'game'
+      format: GamePlayerFormat
+      hostName: string
+      note: string | null
+      /** The viewer's place; null when they organise without playing. */
+      place: PlaceState | null
+      cancelled: boolean
+      capacity: number
+      taken: number
+      venue: string | null
+      venueAddress: string | null
+      venueId: string | null
+      venueLocation: { lat: number; lng: number } | null
     }
 )
 
+export const isCancelled = (i: AgendaItem) =>
+  i.kind === 'match' ? i.postState === 'cancelled' : i.kind === 'game' && i.cancelled
+
 const EVENTS_PER_CLUB = 8
 
-/** Upcoming events and club matches of every club, soonest first, within `days`. */
+/** Upcoming events and matches of every club and the player's own games, soonest first. */
 export const loadAgenda = cache(async (session: Session, days = 14): Promise<AgendaItem[]> => {
   const db = await getDb()
   const now = new Date()
@@ -150,40 +169,39 @@ export const loadAgenda = cache(async (session: Session, days = 14): Promise<Age
           venue: m.venue.name || null,
           venueAddress: m.venue.address,
           venueId: m.venue.venueId,
-          endsAt: new Date(m.endsAt),
+          venueLocation: m.venue.location,
         })
       }
       return items
     }),
   )
-  return perClub.flat().sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
-})
-
-export type DueItem = {
-  key: string
-  clubId: string
-  clubName: string
-  title: string
-  amount: number
-  dueDate: string | null
-}
-
-/** Unpaid dues and fines of the player, in every club. */
-export const loadDues = cache(async (session: Session): Promise<DueItem[]> => {
-  const db = await getDb()
-  const perClub = await Promise.all(
-    activeClubs(session).map(async ({ ctx, clubName }) =>
-      (await myOpenDues(db, ctx)).map((d) => ({
-        key: d.recordId,
-        clubId: ctx.clubId,
-        clubName,
-        title: d.title,
-        amount: d.amount,
-        dueDate: d.dueDate ? String(d.dueDate) : null,
-      })),
-    ),
-  )
-  return perClub.flat()
+  const games = (await loadMyGames(session)).flatMap(({ game, myPlace }): AgendaItem[] => {
+    const startsAt = new Date(game.startsAt)
+    if (startsAt < now || startsAt > to) return []
+    return [
+      {
+        key: `game:${game.id}`,
+        clubId: null,
+        clubName: null,
+        sport: game.sport,
+        href: '/games/mine',
+        startsAt,
+        kind: 'game',
+        format: game.format,
+        hostName: game.club?.name ?? game.organiserName,
+        note: game.note?.trim() || null,
+        place: myPlace?.state ?? null,
+        cancelled: game.status === 'cancelled',
+        capacity: game.capacity,
+        taken: game.taken,
+        venue: game.venue.name.trim() || null,
+        venueAddress: game.venue.address,
+        venueId: game.venue.venueId,
+        venueLocation: game.venue.location,
+      },
+    ]
+  })
+  return [...perClub.flat(), ...games].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
 })
 
 export type TeamSummary = {
@@ -245,47 +263,6 @@ export const loadOwnCard = cache(async (session: Session): Promise<OwnPlayerCard
     throw e
   }
 })
-
-/**
- * Open games other teams posted, soonest first. Personalised for the active club (its own
- * posts and blocked clubs are left out, level fit is computed); anonymous otherwise.
- */
-export async function loadOpenGames(
-  session: Session,
-  opts: { limit: number; sport?: string; format?: GameFormat },
-) {
-  const db = await getDb()
-  const ctx = session.ctx
-  const [page, own] = await Promise.all([
-    searchOpenMatches(
-      db,
-      ctx,
-      OpenMatchQuery.parse({
-        level: 'any',
-        limit: opts.limit,
-        sport: opts.sport,
-        format: opts.format,
-      }),
-    ),
-    ctx
-      ? getTeamReputation(db, { userId: session.userId }, ctx.clubId).catch((e: unknown) => {
-          if (e instanceof DomainError) return null
-          throw e
-        })
-      : null,
-  ])
-  // A provisional level's interval spans almost every band, so it "fits" everything: the card
-  // only claims a fit once the viewer's own team has a settled level.
-  const settled = own !== null && !own.level.provisional
-  const items = settled ? page.items : page.items.map((i) => ({ ...i, levelFit: null }))
-  // Trust status of the venues posts link to (a free-text venue has none).
-  const linked = page.items.flatMap((i) => (i.post.venue.venueId ? [i.post.venue.venueId] : []))
-  const venues: Record<string, VenueStatus> = {}
-  for (const v of await venueStatusesById(db, linked)) venues[v.venueId] = v.status
-  return { ...page, items, venues }
-}
-
-export type OpenGames = Awaited<ReturnType<typeof loadOpenGames>>
 
 /** The sports a game can be for, in display order (core reference data, ADR 0052). */
 export const loadSports = cache(async (): Promise<SportInfo[]> => listSports(await getDb()))

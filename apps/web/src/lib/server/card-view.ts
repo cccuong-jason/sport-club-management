@@ -3,7 +3,6 @@ import type { OwnPlayerCard } from '@scm/contract'
 import { getTranslations } from 'next-intl/server'
 import type { PlayerCardData, TeamCardData } from '@/components/cards/TradingCards'
 import { isSport, percent } from '@/lib/format'
-import { familyOf } from '@/lib/sport'
 import type { TeamSummary } from './player'
 
 const DASH = '–'
@@ -19,8 +18,8 @@ export async function playerCardData(card: OwnPlayerCard): Promise<PlayerCardDat
   const showUp = percent(r.showUpRate)
   return {
     name: card.profile.displayName,
-    // The card's positions are football positions today (ADR 0039): the field family.
-    family: familyOf('football'),
+    // The card's positions are football positions today (ADR 0039): so is its bar.
+    sport: 'football',
     positions: card.profile.positions.map((p) => t(`positions.${p}`)),
     levelBand: card.level?.band ?? null,
     levelLabel: card.level ? t('level.band', { band: card.level.band }) : tp('card.unrated'),
@@ -54,7 +53,7 @@ export async function teamCardData(team: TeamSummary, badge?: string): Promise<T
   ])
   return {
     name: team.clubName,
-    family: familyOf(team.sport),
+    sport: team.sport,
     sportLabel: isSport(team.sport) ? tSports(team.sport) : team.sport,
     roleLabel: tShell(`roles.${team.role}`),
     badge,

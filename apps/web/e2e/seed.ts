@@ -3,55 +3,55 @@
  * Run by playwright.config.ts before `next start`. Never used against Postgres.
  */
 import { rm } from 'node:fs/promises'
-import { PLAYER_CARD_TERMS_VERSION } from '@scm/contract'
 import {
+  acceptGamePlace,
   acceptMatchPost,
-  cancelMatch,
   addMemberByEmail,
   answerOpponentRoster,
-  createMatchPost,
-  getMatchPlayerRatings,
-  openMatchPost,
-  ratePlayer,
-  refreshVenueSearch,
-  reportMatchResult,
-  runPlayerStatsRefresh,
-  setPaymentAccount,
-  submitMatchRoster,
-  upsertPlayerProfile,
   assignPenalty,
   cancelGame,
   cancelMatch,
   confirmMatchResult,
-  getClubMatch,
-  grantStaff,
-  pgContentStore,
-  reportServiceEnv,
   createClub,
   createEvent,
   createGame,
   createMatchPost,
   createMonthlyFund,
   createSeason,
+  DEFAULT_VENUE_TRUTH_CONFIG,
+  getClubMatch,
+  getMatchPlayerRatings,
   getMySchedule,
+  grantStaff,
   ingestCandidate,
   joinGame,
+  leaveGame,
+  lockGameLineup,
   markAllAttendance,
   openMatchPost,
+  pgContentStore,
   priorOf,
-  DEFAULT_VENUE_TRUTH_CONFIG,
+  ratePlayer,
   recomputeVenueTruth,
   recordPriorProposals,
   recordVenueObservations,
   refreshCoverage,
+  refreshVenueSearch,
   reportMatchResult,
+  reportServiceEnv,
+  resolveClubContext,
   runGameSweep,
+  runPlayerStatsRefresh,
   searchOpenFeed,
+  setGamePlacePaid,
   setMyMatchAttendance,
   setOrganiserNote,
-  withVenueWriter,
-  resolveClubContext,
+  setOrganiserPaymentAccount,
+  setPaymentAccount,
+  submitMatchRoster,
+  upsertPlayerProfile,
   upsertUserFromIdentity,
+  withVenueWriter,
 } from '@scm/core'
 import {
   createCrawlRun,
@@ -60,7 +60,12 @@ import {
   syncCrawlSources,
   type CrawlSourceDefinition,
 } from '@scm/core/crawler'
-import { OpenFeedQuery, type GameInput, type MatchPostInput } from '@scm/contract'
+import {
+  OpenFeedQuery,
+  PLAYER_CARD_TERMS_VERSION,
+  type GameInput,
+  type MatchPostInput,
+} from '@scm/contract'
 import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
 
@@ -304,6 +309,154 @@ await withVenueWriter(db, venueActor, (tx) =>
   ),
 )
 
+// Host reliability and the viewer's schedule (ADR 0057). Everything goes through the real flows:
+// history is played in the past, so the counts are earned and not written.
+const HOUR = 3_600_000
+const nowMs = Date.now()
+const hoursFrom = (h: number) => new Date(nowMs + h * HOUR)
+/** An evening start in Vietnam (19:00), `days` local days from today. */
+const evening = (days: number) => {
+  const local = new Date(nowMs + 7 * HOUR + days * 24 * HOUR)
+  return new Date(
+    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 12, 0, 0),
+  )
+}
+const person = async (key: string, name: string) =>
+  (await upsertUserFromIdentity(db, { clerkId: `e2e_${key}`, email: `${key}@e2e.test`, name })).id
+const rivalClub = async (key: string, name: string) => {
+  const userId = await person(key, `${name} Captain`)
+  const c = await createClub(db, { userId }, { name, sport: 'football' })
+  return { clubId: c.clubId, userId, role: 'admin' as const }
+}
+type Captain = Awaited<ReturnType<typeof rivalClub>>
+
+const matchAt = (start: Date, over: Partial<MatchPostInput> = {}): MatchPostInput => ({
+  venueName: 'Hoa Lu Pitch',
+  venueAddress: '2 Dinh Tien Hoang, Q.1, TP.HCM',
+  venueLocation: { lat: 10.7876, lng: 106.7032 },
+  startsAt: start.toISOString(),
+  endsAt: new Date(start.getTime() + 2 * HOUR).toISOString(),
+  pitchType: 'seven_a_side',
+  levelMin: 1,
+  levelMax: 5,
+  feeSplit: 'split_even',
+  depositAmount: 0,
+  visibility: 'public',
+  ...over,
+})
+async function hostMatch(host: Captain, input: MatchPostInput, when: Date, guest?: Captain) {
+  const post = await createMatchPost(db, host, input, when)
+  await openMatchPost(db, host, post.id, when)
+  if (guest) await acceptMatchPost(db, guest, post.shareToken, when)
+  return post.id
+}
+async function playedMatch(host: Captain, guest: Captain, daysAgo: number) {
+  const start = hoursFrom(-24 * daysAgo)
+  const id = await hostMatch(host, matchAt(start), new Date(start.getTime() - 72 * HOUR), guest)
+  const after = new Date(start.getTime() + 3 * HOUR)
+  const result = { outcome: 'played' as const, hostScore: 2, guestScore: 1 }
+  await reportMatchResult(db, host, id, result, after)
+  await confirmMatchResult(db, guest, id, after)
+}
+
+const tanDinh = await rivalClub('tan_dinh', 'Tan Dinh United') // never cancelled
+const baDinh = await rivalClub('ba_dinh', 'Ba Dinh Veterans') // 4 of 5 kept: 80%
+const newClub = await rivalClub('phu_my', 'Phu My Newcomers') // new
+for (const d of [40, 33, 26]) await playedMatch(tanDinh, baDinh, d)
+for (const d of [41, 34, 27, 20]) await playedMatch(baDinh, tanDinh, d)
+{
+  const start = hoursFrom(-24 * 13)
+  const id = await hostMatch(baDinh, matchAt(start), new Date(start.getTime() - 72 * HOUR), tanDinh)
+  await cancelMatch(db, baDinh, id, new Date(start.getTime() - 5 * HOUR))
+}
+for (const host of [tanDinh, baDinh, newClub]) {
+  await hostMatch(host, matchAt(evening(6)), hoursFrom(0))
+}
+
+const gameAt = (start: Date, over: Partial<GameInput> = {}): GameInput => ({
+  sport: 'badminton',
+  format: 'open_session',
+  venueName: 'Phu Nhuan Hall',
+  venueAddress: '3 Hoang Minh Giam, Quan Phu Nhuan, TP.HCM',
+  venueLocation: { lat: 10.8011, lng: 106.6787 },
+  startsAt: start.toISOString(),
+  endsAt: new Date(start.getTime() + 2 * HOUR).toISOString(),
+  capacity: 6,
+  organiserPlays: true,
+  ...over,
+})
+const lan = { userId: await person('lan', 'Lan Organiser') } // never cancelled
+const minh = { userId: await person('minh', 'Minh Organiser') } // 3 of 4 kept: 75%
+const newHost = { userId: await person('hoa', 'Hoa Newcomer') } // new
+const regular = { userId: ids[2]! }
+async function pastGame(host: { userId: string }, daysAgo: number, cancelled = false) {
+  const start = hoursFrom(-24 * daysAgo)
+  const opened = new Date(start.getTime() - 72 * HOUR)
+  const game = await createGame(db, host, gameAt(start), opened)
+  await joinGame(db, regular, game.id, {}, opened)
+  if (cancelled) await cancelGame(db, host, game.id, {}, new Date(start.getTime() - 3 * HOUR))
+}
+for (const d of [23, 16, 9]) {
+  await pastGame(lan, d)
+  await pastGame(minh, d)
+}
+await pastGame(minh, 5, true)
+await runGameSweep(db, { now: hoursFrom(0) })
+await createGame(db, newHost, gameAt(evening(4)), hoursFrom(0))
+
+// The club admin's next seven days: a game they joined, a confirmed match, a cancelled one.
+const joinedGame = await createGame(db, lan, gameAt(evening(2)), hoursFrom(0))
+await joinGame(db, { userId: admin.id }, joinedGame.id, {}, hoursFrom(0))
+const unlisted = { visibility: 'unlisted' as const }
+const upcomingId = await hostMatch(tanDinh, matchAt(evening(4), unlisted), hoursFrom(0), ctx)
+const offId = await hostMatch(ctx, matchAt(evening(5), unlisted), hoursFrom(0), baDinh)
+await cancelMatch(db, baDinh, offId, hoursFrom(0))
+await createGame(db, minh, gameAt(evening(3), { sport: 'football' }), hoursFrom(0))
+
+const schedule = await getMySchedule(db, { userId: admin.id }, {}, hoursFrom(0))
+const statuses = schedule.items.map((i) => i.status).join()
+if (statuses !== 'joined,confirmed,cancelled') throw new Error(`seed: schedule is ${statuses}`)
+const feed = await searchOpenFeed(db, null, OpenFeedQuery.parse({}), { now: hoursFrom(0) })
+const kinds = (kind: 'match' | 'game') =>
+  feed.items
+    .flatMap((i) => (i.kind !== kind ? [] : [i.kind === 'match' ? i.match.post : i.game.game]))
+    .map((x) => x.hostReliability.kind)
+for (const kind of ['match', 'game'] as const) {
+  if (new Set(kinds(kind)).size !== 3) throw new Error(`seed: ${kind} hosts are ${kinds(kind)}`)
+}
+
+// Attendance on the confirmed match above (ADR 0056): 6 of FC Ben Nghe's 7 members are going, the
+// club admin (e2e_admin) has not answered yet, and the host captain left a note for both teams.
+for (const [name, email] of [
+  ['Hoang Giang', 'giang@e2e.test'],
+  ['Bui Hai', 'hai@e2e.test'],
+] as const) {
+  const { userId } = await addMemberByEmail(db, ctx, { name, email, position: 'Defender' })
+  ids.push(userId)
+}
+const { userId: hostPlayer } = await addMemberByEmail(db, tanDinh, {
+  name: 'Do Long',
+  email: 'long@tandinh.e2e.test',
+  position: 'Midfielder',
+})
+await setOrganiserNote(db, tanDinh, upcomingId, {
+  text: 'Wear white. Pay your share of the pitch at the venue.',
+})
+const going = { state: 'going' as const }
+for (const userId of ids) {
+  await setMyMatchAttendance(db, { clubId, userId, role: 'member' }, upcomingId, going)
+}
+await setMyMatchAttendance(
+  db,
+  { clubId: tanDinh.clubId, userId: hostPlayer, role: 'member' },
+  upcomingId,
+  going,
+)
+const seeded = await getClubMatch(db, ctx, upcomingId)
+if (seeded.attendance?.guest.going !== 6 || !seeded.viewerTodo.needsAttendance) {
+  throw new Error('seed: the upcoming match should have 6 of 7 going and the admin pending')
+}
+
 // ---------------------------------------------------------------------------
 // Player shell (ADR 0051): a second club, one played match with confirmed rosters (so the
 // player card has real numbers), one upcoming confirmed match, open games, a badminton club
@@ -332,7 +485,7 @@ const rivalCtx = { clubId: rival.clubId, userId: rivalAdmin.id, role: 'admin' as
 const rivalIds: string[] = [rivalAdmin.id]
 for (const [name, email] of [
   ['Hoang Long', 'long@e2e.test'],
-  ['Dang Minh', 'minh@e2e.test'],
+  ['Dang Minh', 'dang.minh@e2e.test'],
   ['Bui Quang', 'quang@e2e.test'],
   ['Ngo Tuan', 'tuan@e2e.test'],
 ] as const) {
@@ -945,6 +1098,201 @@ for (const project of ['mobile-390', 'desktop-1440']) {
     name: 'Kim New Card',
   })
 }
+
+// Games individual players join (ADR 0053), one per state the screens draw: open, almost full,
+// full with a waitlist, a move-up awaiting confirmation, locked, cancelled, request mode with
+// pending requests, paid and unpaid places. Mai (no team) holds a place in several of them.
+const person = async (key: string, name: string) =>
+  (
+    await upsertUserFromIdentity(db, {
+      clerkId: `e2e_${key}`,
+      email: `${key}@e2e.test`,
+      name,
+    })
+  ).id
+const PICKUP = [
+  'Dang Khoa',
+  'Bui Lan',
+  'Ho Minh',
+  'Ngo Phuc',
+  'Duong Quang',
+  'Ta Son',
+  'Lam Tuan',
+  'Mac Uyen',
+  'Chau Vinh',
+  'Kieu Xuan',
+  'Luu Yen',
+  'Trinh Bao',
+]
+const pickup: string[] = []
+for (const [i, name] of PICKUP.entries()) pickup.push(await person(`pickup_${i}`, name))
+const organiserId = await person('organiser', 'Hoang Organiser')
+const maiId = (
+  await upsertUserFromIdentity(db, {
+    clerkId: 'e2e_player',
+    email: 'free@e2e.test',
+    name: 'Mai Free Agent',
+  })
+).id
+// One fresh player per e2e project for the join, leave and waitlist flow.
+for (const project of ['mobile-390', 'desktop-1440']) await person(`join_${project}`, 'Phan Joiner')
+
+await setOrganiserPaymentAccount(
+  db,
+  { userId: organiserId },
+  account('0011005550001', 'HOANG ORGANISER'),
+)
+const HALF_HOUR = 30 * 60_000
+const slot = (hours: number) => new Date(Math.ceil(at(hours).getTime() / HALF_HOUR) * HALF_HOUR)
+const game = async (
+  organiser: string,
+  hours: number,
+  input: Omit<Parameters<typeof createGame>[2], 'startsAt' | 'endsAt'>,
+) => {
+  const start = slot(hours)
+  return createGame(db, { userId: organiser }, {
+    ...input,
+    startsAt: start.toISOString(),
+    endsAt: new Date(start.getTime() + 2 * H).toISOString(),
+  } as Parameters<typeof createGame>[2])
+}
+const join = (userId: string, gameId: string, position?: 'gk' | 'df' | 'mf' | 'fw') =>
+  joinGame(db, { userId }, gameId, position ? { position } : {})
+
+// Open: an evening session with plenty of room (the e2e join flow uses it).
+const openGame = await game(organiserId, 50, {
+  sport: 'football',
+  format: 'open_session',
+  venueName: 'Tao Dan pitch 3',
+  venueAddress: 'Tao Dan park, District 1',
+  venueLocation: near(HCMC, 0.002, -0.004),
+  capacity: 12,
+  pricePerPerson: 60_000,
+  levelMin: 1,
+  levelMax: 4,
+  genderMix: 'mixed',
+  leaveCutoffHours: 12,
+  organiserPlays: true,
+  note: 'Bring a dark and a light shirt. We split into teams on the pitch.',
+})
+for (const p of pickup.slice(0, 4)) await join(p, openGame.id)
+
+// Almost full: a fill-in by position kicking off in a few hours (inside the leave cut-off).
+const almost = await game(organiserId, 9, {
+  sport: 'football',
+  format: 'fill_in',
+  venueName: 'Phu Tho pitch 7',
+  venueAddress: 'Phu Tho, District 11',
+  venueLocation: near(HCMC, -0.008, -0.03),
+  capacity: 5,
+  positions: [
+    { position: 'gk', count: 1 },
+    { position: 'df', count: 1 },
+    { position: 'mf', count: 2 },
+    { position: 'fw', count: 1 },
+  ],
+  pricePerPerson: 50_000,
+  levelMin: 2,
+  levelMax: 4,
+  genderMix: 'men',
+  leaveCutoffHours: 24,
+})
+await join(pickup[4]!, almost.id, 'gk')
+await join(pickup[5]!, almost.id, 'df')
+await join(maiId, almost.id, 'mf')
+
+// Full with a waitlist: badminton doubles practice, organiser plays.
+const full = await game(organiserId, 28, {
+  sport: 'badminton',
+  format: 'open_session',
+  venueName: 'Nguyen Du badminton hall',
+  venueAddress: 'Phu Nhuan, HCMC',
+  venueLocation: near(HCMC, 0.02, -0.02),
+  capacity: 4,
+  pricePerPerson: 80_000,
+  levelMin: 2,
+  levelMax: 3,
+  amenities: ['roof', 'water'],
+  organiserPlays: true,
+})
+for (const p of pickup.slice(0, 5)) await join(p, full.id)
+
+// A move-up awaiting confirmation: Mai waited, a player left, the place is offered to her.
+const moveUp = await game(organiserId, 30, {
+  sport: 'pickleball',
+  format: 'open_session',
+  venueName: 'An Phu pickleball courts',
+  venueAddress: 'An Phu, Thu Duc',
+  venueLocation: near(HCMC, 0.025, 0.035),
+  capacity: 4,
+  pricePerPerson: 70_000,
+})
+for (const p of pickup.slice(6, 10)) await join(p, moveUp.id)
+await join(maiId, moveUp.id)
+await join(pickup[10]!, moveUp.id)
+await leaveGame(db, { userId: pickup[6]! }, moveUp.id)
+
+// Locked: the organiser closed the line-up.
+const locked = await game(organiserId, 74, {
+  sport: 'volleyball',
+  format: 'open_session',
+  venueName: 'Ky Hoa volleyball court',
+  venueAddress: 'District 10, HCMC',
+  venueLocation: near(HCMC, -0.003, -0.016),
+  capacity: 6,
+  pricePerPerson: 40_000,
+})
+for (const p of pickup.slice(0, 5)) await join(p, locked.id)
+await lockGameLineup(db, { userId: organiserId }, locked.id)
+
+// Cancelled: Mai had a place; it stays in her history.
+const cancelled = await game(organiserId, 98, {
+  sport: 'tennis',
+  format: 'open_session',
+  venueName: 'Ky Dong tennis courts',
+  venueAddress: 'District 3, HCMC',
+  venueLocation: near(HCMC, 0.006, -0.012),
+  capacity: 4,
+})
+await join(maiId, cancelled.id)
+await join(pickup[11]!, cancelled.id)
+await cancelGame(db, { userId: organiserId }, cancelled.id, { note: 'Court closed for repairs' })
+
+// Request mode: the club admin accepts each player; two are paid up, one is not, two wait.
+await setOrganiserPaymentAccount(db, { userId: admin.id }, account('0011001234567', 'TRAN MANAGER'))
+const request = await game(admin.id, 52, {
+  sport: 'football',
+  format: 'open_session',
+  venueName: 'Le Van Tam pitch',
+  venueAddress: 'Le Van Tam park, District 1',
+  venueLocation: near(HCMC, 0.004, 0.002),
+  capacity: 10,
+  pricePerPerson: 90_000,
+  joinMode: 'request',
+  levelMin: 3,
+  levelMax: 5,
+})
+const asked: string[] = []
+for (const p of pickup.slice(0, 3)) asked.push((await join(p, request.id)).myPlace!.id)
+await join(maiId, request.id)
+await join(pickup[3]!, request.id)
+for (const id of asked) await acceptGamePlace(db, { userId: admin.id }, request.id, id)
+for (const id of asked.slice(0, 2))
+  await setGamePlacePaid(db, { userId: admin.id }, request.id, id, true)
+
+// Mai organises a free, unlisted volleyball game (share link only).
+const unlisted = await game(maiId, 76, {
+  sport: 'volleyball',
+  format: 'open_session',
+  venueName: 'Phu Lam beach volleyball',
+  venueAddress: 'District 6, HCMC',
+  capacity: 8,
+  visibility: 'unlisted',
+  organiserPlays: true,
+})
+for (const p of pickup.slice(7, 9))
+  await joinGame(db, { userId: p }, unlisted.id, { shareToken: unlisted.shareToken })
+console.log(`e2e seed: games open ${openGame.id}, full ${full.id}, request ${request.id}`)
 
 // The venue search read model (Venues page).
 await refreshVenueSearch(db, venueActor, { all: true })
