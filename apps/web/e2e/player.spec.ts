@@ -14,7 +14,10 @@ async function signIn(page: Page, as: string, next: string) {
 
 const h1 = (page: Page, name: RegExp) => page.getByRole('heading', { level: 1, name })
 
-/** Nothing in a card spills past its edges: the cut corner clips, so it would be lost silently. */
+/**
+ * Nothing in a card spills past its edges: the cut corner clips, so it would be lost silently. The
+ * court behind the content is cropped by the card on purpose.
+ */
 async function expectCardContentFits(page: Page, scope = page.locator('main')) {
   // Text measured in the fallback font is a different size.
   await page.evaluate(() => document.fonts.ready)
@@ -23,7 +26,11 @@ async function expectCardContentFits(page: Page, scope = page.locator('main')) {
       const box = card.getBoundingClientRect()
       let worst = 0
       for (const el of card.querySelectorAll('*')) {
-        if (el.closest('.sr-only, dialog') || getComputedStyle(el).position === 'absolute') continue
+        if (
+          el.closest('.sr-only, dialog, [data-surface]') ||
+          getComputedStyle(el).position === 'absolute'
+        )
+          continue
         const r = el.getBoundingClientRect()
         if (r.width && r.height)
           worst = Math.max(worst, r.bottom - box.bottom, r.right - box.right, box.left - r.left)
@@ -77,7 +84,12 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
   await expect(next.locator('[data-focal]')).toContainText('Tan Dinh United')
   await expect(next.locator('[data-todo]')).toContainText(vi('Home.next.pending'))
   await expect(next.locator('[data-organiser-note]')).toContainText('Wear white')
-  await expect(next.locator('[data-confirmed]')).toContainText('6/7')
+  await expect(next.locator('[data-going=own]')).toHaveText(
+    vi('Home.next.goingCount', { count: 6 }),
+  )
+  await expect(next.locator('[data-going=opponent]')).toHaveText(
+    vi('Home.next.goingCount', { count: 1 }),
+  )
 
   // Seven days, today selected; the match FC Thao Dien called off is struck through.
   const week = main.getByRole('region', { name: vi('Home.week.title') })
@@ -123,7 +135,9 @@ test('answering for the next match shows at once, and undo takes it back', async
     'aria-pressed',
     'true',
   )
-  await expect(card.locator('[data-confirmed]')).toContainText('7/7')
+  await expect(card.locator('[data-going=own]')).toHaveText(
+    vi('Home.next.goingCount', { count: 7 }),
+  )
   await expect(card.locator('[data-todo]')).toHaveCount(0)
   // The organiser's note stays after the to-do is done.
   await expect(card.locator('[data-organiser-note]')).toBeVisible()
@@ -134,14 +148,18 @@ test('answering for the next match shows at once, and undo takes it back', async
     .first()
     .click()
   await expect(card.locator('[data-todo]')).toContainText(vi('Home.next.pending'))
-  await expect(card.locator('[data-confirmed]')).toContainText('6/7')
+  await expect(card.locator('[data-going=own]')).toHaveText(
+    vi('Home.next.goingCount', { count: 6 }),
+  )
   // Saved, not only shown. The answer is back to pending, as the seed left it.
   await expect(card.getByRole('button', { name: vi('Home.next.confirm') })).not.toHaveAttribute(
     'aria-disabled',
     'true',
   )
   await page.reload()
-  await expect(card.locator('[data-confirmed]')).toContainText('6/7')
+  await expect(card.locator('[data-going=own]')).toHaveText(
+    vi('Home.next.goingCount', { count: 6 }),
+  )
   await expect(card.locator('[data-todo]')).toContainText(vi('Home.next.pending'))
 })
 
@@ -429,6 +447,21 @@ test('the match-card gallery shows every card and state', async ({ page }) => {
     'aria-label',
     new RegExp(`(${vi('Match.fitsYou')}|${vi('Match.fitsTeam')})$`),
   )
+  // Behind the content lies the sport's own playing surface.
+  const surfaces = await main
+    .locator('.mc-card > [data-surface]')
+    .evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-surface')))])
+  for (const kind of [
+    'football_7',
+    'futsal',
+    'volleyball',
+    'basketball',
+    'badminton',
+    'pickleball',
+    'tennis',
+    'table_tennis',
+  ])
+    expect(surfaces).toContain(kind)
   // Head to head: each crest is centred over its name.
   const offsets = await main.locator('.mc-card .crest').evaluateAll((els) =>
     els.map((e) => {
@@ -442,7 +475,9 @@ test('the match-card gallery shows every card and state', async ({ page }) => {
   // The hero that waits for an answer: to-do bar, count, three buttons.
   const hero = main.locator('[data-focal]').first()
   await expect(hero.locator('[data-todo]')).toContainText(vi('Home.next.pending'))
-  await expect(hero.locator('[data-confirmed]')).toContainText('6/7')
+  await expect(hero.locator('[data-going=own]')).toHaveText(
+    vi('Home.next.goingCount', { count: 6 }),
+  )
   await expect(hero.getByRole('button', { name: vi('Home.next.confirm') })).toBeVisible()
   await expect(hero.getByRole('link', { name: vi('Home.next.directions') })).toHaveAttribute(
     'href',

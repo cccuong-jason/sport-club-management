@@ -43,13 +43,38 @@
   clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
 }
 
-/* Match cards only: faint diagonal stripes. */
+/* Match, player and team cards: the sport's playing surface (Surface.tsx), flat, under the
+   content and below the bar. `--court` is set per card (sportBar). */
 .mc-card {
-  background-image: repeating-linear-gradient(
-    115deg,
-    hsl(var(--stripe)) 0 26px,
-    transparent 26px 52px
-  );
+  isolation: isolate;
+  background-color: hsl(var(--court, var(--surface)));
+}
+.mc-surface {
+  position: absolute;
+  inset: 3px 0 0;
+  z-index: -1;
+  width: 100%;
+  height: calc(100% - 3px);
+  pointer-events: none;
+}
+.mc-bands {
+  fill: hsl(var(--court-band));
+}
+.mc-lines {
+  fill: none;
+  stroke: hsl(var(--court-line));
+  stroke-width: 1.5px;
+}
+
+/* A status tint, opaque: the court never shows through under status text. */
+.plate-ok {
+  background-color: color-mix(in srgb, hsl(var(--success)) 10%, hsl(var(--surface)));
+}
+.plate-warn {
+  background-color: color-mix(in srgb, hsl(var(--warning)) 10%, hsl(var(--surface)));
+}
+.plate-bad {
+  background-color: color-mix(in srgb, hsl(var(--danger)) 6%, hsl(var(--surface)));
 }
 
 /* A card's title: two lines, then an ellipsis. */

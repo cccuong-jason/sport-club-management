@@ -6,7 +6,7 @@ import { kickoffCountdown } from '@/lib/kickoff'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
 import { directionsUrl } from '@/lib/week'
-import { AnswerPanel, type Attendance } from './AnswerPanel'
+import { AnswerPanel, AnswerProvider, GoingCount, type Attendance } from './AnswerPanel'
 import type { CardFormat } from './data'
 import {
   Kickoff,
@@ -19,6 +19,7 @@ import {
   teamName,
   trustKeyOf,
 } from './parts'
+import { Surface } from './Surface'
 import { Tag } from './Tag'
 
 export type NextMatch = {
@@ -74,7 +75,25 @@ export async function NextMatchCard({ m, now }: { m: NextMatch; now: Date }) {
   const title =
     m.kind === 'match' ? tHome('versus', { home: m.ownTeam, away: m.opponent }) : m.title
   const crest = 'w-[2.875rem] text-lg card-wide:w-16 card-wide:text-2xl'
-  const name = cn(teamName, 'card-wide:text-[1.1875rem]')
+  const name = cn(teamName, 'card-wide:w-auto card-wide:text-[1.1875rem]')
+
+  // "FC Ben Nghe · 6 going": on one line where the card is wide, else the count goes below.
+  const sideName = (team: string, side: 'own' | 'opponent') => (
+    <p className="max-w-full card-wide:flex card-wide:items-baseline card-wide:justify-center card-wide:gap-1.5">
+      <span className={name}>{team}</span>
+      {m.attendance && (
+        <>
+          <span aria-hidden className="hidden text-muted-foreground card-wide:inline">
+            ·
+          </span>{' '}
+          <GoingCount
+            side={side}
+            className="block whitespace-nowrap text-[0.8125rem] text-muted-foreground card-wide:text-sm"
+          />
+        </>
+      )}
+    </p>
+  )
 
   return (
     <div className="mc-wrap">
@@ -84,63 +103,69 @@ export async function NextMatchCard({ m, now }: { m: NextMatch; now: Date }) {
         style={{ ...sportBar(m.sport), '--cut': '22px' } as CSSProperties}
         className="cut-card mc-card flex flex-col gap-3 px-4 py-3.5 card-wide:gap-3.5 card-wide:px-[1.375rem] card-wide:py-5"
       >
-        <div className="flex min-h-6 min-w-0 items-center justify-between gap-2 pr-1.5">
-          <SportLine
-            sport={m.sport}
-            label={sport}
-            kind={kind.toLocaleLowerCase(locale) === sport.toLocaleLowerCase(locale) ? null : kind}
+        <Surface sport={m.sport} pitchType={m.pitchType} />
+        <AnswerProvider attendance={m.attendance}>
+          <div className="flex min-h-6 min-w-0 items-center justify-between gap-2 pr-1.5">
+            <SportLine
+              sport={m.sport}
+              label={sport}
+              kind={
+                kind.toLocaleLowerCase(locale) === sport.toLocaleLowerCase(locale) ? null : kind
+              }
+            />
+            <span data-card-status>
+              <Tag tone="ok">{m.statusLabel}</Tag>
+            </span>
+          </div>
+
+          {m.kind === 'match' ? (
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2.5">
+              <h3 className="sr-only">{title}</h3>
+              <Side crest={<Shield name={m.ownTeam} className={crest} />}>
+                {sideName(m.ownTeam, 'own')}
+              </Side>
+              <Kickoff time={time} day={day} large />
+              <Side crest={<Shield name={m.opponent} side="away" className={crest} />}>
+                {sideName(m.opponent, 'opponent')}
+              </Side>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 card-wide:flex-row card-wide:items-center card-wide:gap-5">
+              <Kickoff time={time} day={day} large />
+              <div className="min-w-0 space-y-2">
+                <h3 className="mc-title text-lg font-bold leading-tight">{m.title}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {t('hostedBy', { host: m.hostName })}
+                </p>
+                <Seats
+                  filled={Math.min(m.taken, m.capacity)}
+                  capacity={m.capacity}
+                  label={t('people', { filled: m.taken, capacity: m.capacity })}
+                />
+              </div>
+            </div>
+          )}
+
+          <AnswerPanel
+            note={m.organiserNote}
+            directions={m.venue.location && directionsUrl(m.venue.location)}
+            venue={
+              <div className="min-w-0">
+                <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+                  <span className="truncate">{m.venue.name ?? t('venueTbc')}</span>
+                  {trust && (
+                    <TrustMark
+                      trust={trust}
+                      label={t(`venueTrust.${trust}`)}
+                      className="size-[0.9375rem]"
+                    />
+                  )}
+                </p>
+                <Whereabouts place={place} location={m.venue.location} className="mt-0.5" />
+              </div>
+            }
           />
-          <span data-card-status>
-            <Tag tone="ok">{m.statusLabel}</Tag>
-          </span>
-        </div>
-
-        {m.kind === 'match' ? (
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2.5">
-            <h3 className="sr-only">{title}</h3>
-            <Side crest={<Shield name={m.ownTeam} className={crest} />}>
-              <span className={name}>{m.ownTeam}</span>
-            </Side>
-            <Kickoff time={time} day={day} large />
-            <Side crest={<Shield name={m.opponent} side="away" className={crest} />}>
-              <span className={name}>{m.opponent}</span>
-            </Side>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3 card-wide:flex-row card-wide:items-center card-wide:gap-5">
-            <Kickoff time={time} day={day} large />
-            <div className="min-w-0 space-y-2">
-              <h3 className="mc-title text-lg font-bold leading-tight">{m.title}</h3>
-              <p className="text-xs text-muted-foreground">{t('hostedBy', { host: m.hostName })}</p>
-              <Seats
-                filled={Math.min(m.taken, m.capacity)}
-                capacity={m.capacity}
-                label={t('people', { filled: m.taken, capacity: m.capacity })}
-              />
-            </div>
-          </div>
-        )}
-
-        <AnswerPanel
-          attendance={m.attendance}
-          note={m.organiserNote}
-          directions={m.venue.location && directionsUrl(m.venue.location)}
-          venue={
-            <div className="min-w-0">
-              <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
-                <span className="truncate">{m.venue.name ?? t('venueTbc')}</span>
-                {trust && (
-                  <TrustMark
-                    trust={trust}
-                    label={t(`venueTrust.${trust}`)}
-                    className="size-[0.9375rem]"
-                  />
-                )}
-              </p>
-              <Whereabouts place={place} location={m.venue.location} className="mt-0.5" />
-            </div>
-          }
-        />
+        </AnswerProvider>
       </article>
     </div>
   )

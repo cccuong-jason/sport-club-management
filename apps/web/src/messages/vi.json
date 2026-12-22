@@ -1411,7 +1411,7 @@
     "nextMatchEmpty": "Bạn chưa có trận nào đã chốt.",
     "next": {
       "versus": "{home} vs {away}",
-      "confirmed": "đã xác nhận",
+      "goingCount": "{count} người đi",
       "pending": "Bạn chưa xác nhận",
       "confirm": "Xác nhận đi",
       "going": "Đã xác nhận",

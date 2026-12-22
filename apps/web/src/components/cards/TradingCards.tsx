@@ -1,6 +1,7 @@
 import { Lock, Globe } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Shield } from '@/components/match/parts'
+import { Surface } from '@/components/match/Surface'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
 
@@ -28,8 +29,9 @@ function CardShell({
       aria-label={label}
       data-card-art
       style={sportBar(sport) as CSSProperties}
-      className={cn('cut-card mc-card isolate p-4', className)}
+      className={cn('cut-card mc-card p-4', className)}
     >
+      <Surface sport={sport} />
       {children}
     </article>
   )
@@ -167,7 +169,7 @@ export function TeamTradingCard({
       <div className="flex items-start justify-between gap-2">
         <span className={cardLabel}>{data.sportLabel}</span>
         {data.badge && (
-          <span className="caps bg-success/10 px-2 py-1 text-[0.8125rem] leading-none text-success">
+          <span className="caps plate-ok px-2 py-1 text-[0.8125rem] leading-none text-success">
             {data.badge}
           </span>
         )}

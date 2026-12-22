@@ -10,12 +10,13 @@ const SPORT_TOKENS = new Set([
 ])
 
 /**
- * The thin bar on top of a card, as the `--bar` CSS variable (styles/match.css). A sport without
- * its own colour (a new row in core's `sports` table) takes `other` until it gets one.
+ * A card's sport colours as CSS variables (styles/match.css): the thin bar on top and the playing
+ * surface. A sport without its own colour (a new row in core's `sports` table) takes `other`
+ * until it gets one.
  */
-export function sportBar(sport: string): Record<'--bar', string> {
+export function sportBar(sport: string): Record<'--bar' | '--court', string> {
   const token = SPORT_TOKENS.has(sport) ? sport.replace('_', '-') : 'other'
-  return { '--bar': `var(--sport-${token})` }
+  return { '--bar': `var(--sport-${token})`, '--court': `var(--court-${token})` }
 }
 
 /** Two letters for a crest: initials of the first and last word ("FC Ben Nghe" -> "BN"). */

@@ -254,11 +254,14 @@ where they differ, and the calm Home. DESIGN.md sections 1 to 5, 8 and 9 hold th
   Counts per day come from the list on the page; past the point where that list was cut there is no
   number.
 - **The next match takes the viewer's answer** (ADR 0056): going or absent, shown at once, with an
-  undo in the toast. The count is the viewer's own side out of the club's active members, because
-  core has no squad selection.
+  undo in the toast. Each team shows how many are going and nothing it is out of: core has no squad
+  selection, and the club's size would read as people missing (owner, 23 Dec 2026).
 - **Home reads the viewer's schedule** (`getMySchedule`, ADR 0057) and then each match once for its
   attendance and note. My games keeps the clubs' match lists, which also hold posts that still wait
   for an opponent.
 - **The greeting uses the given name**, the last word of a Vietnamese name (owner, 23 Dec 2026). It
   replaces the first word in the calm addendum.
+- **Playing surfaces are back, flat** (owner, 23 Dec 2026). Each card has its sport's pitch or court
+  behind the content, in place of the diagonal stripes. The Floodlight lamps, glare and glow stay
+  gone, and the surface follows the theme.
 - **Not built:** "Post a game for this day" waits for the page it leads to.

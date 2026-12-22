@@ -35,7 +35,8 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 | `--board` (+ `-foreground`, `-muted`) | black / off-white | same | The kick-off block. |
 | `--crest-*` | steel | same | A team's crest. |
 | `--stadium` (+ `-foreground`, `-muted`, `-raised`) | surface | white | The top bar and the phone menu. |
-| `--stripe` | white 2% | ink 1.2% | The diagonal texture on match cards. |
+| `--court-<id>` | the sport's hue, very deep | its light tint | The playing surface behind a card's content; text sits on it. |
+| `--court-band`, `--court-line` | white 2%, off-white 10% | white 28%, white 85% | A surface's second tone and its lines. |
 | `--pitch*`, `--line` | green / white | same | The landing page. |
 | `--chart-1..5` | pitch, action, teal, amber, danger | same | Charts, in that order. |
 
@@ -50,7 +51,10 @@ Rules:
 - shadcn aliases: `primary` = `action`, `destructive` = `danger`. Use the semantic names in new code.
 - Tailwind palette classes (`bg-zinc-900`, `text-blue-600`) are legacy. Replace them with tokens
   when touching a file; do not add new ones.
-- A new sport is one `--sport-<id>` token, one entry in `SPORT_TOKENS` (`lib/sport.ts`) and one
+- A status tint on a card is an opaque plate (`plate-ok`, `-warn`, `-bad`), so the court never shows
+  through under status text.
+- A new sport is one `--sport-<id>` and one `--court-<id>` token (both themes), a drawing in
+  `lib/court.ts` (without one the card stays plain), one entry in `SPORT_TOKENS` (`lib/sport.ts`) and one
   `Sports.<id>` label.
 
 Contrast: text >= 4.5:1, marks and field borders >= 3:1, in both themes.
@@ -126,8 +130,8 @@ day or a filter sends no request.
 - **Next 7 days** (380px on the left; a strip of seven days on a phone). A day shows the player's
   own item (time, title, status) or how many games they can join and the earliest. The counts come
   from the bounded list on the page (`lib/week.ts`); a day the list does not reach has no number.
-- **Next match** with the to-do bar in amber, how many of the viewer's team confirmed, the
-  organiser's note and the answer buttons (ADR 0056). An answer shows at once and the toast can
+- **Next match** with how many of each team are going ("FC Ben Nghe · 6 going"), the to-do bar in
+  amber for the viewer's own answer, the organiser's note and the answer buttons (ADR 0056). An answer shows at once and the toast can
   undo it; "Directions" opens Google Maps with the pitch's coordinates only.
 - **Games to join** on the chosen day, with filters by sport, format, price and level. A filter
   that cannot separate anything is not shown.
@@ -225,6 +229,16 @@ Six facts and one action (`components/match/MatchCard.tsx`, server components; C
 5. **Level:** five ascending bars; "FITS YOU" in green, else the range.
 6. **Action**, full width: "Join" or "Accept for <team>". Matches between teams show only to
    someone who runs a team.
+
+**The playing surface** lies behind the content (`Surface.tsx`, drawn in `lib/court.ts`): the sport's
+own pitch or court from above, at its true proportions, filling the card from the middle. Mown turf
+for football, floor boards for basketball, the kitchen for pickleball. Two flat tones and thin
+lines: no lamps, glare, glow or gradient. Dark uses a deep tone, light a pale tint of the same
+surface; both keep every text at AA, on the lines too. Player and team cards have it as well.
+
+**A head count has no denominator** unless the game itself has a number of places. A team shows how
+many are going, never "6/20" out of the club's size; who has not answered or is absent shows only as
+the viewer's own to-do.
 
 **No money, no amenities, no stars on a card.** Money comes up in the confirm step: a price per
 player, or the pitch share and any deposit a captain commits the team to. A free game without

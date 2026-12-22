@@ -17,8 +17,14 @@ test('times and weekdays are Vietnam time', () => {
 })
 
 test('a card takes its sport bar as a CSS variable, unknown sports the other bar', () => {
-  expect(sportBar('table_tennis')).toEqual({ '--bar': 'var(--sport-table-tennis)' })
-  expect(sportBar('curling')).toEqual({ '--bar': 'var(--sport-other)' })
+  expect(sportBar('table_tennis')).toEqual({
+    '--bar': 'var(--sport-table-tennis)',
+    '--court': 'var(--court-table-tennis)',
+  })
+  expect(sportBar('curling')).toEqual({
+    '--bar': 'var(--sport-other)',
+    '--court': 'var(--court-other)',
+  })
 })
 
 test('the greeting uses the given name, the last word of a Vietnamese name', () => {

@@ -1411,7 +1411,7 @@
     "nextMatchEmpty": "You have no confirmed match yet.",
     "next": {
       "versus": "{home} vs {away}",
-      "confirmed": "confirmed",
+      "goingCount": "{count} going",
       "pending": "You have not answered yet",
       "confirm": "I'm going",
       "going": "Confirmed",

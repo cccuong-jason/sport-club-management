@@ -1,47 +1,50 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useOptimistic, useTransition, type ReactNode } from 'react'
+import { createContext, useContext, useOptimistic, useTransition, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { MatchAttendanceState } from '@scm/contract'
 import { answerMatchAttendance } from '@/app/[locale]/(main)/matches/actions'
 import { useActionMessage } from '@/hooks/use-action'
 import { cn } from '@/lib/utils'
 
-/** The viewer's answer for a match and their own side's count (ADR 0056). */
+/** The viewer's answer for a match and how many of each side are going (ADR 0056). */
 export type Attendance = {
   clubId: string
   matchId: string
   mine: MatchAttendanceState
+  /** Going in the viewer's team, the viewer included. */
   going: number
-  /** Active members of the viewer's club: core has no squad selection. */
-  roster: number
+  opponentGoing: number
   /** False once answers are closed: the count stays, the buttons go. */
   open: boolean
 }
 
+type Answering = {
+  attendance: Attendance
+  mine: MatchAttendanceState
+  pending: boolean
+  answer: (next: MatchAttendanceState, previous: MatchAttendanceState | null) => void
+}
+const AnsweringContext = createContext<Answering | null>(null)
+
 /**
- * The lower half of the next match: the venue (drawn by the server) beside how many confirmed,
- * what the viewer still has to do, and the buttons. An answer shows at once and falls back when
- * the server refuses it; the toast offers to undo it.
+ * Shares the viewer's answer between the team's count and the buttons. An answer shows at once
+ * and falls back when the server refuses it; the toast offers to undo it.
  */
-export function AnswerPanel({
-  venue,
+export function AnswerProvider({
   attendance: a,
-  note,
-  directions,
+  children,
 }: {
-  venue: ReactNode
   attendance: Attendance | null
-  note: string | null
-  directions: string | null
+  children: ReactNode
 }) {
   const t = useTranslations('Home.next')
   const message = useActionMessage()
   const [pending, start] = useTransition()
   const [mine, setMine] = useOptimistic(a?.mine ?? 'pending')
 
-  const answer = (next: MatchAttendanceState, previous: MatchAttendanceState | null) =>
+  const answer: Answering['answer'] = (next, previous) =>
     start(async () => {
       if (!a) return
       setMine(next)
@@ -56,17 +59,53 @@ export function AnswerPanel({
         })
     })
 
-  const going = a ? a.going + Number(mine === 'going') - Number(a.mine === 'going') : 0
-  const canAnswer = a?.open === true
+  return (
+    <AnsweringContext.Provider value={a && { attendance: a, mine, pending, answer }}>
+      {children}
+    </AnsweringContext.Provider>
+  )
+}
+
+/** How many of one side are going. Never out of the club's size: core has no squad selection. */
+export function GoingCount({ side, className }: { side: 'own' | 'opponent'; className?: string }) {
+  const t = useTranslations('Home.next')
+  const ctx = useContext(AnsweringContext)
+  if (!ctx) return null
+  const { attendance: a, mine } = ctx
+  const count =
+    side === 'opponent'
+      ? a.opponentGoing
+      : a.going + Number(mine === 'going') - Number(a.mine === 'going')
+  return (
+    <span data-going={side} className={className}>
+      {t('goingCount', { count })}
+    </span>
+  )
+}
+
+/** The lower half of the next match: the venue, what the viewer still has to do, the buttons. */
+export function AnswerPanel({
+  venue,
+  note,
+  directions,
+}: {
+  venue: ReactNode
+  note: string | null
+  directions: string | null
+}) {
+  const t = useTranslations('Home.next')
+  const ctx = useContext(AnsweringContext)
+  const mine = ctx?.mine ?? 'pending'
+  const canAnswer = ctx?.attendance.open === true
   const todo = canAnswer && mine === 'pending'
   // Not `disabled`: the button just pressed keeps the keyboard focus.
   const button = (state: 'going' | 'absent', label: string, className: string) => (
     <button
       type="button"
       aria-pressed={mine === state}
-      aria-disabled={pending || mine === state || undefined}
+      aria-disabled={ctx?.pending || mine === state || undefined}
       onClick={() => {
-        if (!pending && mine !== state) answer(state, mine)
+        if (ctx && !ctx.pending && mine !== state) ctx.answer(state, mine)
       }}
       className={cn('btn', className)}
     >
@@ -76,17 +115,7 @@ export function AnswerPanel({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-        {venue}
-        {a && (
-          <p className="text-[0.8125rem] text-muted-foreground" data-confirmed>
-            <b className="numerals text-base text-foreground">
-              {going}/{a.roster}
-            </b>{' '}
-            {t('confirmed')}
-          </p>
-        )}
-      </div>
+      {venue}
 
       {(todo || note) && (
         <p
@@ -94,7 +123,7 @@ export function AnswerPanel({
           className={cn(
             'break-words px-3 py-2 text-[0.8125rem]',
             todo
-              ? 'bg-warning/10 font-semibold text-warning shadow-[inset_3px_0_0_hsl(var(--warning))]'
+              ? 'plate-warn font-semibold text-warning shadow-[inset_3px_0_0_hsl(var(--warning))]'
               : 'bg-surface-raised',
           )}
         >
@@ -115,7 +144,7 @@ export function AnswerPanel({
               'going',
               mine === 'going' ? t('going') : t('confirm'),
               // Answered: a status, not a button.
-              mine === 'going' ? 'bg-success/10 text-success' : 'btn-primary',
+              mine === 'going' ? 'plate-ok text-success' : 'btn-primary',
             )}
           {directions && (
             <a

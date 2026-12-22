@@ -20,6 +20,7 @@ import {
   teamName,
   trustKeyOf,
 } from './parts'
+import { Surface } from './Surface'
 import { Tag, type Tone } from './Tag'
 
 /*
@@ -210,6 +211,7 @@ export async function MatchCard({ d, now, captain = null, compact = false }: Car
           compact ? 'gap-2.5' : 'gap-3',
         )}
       >
+        <Surface sport={d.sport} pitchType={d.pitchType} />
         <div className="flex min-h-6 min-w-0 items-center justify-between gap-2">
           <SportLine
             sport={d.sport}

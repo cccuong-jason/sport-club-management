@@ -100,7 +100,7 @@ export type AgendaItem = {
       venueId: string | null
       venueDistrict: string | null
       venueLocation: { lat: number; lng: number } | null
-      /** The viewer's answer and their side's count (ADR 0056); null unless confirmed. */
+      /** The viewer's answer and how many of each side are going (ADR 0056); null unless confirmed. */
       attendance: Attendance | null
       /** The viewer can still answer and has not. */
       needsAttendance: boolean
@@ -157,7 +157,7 @@ function matchItem(club: Club, m: MatchViewDto): AgendaItem {
             matchId: m.id,
             mine: m.attendance.viewer.state,
             going: side.going,
-            roster: side.rosterSize,
+            opponentGoing: m.attendance[m.viewerSide === 'host' ? 'guest' : 'host'].going,
             open: m.attendance.open,
           }
         : null,

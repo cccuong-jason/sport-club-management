@@ -9,6 +9,7 @@
  *   action   the primary button: off-white on dark, ink on light; never a hue
  *   success, warning, danger   status only: fits or confirmed, closing soon or to do, cancelled
  *   sport-*  the thin bar on top of a card, one muted hue per sport; no text sits on it
+ *   court-*  the playing surface behind a card's content, light tint or deep tone; text sits on it
  *   board    the kick-off block: black with white numerals in both themes
  *   crest-*  the team crest's plate
  *   stadium  the top bar (it follows the theme)
@@ -76,7 +77,19 @@
   --surface-raised: 48 14% 94.5%;
   --surface-strong: 51 9.3% 85.3%;
   --faint: 215 4.8% 50.6%; /* marks only, >= 3:1 */
-  --stripe: 216 10.6% 9.2% / 0.012;
+
+  /* playing surfaces behind a card's content, their second tone and their lines */
+  --court-football: 146 38% 88%;
+  --court-futsal: 176 32% 88%;
+  --court-volleyball: 266 38% 92.5%;
+  --court-basketball: 28 52% 89%;
+  --court-badminton: 220 50% 92%;
+  --court-pickleball: 56 38% 86%;
+  --court-tennis: 198 46% 89.5%;
+  --court-table-tennis: 344 40% 92.5%;
+  --court-other: var(--surface);
+  --court-band: 0 0% 100% / 0.28;
+  --court-line: 0 0% 100% / 0.85;
   --border: 51 9.3% 82%;
   --input: 215 5% 55%;
   --ring: 216 10.6% 9.2%;
@@ -143,7 +156,18 @@
   --surface-raised: 214 11.1% 12.4%;
   --surface-strong: 216 11.4% 17.3%;
   --faint: 215 5.3% 44.3%;
-  --stripe: 0 0% 100% / 0.022;
+
+  --court-football: 146 42% 9%;
+  --court-futsal: 176 40% 9%;
+  --court-volleyball: 266 28% 13.1%;
+  --court-basketball: 28 40% 10.2%;
+  --court-badminton: 220 42% 13.1%;
+  --court-pickleball: 56 36% 8.6%;
+  --court-tennis: 198 48% 9.8%;
+  --court-table-tennis: 344 34% 12.2%;
+  --court-other: var(--surface);
+  --court-band: 0 0% 100% / 0.022;
+  --court-line: 48 17.2% 94.3% / 0.1;
   --border: 216 11.4% 17.3%;
   --input: 215 5.3% 44.3%;
   --ring: 48 17.2% 94.3%;

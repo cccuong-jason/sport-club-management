@@ -231,7 +231,7 @@ export function nextMatchSamples(now: Date): NextMatch[] {
     clubId: galleryCaptain.clubId,
     matchId: '00000000-0000-4000-8000-000000000002',
     going: 6,
-    roster: 7,
+    opponentGoing: 9,
     open: true,
   }
   return [

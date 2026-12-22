@@ -322,7 +322,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     addendum): replaces Floodlight. Flat and sharp, colour only for status, Barlow Condensed;
     cards with one action (join a game, accept a match for a team); Home as seven days, the next
     match and the games to join. Host reliability, districts and the viewer's schedule come from
-    ADR 0057, attendance and the organiser's note from ADR 0056.
+    ADR 0057, attendance and the organiser's note from ADR 0056. Cards have their sport's playing surface
+    behind the content; a team's head count has no denominator (owner, 23 Dec 2026).
   - Card data gaps: the "fits your team" badge needs a settled level, and with the interval
     width core uses (k = 2) even a settled team spans almost every band, so core's
     declared-band fit says yes to nearly every post (the card claims a fit only once the viewer's

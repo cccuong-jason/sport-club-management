@@ -20,6 +20,12 @@ function block(selector: string): Record<string, string> {
 const light = block('.light')
 const themes = { light, dark: { ...light, ...block('.dark') } }
 
+/** `h s% l% / alpha`, laid over an opaque colour. */
+function laidOver(value: string, under: Rgb): Rgb {
+  const [triplet, alpha] = value.split(' / ')
+  return over(rgb(triplet!), under, Number(alpha))
+}
+
 function rgb(value: string): Rgb {
   const m = /^([\d.]+) ([\d.]+)% ([\d.]+)%$/.exec(value)
   if (!m) throw new Error(`not a triplet: ${value}`)
@@ -58,6 +64,26 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     const tint = over(c(tone), c('surface'), 0.1)
     expect(contrast(c(tone), tint)).toBeGreaterThanOrEqual(4.5)
     expect(contrast(c('foreground'), tint)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  const courts = Object.keys(tokens).filter(
+    (k) => k.startsWith('court-') && !['court-band', 'court-line', 'court-other'].includes(k),
+  )
+  test('eight playing surfaces', () => expect(courts).toHaveLength(8))
+  test.each(courts)('text and marks on %s, its bands and its lines', (court) => {
+    const base = c(court)
+    const band = laidOver(tokens['court-band']!, base)
+    const line = laidOver(tokens['court-line']!, band)
+    for (const on of [base, band, line])
+      for (const text of ['foreground', 'muted-foreground'])
+        expect(contrast(c(text), on), text).toBeGreaterThanOrEqual(4.5)
+    // A line is 1.5px wide: status text and marks are held to the areas.
+    for (const on of [base, band]) {
+      // Tags are opaque plates over `surface` (above); bare status text sits on the court.
+      for (const tone of ['success', 'warning', 'danger'])
+        expect(contrast(c(tone), on), tone).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(c('faint'), on), 'faint').toBeGreaterThanOrEqual(3)
+    }
   })
 
   test('buttons, the top bar and the kick-off block', () => {
