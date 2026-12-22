@@ -70,7 +70,7 @@ DATABASE_MIGRATION_URL='<session URL as postgres>' \
 ```
 
 Through the Supabase pooler these logins connect as `scm_web_login.<ref>`. The roles each service
-gets: web `scm_app`; API `scm_app`, `scm_venue_writer`, `scm_ops_reader`, `scm_sms_reporter`,
+gets: web `scm_app`, `scm_host_stats`; API `scm_app`, `scm_host_stats`, `scm_venue_writer`, `scm_ops_reader`, `scm_sms_reporter`,
 `scm_notifier`, `scm_social_operator`; worker `scm_app`, `scm_venue_writer`, `scm_crawler`, `scm_match_system`,
 `scm_notifier`, `scm_scheduler`, `scm_retention`.
 

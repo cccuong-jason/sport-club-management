@@ -23,6 +23,7 @@ export const DB_ROLES = [
   'scm_phone_verifier',
   'scm_ops_portal',
   'scm_game_system',
+  'scm_host_stats',
 ] as const
 export type DbRole = (typeof DB_ROLES)[number]
 
@@ -35,7 +36,15 @@ export type Service = (typeof SERVICES)[number]
  */
 export const SERVICE_ROLES: Record<Service, readonly DbRole[]> = {
   // The ops portal (ADR 0044) reads and decides through the same functions as the API.
-  web: ['scm_app', 'scm_venue_writer', 'scm_ops_reader', 'scm_social_operator', 'scm_ops_portal'],
+  web: [
+    'scm_app',
+    'scm_venue_writer',
+    'scm_ops_reader',
+    'scm_social_operator',
+    'scm_ops_portal',
+    // Host reliability on match and game reads (ADR 0057).
+    'scm_host_stats',
+  ],
   api: [
     'scm_app',
     'scm_venue_writer',
@@ -50,6 +59,7 @@ export const SERVICE_ROLES: Record<Service, readonly DbRole[]> = {
     'scm_ops_portal',
     // SePay webhooks for organiser accounts (ADR 0053).
     'scm_game_system',
+    'scm_host_stats',
   ],
   worker: [
     'scm_app',

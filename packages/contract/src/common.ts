@@ -58,3 +58,9 @@ export const ErrorCode = z.enum([
   'unavailable',
 ])
 export type ErrorCode = z.infer<typeof ErrorCode>
+
+/**
+ * Short district or ward label of a place ("Phu Nhuan"), read from its address or from the
+ * venue directory (ADR 0057); null wherever it is unknown.
+ */
+export const District = z.string().min(1).max(200)

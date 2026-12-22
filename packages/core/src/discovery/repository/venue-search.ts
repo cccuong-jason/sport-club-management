@@ -9,6 +9,7 @@ import {
 } from '@scm/contract'
 import { sql, type SQL } from 'drizzle-orm'
 import type { Database } from '../../db/client'
+import { venueDistricts } from '../../venue-truth/repository/districts'
 import { rowsOf } from '../../venue-truth/repository/tx'
 import { DEFAULT_DISCOVERY_CONFIG, TRUST_RANK, type DiscoveryConfig } from '../domain/config'
 import { decodeCursor, encodeCursor, fingerprint } from '../domain/cursor'
@@ -210,12 +211,17 @@ export async function searchVenues(
         limit ${plan.limit + 1}`),
     )
     const page = rows.slice(0, plan.limit)
+    const districts = await venueDistricts(
+      tx,
+      page.map((r) => r.venue_id),
+    )
     const items: VenueSearchItem[] = page.map((r) => ({
       slug: r.slug,
       name: r.name,
       nameLabel: r.name_label === null ? null : GeneratedNameLabel.parse(r.name_label),
       status: r.status,
       location: { lat: toNum(r.lat), lng: toNum(r.lng) },
+      district: districts.get(r.venue_id) ?? null,
       distanceM: Math.round(toNum(r.dist)),
       pitchTypes: textArray(r.pitch_types).sort() as PitchType[],
       priceFrom:

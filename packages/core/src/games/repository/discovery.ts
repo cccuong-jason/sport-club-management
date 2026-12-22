@@ -27,7 +27,8 @@ import {
 import { searchOpenMatches } from '../../discovery/repository/open-matches'
 import { geoPoint, toDate, toNum, withDiscoveryReader } from '../../discovery/repository/tx'
 import { rowsOf } from '../../venue-truth/repository/tx'
-import { gamePublicView, type GameRow } from './games'
+import { placeDistricts } from '../../venue-truth/repository/districts'
+import { gameExtras, gamePublicView, type GameRow } from './games'
 
 /*
  * Open games for players looking for one (ADR 0053), the map pins of ADR 0054 and the one feed
@@ -202,9 +203,11 @@ async function openGamesPage(
       order by g.starts_at, g.id
       limit ${limit}`),
   )
-  return rows.map((r) => ({
+  const found = rows.map(rowOf)
+  const extras = await gameExtras(tx, found)
+  return rows.map((r, i) => ({
     item: {
-      game: gamePublicView(rowOf(r)),
+      game: gamePublicView(found[i]!, extras[i]!),
       distanceM: r.dist === null || r.dist === undefined ? null : Math.round(toNum(r.dist)),
     },
     kStart: toNum(r.k_start),
@@ -372,6 +375,7 @@ type PinRow = {
   id: string
   venue_id: string | null
   venue_name: string
+  venue_address: string | null
   venue_status: VenueStatus | null
   starts_at: Date | string
   sport: string
@@ -417,7 +421,7 @@ export async function searchOpenGamePins(
     const rows = rowsOf<PinRow>(
       await tx.execute(sql`
         with s as (
-          select g.id, g.venue_id, g.venue_name, g.venue_lat, g.venue_lng, g.starts_at, g.sport,
+          select g.id, g.venue_id, g.venue_name, g.venue_address, g.venue_lat, g.venue_lng, g.starts_at, g.sport,
             g.format, g.capacity, g.confirmed_count + g.offered_count as taken, g.price_per_person,
             ${PLACE_KEY} as key
           from games g
@@ -438,7 +442,7 @@ export async function searchOpenGamePins(
           (select json_agg(json_build_object('sport', x.sport, 'count', x.c) order by x.c desc, x.sport)
              from (select s.sport, count(*)::int as c from s where s.key = page.key group by s.sport) x
           ) as sports,
-          s.id, s.venue_id, s.venue_name, vs.status as venue_status, s.starts_at, s.sport, s.format,
+          s.id, s.venue_id, s.venue_name, s.venue_address, vs.status as venue_status, s.starts_at, s.sport, s.format,
           s.capacity, s.taken, s.price_per_person
         from page join s on s.id = page.next_id
         left join venue_search vs on vs.venue_id = s.venue_id
@@ -452,8 +456,12 @@ export async function searchOpenGamePins(
     )
     const page = rows.slice(0, limit)
     const lastRow = page[page.length - 1]
+    const districts = await placeDistricts(
+      tx,
+      page.map((r) => ({ venueId: r.venue_id, address: r.venue_address })),
+    )
     return {
-      pins: page.map(toPin),
+      pins: page.map((r, i) => toPin(r, districts[i] ?? null)),
       nextCursor:
         rows.length > limit && lastRow
           ? encodeCursor({ f: fp, a: now.getTime(), k: [toNum(lastRow.k_start), lastRow.id] })
@@ -466,7 +474,7 @@ export async function searchOpenGamePins(
 
 const round6 = (v: number) => Math.round(v * 1e6) / 1e6
 
-function toPin(r: PinRow): GamePlacePin {
+function toPin(r: PinRow, district: string | null): GamePlacePin {
   const sports = (typeof r.sports === 'string' ? JSON.parse(r.sports) : r.sports) as {
     sport: string
     count: number
@@ -476,6 +484,7 @@ function toPin(r: PinRow): GamePlacePin {
     venueId: r.venue_id,
     venueStatus: r.venue_id ? r.venue_status : null,
     venueName: r.venue_name,
+    district,
     location: { lat: round6(toNum(r.lat)), lng: round6(toNum(r.lng)) },
     count: toNum(r.n),
     sports: sports.map((s) => ({ sport: s.sport, count: toNum(s.count) })),

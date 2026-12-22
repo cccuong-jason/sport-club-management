@@ -1,0 +1,19 @@
+{
+  "$comment": "Address vocabulary for the short district label on cards (packages/core/src/venue-truth/domain/district.ts, ADR 0057). Matching data plus one display pattern. Words are written with their accents; an unaccented address matches their folded form, a differently accented word (a street name) does not match. Abbreviations need a dot or a digit after them. Escapes keep this file ASCII.",
+  "districtWords": ["qu\u1eadn", "huy\u1ec7n", "th\u1ecb x\u00e3", "district"],
+  "districtAbbreviations": ["q", "h", "tx"],
+  "cityWords": ["th\u00e0nh ph\u1ed1"],
+  "cityAbbreviations": ["tp"],
+  "wardWords": [
+    "ph\u01b0\u1eddng",
+    "x\u00e3",
+    "th\u1ecb tr\u1ea5n",
+    "\u0111\u1eb7c khu",
+    "ward",
+    "commune"
+  ],
+  "wardAbbreviations": ["p", "f", "x", "tt"],
+  "streetPrefixes": ["xa lo"],
+  "countries": ["viet nam", "vietnam", "vn"],
+  "numberedDistrict": "Qu\u1eadn {n}"
+}

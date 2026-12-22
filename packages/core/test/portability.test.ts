@@ -197,6 +197,8 @@ describe('roles', () => {
       'scm_ops_reader',
       'scm_social_operator',
       'scm_ops_portal',
+      // Host reliability on match and game reads (ADR 0057).
+      'scm_host_stats',
     ])
     expect(rolesFor([])).toEqual([])
   })

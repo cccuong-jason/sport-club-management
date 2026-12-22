@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { Id, MoneyVnd } from './common'
+import { District, Id, MoneyVnd } from './common'
 import { GameFormat, LevelBand, MatchPitchType, MatchPostPublic, SportId } from './matches'
 import { GeneratedNameLabel, pitchType } from './venue-ingest'
 import { Confidence, LatLng, VenueSlug, VenueStatus } from './venues'
@@ -133,6 +133,7 @@ export const VenueSearchItem = z.object({
   nameLabel: GeneratedNameLabel.nullable(),
   status: VenueStatus,
   location: LatLng,
+  district: District.nullable(),
   /** From the search point (or the box centre), metres. */
   distanceM: z.number().int().nonnegative(),
   pitchTypes: z.array(pitchType),

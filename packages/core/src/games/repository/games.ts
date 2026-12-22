@@ -12,6 +12,7 @@ import {
   type GamePlaceView,
   type GamePublic,
   type GameView,
+  type HostReliability,
   type MyGameItem,
   type MyGamePlace,
   type PlaceState,
@@ -28,12 +29,14 @@ import {
 import { clubs, users } from '../../db/schema'
 import { sports } from '../../db/schema-matches'
 import { DomainError, type ClubContext, type UserContext } from '../../domain/context'
+import { organiserHostReliability } from '../../host-reliability/repository'
 import { generateReferenceCode } from '../../matches/domain/reference'
 import { buildVietQr } from '../../matches/domain/vietqr'
 import { isUniqueViolation } from '../../matches/repository/tx'
 import { publishEvent } from '../../notifications/repository/outbox'
 import { enqueueStats } from '../../player-card/repository/stats'
 import { assertId, notFound } from '../../repositories/guards'
+import { placeDistricts } from '../../venue-truth/repository/districts'
 import { GameError } from '../domain/errors'
 import {
   GAME_RULES,
@@ -274,7 +277,28 @@ async function liveUserIds(tx: Tx, gameId: string, except?: string): Promise<str
 // ---------------------------------------------------------------------------
 // Views
 
-function toPublic(g: GameRow): GamePublic {
+/** What a game shows beyond its own row (ADR 0057). */
+export type GameExtras = { hostReliability: HostReliability; district: string | null }
+
+export async function gameExtras(
+  tx: Tx,
+  rows: readonly Pick<GameRow, 'organiserId' | 'venueId' | 'venueAddress'>[],
+): Promise<GameExtras[]> {
+  const hosts = await organiserHostReliability(
+    tx,
+    rows.map((g) => g.organiserId),
+  )
+  const districts = await placeDistricts(
+    tx,
+    rows.map((g) => ({ venueId: g.venueId, address: g.venueAddress })),
+  )
+  return rows.map((g, i) => ({
+    hostReliability: hosts.get(g.organiserId)!,
+    district: districts[i] ?? null,
+  }))
+}
+
+function toPublic(g: GameRow, x: GameExtras): GamePublic {
   const taken = g.confirmedCount + g.offeredCount
   const location =
     g.venueLat !== null && g.venueLng !== null ? { lat: g.venueLat, lng: g.venueLng } : null
@@ -289,10 +313,17 @@ function toPublic(g: GameRow): GamePublic {
       waitlisted: g.waitlistCount,
     }),
     organiserName: g.organiserName,
+    hostReliability: x.hostReliability,
     club: g.clubId && g.clubName ? { id: g.clubId, name: g.clubName } : null,
     sport: g.sport,
     format: g.format,
-    venue: { venueId: g.venueId, name: g.venueName, address: g.venueAddress, location },
+    venue: {
+      venueId: g.venueId,
+      name: g.venueName,
+      address: g.venueAddress,
+      district: x.district,
+      location,
+    },
     startsAt: g.startsAt.toISOString(),
     endsAt: g.endsAt.toISOString(),
     levelMin: g.levelMin,
@@ -451,8 +482,9 @@ export async function buildGameView(tx: Tx, g: GameRow, userId: string): Promise
       .where(eq(organiserPaymentAccounts.userId, userId))
     autoPaymentMatching = !!acc?.key
   }
+  const [extras] = await gameExtras(tx, [g])
   return {
-    ...toPublic(g),
+    ...toPublic(g, extras!),
     viewerRole: organiser ? 'organiser' : mine ? 'player' : 'visitor',
     shareToken: organiser || live ? g.shareToken : null,
     myPlace: mine ? myPlaceView(g, mine, ranks) : null,
@@ -1297,11 +1329,12 @@ export async function listMyGames(
             )
             .groupBy(gamePlaces.gameId)
     const unpaid = new Map(unpaidRows.map((r) => [r.gameId, Number(r.n)]))
-    const items = rows.map((g): MyGameItem => {
+    const extras = await gameExtras(tx, rows)
+    const items = rows.map((g, i): MyGameItem => {
       const place = pickOwn(own.filter((p) => p.gameId === g.id))
       const organiser = g.organiserId === user.userId
       return {
-        game: toPublic(g),
+        game: toPublic(g, extras[i]!),
         role: organiser ? 'organiser' : 'player',
         myPlace: place ? placeView(place, new Map(), true) : null,
         pendingRequests: organiser ? g.requestCount : 0,
@@ -1349,6 +1382,7 @@ export async function listClubGames(
       .where(and(eq(games.clubId, ctx.clubId), gt(games.endsAt, now)))
       .orderBy(asc(games.startsAt), asc(games.id))
       .limit(limit)
-    return { items: rows.map(toPublic) }
+    const extras = await gameExtras(tx, rows)
+    return { items: rows.map((g, i) => toPublic(g, extras[i]!)) }
   })
 }
