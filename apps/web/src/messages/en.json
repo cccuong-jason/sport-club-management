@@ -1518,17 +1518,16 @@
       "multiSource": "Venue confirmed by several sources",
       "possiblyClosed": "Venue may have closed"
     },
-    "price": {
-      "team": "Per team",
-      "person": "Per player",
-      "none": "No pitch fee",
-      "personNone": "No price yet"
-    },
-    "deposit": "Deposit {amount}",
-    "noDeposit": "No deposit",
     "level": "Level {band}",
     "levelRange": "Level {min}–{max}",
-    "anyLevel": "Any level",
+    "levelShort": "{min}–{max}",
+    "levelShortOne": "{band}",
+    "fitsYou": "Fits you",
+    "duration": {
+      "minutes": "{minutes} min",
+      "hours": "{hours}h",
+      "hoursMinutes": "{hours}h{minutes}"
+    },
     "badges": {
       "placesLeft": "{count, plural, one {# place left} other {# places left}}",
       "almostFull": "{count, plural, other {Almost full · # left}}",
@@ -1536,9 +1535,8 @@
       "waitlist": "Waitlist",
       "locked": "Locked in",
       "cancelled": "Cancelled",
-      "closingSoon": "Closing soon",
+      "closingIn": "{time} left to accept",
       "missing": "Needs {count} more",
-      "new": "New",
       "beginners": "Beginners welcome",
       "rotating": "Rotating",
       "fits": "Fits your team",

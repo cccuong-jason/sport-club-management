@@ -49,8 +49,8 @@ async function expectCardContentFits(page: Page, scope = page.locator('main')) {
 }
 
 /**
- * The decluttered card: the top row is the sport alone, at most one status, no "+N" and no
- * deposit (hidden for now, `SHOW_DEPOSIT`).
+ * Card v3: the top row is the sport and at most one status, straight (nothing on it tilts); no
+ * "+N", and no money at all (no price, no deposit, no per-team or per-person caption).
  */
 async function expectDeclutteredCards(page: Page) {
   const cards = page.locator('main article.fl-card')
@@ -58,14 +58,24 @@ async function expectDeclutteredCards(page: Page) {
     els.map((e) => ({
       statuses: e.querySelectorAll('[data-card-status]').length,
       more: e.querySelectorAll('button[popovertarget]').length,
+      tilted: [...e.querySelectorAll('[data-card-status], [data-card-status] *')].filter(
+        (x) => getComputedStyle(x).transform !== 'none',
+      ).length,
+      money: e.querySelectorAll('.fl-stub, .fl-metal-text').length,
     })),
   )
   expect(counts.length).toBeGreaterThan(0)
-  for (const c of counts) expect(c).toEqual({ statuses: expect.any(Number), more: 0 })
+  for (const c of counts)
+    expect(c).toEqual({ statuses: expect.any(Number), more: 0, tilted: 0, money: 0 })
   for (const c of counts) expect(c.statuses).toBeLessThanOrEqual(1)
-  const main = page.locator('main')
-  await expect(main).not.toContainText(vi('Match.noDeposit'))
-  await expect(main).not.toContainText(vi('Match.deposit', { amount: '' }).trim())
+  // No amount in any form: full ("150.000 ₫") or compact ("150K", "1,8tr").
+  const unit = (key: string) => vi(key, { amount: '9' }).replace('9', '')
+  const units = [unit('Money.thousands'), unit('Money.millions')].join('|')
+  const money = new RegExp(`₫|\\d(${units})(?![\\p{L}])`, 'u')
+  for (const text of await cards.allTextContents()) {
+    expect(text).not.toMatch(money)
+    expect(text).not.toContain(vi('Match.badges.depositPaid'))
+  }
 }
 
 async function noHorizontalScroll(page: Page) {
@@ -238,7 +248,7 @@ test('venues near a point show their trust status', async ({ page }) => {
   await expectNoSeriousA11yViolations(page)
 })
 
-test('open games are match cards: any sport, countdown, trust, price; sport filter counts', async ({
+test('open games are match cards: any sport, clock, trust, level meter; sport filter counts', async ({
   page,
 }) => {
   await signIn(page, 'e2e_admin', '/vi/games')
@@ -264,22 +274,25 @@ test('open games are match cards: any sport, countdown, trust, price; sport filt
   // A free-text venue has no trust mark and no venue link; amenities stay off the card.
   const freeText = cards.filter({ hasText: 'Thao Dien sports park' })
   await expect(freeText.getByRole('link')).toHaveCount(0)
-  await expect(freeText.getByRole('img')).toHaveCount(0)
+  // Its only labelled image is the level meter.
+  await expect(freeText.first().getByRole('img')).toHaveCount(1)
   await expect(freeText).not.toContainText(vi('Match.badges.amenities.bibs'))
 
   // The crawled venue carries its trust status as one labelled mark after its name.
   const linked = cards.filter({ hasText: 'FC Thao Dien' }).filter({ hasText: 'Pitch Forty-Two' })
   await expect(linked.getByRole('img', { name: vi('Match.venueTrust.multiSource') })).toBeVisible()
   await expect(linked).not.toContainText(vi('Venues.status.multi_source'))
-  await expect(linked).toContainText(vi('Match.price.team'))
 
-  // No fee, any level.
+  // Any level: the meter's five bars lit, "1–5", one spoken label.
   const open = cards.filter({ hasText: 'Riverside field' })
-  await expect(open).toContainText(vi('Match.price.none'))
-  await expect(open).toContainText(vi('Match.anyLevel'))
+  await expect(
+    open.getByRole('img', { name: vi('Match.levelRange', { min: 1, max: 5 }) }),
+  ).toBeVisible()
+  await expect(open).toContainText(vi('Match.levelShort', { min: 1, max: 5 }))
 
   // The viewer's team has one rated match: its level is provisional, so no card claims a fit.
-  await expect(main).not.toContainText(vi('Match.badges.fits'))
+  await expect(main).not.toContainText(vi('Match.fitsYou'))
+  await expect(main.locator('[data-fits]')).toHaveCount(0)
   await noHorizontalScroll(page)
   await expectNoLines(page)
   await expectCompactCards(page)
@@ -300,11 +313,11 @@ test('open games are match cards: any sport, countdown, trust, price; sport filt
   await expect(
     filters.getByRole('link', { name: new RegExp(vi('Sports.volleyball')) }),
   ).toHaveAttribute('aria-current', 'page')
-  // The host pays the pitch: nothing for the visitors to pay (the split itself is detail).
+  // The fee split and the gender mix are detail: they stay on the game's page.
   const hostPays = cards
     .filter({ hasText: 'District 3 sports hall' })
-    .filter({ hasText: vi('Match.levelRange', { min: 1, max: 2 }) })
-  await expect(hostPays).toContainText(vi('Match.price.none'))
+    .filter({ has: page.getByRole('img', { name: vi('Match.levelRange', { min: 1, max: 2 }) }) })
+  await expect(hostPays).toHaveCount(1)
   await expect(hostPays).not.toContainText(vi('Match.badges.split.host_pays'))
   await expect(hostPays).not.toContainText(vi('Match.badges.gender.women'))
 
@@ -350,8 +363,7 @@ test('the match-card gallery shows every variant and the badge set', async ({ pa
   // In the 26rem column on a desktop both titles fit whole; on a phone (narrower still, beside
   // the stub) a long one may end in an ellipsis after its two lines.
   if (!test.info().project.name.includes('390')) for (const x of titles) expect(x.cut).toBe(false)
-  // At exactly 28rem (the first wide width) the stage is tightest: the level under "waiting for
-  // an opponent" wraps instead of spilling.
+  // At exactly 28rem (the first wide width) the head to head is tightest: nothing spills.
   const edge = page.locator('[data-gallery="edge"]').first()
   if (!test.info().project.name.includes('390')) {
     const widths = await edge
@@ -366,18 +378,35 @@ test('the match-card gallery shows every variant and the badge set', async ({ pa
 
   await expectDeclutteredCards(page)
 
-  // One status, by priority: a game that closes within two hours says so before its last place.
+  // One status, by priority: a game that closes within two hours says how long is left, with a
+  // pulsing dot, before its missing players.
   const pickle = page
     .getByRole('article')
     .filter({ hasText: vi('Match.titles.open_session', { host: 'Thao Dien Pickle' }) })
     .first()
-  await expect(pickle.locator('[data-card-status]')).toHaveText(vi('Match.badges.closingSoon'))
-  // Fit is not a badge: the level turns lime, with a spoken "fits".
+  await expect(pickle.locator('[data-card-status]')).toHaveText(
+    new RegExp(vi('Match.badges.closingIn', { time: 'X' }).replace('X', '.+')),
+  )
+  await expect(pickle.locator('[data-card-status] .fl-dot')).toHaveCount(1)
+  // Fit is not a badge: the meter turns lime and says so, also to screen readers.
   const fits = page.locator('main article.fl-card [data-fits]').first()
-  await expect(fits).toContainText(vi('Match.badges.fits'))
+  await expect(fits).toContainText(vi('Match.fitsYou'))
+  await expect(fits).toHaveAttribute('aria-label', new RegExp(`${vi('Match.fitsYou')}$`))
   await expect(
-    page.locator('main [data-card-status]', { hasText: vi('Match.badges.fits') }),
+    page.locator('main [data-card-status]', { hasText: vi('Match.fitsYou') }),
   ).toHaveCount(0)
+  // Head to head: each crest is centred over its name.
+  const offsets = await page
+    .locator('main article.fl-card:not([data-focal]) .fl-shield')
+    .evaluateAll((els) =>
+      els.map((e) => {
+        const crest = e.getBoundingClientRect()
+        const name = e.nextElementSibling?.getBoundingClientRect()
+        return name ? Math.abs(crest.left + crest.width / 2 - (name.left + name.width / 2)) : 0
+      }),
+    )
+  expect(offsets.length).toBeGreaterThan(0)
+  for (const o of offsets) expect(o).toBeLessThanOrEqual(1)
   // A verified venue is a labelled mark after its name, not a badge.
   await expect(
     page

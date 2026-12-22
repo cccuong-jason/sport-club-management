@@ -1,7 +1,7 @@
 import type { VenueStatus } from '@scm/contract'
 import { GlyphIcon, Icon, type Glyph } from '@/components/icons/Icon'
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
-import { BAND_BG, monogram } from '@/lib/sport'
+import { monogram } from '@/lib/sport'
 import { cn } from '@/lib/utils'
 import { COURT_SIZE, Court, type CourtKind } from './Court'
 import { FIELD_POSITIONS, type FieldPosition } from './data'
@@ -150,58 +150,62 @@ export function Led({
   )
 }
 
+/** Bar heights, ascending like a signal meter. */
+const BAR_HEIGHT = ['h-2', 'h-[0.6875rem]', 'h-3.5', 'h-[1.0625rem]', 'h-5'] as const
+
 /**
- * Five pips, the post's bands lit in their band colour, and the level in words. When the level
- * fits the viewer's team the band and words turn lime, with a check and a spoken "fits" (colour
- * is never the only signal); there is no separate fit badge.
+ * The level as a signal meter (card v3): five ascending bars with the post's bands lit and the
+ * range under them ("3–5"). When it fits the viewer the lit bars glow lime and the words say so
+ * ("3–5 · fits you"); colour is never the only signal. One label for screen readers.
  */
 export function Level({
   min,
   max,
   label,
+  ariaLabel,
   fits = false,
   fitsLabel,
-  inline = false,
+  className,
 }: {
   min: number
   max: number
+  /** The short range, "3–5". */
   label: string
+  /** The level in words, "Level 3 to 5". */
+  ariaLabel: string
   fits?: boolean
   fitsLabel: string
-  /** In the venue row: no pips on a phone, and the words may truncate. */
-  inline?: boolean
+  className?: string
 }) {
   return (
     <span
-      className={cn(
-        'inline-flex min-w-0 max-w-full items-center gap-1.5',
-        // On the stage the column can be tighter than pips and words side by side (a 28rem
-        // card): the words wrap under the pips rather than spill.
-        inline ? 'shrink' : 'flex-wrap justify-center gap-y-0.5',
-      )}
+      role="img"
+      aria-label={fits ? `${ariaLabel}, ${fitsLabel}` : ariaLabel}
+      className={cn('flex shrink-0 flex-col items-end gap-1', className)}
       data-fits={fits || undefined}
     >
-      <span className={cn('flex shrink-0 gap-0.5', inline && 'card-narrow:hidden')} aria-hidden>
-        {BANDS.map((b) => (
-          <span
-            key={b}
-            className={cn(
-              'h-1 w-2 rounded-full card-wide:w-2.5',
-              b >= min && b <= max ? (fits ? 'bg-signal' : BAND_BG[b]) : 'bg-night-text/20',
-            )}
-          />
-        ))}
+      <span className="flex items-end gap-[0.1875rem]">
+        {BANDS.map((b) => {
+          const on = b >= min && b <= max
+          return (
+            <span
+              key={b}
+              className={cn(
+                'w-[0.4375rem] rounded-[0.125rem]',
+                BAR_HEIGHT[b - 1],
+                on ? (fits ? 'fl-meter-fit bg-signal' : 'bg-night-text') : 'bg-night-text/15',
+              )}
+            />
+          )
+        })}
       </span>
       <span
         className={cn(
-          'inline-flex min-w-0 max-w-full items-center gap-0.5 whitespace-nowrap text-[0.6875rem] font-semibold',
-          // On the stage the words sit on the pitch, brighter than the muted venue row.
-          fits ? 'text-signal' : inline ? 'text-night-muted' : 'text-night-text/90',
+          'fl-caps fl-lift whitespace-nowrap text-[0.625rem] leading-none tracking-[0.1em]',
+          fits ? 'text-signal' : 'text-night-muted',
         )}
       >
-        {fits && <Icon name="check_circle" className="size-3 shrink-0" />}
-        <span className="truncate">{label}</span>
-        {fits && <span className="sr-only">, {fitsLabel}</span>}
+        {fits ? `${label} · ${fitsLabel}` : label}
       </span>
     </span>
   )

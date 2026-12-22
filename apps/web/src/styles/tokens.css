@@ -16,7 +16,7 @@
  *   info     neutral news (a new post), on badges only
  *   surface  calm filled tiles for groups and lists (white on the light page), raised inside them
  *   night-*  Floodlight (DESIGN.md section 9): the match card's night surface, the same in both
- *            themes (a media card); its text, LED clock, metal, glows and stickers
+ *            themes (a media card); its text, LED clock, metal and glows
  */
 /* `.light` resets a subtree to the light theme inside a dark page (the gallery's light panel). */
 :root,
@@ -100,10 +100,6 @@
   --glow-info: 205 100% 76%;
   --glow-bad: 6 100% 76%;
   --glow-gold: 45 100% 64%;
-  --sticker-sun: 54 100% 52%;
-  --sticker-mint: 148 96% 60%;
-  --sticker-paper: 0 0% 100%;
-  --sticker-ink: 222 40% 8%;
 
   /* level bands 1..5, card-rarity colours (the chip only) */
   --band-1: 215 14% 42%;

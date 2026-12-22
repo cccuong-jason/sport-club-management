@@ -1518,17 +1518,16 @@
       "multiSource": "Sân khớp nhiều nguồn",
       "possiblyClosed": "Sân có thể đã đóng cửa"
     },
-    "price": {
-      "team": "Mỗi đội",
-      "person": "Mỗi người",
-      "none": "Không tính tiền sân",
-      "personNone": "Chưa có giá"
-    },
-    "deposit": "Cọc {amount}",
-    "noDeposit": "Không cọc",
     "level": "Trình độ {band}",
     "levelRange": "Trình độ {min}–{max}",
-    "anyLevel": "Mọi trình độ",
+    "levelShort": "{min}–{max}",
+    "levelShortOne": "{band}",
+    "fitsYou": "Hợp bạn",
+    "duration": {
+      "minutes": "{minutes} phút",
+      "hours": "{hours} giờ",
+      "hoursMinutes": "{hours}g{minutes}"
+    },
     "badges": {
       "placesLeft": "{count, plural, other {Còn # chỗ}}",
       "almostFull": "{count, plural, other {Sắp đủ · còn #}}",
@@ -1536,9 +1535,8 @@
       "waitlist": "Danh sách chờ",
       "locked": "Đã chốt",
       "cancelled": "Đã huỷ",
-      "closingSoon": "Sắp đóng kèo",
+      "closingIn": "Còn {time} nhận kèo",
       "missing": "Thiếu {count} người",
-      "new": "Mới đăng",
       "beginners": "Mới chơi OK",
       "rotating": "Xoay vòng",
       "fits": "Hợp trình độ đội bạn",

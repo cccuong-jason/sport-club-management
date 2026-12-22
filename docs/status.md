@@ -314,6 +314,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     sections, Find a game, bell, avatar with the team switcher), Home with one focal point (the
     next agreed match as the only large night card, compact open-game cards in a rail, neutral
     side tiles), one-line meta rows, compact money in cards and rows, first-name greeting.
+  - Card v3, first part (owner, 22 Dec 2026; ADR 0051 addendum): no money on match cards,
+    head-to-head crests in three centred columns, one straight status pill ("1h20 left to
+    accept" with a pulsing dot, "2 players missing"; "new" dropped), a five-bar level meter. The
+    venue footer (distance, amenities), fair-play stars and the calendar Home wait for card v4.
   - Card data gaps: the "fits your team" badge needs a settled level, and with the interval
     width core uses (k = 2) even a settled team spans almost every band, so core's
     declared-band fit says yes to nearly every post (the card claims a fit only once the viewer's

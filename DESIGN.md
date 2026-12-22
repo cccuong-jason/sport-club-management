@@ -109,12 +109,13 @@ club dashboard and /ops still use the older ruled style until they get the same 
   hover and the date block. A section heading is a small muted caption (`text-sm`, still an
   `h2` that labels its `section`), with an optional lime link on the right.
 - **No outlines.** Chips, pills, the sport line and the date block are filled. The status is one
-  filled sticker or tinted chip. "Active" is lime text, not a pill. Only form fields keep a
+  straight filled pill. "Active" is lime text, not a pill. Only form fields keep a
   border; focus rings stay.
 - **Less text.** The greeting is "Hi <first name>" without a subtitle. A list row is one title
   and one meta line of two or three items (time and place; the sport as an icon; never the
-  viewer's own team). Cards and rows show compact money (`150K`, `1tr`; `formatVndCompact`,
-  the full amount for screen readers); detail pages show the full amount.
+  viewer's own team). Match cards show no money at all (card v3): the price and the deposit
+  are on the game's own page. Other rows show compact money (`150K`, `1tr`;
+  `formatVndCompact`, the full amount for screen readers); detail pages show the full amount.
 - **One focal point.** Home opens with the next agreed match as the only large night card
   (`NextMatchCard`). The list under it leaves that match out. Open games are compact night
   cards (`MatchCardCompact` in a `MatchRail`: three columns on wide screens, a sideways swipe on
@@ -197,11 +198,14 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   `card-narrow:` / `card-wide:`, split at 27rem): a card in a game page's 26rem side column is
   as compact as on a phone, and a title on the stage takes two lines there, then an ellipsis.
   The parts:
-  a top row (the sport and format chip, nothing else), the stage (with the kick-off clock, whose
-  caption carries the day: today, tomorrow or the weekday, then the date and the end), and the
-  venue row (the venue with a trust mark after its name, the level, at most one status, the
-  price). The card answers six things only: sport, when, where, who against whom, level and
-  price; amenities, fee split, gender and the like belong on the game's own page. Deposits are
+  a top row (the sport and format chip on the left, at most one status on the right), the stage
+  (with the kick-off clock, whose caption carries the day: today, tomorrow or the weekday, then
+  the date and the end), and the venue row (the venue with a trust mark after its name, its
+  address, and the level meter on the right). Card v3 (owner, 22 Dec 2026): **no money on a
+  card**, no price, no deposit, no "per team" or "per person" caption; a team match is **head to
+  head in three columns** (`1fr auto 1fr`), each crest (or the "?" slot) centred over its name.
+  The card answers five things only: sport, when, where, who against whom and level; price,
+  amenities, fee split, gender and the like belong on the game's own page. Deposits are
   hidden everywhere for now (`SHOW_DEPOSIT` in `lib/features.ts`, owner decision 21 Dec 2026;
   the data stays). The material, type and badge rules are section 9. The stage drawings are decorative (`aria-hidden`); every fact on
   them is also text. Scoreboard and sides name the teams on the stage, so their title is
@@ -236,7 +240,8 @@ Owner decision, 21 Dec 2026 (ADR 0051, addendum of that date). The player app's 
 a night stadium seen from the stand: deep navy and black, the sport's playing surface in
 perspective under two floodlights, an LED clock, metal crests. Base: "Floodlight". Borrowed: the
 perforated ticket stub (from "Matchday print") for a per-player price, and stickers (from "Street
-court") for three high-salience states only. The aim is the richness of a matchday object,
+court") for three high-salience states only; card v3 (22 Dec 2026) removed both: no money on a
+card, and every status is a straight pill. The aim is the richness of a matchday object,
 drawn in production CSS and SVG: no primitive rectangles, no generic chips.
 
 **Materials and lighting** (`styles/floodlight.css`, tokens `--night-*` and friends in
@@ -267,7 +272,7 @@ loses its colour (`grayscale`), never its contrast.
 | --- | --- | --- |
 | LED clock | **Share Tech Mono** 400 (`font-led`, `--font-led`) | The kick-off time only. The face has no Vietnamese, so it is loaded for the digits and the colon (`unicode-range: U+0030-003A`); anything else falls to Oswald. Lit `--led` on the `--led-housing`, a glow in `--led-glow`, a dot-matrix screen over it. |
 | Labels | **Oswald** 700 (`font-label`, `.fl-caps`) | Chips, team names, captions: uppercase, tracked 0.1em (0.05em on a phone for team names). Two faces split by unicode-range (latin, Vietnamese). |
-| Numerals | **Anton** 400 | The price, in brushed metal (`.fl-metal-text`, `--metal-hi` to `--metal-lo`), and the crest monograms. |
+| Numerals | **Anton** 400 | The crest monograms (and, on other screens, brushed-metal numerals: `.fl-metal-text`). |
 | Body | **Be Vietnam Pro** | The venue name, the meta line, badges. |
 
 Oswald and Share Tech Mono are self-hosted from exact-pinned Fontsource packages through
@@ -284,32 +289,32 @@ is not a federation's or any league's shape. The open slot is the same outline d
 place is a dim ghost of the same figure. The fill bar is a `--glow-people` to `--signal`
 gradient with a glow.
 
-**Price.** Large Anton numerals in metal on the right of the venue row, "per team" under them
-and nothing else. A per-player price is a **ticket stub**: a column in the sport's colours
-with a halftone, a perforated edge (dashed) and two notches cut out of the card (a CSS mask).
-No call to action on the stub until there is one that works.
+**Level meter** (card v3). Five ascending bars like a signal meter, the post's bands lit
+(`--night-text`), the rest dim, and the short range under them ("3–5"). When the level fits the
+viewer the lit bars turn `--signal` with a glow and the words say "3–5 · fits you". One label for
+screen readers ("Level 3 to 5, fits you"); the word "level" is not printed on the card.
+
+**No money** (card v3). The card has no price, no deposit and no ticket stub; the game's own
+page has them.
 
 **Badges.** On the card, `NightBadge`:
 
-- Normal states are glow-outline chips: the label and a 1px outline in the tone's glow colour
-  (`--glow-ok`, `--glow-warn`, `--glow-info`, `--glow-bad`, `--glow-gold`, `--signal`,
-  `--night-muted`) on `--night-raised`.
-- Stickers, only for **closing soon** (the post closes within two hours: `--sticker-sun`, and
-  it pulses), **last places** (two or fewer: `--sticker-mint`) and **new** (`--sticker-paper`).
-  A sticker has a white keyline, a slight tilt and a shadow, with ink text. Nothing else becomes
-  a sticker.
+- Every status is a **straight filled pill** (card v3): the label in the tone's glow colour
+  (`--glow-ok`, `--glow-warn`, `--glow-bad`, `--signal`, `--night-muted`) on a tint of it over
+  `--night-raised`. Nothing on a card tilts.
 - **At most one status per card**, no "+N". A state that ends the search wins (cancelled,
-  full, waitlist, locked); otherwise closing soon, then players still missing (a per-player
-  game), then new. Nothing else is a badge on the card.
-- **Fit is not a badge**: the level's band and words turn lime (`--signal`) with a check and a
-  spoken "fits your team". "Beginners welcome" is not shown: the level range says it.
+  full, waitlist, locked); otherwise **closing soon** (the post closes within two hours: amber,
+  "1h20 left to accept", with a pulsing dot), then **players still missing** (lime, a per-player
+  game). "New" is gone: it does not help a player decide. Nothing else is a badge on the card.
+- **Fit is not a badge**: the level meter turns lime (`--signal`) and says "fits you".
+  "Beginners welcome" is not shown: the level range says it.
 - **Trust is a mark**, not a badge: one small icon after the venue name (verified, several
   sources, may have closed), labelled for screen readers.
 
 **Motion.** Three, all CSS:
 
 - the "?" pulse;
-- the closing-soon sticker pulse;
+- the closing-soon dot's ring;
 - a light sweep across the card on hover and keyboard focus.
 
 They animate filter, opacity and transform only, so nothing shifts the layout. All three stop

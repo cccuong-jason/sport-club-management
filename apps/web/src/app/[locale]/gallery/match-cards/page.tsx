@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { GlyphIcon, Icon, SportIcon, type Glyph } from '@/components/icons/Icon'
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
-import { Badge, NightBadge, type BadgeTone, type Sticker } from '@/components/match/Badge'
+import { Badge, NightBadge, type BadgeTone } from '@/components/match/Badge'
 import { COURT_KINDS, Court } from '@/components/match/Court'
 import {
   compactSamples,
@@ -56,23 +56,28 @@ const COURT_SPORT: Record<(typeof COURT_KINDS)[number], string> = {
 }
 
 async function BadgeSet() {
-  const [t, tVenue, tGames, tTrust] = await Promise.all([
+  const [t, tVenue, tGames, tTrust, tMatch] = await Promise.all([
     getTranslations('Match.badges'),
     getTranslations('Venues.status'),
     getTranslations('Games.countdown'),
     getTranslations('Match.venueTrust'),
+    getTranslations('Match'),
   ])
-  type Item = [BadgeTone, MaterialSymbol | undefined, string, Sticker?]
-  // The card's one status, in its priority order (MatchCard statusOf).
+  type Item = [BadgeTone, MaterialSymbol | undefined, string, boolean?]
+  // The card's one status, straight, in its priority order (MatchCard statusOf); closing soon
+  // has the pulsing dot.
   const statuses: Item[] = [
     ['bad', 'cancel', t('cancelled')],
     ['mute', 'check_circle', t('full')],
     ['mute', 'pending', t('waitlist')],
     ['ok', 'lock', t('locked')],
-    ['hot', 'bolt', t('closingSoon'), 'sun'],
-    ['gold', 'groups', t('missing', { count: 2 }), 'mint'],
-    ['warn', 'groups', t('missing', { count: 4 })],
-    ['info', undefined, t('new'), 'paper'],
+    [
+      'hot',
+      undefined,
+      t('closingIn', { time: tMatch('duration.hoursMinutes', { hours: 1, minutes: '20' }) }),
+      true,
+    ],
+    ['fit', 'groups', t('missing', { count: 2 })],
   ]
   const marks: [string, MaterialSymbol, string][] = [
     ['text-glow-ok', 'verified', tTrust('verified')],
@@ -96,8 +101,8 @@ async function BadgeSet() {
       key: 'places',
       items: [
         ['warn', 'groups', t('placesLeft', { count: 3 })],
-        ['warn', 'groups', t('placesLeft', { count: 2 }), 'mint'],
-        ['gold', 'hourglass_top', t('almostFull', { count: 1 }), 'mint'],
+        ['warn', 'groups', t('placesLeft', { count: 2 })],
+        ['gold', 'hourglass_top', t('almostFull', { count: 1 })],
         ['mute', 'check_circle', t('full')],
         ['mute', 'pending', t('waitlist')],
         ['ok', 'lock', t('locked')],
@@ -107,11 +112,10 @@ async function BadgeSet() {
     {
       key: 'time',
       items: [
-        ['hot', 'bolt', tGames('hours', { count: 2 }), 'sun'],
+        ['hot', 'bolt', tGames('hours', { count: 2 })],
         ['fit', 'nightlight', tGames('tonight')],
         ['fit', 'event', tGames('tomorrow')],
         ['mute', 'schedule', tGames('days', { count: 5 })],
-        ['info', undefined, t('new'), 'paper'],
       ],
     },
     {
@@ -156,9 +160,9 @@ async function BadgeSet() {
         <div>
           <h4 className="fl-caps mb-2 text-[0.6875rem] text-night-muted">{tg('status')}</h4>
           <ol className="flex flex-wrap gap-2 p-0.5">
-            {statuses.map(([tone, icon, label, sticker], i) => (
+            {statuses.map(([tone, icon, label, dot], i) => (
               <li key={i}>
-                <NightBadge tone={tone} icon={icon} sticker={sticker} pulse={sticker === 'sun'}>
+                <NightBadge tone={tone} icon={icon} dot={dot}>
                   {label}
                 </NightBadge>
               </li>

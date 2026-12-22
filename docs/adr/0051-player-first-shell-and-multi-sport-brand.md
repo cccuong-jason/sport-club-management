@@ -211,3 +211,23 @@ The owner approved a calmer direction for the player pages (the rules are in DES
 - **Open games on Home** keep the honest heading "Open games": they are not yet filtered by fit,
   so "Games that fit you" would claim more than they do (the fit rule is still the owner's call).
 
+
+## Addendum (22 Dec 2026, later): card v3, first part
+
+The owner approved "card v3" and then, while card v4 is designed, released only four of its
+rules. They apply to the full card (Games) and the compact card (Home's rail):
+
+- **No money on a card.** No price, no "150K", no "per team" or "per person" caption, no deposit,
+  no ticket stub. The price and the deposit belong on the game's own page.
+- **Head to head in three columns** (`1fr auto 1fr`) for a team match: each crest, or the "?"
+  slot, centred over its name, the clock in the middle column, clear space between the sides.
+- **One straight status pill**, in the top row. Cancelled, full, waitlist and locked still win;
+  then "1h20 left to accept" in amber with a pulsing dot (a still dot under reduced motion)
+  when the post closes within two hours; then "2 players missing" in lime. "New" is gone.
+  Stickers and their tilt are gone.
+- **The level as a five-bar signal meter** with the range ("3–5"); when it fits the viewer the lit
+  bars glow lime and the words say "3–5 · fits you". The fit rule itself is unchanged.
+
+On hold until the card v4 brief: the venue footer with distance and amenities, the fair-play
+stars under a team's name, the per-player "6/8 joined" slot, and the Home layout (calendar on
+the left, next matches on the right).

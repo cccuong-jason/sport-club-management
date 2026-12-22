@@ -303,7 +303,6 @@
 
 /* ---- badges ---------------------------------------------------------------------------- */
 
-/* Normal states: a glowing outline in the tone, text in the tone, on the dark chip. */
 /* A filled chip, no outline (calm, DESIGN.md section 5): the tone's glow as text on a tint of
    it over the raised night, with a soft glow. */
 .fl-chip {
@@ -315,37 +314,15 @@
   box-shadow: 0 0 10px hsl(var(--fl-tone) / 0.12);
 }
 
-/* High salience only (closing soon, last places, new): a sticker with a white keyline. */
-.fl-sticker {
-  color: hsl(var(--sticker-ink));
-  box-shadow:
-    0 0 0 2px hsl(var(--sticker-paper)),
-    0 4px 6px hsl(var(--night-shadow) / 0.55);
-  transform: rotate(var(--fl-tilt, -3deg));
+/* Closing soon: a dot in the tone that sends out a ring (a still dot under reduced motion). */
+.fl-dot {
+  background: hsl(var(--fl-tone));
+  animation: fl-dot 1.6s ease-out infinite;
 }
 
-/* ---- the ticket stub (per-player price) ------------------------------------------------ */
-
-/* Two notches where the stub tears off, cut out of the card. */
-.fl-ticket {
-  --fl-stub: 5.25rem;
-  -webkit-mask:
-    radial-gradient(circle 0.45rem at calc(100% - var(--fl-stub)) 0, transparent 98%, black) top /
-      100% 51% no-repeat,
-    radial-gradient(circle 0.45rem at calc(100% - var(--fl-stub)) 100%, transparent 98%, black)
-      bottom / 100% 51% no-repeat;
-  mask:
-    radial-gradient(circle 0.45rem at calc(100% - var(--fl-stub)) 0, transparent 98%, black) top /
-      100% 51% no-repeat,
-    radial-gradient(circle 0.45rem at calc(100% - var(--fl-stub)) 100%, transparent 98%, black)
-      bottom / 100% 51% no-repeat;
-}
-.fl-stub {
-  width: var(--fl-stub);
-  background:
-    radial-gradient(circle, hsl(var(--night) / 0.28) 0 1px, transparent 1.4px) 0 0 / 5px 5px,
-    linear-gradient(180deg, hsl(var(--fl-lit)), hsl(var(--fl-deep)));
-  border-left: 2px dashed hsl(var(--night-text) / 0.55);
+/* The level meter's lit bars when the level fits the viewer. */
+.fl-meter-fit {
+  box-shadow: 0 0 8px hsl(var(--signal) / 0.6);
 }
 
 /* A title on the stage (ticket, line-up): one line on a wide card; on a narrow one (a phone,
@@ -368,9 +345,6 @@
 .fl-pulse {
   animation: fl-pulse 2.4s ease-in-out infinite;
 }
-.fl-pulse-soon {
-  animation: fl-pulse-soon 1.6s ease-in-out infinite;
-}
 
 @keyframes fl-pulse {
   50% {
@@ -378,24 +352,21 @@
   }
 }
 
-@keyframes fl-pulse-soon {
-  50% {
-    filter: brightness(1.12);
-    box-shadow:
-      0 0 0 2px hsl(var(--sticker-paper)),
-      0 0 14px hsl(var(--sticker-sun) / 0.85);
+@keyframes fl-dot {
+  0% {
+    box-shadow: 0 0 0 0 hsl(var(--fl-tone) / 0.6);
   }
-}
-
-@container (width >= 27rem) {
-  .fl-ticket {
-    --fl-stub: 7.5rem;
+  70% {
+    box-shadow: 0 0 0 0.4375rem hsl(var(--fl-tone) / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 hsl(var(--fl-tone) / 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .fl-pulse,
-  .fl-pulse-soon {
+  .fl-dot {
     animation: none;
   }
   .fl-card::after,

@@ -10,15 +10,15 @@ import { cn } from '@/lib/utils'
  *   gold  standing (long-standing host)                             gold
  *   warn  places running out (places left, almost full)             amber
  *   bad   cancelled                                                 coral
- *   hot   starts within hours, closing soon                         amber, a sticker on cards
- *   info  news (a new post, rotating)                               blue
- *   fit   fits you (your level, beginners welcome)                  lime
+ *   hot   closing soon                                              amber, a pulsing dot on cards
+ *   info  news (rotating)                                           blue
+ *   fit   fits you, players missing, locked in                      lime
  *   mute  state and facts (full, waitlist, locked, amenities...)    neutral
  *
  * Two surfaces. On the page (`Badge`), tinted tones keep the label in the foreground colour and
  * carry the meaning in the tint and the icon (coloured text on a tint fails AA in the light
  * theme). On a match card's night surface (`NightBadge`, DESIGN.md section 9) the label and a
- * glowing outline take the tone; three high-salience states become stickers instead.
+ * tint take the tone.
  */
 export type BadgeTone = 'ok' | 'gold' | 'warn' | 'bad' | 'hot' | 'info' | 'fit' | 'mute'
 
@@ -70,50 +70,35 @@ const NIGHT_TONE: Record<BadgeTone, string> = {
   mute: 'var(--night-muted)',
 }
 
-/** Sticker papers: closing soon (sun), last places (mint), new (paper). Ink text on all three. */
-export type Sticker = 'sun' | 'mint' | 'paper'
-const STICKER: Record<Sticker, string> = {
-  sun: 'bg-sticker-sun',
-  mint: 'bg-sticker-mint',
-  paper: 'bg-sticker-paper',
-}
-const TILT: Record<Sticker, string> = { sun: '-3deg', mint: '2deg', paper: '-2deg' }
-
+/**
+ * The one status on a match card's night surface (card v3): a straight filled pill, the tone's
+ * glow as text on a tint of it. Closing soon carries a dot that pulses (a still dot under
+ * reduced motion); nothing on a card tilts.
+ */
 export function NightBadge({
   tone,
   icon,
-  sticker,
-  pulse = false,
+  dot = false,
   className,
   children,
 }: {
   tone: BadgeTone
   icon?: MaterialSymbol
-  /** High-salience states only: closing soon, last places, new. */
-  sticker?: Sticker
-  /** The closing-soon sticker breathes (off under reduced motion). */
-  pulse?: boolean
+  /** A pulsing dot before the words: closing soon. */
+  dot?: boolean
   className?: string
   children: ReactNode
 }) {
-  const style = (sticker
-    ? { '--fl-tilt': TILT[sticker] }
-    : { '--fl-tone': NIGHT_TONE[tone] }) as unknown as CSSProperties
   return (
     <span
-      style={style}
+      style={{ '--fl-tone': NIGHT_TONE[tone] } as unknown as CSSProperties}
       className={cn(
-        'inline-flex h-[1.375rem] max-w-full shrink-0 items-center gap-1 whitespace-nowrap rounded-[0.2rem] px-1.5 text-[0.6875rem] font-bold leading-none',
-        sticker
-          ? cn(
-              'fl-sticker fl-caps tracking-[0.06em] text-sticker-ink',
-              STICKER[sticker],
-              pulse && 'fl-pulse-soon',
-            )
-          : 'fl-chip',
+        'fl-chip inline-flex h-6 max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-none',
         className,
       )}
+      data-tone={tone}
     >
+      {dot && <span aria-hidden className="fl-dot size-[0.4375rem] shrink-0 rounded-full" />}
       {icon && <Icon name={icon} className="size-3.5" />}
       <span className="truncate">{children}</span>
     </span>

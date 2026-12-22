@@ -86,12 +86,6 @@ export default {
           bad: token('glow-bad'),
           gold: token('glow-gold'),
         },
-        sticker: {
-          sun: token('sticker-sun'),
-          mint: token('sticker-mint'),
-          paper: token('sticker-paper'),
-          ink: token('sticker-ink'),
-        },
         band: {
           '1': token('band-1'),
           '1-foreground': token('band-1-foreground'),

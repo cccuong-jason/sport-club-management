@@ -1,5 +1,4 @@
 import type {
-  FeeSplitRule,
   GameAmenity,
   GenderMix,
   MatchPitchType,
@@ -61,16 +60,8 @@ export type MatchCardData = {
   neededPositions: FieldPosition[]
   genderMix: GenderMix | null
   amenities: GameAmenity[]
-  feeSplit: FeeSplitRule
-  /** What the other team pays (team match). */
-  teamShare: number | null
-  /** What one player pays (ADR 0053 proposal). */
-  pricePerPerson: number | null
-  depositAmount: number
   /** Null when there is no viewer team to compare with. */
   fits: boolean | null
-  /** A deposit paid on this match (the player's own games). */
-  depositPaid: boolean
 }
 
 export type MatchCardVariant = 'scoreboard' | 'sides' | 'ticket' | 'lineup'
@@ -128,12 +119,7 @@ export function fromOpenMatch(item: OpenMatchItem, venueStatus: VenueStatus | nu
     neededPositions: [],
     genderMix: post.genderMix,
     amenities: post.amenities,
-    feeSplit: post.feeSplit,
-    teamShare: post.feeShares?.guest ?? null,
-    pricePerPerson: null,
-    depositAmount: post.depositAmount,
     fits: item.levelFit ? item.levelFit.declaredBands : null,
-    depositPaid: false,
   }
 }
 
@@ -147,11 +133,13 @@ export function reliabilityPercent(host: MatchCardData['host']): number | null {
   return Math.round((1 - host.noShowRate) * 100)
 }
 
-/** A host with this many settled matches reads as a long-standing host. */
-export const LONG_STANDING_HOST_MATCHES = 20
-
-/** A post this recent reads as new. */
-export const NEW_POST_MS = 24 * 3_600_000
-
 /** A post that closes within this reads as closing soon (the same window as the map's pulse). */
 export const CLOSING_SOON_MS = 2 * 3_600_000
+
+/** Hours and minutes left before `closesAt`, rounded up to the minute; null once it passed. */
+export function timeLeft(closesAt: Date, now: Date): { hours: number; minutes: number } | null {
+  const ms = closesAt.getTime() - now.getTime()
+  if (ms <= 0) return null
+  const total = Math.ceil(ms / 60_000)
+  return { hours: Math.floor(total / 60), minutes: total % 60 }
+}
