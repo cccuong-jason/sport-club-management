@@ -1521,13 +1521,6 @@
     "filterCount": "{count, plural, other {# kèo}}",
     "create": "Mở kèo",
     "emptyOpenOne": "Tự mở một kèo: người chơi gần bạn có thể vào.",
-    "mineGames": "Kèo của tôi",
-    "mineGamesEmpty": "Bạn chưa tham gia kèo nào.",
-    "mineGamesEmptyBody": "Vào một kèo đang mở, hoặc tự mở kèo để người khác vào cùng.",
-    "mineOrganiser": "Bạn tổ chức",
-    "mineRequests": "{count, plural, other {# yêu cầu}}",
-    "mineUnpaid": "{count, plural, other {# người chưa trả}}",
-    "minePlayer": "Do {organiser} tổ chức",
     "subtitleTeam": "Kèo đang tìm đối thủ mà {team} có thể nhận.",
     "emptyBody": "Hãy quay lại sau: kèo mới hiện ở đây ngay khi có người đăng."
   },

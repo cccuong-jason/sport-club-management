@@ -1521,13 +1521,6 @@
     "filterCount": "{count, plural, one {# game} other {# games}}",
     "create": "Open a game",
     "emptyOpenOne": "Open a game yourself: players near you can join it.",
-    "mineGames": "My games",
-    "mineGamesEmpty": "You are not in any game yet.",
-    "mineGamesEmptyBody": "Join an open game, or open one and let players join you.",
-    "mineOrganiser": "You organise",
-    "mineRequests": "{count, plural, one {# request} other {# requests}}",
-    "mineUnpaid": "{count, plural, one {# unpaid} other {# unpaid}}",
-    "minePlayer": "Organised by {organiser}",
     "subtitleTeam": "Matches looking for an opponent that {team} can take.",
     "emptyBody": "Check back soon: new games appear here as soon as someone posts one."
   },
