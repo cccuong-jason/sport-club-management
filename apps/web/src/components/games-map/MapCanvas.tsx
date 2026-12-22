@@ -120,6 +120,9 @@ export default function MapCanvas(props: MapCanvasProps) {
   const [fan, setFan] = useState<string | null>(null)
   const [chip, setChip] = useState<FanPlace | null>(null)
   const phone = props.paddingBottom > 0
+  // The attribution's height (it wraps to two lines on a phone while open): the phone's fan
+  // chip sits above it, never over it.
+  const [attribPx, setAttribPx] = useState(0)
 
   // Create the map once; props reach handlers through `live`.
   useEffect(() => {
@@ -148,6 +151,9 @@ export default function MapCanvas(props: MapCanvasProps) {
       return
     }
     map.touchZoomRotate.disableRotation()
+    const attrib = el.querySelector<HTMLElement>('.maplibregl-ctrl-bottom-right')
+    const attribObserver = new ResizeObserver(() => setAttribPx(attrib?.offsetHeight ?? 0))
+    if (attrib) attribObserver.observe(attrib)
     map.getCanvas().setAttribute('aria-label', labelRef.current)
     map.getCanvas().setAttribute('role', 'region')
     mapRef.current = map
@@ -177,6 +183,7 @@ export default function MapCanvas(props: MapCanvasProps) {
     const placed = slots.current
     return () => {
       observer.disconnect()
+      attribObserver.disconnect()
       for (const s of placed.values()) s.marker.remove()
       placed.clear()
       map.remove()
@@ -415,10 +422,14 @@ export default function MapCanvas(props: MapCanvasProps) {
       })}
       {meEl && createPortal(<MeDot label={t('location.you')} />, meEl)}
       {phone && fanOpen && chip && (
-        // Phones: the chip sits above the list sheet, where a finger does not cover it.
+        // Phones: the chip sits above the list sheet and the attribution, where a finger does
+        // not cover it, inside the safe area.
         <div
-          style={{ bottom: props.controlsBottom }}
-          className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3"
+          data-fan-chip
+          style={{
+            bottom: `calc(${props.controlsBottom + attribPx + 8}px + env(safe-area-inset-bottom, 0px))`,
+          }}
+          className="pointer-events-none absolute inset-x-0 z-10 flex justify-center pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(4.25rem,env(safe-area-inset-right))]"
         >
           <FanChip place={chip} />
         </div>

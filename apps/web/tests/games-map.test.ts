@@ -24,6 +24,7 @@ import {
   MARKER_GAP_PX,
   worldPx,
 } from '@/lib/map-clusters'
+import { peekPin } from '@/components/games-map/PeekCard'
 
 const view = { minLat: 10.7, minLng: 106.6, maxLat: 10.8, maxLng: 106.7 }
 
@@ -177,6 +178,16 @@ describe('mergePins', () => {
       [game('k', soon, [['basketball', 1]])],
     )
     expect(pinSport(busy!)).toBe('badminton')
+  })
+
+  test('the peek card shows the soonest place, or the nearest once the player shared it', () => {
+    const [soon] = mergePins([], [game('a', '2026-12-23T12:00:00Z', [['futsal', 1]])])
+    const [later] = mergePins([], [game('b', '2026-12-24T12:00:00Z', [['futsal', 1]])])
+    const far = { ...soon!, location: { lat: 10.9, lng: 106.8 } }
+    const near = { ...later!, location: { lat: 10.78, lng: 106.7 } }
+    expect(peekPin([near, far], null)).toBe(far)
+    expect(peekPin([far, near], { lat: 10.781, lng: 106.701 })).toBe(near)
+    expect(peekPin([], null)).toBeNull()
   })
 
   test('a place with both kinds is one pin with the counts and sports added', () => {

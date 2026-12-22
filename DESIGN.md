@@ -212,20 +212,26 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   the viewer, a `beam` ring when chosen, and a `glow-warn` ring (the closing-soon tone) that pulses while the next game
   closes within 2 hours (a still ring under reduced motion). A place with games paid per player
   (ADR 0053) adds a small ticket glyph (`confirmation_number`, `night-muted`) after the count; a
-  legend at the top of the list names the marks on the map. Clusters are night pills: up to three
+  legend in the list's filters sheet names the marks on the map. Clusters are night pills: up to three
   stacked sport discs ringed in the night surface, then the LED total; no two markers ever
   overlap. A cluster on one block fans out into sport discs on a circle (74 px; 44 px discs on
   phones) with thin spokes and a details chip, by CSS transition only. A pin shows its place's
   busiest sport (on a tie, the next game's, so it agrees with the popup). The popup is a small
   night card under the calm rules (5.1) with the card's own parts (`components/match/parts.tsx`):
   the sport line on a soft fill, the venue name and its trust mark, then shield, LED (the relative
-  day in its caption) and the open slot; for a game, the ticket and the places left. Money is
-  compact with the "per team" / "per player" caption, the full amount for screen readers. No
+  day in its caption) and the open slot; for a game, the ticket and the places left. No money,
+  like the cards (card v3). No
   outlines anywhere on the map: floating controls (search, sport chips, the pill, zoom and
   locate, the 14-day strip) are filled `surface` with `shadow-float`, and the night objects are
-  lifted by their lamp glow; fit, chosen and closing-soon are lit rings (box shadows). On phones
-  the list is a bottom sheet (peek 132px, half, full); on wide screens it is a 31rem column (the
-  cards sit at their wide layout).
+  lifted by their lamp glow; fit, chosen and closing-soon are lit rings (box shadows). The list's
+  header is one line ("N games · <day>") with a filters button; the filters sheet (a native
+  modal `dialog`: a bottom sheet on phones, centred from 1024px) holds the day picker, the notes
+  and the legend. In the side list a ticket's or line-up's title may take two lines (the card's
+  height is fixed, so rows keep their height). On phones the list is a bottom sheet (peek 160px:
+  the header and one compact night card, the place nearest the player or else the soonest in
+  view; half; full), and the fan's chip sits above the map attribution, inside the safe area; on
+  wide screens it is a 31rem column (the cards sit at their wide layout). The map fills the
+  screen under the page's chrome (measured), so nothing sits below the fold.
 - Empty states say what to do next, with one action (`EmptyState`). Errors say what happened and how to fix it,
   in red, next to the field.
 - No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or

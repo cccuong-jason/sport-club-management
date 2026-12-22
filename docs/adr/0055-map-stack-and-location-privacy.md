@@ -72,7 +72,7 @@ how it was built, the choices the plan left open, and where the build differs fr
   places spring out on a circle (74 px; 84 px with 44 px discs on phones), the first at the top,
   24 ms apart with a slight overshoot, on thin spokes. Each place is a sport disc with its count
   when above one; hovering or focusing one shows a chip (name, trust, LED kick-off, games) under
-  the circle, or above the list sheet on phones. Clicking a disc opens that place's popup and its
+  the circle, or above the list sheet and the map attribution on phones (inside the safe area). Clicking a disc opens that place's popup and its
   cards in the list. Past seven places the fan shows six and a "More places" pager.
 - The fan closes on Esc, a click on the empty map, and any move or zoom; Esc and the close
   button hand focus back to the cluster. The cluster button has `aria-expanded` and
@@ -98,8 +98,8 @@ how it was built, the choices the plan left open, and where the build differs fr
   (box, or `placement: 'unplaced'`; contract `OpenGameQuery`), read directly by the web page; no
   new API route (mobile clients have the open feed and the game pins).
 - **Ticket mark.** A place with games paid per player shows a small ticket glyph after its count
-  (Material `confirmation_number`, `night-muted`); its label says how many, and a legend at the
-  top of the list (server-rendered) names only the marks on the map now. Games have no club level
+  (Material `confirmation_number`, `night-muted`); its label says how many, and a legend in the
+  list's filters sheet (server-rendered) names only the marks on the map now. Games have no club level
   to compare, so they never light the fit ring.
 - **Popup for a game:** the ticket mark instead of the host's crest, the LED kick-off, the
   places left in the slot, and the format (no price, like the cards), and a link to the game's page.
@@ -123,12 +123,19 @@ how it was built, the choices the plan left open, and where the build differs fr
 - **Games with no position** (free-text pitch) cannot be pinned. They are listed after the
   map's games under "Not on the map", whatever the map shows (`placement=unplaced` on the
   open-match query), and the header counts them.
-- Filters are server-rendered links (sport chips, a 14-day date strip on desktop, a day select
-  on phones); the island turns a click into a soft navigation that changes that one filter and
-  keeps the view.
-- **Phones**: full-screen map and a bottom sheet with three stops (peek, half, full). The handle
+- Filters are server-rendered links (sport chips, a 14-day date strip on desktop) and a day
+  select in the filters sheet; the island turns a click into a soft navigation that changes that
+  one filter and keeps the view.
+- **The list's header** is one line, "N games · <day>", with a filters button (its name counts
+  the filters on). The filters sheet is a native modal `dialog` (focus kept inside, Esc closes it
+  and returns focus): the day picker, the list's notes (more than 50, games not on the map) and
+  the legend.
+- **Phones**: full-screen map and a bottom sheet with three stops (peek, half, full). Peeking, it
+  shows the header and one compact night card: the place nearest the player when they shared
+  their position (on the client only, like the dot), else the one whose next game starts
+  soonest in view; tapping it opens the list at that place. It is its own lazy chunk. The handle
   is a button: Enter steps up, arrows move a stop, `aria-expanded` says whether it is open;
-  focusing a game inside a peeking sheet opens it; an empty result opens it to half so the way
+  focusing a game in the list of a peeking sheet opens it; an empty result opens it to half so the way
   out (zoom out, other days, other sports, create) is visible.
 - **Search field**: cities as quick picks, then wards (the ADR 0046 ward list, accent-insensitive)
   and directory venues near the map centre (`GET /v1/discovery/places`, and

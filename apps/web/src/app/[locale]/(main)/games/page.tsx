@@ -45,24 +45,27 @@ const zoomedOut = (b: MapBox): MapBox => {
 
 type LegendItem = { key: string; label: string; mark: ReactNode }
 
-/** What the pins' marks mean, only the ones on the map now (the pins' labels say it too). */
+/**
+ * What the pins' marks mean, only the ones on the map now (the pins' labels say it too). It sits
+ * in the filters sheet, with the list's notes.
+ */
 function MapLegend({ label, items }: { label: string; items: (LegendItem | false)[] }) {
   const shown = items.filter((i): i is LegendItem => i !== false)
   if (shown.length === 0) return null
   return (
-    <ul
-      aria-label={label}
-      className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground"
-    >
-      {shown.map((i) => (
-        <li key={i.key} className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="inline-flex">
-            {i.mark}
-          </span>
-          {i.label}
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-semibold">{label}</h3>
+      <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
+        {shown.map((i) => (
+          <li key={i.key} className="inline-flex items-center gap-1.5">
+            <span aria-hidden className="inline-flex">
+              {i.mark}
+            </span>
+            {i.label}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -191,31 +194,35 @@ export default async function OpenGamesPage({
           create={{ href: CREATE_HREF, label: t('create') }}
         />
       }
+      legend={
+        <MapLegend
+          label={t('legend.label')}
+          items={[
+            data.pins.some((p) => p.games > 0) && {
+              key: 'ticket',
+              label: t('legend.perPlayer'),
+              mark: (
+                <span className="grid size-5 place-items-center rounded bg-night-raised text-night-muted">
+                  <Icon name="confirmation_number" className="size-3.5" />
+                </span>
+              ),
+            },
+            data.pins.some((p) => p.fitsLevel) && {
+              key: 'fits',
+              label: t('legend.fits'),
+              mark: (
+                <span className="size-4 rounded bg-night-raised ring-2 ring-inset ring-signal" />
+              ),
+            },
+            data.pins.some((p) => closingSoon(p.next, now)) && {
+              key: 'closing',
+              label: t('legend.closing'),
+              mark: <span className="size-4 rounded-full ring-2 ring-inset ring-glow-warn" />,
+            },
+          ]}
+        />
+      }
     >
-      <MapLegend
-        label={t('legend.label')}
-        items={[
-          data.pins.some((p) => p.games > 0) && {
-            key: 'ticket',
-            label: t('legend.perPlayer'),
-            mark: (
-              <span className="grid size-5 place-items-center rounded bg-night-raised text-night-muted">
-                <Icon name="confirmation_number" className="size-3.5" />
-              </span>
-            ),
-          },
-          data.pins.some((p) => p.fitsLevel) && {
-            key: 'fits',
-            label: t('legend.fits'),
-            mark: <span className="size-4 rounded bg-night-raised ring-2 ring-inset ring-signal" />,
-          },
-          data.pins.some((p) => closingSoon(p.next, now)) && {
-            key: 'closing',
-            label: t('legend.closing'),
-            mark: <span className="size-4 rounded-full ring-2 ring-inset ring-glow-warn" />,
-          },
-        ]}
-      />
       {[...days].map(([day, items]) => (
         <GameDayGroup
           key={day}

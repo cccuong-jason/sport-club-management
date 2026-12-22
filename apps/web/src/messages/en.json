@@ -1953,11 +1953,6 @@
       "close": "Close",
       "here": "{count, plural, one {# game here} other {# games here}}",
       "view": "View games",
-      "noFee": "No pitch fee",
-      "perTeam": "{amount} per team",
-      "closesAt": "Closes {time}",
-      "perPlayer": "{amount} per player",
-      "free": "Free",
       "placesLeft": "{count, plural, =0 {Full: join the waitlist} one {# place left} other {# places left}}",
       "openGame": "View game",
       "ticket": "Paid per player"
@@ -1966,16 +1961,6 @@
       "handle": "Games list",
       "expand": "Show more of the list",
       "collapse": "Show more of the map"
-    },
-    "card": {
-      "closing": "Closing soon",
-      "fits": "Fits your level",
-      "anyLevel": "Any level",
-      "levels": "Level {min} to {max}",
-      "noFee": "No pitch fee",
-      "perTeam": "per team",
-      "venueTbc": "Venue to be confirmed",
-      "label": "{host}, {sport}, {when}, {venue}"
     },
     "empty": {
       "title": "No open games in this area",
@@ -2004,6 +1989,21 @@
       "games": "{count, plural, one {# game} other {# games}}",
       "more": "More places (page {page} of {pages})",
       "moreShort": "More"
+    },
+    "header": {
+      "count": "{count, plural, one {# game} other {# games}} · {day}"
+    },
+    "filters": {
+      "open": "Filters",
+      "title": "Filters",
+      "close": "Close filters",
+      "active": "{count, plural, one {# filter on} other {# filters on}}"
+    },
+    "peek": {
+      "soonest": "Soonest",
+      "nearest": "Nearest to you",
+      "none": "No games in this area. Drag or zoom out the map to find more.",
+      "open": "Open in the list"
     }
   }
 }

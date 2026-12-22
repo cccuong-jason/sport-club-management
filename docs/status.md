@@ -288,6 +288,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - Clusters never overlap (a drawn-box rule at every zoom); a cluster is a night pill with sport
     discs and fans out when its places share one block. The map follows the calm rules (no
     outlines; the popup uses the match card's parts and, like the cards, shows no money).
+  - Owner feedback (MAPFIX): ticket titles take two lines in the side list; the phone's peeking
+    sheet shows one compact card (nearest or soonest place); the fan chip clears the attribution;
+    the list header is one line with a filters sheet (day, notes, legend). The v5 restyle of the
+    map chrome follows #51's v5 pass.
   - Open: whether the side list should use a compact row instead of the full match card.
 
 - **Sports and game formats on match posts** (`cccuong-jason/match-post-formats`, ADR 0052,

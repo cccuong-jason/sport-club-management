@@ -1953,11 +1953,6 @@
       "close": "Đóng",
       "here": "{count, plural, other {# kèo ở sân này}}",
       "view": "Xem kèo",
-      "noFee": "Không tiền sân",
-      "perTeam": "{amount}/đội",
-      "closesAt": "Hạn nhận {time}",
-      "perPlayer": "{amount}/người",
-      "free": "Miễn phí",
       "placesLeft": "{count, plural, =0 {Đã đủ người: vào danh sách chờ} other {Còn # chỗ}}",
       "openGame": "Xem kèo",
       "ticket": "Tính tiền theo người"
@@ -1966,16 +1961,6 @@
       "handle": "Danh sách kèo",
       "expand": "Mở rộng danh sách",
       "collapse": "Thu gọn danh sách"
-    },
-    "card": {
-      "closing": "Sắp hết hạn",
-      "fits": "Hợp trình độ",
-      "anyLevel": "Mọi trình độ",
-      "levels": "Trình độ {min} đến {max}",
-      "noFee": "Không tiền sân",
-      "perTeam": "mỗi đội",
-      "venueTbc": "Sân chưa xác nhận",
-      "label": "{host}, {sport}, {when}, {venue}"
     },
     "empty": {
       "title": "Chưa có kèo nào đang mở trong vùng này",
@@ -2004,6 +1989,21 @@
       "games": "{count, plural, other {# kèo}}",
       "more": "Thêm sân (trang {page}/{pages})",
       "moreShort": "Thêm sân"
+    },
+    "header": {
+      "count": "{count, plural, other {# kèo}} · {day}"
+    },
+    "filters": {
+      "open": "Lọc",
+      "title": "Bộ lọc",
+      "close": "Đóng bộ lọc",
+      "active": "{count, plural, other {# bộ lọc đang bật}}"
+    },
+    "peek": {
+      "soonest": "Sớm nhất",
+      "nearest": "Gần bạn nhất",
+      "none": "Không có kèo nào trong vùng này. Kéo hoặc thu nhỏ bản đồ để tìm thêm.",
+      "open": "Mở trong danh sách"
     }
   }
 }

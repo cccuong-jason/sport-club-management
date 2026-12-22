@@ -33,6 +33,16 @@ const inView = (page: Page) =>
   list(page).locator('li[data-pin-key]:not([hidden])').getByRole('article')
 const pin = (page: Page, venue: string) =>
   page.getByRole('button', { name: new RegExp(`^${venue}`) })
+const filtersButton = (page: Page) =>
+  list(page).getByRole('button', { name: new RegExp(`^${vi('GamesMap.filters.open')}`) })
+const filtersSheet = (page: Page) =>
+  page.getByRole('dialog', { name: vi('GamesMap.filters.title') })
+
+/** Whether two page boxes share any pixel. */
+const overlaps = (
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
 async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
@@ -59,7 +69,10 @@ test('the list is server-rendered; pins are labelled buttons with a popup', asyn
 
   const cards = inView(page)
   await expect(cards).toHaveCount(2)
-  await expect(list(page)).toContainText(vi('GamesMap.inView', { count: 2 }))
+  // One header line: what is in view and when.
+  await expect(list(page).getByRole('heading', { level: 2 }).first()).toHaveText(
+    vi('GamesMap.header.count', { count: 2, day: vi('GamesMap.days.all') }),
+  )
 
   // One pin for the hall, with both games.
   const hall = pin(page, 'Thu Duc sports hall')
@@ -110,9 +123,11 @@ test('games paid per player share the pins: one pin per place, the popup opens t
   const label = vi('GamesMap.pin.label', { venue: 'Go Vap community pitch', count: 2, when: '@' })
   await expect(place).toHaveAccessibleName(new RegExp(`^${label.split('@')[0]}`))
   await expect(place).toHaveAccessibleName(viRe('GamesMap.pin.perPlayer', { count: 1 }))
-  await expect(list(page).getByRole('list', { name: vi('GamesMap.legend.label') })).toContainText(
-    vi('GamesMap.legend.perPlayer'),
-  )
+  // The legend is in the filters sheet.
+  await filtersButton(page).click()
+  await expect(filtersSheet(page)).toContainText(vi('GamesMap.legend.perPlayer'))
+  await page.keyboard.press('Escape')
+  await expect(filtersSheet(page)).toBeHidden()
 
   await place.click()
   const popup = page.getByRole('dialog', { name: 'Go Vap community pitch' })
@@ -253,9 +268,12 @@ test('sport chips and days filter the map and the list and keep the view', async
       .getByRole('link', { name: vi('GamesMap.days.today') })
       .click()
   } else {
-    await list(page)
+    // Phones pick the day in the filters sheet; picking closes it.
+    await filtersButton(page).click()
+    await filtersSheet(page)
       .getByRole('combobox', { name: vi('GamesMap.days.label') })
       .selectOption({ index: 1 })
+    await expect(filtersSheet(page)).toBeHidden()
   }
   await expect(page).toHaveURL(/day=\d{4}-\d{2}-\d{2}/)
   await expect(cards).toHaveCount(0)
@@ -264,6 +282,100 @@ test('sport chips and days filter the map and the list and keep the view', async
     .click()
   await expect(page).not.toHaveURL(/day=/)
   await expect(cards).toHaveCount(1)
+})
+
+test('the list header is one line; the filters sheet holds the day, the notes and the legend', async ({
+  page,
+}) => {
+  await signIn(page, `/vi/games?box=${GO_VAP}`)
+  const header = list(page).getByRole('heading', { level: 2 }).first()
+  await expect(header).toHaveText(
+    vi('GamesMap.header.count', { count: 2, day: vi('GamesMap.days.all') }),
+  )
+  // One line high, and the notes are no longer in the list.
+  expect((await header.boundingBox())!.height).toBeLessThan(32)
+  await expect(list(page)).not.toContainText(vi('GamesMap.legend.label'))
+
+  const button = filtersButton(page)
+  await button.click()
+  const sheet = filtersSheet(page)
+  await expect(sheet).toBeVisible()
+  await expect(sheet.getByRole('combobox', { name: vi('GamesMap.days.label') })).toBeVisible()
+  await expect(sheet.getByRole('list')).toContainText(vi('GamesMap.legend.perPlayer'))
+  await expectNoSeriousA11yViolations(page)
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(button).toBeFocused()
+
+  // A filter on shows on the button.
+  await page
+    .getByRole('navigation', { name: vi('GamesMap.sports.label') })
+    .getByRole('link', { name: vi('Sports.football') })
+    .click()
+  await expect(page).toHaveURL(/sport=football/)
+  await expect(button).toHaveAccessibleName(new RegExp(vi('GamesMap.filters.active', { count: 1 })))
+})
+
+test('a ticket title takes two lines in the side list; every row keeps the card height', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop-1440', 'the side column is the desktop layout')
+  await signIn(page, `/vi/games?box=${GO_VAP}`)
+  const cards = inView(page)
+  await expect(cards).toHaveCount(2)
+  const title = cards.first().locator('.fl-title')
+  const fit = await title.evaluate((el) => ({
+    clamp: getComputedStyle(el).webkitLineClamp,
+    clipped: el.scrollHeight > el.clientHeight + 1,
+  }))
+  expect(fit).toEqual({ clamp: '2', clipped: false })
+  const heights = await cards.evaluateAll((els) =>
+    els.map((el) => Math.round(el.getBoundingClientRect().height)),
+  )
+  expect(new Set(heights).size).toBe(1)
+})
+
+test('phone: the peeking sheet shows the soonest place; tapping it opens the list there', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'mobile-390', 'the sheet is a phone layout')
+  await signIn(page, `/vi/games?box=${THU_DUC}`)
+  const handle = page.getByRole('button', { name: vi('GamesMap.sheet.handle') })
+  await expect(handle).toHaveAttribute('aria-expanded', 'false')
+  const peek = list(page).getByRole('button', {
+    name: new RegExp(`^${vi('GamesMap.peek.soonest')} · .*Thu Duc sports hall`),
+  })
+  await expect(peek).toBeVisible()
+  // Wholly on screen, under the map.
+  const box = (await peek.boundingBox())!
+  expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+  await expectNoLines(page)
+  expect(await nightTextContrast(page, '[data-peek-card]')).toEqual([])
+  await expectNoSeriousA11yViolations(page)
+
+  await peek.click()
+  await expect(handle).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('[data-pin-key] :focus')).toHaveCount(1)
+  await expect(peek).toHaveCount(0)
+})
+
+test('phone: the fan chip sits above the map attribution and the sheet', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile-390', 'the chip moves above the sheet on phones')
+  await signIn(page, `/vi/games?box=${RIVERSIDE}`)
+  await page
+    .getByRole('button', { name: vi('GamesMap.cluster.label', { count: 3, places: 3 }) })
+    .click()
+  const chip = page.locator('[data-fan-chip] .scm-popup')
+  await expect(chip).toBeVisible()
+  const c = (await chip.boundingBox())!
+  const attrib = (await page.locator('.maplibregl-ctrl-attrib').boundingBox())!
+  const sheet = (await list(page).boundingBox())!
+  const controls = (await page
+    .getByRole('group', { name: vi('GamesMap.controls.label') })
+    .boundingBox())!
+  expect(overlaps(c, attrib), 'chip over the attribution').toBe(false)
+  expect(overlaps(c, controls), 'chip over the zoom buttons').toBe(false)
+  expect(c.y + c.height).toBeLessThanOrEqual(sheet.y)
 })
 
 test('an empty area offers to zoom out, other filters or creating a game', async ({ page }) => {
