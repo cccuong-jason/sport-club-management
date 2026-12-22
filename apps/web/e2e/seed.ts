@@ -1138,6 +1138,9 @@ const maiId = (
 // One fresh player per e2e project for the join, leave and waitlist flow.
 for (const project of ['mobile-390', 'desktop-1440'])
   await pickupPerson(`join_${project}`, 'Phan Joiner')
+// And one per project for quick join from the card (card v5).
+for (const project of ['mobile-390', 'desktop-1440'])
+  await pickupPerson(`quick_${project}`, 'Vu Quick')
 
 await setOrganiserPaymentAccount(
   db,
@@ -1178,6 +1181,21 @@ const openGame = await game(organiserId, 50, {
   note: 'Bring a dark and a light shirt. We split into teams on the pitch.',
 })
 for (const p of pickup.slice(0, 4)) await join(p, openGame.id)
+
+// Free and open, far from its leave cut-off: quick join from the card joins at once.
+const freeGame = await game(organiserId, 60, {
+  sport: 'football',
+  format: 'open_session',
+  venueName: 'Thong Nhat futsal court',
+  venueAddress: 'Thong Nhat stadium, District 10',
+  venueLocation: near(HCMC, -0.004, -0.012),
+  capacity: 10,
+  pricePerPerson: 0,
+  levelMin: 1,
+  levelMax: 5,
+  leaveCutoffHours: 12,
+})
+for (const p of pickup.slice(0, 3)) await join(p, freeGame.id)
 
 // Almost full: a fill-in by position kicking off in a few hours (inside the leave cut-off).
 const almost = await game(organiserId, 9, {

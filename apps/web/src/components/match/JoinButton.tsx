@@ -1,13 +1,30 @@
 'use client'
 
+import { TriangleAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useId, useRef, useState } from 'react'
-import { acceptMatchAction, joinGameAction } from '@/app/[locale]/(main)/games/actions'
-import { useAction } from '@/hooks/use-action'
+import { useId, useOptimistic, useRef, useState, useTransition } from 'react'
+import { toast } from 'sonner'
+import {
+  acceptMatchAction,
+  joinGameAction,
+  leaveGameAction,
+} from '@/app/[locale]/(main)/games/actions'
+import { HELD_STATUS, JoinedAction } from '@/components/games/JoinedAction'
+import { outcomeOfCode, UNDO_MS, undoIsFree, type JoinOutcome } from '@/components/games/quick-join'
+import { useAction, useActionMessage } from '@/hooks/use-action'
 import { useRouter } from '@/i18n/routing'
 
+type GameTarget = {
+  kind: 'game'
+  gameId: string
+  /** What the join should give, shown at once while core decides (ADR 0053). */
+  outcome: JoinOutcome
+  /** Leaving a held place after this is a late leave: undo is free only before it. */
+  leaveFreeUntil: string
+}
+
 export type JoinButtonProps = {
-  target: { kind: 'game'; gameId: string } | { kind: 'match'; clubId: string; shareToken: string }
+  target: GameTarget | { kind: 'match'; clubId: string; shareToken: string }
   label: string
   /** The game in words, so a list of buttons is told apart by screen readers. */
   name: string
@@ -19,32 +36,88 @@ export type JoinButtonProps = {
  * The card's one action. A free game takes the place at once; anything that costs money, needs
  * a position or commits a team asks first, in a native dialog that is empty until it opens (the
  * card itself never carries a price).
+ *
+ * Joining a game is quick (ADR 0053): the card shows the place at once, the toast offers undo
+ * while leaving is still free, and a refusal shows under the button, not only in a toast.
  */
 export function JoinButton({ target, label, name, confirm }: JoinButtonProps) {
-  const t = useTranslations('Match.confirm')
-  const { pending, run } = useAction()
+  const t = useTranslations('Match')
+  const message = useActionMessage()
+  const accept = useAction()
+  const [joining, start] = useTransition()
   const router = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState(confirm?.positions[0]?.id ?? '')
+  const [error, setError] = useState<string | null>(null)
+  // Set when core said yes; the refreshed card then draws the same place itself.
+  const [settled, setSettled] = useState<JoinOutcome | null>(null)
+  const [optimistic, setOptimistic] = useOptimistic<JoinOutcome | null>(null)
   const titleId = useId()
-  const go = () =>
-    run(
-      () =>
-        target.kind === 'game'
-          ? joinGameAction(target.gameId, { position })
-          : acceptMatchAction(target.clubId, target.shareToken),
+  const errorId = useId()
+  const pending = joining || accept.pending
+
+  const close = () => dialog.current?.close()
+
+  const undo = (gameId: string) =>
+    void leaveGameAction(gameId).then((r) => {
+      if (!r.success) return void toast.error(message(r))
+      toast.success(message(r))
+      setSettled(null)
+      router.refresh()
+    })
+
+  const joinGame = (g: GameTarget) =>
+    start(async () => {
+      setError(null)
+      setOptimistic(g.outcome)
+      const r = await joinGameAction(g.gameId, { position })
+      if (!r.success) return setError(message(r))
+      const outcome = outcomeOfCode(r.code)
+      setSettled(outcome)
+      const free = undoIsFree(outcome, g.leaveFreeUntil, new Date())
+      toast.success(message(r), {
+        duration: UNDO_MS,
+        description: free ? undefined : t('quick.lateNote'),
+        action: free ? { label: t('quick.undo'), onClick: () => undo(g.gameId) } : undefined,
+      })
+      router.refresh()
+    })
+
+  const go = () => {
+    if (target.kind === 'game') {
+      close()
+      return joinGame(target)
+    }
+    accept.run(
+      () => acceptMatchAction(target.clubId, target.shareToken),
       () => {
-        dialog.current?.close()
+        close()
         router.refresh()
       },
     )
+  }
+
+  // The place at once, drawn as the card draws it after the refresh: it stays in the feed.
+  const shown = optimistic ?? settled
+  if (shown && target.kind === 'game')
+    return (
+      <JoinedAction
+        href={`/games/${target.gameId}`}
+        state={shown}
+        status={t(`status.${HELD_STATUS[shown]}`)}
+        view={t('viewGame')}
+        name={name}
+      />
+    )
+
   return (
     <>
       <button
         type="button"
         disabled={pending}
         aria-haspopup={confirm ? 'dialog' : undefined}
+        aria-describedby={error ? errorId : undefined}
         className="btn btn-primary w-full"
         onClick={() => {
           if (!confirm) return go()
@@ -55,6 +128,16 @@ export function JoinButton({ target, label, name, confirm }: JoinButtonProps) {
         <span className="line-clamp-2 break-words">{label}</span>
         <span className="sr-only">: {name}</span>
       </button>
+      {error && (
+        <p
+          id={errorId}
+          role="alert"
+          className="mt-2 flex items-start gap-1.5 text-left text-sm text-danger"
+        >
+          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>{error}</span>
+        </p>
+      )}
       {confirm && (
         <dialog
           ref={dialog}
@@ -74,7 +157,7 @@ export function JoinButton({ target, label, name, confirm }: JoinButtonProps) {
               </ul>
               {confirm.positions.length > 0 && (
                 <label className="block space-y-1.5 text-sm font-semibold">
-                  <span>{t('position')}</span>
+                  <span>{t('confirm.position')}</span>
                   <select
                     value={position}
                     onChange={(e) => setPosition(e.target.value)}
@@ -90,14 +173,10 @@ export function JoinButton({ target, label, name, confirm }: JoinButtonProps) {
               )}
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" disabled={pending} className="btn btn-primary" onClick={go}>
-                  {t('yes')}
+                  {t('confirm.yes')}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => dialog.current?.close()}
-                >
-                  {t('no')}
+                <button type="button" className="btn btn-secondary" onClick={close}>
+                  {t('confirm.no')}
                 </button>
               </div>
             </div>

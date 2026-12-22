@@ -11,10 +11,7 @@
  */
 export const SHOW_DEPOSIT = false
 
-/**
- * Where a player posts a game for a day ("YYYY-MM-DD"). The app has no page for it yet (it comes
- * with the games web part, ADR 0053), so "post a game for this day" stays out of Home: null.
- */
-export function postGameHref(_day: string): string | null {
-  return null
+/** Where a player opens a game for a day ("YYYY-MM-DD"): the create form, that day picked (ADR 0053). */
+export function postGameHref(day: string): string | null {
+  return `/games/new?date=${day}`
 }

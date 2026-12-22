@@ -4,8 +4,11 @@ import { districtNumber, formatDayMonth, formatTime, formatWeekday } from '@/lib
 import { dayWord } from '@/lib/kickoff'
 import { formatVnd } from '@/lib/money'
 import { monogram, sportBar } from '@/lib/sport'
+import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import type { HostReliability } from '@scm/contract'
+import { HELD_STATUS, JoinedAction, type HeldState } from '@/components/games/JoinedAction'
+import { expectedOutcome } from '@/components/games/quick-join'
 import { CLOSING_SOON_MS, isTeamMatch, placesLeft, timeLeft, type MatchCardData } from './data'
 import { JoinButton, type JoinButtonProps } from './JoinButton'
 import {
@@ -94,7 +97,7 @@ const trustText = (h: HostReliability, t: T) =>
 /** The one action on the card, or null when there is nothing the viewer can do. */
 function actionOf(
   d: MatchCardData,
-  m: { t: T; title: string; when: string; captain: Captain | null },
+  m: { t: T; title: string; when: string; captain: Captain | null; now: Date; locale: string },
 ): JoinButtonProps | null {
   const { t } = m
   const venue = d.venue.name || t('venueTbc')
@@ -124,12 +127,28 @@ function actionOf(
     d.slotState === 'full' ||
     d.slotState === 'waitlist'
   if (!joinable || d.myPlace) return null
-  const { pricePerPerson, joinMode } = d.terms
+  const { pricePerPerson, joinMode, leaveFreeUntil } = d.terms
   const waits = placesLeft(d) === 0
   const label =
     joinMode === 'request' ? t('cta.request') : waits ? t('cta.waitlist') : t('cta.join')
+  // The leave rule, said before a held place is taken (ADR 0053): free until the cut-off.
+  const cutoff = new Date(leaveFreeUntil)
+  const leaveLine =
+    joinMode === 'request' || waits
+      ? null
+      : cutoff > m.now
+        ? t('confirm.leaveFree', {
+            time: `${formatTime(cutoff, m.locale)} ${formatWeekday(cutoff, m.locale)} ${formatDayMonth(cutoff, m.locale)}`,
+          })
+        : t('confirm.leaveLate')
   return {
-    target: { kind: 'game', gameId: d.id },
+    target: {
+      kind: 'game',
+      gameId: d.id,
+      // An unknown capacity has room.
+      outcome: expectedOutcome({ joinMode, placesLeft: placesLeft(d) ?? 1 }),
+      leaveFreeUntil,
+    },
     label,
     name: `${m.title}, ${m.when}`,
     // A free game holds the place at once; a price or a position is settled first.
@@ -142,6 +161,7 @@ function actionOf(
               pricePerPerson > 0
                 ? t('confirm.price', { amount: formatVnd(pricePerPerson) })
                 : t('confirm.free'),
+              ...(leaveLine ? [leaveLine] : []),
             ],
             positions: d.openPositions.map((p) => ({ id: p, label: t(`positions.${p}`) })),
           }
@@ -158,9 +178,17 @@ type CardProps = {
   captain?: Captain | null
   /** Home's list: the clock without its day, one line of place, distance and fit. */
   compact?: boolean
+  /** False on the game's own page, where the place panel holds the actions. */
+  withAction?: boolean
 }
 
-export async function MatchCard({ d, now, captain = null, compact = false }: CardProps) {
+export async function MatchCard({
+  d,
+  now,
+  captain = null,
+  compact = false,
+  withAction = true,
+}: CardProps) {
   const [t, tGames, tSports, locale] = await Promise.all([
     getTranslations('Match'),
     getTranslations('Games'),
@@ -196,7 +224,18 @@ export async function MatchCard({ d, now, captain = null, compact = false }: Car
           label: t('levelShort', { min: d.levelMin, max: d.levelMax }),
           aria: t('levelRange', { min: d.levelMin, max: d.levelMax }),
         }
-  const action = actionOf(d, { t, title, when, captain })
+  const action = withAction ? actionOf(d, { t, title, when, captain, now, locale }) : null
+  // A game the viewer holds a place in: its state and the way to its page (#55).
+  const held =
+    d.myPlace && d.myPlace in HELD_STATUS && d.href ? (
+      <JoinedAction
+        href={d.href}
+        state={d.myPlace as HeldState}
+        status={t(`status.${HELD_STATUS[d.myPlace as HeldState]}`)}
+        view={t('viewGame')}
+        name={`${title}, ${when}`}
+      />
+    ) : null
   const cancelled = d.slotState === 'cancelled'
 
   return (
@@ -244,7 +283,22 @@ export async function MatchCard({ d, now, captain = null, compact = false }: Car
             <Kickoff time={time} day={compact ? null : day} />
             <div className="min-w-0 space-y-2">
               <h3 className={cn('mc-title font-bold leading-tight', cancelled && 'line-through')}>
-                {title}
+                {d.href ? (
+                  // The game's own page (ADR 0053). Not stretched: the card's button keeps its clicks.
+                  <Link
+                    href={d.href}
+                    aria-label={t('viewGameLabel', {
+                      venue: d.venue.name || t('venueTbc'),
+                      title,
+                      when,
+                    })}
+                    className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  >
+                    {title}
+                  </Link>
+                ) : (
+                  title
+                )}
               </h3>
               {compact ? (
                 <Whereabouts
@@ -321,6 +375,7 @@ export async function MatchCard({ d, now, captain = null, compact = false }: Car
             <JoinButton {...action} />
           </div>
         )}
+        {withAction && !action && held && <div className="mt-auto pt-0.5">{held}</div>}
       </article>
     </div>
   )

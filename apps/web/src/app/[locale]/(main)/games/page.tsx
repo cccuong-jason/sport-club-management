@@ -2,8 +2,10 @@ import { getTranslations } from 'next-intl/server'
 import { SportIcon } from '@/components/icons/Icon'
 import { EmptyState, PageHeader, Section } from '@/components/layout/page'
 import { MatchGrid } from '@/components/match/MatchCard'
+import { Plus } from 'lucide-react'
 import { Link } from '@/i18n/routing'
-import { captainOf, loadJoinableGames, loadTeamMatches } from '@/lib/server/games'
+import { captainOf, loadTeamMatches } from '@/lib/server/games'
+import { loadGamesFeed } from '@/lib/server/games-feed'
 import { loadSports } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
 
@@ -76,7 +78,7 @@ export default async function OpenGamesPage({
     getTranslations('Games'),
     getTranslations('Sports'),
     loadSports(),
-    forTeam ? loadTeamMatches(session, DAYS) : loadJoinableGames(session, DAYS),
+    forTeam ? loadTeamMatches(session, DAYS) : loadGamesFeed(session, DAYS),
   ])
   const sport = sports.some((s) => s.id === params.sport) ? params.sport : undefined
   const bySport = new Map<string, number>()
@@ -113,6 +115,12 @@ export default async function OpenGamesPage({
       <PageHeader
         title={t('title')}
         subtitle={forTeam ? t('subtitleTeam', { team: captain.name }) : t('subtitle')}
+        aside={
+          <Link href="/games/new" className="btn btn-primary">
+            <Plus aria-hidden className="size-4" />
+            {t('create')}
+          </Link>
+        }
       />
       {captain && (
         <Filters
@@ -133,7 +141,11 @@ export default async function OpenGamesPage({
           <Filters label={t('filters.sport')} items={sportFilters} current={sport ?? 'all'} />
         </div>
         {cards.length === 0 ? (
-          <EmptyState title={t('empty')} body={forTeam ? t('emptyTeam') : t('emptyBody')} />
+          <EmptyState
+            title={t('empty')}
+            body={forTeam ? t('emptyTeam') : t('emptyOpenOne')}
+            action={forTeam ? undefined : { href: '/games/new', label: t('create') }}
+          />
         ) : (
           <MatchGrid
             cards={cards}

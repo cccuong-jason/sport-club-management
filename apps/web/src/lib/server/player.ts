@@ -172,7 +172,7 @@ function gameItem({ game, myPlace }: MyGameItem): AgendaItem {
     clubId: null,
     clubName: null,
     sport: game.sport,
-    href: '/games/mine',
+    href: `/games/${game.id}`,
     startsAt: new Date(game.startsAt),
     kind: 'game',
     format: game.format,
