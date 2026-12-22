@@ -21,14 +21,21 @@ async function openFromFeed(page: Page, venue: string) {
   await expect(page.locator('main')).toContainText(venue)
 }
 
+/** Opens one of the viewer's own games from My games: they are not in the feed of games to join. */
+async function openFromMine(page: Page, venue: string) {
+  await page.goto('/vi/games/mine')
+  await page.locator('main a').filter({ hasText: venue }).first().click()
+  await expect(page).toHaveURL(/\/vi\/games\/[0-9a-f-]{36}$/)
+}
+
 const myPlace = (page: Page) => page.getByRole('region', { name: vi('GameDetail.myPlace') })
 
-test('the open feed lists games next to team matches and offers to open one', async ({ page }) => {
+test('the open feed lists games to join and offers to open one', async ({ page }) => {
   await signIn(page, 'e2e_player', '/vi/games')
   const main = page.locator('main')
-  // A game of individual players and a club's match post, in one feed.
+  // Games of individual players; match posts between clubs are on the team tab (#51).
   await expect(main.getByText('Tao Dan pitch 3').first()).toBeVisible()
-  await expect(main.getByText('Cau Giay indoor hall').first()).toBeVisible()
+  await expect(main.getByText('Cau Giay indoor hall')).toHaveCount(0)
   // Locked, cancelled and unlisted games are not listed.
   await expect(main.getByText('Ky Hoa volleyball court')).toHaveCount(0)
   await expect(main.getByText('Ky Dong tennis courts')).toHaveCount(0)
@@ -102,8 +109,8 @@ test('leaving inside the cut-off asks first and warns about reliability', async 
 })
 
 test('the organiser of a request-mode game sees requests and paid marks', async ({ page }) => {
-  await signIn(page, 'e2e_admin', '/vi/games')
-  await openFromFeed(page, 'Le Van Tam pitch')
+  await signIn(page, 'e2e_admin', '/vi/games/mine')
+  await openFromMine(page, 'Le Van Tam pitch')
   const main = page.locator('main')
   await expect(main).toContainText(vi('GameDetail.organiserSubtitle'))
   await expect(main).toContainText(vi('GameDetail.requests', { count: 2 }))
@@ -167,6 +174,8 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   page,
   context,
 }, testInfo) => {
+  // Two tabs, a join, an undo and a second join: more than one default timeout.
+  test.slow()
   const venue = 'Thong Nhat futsal court'
   await signIn(page, `e2e_quick_${testInfo.project.name}`, '/vi/games')
   // A second tab with the same feed, still showing the join button after the first one joins.
@@ -180,7 +189,12 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   await expect(toast).toBeVisible()
   await expectNoSeriousA11yViolations(page)
   await toast.getByRole('button', { name: vi('Match.quick.undo') }).click()
-  await expect(page.getByText(vi('Actions.gamesLeft'))).toBeVisible()
+  const left = page.getByText(vi('Actions.gamesLeft'))
+  await expect(left).toBeVisible()
+  // On a phone the toast sits over the lower cards: let it go before the next tap. A pointer
+  // resting on a toast pauses it, so move it away first.
+  await page.mouse.move(0, 0)
+  await expect(left).toBeHidden({ timeout: 10_000 })
   // The game is back in the feed with its button.
   await expect(
     feedCard(page, venue).getByRole('button', { name: viRe('Match.cta.join') }),
