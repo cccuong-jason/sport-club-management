@@ -11,6 +11,7 @@ import { withClub } from '../src/db/client'
 import { notificationDeliveries, pushSubscriptions } from '../src/db/notification-schema'
 import { notifications, users } from '../src/db/schema'
 import { smsDailyUsage, smsMessages } from '../src/db/sms-schema'
+import * as m from '../src/matches/repository'
 import {
   acknowledgeNotification,
   deliverDue,
@@ -69,8 +70,7 @@ async function subscribe(userId: string, name: string) {
 }
 
 /** A match.starting_soon event for both clubs, dispatched; returns the notifications. */
-async function startingSoon(now: Date) {
-  const matchId = uuidv7()
+async function startingSoon(now: Date, matchId: string = uuidv7()) {
   await withClub(t.db, ctxOf(host, alice, 'admin'), (tx) =>
     publishEvent(tx, {
       code: 'match.starting_soon',
@@ -92,7 +92,12 @@ async function startingSoon(now: Date) {
   return t.raw
     .select()
     .from(notifications)
-    .where(sql`${notifications.params}->>'matchId' = ${matchId}`)
+    .where(
+      and(
+        sql`${notifications.params}->>'matchId' = ${matchId}`,
+        sql`${notifications.messageKey} like 'matchStartingSoon%'`,
+      ),
+    )
 }
 
 const deliveriesOf = (notificationIds: string[]) =>
@@ -208,6 +213,61 @@ describe('SMS fallbacks', () => {
     const r = await run(at(10))
     expect(r.sent).toBe(1)
     expect(provider.sent.map((s) => s.requestId)).toContain(sms.id)
+  })
+
+  test('answering absent cancels it; a cancellation of the match still goes out', async () => {
+    const input = {
+      venueId: null,
+      venueName: 'Pitch 7',
+      startsAt: at(180).toISOString(),
+      endsAt: at(270).toISOString(),
+      pitchType: 'seven_a_side' as const,
+      levelMin: 2,
+      levelMax: 3,
+      feeSplit: 'split_even' as const,
+      pitchFee: 600_000,
+      depositAmount: 0,
+      lateCancelHours: 24,
+      visibility: 'unlisted' as const,
+    }
+    const draft = await m.createMatchPost(t.db, ctxOf(host, alice, 'admin'), input, at(-60))
+    await m.openMatchPost(t.db, ctxOf(host, alice, 'admin'), draft.id, at(-60))
+    await m.acceptMatchPost(t.db, ctxOf(guest, carol, 'admin'), draft.shareToken, at(-60))
+    const ns = await startingSoon(T0, draft.id)
+    const n = ns.find((x) => x.recipientId === alice)!
+    expect(n.messageKey).toBe('matchStartingSoonUnanswered')
+    await run(T0)
+    const smsOf = async (id: string) => (await deliveriesOf([id])).find((d) => d.channel === 'sms')!
+    expect((await smsOf(n.id)).status).toBe('pending')
+
+    await m.setMyMatchAttendance(
+      t.db,
+      ctxOf(host, alice, 'admin'),
+      draft.id,
+      { state: 'absent' },
+      at(5),
+    )
+    await run(at(10))
+    expect(await smsOf(n.id)).toMatchObject({
+      status: 'cancelled',
+      lastErrorCode: 'recipient_absent',
+    })
+
+    await m.cancelMatch(t.db, ctxOf(guest, carol, 'admin'), draft.id, at(20))
+    await dispatchOutbox(t.db, { now: at(20) })
+    const [c] = await t.raw
+      .select()
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.recipientId, alice),
+          eq(notifications.messageKey, 'matchCancelled'),
+          sql`${notifications.params}->>'matchId' = ${draft.id}`,
+        ),
+      )
+    await run(at(20))
+    await run(at(30))
+    expect((await deliveriesOf([c!.id])).map((d) => d.status)).toEqual(['sent', 'sent'])
   })
 
   test('a push receipt cancels it', async () => {

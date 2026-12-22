@@ -261,6 +261,7 @@
       "matchNoShowConfirmed": "{absentSide, select, us {Đội bạn bị ghi nhận bỏ trận} other {{opponent} bị ghi nhận bỏ trận}} tại {venue}",
       "matchDepositDueSoon": "Còn 2 giờ để đặt cọc trận với {opponent}",
       "matchStartingSoon": "Trận với {opponent} tại {venue} bắt đầu sau 3 giờ",
+      "matchStartingSoonUnanswered": "Trận với {opponent} tại {venue} bắt đầu sau 3 giờ. Bạn có đi không? Đội đang chờ bạn xác nhận",
       "matchResultConfirmationDue": "Hãy xác nhận kết quả trận với {opponent}",
       "matchAttendanceReminder": "Bạn có đi trận với {opponent} tại {venue} không? Đội đang chờ bạn xác nhận",
       "venueStatusChanged": "{venue}: {to, select, verified {đã được xác minh} multi_source {được nhiều nguồn xác nhận} possibly_closed {có thể đã đóng cửa} owner_claimed {đã được chủ sân xác nhận} other {trạng thái đã thay đổi}}",

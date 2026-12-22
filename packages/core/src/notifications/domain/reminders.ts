@@ -18,15 +18,21 @@ export const REMINDER_KINDS = [
 ] as const
 export type ReminderKind = (typeof REMINDER_KINDS)[number]
 
+/**
+ * No longer scheduled: `match_starting` asks pending members in the same message (ADR 0056).
+ * Rows scheduled before that are skipped when due, so nobody gets two messages.
+ */
+export const RETIRED_REMINDER_KINDS: readonly string[] = ['attendance_3h' satisfies ReminderKind]
+
 const HOUR = 3_600_000
 
 export const REMINDER_TIMING = {
   /** "Deposit due in 2 h". */
   depositDueLeadMs: 2 * HOUR,
-  /** "Match starts in 3 h". */
+  /** "Match starts in 3 h"; members who have not answered are asked in the same message. */
   matchStartingLeadMs: 3 * HOUR,
   /** "Are you coming?", to members who have not answered (ADR 0056). */
-  attendanceLeadHours: { attendance_24h: 24, attendance_3h: 3 },
+  attendanceLeadHours: 24,
   /** "Confirm the result", this long after the match ends... */
   resultConfirmationDelayMs: 1 * HOUR,
   /** ...and pointless after this long (results auto-confirm after 48 h). */
@@ -113,20 +119,18 @@ export function reminderChanges(event: StoredEvent, now: Date): ReminderChanges 
         params: parties,
         audienceClubIds: audience,
       })
-      for (const kind of ['attendance_24h', 'attendance_3h'] as const) {
-        const hoursBefore = REMINDER_TIMING.attendanceLeadHours[kind]
-        plans.push({
-          kind,
-          subjectId: p.matchId,
-          clubId: null,
-          dedupeKey: `${kind}:${p.matchId}:${startsAt.toISOString()}`,
-          fireAt: new Date(startsAt.getTime() - hoursBefore * HOUR),
-          dueAt: startsAt,
-          eventCode: 'match.attendance_reminder',
-          params: { ...parties, hoursBefore },
-          audienceClubIds: audience,
-        })
-      }
+      const hoursBefore = REMINDER_TIMING.attendanceLeadHours
+      plans.push({
+        kind: 'attendance_24h',
+        subjectId: p.matchId,
+        clubId: null,
+        dedupeKey: `attendance_24h:${p.matchId}:${startsAt.toISOString()}`,
+        fireAt: new Date(startsAt.getTime() - hoursBefore * HOUR),
+        dueAt: startsAt,
+        eventCode: 'match.attendance_reminder',
+        params: { ...parties, hoursBefore },
+        audienceClubIds: audience,
+      })
       const confirmAt = new Date(endsAt.getTime() + REMINDER_TIMING.resultConfirmationDelayMs)
       plans.push({
         kind: 'result_confirmation',
@@ -161,11 +165,15 @@ export function reminderChanges(event: StoredEvent, now: Date): ReminderChanges 
   }
 }
 
-export type FireDecision = 'fire' | 'skip_due_passed' | 'skip_not_scheduled'
+export type FireDecision = 'fire' | 'skip_due_passed' | 'skip_retired' | 'skip_not_scheduled'
 
 /** A reminder fires once, only while scheduled and before its due instant. */
-export function fireDecision(r: { status: string; dueAt: Date }, now: Date): FireDecision {
+export function fireDecision(
+  r: { kind: string; status: string; dueAt: Date },
+  now: Date,
+): FireDecision {
   if (r.status !== 'scheduled') return 'skip_not_scheduled'
+  if (RETIRED_REMINDER_KINDS.includes(r.kind)) return 'skip_retired'
   if (now.getTime() >= r.dueAt.getTime()) return 'skip_due_passed'
   return 'fire'
 }

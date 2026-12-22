@@ -261,6 +261,7 @@
       "matchNoShowConfirmed": "{absentSide, select, us {Your team was recorded as a no-show} other {{opponent} was recorded as a no-show}} for the match at {venue}",
       "matchDepositDueSoon": "Deposit for the match with {opponent} is due in 2 hours",
       "matchStartingSoon": "Match with {opponent} at {venue} starts in 3 hours",
+      "matchStartingSoonUnanswered": "Match with {opponent} at {venue} starts in 3 hours. Are you coming? Your team is waiting for your answer",
       "matchResultConfirmationDue": "Confirm the result of the match with {opponent}",
       "matchAttendanceReminder": "Are you coming to the match with {opponent} at {venue}? Your team is waiting for your answer",
       "venueStatusChanged": "{venue}: {to, select, verified {now verified} multi_source {confirmed by several sources} possibly_closed {may have closed} owner_claimed {claimed by its owner} other {status changed}}",

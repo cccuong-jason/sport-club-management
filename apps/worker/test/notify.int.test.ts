@@ -129,23 +129,26 @@ describe('notification jobs on pg-boss', () => {
 
     const jobs = await until(async () => {
       const j = await rt.boss.findJobs(NOTIFY_QUEUES.reminder)
-      // Kick-off, the result, and attendance 24 h and 3 h before (ADR 0056).
-      return j.length === 4 ? j : null
+      // Kick-off, the result, and attendance 24 h before (ADR 0056).
+      return j.length === 3 ? j : null
     })
     for (const j of jobs) expect(j.startAfter.getTime()).toBeGreaterThan(T0.getTime())
   }, 60_000)
 
   test('a reminder whose job was lost is fired by the sweep and delivered', async () => {
     const far = new Date(T0.getTime() + 30 * 24 * H)
-    // Attendance goes first (24 h before); then, 3 h before, attendance and kick-off together.
+    // Attendance goes first (24 h before), then kick-off (3 h before).
     const due = await upcomingReminders(rt.db, far)
-    const r = due[2]
+    const r = due[1]
     expect(r).toBeDefined()
     clock = new Date(r!.fireAt.getTime() + 60_000)
     await rt.boss.send(NOTIFY_QUEUES.sweep, {})
-    const sent = await until(async () => pushed().find((m) => m.messageKey === 'matchStartingSoon'))
+    // Nobody has answered, so the reminder also asks.
+    const sent = await until(async () =>
+      pushed().find((m) => m.messageKey === 'matchStartingSoonUnanswered'),
+    )
     expect(sent.timeCritical).toBe(true)
     const left = (await upcomingReminders(rt.db, far)).map((x) => x.id)
-    for (const x of due.slice(0, 3)) expect(left).not.toContain(x.id)
+    for (const x of due.slice(0, 2)) expect(left).not.toContain(x.id)
   }, 60_000)
 })

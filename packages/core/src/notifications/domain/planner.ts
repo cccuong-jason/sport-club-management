@@ -70,7 +70,7 @@ export function planEvent(input: PlanInput): Plan {
       eventId: event.id,
       category: r.category,
       type: r.type,
-      messageKey: r.messageKey(params, who.clubId ?? ''),
+      messageKey: r.messageKey(params, who.clubId ?? '', who.attendance),
       params: r.params(params, who.clubId ?? '', input.clubNames),
       link: null,
       dedupeKey: `event:${event.dedupeKey}`,

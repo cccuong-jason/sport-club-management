@@ -52,7 +52,12 @@ describe('channel policy table', () => {
       .filter(([, p]) => p.criticality === 'critical')
       .map(([k]) => k)
       .sort()
-    expect(critical).toEqual(['matchCancelled', 'matchDepositDueSoon', 'matchStartingSoon'])
+    expect(critical).toEqual([
+      'matchCancelled',
+      'matchDepositDueSoon',
+      'matchStartingSoon',
+      'matchStartingSoonUnanswered',
+    ])
     for (const [key, p] of Object.entries(CHANNEL_POLICY)) {
       expect(Boolean(p.sms), key).toBe(p.criticality === 'critical')
       expect(p.primary[0], key).toBe('web_push')

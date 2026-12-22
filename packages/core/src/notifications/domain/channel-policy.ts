@@ -52,6 +52,8 @@ export const CHANNEL_POLICY: Record<(typeof RULE_MESSAGE_KEYS)[number], KeyPolic
   matchDepositDueSoon: critical(15),
   // The reminder fires 3 h before kick-off.
   matchStartingSoon: critical(10),
+  // The same reminder for a member who has not answered, with the question added (ADR 0056).
+  matchStartingSoonUnanswered: critical(10),
   matchResultConfirmationDue: normal,
   // Push and email only: SMS stays with the owner's critical list (ADR 0030).
   matchAttendanceReminder: normal,

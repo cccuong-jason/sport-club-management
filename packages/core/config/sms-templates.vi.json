@@ -18,6 +18,10 @@
       "text": "Tran voi {opponent} tai {venue} bat dau luc {startsAt}. Hay co mat dung gio.",
       "params": { "opponent": 30, "venue": 40, "startsAt": 11 }
     },
+    "matchStartingSoonUnanswered": {
+      "text": "Tran voi {opponent} tai {venue} bat dau luc {startsAt}. Hay co mat dung gio.",
+      "params": { "opponent": 30, "venue": 40, "startsAt": 11 }
+    },
     "matchCancelled": {
       "text": "Tran voi {opponent} tai {venue} luc {startsAt} da bi huy. Mo ung dung de xem chi tiet.",
       "params": { "opponent": 30, "venue": 40, "startsAt": 11 }

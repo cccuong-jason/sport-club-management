@@ -32,7 +32,7 @@ Every message key a rule produces has a policy (a test keeps the table complete)
 | --- | --- | --- | --- |
 | `matchCancelled` | critical | web push, email | fallback after 10 min if unacknowledged |
 | `matchDepositDueSoon` | critical | web push, email | fallback after 15 min if unacknowledged |
-| `matchStartingSoon` | critical | web push, email | fallback after 10 min if unacknowledged |
+| `matchStartingSoon`, `matchStartingSoonUnanswered` ([0056](0056-match-attendance-and-organiser-note.md)) | critical | web push, email | fallback after 10 min if unacknowledged |
 | `matchExpired`, `matchResultConfirmed`, `venueStatusChanged`, `digest` | low | web push, email | never |
 | every other key (and unknown, older keys) | normal | web push, email | never |
 

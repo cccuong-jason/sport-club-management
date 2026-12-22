@@ -45,10 +45,12 @@ function produced(): { key: string; params: Record<string, unknown> }[] {
       const p = DomainEventParams[code].parse(raw)
       const r = ruleFor(code)
       for (const club of [HOST, GUEST]) {
-        out.push({
-          key: r.messageKey(p as never, club),
-          params: r.params(p as never, club, names),
-        })
+        for (const attendance of ['going', 'pending'] as const) {
+          out.push({
+            key: r.messageKey(p as never, club, attendance),
+            params: r.params(p as never, club, names),
+          })
+        }
       }
     }
   }
