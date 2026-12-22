@@ -1,5 +1,16 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
 import { jsonb } from './json'
 
 /*
@@ -119,9 +130,36 @@ export const crawlHostSlots = pgTable('crawl_host_slots', {
   nextSlotAt: timestamp('next_slot_at', { withTimezone: true }).notNull(),
 })
 
+/**
+ * What paid discovery APIs (Exa, ADR 0058) used, per local day and per run: the two caps are
+ * checked and reserved here before a call. Cost is in micro-dollars.
+ */
+export const crawlApiUsage = pgTable(
+  'crawl_api_usage',
+  {
+    provider: text('provider').notNull(),
+    /** `day:2026-12-23` (Asia/Ho_Chi_Minh) or `run:<run id>`. */
+    scope: text('scope').notNull(),
+    requests: integer('requests').notNull().default(0),
+    /** Settled cost plus what calls in flight reserved. */
+    costMicros: bigint('cost_micros', { mode: 'number' }).notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'crawl_api_usage_pk', columns: [t.provider, t.scope] }),
+    check('crawl_api_usage_provider_ck', sql`${t.provider} ~ '^[a-z][a-z0-9_]{1,40}$'`),
+    check(
+      'crawl_api_usage_scope_ck',
+      sql`${t.scope} ~ '^(day:[0-9]{4}-[0-9]{2}-[0-9]{2}|run:[0-9a-f-]{36})$'`,
+    ),
+    check('crawl_api_usage_counts_ck', sql`${t.requests} >= 0 and ${t.costMicros} >= 0`),
+  ],
+)
+
 export const CRAWLER_TABLES = [
   'crawl_runs',
   'crawl_snapshots',
   'crawl_job_keys',
   'crawl_host_slots',
+  'crawl_api_usage',
 ] as const

@@ -19,6 +19,8 @@ import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import { seoAreas } from '../../db/seo-schema'
 import { venueFacts } from '../../db/venue-schema'
+import { isFootball, sportOfPrice, venueSportsOf } from '../../venue-truth/domain/sports'
+import { isFootballVenueSql } from '../../venue-truth/repository/sports'
 import { iso, rowsOf, withVenueReader } from '../../venue-truth/repository/tx'
 import { SEO_PAGE_RULES, type SeoPageRules } from '../domain/config'
 import { buildAreaJsonLd, buildVenueJsonLd } from '../domain/jsonld'
@@ -211,7 +213,11 @@ async function venuePage(
   const alternativeNames = strings(v.alternative_names)
   const canonical = absoluteUrl(siteUrl, venuePath(locale, v.slug))
   const areas = v.province_id ? [{ provinceId: v.province_id, wardSlug: v.ward_slug }] : []
-  const messages = venueMessages({ name: names.name, nameLabel: names.nameLabel }, refs.length)
+  const messages = venueMessages(
+    { name: names.name, nameLabel: names.nameLabel },
+    refs.length,
+    venueSportsOf(facts).some(isFootball),
+  )
   return {
     id: v.id,
     slug: v.slug,
@@ -336,6 +342,8 @@ export async function getAreaPage(db: Database, o: AreaPageOptions): Promise<Are
     const area = found ?? EMPTY_PROVINCE(o.provinceId, now)
 
     const ward = o.wardSlug ? sql`and p.ward_slug = ${o.wardSlug}` : sql``
+    // The area pages are about football pitches (ADR 0058), as refreshSeoPages counts them.
+    const football = isFootballVenueSql(sql`v.id`)
     const [{ total, boundary } = { total: 0, boundary: 0 }] = rowsOf<{
       total: number
       boundary: number
@@ -344,7 +352,8 @@ export async function getAreaPage(db: Database, o: AreaPageOptions): Promise<Are
         select count(*)::int as total,
           (count(*) filter (where p.ward_basis = 'boundary'))::int as boundary
         from venue_pages p join venues v on v.id = p.venue_id
-        where v.merged_into_id is null and v.publishable and p.province_id = ${o.provinceId} ${ward}`),
+        where v.merged_into_id is null and v.publishable and p.province_id = ${o.provinceId}
+          and ${football} ${ward}`),
     )
     const size = rules.area.pageSize
     const totalPages = Math.ceil(Number(total) / size)
@@ -365,7 +374,8 @@ export async function getAreaPage(db: Database, o: AreaPageOptions): Promise<Are
         select v.id, v.slug, v.display_name as name, v.name_source, v.name_label, v.status,
           p.indexable, p.verified_facts, ST_Y(v.location::geometry) as lat, ST_X(v.location::geometry) as lng
         from venue_pages p join venues v on v.id = p.venue_id
-        where v.merged_into_id is null and v.publishable and p.province_id = ${o.provinceId} ${ward}
+        where v.merged_into_id is null and v.publishable and p.province_id = ${o.provinceId}
+          and ${football} ${ward}
         order by p.indexable desc, v.slug
         limit ${size} offset ${(o.page - 1) * size}`),
     )
@@ -492,7 +502,7 @@ async function areaVenues(
       if (f.field === 'pitch_types' && Array.isArray(f.value)) {
         for (const p of f.value) pitchTypes.add(String(p) as PitchType)
       }
-      if (f.field === 'price') {
+      if (f.field === 'price' && isFootball(sportOfPrice(f.value))) {
         const p = f.value as PriceValue
         pitchTypes.add(p.pitchType)
         if (!priceFrom || p.amountVnd < priceFrom.amountVnd) {

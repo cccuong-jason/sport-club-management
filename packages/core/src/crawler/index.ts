@@ -18,6 +18,7 @@ export * from './registry'
 export * from './items'
 export * from './run-requests'
 export * from './politeness'
+export * from './api-usage'
 
 export const CRAWL_SOURCES = [
   'google_places',

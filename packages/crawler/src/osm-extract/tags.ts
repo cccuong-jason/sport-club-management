@@ -1,14 +1,18 @@
 import keywords from '../../config/keywords.vi.json'
 import { fold } from '../text'
+import { courtSportsOf } from './courts'
 
 /*
- * Which OpenStreetMap objects are football venues, from their tags alone (pure).
+ * Which OpenStreetMap objects are venues, from their tags alone (pure).
  *
  *   pitch   leisure=pitch with sport soccer, futsal or football (any item of a `;` list), or
  *           with no sport tag at all and a name that says football ("San bong ...").
  *   centre  leisure=sports_centre. A centre is a venue when its sport or name says football,
  *           or when a football pitch lies inside it (decided later, by geometry), so every
  *           centre is kept as a possible parent.
+ *
+ *   court   leisure=pitch for one of the other sports (courts.ts, ADR 0058): never part of a
+ *           football venue's pitches.
  *
  * A sport tag that names other sports only (basketball, tennis) is never overridden by the
  * name. Name phrases are folded Vietnamese search input (config/keywords.vi.json).
@@ -17,7 +21,10 @@ import { fold } from '../text'
 export type OsmTags = Record<string, string>
 
 export type Classification =
-  { role: 'pitch'; by: 'sport' | 'name' } | { role: 'centre'; football: boolean } | null
+  | { role: 'pitch'; by: 'sport' | 'name' }
+  | { role: 'centre'; football: boolean }
+  | { role: 'court' }
+  | null
 
 export type NamePhrases = { include: readonly string[]; exclude: readonly string[] }
 
@@ -79,7 +86,7 @@ export function classify(
     if (sportsOf(tags).length === 0 && nameSaysFootball(tags, phrases)) {
       return { role: 'pitch', by: 'name' }
     }
-    return null
+    return courtSportsOf(tags).length ? { role: 'court' } : null
   }
   if (leisure === 'sports_centre') {
     const sports = sportsOf(tags)

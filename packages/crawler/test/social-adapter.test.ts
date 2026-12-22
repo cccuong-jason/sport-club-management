@@ -93,7 +93,7 @@ describe('adapters', () => {
       platform: 'facebook',
       targetId: 'thanh-dat',
       view: 'about',
-      extractor: 'rules-v2',
+      extractor: 'rules-v3',
     })
     expect(mapped.candidates).toHaveLength(1)
     const [c] = mapped.candidates

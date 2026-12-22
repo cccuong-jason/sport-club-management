@@ -13,6 +13,8 @@ export * from './signals'
 export * from './sink'
 export * from './sources'
 export * from './store'
+export * from './meter'
+export * from './plan'
 export * from './text'
 export * from './browser'
 export * from './social'
@@ -22,10 +24,18 @@ export {
   modelTag,
   DEFAULT_MODEL,
   type AnthropicExtractorOptions,
+  LLM_EFFORTS,
+  type LlmEffort,
 } from './extract/anthropic'
 export { rulesExtractor, RULES_EXTRACTOR } from './extract/rules'
 export { pageToCandidates, postDateIso } from './extract/to-candidates'
-export { PROMPT_VERSION } from './extract/prompt-v1'
+export {
+  DEFAULT_EXTRACTION_PROMPT,
+  EXTRACTION_PROMPTS,
+  type ExtractionPrompt,
+} from './extract/prompts'
+export { llmExtractor, type LlmExtractorOptions } from './extract/llm-extractor'
+export { hasOnlySamplePhones, isDemoName } from './extract/placeholder'
 export {
   anthropicConversationReader,
   ConversationReading,
@@ -52,6 +62,14 @@ export {
   parseDuckduckgo,
   type SearchResult,
 } from './search/engines'
+export {
+  EXA_PRICES,
+  exaAdapter,
+  exaCostMicros,
+  exaQueries,
+  type ExaOptions,
+  type ExaQuery,
+} from './search/exa'
 export { webSearchAdapter, type WebSearchOptions } from './search/web-search'
 export {
   labelledFields,
@@ -66,6 +84,7 @@ export * from './osm-extract/tags'
 export * from './osm-extract/geometry'
 export * from './osm-extract/parse'
 export * from './osm-extract/cluster'
+export * from './osm-extract/courts'
 export * from './osm-extract/extract'
 export * from './osm-extract/select'
 export * from './osm-extract/ward-boundaries'

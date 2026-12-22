@@ -167,7 +167,7 @@ export function mapExtractDocument(doc: StoredDocument): MapResult {
       },
       { confidence: areaMapped ? 0.85 : 0.9 },
     )
-    addOsmTagObservations(b, v.tags)
+    addOsmTagObservations(b, v.tags, { football: v.football !== false, sports: v.sports ?? [] })
     if (v.members.length > 0) b.add('pitch_count', v.members.length, { confidence: 0.5 })
     b.add('pitch_types', v.pitchTypes, { confidence: 0.4 })
     if (v.disused) b.add('status', 'closed', { confidence: 0.6 })
@@ -240,6 +240,7 @@ export function osmExtractAdapter(def: SourceDefinition, deps: OsmExtractDeps): 
         osm_generated_near_street: labelled.filter((v) => v.label!.key === 'nearStreet').length,
         osm_generated_near_landmark: labelled.filter((v) => v.label!.key === 'nearLandmark').length,
         osm_generated_in_locality: labelled.filter((v) => v.label!.key === 'inLocality').length,
+        osm_court_venues: venues.filter((v) => v.football === false).length,
         osm_pitches: venues.reduce((n, v) => n + v.members.length, 0),
         osm_first_seen: diff.firstSeen.length,
         osm_seen_again: diff.seenAgain.length,

@@ -17,7 +17,9 @@ export type ModelPrice = z.infer<typeof ModelPrice>
 
 export const LlmJudgeConfig = z.object({
   /** Fields the judge is asked about (location cannot be read from text). */
-  fields: z.array(z.enum(['status', 'name', 'phone', 'pitch_types', 'price', 'opening_hours'])),
+  fields: z.array(
+    z.enum(['status', 'name', 'phone', 'pitch_types', 'price', 'opening_hours', 'sport']),
+  ),
   maxVenuesPerRun: z.number().int().min(1).max(10_000),
   maxQuestionsPerVenue: z.number().int().min(1).max(40),
   maxCandidatesPerQuestion: z.number().int().min(1).max(10),
@@ -45,7 +47,16 @@ export type LlmJudgeConfig = z.infer<typeof LlmJudgeConfig>
 
 export const SourceAccuracyConfig = z.object({
   fields: z.array(
-    z.enum(['status', 'name', 'location', 'phone', 'pitch_types', 'price', 'opening_hours']),
+    z.enum([
+      'status',
+      'name',
+      'location',
+      'phone',
+      'pitch_types',
+      'price',
+      'opening_hours',
+      'sport',
+    ]),
   ),
   /** First-hand sources: one of them alone is a reference fact. */
   referenceSources: z.array(z.string()),
@@ -75,7 +86,7 @@ export type CrawlVerificationConfig = z.infer<typeof CrawlVerificationConfig>
 const usd = (dollars: number) => Math.round(dollars * 1_000_000)
 
 export const DEFAULT_LLM_JUDGE_CONFIG: LlmJudgeConfig = {
-  fields: ['status', 'name', 'phone', 'pitch_types', 'price', 'opening_hours'],
+  fields: ['status', 'name', 'phone', 'pitch_types', 'price', 'opening_hours', 'sport'],
   maxVenuesPerRun: 200,
   maxQuestionsPerVenue: 12,
   maxCandidatesPerQuestion: 4,
@@ -91,6 +102,7 @@ export const DEFAULT_LLM_JUDGE_CONFIG: LlmJudgeConfig = {
     'claude-haiku-5-5': { inputPerMTokMicros: usd(0.1), outputPerMTokMicros: usd(0.5) },
     'claude-sonnet-5-5': { inputPerMTokMicros: usd(2), outputPerMTokMicros: usd(10) },
     'claude-opus-5-5': { inputPerMTokMicros: usd(4), outputPerMTokMicros: usd(20) },
+    'claude-opus-5-6': { inputPerMTokMicros: usd(4), outputPerMTokMicros: usd(20) },
   },
   // Deliberately high for an unknown model: the budget errs on the side of stopping.
   fallbackPrice: { inputPerMTokMicros: usd(5), outputPerMTokMicros: usd(25) },
@@ -98,7 +110,7 @@ export const DEFAULT_LLM_JUDGE_CONFIG: LlmJudgeConfig = {
 }
 
 export const DEFAULT_SOURCE_ACCURACY_CONFIG: SourceAccuracyConfig = {
-  fields: ['status', 'name', 'location', 'phone', 'pitch_types', 'price', 'opening_hours'],
+  fields: ['status', 'name', 'location', 'phone', 'pitch_types', 'price', 'opening_hours', 'sport'],
   referenceSources: [
     'player_checkin',
     'owner',

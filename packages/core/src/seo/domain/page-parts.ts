@@ -136,6 +136,8 @@ type Naming = { name: string; nameLabel: GeneratedNameLabel | null }
 export function venueMessages(
   n: Naming,
   sources: number,
+  /** False for a venue without football (ADR 0058): its page speaks of courts. */
+  football = true,
 ): { title: MessageRef; description: MessageRef } {
   if (n.nameLabel) {
     const k = n.nameLabel.key
@@ -146,8 +148,14 @@ export function venueMessages(
     }
   }
   return {
-    title: { key: 'SeoPages.venue.title', params: { name: n.name } },
-    description: { key: 'SeoPages.venue.description', params: { name: n.name, sources } },
+    title: {
+      key: football ? 'SeoPages.venue.title' : 'SeoPages.venue.titleCourts',
+      params: { name: n.name },
+    },
+    description: {
+      key: football ? 'SeoPages.venue.description' : 'SeoPages.venue.descriptionCourts',
+      params: { name: n.name, sources },
+    },
   }
 }
 

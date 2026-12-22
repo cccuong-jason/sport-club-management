@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-23_
 
 ## Where we are
 
@@ -204,6 +204,18 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   (`pnpm --filter @scm/edge run deploy`), never by CI.
 
 ## In progress
+
+- **Crawler for every sport, Exa discovery, Opus 5.6 extraction** (`cccuong-jason/crawl-multisport`,
+  ADR 0058, migrations 0061-0062).
+  - Per-sport venue facts (courts, surface, roof, hours, prices) as observations of the field
+    `sport`; venue search filters by sport; the ops overview shows coverage per sport and province.
+  - Source `exa` (paid): 200 requests a run and 2 USD a day by default, a dry run that prints
+    queries and cost without calling, default scope Ho Chi Minh City and Ha Noi (owner). On
+    probation until measured on a golden-set sample. No paid call has been made yet.
+  - Extraction model, effort and prompt by configuration (`prompt-v2`; default model unchanged).
+  - New directories: zidosport.com and pickleballplus.vn on; eight others off with the reason.
+  - Next: the first dry run and the first paid run (`docs/engineering/deployment.md`, section 6),
+    then label a sample of Exa pages.
 
 - **Host reliability, schedule and district reads for card v5 and Home v5**
   (`cccuong-jason/reliability-schedule`, ADR 0057, migration 0058). Core, contract and API only;

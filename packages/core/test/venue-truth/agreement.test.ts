@@ -4,6 +4,7 @@ import {
   distanceM,
   factKeyOf,
   hoursOverlap,
+  normalizeObservationValue,
   valuesAgree,
   weeklyIntervals,
 } from '../../src/venue-truth/domain'
@@ -104,5 +105,34 @@ describe('factKeyOf', () => {
     expect(factKeyOf('price', price(1))).toBe('7|weekday|17:00-22:00')
     expect(factKeyOf('photo', 'https://x/1.jpg')).toMatch(/^[0-9a-f]{14}$/)
     expect(factKeyOf('name', 'x')).toBe('')
+  })
+})
+
+describe('per-sport facts (ADR 0058)', () => {
+  test('football prices keep the key and hash from before sports existed', () => {
+    expect(factKeyOf('price', price(1))).toBe('7|weekday|17:00-22:00')
+    expect(factKeyOf('price', price(1, { sport: 'football' }))).toBe('7|weekday|17:00-22:00')
+    expect(normalizeObservationValue('price', price(1, { sport: 'football' }))).toEqual(price(1))
+  })
+
+  test('other sports have their own slots', () => {
+    const p = price(1, { pitchType: 'other', sport: 'badminton' })
+    expect(factKeyOf('price', p)).toBe('badminton|weekday|17:00-22:00')
+    expect(normalizeObservationValue('price', p)).toEqual(p)
+  })
+
+  test('one fact per attribute of a sport; values agree only within it', () => {
+    const courts = (sport: string, value: number) => ({ sport, attr: 'courts', value })
+    expect(factKeyOf('sport', courts('tennis', 3))).toBe('tennis|courts')
+    expect(valuesAgree('sport', courts('tennis', 3), courts('tennis', 3))).toBe(true)
+    expect(valuesAgree('sport', courts('tennis', 3), courts('tennis', 4))).toBe(false)
+    expect(valuesAgree('sport', courts('tennis', 3), courts('badminton', 3))).toBe(false)
+    const hours = (close: string) => ({
+      sport: 'tennis',
+      attr: 'hours',
+      value: [{ days: [0, 1, 2, 3, 4, 5, 6], open: '05:00', close }],
+    })
+    expect(valuesAgree('sport', hours('22:00'), hours('21:30'))).toBe(true)
+    expect(valuesAgree('sport', hours('22:00'), hours('09:00'))).toBe(false)
   })
 })

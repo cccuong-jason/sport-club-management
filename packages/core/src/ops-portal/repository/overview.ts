@@ -1,3 +1,4 @@
+import type { CoverageReport } from '@scm/contract'
 import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import type { Database } from '../../db/client'
 import { crawlCells, crawlFrontier } from '../../db/crawl-registry-schema'
@@ -48,7 +49,13 @@ export type OpsOverview = {
     | { sourceId: string; kind: 'checkpoint'; code: string; count: number; lastSeenAt: string }
   )[]
   queue: QueueDepth
-  coverage: { asOf: string | null; totals: { venues: number }; provinces: ProvinceCoverage[] }
+  coverage: {
+    asOf: string | null
+    totals: { venues: number }
+    provinces: ProvinceCoverage[]
+    /** Per sport: the country ('*') first, then every province, zeros included (ADR 0058). */
+    sports: NonNullable<CoverageReport['sports']>
+  }
 }
 
 const count = (v: unknown) => Number(v ?? 0)
@@ -145,6 +152,7 @@ export async function getOpsOverview(db: Database, now: Date = new Date()): Prom
     coverage: {
       asOf: report.asOf ? new Date(report.asOf).toISOString() : null,
       totals: { venues: report.totals.venues },
+      sports: report.sports ?? [],
       provinces: report.provinces
         .map((p) => ({
           provinceId: p.provinceId,

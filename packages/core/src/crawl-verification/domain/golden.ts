@@ -28,7 +28,7 @@ export type GoldenObservation = Omit<CorroborationObservation, 'observedAt' | 's
 export type GoldenVenue = {
   key: string
   stratum: string
-  /** Is this a football venue at all (not a shop, a news item, another sport)? null: unclear. */
+  /** Is this a venue of a supported sport at all (not a shop, a news item)? null: unclear. */
   isVenue: boolean | null
   closureFlagged?: boolean
   observations: GoldenObservation[]
@@ -53,7 +53,7 @@ export type GoldenReport = {
     corroborated: GoldenCounts
     /** Real venues whose existence is corroborated / real venues. */
     recall: number | null
-    /** Existence verdicts against "is a football venue" (correct = it is). */
+    /** Existence verdicts against "is a sports venue" (correct = it is). */
     byVerdict: Record<FieldVerdictKind, GoldenCounts>
     /** The same, by the source kind of the venue's newest statement. */
     bySource: Record<string, GoldenCounts>

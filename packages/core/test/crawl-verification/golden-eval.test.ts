@@ -55,7 +55,7 @@ function markdown(r: GoldenReport, title: string): string {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([s, c]) => row(s, c)),
     '',
-    `Existence against "is a football venue" (${r.existence.labelledVenues} labelled, ${r.existence.realVenues} real):`,
+    `Existence against "is a sports venue" (${r.existence.labelledVenues} labelled, ${r.existence.realVenues} real):`,
     '',
     ...header('verdict'),
     ...VERDICTS.map((v) => row(v, r.existence.byVerdict[v])),
@@ -78,8 +78,24 @@ const registry = JSON.parse(
 ) as { sources: { id: string; trust?: string }[] }
 
 describe('crawl verification golden set', () => {
-  test('100 labelled venues from every stratum', () => {
-    expect(venues).toHaveLength(100)
+  test('labelled venues from every stratum, other sports included', () => {
+    expect(venues).toHaveLength(109)
+    const sports = new Set(
+      venues.flatMap((v) =>
+        v.observations.flatMap((o) =>
+          o.field === 'sport' ? [(o.value as { sport: string }).sport] : [],
+        ),
+      ),
+    )
+    for (const s of [
+      'badminton',
+      'pickleball',
+      'tennis',
+      'table_tennis',
+      'basketball',
+      'volleyball',
+    ])
+      expect(sports).toContain(s)
     expect(new Set(venues.map((v) => v.stratum)).size).toBeGreaterThanOrEqual(3)
     expect(venues.every((v) => v.observations.length > 0)).toBe(true)
     expect(venues.every((v) => v.labels.length > 0)).toBe(true)

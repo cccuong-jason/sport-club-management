@@ -17,7 +17,7 @@ import {
 } from '@scm/core'
 import type { CrawlRun } from '@scm/core/crawler'
 import type { VenueCandidate } from '@scm/contract'
-import { isCrawlError, loadRegistryConfig } from '@scm/crawler'
+import { isCrawlError, loadRegistryConfig, planSource, type SourcePlan } from '@scm/crawler'
 import { createWriteStream } from 'node:fs'
 import { coverageTable } from './coverage'
 import { seoDryRun, seoTable } from './seo'
@@ -50,13 +50,15 @@ const SLUG = /^[a-z][a-z0-9_]{1,40}$/
 const HELP = `Usage: crawl --area <id> --sources <id,id,...> [options]
 
   --area <ids>            Area id(s) from config/areas.json, comma separated, or
-                          "provinces" for every province and city
+                          "provinces" for every province and city. Default for a source
+                          with its own scope (exa): Ho Chi Minh City and Ha Noi
   --sources <ids>         Registry source ids, comma separated, run in order:
                           ${loadRegistryConfig()
                             .sources.map((s) => s.id)
                             .join(', ')}
   --source <id>           One source (same as --sources <id>)
-  --dry-run               In-memory database, nothing sent to ingest
+  --dry-run               In-memory database, nothing sent to ingest. A paid source (exa)
+                          is not called: its queries and estimated cost are printed
   --force                 Crawl units (cells, localities) that are not due yet
   --max-units <n>         Most units per run (the rest stay due)
   --max-pages <n>         Page budget per run
@@ -225,6 +227,8 @@ export type Report = {
   judge?: JudgeRunResult
   /** --verify-dump: venues written. */
   dumped?: number
+  /** Paid sources (exa) in a dry run: what a run would ask and cost. Nothing was called. */
+  plans?: Record<string, SourcePlan>
   /** Sources that could not start, with the code (source_not_configured...). */
   notStarted: Record<string, string>
   totals: {
@@ -302,6 +306,31 @@ export function table(report: Report): string {
         .trimEnd(),
     )
     .join('\n')
+}
+
+const usd = (micros: number) => `$${(micros / 1_000_000).toFixed(3)}`
+
+/** A paid source's planned queries, one per line, then the totals (stderr). */
+export function planTable(label: string, p: SourcePlan): string {
+  const lines = p.queries.map(
+    (q) => `${q.withinCaps ? ' ' : '-'} ${usd(q.costMicros)}  ${q.unit}  ${q.query}`,
+  )
+  return [
+    `${label}: planned queries, nothing was called ('-' is over the caps)`,
+    ...lines,
+    `${label}: ${p.requests} requests in ${p.units} units, at most ${usd(p.costMicros)};` +
+      ` one run within the caps: ${p.capped.requests} requests, at most ${usd(p.capped.costMicros)}`,
+  ].join('\n')
+}
+
+/** Every area's plan together: the whole pass, and what the caps let through on the first day. */
+export function planTotal(plans: SourcePlan[]): string {
+  const sum = (f: (p: SourcePlan) => number) => plans.reduce((n, p) => n + f(p), 0)
+  return (
+    `all areas: ${sum((p) => p.requests)} requests, at most ${usd(sum((p) => p.costMicros))};` +
+    ` first day within the caps: ${sum((p) => p.capped.requests)} requests,` +
+    ` at most ${usd(sum((p) => p.capped.costMicros))}`
+  )
 }
 
 function brief(c: VenueCandidate) {
@@ -430,7 +459,6 @@ export async function main(
       throw new UsageError('geocoder_not_configured: set GEOCODER=nominatim')
     }
     if (!args['list-areas']) {
-      if (!args.area) throw new UsageError('--area is required')
       sources = sourceList(args)
       if (!dryRun && !config.INGEST_URL) {
         throw new UsageError('ingest_not_configured: set INGEST_URL, or use --dry-run')
@@ -464,7 +492,9 @@ export async function main(
     }
     let areaIds: string[]
     try {
-      areaIds = areaList(args.area!, rt.areas)
+      // Without --area: the default scope of the sources, when each one has the same.
+      const scopes = new Set(sources.map((s) => rt.adapters[s]?.defaultAreas?.join(',') ?? ''))
+      areaIds = areaList(args.area ?? (scopes.size === 1 ? [...scopes][0]! : ''), rt.areas)
     } catch (e) {
       if (!(e instanceof UsageError)) throw e
       io.err(`${e.message}\n\n${HELP}`)
@@ -477,10 +507,24 @@ export async function main(
       notStarted: {},
       totals: totals([], dryRun),
     }
+    // The daily cost cap is one for every run of the day, so the areas' plans share it.
+    let plannedMicros = 0
     for (const [areaId, source] of areaIds.flatMap((a) => sources.map((s) => [a, s] as const))) {
       const label = areaIds.length > 1 ? `${areaId}:${source}` : source
+      const adapter = rt.adapters[source]
       let started
       try {
+        if (dryRun && adapter?.paid) {
+          const plan = planSource(adapter, rt.areas, areaId, {
+            maxUnits,
+            maxRequests: config.EXA_MAX_REQUESTS_PER_RUN,
+            maxCostMicros: config.EXA_DAILY_COST_MICROS - plannedMicros,
+          })
+          plannedMicros += plan.capped.costMicros
+          report.plans = { ...report.plans, [label]: plan }
+          io.err(`${planTable(label, plan)}\n`)
+          continue
+        }
         started = await rt.pipeline.startRun({
           areaId,
           source,
@@ -544,8 +588,10 @@ export async function main(
       const seo = await seoDryRun(rt.db, await rt.seoClassifier())
       io.err(`${seoTable(seo.report, seo.sitemap)}\n`)
     }
+    const plans = Object.values(report.plans ?? {})
+    if (plans.length > 1) io.err(`${planTotal(plans)}\n`)
     const ok =
-      report.runs.length > 0 &&
+      report.runs.length + plans.length > 0 &&
       Object.keys(report.notStarted).length === 0 &&
       report.runs.every((r) => r.status === 'succeeded')
     return ok ? 0 : 1

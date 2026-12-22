@@ -88,6 +88,7 @@ export async function getVenueVerdicts(
       'pitch_types',
       'price',
       'opening_hours',
+      'sport',
     ]
     return {
       venueId: canonical,

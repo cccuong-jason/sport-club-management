@@ -16,6 +16,7 @@ export type RawDocument = {
     | 'image'
     | 'social-posts'
     | 'social-raw'
+    | 'exa-result'
   contentType: string
   bytes: Uint8Array
   httpStatus: number | null
@@ -80,10 +81,14 @@ export type DiscoverContext = {
   cursor?: unknown
   /**
    * Saves progress: hands over refs found so far and the cursor to resume from. A retried
-   * job starts from the last checkpoint instead of from scratch.
+   * job starts from the last checkpoint instead of from scratch. `pages` are web pages whose
+   * text came with the search result (Exa): each goes through the frontier as its URL and is
+   * stored before the cursor moves, so nothing paid for is lost.
    */
-  checkpoint?(cursor: unknown, found: FetchRef[]): Promise<void>
+  checkpoint?(cursor: unknown, found: FetchRef[], pages?: RawDocument[]): Promise<void>
 }
+
+export type PlannedCall = { query: string; costMicros: number }
 
 export type FetchContext = {
   http: Http
@@ -105,7 +110,13 @@ export interface SourceAdapter {
   readonly requestsPerUnit?: number
   /** The registry row's trust (ADR 0048); absent: trusted. */
   readonly trust?: 'trusted' | 'probation'
+  /** Every discovery request costs money: no dry runs (plan() shows what one would ask). */
+  readonly paid?: boolean
+  /** Areas a CLI run covers when none is named. */
+  readonly defaultAreas?: readonly string[]
   availability(): Availability
+  /** The requests one unit's discovery would make, without making them. */
+  plan?(ctx: Pick<DiscoverContext, 'area' | 'province' | 'unit'>): PlannedCall[]
   discover(ctx: DiscoverContext): Promise<DiscoverResult>
   fetch(ref: FetchRef, ctx: FetchContext): Promise<RawDocument>
   /**

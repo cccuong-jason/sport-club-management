@@ -1,4 +1,10 @@
-import type { LocationValue, ObservationField, OpeningHoursValue, PriceValue } from '@scm/contract'
+import type {
+  LocationValue,
+  ObservationField,
+  OpeningHoursValue,
+  PriceValue,
+  SportValue,
+} from '@scm/contract'
 import { DEFAULT_VENUE_TRUTH_CONFIG, type VenueTruthConfig } from './config'
 import { distanceM } from './geo'
 import { hoursOverlap } from './hours'
@@ -82,6 +88,15 @@ export function valuesAgree(
       return hoursOverlap(a as OpeningHoursValue, b as OpeningHoursValue) >= t.hoursOverlap
     case 'pitch_types':
       return sameSet(a, b)
+    case 'sport': {
+      const sa = a as SportValue
+      const sb = b as SportValue
+      if (sa.sport !== sb.sport || sa.attr !== sb.attr) return false
+      if (sa.attr === 'hours' && sb.attr === 'hours') {
+        return hoursOverlap(sa.value, sb.value) >= t.hoursOverlap
+      }
+      return sa.value === sb.value
+    }
     case 'pitch_count':
     case 'surface':
     case 'lighting':
@@ -94,17 +109,29 @@ export function valuesAgree(
 
 /**
  * Some fields hold several independent facts per venue. Their key splits observations
- * into separate facts: a price slot per pitch type, day type and time window; one fact
- * per photo. Single-valued fields use ''.
+ * into separate facts: a price slot per pitch type (or, for sports other than football, per
+ * sport), day type and time window; one fact per photo; one per attribute of a sport. Single-valued fields use ''.
  */
 export function factKeyOf(field: ObservationField, value: unknown): string {
   if (field === 'price') {
     const p = value as PriceValue
-    return `${p.pitchType}|${p.dayType}|${p.from}-${p.to}`
+    const what = p.sport && p.sport !== 'football' ? p.sport : p.pitchType
+    return `${what}|${p.dayType}|${p.from}-${p.to}`
+  }
+  if (field === 'sport') {
+    const s = value as SportValue
+    return `${s.sport}|${s.attr}`
   }
   if (field === 'photo') return shortHash(canonicalJson(value))
   return ''
 }
+
+const canonicalHours = (hours: OpeningHoursValue): OpeningHoursValue =>
+  hours.map((r) => ({
+    days: [...new Set(r.days)].sort((a, b) => a - b),
+    open: r.open,
+    close: r.close,
+  }))
 
 /**
  * Canonical stored form of a validated value, so equal statements hash equally:
@@ -118,13 +145,16 @@ export function normalizeObservationValue(field: ObservationField, value: unknow
     case 'pitch_types':
       return Array.isArray(value) ? [...new Set(value.map(String))].sort() : value
     case 'opening_hours':
-      return Array.isArray(value)
-        ? (value as OpeningHoursValue).map((r) => ({
-            days: [...new Set(r.days)].sort((a, b) => a - b),
-            open: r.open,
-            close: r.close,
-          }))
-        : value
+      return Array.isArray(value) ? canonicalHours(value as OpeningHoursValue) : value
+    case 'sport': {
+      const s = value as SportValue
+      return s.attr === 'hours' ? { ...s, value: canonicalHours(s.value) } : s
+    }
+    case 'price': {
+      // A football price never names its sport, so it hashes like the rows from before ADR 0058.
+      const { sport, ...rest } = value as PriceValue
+      return sport && sport !== 'football' ? { ...rest, sport } : rest
+    }
     case 'location': {
       const l = value as LocationValue
       return {

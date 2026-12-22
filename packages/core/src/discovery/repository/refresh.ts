@@ -129,16 +129,22 @@ async function refreshVenues(
       row.pitchTypes.map((p) => sql`${p}`),
       sql`, `,
     )}]::text[]`
+    const sports = sql`array[${sql.join(
+      row.sports.map((s) => sql`${s}`),
+      sql`, `,
+    )}]::text[]`
     await tx.execute(sql`
       insert into venue_search (venue_id, slug, name, name_label, name_search, location, status, confidence,
-        completeness, pitch_types, open_hours, price_from_vnd, price_from_unit, price_from_pitch_type,
+        completeness, pitch_types, sports, open_hours, price_from_vnd, price_from_unit,
+        price_from_pitch_type, price_from_sport,
         last_verified_at, fresh_at, source_updated_at, refreshed_at)
       values (${row.venueId}, ${row.slug}, ${row.name},
         ${row.nameLabel === null ? null : JSON.stringify(row.nameLabel)}::jsonb, ${row.nameSearch},
         ST_SetSRID(ST_MakePoint(${row.lng}::float8, ${row.lat}::float8), 4326)::geography,
         ${row.status}, ${row.confidence}, ${row.completeness}, ${row.pitchTypes.length ? pitchTypes : sql`'{}'::text[]`},
+        ${sports},
         ${row.openHours}::int4multirange, ${row.priceFrom?.amountVnd ?? null}::bigint,
-        ${row.priceFrom?.unit ?? null}, ${row.priceFrom?.pitchType ?? null},
+        ${row.priceFrom?.unit ?? null}, ${row.priceFrom?.pitchType ?? null}, ${row.priceFrom?.sport ?? null},
         ${row.lastVerifiedAt?.toISOString() ?? null}::timestamptz, ${row.freshAt?.toISOString() ?? null}::timestamptz,
         ${row.sourceUpdatedAt.toISOString()}::timestamptz, now())
       on conflict (venue_id) do update set
@@ -146,6 +152,7 @@ async function refreshVenues(
         name_search = excluded.name_search,
         location = excluded.location, status = excluded.status, confidence = excluded.confidence,
         completeness = excluded.completeness, pitch_types = excluded.pitch_types,
+        sports = excluded.sports, price_from_sport = excluded.price_from_sport,
         open_hours = excluded.open_hours, price_from_vnd = excluded.price_from_vnd,
         price_from_unit = excluded.price_from_unit, price_from_pitch_type = excluded.price_from_pitch_type,
         last_verified_at = excluded.last_verified_at, fresh_at = excluded.fresh_at,
@@ -156,10 +163,11 @@ async function refreshVenues(
       ${keep.length ? sql`and fact_key not in (${sql.join(keep, sql`, `)})` : sql``}`)
     for (const p of prices) {
       await tx.execute(sql`
-        insert into venue_search_prices (venue_id, fact_key, pitch_type, week_minutes, amount_vnd, unit)
-        values (${p.venueId}, ${p.factKey}, ${p.pitchType}, ${p.weekMinutes}::int4multirange,
+        insert into venue_search_prices (venue_id, fact_key, pitch_type, sport, week_minutes, amount_vnd, unit)
+        values (${p.venueId}, ${p.factKey}, ${p.pitchType}, ${p.sport}, ${p.weekMinutes}::int4multirange,
           ${p.amountVnd}::bigint, ${p.unit})
         on conflict (venue_id, fact_key) do update set pitch_type = excluded.pitch_type,
+          sport = excluded.sport,
           week_minutes = excluded.week_minutes, amount_vnd = excluded.amount_vnd, unit = excluded.unit`)
     }
     upserted++

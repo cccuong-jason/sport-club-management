@@ -21,6 +21,7 @@ export const ADAPTERS = [
   'directory',
   'osm_extract',
   'commoncrawl',
+  'exa',
   'stub',
 ] as const
 export type AdapterKind = (typeof ADAPTERS)[number]
@@ -66,7 +67,7 @@ export const SourceDefinition = z
     /**
      * One discovery per area, per grid cell, or per locality (search queries). It must match
      * the adapter (osm, osm_extract, commoncrawl, web_page, directory: area; google_places:
-     * cell; web_search: locality).
+     * cell; web_search, exa: locality).
      */
     granularity: z.enum(['area', 'cell', 'locality']).default('area'),
     /** Grid cell size for cell sources; null uses the area's. */

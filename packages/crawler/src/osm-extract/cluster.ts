@@ -1,6 +1,7 @@
 import type { PitchType } from '@scm/contract'
 import { fold } from '../text'
 import type { VenueAnchors } from './anchors'
+import type { OsmSport } from './courts'
 import {
   boxAreaM2,
   boxContains,
@@ -61,6 +62,10 @@ export type ExtractVenue = {
    * which the venue's generated label is made. Set by the extract provider after clustering.
    */
   anchors?: VenueAnchors | null
+  /** False: a venue of other sports only (courts.ts); absent for football venues. */
+  football?: false
+  /** The other sports played there. */
+  sports?: OsmSport[]
 }
 
 export type ClusterStats = {
@@ -89,7 +94,7 @@ const nameKey = (f: ExtractFeature) => {
   return n ? fold(n) : null
 }
 
-const ROLE_ORDER: Record<ExtractFeature['role'], number> = { centre: 0, pitch: 1 }
+const ROLE_ORDER: Record<ExtractFeature['role'], number> = { centre: 0, pitch: 1, court: 2 }
 
 /** Canonical feature order: ref, then role (one OSM object may be read in both roles). */
 export function compareFeatures(a: ExtractFeature, b: ExtractFeature): number {

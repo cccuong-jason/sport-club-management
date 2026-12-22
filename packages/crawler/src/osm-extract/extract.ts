@@ -22,6 +22,7 @@ import {
   type ExtractVenue,
 } from './cluster'
 import { anchorFinder } from './anchors'
+import { addCourtVenues, type CourtStats } from './courts'
 import { parseExtract, type ExtractHeader, type ExtractOpener, type ParseStats } from './parse'
 import type { NamePhrases } from './tags'
 
@@ -72,6 +73,8 @@ export type PreparedExtract = {
   header: ExtractHeader
   parse: ParseStats
   cluster: ClusterStats
+  /** The other sports (ADR 0058). */
+  courts?: CourtStats
   venues: ExtractVenue[]
 }
 
@@ -86,7 +89,8 @@ const Manifest = z.object({
 type Manifest = z.infer<typeof Manifest>
 
 // v2 (ADR 0040): unnamed venues carry their anchors; a v1 cache is parsed again.
-export const PARSED_FORMAT = 'osm-extract-venues-v2'
+// v3 (ADR 0058): venues of the other sports.
+export const PARSED_FORMAT = 'osm-extract-venues-v3'
 
 /** `<md5>  <name>` (md5sum format); null when it is not one. */
 export function parseMd5File(text: string): string | null {
@@ -184,7 +188,9 @@ export function extractProvider(cfg: ExtractConfig) {
       throw new CrawlError('checksum_mismatch', true)
     }
     const result = await parseExtract(opener(file), { phrases: cfg.phrases })
-    const { venues, stats } = clusterVenues(result.features, cfg.cluster ?? DEFAULT_CLUSTER_OPTIONS)
+    const clusterOptions = cfg.cluster ?? DEFAULT_CLUSTER_OPTIONS
+    const { venues: football, stats } = clusterVenues(result.features, clusterOptions)
+    const { venues, stats: courts } = addCourtVenues(result.features, football, clusterOptions)
     const anchorsOf = anchorFinder(result.anchors)
     for (const v of venues) if (v.name === null) v.anchors = anchorsOf(v.geometry)
     const prepared: PreparedExtract = {
@@ -197,6 +203,7 @@ export function extractProvider(cfg: ExtractConfig) {
       header: result.header,
       parse: result.stats,
       cluster: stats,
+      courts,
       venues,
     }
     await writeJson(path, { format: PARSED_FORMAT, ...prepared })

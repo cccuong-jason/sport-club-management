@@ -34,7 +34,7 @@ import { uuidv7 } from './uuidv7'
  *                   seen_again). Objects that leave the dataset are never deleted anywhere.
  */
 
-const ADAPTERS = `'osm','google_places','web_page','web_search','directory','osm_extract','commoncrawl','stub'`
+const ADAPTERS = `'osm','google_places','web_page','web_search','directory','osm_extract','commoncrawl','exa','stub'`
 const SOURCES = `'google_places','osm','web_page','facebook_page','tiktok','directory_site'`
 
 export const crawlSources = pgTable(

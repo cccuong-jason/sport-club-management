@@ -67,6 +67,91 @@
       "hard court"
     ]
   },
+  "sports": {
+    "$comment": "Words for each sport (ids of the sports table, ADR 0052), folded. A space also matches a hyphen, an underscore or nothing. The other sports are read before football, because the word for a football pitch is also the start of the words for a basketball or volleyball court.",
+    "words": {
+      "table_tennis": ["bong ban", "table tennis", "ping pong"],
+      "futsal": ["futsal"],
+      "volleyball": ["bong chuyen", "beach volleyball", "volleyball"],
+      "basketball": ["bong ro", "basketball"],
+      "badminton": ["cau long", "badminton"],
+      "pickleball": ["pickle ball"],
+      "tennis": ["tennis", "quan vot"],
+      "football": [
+        "bong da",
+        "san bong",
+        "san banh",
+        "da banh",
+        "san co nhan tao",
+        "san 5",
+        "san 7",
+        "san 11",
+        "san 5 nguoi",
+        "san 7 nguoi",
+        "san 11 nguoi",
+        "football",
+        "soccer"
+      ]
+    },
+    "courtWords": ["san", "ban", "courts", "court"],
+    "notSports": ["khach san"]
+  },
+  "courtSurface": {
+    "$comment": "Folded words per court surface, tried in this order, and which surfaces each sport is played on: a word that gives another one is a misreading and is dropped.",
+    "words": {
+      "synthetic_mat": ["tham", "tham pvc", "pvc", "cao su", "synthetic mat", "rubber mat", "mat"],
+      "artificial_grass": [
+        "co nhan tao",
+        "co tong hop",
+        "artificial grass",
+        "artificial turf",
+        "artificial_turf"
+      ],
+      "natural_grass": ["co tu nhien", "co that", "natural grass", "grass"],
+      "clay": ["dat nen", "clay"],
+      "wood": ["san go", "go", "wooden", "wood", "parquet"],
+      "acrylic": ["acrylic", "son acrylic"],
+      "hard_court": [
+        "san cung",
+        "hard court",
+        "hard",
+        "silicon pu",
+        "asphalt",
+        "nhua duong",
+        "tartan"
+      ],
+      "concrete": ["be tong", "xi mang", "concrete"],
+      "sand": ["bai cat", "san cat", "cat", "sand"]
+    },
+    "bySport": {
+      "football": ["artificial_grass", "natural_grass"],
+      "futsal": ["artificial_grass", "wood", "synthetic_mat", "hard_court", "concrete", "acrylic"],
+      "volleyball": ["wood", "synthetic_mat", "hard_court", "concrete", "acrylic", "sand"],
+      "basketball": ["wood", "synthetic_mat", "hard_court", "concrete", "acrylic"],
+      "badminton": ["synthetic_mat", "wood", "concrete", "acrylic", "hard_court"],
+      "pickleball": [
+        "acrylic",
+        "hard_court",
+        "concrete",
+        "synthetic_mat",
+        "wood",
+        "artificial_grass"
+      ],
+      "tennis": ["hard_court", "acrylic", "clay", "artificial_grass", "natural_grass", "concrete"],
+      "table_tennis": ["wood", "synthetic_mat", "concrete", "hard_court"]
+    }
+  },
+  "cover": {
+    "$comment": "Folded words for how a court is covered. A text that says two of them (indoor and outdoor courts) gives none.",
+    "outdoor": ["ngoai troi", "khong co mai che", "khong mai che", "outdoor", "san ho"],
+    "indoor": ["trong nha", "nha thi dau", "san kin", "may lanh", "indoor"],
+    "covered": ["mai che", "mai vom", "co mai", "covered", "canopy"]
+  },
+  "terms": {
+    "$comment": "Rates that are not what a player pays for a court by the hour: a fixed weekly booking or a membership, and a price per person.",
+    "fixedSchedule": ["co dinh", "hoi vien", "thue thang", "theo thang"],
+    "perPerson": ["/nguoi", "/ nguoi", "moi nguoi", "1 nguoi", "xe ve", "per person"]
+  },
   "periods": {
     "$comment": "Peak and off-peak words on price boards (folded). A row that names one without hours takes the hours the page gives for it elsewhere.",
     "peak": ["khung gio vang", "gio vang", "gio cao diem", "cao diem"],

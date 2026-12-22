@@ -182,7 +182,7 @@ describe('parseExtract', () => {
       bytesOpener(
         await buildPbf({
           nodes: [{ id: 1, lat: 10, lng: 106, tags: { amenity: 'cafe' } }],
-          ways: [{ id: 2, refs: [1], tags: { leisure: 'pitch', sport: 'tennis' } }],
+          ways: [{ id: 2, refs: [1], tags: { leisure: 'pitch', sport: 'golf' } }],
         }),
       ),
     )

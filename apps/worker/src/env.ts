@@ -15,7 +15,12 @@ import {
   parseJobList,
   type JobSwitches,
 } from '@scm/core'
-import { DEFAULT_LIMITS } from '@scm/crawler'
+import {
+  DEFAULT_EXTRACTION_PROMPT,
+  DEFAULT_LIMITS,
+  EXTRACTION_PROMPTS,
+  LLM_EFFORTS,
+} from '@scm/crawler'
 import { hasZaloCredentials } from './zalo/credentials'
 
 /*
@@ -99,7 +104,35 @@ export const WorkerEnv = z.object({
   /** Refuse to start on missing roles, extensions or migrations (default on). */
   DB_STARTUP_CHECK: flag(true),
   ANTHROPIC_API_KEY: optionalString,
+  /** Claude model of the crawl extractor and the reply reader; default claude-haiku-5-5. */
   ANTHROPIC_MODEL: optionalString,
+  /**
+   * Who reads crawled pages (ADR 0058): `anthropic` (default: ANTHROPIC_API_KEY,
+   * ANTHROPIC_MODEL) or `openai_compatible` (LLM_BASE_URL, LLM_API_KEY, LLM_EXTRACTION_MODEL,
+   * else LLM_MODEL; text only). Without its key the rules extractor reads them.
+   */
+  LLM_EXTRACTION_PROVIDER: z
+    .enum(['anthropic', 'openai_compatible', ''])
+    .optional()
+    .transform((v) => v || ('anthropic' as const)),
+  LLM_EXTRACTION_MODEL: optionalString,
+  /** Thinking depth (Anthropic only). */
+  LLM_EXTRACTION_EFFORT: z
+    .enum([...LLM_EFFORTS, ''])
+    .optional()
+    .transform((v) => v || ('low' as const)),
+  /** Output cap per page; thinking counts, so Opus needs about 12000. */
+  LLM_EXTRACTION_MAX_OUTPUT_TOKENS: boundedInt(4_096, 16_000),
+  CRAWL_EXTRACTION_PROMPT: z
+    .enum([...EXTRACTION_PROMPTS, ''])
+    .optional()
+    .transform((v) => v || DEFAULT_EXTRACTION_PROMPT),
+  /** Exa search (ADR 0058), paid. Without the key the `exa` source is not configured. */
+  EXA_API_KEY: optionalString,
+  /** Most Exa requests one run may make. */
+  EXA_MAX_REQUESTS_PER_RUN: boundedInt(200, 5_000),
+  /** Most Exa may cost per day (Vietnam time), in millionths of a US dollar. */
+  EXA_DAILY_COST_MICROS: boundedInt(2_000_000, 100_000_000),
   /**
    * The LLM judge's provider (ADR 0045): `anthropic` (default, ANTHROPIC_API_KEY and
    * ANTHROPIC_JUDGE_MODEL, default claude-haiku-5-5) or `openai_compatible`
@@ -399,13 +432,24 @@ function describeSnapshots(e: WorkerEnv): Record<string, string | boolean> {
 }
 
 /** What is configured, safe to print. */
+/** Whether a model reads crawled pages; false: the rules extractor does. */
+export const extractionConfigured = (e: WorkerEnv): boolean =>
+  e.LLM_EXTRACTION_PROVIDER === 'anthropic'
+    ? Boolean(e.ANTHROPIC_API_KEY)
+    : Boolean(e.LLM_BASE_URL && e.LLM_API_KEY && (e.LLM_EXTRACTION_MODEL ?? e.LLM_MODEL))
+
 export function describeConfig(e: WorkerEnv) {
   return {
     database: e.DATABASE_URL.startsWith('pglite://') ? 'pglite' : 'postgres',
     googlePlaces: Boolean(e.GOOGLE_PLACES_API_KEY),
     searxng: Boolean(e.SEARXNG_URL),
     datasetCache: Boolean(e.CRAWL_CACHE_DIR),
-    llmExtractor: Boolean(e.ANTHROPIC_API_KEY),
+    exa: {
+      configured: Boolean(e.EXA_API_KEY),
+      maxRequestsPerRun: e.EXA_MAX_REQUESTS_PER_RUN,
+      dailyCostMicros: e.EXA_DAILY_COST_MICROS,
+    },
+    llmExtractor: extractionConfigured(e),
     llmJudge: {
       provider: e.LLM_PROVIDER,
       configured:

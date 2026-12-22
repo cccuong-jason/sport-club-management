@@ -36,8 +36,8 @@ export type ElementType = 'node' | 'way' | 'relation'
 export type ExtractFeature = {
   /** `node/1`, `way/2`, `relation/3`: the candidate's sourceRef. */
   ref: string
-  role: 'pitch' | 'centre'
-  /** A pitch is always football; a centre when its sport or name says so. */
+  role: 'pitch' | 'centre' | 'court'
+  /** A pitch is always football, a court never; a centre when its sport or name says so. */
   football: boolean
   tags: OsmTags
   geometry: Geometry
@@ -348,7 +348,7 @@ export async function parseExtract(
         features.push({
           ref: `node/${id}`,
           role: c.role,
-          football: c.role === 'pitch' || c.football,
+          football: c.role === 'pitch' || (c.role === 'centre' && c.football),
           tags,
           geometry: {
             lat,
@@ -450,7 +450,7 @@ export async function parseExtract(
     features.push({
       ref: `${type}/${id}`,
       role: c.role,
-      football: c.role === 'pitch' || c.football,
+      football: c.role === 'pitch' || (c.role === 'centre' && c.football),
       tags,
       geometry: g,
       timestamp: ts,
@@ -495,7 +495,8 @@ export async function parseExtract(
   const anchors = anchorOpts
     ? anchorsNear(
         { streets, landmarks, localities },
-        features.map((f) => f.geometry.bbox),
+        // Courts are only read by name: they need no label.
+        features.filter((f) => f.role !== 'court').map((f) => f.geometry.bbox),
         anchorOpts,
       )
     : { streets: [], landmarks: [], localities: [] }

@@ -1,15 +1,18 @@
+import type { VenueSport } from '@scm/contract'
 import { candidateBuilder } from '../candidates'
 import { CrawlError } from '../errors'
 import { normalizeVnPhone } from '../normalize/phone'
 import { parseOsmOpeningHours } from '../normalize/opening-hours'
 import { normalizeSurface } from '../normalize/surface'
 import type { Area } from '../area'
-import { isDisused, yesNo } from '../osm-extract/tags'
+import { sportsFrom, type OsmSport } from '../osm-extract/courts'
+import { hasFootballSport, isDisused, yesNo } from '../osm-extract/tags'
 import type { MapResult, RawDocument, SourceAdapter, StoredDocument } from './types'
 
 /*
  * OpenStreetMap through the Overpass API: leisure=pitch and sports centres
- * with sport=soccer inside the area. Free, but a shared public service: one
+ * with sport=soccer inside the area, and the named ones of the other sports
+ * (ADR 0058). Free, but a shared public service: one
  * query per area, a long per-host interval, a generic User-Agent, and 429/504
  * are retried with backoff by the queue.
  */
@@ -27,17 +30,22 @@ type OsmElement = {
   tags?: Record<string, string>
 }
 
+const COURT_SPORTS =
+  'badminton|pickleball|tennis|basketball|volleyball|beachvolleyball|table_tennis'
+
 export function overpassQuery(area: Area, timeoutS = 90): string {
   const { south, west, north, east } = area.bbox
   const filter = area.polygon
     ? `(poly:"${area.polygon.map(([la, ln]) => `${la} ${ln}`).join(' ')}")`
     : `(${south},${west},${north},${east})`
   const soccer = `["sport"~"(^|;)(soccer|futsal)(;|$)"]`
+  const other = `["sport"~"(^|;)(${COURT_SPORTS})(;|$)"]["name"]`
   return [
     `[out:json][timeout:${timeoutS}];`,
     `(`,
     `  nwr["leisure"="pitch"]${soccer}${filter};`,
     `  nwr["leisure"="sports_centre"]${soccer}${filter};`,
+    `  nwr["leisure"~"^(pitch|sports_centre)$"]${other}${filter};`,
     `);`,
     `out center meta;`,
   ].join('\n')
@@ -76,11 +84,13 @@ const firstUrl = (...vals: (string | undefined)[]) =>
 
 /**
  * Observations every OSM source reads the same way from an object's tags: address, phones,
- * website, opening hours, surface, lighting, futsal, disused.
+ * website, opening hours, surface, lighting, futsal, disused, and the other sports. A venue
+ * without football gets no football surface; one with both says so for each sport.
  */
 export function addOsmTagObservations(
   b: ReturnType<typeof candidateBuilder>,
   tags: Record<string, string>,
+  other: { football: boolean; sports: readonly OsmSport[] } = { football: true, sports: [] },
 ): void {
   b.add('address', osmAddress(tags), { confidence: 0.7 })
   for (const raw of (tags.phone ?? tags['contact:phone'] ?? '').split(/[;,]/)) {
@@ -92,10 +102,19 @@ export function addOsmTagObservations(
   if (tags.opening_hours) {
     b.add('opening_hours', parseOsmOpeningHours(tags.opening_hours), { confidence: 0.6 })
   }
-  b.add('surface', normalizeSurface(tags.surface), { confidence: 0.7 })
+  if (other.football) b.add('surface', normalizeSurface(tags.surface), { confidence: 0.7 })
   b.add('lighting', yesNo(tags.lit), { confidence: 0.7 })
   if (tags['sport']?.split(';').includes('futsal')) {
     b.add('pitch_types', ['5'], { confidence: 0.6 })
+  }
+  const offered = (sport: VenueSport) =>
+    b.add('sport', { sport, attr: 'offered', value: true }, { confidence: 0.8 })
+  if (other.football && other.sports.length) offered('football')
+  for (const { sport, courts, surface, cover } of other.sports) {
+    offered(sport)
+    if (courts) b.add('sport', { sport, attr: 'courts', value: courts }, { confidence: 0.5 })
+    if (surface) b.add('sport', { sport, attr: 'surface', value: surface }, { confidence: 0.7 })
+    if (cover) b.add('sport', { sport, attr: 'cover', value: cover }, { confidence: 0.6 })
   }
   if (isDisused(tags)) b.add('status', 'closed', { confidence: 0.6 })
 }
@@ -129,7 +148,10 @@ export function mapOverpass(doc: StoredDocument): MapResult {
         { confidence: el.type === 'node' ? 0.9 : 0.8 },
       )
     }
-    addOsmTagObservations(b, tags)
+    // One element is one court or one centre: no count.
+    const sports = sportsFrom(null, [tags]).map((s) => ({ ...s, courts: null }))
+    const football = hasFootballSport(tags) || sports.length === 0
+    addOsmTagObservations(b, tags, { football, sports })
     const { candidate, dropped } = b.build()
     for (let i = 0; i < dropped; i++) out.skipped.push('invalid_observation')
     if (candidate) out.candidates.push(candidate)

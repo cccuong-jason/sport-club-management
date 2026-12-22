@@ -3,6 +3,7 @@ import { CrawlError } from '../errors'
 import type { SourceDefinition } from '../registry'
 import { robotsGate } from '../sources/web-page'
 import type { FetchRef, SourceAdapter } from '../sources/types'
+import { detectSports } from '../normalize'
 import { alternation, fold } from '../text'
 import {
   duckduckgoUrl,
@@ -16,7 +17,7 @@ import { searchQueries } from './queries'
 /*
  * Keyless discovery through search engines: a registry row with adapter `web_search`. One
  * unit is one locality; its queries come from the Vietnamese templates. Results whose title
- * and snippet carry no football words are dropped (`irrelevant_result`); the rest become
+ * and snippet name no sport are dropped (`irrelevant_result`); the rest become
  * refs for the frontier (the pipeline routes each URL to a directory parser or the generic
  * web source, and skips blocked hosts). Progress is checkpointed per query.
  */
@@ -75,7 +76,8 @@ export function webSearchAdapter(def: SourceDefinition, opts: WebSearchOptions):
             results = parseDuckduckgo(res.text(), res.status)
           }
           for (const r of results.slice(0, maxResults)) {
-            if (!RELEVANT.test(fold(`${r.title} ${r.snippet} ${r.url}`))) {
+            const about = `${r.title} ${r.snippet} ${r.url}`
+            if (!RELEVANT.test(fold(about)) && detectSports(about).length === 0) {
               skipped.push('irrelevant_result')
               continue
             }

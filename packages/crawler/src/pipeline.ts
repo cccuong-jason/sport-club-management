@@ -216,6 +216,8 @@ const SKIP_CODES = new Set([
   'robots_disallowed',
   'budget_pages',
   'budget_tokens',
+  'budget_requests',
+  'budget_cost',
   'not_found',
   'unsupported_content_type',
   'too_large',
@@ -224,6 +226,9 @@ const SKIP_CODES = new Set([
   'source_not_implemented',
   'extractor_not_configured',
 ])
+
+/** Counters a paid API adds to the run's reasons: figures, not reasons. */
+const METER_CODE = /_(?:requests|cost_micros)$/
 
 const EXT: Record<string, string> = {
   'application/json': 'json',
@@ -464,6 +469,83 @@ export function createPipeline(deps: PipelineDeps) {
     await enqueue(QUEUES.extract, data, keyOf(QUEUES.extract, data))
   }
 
+  /**
+   * Pages whose text came with a search result. The frontier decides like for any other page:
+   * one per canonical URL, only when due; the entry then counts as fetched, so the next visit
+   * is a live one. A page on a directory's host goes back as a ref for that directory's parser.
+   */
+  async function takePages(run: RunInfo, pages: RawDocument[], seen: Set<string>) {
+    const live: FetchRef[] = []
+    const skipped: string[] = []
+    const byUrl = new Map<string, RawDocument>()
+    const offers: FrontierOffer[] = []
+    for (const doc of pages) {
+      const url = doc.url!
+      const canonical = canonicalUrl(url)
+      if (!canonical || seen.has(canonical)) continue
+      const route = deps.route ? deps.route(url) : { sourceId: doc.source }
+      if ('skip' in route) {
+        skipped.push(route.skip)
+        continue
+      }
+      const reader = deps.sources[route.sourceId]
+      if (reader?.kind !== doc.source) {
+        live.push({ source: route.sourceId, ref: url, url })
+        continue
+      }
+      if (!reader.availability().enabled) {
+        skipped.push('source_disabled')
+        continue
+      }
+      seen.add(canonical)
+      byUrl.set(canonical, doc)
+      offers.push({
+        url,
+        sourceId: route.sourceId,
+        originSourceId: run.sourceId,
+        areaId: run.areaId,
+        priority: 50,
+      })
+    }
+    if (skipped.length)
+      await store.bump(run.id, { skipped: skipped.length, reasons: countBy(skipped) })
+    if (offers.length === 0) return live
+    const claimed = await frontier.offer(run.id, offers, now(), {
+      ...claimOpts,
+      perHost: offers.length,
+    })
+    const waiting = offers.length - claimed.length
+    if (waiting > 0) await store.bump(run.id, { reasons: { pages_not_due: waiting } })
+    const due = claimed.flatMap((entry) => {
+      const doc = byUrl.get(entry.canonicalUrl)
+      return doc ? [{ entry, doc }] : []
+    })
+    const metas = await storeDocuments(
+      run,
+      due.map((d) => d.doc),
+    )
+    for (const [i, { entry }] of due.entries()) {
+      await enqueueExtract(run, metas[i]!, entry.sourceId, {
+        frontierId: entry.id,
+        baseline: entry.lastFetchedAt === null,
+      })
+      await frontier.complete(
+        entry.id,
+        run.id,
+        {
+          notModified: false,
+          etag: null,
+          lastModified: null,
+          // The search engine's text, not the page's bytes: the next fetch has nothing to compare.
+          contentSha256: null,
+          recrawlDays: recrawlDays(entry.sourceId),
+        },
+        now(),
+      )
+    }
+    return live
+  }
+
   function unitsOf(adapter: SourceAdapter, area: Area): WorkUnit[] {
     if (adapter.granularity === 'cell') {
       return gridUnits(area, {
@@ -555,10 +637,19 @@ export function createPipeline(deps: PipelineDeps) {
       runId: run.id,
       dryRun: run.dryRun,
       cursor: state?.cursor ?? null,
-      checkpoint: async (cursor, found) => {
-        await enqueueFetches(run, found, offered)
+      checkpoint: async (cursor, found, pages = []) => {
+        const live = await takePages(run, pages, offered)
+        await enqueueFetches(run, [...found, ...live], offered)
         for (const r of found) handed.add(refKey(r))
-        await cells.checkpoint(area.id, run.sourceId, data.unit!, run.id, cursor, found.length)
+        await cells.checkpoint(
+          area.id,
+          run.sourceId,
+          data.unit!,
+          run.id,
+          cursor,
+          found.length + pages.length,
+        )
+        if (pages.length) await store.bump(run.id, { discovered: pages.length })
       },
     })
     // A unit never finished before is read for the first time: its documents are the baseline.
@@ -678,7 +769,11 @@ export function createPipeline(deps: PipelineDeps) {
     const input = {
       url: doc.meta.url,
       text,
-      title: isHtml ? pageTitle(raw) : null,
+      title: isHtml
+        ? pageTitle(raw)
+        : doc.meta.kind === 'exa-result'
+          ? raw.slice(0, raw.indexOf('\n')) || null
+          : null,
       images,
       html: isHtml ? raw : undefined,
     }
@@ -813,7 +908,9 @@ export function createPipeline(deps: PipelineDeps) {
       } else if (run.errors > 0 && run.emitted === 0) {
         // Nothing got through and something broke: say what, most frequent first.
         const [top] = Object.entries(run.reasons)
-          .filter(([code]) => !SKIP_CODES.has(code) && code !== 'units_not_due')
+          .filter(
+            ([code]) => !SKIP_CODES.has(code) && !METER_CODE.test(code) && code !== 'units_not_due',
+          )
           .sort((a, b) => b[1] - a[1])
         await store.finishRun(run.id, 'failed', top?.[0] ?? 'errors')
       } else {
@@ -889,6 +986,7 @@ export function createPipeline(deps: PipelineDeps) {
     if (!adapter) throw new CrawlError('unknown_source', false)
     const availability = adapter.availability()
     if (!availability.enabled) throw new CrawlError(availability.code, false)
+    if (input.dryRun && adapter.paid) throw new CrawlError('dry_run_plan_only', false)
     const run = await store.createRun({
       areaId: input.areaId,
       source: adapter.kind,

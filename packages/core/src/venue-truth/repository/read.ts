@@ -14,7 +14,9 @@ import type { Database } from '../../db/client'
 import { venueFacts, venueSources, venues } from '../../db/venue-schema'
 import { DomainError } from '../../domain/context'
 import { notFound } from '../../repositories/guards'
+import { sportOfPrice, venueSportInfo, venueSportsOf } from '../domain/sports'
 import { venueDistricts } from './districts'
+import { offersSportSql } from './sports'
 import { factsOf } from './truth'
 import { iso, rowsOf, withVenueReader } from './tx'
 
@@ -82,6 +84,7 @@ export async function listVenues(db: Database, q: VenueListQuery): Promise<Venue
     where.push(sql`ST_Intersects(v.location::geometry, ${env})`)
   }
   if (q.status) where.push(sql`v.status = ${q.status}`)
+  if (q.sport) where.push(offersSportSql(sql`v.id`, q.sport))
   if (q.pitchType) {
     where.push(sql`exists (select 1 from venue_facts f where f.venue_id = v.id and (
       (f.field = 'pitch_types' and f.value @> ${JSON.stringify([q.pitchType])}::jsonb)
@@ -89,8 +92,9 @@ export async function listVenues(db: Database, q: VenueListQuery): Promise<Venue
   }
   if (q.priceMinVnd !== undefined || q.priceMaxVnd !== undefined) {
     const pitch = q.pitchType ? sql`and f.value->>'pitchType' = ${q.pitchType}` : sql``
+    const sport = q.sport ? sql`and coalesce(f.value->>'sport', 'football') = ${q.sport}` : sql``
     where.push(sql`exists (select 1 from venue_facts f where f.venue_id = v.id and f.field = 'price'
-      and (f.value->>'amountVnd')::bigint between ${q.priceMinVnd ?? 0}::bigint and ${q.priceMaxVnd ?? Number.MAX_SAFE_INTEGER}::bigint ${pitch})`)
+      and (f.value->>'amountVnd')::bigint between ${q.priceMinVnd ?? 0}::bigint and ${q.priceMaxVnd ?? Number.MAX_SAFE_INTEGER}::bigint ${pitch} ${sport})`)
   }
   if (q.cursor) {
     const c = decodeCursor(q.cursor, near ? 'near' : 'box')
@@ -116,7 +120,7 @@ export async function listVenues(db: Database, q: VenueListQuery): Promise<Venue
     const facts = await factsOf(
       tx,
       page.map((r) => r.id),
-      ['pitch_types', 'price'],
+      ['pitch_types', 'price', 'sport'],
     )
     const districts = await venueDistricts(
       tx,
@@ -132,7 +136,9 @@ export async function listVenues(db: Database, q: VenueListQuery): Promise<Venue
         }
         if (f.field === 'price') {
           const p = f.value as PriceValue
-          pitchTypes.add(p.pitchType)
+          const sport = sportOfPrice(p)
+          if (sport === 'football') pitchTypes.add(p.pitchType)
+          if (q.sport && sport !== q.sport) continue
           if (!priceFrom || p.amountVnd < priceFrom.amountVnd) {
             priceFrom = { amountVnd: p.amountVnd, unit: p.unit }
           }
@@ -147,6 +153,7 @@ export async function listVenues(db: Database, q: VenueListQuery): Promise<Venue
         district: districts.get(r.id) ?? null,
         distanceM: r.dist === null ? null : Math.round(Number(r.dist)),
         pitchTypes: [...pitchTypes].sort() as VenueSummary['pitchTypes'],
+        sports: venueSportsOf(mine),
         priceFrom,
         confidence: Number(r.confidence),
         lastVerifiedAt: iso(r.last_verified_at),
@@ -208,6 +215,7 @@ export async function getVenueBySlug(db: Database, slug: string): Promise<VenueD
         v.lat === null || v.lng === null ? null : { lat: Number(v.lat), lng: Number(v.lng) },
       confidence: Number(v.confidence),
       lastVerifiedAt: iso(v.last_verified_at),
+      sports: venueSportInfo(facts),
       facts: facts.map((f) => ({
         field: f.field,
         key: f.key === '' ? null : f.key,

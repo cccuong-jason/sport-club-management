@@ -10,9 +10,10 @@ import { requireStaff } from '@/lib/server/staff'
 
 export default async function OpsOverviewPage() {
   await requireStaff('viewer')
-  const [o, t, locale] = await Promise.all([
+  const [o, t, sport, locale] = await Promise.all([
     getOpsOverview(await getDb()),
     getTranslations('Ops'),
+    getTranslations('Sports'),
     getLocale(),
   ])
   const n = new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'vi-VN')
@@ -25,6 +26,11 @@ export default async function OpsOverviewPage() {
     ['jobsPending', o.queue.jobsPending],
     ['runRequestsPending', o.queue.runRequestsPending],
   ] as const
+  // Per sport (ADR 0058): the country's rows, then venues per province and sport.
+  const country = o.coverage.sports.filter((r) => r.provinceId === '*')
+  const provinceRows = o.coverage.sports.filter((r) => r.provinceId !== '*')
+  const places = [...new Set(provinceRows.map((r) => r.provinceId))]
+  const venuesAt = new Map(provinceRows.map((r) => [`${r.provinceId}|${r.sport}`, r.venues]))
   return (
     <>
       <PageTitle
@@ -192,6 +198,71 @@ export default async function OpsOverviewPage() {
               ))}
             </TableBody>
           </OpsTable>
+        )}
+        {country.length > 0 && (
+          <>
+            <h3 className="pt-2 text-base font-semibold">{t('overview.sports')}</h3>
+            <OpsTable>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('columns.sport')}</TableHead>
+                  <TableHead className="text-right">{t('columns.venues')}</TableHead>
+                  <TableHead className="text-right">{t('columns.publishable')}</TableHead>
+                  <TableHead className="text-right">{t('columns.withPrice')}</TableHead>
+                  <TableHead className="text-right">{t('columns.withCourts')}</TableHead>
+                  <TableHead className="text-right">{t('columns.withSurface')}</TableHead>
+                  <TableHead className="text-right">{t('columns.withCover')}</TableHead>
+                  <TableHead className="text-right">{t('columns.withContact')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {country.map((r) => (
+                  <TableRow key={r.sport}>
+                    <TableCell>{sport(r.sport)}</TableCell>
+                    <TableCell className="text-right">{n.format(r.venues)}</TableCell>
+                    <TableCell className="text-right">{n.format(r.publishable)}</TableCell>
+                    <TableCell className="text-right">{n.format(r.withPrice)}</TableCell>
+                    <TableCell className="text-right">{n.format(r.withCourts)}</TableCell>
+                    <TableCell className="text-right">{n.format(r.withSurface)}</TableCell>
+                    <TableCell className="text-right">{n.format(r.withCover)}</TableCell>
+                    <TableCell className="text-right">{n.format(r.withContact)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </OpsTable>
+            <h3 className="pt-2 text-base font-semibold">{t('overview.sportsByProvince')}</h3>
+            <p className="text-sm text-muted-foreground">{t('overview.sportsByProvinceHint')}</p>
+            <OpsTable>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('columns.province')}</TableHead>
+                  {country.map((r) => (
+                    <TableHead key={r.sport} className="text-right">
+                      {sport(r.sport)}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {places.map((p) => (
+                  <TableRow key={p}>
+                    <TableCell className="font-mono">{p}</TableCell>
+                    {country.map(({ sport: s }) => {
+                      const venues = venuesAt.get(`${p}|${s}`) ?? 0
+                      return (
+                        <TableCell
+                          key={s}
+                          className={`text-right ${venues === 0 ? 'bg-muted text-muted-foreground' : ''}`}
+                        >
+                          {n.format(venues)}
+                        </TableCell>
+                      )
+                    })}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </OpsTable>
+          </>
         )}
       </section>
     </>

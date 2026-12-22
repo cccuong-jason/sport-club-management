@@ -5,9 +5,11 @@ import {
   type GeneratedNameLabel,
   type ObservationField,
   type PitchType,
+  type VenueSport,
   type VenueStatus,
 } from '@scm/contract'
 import { simplifyText } from '../../venue-truth/domain/normalize'
+import { sportOfPrice, venueSportsOf } from '../../venue-truth/domain/sports'
 import { DEFAULT_DISCOVERY_CONFIG } from './config'
 import { openingWeekIntervals, priceWeekIntervals, toMultirange } from './week-minutes'
 
@@ -47,9 +49,15 @@ export type VenueSearchRow = {
   confidence: number
   completeness: number
   pitchTypes: PitchType[]
+  sports: VenueSport[]
   /** int4multirange literal, or null when the hours are unknown. */
   openHours: string | null
-  priceFrom: { amountVnd: number; unit: 'hour' | 'match'; pitchType: PitchType } | null
+  priceFrom: {
+    amountVnd: number
+    unit: 'hour' | 'match'
+    pitchType: PitchType
+    sport: VenueSport
+  } | null
   lastVerifiedAt: Date | null
   freshAt: Date | null
   sourceUpdatedAt: Date
@@ -59,6 +67,7 @@ export type VenueSearchPriceRow = {
   venueId: string
   factKey: string
   pitchType: PitchType
+  sport: VenueSport
   weekMinutes: string
   amountVnd: number
   unit: 'hour' | 'match'
@@ -125,11 +134,14 @@ export function buildVenueSearchRow(
         const parsed = priceValue.safeParse(f.value)
         if (!parsed.success) break
         const p = parsed.data
-        pitchTypes.add(p.pitchType)
+        const sport = sportOfPrice(p)
+        // A pitch size is about football; other sports carry the placeholder `other`.
+        if (sport === 'football') pitchTypes.add(p.pitchType)
         prices.push({
           venueId: v.id,
           factKey: f.factKey,
           pitchType: p.pitchType,
+          sport,
           weekMinutes: toMultirange(priceWeekIntervals(p)),
           amountVnd: p.amountVnd,
           unit: p.unit,
@@ -137,6 +149,10 @@ export function buildVenueSearchRow(
         present.add('price')
         break
       }
+      // Knowing the courts of a sport is what knowing the pitch sizes is for football.
+      case 'sport':
+        present.add('pitch_types')
+        break
       default:
         break
     }
@@ -159,9 +175,15 @@ export function buildVenueSearchRow(
       confidence: Math.min(1, Math.max(0, v.confidence)),
       completeness: present.size / COMPLETENESS_FACTS.length,
       pitchTypes: [...pitchTypes].sort(),
+      sports: venueSportsOf(usable),
       openHours,
       priceFrom: cheapest
-        ? { amountVnd: cheapest.amountVnd, unit: cheapest.unit, pitchType: cheapest.pitchType }
+        ? {
+            amountVnd: cheapest.amountVnd,
+            unit: cheapest.unit,
+            pitchType: cheapest.pitchType,
+            sport: cheapest.sport,
+          }
         : null,
       lastVerifiedAt: v.lastVerifiedAt,
       freshAt: newest(v.lastVerifiedAt, v.lastActivityAt),

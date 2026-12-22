@@ -4,6 +4,8 @@ import { and, eq, getTableColumns, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import { seoAreas, venuePages } from '../../db/seo-schema'
 import { publishEvent } from '../../notifications/repository/outbox'
+import { isFootball, sportOfPrice } from '../../venue-truth/domain/sports'
+import { isFootballVenueSql } from '../../venue-truth/repository/sports'
 import { rowsOf, withVenueWriter, type VenueActor } from '../../venue-truth/repository/tx'
 import { aggregateAreas, type AreaVenueInput } from '../domain/areas'
 import { SEO_PAGE_RULES, type SeoPageRules } from '../domain/config'
@@ -200,6 +202,8 @@ export async function rebuildAreas(
         ST_Y(v.location::geometry) as lat, ST_X(v.location::geometry) as lng
       from venue_pages p join venues v on v.id = p.venue_id
       where v.merged_into_id is null and v.publishable and p.province_id is not null
+        -- The area pages are about football pitches (ADR 0058).
+        and ${isFootballVenueSql(sql`v.id`)}
       order by p.venue_id`),
   )
   const facts = rowsOf<{
@@ -231,7 +235,7 @@ export async function rebuildAreas(
     const e = byVenue.get(f.venue_id) ?? { pitch: new Set<PitchType>(), price: null }
     if (f.field === 'pitch_types' && Array.isArray(f.value)) {
       for (const p of f.value) if (isPitch(p)) e.pitch.add(p)
-    } else if (f.field === 'price') {
+    } else if (f.field === 'price' && isFootball(sportOfPrice(f.value))) {
       const p = f.value as Partial<PriceValue>
       if (isPitch(p.pitchType)) e.pitch.add(p.pitchType)
       if (

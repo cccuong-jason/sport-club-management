@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest'
 import { anthropicExtractor, modelTag } from '../src/extract/anthropic'
-import { PROMPT_VERSION } from '../src/extract/prompt-v1'
 import { rulesExtractor } from '../src/extract/rules'
 import { pageToCandidates, postDateIso } from '../src/extract/to-candidates'
 import type { ExtractedPage, ExtractInput } from '../src/extract/types'
@@ -46,7 +45,12 @@ describe('anthropic extractor', () => {
     expect(modelTag('claude-haiku-5-5')).toBe('haiku-5.5')
     expect(modelTag('claude-opus-5')).toBe('opus-5')
     expect(modelTag('custom')).toBe('custom')
-    expect(anthropicExtractor({ apiKey: KEY }).id).toBe(`llm-haiku-5.5@${PROMPT_VERSION}`)
+    expect(modelTag('anthropic/claude-opus-5.6')).toBe('opus-5.6')
+    expect(modelTag('qwen/qwen3-32b:free')).toBe('qwen_qwen3-32b:free')
+    expect(anthropicExtractor({ apiKey: KEY }).id).toBe('llm-haiku-5.5@prompt-v2')
+    expect(anthropicExtractor({ apiKey: KEY, model: 'claude-opus-5-6' }).id).toBe(
+      'llm-opus-5.6@prompt-v2',
+    )
   })
 
   test('without a key it is disabled with a code and never calls out', async () => {
@@ -59,7 +63,7 @@ describe('anthropic extractor', () => {
 
   test('sends the model, the schema, the images, and parses the recorded answer', async () => {
     const f = fakeFetch(() => json(recorded()))
-    const x = anthropicExtractor({ apiKey: KEY, fetch: f, maxRetries: 0 })
+    const x = anthropicExtractor({ apiKey: KEY, prompt: 'prompt-v1', fetch: f, maxRetries: 0 })
     const res = await x.extract(input)
 
     expect(f.calls).toHaveLength(1)
@@ -94,7 +98,13 @@ describe('anthropic extractor', () => {
 
   test('cuts long pages and says so; the estimate covers text, images and output', async () => {
     const f = fakeFetch(() => json(recorded()))
-    const x = anthropicExtractor({ apiKey: KEY, fetch: f, maxRetries: 0, maxInputChars: 10 })
+    const x = anthropicExtractor({
+      apiKey: KEY,
+      prompt: 'prompt-v1',
+      fetch: f,
+      maxRetries: 0,
+      maxInputChars: 10,
+    })
     const long = { ...input, text: 'x'.repeat(50) }
     expect((await x.extract(long)).truncated).toBe(true)
     const body = JSON.parse(String(f.calls[0]!.init!.body)) as {
@@ -112,7 +122,12 @@ describe('anthropic extractor', () => {
     ['max_tokens', 'llm_truncated'],
   ])('stop reason %s fails with %s and still reports usage', async (stop, code) => {
     const f = fakeFetch(() => json({ ...recorded(), stop_reason: stop }))
-    const err = await anthropicExtractor({ apiKey: KEY, fetch: f, maxRetries: 0 })
+    const err = await anthropicExtractor({
+      apiKey: KEY,
+      prompt: 'prompt-v1',
+      fetch: f,
+      maxRetries: 0,
+    })
       .extract(input)
       .catch((e: unknown) => e)
     expect(err).toMatchObject({
@@ -147,7 +162,12 @@ describe('anthropic extractor', () => {
     const f = fakeFetch(() =>
       json({ type: 'error', error: { type: 'some_error', message: 'nope' } }, status),
     )
-    const err = await anthropicExtractor({ apiKey: KEY, fetch: f, maxRetries: 0 })
+    const err = await anthropicExtractor({
+      apiKey: KEY,
+      prompt: 'prompt-v1',
+      fetch: f,
+      maxRetries: 0,
+    })
       .extract(input)
       .catch((e: unknown) => e)
     expect(err).toBeInstanceOf(CrawlError)
@@ -157,7 +177,12 @@ describe('anthropic extractor', () => {
 
   test('a network failure is retryable', async () => {
     const f = fakeFetch(() => Promise.reject(new TypeError('fetch failed')))
-    const err = await anthropicExtractor({ apiKey: KEY, fetch: f, maxRetries: 0 })
+    const err = await anthropicExtractor({
+      apiKey: KEY,
+      prompt: 'prompt-v1',
+      fetch: f,
+      maxRetries: 0,
+    })
       .extract(input)
       .catch((e: unknown) => e)
     expect(err).toMatchObject({ code: 'llm_unavailable', retryable: true })
@@ -276,7 +301,7 @@ describe('rules extractor and transfer signals', () => {
       value: 'closed',
       extractorConfidence: 0.3,
       observedAt: '2026-10-01T01:00:00.000Z',
-      extractor: 'rules-v2',
+      extractor: 'rules-v3',
     })
   })
 

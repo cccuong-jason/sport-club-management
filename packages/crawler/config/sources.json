@@ -25,7 +25,13 @@
     "x.com",
     "linkedin.com",
     "pinterest.com",
-    "wikipedia.org"
+    "wikipedia.org",
+    "lool.vn",
+    "racketgo.com",
+    "alobo.vn",
+    "thepicklebase.com",
+    "sanbong.vn",
+    "thethaophui.com"
   ],
   "sources": [
     {
@@ -52,7 +58,7 @@
       "priority": 60,
       "settings": {
         "licence": "ODbL-1.0",
-        "attribution": "© OpenStreetMap contributors",
+        "attribution": "\u00a9 OpenStreetMap contributors",
         "licenceUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
         "minCheckHours": 20,
         "joinDistanceM": 30
@@ -160,6 +166,167 @@
         "parser": "datsan247",
         "categoryId": 1
       }
+    },
+    {
+      "id": "exa",
+      "adapter": "exa",
+      "candidateSource": "web_page",
+      "description": "Exa search with page contents (ADR 0058), needs EXA_API_KEY. Paid: capped per run and per day, never scheduled, no dry-run calls. On probation until its golden-set precision is measured.",
+      "trust": "probation",
+      "baseUrl": "https://api.exa.ai/search",
+      "rateLimitMs": 250,
+      "robotsPolicy": "own_service",
+      "granularity": "locality",
+      "recrawlDays": 90,
+      "priority": 45,
+      "settings": {
+        "areas": ["ho-chi-minh-city", "ha-noi"],
+        "numResults": 10,
+        "textMaxCharacters": 12000
+      }
+    },
+    {
+      "id": "zidosport",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "zidosport.com multi-sport directory (badminton, pickleball, tennis, table tennis, football): listing per sport and province, one page per venue. robots.txt allows /vi/venues, terms do not restrict crawling (2026-12-23). Only structured data is stored.",
+      "baseUrl": "https://zidosport.com",
+      "rateLimitMs": 5000,
+      "enabled": true,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 60,
+      "settings": {
+        "parser": "zidosport",
+        "maxListPages": 40,
+        "areas": {
+          "ha-noi": "ha-noi",
+          "ho-chi-minh-city": "ho-chi-minh",
+          "quang-ngai": "quang-ngai"
+        }
+      },
+      "allowedPaths": ["/vi/venues/*"]
+    },
+    {
+      "id": "pickleballplus",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "pickleballplus.vn pickleball booking site: listing per former province, venue pages with walk-in prices. robots.txt allows both, no terms page found (2026-12-23). Owner names and reviews are dropped before storage.",
+      "baseUrl": "https://pickleballplus.vn",
+      "rateLimitMs": 5000,
+      "enabled": true,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 60,
+      "settings": {
+        "parser": "pickleballplus",
+        "maxListPages": 40
+      },
+      "allowedPaths": ["/tim-kiem-san*", "/san-tap/*"]
+    },
+    {
+      "id": "lool",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "Disabled: the terms of lool.vn forbid unauthorised scraping (2026-12-23). Also a blocked host.",
+      "baseUrl": "https://lool.vn",
+      "rateLimitMs": 5000,
+      "enabled": false,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 50,
+      "settings": {}
+    },
+    {
+      "id": "racketgo",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "Disabled: the terms of racketgo.com forbid copying or using its data without consent, and phones are behind a login (2026-12-23). Also a blocked host.",
+      "baseUrl": "https://racketgo.com",
+      "rateLimitMs": 5000,
+      "enabled": false,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 50,
+      "settings": {}
+    },
+    {
+      "id": "alobo",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "Disabled: the terms of alobo.vn (and datlich.alobo.vn) forbid robots and data mining (2026-12-23). Also a blocked host.",
+      "baseUrl": "https://alobo.vn",
+      "rateLimitMs": 5000,
+      "enabled": false,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 50,
+      "settings": {}
+    },
+    {
+      "id": "thepicklebase",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "Disabled: robots.txt states that its terms forbid scraping or reusing listings (2026-12-23). Also a blocked host.",
+      "baseUrl": "https://courts.thepicklebase.com",
+      "rateLimitMs": 5000,
+      "enabled": false,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 50,
+      "settings": {}
+    },
+    {
+      "id": "sanbong",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "Disabled: robots.txt refuses AI crawlers (ClaudeBot, GPTBot), which we take as a no (ADR 0035; 2026-12-23). Also a blocked host.",
+      "baseUrl": "https://sanbong.vn",
+      "rateLimitMs": 5000,
+      "enabled": false,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 50,
+      "settings": {}
+    },
+    {
+      "id": "thethaophui",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "Disabled: robots.txt refuses AI crawlers (ClaudeBot, GPTBot), which we take as a no (ADR 0035; 2026-12-23). Also a blocked host.",
+      "baseUrl": "https://thethaophui.com",
+      "rateLimitMs": 5000,
+      "enabled": false,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 50,
+      "settings": {}
+    },
+    {
+      "id": "thepicklehub",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "Disabled: allowed, but the server's HTML holds no venue data and the list mixes countries (2026-12-23). Needs a parser and a new check.",
+      "baseUrl": "https://www.thepicklehub.net",
+      "rateLimitMs": 5000,
+      "enabled": false,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 50,
+      "settings": {}
+    },
+    {
+      "id": "alosan",
+      "adapter": "directory",
+      "candidateSource": "directory_site",
+      "description": "Disabled: robots.txt allows it, but venue pages answered 504 twice (2026-12-23). Needs a parser and a new check.",
+      "baseUrl": "https://alosan.vn",
+      "rateLimitMs": 5000,
+      "enabled": false,
+      "granularity": "area",
+      "recrawlDays": 30,
+      "priority": 50,
+      "settings": {}
     },
     {
       "id": "commoncrawl",

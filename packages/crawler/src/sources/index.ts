@@ -2,10 +2,12 @@ import { join } from 'node:path'
 import type { Area } from '../area'
 import { commonCrawlAdapter } from '../commoncrawl/adapter'
 import type { FetchLike } from '../http'
+import type { ApiMeter } from '../meter'
 import { memoryItemLedger, type SourceItemLedger } from '../items'
 import { osmExtractAdapter, OsmExtractSettings } from '../osm-extract/adapter'
 import { extractProvider, type ExtractProvider } from '../osm-extract/extract'
-import { loadRegistryConfig, urlRouter, type SourceDefinition } from '../registry'
+import { hostOf, loadRegistryConfig, urlRouter, type SourceDefinition } from '../registry'
+import { exaAdapter } from '../search/exa'
 import { webSearchAdapter } from '../search/web-search'
 import type { CrawlSourceKind } from '../store'
 import { directoryAdapter } from './directory'
@@ -27,6 +29,8 @@ export type SourcesConfig = {
   env?: Record<string, string | undefined>
   /** Dataset sources (osm_extract, commoncrawl): without it they are not configured. */
   datasets?: DatasetsConfig
+  /** Exa (ADR 0058): without a key and a meter it is not configured. */
+  exa?: { apiKey: string | undefined; meter: ApiMeter | null }
 }
 
 export type DatasetsConfig = {
@@ -167,6 +171,20 @@ export function buildSources(cfg: SourcesConfig): Record<string, SourceAdapter> 
           route,
           parserFor,
           sleep: ds.sleep,
+        })
+        break
+      case 'exa':
+        out[def.id] = exaAdapter(def, {
+          ...robots,
+          apiKey: cfg.exa?.apiKey,
+          meter: cfg.exa?.meter ?? null,
+          excludeHosts: [
+            ...(ds.blockedHosts ?? loadRegistryConfig().blockedHosts),
+            // Their own parsers read these.
+            ...rows.flatMap((d) =>
+              d.adapter === 'directory' && d.baseUrl ? [hostOf(d.baseUrl)] : [],
+            ),
+          ],
         })
         break
       case 'stub':

@@ -30,6 +30,7 @@ import {
   recomputeVenueTruth,
   recordPriorProposals,
   recordVenueObservations,
+  refreshCoverage,
   reportMatchResult,
   runGameSweep,
   searchOpenFeed,
@@ -255,10 +256,23 @@ await recordVenueObservations(
       field: 'phone',
       value: '+84987111222',
     },
+    // Another sport than football, for the coverage by sport (ADR 0058).
+    {
+      ...obs('directory_site', 'https://dir.example.vn/42'),
+      field: 'sport',
+      value: { sport: 'badminton', attr: 'courts', value: 6 },
+    },
   ],
   { now: seen },
 )
 await recomputeVenueTruth(db, venueActor, { now: seen })
+await refreshCoverage(db, {
+  classifier: {
+    provinceOf: () => ({ provinceId: 'ha-noi', basis: 'location' }),
+    labelOf: (source) => source,
+  },
+  now: seen,
+})
 const dirPrior = priorOf(DEFAULT_VENUE_TRUTH_CONFIG, 'directory_site', 'phone')
 await withVenueWriter(db, venueActor, (tx) =>
   recordPriorProposals(

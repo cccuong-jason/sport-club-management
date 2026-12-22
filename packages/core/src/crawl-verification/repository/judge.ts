@@ -459,7 +459,7 @@ const RATE_LIMITED = 'llm_rate_limited'
 /** Errors after which another call in this run cannot succeed. */
 const FATAL = new Set(['llm_auth', 'llm_not_configured', 'extractor_not_configured'])
 
-/** `judge-haiku-5.5@judge-v1`, written on every observation. */
+/** `judge-haiku-5.5@judge-v2`, written on every observation. */
 export function judgeExtractorId(model: string): string {
   const m = /^claude-([a-z]+)-(\d+)(?:-(\d+))?/.exec(model)
   const tag = m ? `${m[1]}-${m[2]}${m[3] ? `.${m[3]}` : ''}` : model.replace(/[^\w.-]+/g, '_')

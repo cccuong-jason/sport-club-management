@@ -43,6 +43,47 @@ const price = (amountVnd: number, key: string, pitchType = '7') =>
     { factKey: key },
   )
 
+describe('sports (ADR 0058)', () => {
+  const sport = (value: Record<string, unknown>) =>
+    fact('sport', value, { factKey: `${String(value.sport)}|${String(value.attr)}` })
+
+  test('a venue nothing says a sport about is a football venue', () => {
+    expect(buildVenueSearchRow(venue, [])!.row.sports).toEqual(['football'])
+    expect(buildVenueSearchRow(venue, [price(300_000, 'a')])!.row.sports).toEqual(['football'])
+  })
+
+  test('a badminton hall is not a football pitch, and its price is not a pitch size', () => {
+    const r = buildVenueSearchRow(venue, [
+      sport({ sport: 'badminton', attr: 'courts', value: 8 }),
+      fact(
+        'price',
+        {
+          pitchType: 'other',
+          sport: 'badminton',
+          dayType: 'any',
+          from: '05:00',
+          to: '17:00',
+          amountVnd: 80_000,
+          unit: 'hour',
+        },
+        { factKey: 'badminton|any|05:00-17:00' },
+      ),
+    ])!
+    expect(r.row.sports).toEqual(['badminton'])
+    expect(r.row.pitchTypes).toEqual([])
+    expect(r.row.priceFrom).toMatchObject({ amountVnd: 80_000, sport: 'badminton' })
+    expect(r.prices[0]!.sport).toBe('badminton')
+  })
+
+  test('football prices and other sports together', () => {
+    const r = buildVenueSearchRow(venue, [
+      price(300_000, 'a'),
+      sport({ sport: 'tennis', attr: 'offered', value: true }),
+    ])!
+    expect(r.row.sports).toEqual(['football', 'tennis'])
+  })
+})
+
 describe('buildVenueSearchRow', () => {
   test('no location: not searchable', () => {
     expect(buildVenueSearchRow({ ...venue, lat: null }, [])).toBeNull()
@@ -89,7 +130,12 @@ describe('buildVenueSearchRow', () => {
       price(300_000, 'a'),
     ])!
     expect(r.prices.map((p) => p.factKey)).toEqual(['a', 'z', 'b'])
-    expect(r.row.priceFrom).toEqual({ amountVnd: 300_000, unit: 'hour', pitchType: '7' })
+    expect(r.row.priceFrom).toEqual({
+      amountVnd: 300_000,
+      unit: 'hour',
+      pitchType: '7',
+      sport: 'football',
+    })
     expect(r.row.pitchTypes).toEqual(['11', '7'])
     expect(r.prices[0]!.weekMinutes).toBe(
       '{[2460,2760),[3900,4200),[5340,5640),[6780,7080),[8220,8520)}',

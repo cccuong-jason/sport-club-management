@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { District, Id, MoneyVnd } from './common'
 import { GameFormat, LevelBand, MatchPitchType, MatchPostPublic, SportId } from './matches'
-import { GeneratedNameLabel, pitchType } from './venue-ingest'
+import { GeneratedNameLabel, pitchType, venueSport } from './venue-ingest'
 import { Confidence, LatLng, VenueSlug, VenueStatus } from './venues'
 
 /*
@@ -93,6 +93,8 @@ export const VenueSearchQuery = z.object({
   /** Name search, accent-insensitive ("san bong" finds the accented spelling). */
   q: z.string().max(DISCOVERY_LIMITS.queryMaxLength).optional(),
   pitchType: pitchType.optional(),
+  /** Only venues that offer this sport; prices are then that sport's (ADR 0058). */
+  sport: venueSport.optional(),
   /**
    * An instant (ISO 8601 with offset). Only venues known to be open then are listed, and
    * the price filter looks at the slot covering that local time (Asia/Ho_Chi_Minh).
@@ -122,6 +124,7 @@ export type VenueRank = z.infer<typeof VenueRank>
 
 export const PriceSlot = z.object({
   pitchType,
+  sport: venueSport,
   amountVnd: MoneyVnd,
   unit: z.enum(['hour', 'match']),
 })
@@ -137,7 +140,9 @@ export const VenueSearchItem = z.object({
   /** From the search point (or the box centre), metres. */
   distanceM: z.number().int().nonnegative(),
   pitchTypes: z.array(pitchType),
-  /** Lowest known price, any slot. */
+  /** Sports known at the venue (ADR 0058). */
+  sports: z.array(venueSport),
+  /** Lowest known price, any slot (of the sport asked for, if any). */
   priceFrom: PriceSlot.nullable(),
   /** Lowest price of a slot covering `openAt` (and pitchType), when openAt was given. */
   priceAt: PriceSlot.nullable(),

@@ -72,7 +72,36 @@ function grid(rows: string[][]): string {
     .join('\n')
 }
 
-/** The report as text tables: totals, per source, per province (nationwide), overlap. */
+/** Per sport (ADR 0058): what is known for each, then venues per province and sport (the gaps). */
+function sportTables(rows: CoverageReport['sports']): string[] {
+  const sports = [...new Set(rows.map((r) => r.sport))]
+  const places = [...new Set(rows.map((r) => r.provinceId))]
+  const at = new Map(rows.map((r) => [`${r.provinceId}|${r.sport}`, r]))
+  const scope = places[0]! // the country first, or the one province asked for
+  return [
+    grid([
+      ['sport', 'venues', 'shown', 'price', 'courts', 'surface', 'cover', 'contact'],
+      ...sports.map((s) => {
+        const r = at.get(`${scope}|${s}`)!
+        const facts = [r.withPrice, r.withCourts, r.withSurface, r.withCover, r.withContact]
+        return [s, String(r.venues), String(r.publishable), ...facts.map((n) => pct(n, r.venues))]
+      }),
+    ]),
+    ...(places.length > 1
+      ? [
+          '',
+          grid([
+            ['venues by sport', ...sports],
+            ...places
+              .filter((p) => p !== '*')
+              .map((p) => [p, ...sports.map((s) => String(at.get(`${p}|${s}`)?.venues ?? 0))]),
+          ]),
+        ]
+      : []),
+  ]
+}
+
+/** The report as text tables: totals, per source, per province (nationwide), per sport, overlap. */
 export function coverageTable(r: CoverageReport): string {
   const scope = r.provinceId ?? 'vietnam'
   const out: string[] = [
@@ -94,6 +123,7 @@ export function coverageTable(r: CoverageReport): string {
       grid([['province', ...head.slice(1)], ...r.provinces.map((p) => line(p.provinceId, p))]),
     )
   }
+  if (r.sports.length) out.push('', ...sportTables(r.sports))
   if (r.overlap.length) {
     out.push(
       '',

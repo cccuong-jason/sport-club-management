@@ -1,3 +1,4 @@
+import { SEARCH_TEMPLATES } from '../src/search/queries'
 import { describe, expect, test } from 'vitest'
 import { Area, findArea, loadAreas, localityUnits } from '../src/area'
 import { QUEUES } from '../src/pipeline'
@@ -54,8 +55,8 @@ describe('keyless discovery through search', () => {
     await s.drain()
     const r = s.run(run.id)
     expect(r.status).toBe('succeeded')
-    expect(pageCalls(f, 'html.duckduckgo.com')).toHaveLength(4 * SEARCHES)
-    // Four queries find the same five results: one fetch per page, the travel page never.
+    expect(pageCalls(f, 'html.duckduckgo.com')).toHaveLength(SEARCH_TEMPLATES.length * SEARCHES)
+    // All queries find the same five results: one fetch per page, the travel page never.
     expect(pageCalls(f, 'sanbongquan7.example.vn')).toHaveLength(1)
     expect(pageCalls(f, 'thegioithethao.vn')).toHaveLength(1)
     expect(pageCalls(f, 'toplist.vn')).toHaveLength(1)
@@ -63,8 +64,8 @@ describe('keyless discovery through search', () => {
     expect(f.calls.some((c) => c.url.includes('facebook.com'))).toBe(false)
     // The directory detail page is a venue in former Binh Duong: outside District 7.
     expect(r.reasons).toMatchObject({
-      blocked_host: 4,
-      irrelevant_result: 4,
+      blocked_host: SEARCH_TEMPLATES.length,
+      irrelevant_result: SEARCH_TEMPLATES.length,
       price_range: 1,
       outside_area: 1,
     })
@@ -83,7 +84,7 @@ describe('keyless discovery through search', () => {
     const unit = localityUnits(areas[1]!)[0]!.key
     expect(await s.cells.get('hcmc-district-7', 'duckduckgo', unit)).toMatchObject({
       status: 'done',
-      found: 16,
+      found: 4 * SEARCH_TEMPLATES.length,
     })
     expect(
       [...s.frontier.entries.values()]
@@ -123,7 +124,7 @@ describe('keyless discovery through search', () => {
     })
     await s.drain()
     // Searched again, but the pages found are not due for 30 days: nothing fetched.
-    expect(pageCalls(f, 'html.duckduckgo.com')).toHaveLength(8 * SEARCHES)
+    expect(pageCalls(f, 'html.duckduckgo.com')).toHaveLength(2 * SEARCH_TEMPLATES.length * SEARCHES)
     expect(pageCalls(f, 'sanbongquan7.example.vn')).toHaveLength(1)
     expect(s.run(forced.id).counters.candidates ?? 0).toBe(0)
     expect(s.run(first.id).counters.candidates).toBe(5)
@@ -176,7 +177,7 @@ describe('keyless discovery through search', () => {
       dryRun: true,
     })
     await s.drain()
-    expect(pageCalls(f, 'html.duckduckgo.com').length - searched).toBe(3)
+    expect(pageCalls(f, 'html.duckduckgo.com').length - searched).toBe(SEARCH_TEMPLATES.length - 1)
     expect(await s.cells.get('hcmc-district-7', 'duckduckgo', unit)).toMatchObject({
       status: 'done',
       cursor: null,
@@ -196,7 +197,7 @@ describe('keyless discovery through search', () => {
       maxUnits: 2,
     })
     await s.drain()
-    expect(pageCalls(f, 'html.duckduckgo.com')).toHaveLength(2 * 4)
+    expect(pageCalls(f, 'html.duckduckgo.com')).toHaveLength(2 * SEARCH_TEMPLATES.length)
     expect(s.run(run.id).reasons).toMatchObject({ units_deferred: units.length - 2 })
     expect(await s.cells.get('ho-chi-minh-city', 'duckduckgo', units[2]!.key)).toMatchObject({
       status: 'pending',
@@ -299,7 +300,7 @@ describe('frontier fetches', () => {
     })
     await s.drain()
     expect(pageCalls(f, 'toplist.vn')).toHaveLength(0)
-    expect(s.run(run.id).reasons).toMatchObject({ source_disabled: 4 })
+    expect(s.run(run.id).reasons).toMatchObject({ source_disabled: SEARCH_TEMPLATES.length })
   })
 })
 

@@ -289,7 +289,7 @@ export function squareGeometry(lat: number, lng: number, sideM: number): Geometr
 
 export function feature(
   ref: string,
-  role: 'pitch' | 'centre',
+  role: ExtractFeature['role'],
   at: Point & { sideM?: number },
   tags: Record<string, string> = {},
   over: Partial<ExtractFeature> = {},
@@ -298,7 +298,7 @@ export function feature(
     ref,
     role,
     football: role === 'pitch',
-    tags: { leisure: role === 'pitch' ? 'pitch' : 'sports_centre', ...tags },
+    tags: { leisure: role === 'centre' ? 'sports_centre' : 'pitch', ...tags },
     geometry: squareGeometry(at.lat, at.lng, at.sideM ?? 0),
     timestamp: null,
     ...over,
