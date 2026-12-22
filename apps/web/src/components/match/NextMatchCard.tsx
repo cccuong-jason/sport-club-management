@@ -1,11 +1,12 @@
 import type { CSSProperties } from 'react'
 import type { MatchPitchType, VenueStatus } from '@scm/contract'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
+import { districtNumber, formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
 import { kickoffCountdown } from '@/lib/kickoff'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
 import { directionsUrl } from '@/lib/week'
+import { AnswerPanel, type Attendance } from './AnswerPanel'
 import type { CardFormat } from './data'
 import {
   Kickoff,
@@ -19,16 +20,6 @@ import {
   trustKeyOf,
 } from './parts'
 import { Tag } from './Tag'
-
-/** The viewer's answer for a match and the squad's (CORE-A); absent until core has it. */
-export type Attendance = {
-  mine: 'going' | 'absent' | 'pending'
-  going: number
-  /** Players the match needs; null when nobody set it. */
-  needed: number | null
-  confirm: () => Promise<void>
-  decline: () => Promise<void>
-}
 
 export type NextMatch = {
   startsAt: Date
@@ -44,9 +35,10 @@ export type NextMatch = {
   }
   /** The agreed state in words. */
   statusLabel: string
-  attendance?: Attendance
-  /** What the organiser asks of players: shirt colour, how to pay (CORE-A). */
-  organiserNote?: string | null
+  /** Who is coming (ADR 0056); null for a game, where a place is the answer. */
+  attendance: Attendance | null
+  /** What the organiser asks of the two teams: shirt colour, how to pay. */
+  organiserNote: string | null
 } & (
   | { kind: 'match'; ownTeam: string; opponent: string }
   | { kind: 'game'; title: string; hostName: string; taken: number; capacity: number }
@@ -54,8 +46,8 @@ export type NextMatch = {
 
 /**
  * Home's focal point: the viewer's next agreed match, what they still have to do for it, and the
- * buttons to do it. Every part without data in core stays out: the to-do bar and the answer
- * buttons need attendance, directions need the pitch's coordinates.
+ * buttons to do it (AnswerPanel). A part without data stays out: directions need the pitch's
+ * coordinates.
  */
 export async function NextMatchCard({ m, now }: { m: NextMatch; now: Date }) {
   const [t, tGames, tSports, tHome, locale] = await Promise.all([
@@ -75,10 +67,12 @@ export async function NextMatchCard({ m, now }: { m: NextMatch; now: Date }) {
   const sport = tSports.has(sportKey) ? tSports(sportKey) : m.sport
   const kind = m.pitchType ? tGames(`pitchTypes.${m.pitchType}`) : t(`formats.${m.format}`)
   const trust = trustKeyOf(m.venue.status)
+  const districtNo = m.venue.district && districtNumber(m.venue.district)
+  const place = districtNo
+    ? t('district', { number: districtNo })
+    : (m.venue.district ?? m.venue.address)
   const title =
     m.kind === 'match' ? tHome('versus', { home: m.ownTeam, away: m.opponent }) : m.title
-  const { attendance: a, organiserNote } = m
-  const pending = a?.mine === 'pending'
   const crest = 'w-[2.875rem] text-lg card-wide:w-16 card-wide:text-2xl'
   const name = cn(teamName, 'card-wide:text-[1.1875rem]')
 
@@ -127,91 +121,26 @@ export async function NextMatchCard({ m, now }: { m: NextMatch; now: Date }) {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-          <div className="min-w-0">
-            <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
-              <span className="truncate">{m.venue.name ?? t('venueTbc')}</span>
-              {trust && (
-                <TrustMark
-                  trust={trust}
-                  label={t(`venueTrust.${trust}`)}
-                  className="size-[0.9375rem]"
-                />
-              )}
-            </p>
-            <Whereabouts
-              place={m.venue.district ?? m.venue.address}
-              location={m.venue.location}
-              className="mt-0.5"
-            />
-          </div>
-          {a && (
-            <p className="text-[0.8125rem] text-muted-foreground" data-confirmed>
-              <b className="numerals text-base text-foreground">
-                {a.needed === null ? a.going : `${a.going}/${a.needed}`}
-              </b>{' '}
-              {tHome('confirmed')}
-            </p>
-          )}
-        </div>
-
-        {(pending || organiserNote) && (
-          <p
-            data-todo
-            className="bg-warning/10 px-3 py-2 text-[0.8125rem] font-semibold text-warning shadow-[inset_3px_0_0_hsl(var(--warning))]"
-          >
-            {pending && tHome('pending')}
-            {organiserNote && (
-              <span className="font-normal text-foreground">
-                {pending && ' · '}
-                {organiserNote}
-              </span>
-            )}
-          </p>
-        )}
-
-        {(a || m.venue.location) && (
-          <div className="grid auto-cols-fr grid-cols-2 gap-2 card-wide:grid-flow-col card-wide:grid-cols-none">
-            {a && (
-              <form action={a.confirm} className="contents">
-                <button
-                  type="submit"
-                  disabled={a.mine === 'going'}
-                  className={cn(
-                    'btn',
-                    // Answered: a status, not a faded button.
-                    a.mine === 'going'
-                      ? 'bg-success/10 text-success disabled:opacity-100'
-                      : 'btn-primary',
-                  )}
-                >
-                  {a.mine === 'going' ? tHome('going') : tHome('confirm')}
-                </button>
-              </form>
-            )}
-            {m.venue.location && (
-              <a
-                href={directionsUrl(m.venue.location)}
-                target="_blank"
-                rel="noreferrer"
-                className={cn('btn btn-secondary', !a && 'col-span-2 card-wide:col-span-1')}
-              >
-                {tHome('directions')}
-              </a>
-            )}
-            {a && (
-              <form action={a.decline} className="contents">
-                <button
-                  type="submit"
-                  disabled={a.mine === 'absent'}
-                  className="btn btn-ghost disabled:opacity-100 col-span-2 card-wide:col-span-1"
-                >
-                  {a.mine === 'absent' ? tHome('absent') : tHome('decline')}
-                </button>
-              </form>
-            )}
-          </div>
-        )}
+        <AnswerPanel
+          attendance={m.attendance}
+          note={m.organiserNote}
+          directions={m.venue.location && directionsUrl(m.venue.location)}
+          venue={
+            <div className="min-w-0">
+              <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+                <span className="truncate">{m.venue.name ?? t('venueTbc')}</span>
+                {trust && (
+                  <TrustMark
+                    trust={trust}
+                    label={t(`venueTrust.${trust}`)}
+                    className="size-[0.9375rem]"
+                  />
+                )}
+              </p>
+              <Whereabouts place={place} location={m.venue.location} className="mt-0.5" />
+            </div>
+          }
+        />
       </article>
     </div>
   )

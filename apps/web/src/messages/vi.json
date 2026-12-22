@@ -1417,7 +1417,8 @@
       "going": "Đã xác nhận",
       "directions": "Chỉ đường",
       "decline": "Báo vắng",
-      "absent": "Đã báo vắng"
+      "absent": "Đã báo vắng",
+      "undo": "Hoàn tác"
     },
     "week": {
       "title": "7 ngày tới",
@@ -1428,7 +1429,8 @@
       "unknown": "Xem ở trang Kèo",
       "earliest": "Sớm nhất {time}",
       "organising": "Bạn tổ chức",
-      "post": "Đăng kèo cho ngày này"
+      "post": "Đăng kèo cho ngày này",
+      "unanswered": "Chưa xác nhận"
     },
     "games": {
       "title": "Có thể vào chơi · {day}",
@@ -1582,7 +1584,8 @@
       "df": "Hậu vệ",
       "mf": "Tiền vệ",
       "fw": "Tiền đạo"
-    }
+    },
+    "district": "Quận {number}"
   },
   "Teams": {
     "title": "Đội của tôi",

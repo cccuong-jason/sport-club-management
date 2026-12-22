@@ -88,7 +88,8 @@ export async function AgendaList({
               ? t(matchStatusKey(item.status))
               : tMatch('status.cancelled')}
           </span>
-        ) : item.kind === 'event' && item.rsvpOpen && item.myRsvp === null ? (
+        ) : (item.kind === 'event' && item.rsvpOpen && item.myRsvp === null) ||
+          (item.kind === 'match' && item.needsAttendance) ? (
           <span className="text-xs font-semibold text-warning">{t('rsvp.none')}</span>
         ) : countdown ? (
           <span

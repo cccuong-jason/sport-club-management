@@ -97,6 +97,9 @@ export function formatWeekday(d: Date | string, locale: string): string {
   )
 }
 
+/** The name to greet: Vietnamese names end with the given name ("Nguyen Van Nam" is Nam). */
+export const givenName = (name: string) => name.trim().split(/\s+/).at(-1) || name
+
 /** "Saturday, 26 December 2026", for screen readers. */
 export function formatFullDate(d: Date | string, locale: string): string {
   return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: TZ, dateStyle: 'full' }).format(
@@ -107,4 +110,13 @@ export function formatFullDate(d: Date | string, locale: string): string {
 /** A 0..1 share as a whole percent, or null. */
 export function percent(share: number | null): number | null {
   return share === null ? null : Math.round(share * 100)
+}
+
+/**
+ * The number of a district core names by number ("Quan 1", with its accents), so the page can say
+ * "District 1" in the reader's language; null for a district with a name, which stays as it is.
+ */
+export function districtNumber(label: string): string | null {
+  const plain = label.normalize('NFD').replace(/\p{M}/gu, '')
+  return /^quan (\d+)$/i.exec(plain)?.[1] ?? null
 }

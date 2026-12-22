@@ -248,12 +248,17 @@ where they differ, and the calm Home. DESIGN.md sections 1 to 5, 8 and 9 hold th
 - **The card has an action.** Joining a free game is one tap. A price, a position or a team's
   commitment is confirmed first, and that step is the one place that names money, the deposit
   included: `SHOW_DEPOSIT` hides deposits as information, but a captain must know what they accept.
-- **Reliability as words.** A team's line comes from its no-show rate (ADR 0023) once it has enough
-  matches, else "New here". "Never cancelled" needs a cancellation record, which core does not have
-  yet, so it is not derived from anything else.
+- **Reliability as words**, from core's `hostReliability` (ADR 0057): "Never cancelled", "Shows up
+  N%" or "New here", for clubs and for people alike.
 - **Home answers three questions:** what is next, what do I have to do, what can I join this week.
   Counts per day come from the list on the page; past the point where that list was cut there is no
   number.
-- **Waiting for core**, built against optional data and absent until then: attendance (the to-do
-  bar, the confirmed count, confirm and decline), the organiser's note to players, an organiser's
-  reliability, venue districts. "Post a game for this day" waits for the page it leads to.
+- **The next match takes the viewer's answer** (ADR 0056): going or absent, shown at once, with an
+  undo in the toast. The count is the viewer's own side out of the club's active members, because
+  core has no squad selection.
+- **Home reads the viewer's schedule** (`getMySchedule`, ADR 0057) and then each match once for its
+  attendance and note. My games keeps the clubs' match lists, which also hold posts that still wait
+  for an opponent.
+- **The greeting uses the given name**, the last word of a Vietnamese name (owner, 23 Dec 2026). It
+  replaces the first word in the calm addendum.
+- **Not built:** "Post a game for this day" waits for the page it leads to.

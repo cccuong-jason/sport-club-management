@@ -570,8 +570,9 @@ for (const [i, scores] of [
 }
 await runPlayerStatsRefresh(db, new Date())
 
-// Upcoming: FC Thao Dien hosts FC Ben Nghe in 5 days (confirmed, no deposit).
-const nextStart = kickoff(5, 19)
+// Later: FC Thao Dien hosts FC Ben Nghe in 9 days (confirmed, no deposit), after the match with
+// attendance above.
+const nextStart = kickoff(9, 19)
 const upcoming = await createMatchPost(db, rivalCtx, {
   venueName: 'Hoa Lu pitch',
   startsAt: nextStart.toISOString(),
@@ -586,9 +587,9 @@ const upcoming = await createMatchPost(db, rivalCtx, {
 await openMatchPost(db, rivalCtx, upcoming.id)
 await acceptMatchPost(db, ctx, upcoming.shareToken)
 
-// Cancelled: FC Thao Dien called off a match with FC Ben Nghe in 4 days (My games
+// Cancelled: FC Thao Dien called off tomorrow's match with FC Ben Nghe (My games
 // shows it struck through, without a countdown).
-const offStart = kickoff(4, 18)
+const offStart = kickoff(1, 18)
 const calledOff = await createMatchPost(db, rivalCtx, {
   venueName: 'Ky Hoa pitch',
   startsAt: offStart.toISOString(),
@@ -1102,7 +1103,7 @@ for (const project of ['mobile-390', 'desktop-1440']) {
 // Games individual players join (ADR 0053), one per state the screens draw: open, almost full,
 // full with a waitlist, a move-up awaiting confirmation, locked, cancelled, request mode with
 // pending requests, paid and unpaid places. Mai (no team) holds a place in several of them.
-const person = async (key: string, name: string) =>
+const pickupPerson = async (key: string, name: string) =>
   (
     await upsertUserFromIdentity(db, {
       clerkId: `e2e_${key}`,
@@ -1125,8 +1126,8 @@ const PICKUP = [
   'Trinh Bao',
 ]
 const pickup: string[] = []
-for (const [i, name] of PICKUP.entries()) pickup.push(await person(`pickup_${i}`, name))
-const organiserId = await person('organiser', 'Hoang Organiser')
+for (const [i, name] of PICKUP.entries()) pickup.push(await pickupPerson(`pickup_${i}`, name))
+const organiserId = await pickupPerson('organiser', 'Hoang Organiser')
 const maiId = (
   await upsertUserFromIdentity(db, {
     clerkId: 'e2e_player',
@@ -1135,7 +1136,8 @@ const maiId = (
   })
 ).id
 // One fresh player per e2e project for the join, leave and waitlist flow.
-for (const project of ['mobile-390', 'desktop-1440']) await person(`join_${project}`, 'Phan Joiner')
+for (const project of ['mobile-390', 'desktop-1440'])
+  await pickupPerson(`join_${project}`, 'Phan Joiner')
 
 await setOrganiserPaymentAccount(
   db,
@@ -1260,7 +1262,7 @@ await cancelGame(db, { userId: organiserId }, cancelled.id, { note: 'Court close
 
 // Request mode: the club admin accepts each player; two are paid up, one is not, two wait.
 await setOrganiserPaymentAccount(db, { userId: admin.id }, account('0011001234567', 'TRAN MANAGER'))
-const request = await game(admin.id, 52, {
+const request = await game(admin.id, 148, {
   sport: 'football',
   format: 'open_session',
   venueName: 'Le Van Tam pitch',
@@ -1281,7 +1283,7 @@ for (const id of asked.slice(0, 2))
   await setGamePlacePaid(db, { userId: admin.id }, request.id, id, true)
 
 // Mai organises a free, unlisted volleyball game (share link only).
-const unlisted = await game(maiId, 76, {
+const unlistedGame = await game(maiId, 76, {
   sport: 'volleyball',
   format: 'open_session',
   venueName: 'Phu Lam beach volleyball',
@@ -1291,8 +1293,11 @@ const unlisted = await game(maiId, 76, {
   organiserPlays: true,
 })
 for (const p of pickup.slice(7, 9))
-  await joinGame(db, { userId: p }, unlisted.id, { shareToken: unlisted.shareToken })
+  await joinGame(db, { userId: p }, unlistedGame.id, { shareToken: unlistedGame.shareToken })
 console.log(`e2e seed: games open ${openGame.id}, full ${full.id}, request ${request.id}`)
+
+// The admin gave up the game they joined, so their next match is the one that waits for an answer.
+await leaveGame(db, { userId: admin.id }, joinedGame.id)
 
 // The venue search read model (Venues page).
 await refreshVenueSearch(db, venueActor, { all: true })

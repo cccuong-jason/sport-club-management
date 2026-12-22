@@ -1,18 +1,12 @@
 import type { CSSProperties } from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
+import { districtNumber, formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
 import { formatVnd } from '@/lib/money'
 import { monogram, sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
-import {
-  CLOSING_SOON_MS,
-  isTeamMatch,
-  placesLeft,
-  timeLeft,
-  type HostTrust,
-  type MatchCardData,
-} from './data'
+import type { HostReliability } from '@scm/contract'
+import { CLOSING_SOON_MS, isTeamMatch, placesLeft, timeLeft, type MatchCardData } from './data'
 import { JoinButton, type JoinButtonProps } from './JoinButton'
 import {
   Kickoff,
@@ -91,8 +85,10 @@ function statusOf(d: MatchCardData, now: Date, t: T, compact: boolean): Status |
   return left ? { tone: 'ok', label: t('status.placesLeft', { count: left }) } : null
 }
 
-const trustText = (h: HostTrust, t: T) =>
-  h.kind === 'onTime' ? t('trust.onTime', { percent: h.percent }) : t(`trust.${h.kind}`)
+const trustText = (h: HostReliability, t: T) =>
+  h.kind === 'rate'
+    ? t('trust.onTime', { percent: h.percent })
+    : t(h.kind === 'new' ? 'trust.new' : 'trust.neverCancelled')
 
 /** The one action on the card, or null when there is nothing the viewer can do. */
 function actionOf(
@@ -184,7 +180,10 @@ export async function MatchCard({ d, now, captain = null, compact = false }: Car
   const when = `${date} ${time}`
   const status = statusOf(d, now, t, compact)
   const venueTrust = trustKeyOf(d.venue.status)
-  const place = d.venue.district ?? d.venue.address
+  const districtNo = d.venue.district && districtNumber(d.venue.district)
+  const place = districtNo
+    ? t('district', { number: districtNo })
+    : (d.venue.district ?? d.venue.address)
   const fits = d.fits === true ? (team ? t('fitsTeam') : t('fitsYou')) : null
   const level =
     d.levelMin === d.levelMax
@@ -272,7 +271,7 @@ export async function MatchCard({ d, now, captain = null, compact = false }: Car
           </div>
         )}
 
-        {!compact && (d.hostTrust || !team) && (
+        {!compact && (
           <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground" data-trust>
             <span
               aria-hidden
@@ -282,12 +281,8 @@ export async function MatchCard({ d, now, captain = null, compact = false }: Car
             </span>
             <span className="truncate">
               {team ? t('hostTeam') : t('hostedBy', { host: d.hostName })}
-              {d.hostTrust && (
-                <>
-                  {' · '}
-                  <b className="font-semibold text-foreground">{trustText(d.hostTrust, t)}</b>
-                </>
-              )}
+              {' · '}
+              <b className="font-semibold text-foreground">{trustText(d.hostReliability, t)}</b>
             </span>
           </p>
         )}

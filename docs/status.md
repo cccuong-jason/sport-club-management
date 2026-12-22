@@ -321,9 +321,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - Visual system v5, card v5 and Home v5 (owner, 22 Dec 2026; DESIGN.md, ADR 0051 last
     addendum): replaces Floodlight. Flat and sharp, colour only for status, Barlow Condensed;
     cards with one action (join a game, accept a match for a team); Home as seven days, the next
-    match and the games to join. Attendance, the organiser's note, organiser reliability and
-    venue districts are built against optional data and stay hidden until core has them (branches
-    `match-attendance` and `reliability-schedule`).
+    match and the games to join. Host reliability, districts and the viewer's schedule come from
+    ADR 0057, attendance and the organiser's note from ADR 0056.
   - Card data gaps: the "fits your team" badge needs a settled level, and with the interval
     width core uses (k = 2) even a settled team spans almost every band, so core's
     declared-band fit says yes to nearly every post (the card claims a fit only once the viewer's

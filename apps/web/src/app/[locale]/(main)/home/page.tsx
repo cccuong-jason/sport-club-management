@@ -15,10 +15,10 @@ import { NextMatchCard, type NextMatch } from '@/components/match/NextMatchCard'
 import { Shield } from '@/components/match/parts'
 import type { Tone } from '@/components/match/Tag'
 import { postGameHref } from '@/lib/features'
-import { formatDayMonth, formatFullDate, formatTime, formatWeekday } from '@/lib/format'
+import { formatDayMonth, formatFullDate, formatTime, formatWeekday, givenName } from '@/lib/format'
 import { formatVndCompact } from '@/lib/money'
 import { captainOf, loadJoinableGames, loadTeamMatches } from '@/lib/server/games'
-import { isCancelled, loadAgenda, loadVenueStatus, type AgendaItem } from '@/lib/server/player'
+import { isCancelled, loadHomeAgenda, loadVenueStatus, type AgendaItem } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
 import { WEEK_DAYS, buildWeek, dayStart } from '@/lib/week'
 
@@ -31,9 +31,6 @@ export async function generateMetadata() {
 const AGENDA_DAYS = 30
 /** The price filter's ceiling, integer VND a player. */
 const PRICE_CAP = 80_000
-
-/** The name to greet: the first word of the display name, as the owner's mock does. */
-const firstName = (name: string) => name.trim().split(/\s+/)[0] || name
 
 type OwnMatch = Extract<AgendaItem, { kind: 'match' }> & { opponent: string; clubName: string }
 type OwnGame = Extract<AgendaItem, { kind: 'game' }>
@@ -66,7 +63,7 @@ export default async function HomePage() {
       getTranslations('Shell'),
       getLocale(),
       compactUnits(),
-      loadAgenda(session, AGENDA_DAYS),
+      loadHomeAgenda(session, AGENDA_DAYS),
       loadJoinableGames(session, WEEK_DAYS),
       loadTeamMatches(session, WEEK_DAYS),
     ],
@@ -111,6 +108,8 @@ export default async function HomePage() {
         tone: 'mute',
       }
     }
+    if (i.needsAttendance) return { status: t('week.unanswered'), tone: 'warn' }
+    if (i.attendance?.mine === 'absent') return { status: t('next.absent'), tone: 'mute' }
     return { status: tGames(matchStatusKey(i.status)), tone: isAgreed(i) ? 'ok' : 'mute' }
   }
 
@@ -161,11 +160,14 @@ export default async function HomePage() {
     venue: {
       name: next.venue,
       address: next.venueAddress,
-      district: null,
+      district: next.venueDistrict,
       location: next.venueLocation,
       status: nextStatus,
     },
-    statusLabel: stateOf(next).status,
+    // The card's tag is the match's own state; the viewer's answer has its own place on it.
+    statusLabel: next.kind === 'match' ? tGames(matchStatusKey(next.status)) : stateOf(next).status,
+    attendance: next.kind === 'match' ? next.attendance : null,
+    organiserNote: next.kind === 'match' ? next.organiserNote : null,
     ...(next.kind === 'match'
       ? { kind: 'match', ownTeam: next.clubName, opponent: next.opponent }
       : {
@@ -180,7 +182,7 @@ export default async function HomePage() {
   return (
     <div className="space-y-4 lg:space-y-5">
       <h1 className="font-heading text-2xl font-extrabold uppercase leading-tight lg:text-[2.125rem]">
-        {t('title', { name: firstName(session.name) })}
+        {t('title', { name: givenName(session.name) })}
       </h1>
       <HomeBoard
         days={days}

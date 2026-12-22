@@ -40,10 +40,6 @@ const SPORTS = [
   'other',
 ] as const
 
-async function noop() {
-  'use server'
-}
-
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-3">
@@ -80,7 +76,7 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
       </Block>
       <Block title={t('sections.nextMatch')}>
         <div className="grid gap-4 xl:grid-cols-2">
-          {nextMatchSamples(now, noop).map((m, i) => (
+          {nextMatchSamples(now).map((m, i) => (
             <NextMatchCard
               key={i}
               now={now}

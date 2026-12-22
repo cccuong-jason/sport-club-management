@@ -1,6 +1,7 @@
 import type {
   GamePosition,
   GamePublic,
+  HostReliability,
   MatchPitchType,
   OpenMatchItem,
   PlaceState,
@@ -19,10 +20,6 @@ export type CardFormat = (typeof CARD_FORMATS)[number]
 
 export type CardSlotState = PostState | GamePublic['slotState']
 
-/** How far the host can be relied on, as one plain answer; never a score or stars. */
-export type HostTrust =
-  { kind: 'neverCancelled' } | { kind: 'onTime'; percent: number } | { kind: 'new' }
-
 export type MatchCardData = {
   id: string
   sport: string
@@ -33,7 +30,8 @@ export type MatchCardData = {
   hostName: string
   /** The host's own words about the game, shown as its title when there are any. */
   note: string | null
-  hostTrust: HostTrust | null
+  /** Whether the host keeps what they post (ADR 0057): one plain answer, never stars. */
+  hostReliability: HostReliability
   startsAt: Date
   endsAt: Date
   /** The last moment to join or accept; null if unknown. */
@@ -41,7 +39,7 @@ export type MatchCardData = {
   venue: {
     name: string
     address: string | null
-    /** The district of the directory venue; until core has it, the card shows the address. */
+    /** Null when core does not know it; the card then shows the address. */
     district: string | null
     location: { lat: number; lng: number } | null
     /** Venue truth status when the post links a directory venue. */
@@ -67,13 +65,6 @@ export type MatchCardData = {
 
 export const isTeamMatch = (d: Pick<MatchCardData, 'format'>) => d.format === 'team_match'
 
-/** The posting club's match record as one answer (ADR 0023: under the sample it is new). */
-export function trustOfClub(host: OpenMatchItem['host']['reliability']): HostTrust {
-  return host.lowSample || host.noShowRate === null
-    ? { kind: 'new' }
-    : { kind: 'onTime', percent: Math.round((1 - host.noShowRate) * 100) }
-}
-
 /** A match post from the open-match feed. */
 export function fromOpenMatch(item: OpenMatchItem, venueStatus: VenueStatus | null): MatchCardData {
   const { post } = item
@@ -84,14 +75,14 @@ export function fromOpenMatch(item: OpenMatchItem, venueStatus: VenueStatus | nu
     pitchType: post.pitchType,
     hostName: post.hostClubName,
     note: null,
-    hostTrust: trustOfClub(item.host.reliability),
+    hostReliability: post.hostReliability,
     startsAt: new Date(post.startsAt),
     endsAt: new Date(post.endsAt),
     closesAt: new Date(post.acceptBy),
     venue: {
       name: post.venue.name.trim(),
       address: post.venue.address,
-      district: null,
+      district: post.venue.district,
       location: post.venue.location,
       status: venueStatus,
     },
@@ -140,8 +131,7 @@ export function fromGame(
     pitchType: null,
     hostName: game.club?.name ?? game.organiserName,
     note: game.note?.trim() || null,
-    // Core has no record of how reliable an organiser is yet (CORE-B): the line stays out.
-    hostTrust: null,
+    hostReliability: game.hostReliability,
     startsAt: new Date(game.startsAt),
     endsAt: new Date(game.endsAt),
     // Joining stays open until kick-off (or the organiser locks the line-up).
@@ -149,7 +139,7 @@ export function fromGame(
     venue: {
       name: game.venue.name.trim(),
       address: game.venue.address,
-      district: null,
+      district: game.venue.district,
       location: game.venue.location,
       status: opts.venueStatus ?? null,
     },

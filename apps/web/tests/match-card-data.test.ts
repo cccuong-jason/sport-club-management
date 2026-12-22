@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { GamePublic } from '@scm/contract'
-import { fitsPlayer, fromGame, placesLeft, timeLeft, trustOfClub } from '@/components/match/data'
+import { fitsPlayer, fromGame, placesLeft, timeLeft } from '@/components/match/data'
 
 const game: GamePublic = {
   id: '0190a000-0000-7000-8000-000000000001',
   status: 'open',
   slotState: 'open',
   organiserName: 'Minh',
+  hostReliability: { kind: 'never_cancelled', hosted: 4 },
   club: null,
   sport: 'football',
   format: 'fill_in',
-  venue: { venueId: null, name: ' Tao Dan ', address: null, location: null },
+  venue: { venueId: null, name: ' Tao Dan ', address: null, district: 'Quan 1', location: null },
   startsAt: '2026-12-22T12:30:00Z',
   endsAt: '2026-12-22T14:00:00Z',
   levelMin: 2,
@@ -46,8 +47,9 @@ describe('match card data', () => {
 
   it('takes a game as it is and claims nothing core does not say', () => {
     const d = fromGame(game)
-    expect(d).toMatchObject({ note: null, hostTrust: null, fits: null, openPositions: ['mf'] })
-    expect(d.venue).toMatchObject({ name: 'Tao Dan', district: null })
+    expect(d).toMatchObject({ note: null, fits: null, openPositions: ['mf'] })
+    expect(d.venue).toMatchObject({ name: 'Tao Dan', district: 'Quan 1' })
+    expect(d.hostReliability).toEqual({ kind: 'never_cancelled', hosted: 4 })
     expect(placesLeft(d)).toBe(2)
   })
 
@@ -57,13 +59,5 @@ describe('match card data', () => {
     expect(fitsPlayer(game, { ...level, band: 5 })).toBe(false)
     expect(fitsPlayer({ ...game, sport: 'badminton' }, level)).toBeNull()
     expect(fitsPlayer(game, null)).toBeNull()
-  })
-
-  it('says a team shows up only with enough matches behind it', () => {
-    expect(trustOfClub({ matches: 30, noShowRate: 0.04, lowSample: false })).toEqual({
-      kind: 'onTime',
-      percent: 96,
-    })
-    expect(trustOfClub({ matches: 1, noShowRate: 0, lowSample: true })).toEqual({ kind: 'new' })
   })
 })

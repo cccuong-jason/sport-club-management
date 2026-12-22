@@ -3,8 +3,7 @@ import type { NextMatch } from './NextMatchCard'
 
 /*
  * Typed samples for the component gallery only (dev and test builds, COMPONENT_GALLERY=true).
- * They show every card and state, including parts core does not feed yet (an organiser's
- * reliability, districts, attendance). Never shown on a real screen.
+ * They show every card and state. Never shown on a real screen.
  */
 
 const H = 3_600_000
@@ -24,7 +23,7 @@ function sample(now: Date, { inHours = 72, venue, ...o }: Over): MatchCardData {
     pitchType: null,
     hostName: team ? 'Ba Dinh Veterans' : 'Minh',
     note: null,
-    hostTrust: { kind: 'onTime', percent: 96 },
+    hostReliability: { kind: 'rate', percent: 96, hosted: 25 },
     startsAt,
     endsAt: new Date(startsAt.getTime() + 1.5 * H),
     // Team posts close three hours before kick-off (core's acceptBy); games at kick-off.
@@ -71,7 +70,7 @@ export function gallerySections(
           id: 'pp-football',
           sport: 'football',
           note: 'Friendly five-a-side, all for fun',
-          hostTrust: { kind: 'neverCancelled' },
+          hostReliability: { kind: 'never_cancelled', hosted: 8 },
           levelMin: 1,
           levelMax: 3,
           fits: true,
@@ -93,7 +92,7 @@ export function gallerySections(
           id: 'pp-new-host',
           sport: 'basketball',
           hostName: 'Quang',
-          hostTrust: { kind: 'new' },
+          hostReliability: { kind: 'new' },
           capacity: 12,
           slotsFilled: 3,
           levelMin: 1,
@@ -101,12 +100,11 @@ export function gallerySections(
           venue: { status: 'multi_source' },
           inHours: 30,
         }),
-        // Only what core has today: no organiser record, no district, a free-text venue.
+        // A sparse row: no venue yet, so no district and no trust mark.
         s({
           id: 'pp-sparse',
           sport: 'volleyball',
           format: 'fill_in',
-          hostTrust: null,
           capacity: 2,
           slotsFilled: 0,
           venue: { name: '', district: null, location: null, status: null },
@@ -149,7 +147,7 @@ export function gallerySections(
           sport: 'futsal',
           pitchType: 'futsal',
           hostName: 'Cau Giay Futsal',
-          hostTrust: { kind: 'new' },
+          hostReliability: { kind: 'new' },
           inHours: 26,
         }),
         team({
@@ -205,8 +203,8 @@ export function compactSamples(now: Date): MatchCardData[] {
   ]
 }
 
-/** The hero: as in the mock (attendance and a note), after confirming, and with today's data. */
-export function nextMatchSamples(now: Date, noop: () => Promise<void>): NextMatch[] {
+/** The hero: to answer, answered, closed without directions, and a game. */
+export function nextMatchSamples(now: Date): NextMatch[] {
   const at = (days: number) => new Date(Math.ceil((now.getTime() + days * 24 * H) / H) * H)
   const venue: NextMatch['venue'] = {
     name: 'Hoa Lu pitch',
@@ -223,18 +221,31 @@ export function nextMatchSamples(now: Date, noop: () => Promise<void>): NextMatc
     format: 'team_match',
     venue,
     statusLabel: '',
+    attendance: null,
+    organiserNote: null,
     ownTeam: 'FC Ben Nghe',
     opponent: 'Tan Dinh United',
   } satisfies NextMatch
-  const answers = { going: 6, needed: 7, confirm: noop, decline: noop }
+  // Not a real match: answering in the gallery is refused, and the card goes back.
+  const answers = {
+    clubId: galleryCaptain.clubId,
+    matchId: '00000000-0000-4000-8000-000000000002',
+    going: 6,
+    roster: 7,
+    open: true,
+  }
   return [
     {
       ...match,
-      attendance: { mine: 'pending', ...answers },
+      attendance: { ...answers, mine: 'pending' },
       organiserNote: 'Wear white, pay for the pitch on the day',
     },
-    { ...match, attendance: { mine: 'going', ...answers, going: 7 } },
-    { ...match, venue: { ...venue, location: null, status: null } },
+    { ...match, attendance: { ...answers, mine: 'going', going: 7 } },
+    {
+      ...match,
+      attendance: { ...answers, mine: 'going', going: 7, open: false },
+      venue: { ...venue, location: null, status: null },
+    },
     {
       kind: 'game',
       startsAt: at(0.3),
@@ -243,6 +254,8 @@ export function nextMatchSamples(now: Date, noop: () => Promise<void>): NextMatc
       format: 'open_session',
       venue,
       statusLabel: '',
+      attendance: null,
+      organiserNote: null,
       title: 'Mixed doubles, partners rotate',
       hostName: 'Lan',
       taken: 5,

@@ -1,4 +1,4 @@
-import { formatTime, formatWeekday, percent } from '@/lib/format'
+import { districtNumber, formatTime, formatWeekday, givenName, percent } from '@/lib/format'
 import { monogram, sportBar } from '@/lib/sport'
 
 test('monogram takes the first and last word, skipping club prefixes', () => {
@@ -19,4 +19,17 @@ test('times and weekdays are Vietnam time', () => {
 test('a card takes its sport bar as a CSS variable, unknown sports the other bar', () => {
   expect(sportBar('table_tennis')).toEqual({ '--bar': 'var(--sport-table-tennis)' })
   expect(sportBar('curling')).toEqual({ '--bar': 'var(--sport-other)' })
+})
+
+test('the greeting uses the given name, the last word of a Vietnamese name', () => {
+  expect(givenName('Tran Manager')).toBe('Manager')
+  expect(givenName('  Nguyen Van  Nam ')).toBe('Nam')
+  expect(givenName('Mai')).toBe('Mai')
+})
+
+test('a numbered district is named in the reader language, a named one stays', () => {
+  // "Quan 7" as core writes it, with its accents.
+  expect(districtNumber('Qu\u1eadn 7')).toBe('7')
+  expect(districtNumber('Phu Nhuan')).toBeNull()
+  expect(districtNumber('Quan Tan Binh')).toBeNull()
 })

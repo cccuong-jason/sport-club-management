@@ -3,7 +3,9 @@ import { cache } from 'react'
 import {
   DomainError,
   PLAYER_CARD_RULES,
+  getClubMatch,
   getEvent,
+  getMySchedule,
   getOwnPlayerCard,
   getTeamReputation,
   listClubMatches,
@@ -13,18 +15,21 @@ import {
   venueStatusesById,
   type ClubContext,
   type EventType,
+  type MatchViewDto,
   type PlayerCardRules,
   type RsvpStatus,
 } from '@scm/core'
 import type {
   GamePlayerFormat,
   MatchPitchType,
+  MyGameItem,
   OwnPlayerCard,
   PlaceState,
   PostState,
   SportInfo,
   VenueStatus,
 } from '@scm/contract'
+import type { Attendance } from '@/components/match/AnswerPanel'
 import { getDb } from './db'
 import { loadMyGames } from './games'
 import type { Session } from './session'
@@ -93,7 +98,13 @@ export type AgendaItem = {
       venueAddress: string | null
       /** The directory venue the post links, for its trust status; null for free text. */
       venueId: string | null
+      venueDistrict: string | null
       venueLocation: { lat: number; lng: number } | null
+      /** The viewer's answer and their side's count (ADR 0056); null unless confirmed. */
+      attendance: Attendance | null
+      /** The viewer can still answer and has not. */
+      needsAttendance: boolean
+      organiserNote: string | null
     }
   | {
       /** A game of individual players the viewer joined or organises (ADR 0053). */
@@ -109,6 +120,7 @@ export type AgendaItem = {
       venue: string | null
       venueAddress: string | null
       venueId: string | null
+      venueDistrict: string | null
       venueLocation: { lat: number; lng: number } | null
     }
 )
@@ -118,90 +130,155 @@ export const isCancelled = (i: AgendaItem) =>
 
 const EVENTS_PER_CLUB = 8
 
-/** Upcoming events and matches of every club and the player's own games, soonest first. */
+type Club = { clubId: string; clubName: string; sport: string }
+
+function matchItem(club: Club, m: MatchViewDto): AgendaItem {
+  const side = m.attendance?.[m.viewerSide]
+  return {
+    ...club,
+    key: `match:${m.id}`,
+    kind: 'match',
+    href: '/games/mine',
+    startsAt: m.startsAt,
+    matchSport: m.sport,
+    opponent: m.viewerSide === 'host' ? m.guestClubName : m.hostClubName,
+    status: m.status,
+    postState: m.postState,
+    pitchType: m.pitchType,
+    venue: m.venue.name || null,
+    venueAddress: m.venue.address,
+    venueId: m.venue.venueId,
+    venueDistrict: m.venue.district,
+    venueLocation: m.venue.location,
+    attendance:
+      m.attendance && side
+        ? {
+            clubId: club.clubId,
+            matchId: m.id,
+            mine: m.attendance.viewer.state,
+            going: side.going,
+            roster: side.rosterSize,
+            open: m.attendance.open,
+          }
+        : null,
+    needsAttendance: m.viewerTodo.needsAttendance,
+    organiserNote: m.organiserNote?.text ?? null,
+  }
+}
+
+function gameItem({ game, myPlace }: MyGameItem): AgendaItem {
+  return {
+    key: `game:${game.id}`,
+    clubId: null,
+    clubName: null,
+    sport: game.sport,
+    href: '/games/mine',
+    startsAt: new Date(game.startsAt),
+    kind: 'game',
+    format: game.format,
+    hostName: game.club?.name ?? game.organiserName,
+    note: game.note?.trim() || null,
+    place: myPlace?.state ?? null,
+    cancelled: game.status === 'cancelled',
+    capacity: game.capacity,
+    taken: game.taken,
+    venue: game.venue.name.trim() || null,
+    venueAddress: game.venue.address,
+    venueId: game.venue.venueId,
+    venueDistrict: game.venue.district,
+    venueLocation: game.venue.location,
+  }
+}
+
+async function eventItems(club: PlayerClub, from: Date, to: Date): Promise<AgendaItem[]> {
+  const db = await getDb()
+  const events = await listEvents(db, club.ctx, { from, to, limit: EVENTS_PER_CLUB })
+  // The RSVP state is per event; a handful of events per club.
+  const details = await Promise.all(events.map((e) => getEvent(db, club.ctx, e.id)))
+  return details.map((e) => ({
+    clubId: club.ctx.clubId,
+    clubName: club.clubName,
+    sport: club.sport,
+    key: `event:${e.id}`,
+    kind: 'event',
+    href: `/events/${e.id}`,
+    startsAt: e.startsAt,
+    title: e.title,
+    eventType: e.type,
+    startTime: e.startTime,
+    location: e.location,
+    rsvpOpen: e.rsvpOpen,
+    myRsvp: e.myRsvp,
+  }))
+}
+
+const byStart = (a: AgendaItem, b: AgendaItem) => a.startsAt.getTime() - b.startsAt.getTime()
+
+/**
+ * My games: upcoming events and matches of every club and the player's own games, soonest first.
+ * Unlike the schedule (`loadHomeAgenda`) it also holds a club's posts that wait for an opponent.
+ */
 export const loadAgenda = cache(async (session: Session, days = 14): Promise<AgendaItem[]> => {
   const db = await getDb()
   const now = new Date()
-  const from = startOfTodayVn(now)
   const to = new Date(now.getTime() + days * DAY_MS)
   const perClub = await Promise.all(
-    activeClubs(session).map(async ({ ctx, clubName, sport }) => {
-      const base = { clubId: ctx.clubId, clubName, sport }
+    activeClubs(session).map(async (c) => {
       const [events, active, past] = await Promise.all([
-        listEvents(db, ctx, { from, to, limit: EVENTS_PER_CLUB }),
-        listClubMatches(db, ctx, 'active', now),
-        listClubMatches(db, ctx, 'past', now),
+        eventItems(c, startOfTodayVn(now), to),
+        listClubMatches(db, c.ctx, 'active', now),
+        listClubMatches(db, c.ctx, 'past', now),
       ])
+      const club = { clubId: c.ctx.clubId, clubName: c.clubName, sport: c.sport }
       // A game cancelled before its kick-off still belongs on the agenda, marked cancelled.
-      const matches = [
-        ...active,
-        ...past.filter((m) => m.postState === 'cancelled' && m.startsAt >= now),
+      return [
+        ...events,
+        ...[...active, ...past.filter((m) => m.postState === 'cancelled')]
+          .map((m) => matchItem(club, m))
+          .filter((i) => i.startsAt >= now && i.startsAt <= to),
       ]
-      // The RSVP state is per event; a handful of events per club.
-      const details = await Promise.all(events.map((e) => getEvent(db, ctx, e.id)))
-      const items: AgendaItem[] = details.map((e) => ({
-        ...base,
-        key: `event:${e.id}`,
-        kind: 'event',
-        href: `/events/${e.id}`,
-        startsAt: e.startsAt,
-        title: e.title,
-        eventType: e.type,
-        startTime: e.startTime,
-        location: e.location,
-        rsvpOpen: e.rsvpOpen,
-        myRsvp: e.myRsvp,
-      }))
-      for (const m of matches) {
-        const startsAt = new Date(m.startsAt)
-        if (startsAt < now || startsAt > to) continue
-        items.push({
-          ...base,
-          key: `match:${m.id}`,
-          kind: 'match',
-          href: '/games/mine',
-          startsAt,
-          matchSport: m.sport,
-          opponent: m.viewerSide === 'host' ? m.guestClubName : m.hostClubName,
-          status: m.status,
-          postState: m.postState,
-          pitchType: m.pitchType,
-          venue: m.venue.name || null,
-          venueAddress: m.venue.address,
-          venueId: m.venue.venueId,
-          venueLocation: m.venue.location,
-        })
-      }
-      return items
     }),
   )
-  const games = (await loadMyGames(session)).flatMap(({ game, myPlace }): AgendaItem[] => {
-    const startsAt = new Date(game.startsAt)
-    if (startsAt < now || startsAt > to) return []
-    return [
-      {
-        key: `game:${game.id}`,
-        clubId: null,
-        clubName: null,
-        sport: game.sport,
-        href: '/games/mine',
-        startsAt,
-        kind: 'game',
-        format: game.format,
-        hostName: game.club?.name ?? game.organiserName,
-        note: game.note?.trim() || null,
-        place: myPlace?.state ?? null,
-        cancelled: game.status === 'cancelled',
-        capacity: game.capacity,
-        taken: game.taken,
-        venue: game.venue.name.trim() || null,
-        venueAddress: game.venue.address,
-        venueId: game.venue.venueId,
-        venueLocation: game.venue.location,
-      },
-    ]
-  })
-  return [...perClub.flat(), ...games].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+  const games = (await loadMyGames(session))
+    .map(gameItem)
+    .filter((i) => i.startsAt >= now && i.startsAt <= to)
+  return [...perClub.flat(), ...games].sort(byStart)
+})
+
+/**
+ * Home: the viewer's own schedule (ADR 0057) from now for `days` days, at most 31, with the
+ * events of their clubs. The schedule says what is on; each match is then read once for its
+ * attendance and note, and the games for their places.
+ */
+export const loadHomeAgenda = cache(async (session: Session, days: number) => {
+  const db = await getDb()
+  const now = new Date()
+  const to = new Date(now.getTime() + days * DAY_MS)
+  const clubs = activeClubs(session)
+  const [{ items }, mine, events] = await Promise.all([
+    getMySchedule(
+      db,
+      { userId: session.userId },
+      { from: now.toISOString(), to: to.toISOString() },
+      now,
+    ),
+    loadMyGames(session),
+    Promise.all(clubs.map((c) => eventItems(c, startOfTodayVn(now), to))),
+  ])
+  const games = new Map(mine.map((g) => [g.game.id, g]))
+  const own = await Promise.all(
+    items.map(async (i): Promise<AgendaItem[]> => {
+      if (i.kind === 'game') {
+        const g = games.get(i.id)
+        return g ? [gameItem(g)] : []
+      }
+      const c = clubs.find((x) => x.ctx.clubId === i.clubId)
+      if (!c) return []
+      const club = { clubId: i.clubId, clubName: i.clubName, sport: c.sport }
+      return [matchItem(club, await getClubMatch(db, c.ctx, i.id, now))]
+    }),
+  )
+  return [...own.flat(), ...events.flat()].sort(byStart)
 })
 
 export type TeamSummary = {

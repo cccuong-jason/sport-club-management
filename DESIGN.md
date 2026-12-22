@@ -35,7 +35,7 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 | `--board` (+ `-foreground`, `-muted`) | black / off-white | same | The kick-off block. |
 | `--crest-*` | steel | same | A team's crest. |
 | `--stadium` (+ `-foreground`, `-muted`, `-raised`) | surface | white | The top bar and the phone menu. |
-| `--stripe` | white 2% | ink 2.5% | The diagonal texture on match cards. |
+| `--stripe` | white 2% | ink 1.2% | The diagonal texture on match cards. |
 | `--pitch*`, `--line` | green / white | same | The landing page. |
 | `--chart-1..5` | pitch, action, teal, amber, danger | same | Charts, in that order. |
 
@@ -109,7 +109,7 @@ For Home, Games, My games, Teams, Venues and Profile. The club dashboard and /op
 - **No lines, no outlines.** A group is a filled tile, apart from the next by space. Only form
   fields keep a border.
 - **Tags, filters and tabs are flat rectangles.** The active one is inverted.
-- **Less text.** The greeting is "Hi <first name>" without a subtitle. A list row is one title and
+- **Less text.** The greeting is "Hi <given name>" (the last word of the name) without a subtitle. A list row is one title and
   one meta line of two or three items.
 - **One focal point.** Home opens with the next agreed match (`NextMatchCard`).
 - **Cancelled:** the title struck through, with a short red word.
@@ -126,8 +126,9 @@ day or a filter sends no request.
 - **Next 7 days** (380px on the left; a strip of seven days on a phone). A day shows the player's
   own item (time, title, status) or how many games they can join and the earliest. The counts come
   from the bounded list on the page (`lib/week.ts`); a day the list does not reach has no number.
-- **Next match** with, when core has them, the to-do bar in amber, how many confirmed and the
-  answer buttons; "Directions" opens Google Maps with the pitch's coordinates only.
+- **Next match** with the to-do bar in amber, how many of the viewer's team confirmed, the
+  organiser's note and the answer buttons (ADR 0056). An answer shows at once and the toast can
+  undo it; "Directions" opens Google Maps with the pitch's coordinates only.
 - **Games to join** on the chosen day, with filters by sport, format, price and level. A filter
   that cannot separate anything is not shown.
 - **For captains**, one row to the matches between teams.
@@ -217,8 +218,8 @@ Six facts and one action (`components/match/MatchCard.tsx`, server components; C
    - _A match between teams:_ three columns, each crest centred over its name, the block between
      them; "?" is "Your team".
 3. **Host:** who runs it and one plain answer about how far to rely on them ("Never cancelled",
-   "Shows up 96%", "New here"). Left out when core has no record. Never stars.
-4. **Where:** the venue with a trust mark, then the district (the address until core has districts)
+   "Shows up 96%", "New here"). From `hostReliability` (ADR 0057). Never stars.
+4. **Where:** the venue with a trust mark, then the district (the address when core does not know it)
    and the distance. The distance is worked out on the device, only when the player has already
    allowed the location, from a rounded position that is never sent.
 5. **Level:** five ascending bars; "FITS YOU" in green, else the range.

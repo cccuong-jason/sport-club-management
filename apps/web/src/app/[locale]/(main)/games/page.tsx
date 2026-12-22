@@ -44,7 +44,7 @@ async function Filters({
               {f.label}
               {f.count !== null && (
                 <>
-                  <span aria-hidden className="tabular-nums opacity-80">
+                  <span aria-hidden className="tabular-nums">
                     {f.count}
                   </span>
                   <span className="sr-only">({t('filterCount', { count: f.count })})</span>

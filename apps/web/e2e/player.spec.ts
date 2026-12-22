@@ -68,16 +68,16 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
   // The sign-in route's default target is Home.
   await page.goto('/api/test-auth?as=e2e_admin')
   await expect(page).toHaveURL(/\/vi\/home$/)
-  // The greeting uses the first name only.
-  await expect(h1(page, viRe('Home.title', { name: 'Tran' }))).toBeVisible()
+  // The greeting uses the given name: the last word of a Vietnamese name.
+  await expect(h1(page, viRe('Home.title', { name: 'Manager' }))).toBeVisible()
   const main = page.locator('main')
-  // One focal point: the soonest thing on the admin's schedule, a game they organise.
+  // One focal point: the next agreed match, with what the admin still has to do for it.
   const next = main.getByRole('region', { name: vi('Home.nextMatch') })
   await expect(next.locator('[data-focal]')).toHaveCount(1)
-  await expect(next.locator('[data-focal]')).toContainText(vi('Home.week.organising'))
-  // Core has no attendance yet: no to-do bar, no head count, no answer buttons.
-  await expect(next.locator('[data-todo], [data-confirmed]')).toHaveCount(0)
-  await expect(next.getByRole('button')).toHaveCount(0)
+  await expect(next.locator('[data-focal]')).toContainText('Tan Dinh United')
+  await expect(next.locator('[data-todo]')).toContainText(vi('Home.next.pending'))
+  await expect(next.locator('[data-organiser-note]')).toContainText('Wear white')
+  await expect(next.locator('[data-confirmed]')).toContainText('6/7')
 
   // Seven days, today selected; the match FC Thao Dien called off is struck through.
   const week = main.getByRole('region', { name: vi('Home.week.title') })
@@ -86,8 +86,8 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
   await expect(days).toHaveCount(7)
   await expect(days.first()).toHaveAttribute('aria-pressed', 'true')
   await expect(week.getByText(vi('Match.status.cancelled')).first()).toBeAttached()
-  // The agreed match with the same rival is on its own day.
-  await expect(week.getByText(vi('Games.matchStatus.confirmed')).first()).toBeAttached()
+  // The match on its own day says what is missing: the admin's answer.
+  await expect(week.getByText(vi('Home.week.unanswered')).first()).toBeAttached()
 
   // Every day's list holds that day's games and no more than its count says.
   const joinable = main.getByRole('region', { name: viRe('Home.games.title', { day: '' }) })
@@ -113,6 +113,36 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
   await expectTouchTargets(page)
   await expectNoSeriousA11yViolations(page)
   await expectCardTextContrast(page)
+})
+
+test('answering for the next match shows at once, and undo takes it back', async ({ page }) => {
+  await signIn(page, 'e2e_admin', '/vi/home')
+  const card = page.locator('main [data-focal]')
+  await card.getByRole('button', { name: vi('Home.next.confirm') }).click()
+  await expect(card.getByRole('button', { name: vi('Home.next.going') })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(card.locator('[data-confirmed]')).toContainText('7/7')
+  await expect(card.locator('[data-todo]')).toHaveCount(0)
+  // The organiser's note stays after the to-do is done.
+  await expect(card.locator('[data-organiser-note]')).toBeVisible()
+  await expect(page.getByText(vi('Actions.matchAttendanceSaved')).first()).toBeVisible()
+  await expectNoSeriousA11yViolations(page)
+  await page
+    .getByRole('button', { name: vi('Home.next.undo') })
+    .first()
+    .click()
+  await expect(card.locator('[data-todo]')).toContainText(vi('Home.next.pending'))
+  await expect(card.locator('[data-confirmed]')).toContainText('6/7')
+  // Saved, not only shown. The answer is back to pending, as the seed left it.
+  await expect(card.getByRole('button', { name: vi('Home.next.confirm') })).not.toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
+  await page.reload()
+  await expect(card.locator('[data-confirmed]')).toContainText('6/7')
+  await expect(card.locator('[data-todo]')).toContainText(vi('Home.next.pending'))
 })
 
 test('Home filters the day by sport without a request', async ({ page }) => {
@@ -143,7 +173,7 @@ test('a player without a team: games to join, no team matches; team pages send t
   page,
 }) => {
   await signIn(page, 'e2e_player', '/vi/home')
-  await expect(h1(page, viRe('Home.title', { name: 'Mai' }))).toBeVisible()
+  await expect(h1(page, viRe('Home.title', { name: 'Agent' }))).toBeVisible()
   await expect(page.locator('main [data-captain]')).toHaveCount(0)
   await expectSharp(page)
   await expectNoSeriousA11yViolations(page)
@@ -292,9 +322,16 @@ test('games to join are match cards: seats, clock, host, level; sport filter cou
   // Each card has a kick-off block, places as words and a level for screen readers.
   await expect(cards.locator('[data-kickoff]')).toHaveCount(total)
   await expect(cards.first().getByRole('img', { name: /\d+\/\d+/ })).toBeVisible()
-  // Core keeps no record of an organiser yet, so no card says how reliable they are.
-  await expect(main).not.toContainText(vi('Match.trust.new'))
-  await expect(main).not.toContainText(vi('Match.trust.neverCancelled'))
+  // One plain answer about each organiser, from the games they really hosted (ADR 0057).
+  await expect(cards.locator('[data-trust] b')).toHaveCount(total)
+  const by = (name: string) => cards.filter({ hasText: name }).first().locator('[data-trust]')
+  await expect(by('Lan Organiser')).toContainText(vi('Match.trust.neverCancelled'))
+  await expect(by('Minh Organiser')).toContainText(vi('Match.trust.onTime', { percent: 75 }))
+  await expect(by('Hoa Newcomer')).toContainText(vi('Match.trust.new'))
+  // The district label from core, not the whole address.
+  await expect(cards.filter({ hasText: 'Lan Organiser' }).first()).not.toContainText(
+    'Hoang Minh Giam',
+  )
   // No settled level: no card claims a fit.
   await expect(main.locator('[data-fits]')).toHaveCount(0)
   await noHorizontalScroll(page)
@@ -333,7 +370,7 @@ test('a captain sees matches between teams on their own tab and confirms before 
   const main = page.locator('main')
   const cards = main.locator('[data-match-card]')
   // Every open team match the seed posted in the next 14 days, eight sports, both cities.
-  await expect(cards).toHaveCount(25)
+  await expect(cards).toHaveCount(28)
   const first = cards.first()
   await expect(first).toContainText('Cau Giay Futsal')
   await expect(first).toContainText(vi('Match.yourTeam'))
@@ -402,7 +439,7 @@ test('the match-card gallery shows every card and state', async ({ page }) => {
   )
   expect(offsets.length).toBeGreaterThan(0)
   for (const o of offsets) expect(o).toBeLessThanOrEqual(1)
-  // The hero with attendance (gallery data until core has it): to-do bar, count, three buttons.
+  // The hero that waits for an answer: to-do bar, count, three buttons.
   const hero = main.locator('[data-focal]').first()
   await expect(hero.locator('[data-todo]')).toContainText(vi('Home.next.pending'))
   await expect(hero.locator('[data-confirmed]')).toContainText('6/7')

@@ -1417,7 +1417,8 @@
       "going": "Confirmed",
       "directions": "Directions",
       "decline": "Can't make it",
-      "absent": "Marked absent"
+      "absent": "Marked absent",
+      "undo": "Undo"
     },
     "week": {
       "title": "Next 7 days",
@@ -1428,7 +1429,8 @@
       "unknown": "See the Games page",
       "earliest": "From {time}",
       "organising": "You host",
-      "post": "Post a game for this day"
+      "post": "Post a game for this day",
+      "unanswered": "Not answered"
     },
     "games": {
       "title": "Games to join · {day}",
@@ -1582,7 +1584,8 @@
       "df": "Defender",
       "mf": "Midfielder",
       "fw": "Forward"
-    }
+    },
+    "district": "District {number}"
   },
   "Teams": {
     "title": "My teams",

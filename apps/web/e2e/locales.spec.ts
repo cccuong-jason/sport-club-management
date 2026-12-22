@@ -9,7 +9,7 @@ async function signIn(page: Page, next: string) {
 
 // Signed-in pages and the message key of their h1 (with its values).
 const PAGES: Array<[path: string, heading: string, values?: Record<string, string>]> = [
-  ['/home', 'Home.title', { name: 'Tran' }],
+  ['/home', 'Home.title', { name: 'Manager' }],
   ['/games', 'Games.title'],
   ['/games/mine', 'Games.mineTitle'],
   ['/profile/edit', 'Profile.title'],

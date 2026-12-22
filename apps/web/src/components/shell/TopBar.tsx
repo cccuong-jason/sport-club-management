@@ -148,7 +148,7 @@ export function TopBar({ player, club, clubs, counts, authMode }: TopBarProps) {
                 >
                   {tabLabel(tab)}
                   {counts[tab.id] !== undefined && (
-                    <span className="tabular-nums opacity-80">{counts[tab.id]}</span>
+                    <span className="tabular-nums">{counts[tab.id]}</span>
                   )}
                 </Link>
               </li>
