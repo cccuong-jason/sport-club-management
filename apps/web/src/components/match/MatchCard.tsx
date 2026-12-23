@@ -15,7 +15,7 @@ import { GameAction, type GameCount } from './GameAction'
 import { Figure, GameCard } from './GameCard'
 import { JoinButton, type JoinButtonProps } from './JoinButton'
 import { TrustMark, trustKeyOf } from './parts'
-import type { Places } from './Shirts'
+import { Shirts, type Places } from './Shirts'
 
 /*
  * The game card's data, words and action (ADR 0059; DESIGN.md section 9); GameCard draws it. Money
@@ -196,6 +196,13 @@ async function describe(
     end: formatTime(d.endsAt, locale),
     district,
     places,
+    placesLabel:
+      places.capacity === null
+        ? t('card.held', { taken: places.taken })
+        : t(team ? 'card.sides' : 'card.places', {
+            taken: places.taken,
+            capacity: places.capacity,
+          }),
     // How long is left stands where the host's role is, once it matters.
     closing: left ? (
       <span data-closing>
@@ -260,7 +267,6 @@ export async function MatchCard({
 }: CardProps) {
   const c = await describe(d, now, { captain, withAction })
   const { t } = c
-  const { taken, capacity } = c.places
   const h = d.hostReliability
   return (
     <GameCard
@@ -272,11 +278,7 @@ export async function MatchCard({
       time={c.time}
       cancelled={d.slotState === 'cancelled'}
       places={c.places}
-      placesLabel={
-        capacity === null
-          ? t('card.held', { taken })
-          : t(isTeamMatch(d) ? 'card.sides' : 'card.places', { taken, capacity })
-      }
+      placesLabel={c.placesLabel}
       you={t('card.you')}
       host={{
         name: d.hostName,
@@ -336,6 +338,7 @@ export async function MatchPick({ d, now }: { d: MatchCardData; now: Date }) {
       <p className="match-pick-sport">{c.sport}</p>
       <p className="match-pick-time">{c.time}</p>
       <h3>{c.title}</h3>
+      <Shirts places={c.places} label={c.placesLabel} you={c.t('card.you')} />
       <ul>
         <li>
           <MapPin aria-hidden />

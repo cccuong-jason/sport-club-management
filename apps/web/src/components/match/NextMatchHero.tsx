@@ -44,7 +44,7 @@ export type NextMatch = {
 
 /**
  * Home's opener (ADR 0059): the viewer's next agreed match on its own sport's picture. The giant
- * kick-off time may lie partly behind the ball, so the sentence under it says the time again. A
+ * kick-off time is decoration: the sentence under it says the time again. A
  * part without data stays out: directions need the pitch's coordinates.
  */
 export async function NextMatchHero({

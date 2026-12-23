@@ -70,14 +70,19 @@
       transparent 48%
     );
 }
-/* The giant time or word, between the court and the ball. */
+/* The giant time or word. It ends before the ball (whose left side is at 60% of the scene), so
+   every digit is read. 2.45 is the width of the widest time, "20:00", in its own size. */
 .hero-kick {
+  --edge-x: max(1.75rem, calc((100vw - 82.5rem) / 2));
   position: relative;
   z-index: 2;
   margin-top: calc(var(--h) * 0.1);
   margin-left: calc(var(--edge) - 0.25rem);
   font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: min(calc(var(--h) * 0.55), 33vw);
+  font-size: min(
+    calc(var(--h) * var(--kick, 0.55)),
+    calc((var(--x) + var(--w) * 0.6 - var(--edge-x)) / 2.45)
+  );
   font-weight: 900;
   line-height: 0.94;
   letter-spacing: -0.055em;
@@ -150,8 +155,9 @@
 @media (max-width: 760px) {
   .hero {
     --h: 752px;
-    --w: 1180px;
-    --x: calc(100vw - 957px);
+    /* The ball is above the time, not over it. */
+    --w: 980px;
+    --x: calc(100vw - 815px);
     --edge: 1.125rem;
     border-radius: 0 0 50% 50% / 0 0 2.125rem 2.125rem;
   }
@@ -176,7 +182,7 @@
     );
   }
   .hero-kick {
-    margin-top: 290px;
+    margin-top: 308px;
     margin-left: 0.875rem;
     font-size: min(124px, 31.8vw);
   }
@@ -297,6 +303,16 @@ body:has([data-hero]) .topbar :focus-visible {
   top: -42px;
   right: 14px;
   filter: drop-shadow(0 14px 10px hsl(var(--shadow) / 0.2));
+}
+/* The card's own shirts, on a strip of the sport's deep colour. */
+.match-pick .shirts {
+  position: static;
+  height: auto;
+  margin-bottom: 0.75rem;
+  padding: 0.625rem 0.5rem 0.5rem;
+  background: var(--deep);
+  border-radius: 14px;
+  transform: none;
 }
 .match-pick-time {
   margin-left: -2px;
