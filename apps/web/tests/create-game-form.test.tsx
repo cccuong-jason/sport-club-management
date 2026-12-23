@@ -85,9 +85,9 @@ describe('CreateGameForm', () => {
     expect(preview().getByText(/^Tennis/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('GameForm.startTime'), { target: { value: '07:15' } })
     expect(preview().getByText('07:15')).toBeInTheDocument()
-    await userEvent.type(screen.getByLabelText('GameForm.venueName'), 'Court 9')
+    fireEvent.change(screen.getByLabelText('GameForm.venueName'), { target: { value: 'Court 9' } })
     expect(preview().getByText('Court 9')).toBeInTheDocument()
-    await userEvent.type(screen.getByLabelText('GameForm.note'), 'Easy game')
+    fireEvent.change(screen.getByLabelText('GameForm.note'), { target: { value: 'Easy game' } })
     expect(preview().getByRole('heading', { name: 'Easy game' })).toBeInTheDocument()
   })
 
