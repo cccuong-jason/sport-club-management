@@ -1,9 +1,8 @@
-import { Check, Clock, ShieldCheck, Swords, UserRound, Users } from 'lucide-react'
+import { Clock } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { AsideLink, EmptyState, PageHeader, Section } from '@/components/layout/page'
 import { ClubLink } from '@/components/shell/ClubLink'
 import { TeamPanel, panelCoverClass } from '@/components/sport-art/TeamPanel'
-import { Chip, Chips } from '@/components/ui/chip'
 import { isSport } from '@/lib/format'
 import { loadTeams } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
@@ -54,13 +53,7 @@ export default async function TeamsPage() {
                 <TeamPanel
                   sport={team.sport}
                   sportLabel={sportName(team.sport)}
-                  note={
-                    team.clubId === activeClubId && (
-                      <Chip small icon={Check}>
-                        {t('active')}
-                      </Chip>
-                    )
-                  }
+                  note={team.clubId === activeClubId && <span>{t('active')}</span>}
                   name={team.clubName}
                   label={team.clubName}
                   cover={
@@ -74,15 +67,13 @@ export default async function TeamsPage() {
                     </ClubLink>
                   }
                 >
-                  <Chips className="mt-auto pt-4">
-                    <Chip icon={Users}>{t('members', { count: team.activeMembers })}</Chip>
-                    <Chip icon={team.role === 'admin' ? ShieldCheck : UserRound}>
-                      {tShell(`roles.${team.role}`)}
-                    </Chip>
+                  <p className="mt-1">{tShell(`roles.${team.role}`)}</p>
+                  <p className="mt-auto pt-4 font-medium">
+                    {t('members', { count: team.activeMembers })}
                     {team.matches !== null && team.matches > 0 && (
-                      <Chip icon={Swords}>{t('matches', { count: team.matches })}</Chip>
+                      <>, {t('matches', { count: team.matches })}</>
                     )}
-                  </Chips>
+                  </p>
                 </TeamPanel>
               </li>
             ))}

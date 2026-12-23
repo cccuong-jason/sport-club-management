@@ -1,11 +1,10 @@
 'use client'
 
 import { lazy, Suspense, useState, useTransition, type CSSProperties } from 'react'
-import { Check, Hourglass, Pencil, X } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { approveTransfer, requestLeaveClub, setStatus } from '@/app/[locale]/(main)/team/actions'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Chip } from '@/components/ui/chip'
 import { useActionToast } from '@/hooks/use-action'
 import type { ActionResult } from '@/lib/action-result'
 import { sportColors } from '@/lib/sport-art'
@@ -19,13 +18,6 @@ export type RunAction = (
   confirmText?: string,
   after?: () => void,
 ) => void
-
-/** Only the viewer's own row ever says anything but `going` (types.ts). */
-const ANSWER = {
-  going: { icon: Check, tone: 'ok' },
-  pending: { icon: Hourglass, tone: 'warn' },
-  absent: { icon: X, tone: 'neutral' },
-} as const
 
 /** The sports' colours, one per person: decoration that stays the same for a name. */
 const HUES = ['football', 'badminton', 'volleyball', 'tennis', 'pickleball', 'basketball', 'futsal']
@@ -85,10 +77,15 @@ export function MemberCard({
           <p className="truncate text-sm text-muted-foreground">{facts.join(', ')}</p>
         )}
         {member.attendance && (
-          <p className="mt-1.5" data-attendance={member.attendance}>
-            <Chip small icon={ANSWER[member.attendance].icon} tone={ANSWER[member.attendance].tone}>
-              {t(`attendance.${member.attendance}`)}
-            </Chip>
+          <p
+            className={
+              member.attendance === 'going'
+                ? 'text-sm font-medium text-success'
+                : 'text-sm text-muted-foreground'
+            }
+            data-attendance={member.attendance}
+          >
+            {t(`attendance.${member.attendance}`)}
           </p>
         )}
       </div>

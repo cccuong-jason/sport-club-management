@@ -542,7 +542,9 @@
     },
     "hero": {
       "findOpponent": "Find an opponent",
-      "addMember": "Add a member"
+      "addMember": "Add a member",
+      "admin": "You run this team.",
+      "member": "You play for this team."
     },
     "stats": {
       "label": "The team in numbers",
@@ -688,11 +690,7 @@
     },
     "moreRatings": "Needs more ratings",
     "outOfFive": "{value, number} out of 5",
-    "since": "Player since",
-    "visible": {
-      "public": "Public",
-      "private": "Only you see it"
-    }
+    "since": "Player since"
   },
   "Dashboard": {
     "title": "Overview",
@@ -1591,7 +1589,7 @@
     "pending": "Waiting for approval",
     "leaving": "Leaving",
     "members": "{count, plural, one {# member} other {# members}}",
-    "matches": "{count, plural, one {# game} other {# games}}"
+    "matches": "{count, plural, one {# game played} other {# games played}}"
   },
   "Venues": {
     "title": "Find a venue",

@@ -1,17 +1,9 @@
-import { Check, Hourglass, Users, X } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AsideLink } from '@/components/layout/AsideLink'
 import { SportBall, SportCourt, sportStyle } from '@/components/sport-art/SportArt'
-import { Chip, Chips } from '@/components/ui/chip'
 import { formatDayMonth, formatTime } from '@/lib/format'
 import type { TeamNextMatch } from '@/lib/server/team'
 import { weekdayKey } from '@/lib/week'
-
-const ANSWER = {
-  going: { icon: Check, tone: 'ok' },
-  pending: { icon: Hourglass, tone: 'warn' },
-  absent: { icon: X, tone: 'neutral' },
-} as const
 
 /** The team's next agreed match and how many of the team are going (never "out of" anything). */
 export async function NextMatchPanel({ m }: { m: TeamNextMatch }) {
@@ -37,16 +29,10 @@ export async function NextMatchPanel({ m }: { m: TeamNextMatch }) {
           {m.opponent ? t('against', { opponent: m.opponent }) : t('noOpponent')}
         </h3>
         <p>{m.venue ?? tMatch('venueTbc')}</p>
-        {(m.mine || m.going !== null) && (
-          <Chips className="mt-2.5">
-            {m.mine && (
-              <Chip icon={ANSWER[m.mine].icon} tone={ANSWER[m.mine].tone}>
-                {t(`mine.${m.mine}`)}
-              </Chip>
-            )}
-            {m.going !== null && <Chip icon={Users}>{t('going', { count: m.going })}</Chip>}
-          </Chips>
+        {m.going !== null && (
+          <p className="mt-1.5 font-semibold">{t('going', { count: m.going })}</p>
         )}
+        {m.mine && <p data-mine={m.mine}>{t(`mine.${m.mine}`)}</p>}
         <p className="mt-2.5">
           <AsideLink href="/games/mine">{t('schedule')}</AsideLink>
         </p>

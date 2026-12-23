@@ -542,7 +542,9 @@
     },
     "hero": {
       "findOpponent": "Tìm đối thủ",
-      "addMember": "Thêm thành viên"
+      "addMember": "Thêm thành viên",
+      "admin": "Bạn là quản trị.",
+      "member": "Bạn là thành viên."
     },
     "stats": {
       "label": "Đội qua các con số",
@@ -688,11 +690,7 @@
     },
     "moreRatings": "Cần thêm lượt chấm",
     "outOfFive": "{value, number} trên 5",
-    "since": "Chơi từ",
-    "visible": {
-      "public": "Công khai",
-      "private": "Chỉ bạn xem"
-    }
+    "since": "Chơi từ"
   },
   "Dashboard": {
     "title": "Tổng quan",
@@ -1591,7 +1589,7 @@
     "pending": "Đang chờ duyệt",
     "leaving": "Đang rời đội",
     "members": "{count} thành viên",
-    "matches": "{count} kèo"
+    "matches": "đã chơi {count} kèo"
   },
   "Venues": {
     "title": "Tìm sân",

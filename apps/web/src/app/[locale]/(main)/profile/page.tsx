@@ -1,4 +1,4 @@
-import { Award, Globe, Lock, MapPin, Pencil, Search, Sparkles } from 'lucide-react'
+import { Pencil, Search } from 'lucide-react'
 import { PLAYER_CARD_TERMS_VERSION, PROVINCE_IDS, PlayerPosition } from '@scm/contract'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Messages } from 'next-intl'
@@ -8,7 +8,6 @@ import { AsideLink, PageHeader, Section, labelClass } from '@/components/layout/
 import { CreateCardForm } from '@/components/profile/CreateCardForm'
 import { SportHero } from '@/components/sport-art/SportArt'
 import { TeamPanel } from '@/components/sport-art/TeamPanel'
-import { Chip, Chips } from '@/components/ui/chip'
 import { Link } from '@/i18n/routing'
 import { formatDate, givenName, isSport, percent } from '@/lib/format'
 import { loadOwnCard } from '@/lib/server/player'
@@ -126,12 +125,10 @@ export default async function ProfilePage() {
           </span>{' '}
           {profile.positions.map((p) => tCard(`positions.${p}`)).join(', ')}
         </h1>
-        <Chips className="mt-3">
-          {homeProvince && <Chip icon={MapPin}>{homeProvince}</Chip>}
-          <Chip icon={profile.visibility === 'public' ? Globe : Lock}>
-            {t(`visible.${profile.visibility === 'public' ? 'public' : 'private'}`)}
-          </Chip>
-        </Chips>
+        <p className="hero-line">
+          {homeProvince && `${homeProvince}. `}
+          {profile.visibility === 'public' ? t('visibilityPublic') : t('visibilityPrivate')}
+        </p>
         <div className="hero-actions">
           <Link href="/profile/edit" className="btn btn-light">
             <Pencil className="size-5" aria-hidden />
@@ -170,9 +167,9 @@ export default async function ProfilePage() {
                     <span className="text-right">
                       {t('outOfFive', { value: Math.round(a.value * 10) / 10 })}
                       {a.public && (
-                        <Chip small icon={Globe} tone="ok" className="ml-3">
+                        <span className="block text-sm font-medium text-success">
                           {t('publicStrength')}
-                        </Chip>
+                        </span>
                       )}
                     </span>
                   )}
@@ -209,9 +206,7 @@ export default async function ProfilePage() {
           <Section
             id="reliability"
             title={t('reliability')}
-            aside={
-              r.lowSample ? <Chip icon={Sparkles}>{tCard('reputation.lowSample')}</Chip> : null
-            }
+            aside={r.lowSample ? tCard('reputation.lowSample') : null}
           >
             <Facts
               label={t('reliability')}
@@ -260,12 +255,10 @@ export default async function ProfilePage() {
                   {t('badgesEmpty')}
                 </p>
               ) : (
-                <ul className="fact-chips">
+                <ul className="fact-list">
                   {r.badges.map((b) => (
-                    <li key={b.id} className="max-w-full">
-                      <Chip icon={Award}>
-                        {tCard.has(badgeKey(b.id)) ? tCard(badgeKey(b.id)) : b.id}
-                      </Chip>
+                    <li key={b.id}>
+                      <b>{tCard.has(badgeKey(b.id)) ? tCard(badgeKey(b.id)) : b.id}</b>
                     </li>
                   ))}
                 </ul>
