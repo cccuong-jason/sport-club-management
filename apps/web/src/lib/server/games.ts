@@ -18,6 +18,7 @@ import {
   OpenMatchQuery,
   type GamePlayerFormat,
   type GameView,
+  type HostReliability,
   type MyGameItem,
   type OrganiserPaymentAccountView,
   type PlaceState,
@@ -59,6 +60,26 @@ export const loadPaymentAccount = cache(
   async (session: Session): Promise<OrganiserPaymentAccountView | null> =>
     notFoundAsNull(getOrganiserPaymentAccount(await getDb(), { userId: session.userId })),
 )
+
+/** One page of `listMyGames`: a shorter list is the whole list. */
+const MY_GAMES_PAGE = 100
+
+/**
+ * How the viewer does as an organiser (ADR 0057), read from any game of theirs, which carries it.
+ * Someone who never organised is new; null when their games do not all fit one page and none of
+ * those is their own, so nothing is claimed.
+ */
+export const loadHostRecord = cache(async (session: Session): Promise<HostReliability | null> => {
+  const db = await getDb()
+  const pages = await Promise.all(
+    (['active', 'past'] as const).map((scope) =>
+      listMyGames(db, { userId: session.userId }, { scope, limit: MY_GAMES_PAGE }),
+    ),
+  )
+  const own = pages.flatMap((p) => p.items).find((i) => i.role === 'organiser')
+  if (own) return own.game.hostReliability
+  return pages.every((p) => p.items.length < MY_GAMES_PAGE) ? { kind: 'new' } : null
+})
 
 /** Trust status of the directory venues the items link to. */
 async function venueStatuses(ids: (string | null)[]): Promise<Record<string, VenueStatus>> {

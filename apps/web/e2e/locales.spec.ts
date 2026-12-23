@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasVietnamese } from '../../../tooling/vietnamese.mjs'
-import { msgRe, type Locale } from './messages'
+import { msgCountRe, msgRe, type Locale } from './messages'
 
 /** Test-only sign-in; see src/lib/server/test-auth.ts. */
 async function signIn(page: Page, next: string) {
@@ -8,10 +8,11 @@ async function signIn(page: Page, next: string) {
 }
 
 // Signed-in pages and the message key of their h1; Home's names the next opponent.
-const PAGES: Array<[path: string, heading: string | RegExp]> = [
+const PAGES: Array<[path: string, heading: string | RegExp, values?: Record<string, string>]> = [
   ['/home', /Tan Dinh United/],
   ['/games', 'Games.title'],
-  ['/games/mine', 'Games.mineTitle'],
+  ['/games/mine', 'Games.mineHeadline', { days: '7' }],
+  ['/games/new', 'GameForm.pickSport'],
   ['/profile/edit', 'Profile.title'],
   ['/teams', 'Teams.title'],
   ['/onboarding', 'Onboarding.title'],
@@ -29,12 +30,16 @@ const PAGES: Array<[path: string, heading: string | RegExp]> = [
 for (const locale of ['vi', 'en'] as Locale[]) {
   test(`signed-in pages render ${locale} copy from the messages files`, async ({ page }) => {
     await signIn(page, `/${locale}/dashboard`)
-    for (const [path, heading] of PAGES) {
+    for (const [path, heading, values] of PAGES) {
       await page.goto(`/${locale}${path}`)
       await expect(
         page.getByRole('heading', {
           level: 1,
-          name: typeof heading === 'string' ? msgRe(locale, heading) : heading,
+          // My games counts what is on in its headline.
+          name:
+            typeof heading === 'string'
+              ? (values?.days ? msgCountRe : msgRe)(locale, heading, values)
+              : heading,
         }),
       ).toBeVisible()
       if (locale === 'en') {
