@@ -130,6 +130,13 @@
   --plate-off: 9.8 64.2% 86.9%;
   --plate-foreground: 143.1 22% 11.6%;
 
+  /* chips and badges: needs you, or one player missing; confirmed or full */
+  --chip-warn: 45.2 100% 65.1%;
+  --chip-warn-ink: 43.3 100% 12%;
+  --chip-ok: 101.8 65.1% 83.1%;
+  --chip-ok-ink: 111 51.4% 14.5%;
+  --badge-soft: 81 28.6% 86.3%;
+
   /* the kick-off block and the crests, the same in both themes */
   --board: 143.1 22% 11.6%;
   --board-foreground: 0 0% 100%;
@@ -257,6 +264,7 @@
   --tone-tennis: 150 40.6% 87.5%;
   --tone-table-tennis: 219.3 61.7% 90.8%;
   --tone-other: 77.1 23.3% 88.2%;
+  --badge-soft: 140 14% 24%;
   --tone-foreground: 143.1 22% 11.6%;
 
   --border: 145 12.8% 18.4%;
