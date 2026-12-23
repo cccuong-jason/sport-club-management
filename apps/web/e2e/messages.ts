@@ -28,3 +28,11 @@ export function msg(locale: Locale, key: string, values: Record<string, string |
 export function msgRe(locale: Locale, key: string, values?: Record<string, string | number>) {
   return new RegExp(msg(locale, key, values).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
 }
+
+/** Pattern for a message with a `count` the seed cannot fix (it depends on the time of day). */
+export function msgCountRe(locale: Locale, key: string, values?: Record<string, string | number>) {
+  const forms = [0, 1, 99].map((count) =>
+    msgRe(locale, key, { ...values, count }).source.replace('99', '\\d+'),
+  )
+  return new RegExp(`^(${forms.join('|')})$`, 'i')
+}

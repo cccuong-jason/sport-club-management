@@ -1,20 +1,16 @@
-import { MapPin, ShieldCheck, UserRound } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
-import type { HostReliability } from '@scm/contract'
 import { HELD_STATUS, JoinedAction, type HeldState } from '@/components/games/JoinedAction'
 import { expectedOutcome } from '@/components/games/quick-join'
-import { SportBall, SportCourt, sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { districtNumber, formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
 import { formatVnd } from '@/lib/money'
-import { sportArt } from '@/lib/sport-art'
-import { cn } from '@/lib/utils'
 import { CardRow } from './CardRow'
+import { hostText, levelText, type MatchT as T } from './card-text'
 import { Distance } from './Distance'
 import { CLOSING_SOON_MS, isTeamMatch, placesLeft, timeLeft, type MatchCardData } from './data'
 import { JoinButton, type JoinButtonProps } from './JoinButton'
+import { MatchCardFace } from './MatchCardFace'
 import { TrustMark, trustKeyOf } from './parts'
 
 /*
@@ -23,8 +19,6 @@ import { TrustMark, trustKeyOf } from './parts'
  * (venue and distance, the host's reliability, the level in words) and one button that says how
  * many places are left. Every card is the same size. No money (the confirm step says it).
  */
-
-type T = Awaited<ReturnType<typeof getTranslations<'Match'>>>
 
 type Status = { label: string; /** Closes soon. */ dot?: boolean }
 
@@ -70,26 +64,6 @@ function statusOf(d: MatchCardData, now: Date, t: T): Status | null {
   }
   const left = placesLeft(d)
   return left ? { label: t('status.placesLeft', { count: left }) } : null
-}
-
-/** The host and whether they keep what they post: "Lan, shows up 96%". */
-const hostText = (host: string, h: HostReliability, t: T) =>
-  h.kind === 'rate'
-    ? t('card.host.onTime', { host, percent: h.percent })
-    : t(`card.host.${h.kind === 'new' ? 'new' : 'neverCancelled'}`, { host })
-
-/** The level in words, next to the viewer's own when it is known. */
-function levelText(d: MatchCardData, t: T): string {
-  if (d.levelMin <= 1 && d.levelMax >= 5) return t('card.level.any')
-  const gap = d.levelGap
-  if (gap === 0) return t(isTeamMatch(d) ? 'card.level.fitsTeam' : 'card.level.fits')
-  if (gap !== null) {
-    if (gap > 0) return t(gap === 1 ? 'card.level.bitAbove' : 'card.level.above')
-    return t(gap === -1 ? 'card.level.bitBelow' : 'card.level.below')
-  }
-  return d.levelMin === d.levelMax
-    ? t('card.level.one', { band: d.levelMin })
-    : t('card.level.range', { min: d.levelMin, max: d.levelMax })
 }
 
 /** The one action on the card, or null when there is nothing the viewer can do. */
@@ -184,15 +158,6 @@ type CardProps = {
 const actionNote = (status: Status | null, d: MatchCardData): Status | null =>
   d.slotState === 'open' || d.slotState === 'almost_full' ? status : null
 
-function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <li>
-      {icon}
-      {children}
-    </li>
-  )
-}
-
 export async function MatchCard({
   d,
   now,
@@ -221,36 +186,22 @@ export async function MatchCard({
   const venueTrust = trustKeyOf(d.venue.status)
   const districtNo = d.venue.district && districtNumber(d.venue.district)
   const district = districtNo ? t('district', { number: districtNo }) : d.venue.district
-  const { ball } = sportArt(d.sport)
   const action = withAction ? actionOf(d, { t, title, when, captain, now, locale }) : null
   // A game the viewer holds a place in: its state and the way to its page (#55).
   const held = withAction && d.myPlace && d.myPlace in HELD_STATUS && d.href
 
   return (
-    <article
+    <MatchCardFace
       aria-label={t('label', { title, when })}
-      style={sportStyle(d.sport)}
-      data-match-card
-      className="match-card"
-    >
-      <SportCourt sport={d.sport} />
-      {ball && <SportBall sport={d.sport} size={ball.onCard[2]} onCard />}
-      <p className="match-card-top">
-        <b>{sport}</b>
-        {/* "Futsal, Futsal" says one thing twice. */}
-        {kind.toLocaleLowerCase(locale) !== sport.toLocaleLowerCase(locale) && <span>{kind}</span>}
-      </p>
-
-      <p className="flex items-baseline justify-between gap-3">
-        <span className="match-card-time" data-kickoff>
-          {time}
-        </span>
-        {!compact && (
-          <span className="truncate text-sm font-medium">{word ? t(`day.${word}`) : date}</span>
-        )}
-      </p>
-      <h3 className={cn('match-card-title', d.slotState === 'cancelled' && 'line-through')}>
-        {d.href ? (
+      sport={d.sport}
+      sportName={sport}
+      // "Futsal, Futsal" says one thing twice.
+      kind={kind.toLocaleLowerCase(locale) === sport.toLocaleLowerCase(locale) ? null : kind}
+      time={time}
+      day={compact ? null : word ? t(`day.${word}`) : date}
+      cancelled={d.slotState === 'cancelled'}
+      title={
+        d.href ? (
           // The game's own page (ADR 0053). Not stretched: the card's button keeps its clicks.
           <Link
             href={d.href}
@@ -261,38 +212,36 @@ export async function MatchCard({
           </Link>
         ) : (
           title
-        )}
-      </h3>
-      <ul className="match-card-facts">
-        <Fact icon={<MapPin aria-hidden />}>
-          <span className="flex min-w-0 items-center">
-            <span className="truncate">{venue}</span>
-            {venueTrust && (
-              <TrustMark
-                trust={venueTrust}
-                label={t(`venueTrust.${venueTrust}`)}
-                className="ml-1 size-4"
-              />
-            )}
-            {d.venue.location ? (
-              <Distance {...d.venue.location} separator=", " fallback={district} />
-            ) : (
-              district && <span className="shrink-0 whitespace-pre">, {district}</span>
-            )}
-          </span>
-        </Fact>
-        <Fact icon={<ShieldCheck aria-hidden />}>
-          <span className="truncate" data-trust>
-            {hostText(d.hostName, d.hostReliability, t)}
-          </span>
-        </Fact>
-        <Fact icon={<UserRound aria-hidden />}>
-          <span className="truncate" data-fits={d.levelGap === 0 || undefined}>
-            {levelText(d, t)}
-          </span>
-        </Fact>
-      </ul>
-
+        )
+      }
+      venue={
+        <span className="flex min-w-0 items-center">
+          <span className="truncate">{venue}</span>
+          {venueTrust && (
+            <TrustMark
+              trust={venueTrust}
+              label={t(`venueTrust.${venueTrust}`)}
+              className="ml-1 size-4"
+            />
+          )}
+          {d.venue.location ? (
+            <Distance {...d.venue.location} separator=", " fallback={district} />
+          ) : (
+            district && <span className="shrink-0 whitespace-pre">, {district}</span>
+          )}
+        </span>
+      }
+      host={
+        <span className="truncate" data-trust>
+          {hostText(d.hostName, d.hostReliability, t)}
+        </span>
+      }
+      level={
+        <span className="truncate" data-fits={d.levelGap === 0 || undefined}>
+          {levelText(d, t)}
+        </span>
+      }
+    >
       {action ? (
         <div>
           <JoinButton {...action} onCard note={actionNote(status, d)} />
@@ -312,7 +261,7 @@ export async function MatchCard({
           </p>
         )
       )}
-    </article>
+    </MatchCardFace>
   )
 }
 

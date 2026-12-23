@@ -2,6 +2,7 @@
 @import '../styles/shell.css';
 @import '../styles/match.css';
 @import '../styles/sport-art.css';
+@import '../styles/schedule.css';
 
 @tailwind base;
 @tailwind components;

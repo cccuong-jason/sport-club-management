@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasVietnamese } from '../../../tooling/vietnamese.mjs'
-import { msgRe, type Locale } from './messages'
+import { msgCountRe, msgRe, type Locale } from './messages'
 
 /** Test-only sign-in; see src/lib/server/test-auth.ts. */
 async function signIn(page: Page, next: string) {
@@ -11,7 +11,8 @@ async function signIn(page: Page, next: string) {
 const PAGES: Array<[path: string, heading: string, values?: Record<string, string>]> = [
   ['/home', 'Home.title', { name: 'Manager' }],
   ['/games', 'Games.title'],
-  ['/games/mine', 'Games.mineTitle'],
+  ['/games/mine', 'Games.mineHeadline', { days: '7' }],
+  ['/games/new', 'GameForm.pickSport'],
   ['/profile/edit', 'Profile.title'],
   ['/teams', 'Teams.title'],
   ['/onboarding', 'Onboarding.title'],
@@ -32,7 +33,11 @@ for (const locale of ['vi', 'en'] as Locale[]) {
     for (const [path, heading, values] of PAGES) {
       await page.goto(`/${locale}${path}`)
       await expect(
-        page.getByRole('heading', { level: 1, name: msgRe(locale, heading, values) }),
+        page.getByRole('heading', {
+          level: 1,
+          // My games counts what is on in its headline.
+          name: (values?.days ? msgCountRe : msgRe)(locale, heading, values),
+        }),
       ).toBeVisible()
       if (locale === 'en') {
         // Seed data is ASCII, so any Vietnamese on an English page is untranslated copy.

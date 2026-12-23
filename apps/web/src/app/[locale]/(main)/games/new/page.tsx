@@ -1,24 +1,10 @@
 import { GAME_LIMITS, GAME_POSITIONS } from '@scm/contract'
 import { getTranslations } from 'next-intl/server'
 import { CreateGameForm } from '@/components/games/CreateGameForm'
-import { SportIcon } from '@/components/icons/Icon'
-import { PageHeader } from '@/components/layout/page'
-import { Link } from '@/i18n/routing'
-import { loadPaymentAccount } from '@/lib/server/games'
+import { AsideLink } from '@/components/layout/AsideLink'
+import { loadHostRecord, loadPaymentAccount, viewerLevel } from '@/lib/server/games'
 import { loadSports } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
-
-/** The sport's own colour on its tile (tokens `--sport-*`); a new sport takes `other`. */
-const SPORT_TILE: Record<string, string> = {
-  football: 'bg-sport-football',
-  futsal: 'bg-sport-futsal',
-  volleyball: 'bg-sport-volleyball',
-  basketball: 'bg-sport-basketball',
-  badminton: 'bg-sport-badminton',
-  pickleball: 'bg-sport-pickleball',
-  tennis: 'bg-sport-tennis',
-  table_tennis: 'bg-sport-table-tennis',
-}
 
 export async function generateMetadata() {
   const t = await getTranslations('GameForm')
@@ -54,12 +40,14 @@ export default async function NewGamePage({
 }) {
   const { date } = await searchParams
   const session = await requireSession()
-  const [t, tSports, tMatch, sports, account] = await Promise.all([
+  const [t, tSports, tMatch, sports, account, reliability, level] = await Promise.all([
     getTranslations('GameForm'),
     getTranslations('Sports'),
     getTranslations('Match'),
     loadSports(),
     loadPaymentAccount(session),
+    loadHostRecord(session),
+    viewerLevel(session),
   ])
   type SportKey = Parameters<typeof tSports>[0]
   const playable = sports.filter((s) =>
@@ -71,16 +59,9 @@ export default async function NewGamePage({
       : null
   const now = new Date()
   return (
-    <div className="space-y-10">
-      <div>
-        <Link
-          href="/games"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-action-ink underline-offset-4 hover:underline"
-        >
-          {t('back')}
-        </Link>
-      </div>
-      <PageHeader title={t('title')} subtitle={t('subtitle')} />
+    <div>
+      <AsideLink href="/games">{t('back')}</AsideLink>
+      <h1 className="page-title mb-6 mt-4">{t('pickSport')}</h1>
       <CreateGameForm
         sports={playable.map((s) => ({
           id: s.id,
@@ -88,8 +69,6 @@ export default async function NewGamePage({
           formats: s.formats.filter((f) => f === 'open_session' || f === 'fill_in'),
           // A pitch has positions; courts and nets do not.
           positions: s.id === 'football' || s.id === 'futsal',
-          icon: <SportIcon sport={s.id} className="size-5" />,
-          tile: SPORT_TILE[s.id] ?? 'bg-sport-other',
         }))}
         formats={[
           {
@@ -110,7 +89,10 @@ export default async function NewGamePage({
         }}
         defaultDate={defaultDay(date, now)}
         hasAccount={account !== null}
+        me={{ name: session.name, reliability }}
         club={club}
+        level={level}
+        now={now.getTime()}
       />
     </div>
   )

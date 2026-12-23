@@ -1,17 +1,15 @@
+import type { ReactNode } from 'react'
 import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { SportIcon } from '@/components/icons/Icon'
-import { DateBlock } from '@/components/layout/page'
+import { Tag, type Tone } from '@/components/match/Tag'
 import { ClubLink } from '@/components/shell/ClubLink'
+import { SportBall, SportCourt, sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { SHOW_DEPOSIT } from '@/lib/features'
-import { formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
-import { isSoon, kickoffCountdown } from '@/lib/kickoff'
+import { formatDayMonth, formatTime } from '@/lib/format'
+import { dayWord } from '@/lib/kickoff'
 import { isCancelled, type AgendaItem } from '@/lib/server/player'
-import { cn } from '@/lib/utils'
-
-const row =
-  'relative flex min-h-16 w-full items-center gap-3 bg-surface p-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
+import { vnDayKey, weekdayKey } from '@/lib/week'
 
 /** With deposits hidden (`SHOW_DEPOSIT`), a match waiting for its deposit reads as accepted. */
 export function matchStatusKey(status: string) {
@@ -26,32 +24,42 @@ function RowLink({
 }: {
   item: AgendaItem
   activeClubId: string | null
-  children: React.ReactNode
+  children: ReactNode
 }) {
   if (item.kind === 'game')
     return (
-      <Link href={item.href} className={cn(row, 'hover:bg-surface-raised')}>
+      <Link href={item.href} className="agenda-row">
         {children}
       </Link>
     )
-  if (item.kind !== 'event' || !item.clubId) return <div className={row}>{children}</div>
+  if (item.kind !== 'event' || !item.clubId) return <div className="agenda-row">{children}</div>
   return (
     <ClubLink
       clubId={item.clubId}
       activeClubId={activeClubId}
       href={item.href}
-      className={cn(row, 'hover:bg-surface-raised')}
+      className="agenda-row"
     >
       {children}
     </ClubLink>
   )
 }
 
+type State = { label: string; tone: Tone }
+
+/** The row's one status. The only place it is drawn, so a shared badge can take over here. */
+function RowState({ label, tone }: State) {
+  return (
+    <Tag tone={tone} className="agenda-state">
+      {label}
+    </Tag>
+  )
+}
+
 /**
- * The player's upcoming events, matches and games: a filled row each (DESIGN.md section 5). A
- * date block, one title and one meta line (the sport as an icon, then the time and the place), and
- * on the right one short state: how far off it is, the RSVP to give, or a cancellation in red
- * (the title struck through, the row muted).
+ * The player's upcoming events, matches and games, a card lying on its side for each: the day on
+ * the sport's court, the ball over its curved edge, then the time, the title, the place and one
+ * status (something to answer, the viewer's place, a cancellation).
  */
 export async function AgendaList({
   items,
@@ -60,17 +68,51 @@ export async function AgendaList({
 }: {
   items: AgendaItem[]
   activeClubId: string | null
-  /** Server clock for the countdowns. */
+  /** Server clock, for "today" and "tomorrow". */
   now: Date
 }) {
-  const [t, tMatch, tSports, locale] = await Promise.all([
+  const [t, tHome, tMatch, tSports, locale] = await Promise.all([
     getTranslations('Games'),
+    getTranslations('Home'),
     getTranslations('Match'),
     getTranslations('Sports'),
     getLocale(),
   ])
+
+  const stateOf = (item: AgendaItem): State | null => {
+    if (isCancelled(item))
+      return {
+        tone: 'bad',
+        label:
+          item.kind === 'match' && t.has(matchStatusKey(item.status))
+            ? t(matchStatusKey(item.status))
+            : tMatch('status.cancelled'),
+      }
+    if (item.kind === 'event') {
+      if (item.myRsvp)
+        return { tone: item.myRsvp === 'yes' ? 'ok' : 'mute', label: t(`rsvp.${item.myRsvp}`) }
+      return item.rsvpOpen ? { tone: 'warn', label: t('rsvp.none') } : null
+    }
+    if (item.kind === 'game') {
+      if (item.place === null) return { tone: 'ok', label: tHome('week.organising') }
+      if (item.place === 'confirmed') return { tone: 'ok', label: tMatch('status.joined') }
+      // A move-up offer lapses: the one game state with something to do (ADR 0053).
+      if (item.place === 'offered') return { tone: 'warn', label: tMatch('status.offered') }
+      return {
+        tone: 'mute',
+        label: tMatch(item.place === 'requested' ? 'status.requested' : 'status.waitlisted'),
+      }
+    }
+    if (item.needsAttendance) return { tone: 'warn', label: t('rsvp.none') }
+    if (item.attendance?.mine === 'absent') return { tone: 'mute', label: tHome('next.absent') }
+    return {
+      tone: item.status === 'confirmed' ? 'ok' : 'mute',
+      label: t(matchStatusKey(item.status)),
+    }
+  }
+
   return (
-    <ul className="space-y-1">
+    <ul className="grid gap-3">
       {items.map((item) => {
         const sportId = item.kind === 'match' ? item.matchSport : item.sport
         const sport = tSports.has(sportId as Parameters<typeof tSports>[0])
@@ -85,57 +127,31 @@ export async function AgendaList({
               : item.opponent
                 ? t('versus', { opponent: item.opponent })
                 : t('awaitingOpponent')
-        const time =
-          item.kind === 'event' ? (item.startTime ?? '') : formatTime(item.startsAt, locale)
+        const time = item.kind === 'event' ? item.startTime : formatTime(item.startsAt, locale)
         const where = item.kind === 'event' ? item.location : item.venue
-        const countdown = cancelled ? null : kickoffCountdown(item.startsAt, now)
-        const state = cancelled ? (
-          <span className="text-xs font-semibold text-danger">
-            {item.kind === 'match' && t.has(matchStatusKey(item.status))
-              ? t(matchStatusKey(item.status))
-              : tMatch('status.cancelled')}
-          </span>
-        ) : (item.kind === 'event' && item.rsvpOpen && item.myRsvp === null) ||
-          (item.kind === 'match' && item.needsAttendance) ? (
-          <span className="text-xs font-semibold text-warning">{t('rsvp.none')}</span>
-        ) : item.kind === 'game' && item.place === 'offered' ? (
-          // A move-up offer lapses: the one game state with something to do (ADR 0053).
-          <span className="text-xs font-semibold text-warning">{tMatch('status.offered')}</span>
-        ) : item.kind === 'game' && (item.place === 'waitlisted' || item.place === 'requested') ? (
-          <span className="text-xs text-muted-foreground">{tMatch(`status.${item.place}`)}</span>
-        ) : countdown ? (
-          <span
-            className={cn(
-              'text-xs',
-              isSoon(countdown) ? 'font-semibold text-foreground' : 'text-muted-foreground',
-            )}
-          >
-            {t(`countdown.${countdown.key}`, { count: countdown.count })}
-          </span>
-        ) : null
+        const word = dayWord(item.startsAt, now)
+        const state = stateOf(item)
         return (
-          <li key={item.key}>
+          <li key={item.key} style={sportStyle(sportId)} data-cancelled={cancelled || undefined}>
             <RowLink item={item} activeClubId={activeClubId}>
-              <DateBlock
-                weekday={formatWeekday(item.startsAt, locale)}
-                dayMonth={formatDayMonth(item.startsAt, locale)}
-              />
-              <span className={cn('min-w-0 flex-1', cancelled && 'text-muted-foreground')}>
-                <span
-                  className={cn(
-                    'line-clamp-2 break-words font-semibold leading-snug',
-                    cancelled && 'line-through',
-                  )}
-                >
-                  {title}
+              <SportCourt sport={sportId} />
+              <SportBall sport={sportId} size={112} />
+              <span className="agenda-day">
+                <span>
+                  {word ? tMatch(`day.${word}`) : tHome(`weekday.${weekdayKey(item.startsAt)}`)}
                 </span>
-                <span className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-                  <SportIcon sport={sportId} className="size-4 shrink-0" />
-                  <span className="sr-only">{sport}</span>
-                  <span className="truncate">{[time, where].filter(Boolean).join(' · ')}</span>
+                <b>{Number(vnDayKey(item.startsAt).slice(8))}</b>
+                <span className="sr-only">{formatDayMonth(item.startsAt, locale)}</span>
+              </span>
+              {time && <span className="agenda-time">{time}</span>}
+              <span className="agenda-text">
+                <span className="agenda-title">{title}</span>
+                <span className="agenda-place">
+                  <span className="sr-only">{sport}. </span>
+                  {[where, item.clubName].filter(Boolean).join(', ')}
                 </span>
               </span>
-              {state && <span className="shrink-0 pl-2 text-right">{state}</span>}
+              {state && <RowState {...state} />}
             </RowLink>
           </li>
         )

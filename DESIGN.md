@@ -143,6 +143,20 @@ day or a filter sends no request.
   (`150.000 ₫`). Never `$`, never decimals.
 - Dates: `vi-VN` (`T7, 14/12`), 24h times.
 
+### 5.3 My games, the calendar and opening a game
+
+CSS in `styles/schedule.css`, on the sport's colours and the shared court and ball.
+
+- **My games** (`AgendaList`): each row is the match card on its side: the day on the sport's court,
+  the ball over its curved edge, the time, the title, the place and one status. A cancelled row
+  loses its colour and its title is struck through. The headline counts the next seven days without
+  the cancelled ones; the rest of the thirty days follows under its own heading.
+- **Calendar**: the active club's events with the viewer's own matches and games. Days are Vietnam
+  calendar days (`lib/month.ts`). On a phone a day shows the ball and the time only.
+- **Open a game**: the sport is picked by its ball; the card beside the form is the real match card
+  (`MatchCardFace`), fed from the form's own fields (`game-draft.ts`). Rules with good defaults are
+  folded at the end. The price is never on the card.
+
 ## 6. Motion
 
 - **Public pages: CSS transitions/animations and the View Transitions API only.** No animation

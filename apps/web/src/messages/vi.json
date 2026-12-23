@@ -577,7 +577,8 @@
       "fri": "T6",
       "sat": "T7",
       "sun": "CN"
-    }
+    },
+    "cancelled": "Đã huỷ"
   },
   "Reports": {
     "attendance": {
@@ -1510,9 +1511,6 @@
     "empty": "Chưa có kèo nào mở trong 14 ngày tới.",
     "emptyTeam": "Hãy quay lại sau: kèo mới hiện ở đây ngay khi có đội đăng.",
     "mineTitle": "Lịch của tôi",
-    "mineSubtitle": "Trận đấu, buổi tập của các đội và kèo bạn đã vào, gần nhất trước.",
-    "upcoming": "Sắp diễn ra",
-    "mineAside": "{count, plural, =0 {Không có gì trong {days} ngày tới} other {# lịch trong {days} ngày tới}}",
     "mineEmpty": "Bạn chưa có lịch nào trong 30 ngày tới.",
     "versus": "Kèo với {opponent}",
     "awaitingOpponent": "Kèo đang chờ đối thủ",
@@ -1531,18 +1529,14 @@
       "maybe": "Có thể",
       "none": "Chưa trả lời"
     },
-    "countdown": {
-      "hours": "{count, plural, other {Còn # giờ}}",
-      "today": "Hôm nay",
-      "tonight": "Tối nay",
-      "tomorrow": "Ngày mai",
-      "days": "Còn {count} ngày"
-    },
     "filterCount": "{count, plural, other {# kèo}}",
     "create": "Mở kèo",
     "emptyOpenOne": "Tự mở một kèo: người chơi gần bạn có thể vào.",
     "subtitleTeam": "Kèo đang tìm đối thủ mà {team} có thể nhận.",
-    "emptyBody": "Hãy quay lại sau: kèo mới hiện ở đây ngay khi có người đăng."
+    "emptyBody": "Hãy quay lại sau: kèo mới hiện ở đây ngay khi có người đăng.",
+    "mineHeadline": "{count, plural, =0 {Chưa có trận nào trong {days} ngày tới} other {# trận trong {days} ngày tới}}",
+    "mineLater": "Sau đó",
+    "wholeMonth": "Cả tháng"
   },
   "Match": {
     "formats": {
@@ -1862,14 +1856,14 @@
   },
   "GameForm": {
     "title": "Mở kèo",
-    "subtitle": "Người chơi tự vào kèo của bạn: không cần có đội.",
     "back": "Tất cả kèo đang mở",
     "sections": {
-      "what": "Kèo",
-      "where": "Địa điểm và thời gian",
-      "who": "Dành cho ai",
-      "rules": "Vào và rời kèo",
-      "money": "Giá"
+      "where": "Khi nào, ở đâu",
+      "places": "Cần thêm mấy người?",
+      "who": "Ai chơi được?",
+      "money": "Mỗi người trả bao nhiêu?",
+      "words": "Nhắn người chơi",
+      "rules": "Vào và rời kèo"
     },
     "sport": "Môn",
     "format": "Loại kèo",
@@ -1931,7 +1925,22 @@
     "accountName": "Tên chủ tài khoản",
     "note": "Lời nhắn cho người chơi (không bắt buộc)",
     "submit": "Mở kèo",
-    "creating": "Đang mở..."
+    "creating": "Đang mở...",
+    "pickSport": "Bạn muốn chơi môn gì?",
+    "level": "Trình độ",
+    "levels": {
+      "any": "Ai cũng được",
+      "mine": "Ngang sức tôi",
+      "strong": "Chơi khá trở lên",
+      "custom": "Tự chọn mức"
+    },
+    "bandUp": "Từ mức {band}",
+    "fewer": "Bớt: {what}",
+    "more": "Thêm: {what}",
+    "hours": "số giờ",
+    "noteHint": "Lời nhắn sẽ là tiêu đề của kèo.",
+    "rulesHint": "Ai được vào, được rời đến khi nào, ai tìm thấy kèo.",
+    "preview": "Người khác sẽ thấy"
   },
   "GamesMap": {
     "mapLabel": "Bản đồ các kèo đang mở. Danh sách kèo nằm bên cạnh.",

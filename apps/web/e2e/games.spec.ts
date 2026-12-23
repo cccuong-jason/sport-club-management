@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { msg, msgRe } from './messages'
-import { expectNoLines } from './calm'
-import { expectCardTextContrast } from './card-contrast'
+import { expectNoLines, expectTouchTargets } from './calm'
+import { cardTextContrast, expectCardTextContrast } from './card-contrast'
 import { openList } from './map-list'
 
 // Games individual players join (ADR 0053). Games and people come from the e2e seed; copy from
@@ -162,13 +162,38 @@ test('My games shows a move-up offer, a request and a place to pay', async ({ pa
 
 test('a player opens a free game and lands on its organiser view', async ({ page }, testInfo) => {
   await signIn(page, `e2e_join_${testInfo.project.name}`, '/vi/games/new')
-  await expect(page.getByRole('heading', { level: 1, name: vi('GameForm.title') })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { level: 1, name: vi('GameForm.pickSport') }),
+  ).toBeVisible()
   await expectNoSeriousA11yViolations(page)
-  // Only form fields keep a border; the choices are filled, with a ring when checked.
+  // Only form fields keep a border; the choices are filled, the chosen one inverted.
   await expectNoLines(page)
-  await page.getByLabel(vi('GameForm.venueName')).fill(`E2E court ${testInfo.project.name}`)
+  await expectTouchTargets(page)
+  expect(await cardTextContrast(page, '.match-card')).toEqual([])
+  expect(await cardTextContrast(page, '.sport-pick')).toEqual([])
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  expect(wide).toBeLessThanOrEqual(0)
+
+  // The card other players will see follows the form.
+  const preview = page.getByRole('region', { name: vi('GameForm.preview') })
+  await page.getByRole('radio', { name: vi('Sports.pickleball') }).check({ force: true })
+  await expect(preview).toContainText(vi('Sports.pickleball'))
+  await page.getByLabel(vi('GameForm.startTime')).fill('17:30')
+  await expect(preview).toContainText('17:30')
+  await page
+    .getByRole('button', { name: vi('GameForm.more', { what: vi('GameForm.capacity') }) })
+    .click()
+  await expect(preview).toContainText(vi('Match.status.placesLeft', { count: 9 }))
+  await page.getByLabel(vi('GameForm.note')).fill('Easy evening game')
+  await expect(preview).toContainText('Easy evening game')
+  const venue = `E2E court ${testInfo.project.name}`
+  await page.getByLabel(vi('GameForm.venueName')).fill(venue)
+  await expect(preview).toContainText(venue)
   // Unlisted, so the open feed other specs count stays as seeded; the organiser gets a link.
-  await page.getByRole('radio', { name: vi('GameForm.visibilities.unlisted') }).check()
+  await page.getByText(vi('GameForm.sections.rules')).click()
+  await page
+    .getByRole('radio', { name: vi('GameForm.visibilities.unlisted') })
+    .check({ force: true })
   await page.getByRole('button', { name: vi('GameForm.submit') }).click()
   await expect(page).toHaveURL(/\/vi\/games\/[0-9a-f-]{36}$/)
   await expect(page.locator('main')).toContainText(vi('GameDetail.organiserSubtitle'))

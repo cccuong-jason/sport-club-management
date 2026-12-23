@@ -577,7 +577,8 @@
       "fri": "Fri",
       "sat": "Sat",
       "sun": "Sun"
-    }
+    },
+    "cancelled": "Cancelled"
   },
   "Reports": {
     "attendance": {
@@ -1510,9 +1511,6 @@
     "empty": "No open games in the next 14 days.",
     "emptyTeam": "Check back soon: new matches appear here as soon as a team posts one.",
     "mineTitle": "My games",
-    "mineSubtitle": "Your teams' matches and sessions and the games you joined, soonest first.",
-    "upcoming": "Coming up",
-    "mineAside": "{count, plural, =0 {Nothing in the next {days} days} one {# in the next {days} days} other {# in the next {days} days}}",
     "mineEmpty": "Nothing on your schedule in the next 30 days.",
     "versus": "Game vs {opponent}",
     "awaitingOpponent": "Game, waiting for an opponent",
@@ -1531,18 +1529,14 @@
       "maybe": "Maybe",
       "none": "Not answered"
     },
-    "countdown": {
-      "hours": "{count, plural, one {In # hour} other {In # hours}}",
-      "today": "Today",
-      "tonight": "Tonight",
-      "tomorrow": "Tomorrow",
-      "days": "In {count} days"
-    },
     "filterCount": "{count, plural, one {# game} other {# games}}",
     "create": "Open a game",
     "emptyOpenOne": "Open a game yourself: players near you can join it.",
     "subtitleTeam": "Matches looking for an opponent that {team} can take.",
-    "emptyBody": "Check back soon: new games appear here as soon as someone posts one."
+    "emptyBody": "Check back soon: new games appear here as soon as someone posts one.",
+    "mineHeadline": "{count, plural, =0 {Nothing on in the next {days} days} one {# game in the next {days} days} other {# games in the next {days} days}}",
+    "mineLater": "Later",
+    "wholeMonth": "Whole month"
   },
   "Match": {
     "formats": {
@@ -1862,14 +1856,14 @@
   },
   "GameForm": {
     "title": "Open a game",
-    "subtitle": "Players join you on their own: no team needed.",
     "back": "All open games",
     "sections": {
-      "what": "The game",
-      "where": "Where and when",
-      "who": "Who it is for",
-      "rules": "Joining and leaving",
-      "money": "Price"
+      "where": "When and where",
+      "places": "How many players do you need?",
+      "who": "Who can play?",
+      "money": "What does each player pay?",
+      "words": "A word to the players",
+      "rules": "Joining and leaving"
     },
     "sport": "Sport",
     "format": "Kind of game",
@@ -1931,7 +1925,22 @@
     "accountName": "Account holder name",
     "note": "Note for players (optional)",
     "submit": "Open the game",
-    "creating": "Opening..."
+    "creating": "Opening...",
+    "pickSport": "What do you want to play?",
+    "level": "Level",
+    "levels": {
+      "any": "Anyone",
+      "mine": "My level",
+      "strong": "Good players",
+      "custom": "Choose levels"
+    },
+    "bandUp": "Level {band} and up",
+    "fewer": "Fewer: {what}",
+    "more": "More: {what}",
+    "hours": "hours",
+    "noteHint": "It becomes the title of your game.",
+    "rulesHint": "Who gets a place, until when a player may leave, who can find the game.",
+    "preview": "What others will see"
   },
   "GamesMap": {
     "mapLabel": "Map of open games. The list of games is next to it.",

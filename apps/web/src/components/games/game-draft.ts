@@ -1,0 +1,44 @@
+/*
+ * What the create form says so far, read from the form itself, for its live preview. Pure: the
+ * server action stays the only place that turns a form into a game.
+ */
+
+export type GameDraft = {
+  sport: string
+  format: string
+  /** "YYYY-MM-DD" and "HH:MM", as the fields give them; '' while empty. */
+  date: string
+  time: string
+  venue: string
+  note: string
+  levelMin: number
+  levelMax: number
+  /** Places others can take: the organiser's own place is already gone. */
+  placesLeft: number
+  joinMode: 'instant' | 'request'
+  price: number
+}
+
+const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim()
+const whole = (form: FormData, key: string) => Math.max(0, Math.trunc(Number(form.get(key)) || 0))
+
+export function readDraft(form: FormData, positions: readonly string[]): GameDraft {
+  const format = text(form, 'format')
+  const capacity =
+    format === 'fill_in' && form.get('byPosition') === 'on'
+      ? positions.reduce((n, p) => n + whole(form, `pos_${p}`), 0)
+      : whole(form, 'capacity')
+  return {
+    sport: text(form, 'sport'),
+    format,
+    date: text(form, 'date'),
+    time: text(form, 'startTime'),
+    venue: text(form, 'venueName'),
+    note: text(form, 'note'),
+    levelMin: whole(form, 'levelMin') || 1,
+    levelMax: whole(form, 'levelMax') || 5,
+    placesLeft: Math.max(0, capacity - (form.get('organiserPlays') === 'on' ? 1 : 0)),
+    joinMode: text(form, 'joinMode') === 'request' ? 'request' : 'instant',
+    price: whole(form, 'pricePerPerson'),
+  }
+}

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { stubMapTiles } from './map-tiles'
-import { msg, msgRe } from './messages'
-import { expectCardTextContrast } from './card-contrast'
+import { msg, msgRe, msgCountRe } from './messages'
+import { cardTextContrast, expectCardTextContrast } from './card-contrast'
 import { expectNoLines, expectSharp, expectTouchTargets } from './calm'
 import { closeList, listedCards, openList } from './map-list'
 
@@ -287,7 +287,7 @@ test('top bar: sections and sub-tabs navigate (sheet on phones)', async ({ page 
     await page.getByRole('menuitem', { name: vi('Shell.tabs.gamesMine') }).click()
   }
   await expect(page).toHaveURL(/\/games\/mine$/)
-  await expect(h1(page, viRe('Games.mineTitle'))).toBeVisible()
+  await expect(h1(page, msgCountRe('vi', 'Games.mineHeadline', { days: 7 }))).toBeVisible()
   const tabs = page.getByRole('navigation', {
     name: vi('Shell.tabsLabel', { section: vi('Shell.sections.games') }),
   })
@@ -295,14 +295,13 @@ test('top bar: sections and sub-tabs navigate (sheet on phones)', async ({ page 
     'aria-current',
     'page',
   )
-  // My games: countdown and RSVP pills on the agenda rows, and the match FC Thao Dien called off.
-  // The seeded match is a few days ahead; the count depends on today.
-  await expect(page.locator('main')).toContainText(
-    new RegExp(vi('Games.countdown.days', { count: 7 }).replace('7', '\\d+')),
-  )
+  // My games: what still needs an answer, and the match FC Thao Dien called off.
+  await expect(page.locator('main')).toContainText(vi('Games.rsvp.none'))
   await expect(page.locator('main')).toContainText(vi('Games.matchStatus.cancelled_by_host'))
   await expectNoLines(page)
-  await expectSharp(page)
+  await noHorizontalScroll(page)
+  await expectTouchTargets(page)
+  expect(await cardTextContrast(page, '.agenda-row')).toEqual([])
   await expectNoSeriousA11yViolations(page)
   await tabs.getByRole('link', { name: vi('Shell.tabs.gamesOpen') }).click()
   await expect(h1(page, viRe('Games.title'))).toBeVisible()
@@ -505,4 +504,22 @@ test('the match-card gallery shows every card and state', async ({ page }) => {
     'href',
     /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=[\d.]+,[\d.]+$/,
   )
+})
+
+test('the calendar shows the club month with the viewer own games, and moves by month', async ({
+  page,
+}) => {
+  // A fixed month: the seeded training of 9 January 2027.
+  await signIn(page, 'e2e_admin', '/vi/calendar?m=2027-01')
+  await expect(h1(page, viRe('Calendar.title'))).toBeVisible()
+  const training = page.getByRole('link', { name: /Fitness training/ })
+  await expect(training).toHaveAttribute('href', /\/vi\/events\/[0-9a-f-]{36}$/)
+  await noHorizontalScroll(page)
+  await expectNoLines(page)
+  await expectTouchTargets(page)
+  await expectNoSeriousA11yViolations(page)
+  expect(await cardTextContrast(page, '.month-item')).toEqual([])
+  await page.getByRole('link', { name: vi('Calendar.previousMonth') }).click()
+  await expect(page).toHaveURL(/m=2026-12$/)
+  await expect(page.getByRole('link', { name: /Fitness training/ })).toHaveCount(0)
 })
