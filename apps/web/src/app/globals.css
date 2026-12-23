@@ -3,6 +3,8 @@
 @import '../styles/match.css';
 @import '../styles/sport-art.css';
 @import '../styles/schedule.css';
+@import '../styles/game-card.css';
+@import '../styles/home.css';
 
 @tailwind base;
 @tailwind components;

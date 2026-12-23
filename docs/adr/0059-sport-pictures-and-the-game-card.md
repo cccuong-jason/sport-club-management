@@ -1,0 +1,76 @@
+# 0059. Sport pictures, soft shapes and one card per game (visual system v13)
+
+- Status: Proposed (owner approved the v11 and v13 mocks, 24 Dec 2026; owner reviews the UI)
+- Date: 2026-12-24
+- Supersedes: the visual system v5 in [0051](0051-player-first-shell-and-multi-sport-brand.md) (sharp
+  corners, Barlow Condensed, drawn courts, card v5). Its shell and navigation stay.
+- Relates to: [0053](0053-games-individual-players-join.md) (who may see the players),
+  [0055](0055-map-stack-and-location-privacy.md) (map stack, location privacy),
+  [0056](0056-match-attendance-and-organiser-note.md) (who is going),
+  [0057](0057-host-reliability-schedule-and-district-labels.md) (host reliability)
+
+## Context
+
+The v5 look was correct and cold: flat black and white blocks where every sport looked alike. The
+owner asked for a product that feels like sport, stays easy to read, and is soft instead of stiff.
+A round of chips and badges on the cards was tried and dropped: too busy.
+
+## Decision
+
+### Pictures
+
+- One Blender scene per sport (`apps/web/design/3d`) gives every picture: the wide hero, the ball
+  cut out, the empty court. They are our own renders, so there is no licence to track.
+- Files are static, versioned WebP in `public/sport` (`lib/sport-art.ts`); a new render gets a new
+  version. No image service, no client code. A sport without a render gets the picture with every
+  ball, and a card without a ball.
+- White text lies only on a shade mixed from the sport's own deep colour, dark enough over the
+  white court lines (`tests/tokens-contrast.test.ts`, `e2e/card-contrast.ts`).
+
+### Shapes and type
+
+- Corners are soft everywhere: 18px buttons and fields, 26px game cards, 28 to 44px panels.
+- Nunito 800/900 for headings, times and numbers; Be Vietnam Pro for the rest.
+- No chips and no badges on games. A state is a sentence, a count or a shirt.
+
+### One card per game
+
+- `GameCard` is one collectible-style card, 516px high everywhere: a foil frame in the sport's
+  colour, title and time, the ball breaking the frame, a shirt per place, the host, the venue,
+  three facts, and a button with "3/4" and a segment per place. It is our own frame: no card
+  brand's look, logo or type.
+- **Shirts are the real numbers.** Filled is taken, dashed is open, the glowing one with "?" is the
+  viewer's to take. Shirts are blank and stand on either side in turn: who plays is shown only to
+  those who joined (ADR 0053), and the card does not know sides. Shirts lie in front of the ball,
+  so none is hidden. From 2 to 40 places the size follows from the room (`sideLayout`).
+- A match between two teams has two shirts: the two teams. Core has no squad size to show.
+- Each state has the same card: joined (the viewer's shirt is yellow, the button is white and links
+  to the game), offered, asked, waiting, full, locked, cancelled (grey, struck through).
+- No money on the card, as before; the confirm step says it.
+- The drawing (`GameCard`, `GameAction`, `Shirts`) has no server or client code and gets its words
+  as props, so the server card, the landing page and the create form's preview share it.
+- Tilt and foil are for a mouse without reduced motion: a small chunk loaded when the pointer first
+  enters a row.
+
+### Home
+
+- The hero is the viewer's real next match on its sport's picture, with the time written twice: the
+  giant one may lie partly behind the ball. The ball rolls in as a short film for football only,
+  and only without reduced motion, data saving or a slow connection; the still image is the LCP.
+- The team in the hero is shirts too: who is going out of the players this pitch needs ("6/7", from
+  the pitch type). This changes ADR 0051's "a head count has no denominator": the denominator is the
+  pitch's, never the club's size, and is left out when the pitch is unknown.
+- Seven days on a curved line; the day's games as cards; a live map of the same games, loaded when
+  it comes near the view. Choosing a ball on the map flies to that pitch at street zoom and names
+  it; "Back" restores the view.
+- Home no longer has filters by format, price and level: the approved page has none, and Games has them.
+- Distances and "near you" counts are worked out on the device from a rounded position that is
+  never sent, stored or logged (ADR 0055).
+
+## Consequences
+
+- Pictures cost bytes instead of code: a card loads its ball and court (8 to 60 KB), lazily.
+  First-load JS stays under the 240 KB ceiling, but `/games` and `/home` have less than 1 KB left.
+- `mask-image`, `:has()` and `color-mix()` are required (all evergreen browsers since 2023).
+- Pages that still use older pieces (the club dashboard, /ops) take the tokens, so they match in
+  colour and corners until they get their own pass.

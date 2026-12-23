@@ -9,11 +9,10 @@ import { loadOwnCard } from './player'
 import type { Session } from './session'
 
 /*
- * The Games feed (owner decision, 23 Dec 2026): the games a player can join, plus the ones they
+ * Home's games (owner decision, 23 Dec 2026): the games a player can join, plus the ones they
  * already hold a place in (public ones, as the feed lists), each in its place by kick-off, until
  * it starts. A quick join then leaves the card where it was, showing "You're in" and a link to
- * the game page, where leaving is (ADR 0053). Home's list of games to join keeps #51's rule
- * (own games are on the week).
+ * the game page, where leaving is (ADR 0053). They are on the week as well.
  */
 
 /** Places that keep a game on the viewer's feed: in, offered, waiting, asked. */

@@ -82,13 +82,32 @@ describe('CreateGameForm', () => {
     show()
     expect(preview().getByText('18:00')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'Tennis' }))
-    expect(preview().getByText('Tennis')).toBeInTheDocument()
+    expect(preview().getByText(/^Tennis/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('GameForm.startTime'), { target: { value: '07:15' } })
     expect(preview().getByText('07:15')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('GameForm.venueName'), 'Court 9')
     expect(preview().getByText('Court 9')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('GameForm.note'), 'Easy game')
     expect(preview().getByRole('heading', { name: 'Easy game' })).toBeInTheDocument()
+  })
+
+  test('the preview has a shirt per place, one of them the organiser when they play', async () => {
+    show()
+    const shirts = (kind: string) =>
+      screen
+        .getByRole('region', { name: 'GameForm.preview' })
+        .querySelectorAll(`[data-shirt="${kind}"]`).length
+    expect([shirts('taken'), shirts('next'), shirts('open')]).toEqual([0, 1, 7])
+    await userEvent.click(screen.getByLabelText('GameForm.organiserPlays'))
+    expect([shirts('taken'), shirts('next'), shirts('open')]).toEqual([1, 1, 6])
+    expect(preview().queryByRole('button')).toBeNull()
+  })
+
+  test('a game past midnight still has a length', () => {
+    show()
+    fireEvent.change(screen.getByLabelText('GameForm.startTime'), { target: { value: '23:00' } })
+    fireEvent.change(screen.getByLabelText('GameForm.endTime'), { target: { value: '00:30' } })
+    expect(preview().getByText(/duration\.minutes/)).toBeInTheDocument()
   })
 
   test('no price reaches the card, and a priced game asks for an account', async () => {
@@ -101,7 +120,7 @@ describe('CreateGameForm', () => {
 
   test('an unknown host record is left out of the card', () => {
     show({ me: { name: 'Lan', reliability: null } })
-    expect(preview().queryByText(/card\.host/)).toBeNull()
+    expect(preview().queryByText(/card\.host\.(new|onTime|neverCancelled)/)).toBeNull()
   })
 
   test('"my level" shows only for a sport the level is about', async () => {

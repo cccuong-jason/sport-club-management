@@ -58,7 +58,7 @@ const MapStatusLine = lazy(() => import('./MapStatus').then((m) => ({ default: m
 // the list. Its frame is drawn at once (the same size), so nothing moves when it arrives.
 const MapSearch = lazy(() => import('./MapSearch').then((m) => ({ default: m.MapSearch })))
 const searchFrame = (trailing: ReactNode) => (
-  <div className="flex h-[3.25rem] min-w-0 flex-1 items-center justify-end bg-surface pr-1">
+  <div className="flex h-[3.375rem] min-w-0 flex-1 items-center justify-end bg-surface pr-1">
     {trailing}
   </div>
 )

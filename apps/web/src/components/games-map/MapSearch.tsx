@@ -149,7 +149,7 @@ export function MapSearch({
   return (
     <div className="relative min-w-0 flex-1">
       {/* One flat row: the field, near me, then (desktop) create. */}
-      <div className="flex h-[3.25rem] items-center gap-1 bg-surface pl-3 pr-1">
+      <div className="flex h-[3.375rem] items-center gap-1 bg-surface pl-3 pr-1">
         <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         <input
           ref={input}

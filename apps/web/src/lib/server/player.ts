@@ -157,7 +157,6 @@ function matchItem(club: Club, m: MatchViewDto): AgendaItem {
             matchId: m.id,
             mine: m.attendance.viewer.state,
             going: side.going,
-            opponentGoing: m.attendance[m.viewerSide === 'host' ? 'guest' : 'host'].going,
             open: m.attendance.open,
           }
         : null,

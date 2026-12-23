@@ -169,7 +169,7 @@ test('a player opens a free game and lands on its organiser view', async ({ page
   // Only form fields keep a border; the choices are filled, the chosen one inverted.
   await expectNoLines(page)
   await expectTouchTargets(page)
-  expect(await cardTextContrast(page, '.match-card')).toEqual([])
+  expect(await cardTextContrast(page, '.game-card')).toEqual([])
   expect(await cardTextContrast(page, '.sport-pick')).toEqual([])
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   expect(wide).toBeLessThanOrEqual(0)
@@ -183,7 +183,9 @@ test('a player opens a free game and lands on its organiser view', async ({ page
   await page
     .getByRole('button', { name: vi('GameForm.more', { what: vi('GameForm.capacity') }) })
     .click()
-  await expect(preview).toContainText(vi('Match.status.placesLeft', { count: 9 }))
+  await expect(preview).toContainText(/0\/9/)
+  // One shirt per place.
+  await expect(preview.locator('[data-shirt]')).toHaveCount(9)
   await page.getByLabel(vi('GameForm.note')).fill('Easy evening game')
   await expect(preview).toContainText('Easy evening game')
   const venue = `E2E court ${testInfo.project.name}`

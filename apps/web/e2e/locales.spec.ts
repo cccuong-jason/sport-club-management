@@ -7,9 +7,9 @@ async function signIn(page: Page, next: string) {
   await page.goto(`/api/test-auth?as=e2e_admin&next=${encodeURIComponent(next)}`)
 }
 
-// Signed-in pages and the message key of their h1 (with its values).
-const PAGES: Array<[path: string, heading: string, values?: Record<string, string>]> = [
-  ['/home', 'Home.title', { name: 'Manager' }],
+// Signed-in pages and the message key of their h1; Home's names the next opponent.
+const PAGES: Array<[path: string, heading: string | RegExp, values?: Record<string, string>]> = [
+  ['/home', /Tan Dinh United/],
   ['/games', 'Games.title'],
   ['/games/mine', 'Games.mineHeadline', { days: '7' }],
   ['/games/new', 'GameForm.pickSport'],
@@ -36,7 +36,10 @@ for (const locale of ['vi', 'en'] as Locale[]) {
         page.getByRole('heading', {
           level: 1,
           // My games counts what is on in its headline.
-          name: (values?.days ? msgCountRe : msgRe)(locale, heading, values),
+          name:
+            typeof heading === 'string'
+              ? (values?.days ? msgCountRe : msgRe)(locale, heading, values)
+              : heading,
         }),
       ).toBeVisible()
       if (locale === 'en') {

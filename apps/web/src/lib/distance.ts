@@ -22,12 +22,20 @@ export function distanceKm(a: Point, b: Point): number {
   return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
+const digits = (km: number) => ({
+  maximumFractionDigits: km < 10 ? 1 : 0,
+  minimumFractionDigits: km < 10 ? 1 : 0,
+})
+
 /** "2,1 km" (vi) / "2.1 km" (en): one decimal under 10 km, whole kilometres beyond. */
 export function formatKm(km: number, intlLocale: string): string {
   return new Intl.NumberFormat(intlLocale, {
     style: 'unit',
     unit: 'kilometer',
-    maximumFractionDigits: km < 10 ? 1 : 0,
-    minimumFractionDigits: km < 10 ? 1 : 0,
+    ...digits(km),
   }).format(km)
 }
+
+/** The same without its unit, for a place that writes the unit itself. */
+export const formatKmNumber = (km: number, intlLocale: string) =>
+  new Intl.NumberFormat(intlLocale, digits(km)).format(km)

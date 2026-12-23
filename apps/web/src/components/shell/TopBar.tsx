@@ -3,7 +3,7 @@
 import { Check, ChevronDown, Menu } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, usePathname } from '@/i18n/routing'
 import { NotificationCenter } from '@/components/notifications/NotificationCenter'
 import {
@@ -12,7 +12,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { NAV, activeTab, visibleTabs, type NavSection, type NavTab, type TabId } from '@/lib/nav'
+import {
+  NAV,
+  activeTab,
+  visibleTabs,
+  type NavSection,
+  type NavTab,
+  type SectionId,
+  type TabId,
+} from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { AvatarMenu } from './AvatarMenu'
 
@@ -33,6 +41,8 @@ export type TopBarProps = {
   clubs: ShellClub[]
   counts: Partial<Record<TabId, number>>
   authMode: 'clerk' | 'test'
+  /** Each section's icon, drawn by the server so the icons stay out of the bundle. */
+  icons: Record<SectionId, ReactNode>
 }
 
 /**
@@ -42,7 +52,7 @@ export type TopBarProps = {
  * plain page it takes the page's colour and stays. A second row of pages appears only for a
  * section with more than one.
  */
-export function TopBar({ player, club, clubs, counts, authMode }: TopBarProps) {
+export function TopBar({ player, club, clubs, counts, authMode, icons }: TopBarProps) {
   const t = useTranslations('Shell')
   const tBrand = useTranslations('Brand')
   const pathname = usePathname() ?? '/'
@@ -78,6 +88,7 @@ export function TopBar({ player, club, clubs, counts, authMode }: TopBarProps) {
                 tabs={visibleTabs(s, viewer)}
                 active={s.id === section.id}
                 label={t(`sections.${s.id}`)}
+                icon={icons[s.id]}
                 tabLabel={tabLabel}
                 isCurrent={isCurrent}
               />
@@ -111,6 +122,7 @@ export function TopBar({ player, club, clubs, counts, authMode }: TopBarProps) {
               open={sheetOpen}
               onOpenChange={setSheetOpen}
               viewer={viewer}
+              icons={icons}
               currentTab={current?.tab.id ?? null}
               returnFocus={menuButton}
             />
@@ -150,6 +162,7 @@ function SectionMenu({
   tabs,
   active,
   label,
+  icon,
   tabLabel,
   isCurrent,
 }: {
@@ -157,6 +170,7 @@ function SectionMenu({
   tabs: NavTab[]
   active: boolean
   label: string
+  icon: ReactNode
   tabLabel: (tab: NavTab) => string
   isCurrent: (tab: NavTab) => boolean
 }) {
@@ -164,6 +178,7 @@ function SectionMenu({
     const only = tabs[0] ?? section.tabs[0]!
     return (
       <Link href={only.href} aria-current={active ? 'page' : undefined} className="topbar-link">
+        {icon}
         {label}
       </Link>
     )
@@ -171,6 +186,7 @@ function SectionMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="topbar-link" data-current={active || undefined}>
+        {icon}
         {label}
         <ChevronDown className="size-3.5 opacity-70" aria-hidden />
       </DropdownMenuTrigger>

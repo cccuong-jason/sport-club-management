@@ -98,16 +98,15 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
       expect(contrast(c(text), c(on)), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5)
   })
 
-  test('chips and badges, words and icons', () => {
+  test('the game card: words and shirts on the sport, the button in both states', () => {
     for (const [text, on] of [
-      ['art-button-foreground', 'art-button'],
-      ['chip-warn-ink', 'chip-warn'],
-      ['chip-ok-ink', 'chip-ok'],
-      ['foreground', 'badge-soft'],
-      ['background', 'foreground'],
+      ['shirt-dark', 'you'],
       ...sports.flatMap((s) => [
-        [`deep-${s}`, 'art-button'],
         ['on-art', `deep-${s}`],
+        [`deep-${s}`, 'art-button'],
+        ['tone-foreground', `tone-${s}`],
+        [`tone-${s}`, `tint-${s}`],
+        ['muted-foreground', `tint-${s}`],
       ]),
     ] as [string, string][])
       expect(contrast(c(text), c(on)), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5)

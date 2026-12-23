@@ -369,6 +369,12 @@ a.month-item:hover .month-item-title {
   }
 }
 
+/* Nothing to press in the preview, but the button others will see. */
+.form-preview .game-action {
+  color: hsl(var(--tone-foreground));
+  background: var(--tone);
+}
+
 .field {
   display: block;
   width: 100%;
