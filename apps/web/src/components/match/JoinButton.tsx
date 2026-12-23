@@ -3,6 +3,7 @@
 import { TriangleAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { lazy, Suspense, useId, useOptimistic, useState, useTransition } from 'react'
+import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import {
   acceptMatchAction,
@@ -138,16 +139,21 @@ export function JoinButton({ target, label, name, confirm, count }: JoinButtonPr
           <span>{error}</span>
         </p>
       )}
-      {confirm && open && (
-        <Suspense>
-          <ConfirmDialog
-            confirm={confirm}
-            pending={pending}
-            onYes={go}
-            onClose={() => setOpen(false)}
-          />
-        </Suspense>
-      )}
+      {/* On the page, not in the card: the Games list hides a card once the map leaves its pitch,
+          and an open dialog inside it would be hidden too, still blocking the page. */}
+      {confirm &&
+        open &&
+        createPortal(
+          <Suspense>
+            <ConfirmDialog
+              confirm={confirm}
+              pending={pending}
+              onYes={go}
+              onClose={() => setOpen(false)}
+            />
+          </Suspense>,
+          document.body,
+        )}
     </>
   )
 }
