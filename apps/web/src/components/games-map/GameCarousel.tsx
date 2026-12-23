@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
+import { useTilt } from '@/components/match/CardRow'
 import type { DeckGame } from '@/lib/games-deck'
 
 /** After the last scroll event: long enough for a swipe to come to rest on a card. */
@@ -30,15 +31,14 @@ export function GameCarousel({
   current,
   onPick,
   label,
-  children,
 }: {
   games: DeckGame[]
   current: string
   onPick: (id: string) => void
   label: string
-  children: (g: DeckGame) => ReactNode
 }) {
   const strip = useRef<HTMLUListElement>(null)
+  useTilt(strip)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -71,7 +71,7 @@ export function GameCarousel({
           aria-current={g.id === current || undefined}
           onClick={() => g.id !== current && onPick(g.id)}
         >
-          {children(g)}
+          {g.card}
         </li>
       ))}
     </ul>

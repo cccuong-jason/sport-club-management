@@ -479,7 +479,7 @@
 
 /* The cards: one in the middle, its neighbours showing. */
 .carousel {
-  --card: min(340px, 88vw);
+  --card: min(340px, calc(100% - 3.25rem));
   position: relative;
   display: flex;
   gap: 1rem;
@@ -493,71 +493,6 @@
   width: var(--card);
   flex: none;
   scroll-snap-align: center;
-}
-
-/* One game. */
-.deck-game {
-  display: flex;
-  height: 516px;
-  flex-direction: column;
-  overflow: hidden;
-  color: hsl(var(--on-art));
-  background: var(--deep);
-  border-radius: 1.625rem;
-}
-.deck-game header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 0.75rem 1.125rem 0;
-}
-.deck-game header b {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 2.5rem;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
-.deck-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.875rem 1.125rem 1.125rem;
-  color: hsl(var(--foreground));
-  background: var(--tint);
-}
-.deck-body h3 {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.25;
-}
-.deck-body dl > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-.deck-body dt {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.deck-body dd {
-  flex: none;
-  font-weight: 600;
-}
-.deck-body > :last-child {
-  margin-top: auto;
-}
-.deck-status {
-  display: flex;
-  min-height: 3.375rem;
-  align-items: center;
-  padding: 0 1.25rem;
-  font-weight: 600;
-  background: hsl(var(--surface));
-  border-radius: var(--radius);
 }
 
 /* ---- the peeking sheet's card (phones) ------------------------------------------------------ */

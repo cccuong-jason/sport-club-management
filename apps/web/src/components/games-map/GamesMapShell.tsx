@@ -367,7 +367,10 @@ export function GamesMapShell({
   const openSport = (sport: string, apart: boolean) =>
     startBrowsing({ kind: 'sport', sport, apart, view: filterView })
   const onBack = () => {
-    const from = open?.kind === 'sport' ? `[data-sport="${open.sport}"]` : '#games-list h2'
+    const from =
+      open?.kind === 'sport'
+        ? `${open.apart ? '[aria-labelledby="games-apart"] ' : ''}[data-sport="${open.sport}"]`
+        : '#games-list h2'
     stopBrowsing()
     // The keyboard goes back to where it left the stack.
     setTimeout(() => document.querySelector<HTMLElement>(from)?.focus({ preventScroll: true }))

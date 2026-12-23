@@ -2,12 +2,9 @@ import { describe, expect, test } from 'vitest'
 import {
   addCounts,
   deckStacks,
-  freePlaces,
-  levelKind,
   mergeGames,
   railStops,
   ringSegments,
-  withJoin,
   type DeckGame,
 } from '@/lib/games-deck'
 
@@ -18,8 +15,6 @@ const game = (id: string, sport: string, startsAt: string, over: Partial<DeckGam
     startsAt,
     capacity: 10,
     taken: 7,
-    waitlisted: 0,
-    myPlace: null,
     ...over,
   }) as DeckGame
 
@@ -74,28 +69,6 @@ describe('the stack of sport cards', () => {
       ['c', 7],
     ])
   })
-})
-
-describe('right after a join', () => {
-  const g = game('a', 'football', '2026-12-24T11:00:00Z')
-  test('a place taken is one place fewer; waiting takes none', () => {
-    expect(withJoin(g, 'confirmed')).toMatchObject({ myPlace: 'confirmed', taken: 8 })
-    expect(withJoin(g, 'waitlisted')).toMatchObject({ taken: 7, waitlisted: 1 })
-    expect(withJoin(g, 'requested')).toMatchObject({ myPlace: 'requested', taken: 7 })
-    expect(freePlaces(withJoin(g, 'confirmed'))).toBe(2)
-  })
-  test('once the server has drawn the place, it is not counted twice', () => {
-    const drawn = { ...g, myPlace: 'confirmed' as const, taken: 8 }
-    expect(withJoin(drawn, 'confirmed')).toBe(drawn)
-  })
-})
-
-test("the level chip: any, the viewer's, above, below, or the plain range", () => {
-  const kind = (levelMin: number, levelMax: number, levelGap: number | null) =>
-    levelKind({ levelMin, levelMax, levelGap })
-  expect(kind(1, 5, 0)).toBe('any')
-  expect(kind(2, 3, null)).toBe('range')
-  expect([0, 1, -2].map((gap) => kind(2, 3, gap))).toEqual(['fits', 'above', 'below'])
 })
 
 describe('the kick-off rail', () => {

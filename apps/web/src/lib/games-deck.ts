@@ -1,30 +1,12 @@
-import type { HostReliability } from '@scm/contract'
-import type { TrustKey } from '@/components/match/parts'
-import type { HeldState } from '@/components/games/JoinedAction'
-import type { JoinOutcome } from '@/components/games/quick-join'
-import type { JoinButtonProps } from '@/components/match/JoinButton'
+import type { ReactNode } from 'react'
 
 /*
- * The Games list as a stack of sport cards (ADR 0060): the plain data one game needs, built on
- * the server (lib/server/games-deck.ts), and the pure rules of the stack. Isomorphic.
+ * The Games list (ADR 0060): what one game needs, built on the server
+ * (lib/server/games-deck.tsx), and the pure rules of the stack and the rail. Isomorphic.
  */
-
-export type LevelKind = 'any' | 'fits' | 'above' | 'below' | 'range'
-
-/** How a game's level sits next to the viewer's: what the level chip says and draws. */
-export function levelKind(g: {
-  levelMin: number
-  levelMax: number
-  levelGap: number | null
-}): LevelKind {
-  if (g.levelMin <= 1 && g.levelMax >= 5) return 'any'
-  if (g.levelGap === null) return 'range'
-  return g.levelGap === 0 ? 'fits' : g.levelGap > 0 ? 'above' : 'below'
-}
 
 export type DeckGame = {
   id: string
-  kind: 'game' | 'match'
   sport: string
   venueId: string | null
   /** Null for a game with no position: it is listed apart. */
@@ -35,37 +17,17 @@ export type DeckGame = {
   /** "Today", "Tomorrow", "Sat 26/12". */
   day: string
   today: boolean
-  venue: string
-  trust: TrustKey | null
   /** Who runs it: the organiser's public name, or the club. */
   host: string
   /** The host's given name, or the club: under a circle on the rail. */
   hostShort: string
-  /** Places and how many are taken; null for a match between teams (no head count there). */
+  /** Places; null for a match between teams, or when nobody said how many. */
   capacity: number | null
   taken: number
-  waitlisted: number
-  /** "Doubles", "7-a-side". */
-  format: string
-  /** "96% on time", "New here"; the kind picks the chip's icon. */
-  reliability: { kind: HostReliability['kind']; label: string }
-  /** The level next to the viewer's own when it is known, else the game's range. */
-  level: { kind: LevelKind; label: string }
-  /** What ends the search or how long is left: "Full", "1h20 left"; `dot` closes soon. */
-  status: { label: string; dot?: boolean } | null
-  myPlace: HeldState | null
-  /** The viewer runs it: no join action. */
-  hosting: boolean
-  href: string | null
-  /** The game in words, for screen readers. */
-  name: string
-  /** Null when there is nothing the viewer can do. */
-  action: JoinButtonProps | null
-  /**
-   * The other players' given names: filled only for a game the viewer is in or runs, from their
-   * own view of it (core's buildGameView). Never from the public feed, which has no names.
-   */
-  mates: string[]
+  /** The game in words, for a browser without JavaScript. */
+  plain: { name: string; venue: string; href: string | null }
+  /** The shared game card, drawn by the server with its action. */
+  card: ReactNode
 }
 
 export type SportCount = { sport: string; count: number }
@@ -112,17 +74,6 @@ export function mergeGames(fresh: readonly DeckGame[], more: readonly DeckGame[]
   return [...fresh, ...more.filter((g) => !seen.has(g.id))]
 }
 
-/** A game right after a join, before the server has drawn it again: the viewer holds a place. */
-export function withJoin(g: DeckGame, outcome: JoinOutcome | null | undefined): DeckGame {
-  if (!outcome || g.myPlace) return g
-  return {
-    ...g,
-    myPlace: outcome,
-    taken: g.taken + (outcome === 'confirmed' ? 1 : 0),
-    waitlisted: g.waitlisted + (outcome === 'waitlisted' ? 1 : 0),
-  }
-}
-
 export type RailStop = {
   key: string
   time: string
@@ -167,7 +118,3 @@ export function ringSegments(places: number): string[] {
     return `M${at(from)}A23 23 0 ${to - from > Math.PI ? 1 : 0} 1 ${at(to)}`
   })
 }
-
-/** Places still free; null for a match between teams. */
-export const freePlaces = (g: Pick<DeckGame, 'capacity' | 'taken'>) =>
-  g.capacity === null ? null : Math.max(0, g.capacity - g.taken)

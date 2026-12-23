@@ -129,8 +129,8 @@ export default async function OpenGamesPage({
       : id
 
   const [games, apart] = await Promise.all([
-    toDeck(session, data.items, data, now),
-    toDeck(session, data.elsewhere, data, now),
+    toDeck(data.items, data, now),
+    toDeck(data.elsewhere, data, now),
   ])
   const last = data.items.at(-1)
 
@@ -209,7 +209,12 @@ export default async function OpenGamesPage({
           <ul>
             {[...games, ...apart].map((g) => (
               <li key={g.id} className="py-2">
-                {g.href ? <a href={`/${locale}${g.href}`}>{g.name}</a> : g.name}, {g.venue}
+                {g.plain.href ? (
+                  <a href={`/${locale}${g.plain.href}`}>{g.plain.name}</a>
+                ) : (
+                  g.plain.name
+                )}
+                , {g.plain.venue}
               </li>
             ))}
           </ul>

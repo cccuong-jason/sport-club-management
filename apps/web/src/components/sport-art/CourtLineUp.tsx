@@ -83,7 +83,7 @@ function Tee({
   text?: ReactNode
 }) {
   return (
-    <span className={cn('shirt', className)} style={style}>
+    <span className={cn('court-shirt', className)} style={style}>
       <svg viewBox="0 0 46 46" focusable="false">
         <path d={TEE} />
       </svg>
@@ -106,8 +106,6 @@ export function CourtLineUp({
   you = null,
   youLabel,
   initials,
-  drop = false,
-  scale: size,
   label,
   className,
 }: {
@@ -120,16 +118,12 @@ export function CourtLineUp({
   youLabel: string
   /** The other players' initials, for a viewer who may see them; never derived here. */
   initials?: readonly string[]
-  /** The viewer's shirt drops in: only right after a join. */
-  drop?: boolean
-  /** Shirt size; by default from the number of places. */
-  scale?: number
   /** The line-up in words: how many of how many. */
   label: string
   className?: string
 }) {
   const known = sport in COURTS
-  const scale = size ?? shirtScale(capacity)
+  const scale = shirtScale(capacity)
   const shirts = shirtsOf({ capacity, taken, onCourt: you === 'in', initials })
   const at = (x: number, y: number, s = scale) =>
     ({ left: `${x}%`, top: `${y}%`, '--shirt': s }) as CSSProperties
@@ -154,11 +148,10 @@ export function CourtLineUp({
           <Tee
             key={i}
             className={cn(
-              s.kind === 'free' && 'shirt-free',
-              s.kind === 'you' && 'shirt-you',
-              s.kind === 'you' && drop && 'shirt-drop',
-              s.dark && 'shirt-dark',
-              s.next && you === null && 'shirt-next',
+              s.kind === 'free' && 'court-shirt-free',
+              s.kind === 'you' && 'court-shirt-you',
+              s.dark && 'court-shirt-dark',
+              s.next && you === null && 'court-shirt-next',
             )}
             style={at(s.x, s.y)}
             text={
@@ -168,39 +161,12 @@ export function CourtLineUp({
         ))}
         {you === 'waiting' && (
           <Tee
-            className={cn('shirt-you', drop && 'shirt-drop')}
+            className="court-shirt-you"
             style={at(50, 112, Math.min(0.8, scale + 0.14))}
             text={youLabel}
           />
         )}
       </div>
     </div>
-  )
-}
-
-/**
- * A match between two teams on the same court: the host's shirt with its monogram, and the side
- * still open. How many players a team brings is not known, so there is one shirt per team.
- */
-export function CourtTeams({
-  sport,
-  host,
-  label,
-}: {
-  sport: string
-  /** The host team's monogram. */
-  host: string
-  label: string
-}) {
-  return (
-    <CourtLineUp
-      sport={sport}
-      capacity={2}
-      taken={1}
-      initials={[host]}
-      youLabel=""
-      scale={1.35}
-      label={label}
-    />
   )
 }

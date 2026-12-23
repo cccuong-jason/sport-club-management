@@ -18,10 +18,6 @@ export const roundCoord = (v: number, decimals = 3) => {
   const f = 10 ** decimals
   return Math.round(v * f) / f
 }
-export const roundPosition = (p: LatLng): LatLng => ({
-  lat: roundCoord(p.lat),
-  lng: roundCoord(p.lng),
-})
 
 export const boxCentre = (b: MapBox): LatLng => ({
   lat: (b.minLat + b.maxLat) / 2,

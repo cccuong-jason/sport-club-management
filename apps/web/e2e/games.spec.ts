@@ -3,7 +3,7 @@ import { expectNoSeriousA11yViolations } from './a11y'
 import { msg, msgRe } from './messages'
 import { expectNoLines } from './calm'
 import { expectCardTextContrast } from './card-contrast'
-import { openList } from './map-list'
+import { eachSport, listedCards, openSport } from './map-list'
 
 // Games individual players join (ADR 0053). Games and people come from the e2e seed; copy from
 // the messages files. Each project signs in as its own joiner, so the two run side by side.
@@ -39,15 +39,21 @@ const hero = (page: Page) => page.locator('main [data-hero]')
 test('the open games list shows games to join and offers to open one', async ({ page }) => {
   await signIn(page, 'e2e_player', '/vi/games')
   const main = page.locator('main')
-  await openList(page)
+  let text = ''
+  await eachSport(page, async () => {
+    text += (await listedCards(page).allTextContents()).join()
+  })
   // Games of individual players only: match posts between clubs show to captains (card v4).
-  await expect(main.getByText('Tao Dan pitch 3').first()).toBeVisible()
-  await expect(main.getByText('District 3 sports hall')).toHaveCount(0)
-  await expect(main.getByText('Cau Giay indoor hall')).toHaveCount(0)
-  // Locked, cancelled and unlisted games are not listed.
-  await expect(main.getByText('Ky Hoa volleyball court')).toHaveCount(0)
-  await expect(main.getByText('Ky Dong tennis courts')).toHaveCount(0)
-  await expect(main.getByText('Phu Lam beach volleyball')).toHaveCount(0)
+  expect(text).toContain('Tao Dan pitch 3')
+  // Match posts, and locked, cancelled and unlisted games, are not listed.
+  for (const venue of [
+    'District 3 sports hall',
+    'Cau Giay indoor hall',
+    'Ky Hoa volleyball court',
+    'Ky Dong tennis courts',
+    'Phu Lam beach volleyball',
+  ])
+    expect(text).not.toContain(venue)
   await expect(main.getByRole('link', { name: vi('GamesMap.create') }).first()).toHaveAttribute(
     'href',
     '/vi/games/new',
@@ -177,9 +183,8 @@ test('a player opens a free game and lands on its organiser view', async ({ page
   await expect(page.getByRole('button', { name: vi('GameDetail.actions.copyLink') })).toBeVisible()
 })
 
-/** A game's card in the open feed, by its venue. */
-const feedCard = (page: Page, venue: string) =>
-  page.locator('main li:not([hidden]) article').filter({ hasText: venue }).first()
+/** A football game's card in the open feed, by its venue. */
+const feedCard = (page: Page, venue: string) => listedCards(page).filter({ hasText: venue }).first()
 
 test('quick join from the card: a free game joins at once, undo gives the place back', async ({
   page,
@@ -189,11 +194,11 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   test.slow()
   const venue = 'Thong Nhat futsal court'
   await signIn(page, `e2e_quick_${testInfo.project.name}`, '/vi/games')
-  await openList(page)
+  await openSport(page, 'football')
   // A second tab with the same feed, still showing the join button after the first one joins.
   const stale = await context.newPage()
   await stale.goto('/vi/games')
-  await openList(stale)
+  await openSport(stale, 'football')
 
   const card = feedCard(page, venue)
   await card.getByRole('button', { name: viRe('Match.cta.join') }).click()
@@ -223,11 +228,11 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   ).toBeVisible()
   const joined = feedCard(page, venue).locator('[data-joined="confirmed"]')
   await expect(joined).toContainText(vi('Match.status.joined'))
-  await expect(joined).toContainText(vi('Match.viewGame'))
+  await expect(joined).toHaveAccessibleName(viRe('Match.viewGame'))
   await expect(feedCard(page, venue).getByRole('button')).toHaveCount(0)
   // After a reload too: the feed keeps the games the viewer holds a place in.
   await page.reload()
-  await openList(page)
+  await openSport(page, 'football')
   await expect(feedCard(page, venue).locator('[data-joined="confirmed"]')).toBeVisible()
   await expectNoSeriousA11yViolations(page)
 
@@ -243,7 +248,7 @@ test('quick join from the card: a free game joins at once, undo gives the place 
 
   // "View game" opens the game's page, with the place and the way to leave.
   await page.goto('/vi/games')
-  await openList(page)
+  await openSport(page, 'football')
   await feedCard(page, venue).locator('[data-joined="confirmed"]').click()
   await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
   await expect(
@@ -259,7 +264,7 @@ test('quick join from the card: a priced game shows the price first', async ({
     60_000,
   )
   await signIn(page, `e2e_quick_${testInfo.project.name}`, '/vi/games')
-  await openList(page)
+  await openSport(page, 'football')
   const join = () => feedCard(page, venue).getByRole('button', { name: viRe('Match.cta.join') })
 
   // Not now: nothing is joined.

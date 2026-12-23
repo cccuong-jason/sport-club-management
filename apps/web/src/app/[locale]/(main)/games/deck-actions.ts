@@ -40,7 +40,7 @@ export async function moreGamesAction(q: {
   )
   const last = page.items.at(-1)
   return {
-    games: await toDeck(session, page.items, page, now),
+    games: await toDeck(page.items, page, now),
     until: page.more && last ? listFacts(last).startsAt : null,
   }
 }

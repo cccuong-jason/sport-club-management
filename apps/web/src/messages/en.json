@@ -1431,35 +1431,48 @@
     "nextMatchEmpty": "You have no confirmed match yet.",
     "next": {
       "versus": "{home} vs {away}",
-      "goingCount": "{count} going",
       "pending": "You have not answered yet",
       "confirm": "I'm going",
       "going": "Confirmed",
       "directions": "Directions",
       "decline": "Can't make it",
       "absent": "Marked absent",
-      "undo": "Undo"
+      "undo": "Undo",
+      "youGo": "You're going"
     },
     "week": {
       "title": "Next 7 days",
-      "month": "See the month",
       "today": "Today",
-      "count": "{count, plural, one {# game to join} other {# games to join}}",
+      "nearNone": "None near you",
       "none": "No games yet",
       "unknown": "See the Games page",
-      "earliest": "From {time}",
       "organising": "You host",
       "post": "Post a game for this day",
-      "unanswered": "Not answered"
+      "unanswered": "Not answered",
+      "count": "{count, plural, one {# game} other {# games}}",
+      "near": "{count, plural, one {# game near you} other {# games near you}}"
     },
     "games": {
-      "title": "Games to join · {day}",
+      "title": "{day}: places for you",
       "all": "See all",
-      "filters": "Filter games",
-      "fits": "Fits my level",
-      "under": "Under {amount} a player",
-      "empty": "No games to join on this day yet.",
-      "noMatch": "No game matches these filters on this day."
+      "empty": "No games to join on this day yet."
+    },
+    "map": {
+      "title": "Around you {day}",
+      "label": "Map of games around you. The games are in the list above too.",
+      "sports": "Pick a sport",
+      "all": "All",
+      "open": "Open the big map",
+      "picked": "Selected game",
+      "here": "{count, plural, one {# more game at this venue} other {# more games at this venue}}",
+      "noneTitle": "No games yet",
+      "none": "{day}: nothing around here.",
+      "noneSport": "{sport}: nothing around here.",
+      "post": "Post the first game",
+      "gestureKeys": "Hold Ctrl and scroll to zoom the map",
+      "gestureMac": "Hold ⌘ and scroll to zoom the map",
+      "gestureTouch": "Use two fingers to move the map",
+      "back": "Back"
     },
     "captain": {
       "title": "You captain {team}",
@@ -1472,11 +1485,12 @@
       "game": "{day}: {title}",
       "thisWeekday": "This {weekday}",
       "onDate": "{weekday} {date}",
-      "timeAt": "{time} at <venue></venue>.",
-      "going": "{team}: <count></count>.",
-      "taken": "{taken}/{capacity} players, hosted by {host}.",
-      "status": "{status}.",
-      "findOne": "Find a game near you: join one and it shows here."
+      "findOne": "Find a game near you: join one and it shows here.",
+      "with": "{time} at <venue></venue>, with {team}",
+      "hosted": "{time} at <venue></venue>, hosted by {host}",
+      "going": "{count} going",
+      "goingOf": "{count}/{size} going",
+      "you": "You"
     },
     "weekday": {
       "mon": "Monday",
@@ -1639,21 +1653,35 @@
     "district": "District {number}",
     "card": {
       "host": {
-        "neverCancelled": "{host}, never cancelled",
-        "onTime": "{host}, shows up {percent}%",
-        "new": "{host}, new here"
+        "role": "Hosts this game",
+        "team": "Host team",
+        "onTime": "on time",
+        "neverCancelled": "Never cancelled",
+        "new": "New here"
       },
       "level": {
+        "label": "Level",
         "fits": "Your level",
-        "fitsTeam": "Your team's level",
-        "any": "Anyone can play",
-        "bitAbove": "A little above your level",
-        "above": "Above your level",
-        "bitBelow": "A little below your level",
-        "below": "Below your level",
-        "range": "Level {min} to {max} of 5",
-        "one": "Level {band} of 5"
-      }
+        "any": "Everyone",
+        "bitAbove": "A bit above",
+        "above": "Above you",
+        "bitBelow": "A bit below",
+        "below": "Below you",
+        "range": "{min} to {max}"
+      },
+      "format": "Format",
+      "length": "Length",
+      "until": "{start} to {end}",
+      "away": "km away",
+      "you": "You",
+      "places": "{taken} of {capacity} places taken",
+      "held": "{taken} in so far",
+      "sides": "{taken} of {capacity} teams in",
+      "people": "players",
+      "teams": "teams",
+      "last": "Complete the team",
+      "accept": "Take the match",
+      "open": "Looking for a team"
     }
   },
   "Teams": {
@@ -2046,38 +2074,10 @@
       "gamesAtLeast": "{count}+ games",
       "capped": "The map counts the first {count} places here. Zoom in to see them all.",
       "times": "Kick-off times",
-      "needs": "{host} needs {count, plural, one {# more player} other {# more}}",
-      "full": "{host}'s game is full",
-      "waiting": "{count, plural, one {# player is waiting} other {# players are waiting}}",
-      "wantsGame": "{host} wants a game",
-      "yours": "You run this game",
-      "joined": "You're in",
-      "joinedAlone": "You're the first one in",
-      "joinedWith": "{names} {count, plural, one {plays} other {play}} with you",
-      "joinedMore": "{names} and {more, plural, one {# other} other {# others}} play with you",
-      "offered": "A place is held for you",
-      "requested": "{host} has your request",
-      "waitlisted": "You're on the waitlist",
       "you": "You",
-      "lineUp": "{taken} of {capacity} places taken",
-      "teams": "{host} against a team still to come",
-      "view": "View game",
       "load": "More times",
       "loading": "Loading...",
       "loadFailed": "Could not load more. Try again.",
-      "reliability": {
-        "onTime": "{percent}% on time",
-        "neverCancelled": "Never cancelled",
-        "new": "New here"
-      },
-      "level": {
-        "any": "All levels",
-        "fits": "Your level",
-        "above": "Above you",
-        "below": "Below you",
-        "one": "Level {band}",
-        "range": "Level {min}–{max}"
-      },
       "noScript": "Games, soonest first",
       "band": "{count, plural, one {#{plus} game} other {#{plus} games}}",
       "bandFrom": "{count, plural, one {#{plus} game, {time}} other {#{plus} games, soonest {time}}}",
@@ -2087,8 +2087,7 @@
     },
     "place": {
       "back": "Back",
-      "summary": "{count, plural, one {#{plus} game here} other {#{plus} games, each with its own host}}",
-      "away": "{distance} from you"
+      "summary": "{count, plural, one {#{plus} game here} other {#{plus} games, each with its own host}}"
     },
     "whole": "Whole area"
   }

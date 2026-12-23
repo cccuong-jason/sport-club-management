@@ -131,7 +131,7 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
             {tHome('next.decline')}
           </button>
           <button type="button" className="chip" aria-pressed="true">
-            {tHome('games.fits')}
+            {tSports('futsal')}
           </button>
           <button type="button" className="chip" aria-pressed="false">
             {tSports('football')}

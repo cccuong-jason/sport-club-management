@@ -339,6 +339,7 @@ test('the list header is one line; the filters sheet holds the day and the notes
   await signIn(page, `/vi/games?box=${GO_VAP}${ME}`)
   const header = list(page).getByRole('heading', { level: 2 }).first()
   await expectInView(page, 1)
+  await openList(page)
   // One line high.
   expect((await header.boundingBox())!.height).toBeLessThan(40)
 
@@ -369,7 +370,7 @@ test('phone: the peeking sheet shows the soonest place; tapping it opens the pla
   const handle = page.getByRole('button', { name: vi('GamesMap.sheet.handle') })
   await expect(handle).toHaveAttribute('aria-expanded', 'false')
   const peek = list(page).getByRole('button', {
-    name: new RegExp(`^${vi('GamesMap.peek.soonest')} · .*Thu Duc sports hall`),
+    name: /Thu Duc sports hall/,
   })
   await expect(peek).toBeVisible()
   // Wholly on screen, under the map.
@@ -539,7 +540,7 @@ test('a sport of the area opens its games; choosing one flies to its place, Back
   await expect(pin(page, 'Go Vap community pitch')).toBeVisible()
   await openList(page)
   const zoomed = page.getByRole('button', { name: vi('GamesMap.whole') })
-  const band = list(page).locator('[data-sport]').first()
+  const band = list(page).locator('.deck-band').first()
   const sport = await band.getAttribute('data-sport')
   await band.click()
   await expect(list(page).getByRole('heading', { level: 2 }).first()).toHaveText(
@@ -550,7 +551,7 @@ test('a sport of the area opens its games; choosing one flies to its place, Back
   await list(page)
     .getByRole('button', { name: vi('GamesMap.place.back') })
     .click()
-  await expect(list(page).locator(`[data-sport="${sport}"]`)).toBeFocused()
+  await expect(band).toBeFocused()
   await expect(page.locator('.map-marker [data-named]')).toHaveCount(0)
   await expect(zoomed).toHaveCount(0)
 })

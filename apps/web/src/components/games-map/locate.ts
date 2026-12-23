@@ -1,4 +1,5 @@
-import { MAP_ZOOM, roundCoord, roundPosition, type LatLng } from '@/lib/games-map'
+import { MAP_ZOOM, roundCoord, type LatLng } from '@/lib/games-map'
+import { askPosition } from '@/lib/viewer-position'
 import type { PlacePick } from './MapSearch'
 
 /*
@@ -8,22 +9,15 @@ import type { PlacePick } from './MapSearch'
  */
 export type Located = { me: LatLng; pick: PlacePick } | 'denied' | 'unavailable'
 
-export function locate(): Promise<Located> {
-  if (!('geolocation' in navigator)) return Promise.resolve('unavailable')
-  return new Promise((done) =>
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const me = roundPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude })
-        done({
-          me,
-          pick: {
-            centre: { lat: roundCoord(me.lat, 2), lng: roundCoord(me.lng, 2) },
-            zoom: MAP_ZOOM.area + 1,
-          },
-        })
-      },
-      (err) => done(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable'),
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 600_000 },
-    ),
-  )
+export async function locate(): Promise<Located> {
+  // Shared by the page, so the cards' distances follow at once.
+  const me = await askPosition()
+  if (typeof me === 'string') return me
+  return {
+    me,
+    pick: {
+      centre: { lat: roundCoord(me.lat, 2), lng: roundCoord(me.lng, 2) },
+      zoom: MAP_ZOOM.area + 1,
+    },
+  }
 }

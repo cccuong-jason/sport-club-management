@@ -3,20 +3,11 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState } from 'react'
 import { moreGamesAction } from '@/app/[locale]/(main)/games/deck-actions'
-import type { JoinOutcome } from '@/components/games/quick-join'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
-import {
-  addCounts,
-  deckStacks,
-  mergeGames,
-  withJoin,
-  type DeckGame,
-  type DeckStack,
-} from '@/lib/games-deck'
+import { addCounts, deckStacks, mergeGames, type DeckGame, type DeckStack } from '@/lib/games-deck'
 import { pinFor, type MapPin } from '@/lib/games-map'
 import { boxAround, inBox, type MapBox } from '@/lib/map-box'
 import { sportArt } from '@/lib/sport-art'
-import { DeckCard } from './DeckCard'
 import { GameCarousel } from './GameCarousel'
 import { KickoffRail } from './KickoffRail'
 
@@ -42,8 +33,6 @@ const NO_EXTRA: Extra = { games: [], until: {} }
 const PLACE_HALF_DEG = 0.0005
 const boxParam = (b: MapBox) =>
   [b.minLat, b.minLng, b.maxLat, b.maxLng].map((v) => v.toFixed(4)).join(',')
-
-type Join = { outcome: JoinOutcome; settled: boolean }
 
 export default function Deck({
   games,
@@ -74,8 +63,6 @@ export default function Deck({
   const queryKey = JSON.stringify(query)
   const [extras, setExtras] = useState<Record<string, Extra>>({})
   const extra = extras[queryKey] ?? NO_EXTRA
-  // Joins since the page was drawn: the card shows the place at once.
-  const [joins, setJoins] = useState<Record<string, Join>>({})
 
   const all = useMemo(() => mergeGames(games, extra.games), [games, extra.games])
   const pinOf = useMemo(
@@ -145,16 +132,10 @@ export default function Deck({
   return (
     <Browser
       key={series}
-      games={listed.map((g) => withJoin(g, joins[g.id]?.outcome))}
-      settled={(id) => joins[id]?.settled ?? false}
+      games={listed}
       more={count > listed.length && completeTo !== Infinity}
       load={load}
       onChoose={(id) => onChoose(pinOf.get(id) ?? null)}
-      onJoin={(id, outcome, settled) =>
-        setJoins(({ [id]: _, ...rest }) =>
-          outcome ? { ...rest, [id]: { outcome, settled } } : rest,
-        )
-      }
     />
   )
 }
@@ -203,18 +184,14 @@ function Band({
 /** Games one by one: the rail and the cards share the chosen game. */
 function Browser({
   games,
-  settled,
   more,
   load,
   onChoose,
-  onJoin,
 }: {
   games: DeckGame[]
-  settled: (id: string) => boolean
   more: boolean
   load: () => Promise<void>
   onChoose: (id: string) => void
-  onJoin: (id: string, outcome: JoinOutcome | null, settled: boolean) => void
 }) {
   const t = useTranslations('GamesMap')
   const [picked, setPicked] = useState<string | null>(null)
@@ -261,15 +238,7 @@ function Browser({
         onPick={pick}
         more={more ? { label: words, busy, onLoad: loadMore } : null}
       />
-      <GameCarousel games={games} current={current.id} onPick={pick} label={t('deck.cards')}>
-        {(g) => (
-          <DeckCard
-            game={g}
-            settled={settled(g.id)}
-            onJoin={(outcome, done) => onJoin(g.id, outcome, done)}
-          />
-        )}
-      </GameCarousel>
+      <GameCarousel games={games} current={current.id} onPick={pick} label={t('deck.cards')} />
     </div>
   )
 }

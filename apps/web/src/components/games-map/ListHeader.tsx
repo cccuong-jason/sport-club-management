@@ -3,7 +3,7 @@
 import { ArrowLeft, SlidersHorizontal } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { useDistance } from '@/components/match/Distance'
+import { Distance } from '@/components/match/Distance'
 import { TrustMark, trustKeyOf } from '@/components/match/parts'
 import type { MapPin } from '@/lib/games-map'
 
@@ -24,7 +24,6 @@ export function PlaceHeader({
 }) {
   const t = useTranslations('GamesMap')
   const tMatch = useTranslations('Match')
-  const km = useDistance(pin?.location ?? null)
   const trust = pin && trustKeyOf(pin.venueStatus)
   const name = useRef<HTMLHeadingElement>(null)
   // Opened from the map or the stack: say it, and put the keyboard where the games are.
@@ -44,7 +43,7 @@ export function PlaceHeader({
         </h2>
         <p className="truncate text-[0.90625rem] text-muted-foreground max-lg:text-sm">
           {t('place.summary', { count, plus: atLeast ? '+' : '' })}
-          {km && `, ${t('place.away', { distance: km })}`}
+          {pin && <Distance {...pin.location} separator=", " long />}
         </p>
       </div>
       <button type="button" onClick={onBack} className="btn btn-secondary min-h-11 shrink-0 px-4">

@@ -18,7 +18,8 @@ import { Icon } from '@/components/icons/Icon'
 import { labelClass, Section, Stat, StatGrid } from '@/components/layout/page'
 import { fromGame } from '@/components/match/data'
 import { Distance } from '@/components/match/Distance'
-import { levelText } from '@/components/match/MatchCard'
+import { initialOf, levelPhrase } from '@/components/match/card-text'
+import { ShirtLine } from '@/components/match/Shirts'
 import { Tag, type Tone } from '@/components/match/Tag'
 import { CourtLineUp } from '@/components/sport-art/CourtLineUp'
 import { SportHero, sportStyle } from '@/components/sport-art/SportArt'
@@ -135,9 +136,29 @@ export default async function GamePage({
           {t('hero.what', {
             sport: tSports.has(sportKey) ? tSports(sportKey) : game.sport,
             format: tMatch(`formats.${game.format}`).toLocaleLowerCase(locale),
-            level: levelText(card, tMatch).toLocaleLowerCase(locale),
+            level: levelPhrase(card, tMatch),
           })}{' '}
           {organiser ? t('organiserSubtitle') : t('subtitle', { organiser: card.hostName })}
+        </p>
+        {/* The shirts of the card: who is going, and the viewer's own or next place. */}
+        <p className="hero-shirts">
+          <ShirtLine
+            places={{
+              taken: game.taken,
+              capacity: game.capacity,
+              mine:
+                place?.state === 'confirmed'
+                  ? 'in'
+                  : game.placesLeft > 0 && (mayJoin || place?.state === 'requested')
+                    ? 'next'
+                    : null,
+            }}
+            label={tMatch('card.places', { taken: game.taken, capacity: game.capacity })}
+            you={tDeck('you')}
+          />
+          <b aria-hidden>
+            {game.taken}/{game.capacity}
+          </b>
         </p>
         <div className="hero-actions">
           {mayJoin && (
@@ -612,7 +633,7 @@ function LineUp({
           youLabel={you}
           initials={game.places
             .filter((p) => p.state === 'confirmed')
-            .map((p) => initialOf(p.displayName))}
+            .map((p) => initialOf(givenName(p.displayName)))}
           label={label}
         />
       </div>
@@ -650,7 +671,7 @@ function LineUp({
           return (
             <li key={p.id}>
               <span aria-hidden className="initial">
-                {initialOf(p.displayName)}
+                {initialOf(givenName(p.displayName))}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">
@@ -712,8 +733,6 @@ function LineUp({
     </Section>
   )
 }
-
-const initialOf = (name: string) => givenName(name).charAt(0).toLocaleUpperCase('vi')
 
 /** The organiser's log of the game, newest first. */
 function Log({ game, locale, t }: { game: GameView; locale: string; t: T }) {

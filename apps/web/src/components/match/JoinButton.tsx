@@ -9,12 +9,12 @@ import {
   joinGameAction,
   leaveGameAction,
 } from '@/app/[locale]/(main)/games/actions'
-import { HELD_STATUS, JoinedAction } from '@/components/games/JoinedAction'
+import { HELD_STATUS, HeldLink } from '@/components/games/JoinedAction'
 import { outcomeOfCode, UNDO_MS, undoIsFree, type JoinOutcome } from '@/components/games/quick-join'
 import type { Confirm } from './ConfirmDialog'
+import { GameAction, type GameCount } from './GameAction'
 import { useAction, useActionMessage } from '@/hooks/use-action'
 import { useRouter } from '@/i18n/routing'
-import { cn } from '@/lib/utils'
 
 // Its own chunk: most visits never open it.
 const ConfirmDialog = lazy(() => import('./ConfirmDialog'))
@@ -35,15 +35,8 @@ export type JoinButtonProps = {
   name: string
   /** What the viewer agrees to; null joins at once. */
   confirm: Confirm | null
-  /** On a match card: the sport's deep colour, with `note` on the right. */
-  onCard?: boolean
-  /** Places left, or the time left (`dot`). */
-  note?: { label: string; dot?: boolean } | null
-  /**
-   * Tells the parent about the place: at once when the viewer joins (`settled` false), again when
-   * core agrees, and null when it refuses or the join is undone.
-   */
-  onOutcome?: (outcome: JoinOutcome | null, settled: boolean) => void
+  /** How full the game is, on the button. */
+  count?: GameCount
 }
 
 /**
@@ -54,15 +47,7 @@ export type JoinButtonProps = {
  * Joining a game is quick (ADR 0053): the card shows the place at once, the toast offers undo
  * while leaving is still free, and a refusal shows under the button, not only in a toast.
  */
-export function JoinButton({
-  target,
-  label,
-  name,
-  confirm,
-  onCard = false,
-  note = null,
-  onOutcome,
-}: JoinButtonProps) {
+export function JoinButton({ target, label, name, confirm, count }: JoinButtonProps) {
   const t = useTranslations('Match')
   const message = useActionMessage()
   const accept = useAction()
@@ -81,7 +66,6 @@ export function JoinButton({
       if (!r.success) return void toast.error(message(r))
       toast.success(message(r))
       setSettled(null)
-      onOutcome?.(null, true)
       router.refresh()
     })
 
@@ -89,12 +73,8 @@ export function JoinButton({
     start(async () => {
       setError(null)
       setOptimistic(g.outcome)
-      onOutcome?.(g.outcome, false)
       const r = await joinGameAction(g.gameId, { position })
-      if (!r.success) {
-        onOutcome?.(null, true)
-        return setError(message(r))
-      }
+      if (!r.success) return setError(message(r))
       const outcome = outcomeOfCode(r.code)
       setSettled(outcome)
       const free = undoIsFree(outcome, g.leaveFreeUntil, new Date())
@@ -103,7 +83,6 @@ export function JoinButton({
         description: free ? undefined : t('quick.lateNote'),
         action: free ? { label: t('quick.undo'), onClick: () => undo(g.gameId) } : undefined,
       })
-      onOutcome?.(outcome, true)
       router.refresh()
     })
 
@@ -125,12 +104,14 @@ export function JoinButton({
   const shown = optimistic ?? settled
   if (shown && target.kind === 'game')
     return (
-      <JoinedAction
+      <HeldLink
         href={`/games/${target.gameId}`}
         state={shown}
         status={t(`status.${HELD_STATUS[shown]}`)}
-        view={t('viewGame')}
-        name={name}
+        name={`${t('viewGame')}: ${name}`}
+        count={
+          count && shown === 'confirmed' ? { ...count, taken: count.taken + 1, mine: true } : count
+        }
       />
     )
 
@@ -141,19 +122,11 @@ export function JoinButton({
         disabled={pending}
         aria-haspopup={confirm ? 'dialog' : undefined}
         aria-describedby={error ? errorId : undefined}
-        className={cn('btn w-full', onCard ? 'btn-tone' : 'btn-primary')}
+        className="game-action"
         onClick={() => (confirm ? setOpen(true) : go())}
       >
-        <span className="line-clamp-2 break-words">{label}</span>
-        <span className="sr-only">: {name}</span>
-        {note && (
-          <small className="flex shrink-0 items-center gap-1.5" data-card-status>
-            {note.dot && (
-              <span aria-hidden data-dot className="blink size-1.5 rounded-full bg-current" />
-            )}
-            {note.label}
-          </small>
-        )}
+        <GameAction count={count}>{label}</GameAction>
+        <span className="sr-only">. {name}</span>
       </button>
       {error && (
         <p

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
 /*
- * The flat rules every player page keeps (DESIGN.md sections 5 and 9), measured on the page.
+ * The rules every player page keeps (DESIGN.md sections 5 and 9), measured on the page.
  */
 
 /**
@@ -13,6 +13,8 @@ export async function expectNoLines(page: Page) {
     const found: string[] = []
     for (const el of mains.flatMap((m) => [...m.querySelectorAll<HTMLElement>('*')])) {
       if (el.closest('input, textarea, select, svg')) continue
+      // The one line of the approved game card: between its host and its venue (ADR 0059).
+      if (el.matches('.game-card-row + .game-card-row')) continue
       const cs = getComputedStyle(el)
       for (const side of ['top', 'right', 'bottom', 'left'] as const) {
         const w = parseFloat(cs.getPropertyValue(`border-${side}-width`))
@@ -29,26 +31,26 @@ export async function expectNoLines(page: Page) {
 }
 
 /**
- * Sharp and flat, the top bar included: no rounded corner and no text shadow on anything drawn.
- * An avatar photo may be round; screen-reader-only text is not drawn.
+ * Soft corners, the top bar included (ADR 0059): a game card is 26px round, a button 14 to 18px,
+ * and no text has a shadow. The times on Home's map are the one exception: their
+ * halo keeps them readable over streets.
  */
-export async function expectSharp(page: Page) {
+export async function expectSoft(page: Page) {
   const found = await page.evaluate(() => {
     const out: string[] = []
     for (const el of document.querySelectorAll<HTMLElement>('body *')) {
-      if (el.closest('svg, script, style, .sr-only, [data-avatar], nextjs-portal')) continue
+      if (el.closest('svg, script, style, .sr-only, nextjs-portal')) continue
       const r = el.getBoundingClientRect()
       if (r.width === 0 || r.height === 0) continue
       const cs = getComputedStyle(el)
       const name = `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)}`
-      const corners = [
-        cs.borderTopLeftRadius,
-        cs.borderTopRightRadius,
-        cs.borderBottomRightRadius,
-        cs.borderBottomLeftRadius,
-      ]
-      if (corners.some((c) => parseFloat(c) > 0)) out.push(`radius: ${name}`)
-      if (cs.textShadow !== 'none') out.push(`text-shadow: ${name}`)
+      const corner = parseFloat(cs.borderTopLeftRadius)
+      if (el.matches('.game-card') && corner !== 26) out.push(`card ${corner}px: ${name}`)
+      if (el.matches('.btn')) {
+        const round = cs.borderTopLeftRadius.endsWith('%') ? 999 : corner
+        if (round < 14 || round > 18) out.push(`button ${round}px: ${name}`)
+      }
+      if (cs.textShadow !== 'none' && !el.closest('.around-pin')) out.push(`text-shadow: ${name}`)
     }
     return out
   })

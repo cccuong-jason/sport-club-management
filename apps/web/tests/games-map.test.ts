@@ -12,7 +12,6 @@ import {
   pinFor,
   pinKeyOf,
   pinSport,
-  roundPosition,
   tooWide,
   vnDayKey,
 } from '@/lib/games-map'
@@ -29,13 +28,6 @@ import { peekPin } from '@/components/games-map/PeekCard'
 const view = { minLat: 10.7, minLng: 106.6, maxLat: 10.8, maxLng: 106.7 }
 
 describe('boxes', () => {
-  test('rounds a position to 3 decimals', () => {
-    expect(roundPosition({ lat: 10.776912, lng: 106.700987 })).toEqual({
-      lat: 10.777,
-      lng: 106.701,
-    })
-  })
-
   test('fetchBox grows the view by a quarter on each side and contains it', () => {
     const b = fetchBox(view, 2)
     expect(b).toEqual({ minLat: 10.675, minLng: 106.575, maxLat: 10.825, maxLng: 106.725 })

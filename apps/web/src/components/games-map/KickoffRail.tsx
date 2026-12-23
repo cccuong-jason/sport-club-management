@@ -67,21 +67,22 @@ export function KickoffRail({
                 data-game={g.id}
                 aria-pressed={g.id === current}
                 tabIndex={g.id === current ? 0 : -1}
-                aria-label={
-                  g.capacity === null
+                onClick={() => onPick(g.id)}
+                style={sportStyle(g.sport)}
+              >
+                <Ring game={g} ball={mixed} />
+                <small aria-hidden>{g.hostShort}</small>
+                {/* Its name is text, not a label: the initial and the short name are part of it. */}
+                <span className="sr-only">
+                  {g.capacity === null
                     ? t('railTeam', { time: stop.label, host: g.host })
                     : t('railGame', {
                         time: stop.label,
                         host: g.host,
                         taken: g.taken,
                         capacity: g.capacity,
-                      })
-                }
-                onClick={() => onPick(g.id)}
-                style={sportStyle(g.sport)}
-              >
-                <Ring game={g} ball={mixed} />
-                <small>{g.hostShort}</small>
+                      })}
+                </span>
               </button>
             ))}
           </div>

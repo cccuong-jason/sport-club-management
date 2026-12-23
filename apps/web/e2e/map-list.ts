@@ -17,8 +17,30 @@ export async function openList(page: Page) {
   await expect(handle).toHaveAttribute('aria-expanded', 'true')
 }
 
-/** The list's cards that are in the map's view (or have no place), as a locator. */
-export const listedCards = (page: Page) => page.locator('main li:not([hidden]) [data-match-card]')
+/** The cards of the games being browsed, one sport or one place at a time (ADR 0060). */
+export const listedCards = (page: Page) => page.locator('main .carousel [data-match-card]')
+
+/** The list open on one sport: its band, then a card per game. */
+export async function openSport(page: Page, sport: string) {
+  await openList(page)
+  await page.locator(`main .deck-band[data-sport="${sport}"]`).first().click()
+  await expect(listedCards(page).first()).toBeVisible()
+}
+
+/** Calls `check` with the cards of each sport in the list, one sport after the other. */
+export async function eachSport(page: Page, check: (sport: string) => Promise<void>) {
+  await openList(page)
+  const bands = page.locator('main .deck-band')
+  await expect(bands.first()).toBeVisible()
+  for (let i = 0; i < (await bands.count()); i++) {
+    const sport = (await bands.nth(i).getAttribute('data-sport'))!
+    await bands.nth(i).click()
+    await expect(listedCards(page).first()).toBeVisible()
+    await check(sport)
+    await page.getByRole('button', { name: msg('vi', 'GamesMap.place.back') }).click()
+    await expect(bands.first()).toBeVisible()
+  }
+}
 
 /** Phones: back to the peeking sheet, so the map is in reach (a full sheet's tap wraps to peek). */
 export async function closeList(page: Page) {

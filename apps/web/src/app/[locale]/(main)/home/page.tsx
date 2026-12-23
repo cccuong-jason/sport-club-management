@@ -8,20 +8,22 @@ import {
   type BoardOwn,
 } from '@/components/home/HomeBoard'
 import { AsideLink } from '@/components/layout/AsideLink'
-import { compactUnits } from '@/components/match/CompactVnd'
-import { MatchCard } from '@/components/match/MatchCard'
+import { MatchCard, MatchPick } from '@/components/match/MatchCard'
 import { NextMatchHero, type NextMatch } from '@/components/match/NextMatchHero'
 import { Shield } from '@/components/match/parts'
 import type { Tone } from '@/components/match/Tag'
 import { postGameHref } from '@/lib/features'
 import { formatDayMonth, formatFullDate, formatTime, formatWeekday } from '@/lib/format'
-import { formatVndCompact } from '@/lib/money'
 import { SportHero } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
-import { captainOf, loadJoinableGames, loadTeamMatches } from '@/lib/server/games'
+import { dayWord } from '@/lib/kickoff'
+import { captainOf, loadTeamMatches } from '@/lib/server/games'
+import { loadGamesFeed } from '@/lib/server/games-feed'
+import { initialMapView, loadSportIds } from '@/lib/server/games-map'
 import { isCancelled, loadHomeAgenda, loadVenueStatus, type AgendaItem } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
-import { WEEK_DAYS, buildWeek, dayStart } from '@/lib/week'
+import { sportArt } from '@/lib/sport-art'
+import { WEEK_DAYS, buildWeek, dayStart, weekdayKey } from '@/lib/week'
 
 export async function generateMetadata() {
   const t = await getTranslations('Shell.sections')
@@ -30,8 +32,9 @@ export async function generateMetadata() {
 
 /** How far ahead the next match may be. */
 const AGENDA_DAYS = 30
-/** The price filter's ceiling, integer VND a player. */
-const PRICE_CAP = 80_000
+
+/** Players a side needs on each pitch: the shirts in the hero. */
+const SIDE_SIZE = { five_a_side: 5, seven_a_side: 7, eleven_a_side: 11, futsal: 5 } as const
 
 type OwnMatch = Extract<AgendaItem, { kind: 'match' }> & { opponent: string; clubName: string }
 type OwnGame = Extract<AgendaItem, { kind: 'game' }>
@@ -48,27 +51,27 @@ function isAgreed(i: AgendaItem): i is OwnMatch | OwnGame {
 }
 
 /**
- * The player's home (ADR 0051, Home v5): what is next and what to do about it, the seven days
- * around it, and the games to join on the day they pick. The player card, funds and teams have
+ * The player's home (ADR 0059): what is next and what to do about it, the seven days around it,
+ * the games to join on the day they pick, and the same games on a live map. The player card, funds and teams have
  * their own pages.
  */
 export default async function HomePage() {
   const session = await requireSession()
   const now = new Date()
-  const [t, tGames, tMatch, tSports, tShell, locale, units, agenda, open, team] = await Promise.all(
-    [
+  const [t, tGames, tMatch, tSports, tShell, locale, agenda, open, team, view, sportIds] =
+    await Promise.all([
       getTranslations('Home'),
       getTranslations('Games'),
       getTranslations('Match'),
       getTranslations('Sports'),
       getTranslations('Shell'),
       getLocale(),
-      compactUnits(),
       loadHomeAgenda(session, AGENDA_DAYS),
-      loadJoinableGames(session, WEEK_DAYS),
+      loadGamesFeed(session, WEEK_DAYS),
       loadTeamMatches(session, WEEK_DAYS),
-    ],
-  )
+      initialMapView(session),
+      loadSportIds(),
+    ])
   const captain = captainOf(session)
   const next = agenda.find(isAgreed) ?? null
   const nextStatus = next ? await loadVenueStatus(next.venueId) : null
@@ -119,23 +122,34 @@ export default async function HomePage() {
     const date = `${formatWeekday(at, locale)} ${formatDayMonth(at, locale)}`
     // The day opens with what is on; a cancelled item leads only when it is alone.
     const own = [...d.own].sort((a, b) => Number(isCancelled(a)) - Number(isCancelled(b)))
-    const earliest = d.games[0]
+    const first = d.games[0]
+    const name =
+      i === 0
+        ? tMatch(`day.${(first && dayWord(first.startsAt, now)) ?? 'today'}`)
+        : i === 1
+          ? tMatch('day.tomorrow')
+          : date
+    // Inside a sentence the day starts small, except an English weekday.
+    const inside =
+      i < 2 || locale === 'vi' ? name.charAt(0).toLocaleLowerCase(locale) + name.slice(1) : name
     return {
       key: d.key,
-      weekday: i === 0 ? t('week.today') : formatWeekday(at, locale),
+      weekday: i === 0 ? t('week.today') : t(`weekday.${weekdayKey(at)}`),
       day: Number(d.key.slice(8)),
       label: formatFullDate(at, locale),
-      heading: i === 0 ? tMatch('day.today') : i === 1 ? tMatch('day.tomorrow') : date,
+      heading: t('games.title', { day: name }),
+      around: t('map.title', { day: inside }),
+      name,
       own: own.map((o): BoardOwn => ({
         key: o.key,
         sport: o.kind === 'match' ? o.matchSport : o.sport,
         time: timeOf(o),
-        title: [titleOf(o), placeOf(o)].filter(Boolean).join(' · '),
+        title: titleOf(o),
+        place: placeOf(o) || null,
         cancelled: isCancelled(o),
         ...stateOf(o),
       })),
-      count: d.count,
-      earliest: earliest ? formatTime(earliest.startsAt, locale) : null,
+      count: d.count === null ? null : d.games.filter((g) => !g.myPlace).length,
       postHref: postGameHref(d.key),
     }
   })
@@ -144,14 +158,14 @@ export default async function HomePage() {
       id: g.id,
       day: d.key,
       sport: g.sport,
-      format: g.format,
-      price: g.terms.kind === 'game' ? g.terms.pricePerPerson : 0,
-      fits: g.fits === true,
+      held: g.myPlace !== null,
+      time: formatTime(g.startsAt, locale),
+      venue: g.venue.name || tMatch('venueTbc'),
+      at: g.venue.location,
       card: <MatchCard d={g} now={now} compact />,
+      pick: g.venue.location ? <MatchPick d={g} now={now} /> : null,
     })),
   )
-  const distinct = (xs: string[]) => [...new Set(xs)]
-  const under = games.filter((g) => g.price < PRICE_CAP).length
 
   const hero: NextMatch | null = next && {
     startsAt: next.startsAt,
@@ -166,13 +180,19 @@ export default async function HomePage() {
     attendance: next.kind === 'match' ? next.attendance : null,
     organiserNote: next.kind === 'match' ? next.organiserNote : null,
     ...(next.kind === 'match'
-      ? { kind: 'match', ownTeam: next.clubName, opponent: next.opponent }
+      ? {
+          kind: 'match',
+          ownTeam: next.clubName,
+          opponent: next.opponent,
+          sideSize: next.pitchType && SIDE_SIZE[next.pitchType],
+        }
       : {
           kind: 'game',
           title: gameTitle(next),
           hostName: next.hostName,
           taken: next.taken,
           capacity: next.capacity,
+          plays: next.place === 'confirmed',
         }),
   }
 
@@ -194,24 +214,14 @@ export default async function HomePage() {
       <HomeBoard
         days={days}
         games={games}
-        sports={distinct(games.map((g) => g.sport)).map((id) => ({ id, label: sportName(id) }))}
-        formats={distinct(games.map((g) => g.format)).map((id) => ({
-          id,
-          label: tMatch(`formats.${id}` as `formats.${keyof Messages['Match']['formats']}`),
-        }))}
-        priceCap={
-          under > 0 && under < games.length
-            ? {
-                amount: PRICE_CAP,
-                label: t('games.under', { amount: formatVndCompact(PRICE_CAP, units) }),
-              }
-            : null
-        }
-        hasLevel={open.hasLevel}
+        sports={sportIds
+          .filter((id) => sportArt(id).ball)
+          .map((id) => ({ id, label: sportName(id) }))}
+        centre={view.centre}
         footer={
           captain && (
             <div
-              className="mt-3.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 bg-surface px-4 py-3.5"
+              className="mt-5 flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-panel bg-surface px-5 py-4"
               data-captain
             >
               <Shield name={captain.name} className="w-9 text-sm" />

@@ -65,13 +65,13 @@ describe('CourtLineUp', () => {
     expect(screen.getByRole('img', { name: '3 of 4' }).dataset.lineUp).toBe('3/4')
   })
   test('the next free shirt has a plus until the viewer is in', () => {
-    expect(line().container.querySelector('.shirt-next')?.textContent).toBe('+')
-    const { container } = line({ taken: 4, you: 'in', drop: true })
-    expect(container.querySelector('.shirt-next')).toBeNull()
-    expect(container.querySelector('.shirt-you.shirt-drop')?.textContent).toBe('You')
+    expect(line().container.querySelector('.court-shirt-next')?.textContent).toBe('+')
+    const { container } = line({ taken: 4, you: 'in' })
+    expect(container.querySelector('.court-shirt-next')).toBeNull()
+    expect(container.querySelector('.court-shirt-you')?.textContent).toBe('You')
   })
   test('someone waiting stands beside the taken places, not in one', () => {
     const { container } = line({ taken: 4, you: 'waiting' })
-    expect(container.querySelectorAll('.shirt')).toHaveLength(5)
+    expect(container.querySelectorAll('.court-shirt')).toHaveLength(5)
   })
 })
