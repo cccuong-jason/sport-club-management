@@ -10,6 +10,8 @@ async function signIn(page: Page, next: string) {
 // Signed-in pages and the message key of their h1; Home's names the next opponent.
 const PAGES: Array<[path: string, heading: string | RegExp]> = [
   ['/home', /Tan Dinh United/],
+  // The club's name.
+  ['/team', /FC Ben Nghe/],
   ['/games', 'Games.title'],
   ['/games/mine', 'Games.mineTitle'],
   ['/profile/edit', 'Profile.title'],
@@ -17,7 +19,6 @@ const PAGES: Array<[path: string, heading: string | RegExp]> = [
   ['/onboarding', 'Onboarding.title'],
   ['/venues?lat=21.03&lng=105.85', 'Venues.title'],
   ['/dashboard', 'Dashboard.title'],
-  ['/team', 'Team.list.title'],
   ['/events', 'Events.title'],
   ['/funds', 'Funds.title'],
   ['/voting', 'Voting.title'],

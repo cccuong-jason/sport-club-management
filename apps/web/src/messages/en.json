@@ -8,141 +8,38 @@
     "description": "Attendance, club funds, fines, match fees and MVP votes for your team."
   },
   "Landing": {
-    "Header": {
-      "howItWorks": "How It Works",
-      "features": "Features",
-      "dashboard": "Dashboard →",
-      "getStarted": "Get Started →"
+    "signIn": "Sign in",
+    "hero": {
+      "title": "One player short? Someone is looking for you.",
+      "line": "Find a game near home and join it in one tap. You do not need a team.",
+      "find": "Find a game",
+      "open": "Open your own game"
     },
-    "Hero": {
-      "training": "TRAINING",
-      "develop": "DEVELOP",
-      "manageYour": "Manage Your",
-      "squad": "Squad.",
-      "description": "The modern, high-energy hub built for teams that demand excellence. Track attendance, unleash performance, and enforce accountability continuously.",
-      "returnToDashboard": "RETURN TO DASHBOARD",
-      "getStartedFree": "GET STARTED FREE",
-      "explore": "Explore",
-      "ticker": {
-        "alex": "ALEX JOINED THE CLUB",
-        "match": "MATCH TONIGHT 8:00PM",
-        "players": "12 PLAYERS CONFIRMED",
-        "dues": "MONTHLY DUES: 85%",
-        "sarah": "SARAH VOTED MVP",
-        "payment": "Payment Received",
-        "updated": "Match fees updated",
-        "next": "Next Match"
+    "sports": "Pick your sport",
+    "steps": {
+      "find": {
+        "title": "See games near you",
+        "body": "The time, the venue, the level and the places left are all on the card."
       },
-      "mockup": {
-        "attendance": {
-          "label": "Attendance",
-          "value": "18/22",
-          "trend": "Sat"
-        },
-        "fund": {
-          "label": "Club fund",
-          "value": "4.2M ₫",
-          "trend": "+250k ₫"
-        },
-        "upcoming": {
-          "label": "Next up",
-          "value": "Friendly",
-          "trend": "Sun"
-        }
+      "join": {
+        "title": "Tap and you are in",
+        "body": "See first whether the host tends to cancel, then decide."
+      },
+      "play": {
+        "title": "Play on time",
+        "body": "A reminder before the game, and directions to the venue."
       }
     },
-    "HowItWorks": {
-      "title": "Clear Path to the Pitch",
-      "heading": "How It Works",
-      "description": "We built our onboarding to be entirely frictionless. Get your whole team connected and organized before your next training session.",
-      "steps": {
-        "step1": {
-          "name": "Sign Up Free",
-          "description": "Create your account in seconds using your email or Google account."
-        },
-        "step2": {
-          "name": "Join Your Club",
-          "description": "Find your existing team or create a brand new club space for your squad."
-        },
-        "step3": {
-          "name": "Manage Together",
-          "description": "Track attendance, collect funds, and organize events in one central hub."
-        }
-      }
+    "games": {
+      "tonight": "Places left tonight",
+      "soon": "Coming up, with places left"
     },
-    "Capabilities": {
-      "description1": "Our management infrastructure automates the admin work,",
-      "description2": "so you can focus entirely on the match.",
-      "viewMore": "View More",
-      "items": {
-        "attendance": {
-          "title": "ATTENDANCE",
-          "description": "Never chase players on WhatsApp again. Automated RSVPs, instant squad views, and strict cutoffs to ensure you always have numbers."
-        },
-        "finances": {
-          "title": "FINANCES",
-          "description": "Total transparency on match fees and club dues. Track who paid, who owes, and manage the seasonal budget without the headache."
-        },
-        "statistics": {
-          "title": "STATISTICS",
-          "description": "Vote for MVP, track goalscorers, and analyze attendance reliability. Build a culture of performance and accountability."
-        }
-      }
+    "teams": {
+      "title": "Already have a team?",
+      "body": "Keep its schedule, attendance and club funds in one place.",
+      "cta": "Bring your team"
     },
-    "FeaturesDeepDive": {
-      "title": "Core Capabilities",
-      "heading": "Everything Required.",
-      "tabs": {
-        "events": {
-          "title": "Events & RSVPs",
-          "heading": "NEVER PLAY SHORT-HANDED.",
-          "content": "Schedule matches and training sessions instantly. Players RSVP with one tap, and you always know exactly who is showing up. Send automated reminders to those who forget."
-        },
-        "finance": {
-          "title": "Club Finances",
-          "heading": "TRANSPARENT LEDGER.",
-          "content": "Ditch the chaotic spreadsheets. Track member dues, match-day subs, and log equipment purchases directly against player accounts. Complete visibility for the whole team."
-        },
-        "team": {
-          "title": "Roster Management",
-          "heading": "SQUAD IN YOUR POCKET.",
-          "content": "Keep all player contact info, preferred positions, and emergency details secure in one place. Easily assign Admin capabilities to your coaching staff."
-        },
-        "performance": {
-          "title": "Performance",
-          "heading": "GAMIFY YOUR CULTURE.",
-          "content": "Automatically track attendance rates across the season. Vote for Man of the Match and keep historical data to reward your most dedicated players at the end of the year."
-        }
-      },
-      "mockups": {
-        "inOut": "12 IN / 2 OUT",
-        "pending": "PENDING",
-        "out": "OUT",
-        "clubBalance": "Club Balance"
-      }
-    },
-    "FinalCta": {
-      "title1": "Your squad deserves",
-      "title2": "better tools.",
-      "description": "Stop chasing payments and attendance on WhatsApp. Get your whole squad aligned and ready to play today.",
-      "button": "GET STARTED FREE",
-      "dashboard": "RETURN TO DASHBOARD"
-    },
-    "Footer": {
-      "sloganTop": "CLUB MANAGEMENT",
-      "sloganMain": "MANAGE LESS. <br /> PLAY MORE.",
-      "ctaButton": "CREATE YOUR CLUB",
-      "quotes": {
-        "1": "\"AUTOMATED RSVPS MEAN<br />NO MORE CHASING.\"",
-        "2": "\"COMPLETE TRANSPARENCY<br />ON MATCH FEES.\"",
-        "3": "\"YOUR SQUAD IN YOUR<br />POCKET ALWAYS.\""
-      },
-      "nav": {
-        "features": "FEATURES",
-        "howItWorks": "HOW IT WORKS"
-      },
-      "copyright": "© {brand}. All rights reserved."
-    }
+    "copyright": "© {brand}. All rights reserved."
   },
   "Common": {
     "save": "Save",
@@ -619,14 +516,10 @@
     },
     "list": {
       "title": "Members",
-      "summary": "{active, plural, one {# member} other {# members}} • {admins, plural, one {# admin} other {# admins}}",
       "searchLabel": "Search members",
       "searchPlaceholder": "Search members...",
       "pending": "Join requests",
-      "admins": "Admins",
-      "noAdmins": "No admins found.",
-      "players": "Players",
-      "noPlayers": "No players found."
+      "noMatch": "No member matches this search."
     },
     "add": {
       "title": "Add a new member",
@@ -646,6 +539,37 @@
       "position": "Position",
       "email": "Email",
       "phone": "Phone"
+    },
+    "hero": {
+      "findOpponent": "Find an opponent",
+      "addMember": "Add a member",
+      "admin": "You run this team.",
+      "member": "You play for this team."
+    },
+    "stats": {
+      "label": "The team in numbers",
+      "members": "{count, plural, one {member} other {members}}",
+      "upcoming": "{count, plural, one {match coming up} other {matches coming up}}",
+      "kept": "of matches kept",
+      "fund": "club funds"
+    },
+    "next": {
+      "title": "Next match",
+      "against": "Against {opponent}",
+      "noOpponent": "Opponent to be confirmed",
+      "going": "{count, plural, =0 {Nobody has confirmed yet} other {# going}}",
+      "schedule": "Open my games",
+      "empty": "No match is agreed yet.",
+      "mine": {
+        "going": "You are going",
+        "pending": "You have not answered",
+        "absent": "You are not coming"
+      }
+    },
+    "attendance": {
+      "going": "Going",
+      "pending": "Not answered",
+      "absent": "Not coming"
     }
   },
   "Shell": {
@@ -725,39 +649,27 @@
     "editSubtitle": "Your name, photo and contact details. Only club admins see your phone number.",
     "cardTitle": "Player card",
     "noCardSubtitle": "Create your card to keep your reliability, level and strengths in one place.",
-    "memberSince": "Player since {date}",
     "visibilityPrivate": "Your card is private: only you can see it.",
     "visibilityPublic": "Your card is public: anyone with its link sees your strengths, never your weak points.",
     "reliability": "Reliability",
     "reliabilityNote": "Counted only from matches both captains confirmed.",
-    "streaks": "Streaks",
     "level": "Level",
     "levelNone": "No level yet: it appears after your first confirmed result.",
     "levelPublic": "Shown on your public card",
-    "attributes": "Attributes",
+    "attributes": "How others rate you",
     "attributesNote": "Averages from other players' ratings, out of 5. Only your strengths are ever public.",
     "publicStrength": "Public strength",
     "badges": "Badges",
     "badgesEmpty": "Badges come with confirmed matches.",
-    "teams": "Teams",
+    "teams": "Sports you play",
     "teamsEmpty": "Not on a team yet.",
     "stats": {
-      "matches": "Matches",
-      "showUp": "Show-up rate",
-      "noShows": "No-shows",
       "lateCancels": "Late cancels",
-      "streak": "Current streak",
       "bestStreak": "Best streak",
       "punctual": "On time in a row",
       "bestPunctual": "Best on-time run",
       "ratedMatches": "Rated matches",
       "levelVisibility": "Who sees it"
-    },
-    "card": {
-      "matches": "Matches",
-      "showUp": "Show-up",
-      "streak": "Streak",
-      "unrated": "Unrated"
     },
     "create": {
       "title": "Create your card",
@@ -769,7 +681,16 @@
       "provinceNone": "Not set",
       "accept": "I agree, create my card",
       "creating": "Creating..."
-    }
+    },
+    "big": {
+      "matches": "{count, plural, one {match played} other {matches played}}",
+      "showUp": "showed up",
+      "streak": "{count, plural, one {match in a row} other {matches in a row}}",
+      "noShows": "{count, plural, one {no-show} other {no-shows}}"
+    },
+    "moreRatings": "Needs more ratings",
+    "outOfFive": "{value, number} out of 5",
+    "since": "Player since"
   },
   "Dashboard": {
     "title": "Overview",
@@ -1690,15 +1611,13 @@
     "listTitle": "Teams",
     "active": "Selected",
     "open": "Open {team}",
-    "stats": {
-      "members": "Members",
-      "matches": "Games"
-    },
     "emptyTitle": "You are not on a team yet",
     "emptyBody": "Join your team to see its schedule, funds and votes, or create one and invite your players. Games and your player card work without a team.",
     "waitingTitle": "Requests",
     "pending": "Waiting for approval",
-    "leaving": "Leaving"
+    "leaving": "Leaving",
+    "members": "{count, plural, one {# member} other {# members}}",
+    "matches": "{count, plural, one {# game played} other {# games played}}"
   },
   "Venues": {
     "title": "Find a venue",

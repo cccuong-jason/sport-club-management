@@ -8,141 +8,38 @@
     "description": "Điểm danh, quỹ đội, tiền phạt, phí trận và bình chọn MVP cho đội bóng của bạn."
   },
   "Landing": {
-    "Header": {
-      "features": "Tính Năng",
-      "howItWorks": "Cách Hoạt Động",
-      "dashboard": "Bảng điều khiển →",
-      "getStarted": "Bắt đầu →"
+    "signIn": "Đăng nhập",
+    "hero": {
+      "title": "Thiếu một người? Có người đang tìm bạn.",
+      "line": "Tìm kèo gần nhà, vào chơi trong một chạm. Không cần có đội.",
+      "find": "Tìm kèo",
+      "open": "Mở kèo của bạn"
     },
-    "Hero": {
-      "training": "HUẤN LUYỆN",
-      "develop": "PHÁT TRIỂN",
-      "manageYour": "Quản lý",
-      "squad": "Đội bóng.",
-      "description": "Trung tâm quản lý hiện đại, năng động được thiết kế cho các đội bóng hướng tới sự xuất sắc. Theo dõi điểm danh, nâng cao hiệu suất và duy trì tính kỷ luật một cách liên tục.",
-      "returnToDashboard": "TRỞ VỀ BẢNG ĐIỀU KHIỂN",
-      "getStartedFree": "BẮT ĐẦU MIỄN PHÍ",
-      "explore": "Khám phá",
-      "ticker": {
-        "alex": "ALEX ĐÃ THAM GIA",
-        "match": "TRẬN ĐẤU TỐI NAY 8:00PM",
-        "players": "12 CẦU THỦ XÁC NHẬN",
-        "dues": "ĐÓNG GÓP THÁNG: 85%",
-        "sarah": "SARAH LÀ MVP",
-        "payment": "Đã nhận thanh toán",
-        "updated": "Đã cập nhật phí trận đấu",
-        "next": "Trận đấu tiếp theo"
+    "sports": "Chọn môn của bạn",
+    "steps": {
+      "find": {
+        "title": "Thấy kèo gần bạn",
+        "body": "Giờ, sân, trình độ và số chỗ trống nằm ngay trên thẻ."
       },
-      "mockup": {
-        "attendance": {
-          "label": "Điểm danh",
-          "value": "18/22",
-          "trend": "Thứ 7"
-        },
-        "fund": {
-          "label": "Quỹ đội",
-          "value": "4,2 tr ₫",
-          "trend": "+250k ₫"
-        },
-        "upcoming": {
-          "label": "Sắp tới",
-          "value": "Giao hữu",
-          "trend": "CN"
-        }
+      "join": {
+        "title": "Bấm là có chỗ",
+        "body": "Biết trước chủ kèo có hay huỷ không, rồi mới quyết định."
+      },
+      "play": {
+        "title": "Ra sân đúng giờ",
+        "body": "Nhắc lịch trước trận, chỉ đường tới tận sân."
       }
     },
-    "HowItWorks": {
-      "title": "Con đường rõ ràng ra sân",
-      "heading": "Cách Hoạt Động",
-      "description": "Chúng tôi xây dựng quá trình tham gia hoàn toàn dễ dàng. Kết nối và tổ chức toàn bộ đội bóng trước buổi tập tiếp theo của bạn.",
-      "steps": {
-        "step1": {
-          "name": "Đăng Ký Miễn Phí",
-          "description": "Tạo tài khoản trong vài giây nhanh chóng bằng email hoặc tài khoản Google của bạn."
-        },
-        "step2": {
-          "name": "Tham Gia Câu Lạc Bộ",
-          "description": "Tìm đội hiện tại của bạn hoặc tạo không gian câu lạc bộ hoàn toàn mới."
-        },
-        "step3": {
-          "name": "Quản Lý Cùng Nhau",
-          "description": "Theo dõi điểm danh, thu quỹ và tổ chức các sự kiện trong một trung tâm."
-        }
-      }
+    "games": {
+      "tonight": "Tối nay còn chỗ",
+      "soon": "Kèo sắp tới còn chỗ"
     },
-    "Capabilities": {
-      "description1": "Hạ tầng quản lý của chúng tôi tự động hóa công việc hành chính,",
-      "description2": "để bạn có thể tập trung hoàn toàn vào trận đấu.",
-      "viewMore": "Xem Thêm",
-      "items": {
-        "attendance": {
-          "title": "ĐIỂM DANH",
-          "description": "Không bao giờ phải hối thúc cầu thủ trên Zalo/WhatsApp nữa. Nhắc nhở tự động để đảm bảo bạn luôn có đủ người."
-        },
-        "finances": {
-          "title": "TÀI CHÍNH",
-          "description": "Minh bạch hoàn toàn về phí trận đấu và đóng góp. Theo dõi ai đã thanh toán, ai còn nợ."
-        },
-        "statistics": {
-          "title": "THỐNG KÊ",
-          "description": "Bình chọn Cầu Thủ Xuất Sắc Nhất, theo dõi danh sách ghi bàn và phân tích mức độ tham gia."
-        }
-      }
+    "teams": {
+      "title": "Bạn đã có đội?",
+      "body": "Lịch, điểm danh và quỹ đội nằm chung một chỗ.",
+      "cta": "Đưa đội vào đây"
     },
-    "FeaturesDeepDive": {
-      "title": "Các Tính Năng Lõi",
-      "heading": "Tất Cả Những Gì Cần Thiết.",
-      "tabs": {
-        "events": {
-          "title": "Sự Kiện & Lịch",
-          "heading": "KHÔNG BAO GIỜ THIẾU NGƯỜI.",
-          "content": "Lên lịch các trận đấu và buổi tập ngay lập tức. Cầu thủ trả lời chỉ bằng một thao tác. Gửi lời nhắc tự động cho những người quên."
-        },
-        "finance": {
-          "title": "Tài Chính",
-          "heading": "SỔ SÁCH MINH BẠCH.",
-          "content": "Loại bỏ các bảng tính rườm rà. Theo dõi đóng góp của thành viên, hỗ trợ phí trận đấu trực tiếp qua tài khoản. Minh bạch cho toàn đội."
-        },
-        "team": {
-          "title": "Quản Lý Đội",
-          "heading": "ĐỘI BÓNG TRONG TÚI BẠN.",
-          "content": "Giữ tất cả thông tin liên hệ của cầu thủ, vị trí ưa thích an toàn ở một nơi. Dễ dàng chỉ định năng lực Quản trị viên cho ban huấn luyện."
-        },
-        "performance": {
-          "title": "Hiệu Suất",
-          "heading": "VĂN HÓA THÀNH TÍCH.",
-          "content": "Tự động theo dõi tỷ lệ tham dự trong suốt mùa giải. Bình chọn Cầu Thủ Của Trận Đấu và lưu giữ dữ liệu lịch sử để khen thưởng."
-        }
-      },
-      "mockups": {
-        "inOut": "12 CÓ / 2 VẮNG",
-        "pending": "CHỜ DUYỆT",
-        "out": "VẮNG",
-        "clubBalance": "Số Dư CLB"
-      }
-    },
-    "FinalCta": {
-      "title1": "Đội bóng của bạn xứng đáng với",
-      "title2": "công cụ tốt hơn.",
-      "description": "Ngừng việc chạy theo để đòi tiền và điểm danh trên nhóm chat. Đưa toàn bộ đội bóng vào nề nếp và sẵn sàng thi đấu ngay hôm nay.",
-      "button": "BẮT ĐẦU MIỄN PHÍ",
-      "dashboard": "TRỞ VỀ BẢNG ĐIỀU KHIỂN"
-    },
-    "Footer": {
-      "sloganTop": "QUẢN LÝ ĐỘI BÓNG",
-      "sloganMain": "QUẢN LÝ ÍT HƠN. <br /> CHƠI NHIỀU HƠN.",
-      "ctaButton": "TẠO CÂU LẠC BỘ",
-      "quotes": {
-        "1": "\"ĐIỂM DANH TỰ ĐỘNG NGHĨA LÀ<br />KHÔNG CẦN NHẮC NHỞ.\"",
-        "2": "\"MINH BẠCH HOÀN TOÀN<br />VỀ PHÍ TRẬN ĐẤU.\"",
-        "3": "\"ĐỘI BÓNG LUÔN Ở<br />TRONG TÚI BẠN.\""
-      },
-      "nav": {
-        "features": "TÍNH NĂNG",
-        "howItWorks": "CÁCH HOẠT ĐỘNG"
-      },
-      "copyright": "© {brand}. Giữ toàn quyền."
-    }
+    "copyright": "© {brand}. Bảo lưu mọi quyền."
   },
   "Common": {
     "save": "Lưu",
@@ -619,14 +516,10 @@
     },
     "list": {
       "title": "Thành viên",
-      "summary": "{active} thành viên • {admins} quản trị viên",
       "searchLabel": "Tìm thành viên",
       "searchPlaceholder": "Tìm kiếm thành viên...",
       "pending": "Yêu cầu tham gia",
-      "admins": "Ban quản lý",
-      "noAdmins": "Không tìm thấy quản trị viên.",
-      "players": "Cầu thủ",
-      "noPlayers": "Không tìm thấy cầu thủ nào."
+      "noMatch": "Không có thành viên nào khớp."
     },
     "add": {
       "title": "Thêm thành viên mới",
@@ -646,6 +539,37 @@
       "position": "Vị trí",
       "email": "Email",
       "phone": "Điện thoại"
+    },
+    "hero": {
+      "findOpponent": "Tìm đối thủ",
+      "addMember": "Thêm thành viên",
+      "admin": "Bạn là quản trị.",
+      "member": "Bạn là thành viên."
+    },
+    "stats": {
+      "label": "Đội qua các con số",
+      "members": "{count, plural, other {thành viên}}",
+      "upcoming": "{count, plural, other {trận sắp tới}}",
+      "kept": "đúng hẹn",
+      "fund": "quỹ đội"
+    },
+    "next": {
+      "title": "Trận tới",
+      "against": "Gặp {opponent}",
+      "noOpponent": "Chưa chốt đối thủ",
+      "going": "{count, plural, =0 {Chưa ai xác nhận} other {# người đi}}",
+      "schedule": "Xem lịch của tôi",
+      "empty": "Chưa chốt trận nào.",
+      "mine": {
+        "going": "Bạn đi trận này",
+        "pending": "Bạn chưa xác nhận",
+        "absent": "Bạn báo vắng"
+      }
+    },
+    "attendance": {
+      "going": "Đi trận tới",
+      "pending": "Chưa trả lời",
+      "absent": "Báo vắng"
     }
   },
   "Shell": {
@@ -725,39 +649,27 @@
     "editSubtitle": "Tên, ảnh và thông tin liên lạc. Chỉ quản trị CLB thấy số điện thoại của bạn.",
     "cardTitle": "Thẻ người chơi",
     "noCardSubtitle": "Tạo thẻ để lưu độ tin cậy, trình độ và điểm mạnh của bạn ở một chỗ.",
-    "memberSince": "Chơi từ {date}",
     "visibilityPrivate": "Thẻ của bạn đang ở chế độ riêng tư: chỉ bạn xem được.",
     "visibilityPublic": "Thẻ của bạn đang công khai: ai có đường link đều thấy điểm mạnh, không bao giờ thấy điểm yếu.",
     "reliability": "Độ tin cậy",
     "reliabilityNote": "Chỉ tính các trận đội trưởng hai bên đã xác nhận.",
-    "streaks": "Chuỗi",
     "level": "Trình độ",
     "levelNone": "Chưa có trình độ: sẽ hiện sau trận đầu tiên có kết quả được xác nhận.",
     "levelPublic": "Hiện trên thẻ công khai",
-    "attributes": "Chỉ số",
+    "attributes": "Người chơi khác chấm bạn",
     "attributesNote": "Điểm trung bình do người chơi khác chấm, trên thang 5. Chỉ điểm mạnh mới được công khai.",
     "publicStrength": "Điểm mạnh công khai",
     "badges": "Huy hiệu",
     "badgesEmpty": "Huy hiệu đến từ các trận đã được xác nhận.",
-    "teams": "Đội",
+    "teams": "Môn bạn chơi",
     "teamsEmpty": "Chưa ở đội nào.",
     "stats": {
-      "matches": "Số trận",
-      "showUp": "Tỉ lệ có mặt",
-      "noShows": "Vắng không báo",
       "lateCancels": "Huỷ muộn",
-      "streak": "Chuỗi hiện tại",
       "bestStreak": "Chuỗi dài nhất",
       "punctual": "Đúng giờ liên tiếp",
       "bestPunctual": "Đúng giờ dài nhất",
       "ratedMatches": "Trận được tính",
       "levelVisibility": "Ai xem được"
-    },
-    "card": {
-      "matches": "Trận",
-      "showUp": "Có mặt",
-      "streak": "Chuỗi",
-      "unrated": "Chưa xếp hạng"
     },
     "create": {
       "title": "Tạo thẻ của bạn",
@@ -769,7 +681,16 @@
       "provinceNone": "Không chọn",
       "accept": "Tôi đồng ý, tạo thẻ",
       "creating": "Đang tạo..."
-    }
+    },
+    "big": {
+      "matches": "{count, plural, other {trận đã chơi}}",
+      "showUp": "có mặt",
+      "streak": "{count, plural, other {trận liên tiếp}}",
+      "noShows": "{count, plural, other {lần vắng không báo}}"
+    },
+    "moreRatings": "Cần thêm lượt chấm",
+    "outOfFive": "{value, number} trên 5",
+    "since": "Chơi từ"
   },
   "Dashboard": {
     "title": "Tổng quan",
@@ -1690,15 +1611,13 @@
     "listTitle": "Các đội",
     "active": "Đang chọn",
     "open": "Mở {team}",
-    "stats": {
-      "members": "Thành viên",
-      "matches": "Kèo"
-    },
     "emptyTitle": "Bạn chưa ở đội nào",
     "emptyBody": "Tham gia đội của bạn để xem lịch, quỹ và bình chọn, hoặc tạo đội mới rồi mời người chơi. Kèo và thẻ người chơi vẫn dùng được khi chưa có đội.",
     "waitingTitle": "Yêu cầu",
     "pending": "Đang chờ duyệt",
-    "leaving": "Đang rời đội"
+    "leaving": "Đang rời đội",
+    "members": "{count} thành viên",
+    "matches": "đã chơi {count} kèo"
   },
   "Venues": {
     "title": "Tìm sân",

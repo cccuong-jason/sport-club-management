@@ -4,6 +4,7 @@
 @import '../styles/sport-art.css';
 @import '../styles/game-card.css';
 @import '../styles/home.css';
+@import '../styles/people.css';
 
 @tailwind base;
 @tailwind components;

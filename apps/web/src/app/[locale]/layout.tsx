@@ -3,17 +3,19 @@ import { Be_Vietnam_Pro, Nunito } from 'next/font/google'
 import type { ReactNode } from 'react'
 
 import { ThemeProvider } from '@/components/theme-provider'
-import { NextIntlClientProvider } from 'next-intl'
-import { getMessages, getTranslations } from 'next-intl/server'
+import { getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
 
 // Two typefaces (DESIGN.md section 3), downloaded at build time and served from our own origin.
+// Not preloaded: ten files ahead of the hero picture cost a slow phone a second of LCP. Text shows
+// in the size-matched fallback until they are in.
 // Nunito, extra bold only: headings, times, big numerals and the brand.
 const num = Nunito({
   subsets: ['latin', 'vietnamese'],
   weight: ['800', '900'],
   variable: '--font-num',
   display: 'swap',
+  preload: false,
 })
 
 const body = Be_Vietnam_Pro({
@@ -21,6 +23,7 @@ const body = Be_Vietnam_Pro({
   weight: ['400', '500', '600', '700'],
   variable: '--font-body',
   display: 'swap',
+  preload: false,
 })
 
 export async function generateMetadata({
@@ -38,6 +41,10 @@ export async function generateMetadata({
   }
 }
 
+/**
+ * The document and the theme. The client translations come with AppProviders, so the public landing
+ * page loads neither the runtime nor the messages.
+ */
 export default async function RootLayout({
   children,
   params,
@@ -47,21 +54,18 @@ export default async function RootLayout({
 }) {
   const resolvedParams = await params
   const locale = resolvedParams.locale
-  const messages = await getMessages()
 
   return (
     <html lang={locale} className={`${body.variable} ${num.variable}`} suppressHydrationWarning>
       <body className="min-h-screen bg-background text-foreground font-sans antialiased">
-        <NextIntlClientProvider messages={messages}>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="light"
-            enableSystem
-            disableTransitionOnChange
-          >
-            {children}
-          </ThemeProvider>
-        </NextIntlClientProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   )

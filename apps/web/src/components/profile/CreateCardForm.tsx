@@ -3,8 +3,7 @@
 import { useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { createPlayerCard } from '@/app/[locale]/(main)/profile/actions'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { fieldClass } from '@/components/team/field'
 import { Label } from '@/components/ui/label'
 import { useAction } from '@/hooks/use-action'
 
@@ -39,14 +38,14 @@ export function CreateCardForm({
       <input type="hidden" name="termsVersion" value={termsVersion} />
       <div className="space-y-1.5">
         <Label htmlFor="displayName">{t('displayName')}</Label>
-        <Input
+        <input
           id="displayName"
           name="displayName"
           defaultValue={defaultName}
           required
           minLength={2}
           maxLength={40}
-          className="max-w-sm"
+          className={`${fieldClass} max-w-sm`}
         />
       </div>
       <fieldset className="space-y-2">
@@ -56,7 +55,7 @@ export function CreateCardForm({
           {positions.map((p, i) => (
             <label
               key={p.id}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm has-[:checked]:border-foreground has-[:checked]:font-semibold"
+              className="inline-flex min-h-12 cursor-pointer items-center gap-2.5 rounded-lg bg-surface-raised px-4 has-[:checked]:bg-surface-strong has-[:checked]:font-semibold"
             >
               <input
                 type="checkbox"
@@ -76,7 +75,7 @@ export function CreateCardForm({
           id="homeProvince"
           name="homeProvince"
           defaultValue=""
-          className="flex h-10 w-full max-w-sm rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={`${fieldClass} max-w-sm`}
         >
           <option value="">{t('provinceNone')}</option>
           {provinces.map((p) => (
@@ -86,9 +85,9 @@ export function CreateCardForm({
           ))}
         </select>
       </div>
-      <Button type="submit" disabled={pending} className="min-h-11">
+      <button type="submit" disabled={pending} className="btn btn-primary">
         {pending ? t('creating') : t('accept')}
-      </Button>
+      </button>
     </form>
   )
 }

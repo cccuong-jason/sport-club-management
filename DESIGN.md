@@ -12,6 +12,9 @@ what is next, what do I have to do, what can I join. Football is one sport among
 screen assumes a pitch. Vietnamese first: every layout is designed with Vietnamese strings, which
 run longer and carry stacked diacritics.
 
+The public landing page is for players and uses the same system (section 9, "Teams, profile and
+landing").
+
 ## 2. Color tokens
 
 HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `text-success`,
@@ -33,7 +36,7 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 | `--stadium` (+ `-foreground`, `-muted`, `-raised`) | surface | white | The top bar and the phone menu. |
 | `--court-<id>` | the sport's hue, very deep | its light tint | The playing surface behind a card's content; text sits on it. |
 | `--court-band`, `--court-line` | white 2%, off-white 10% | white 28%, white 85% | A surface's second tone and its lines. |
-| `--pitch*`, `--line` | green / white | same | The landing page. |
+| `--pitch*`, `--line` | green / white | same | The brand's green and white. |
 | `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water | near-black greys | The Games map style only (`lib/map-style.ts`): muted so pins carry the status. |
 | `--chart-1..5` | pitch, action, teal, amber, danger | same | Charts, in that order. |
 
@@ -173,6 +176,8 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - Levers, in order: keep components on the server; no client providers on public pages that they
   do not need (Clerk belongs to signed-in routes); lazy-load heavy widgets (charts, date pickers);
   native inputs over JS pickers; images through `next/image` with explicit sizes.
+- Fonts are not preloaded (`app/[locale]/layout.tsx`): on a throttled phone their files held the hero
+  picture back by a second. Next's size-matched fallback keeps the layout still.
 
 ## 8. Components and icons
 
@@ -185,9 +190,9 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
     in the same style where Material has none: the futsal ball, the table-tennis paddle.
     `SportIcon` maps a sport id to its glyph.
 - Match cards: section 9.
-- Trading cards (`components/cards/TradingCards.tsx`): the player card and the team squad card, in
-  the same material as match cards. A clickable card uses a full-card cover link or button inside
-  it (never a card inside a button). Every number comes from core; a missing number is a dash.
+- Team panels (`components/sport-art/TeamPanel.tsx`): a team on My teams, a sport on the profile.
+  A clickable one uses a full-panel cover link or button inside it (never a panel inside a button).
+  Every number comes from core; a missing number is left out.
 - Status tags (`components/match/Tag.tsx`) in lists and dashboards: `ok` (confirmed), `warn` (something to
   do), `bad` (cancelled), `mute` (a fact). Not on game cards.
 - Component gallery: `/gallery/match-cards`, every card and state, the hero, tags, controls and
@@ -257,6 +262,20 @@ desktop, a sideways scroll below 1320px, tilt and foil for a mouse only.
 
 **Motion:** the viewer's shirt bobs, a card leans to the mouse, the hero's ball rolls in once. All CSS or
 a tiny handler, all off under `prefers-reduced-motion`.
+
+### Teams, profile and landing (`styles/people.css`)
+
+- **Team**: a short hero (name, sport, the viewer's role), up to four big numbers, the next match
+  and the members in one grid. It says how many are going and who; it never says "out of", picks no
+  squad, and shows "not answered" or "not coming" only to the person it is about (ADR 0056). Edits
+  open in a native dialog, loaded when first opened.
+- **Profile**: the given name behind the ball, positions as the headline, big numbers, then what
+  other players rated ("4.3 out of 5", no bars), the sports played, reliability, level and badges.
+  The visibility rules are ADR 0039's.
+- **Landing**: server components only, no translations or auth in the client (`AppProviders` brings
+  both to signed-in pages), so it links with `next/link` and full locale paths. Open games are the
+  public feed, at most a minute old, and the section is left out when there are none. A visitor sees
+  the organiser's given name only, and no note that carries a phone number (`lib/landing.ts`).
 
 ## 10. Checklist before handing off UI
 

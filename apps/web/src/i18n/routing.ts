@@ -1,10 +1,7 @@
-import { defineRouting } from 'next-intl/routing'
 import { createNavigation } from 'next-intl/navigation'
+import { routing } from './locales'
 
-export const routing = defineRouting({
-  locales: ['vi', 'en'],
-  defaultLocale: 'vi',
-})
+export { routing }
 
 // Lightweight wrappers around Next.js' navigation APIs
 // that will consider the routing configuration
