@@ -23,7 +23,7 @@ const current = () =>
         for (const tell of listeners) tell(known)
         resolve(known)
       },
-      (e) => resolve(e.code === e.PERMISSION_DENIED ? 'denied' : 'unavailable'),
+      (err) => resolve(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable'),
       { maximumAge: 600_000, timeout: 10_000 },
     ),
   )

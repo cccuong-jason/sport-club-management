@@ -324,6 +324,8 @@ test('a player joins a game; the price is said before, not on the card', async (
   await card.getByRole('button', { name: viRe('Match.cta.join') }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('₫')
+  // It is not part of the card: the list hides cards once the map leaves their pitch.
+  await expect(page.locator('li dialog')).toHaveCount(0)
   // "Not now" changes nothing; Escape closes a native dialog too.
   await dialog.getByRole('button', { name: vi('Match.confirm.no') }).click()
   await expect(dialog).toHaveCount(0)

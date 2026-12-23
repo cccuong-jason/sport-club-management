@@ -140,7 +140,8 @@
 }
 .game-card-head h3 {
   display: -webkit-box;
-  overflow: hidden;
+  /* Not hidden: that can still be scrolled, and focusing the link would move its first line away. */
+  overflow: clip;
   font-family: var(--font-num), var(--font-body), sans-serif;
   font-size: 1.125rem;
   font-weight: 800;
