@@ -26,6 +26,12 @@ const CARDS = '.game-card, .match-pick, .mc-card'
 const MARK = 'data-contrast-card'
 
 export async function cardTextContrast(page: Page, scope = CARDS): Promise<ContrastFailure[]> {
+  // A phone's Games sheet docks the chosen card's action over the cards, and the camera chooses
+  // cards as it scrolls: measure every card with its own action instead (they look the same).
+  const undock = await page.addStyleTag({
+    content:
+      '.join-dock { visibility: hidden !important; } .carousel .game-action { visibility: visible !important; }',
+  })
   const count = await page.evaluate(
     ({ scope, mark }) => {
       // Fixed and sticky bars could cover a card in a screenshot: hide them while measuring.
@@ -154,6 +160,7 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
     )
   }
   await hide.evaluate((el) => el.parentNode?.removeChild(el))
+  await undock.evaluate((el) => el.parentNode?.removeChild(el))
   await page.evaluate((mark) => {
     for (const el of document.querySelectorAll<HTMLElement>('[data-contrast-hidden]')) {
       el.style.visibility = el.dataset.contrastHidden ?? ''

@@ -42,15 +42,22 @@ export function GameCarousel({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
 
+  /** The card the strip is on its way to: those it passes are not chosen, however slow it is. */
+  const going = useRef<string | null>(null)
+  const byHand = () => {
+    going.current = null
+  }
   const first = useRef(true)
   useEffect(() => {
     const s = strip.current
     const c = s?.querySelector<HTMLElement>(`[data-card="${current}"]`)
-    if (s && c && nearest(s) !== c)
+    if (s && c && nearest(s) !== c) {
+      going.current = current
       s.scrollTo({
         left: c.offsetLeft - (s.clientWidth - c.offsetWidth) / 2,
         behavior: first.current ? 'instant' : 'auto',
       })
+    }
     first.current = false
   }, [current])
 
@@ -58,12 +65,20 @@ export function GameCarousel({
     clearTimeout(timer.current)
     timer.current = setTimeout(() => {
       const id = strip.current && nearest(strip.current)?.dataset.card
-      if (id && id !== current) onPick(id)
+      if (id === going.current) going.current = null
+      else if (id && !going.current && id !== current) onPick(id)
     }, SETTLE_MS)
   }
 
   return (
-    <ul ref={strip} aria-label={label} onScroll={settle} className="carousel">
+    <ul
+      ref={strip}
+      aria-label={label}
+      onScroll={settle}
+      onPointerDown={byHand}
+      onWheel={byHand}
+      className="carousel"
+    >
       {games.map((g) => (
         <li
           key={g.id}

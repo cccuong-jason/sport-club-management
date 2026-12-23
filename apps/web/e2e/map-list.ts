@@ -36,6 +36,18 @@ export async function openSport(page: Page, sport: string) {
   await openBand(page, page.locator(`main .deck-band[data-sport="${sport}"]`).first())
 }
 
+/**
+ * Chooses a listed game on the rail and gives back where its action is: on its card, or docked at
+ * the lower edge of a phone's sheet.
+ */
+export async function chooseGame(page: Page, card: Locator) {
+  const id = await card.locator('xpath=ancestor::li[@data-card]').getAttribute('data-card')
+  await page.locator(`main .rail [data-game="${id}"]`).click()
+  const item = page.locator(`main .carousel > [data-card="${id}"]`)
+  await expect(item).toHaveAttribute('aria-current', 'true')
+  return (page.viewportSize()?.width ?? 0) >= 1024 ? item : page.locator('main .join-dock')
+}
+
 /** Calls `check` with the cards of each sport in the list, one sport after the other. */
 export async function eachSport(page: Page, check: (sport: string) => Promise<void>) {
   await openList(page)

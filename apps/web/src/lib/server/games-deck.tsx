@@ -1,7 +1,7 @@
 import 'server-only'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { fromGame, fromOpenMatch, isTeamMatch, type MatchCardData } from '@/components/match/data'
-import { MatchCard } from '@/components/match/MatchCard'
+import { MatchAction, MatchCard } from '@/components/match/MatchCard'
 import { formatDayMonth, formatTime, formatWeekday, givenName } from '@/lib/format'
 import type { DeckGame } from '@/lib/games-deck'
 import { listFacts, type MapListItem } from '@/lib/games-map'
@@ -37,6 +37,8 @@ export async function toDeck(
     const title = isTeamMatch(d)
       ? t('titles.team_match', { host: d.hostName })
       : (d.note ?? t(`titles.${d.format}`, { host: d.hostName }))
+    // A game the viewer runs has nothing to join.
+    const shown = { d, now, captain: data.captain, withAction: !hosting.has(d.id) }
     const team = item.kind === 'match' || item.game.game.club !== null
     return {
       id: d.id,
@@ -56,8 +58,8 @@ export async function toDeck(
         venue: d.venue.name || t('venueTbc'),
         href: d.href ?? null,
       },
-      // A game the viewer runs has nothing to join.
-      card: <MatchCard d={d} now={now} captain={data.captain} withAction={!hosting.has(d.id)} />,
+      card: <MatchCard {...shown} />,
+      action: <MatchAction {...shown} />,
     }
   })
 }

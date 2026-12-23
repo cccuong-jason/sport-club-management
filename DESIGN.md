@@ -17,25 +17,25 @@ run longer and carry stacked diacritics.
 HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `text-success`,
 `border-line/20`) or `hsl(var(--token))`. The hex values are the owner's palette for dark.
 
-| Token | Dark | Light | Use |
-| --- | --- | --- | --- |
-| `--background` | `#0c0d0f` | warm grey | Page. |
-| `--surface`, `-raised`, `-strong` | `#15171a`, `#1c1f23`, `#272b31` | white, then darker | Tiles and cards; hover, selected and date blocks; secondary buttons and the active section. |
-| `--foreground`, `--muted-foreground` | `#f3f2ee`, `#a3a7ad` | ink, slate | Text. |
-| `--faint` | `#6b7077` | mid grey | **Marks only** (an empty seat): as text it fails AA. |
-| `--action` / `-foreground` | off-white / ink | ink / off-white | The primary button and an active filter. Never a hue. |
-| `--success` | `#3ecf8e` | deep green | Fits, confirmed, places left. |
-| `--warning` | `#f0a83a` | deep amber | Closing soon, something to do. |
-| `--danger` / `-foreground` | `#ef5350` | deep red | Cancelled; errors and destructive buttons. |
-| `--sport-<id>` | one muted hue per sport | same | The 3px bar on top of a card. No text on it, no meaning beyond the sport named beside it. |
-| `--board` (+ `-foreground`, `-muted`) | black / off-white | same | The kick-off block. |
-| `--crest-*` | steel | same | A team's crest. |
-| `--stadium` (+ `-foreground`, `-muted`, `-raised`) | surface | white | The top bar and the phone menu. |
-| `--court-<id>` | the sport's hue, very deep | its light tint | The playing surface behind a card's content; text sits on it. |
-| `--court-band`, `--court-line` | white 2%, off-white 10% | white 28%, white 85% | A surface's second tone and its lines. |
-| `--pitch*`, `--line` | green / white | same | The landing page. |
-| `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water | near-black greys | The Games map style only (`lib/map-style.ts`): muted so pins carry the status. |
-| `--chart-1..5` | pitch, action, teal, amber, danger | same | Charts, in that order. |
+| Token                                                        | Dark                               | Light                | Use                                                                                         |
+| ------------------------------------------------------------ | ---------------------------------- | -------------------- | ------------------------------------------------------------------------------------------- |
+| `--background`                                               | `#0c0d0f`                          | warm grey            | Page.                                                                                       |
+| `--surface`, `-raised`, `-strong`                            | `#15171a`, `#1c1f23`, `#272b31`    | white, then darker   | Tiles and cards; hover, selected and date blocks; secondary buttons and the active section. |
+| `--foreground`, `--muted-foreground`                         | `#f3f2ee`, `#a3a7ad`               | ink, slate           | Text.                                                                                       |
+| `--faint`                                                    | `#6b7077`                          | mid grey             | **Marks only** (an empty seat): as text it fails AA.                                        |
+| `--action` / `-foreground`                                   | off-white / ink                    | ink / off-white      | The primary button and an active filter. Never a hue.                                       |
+| `--success`                                                  | `#3ecf8e`                          | deep green           | Fits, confirmed, places left.                                                               |
+| `--warning`                                                  | `#f0a83a`                          | deep amber           | Closing soon, something to do.                                                              |
+| `--danger` / `-foreground`                                   | `#ef5350`                          | deep red             | Cancelled; errors and destructive buttons.                                                  |
+| `--sport-<id>`                                               | one muted hue per sport            | same                 | The 3px bar on top of a card. No text on it, no meaning beyond the sport named beside it.   |
+| `--board` (+ `-foreground`, `-muted`)                        | black / off-white                  | same                 | The kick-off block.                                                                         |
+| `--crest-*`                                                  | steel                              | same                 | A team's crest.                                                                             |
+| `--stadium` (+ `-foreground`, `-muted`, `-raised`)           | surface                            | white                | The top bar and the phone menu.                                                             |
+| `--court-<id>`                                               | the sport's hue, very deep         | its light tint       | The playing surface behind a card's content; text sits on it.                               |
+| `--court-band`, `--court-line`                               | white 2%, off-white 10%            | white 28%, white 85% | A surface's second tone and its lines.                                                      |
+| `--pitch*`, `--line`                                         | green / white                      | same                 | The landing page.                                                                           |
+| `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water         | near-black greys     | The Games map style only (`lib/map-style.ts`): muted so pins carry the status.              |
+| `--chart-1..5`                                               | pitch, action, teal, amber, danger | same                 | Charts, in that order.                                                                      |
 
 Rules:
 
@@ -61,10 +61,10 @@ what is drawn.
 
 ## 3. Typography
 
-| Role | Family | Use |
-| --- | --- | --- |
-| Display | **Nunito** 800/900 (`--font-num`, `.numerals`, `.page-title`, `.section-title`) | Headings, the brand, times and numbers. |
-| Body | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`) | Everything else: titles of games, venues, forms, paragraphs. |
+| Role    | Family                                                                          | Use                                                          |
+| ------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Display | **Nunito** 800/900 (`--font-num`, `.numerals`, `.page-title`, `.section-title`) | Headings, the brand, times and numbers.                      |
+| Body    | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`)                 | Everything else: titles of games, venues, forms, paragraphs. |
 
 - Both load through `next/font/google` with the `vietnamese` subset, `display: swap`, self-hosted
   by Next (no request to Google at runtime).
@@ -204,7 +204,8 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
     right and the ball rising over the edge; the count and the soonest kick-off in words.
   - One by one: the rail (a stop per time, a ring per game with a segment per place, the host's
     initial and given name; the ball too when sports mix) over a carousel of cards. Rail, card and
-    map always show the same game. Arrow keys move along the rail.
+    map always show the same game. Arrow keys move along the rail. On 1440 by 900 the whole card
+    fits under the rail; in a phone's sheet the chosen game's action is docked at the lower edge.
   - No chips and no "+N" marks: a free place is drawn as a free place.
   - Phones: the list is a sheet (peek 160 px, half, full; half is 62% while games are browsed). The
     filters sheet holds the day picker and the notes. Captains get "All / Per person / Team" as

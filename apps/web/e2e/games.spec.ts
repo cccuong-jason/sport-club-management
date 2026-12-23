@@ -3,7 +3,7 @@ import { expectNoSeriousA11yViolations } from './a11y'
 import { msg, msgRe } from './messages'
 import { expectNoLines } from './calm'
 import { expectCardTextContrast } from './card-contrast'
-import { eachSport, listedCards, openSport } from './map-list'
+import { chooseGame, eachSport, listedCards, openSport } from './map-list'
 
 // Games individual players join (ADR 0053). Games and people come from the e2e seed; copy from
 // the messages files. Each project signs in as its own joiner, so the two run side by side.
@@ -153,8 +153,9 @@ test('the organiser of a request-mode game sees requests and paid marks', async 
   await openSport(page, 'football')
   const own = listedCards(page).filter({ hasText: 'Le Van Tam pitch' })
   await expect(own).toHaveCount(1)
-  await expect(own.locator('.game-action')).toBeVisible()
-  await expect(own.getByRole('button')).toHaveCount(0)
+  const ownAction = await chooseGame(page, own)
+  await expect(ownAction.locator('.game-action')).toBeVisible()
+  await expect(ownAction.getByRole('button')).toHaveCount(0)
 })
 
 test('My games shows a move-up offer, a request and a place to pay', async ({ page }) => {
@@ -193,6 +194,8 @@ test('a player opens a free game and lands on its organiser view', async ({ page
 
 /** A football game's card in the open feed, by its venue. */
 const feedCard = (page: Page, venue: string) => listedCards(page).filter({ hasText: venue }).first()
+/** Where that game's action is, once it is the chosen one. */
+const feedAction = (page: Page, venue: string) => chooseGame(page, feedCard(page, venue))
 
 test('quick join from the card: a free game joins at once, undo gives the place back', async ({
   page,
@@ -208,7 +211,7 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   await stale.goto('/vi/games')
   await openSport(stale, 'football')
 
-  const card = feedCard(page, venue)
+  const card = await feedAction(page, venue)
   await card.getByRole('button', { name: viRe('Match.cta.join') }).click()
   // The place shows at once; the toast says it and offers undo while leaving is still free.
   const toast = page.locator('[data-sonner-toast]').filter({ hasText: vi('Actions.gamesJoined') })
@@ -224,30 +227,26 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   await page.mouse.move(0, 0)
   await expect(left).toBeHidden({ timeout: 10_000 })
   // The game is back in the feed with its button.
-  await expect(
-    feedCard(page, venue).getByRole('button', { name: viRe('Match.cta.join') }),
-  ).toBeVisible()
+  await expect(card.getByRole('button', { name: viRe('Match.cta.join') })).toBeVisible()
 
   // Join for good: the card stays in its place, green "You're in", and its button is now the
   // way to the game's page, where leaving is.
-  await feedCard(page, venue)
-    .getByRole('button', { name: viRe('Match.cta.join') })
-    .click()
+  await card.getByRole('button', { name: viRe('Match.cta.join') }).click()
   await expect(
     page.locator('[data-sonner-toast]').filter({ hasText: vi('Actions.gamesJoined') }),
   ).toBeVisible()
-  const joined = feedCard(page, venue).locator('[data-joined="confirmed"]')
+  const joined = card.locator('[data-joined="confirmed"]')
   await expect(joined).toContainText(vi('Match.status.joined'))
   await expect(joined).toHaveAccessibleName(viRe('Match.viewGame'))
-  await expect(feedCard(page, venue).getByRole('button')).toHaveCount(0)
+  await expect(card.getByRole('button')).toHaveCount(0)
   // After a reload too: the feed keeps the games the viewer holds a place in.
   await page.reload()
   await openSport(page, 'football')
-  await expect(feedCard(page, venue).locator('[data-joined="confirmed"]')).toBeVisible()
+  await expect((await feedAction(page, venue)).locator('[data-joined="confirmed"]')).toBeVisible()
   await expectNoSeriousA11yViolations(page)
 
   // The stale tab's join is refused in place, on the card, not only in a toast.
-  const staleCard = feedCard(stale, venue)
+  const staleCard = await feedAction(stale, venue)
   await staleCard.getByRole('button', { name: viRe('Match.cta.join') }).click()
   await expect(staleCard.getByRole('alert')).toContainText(vi('Actions.gamesAlreadyIn'))
   await stale.close()
@@ -259,7 +258,7 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   // "View game" opens the game's page, with the place and the way to leave.
   await page.goto('/vi/games')
   await openSport(page, 'football')
-  await feedCard(page, venue).locator('[data-joined="confirmed"]').click()
+  await (await feedAction(page, venue)).locator('[data-joined="confirmed"]').click()
   await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
   await expect(
     myPlace(page).getByRole('button', { name: vi('GameDetail.actions.leave') }),
@@ -275,7 +274,8 @@ test('quick join from the card: a priced game shows the price first', async ({
   )
   await signIn(page, `e2e_quick_${testInfo.project.name}`, '/vi/games')
   await openSport(page, 'football')
-  const join = () => feedCard(page, venue).getByRole('button', { name: viRe('Match.cta.join') })
+  const card = await feedAction(page, venue)
+  const join = () => card.getByRole('button', { name: viRe('Match.cta.join') })
 
   // Not now: nothing is joined.
   await join().click()

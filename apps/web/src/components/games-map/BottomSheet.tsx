@@ -120,7 +120,7 @@ export function BottomSheet({
       {/* Below 1024px handle + header (+ the peek card while peeking) are exactly the space
           above the list, so the list gets the rest of the visible sheet and every game can
           scroll into view. */}
-      <div className="h-12 shrink-0 px-4 lg:h-[4.125rem] lg:px-0 lg:pb-2">{header}</div>
+      <div className="h-12 shrink-0 px-4 lg:h-[3.375rem] lg:px-0">{header}</div>
       {!desktop && snap === 'peek' && (
         <div data-sheet-peek className="h-[88px] shrink-0 px-4 pb-3 pt-1 lg:hidden">
           {peek}

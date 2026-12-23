@@ -1,10 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { expectNoLines } from './calm'
 import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
 import { cardTextContrast } from './card-contrast'
-import { closeList, openList } from './map-list'
+import { closeList, openList, openSport } from './map-list'
 
 // The map-first Games page (ADR 0055). Copy comes from the messages files; places from the
 // seed. The map's tiles are stubbed, so nothing here depends on OpenFreeMap being up.
@@ -586,4 +586,41 @@ test('the list the server drew stays on screen while the page starts', async ({ 
     () => (window as unknown as { seen: { shown: boolean; gaps: number } }).seen,
   )
   expect(seen).toEqual({ shown: true, gaps: 0 })
+})
+
+test('the whole chosen card, or its action in the sheet, is on screen without scrolling', async ({
+  page,
+}, info) => {
+  const { height } = page.viewportSize()!
+  await signIn(page, '/vi/games')
+  await openSport(page, 'badminton')
+  // The last game is on a later day: the rail then names the day, its tallest state.
+  await page.locator('.rail [data-game]').last().click()
+  const item = page.locator('.carousel > [aria-current]')
+  const inside = async (what: Locator) => {
+    const b = (await what.boundingBox())!
+    expect(b.y).toBeGreaterThanOrEqual(0)
+    expect(b.y + b.height).toBeLessThanOrEqual(height)
+    return b
+  }
+  if (info.project.name === 'desktop-1440') {
+    await inside(item.locator('.game-card'))
+    await expect(item.locator('.game-action')).toBeInViewport({ ratio: 1 })
+    return
+  }
+  // The sheet as it opens, not pulled up: the action is docked at its lower edge.
+  await page.getByRole('button', { name: vi('GamesMap.sheet.handle') }).focus()
+  await page.keyboard.press('ArrowDown')
+  const dock = page.locator('.join-dock .game-action')
+  await expect(dock).toBeInViewport({ ratio: 1 })
+  // At the end of the scroll it lies on the card's own button.
+  await page
+    .locator('#games-list-list')
+    .evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }))
+  const own = item.locator('.game-action')
+  await expect(async () => {
+    const [a, b] = [(await dock.boundingBox())!, (await own.boundingBox())!]
+    expect(Math.abs(a.y - b.y)).toBeLessThan(1.5)
+    expect(Math.abs(a.x - b.x)).toBeLessThan(1.5)
+  }).toPass()
 })

@@ -28,6 +28,8 @@ export type DeckGame = {
   plain: { name: string; venue: string; href: string | null }
   /** The shared game card, drawn by the server with its action. */
   card: ReactNode
+  /** The card's action alone, for the dock of a phone's sheet. */
+  action: ReactNode
 }
 
 export type SportCount = { sport: string; count: number }

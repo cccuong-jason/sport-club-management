@@ -239,6 +239,9 @@ function Browser({
         more={more ? { label: words, busy, onLoad: loadMore } : null}
       />
       <GameCarousel games={games} current={current.id} onPick={pick} label={t('deck.cards')} />
+      <div key={current.id} style={sportStyle(current.sport)} className="join-dock">
+        {current.action}
+      </div>
     </div>
   )
 }

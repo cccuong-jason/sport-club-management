@@ -4,7 +4,7 @@ import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
 import { expectCardTextContrast } from './card-contrast'
 import { expectNoLines, expectSoft, expectTouchTargets } from './calm'
-import { closeList, eachSport, listedCards, openList, openSport } from './map-list'
+import { chooseGame, closeList, eachSport, listedCards, openList, openSport } from './map-list'
 
 // The player-first shell (ADR 0051). Copy comes from the messages files; names from the seed.
 const vi = (key: string, values?: Record<string, string | number>) => msg('vi', key, values)
@@ -321,7 +321,8 @@ test('a player joins a game; the price is said before, not on the card', async (
     .filter({ has: page.getByRole('button', { name: viRe('Match.cta.join') }) })
     .first()
   const label = await card.getAttribute('aria-label')
-  await card.getByRole('button', { name: viRe('Match.cta.join') }).click()
+  const action = await chooseGame(page, card)
+  await action.getByRole('button', { name: viRe('Match.cta.join') }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('₫')
   // It is not part of the card: the list hides cards once the map leaves their pitch.
@@ -329,7 +330,7 @@ test('a player joins a game; the price is said before, not on the card', async (
   // "Not now" changes nothing; Escape closes a native dialog too.
   await dialog.getByRole('button', { name: vi('Match.confirm.no') }).click()
   await expect(dialog).toHaveCount(0)
-  await card.getByRole('button', { name: viRe('Match.cta.join') }).click()
+  await action.getByRole('button', { name: viRe('Match.cta.join') }).click()
   await expectNoSeriousA11yViolations(page)
   await dialog.getByRole('button', { name: vi('Match.confirm.yes') }).click()
   await expect(page.getByText(vi('Actions.gamesJoined')).first()).toBeVisible()
@@ -541,7 +542,8 @@ test('a captain sees matches between teams on the map, on their own switch, and 
   await expectNoSeriousA11yViolations(page)
   await expectCardTextContrast(page)
   // Taking a match always asks first; this run backs out.
-  await cards
+  await page
+    .locator('main :is(.carousel, .join-dock)')
     .getByRole('button', { name: viRe('Match.cta.accept', { team: 'FC Ben Nghe' }) })
     .first()
     .click()
