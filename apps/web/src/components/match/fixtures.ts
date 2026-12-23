@@ -1,5 +1,5 @@
 import type { MatchCardData } from './data'
-import type { NextMatch } from './NextMatchCard'
+import type { NextMatch } from './NextMatchHero'
 
 /** Gallery games are free to leave for a few more hours (ADR 0053's leave cut-off). */
 const LEAVE_FREE = new Date(Date.now() + 6 * 3_600_000).toISOString()
@@ -38,6 +38,7 @@ function sample(now: Date, { inHours = 72, venue, ...o }: Over): MatchCardData {
     slotsFilled: team ? 0 : 8,
     openPositions: [],
     fits: null,
+    levelGap: null,
     myPlace: null,
     terms: team
       ? { kind: 'match', shareToken: 'gallery-sample-token', pitchShare: 300_000, deposit: 0 }
@@ -216,8 +217,6 @@ export function nextMatchSamples(now: Date): NextMatch[] {
   const at = (days: number) => new Date(Math.ceil((now.getTime() + days * 24 * H) / H) * H)
   const venue: NextMatch['venue'] = {
     name: 'Hoa Lu pitch',
-    address: null,
-    district: 'District 1',
     location: { lat: 10.788, lng: 106.702 },
     status: 'verified',
   }
@@ -225,8 +224,6 @@ export function nextMatchSamples(now: Date): NextMatch[] {
     kind: 'match',
     startsAt: at(4),
     sport: 'football',
-    pitchType: 'seven_a_side',
-    format: 'team_match',
     venue,
     statusLabel: '',
     attendance: null,
@@ -258,8 +255,6 @@ export function nextMatchSamples(now: Date): NextMatch[] {
       kind: 'game',
       startsAt: at(0.3),
       sport: 'badminton',
-      pitchType: null,
-      format: 'open_session',
       venue,
       statusLabel: '',
       attendance: null,

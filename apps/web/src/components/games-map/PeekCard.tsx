@@ -106,7 +106,7 @@ export default function PeekCard({
             <span
               className={cn(
                 'shrink-0 px-1 font-semibold',
-                next.placesLeft > 0 ? 'plate-ok text-success' : 'bg-surface-strong text-foreground',
+                next.placesLeft > 0 ? 'plate-ok' : 'bg-surface-strong text-foreground',
               )}
             >
               {t('popup.placesLeft', { count: next.placesLeft })}

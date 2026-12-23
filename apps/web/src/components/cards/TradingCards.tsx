@@ -95,7 +95,7 @@ export function PlayerTradingCard({
       <div className={cn('flex items-end gap-3', size === 'full' ? 'mt-8' : 'mt-5')}>
         <Shield name={data.name} className="w-12 text-xl" />
         <div className="min-w-0">
-          <p className="truncate font-heading text-3xl uppercase leading-[1.1]">{data.name}</p>
+          <p className="truncate font-heading text-3xl leading-[1.1]">{data.name}</p>
           {data.subtitle && (
             <p className="truncate text-sm text-muted-foreground">{data.subtitle}</p>
           )}
@@ -169,7 +169,7 @@ export function TeamTradingCard({
       <div className="flex items-start justify-between gap-2">
         <span className={cardLabel}>{data.sportLabel}</span>
         {data.badge && (
-          <span className="caps plate-ok px-2 py-1 text-[0.8125rem] leading-none text-success">
+          <span className="caps plate-ok px-2 py-1 text-[0.8125rem] leading-none">
             {data.badge}
           </span>
         )}
@@ -177,7 +177,7 @@ export function TeamTradingCard({
       <div className="mt-5 flex items-center gap-3">
         <Shield name={data.name} className="w-11 text-lg" />
         <div className="min-w-0">
-          <p className="truncate font-heading text-2xl uppercase leading-[1.1]">{data.name}</p>
+          <p className="truncate font-heading text-2xl leading-[1.1]">{data.name}</p>
           <p className="truncate text-sm text-muted-foreground">{data.roleLabel}</p>
         </div>
       </div>

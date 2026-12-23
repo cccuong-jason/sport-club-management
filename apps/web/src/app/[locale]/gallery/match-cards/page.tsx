@@ -10,8 +10,9 @@ import {
   nextMatchSamples,
 } from '@/components/match/fixtures'
 import { MatchGrid } from '@/components/match/MatchCard'
-import { NextMatchCard } from '@/components/match/NextMatchCard'
+import { NextMatchHero } from '@/components/match/NextMatchHero'
 import { Tag } from '@/components/match/Tag'
+import { SportBand, SportHero, SportTile } from '@/components/sport-art/SportArt'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
 
@@ -63,9 +64,7 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
       aria-label={dark ? t('dark') : t('light')}
       className={cn('space-y-10 bg-background p-4 text-foreground lg:p-6', dark ? 'dark' : 'light')}
     >
-      <h2 className="font-heading text-2xl font-extrabold uppercase">
-        {dark ? t('dark') : t('light')}
-      </h2>
+      <h2 className="page-title">{dark ? t('dark') : t('light')}</h2>
       {gallerySections(now).map((s) => (
         <Block key={s.key} title={t(`sections.${s.key}`)}>
           <MatchGrid cards={s.cards} now={now} captain={galleryCaptain} className={grid} />
@@ -75,11 +74,12 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
         <MatchGrid cards={compactSamples(now)} now={now} compact className={grid} />
       </Block>
       <Block title={t('sections.nextMatch')}>
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="-mx-4 grid gap-4 lg:-mx-6">
           {nextMatchSamples(now).map((m, i) => (
-            <NextMatchCard
+            <NextMatchHero
               key={i}
               now={now}
+              heading="h3"
               m={{
                 ...m,
                 statusLabel:
@@ -140,6 +140,27 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
         </div>
       </Block>
       <Block title={t('sections.sports')}>
+        <div className="-mx-4 grid gap-4 lg:-mx-6">
+          {SPORTS.map((sport) => (
+            <SportHero key={sport} sport={sport} kick="20:00" aria-label={tSports(sport)}>
+              <h4 className="hero-title">{tSports(sport)}</h4>
+            </SportHero>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-9">
+          {SPORTS.map((sport) => (
+            <SportTile key={sport} sport={sport}>
+              {tSports(sport)}
+            </SportTile>
+          ))}
+        </div>
+        <div className="grid gap-2">
+          {SPORTS.map((sport) => (
+            <SportBand key={sport} sport={sport}>
+              <b className="text-lg font-semibold">{tSports(sport)}</b>
+            </SportBand>
+          ))}
+        </div>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
           {SPORTS.map((sport) => (
             <li
@@ -165,7 +186,7 @@ export default async function MatchCardGalleryPage() {
   return (
     <main id="main" className="min-h-screen bg-background">
       <header className="space-y-1 p-4 lg:p-6">
-        <h1 className="font-heading text-3xl font-extrabold uppercase">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">{t('subtitle')}</p>
       </header>
       <Panel dark={false} now={now} />

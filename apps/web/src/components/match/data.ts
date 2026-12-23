@@ -55,6 +55,11 @@ export type MatchCardData = {
   openPositions: GamePosition[]
   /** Whether the level fits the viewer (a game) or their team (a match); null if unknown. */
   fits: boolean | null
+  /**
+   * Bands from the viewer's level to the game's: 0 fits, above 0 the game is stronger, below 0
+   * weaker; null while either side is unknown.
+   */
+  levelGap: number | null
   /** The viewer's own place in the game, if any. */
   myPlace: PlaceState | null
   /** The game's own page (ADR 0053); absent for a match post, which has none. */
@@ -101,6 +106,7 @@ export function fromOpenMatch(item: OpenMatchItem, venueStatus: VenueStatus | nu
     slotsFilled: 0,
     openPositions: [],
     fits: item.levelFit ? item.levelFit.declaredBands : null,
+    levelGap: item.levelFit?.declaredBands ? 0 : null,
     myPlace: null,
     terms: {
       kind: 'match',
@@ -114,13 +120,19 @@ export function fromOpenMatch(item: OpenMatchItem, venueStatus: VenueStatus | nu
 /** A player's level, when it is settled enough to compare with a game. */
 export type ViewerLevel = { band: number; sports: readonly string[] }
 
-/** Whether a game's level holds the player's; null without a settled level in that sport. */
-export function fitsPlayer(
-  game: Pick<GamePublic, 'sport' | 'levelMin' | 'levelMax'>,
-  level: ViewerLevel | null,
-): boolean | null {
+type Levelled = Pick<GamePublic, 'sport' | 'levelMin' | 'levelMax'>
+
+/** How far a game's level is from the player's; null without a settled level in that sport. */
+export function levelGapOf(game: Levelled, level: ViewerLevel | null): number | null {
   if (!level || !level.sports.includes(game.sport)) return null
-  return level.band >= game.levelMin && level.band <= game.levelMax
+  if (level.band < game.levelMin) return game.levelMin - level.band
+  return level.band > game.levelMax ? game.levelMax - level.band : 0
+}
+
+/** Whether a game's level holds the player's; null without a settled level in that sport. */
+export function fitsPlayer(game: Levelled, level: ViewerLevel | null): boolean | null {
+  const gap = levelGapOf(game, level)
+  return gap === null ? null : gap === 0
 }
 
 /** A game individual players join. */
@@ -160,6 +172,7 @@ export function fromGame(
       .filter((p) => p.taken < p.capacity)
       .map((p) => p.position),
     fits: fitsPlayer(game, opts.level ?? null),
+    levelGap: levelGapOf(game, opts.level ?? null),
     myPlace: opts.myPlace ?? null,
     href: `/games/${game.id}`,
     terms: {

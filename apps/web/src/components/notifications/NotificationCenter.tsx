@@ -58,11 +58,11 @@ export function NotificationCenter({ triggerClassName }: { triggerClassName?: st
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className={cn('relative', triggerClassName)}>
+        <button type="button" className={cn('relative', triggerClassName)}>
           <Bell className="h-5 w-5" aria-hidden />
           {unreadCount > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 bg-danger" />}
           <span className="sr-only">{t('title')}</span>
-        </Button>
+        </button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-0" align="end">
         <div className="flex items-center justify-between p-4 border-b">

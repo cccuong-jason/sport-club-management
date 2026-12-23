@@ -64,6 +64,16 @@ export function buildWeek<Own extends { startsAt: Date }, Game extends { startsA
   })
 }
 
+/** The Vietnam weekday of an instant, Monday 1 to Sunday 7. */
+export function vnWeekday(d: Date): number {
+  return new Date(`${vnDayKey(d)}T00:00:00Z`).getUTCDay() || 7
+}
+
+const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
+
+/** The weekday's message key under `Home.weekday`. */
+export const weekdayKey = (d: Date) => WEEKDAYS[vnWeekday(d) - 1]!
+
 /** Directions to a pitch in Google Maps, from its own coordinates; no player position in it. */
 export function directionsUrl({ lat, lng }: { lat: number; lng: number }): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`

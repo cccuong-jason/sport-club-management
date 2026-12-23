@@ -1427,7 +1427,6 @@
     }
   },
   "Home": {
-    "title": "Chào {name}",
     "nextMatch": "Trận tiếp theo",
     "nextMatchEmpty": "Bạn chưa có trận nào đã chốt.",
     "next": {
@@ -1467,6 +1466,26 @@
       "count": "{count, plural, =0 {Chưa có đội nào tìm đối thủ trong tuần này} other {# kèo đội đấu đội đang tìm đối thủ trong tuần này}}",
       "many": "Hơn {count} kèo đội đấu đội đang tìm đối thủ trong tuần này",
       "link": "Xem kèo cho đội"
+    },
+    "hero": {
+      "against": "{day} gặp {opponent}",
+      "game": "{day}: {title}",
+      "thisWeekday": "{weekday} này",
+      "onDate": "{weekday}, {date}",
+      "timeAt": "{time} tại <venue></venue>.",
+      "going": "{team} có <count></count>.",
+      "taken": "{taken}/{capacity} người, {host} tổ chức.",
+      "status": "{status}.",
+      "findOne": "Tìm một kèo gần bạn, vào chơi là có trận."
+    },
+    "weekday": {
+      "mon": "Thứ 2",
+      "tue": "Thứ 3",
+      "wed": "Thứ 4",
+      "thu": "Thứ 5",
+      "fri": "Thứ 6",
+      "sat": "Thứ 7",
+      "sun": "Chủ nhật"
     }
   },
   "Games": {
@@ -1577,7 +1596,7 @@
     },
     "status": {
       "cancelled": "Đã huỷ",
-      "joined": "Đã vào",
+      "joined": "Bạn đã vào",
       "offered": "Cần xác nhận",
       "waitlisted": "Đang chờ",
       "requested": "Chờ duyệt",

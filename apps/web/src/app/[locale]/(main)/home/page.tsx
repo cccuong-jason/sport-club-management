@@ -8,15 +8,16 @@ import {
   type BoardOwn,
 } from '@/components/home/HomeBoard'
 import { AsideLink } from '@/components/layout/AsideLink'
-import { EmptyState } from '@/components/layout/page'
 import { compactUnits } from '@/components/match/CompactVnd'
 import { MatchCard } from '@/components/match/MatchCard'
-import { NextMatchCard, type NextMatch } from '@/components/match/NextMatchCard'
+import { NextMatchHero, type NextMatch } from '@/components/match/NextMatchHero'
 import { Shield } from '@/components/match/parts'
 import type { Tone } from '@/components/match/Tag'
 import { postGameHref } from '@/lib/features'
-import { formatDayMonth, formatFullDate, formatTime, formatWeekday, givenName } from '@/lib/format'
+import { formatDayMonth, formatFullDate, formatTime, formatWeekday } from '@/lib/format'
 import { formatVndCompact } from '@/lib/money'
+import { SportHero } from '@/components/sport-art/SportArt'
+import { Link } from '@/i18n/routing'
 import { captainOf, loadJoinableGames, loadTeamMatches } from '@/lib/server/games'
 import { isCancelled, loadHomeAgenda, loadVenueStatus, type AgendaItem } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
@@ -27,7 +28,7 @@ export async function generateMetadata() {
   return { title: t('home') }
 }
 
-/** How far ahead the next match and the tiles under it look. */
+/** How far ahead the next match may be. */
 const AGENDA_DAYS = 30
 /** The price filter's ceiling, integer VND a player. */
 const PRICE_CAP = 80_000
@@ -71,7 +72,6 @@ export default async function HomePage() {
   const captain = captainOf(session)
   const next = agenda.find(isAgreed) ?? null
   const nextStatus = next ? await loadVenueStatus(next.venueId) : null
-  const later = agenda.filter((i) => i.key !== next?.key && !isCancelled(i)).slice(0, 2)
 
   const sportName = (id: string) =>
     tSports.has(id as Parameters<typeof tSports>[0])
@@ -128,6 +128,7 @@ export default async function HomePage() {
       heading: i === 0 ? tMatch('day.today') : i === 1 ? tMatch('day.tomorrow') : date,
       own: own.map((o): BoardOwn => ({
         key: o.key,
+        sport: o.kind === 'match' ? o.matchSport : o.sport,
         time: timeOf(o),
         title: [titleOf(o), placeOf(o)].filter(Boolean).join(' · '),
         cancelled: isCancelled(o),
@@ -155,12 +156,8 @@ export default async function HomePage() {
   const hero: NextMatch | null = next && {
     startsAt: next.startsAt,
     sport: next.kind === 'match' ? next.matchSport : next.sport,
-    pitchType: next.kind === 'match' ? next.pitchType : null,
-    format: next.kind === 'match' ? 'team_match' : next.format,
     venue: {
       name: next.venue,
-      address: next.venueAddress,
-      district: next.venueDistrict,
       location: next.venueLocation,
       status: nextStatus,
     },
@@ -180,10 +177,20 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="space-y-4 lg:space-y-5">
-      <h1 className="font-heading text-2xl font-extrabold uppercase leading-tight lg:text-[2.125rem]">
-        {t('title', { name: givenName(session.name) })}
-      </h1>
+    <>
+      {hero ? (
+        <NextMatchHero now={now} m={hero} />
+      ) : (
+        <SportHero sport={null} aria-label={t('nextMatch')}>
+          <h1 className="hero-title">{t('nextMatchEmpty')}</h1>
+          <p className="hero-line">{t('hero.findOne')}</p>
+          <div className="hero-actions">
+            <Link href="/games" className="btn btn-light">
+              {tShell('actions.findGame')}
+            </Link>
+          </div>
+        </SportHero>
+      )}
       <HomeBoard
         days={days}
         games={games}
@@ -201,47 +208,6 @@ export default async function HomePage() {
             : null
         }
         hasLevel={open.hasLevel}
-        hero={
-          <section aria-labelledby="next-match">
-            <h2
-              id="next-match"
-              className="caps mb-3 text-sm leading-6 tracking-[0.12em] text-muted-foreground max-lg:sr-only"
-            >
-              {t('nextMatch')}
-            </h2>
-            {hero ? (
-              <NextMatchCard now={now} m={hero} />
-            ) : (
-              <EmptyState
-                title={t('nextMatchEmpty')}
-                action={{ href: '/games', label: tShell('actions.findGame') }}
-              />
-            )}
-            {later.length > 0 && (
-              <ul className="mt-2 hidden gap-2 sm:grid-cols-2 lg:grid" data-later>
-                {later.map((i) => (
-                  <li
-                    key={i.key}
-                    className="flex min-w-0 items-center gap-3 bg-surface px-3.5 py-3"
-                  >
-                    <span className="numerals shrink-0 text-[1.375rem]">{timeOf(i)}</span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">{titleOf(i)}</span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {[
-                          `${formatWeekday(i.startsAt, locale)} ${formatDayMonth(i.startsAt, locale)}`,
-                          placeOf(i),
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        }
         footer={
           captain && (
             <div
@@ -264,6 +230,6 @@ export default async function HomePage() {
           )
         }
       />
-    </div>
+    </>
   )
 }

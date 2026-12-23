@@ -3,16 +3,19 @@
  * Values are HSL channel triplets so Tailwind can apply opacity
  * (bg-action/80). Components never use raw hex/rgb/hsl values; lint enforces it.
  *
- * Visual system v5 (owner, 22 Dec 2026; ADR 0051): sharp, flat, colour only for status.
- *   background, surface, surface-raised, surface-strong   the four neutral steps, page to control
+ * Visual system v9 (owner, 23 Dec 2026; ADR 0059): real renders of each sport's ball on its court,
+ * a warm grey page, ink text, square corners. The colour comes from the pictures.
+ *   background, surface, surface-raised, surface-strong   the neutral steps, page to control
  *   foreground, muted-foreground   text; `faint` is for marks (an empty seat), never for text
- *   action   the primary button: off-white on dark, ink on light; never a hue
- *   success, warning, danger   status only: fits or confirmed, closing soon or to do, cancelled
- *   sport-*  the thin bar on top of a card, one muted hue per sport; no text sits on it
- *   court-*  the playing surface behind a card's content, light tint or deep tone; text sits on it
- *   board    the kick-off block: black with white numerals in both themes
+ *   action   the primary button on a plain page: ink on light, off-white on dark
+ *   success, warning, danger   status text only
+ *   plate-*  a state as a filled plate: on (going, joined), todo, off (cancelled)
+ *   scrim-*  one dark hue per sport over its render; on-art is the text on it, art-button the
+ *            white button
+ *   sport-*, court-*  the earlier drawn playing surfaces, until every page uses the renders
+ *   board    a kick-off time as a block
  *   crest-*  the team crest's plate
- *   stadium  the top bar (it follows the theme)
+ *   stadium  the top bar on a plain page (it follows the theme)
  *   pitch, line   public brand surfaces (the landing page)
  *   map-*    the Games map's base style (land, water, roads, labels) and the player's dot;
  *            read at runtime by lib/map-style.ts (ADR 0055)
@@ -27,22 +30,22 @@
   --pitch-muted: 152 35% 30%;
   --pitch-ink: 152 58% 24%;
   --line: 0 0% 100%;
-  --action: 216 10.6% 9.2%;
-  --action-foreground: 48 17.2% 94.3%;
-  --action-ink: 216 10.6% 9.2%;
+  --action: 147.3 20.8% 10.4%;
+  --action-foreground: 0 0% 100%;
+  --action-ink: 147.3 20.8% 10.4%;
   --danger: 3 71.3% 41%;
   --danger-foreground: 0 0% 100%;
   --success: 156 73.6% 25.3%;
   --success-foreground: 0 0% 100%;
-  --warning: 36 100% 26.3%;
-  --info: 216 10.6% 9.2%;
+  --warning: 36.9 100% 23.9%;
+  --info: 147.3 20.8% 10.4%;
 
   /* app chrome: the top bar */
-  --stadium: 0 0% 100%;
-  --stadium-foreground: 216 10.6% 9.2%;
-  --stadium-muted: 215 6.6% 35.7%;
-  --stadium-raised: 48 12.2% 92%;
-  --stadium-border: 51 9.3% 85.3%;
+  --stadium: 60 17.2% 94.3%;
+  --stadium-foreground: 147.3 20.8% 10.4%;
+  --stadium-muted: 147.3 20.8% 10.4%;
+  --stadium-raised: 81.8 16.9% 87.3%;
+  --stadium-border: 81.8 13.9% 84.5%;
 
   /* sports: the thin bar on top of a card (decoration: the sport is always named beside it) */
   --sport-football: 144 54.1% 40.2%;
@@ -55,30 +58,53 @@
   --sport-table-tennis: 344 46% 54%;
   --sport-other: 215 8% 52%;
 
+  /* sport art (ADR 0059): the colour laid over each sport's render so white text reads on it,
+     the text and the white button on top. The same in both themes: an image has one theme. */
+  --scrim-football: 123.1 61.9% 12.4%;
+  --scrim-futsal: 22.7 83.7% 19.2%;
+  --scrim-volleyball: 31.8 89.5% 18.6%;
+  --scrim-basketball: 268.2 75% 17.3%;
+  --scrim-badminton: 7.2 79% 20.6%;
+  --scrim-pickleball: 219.2 89.7% 22.7%;
+  --scrim-tennis: 164.1 80.3% 12%;
+  --scrim-table-tennis: 216.7 77.8% 12.4%;
+  --scrim-other: 171.4 77.8% 10.6%;
+  --on-art: 0 0% 100%;
+  --art-button: 0 0% 100%;
+  --art-button-hover: 94.7 37.3% 90%;
+  --art-button-foreground: 147.3 20.8% 10.4%;
+  --art-button-muted: 140 7.4% 31.8%;
+
+  /* state plates: an answer given or a place held, something to do, cancelled */
+  --plate-on: 101.8 65.1% 83.1%;
+  --plate-todo: 40.5 100% 77.1%;
+  --plate-off: 9.8 64.2% 86.9%;
+  --plate-foreground: 147.3 20.8% 10.4%;
+
   /* the kick-off block and the crests, the same in both themes */
-  --board: 210 12.5% 3.1%;
-  --board-foreground: 48 17.2% 94.3%;
-  --board-muted: 216 5.7% 65.9%;
+  --board: 147.3 20.8% 10.4%;
+  --board-foreground: 0 0% 100%;
+  --board-muted: 133.3 9.1% 80.6%;
   --crest-hi: 0 0% 100%;
   --crest-lo: 212 7% 65%;
   --crest-away-hi: 213 52% 92%;
   --crest-away-lo: 214 30% 58%;
-  --crest-ink: 213 13% 10%;
+  --crest-ink: 147.3 20.8% 10.4%;
 
   /* surfaces (light) */
-  --background: 48 12.2% 92%;
-  --foreground: 216 10.6% 9.2%;
+  --background: 60 17.2% 94.3%;
+  --foreground: 147.3 20.8% 10.4%;
   --card: 0 0% 100%;
-  --card-foreground: 216 10.6% 9.2%;
+  --card-foreground: 147.3 20.8% 10.4%;
   --popover: 0 0% 100%;
-  --popover-foreground: 216 10.6% 9.2%;
-  --muted: 48 12% 89%;
-  --muted-foreground: 215 6.6% 35.7%;
+  --popover-foreground: 147.3 20.8% 10.4%;
+  --muted: 77.1 14.9% 90.8%;
+  --muted-foreground: 145 6.5% 36.1%;
   /* Groups sit on filled tiles, never inside lines (DESIGN.md section 5). */
   --surface: 0 0% 100%;
-  --surface-raised: 48 14% 94.5%;
-  --surface-strong: 51 9.3% 85.3%;
-  --faint: 215 4.8% 50.6%; /* marks only, >= 3:1 */
+  --surface-raised: 77.1 14.9% 90.8%;
+  --surface-strong: 81.8 16.9% 87.3%;
+  --faint: 140 4.8% 49.4%; /* marks only, >= 3:1 */
 
   /* playing surfaces behind a card's content, their second tone and their lines */
   --court-football: 146 38% 88%;
@@ -92,10 +118,10 @@
   --court-other: var(--surface);
   --court-band: 0 0% 100% / 0.28;
   --court-line: 0 0% 100% / 0.85;
-  --border: 51 9.3% 82%;
-  --input: 215 5% 55%;
-  --ring: 216 10.6% 9.2%;
-  --shadow: 222 45% 8%;
+  --border: 81.8 13.9% 84.5%;
+  --input: 140 4.8% 51.4%;
+  --ring: 147.3 20.8% 10.4%;
+  --shadow: 147.3 20.8% 10.4%;
   --glow: var(--action);
 
   /* shadcn aliases: primary == action, destructive == danger */
@@ -115,7 +141,7 @@
   --chart-4: 38 92% 50%;
   --chart-5: var(--danger);
 
-  /* sharp: no rounded corners (cards and buttons cut one corner instead, styles/match.css) */
+  /* square corners everywhere */
   --radius: 0rem;
   --radius-card: 0rem;
 
@@ -144,34 +170,34 @@
   --pitch: 152 50% 14%;
   --pitch-muted: 152 35% 20%;
   --pitch-ink: 150 45% 62%;
-  --action: 48 17.2% 94.3%;
-  --action-foreground: 220 11.1% 5.3%;
-  --action-ink: 48 17.2% 94.3%;
-  --danger: 1 83.2% 62.5%;
-  --danger-foreground: 220 11.1% 5.3%;
+  --action: 77.1 22.6% 93.9%;
+  --action-foreground: 147.3 20.8% 10.4%;
+  --action-ink: 77.1 22.6% 93.9%;
+  --danger: 1 88% 67%;
+  --danger-foreground: 147.3 20.8% 10.4%;
   --success: 153 60.2% 52.7%;
-  --success-foreground: 220 11.1% 5.3%;
+  --success-foreground: 147.3 20.8% 10.4%;
   --warning: 36 85.8% 58.4%;
-  --info: 48 17.2% 94.3%;
+  --info: 77.1 22.6% 93.9%;
 
-  --stadium: 216 10.6% 9.2%;
-  --stadium-foreground: 48 17.2% 94.3%;
-  --stadium-muted: 216 5.7% 65.9%;
-  --stadium-raised: 216 11.4% 17.3%;
-  --stadium-border: 216 11.4% 17.3%;
+  --stadium: 145.7 18.9% 7.3%;
+  --stadium-foreground: 77.1 22.6% 93.9%;
+  --stadium-muted: 77.1 22.6% 93.9%;
+  --stadium-raised: 145 12.8% 18.4%;
+  --stadium-border: 145 12.8% 18.4%;
 
-  --background: 220 11.1% 5.3%;
-  --foreground: 48 17.2% 94.3%;
-  --card: 216 10.6% 9.2%;
-  --card-foreground: 48 17.2% 94.3%;
-  --popover: 214 11.1% 12.4%;
-  --popover-foreground: 48 17.2% 94.3%;
-  --muted: 214 11.1% 12.4%;
-  --muted-foreground: 216 5.7% 65.9%;
-  --surface: 216 10.6% 9.2%;
-  --surface-raised: 214 11.1% 12.4%;
-  --surface-strong: 216 11.4% 17.3%;
-  --faint: 215 5.3% 44.3%;
+  --background: 145.7 18.9% 7.3%;
+  --foreground: 77.1 22.6% 93.9%;
+  --card: 146.7 15.8% 11.2%;
+  --card-foreground: 77.1 22.6% 93.9%;
+  --popover: 147.3 15.1% 14.3%;
+  --popover-foreground: 77.1 22.6% 93.9%;
+  --muted: 147.3 15.1% 14.3%;
+  --muted-foreground: 140 7.3% 67.8%;
+  --surface: 146.7 15.8% 11.2%;
+  --surface-raised: 147.3 15.1% 14.3%;
+  --surface-strong: 145 12.8% 18.4%;
+  --faint: 143.1 5.8% 44.1%;
 
   --court-football: 146 42% 9%;
   --court-futsal: 176 40% 9%;
@@ -184,9 +210,9 @@
   --court-other: var(--surface);
   --court-band: 0 0% 100% / 0.022;
   --court-line: 48 17.2% 94.3% / 0.1;
-  --border: 216 11.4% 17.3%;
-  --input: 215 5.3% 44.3%;
-  --ring: 48 17.2% 94.3%;
+  --border: 145 12.8% 18.4%;
+  --input: 143.1 5.8% 44.1%;
+  --ring: 77.1 22.6% 93.9%;
   --shadow: 0 0% 0%;
 
   --chart-3: 190 50% 50%;

@@ -82,8 +82,7 @@ export default {
       },
       fontFamily: {
         sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
-        // Barlow Condensed: kick-off times, labels, buttons and headings.
-        heading: ['var(--font-display)', 'Arial Narrow', 'sans-serif'],
+        heading: ['var(--font-body)', 'system-ui', 'sans-serif'],
       },
       // One switch (--radius, tokens.css): 0 in the app; the landing page still sets its own.
       borderRadius: {

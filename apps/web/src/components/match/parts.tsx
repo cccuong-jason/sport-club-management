@@ -63,7 +63,7 @@ export function SportLine({
   kind: string | null
 }) {
   return (
-    <span className="caps flex min-w-0 items-center gap-1.5 text-sm leading-none tracking-[0.08em] text-muted-foreground">
+    <span className="caps flex min-w-0 items-center gap-1.5 text-sm leading-none text-muted-foreground">
       <SportIcon sport={sport} className="size-4 shrink-0" />
       <span className="truncate py-0.5">
         <b className="font-bold text-foreground">{label}</b>
@@ -145,7 +145,7 @@ export function Seats({
         ))}
       <span
         className={cn(
-          'caps text-sm leading-none tracking-[0.04em] text-muted-foreground',
+          'caps text-sm leading-none text-muted-foreground',
           capacity <= 16 && 'ml-1.5',
         )}
       >
@@ -236,7 +236,7 @@ export function Whereabouts({
 }
 
 export const teamName =
-  'caps line-clamp-2 w-full break-words text-center text-[0.9375rem] leading-[1.15] tracking-[0.04em]'
+  'caps line-clamp-2 w-full break-words text-center text-[0.9375rem] leading-[1.15]'
 
 /** A side of a head to head: the crest centred over the name. */
 export function Side({ crest, children }: { crest: ReactNode; children: ReactNode }) {

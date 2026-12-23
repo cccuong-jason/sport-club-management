@@ -14,9 +14,9 @@ export const TONE_TEXT: Record<Tone, string> = {
   mute: 'text-muted-foreground',
 }
 const TONE: Record<Tone, string> = {
-  ok: 'plate-ok text-success',
-  warn: 'plate-warn text-warning',
-  bad: 'plate-bad text-danger',
+  ok: 'plate-ok',
+  warn: 'plate-warn',
+  bad: 'plate-bad',
   mute: 'bg-surface-strong text-foreground',
 }
 

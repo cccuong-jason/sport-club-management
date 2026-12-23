@@ -374,7 +374,7 @@ export function GamesMapShell({
     <div
       ref={frame}
       onClickCapture={onNavClick}
-      className="relative -mx-4 -my-5 flex h-[calc(100dvh-7.75rem)] min-h-[30rem] overflow-hidden lg:-mx-6 lg:-my-6"
+      className="bleed relative flex h-[calc(100dvh-7.75rem)] min-h-[30rem] overflow-hidden"
       style={{
         ['--map-attrib-bottom' as string]: `${desktop ? 76 : chromeBottom}px`,
         ...(chromeTop !== null && { height: `calc(100dvh - ${chromeTop}px)` }),

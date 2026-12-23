@@ -83,23 +83,39 @@ export function GoingCount({ side, className }: { side: 'own' | 'opponent'; clas
   )
 }
 
-/** The lower half of the next match: the venue, what the viewer still has to do, the buttons. */
-export function AnswerPanel({
-  venue,
-  note,
+/** What the viewer still has to do, and what the organiser asks of both teams. */
+export function PendingLine({ note }: { note: string | null }) {
+  const t = useTranslations('Home.next')
+  const ctx = useContext(AnsweringContext)
+  const todo = ctx?.attendance.open === true && ctx.mine === 'pending'
+  if (!todo && !note) return null
+  return (
+    <p className="hero-line break-words">
+      {todo && (
+        <b className="font-semibold" data-todo>
+          {t('pending')}.
+        </b>
+      )}{' '}
+      {note && <span data-organiser-note>{note}</span>}
+    </p>
+  )
+}
+
+/** The buttons under the next match: going, directions, absent. */
+export function AnswerActions({
   directions,
+  directionsIcon,
 }: {
-  venue: ReactNode
-  note: string | null
   directions: string | null
+  directionsIcon: ReactNode
 }) {
   const t = useTranslations('Home.next')
   const ctx = useContext(AnsweringContext)
   const mine = ctx?.mine ?? 'pending'
   const canAnswer = ctx?.attendance.open === true
-  const todo = canAnswer && mine === 'pending'
+  if (!canAnswer && !directions) return null
   // Not `disabled`: the button just pressed keeps the keyboard focus.
-  const button = (state: 'going' | 'absent', label: string, className: string) => (
+  const button = (state: 'going' | 'absent', label: string, rest: string) => (
     <button
       type="button"
       aria-pressed={mine === state}
@@ -107,63 +123,21 @@ export function AnswerPanel({
       onClick={() => {
         if (ctx && !ctx.pending && mine !== state) ctx.answer(state, mine)
       }}
-      className={cn('btn', className)}
+      className={cn('btn', mine === state ? 'btn-on' : rest)}
     >
       {label}
     </button>
   )
-
   return (
-    <>
-      {venue}
-
-      {(todo || note) && (
-        <p
-          data-todo={todo || undefined}
-          className={cn(
-            'break-words px-3 py-2 text-[0.8125rem]',
-            todo
-              ? 'plate-warn font-semibold text-warning shadow-[inset_3px_0_0_hsl(var(--warning))]'
-              : 'bg-surface-raised',
-          )}
-        >
-          {todo && t('pending')}
-          {note && (
-            <span className="font-normal text-foreground" data-organiser-note>
-              {todo && ' · '}
-              {note}
-            </span>
-          )}
-        </p>
+    <div className="hero-actions">
+      {canAnswer && button('going', mine === 'going' ? t('going') : t('confirm'), 'btn-light')}
+      {directions && (
+        <a href={directions} target="_blank" rel="noreferrer" className="btn btn-scrim">
+          {directionsIcon}
+          {t('directions')}
+        </a>
       )}
-
-      {(canAnswer || directions) && (
-        <div className="grid grid-cols-2 gap-2 card-wide:auto-cols-fr card-wide:grid-flow-col card-wide:grid-cols-none">
-          {canAnswer &&
-            button(
-              'going',
-              mine === 'going' ? t('going') : t('confirm'),
-              // Answered: a status, not a button.
-              mine === 'going' ? 'plate-ok text-success' : 'btn-primary',
-            )}
-          {directions && (
-            <a
-              href={directions}
-              target="_blank"
-              rel="noreferrer"
-              className={cn('btn btn-secondary', !canAnswer && 'col-span-2 card-wide:col-span-1')}
-            >
-              {t('directions')}
-            </a>
-          )}
-          {canAnswer &&
-            button(
-              'absent',
-              mine === 'absent' ? t('absent') : t('decline'),
-              cn('btn-ghost', directions && 'col-span-2 card-wide:col-span-1'),
-            )}
-        </div>
-      )}
-    </>
+      {canAnswer && button('absent', mine === 'absent' ? t('absent') : t('decline'), 'btn-scrim')}
+    </div>
   )
 }

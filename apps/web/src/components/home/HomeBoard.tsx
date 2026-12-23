@@ -8,14 +8,14 @@ import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 
 /*
- * Home (ADR 0051, Home v5): the next seven days beside the next match, and under them the games
- * of the selected day. Choosing a day or a filter only shows and hides cards the server already
+ * Home under its hero (ADR 0059): the next seven days, and the games of the selected day. Choosing a day or a filter only shows and hides cards the server already
  * drew, so nothing is fetched and the cards stay out of the client bundle. Labels that depend on
  * a date come from the server, so both sides render alike.
  */
 
 export type BoardOwn = {
   key: string
+  sport: string
   time: string
   title: string
   status: string
@@ -62,7 +62,6 @@ export function HomeBoard({
   formats,
   priceCap,
   hasLevel,
-  hero,
   footer,
 }: {
   days: BoardDay[]
@@ -72,7 +71,6 @@ export function HomeBoard({
   /** "Under 80K a player"; null when it would not separate the games. */
   priceCap: { amount: number; label: string } | null
   hasLevel: boolean
-  hero: ReactNode
   footer: ReactNode
 }) {
   const t = useTranslations('Home')
@@ -106,139 +104,85 @@ export function HomeBoard({
 
   return (
     <div className="flex flex-col gap-6 lg:gap-9">
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-7">
-        <section aria-labelledby="week" className="order-2 min-w-0 lg:order-1">
-          <div className="mb-3 flex min-h-6 items-center justify-between gap-4">
-            <h2 id="week" className="caps text-sm tracking-[0.12em] text-muted-foreground">
-              {t('week.title')}
-            </h2>
-            <AsideLink href="/games/mine">{t('week.month')}</AsideLink>
-          </div>
+      <section aria-labelledby="week" className="mt-5 min-w-0">
+        <div className="mb-3 flex min-h-6 items-center justify-between gap-4">
+          <h2 id="week" className="caps text-sm text-muted-foreground">
+            {t('week.title')}
+          </h2>
+          <AsideLink href="/games/mine">{t('week.month')}</AsideLink>
+        </div>
 
-          {/* Desktop: a row per day. */}
-          <ul className="hidden flex-col gap-1 lg:flex" data-week="list">
-            {days.map((d) => {
-              const first = d.own[0]
-              const on = d.key === day.key
-              return (
-                <li key={d.key}>
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setSelected(d.key)}
-                    data-day={d.key}
-                    data-own={first ? (first.cancelled ? 'cancelled' : 'mine') : undefined}
-                    className={cn(
-                      'grid min-h-[3.875rem] w-full grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-left',
-                      'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                      on ? 'bg-surface-raised' : 'bg-surface hover:bg-surface-raised',
-                      on
-                        ? 'shadow-[inset_3px_0_0_hsl(var(--foreground))]'
-                        : first && !first.cancelled && 'shadow-[inset_3px_0_0_hsl(var(--success))]',
-                    )}
+        {/* A square marks the player's own day, a number the games to join. */}
+        <ul className="flex gap-[3px]" data-week="strip">
+          {days.map((d) => {
+            const first = d.own[0]
+            const on = d.key === day.key
+            return (
+              <li key={d.key} className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setSelected(d.key)}
+                  className={cn(
+                    'flex h-16 w-full flex-col items-center justify-center gap-0.5',
+                    'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                    on ? 'bg-action text-action-foreground' : 'bg-surface',
+                  )}
+                >
+                  <span className="sr-only">
+                    {d.label}: {first ? `${first.title}, ${first.status}` : countLine(d)}
+                  </span>
+                  <span
+                    aria-hidden
+                    className={cn('caps text-xs leading-none', !on && 'text-muted-foreground')}
                   >
-                    <DayNumber d={d} />
-                    {first ? (
-                      <OwnLine own={first} more={d.own.length - 1} />
-                    ) : (
-                      <span className="min-w-0 text-sm font-medium leading-snug">
-                        <span className="block truncate">{countLine(d)}</span>
-                        {d.earliest && (
-                          <span className="block text-xs font-normal text-muted-foreground">
-                            {t('week.earliest', { time: d.earliest })}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                    {first ? (
-                      <span className={cn('caps text-[0.8125rem]', TONE_TEXT[first.tone])}>
-                        {first.status}
-                      </span>
-                    ) : (
-                      <span aria-hidden className="caps text-muted-foreground">
-                        ›
-                      </span>
-                    )}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-
-          {/* Phone: a strip; a square marks the player's own day, a number the games to join. */}
-          <ul className="flex gap-[3px] lg:hidden" data-week="strip">
-            {days.map((d) => {
-              const first = d.own[0]
-              const on = d.key === day.key
-              return (
-                <li key={d.key} className="min-w-0 flex-1">
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setSelected(d.key)}
-                    className={cn(
-                      'flex h-16 w-full flex-col items-center justify-center gap-0.5',
-                      'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                      on ? 'bg-action text-action-foreground' : 'bg-surface',
-                    )}
-                  >
-                    <span className="sr-only">
-                      {d.label}: {first ? `${first.title}, ${first.status}` : countLine(d)}
-                    </span>
+                    {d.weekday}
+                  </span>
+                  <span aria-hidden className="numerals text-xl">
+                    {d.day}
+                  </span>
+                  {first ? (
                     <span
                       aria-hidden
-                      className={cn('caps text-xs leading-none', !on && 'text-muted-foreground')}
+                      data-dot={first.cancelled ? 'cancelled' : 'mine'}
+                      className={cn(
+                        'my-[3px] size-1.5',
+                        on ? 'bg-current' : first.cancelled ? 'bg-danger' : 'bg-success',
+                      )}
+                    />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'caps h-3 text-xs leading-none',
+                        !on && 'text-muted-foreground',
+                      )}
                     >
-                      {d.weekday}
+                      {d.count ?? ''}
                     </span>
-                    <span aria-hidden className="numerals text-xl">
-                      {d.day}
-                    </span>
-                    {first ? (
-                      <span
-                        aria-hidden
-                        data-dot={first.cancelled ? 'cancelled' : 'mine'}
-                        className={cn(
-                          'my-[3px] size-1.5',
-                          on ? 'bg-current' : first.cancelled ? 'bg-danger' : 'bg-success',
-                        )}
-                      />
-                    ) : (
-                      <span
-                        aria-hidden
-                        className={cn(
-                          'caps h-3 text-xs leading-none',
-                          !on && 'text-muted-foreground',
-                        )}
-                      >
-                        {d.count ?? ''}
-                      </span>
-                    )}
-                  </button>
-                </li>
-              )
-            })}
+                  )}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        {day.own.length > 0 && (
+          <ul className="mt-2 space-y-1">
+            {day.own.map((o) => (
+              <li key={o.key} className="flex items-center gap-3 bg-surface px-3 py-2">
+                <OwnLine own={o} more={0} />
+                <span className={cn('caps ml-auto shrink-0 text-[0.8125rem]', TONE_TEXT[o.tone])}>
+                  {o.status}
+                </span>
+              </li>
+            ))}
           </ul>
-          {day.own.length > 0 && (
-            <ul className="mt-2 space-y-1 lg:hidden">
-              {day.own.map((o) => (
-                <li key={o.key} className="flex items-center gap-3 bg-surface px-3 py-2">
-                  <OwnLine own={o} more={0} />
-                  <span className={cn('caps ml-auto shrink-0 text-[0.8125rem]', TONE_TEXT[o.tone])}>
-                    {o.status}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <div className="order-1 min-w-0 lg:order-2">{hero}</div>
-      </div>
+        )}
+      </section>
 
       <section aria-labelledby="joinable" className="min-w-0">
         <div className="mb-3 flex min-h-6 items-center justify-between gap-4">
-          <h2 id="joinable" className="caps min-w-0 text-[0.9375rem] tracking-[0.08em]">
+          <h2 id="joinable" className="caps min-w-0 text-[0.9375rem]">
             {t('games.title', { day: day.heading })}
           </h2>
           <AsideLink href="/games">{t('games.all')}</AsideLink>
@@ -291,20 +235,6 @@ export function HomeBoard({
         {footer}
       </section>
     </div>
-  )
-}
-
-function DayNumber({ d }: { d: BoardDay }) {
-  return (
-    <span className="text-center">
-      <span className="sr-only">{d.label}</span>
-      <span aria-hidden className="caps block text-xs leading-none text-muted-foreground">
-        {d.weekday}
-      </span>
-      <span aria-hidden className="numerals mt-0.5 block text-2xl">
-        {d.day}
-      </span>
-    </span>
   )
 }
 

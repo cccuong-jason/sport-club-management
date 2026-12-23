@@ -1427,7 +1427,6 @@
     }
   },
   "Home": {
-    "title": "Hi, {name}",
     "nextMatch": "Next match",
     "nextMatchEmpty": "You have no confirmed match yet.",
     "next": {
@@ -1467,6 +1466,26 @@
       "count": "{count, plural, =0 {No team is looking for an opponent this week} one {# team match is looking for an opponent this week} other {# team matches are looking for an opponent this week}}",
       "many": "More than {count} team matches are looking for an opponent this week",
       "link": "Matches for my team"
+    },
+    "hero": {
+      "against": "{day} against {opponent}",
+      "game": "{day}: {title}",
+      "thisWeekday": "This {weekday}",
+      "onDate": "{weekday} {date}",
+      "timeAt": "{time} at <venue></venue>.",
+      "going": "{team}: <count></count>.",
+      "taken": "{taken}/{capacity} players, hosted by {host}.",
+      "status": "{status}.",
+      "findOne": "Find a game near you: join one and it shows here."
+    },
+    "weekday": {
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday",
+      "sun": "Sunday"
     }
   },
   "Games": {
