@@ -8,6 +8,7 @@ import {
   type BoardOwn,
 } from '@/components/home/HomeBoard'
 import { AsideLink } from '@/components/layout/AsideLink'
+import { hasPlaceToTake } from '@/components/match/data'
 import { MatchCard, MatchPick } from '@/components/match/MatchCard'
 import { NextMatchHero, type NextMatch } from '@/components/match/NextMatchHero'
 import { Shield } from '@/components/match/parts'
@@ -137,7 +138,7 @@ export default async function HomePage() {
       weekday: i === 0 ? t('week.today') : t(`weekday.${weekdayKey(at)}`),
       day: Number(d.key.slice(8)),
       label: formatFullDate(at, locale),
-      heading: t('games.title', { day: name }),
+      heading: { open: t('games.title', { day: name }), day: t('games.day', { day: inside }) },
       around: t('map.title', { day: inside }),
       name,
       own: own.map((o): BoardOwn => ({
@@ -159,6 +160,7 @@ export default async function HomePage() {
       day: d.key,
       sport: g.sport,
       held: g.myPlace !== null,
+      open: hasPlaceToTake(g),
       time: formatTime(g.startsAt, locale),
       date: days[i]!.name,
       venue: g.venue.name || tMatch('venueTbc'),
