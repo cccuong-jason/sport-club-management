@@ -122,9 +122,11 @@ sends no request.
 - **Next 7 days** on a curved line. A day of the viewer's own shows its sport's ball, time and
   place; another day how many games are open, near the viewer once the browser knows where they are.
   A day the bounded list does not reach has no number.
-- **Games of the day** as game cards, joined ones included until kick-off. A day with one to three
-  games is filled up to a row of four with the nearest other days' games; then every card has its
-  day written over it.
+- **Games of the day** with a place to take, as game cards; joined ones are included until
+  kick-off, full ones are only on the map and the Games page. A day with fewer than four is filled
+  up to a row of four with the nearest other days' games that have a place (fewer when there are
+  fewer); then every card has its day written over it and the heading says "next 7 days". A day
+  without any game stays empty and says so.
 - **For captains**, one row to the matches between teams.
 - **Around you** (`AroundMap`): a live map on the Games map's stack, loaded near the view. A row of
   balls picks a sport; a ball flies to its pitch and names it, "Back" restores the view. The chosen game's

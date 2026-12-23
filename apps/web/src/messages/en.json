@@ -1454,12 +1454,15 @@
     },
     "games": {
       "title": "{day}: places for you",
+      "week": "Places for you in the next 7 days",
+      "day": "Games {day}",
+      "full": "The games on this day are full.",
       "all": "See all",
       "empty": "No games to join on this day yet."
     },
     "map": {
       "title": "Around you {day}",
-      "label": "Map of games around you. The games are in the list above too.",
+      "label": "Map of games around you. The Games page lists them all.",
       "sports": "Pick a sport",
       "all": "All",
       "open": "Open the big map",

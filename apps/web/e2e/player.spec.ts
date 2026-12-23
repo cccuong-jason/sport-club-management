@@ -137,11 +137,19 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
     const own = await joinable.locator('li:not([data-other-day]) [data-match-card]').count()
     const others = joinable.locator('li[data-other-day]')
     seen += own
-    // A short day is filled up with other days' games, and then every card has its date over it.
-    if (own > 0 && own < 4) {
-      expect(await others.count()).toBeGreaterThan(0)
-      await expect(joinable.locator('li .card-date')).toHaveCount(own + (await others.count()))
-    } else await expect(others).toHaveCount(0)
+    // A short day is filled up with other days' games; then every card has its date over it, and
+    // the heading speaks of the week instead of the day.
+    const filled = await others.count()
+    const heading = joinable.getByRole('heading', { level: 2 })
+    if (own > 0 && own < 4) expect(filled).toBeGreaterThan(0)
+    if (filled > 0) {
+      expect(own + filled).toBeLessThanOrEqual(4)
+      await expect(joinable.locator('li .card-date')).toHaveCount(own + filled)
+      await expect(heading).toHaveText(vi('Home.games.week'))
+    } else await expect(heading).not.toHaveText(vi('Home.games.week'))
+    // A place for the player, never a queue: the seed's full game is not here on any day.
+    await expect(joinable.getByRole('button', { name: vi('Match.cta.waitlist') })).toHaveCount(0)
+    await expect(joinable).not.toContainText('Nguyen Du badminton hall')
   }
   // The admin sees the seed's public open games except those they run or asked to join.
   expect(seen).toBeGreaterThan(0)

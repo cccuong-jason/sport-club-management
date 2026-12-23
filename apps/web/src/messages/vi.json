@@ -1454,12 +1454,15 @@
     },
     "games": {
       "title": "{day} còn chỗ cho bạn",
+      "week": "Còn chỗ cho bạn trong 7 ngày tới",
+      "day": "Kèo {day}",
+      "full": "Các kèo ngày này đã đủ người.",
       "all": "Xem tất cả",
       "empty": "Chưa có kèo nào để vào chơi ngày này."
     },
     "map": {
       "title": "Quanh bạn {day}",
-      "label": "Bản đồ kèo quanh bạn. Các kèo cũng nằm trong danh sách phía trên.",
+      "label": "Bản đồ kèo quanh bạn. Trang Kèo có danh sách đầy đủ.",
       "sports": "Chọn môn",
       "all": "Tất cả",
       "open": "Mở bản đồ lớn",
