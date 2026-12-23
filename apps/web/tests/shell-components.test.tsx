@@ -3,20 +3,16 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useFormStatus } from 'react-dom'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
-import { ModeToggle } from '@/components/mode-toggle'
+import { ThemeToggle } from '@/components/landing/ThemeToggle'
 
-test('LanguageSwitcher navigates to the selected locale', async () => {
+test('LanguageSwitcher links to each language and marks the current one', () => {
   globalThis.__TEST_INTL__.locale = 'en'
-  const user = userEvent.setup()
-
   render(<LanguageSwitcher />)
-
-  await user.click(screen.getByRole('button', { name: /Shell\.language\.vi/ }))
-
-  expect(globalThis.__TEST_ROUTER__.replace).toHaveBeenCalledWith('/current-path', {
-    locale: 'vi',
-  })
-  expect(screen.getByRole('button', { name: /Shell\.language\.en/ })).toHaveClass('font-bold')
+  expect(screen.getByRole('link', { name: /Shell\.language\.vi/ })).toHaveAttribute('href', '/vi')
+  expect(screen.getByRole('link', { name: /Shell\.language\.en/ })).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
 })
 
 test('LanguageSwitcher highlights the active Vietnamese locale', () => {
@@ -24,19 +20,19 @@ test('LanguageSwitcher highlights the active Vietnamese locale', () => {
 
   render(<LanguageSwitcher />)
 
-  expect(screen.getByRole('button', { name: /Shell\.language\.vi/ })).toHaveClass('font-bold')
+  expect(screen.getByRole('link', { name: /Shell\.language\.vi/ })).toHaveClass('font-bold')
 })
 
-test('ModeToggle flips from light to dark and back', async () => {
+test('ThemeToggle flips from light to dark and back', async () => {
   const user = userEvent.setup()
-  render(<ModeToggle />)
+  render(<ThemeToggle label="Theme" />)
 
-  await user.click(screen.getByRole('button', { name: 'Toggle theme' }))
+  await user.click(screen.getByRole('button', { name: 'Theme' }))
   expect(globalThis.__TEST_THEME__.setTheme).toHaveBeenCalledWith('dark')
 
   globalThis.__TEST_THEME__.theme = 'dark'
-  render(<ModeToggle />)
-  await user.click(screen.getAllByRole('button', { name: 'Toggle theme' })[1])
+  render(<ThemeToggle label="Theme" />)
+  await user.click(screen.getAllByRole('button', { name: 'Theme' })[1])
 
   expect(globalThis.__TEST_THEME__.setTheme).toHaveBeenLastCalledWith('light')
 })

@@ -110,7 +110,10 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('next-themes', () => ({
-  useTheme: () => globalThis.__TEST_THEME__,
+  useTheme: () => ({
+    ...globalThis.__TEST_THEME__,
+    resolvedTheme: globalThis.__TEST_THEME__.theme,
+  }),
 }))
 
 vi.mock('@clerk/nextjs', () => ({

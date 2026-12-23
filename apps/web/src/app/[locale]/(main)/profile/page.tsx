@@ -1,27 +1,49 @@
 import { PLAYER_CARD_TERMS_VERSION, PROVINCE_IDS, PlayerPosition } from '@scm/contract'
+import type { CSSProperties, ReactNode } from 'react'
 import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { PlayerTradingCard, LevelChip } from '@/components/cards/TradingCards'
-import { PageHeader, Section, Stat, StatGrid, labelClass } from '@/components/layout/page'
+import { BigStats } from '@/components/layout/BigStats'
+import { AsideLink, PageHeader, Section, labelClass } from '@/components/layout/page'
 import { CreateCardForm } from '@/components/profile/CreateCardForm'
-import { formatDate, isSport, percent } from '@/lib/format'
-import { playerCardData } from '@/lib/server/card-view'
+import { SportHero } from '@/components/sport-art/SportArt'
+import { TeamPanel } from '@/components/sport-art/TeamPanel'
+import { Link } from '@/i18n/routing'
+import { formatDate, givenName, isSport, percent } from '@/lib/format'
 import { loadOwnCard } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
-import { cn } from '@/lib/utils'
 
 export async function generateMetadata() {
   const t = await getTranslations('Profile')
   return { title: t('cardTitle') }
 }
 
-const DASH = '–'
+/** The card's positions are football positions today (ADR 0039): so is its picture. */
+const CARD_SPORT = 'football'
 
 /** Badge ids come from config (player-badges.json); unknown ids fall back to the id. */
 const badgeKey = (id: string) =>
   `badges.${id}` as `badges.${keyof Messages['PlayerCard']['badges']}`
 
-/** The player profile (ADR 0051): the player card first, every number beside it. */
+type Fact = { label: string; value: ReactNode }
+
+function Facts({ label, facts }: { label: string; facts: Fact[] }) {
+  return (
+    <dl aria-label={label} className="fact-list">
+      {facts.map((f) => (
+        <div key={f.label}>
+          <dt>{f.label}</dt>
+          <dd>{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/**
+ * The player profile (ADR 0051, 0059): who they are over the picture, their four numbers, what
+ * others say and the sports they play. The owner sees every number here; only established
+ * strengths are ever public (ADR 0039).
+ */
 export default async function ProfilePage() {
   const session = await requireSession()
   const [t, tCard, tProvince, tSports, tShell, locale, card] = await Promise.all([
@@ -39,7 +61,11 @@ export default async function ProfilePage() {
       <div className="space-y-10">
         <PageHeader title={t('cardTitle')} subtitle={t('noCardSubtitle')} />
         <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[1600px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <Section id="consent" title={tCard('consent.title')}>
+          <Section
+            id="consent"
+            title={tCard('consent.title')}
+            className="rounded-card bg-surface p-5 sm:p-7"
+          >
             <div className="max-w-prose space-y-3 text-sm leading-relaxed">
               <p>{tCard('consent.intro')}</p>
               <p className="text-muted-foreground">{tCard('consent.dataCollected')}</p>
@@ -73,153 +99,175 @@ export default async function ProfilePage() {
     )
   }
 
-  const data = await playerCardData(card)
-  const r = card.reputation
+  const { profile, reputation: r, level } = card
   const showUp = percent(r.showUpRate)
   const clubs = session.memberships.filter((m) => m.status === 'active')
+  const given = givenName(profile.displayName)
+  const province = profile.homeProvince
+  const homeProvince = province && tProvince.has(province) ? tProvince(province) : null
+  const sportName = (id: string) => (isSport(id) ? tSports(id) : id)
 
   return (
-    <div className="space-y-10">
-      <PageHeader
-        title={card.profile.displayName}
-        subtitle={t('memberSince', { date: formatDate(r.memberSince, locale) })}
-      />
-      <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)] min-[1600px]:grid-cols-[22rem_minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="space-y-4">
-          <PlayerTradingCard data={data} label={tCard('title')} />
-          <p className="max-w-sm text-sm text-muted-foreground">
-            {card.profile.visibility === 'public' ? t('visibilityPublic') : t('visibilityPrivate')}
-          </p>
+    <>
+      <SportHero
+        sport={CARD_SPORT}
+        kick={
+          // Its size follows its letters (styles/people.css).
+          <span style={{ '--len': Math.max(3, [...given].length) } as CSSProperties}>{given}</span>
+        }
+        className="hero-name"
+        aria-labelledby="player"
+      >
+        <h1 id="player" className="hero-title">
+          <span className={given === profile.displayName ? 'sr-only' : 'block'}>
+            {profile.displayName}
+          </span>{' '}
+          {profile.positions.map((p) => tCard(`positions.${p}`)).join(', ')}
+        </h1>
+        <p className="hero-line">
+          {[
+            homeProvince && `${homeProvince}.`,
+            profile.visibility === 'public' ? t('visibilityPublic') : t('visibilityPrivate'),
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        </p>
+        <div className="hero-actions">
+          <Link href="/profile/edit" className="btn btn-light">
+            {tShell('actions.editProfile')}
+          </Link>
+          <Link href="/games" className="btn btn-scrim">
+            {tShell('actions.findGame')}
+          </Link>
         </div>
+      </SportHero>
 
-        <div className="space-y-10">
+      <div className="space-y-12 pt-9">
+        <BigStats
+          sport={CARD_SPORT}
+          label={t('reliability')}
+          stats={[
+            { label: t('big.matches', { count: r.matchesPlayed }), value: r.matchesPlayed },
+            ...(showUp === null ? [] : [{ label: t('big.showUp'), value: `${showUp}%` }]),
+            { label: t('big.streak', { count: r.showUpStreak }), value: r.showUpStreak },
+            { label: t('big.noShows', { count: r.noShows }), value: r.noShows },
+          ]}
+        />
+
+        <div className="grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-2">
+          <Section id="attributes" title={t('attributes')}>
+            <ul className="fact-list">
+              {card.attributes.map((a) => (
+                <li key={a.attribute}>
+                  <b className={a.value === null ? 'text-muted-foreground' : 'text-lg'}>
+                    {tCard(`attributes.${a.attribute}`)}
+                  </b>
+                  {a.value === null ? (
+                    <span className="text-right text-muted-foreground">{t('moreRatings')}</span>
+                  ) : (
+                    <span className="text-right">
+                      {t('outOfFive', { value: Math.round(a.value * 10) / 10 })}
+                      {a.public && (
+                        <span className="block text-sm font-medium text-success">
+                          {t('publicStrength')}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 max-w-prose text-sm text-muted-foreground">{t('attributesNote')}</p>
+          </Section>
+
+          <Section id="teams" title={t('teams')}>
+            {clubs.length === 0 ? (
+              <div className="rounded-panel bg-surface px-5 py-5">
+                <p className="mb-4 text-muted-foreground">{t('teamsEmpty')}</p>
+                <AsideLink href="/onboarding">{tShell('actions.joinTeam')}</AsideLink>
+              </div>
+            ) : (
+              <ul className="grid gap-[1.125rem] sm:grid-cols-2">
+                {clubs.map((m) => (
+                  <li key={m.clubId}>
+                    <TeamPanel
+                      sport={m.sport}
+                      sportLabel={tShell(`roles.${m.role}`)}
+                      name={sportName(m.sport)}
+                      label={`${sportName(m.sport)}, ${m.clubName}`}
+                    >
+                      <p className="mt-1 break-words font-medium">{m.clubName}</p>
+                    </TeamPanel>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+
           <Section
             id="reliability"
             title={t('reliability')}
             aside={r.lowSample ? tCard('reputation.lowSample') : null}
           >
-            <p className="mb-3 max-w-prose text-sm text-muted-foreground">{t('reliabilityNote')}</p>
-            <StatGrid label={t('reliability')}>
-              <Stat label={t('stats.matches')} value={r.matchesPlayed} />
-              <Stat label={t('stats.showUp')} value={showUp === null ? DASH : `${showUp}%`} />
-              <Stat label={t('stats.noShows')} value={r.noShows} />
-              <Stat label={t('stats.lateCancels')} value={r.lateCancels} />
-            </StatGrid>
+            <Facts
+              label={t('reliability')}
+              facts={[
+                { label: t('stats.lateCancels'), value: r.lateCancels },
+                { label: t('stats.bestStreak'), value: r.bestShowUpStreak },
+                { label: t('stats.punctual'), value: r.punctualStreak },
+                { label: t('stats.bestPunctual'), value: r.bestPunctualStreak },
+                { label: t('since'), value: formatDate(r.memberSince, locale) },
+              ]}
+            />
+            <p className="mt-3 max-w-prose text-sm text-muted-foreground">{t('reliabilityNote')}</p>
           </Section>
 
-          <Section id="streaks" title={t('streaks')}>
-            <StatGrid label={t('streaks')}>
-              <Stat label={t('stats.streak')} value={r.showUpStreak} />
-              <Stat label={t('stats.bestStreak')} value={r.bestShowUpStreak} />
-              <Stat label={t('stats.punctual')} value={r.punctualStreak} />
-              <Stat label={t('stats.bestPunctual')} value={r.bestPunctualStreak} />
-            </StatGrid>
-          </Section>
-
-          <Section id="level" title={t('level')}>
-            {card.level ? (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-3">
-                  <LevelChip
-                    band={card.level.band}
-                    label={tCard('level.band', { band: card.level.band })}
+          <div className="space-y-12">
+            <Section id="level" title={t('level')}>
+              {level ? (
+                <>
+                  <Facts
+                    label={t('level')}
+                    facts={[
+                      { label: t('level'), value: t('outOfFive', { value: level.band }) },
+                      { label: t('stats.ratedMatches'), value: level.ratedMatches },
+                      {
+                        label: t('stats.levelVisibility'),
+                        value: level.public ? t('levelPublic') : tCard('level.private'),
+                      },
+                    ]}
                   />
-                  {card.level.provisional && (
-                    <span className="text-sm text-muted-foreground">
+                  {level.provisional && (
+                    <p className="mt-3 text-sm text-muted-foreground">
                       {tCard('level.provisional')}
-                    </span>
+                    </p>
                   )}
-                </div>
-                <StatGrid label={t('level')} className="sm:grid-cols-2">
-                  <Stat label={t('stats.ratedMatches')} value={card.level.ratedMatches} />
-                  <Stat
-                    label={t('stats.levelVisibility')}
-                    value={
-                      <span className="font-sans text-base font-semibold tracking-normal">
-                        {card.level.public ? t('levelPublic') : tCard('level.private')}
-                      </span>
-                    }
-                  />
-                </StatGrid>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t('levelNone')}</p>
-            )}
-          </Section>
-        </div>
+                </>
+              ) : (
+                <p className="rounded-panel bg-surface px-5 py-5 text-muted-foreground">
+                  {t('levelNone')}
+                </p>
+              )}
+            </Section>
 
-        <div className="space-y-10 lg:col-start-2 min-[1600px]:col-start-auto">
-          <Section id="attributes" title={t('attributes')}>
-            <p className="mb-3 max-w-prose text-sm text-muted-foreground">{t('attributesNote')}</p>
-            <ul className="space-y-1 bg-surface p-2">
-              {card.attributes.map((a) => (
-                <li
-                  key={a.attribute}
-                  className="grid min-h-11 grid-cols-[minmax(0,8rem)_minmax(0,1fr)_auto] items-center gap-3 px-2 text-sm"
-                >
-                  <span className="font-semibold">{tCard(`attributes.${a.attribute}`)}</span>
-                  {a.value === null ? (
-                    <span className="col-span-2 text-muted-foreground">
-                      {tCard('strengths.notEnough', { ratings: a.ratings })}
-                    </span>
-                  ) : (
-                    <>
-                      <span className="h-1.5 overflow-hidden bg-muted" aria-hidden>
-                        <span
-                          className="block h-full bg-foreground/70"
-                          style={{ width: `${(a.value / 5) * 100}%` }}
-                        />
-                      </span>
-                      <span className="flex items-center gap-2 tabular-nums">
-                        <span className="font-semibold">{a.value.toFixed(1)}</span>
-                        {a.public && (
-                          <span className="bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
-                            {t('publicStrength')}
-                          </span>
-                        )}
-                      </span>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </Section>
-
-          <Section id="badges" title={t('badges')}>
-            {r.badges.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('badgesEmpty')}</p>
-            ) : (
-              <ul className="flex flex-wrap gap-2">
-                {r.badges.map((b) => (
-                  <li key={b.id} className="bg-surface px-3 py-1.5 text-sm font-semibold">
-                    {tCard.has(badgeKey(b.id)) ? tCard(badgeKey(b.id)) : b.id}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section id="teams" title={t('teams')}>
-            {clubs.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('teamsEmpty')}</p>
-            ) : (
-              <ul className="space-y-1 bg-surface p-2">
-                {clubs.map((m) => (
-                  <li
-                    key={m.clubId}
-                    className="flex min-h-11 items-center justify-between gap-3 px-2 text-sm"
-                  >
-                    <span className="min-w-0 truncate font-semibold">{m.clubName}</span>
-                    <span className={cn('shrink-0 text-muted-foreground')}>
-                      {isSport(m.sport) ? tSports(m.sport) : m.sport} · {tShell(`roles.${m.role}`)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
+            <Section id="badges" title={t('badges')}>
+              {r.badges.length === 0 ? (
+                <p className="rounded-panel bg-surface px-5 py-5 text-muted-foreground">
+                  {t('badgesEmpty')}
+                </p>
+              ) : (
+                <ul className="fact-list">
+                  {r.badges.map((b) => (
+                    <li key={b.id}>
+                      <b>{tCard.has(badgeKey(b.id)) ? tCard(badgeKey(b.id)) : b.id}</b>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   )
 }

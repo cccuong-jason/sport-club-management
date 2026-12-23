@@ -253,12 +253,12 @@ test('a player creates a player card from the consent screen', async ({ page }, 
   await page.getByRole('button', { name: vi('Profile.create.accept') }).click()
   await expect(page.getByText(vi('Actions.playerCardCreated'))).toBeVisible()
   await expect(h1(page, /Kim New Card/)).toBeVisible()
-  await expect(page.getByRole('article', { name: vi('PlayerCard.title') })).toContainText(
-    vi('Profile.card.unrated'),
+  await expect(page.getByRole('region', { name: vi('Profile.level') })).toContainText(
+    vi('Profile.levelNone'),
   )
 })
 
-test('profile shows the card and every number beside it', async ({ page }) => {
+test('profile shows the player and every number about them', async ({ page }) => {
   await signIn(page, 'e2e_admin', '/vi/profile')
   await expect(h1(page, /Tran Manager/)).toBeVisible()
   const reliability = page.getByRole('definition').filter({ hasText: /^100%$/ })

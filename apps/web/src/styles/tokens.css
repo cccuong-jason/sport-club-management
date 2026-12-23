@@ -18,7 +18,7 @@
  *   board    a kick-off time as a block
  *   crest-*  the team crest's plate
  *   stadium  the top bar on a plain page (it follows the theme)
- *   pitch, line   public brand surfaces (the landing page)
+ *   pitch, line   the brand's green and white
  *   map-*    the Games map's base style (land, water, roads, labels) and the player's dot;
  *            read at runtime by lib/map-style.ts (ADR 0055)
  * tests/tokens-contrast.test.ts holds every text pair to WCAG AA in both themes.
@@ -264,21 +264,6 @@
   --map-label: 140 7.3% 67.8%;
   --map-label-halo: 145.7 16.3% 8.4%;
   --map-me: 216.6 100% 67.8%;
-}
-
-/*
- * The public landing page keeps its own look (floodlight lime, soft corners) until it gets its
- * own pass; v5 covers the signed-in app.
- */
-.landing {
-  --action: 84 81% 50%;
-  --action-foreground: 150 40% 7%;
-  --action-ink: 84 81% 55%;
-  --ring: 84 81% 55%;
-  --glow: 84 81% 50%;
-  --primary: 84 81% 50%;
-  --primary-foreground: 150 40% 7%;
-  --radius: 0.75rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

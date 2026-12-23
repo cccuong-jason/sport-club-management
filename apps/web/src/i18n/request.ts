@@ -1,5 +1,5 @@
 import { getRequestConfig } from 'next-intl/server'
-import { routing } from './routing'
+import { routing } from './locales'
 
 export default getRequestConfig(async ({ requestLocale }) => {
   // This typically corresponds to the `[locale]` segment

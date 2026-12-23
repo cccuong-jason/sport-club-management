@@ -7,8 +7,9 @@ async function signIn(page: Page, next: string) {
   await page.goto(`/api/test-auth?as=e2e_admin&next=${encodeURIComponent(next)}`)
 }
 
-// Signed-in pages and the message key of their h1 (with its values).
-const PAGES: Array<[path: string, heading: string, values?: Record<string, string>]> = [
+// Signed-in pages and the message key of their h1 (with its values). /team is the club's name.
+const PAGES: Array<[path: string, heading: string | RegExp, values?: Record<string, string>]> = [
+  ['/team', /FC Ben Nghe/],
   ['/home', 'Home.title', { name: 'Manager' }],
   ['/games', 'Games.title'],
   ['/games/mine', 'Games.mineTitle'],
@@ -17,7 +18,6 @@ const PAGES: Array<[path: string, heading: string, values?: Record<string, strin
   ['/onboarding', 'Onboarding.title'],
   ['/venues?lat=21.03&lng=105.85', 'Venues.title'],
   ['/dashboard', 'Dashboard.title'],
-  ['/team', 'Team.list.title'],
   ['/events', 'Events.title'],
   ['/funds', 'Funds.title'],
   ['/voting', 'Voting.title'],
@@ -32,7 +32,10 @@ for (const locale of ['vi', 'en'] as Locale[]) {
     for (const [path, heading, values] of PAGES) {
       await page.goto(`/${locale}${path}`)
       await expect(
-        page.getByRole('heading', { level: 1, name: msgRe(locale, heading, values) }),
+        page.getByRole('heading', {
+          level: 1,
+          name: typeof heading === 'string' ? msgRe(locale, heading, values) : heading,
+        }),
       ).toBeVisible()
       if (locale === 'en') {
         // Seed data is ASCII, so any Vietnamese on an English page is untranslated copy.

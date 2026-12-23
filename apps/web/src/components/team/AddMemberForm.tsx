@@ -1,13 +1,10 @@
 'use client'
 
 import { addMember } from '@/app/[locale]/(main)/team/actions'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/hooks/use-action'
 import { useRef } from 'react'
+import { fieldClass } from './field'
 
 export function AddMemberForm() {
   const formRef = useRef<HTMLFormElement>(null)
@@ -21,35 +18,41 @@ export function AddMemberForm() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('title')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form ref={formRef} action={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="add-name">{t('name')}</Label>
-              <Input id="add-name" name="name" placeholder={t('namePlaceholder')} required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="add-email">{t('email')}</Label>
-              <Input
-                id="add-email"
-                name="email"
-                type="email"
-                placeholder={t('emailPlaceholder')}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="add-position">{t('position')}</Label>
-              <Input id="add-position" name="position" placeholder={t('positionPlaceholder')} />
-            </div>
-          </div>
-          <Button type="submit">{t('submit')}</Button>
-        </form>
-      </CardContent>
-    </Card>
+    <section
+      id="add-member"
+      aria-labelledby="add-member-title"
+      className="scroll-mt-28 rounded-card bg-surface p-5 sm:p-7"
+    >
+      <h2 id="add-member-title" className="section-title mb-5">
+        {t('title')}
+      </h2>
+      <form
+        ref={formRef}
+        action={handleSubmit}
+        className="grid items-end gap-4 md:grid-cols-[1fr_1fr_1fr_auto]"
+      >
+        <label className="block space-y-1.5 font-medium">
+          <span>{t('name')}</span>
+          <input name="name" placeholder={t('namePlaceholder')} required className={fieldClass} />
+        </label>
+        <label className="block space-y-1.5 font-medium">
+          <span>{t('email')}</span>
+          <input
+            name="email"
+            type="email"
+            placeholder={t('emailPlaceholder')}
+            required
+            className={fieldClass}
+          />
+        </label>
+        <label className="block space-y-1.5 font-medium">
+          <span>{t('position')}</span>
+          <input name="position" placeholder={t('positionPlaceholder')} className={fieldClass} />
+        </label>
+        <button type="submit" className="btn btn-primary min-h-12">
+          {t('submit')}
+        </button>
+      </form>
+    </section>
   )
 }
