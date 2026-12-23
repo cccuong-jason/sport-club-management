@@ -366,6 +366,16 @@ export default function MapCanvas(props: MapCanvasProps) {
     }
   }, [props.me, ready])
 
+  // The credits fold behind their button once a place is chosen or a phone's sheet is up (they ride
+  // on top of it), so they never lie over a marker.
+  const fold = props.lookAt.length > 0 || (phone && props.covered > props.paddingBottom)
+  useEffect(() => {
+    if (ready && fold)
+      container.current
+        ?.querySelector('.maplibregl-ctrl-attrib')
+        ?.classList.remove('maplibregl-compact-show')
+  }, [ready, fold])
+
   // Look where the list looks: fly to the chosen place, and back when the list goes back.
   const camera = cameraFor(props.lookAt)
   useEffect(() => {
@@ -378,10 +388,6 @@ export default function MapCanvas(props: MapCanvasProps) {
       return
     }
     before.current ??= { center: map.getCenter().toArray(), zoom: map.getZoom() }
-    // The credits fold behind their button, so they never lie over the chosen place.
-    container.current
-      ?.querySelector('.maplibregl-ctrl-attrib')
-      ?.classList.remove('maplibregl-compact-show')
     // A phone's sheet is up: the middle of what is left between the search field and the sheet.
     const { clientHeight } = map.getContainer()
     const covered = Math.min(props.covered, clientHeight * 0.62)

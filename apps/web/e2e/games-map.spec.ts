@@ -380,6 +380,15 @@ test('phone: the peeking sheet shows the soonest place; tapping it opens the pla
   expect(await cardTextContrast(page, '[data-peek-card]')).toEqual([])
   await expectNoSeriousA11yViolations(page)
 
+  // The credits are open over the peeking sheet, and fold when it comes up over the markers.
+  const credits = page.locator('.maplibregl-ctrl-attrib')
+  await expect(credits).toHaveClass(/maplibregl-compact-show/)
+  await handle.focus()
+  await page.keyboard.press('ArrowUp')
+  await expect(credits).not.toHaveClass(/maplibregl-compact-show/)
+  await page.keyboard.press('ArrowDown')
+  await expect(handle).toHaveAttribute('aria-expanded', 'false')
+
   await peek.click()
   await expect(handle).toHaveAttribute('aria-expanded', 'true')
   await expect(placeHeader(page, 'Thu Duc sports hall')).toBeFocused()
