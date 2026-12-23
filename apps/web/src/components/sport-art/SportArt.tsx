@@ -106,7 +106,7 @@ export function SportBall({
 }: {
   sport: string | null
   size: number
-  /** At its place on a match card, where the camera saw it. */
+  /** At its place on a game card, where the camera saw it. */
   onCard?: boolean
   className?: string
 }) {
@@ -122,7 +122,7 @@ export function SportBall({
       alt=""
       loading="lazy"
       decoding="async"
-      style={onCard ? { left: ball.onCard[0], top: ball.onCard[1] } : undefined}
+      style={onCard ? { right: ball.onCard[0], top: ball.onCard[1] } : undefined}
       className={cn('sport-ball', className)}
     />
   )

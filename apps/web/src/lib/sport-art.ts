@@ -29,8 +29,8 @@ export type Picture = {
 }
 
 export type Ball = Picture & {
-  /** Where the ball lies on a match card: left, top and width in CSS pixels. */
-  onCard: readonly [left: number, top: number, width: number]
+  /** Where it lies on a game card. */
+  onCard: OnCard
 }
 
 export type SportArt = {
@@ -43,6 +43,8 @@ export type SportArt = {
   ball: Ball | null
   /** The court without its ball, seen by the same camera; null as above. */
   court: Picture | null
+  /** The court again, taller: the picture of a game card; null as above. */
+  plate: (Picture & { onCard: OnCard }) | null
   /** The ball's outline in the hero, as a CSS clip-path: it lies over the giant time. */
   front: string | null
   /** The ball rolling in (football only). */
@@ -71,21 +73,30 @@ const FRONT: Partial<Record<ArtKey, string>> = {
   tennis: 'circle(13.4cqw at 73.4% 38.2%)',
 }
 
-const ROUND = [350, 350, 138, 102, 164] as const
-/** Each cutout's size, then its place on a card (the camera's own, but the bat is made smaller). */
-const BALLS: Record<Exclude<ArtKey, 'all'>, readonly [number, number, number, number, number]> = {
-  football: ROUND,
-  futsal: ROUND,
-  volleyball: ROUND,
-  basketball: ROUND,
-  pickleball: ROUND,
-  badminton: [418, 388, 24, 69, 195],
-  tennis: [393, 392, 128, 92, 184],
-  'table-tennis': [605, 566, 86, 72, 216],
+/** Right, top and width in CSS pixels. */
+type OnCard = readonly [right: number, top: number, width: number]
+
+/**
+ * Each cutout's size, then where the ball and the court lie on a game card: from the right, so a
+ * narrower card keeps the ball breaking its frame. Both come from one camera, so they agree.
+ */
+const CARDS: Record<
+  Exclude<ArtKey, 'all'>,
+  { cutout: readonly [number, number]; ball: OnCard; plate: OnCard }
+> = {
+  football: { cutout: [350, 350], ball: [16, 61, 126], plate: [-39, -26, 331] },
+  futsal: { cutout: [350, 350], ball: [16, 61, 126], plate: [-39, -26, 331] },
+  volleyball: { cutout: [350, 350], ball: [16, 61, 126], plate: [-39, -26, 331] },
+  basketball: { cutout: [350, 350], ball: [3, 67, 147], plate: [-60, -34, 386] },
+  badminton: { cutout: [418, 388], ball: [17, 57, 176], plate: [-120, -14, 386] },
+  pickleball: { cutout: [350, 350], ball: [3, 67, 147], plate: [-60, -34, 386] },
+  tennis: { cutout: [393, 392], ball: [-6, 58, 165], plate: [-60, -34, 386] },
+  'table-tennis': { cutout: [605, 566], ball: [12, 64, 175], plate: [-17, -6, 267] },
 }
 
 function ballOf(key: Exclude<ArtKey, 'all'>): Ball {
-  const [width, height, left, top, onCard] = BALLS[key]
+  const { cutout, ball } = CARDS[key]
+  const [width, height] = cutout
   const [small, src] = [file(`${key}-ball-180`), file(`${key}-ball-360`)]
   return {
     src,
@@ -93,7 +104,7 @@ function ballOf(key: Exclude<ArtKey, 'all'>): Ball {
     small,
     width,
     height,
-    onCard: [left, top, onCard],
+    onCard: ball,
   }
 }
 
@@ -104,6 +115,10 @@ function build(key: ArtKey): SportArt {
     thumb: file(`${key}-card-400`),
     ball: key === 'all' ? null : ballOf(key),
     court: key === 'all' ? null : picture(`${key}-court`, 460, 920, 600),
+    plate:
+      key === 'all'
+        ? null
+        : { ...picture(`${key}-plate`, 460, 800, 783), onCard: CARDS[key].plate },
     front: FRONT[key] ?? null,
     roll: key === 'football' ? `/sport/football-roll.${VERSION}.mp4` : null,
   }
@@ -120,12 +135,12 @@ export function sportArt(sport: string | null): SportArt {
   return ART[(ART_KEYS as readonly string[]).includes(key ?? '') ? (key as ArtKey) : 'all']
 }
 
-export type SportColors = Record<'--k' | '--tint' | '--deep' | '--tone', string>
+export type SportColors = Record<'--k' | '--tint' | '--deep' | '--tone' | '--ray', string>
 
 /**
  * A sport's colours as CSS variables: `--k` the dark hue under white text on a picture, `--tint` a
  * card's body, `--deep` the shade over a court, `--tone` the time, icons and button on the body
- * (the deep colour, or the pale tint in the dark theme).
+ * (the deep colour, or the pale tint in the dark theme), `--ray` the light behind a card's ball.
  */
 export function sportColors(sport: string | null): SportColors {
   const { key } = sportArt(sport)
@@ -135,5 +150,6 @@ export function sportColors(sport: string | null): SportColors {
     '--tint': `hsl(var(--tint-${id}))`,
     '--deep': `hsl(var(--deep-${id}))`,
     '--tone': `hsl(var(--tone-${id}))`,
+    '--ray': `hsl(var(--ray-${id}))`,
   }
 }

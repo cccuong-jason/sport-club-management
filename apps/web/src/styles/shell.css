@@ -101,8 +101,8 @@
   display: flex;
   min-height: 2.75rem;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0 0.875rem;
+  gap: 7px;
+  padding: 0 0.8125rem;
   font-weight: 500;
   font-size: 0.9375rem;
   white-space: nowrap;

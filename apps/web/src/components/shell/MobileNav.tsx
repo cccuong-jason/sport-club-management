@@ -2,10 +2,10 @@
 
 import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { Link } from '@/i18n/routing'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
-import { NAV, visibleTabs, type TabId } from '@/lib/nav'
+import { NAV, visibleTabs, type SectionId, type TabId } from '@/lib/nav'
 
 /**
  * The section menus below 1024px, in a sheet from the right, under the menu button. Loaded on first open (next/dynamic), so
@@ -15,12 +15,14 @@ export function MobileNav({
   open,
   onOpenChange,
   viewer,
+  icons,
   currentTab,
   returnFocus,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   viewer: { hasClub: boolean; isAdmin: boolean }
+  icons: Record<SectionId, ReactNode>
   currentTab: TabId | null
   returnFocus: RefObject<HTMLButtonElement | null>
 }) {
@@ -41,7 +43,10 @@ export function MobileNav({
         <nav aria-label={t('sectionsLabel')} className="pb-6">
           {NAV.map((s) => (
             <div key={s.id} className="px-2 py-2">
-              <p className="px-2 py-1 text-sm text-muted-foreground">{t(`sections.${s.id}`)}</p>
+              <p className="flex items-center gap-[7px] px-2 py-1 text-sm text-muted-foreground">
+                {icons[s.id]}
+                {t(`sections.${s.id}`)}
+              </p>
               <ul>
                 {visibleTabs(s, viewer).map((tab) => (
                   <li key={tab.id}>

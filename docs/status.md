@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-24_
 
 ## Where we are
 
@@ -267,6 +267,12 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     games are also on Home's seven days and My games. The e2e seed has a game in
     every state.
   - Next: step 2, fixed sides (singles, doubles) for racket sports.
+
+- **Visual system v13** (`cccuong-jason/web-v9`, ADR 0059, stacked on the Games map PR; owner reviews).
+  Web only, no migration. Rendered balls and courts per sport, soft corners, Nunito headings; one
+  `GameCard` per game with a shirt per place, shared by Home, Games, the landing page and the create
+  form; Home with the next match in its sport's picture, a curved week and a live map. The Games
+  pages (ADR 0060), teams, profile and landing follow in their own PRs on top of it.
 
 - **Map-first Games page** (`cccuong-jason/games-map`, ADR 0055 building on the ADR 0054 plan;
   stacked on the games web PR, which is stacked on the player-first shell PR). No migration.

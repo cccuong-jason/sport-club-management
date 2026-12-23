@@ -7,15 +7,15 @@ import type { MatchAttendanceState } from '@scm/contract'
 import { answerMatchAttendance } from '@/app/[locale]/(main)/matches/actions'
 import { useActionMessage } from '@/hooks/use-action'
 import { cn } from '@/lib/utils'
+import { ShirtLine } from './Shirts'
 
-/** The viewer's answer for a match and how many of each side are going (ADR 0056). */
+/** The viewer's answer for a match and how many of their team are going (ADR 0056). */
 export type Attendance = {
   clubId: string
   matchId: string
   mine: MatchAttendanceState
   /** Going in the viewer's team, the viewer included. */
   going: number
-  opponentGoing: number
   /** False once answers are closed: the count stays, the buttons go. */
   open: boolean
 }
@@ -66,37 +66,40 @@ export function AnswerProvider({
   )
 }
 
-/** How many of one side are going. Never out of the club's size: core has no squad selection. */
-export function GoingCount({ side, className }: { side: 'own' | 'opponent'; className?: string }) {
-  const t = useTranslations('Home.next')
+/**
+ * The viewer's team as shirts: who is going, the places still open on this pitch, and the
+ * viewer's own, which glows until they answer. The server draws a line per answer; this picks
+ * the one to show. A pitch of unknown size shows only who is going, never "of the club's size".
+ */
+export function TeamShirts({
+  size,
+  states,
+}: {
+  size: number | null
+  states: Record<MatchAttendanceState, ReactNode>
+}) {
+  const t = useTranslations('Home.hero')
   const ctx = useContext(AnsweringContext)
   if (!ctx) return null
   const { attendance: a, mine } = ctx
-  const count =
-    side === 'opponent'
-      ? a.opponentGoing
-      : a.going + Number(mine === 'going') - Number(a.mine === 'going')
+  const count = a.going + Number(mine === 'going') - Number(a.mine === 'going')
+  const words = size === null ? t('going', { count }) : t('goingOf', { count, size })
+  const waits = mine === 'pending' && a.open
   return (
-    <span data-going={side} className={className}>
-      {t('goingCount', { count })}
-    </span>
-  )
-}
-
-/** What the viewer still has to do, and what the organiser asks of both teams. */
-export function PendingLine({ note }: { note: string | null }) {
-  const t = useTranslations('Home.next')
-  const ctx = useContext(AnsweringContext)
-  const todo = ctx?.attendance.open === true && ctx.mine === 'pending'
-  if (!todo && !note) return null
-  return (
-    <p className="hero-line break-words">
-      {todo && (
-        <b className="font-semibold" data-todo>
-          {t('pending')}.
-        </b>
-      )}{' '}
-      {note && <span data-organiser-note>{note}</span>}
+    <p className="hero-shirts">
+      <ShirtLine
+        places={{
+          taken: count,
+          capacity: size,
+          mine: mine === 'going' ? 'in' : waits ? 'next' : null,
+        }}
+        label={words}
+        you={t('you')}
+      />
+      <b data-going aria-hidden>
+        {words}
+      </b>
+      {(mine !== 'pending' || waits) && <span data-answer={mine}>{states[mine]}</span>}
     </p>
   )
 }
@@ -105,9 +108,11 @@ export function PendingLine({ note }: { note: string | null }) {
 export function AnswerActions({
   directions,
   directionsIcon,
+  confirmIcon,
 }: {
   directions: string | null
   directionsIcon: ReactNode
+  confirmIcon: ReactNode
 }) {
   const t = useTranslations('Home.next')
   const ctx = useContext(AnsweringContext)
@@ -125,6 +130,7 @@ export function AnswerActions({
       }}
       className={cn('btn', mine === state ? 'btn-on' : rest)}
     >
+      {state === 'going' && confirmIcon}
       {label}
     </button>
   )
