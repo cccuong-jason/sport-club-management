@@ -142,7 +142,10 @@ test('answering for the next match shows at once, and undo takes it back', async
   await expect(card.locator('[data-answer=going]')).toHaveText(vi('Home.next.youGo'))
   // The organiser's note stays after the to-do is done.
   await expect(card.locator('[data-organiser-note]')).toBeVisible()
-  await expect(page.getByText(vi('Actions.matchAttendanceSaved')).first()).toBeVisible()
+  const saved = page.getByText(vi('Actions.matchAttendanceSaved')).first()
+  await expect(saved).toBeVisible()
+  // The scan can outlast the message with "Undo"; it stays while the mouse is on it.
+  await saved.hover()
   await expectNoSeriousA11yViolations(page)
   await page
     .getByRole('button', { name: vi('Home.next.undo') })
@@ -162,6 +165,25 @@ test('answering for the next match shows at once, and undo takes it back', async
     vi('Home.hero.goingOf', { count: 6, size: 7 }),
   )
   await expect(card.locator('[data-answer=pending]')).toContainText(vi('Home.next.pending'))
+})
+
+test('the ball rolls in once for football, and never under reduced motion', async ({ page }) => {
+  const films: string[] = []
+  page.on('request', (r) => {
+    if (r.url().endsWith('.mp4')) films.push(r.url())
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await signIn(page, 'e2e_admin', '/vi/home')
+  await page.waitForLoadState('networkidle')
+  expect(films).toEqual([])
+  // The connection of a busy test machine is not what is tested here.
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'connection', { value: { effectiveType: '4g' } }),
+  )
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.reload()
+  await expect.poll(() => films.length).toBeGreaterThan(0)
+  expect(films[0]).toContain('/sport/football-roll.')
 })
 
 test("Home's map shows the chosen day's games; a pin or a ball changes the card on it", async ({
@@ -202,6 +224,16 @@ test("Home's map shows the chosen day's games; a pin or a ball changes the card 
   await pins.and(map.locator('[aria-pressed=false]')).first().focus()
   await page.keyboard.press('Enter')
   await expect(picked.getByRole('article')).not.toHaveAttribute('aria-label', before!)
+
+  // The map flies to that pitch and names it; Back restores the view and the times.
+  const chosen = pins.and(map.locator('[aria-pressed=true]'))
+  const back = map.getByRole('button', { name: vi('Home.map.back') })
+  const name = await picked.locator('li').first().locator('.truncate').innerText()
+  await expect(chosen).toHaveText(name)
+  await back.click()
+  await expect(back).toHaveCount(0)
+  await expect(chosen).toHaveText(/^\d\d:\d\d$/)
+  await expect(chosen).toBeFocused()
 
   // A sport with no game that day says so and offers to post one.
   const sports = main.getByRole('group', { name: vi('Home.map.sports') }).getByRole('button')

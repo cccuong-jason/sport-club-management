@@ -89,6 +89,9 @@
   font-size: 1.125rem;
   font-weight: 900;
   line-height: 1.1;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   text-shadow:
     0 0 4px hsl(var(--map-label-halo)),
