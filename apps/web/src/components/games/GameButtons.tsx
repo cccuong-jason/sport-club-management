@@ -38,15 +38,18 @@ function useRun() {
   }
 }
 
-/** Join, ask to join or join the waitlist; a positioned fill-in asks for a position first. */
+/** On the hero: join, ask to join or join the waitlist; a positioned fill-in asks for a position first. */
 export function JoinButton({
   gameId,
   label,
+  note,
   shareToken,
   positions,
 }: {
   gameId: string
   label: string
+  /** "3 places left", on the button's right. */
+  note?: string
   shareToken?: string
   /** Open positions to pick from (fill-in by position), with their labels. */
   positions?: { id: string; label: string }[]
@@ -56,7 +59,7 @@ export function JoinButton({
   const [position, setPosition] = useState(positions?.[0]?.id ?? '')
   return (
     <form
-      className="flex flex-wrap items-end gap-2"
+      className="hero-join"
       action={() => go(() => joinGameAction(gameId, { position, shareToken }))}
     >
       {positions && positions.length > 0 && (
@@ -65,7 +68,7 @@ export function JoinButton({
           <select
             value={position}
             onChange={(e) => setPosition(e.target.value)}
-            className="h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-[3.375rem] rounded-lg border-0 bg-surface px-3.5 text-base text-foreground focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-current"
           >
             {positions.map((p) => (
               <option key={p.id} value={p.id}>
@@ -75,9 +78,10 @@ export function JoinButton({
           </select>
         </label>
       )}
-      <button type="submit" disabled={pending} className={buttonStyles.primary}>
+      <button type="submit" disabled={pending} className="btn btn-light">
         <UserPlus aria-hidden className="size-4" />
         {label}
+        {note && <small>{note}</small>}
       </button>
     </form>
   )

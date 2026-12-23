@@ -48,8 +48,8 @@ export function MapStatusLine({
           !atRest &&
             !searchArea &&
             (variant === 'pill'
-              ? 'pointer-events-auto inline-flex min-h-9 items-center bg-surface px-3 text-sm'
-              : 'caps shrink-0 text-sm text-muted-foreground'),
+              ? 'pointer-events-auto inline-flex min-h-9 items-center rounded-xl bg-surface px-3.5 text-sm shadow-float'
+              : 'shrink-0 text-sm text-muted-foreground'),
         )}
       >
         {searchArea ? t('inView', { count: inView }) : text}
@@ -59,10 +59,8 @@ export function MapStatusLine({
           type="button"
           onClick={onSearchArea}
           className={cn(
-            'caps shrink-0',
-            variant === 'pill'
-              ? 'pointer-events-auto inline-flex min-h-11 items-center bg-surface px-3 text-sm text-action-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
-              : 'btn btn-secondary px-3 text-sm',
+            'btn min-h-11 shrink-0 px-4 text-[0.9375rem]',
+            variant === 'pill' ? 'btn-primary pointer-events-auto shadow-float' : 'btn-primary',
           )}
         >
           {t('searchArea')}
@@ -86,7 +84,10 @@ export default function MapLocationNote({
   return (
     <p
       aria-live="polite"
-      className={cn('pointer-events-auto max-w-md bg-surface p-2 text-xs', !message && 'sr-only')}
+      className={cn(
+        'pointer-events-auto max-w-md rounded-xl bg-surface p-3 text-sm shadow-float',
+        !message && 'sr-only',
+      )}
     >
       {message}
       {loc === 'idle' && located && t('location.privacy')}

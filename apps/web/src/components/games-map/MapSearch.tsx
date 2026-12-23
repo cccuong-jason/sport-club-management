@@ -3,15 +3,7 @@
 import type { MapPlace } from '@scm/contract'
 import { LocateFixed, Search, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import {
-  useEffect,
-  useId,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type ReactNode,
-  type Ref,
-} from 'react'
+import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { MAP_CITIES, MAP_ZOOM, roundCoord, type LatLng } from '@/lib/games-map'
 import { clsx as cn } from 'clsx'
 
@@ -38,7 +30,6 @@ export function MapSearch({
   onPick,
   onNearMe,
   locating,
-  trailing,
 }: {
   handleRef?: Ref<MapSearchHandle>
   /** Ranks wards and venues near the map's centre (rounded before it leaves the browser). */
@@ -46,8 +37,6 @@ export function MapSearch({
   onPick: (p: PlacePick) => void
   onNearMe: () => void
   locating: boolean
-  /** The end of the bar: "create game" on a desktop. */
-  trailing?: ReactNode
 }) {
   const t = useTranslations('GamesMap.search')
   const tProvinces = useTranslations('SeoPages.provinces')
@@ -148,8 +137,8 @@ export function MapSearch({
 
   return (
     <div className="relative min-w-0 flex-1">
-      {/* One flat row: the field, near me, then (desktop) create. */}
-      <div className="flex h-[3.375rem] items-center gap-1 bg-surface pl-3 pr-1">
+      {/* One row: the field and near me. */}
+      <div className="flex h-[3.25rem] items-center gap-1 rounded-lg bg-surface pl-4 pr-1 shadow-float">
         <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         <input
           ref={input}
@@ -205,19 +194,18 @@ export function MapSearch({
           type="button"
           onClick={onNearMe}
           aria-busy={locating}
-          className="caps inline-flex h-11 shrink-0 items-center gap-1.5 bg-surface-raised px-2.5 text-sm hover:bg-surface-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-surface-raised px-3 text-sm font-semibold hover:bg-surface-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <LocateFixed aria-hidden className={cn('size-4', locating && 'animate-pulse')} />
           {t('nearMe')}
         </button>
-        {trailing}
       </div>
       <ul
         id={listId}
         role="listbox"
         aria-label={t('results')}
         hidden={!showList}
-        className="absolute inset-x-0 top-14 z-30 max-h-80 overflow-y-auto bg-popover py-1 shadow-float"
+        className="absolute inset-x-0 top-14 z-30 max-h-80 overflow-y-auto rounded-lg bg-popover py-1 shadow-float"
       >
         {options.length === 0 && places !== null && (
           <li role="presentation" className="px-3 py-2 text-sm text-muted-foreground">

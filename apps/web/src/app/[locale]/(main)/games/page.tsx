@@ -1,25 +1,9 @@
 import { DISCOVERY_LIMITS } from '@scm/contract'
-import { Check } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
-import type { ReactNode } from 'react'
 import { GamesMapShell } from '@/components/games-map/GamesMapShell'
-import { Icon } from '@/components/icons/Icon'
-import { DateStrip, EmptyArea, SportChips, type StripDay } from '@/components/games-map/MapFilters'
-import { weekdayDate, whenKey } from '@/components/games-map/time'
-import { fromGame, fromOpenMatch } from '@/components/match/data'
-import { MatchCard } from '@/components/match/MatchCard'
-import {
-  boxAround,
-  closingSoon,
-  dateStrip,
-  dayDate,
-  fetchBox,
-  listFacts,
-  pinFor,
-  vnDayKey,
-  type MapBox,
-  type MapListItem,
-} from '@/lib/games-map'
+import { DateStrip, EmptyArea, type StripDay } from '@/components/games-map/MapFilters'
+import { weekdayDate } from '@/components/games-map/time'
+import { boxAround, dateStrip, dayDate, fetchBox, listFacts, type MapBox } from '@/lib/games-map'
 import {
   INITIAL_ASPECT,
   INITIAL_HALF_DEG,
@@ -32,6 +16,7 @@ import {
   type GamesFor,
 } from '@/lib/server/games-map'
 import { captainOf } from '@/lib/server/games'
+import { toDeck } from '@/lib/server/games-deck'
 import { requireSession } from '@/lib/server/session'
 import { Link } from '@/i18n/routing'
 
@@ -46,32 +31,6 @@ const zoomedOut = (b: MapBox): MapBox => {
   const h = (b.maxLat - b.minLat) / 2
   const w = (b.maxLng - b.minLng) / 2
   return { minLat: b.minLat - h, minLng: b.minLng - w, maxLat: b.maxLat + h, maxLng: b.maxLng + w }
-}
-
-type LegendItem = { key: string; label: string; mark: ReactNode }
-
-/**
- * What the pins' marks mean, only the ones on the map now (the pins' labels say it too). It sits
- * in the filters sheet, with the list's notes.
- */
-function MapLegend({ label, items }: { label: string; items: (LegendItem | false)[] }) {
-  const shown = items.filter((i): i is LegendItem => i !== false)
-  if (shown.length === 0) return null
-  return (
-    <div className="flex flex-col gap-2">
-      <h3 className="caps text-sm text-muted-foreground">{label}</h3>
-      <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
-        {shown.map((i) => (
-          <li key={i.key} className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="inline-flex">
-              {i.mark}
-            </span>
-            {i.label}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
 }
 
 /**
@@ -89,16 +48,11 @@ function WhoSwitch({
   links: readonly (readonly [GamesFor, { href: string; label: string }])[]
 }) {
   return (
-    <nav aria-label={label} className="mb-3">
-      <ul className="flex gap-1">
+    <nav aria-label={label} className="who-switch">
+      <ul>
         {links.map(([key, link]) => (
           <li key={key}>
-            <a
-              href={link.href}
-              data-nav="for"
-              aria-current={current === key ? 'page' : undefined}
-              className="chip"
-            >
+            <a href={link.href} data-nav="for" aria-current={current === key ? 'page' : undefined}>
               {link.label}
             </a>
           </li>
@@ -107,39 +61,6 @@ function WhoSwitch({
     </nav>
   )
 }
-
-/**
- * A day of the list, its heading kept in view while its games scroll. Plain markup: the map
- * keeps the rows in step with its view once it is up (games-map/list-sync.ts).
- */
-const DayGroup = ({ heading, children }: { heading: string; children: ReactNode }) => (
-  <section data-day className="mt-4 first:mt-0">
-    <h3 className="caps sticky top-0 z-[1] -mx-1 mb-2 bg-background px-1 py-1 text-sm text-muted-foreground">
-      {heading}
-    </h3>
-    <ul className="flex flex-col gap-3">{children}</ul>
-  </section>
-)
-
-/** One game in the list: its place's pin and position, for the map (list-sync.ts). */
-const Row = ({
-  pinKey,
-  at,
-  children,
-}: {
-  pinKey: string | null
-  at: { lat: number; lng: number } | null
-  children: ReactNode
-}) => (
-  <li
-    data-row
-    data-pin-key={pinKey ?? undefined}
-    data-at={at ? `${at.lat},${at.lng}` : undefined}
-    className="scroll-mt-4 transition-shadow duration-fast"
-  >
-    {children}
-  </li>
-)
 
 export async function generateMetadata() {
   const t = await getTranslations('Games')
@@ -207,45 +128,29 @@ export default async function OpenGamesPage({
       ? tSports(id as Parameters<typeof tSports>[0])
       : id
 
-  // The list by Vietnam day, soonest first (the order core returns).
-  const days = new Map<string, MapListItem[]>()
-  for (const item of data.items) {
-    const day = vnDayKey(new Date(listFacts(item).startsAt))
-    days.set(day, [...(days.get(day) ?? []), item])
-  }
-  const hosting = new Set(data.hosting)
-  const status = (venueId: string | null) => (venueId ? (data.venues[venueId] ?? null) : null)
-  const card = (item: MapListItem, withStatus: boolean) =>
-    item.kind === 'match'
-      ? fromOpenMatch(item.match, withStatus ? status(item.match.post.venue.venueId) : null)
-      : fromGame(item.game.game, {
-          venueStatus: withStatus ? status(item.game.game.venue.venueId) : null,
-          level: data.level,
-          myPlace: data.myPlaces[item.game.game.id] ?? null,
-        })
-  const dayTitle = (items: MapListItem[]) => {
-    const start = listFacts(items[0]!).startsAt
-    const w = whenKey(start, now)
-    return w === 'tonight' ? t('when.today') : w ? t(`when.${w}`) : weekdayDate(start, locale)
-  }
+  const [games, apart] = await Promise.all([
+    toDeck(data.items, data, now),
+    toDeck(data.elsewhere, data, now),
+  ])
+  const last = data.items.at(-1)
 
   return (
     <GamesMapShell
       title={tGames('title')}
       pins={data.pins}
+      tally={data.tally}
+      capped={data.capped}
+      games={games}
+      until={data.more && last ? listFacts(last).startsAt : null}
+      apart={apart}
       loadedBox={box}
       viewBox={view}
       filters={filters}
-      sportFilter={
-        <SportChips
-          sports={sports}
-          current={filters.sport}
-          href={href}
-          label={t('sports.label')}
-          allLabel={t('sports.all')}
-          sportLabel={sportLabel}
-        />
-      }
+      sports={[null, ...sports].map((id) => ({
+        id,
+        href: href({ sport: id }),
+        label: id === null ? t('sports.all') : sportLabel(id),
+      }))}
       dayFilter={
         <DateStrip
           days={strip}
@@ -259,7 +164,7 @@ export default async function OpenGamesPage({
       nowIso={now.toISOString()}
       maxBoxDeg={DISCOVERY_LIMITS.matchMaxBoxDeg}
       create={
-        <Link href={CREATE_HREF} className="btn btn-primary px-3">
+        <Link href={CREATE_HREF} className="btn btn-primary px-4">
           {t('create')}
         </Link>
       }
@@ -267,6 +172,7 @@ export default async function OpenGamesPage({
       more={data.more}
       empty={
         <EmptyArea
+          key="empty"
           title={
             filters.day
               ? t('empty.titleDay', {
@@ -283,80 +189,37 @@ export default async function OpenGamesPage({
           create={{ href: CREATE_HREF, label: t('create') }}
         />
       }
-      legend={
-        <MapLegend
-          label={t('legend.label')}
-          items={[
-            data.pins.some((p) => p.games > 0) && {
-              key: 'ticket',
-              label: t('legend.perPlayer'),
-              mark: (
-                <span className="grid size-5 place-items-center bg-foreground text-background">
-                  <Icon name="confirmation_number" className="size-3.5" />
-                </span>
-              ),
-            },
-            data.pins.some((p) => p.fitsLevel) && {
-              key: 'fits',
-              label: t('legend.fits'),
-              mark: (
-                <span className="grid size-4 place-items-center bg-success text-success-foreground">
-                  <Check className="size-3" strokeWidth={3} />
-                </span>
-              ),
-            },
-            data.pins.some((p) => closingSoon(p.next, now)) && {
-              key: 'closing',
-              label: t('legend.closing'),
-              mark: <span className="size-2.5 bg-warning" />,
-            },
-          ]}
-        />
+      who={
+        filters.for && (
+          <WhoSwitch
+            label={tGames('filters.who')}
+            current={filters.for}
+            links={[
+              ['all', { href: href({ for: 'all' }), label: tGames('filters.forAll') }],
+              ['me', { href: href({ for: 'me' }), label: tGames('filters.forMe') }],
+              ['team', { href: href({ for: 'team' }), label: tGames('filters.forTeam') }],
+            ]}
+          />
+        )
       }
-    >
-      {filters.for && (
-        <WhoSwitch
-          label={tGames('filters.who')}
-          current={filters.for}
-          links={[
-            ['all', { href: href({ for: 'all' }), label: tGames('filters.forAll') }],
-            ['me', { href: href({ for: 'me' }), label: tGames('filters.forMe') }],
-            ['team', { href: href({ for: 'team' }), label: tGames('filters.forTeam') }],
-          ]}
-        />
-      )}
-      {[...days].map(([day, items]) => (
-        <DayGroup key={day} heading={dayTitle(items)}>
-          {items.map((item) => {
-            const { id, venue } = listFacts(item)
-            const pin = pinFor(data.pins, venue)
-            return (
-              <Row key={id} pinKey={pin?.key ?? null} at={venue.location}>
-                <MatchCard
-                  d={card(item, true)}
-                  now={now}
-                  captain={data.captain}
-                  withAction={!hosting.has(id)}
-                />
-              </Row>
-            )
-          })}
-        </DayGroup>
-      ))}
-      {data.elsewhere.length > 0 && (
-        <DayGroup heading={t('elsewhere')}>
-          {data.elsewhere.map((item) => (
-            <Row key={listFacts(item).id} pinKey={null} at={null}>
-              <MatchCard
-                d={card(item, false)}
-                now={now}
-                captain={data.captain}
-                withAction={!hosting.has(listFacts(item).id)}
-              />
-            </Row>
-          ))}
-        </DayGroup>
-      )}
-    </GamesMapShell>
+      plainList={
+        // The deck needs JavaScript to open its cards; without it the games are plain links.
+        <noscript key="plain">
+          <h3 className="deck-title mt-4">{t('deck.noScript')}</h3>
+          <ul>
+            {[...games, ...apart].map((g) => (
+              <li key={g.id} className="py-2">
+                {g.plain.href ? (
+                  <a href={`/${locale}${g.plain.href}`}>{g.plain.name}</a>
+                ) : (
+                  g.plain.name
+                )}
+                , {g.plain.venue}
+              </li>
+            ))}
+          </ul>
+        </noscript>
+      }
+    />
   )
 }

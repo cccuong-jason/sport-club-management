@@ -268,6 +268,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     every state.
   - Next: step 2, fixed sides (singles, doubles) for racket sports.
 
+- **Games page and game page in the v11/v13 look** (`cccuong-jason/v11-games`, ADR 0060; stacked on
+  `cccuong-jason/web-v9`). No migration, no API change. Ball piles on the map, a stack of sports as
+  the overview, then one card per game under a rail of kick-offs, with the map flying to the
+  chosen venue and back; the game page gets the sport hero, the line-up and a still venue map.
 - **Visual system v13** (`cccuong-jason/web-v9`, ADR 0059, stacked on the Games map PR; owner reviews).
   Web only, no migration. Rendered balls and courts per sport, soft corners, Nunito headings; one
   `GameCard` per game with a shirt per place, shared by Home, Games, the landing page and the create

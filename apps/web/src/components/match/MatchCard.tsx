@@ -319,6 +319,11 @@ export async function MatchCard({
   )
 }
 
+/** The card's action or state alone, where a screen keeps it in reach (the Games sheet). */
+export async function MatchAction({ d, now, captain = null, withAction = true }: CardProps) {
+  return (await describe(d, now, { captain, withAction })).action
+}
+
 /** The chosen game's card on Home's map: the same facts and action, small. */
 export async function MatchPick({ d, now }: { d: MatchCardData; now: Date }) {
   const c = await describe(d, now, { captain: null, withAction: true })

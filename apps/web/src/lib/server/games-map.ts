@@ -75,9 +75,16 @@ export type GamesFor = 'all' | 'me' | 'team'
 
 export type GamesMapFilters = { sport: string | null; day: string | null; for: GamesFor | null }
 
+/** A place and its games per sport. */
+export type PlaceTally = { at: LatLng; sports: { sport: string; count: number }[] }
+
 export type GamesMapData = {
   box: MapBox
   pins: MapPin[]
+  /** Games per sport at each place whatever the sport filter, for the filter row's counts. */
+  tally: PlaceTally[]
+  /** A pin read hit its limit: the counts are "at least". */
+  capped: boolean
   /** Games matching the filters that have no position (free-text venue without a pin). */
   unplaced: number
   items: MapListItem[]
@@ -130,9 +137,10 @@ export async function loadGamesMap(
   const common = { ...box, ...filtered }
   const captain = captainOf(session)
   const club = filters.for === 'team' || filters.for === 'all' ? captain : null
-  const [games, matches] = await Promise.all([
+  const [games, matches, tally] = await Promise.all([
     filters.for === 'team' ? null : loadGames(session, box, filters, common, filtered),
     club ? loadMatches(session, club, common, filtered) : null,
+    filters.sport ? loadTally(session, box, filters, club) : null,
   ])
 
   const empty = { items: [], more: false }
@@ -157,6 +165,10 @@ export async function loadGamesMap(
   return {
     box,
     pins,
+    tally: tally?.places ?? pins.map((p) => ({ at: p.location, sports: p.sports })),
+    capped:
+      (tally?.capped ?? false) ||
+      isCapped(games?.pins.pins.length ?? 0, matches?.pins.pins.length ?? 0),
     unplaced: (matches?.pins.unplaced ?? 0) + (games?.pins.unplaced ?? 0),
     items: inBox.items,
     elsewhere: apart.items,
@@ -171,6 +183,132 @@ export async function loadGamesMap(
 }
 
 type Window = Record<string, unknown>
+
+/** Whether a pin read stopped at its limit (core cuts there without a flag). */
+const isCapped = (games: number, matches: number) =>
+  games >= GAME_DISCOVERY_LIMITS.pinPageMax || matches >= DISCOVERY_LIMITS.pinPageMax
+
+/** The pins again without the sport filter, only while one is set: what the filter row counts. */
+async function loadTally(
+  session: Session,
+  box: MapBox,
+  filters: GamesMapFilters,
+  club: ReturnType<typeof captainOf>,
+): Promise<{ places: PlaceTally[]; capped: boolean }> {
+  const db = await getDb()
+  const window = { ...box, ...(filters.day ? dayWindow(filters.day) : {}), level: 'any' as const }
+  const [games, matches, mine] = await Promise.all([
+    filters.for === 'team'
+      ? null
+      : searchOpenGamePins(
+          db,
+          GamePinQuery.parse({ ...window, limit: GAME_DISCOVERY_LIMITS.pinPageMax }),
+        ),
+    club
+      ? searchOpenMatchPins(
+          db,
+          club.ctx,
+          OpenMatchPinQuery.parse({ ...window, limit: DISCOVERY_LIMITS.pinPageMax }),
+        )
+      : null,
+    filters.for === 'team' ? [] : loadMyGames(session),
+  ])
+  // Held games the open search no longer lists (locked) count too, as they do on the map.
+  const held = heldGames(mine, { sport: null, day: filters.day }, Date.now()).filter(
+    (g) => g.slotState === 'locked' && g.venue.location && inBox(box, g.venue.location),
+  )
+  const pins = mergePins(matches?.pins ?? [], withHeld(games?.pins ?? [], held))
+  return {
+    places: pins.map((p) => ({ at: p.location, sports: p.sports })),
+    capped: isCapped(games?.pins.length ?? 0, matches?.pins.length ?? 0),
+  }
+}
+
+/**
+ * The next page of the list, from a kick-off on (that minute included, so nothing at it is
+ * skipped; the caller drops what it already has). `more`: the box holds later ones still.
+ */
+export async function loadMoreItems(
+  session: Session,
+  box: MapBox,
+  filters: GamesMapFilters,
+  from: Date,
+): Promise<
+  Pick<GamesMapData, 'items' | 'more' | 'venues' | 'myPlaces' | 'hosting' | 'level' | 'captain'>
+> {
+  const db = await getDb()
+  const day = filters.day ? dayWindow(filters.day) : null
+  const last = Date.now() + STRIP_DAYS * 86_400_000
+  const window = {
+    ...box,
+    ...(filters.sport ? { sport: filters.sport } : {}),
+    from: from.toISOString(),
+    to: new Date(day ? Date.parse(day.to) : last).toISOString(),
+    level: 'any' as const,
+    limit: DISCOVERY_LIMITS.pageMax,
+  }
+  const captain = captainOf(session)
+  // Nothing starts after the window's end (and core refuses an empty window).
+  if (window.from >= window.to)
+    return {
+      items: [],
+      more: false,
+      venues: {},
+      myPlaces: {},
+      hosting: [],
+      level: await viewerLevel(session),
+      captain,
+    }
+  const club = filters.for === 'team' || filters.for === 'all' ? captain : null
+  const [games, matches, own, mine, level] = await Promise.all([
+    filters.for === 'team' ? null : searchOpenGames(db, OpenGameQuery.parse(window)),
+    club ? searchOpenMatches(db, club.ctx, OpenMatchQuery.parse(window)) : null,
+    club ? ownReputation(session, club) : null,
+    loadMyGames(session),
+    viewerLevel(session),
+  ])
+  const listed = new Set(games?.items.map((i) => i.game.id))
+  const held =
+    filters.for === 'team'
+      ? []
+      : heldGames(mine, filters, Date.now()).filter(
+          (g) =>
+            !listed.has(g.id) &&
+            Date.parse(g.startsAt) >= from.getTime() &&
+            g.venue.location &&
+            inBox(box, g.venue.location),
+        )
+  const settled = own !== null && !own.level.provisional
+  const merged = mergeList(
+    {
+      items: (matches?.items ?? []).map((i) => (settled ? i : { ...i, levelFit: null })),
+      more: Boolean(matches?.nextCursor),
+    },
+    {
+      items: [...(games?.items ?? []), ...held.map((game) => ({ game, distanceM: null }))],
+      more: games?.more ?? false,
+    },
+    DISCOVERY_LIMITS.pageMax,
+  )
+  const venues: Record<string, VenueStatus> = {}
+  const linked = merged.items.flatMap((i) => listFacts(i).venue.venueId ?? [])
+  for (const v of await venueStatusesById(db, linked)) venues[v.venueId] = v.status
+  return {
+    ...merged,
+    venues,
+    myPlaces: Object.fromEntries(mine.map((i) => [i.game.id, i.myPlace?.state ?? null])),
+    hosting: mine.filter((i) => i.role === 'organiser').map((i) => i.game.id),
+    level,
+    captain: captain && { clubId: captain.clubId, name: captain.name },
+  }
+}
+
+/** The team's own level, or null before it has one. */
+const ownReputation = async (session: Session, club: NonNullable<ReturnType<typeof captainOf>>) =>
+  getTeamReputation(await getDb(), { userId: session.userId }, club.clubId).catch((e: unknown) => {
+    if (e instanceof DomainError) return null
+    throw e
+  })
 
 /**
  * Games individual players join, read anonymously (ADR 0053), with the viewer's own places, and
@@ -316,10 +454,7 @@ async function loadMatches(
       ctx,
       OpenMatchQuery.parse({ ...filtered, placement: 'unplaced', limit: DISCOVERY_LIMITS.pageMax }),
     ),
-    getTeamReputation(db, { userId: session.userId }, captain.clubId).catch((e: unknown) => {
-      if (e instanceof DomainError) return null
-      throw e
-    }),
+    ownReputation(session, captain),
   ])
   // A provisional level spans almost every band, so neither a card nor a pin claims a fit
   // until the team has a settled level.

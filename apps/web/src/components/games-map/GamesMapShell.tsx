@@ -1,6 +1,5 @@
 'use client'
 
-import { SlidersHorizontal } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
@@ -25,8 +24,10 @@ import {
   type MapBox,
 } from '@/lib/map-box'
 import type { MapPin } from '@/lib/games-map'
+import type { DeckGame, SportCount } from '@/lib/games-deck'
 import { clsx as cn } from 'clsx'
 import { BottomSheet, PEEK_PX, type Snap } from './BottomSheet'
+import type { Browse } from './Deck'
 import type { MapCanvasProps, MapHandle, MapMove } from './MapCanvas'
 import type { MapSearchHandle, PlacePick } from './MapSearch'
 
@@ -57,11 +58,21 @@ const MapStatusLine = lazy(() => import('./MapStatus').then((m) => ({ default: m
 // The search box rides on the map: its own chunk, like the map, so the first load holds only
 // the list. Its frame is drawn at once (the same size), so nothing moves when it arrives.
 const MapSearch = lazy(() => import('./MapSearch').then((m) => ({ default: m.MapSearch })))
-const searchFrame = (trailing: ReactNode) => (
-  <div className="flex h-[3.375rem] min-w-0 flex-1 items-center justify-end bg-surface pr-1">
-    {trailing}
-  </div>
+const searchFrame = (
+  <div className="h-[3.25rem] min-w-0 flex-1 rounded-lg bg-surface shadow-float" />
 )
+/** Beside a lazy part: says when that part has hydrated. */
+function Hydrated({ then }: { then: () => void }) {
+  useEffect(then, [then])
+  return null
+}
+
+// The filter row and the list are rendered on the server, so the page is whole before these
+// chunks arrive; their code still stays out of the first load.
+const SportRow = lazy(() => import('./SportRow').then((m) => ({ default: m.SportRow })))
+const Deck = lazy(() => import('./Deck'))
+const PlaceHeader = lazy(() => import('./ListHeader').then((m) => ({ default: m.PlaceHeader })))
+const AreaHeader = lazy(() => import('./ListHeader').then((m) => ({ default: m.AreaHeader })))
 
 /**
  * `for`: a captain's view, both kinds, per person or their team's (lib/server/games-map);
@@ -70,16 +81,23 @@ const searchFrame = (trailing: ReactNode) => (
 type GamesFor = 'all' | 'me' | 'team'
 type Filters = { sport: string | null; day: string | null; for: GamesFor | null }
 
+const NO_PINS: MapPin[] = []
+
 const boxParam = (b: MapBox) =>
   [b.minLat, b.minLng, b.maxLat, b.maxLng].map((v) => v.toFixed(4)).join(',')
 
 export function GamesMapShell({
   title,
   pins,
+  tally,
+  capped,
+  games,
+  until,
+  apart,
   loadedBox,
   viewBox,
   filters,
-  sportFilter,
+  sports,
   dayFilter,
   days,
   nowIso,
@@ -88,19 +106,29 @@ export function GamesMapShell({
   unplaced,
   more,
   empty,
-  legend,
-  children,
+  who,
+  plainList,
 }: {
   /** The page's h1. */
   title: string
   pins: MapPin[]
+  /** Games per sport at every place, whatever the sport filter: the filter row's counts. */
+  tally: { at: LatLng; sports: SportCount[] }[]
+  /** The map stopped at its limit of places: counts are "at least". */
+  capped: boolean
+  /** The soonest games in the loaded box, and up to when that is all of them (null: all). */
+  games: DeckGame[]
+  until: string | null
+  /** Games with no position, listed apart (never filtered by the map). */
+  apart: DeckGame[]
   /** The box the server searched (the view and a margin). */
   loadedBox: MapBox
   /** The box the map opens on (the URL's). */
   viewBox: MapBox
   filters: Filters
+  /** The sport filter's links, for SportRow. */
+  sports: { id: string | null; href: string; label: string }[]
   /** Server-rendered filter links (`a[data-nav]`), see MapFilters. */
-  sportFilter: ReactNode
   dayFilter: ReactNode
   /** The date strip's days, for the phone's day picker. */
   days: { key: string; label: string }[]
@@ -112,10 +140,10 @@ export function GamesMapShell({
   more: boolean
   /** Shown when no game is in view (see MapFilters' EmptyArea). */
   empty: ReactNode
-  /** What the pins' marks mean (server-rendered), in the filters sheet. */
-  legend: ReactNode
-  /** The server-rendered list. */
-  children: ReactNode
+  /** "All / Per person / Team", for a captain (server-rendered links). */
+  who: ReactNode
+  /** The list for a browser without JavaScript. */
+  plainList: ReactNode
 }) {
   const t = useTranslations('GamesMap')
   const router = useRouter()
@@ -133,7 +161,6 @@ export function GamesMapShell({
 
   const mapApi = useRef<MapHandle>(null)
   const search = useRef<MapSearchHandle>(null)
-  const listRef = useRef<HTMLDivElement>(null)
   const filtersRef = useRef<HTMLDialogElement>(null)
   const [filtersUsed, setFiltersUsed] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
@@ -145,8 +172,21 @@ export function GamesMapShell({
   const [bandPx, setBandPx] = useState(0)
   const [view, setView] = useState<MapBox | null>(null)
   const viewRef = useRef<MapBox | null>(null)
-  const [hoverKey, setHover] = useState<string | null>(null)
-  const [selectedKey, setSelected] = useState<string | null>(null)
+  // Browsing one game at a time: at a place, or a sport in the view it was opened from.
+  const [open, setOpen] = useState<
+    | { kind: 'place'; key: string }
+    | { kind: 'sport'; sport: string; apart: boolean; view: MapBox | null }
+    | null
+  >(null)
+  // The place of the game chosen on the rail or the cards.
+  const [chosenKey, setChosen] = useState<string | null>(null)
+  // The view before browsing: what "Back" returns to and what a filter change searches.
+  const viewBefore = useRef<MapBox | null>(null)
+  const stopBrowsing = useCallback(() => {
+    viewBefore.current = null
+    setOpen(null)
+    setChosen(null)
+  }, [])
   const [me, setMe] = useState<LatLng | null>(null)
   const [loc, setLoc] = useState<'idle' | 'locating' | 'denied' | 'unavailable'>('idle')
   const [mapFailed, setMapFailed] = useState(false)
@@ -163,6 +203,14 @@ export function GamesMapShell({
   /** A place picked before the map was ready. */
   const pendingPick = useRef<PlacePick | null>(null)
 
+  // The sports, the header and the list are drawn by the server and hydrate when their chunks
+  // arrive. A change of state here before that would blank them, so the first measure (which
+  // also starts the map) waits for all three.
+  const toHydrate = useRef(3)
+  const measure = useRef<() => void>(undefined)
+  const hydrated = useCallback(() => {
+    if (toHydrate.current > 0 && --toHydrate.current === 0) measure.current?.()
+  }, [])
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)')
     const on = () => {
@@ -170,7 +218,8 @@ export function GamesMapShell({
       if (frame.current) setChromeTop(frame.current.getBoundingClientRect().top + window.scrollY)
       if (band.current) setBandPx(band.current.offsetTop + band.current.offsetHeight)
     }
-    on()
+    measure.current = on
+    if (toHydrate.current === 0) on()
     mq.addEventListener('change', on)
     return () => mq.removeEventListener('change', on)
   }, [])
@@ -190,14 +239,14 @@ export function GamesMapShell({
       if (next.for !== undefined) f.for = next.for
       wanted.current = f
       const q = new URLSearchParams()
-      q.set('box', boxParam(next.box ?? viewRef.current ?? viewBox))
+      q.set('box', boxParam(next.box ?? viewBefore.current ?? viewRef.current ?? viewBox))
       if (f.sport) q.set('sport', f.sport)
       if (f.day) q.set('day', f.day)
       if (f.for === 'me' || f.for === 'team') q.set('for', f.for)
-      setSelected(null)
+      stopBrowsing()
       startTransition(() => router.replace(`${pathname}?${q.toString()}`, { scroll: false }))
     },
-    [viewBox, pathname, router],
+    [viewBox, pathname, router, stopBrowsing],
   )
 
   // Filter links are plain links from the server; keep the current view when following one.
@@ -245,6 +294,7 @@ export function GamesMapShell({
   )
 
   const fly = (p: PlacePick) => {
+    stopBrowsing()
     if (mapApi.current) {
       autoSearch.current = true
       mapApi.current.flyTo(p.centre, p.zoom)
@@ -281,27 +331,56 @@ export function GamesMapShell({
   const wide = view !== null && tooWide(view, maxBoxDeg)
   const stale = view !== null && !wide && !boxContains(loadedBox, view)
 
+  const place = (open?.kind === 'place' && pins.find((p) => p.key === open.key)) || null
+  const browse: Browse | null = place
+    ? { kind: 'place', pin: place }
+    : open?.kind === 'sport'
+      ? open
+      : null
+  // The map looks where the list does: at the chosen game's place, else at all of them.
+  const chosen = (chosenKey && pins.find((p) => p.key === chosenKey)) || place
+  const sportPins =
+    open?.kind === 'sport' && !open.apart
+      ? pins.filter(
+          (p) =>
+            (!open.view || inBox(open.view, p.location)) &&
+            p.sports.some((s) => s.sport === open.sport),
+        )
+      : []
+  const counts = new Map<string, number>()
+  // While games are browsed the map is at street level: count the view they were opened from.
+  const countView = browse ? viewBefore.current : filterView
+  for (const p of tally)
+    if (!countView || inBox(countView, p.at))
+      for (const c of p.sports) counts.set(c.sport, (counts.get(c.sport) ?? 0) + c.count)
+
   // Nothing here after a search: on a phone, show the empty state's way out, not just a count.
   const emptyResult = layout === 'phone' && pins.length === 0
   useEffect(() => {
     if (emptyResult) setSnap((s) => (s === 'peek' ? 'half' : s))
   }, [emptyResult, pins])
 
-  const scrollToPin = (key: string, focus = false) => {
-    const first = listRef.current?.querySelector<HTMLElement>(`[data-pin-key="${CSS.escape(key)}"]`)
-    if (!first) return
-    first.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-    if (focus) first.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true })
+  const startBrowsing = (next: NonNullable<typeof open>) => {
+    if (!browse) viewBefore.current = viewRef.current
+    setOpen(next)
+    setChosen(null)
+    // On a phone the sheet comes up to the rail; the map keeps the place over it.
+    if (!desktop) setSnap((snap) => (snap === 'peek' ? 'half' : snap))
+    document.getElementById('games-list-list')?.scrollTo({ top: 0 })
+  }
+  const openPlace = (key: string) => startBrowsing({ kind: 'place', key })
+  const openSport = (sport: string, apart: boolean) =>
+    startBrowsing({ kind: 'sport', sport, apart, view: filterView })
+  const onBack = () => {
+    const from =
+      open?.kind === 'sport'
+        ? `${open.apart ? '[aria-labelledby="games-apart"] ' : ''}[data-sport="${open.sport}"]`
+        : '#games-list h2'
+    stopBrowsing()
+    // The keyboard goes back to where it left the stack.
+    setTimeout(() => document.querySelector<HTMLElement>(from)?.focus({ preventScroll: true }))
   }
 
-  const onSelect = (key: string | null) => {
-    setSelected(key)
-    if (key && desktop) scrollToPin(key)
-  }
-
-  const dayLabel = filters.day
-    ? (days.find((d) => d.key === filters.day)?.label ?? filters.day)
-    : t('days.all')
   const activeFilters = (filters.sport ? 1 : 0) + (filters.day ? 1 : 0)
 
   // The status: in the list header on a desktop, under the chips on a phone (kept clear).
@@ -315,43 +394,52 @@ export function GamesMapShell({
       onSearchArea={() => view && go({ box: view })}
     />
   )
-  const searchEnd = desktop && <span className="flex shrink-0 [&>a]:h-11">{create}</span>
-
-  // One line: what is in view and when, the filters, and (phones) the create button. The rest
-  // (the day picker on phones, the notes, the legend) is in the filters sheet.
-  const header = (
-    <div className="flex h-full items-center gap-2">
+  // One line: what is in view, the filters, and (phones) the create button. The rest (the day
+  // picker on phones, the notes, the legend) is in the filters sheet.
+  const browseTitle = place
+    ? place.venueName
+    : open?.kind === 'sport'
+      ? (sports.find((s) => s.id === open.sport)?.label ?? open.sport)
+      : ''
+  const header = browse ? (
+    <Suspense fallback={<h2 className="deck-title truncate">{browseTitle}</h2>}>
       <h1 className="sr-only">{title}</h1>
-      {/* The map pill announces changes (role=status); this heading does not repeat them. */}
-      <h2 className="caps min-w-0 flex-1 truncate text-lg leading-tight lg:text-xl">
-        {t('header.count', { count: inView, day: dayLabel })}
-      </h2>
-      {desktop && <Suspense fallback={null}>{statusLine('inline')}</Suspense>}
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => {
+      <PlaceHeader
+        title={browseTitle}
+        count={
+          place
+            ? place.count
+            : open?.kind === 'sport' && open.apart
+              ? apart.filter((g) => g.sport === open.sport).length
+              : sportPins.reduce(
+                  (n, p) =>
+                    n +
+                    (p.sports.find((s) => open?.kind === 'sport' && s.sport === open.sport)
+                      ?.count ?? 0),
+                  0,
+                )
+        }
+        atLeast={capped && !place}
+        pin={place}
+        onBack={onBack}
+      />
+    </Suspense>
+  ) : (
+    <Suspense fallback={<h1 className="deck-title">{title}</h1>}>
+      <h1 className="sr-only">{title}</h1>
+      <AreaHeader
+        inView={inView}
+        atLeast={capped}
+        activeFilters={activeFilters}
+        status={desktop && <Suspense fallback={null}>{statusLine('inline')}</Suspense>}
+        create={create}
+        onFilters={() => {
           if (filtersUsed) filtersRef.current?.showModal()
           else setFiltersUsed(true)
         }}
-        className="btn btn-secondary shrink-0 px-3"
-      >
-        <SlidersHorizontal aria-hidden className="size-4" />
-        {t('filters.open')}
-        {activeFilters > 0 && (
-          <>
-            <span
-              aria-hidden
-              className="numerals grid size-5 place-items-center bg-foreground text-xs text-background"
-            >
-              {activeFilters}
-            </span>
-            <span className="sr-only">, {t('filters.active', { count: activeFilters })}</span>
-          </>
-        )}
-      </button>
-      <span className="shrink-0 lg:hidden">{create}</span>
-    </div>
+      />
+      <Hydrated then={hydrated} />
+    </Suspense>
   )
 
   // A native modal sheet (focus stays inside, Esc closes it, focus returns to the button),
@@ -365,15 +453,15 @@ export function GamesMapShell({
         days={days}
         unplaced={unplaced}
         more={more}
-        legend={legend}
         onDay={(day) => go({ day })}
       />
     </Suspense>
   )
 
-  const openInList = (pin: MapPin) => {
-    if (!desktop && snap === 'peek') setSnap('half')
-    setTimeout(() => scrollToPin(pin.key, true), desktop ? 0 : 250)
+  const query = {
+    box: boxParam(loadedBox),
+    day: filters.day,
+    for: filters.for,
   }
 
   const chromeBottom = desktop ? 16 : Math.min(sheetPx, 420) + 12
@@ -382,97 +470,167 @@ export function GamesMapShell({
     <div
       ref={frame}
       onClickCapture={onNavClick}
-      className="bleed relative flex h-[calc(100dvh-7.75rem)] min-h-[30rem] overflow-hidden"
+      className="bleed games-map"
       style={{
-        ['--map-attrib-bottom' as string]: `${desktop ? 76 : chromeBottom}px`,
+        ['--map-attrib-bottom' as string]: `${desktop ? 84 : chromeBottom}px`,
         ...(chromeTop !== null && { height: `calc(100dvh - ${chromeTop}px)` }),
       }}
     >
-      <div className="relative min-w-0 flex-1 bg-muted" aria-label={t('mapLabel')} role="region">
-        {layout === null ? null : mapFailed ? (
-          <p className="absolute inset-x-4 top-40 bg-surface p-3 text-sm">{t('mapUnavailable')}</p>
-        ) : (
-          <Suspense fallback={null}>
-            <MapCanvas
-              handleRef={mapApi}
-              initialBox={viewBox}
-              pins={pins}
-              me={me}
-              hoverKey={hoverKey}
-              selectedKey={selectedKey}
-              paddingBottom={desktop ? 0 : PEEK_PX}
-              // A pin hangs about 44px above its place; phones keep a strip for the status.
-              paddingTop={bandPx + (desktop ? 52 : 96)}
-              now={now}
-              onMove={onMove}
-              onSelect={onSelect}
-              onHover={setHover}
-              onFailed={() => setMapFailed(true)}
-              controlsBottom={chromeBottom}
-              onLocate={locate}
-              onPopupClose={() => setSelected(null)}
-              onPopupView={openInList}
-              list={listRef}
-              listView={filterView}
-            />
-          </Suspense>
-        )}
+      <div className="games-map-top">
+        <Suspense fallback={<div className="sport-row" />}>
+          <SportRow
+            sports={sports}
+            current={filters.sport}
+            counts={[...counts].map(([sport, count]) => ({ sport, count }))}
+            atLeast={capped}
+          />
+          <Hydrated then={hydrated} />
+        </Suspense>
+        <span className="hidden shrink-0 lg:block">{create}</span>
+      </div>
+      <div className="games-map-main">
+        <div className="games-map-frame" aria-label={t('mapLabel')} role="region">
+          {layout === null ? null : mapFailed ? (
+            <p className="absolute inset-x-4 top-24 rounded-lg bg-surface p-4 text-sm">
+              {t('mapUnavailable')}
+            </p>
+          ) : (
+            <Suspense fallback={null}>
+              <MapCanvas
+                handleRef={mapApi}
+                initialBox={viewBox}
+                pins={pins}
+                me={me}
+                selectedKey={chosen?.key ?? null}
+                lookAt={open && chosen ? [chosen] : sportPins}
+                phone={!desktop}
+                // The date strip and half a marker over it, or the peeking sheet.
+                paddingBottom={desktop ? 128 : PEEK_PX + 56}
+                // Half a marker is above its place; phones keep a strip for the status.
+                paddingTop={bandPx + (desktop ? 64 : 88)}
+                covered={desktop ? 0 : sheetPx}
+                now={now}
+                onMove={onMove}
+                onSelect={openPlace}
+                onFailed={() => setMapFailed(true)}
+                controlsBottom={chromeBottom}
+                onLocate={locate}
+                onWhole={() => {
+                  stopBrowsing()
+                  autoSearch.current = true
+                  mapApi.current?.fitHome()
+                }}
+              />
+            </Suspense>
+          )}
 
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col gap-2 lg:inset-x-4 lg:top-4">
-          <div ref={band} className="flex flex-col gap-2">
-            <div className="pointer-events-auto flex">
-              <Suspense fallback={searchFrame(searchEnd)}>
-                <MapSearch
-                  handleRef={search}
-                  mapCentre={() => (viewRef.current ? boxCentre(viewRef.current) : null)}
-                  onPick={fly}
-                  onNearMe={locate}
-                  locating={loc === 'locating'}
-                  trailing={searchEnd}
+          <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col gap-2 lg:inset-x-4 lg:top-4">
+            <div ref={band}>
+              <div className="pointer-events-auto flex lg:max-w-[26rem]">
+                <Suspense fallback={searchFrame}>
+                  <MapSearch
+                    handleRef={search}
+                    mapCentre={() => (viewRef.current ? boxCentre(viewRef.current) : null)}
+                    onPick={fly}
+                    onNearMe={locate}
+                    locating={loc === 'locating'}
+                  />
+                </Suspense>
+              </div>
+            </div>
+            <Suspense fallback={null}>
+              {layout === 'phone' && !browse && (
+                <div className="flex justify-center">{statusLine('pill')}</div>
+              )}
+              <MapLocationNote loc={loc} located={me !== null} />
+            </Suspense>
+          </div>
+
+          {desktop && (
+            <div className="absolute bottom-4 left-4 z-10 max-w-[calc(100%-6.5rem)]">
+              {dayFilter}
+            </div>
+          )}
+        </div>
+
+        <BottomSheet
+          id="games-list"
+          snap={snap}
+          onSnap={setSnap}
+          desktop={layout !== 'phone'}
+          tall={browse !== null}
+          label={t('listLabel')}
+          handleLabel={{
+            name: t('sheet.handle'),
+            expand: t('sheet.expand'),
+            collapse: t('sheet.collapse'),
+          }}
+          header={header}
+          peek={
+            layout === 'phone' &&
+            !browse && (
+              <Suspense fallback={null}>
+                <PeekCard
+                  pins={pinsInView}
+                  me={me}
+                  now={now}
+                  onOpen={(pin) => openPlace(pin.key)}
                 />
               </Suspense>
-            </div>
-            <div className="pointer-events-auto">{sportFilter}</div>
-          </div>
-          <Suspense fallback={null}>
-            {layout === 'phone' && <div className="flex justify-center">{statusLine('pill')}</div>}
-            <MapLocationNote loc={loc} located={me !== null} />
-          </Suspense>
-        </div>
-
-        {desktop && (
-          <div className="absolute bottom-4 left-4 z-10 max-w-[calc(100%-6rem)]">{dayFilter}</div>
-        )}
-      </div>
-
-      <BottomSheet
-        id="games-list"
-        snap={snap}
-        onSnap={setSnap}
-        desktop={layout !== 'phone'}
-        label={t('listLabel')}
-        handleLabel={{
-          name: t('sheet.handle'),
-          expand: t('sheet.expand'),
-          collapse: t('sheet.collapse'),
-        }}
-        header={header}
-        peek={
-          layout === 'phone' && (
-            <Suspense fallback={null}>
-              <PeekCard pins={pinsInView} me={me} now={now} onOpen={openInList} />
-            </Suspense>
-          )
-        }
-        onVisibleChange={setSheetPx}
-      >
-        <div ref={listRef}>
-          {inView === 0 && !pending ? empty : null}
+            )
+          }
+          onVisibleChange={layout ? setSheetPx : undefined}
+        >
+          {browse ? null : (
+            <>
+              {who}
+              {inView === 0 && !pending ? empty : null}
+              {inView > 0 && games.length > 0 && <p className="deck-hint">{t('deck.hint')}</p>}
+            </>
+          )}
           <div className={cn('transition-opacity duration-fast', pending && 'opacity-60')}>
-            {children}
+            {/* An empty stack still keeps its room: the balls rise above their cards. */}
+            <Suspense fallback={null}>
+              {!(open?.kind === 'sport' && open.apart) && (
+                <Deck
+                  games={games}
+                  until={until}
+                  pins={pins}
+                  browse={browse}
+                  view={filterView}
+                  query={query}
+                  atLeast={capped}
+                  onSport={(sport) => openSport(sport, false)}
+                  onChoose={setChosen}
+                />
+              )}
+              {apart.length > 0 && (!browse || (open?.kind === 'sport' && open.apart)) && (
+                <section aria-labelledby="games-apart" className={browse ? undefined : 'mt-6'}>
+                  <h2 id="games-apart" className={browse ? 'sr-only' : 'deck-title'}>
+                    {t('elsewhere')}
+                  </h2>
+                  <Deck
+                    games={apart}
+                    until={null}
+                    pins={NO_PINS}
+                    browse={browse}
+                    view={null}
+                    query={query}
+                    atLeast={false}
+                    onSport={(sport) => openSport(sport, true)}
+                    onChoose={setChosen}
+                  />
+                </section>
+              )}
+              <Hydrated then={hydrated} />
+            </Suspense>
+            {capped && !browse && (
+              <p className="deck-hint">{t('deck.capped', { count: pins.length })}</p>
+            )}
           </div>
-        </div>
-      </BottomSheet>
+          {plainList}
+        </BottomSheet>
+      </div>
       {filtersSheet}
     </div>
   )

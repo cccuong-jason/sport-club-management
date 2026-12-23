@@ -12,15 +12,14 @@ import {
   pinFor,
   pinKeyOf,
   pinSport,
-  roundPosition,
   tooWide,
   vnDayKey,
 } from '@/lib/games-map'
 import {
-  clusterPillWidth,
   clusterPins,
   expansionZoom,
   fanOffset,
+  markerBox,
   MARKER_GAP_PX,
   worldPx,
 } from '@/lib/map-clusters'
@@ -29,13 +28,6 @@ import { peekPin } from '@/components/games-map/PeekCard'
 const view = { minLat: 10.7, minLng: 106.6, maxLat: 10.8, maxLng: 106.7 }
 
 describe('boxes', () => {
-  test('rounds a position to 3 decimals', () => {
-    expect(roundPosition({ lat: 10.776912, lng: 106.700987 })).toEqual({
-      lat: 10.777,
-      lng: 106.701,
-    })
-  })
-
   test('fetchBox grows the view by a quarter on each side and contains it', () => {
     const b = fetchBox(view, 2)
     expect(b).toEqual({ minLat: 10.675, minLng: 106.575, maxLat: 10.825, maxLng: 106.725 })
@@ -282,6 +274,30 @@ describe('clusterPins', () => {
     expect(expansionZoom(block, 17, 18)).toBeNull()
   })
 
+  /** Fails when two drawn markers meet, gap included. */
+  const expectApart = (
+    pins: Parameters<typeof clusterPins>[0],
+    z: number,
+    look = { phone: false, unit: 5 },
+  ) => {
+    const boxes = clusterPins(pins, z, look).map((n) => {
+      const [sports, total] = n.kind === 'pin' ? [n.pin.sports, n.pin.count] : [n.sports, n.total]
+      const { w, h } = markerBox(sports.length, total, look)
+      return { ...worldPx(n.location, z), w, h }
+    })
+    // One assertion for all pairs: an `expect` each took seconds on CI.
+    const touching: string[] = []
+    for (const [i, a] of boxes.entries())
+      for (const [k, b] of boxes.slice(i + 1).entries()) {
+        const apart =
+          Math.abs(a.x - b.x) * 2 >= a.w + b.w + 2 * MARKER_GAP_PX - 0.01 ||
+          Math.abs(a.y - b.y) * 2 >= a.h + b.h + 2 * MARKER_GAP_PX - 0.01
+        if (!apart) touching.push(`zoom ${z}: markers ${i} and ${i + 1 + k}`)
+      }
+    expect(touching).toEqual([])
+    return boxes.length
+  }
+
   test('no two markers overlap at any zoom', () => {
     // A dense, uneven spread over central HCMC (a fixed sequence, not random per run).
     let seed = 7
@@ -289,23 +305,80 @@ describe('clusterPins', () => {
     const pins = Array.from({ length: 160 }, (_, i) =>
       pin(`p:${i}`, 10.7 + next() ** 2 * 0.15, 106.62 + next() * 0.15, 1 + Math.floor(next() * 4)),
     )
-    for (let z = 10; z <= 18; z++) {
-      const boxes = clusterPins(pins, z).map((n) => {
-        const px = worldPx(n.location, z)
-        return n.kind === 'pin'
-          ? { x: px.x, y: px.y - 21, w: 68, h: 42 }
-          : { x: px.x, y: px.y, w: clusterPillWidth(n.sports.length, n.total), h: 40 }
-      })
-      for (let i = 0; i < boxes.length; i++)
-        for (let j = i + 1; j < boxes.length; j++) {
-          const a = boxes[i]!
-          const b = boxes[j]!
-          const apart =
-            Math.abs(a.x - b.x) * 2 >= a.w + b.w + 2 * MARKER_GAP_PX ||
-            Math.abs(a.y - b.y) * 2 >= a.h + b.h + 2 * MARKER_GAP_PX
-          expect(apart, `zoom ${z}: nodes ${i} and ${j}`).toBe(true)
-        }
+    for (let z = 10; z <= 18; z += 0.5) expectApart(pins, z)
+  })
+
+  // The approved mock's crowded city: 90 games at 23 places (lat, lng, games, sports).
+  const CITY = [
+    [10.769, 106.6572, 17, 7],
+    [10.7872, 106.7019, 9, 3],
+    [10.8005, 106.6795, 8, 2],
+    [10.7745, 106.6925, 5, 2],
+    [10.7745, 106.66, 6, 2],
+    [10.804, 106.7362, 6, 2],
+    [10.776, 106.679, 4, 2],
+    [10.7755, 106.67, 3, 1],
+    [10.8035, 106.6605, 5, 2],
+    [10.7905, 106.696, 4, 2],
+    [10.807, 106.699, 2, 2],
+    [10.769, 106.695, 2, 1],
+    [10.786, 106.733, 3, 2],
+    [10.82, 106.73, 2, 1],
+    [10.793, 106.648, 3, 2],
+    [10.77, 106.6735, 1, 1],
+    [10.787, 106.684, 1, 1],
+    [10.796, 106.688, 1, 1],
+    [10.759, 106.703, 2, 1],
+    [10.827, 106.668, 3, 2],
+    [10.785, 106.643, 1, 1],
+    [10.754, 106.659, 1, 1],
+    [10.813, 106.718, 1, 1],
+  ] as const
+  const SPORTS = [
+    'football',
+    'badminton',
+    'pickleball',
+    'basketball',
+    'tennis',
+    'volleyball',
+    'futsal',
+  ]
+  const city = CITY.map(([lat, lng, count, sports], i) => ({
+    key: `v:${i}`,
+    location: { lat, lng },
+    count,
+    sports: Array.from({ length: sports }, (_, k) => ({
+      sport: SPORTS[(i + k) % SPORTS.length]!,
+      count: Math.floor(count / sports) + (k < count % sports ? 1 : 0),
+    })),
+  }))
+
+  test.each([
+    ['desktop', { phone: false, unit: 5 }],
+    ['phone', { phone: true, unit: 3 }],
+  ])('90 games at 23 places: nothing meets and no game is lost (%s)', (_, look) => {
+    expect(city.reduce((n, p) => n + p.count, 0)).toBe(90)
+    for (let z = 10; z <= 18; z += 0.5) {
+      expectApart(city, z, look)
+      const total = clusterPins(city, z, look).reduce(
+        (n, m) => n + (m.kind === 'pin' ? m.pin.count : m.total),
+        0,
+      )
+      expect(total, `zoom ${z}`).toBe(90)
     }
+    // Every place stands alone on a street map.
+    expect(clusterPins(city, 16, look).every((n) => n.kind === 'pin')).toBe(true)
+  })
+
+  test('a place never moves off its own spot', () => {
+    for (const n of clusterPins(city, 13))
+      if (n.kind === 'pin') expect(n.location).toEqual(n.pin.location)
+  })
+
+  test('a marker has at most three balls and three sizes', () => {
+    expect(markerBox(1, 1).pile.balls).toBe(1)
+    expect(markerBox(7, 17).pile.balls).toBe(3)
+    expect([5, 9, 26].map((n) => markerBox(3, n).pile.w)).toEqual([72, 88, 104])
   })
 
   test('a fan starts at the top and goes clockwise', () => {
@@ -359,4 +432,21 @@ describe('mergeList', () => {
     expect(ids(capped)).toEqual(['g1'])
     expect(capped.more).toBe(true)
   })
+})
+
+test("the chosen place's marker makes room for its name, so its neighbours still keep clear", () => {
+  const look = { phone: false, unit: 5, named: { key: 'a', letters: 18 } }
+  const pin = (key: string, lng: number) => ({
+    key,
+    location: { lat: 10.8, lng },
+    count: 1,
+    sports: [{ sport: 'tennis', count: 1 }],
+  })
+  // 100 px apart at street zoom: clear of each other as plain markers, not under a long name.
+  const lng = 106.7 + (100 / (512 * 2 ** 16)) * 360
+  const pins = [pin('a', 106.7), pin('b', lng)]
+  expect(clusterPins(pins, 16, { phone: false, unit: 5 })).toHaveLength(2)
+  expect(clusterPins(pins, 16, look)).toHaveLength(1)
+  expect(markerBox(1, 1, look, true).w).toBeGreaterThan(markerBox(1, 1, look).w)
+  expect(markerBox(1, 1, { ...look, named: { key: 'a', letters: 90 } }, true).w).toBe(240)
 })

@@ -1,10 +1,9 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 
-/** A row of cards (`.card-row`, styles/game-card.css). With a mouse the cards tilt (tilt.ts). */
-export function CardRow({ label, children }: { label?: string; children: ReactNode }) {
-  const row = useRef<HTMLUListElement>(null)
+/** With a mouse the cards in a row tilt (tilt.ts, loaded when the mouse first enters it). */
+export function useTilt(row: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = row.current
     if (!el || !matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches)
@@ -24,7 +23,13 @@ export function CardRow({ label, children }: { label?: string; children: ReactNo
       el.removeEventListener('pointerenter', start)
       stop?.()
     }
-  }, [])
+  }, [row])
+}
+
+/** A row of cards (`.card-row`, styles/game-card.css). */
+export function CardRow({ label, children }: { label?: string; children: ReactNode }) {
+  const row = useRef<HTMLUListElement>(null)
+  useTilt(row)
   return (
     <ul ref={row} aria-label={label} className="card-row">
       {children}

@@ -25,9 +25,9 @@ export const PEEK_PX = HEAD_PX + PEEK_CARD_PX
 /** Space kept above the full sheet so the search field stays in view. */
 const FULL_GAP_PX = 72
 
-export function visibleHeight(snap: Snap, containerPx: number): number {
+export function visibleHeight(snap: Snap, containerPx: number, tall = false): number {
   if (snap === 'peek') return PEEK_PX
-  if (snap === 'half') return Math.round(containerPx * 0.5)
+  if (snap === 'half') return Math.round(containerPx * (tall ? 0.62 : 0.5))
   return Math.max(PEEK_PX, containerPx - FULL_GAP_PX)
 }
 
@@ -41,6 +41,7 @@ export function BottomSheet({
   peek,
   children,
   desktop,
+  tall = false,
   onVisibleChange,
 }: {
   id: string
@@ -53,6 +54,8 @@ export function BottomSheet({
   peek?: ReactNode
   children: ReactNode
   desktop: boolean
+  /** A higher half stop: the rail and the top of a card, under the map's chosen place. */
+  tall?: boolean
   /** Visible height of the sheet, for the map's padding and floating controls. */
   onVisibleChange?: (px: number) => void
 }) {
@@ -70,11 +73,11 @@ export function BottomSheet({
   }, [])
 
   const sheetPx = Math.max(PEEK_PX, containerPx - FULL_GAP_PX)
-  const visible = drag ?? visibleHeight(snap, containerPx)
+  const visible = drag ?? visibleHeight(snap, containerPx, tall)
 
   useEffect(() => {
-    if (!desktop && containerPx) onVisibleChange?.(visibleHeight(snap, containerPx))
-  }, [snap, containerPx, desktop, onVisibleChange])
+    if (!desktop && containerPx) onVisibleChange?.(visibleHeight(snap, containerPx, tall))
+  }, [snap, containerPx, tall, desktop, onVisibleChange])
 
   return (
     <section
@@ -93,8 +96,8 @@ export function BottomSheet({
       // The classes alone give the right layout before hydration (a peeking sheet below 1024px,
       // a column from 1024px); the inline style takes over on phones once measured.
       className={cn(
-        'absolute inset-x-0 bottom-0 z-20 flex h-[160px] min-h-0 flex-col bg-background shadow-float',
-        'lg:relative lg:inset-auto lg:h-full lg:w-[26rem] lg:shrink-0 lg:shadow-none xl:w-[31rem]',
+        'absolute inset-x-0 bottom-0 z-20 flex h-[160px] min-h-0 flex-col rounded-t-[2.125rem] bg-background shadow-float',
+        'lg:relative lg:inset-auto lg:h-full lg:w-[25rem] lg:shrink-0 lg:rounded-none lg:shadow-none xl:w-[28.25rem]',
         !desktop && drag === null && 'transition-transform duration-base ease-out',
       )}
     >
@@ -117,7 +120,7 @@ export function BottomSheet({
       {/* Below 1024px handle + header (+ the peek card while peeking) are exactly the space
           above the list, so the list gets the rest of the visible sheet and every game can
           scroll into view. */}
-      <div className="h-12 shrink-0 px-4 lg:h-auto lg:pb-3 lg:pt-4">{header}</div>
+      <div className="h-12 shrink-0 px-4 lg:h-[3.375rem] lg:px-0">{header}</div>
       {!desktop && snap === 'peek' && (
         <div data-sheet-peek className="h-[88px] shrink-0 px-4 pb-3 pt-1 lg:hidden">
           {peek}
@@ -125,7 +128,7 @@ export function BottomSheet({
       )}
       <div
         id={`${id}-list`}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+        className="deck-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:-mx-2 lg:px-2"
         style={
           desktop
             ? undefined

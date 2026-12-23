@@ -17,25 +17,25 @@ run longer and carry stacked diacritics.
 HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `text-success`,
 `border-line/20`) or `hsl(var(--token))`. The hex values are the owner's palette for dark.
 
-| Token | Dark | Light | Use |
-| --- | --- | --- | --- |
-| `--background` | `#0c0d0f` | warm grey | Page. |
-| `--surface`, `-raised`, `-strong` | `#15171a`, `#1c1f23`, `#272b31` | white, then darker | Tiles and cards; hover, selected and date blocks; secondary buttons and the active section. |
-| `--foreground`, `--muted-foreground` | `#f3f2ee`, `#a3a7ad` | ink, slate | Text. |
-| `--faint` | `#6b7077` | mid grey | **Marks only** (an empty seat): as text it fails AA. |
-| `--action` / `-foreground` | off-white / ink | ink / off-white | The primary button and an active filter. Never a hue. |
-| `--success` | `#3ecf8e` | deep green | Fits, confirmed, places left. |
-| `--warning` | `#f0a83a` | deep amber | Closing soon, something to do. |
-| `--danger` / `-foreground` | `#ef5350` | deep red | Cancelled; errors and destructive buttons. |
-| `--sport-<id>` | one muted hue per sport | same | The 3px bar on top of a card. No text on it, no meaning beyond the sport named beside it. |
-| `--board` (+ `-foreground`, `-muted`) | black / off-white | same | The kick-off block. |
-| `--crest-*` | steel | same | A team's crest. |
-| `--stadium` (+ `-foreground`, `-muted`, `-raised`) | surface | white | The top bar and the phone menu. |
-| `--court-<id>` | the sport's hue, very deep | its light tint | The playing surface behind a card's content; text sits on it. |
-| `--court-band`, `--court-line` | white 2%, off-white 10% | white 28%, white 85% | A surface's second tone and its lines. |
-| `--pitch*`, `--line` | green / white | same | The landing page. |
-| `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water | near-black greys | The Games map style only (`lib/map-style.ts`): muted so pins carry the status. |
-| `--chart-1..5` | pitch, action, teal, amber, danger | same | Charts, in that order. |
+| Token                                                        | Dark                               | Light                | Use                                                                                         |
+| ------------------------------------------------------------ | ---------------------------------- | -------------------- | ------------------------------------------------------------------------------------------- |
+| `--background`                                               | `#0c0d0f`                          | warm grey            | Page.                                                                                       |
+| `--surface`, `-raised`, `-strong`                            | `#15171a`, `#1c1f23`, `#272b31`    | white, then darker   | Tiles and cards; hover, selected and date blocks; secondary buttons and the active section. |
+| `--foreground`, `--muted-foreground`                         | `#f3f2ee`, `#a3a7ad`               | ink, slate           | Text.                                                                                       |
+| `--faint`                                                    | `#6b7077`                          | mid grey             | **Marks only** (an empty seat): as text it fails AA.                                        |
+| `--action` / `-foreground`                                   | off-white / ink                    | ink / off-white      | The primary button and an active filter. Never a hue.                                       |
+| `--success`                                                  | `#3ecf8e`                          | deep green           | Fits, confirmed, places left.                                                               |
+| `--warning`                                                  | `#f0a83a`                          | deep amber           | Closing soon, something to do.                                                              |
+| `--danger` / `-foreground`                                   | `#ef5350`                          | deep red             | Cancelled; errors and destructive buttons.                                                  |
+| `--sport-<id>`                                               | one muted hue per sport            | same                 | The 3px bar on top of a card. No text on it, no meaning beyond the sport named beside it.   |
+| `--board` (+ `-foreground`, `-muted`)                        | black / off-white                  | same                 | The kick-off block.                                                                         |
+| `--crest-*`                                                  | steel                              | same                 | A team's crest.                                                                             |
+| `--stadium` (+ `-foreground`, `-muted`, `-raised`)           | surface                            | white                | The top bar and the phone menu.                                                             |
+| `--court-<id>`                                               | the sport's hue, very deep         | its light tint       | The playing surface behind a card's content; text sits on it.                               |
+| `--court-band`, `--court-line`                               | white 2%, off-white 10%            | white 28%, white 85% | A surface's second tone and its lines.                                                      |
+| `--pitch*`, `--line`                                         | green / white                      | same                 | The landing page.                                                                           |
+| `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water         | near-black greys     | The Games map style only (`lib/map-style.ts`): muted so pins carry the status.              |
+| `--chart-1..5`                                               | pitch, action, teal, amber, danger | same                 | Charts, in that order.                                                                      |
 
 Rules:
 
@@ -61,10 +61,10 @@ what is drawn.
 
 ## 3. Typography
 
-| Role | Family | Use |
-| --- | --- | --- |
-| Display | **Nunito** 800/900 (`--font-num`, `.numerals`, `.page-title`, `.section-title`) | Headings, the brand, times and numbers. |
-| Body | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`) | Everything else: titles of games, venues, forms, paragraphs. |
+| Role    | Family                                                                          | Use                                                          |
+| ------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Display | **Nunito** 800/900 (`--font-num`, `.numerals`, `.page-title`, `.section-title`) | Headings, the brand, times and numbers.                      |
+| Body    | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`)                 | Everything else: titles of games, venues, forms, paragraphs. |
 
 - Both load through `next/font/google` with the `vietnamese` subset, `display: swap`, self-hosted
   by Next (no request to Google at runtime).
@@ -199,34 +199,26 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   state on the right.
 - Filters are links or toggle buttons (`.chip`), with the count per option when one page of
   results holds them all.
-- Games map (`components/games-map/`, ADR 0055): the map is an enhancement, the list is the
-  primary path. Its own redesign follows in ADR 0060; until then it is the ADR 0055 map in the
-  shared tokens (soft corners, Nunito numerals) with game cards in its list. The basemap is neutral greys
-  (`--map-*`: warm greys in light, near-black in dark) so the markers carry the contrast. A pin
-  is a solid block in the foreground colour (ink in light, off-white in dark) with the sport's
-  3 px bar on top, the sport's Material glyph and the count in `.numerals`, and a small tail; the
-  chosen pin is inverted. Status marks only: a green check square when a game fits the viewer,
-  an amber `.blink` square while the next game closes within 2 hours (still under reduced
-  motion). A place with games paid per player adds a ticket glyph after the count; a legend in
-  the filters sheet names the marks on the map now. A cluster is the same block with up to three
-  stacked sport tiles (each with its bar) and the total; no two markers ever overlap. On one
-  block it fans out into square sport tiles on a circle (74 px; 44 px tiles on phones) with thin
-  spokes and a details chip (the kick-off on a `board` block, name, trust, day), by CSS
-  transition only. The popup is a small `.cut-card` with the sport's bar, built from the card's
-  parts (`SportLine`, `TrustMark`, `Kickoff`, `Shield`): the venue and its district, the kick-off
-  block, then the host's crest (team match) or the ticket and the places left (in `success`), and
-  a `.btn-ghost`; no money, like the cards. Floating controls (one search bar: the field, "near me" and
-  create; `.chip` sport chips; zoom and locate; the 14-day strip with the current day inverted) are flat
-  `surface` blocks with no outline and no shadow; MapLibre's own controls are squared
-  (`styles/games-map.css`). Only the popup, the fan chip and the dialogs cast the dialog shadow.
-  The list's header is one caps line ("N games · <day>") with a filters button; a captain also
-  gets the "All / Per person / Team" `.chip` switch at the top of the list (team posts only for
-  captains; All by default). The filters sheet (a native modal `dialog` on the `board` backdrop: a bottom sheet
-  on phones, centred from 1024px) holds the day picker, the notes and the legend. On phones the
-  list is a bottom sheet (peek 160px: the header and one compact cut card, the place nearest the
-  player or else the soonest in view; half; full), and the fan's chip sits above the map
-  attribution, inside the safe area; on wide screens it is a 31rem column. The map fills the
-  screen under the page's chrome (measured), so nothing sits below the fold.
+- Games page (`components/games-map/`, `styles/games-deck.css`, `styles/games-map.css`; ADR 0055
+  for the stack and privacy, ADR 0060 for the look). The basemap is muted (`--map-*`), so the
+  markers carry the colour.
+  - Marker: up to three ball cutouts and plain words under them in the numeral face ("12 games",
+    or the kick-off time of an only game), with a halo of the map's ground. Three sizes, from 1, 8
+    and 20 games (`markerBox`). No two ever overlap and nothing drawn over the map covers one when
+    a view opens. The chosen place wears its name.
+  - Overview: a stack of overlapping bands in the sports' deep colours, the court's picture to the
+    right and the ball rising over the edge; the count and the soonest kick-off in words.
+  - One by one: the rail (a stop per time, a ring per game with a segment per place, the host's
+    initial and given name; the ball too when sports mix) over a carousel of cards. Rail, card and
+    map always show the same game. Arrow keys move along the rail. On 1440 by 900 the whole card
+    fits under the rail; in a phone's sheet the chosen game's action is docked at the lower edge.
+  - No chips and no "+N" marks: a free place is drawn as a free place.
+  - Phones: the list is a sheet (peek 160 px, half, full; half is 62% while games are browsed). The
+    filters sheet holds the day picker and the notes. Captains get "All / Per person / Team" as
+    plain links over the stack.
+- Game page (`styles/game-page.css`): the sport hero with the kick-off, the title, one line of
+  facts and the way in; then the viewer's place, the organiser's tools and the line-up beside
+  "before you go" (a term and its answer, no rules) and a still map of the venue.
 - Empty states say what to do next, with one action (`EmptyState`). Errors say what happened and how to fix it,
   in red, next to the field.
 - No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or

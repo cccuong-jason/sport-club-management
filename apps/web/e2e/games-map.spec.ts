@@ -1,10 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
-import { expectNoLines, expectSoft } from './calm'
+import { expectNoLines } from './calm'
 import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
 import { cardTextContrast } from './card-contrast'
-import { closeList, openList } from './map-list'
+import { closeList, openList, openSport } from './map-list'
 
 // The map-first Games page (ADR 0055). Copy comes from the messages files; places from the
 // seed. The map's tiles are stubbed, so nothing here depends on OpenFreeMap being up.
@@ -37,9 +37,14 @@ const RIVERSIDE = box(10.75605, 106.73005, 0.002)
 const PHU_NHUAN = box(10.821, 106.7)
 
 const list = (page: Page) => page.getByRole('region', { name: vi('GamesMap.listLabel') })
-/** Games in the map's view (games with no place are listed apart, after them). */
-const inView = (page: Page) =>
-  list(page).locator('li[data-pin-key]:not([hidden])').getByRole('article')
+/** The list's header says how many games the map shows (a desktop and a phone wording). */
+const expectInView = (page: Page, count: number) =>
+  expect(list(page).getByRole('heading', { level: 2 }).first()).toContainText(
+    vi('GamesMap.header.count', { count, plus: '' }),
+  )
+/** The list opened at one place: its name in the header. */
+const placeHeader = (page: Page, venue: string) =>
+  list(page).getByRole('heading', { level: 2, name: venue })
 const pin = (page: Page, venue: string) =>
   page.getByRole('button', { name: new RegExp(`^${venue}`) })
 const filtersButton = (page: Page) =>
@@ -64,64 +69,49 @@ test.beforeEach(async ({ page }) => {
   await stubMapTiles(page)
 })
 
-test('the list is server-rendered; pins are labelled buttons with a popup', async ({
-  page,
-}, info) => {
+test('the page is whole without the map; a pin opens its place in the list', async ({ page }) => {
   const url = `/vi/games?box=${THU_DUC}${TEAM}`
   await signIn(page, url)
-  await expect(page.getByRole('heading', { level: 1, name: viRe('Games.title') })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: viRe('Games.title') })).toBeAttached()
 
-  // Without the map: the games are in the HTML.
+  // Without JavaScript: the games are plain links in the HTML.
   const html = await (await page.request.get(url)).text()
-  expect(html).toContain('Binh Thanh Hoops')
-  expect(html).toContain('Phu Nhuan Shuttlers')
+  expect(html.match(/<noscript>.*?<\/noscript>/s)?.[0]).toContain('Thu Duc sports hall')
+  await expectInView(page, 2)
 
-  const cards = inView(page)
-  await expect(cards).toHaveCount(2)
-  // One header line: what is in view and when.
-  await expect(list(page).getByRole('heading', { level: 2 }).first()).toHaveText(
-    vi('GamesMap.header.count', { count: 2, day: vi('GamesMap.days.all') }),
-  )
-
-  // One pin for the hall, with both games.
+  // One marker for the hall, with both games.
   const hall = pin(page, 'Thu Duc sports hall')
   await expect(hall).toBeVisible()
   // "<venue>: 2 games, next <when>": everything up to the time.
   const label = vi('GamesMap.pin.label', { venue: 'Thu Duc sports hall', count: 2, when: '@' })
   await expect(hall).toHaveAccessibleName(new RegExp(`^${label.split('@')[0]}`))
-
-  if (info.project.name === 'desktop-1440') {
-    // Hovering a card lights its pin.
-    await cards.first().hover()
-    await expect(hall).toHaveAttribute('aria-pressed', 'true')
-    await page.mouse.move(5, 300)
-    await expect(hall).toHaveAttribute('aria-pressed', 'false')
-  }
+  await expect(hall).toContainText(vi('GamesMap.cluster.games', { count: 2 }))
 
   await hall.click()
-  const popup = page.getByRole('dialog', { name: 'Thu Duc sports hall' })
-  await expect(popup).toBeVisible()
-  await expect(popup).toContainText(vi('GamesMap.popup.here', { count: 2 }))
-  // Calm (DESIGN.md 5.1): no outlines, no text shadow on the
-  // map's chrome, pins or popup (MapLibre's own controls included).
+  await expect(hall).toHaveAttribute('aria-pressed', 'true')
+  const name = placeHeader(page, 'Thu Duc sports hall')
+  await expect(name).toBeVisible()
+  await expect(name).toBeFocused()
+  await expect(list(page)).toContainText(vi('GamesMap.place.summary', { count: 2, plus: '' }))
+  // The open place stays on the map, clear of the sheet on a phone.
+  await page.waitForTimeout(600)
+  const at = (await hall.boundingBox())!
+  if (page.viewportSize()!.width < 1024) {
+    expect(at.y + at.height).toBeLessThanOrEqual((await list(page).boundingBox())!.y)
+  }
   await expectNoLines(page)
-  await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
-  // AA on what is drawn: the popup card and the pins, in both themes.
-  expect(await cardTextContrast(page, '.scm-popup')).toEqual([])
-  expect(await cardTextContrast(page, '.maplibregl-marker')).toEqual([])
+  expect(await cardTextContrast(page, '.map-marker')).toEqual([])
 
-  // "View games" moves focus to the place's first game in the list.
-  await popup.getByRole('button', { name: vi('GamesMap.popup.view') }).click()
-  await expect(page.locator('[data-pin-key] :focus')).toHaveCount(1)
-  await popup.getByRole('button', { name: vi('GamesMap.popup.close') }).click()
-  await expect(popup).toHaveCount(0)
+  await list(page)
+    .getByRole('button', { name: vi('GamesMap.place.back') })
+    .click()
+  await expect(name).toHaveCount(0)
+  await expectInView(page, 2)
   await noHorizontalScroll(page)
 })
 
-test('a captain has three views of the same pins: all, per person, team; the popup opens the game', async ({
-  page,
-}) => {
+test('a captain has three views of the same places: all, per person, team', async ({ page }) => {
   const who = page.getByRole('navigation', { name: vi('Games.filters.who') })
   const view = async (name: 'forAll' | 'forMe' | 'forTeam') => {
     await openList(page)
@@ -131,61 +121,40 @@ test('a captain has three views of the same pins: all, per person, team; the pop
       'page',
     )
   }
-  await signIn(page, `/vi/games?box=${GO_VAP}${ME}`)
-  const cards = inView(page)
-  // Per person: the game paid per player only (its ticket card leads to its page).
-  await expect(cards).toHaveCount(1)
-  await expect(cards.first().getByRole('link', { name: viRe('Match.viewGame') })).toBeAttached()
-
   const place = pin(page, 'Go Vap community pitch')
   const label = (count: number) =>
     new RegExp(
       `^${vi('GamesMap.pin.label', { venue: 'Go Vap community pitch', count, when: '@' }).split('@')[0]}`,
     )
+  const perPlayer = viRe('GamesMap.pin.perPlayer', { count: 1 })
+  // Per person: the game paid per player only.
+  await signIn(page, `/vi/games?box=${GO_VAP}${ME}`)
+  await expectInView(page, 1)
   await expect(place).toHaveAccessibleName(label(1))
-  await expect(place).toHaveAccessibleName(viRe('GamesMap.pin.perPlayer', { count: 1 }))
-  // The legend is in the filters sheet.
-  await filtersButton(page).click()
-  await expect(filtersSheet(page)).toContainText(vi('GamesMap.legend.perPlayer'))
-  await page.keyboard.press('Escape')
-  await expect(filtersSheet(page)).toBeHidden()
+  await expect(place).toHaveAccessibleName(perPlayer)
+  // A single game shows its kick-off time, not a count.
+  await expect(place).toHaveText(/^\d{2}:\d{2}$/)
 
-  await place.click()
-  const popup = page.getByRole('dialog', { name: 'Go Vap community pitch' })
-  await expect(popup).toContainText(vi('GamesMap.popup.placesLeft', { count: 10 }))
-  await expect(popup).toContainText(vi('GamesMap.popup.ticket'))
-  await expectSoft(page)
-  await expectNoSeriousA11yViolations(page)
-  expect(await cardTextContrast(page, '.scm-popup')).toEqual([])
-  expect(await cardTextContrast(page, '.maplibregl-marker')).toEqual([])
-
-  // The team's view of the same place: the match post, no ticket.
+  // The team's view of the same place: the match post.
   await view('forTeam')
   await expect(page).toHaveURL(/for=team/)
   await expect(page).toHaveURL(/box=/)
-  await expect(cards).toHaveCount(1)
-  await expect(cards.first().getByRole('link', { name: viRe('Match.viewGame') })).toHaveCount(0)
-  await expect(place).not.toHaveAccessibleName(viRe('GamesMap.pin.perPlayer', { count: 1 }))
+  await expectInView(page, 1)
+  await expect(place).not.toHaveAccessibleName(perPlayer)
 
-  // All: both on one pin, and both cards.
+  // All: both on one marker.
   await view('forAll')
   await expect(page).not.toHaveURL(/for=/)
-  await expect(cards).toHaveCount(2)
+  await expectInView(page, 2)
   await closeList(page)
   await expect(place).toHaveAccessibleName(label(2))
-  await expect(place).toHaveAccessibleName(viRe('GamesMap.pin.perPlayer', { count: 1 }))
-  // The game is sooner, so the popup shows it and opens its page.
-  await place.click()
-  await popup.getByRole('link', { name: vi('GamesMap.popup.openGame') }).click()
-  await expect(page).toHaveURL(/\/vi\/games\/[0-9a-f-]{36}$/)
-  await expect(page.locator('main')).toContainText('Go Vap community pitch')
+  await expect(place).toHaveAccessibleName(perPlayer)
 })
 
 test('team posts are only for captains, whatever the address says', async ({ page }) => {
   // e2e_player runs no team: no switch, and `for=team` still shows the games to join.
   await signIn(page, `/vi/games?box=${THU_DUC}${TEAM}`, 'e2e_player')
   await expect(page.getByRole('navigation', { name: vi('Games.filters.who') })).toHaveCount(0)
-  await expect(list(page)).not.toContainText('Binh Thanh Hoops')
   await expect(pin(page, 'Thu Duc sports hall')).toHaveCount(0)
 
   // The captain sees both kinds by default; per person leaves the team posts out.
@@ -200,12 +169,12 @@ test('team posts are only for captains, whatever the address says', async ({ pag
     'aria-current',
     'page',
   )
-  await expect(inView(page)).toHaveCount(2)
+  await expectInView(page, 2)
   await expect(pin(page, 'Thu Duc sports hall')).toBeVisible()
   await openList(page)
   await who.getByRole('link', { name: vi('Games.filters.forMe') }).click()
   await expect(page).toHaveURL(/for=me/)
-  await expect(inView(page)).toHaveCount(0)
+  await expectInView(page, 0)
   await expect(pin(page, 'Thu Duc sports hall')).toHaveCount(0)
 })
 
@@ -213,23 +182,16 @@ test('a game the player joined stays on their map until kick-off, even once it i
   page,
 }) => {
   await signIn(page, `/vi/games?box=${PHU_NHUAN}`, 'e2e_map_holder')
-  await openList(page)
-  const cards = inView(page)
-  await expect(cards).toHaveCount(1)
-  await expect(cards.first()).toContainText('Phu Nhuan volleyball court')
-  const joined = cards.first().locator('[data-joined="confirmed"]')
-  await expect(joined).toContainText(vi('Match.status.joined'))
-  await expect(joined).toContainText(vi('Match.viewGame'))
-  await closeList(page)
+  await expectInView(page, 1)
   await expect(pin(page, 'Phu Nhuan volleyball court')).toBeVisible()
 
   // Locked, it is no longer open to anyone else.
   await signIn(page, `/vi/games?box=${PHU_NHUAN}`, 'e2e_player')
   await expect(pin(page, 'Phu Nhuan volleyball court')).toHaveCount(0)
-  await expect(list(page)).not.toContainText('Phu Nhuan volleyball court')
+  await expectInView(page, 0)
 })
 
-test('a place with games paid per player only carries the ticket mark', async ({ page }) => {
+test('a place with games paid per player says so in its name', async ({ page }) => {
   await signIn(page, `/vi/games?box=${AN_PHU}${ME}`)
   const perPlayer = viRe('GamesMap.pin.perPlayer', { count: 1 })
   await expect(pin(page, 'An Phu pickleball courts')).toHaveAccessibleName(perPlayer)
@@ -240,9 +202,9 @@ test('a place with games paid per player only carries the ticket mark', async ({
   await expect(pin(page, 'An Phu pickleball courts')).toHaveCount(0)
 })
 
-/** Every marker's drawn box (pins with their tail, cluster pills), in page pixels. */
+/** Every marker's drawn box (the balls and their label), in page pixels. */
 const markerBoxes = (page: Page) =>
-  page.locator('.maplibregl-marker > :first-child').evaluateAll((els) =>
+  page.locator('.map-pile').evaluateAll((els) =>
     els
       .map((el) => el.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0)
@@ -252,7 +214,7 @@ const markerBoxes = (page: Page) =>
 test('markers never overlap: close places merge into a cluster at the first zoom', async ({
   page,
 }) => {
-  await signIn(page, `/vi/games?for=team`)
+  await signIn(page, '/vi/games')
   const clusters = page.locator('.maplibregl-marker button[aria-expanded]')
   await expect(clusters.first()).toBeVisible()
   const boxes = await markerBoxes(page)
@@ -266,7 +228,7 @@ test('markers never overlap: close places merge into a cluster at the first zoom
     }
 })
 
-test('one block of places fans out; keys move through it; Esc folds it; a disc opens the place', async ({
+test('one block of places fans out; keys move through it; Esc folds it; a ball opens the place', async ({
   page,
 }) => {
   await signIn(page, `/vi/games?box=${RIVERSIDE}${TEAM}`)
@@ -281,8 +243,6 @@ test('one block of places fans out; keys move through it; Esc folds it; a disc o
   await expect(discs).toHaveCount(2)
   await expect(discs.first()).toBeFocused()
   await expect(discs.first()).toHaveAccessibleName(/^Saigon Riverside court 1/)
-  // The focused place's details chip.
-  await expect(page.locator('.scm-popup', { hasText: 'Saigon Riverside court 1' })).toBeVisible()
   await page.keyboard.press('ArrowRight')
   await expect(discs.nth(1)).toBeFocused()
   await page.keyboard.press('Home')
@@ -292,9 +252,8 @@ test('one block of places fans out; keys move through it; Esc folds it; a disc o
   await page.keyboard.press('ArrowRight')
   await expect(discs.first()).toBeFocused()
   await expectNoLines(page)
-  await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
-  expect(await cardTextContrast(page, '.maplibregl-marker')).toEqual([])
+  expect(await cardTextContrast(page, '.map-marker')).toEqual([])
 
   await page.keyboard.press('Escape')
   await expect(cluster).toHaveAttribute('aria-expanded', 'false')
@@ -303,7 +262,7 @@ test('one block of places fans out; keys move through it; Esc folds it; a disc o
 
   await cluster.click()
   await fan.getByRole('button', { name: /^Saigon Riverside court 2/ }).click()
-  await expect(page.getByRole('dialog', { name: 'Saigon Riverside court 2' })).toBeVisible()
+  await expect(placeHeader(page, 'Saigon Riverside court 2')).toBeVisible()
   await expect(fan).toBeHidden()
 })
 
@@ -318,12 +277,11 @@ test('reduced motion: the fan is in place at once, with no spring', async ({ pag
   const first = top.first()
   await expect(first).toBeVisible()
   expect(await first.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe('none')
-  // The first place sits straight above the cluster, one radius away (74 px; 84 on phones).
+  // The first place sits straight above the cluster, one radius away (FAN_RADIUS).
   const c = (await cluster.boundingBox())!
   const d = (await first.boundingBox())!
-  const radius = info.project.name === 'mobile-390' ? 84 : 74
   expect(Math.round(c.x + c.width / 2 - (d.x + d.width / 2))).toBe(0)
-  expect(Math.round(c.y + c.height / 2 - (d.y + d.height / 2))).toBe(radius)
+  expect(Math.round(c.y + c.height / 2 - (d.y + d.height / 2))).toBe(92)
   await info.attach('fan-reduced-motion', {
     body: await page.locator('main').screenshot(),
     contentType: 'image/png',
@@ -337,22 +295,20 @@ test('a place whose next game closes soon says so on its pin', async ({ page }) 
   )
 })
 
-test('sport chips and days filter the map and the list and keep the view', async ({
+test('the ball row and the days filter the map and the list and keep the view', async ({
   page,
 }, info) => {
   await signIn(page, `/vi/games?box=${THU_DUC}${TEAM}`)
-  const cards = inView(page)
-  await expect(cards).toHaveCount(2)
+  await expectInView(page, 2)
 
   await page
     .getByRole('navigation', { name: vi('GamesMap.sports.label') })
-    .getByRole('link', { name: vi('Sports.basketball') })
+    .getByRole('link', { name: viRe('Sports.basketball') })
     .click()
   await expect(page).toHaveURL(/sport=basketball/)
   await expect(page).toHaveURL(/box=/)
   await expect(page).toHaveURL(/for=team/)
-  await expect(cards).toHaveCount(1)
-  await expect(cards.first()).toContainText('Binh Thanh Hoops')
+  await expectInView(page, 1)
 
   // Today has no game here: the empty state offers the way out.
   if (info.project.name === 'desktop-1440') {
@@ -369,32 +325,29 @@ test('sport chips and days filter the map and the list and keep the view', async
     await expect(filtersSheet(page)).toBeHidden()
   }
   await expect(page).toHaveURL(/day=\d{4}-\d{2}-\d{2}/)
-  await expect(cards).toHaveCount(0)
+  await expectInView(page, 0)
   await list(page)
     .getByRole('link', { name: vi('GamesMap.empty.allDays') })
     .click()
   await expect(page).not.toHaveURL(/day=/)
-  await expect(cards).toHaveCount(1)
+  await expectInView(page, 1)
 })
 
-test('the list header is one line; the filters sheet holds the day, the notes and the legend', async ({
+test('the list header is one line; the filters sheet holds the day and the notes', async ({
   page,
 }) => {
   await signIn(page, `/vi/games?box=${GO_VAP}${ME}`)
   const header = list(page).getByRole('heading', { level: 2 }).first()
-  await expect(header).toHaveText(
-    vi('GamesMap.header.count', { count: 1, day: vi('GamesMap.days.all') }),
-  )
-  // One line high, and the notes are no longer in the list.
-  expect((await header.boundingBox())!.height).toBeLessThan(32)
-  await expect(list(page)).not.toContainText(vi('GamesMap.legend.label'))
+  await expectInView(page, 1)
+  await openList(page)
+  // One line high.
+  expect((await header.boundingBox())!.height).toBeLessThan(40)
 
   const button = filtersButton(page)
   await button.click()
   const sheet = filtersSheet(page)
   await expect(sheet).toBeVisible()
   await expect(sheet.getByRole('combobox', { name: vi('GamesMap.days.label') })).toBeVisible()
-  await expect(sheet.getByRole('list')).toContainText(vi('GamesMap.legend.perPlayer'))
   await expectNoSeriousA11yViolations(page)
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()
@@ -403,32 +356,13 @@ test('the list header is one line; the filters sheet holds the day, the notes an
   // A filter on shows on the button.
   await page
     .getByRole('navigation', { name: vi('GamesMap.sports.label') })
-    .getByRole('link', { name: vi('Sports.football') })
+    .getByRole('link', { name: viRe('Sports.football') })
     .click()
   await expect(page).toHaveURL(/sport=football/)
   await expect(button).toHaveAccessibleName(new RegExp(vi('GamesMap.filters.active', { count: 1 })))
 })
 
-test('a card in the side list has at most two lines of title and stays inside the column', async ({
-  page,
-}, info) => {
-  test.skip(info.project.name !== 'desktop-1440', 'the side column is the desktop layout')
-  await signIn(page, `/vi/games?box=${GO_VAP}${ME}`)
-  const cards = inView(page)
-  await expect(cards).toHaveCount(1)
-  const column = (await list(page).boundingBox())!
-  const card = (await cards.first().boundingBox())!
-  expect(card.x + card.width).toBeLessThanOrEqual(column.x + column.width)
-  const lines = await cards
-    .first()
-    .getByRole('heading')
-    .evaluate(
-      (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
-    )
-  expect(lines).toBeLessThanOrEqual(2.1)
-})
-
-test('phone: the peeking sheet shows the soonest place; tapping it opens the list there', async ({
+test('phone: the peeking sheet shows the soonest place; tapping it opens the place', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'mobile-390', 'the sheet is a phone layout')
@@ -436,7 +370,7 @@ test('phone: the peeking sheet shows the soonest place; tapping it opens the lis
   const handle = page.getByRole('button', { name: vi('GamesMap.sheet.handle') })
   await expect(handle).toHaveAttribute('aria-expanded', 'false')
   const peek = list(page).getByRole('button', {
-    name: new RegExp(`^${vi('GamesMap.peek.soonest')} · .*Thu Duc sports hall`),
+    name: /Thu Duc sports hall/,
   })
   await expect(peek).toBeVisible()
   // Wholly on screen, under the map.
@@ -446,9 +380,18 @@ test('phone: the peeking sheet shows the soonest place; tapping it opens the lis
   expect(await cardTextContrast(page, '[data-peek-card]')).toEqual([])
   await expectNoSeriousA11yViolations(page)
 
+  // The credits are open over the peeking sheet, and fold when it comes up over the markers.
+  const credits = page.locator('.maplibregl-ctrl-attrib')
+  await expect(credits).toHaveClass(/maplibregl-compact-show/)
+  await handle.focus()
+  await page.keyboard.press('ArrowUp')
+  await expect(credits).not.toHaveClass(/maplibregl-compact-show/)
+  await page.keyboard.press('ArrowDown')
+  await expect(handle).toHaveAttribute('aria-expanded', 'false')
+
   await peek.click()
   await expect(handle).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.locator('[data-pin-key] :focus')).toHaveCount(1)
+  await expect(placeHeader(page, 'Thu Duc sports hall')).toBeFocused()
   await expect(peek).toHaveCount(0)
 })
 
@@ -458,7 +401,7 @@ test('phone: the fan chip sits above the map attribution and the sheet', async (
   await page
     .getByRole('button', { name: vi('GamesMap.cluster.label', { count: 2, places: 2 }) })
     .click()
-  const chip = page.locator('[data-fan-chip] .scm-popup')
+  const chip = page.locator('[data-fan-chip]').locator(':scope > *')
   await expect(chip).toBeVisible()
   const c = (await chip.boundingBox())!
   const attrib = (await page.locator('.maplibregl-ctrl-attrib').boundingBox())!
@@ -493,7 +436,7 @@ test('the search field finds a city and moves the map there', async ({ page }) =
     .click()
   // The map flies to the city and searches there by itself.
   await expect(page).toHaveURL(/box=10\./)
-  await expect(inView(page).first()).toBeAttached()
+  await expect(page.locator('.map-marker').first()).toBeVisible()
 })
 
 test('phone: the list sheet opens and closes from the keyboard', async ({ page }, info) => {
@@ -509,63 +452,175 @@ test('phone: the list sheet opens and closes from the keyboard', async ({ page }
   await page.keyboard.press('ArrowDown')
   await expect(handle).toHaveAttribute('aria-expanded', 'false')
   // Tabbing into a game opens the sheet so it is visible.
-  await list(page).getByRole('article').first().locator('a, button').first().focus()
+  await page.locator('#games-list-list').locator('a, button').first().focus()
   await expect(handle).toHaveAttribute('aria-expanded', 'true')
   await expectNoSeriousA11yViolations(page)
 })
 
-test('pins start clear of the search field and the chips, even at the edge of the view', async ({
+test('a place at the edge of the view opens clear of everything drawn over the map', async ({
   page,
 }) => {
-  // The Thu Duc hall sits on the box's northern edge: the camera frames it below the overlays.
+  // The Thu Duc hall sits on the box's northern edge: the camera frames it below the search.
   const edge = [10.8405, 106.764, 10.8512, 106.776].map((v) => v.toFixed(4)).join(',')
   await signIn(page, `/vi/games?box=${edge}${TEAM}`)
   const hall = pin(page, 'Thu Duc sports hall')
   await expect(hall).toBeVisible()
-  const bar = page.getByRole('combobox', { name: vi('GamesMap.search.label') })
-  const chips = page.getByRole('navigation', { name: vi('GamesMap.sports.label') })
-  await expect(bar).toBeVisible()
-  const pinBox = (await hall.boundingBox())!
-  const chipsBox = (await chips.boundingBox())!
-  // Below the chips (the search field is above them).
-  expect(pinBox.y).toBeGreaterThanOrEqual(chipsBox.y + chipsBox.height)
+  const at = (await hall.boundingBox())!
+  const over = [
+    page.getByRole('combobox', { name: vi('GamesMap.search.label') }).locator('xpath=..'),
+    page.getByRole('group', { name: vi('GamesMap.controls.label') }),
+    ...(page.viewportSize()!.width < 1024
+      ? [list(page)]
+      : [page.getByRole('navigation', { name: vi('GamesMap.days.label') })]),
+  ]
+  for (const el of over) {
+    await expect(el).toBeVisible()
+    expect(overlaps(at, (await el.boundingBox())!)).toBe(false)
+  }
 })
 
-test('desktop: the search bar is one flat row (field, near me, create); the status sits in the list', async ({
+test('desktop: moving the map past what was loaded offers to search there, in the list header', async ({
   page,
 }, info) => {
-  test.skip(info.project.name !== 'desktop-1440', 'the create button is in the sheet on phones')
+  test.skip(info.project.name !== 'desktop-1440', 'phones show it over the map')
   await signIn(page, `/vi/games?box=${THU_DUC}${TEAM}`)
-  const field = page.getByRole('combobox', { name: vi('GamesMap.search.label') })
-  // Exact: the map's own locate button has a longer name with these words in it.
-  const near = page.getByRole('button', { name: vi('GamesMap.search.nearMe'), exact: true })
-  const create = page.getByRole('region', { name: vi('GamesMap.mapLabel') }).getByRole('link', {
-    name: vi('GamesMap.create'),
-  })
-  await expect(create).toBeVisible()
-  const [f, n, c] = await Promise.all(
-    [field, near, create].map(async (l) => (await l.boundingBox())!),
-  )
-  // One row, in that order, and the create button ends the bar: nothing is left to its right.
-  expect(f!.x + f!.width).toBeLessThanOrEqual(n!.x)
-  expect(n!.x + n!.width).toBeLessThanOrEqual(c!.x)
-  const bar = (await field.locator('xpath=..').boundingBox())!
-  expect(Math.abs(bar.x + bar.width - (c!.x + c!.width))).toBeLessThanOrEqual(8)
-  expect(c!.y).toBeGreaterThanOrEqual(bar.y)
-  expect(c!.y + c!.height).toBeLessThanOrEqual(bar.y + bar.height)
-
-  // At rest the count is only announced (the list header says it); nothing sits over the pins.
   const map = page.getByRole('region', { name: vi('GamesMap.mapLabel') })
+  await expect(pin(page, 'Thu Duc sports hall')).toBeVisible()
+  // At rest the count is only announced (the list header says it); nothing sits over the pins.
   await expect(map.getByText(viRe('GamesMap.inView', { count: 2 }))).toBeHidden()
-  // Moving the map past what was loaded: "search this area" is in the list's header.
-  const canvas = page.locator('.maplibregl-canvas')
-  const box = (await canvas.boundingBox())!
+  const box = (await page.locator('.maplibregl-canvas').boundingBox())!
   // From empty map on the left (the pin is in the middle), far to the right.
   await page.mouse.move(box.x + 120, box.y + box.height * 0.6)
   await page.mouse.down()
   await page.mouse.move(box.x + 720, box.y + box.height * 0.6 - 200, { steps: 12 })
   await page.mouse.up()
-  const searchArea = list(page).getByRole('button', { name: vi('GamesMap.searchArea') })
-  await expect(searchArea).toBeVisible()
+  await expect(list(page).getByRole('button', { name: vi('GamesMap.searchArea') })).toBeVisible()
   await expect(map.getByRole('button', { name: vi('GamesMap.searchArea') })).toHaveCount(0)
+})
+
+test('games one by one: the rail, the cards and the map stay on the same game; Back undoes it', async ({
+  page,
+}) => {
+  await signIn(page, `/vi/games?box=${THU_DUC}${TEAM}`)
+  await pin(page, 'Thu Duc sports hall').click()
+  const rail = page.getByRole('group', { name: vi('GamesMap.deck.times') })
+  const games = rail.locator('[data-game]')
+  await expect(games).toHaveCount(2)
+  const pressed = rail.locator('[aria-pressed="true"]')
+  const card = page.locator('.carousel > [aria-current]')
+  const inStep = async () => {
+    const id = await pressed.getAttribute('data-game')
+    await expect(card).toHaveAttribute('data-card', id!)
+    return id
+  }
+  await expect(pressed).toHaveCount(1)
+  const first = await inStep()
+  // The chosen place wears its name.
+  const name = page.locator('.map-marker [data-named]')
+  await expect(name).toHaveText('Thu Duc sports hall')
+
+  // The arrow keys go from game to game.
+  // Opening the place moves focus to its name first.
+  await expect(placeHeader(page, 'Thu Duc sports hall')).toBeFocused()
+  await pressed.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(games.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect(games.nth(1)).toBeFocused()
+  const second = await inStep()
+  expect(second).not.toBe(first)
+
+  // A swipe chooses the card it stops on.
+  await page.waitForTimeout(600)
+  await page.locator('.carousel').evaluate((el) => el.scrollTo({ left: 0, behavior: 'instant' }))
+  await expect(games.first()).toHaveAttribute('aria-pressed', 'true')
+  expect(await inStep()).toBe(first)
+  await expectNoSeriousA11yViolations(page)
+
+  await list(page)
+    .getByRole('button', { name: vi('GamesMap.place.back') })
+    .click()
+  await expect(rail).toHaveCount(0)
+  await expect(name).toHaveCount(0)
+  await expectInView(page, 2)
+})
+
+test('a sport of the area opens its games; choosing one flies to its place, Back flies home', async ({
+  page,
+}) => {
+  await signIn(page, `/vi/games?box=${GO_VAP}`)
+  await expect(pin(page, 'Go Vap community pitch')).toBeVisible()
+  await openList(page)
+  const zoomed = page.getByRole('button', { name: vi('GamesMap.whole') })
+  const band = list(page).locator('.deck-band').first()
+  const sport = await band.getAttribute('data-sport')
+  await band.click()
+  await expect(list(page).getByRole('heading', { level: 2 }).first()).toHaveText(
+    vi(`Sports.${sport}`),
+  )
+  await page.locator('.rail [data-game]').first().click()
+  await expect(page.locator('.map-marker [data-named]')).toHaveText('Go Vap community pitch')
+  await list(page)
+    .getByRole('button', { name: vi('GamesMap.place.back') })
+    .click()
+  await expect(band).toBeFocused()
+  await expect(page.locator('.map-marker [data-named]')).toHaveCount(0)
+  await expect(zoomed).toHaveCount(0)
+})
+
+test('the list the server drew stays on screen while the page starts', async ({ page }) => {
+  // Watches every frame from the first paint; a gap would be a flash of empty list.
+  await page.addInitScript(() => {
+    const seen = { shown: false, gaps: 0 }
+    Object.assign(window, { seen })
+    const frame = () => {
+      const n = document.querySelectorAll('main .deck-band').length
+      if (n > 0) seen.shown = true
+      else if (seen.shown) seen.gaps++
+      requestAnimationFrame(frame)
+    }
+    frame()
+  })
+  await signIn(page, `/vi/games?box=${GO_VAP}${ME}`)
+  await expect(pin(page, 'Go Vap community pitch')).toBeVisible()
+  const seen = await page.evaluate(
+    () => (window as unknown as { seen: { shown: boolean; gaps: number } }).seen,
+  )
+  expect(seen).toEqual({ shown: true, gaps: 0 })
+})
+
+test('the whole chosen card, or its action in the sheet, is on screen without scrolling', async ({
+  page,
+}, info) => {
+  const { height } = page.viewportSize()!
+  await signIn(page, '/vi/games')
+  await openSport(page, 'badminton')
+  // The last game is on a later day: the rail then names the day, its tallest state.
+  await page.locator('.rail [data-game]').last().click()
+  const item = page.locator('.carousel > [aria-current]')
+  const inside = async (what: Locator) => {
+    const b = (await what.boundingBox())!
+    expect(b.y).toBeGreaterThanOrEqual(0)
+    expect(b.y + b.height).toBeLessThanOrEqual(height)
+    return b
+  }
+  if (info.project.name === 'desktop-1440') {
+    await inside(item.locator('.game-card'))
+    await expect(item.locator('.game-action')).toBeInViewport({ ratio: 1 })
+    return
+  }
+  // The sheet as it opens, not pulled up: the action is docked at its lower edge.
+  await page.getByRole('button', { name: vi('GamesMap.sheet.handle') }).focus()
+  await page.keyboard.press('ArrowDown')
+  const dock = page.locator('.join-dock .game-action')
+  await expect(dock).toBeInViewport({ ratio: 1 })
+  // At the end of the scroll it lies on the card's own button.
+  await page
+    .locator('#games-list-list')
+    .evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }))
+  const own = item.locator('.game-action')
+  await expect(async () => {
+    const [a, b] = [(await dock.boundingBox())!, (await own.boundingBox())!]
+    expect(Math.abs(a.y - b.y)).toBeLessThan(1.5)
+    expect(Math.abs(a.x - b.x)).toBeLessThan(1.5)
+  }).toPass()
 })

@@ -358,16 +358,18 @@ describe('no session-level state in code that may run behind a transaction poole
     expect(files.length).toBeGreaterThan(100)
   })
 
+  // Read once for all rules: a read per rule goes past the test timeout on a slow CI runner.
+  const code = files
+    .filter((f) => !ALLOWED.has(relative(ROOT, f)))
+    .flatMap((f) =>
+      readFileSync(f, 'utf8')
+        .split('\n')
+        .map((line, i) => ({ f: relative(ROOT, f), i: i + 1, line }))
+        .filter(({ line }) => !line.trim().startsWith('*') && !line.trim().startsWith('//')),
+    )
+
   test.each(RULES)('%s', (_name, re) => {
-    const hits = files
-      .filter((f) => !ALLOWED.has(relative(ROOT, f)))
-      .flatMap((f) =>
-        readFileSync(f, 'utf8')
-          .split('\n')
-          .map((line, i) => ({ f: relative(ROOT, f), i: i + 1, line }))
-          .filter(({ line }) => !line.trim().startsWith('*') && !line.trim().startsWith('//'))
-          .filter(({ line }) => re.test(line.replace(/set local role/gi, ''))),
-      )
+    const hits = code.filter(({ line }) => re.test(line.replace(/set local role/gi, '')))
     expect(hits).toEqual([])
   })
 })
@@ -444,15 +446,16 @@ describe('no Supabase-only features', () => {
     expect(files.length).toBeGreaterThan(300)
   })
 
+  // Read once for all rules, as above.
+  const code = files.flatMap((f) =>
+    readFileSync(f, 'utf8')
+      .split('\n')
+      .map((line, i) => ({ f: relative(ROOT, f), i: i + 1, line }))
+      .filter(({ line }) => !/^\s*(\*|\/\/|--)/.test(line)),
+  )
+
   test.each(RULES)('%s', (_name, re) => {
-    const hits = files.flatMap((f) =>
-      readFileSync(f, 'utf8')
-        .split('\n')
-        .map((line, i) => ({ f: relative(ROOT, f), i: i + 1, line }))
-        .filter(({ line }) => !/^\s*(\*|\/\/|--)/.test(line))
-        .filter(({ line }) => re.test(line)),
-    )
-    expect(hits).toEqual([])
+    expect(code.filter(({ line }) => re.test(line))).toEqual([])
   })
 })
 

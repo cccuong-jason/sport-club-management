@@ -3,8 +3,8 @@ import { expectNoSeriousA11yViolations } from './a11y'
 import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
 import { expectCardTextContrast } from './card-contrast'
-import { expectNoLines, expectSoft, expectTouchTargets } from './calm'
-import { closeList, listedCards, openList } from './map-list'
+import { expectNoLines, expectSoft, expectTouchTargets, expectTimeClearOfBall } from './calm'
+import { chooseGame, closeList, eachSport, listedCards, openList, openSport } from './map-list'
 
 // The player-first shell (ADR 0051). Copy comes from the messages files; names from the seed.
 const vi = (key: string, values?: Record<string, string | number>) => msg('vi', key, values)
@@ -66,31 +66,6 @@ async function expectPlainCards(page: Page) {
   const units = [unit('Money.thousands'), unit('Money.millions')].join('|')
   const money = new RegExp(`₫|\\d(${units})(?![\\p{L}])`, 'u')
   for (const text of await cards.allTextContents()) expect(text).not.toMatch(money)
-}
-
-/** The hero's giant time ends before the ball starts, or above or below it: every digit is read. */
-async function expectTimeClearOfBall(page: Page) {
-  const covered = await page.locator('[data-hero]:has(.hero-front)').evaluateAll((heroes) =>
-    heroes.map((hero) => {
-      const range = document.createRange()
-      range.selectNodeContents(hero.querySelector('[data-kick]')!)
-      const time = range.getBoundingClientRect()
-      const scene = hero.querySelector('.hero-front')!.getBoundingClientRect()
-      const [r, x, y] = getComputedStyle(hero.querySelector('.hero-front')!)
-        .getPropertyValue('--front')
-        .match(/[\d.]+/g)!
-        .map((n) => Number(n) / 100)
-      const ball = { x: scene.x + x! * scene.width, y: scene.y + y! * scene.height }
-      // From the ball's centre to the nearest point of the digits (without the line's own air).
-      const top = time.top + time.height * 0.14
-      const bottom = time.bottom - time.height * 0.14
-      const dx = Math.max(time.left - ball.x, 0, ball.x - time.right)
-      const dy = Math.max(top - ball.y, 0, ball.y - bottom)
-      return Math.round(r! * scene.width - Math.hypot(dx, dy))
-    }),
-  )
-  expect(covered.length).toBeGreaterThan(0)
-  for (const px of covered) expect(px).toBeLessThanOrEqual(0)
 }
 
 async function noHorizontalScroll(page: Page) {
@@ -359,24 +334,19 @@ test('a player without a team: games to join, no team matches; team pages send t
 
 test('a player joins a game; the price is said before, not on the card', async ({ page }, info) => {
   await signIn(page, `e2e_join_${info.project.name}`, '/vi/games?sport=football')
-  await openList(page)
+  await openSport(page, 'football')
+  // By its name: "the first card" is another one once the map has settled.
+  const card = listedCards(page).filter({ hasText: 'Tao Dan pitch 3' })
+  const label = await card.getAttribute('aria-label')
+  const action = await chooseGame(page, card)
+  await action.getByRole('button', { name: viRe('Match.cta.join') }).click()
   const dialog = page.getByRole('dialog')
-  // Pressed before the map is up. The first card's pitch can lie outside the map's view, and the
-  // list then hides that card: its dialog is not part of it and stays.
-  await listedCards(page)
-    .filter({ has: page.getByRole('button', { name: viRe('Match.cta.join') }) })
-    .first()
-    .getByRole('button', { name: viRe('Match.cta.join') })
-    .click()
   await expect(dialog).toContainText('₫')
   await expect(page.locator('li dialog')).toHaveCount(0)
   // "Not now" changes nothing; Escape closes a native dialog too.
   await dialog.getByRole('button', { name: vi('Match.confirm.no') }).click()
   await expect(dialog).toHaveCount(0)
-  // By its name from here on: "the first card" is another one once the map has settled.
-  const card = listedCards(page).filter({ hasText: 'Tao Dan pitch 3' })
-  const label = await card.getAttribute('aria-label')
-  await card.getByRole('button', { name: viRe('Match.cta.join') }).click()
+  await action.getByRole('button', { name: viRe('Match.cta.join') }).click()
   await expectNoSeriousA11yViolations(page)
   await dialog.getByRole('button', { name: vi('Match.confirm.yes') }).click()
   await expect(page.getByText(vi('Actions.gamesJoined')).first()).toBeVisible()
@@ -510,28 +480,37 @@ test('games to join are match cards on the map: places, clock, host, level; spor
 }) => {
   await signIn(page, 'e2e_player', '/vi/games')
   await expect(h1(page, viRe('Games.title'))).toBeAttached()
-  await openList(page)
   const main = page.locator('main')
   const cards = listedCards(page)
-  const total = await cards.count()
-  expect(total).toBeGreaterThan(0)
-  // Each card has its time, and a shirt per place.
-  await expect(cards.locator('[data-kickoff]')).toHaveCount(total)
-  await expect(cards.locator('[data-shirts]')).toHaveCount(total)
-  // One plain answer about each organiser, from the games they really hosted (ADR 0057).
-  await expect(cards.locator('[data-trust]')).toHaveCount(total)
-  const by = (name: string) =>
-    main.locator('[data-match-card]').filter({ hasText: name }).first().locator('[data-trust]')
-  await expect(by('Lan Organiser')).toContainText(vi('Match.card.host.neverCancelled'))
-  await expect(by('Minh Organiser')).toHaveText(`75% ${vi('Match.card.host.onTime')}`)
-  await expect(by('Hoa Newcomer')).toContainText(vi('Match.card.host.new'))
-  // The district label from core, not the whole address.
-  await expect(
-    main.locator('[data-match-card]').filter({ hasText: 'Lan Organiser' }).first(),
-  ).not.toContainText('Hoang Minh Giam')
-  // No settled level: no card claims a fit.
-  await expect(main.locator('[data-fits]')).toHaveCount(0)
-  await noHorizontalScroll(page)
+  /** What each organiser's cards say about them. */
+  const trust = new Map<string, string>()
+  await eachSport(page, async (sport) => {
+    const total = await cards.count()
+    // Each card has its time, and a shirt per place.
+    await expect(cards.locator('[data-kickoff]')).toHaveCount(total)
+    await expect(cards.locator('[data-shirts]')).toHaveCount(total)
+    // One plain answer about each organiser, from the games they really hosted (ADR 0057).
+    await expect(cards.locator('[data-trust]')).toHaveCount(total)
+    for (const card of await cards.all()) {
+      const text = (await card.textContent())!
+      expect(text).toContain(vi(`Sports.${sport}`))
+      for (const name of ['Lan Organiser', 'Minh Organiser', 'Hoa Newcomer'])
+        if (text.includes(name))
+          trust.set(name, (await card.locator('[data-trust]').textContent())!.trim())
+      // The district label from core, not the whole address.
+      expect(text).not.toContain('Hoang Minh Giam')
+    }
+    // No settled level: no card claims a fit.
+    await expect(main.locator('[data-fits]')).toHaveCount(0)
+    await noHorizontalScroll(page)
+  })
+  expect(Object.fromEntries(trust)).toEqual({
+    'Lan Organiser': vi('Match.card.host.neverCancelled'),
+    'Minh Organiser': `75% ${vi('Match.card.host.onTime')}`,
+    'Hoa Newcomer': vi('Match.card.host.new'),
+  })
+
+  await openSport(page, 'football')
   await expectNoLines(page)
   await expectSoft(page)
   await expectListTouchTargets(page)
@@ -543,15 +522,16 @@ test('games to join are match cards on the map: places, clock, host, level; spor
   // The map's sport chips filter the pins and the list, and keep the view.
   await closeList(page)
   const filters = page.getByRole('navigation', { name: vi('GamesMap.sports.label') })
-  await filters.getByRole('link', { name: vi('Sports.football'), exact: true }).click()
+  await filters.getByRole('link', { name: viRe('Sports.football') }).click()
   await expect(page).toHaveURL(/sport=football/)
   await expect(page).toHaveURL(/box=/)
-  await expect(
-    filters.getByRole('link', { name: vi('Sports.football'), exact: true }),
-  ).toHaveAttribute('aria-current', 'page')
-  await expect(main.locator('[data-match-card]').first()).toBeAttached()
-  for (const text of await main.locator('[data-match-card]').allTextContents())
-    expect(text).toContain(vi('Sports.football'))
+  await expect(filters.getByRole('link', { name: viRe('Sports.football') })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  // One sport left in the list; its games are still open one by one, or behind its band.
+  if ((await cards.count()) === 0) await expect(main.locator('.deck-band')).toHaveCount(1)
+  for (const text of await cards.allTextContents()) expect(text).toContain(vi('Sports.football'))
 })
 
 test('a captain sees matches between teams on the map, on their own switch, and confirms before taking one', async ({
@@ -564,7 +544,7 @@ test('a captain sees matches between teams on the map, on their own switch, and 
     .getByRole('link', { name: vi('Games.filters.forTeam') })
     .click()
   await expect(page).toHaveURL(/for=team/)
-  await openList(page)
+  await openSport(page, 'football')
   const main = page.locator('main')
   const cards = listedCards(page)
   // The open team matches in the map's view (the club's home area).
@@ -579,7 +559,8 @@ test('a captain sees matches between teams on the map, on their own switch, and 
   await expectNoSeriousA11yViolations(page)
   await expectCardTextContrast(page)
   // Taking a match always asks first; this run backs out.
-  await cards
+  await page
+    .locator('main :is(.carousel, .join-dock)')
     .getByRole('button', { name: viRe('Match.cta.accept', { team: 'FC Ben Nghe' }) })
     .first()
     .click()

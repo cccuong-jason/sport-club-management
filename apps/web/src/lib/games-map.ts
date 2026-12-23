@@ -26,7 +26,6 @@ export {
   fetchBox,
   inBox,
   roundCoord,
-  roundPosition,
   tooWide,
   type LatLng,
   type MapBox,
