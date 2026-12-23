@@ -14,6 +14,7 @@ import { HELD_STATUS, HeldLink } from '@/components/games/JoinedAction'
 import { outcomeOfCode, UNDO_MS, undoIsFree, type JoinOutcome } from '@/components/games/quick-join'
 import type { Confirm } from './ConfirmDialog'
 import { GameAction, type GameCount } from './GameAction'
+import { useLookAgain } from '@/hooks/use-look-again'
 import { useAction, useActionMessage } from '@/hooks/use-action'
 import { useRouter } from '@/i18n/routing'
 
@@ -61,6 +62,8 @@ export function JoinButton({ target, label, name, confirm, count }: JoinButtonPr
   const [optimistic, setOptimistic] = useOptimistic<JoinOutcome | null>(null)
   const errorId = useId()
   const pending = joining || accept.pending
+  // Until the refreshed card takes this button's place.
+  useLookAgain(pending || settled !== null)
 
   const undo = (gameId: string) =>
     void leaveGameAction(gameId).then((r) => {
