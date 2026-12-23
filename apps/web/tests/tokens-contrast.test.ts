@@ -98,6 +98,21 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
       expect(contrast(c(text), c(on)), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5)
   })
 
+  test('chips and badges, words and icons', () => {
+    for (const [text, on] of [
+      ['art-button-foreground', 'art-button'],
+      ['chip-warn-ink', 'chip-warn'],
+      ['chip-ok-ink', 'chip-ok'],
+      ['foreground', 'badge-soft'],
+      ['background', 'foreground'],
+      ...sports.flatMap((s) => [
+        [`deep-${s}`, 'art-button'],
+        ['on-art', `deep-${s}`],
+      ]),
+    ] as [string, string][])
+      expect(contrast(c(text), c(on)), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5)
+  })
+
   test('marks and focus rings', () => {
     expect(contrast(c('faint'), c('surface'))).toBeGreaterThanOrEqual(3)
     expect(contrast(c('input'), c('surface'))).toBeGreaterThanOrEqual(3)

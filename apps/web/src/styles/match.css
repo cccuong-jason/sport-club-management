@@ -67,6 +67,106 @@
   overflow-wrap: break-word;
 }
 
+/* ---- chips and badges (components/ui/chip.tsx) ------------------------------------------- */
+
+/* Not a control: no hover, no focus, the plain cursor. White in both themes, like the pictures
+   it lies on; the icon tile takes the sport's deep colour (`--deep`) where there is one. */
+.fact-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.fact-chip {
+  display: inline-flex;
+  max-width: 100%;
+  height: 34px;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px 0 5px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: hsl(var(--art-button-foreground));
+  background: hsl(var(--art-button));
+  border-radius: 12px;
+}
+.fact-chip > svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 4.5px;
+  stroke-width: 2.4;
+  color: hsl(var(--on-art));
+  background: var(--deep, hsl(var(--deep-other)));
+  border-radius: 8px;
+}
+.fact-chip[data-small] {
+  height: 30px;
+  border-radius: 11px;
+}
+.fact-chip[data-small] > svg {
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 7px;
+}
+.fact-chip[data-small][data-chip='neutral'] {
+  color: var(--deep, hsl(var(--deep-other)));
+}
+.fact-chip[data-chip='warn'] {
+  color: hsl(var(--chip-warn-ink));
+  background: hsl(var(--chip-warn));
+}
+.fact-chip[data-chip='warn'] > svg {
+  color: hsl(var(--chip-warn));
+  background: hsl(var(--chip-warn-ink));
+}
+.fact-chip[data-chip='ok'] {
+  color: hsl(var(--chip-ok-ink));
+  background: hsl(var(--chip-ok));
+}
+.fact-chip[data-chip='ok'] > svg {
+  background: hsl(var(--deep-football));
+}
+
+.count-badge {
+  display: inline-grid;
+  min-width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  padding: 0 6px;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0;
+  color: hsl(var(--chip-warn-ink));
+  background: hsl(var(--chip-warn));
+  border-radius: 9px;
+}
+.count-badge[data-small] {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  font-size: 0.75rem;
+  border-radius: 7px;
+}
+.count-badge[data-badge='ok'] {
+  color: hsl(var(--chip-ok-ink));
+  background: hsl(var(--chip-ok));
+}
+.count-badge[data-badge='soft'] {
+  color: hsl(var(--foreground));
+  background: hsl(var(--badge-soft));
+}
+.count-badge[data-badge='ink'] {
+  color: hsl(var(--background));
+  background: hsl(var(--foreground));
+}
+
 /* ---- crests ---------------------------------------------------------------------------- */
 
 /* Our own plain shield, cut from a plate. */
