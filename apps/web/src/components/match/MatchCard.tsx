@@ -178,8 +178,6 @@ type CardProps = {
   compact?: boolean
   /** False on the game's own page, where the place panel holds the actions. */
   withAction?: boolean
-  /** For a visitor without an account: the button leads here (given the game's page). */
-  visitorHref?: (href: string) => string
 }
 
 /** What the button says on its right: places left or the time left; never "Full". */
@@ -201,7 +199,6 @@ export async function MatchCard({
   captain = null,
   compact = false,
   withAction = true,
-  visitorHref,
 }: CardProps) {
   const [t, tGames, tSports, locale] = await Promise.all([
     getTranslations('Match'),
@@ -253,7 +250,7 @@ export async function MatchCard({
         )}
       </p>
       <h3 className={cn('match-card-title', d.slotState === 'cancelled' && 'line-through')}>
-        {d.href && !visitorHref ? (
+        {d.href ? (
           // The game's own page (ADR 0053). Not stretched: the card's button keeps its clicks.
           <Link
             href={d.href}
@@ -296,13 +293,7 @@ export async function MatchCard({
         </Fact>
       </ul>
 
-      {action && visitorHref && d.href ? (
-        <Link href={visitorHref(d.href)} className="btn btn-tone w-full">
-          <span>{action.label}</span>
-          <span className="sr-only">: {action.name}</span>
-          <small data-card-status>{status?.label}</small>
-        </Link>
-      ) : action ? (
+      {action ? (
         <div>
           <JoinButton {...action} onCard note={actionNote(status, d)} />
         </div>
@@ -332,26 +323,18 @@ export function MatchGrid({
   captain,
   compact,
   label,
-  visitorHref,
 }: {
   cards: MatchCardData[]
   now: Date
   captain?: Captain | null
   compact?: boolean
   label?: string
-  visitorHref?: CardProps['visitorHref']
 }) {
   return (
     <CardRow label={label}>
       {cards.map((d) => (
         <li key={d.id}>
-          <MatchCard
-            d={d}
-            now={now}
-            captain={captain}
-            compact={compact}
-            visitorHref={visitorHref}
-          />
+          <MatchCard d={d} now={now} captain={captain} compact={compact} />
         </li>
       ))}
     </CardRow>

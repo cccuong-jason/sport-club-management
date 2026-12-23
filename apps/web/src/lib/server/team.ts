@@ -20,6 +20,8 @@ export type TeamNextMatch = {
   venue: string | null
   /** How many of this club are going; null until the match has an attendance list. */
   going: number | null
+  /** The viewer's own answer; null when there is no list or they are not on it. */
+  mine: TeamMember['attendance']
 }
 
 /**
@@ -69,6 +71,7 @@ export async function loadTeamPage(ctx: ClubContext) {
         opponent: first.viewerSide === 'host' ? first.guestClubName : first.hostClubName,
         venue: first.venue.name.trim() || null,
         going: sheet?.counts.going ?? null,
+        mine: answers.get(ctx.userId) ?? null,
       }
     : null
   return {

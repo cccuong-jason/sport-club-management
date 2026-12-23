@@ -541,8 +541,6 @@
       "phone": "Phone"
     },
     "hero": {
-      "admin": "{sport}. {count, plural, one {# member} other {# members}}, you run this team.",
-      "member": "{sport}. {count, plural, one {# member} other {# members}}, you play for this team.",
       "findOpponent": "Find an opponent",
       "addMember": "Add a member"
     },
@@ -559,12 +557,17 @@
       "noOpponent": "Opponent to be confirmed",
       "going": "{count, plural, =0 {Nobody has confirmed yet} other {# going}}",
       "schedule": "Open my games",
-      "empty": "No match is agreed yet."
+      "empty": "No match is agreed yet.",
+      "mine": {
+        "going": "You are going",
+        "pending": "You have not answered",
+        "absent": "You are not coming"
+      }
     },
     "attendance": {
-      "going": "Going to the next match",
-      "pending": "You have not answered yet",
-      "absent": "You said you cannot make it"
+      "going": "Going",
+      "pending": "Not answered",
+      "absent": "Not coming"
     }
   },
   "Shell": {
@@ -685,7 +688,11 @@
     },
     "moreRatings": "Needs more ratings",
     "outOfFive": "{value, number} out of 5",
-    "since": "Player since"
+    "since": "Player since",
+    "visible": {
+      "public": "Public",
+      "private": "Only you see it"
+    }
   },
   "Dashboard": {
     "title": "Overview",
@@ -1583,12 +1590,8 @@
     "waitingTitle": "Requests",
     "pending": "Waiting for approval",
     "leaving": "Leaving",
-    "role": {
-      "admin": "You run this team",
-      "member": "You play for this team"
-    },
     "members": "{count, plural, one {# member} other {# members}}",
-    "matches": "{count, plural, one {# game} other {# games}} played"
+    "matches": "{count, plural, one {# game} other {# games}}"
   },
   "Venues": {
     "title": "Find a venue",

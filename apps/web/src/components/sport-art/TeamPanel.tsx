@@ -18,7 +18,7 @@ export function TeamPanel({
   sport: string
   sportLabel: string
   /** On the court at the right, e.g. "Selected". */
-  note?: string
+  note?: ReactNode
   name: string
   label: string
   cover?: ReactNode
@@ -30,7 +30,7 @@ export function TeamPanel({
       <SportBall sport={sport} size={132} />
       <p className="team-panel-top">
         <b className="font-semibold">{sportLabel}</b>
-        {note && <span>{note}</span>}
+        {note}
       </p>
       <h3 className="team-panel-name">{name}</h3>
       {children}

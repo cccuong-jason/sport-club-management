@@ -1,3 +1,4 @@
+import { CalendarDays, ShieldCheck, Swords, Trophy, UserPlus, UserRound } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { BigStats } from '@/components/layout/BigStats'
 import { EmptyState, Section } from '@/components/layout/page'
@@ -5,6 +6,7 @@ import { CompactVnd } from '@/components/match/CompactVnd'
 import { SportHero } from '@/components/sport-art/SportArt'
 import { NextMatchPanel } from '@/components/team/NextMatchPanel'
 import { TeamList } from '@/components/team/TeamList'
+import { Chip, Chips } from '@/components/ui/chip'
 import { Link } from '@/i18n/routing'
 import { isSport, percent } from '@/lib/format'
 import { requireClub } from '@/lib/server/session'
@@ -31,28 +33,34 @@ export default async function TeamPage() {
 
   return (
     <>
-      <SportHero sport={club.sport} size="short" aria-labelledby="team-name">
+      <SportHero
+        sport={club.sport}
+        size="short"
+        className="hero-tabbed"
+        aria-labelledby="team-name"
+      >
         <h1 id="team-name" className="hero-title break-words">
           {club.clubName}
         </h1>
-        <p className="hero-line">
-          {t(`hero.${ctx.role}`, {
-            sport: isSport(club.sport) ? tSports(club.sport) : club.sport,
-            count: active,
-          })}
-        </p>
+        <Chips className="mt-3">
+          <Chip icon={Trophy}>{isSport(club.sport) ? tSports(club.sport) : club.sport}</Chip>
+          <Chip icon={isAdmin ? ShieldCheck : UserRound}>{tShell(`roles.${ctx.role}`)}</Chip>
+        </Chips>
         <div className="hero-actions">
           {isAdmin ? (
             <>
               <Link href="/games?for=team" className="btn btn-light">
+                <Swords className="size-5" aria-hidden />
                 {t('hero.findOpponent')}
               </Link>
               <a href="#add-member" className="btn btn-scrim">
+                <UserPlus className="size-5" aria-hidden />
                 {t('hero.addMember')}
               </a>
             </>
           ) : (
             <Link href="/events" className="btn btn-light">
+              <CalendarDays className="size-5" aria-hidden />
               {tShell('actions.teamEvents')}
             </Link>
           )}

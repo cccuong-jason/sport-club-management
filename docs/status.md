@@ -770,15 +770,13 @@ These are outside the code and need the owner's accounts or authority:
 4. Owner actions above (self-host setup, Clerk, Overpass endpoint).
 5. Point an uptime monitor at `https://api.<site>/health/jobs` once the self-hosted stack runs.
 6. Venue and area pages in the web app on the ADR 0043 payloads.
-7. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
-8. App shell weight (see debt).
+7. App shell weight (see debt).
 
 1. Owner actions above (self-host setup, Clerk, Overpass endpoint).
 2. Point an uptime monitor at `https://api.<site>/health/jobs` once the self-hosted stack runs.
 3. Venue and area pages in the web app on the ADR 0043 payloads.
-4. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
-5. App shell weight (see debt).
-6. Player-first slice 2 (ADR 0051): post and accept a game from the web, a match page, sport
+4. App shell weight (see debt).
+5. Player-first slice 2 (ADR 0051): post and accept a game from the web, a match page, sport
    on match posts, card visibility (share/hide) and data rights on the profile.
 
 ## Known debt (tracked, shrinking)
@@ -786,8 +784,6 @@ These are outside the code and need the owner's accounts or authority:
 | Item                                                                                                                                                                                                                                                                     | Where                                      | Plan                                                                                                                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | First-load JS over budget: landing 148 KB vs 120; 3 signed-in pages 241-248 KB vs the 240 KB ceiling (goal 180; most app pages are 232 KB since ADR 0051). The signed-in floor is React+Next (~102 KB) + Clerk's provider (~70 KB total) + the shell (dropdowns/popover). | `apps/web/bundle-baseline.json` (ratchet)  | Landing: server components, no client i18n runtime. Shell: native `<details>` menus instead of Radix dropdown/popover/tooltip, which should bring every app page under 240 and toward 180. |
-| Landing still uses the static `motion` shim (no animation yet)                                                                                                                                                                                                           | `components/landing/motion.tsx`            | Landing rewrite with CSS reveals                                                                                                                                                           |
-| Tailwind palette classes (`bg-zinc-*`) on the landing                                                                                                                                                                                                                    | `components/landing/*`                     | Landing rewrite                                                                                                                                                                            |
 | Removed photo is still in git history                                                                                                                                                                                                                                    | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2                                                                                                                                                                             |
 | No Testcontainers suite (images and the compose stack now run in CI, ADR 0042) | `apps/*/test` | Only if a test needs a service PGlite cannot stand in for |
 | Zalo reply webhook trusts the service token, not the provider signature | `POST /internal/venue-inquiries/replies` | Signature check in the webhook adapter (ADR 0028) |

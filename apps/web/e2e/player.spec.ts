@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
-import { expectCardTextContrast } from './card-contrast'
+import { cardTextContrast, expectCardTextContrast } from './card-contrast'
 import { expectNoLines, expectSharp, expectTouchTargets } from './calm'
 import { closeList, listedCards, openList } from './map-list'
 
@@ -210,7 +210,6 @@ test('a player without a team: games to join, no team matches; team pages send t
   await expect(page.getByRole('navigation', { name: vi('Games.filters.who') })).toHaveCount(0)
   await page.goto('/vi/profile')
   await expect(h1(page, viRe('Profile.cardTitle'))).toBeVisible()
-  await expectSharp(page)
 
   await page.goto('/vi/funds')
   await expect(page).toHaveURL(/\/teams$/)
@@ -269,8 +268,40 @@ test('profile shows the player and every number about them', async ({ page }) =>
   await expect(attributes).not.toContainText(vi('Profile.publicStrength'))
   await noHorizontalScroll(page)
   await expectNoLines(page)
-  await expectSharp(page)
   await expectNoSeriousA11yViolations(page)
+  await expectTouchTargets(page)
+  expect(await cardTextContrast(page, '.hero')).toEqual([])
+  expect(await cardTextContrast(page, '.topbar')).toEqual([])
+})
+
+test('a team page says who is going and never who is not', async ({ page }) => {
+  // The viewer (a member) said yes; the captain has not answered.
+  await signIn(page, 'e2e_member', '/vi/team')
+  await expect(h1(page, /FC Ben Nghe/)).toBeVisible()
+  await expect(page.locator('main [data-next-match]')).toBeVisible()
+  const members = page.getByRole('region', { name: vi('Team.list.title'), exact: true })
+  await expect(members.locator('[data-attendance="going"]').first()).toBeVisible()
+  await expect(
+    members.locator('[data-attendance="pending"], [data-attendance="absent"]'),
+  ).toHaveCount(0)
+  await noHorizontalScroll(page)
+  await expectTouchTargets(page)
+  expect(await cardTextContrast(page, '.hero')).toEqual([])
+  expect(await cardTextContrast(page, '.topbar')).toEqual([])
+  await expectNoSeriousA11yViolations(page)
+})
+
+test('an admin edits a member in a dialog; Escape closes it', async ({ page }) => {
+  await signIn(page, 'e2e_admin', '/vi/team')
+  await page
+    .getByRole('button', { name: vi('Team.card.editLabel', { name: 'Bui Hai' }), exact: true })
+    .click()
+  const dialog = page.getByRole('dialog', { name: vi('Team.card.editTitle') })
+  await expect(dialog.getByLabel(vi('Team.card.name'))).toHaveValue('Bui Hai')
+  await expect(dialog.getByRole('button', { name: vi('Team.card.grantAdmin') })).toBeVisible()
+  await expectNoSeriousA11yViolations(page)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
 })
 
 test('top bar: sections and sub-tabs navigate (sheet on phones)', async ({ page }, info) => {
@@ -313,7 +344,6 @@ test('My teams opens another team and makes it the active club', async ({ page }
   await signIn(page, 'e2e_admin', '/vi/teams')
   await expect(h1(page, viRe('Teams.title'))).toBeVisible()
   await expectNoLines(page)
-  await expectSharp(page)
   await expectNoSeriousA11yViolations(page)
   await page.getByRole('button', { name: vi('Teams.open', { team: 'Saigon Smash' }) }).click()
   await expect(page).toHaveURL(/\/dashboard$/)

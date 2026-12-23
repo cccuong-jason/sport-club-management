@@ -541,8 +541,6 @@
       "phone": "Điện thoại"
     },
     "hero": {
-      "admin": "{sport}. {count} thành viên, bạn là quản trị.",
-      "member": "{sport}. {count} thành viên, có bạn.",
       "findOpponent": "Tìm đối thủ",
       "addMember": "Thêm thành viên"
     },
@@ -559,12 +557,17 @@
       "noOpponent": "Chưa chốt đối thủ",
       "going": "{count, plural, =0 {Chưa ai xác nhận} other {# người đi}}",
       "schedule": "Xem lịch của tôi",
-      "empty": "Chưa chốt trận nào."
+      "empty": "Chưa chốt trận nào.",
+      "mine": {
+        "going": "Bạn đi trận này",
+        "pending": "Bạn chưa xác nhận",
+        "absent": "Bạn báo vắng"
+      }
     },
     "attendance": {
       "going": "Đi trận tới",
-      "pending": "Bạn chưa trả lời",
-      "absent": "Bạn đã báo vắng"
+      "pending": "Chưa trả lời",
+      "absent": "Báo vắng"
     }
   },
   "Shell": {
@@ -685,7 +688,11 @@
     },
     "moreRatings": "Cần thêm lượt chấm",
     "outOfFive": "{value, number} trên 5",
-    "since": "Chơi từ"
+    "since": "Chơi từ",
+    "visible": {
+      "public": "Công khai",
+      "private": "Chỉ bạn xem"
+    }
   },
   "Dashboard": {
     "title": "Tổng quan",
@@ -1583,12 +1590,8 @@
     "waitingTitle": "Yêu cầu",
     "pending": "Đang chờ duyệt",
     "leaving": "Đang rời đội",
-    "role": {
-      "admin": "Bạn quản trị đội này",
-      "member": "Bạn chơi cho đội này"
-    },
     "members": "{count} thành viên",
-    "matches": "đã chơi {count} kèo"
+    "matches": "{count} kèo"
   },
   "Venues": {
     "title": "Tìm sân",
