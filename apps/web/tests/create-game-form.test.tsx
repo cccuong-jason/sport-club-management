@@ -26,7 +26,8 @@ describe('readDraft', () => {
 
   test("the organiser's own place is not one others can take", () => {
     const f = { format: 'open_session', capacity: '4', organiserPlays: 'on' }
-    expect(readDraft(form(f), []).placesLeft).toBe(3)
+    expect(readDraft(form(f), [])).toMatchObject({ capacity: 4, taken: 1, placesLeft: 3 })
+    expect(readDraft(form({ ...f, capacity: '' }), [])).toMatchObject({ taken: 0, placesLeft: 0 })
   })
 
   test('empty and broken numbers fall back, never NaN', () => {

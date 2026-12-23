@@ -9,11 +9,16 @@ export type GameDraft = {
   /** "YYYY-MM-DD" and "HH:MM", as the fields give them; '' while empty. */
   date: string
   time: string
+  /** The end time, before the start when it runs past midnight. */
+  endTime: string
   venue: string
   note: string
   levelMin: number
   levelMax: number
-  /** Places others can take: the organiser's own place is already gone. */
+  capacity: number
+  /** Places gone before anybody joins: the organiser's own, when they play. */
+  taken: number
+  /** Places others can take. */
   placesLeft: number
   joinMode: 'instant' | 'request'
   price: number
@@ -28,16 +33,20 @@ export function readDraft(form: FormData, positions: readonly string[]): GameDra
     format === 'fill_in' && form.get('byPosition') === 'on'
       ? positions.reduce((n, p) => n + whole(form, `pos_${p}`), 0)
       : whole(form, 'capacity')
+  const taken = form.get('organiserPlays') === 'on' ? Math.min(1, capacity) : 0
   return {
     sport: text(form, 'sport'),
     format,
     date: text(form, 'date'),
     time: text(form, 'startTime'),
+    endTime: text(form, 'endTime'),
     venue: text(form, 'venueName'),
     note: text(form, 'note'),
     levelMin: whole(form, 'levelMin') || 1,
     levelMax: whole(form, 'levelMax') || 5,
-    placesLeft: Math.max(0, capacity - (form.get('organiserPlays') === 'on' ? 1 : 0)),
+    capacity,
+    taken,
+    placesLeft: capacity - taken,
     joinMode: text(form, 'joinMode') === 'request' ? 'request' : 'instant',
     price: whole(form, 'pricePerPerson'),
   }
