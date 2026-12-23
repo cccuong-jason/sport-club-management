@@ -115,16 +115,20 @@ what is drawn.
 `components/home/HomeBoard.tsx` holds the chosen day; the server draws every card, so choosing a day
 sends no request.
 
-- **Hero** (`NextMatchHero`): the next agreed match on its sport's picture. The giant time may lie
-  partly behind the ball, so the sentence under it says it again. Shirts for who is going out of the
+- **Hero** (`NextMatchHero`): the next agreed match on its sport's picture. The ball never
+  covers a digit of the giant time (beside it on a wide screen, above it on a phone), and the
+  sentence under it says the time again. Shirts for who is going out of the
   players this pitch needs, the viewer's own glowing until they answer; confirm, directions, absent.
 - **Next 7 days** on a curved line. A day of the viewer's own shows its sport's ball, time and
   place; another day how many games are open, near the viewer once the browser knows where they are.
   A day the bounded list does not reach has no number.
-- **Games of the day** as game cards, joined ones included until kick-off.
+- **Games of the day** as game cards, joined ones included until kick-off. A day with one to three
+  games is filled up to a row of four with the nearest other days' games; then every card has its
+  day written over it.
 - **For captains**, one row to the matches between teams.
 - **Around you** (`AroundMap`): a live map on the Games map's stack, loaded near the view. A row of
-  balls picks a sport; a ball flies to its pitch and names it, "Back" restores the view. One finger
+  balls picks a sport; a ball flies to its pitch and names it, "Back" restores the view. The chosen game's
+  card on the map has the same shirts. One finger
   or the wheel scrolls the page.
 - The player card, funds and teams are not on Home.
 
