@@ -19,7 +19,7 @@ A round of chips and badges on the cards was tried and dropped: too busy.
 
 ### Pictures
 
-- One Blender scene per sport (`apps/web/design/3d`) gives every picture: the wide hero, the ball
+- One Blender scene per sport (`design/3d`) gives every picture: the wide hero, the ball
   cut out, the empty court. They are our own renders, so there is no licence to track.
 - Files are static, versioned WebP in `public/sport` (`lib/sport-art.ts`); a new render gets a new
   version. No image service, no client code. A sport without a render gets the picture with every

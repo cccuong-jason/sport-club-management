@@ -51,7 +51,7 @@ Rules:
   when touching a file; do not add new ones.
 - A status tint on a card is an opaque plate (`plate-ok`, `-warn`, `-bad`), so the court never shows
   through under status text.
-- A new sport is one render (`apps/web/design/3d/README.md`), its `scrim`, `tint`, `deep`, `tone` and
+- A new sport is one render (`design/3d/README.md`), its `scrim`, `tint`, `deep`, `tone` and
   `ray` tokens, one entry in `lib/sport-art.ts` and one `Sports.<id>` label. Without a render it gets
   the picture with every ball.
 
@@ -194,8 +194,8 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - Filters are links or toggle buttons (`.chip`), with the count per option when one page of
   results holds them all.
 - Games map (`components/games-map/`, ADR 0055): the map is an enhancement, the list is the
-  primary path. Visual system v5 like the rest (section 9): sharp, flat, no glow or rounding,
-  Barlow Condensed for labels and numerals, colour for status only. The basemap is neutral greys
+  primary path. Its own redesign follows in ADR 0060; until then it is the ADR 0055 map in the
+  shared tokens (soft corners, Nunito numerals) with game cards in its list. The basemap is neutral greys
   (`--map-*`: warm greys in light, near-black in dark) so the markers carry the contrast. A pin
   is a solid block in the foreground colour (ink in light, off-white in dark) with the sport's
   3 px bar on top, the sport's Material glyph and the count in `.numerals`, and a small tail; the

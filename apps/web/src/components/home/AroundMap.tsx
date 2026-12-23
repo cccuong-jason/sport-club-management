@@ -188,7 +188,9 @@ export default function AroundMap({
     const { lng, lat } = map.getCenter()
     setBefore((b) => b ?? { center: { lng, lat }, zoom: map.getZoom() })
     // MapLibre jumps instead of flying under reduced motion.
-    map.flyTo({ center: at, zoom: STREET_ZOOM, duration: 1400 })
+    // On a phone the card covers the lower half: the pitch lands above it.
+    const phone = map.getContainer().clientWidth <= 760
+    map.flyTo({ center: at, zoom: STREET_ZOOM, duration: 1400, offset: [0, phone ? -70 : 0] })
   }
   const goBack = () => {
     if (before) mapRef.current?.flyTo({ ...before, duration: 1000 })
@@ -240,7 +242,15 @@ export default function AroundMap({
           {t('open')}
         </Link>
         {before && (
-          <button type="button" onClick={goBack} className="btn btn-light around-back">
+          <button
+            type="button"
+            onClick={() => {
+              goBack()
+              // The button goes away; the keyboard stays on the game it was at.
+              box.current?.querySelector<HTMLElement>('.around-pin[aria-pressed=true]')?.focus()
+            }}
+            className="btn btn-light around-back"
+          >
             {t('back')}
           </button>
         )}

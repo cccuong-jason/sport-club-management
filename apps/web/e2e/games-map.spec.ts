@@ -537,7 +537,8 @@ test('desktop: the search bar is one flat row (field, near me, create); the stat
   test.skip(info.project.name !== 'desktop-1440', 'the create button is in the sheet on phones')
   await signIn(page, `/vi/games?box=${THU_DUC}${TEAM}`)
   const field = page.getByRole('combobox', { name: vi('GamesMap.search.label') })
-  const near = page.getByRole('button', { name: vi('GamesMap.search.nearMe') })
+  // Exact: the map's own locate button has a longer name with these words in it.
+  const near = page.getByRole('button', { name: vi('GamesMap.search.nearMe'), exact: true })
   const create = page.getByRole('region', { name: vi('GamesMap.mapLabel') }).getByRole('link', {
     name: vi('GamesMap.create'),
   })
