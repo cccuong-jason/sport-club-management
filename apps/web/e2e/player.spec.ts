@@ -3,7 +3,7 @@ import { expectNoSeriousA11yViolations } from './a11y'
 import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
 import { expectCardTextContrast } from './card-contrast'
-import { expectNoLines, expectSoft, expectTouchTargets } from './calm'
+import { expectNoLines, expectSoft, expectTouchTargets, expectTimeClearOfBall } from './calm'
 import { chooseGame, closeList, eachSport, listedCards, openList, openSport } from './map-list'
 
 // The player-first shell (ADR 0051). Copy comes from the messages files; names from the seed.
@@ -66,31 +66,6 @@ async function expectPlainCards(page: Page) {
   const units = [unit('Money.thousands'), unit('Money.millions')].join('|')
   const money = new RegExp(`₫|\\d(${units})(?![\\p{L}])`, 'u')
   for (const text of await cards.allTextContents()) expect(text).not.toMatch(money)
-}
-
-/** The hero's giant time ends before the ball starts, or above or below it: every digit is read. */
-async function expectTimeClearOfBall(page: Page) {
-  const covered = await page.locator('[data-hero]:has(.hero-front)').evaluateAll((heroes) =>
-    heroes.map((hero) => {
-      const range = document.createRange()
-      range.selectNodeContents(hero.querySelector('[data-kick]')!)
-      const time = range.getBoundingClientRect()
-      const scene = hero.querySelector('.hero-front')!.getBoundingClientRect()
-      const [r, x, y] = getComputedStyle(hero.querySelector('.hero-front')!)
-        .getPropertyValue('--front')
-        .match(/[\d.]+/g)!
-        .map((n) => Number(n) / 100)
-      const ball = { x: scene.x + x! * scene.width, y: scene.y + y! * scene.height }
-      // From the ball's centre to the nearest point of the digits (without the line's own air).
-      const top = time.top + time.height * 0.14
-      const bottom = time.bottom - time.height * 0.14
-      const dx = Math.max(time.left - ball.x, 0, ball.x - time.right)
-      const dy = Math.max(top - ball.y, 0, ball.y - bottom)
-      return Math.round(r! * scene.width - Math.hypot(dx, dy))
-    }),
-  )
-  expect(covered.length).toBeGreaterThan(0)
-  for (const px of covered) expect(px).toBeLessThanOrEqual(0)
 }
 
 async function noHorizontalScroll(page: Page) {

@@ -52,7 +52,7 @@
 @media (min-width: 761px) {
   body:has(.topbar-tabs) .hero[data-size='full'] .hero-kick {
     margin-top: calc(var(--h) * 0.1 + 3.25rem);
-    font-size: min(calc(var(--h) * 0.5), 33vw);
+    --kick: 0.5;
   }
   /* A long title makes the hero taller than its picture: the picture fades into the ground. */
   body:has(.topbar-tabs) .hero[data-size='full'] .hero-scene:not(.hero-front) {

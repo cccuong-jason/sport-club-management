@@ -77,3 +77,28 @@ export async function expectTouchTargets(page: Page) {
   )
   expect(small).toEqual([])
 }
+
+/** The hero's giant time ends before the ball starts, or above or below it: every digit is read. */
+export async function expectTimeClearOfBall(page: Page) {
+  const covered = await page.locator('[data-hero]:has(.hero-front)').evaluateAll((heroes) =>
+    heroes.map((hero) => {
+      const range = document.createRange()
+      range.selectNodeContents(hero.querySelector('[data-kick]')!)
+      const time = range.getBoundingClientRect()
+      const scene = hero.querySelector('.hero-front')!.getBoundingClientRect()
+      const [r, x, y] = getComputedStyle(hero.querySelector('.hero-front')!)
+        .getPropertyValue('--front')
+        .match(/[\d.]+/g)!
+        .map((n) => Number(n) / 100)
+      const ball = { x: scene.x + x! * scene.width, y: scene.y + y! * scene.height }
+      // From the ball's centre to the nearest point of the digits (without the line's own air).
+      const top = time.top + time.height * 0.14
+      const bottom = time.bottom - time.height * 0.14
+      const dx = Math.max(time.left - ball.x, 0, ball.x - time.right)
+      const dy = Math.max(top - ball.y, 0, ball.y - bottom)
+      return Math.round(r! * scene.width - Math.hypot(dx, dy))
+    }),
+  )
+  expect(covered.length).toBeGreaterThan(0)
+  for (const px of covered) expect(px).toBeLessThanOrEqual(0)
+}
