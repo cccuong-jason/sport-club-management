@@ -15,10 +15,11 @@ import type { GamesMapData } from './games-map'
  */
 export async function toDeck(
   items: readonly MapListItem[],
-  data: Pick<GamesMapData, 'venues' | 'myPlaces' | 'level' | 'captain'>,
+  data: Pick<GamesMapData, 'venues' | 'myPlaces' | 'hosting' | 'level' | 'captain'>,
   now: Date,
 ): Promise<DeckGame[]> {
   const [t, locale] = await Promise.all([getTranslations('Match'), getLocale()])
+  const hosting = new Set(data.hosting)
   return items.map((item): DeckGame => {
     const { venue } = listFacts(item)
     const status = venue.venueId ? (data.venues[venue.venueId] ?? null) : null
@@ -55,7 +56,8 @@ export async function toDeck(
         venue: d.venue.name || t('venueTbc'),
         href: d.href ?? null,
       },
-      card: <MatchCard d={d} now={now} captain={data.captain} />,
+      // A game the viewer runs has nothing to join.
+      card: <MatchCard d={d} now={now} captain={data.captain} withAction={!hosting.has(d.id)} />,
     }
   })
 }

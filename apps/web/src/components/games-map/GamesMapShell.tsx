@@ -61,6 +61,12 @@ const MapSearch = lazy(() => import('./MapSearch').then((m) => ({ default: m.Map
 const searchFrame = (
   <div className="h-[3.25rem] min-w-0 flex-1 rounded-lg bg-surface shadow-float" />
 )
+/** Beside a lazy part: says when that part has hydrated. */
+function Hydrated({ then }: { then: () => void }) {
+  useEffect(then, [then])
+  return null
+}
+
 // The filter row and the list are rendered on the server, so the page is whole before these
 // chunks arrive; their code still stays out of the first load.
 const SportRow = lazy(() => import('./SportRow').then((m) => ({ default: m.SportRow })))
@@ -206,6 +212,14 @@ export function GamesMapShell({
   /** A place picked before the map was ready. */
   const pendingPick = useRef<PlacePick | null>(null)
 
+  // The sports, the header and the list are drawn by the server and hydrate when their chunks
+  // arrive. A change of state here before that would blank them, so the first measure (which
+  // also starts the map) waits for all three.
+  const toHydrate = useRef(3)
+  const measure = useRef<() => void>(undefined)
+  const hydrated = useCallback(() => {
+    if (toHydrate.current > 0 && --toHydrate.current === 0) measure.current?.()
+  }, [])
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)')
     const on = () => {
@@ -213,7 +227,8 @@ export function GamesMapShell({
       if (frame.current) setChromeTop(frame.current.getBoundingClientRect().top + window.scrollY)
       if (band.current) setBandPx(band.current.offsetTop + band.current.offsetHeight)
     }
-    on()
+    measure.current = on
+    if (toHydrate.current === 0) on()
     mq.addEventListener('change', on)
     return () => mq.removeEventListener('change', on)
   }, [])
@@ -433,6 +448,7 @@ export function GamesMapShell({
           else setFiltersUsed(true)
         }}
       />
+      <Hydrated then={hydrated} />
     </Suspense>
   )
 
@@ -478,6 +494,7 @@ export function GamesMapShell({
             counts={[...counts].map(([sport, count]) => ({ sport, count }))}
             atLeast={capped}
           />
+          <Hydrated then={hydrated} />
         </Suspense>
         <span className="hidden shrink-0 lg:block">{create}</span>
       </div>
@@ -574,7 +591,7 @@ export function GamesMapShell({
               </Suspense>
             )
           }
-          onVisibleChange={setSheetPx}
+          onVisibleChange={layout ? setSheetPx : undefined}
         >
           {browse ? null : (
             <>
@@ -617,6 +634,7 @@ export function GamesMapShell({
                   />
                 </section>
               )}
+              <Hydrated then={hydrated} />
             </Suspense>
             {capped && !browse && (
               <p className="deck-hint">{t('deck.capped', { count: pins.length })}</p>

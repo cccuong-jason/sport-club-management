@@ -511,6 +511,8 @@ test('games one by one: the rail, the cards and the map stay on the same game; B
   await expect(name).toHaveText('Thu Duc sports hall')
 
   // The arrow keys go from game to game.
+  // Opening the place moves focus to its name first.
+  await expect(placeHeader(page, 'Thu Duc sports hall')).toBeFocused()
   await pressed.focus()
   await page.keyboard.press('ArrowRight')
   await expect(games.nth(1)).toHaveAttribute('aria-pressed', 'true')
@@ -554,4 +556,25 @@ test('a sport of the area opens its games; choosing one flies to its place, Back
   await expect(band).toBeFocused()
   await expect(page.locator('.map-marker [data-named]')).toHaveCount(0)
   await expect(zoomed).toHaveCount(0)
+})
+
+test('the list the server drew stays on screen while the page starts', async ({ page }) => {
+  // Watches every frame from the first paint; a gap would be a flash of empty list.
+  await page.addInitScript(() => {
+    const seen = { shown: false, gaps: 0 }
+    Object.assign(window, { seen })
+    const frame = () => {
+      const n = document.querySelectorAll('main .deck-band').length
+      if (n > 0) seen.shown = true
+      else if (seen.shown) seen.gaps++
+      requestAnimationFrame(frame)
+    }
+    frame()
+  })
+  await signIn(page, `/vi/games?box=${GO_VAP}${ME}`)
+  await expect(pin(page, 'Go Vap community pitch')).toBeVisible()
+  const seen = await page.evaluate(
+    () => (window as unknown as { seen: { shown: boolean; gaps: number } }).seen,
+  )
+  expect(seen).toEqual({ shown: true, gaps: 0 })
 })

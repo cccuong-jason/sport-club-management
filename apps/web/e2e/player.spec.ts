@@ -470,12 +470,13 @@ test('games to join are match cards on the map: places, clock, host, level; spor
   // The map's sport chips filter the pins and the list, and keep the view.
   await closeList(page)
   const filters = page.getByRole('navigation', { name: vi('GamesMap.sports.label') })
-  await filters.getByRole('link', { name: vi('Sports.football'), exact: true }).click()
+  await filters.getByRole('link', { name: viRe('Sports.football') }).click()
   await expect(page).toHaveURL(/sport=football/)
   await expect(page).toHaveURL(/box=/)
-  await expect(
-    filters.getByRole('link', { name: vi('Sports.football'), exact: true }),
-  ).toHaveAttribute('aria-current', 'page')
+  await expect(filters.getByRole('link', { name: viRe('Sports.football') })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
   // One sport left in the list; its games are still open one by one, or behind its band.
   if ((await cards.count()) === 0) await expect(main.locator('.deck-band')).toHaveCount(1)
   for (const text of await cards.allTextContents()) expect(text).toContain(vi('Sports.football'))

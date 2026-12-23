@@ -32,7 +32,7 @@ export async function expectNoLines(page: Page) {
 
 /**
  * Soft corners, the top bar included (ADR 0059): a game card is 26px round, a button 14 to 18px,
- * and no text has a shadow. The times on Home's map are the one exception: their
+ * and no text has a shadow. The words on map markers are the one exception: their
  * halo keeps them readable over streets.
  */
 export async function expectSoft(page: Page) {
@@ -50,7 +50,8 @@ export async function expectSoft(page: Page) {
         const round = cs.borderTopLeftRadius.endsWith('%') ? 999 : corner
         if (round < 14 || round > 18) out.push(`button ${round}px: ${name}`)
       }
-      if (cs.textShadow !== 'none' && !el.closest('.around-pin')) out.push(`text-shadow: ${name}`)
+      if (cs.textShadow !== 'none' && !el.closest('.around-pin, .map-marker'))
+        out.push(`text-shadow: ${name}`)
     }
     return out
   })

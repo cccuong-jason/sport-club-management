@@ -147,6 +147,14 @@ test('the organiser of a request-mode game sees requests and paid marks', async 
   await expectNoSeriousA11yViolations(page)
   await expectCardTextContrast(page)
   await expectNoLines(page)
+
+  // In the open games their own card has nothing to join.
+  await page.goto('/vi/games')
+  await openSport(page, 'football')
+  const own = listedCards(page).filter({ hasText: 'Le Van Tam pitch' })
+  await expect(own).toHaveCount(1)
+  await expect(own.locator('.game-action')).toBeVisible()
+  await expect(own.getByRole('button')).toHaveCount(0)
 })
 
 test('My games shows a move-up offer, a request and a place to pay', async ({ page }) => {
