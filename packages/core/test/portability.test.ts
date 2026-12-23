@@ -28,6 +28,19 @@ import {
 } from '../src/db/portability'
 import { MIGRATIONS_FOLDER } from '../src/db/migrate'
 
+type SourceLine = { f: string; i: number; line: string }
+
+/** Every line of the files that is not a comment. Read once and shared by all the rules of a scan. */
+function codeLines(root: string, files: string[], isComment: (line: string) => boolean) {
+  return files.flatMap((path) => {
+    const f = relative(root, path)
+    return readFileSync(path, 'utf8')
+      .split('\n')
+      .map((line, i): SourceLine => ({ f, i: i + 1, line }))
+      .filter(({ line }) => !isComment(line))
+  })
+}
+
 const REF = 'abcdefghijklmnopqrst'
 
 describe('classifyDatabaseUrl', () => {
@@ -353,23 +366,18 @@ describe('no session-level state in code that may run behind a transaction poole
     }
   }
   for (const d of DIRS) walk(join(ROOT, d))
+  const lines = codeLines(
+    ROOT,
+    files.filter((f) => !ALLOWED.has(relative(ROOT, f))),
+    (line) => line.trim().startsWith('*') || line.trim().startsWith('//'),
+  )
 
   test('scans a meaningful set of files', () => {
     expect(files.length).toBeGreaterThan(100)
   })
 
-  // Read once for all rules: a read per rule goes past the test timeout on a slow CI runner.
-  const code = files
-    .filter((f) => !ALLOWED.has(relative(ROOT, f)))
-    .flatMap((f) =>
-      readFileSync(f, 'utf8')
-        .split('\n')
-        .map((line, i) => ({ f: relative(ROOT, f), i: i + 1, line }))
-        .filter(({ line }) => !line.trim().startsWith('*') && !line.trim().startsWith('//')),
-    )
-
   test.each(RULES)('%s', (_name, re) => {
-    const hits = code.filter(({ line }) => re.test(line.replace(/set local role/gi, '')))
+    const hits = lines.filter(({ line }) => re.test(line.replace(/set local role/gi, '')))
     expect(hits).toEqual([])
   })
 })
@@ -426,6 +434,7 @@ describe('no Supabase-only features', () => {
     }
   }
   for (const d of CODE_DIRS) walk(join(ROOT, d))
+  const lines = codeLines(ROOT, files, (line) => /^\s*(\*|\/\/|--)/.test(line))
 
   test('no workspace depends on an @supabase package', () => {
     const deps = WORKSPACES.flatMap((w) => {
@@ -446,16 +455,9 @@ describe('no Supabase-only features', () => {
     expect(files.length).toBeGreaterThan(300)
   })
 
-  // Read once for all rules, as above.
-  const code = files.flatMap((f) =>
-    readFileSync(f, 'utf8')
-      .split('\n')
-      .map((line, i) => ({ f: relative(ROOT, f), i: i + 1, line }))
-      .filter(({ line }) => !/^\s*(\*|\/\/|--)/.test(line)),
-  )
-
   test.each(RULES)('%s', (_name, re) => {
-    expect(code.filter(({ line }) => re.test(line))).toEqual([])
+    const hits = lines.filter(({ line }) => re.test(line))
+    expect(hits).toEqual([])
   })
 })
 
