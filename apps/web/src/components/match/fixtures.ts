@@ -1,5 +1,5 @@
 import type { MatchCardData } from './data'
-import type { NextMatch } from './NextMatchCard'
+import type { NextMatch } from './NextMatchHero'
 
 /** Gallery games are free to leave for a few more hours (ADR 0053's leave cut-off). */
 const LEAVE_FREE = new Date(Date.now() + 6 * 3_600_000).toISOString()
@@ -38,6 +38,7 @@ function sample(now: Date, { inHours = 72, venue, ...o }: Over): MatchCardData {
     slotsFilled: team ? 0 : 8,
     openPositions: [],
     fits: null,
+    levelGap: null,
     myPlace: null,
     terms: team
       ? { kind: 'match', shareToken: 'gallery-sample-token', pitchShare: 300_000, deposit: 0 }
@@ -77,6 +78,7 @@ export function gallerySections(
           levelMin: 1,
           levelMax: 3,
           fits: true,
+          levelGap: 0,
           inHours: 9,
         }),
         s({
@@ -147,6 +149,7 @@ export function gallerySections(
           sport: 'football',
           closesAt: new Date(now.getTime() + 3 * H - 1000),
           fits: true,
+          levelGap: 0,
           venue: { name: 'Tao Dan pitch', district: 'District 3' },
           inHours: 96,
         }),
@@ -173,8 +176,36 @@ export function gallerySections(
       key: 'states',
       cards: [
         s({ id: 'st-cancelled', sport: 'football', slotState: 'cancelled' }),
-        s({ id: 'st-joined', sport: 'badminton', myPlace: 'confirmed' }),
-        s({ id: 'st-offered', sport: 'badminton', myPlace: 'offered' }),
+        s({
+          id: 'st-joined',
+          sport: 'badminton',
+          href: '/games/mine',
+          myPlace: 'confirmed',
+          capacity: 4,
+          slotsFilled: 3,
+        }),
+        s({ id: 'st-offered', sport: 'badminton', href: '/games/mine', myPlace: 'offered' }),
+        s({
+          id: 'st-requested',
+          sport: 'pickleball',
+          href: '/games/mine',
+          myPlace: 'requested',
+          capacity: 4,
+          slotsFilled: 2,
+        }),
+        s({
+          id: 'st-waitlisted',
+          sport: 'basketball',
+          href: '/games/mine',
+          myPlace: 'waitlisted',
+          slotState: 'waitlist',
+          capacity: 6,
+          slotsFilled: 6,
+        }),
+        // The smallest and the largest game core allows, and an odd number.
+        s({ id: 'st-two', sport: 'tennis', format: 'singles', capacity: 2, slotsFilled: 1 }),
+        s({ id: 'st-odd', sport: 'volleyball', capacity: 13, slotsFilled: 4 }),
+        s({ id: 'st-forty', sport: 'futsal', capacity: 40, slotsFilled: 23 }),
         s({ id: 'st-full', sport: 'table_tennis', slotState: 'full', slotsFilled: 10 }),
         s({ id: 'st-locked', sport: 'other', slotState: 'locked' }),
         team({ id: 'st-team-locked', sport: 'football', slotState: 'locked' }),
@@ -185,7 +216,7 @@ export function gallerySections(
 
 /** Home's compact cards. */
 export function compactSamples(now: Date): MatchCardData[] {
-  const s = (o: Over) => sample(now, { fits: true, ...o })
+  const s = (o: Over) => sample(now, { fits: true, levelGap: 0, ...o })
   return [
     s({ id: 'cp-1', sport: 'football', note: 'Friendly, all for fun', inHours: 9 }),
     s({
@@ -216,8 +247,6 @@ export function nextMatchSamples(now: Date): NextMatch[] {
   const at = (days: number) => new Date(Math.ceil((now.getTime() + days * 24 * H) / H) * H)
   const venue: NextMatch['venue'] = {
     name: 'Hoa Lu pitch',
-    address: null,
-    district: 'District 1',
     location: { lat: 10.788, lng: 106.702 },
     status: 'verified',
   }
@@ -225,21 +254,19 @@ export function nextMatchSamples(now: Date): NextMatch[] {
     kind: 'match',
     startsAt: at(4),
     sport: 'football',
-    pitchType: 'seven_a_side',
-    format: 'team_match',
     venue,
     statusLabel: '',
     attendance: null,
     organiserNote: null,
     ownTeam: 'FC Ben Nghe',
     opponent: 'Tan Dinh United',
+    sideSize: 7,
   } satisfies NextMatch
   // Not a real match: answering in the gallery is refused, and the card goes back.
   const answers = {
     clubId: galleryCaptain.clubId,
     matchId: '00000000-0000-4000-8000-000000000002',
     going: 6,
-    opponentGoing: 9,
     open: true,
   }
   return [
@@ -258,8 +285,6 @@ export function nextMatchSamples(now: Date): NextMatch[] {
       kind: 'game',
       startsAt: at(0.3),
       sport: 'badminton',
-      pitchType: null,
-      format: 'open_session',
       venue,
       statusLabel: '',
       attendance: null,
@@ -268,6 +293,7 @@ export function nextMatchSamples(now: Date): NextMatch[] {
       hostName: 'Lan',
       taken: 5,
       capacity: 6,
+      plays: true,
     },
   ]
 }

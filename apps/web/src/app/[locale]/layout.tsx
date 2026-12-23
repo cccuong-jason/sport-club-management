@@ -1,5 +1,5 @@
 import '../globals.css'
-import { Barlow_Condensed, Be_Vietnam_Pro } from 'next/font/google'
+import { Be_Vietnam_Pro, Nunito } from 'next/font/google'
 import type { ReactNode } from 'react'
 
 import { ThemeProvider } from '@/components/theme-provider'
@@ -7,12 +7,12 @@ import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
 
-// Display type of visual system v5 (DESIGN.md section 3): times, labels, buttons, headings.
-// next/font downloads it at build time and serves it from our own origin.
-const display = Barlow_Condensed({
+// Two typefaces (DESIGN.md section 3), downloaded at build time and served from our own origin.
+// Nunito, extra bold only: headings, times, big numerals and the brand.
+const num = Nunito({
   subsets: ['latin', 'vietnamese'],
-  weight: ['600', '700', '800'],
-  variable: '--font-display',
+  weight: ['800', '900'],
+  variable: '--font-num',
   display: 'swap',
 })
 
@@ -50,12 +50,12 @@ export default async function RootLayout({
   const messages = await getMessages()
 
   return (
-    <html lang={locale} className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+    <html lang={locale} className={`${body.variable} ${num.variable}`} suppressHydrationWarning>
       <body className="min-h-screen bg-background text-foreground font-sans antialiased">
         <NextIntlClientProvider messages={messages}>
           <ThemeProvider
             attribute="class"
-            defaultTheme="system"
+            defaultTheme="light"
             enableSystem
             disableTransitionOnChange
           >

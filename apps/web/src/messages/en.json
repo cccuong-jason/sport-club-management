@@ -1427,46 +1427,82 @@
     }
   },
   "Home": {
-    "title": "Hi, {name}",
     "nextMatch": "Next match",
     "nextMatchEmpty": "You have no confirmed match yet.",
     "next": {
       "versus": "{home} vs {away}",
-      "goingCount": "{count} going",
       "pending": "You have not answered yet",
       "confirm": "I'm going",
       "going": "Confirmed",
       "directions": "Directions",
       "decline": "Can't make it",
       "absent": "Marked absent",
-      "undo": "Undo"
+      "undo": "Undo",
+      "youGo": "You're going"
     },
     "week": {
       "title": "Next 7 days",
-      "month": "See the month",
       "today": "Today",
-      "count": "{count, plural, one {# game to join} other {# games to join}}",
+      "nearNone": "None near you",
       "none": "No games yet",
       "unknown": "See the Games page",
-      "earliest": "From {time}",
       "organising": "You host",
       "post": "Post a game for this day",
-      "unanswered": "Not answered"
+      "unanswered": "Not answered",
+      "count": "{count, plural, one {# game} other {# games}}",
+      "near": "{count, plural, one {# game near you} other {# games near you}}"
     },
     "games": {
-      "title": "Games to join · {day}",
+      "title": "{day}: places for you",
+      "week": "Places for you in the next 7 days",
+      "day": "Games {day}",
+      "full": "The games on this day are full.",
       "all": "See all",
-      "filters": "Filter games",
-      "fits": "Fits my level",
-      "under": "Under {amount} a player",
-      "empty": "No games to join on this day yet.",
-      "noMatch": "No game matches these filters on this day."
+      "empty": "No games to join on this day yet."
+    },
+    "map": {
+      "title": "Around you {day}",
+      "label": "Map of games around you. The Games page lists them all.",
+      "sports": "Pick a sport",
+      "all": "All",
+      "open": "Open the big map",
+      "picked": "Selected game",
+      "here": "{count, plural, one {# more game at this venue} other {# more games at this venue}}",
+      "noneTitle": "No games yet",
+      "none": "{day}: nothing around here.",
+      "noneSport": "{sport}: nothing around here.",
+      "post": "Post the first game",
+      "gestureKeys": "Hold Ctrl and scroll to zoom the map",
+      "gestureMac": "Hold ⌘ and scroll to zoom the map",
+      "gestureTouch": "Use two fingers to move the map",
+      "back": "Back"
     },
     "captain": {
       "title": "You captain {team}",
       "count": "{count, plural, =0 {No team is looking for an opponent this week} one {# team match is looking for an opponent this week} other {# team matches are looking for an opponent this week}}",
       "many": "More than {count} team matches are looking for an opponent this week",
       "link": "Matches for my team"
+    },
+    "hero": {
+      "against": "{day} against {opponent}",
+      "game": "{day}: {title}",
+      "thisWeekday": "This {weekday}",
+      "onDate": "{weekday} {date}",
+      "findOne": "Find a game near you: join one and it shows here.",
+      "with": "{time} at <venue></venue>, with {team}",
+      "hosted": "{time} at <venue></venue>, hosted by {host}",
+      "going": "{count} going",
+      "goingOf": "{count}/{size} going",
+      "you": "You"
+    },
+    "weekday": {
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday",
+      "sun": "Sunday"
     }
   },
   "Games": {
@@ -1617,7 +1653,39 @@
       "undo": "Undo",
       "lateNote": "The leave cut-off has passed: leaving now counts as a late leave."
     },
-    "district": "District {number}"
+    "district": "District {number}",
+    "card": {
+      "host": {
+        "role": "Hosts this game",
+        "team": "Host team",
+        "onTime": "on time",
+        "neverCancelled": "Never cancelled",
+        "new": "New here"
+      },
+      "level": {
+        "label": "Level",
+        "fits": "Your level",
+        "any": "Everyone",
+        "bitAbove": "A bit above",
+        "above": "Above you",
+        "bitBelow": "A bit below",
+        "below": "Below you",
+        "range": "{min} to {max}"
+      },
+      "format": "Format",
+      "length": "Length",
+      "until": "{start} to {end}",
+      "away": "km away",
+      "you": "You",
+      "places": "{taken} of {capacity} places taken",
+      "held": "{taken} in so far",
+      "sides": "{taken} of {capacity} teams in",
+      "people": "players",
+      "teams": "teams",
+      "last": "Complete the team",
+      "accept": "Take the match",
+      "open": "Looking for a team"
+    }
   },
   "Teams": {
     "title": "My teams",

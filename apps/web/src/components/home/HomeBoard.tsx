@@ -1,23 +1,49 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState, type ReactNode } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { AsideLink } from '@/components/layout/AsideLink'
+import { CardRow } from '@/components/match/CardRow'
 import { TONE_TEXT, type Tone } from '@/components/match/Tag'
+import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
+import type { Point } from '@/lib/distance'
+import { near } from '@/lib/home-map'
+import { homeRow } from '@/lib/home-row'
 import { cn } from '@/lib/utils'
+import { useViewerPosition } from '@/lib/viewer-position'
+import type { AroundMapProps } from './AroundMap'
 
 /*
- * Home (ADR 0051, Home v5): the next seven days beside the next match, and under them the games
- * of the selected day. Choosing a day or a filter only shows and hides cards the server already
- * drew, so nothing is fetched and the cards stay out of the client bundle. Labels that depend on
- * a date come from the server, so both sides render alike.
+ * Home under its hero (ADR 0059): the next seven days on a curved line, the games of the chosen
+ * day, and a live map of the same games. Choosing a day only shows and hides cards the server
+ * already drew, so nothing is fetched and the cards stay out of the client bundle. Labels that
+ * depend on a date come from the server, so both sides render alike.
  */
+
+// The map is far down the page and heavy: its chunk loads when it comes near the view.
+const AroundMap = lazy(() =>
+  import('./AroundMap').catch(() => ({
+    // Offline or a failed deploy swap: the list above still has every game.
+    default: MapFailed,
+  })),
+)
 
 export type BoardOwn = {
   key: string
+  sport: string
   time: string
   title: string
+  /** The venue or place, when known. */
+  place: string | null
   status: string
   tone: Tone
   cancelled: boolean
@@ -25,18 +51,21 @@ export type BoardOwn = {
 
 export type BoardDay = {
   key: string
-  /** "Today" or the short weekday. */
+  /** "Today" or the weekday. */
   weekday: string
   /** The day of the month. */
   day: number
   /** The full date for screen readers. */
   label: string
-  /** The day in the list's heading: "tonight", "tomorrow", "T5 24/12". */
-  heading: string
+  /** The heading over the day's games: with places to take, and without. */
+  heading: { open: string; day: string }
+  /** The heading over the map. */
+  around: string
+  /** The day in the map's empty card. */
+  name: string
   own: BoardOwn[]
   /** Games to join; null when the bounded list does not reach this day. */
   count: number | null
-  earliest: string | null
   /** Where to post a game for this day; null while the app has no such page. */
   postHref: string | null
 }
@@ -45,243 +74,146 @@ export type BoardGame = {
   id: string
   day: string
   sport: string
-  format: string
-  price: number
-  fits: boolean
+  /** The viewer already holds a place in it: it stays, but is not one more game to join. */
+  held: boolean
+  /** There is a place the viewer can take now; a full game is only on the map here. */
+  open: boolean
+  time: string
+  /** Its day in words, over a card shown among another day's. */
+  date: string
+  venue: string
+  at: Point | null
   card: ReactNode
+  /** The game's card on the map; null without a position. */
+  pick: ReactNode
 }
 
-type Option = { id: string; label: string }
-
-const SHOWN = 9
+/** How far each day hangs below the line's ends, in pixels. */
+const DIP = [0, 16, 25, 28, 25, 16, 0]
 
 export function HomeBoard({
   days,
   games,
   sports,
-  formats,
-  priceCap,
-  hasLevel,
-  hero,
+  centre,
   footer,
 }: {
   days: BoardDay[]
   games: BoardGame[]
-  sports: Option[]
-  formats: Option[]
-  /** "Under 80K a player"; null when it would not separate the games. */
-  priceCap: { amount: number; label: string } | null
-  hasLevel: boolean
-  hero: ReactNode
+  sports: AroundMapProps['sports']
+  /** Where the map opens without a position. */
+  centre: Point
   footer: ReactNode
 }) {
   const t = useTranslations('Home')
+  const me = useViewerPosition()
   const [selected, setSelected] = useState(days[0]!.key)
-  const [sport, setSport] = useState<string | null>(null)
-  const [format, setFormat] = useState<string | null>(null)
-  const [cheap, setCheap] = useState(false)
-  const [fits, setFits] = useState(false)
   const day = days.find((d) => d.key === selected) ?? days[0]!
-  const ofDay = games.filter((g) => g.day === day.key)
-  const list = ofDay.filter(
-    (g) =>
-      (!sport || g.sport === sport) &&
-      (!format || g.format === format) &&
-      (!cheap || !priceCap || g.price < priceCap.amount) &&
-      (!fits || g.fits),
-  )
+  const list = games.filter((g) => g.day === day.key)
+  const row = homeRow(games, day.key)
+  const dated = row.heading === 'week'
 
-  const countLine = (d: BoardDay) =>
-    d.count === null
-      ? t('week.unknown')
-      : d.count === 0
-        ? t('week.none')
-        : t('week.count', { count: d.count })
-
-  const chip = (label: string, on: boolean, toggle: () => void) => (
-    <button key={label} type="button" aria-pressed={on} onClick={toggle} className="chip">
-      {label}
-    </button>
-  )
+  /** Games to join that day; near the player once the browser knows where they are. */
+  const countLine = (d: BoardDay) => {
+    if (d.count === null) return t('week.unknown')
+    if (d.count === 0) return t('week.none')
+    if (!me) return t('week.count', { count: d.count })
+    const count = games.filter((g) => g.day === d.key && !g.held && g.at && near(me, g.at)).length
+    return count > 0 ? t('week.near', { count }) : t('week.nearNone')
+  }
 
   return (
-    <div className="flex flex-col gap-6 lg:gap-9">
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-7">
-        <section aria-labelledby="week" className="order-2 min-w-0 lg:order-1">
-          <div className="mb-3 flex min-h-6 items-center justify-between gap-4">
-            <h2 id="week" className="caps text-sm tracking-[0.12em] text-muted-foreground">
-              {t('week.title')}
-            </h2>
-            <AsideLink href="/games/mine">{t('week.month')}</AsideLink>
-          </div>
-
-          {/* Desktop: a row per day. */}
-          <ul className="hidden flex-col gap-1 lg:flex" data-week="list">
-            {days.map((d) => {
-              const first = d.own[0]
-              const on = d.key === day.key
+    <>
+      <section aria-labelledby="week">
+        <h2 id="week" className="sr-only">
+          {t('week.title')}
+        </h2>
+        <div className="week-scroll">
+          <div className="week" data-week>
+            <svg className="week-line" viewBox="0 0 700 44" preserveAspectRatio="none" aria-hidden>
+              <path d="M8 3Q350 60 692 3" />
+            </svg>
+            {days.map((d, i) => {
+              const own = d.own[0]
               return (
-                <li key={d.key}>
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setSelected(d.key)}
-                    data-day={d.key}
-                    data-own={first ? (first.cancelled ? 'cancelled' : 'mine') : undefined}
-                    className={cn(
-                      'grid min-h-[3.875rem] w-full grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-left',
-                      'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                      on ? 'bg-surface-raised' : 'bg-surface hover:bg-surface-raised',
-                      on
-                        ? 'shadow-[inset_3px_0_0_hsl(var(--foreground))]'
-                        : first && !first.cancelled && 'shadow-[inset_3px_0_0_hsl(var(--success))]',
-                    )}
-                  >
-                    <DayNumber d={d} />
-                    {first ? (
-                      <OwnLine own={first} more={d.own.length - 1} />
-                    ) : (
-                      <span className="min-w-0 text-sm font-medium leading-snug">
-                        <span className="block truncate">{countLine(d)}</span>
-                        {d.earliest && (
-                          <span className="block text-xs font-normal text-muted-foreground">
-                            {t('week.earliest', { time: d.earliest })}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                    {first ? (
-                      <span className={cn('caps text-[0.8125rem]', TONE_TEXT[first.tone])}>
-                        {first.status}
-                      </span>
-                    ) : (
-                      <span aria-hidden className="caps text-muted-foreground">
-                        ›
-                      </span>
-                    )}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-
-          {/* Phone: a strip; a square marks the player's own day, a number the games to join. */}
-          <ul className="flex gap-[3px] lg:hidden" data-week="strip">
-            {days.map((d) => {
-              const first = d.own[0]
-              const on = d.key === day.key
-              return (
-                <li key={d.key} className="min-w-0 flex-1">
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setSelected(d.key)}
-                    className={cn(
-                      'flex h-16 w-full flex-col items-center justify-center gap-0.5',
-                      'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                      on ? 'bg-action text-action-foreground' : 'bg-surface',
-                    )}
-                  >
-                    <span className="sr-only">
-                      {d.label}: {first ? `${first.title}, ${first.status}` : countLine(d)}
-                    </span>
-                    <span
-                      aria-hidden
-                      className={cn('caps text-xs leading-none', !on && 'text-muted-foreground')}
-                    >
-                      {d.weekday}
-                    </span>
-                    <span aria-hidden className="numerals text-xl">
-                      {d.day}
-                    </span>
-                    {first ? (
-                      <span
-                        aria-hidden
-                        data-dot={first.cancelled ? 'cancelled' : 'mine'}
-                        className={cn(
-                          'my-[3px] size-1.5',
-                          on ? 'bg-current' : first.cancelled ? 'bg-danger' : 'bg-success',
-                        )}
-                      />
-                    ) : (
-                      <span
-                        aria-hidden
-                        className={cn(
-                          'caps h-3 text-xs leading-none',
-                          !on && 'text-muted-foreground',
-                        )}
-                      >
-                        {d.count ?? ''}
-                      </span>
-                    )}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-          {day.own.length > 0 && (
-            <ul className="mt-2 space-y-1 lg:hidden">
-              {day.own.map((o) => (
-                <li key={o.key} className="flex items-center gap-3 bg-surface px-3 py-2">
-                  <OwnLine own={o} more={0} />
-                  <span className={cn('caps ml-auto shrink-0 text-[0.8125rem]', TONE_TEXT[o.tone])}>
-                    {o.status}
+                <button
+                  key={d.key}
+                  type="button"
+                  aria-pressed={d.key === day.key}
+                  onClick={() => setSelected(d.key)}
+                  style={{ '--dip': `${DIP[i]}px` } as CSSProperties}
+                  className="week-day"
+                  data-own={own ? (own.cancelled ? 'cancelled' : 'mine') : undefined}
+                >
+                  <span className="sr-only">
+                    {d.label}: {own ? `${own.title}, ${own.status}` : countLine(d)}
                   </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <div className="order-1 min-w-0 lg:order-2">{hero}</div>
-      </div>
+                  <span className="week-spot" aria-hidden>
+                    <i />
+                    {own && <SportBall sport={own.sport} size={84} />}
+                  </span>
+                  <span className="week-name" aria-hidden>
+                    {d.weekday}
+                  </span>
+                  <b aria-hidden>{d.day}</b>
+                  <small aria-hidden>
+                    {own ? [own.time, own.place].filter(Boolean).join(', ') : countLine(d)}
+                  </small>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        {day.own.length > 0 && (
+          <ul className="grid gap-2 sm:grid-cols-2" data-own-list>
+            {day.own.map((o) => (
+              <li key={o.key} style={sportStyle(o.sport)} className="week-own">
+                <SportBall sport={o.sport} size={44} />
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={cn('block truncate font-semibold', o.cancelled && 'line-through')}
+                  >
+                    {o.title}
+                  </span>
+                  <span className="block truncate text-sm">
+                    {[o.time, o.place].filter(Boolean).join(', ')}
+                  </span>
+                </span>
+                <span className={cn('shrink-0 text-sm font-semibold', TONE_TEXT[o.tone])}>
+                  {o.status}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section aria-labelledby="joinable" className="min-w-0">
-        <div className="mb-3 flex min-h-6 items-center justify-between gap-4">
-          <h2 id="joinable" className="caps min-w-0 text-[0.9375rem] tracking-[0.08em]">
-            {t('games.title', { day: day.heading })}
+        <div className="home-head">
+          <h2 id="joinable" className="section-title">
+            {row.heading === 'week' ? t('games.week') : day.heading[row.heading]}
           </h2>
           <AsideLink href="/games">{t('games.all')}</AsideLink>
         </div>
-
-        {games.length > 0 && (
-          <div
-            role="group"
-            aria-label={t('games.filters')}
-            className="-mx-4 mb-3.5 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0 [&::-webkit-scrollbar]:hidden"
-          >
-            {sports.length > 1 &&
-              sports.map((s) =>
-                chip(s.label, sport === s.id, () => setSport(sport === s.id ? null : s.id)),
-              )}
-            {formats.length > 1 &&
-              formats.map((f) =>
-                chip(f.label, format === f.id, () => setFormat(format === f.id ? null : f.id)),
-              )}
-            {priceCap && chip(priceCap.label, cheap, () => setCheap(!cheap))}
-            {hasLevel && chip(t('games.fits'), fits, () => setFits(!fits))}
-          </div>
-        )}
-
         <p className="sr-only" role="status">
-          {t('week.count', { count: list.length })}
+          {countLine(day)}
         </p>
-        {list.length > 0 ? (
-          <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3" data-games>
-            {list.slice(0, SHOWN).map((g) => (
-              <li key={g.id}>{g.card}</li>
+        {row.full && row.list.length > 0 && <p className="mb-4">{t('games.full')}</p>}
+        {row.list.length > 0 ? (
+          <CardRow>
+            {row.list.map((g) => (
+              <li key={g.id} data-other-day={g.day !== day.key || undefined}>
+                {dated && <p className="card-date">{g.date}</p>}
+                {g.card}
+              </li>
             ))}
-          </ul>
+          </CardRow>
         ) : (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-surface px-4 py-4 text-sm">
-            <p className="text-muted-foreground">
-              {ofDay.length > 0
-                ? t('games.noMatch')
-                : day.count === null
-                  ? t('week.unknown')
-                  : t('games.empty')}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-card bg-surface p-6">
+            <p>
+              {day.count === null ? t('week.unknown') : t(row.full ? 'games.full' : 'games.empty')}
             </p>
-            {ofDay.length === 0 && day.postHref && (
+            {day.postHref && (
               <Link href={day.postHref} className="btn btn-secondary">
                 {t('week.post')}
               </Link>
@@ -290,37 +222,49 @@ export function HomeBoard({
         )}
         {footer}
       </section>
+
+      <section aria-labelledby="around" className="min-w-0">
+        <div className="home-head">
+          <h2 id="around" className="section-title">
+            {day.around}
+          </h2>
+        </div>
+        <WhenNear className="around">
+          <AroundMap
+            day={day.key}
+            games={list}
+            sports={sports}
+            centre={me ?? centre}
+            me={me}
+            dayName={day.name}
+            postHref={day.postHref}
+          />
+        </WhenNear>
+      </section>
+    </>
+  )
+}
+
+/** Holds its place (CSS), and draws its children once the reader is almost there. */
+function WhenNear({ className, children }: { className: string; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    if (on || !box.current) return
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setOn(true), {
+      rootMargin: '400px',
+    })
+    io.observe(box.current)
+    return () => io.disconnect()
+  }, [on])
+  return (
+    <div ref={box} className={className}>
+      {on && <Suspense>{children}</Suspense>}
     </div>
   )
 }
 
-function DayNumber({ d }: { d: BoardDay }) {
-  return (
-    <span className="text-center">
-      <span className="sr-only">{d.label}</span>
-      <span aria-hidden className="caps block text-xs leading-none text-muted-foreground">
-        {d.weekday}
-      </span>
-      <span aria-hidden className="numerals mt-0.5 block text-2xl">
-        {d.day}
-      </span>
-    </span>
-  )
-}
-
-function OwnLine({ own, more }: { own: BoardOwn; more: number }) {
-  return (
-    <span
-      className={cn(
-        'min-w-0 text-sm font-semibold leading-snug',
-        own.cancelled && 'text-muted-foreground line-through',
-      )}
-    >
-      <span className="block truncate">{own.title}</span>
-      <span className="numerals text-base tracking-[0.04em]">
-        {own.time}
-        {more > 0 && <span className="text-muted-foreground"> +{more}</span>}
-      </span>
-    </span>
-  )
+function MapFailed() {
+  const t = useTranslations('GamesMap')
+  return <p className="rounded-card bg-surface p-6">{t('mapUnavailable')}</p>
 }

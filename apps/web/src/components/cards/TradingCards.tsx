@@ -1,13 +1,12 @@
 import { Lock, Globe } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Shield } from '@/components/match/parts'
-import { Surface } from '@/components/match/Surface'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
 
 /*
- * Player and team cards (ADR 0051), in the same material as match cards: flat, one cut corner,
- * the sport's thin bar on top (never coloured by score). Every number on them comes from the
+ * Player and team cards (ADR 0051), on the sport's tint like the match cards (never coloured by
+ * score). Every number on them comes from the
  * caller's data; a missing number is shown as a dash.
  */
 
@@ -31,7 +30,6 @@ function CardShell({
       style={sportBar(sport) as CSSProperties}
       className={cn('cut-card mc-card p-4', className)}
     >
-      <Surface sport={sport} />
       {children}
     </article>
   )
@@ -41,7 +39,7 @@ export function LevelChip({ band, label }: { band: number | null; label: string 
   return (
     <span
       className={cn(
-        'caps inline-flex h-6 items-center px-2 text-[0.8125rem] leading-none',
+        'caps inline-flex h-6 items-center rounded-sm px-2 text-[0.8125rem] leading-none',
         band ? 'bg-action text-action-foreground' : 'bg-surface-strong text-foreground',
       )}
     >
@@ -95,7 +93,7 @@ export function PlayerTradingCard({
       <div className={cn('flex items-end gap-3', size === 'full' ? 'mt-8' : 'mt-5')}>
         <Shield name={data.name} className="w-12 text-xl" />
         <div className="min-w-0">
-          <p className="truncate font-heading text-3xl uppercase leading-[1.1]">{data.name}</p>
+          <p className="truncate font-heading text-3xl leading-[1.1]">{data.name}</p>
           {data.subtitle && (
             <p className="truncate text-sm text-muted-foreground">{data.subtitle}</p>
           )}
@@ -169,7 +167,7 @@ export function TeamTradingCard({
       <div className="flex items-start justify-between gap-2">
         <span className={cardLabel}>{data.sportLabel}</span>
         {data.badge && (
-          <span className="caps plate-ok px-2 py-1 text-[0.8125rem] leading-none text-success">
+          <span className="caps plate-ok px-2 py-1 text-[0.8125rem] leading-none">
             {data.badge}
           </span>
         )}
@@ -177,7 +175,7 @@ export function TeamTradingCard({
       <div className="mt-5 flex items-center gap-3">
         <Shield name={data.name} className="w-11 text-lg" />
         <div className="min-w-0">
-          <p className="truncate font-heading text-2xl uppercase leading-[1.1]">{data.name}</p>
+          <p className="truncate font-heading text-2xl leading-[1.1]">{data.name}</p>
           <p className="truncate text-sm text-muted-foreground">{data.roleLabel}</p>
         </div>
       </div>

@@ -1,28 +1,24 @@
 /*
- * Visual system v5 (DESIGN.md section 9): what utilities cannot say in one word. Sharp and flat:
- * no radius, no glow, no text shadow. A card cuts its top right corner, a primary button its
- * bottom right one. Colours are tokens (tokens.css).
- *
- * A clip also cuts focus rings, so everything clipped draws its ring inside.
+ * The shared pieces (DESIGN.md section 9, ADR 0059): what utilities cannot say in one word. Soft
+ * corners, no outlines, no glow. Colours are tokens (tokens.css). The renders and
+ * the match card are in sport-art.css.
  *
  * Plain CSS (no @layer), imported before Tailwind's utilities so a utility class still wins.
  */
 
 /* ---- type ------------------------------------------------------------------------------ */
 
-/* Labels, buttons, tags and captions: condensed tracked capitals. */
+/* Labels and captions: sentence case, a little heavier than the text around them. */
 .caps {
-  font-family: var(--font-display), 'Arial Narrow', sans-serif;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-/* Times and big numerals: one width per digit, so a column of times lines up. */
+/* Times and big numerals: round and heavy, and one width per digit, so a column of times lines up. */
 .numerals {
-  font-family: var(--font-display), 'Arial Narrow', sans-serif;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.03em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -34,50 +30,35 @@
   container-type: inline-size;
 }
 
-/* A cut corner and the sport's thin bar on top. `--bar` is set per card (sportBar). */
+/* A plain filled card (rows, tickets). */
 .cut-card {
-  --cut: 14px;
   position: relative;
+  overflow: hidden;
   background-color: hsl(var(--surface));
-  box-shadow: inset 0 3px 0 hsl(var(--bar, var(--sport-other)));
-  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  border-radius: var(--radius-card);
 }
 
-/* Match, player and team cards: the sport's playing surface (Surface.tsx), flat, under the
-   content and below the bar. `--court` is set per card (sportBar). */
+/* Player and team cards and the map's popup: on the sport's tint (sportBar). */
 .mc-card {
   isolation: isolate;
-  background-color: hsl(var(--court, var(--surface)));
-}
-.mc-surface {
-  position: absolute;
-  inset: 3px 0 0;
-  z-index: -1;
-  width: 100%;
-  height: calc(100% - 3px);
-  pointer-events: none;
-}
-.mc-bands {
-  fill: hsl(var(--court-band));
-}
-.mc-lines {
-  fill: none;
-  stroke: hsl(var(--court-line));
-  stroke-width: 1.5px;
+  background-color: var(--tint, hsl(var(--surface)));
 }
 
-/* A status tint, opaque: the court never shows through under status text. */
+/* A state as a filled plate: the same in both themes, always with dark words. */
 .plate-ok {
-  background-color: color-mix(in srgb, hsl(var(--success)) 10%, hsl(var(--surface)));
+  background-color: hsl(var(--plate-on));
+  color: hsl(var(--plate-foreground));
 }
 .plate-warn {
-  background-color: color-mix(in srgb, hsl(var(--warning)) 10%, hsl(var(--surface)));
+  background-color: hsl(var(--plate-todo));
+  color: hsl(var(--plate-foreground));
 }
 .plate-bad {
-  background-color: color-mix(in srgb, hsl(var(--danger)) 6%, hsl(var(--surface)));
+  background-color: hsl(var(--plate-off));
+  color: hsl(var(--plate-foreground));
 }
 
-/* A card's title: two lines, then an ellipsis. */
+/* A title: two lines, then an ellipsis. */
 .mc-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -94,8 +75,7 @@
   place-items: center;
   flex: none;
   aspect-ratio: 46 / 52;
-  font-family: var(--font-display), 'Arial Narrow', sans-serif;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   color: hsl(var(--crest-ink));
   background: linear-gradient(160deg, hsl(var(--crest-hi)) 20%, hsl(var(--crest-lo)));
@@ -127,53 +107,99 @@
 
 .btn {
   display: inline-flex;
-  min-height: 2.75rem;
+  min-height: 3.375rem;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.375rem 1rem;
-  font-family: var(--font-display), 'Arial Narrow', sans-serif;
+  gap: 0.625rem;
+  padding: 0.375rem 1.625rem;
+  border-radius: var(--radius);
   font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  line-height: 1.2;
   text-align: center;
-  text-transform: uppercase;
-  transition: background-color var(--duration-fast) var(--ease-out);
+  transition:
+    background-color 0.2s,
+    scale 0.45s var(--ease-spring);
+}
+.btn:active {
+  scale: 0.96;
 }
 .btn:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: -4px;
+  outline: 3px solid currentColor;
+  outline-offset: -5px;
 }
 .btn:disabled {
   opacity: 0.6;
 }
+/* On a plain page. */
 .btn-primary {
   background: hsl(var(--action));
   color: hsl(var(--action-foreground));
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
 }
 .btn-primary:hover {
-  background: hsl(var(--action) / 0.88);
-}
-.btn-primary:focus-visible {
-  outline-color: hsl(var(--action-foreground));
+  background: hsl(var(--action) / 0.86);
 }
 .btn-secondary {
   background: hsl(var(--surface-strong));
   color: hsl(var(--foreground));
 }
 .btn-secondary:hover {
-  background: hsl(var(--surface-strong) / 0.75);
+  background: hsl(var(--surface-strong) / 0.7);
 }
 .btn-ghost {
-  color: hsl(var(--muted-foreground));
-}
-.btn-ghost:hover {
   color: hsl(var(--foreground));
 }
+.btn-ghost:hover {
+  background: hsl(var(--surface-strong));
+}
+/* On a picture: white, or the sport's own hue (`--k`). */
+.btn-light {
+  background: hsl(var(--art-button));
+  color: hsl(var(--art-button-foreground));
+}
+.btn-light:hover {
+  background: hsl(var(--art-button-hover));
+}
+.btn-light small {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: hsl(var(--art-button-muted));
+}
+.btn-scrim {
+  background: color-mix(in srgb, var(--k) 82%, transparent);
+  color: hsl(var(--on-art));
+}
+.btn-scrim:hover {
+  background: var(--k);
+}
+@media (max-width: 760px) {
+  .btn-scrim {
+    background: color-mix(in srgb, var(--k) 84%, hsl(var(--on-art)));
+  }
+}
+/* On a card: the sport's deep colour (`--tone`). */
+.btn-tone {
+  justify-content: space-between;
+  padding-inline: 1.25rem;
+  text-align: left;
+  background: var(--tone);
+  color: hsl(var(--tone-foreground));
+}
+.btn-tone:hover {
+  background: color-mix(in srgb, var(--tone) 86%, hsl(var(--shadow)));
+}
+.btn-tone small {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+/* An answer given or a place held. */
+.btn-on,
+.btn-on:hover {
+  background: hsl(var(--plate-on));
+  color: hsl(var(--plate-foreground));
+}
 
-/* A filter or a tab: a flat rectangle; the active one is inverted. */
+/* A choice in a row (filters, options): a filled rectangle; the chosen one is inverted. */
 .chip {
   position: relative; /* holds its screen-reader text inside a scrolling row */
   display: inline-flex;
@@ -182,29 +208,23 @@
   gap: 0.375rem;
   padding: 0 0.875rem;
   white-space: nowrap;
-  font-family: var(--font-display), 'Arial Narrow', sans-serif;
   font-size: 0.9375rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: hsl(var(--muted-foreground));
-  background: hsl(var(--surface-raised));
+  font-weight: 500;
+  color: hsl(var(--foreground));
+  background: hsl(var(--surface-strong));
+  border-radius: 0.875rem;
 }
 .chip:hover {
-  color: hsl(var(--foreground));
+  background: hsl(var(--surface-strong) / 0.7);
 }
 .chip:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: -3px;
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
 }
 .chip[aria-pressed='true'],
 .chip[aria-current='page'] {
   background: hsl(var(--action));
   color: hsl(var(--action-foreground));
-}
-.chip[aria-pressed='true']:focus-visible,
-.chip[aria-current='page']:focus-visible {
-  outline-color: hsl(var(--action-foreground));
 }
 
 /* ---- status ---------------------------------------------------------------------------- */
@@ -226,12 +246,16 @@
   padding: 1.25rem;
   color: hsl(var(--foreground));
   background: hsl(var(--popover));
+  border-radius: var(--radius-panel);
 }
 .sheet-dialog::backdrop {
   background: hsl(var(--board) / 0.7);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
   .blink {
     animation: none;
   }

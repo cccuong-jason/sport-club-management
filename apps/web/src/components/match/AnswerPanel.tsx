@@ -7,15 +7,15 @@ import type { MatchAttendanceState } from '@scm/contract'
 import { answerMatchAttendance } from '@/app/[locale]/(main)/matches/actions'
 import { useActionMessage } from '@/hooks/use-action'
 import { cn } from '@/lib/utils'
+import { ShirtLine } from './Shirts'
 
-/** The viewer's answer for a match and how many of each side are going (ADR 0056). */
+/** The viewer's answer for a match and how many of their team are going (ADR 0056). */
 export type Attendance = {
   clubId: string
   matchId: string
   mine: MatchAttendanceState
   /** Going in the viewer's team, the viewer included. */
   going: number
-  opponentGoing: number
   /** False once answers are closed: the count stays, the buttons go. */
   open: boolean
 }
@@ -66,40 +66,61 @@ export function AnswerProvider({
   )
 }
 
-/** How many of one side are going. Never out of the club's size: core has no squad selection. */
-export function GoingCount({ side, className }: { side: 'own' | 'opponent'; className?: string }) {
-  const t = useTranslations('Home.next')
+/**
+ * The viewer's team as shirts: who is going, the places still open on this pitch, and the
+ * viewer's own, which glows until they answer. The server draws a line per answer; this picks
+ * the one to show. A pitch of unknown size shows only who is going, never "of the club's size".
+ */
+export function TeamShirts({
+  size,
+  states,
+}: {
+  size: number | null
+  states: Record<MatchAttendanceState, ReactNode>
+}) {
+  const t = useTranslations('Home.hero')
   const ctx = useContext(AnsweringContext)
   if (!ctx) return null
   const { attendance: a, mine } = ctx
-  const count =
-    side === 'opponent'
-      ? a.opponentGoing
-      : a.going + Number(mine === 'going') - Number(a.mine === 'going')
+  const count = a.going + Number(mine === 'going') - Number(a.mine === 'going')
+  const words = size === null ? t('going', { count }) : t('goingOf', { count, size })
+  const waits = mine === 'pending' && a.open
   return (
-    <span data-going={side} className={className}>
-      {t('goingCount', { count })}
-    </span>
+    <p className="hero-shirts">
+      <ShirtLine
+        places={{
+          taken: count,
+          capacity: size,
+          mine: mine === 'going' ? 'in' : waits ? 'next' : null,
+        }}
+        label={words}
+        you={t('you')}
+      />
+      <b data-going aria-hidden>
+        {words}
+      </b>
+      {(mine !== 'pending' || waits) && <span data-answer={mine}>{states[mine]}</span>}
+    </p>
   )
 }
 
-/** The lower half of the next match: the venue, what the viewer still has to do, the buttons. */
-export function AnswerPanel({
-  venue,
-  note,
+/** The buttons under the next match: going, directions, absent. */
+export function AnswerActions({
   directions,
+  directionsIcon,
+  confirmIcon,
 }: {
-  venue: ReactNode
-  note: string | null
   directions: string | null
+  directionsIcon: ReactNode
+  confirmIcon: ReactNode
 }) {
   const t = useTranslations('Home.next')
   const ctx = useContext(AnsweringContext)
   const mine = ctx?.mine ?? 'pending'
   const canAnswer = ctx?.attendance.open === true
-  const todo = canAnswer && mine === 'pending'
+  if (!canAnswer && !directions) return null
   // Not `disabled`: the button just pressed keeps the keyboard focus.
-  const button = (state: 'going' | 'absent', label: string, className: string) => (
+  const button = (state: 'going' | 'absent', label: string, rest: string) => (
     <button
       type="button"
       aria-pressed={mine === state}
@@ -107,63 +128,22 @@ export function AnswerPanel({
       onClick={() => {
         if (ctx && !ctx.pending && mine !== state) ctx.answer(state, mine)
       }}
-      className={cn('btn', className)}
+      className={cn('btn', mine === state ? 'btn-on' : rest)}
     >
+      {state === 'going' && confirmIcon}
       {label}
     </button>
   )
-
   return (
-    <>
-      {venue}
-
-      {(todo || note) && (
-        <p
-          data-todo={todo || undefined}
-          className={cn(
-            'break-words px-3 py-2 text-[0.8125rem]',
-            todo
-              ? 'plate-warn font-semibold text-warning shadow-[inset_3px_0_0_hsl(var(--warning))]'
-              : 'bg-surface-raised',
-          )}
-        >
-          {todo && t('pending')}
-          {note && (
-            <span className="font-normal text-foreground" data-organiser-note>
-              {todo && ' · '}
-              {note}
-            </span>
-          )}
-        </p>
+    <div className="hero-actions">
+      {canAnswer && button('going', mine === 'going' ? t('going') : t('confirm'), 'btn-light')}
+      {directions && (
+        <a href={directions} target="_blank" rel="noreferrer" className="btn btn-scrim">
+          {directionsIcon}
+          {t('directions')}
+        </a>
       )}
-
-      {(canAnswer || directions) && (
-        <div className="grid grid-cols-2 gap-2 card-wide:auto-cols-fr card-wide:grid-flow-col card-wide:grid-cols-none">
-          {canAnswer &&
-            button(
-              'going',
-              mine === 'going' ? t('going') : t('confirm'),
-              // Answered: a status, not a button.
-              mine === 'going' ? 'plate-ok text-success' : 'btn-primary',
-            )}
-          {directions && (
-            <a
-              href={directions}
-              target="_blank"
-              rel="noreferrer"
-              className={cn('btn btn-secondary', !canAnswer && 'col-span-2 card-wide:col-span-1')}
-            >
-              {t('directions')}
-            </a>
-          )}
-          {canAnswer &&
-            button(
-              'absent',
-              mine === 'absent' ? t('absent') : t('decline'),
-              cn('btn-ghost', directions && 'col-span-2 card-wide:col-span-1'),
-            )}
-        </div>
-      )}
-    </>
+      {canAnswer && button('absent', mine === 'absent' ? t('absent') : t('decline'), 'btn-scrim')}
+    </div>
   )
 }

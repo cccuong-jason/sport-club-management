@@ -1,0 +1,531 @@
+/*
+ * The game card (components/match/GameCard.tsx; DESIGN.md section 9, ADR 0059), the shirts and the
+ * rows of cards. Every card is 516px high. Colours are the sport's (sportColors) and tokens.
+ * Plain CSS (no @layer), imported before Tailwind's utilities.
+ */
+
+/* The frame keeps its light colour in the dark theme too. */
+.game-card {
+  --frame: var(--tint);
+  position: relative;
+  width: 100%;
+  max-width: 22.5rem;
+  height: 516px;
+  padding: 9px;
+  color: hsl(var(--on-art));
+  /* The foil frame: light bands over the sport's colours. */
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--deep) 55%, hsl(var(--on-art))) 0,
+    var(--frame) 22%,
+    color-mix(in srgb, var(--deep) 45%, hsl(var(--on-art))) 48%,
+    hsl(var(--on-art)) 60%,
+    color-mix(in srgb, var(--deep) 60%, hsl(var(--on-art))) 100%
+  );
+  border-radius: 26px;
+  box-shadow: 0 16px 30px hsl(var(--shadow) / 0.2);
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+}
+.dark .game-card {
+  --frame: var(--tone);
+}
+.game-card-face {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--deep);
+  border-radius: 18px;
+}
+
+/* ---- the picture ------------------------------------------------------------------------ */
+
+.game-card-art {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 282px;
+  overflow: hidden;
+}
+.game-card-art img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  mask-image: linear-gradient(90deg, transparent, hsl(var(--shadow)) 26%);
+}
+/* Dark at the top, where the words are, and into the body below. */
+.game-card-art::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    var(--deep) 0,
+    color-mix(in srgb, var(--deep) 86%, transparent) 20%,
+    transparent 42%,
+    transparent 74%,
+    var(--deep) 100%
+  );
+}
+/* Rays of light behind the ball. */
+.game-card-art i {
+  position: absolute;
+  z-index: 1;
+  top: 96px;
+  right: -30px;
+  width: 400px;
+  height: 44px;
+  background: linear-gradient(90deg, transparent, var(--ray));
+  opacity: 0.9;
+  transform: rotate(-24deg);
+  transform-origin: 100% 50%;
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+.game-card-art i:nth-of-type(1) {
+  top: 44px;
+  width: 320px;
+  height: 26px;
+}
+.game-card-art i:nth-of-type(3) {
+  top: 172px;
+  width: 300px;
+  height: 18px;
+}
+.game-card > .sport-ball {
+  position: absolute;
+  z-index: 3;
+  height: auto;
+  filter: drop-shadow(0 16px 12px hsl(var(--shadow) / 0.4));
+  transform: translateZ(46px) translate(var(--bx, 0), var(--by, 0));
+  pointer-events: none;
+}
+.game-card-foil {
+  position: absolute;
+  z-index: 4;
+  inset: 9px;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    hsl(var(--on-art)) 38%,
+    hsl(var(--foil-1)) 46%,
+    hsl(var(--foil-2)) 54%,
+    hsl(var(--foil-3)) 62%,
+    transparent 80%
+  );
+  background-position: var(--shine, 50%) 0;
+  background-size: 260% 100%;
+  border-radius: 18px;
+  opacity: var(--foil, 0);
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+/* ---- the words on the picture ------------------------------------------------------------ */
+
+.game-card-head {
+  position: absolute;
+  z-index: 3;
+  inset: 11px 14px auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.game-card-head p {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.game-card-head h3 {
+  display: -webkit-box;
+  /* Not hidden: that can still be scrolled, and focusing the link would move its first line away. */
+  overflow: clip;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.game-card-time {
+  flex: none;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 2.875rem;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
+/* ---- the shirts --------------------------------------------------------------------------- */
+
+.shirts {
+  position: absolute;
+  z-index: 3;
+  inset: 177px 17px auto;
+  display: flex;
+  height: 100px;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  transform: translateZ(47px);
+  pointer-events: none;
+}
+.shirts-side {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), auto);
+  gap: 0 3px;
+}
+.shirt {
+  --cloth: hsl(var(--on-art));
+  position: relative;
+  display: block;
+  width: var(--shirt);
+  height: var(--shirt);
+  flex: none;
+  color: var(--cloth);
+  filter: drop-shadow(0 4px 2px hsl(var(--shadow) / 0.4));
+}
+.shirts-side:nth-child(2) .shirt {
+  --cloth: hsl(var(--shirt-dark));
+}
+.shirt svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--cloth);
+  stroke: hsl(var(--on-art));
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.shirt[data-shirt='open'] {
+  filter: none;
+}
+.shirt[data-shirt='open'] svg {
+  fill: hsl(var(--on-art) / 0.14);
+  stroke-width: 2;
+  stroke-dasharray: 4 3.2;
+}
+.shirt[data-shirt='next'] {
+  filter: drop-shadow(0 0 9px hsl(var(--you) / 0.8));
+}
+.shirt[data-shirt='next'] svg {
+  fill: hsl(var(--you) / 0.33);
+  stroke: hsl(var(--you));
+  stroke-width: 2.6;
+}
+.shirt b {
+  position: absolute;
+  inset: 44% -20% auto;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateY(-30%);
+}
+.shirt-ask {
+  font-size: calc(var(--shirt) * 0.42);
+  color: hsl(var(--on-art));
+}
+.shirt-you {
+  display: none;
+  font-size: calc(var(--shirt) * 0.25);
+  color: hsl(var(--shirt-dark));
+}
+/* The viewer's own: at once after a join on the card, before the page has refreshed. */
+.shirt[data-shirt='in'],
+.game-card:has([data-joined='confirmed']) .shirt[data-shirt='next'] {
+  filter: drop-shadow(0 4px 2px hsl(var(--shadow) / 0.4));
+  animation: none;
+}
+.shirt[data-shirt='in'] svg,
+.game-card:has([data-joined='confirmed']) .shirt[data-shirt='next'] svg {
+  fill: hsl(var(--you));
+  stroke: hsl(var(--you));
+}
+:is(.shirt[data-shirt='in'], .game-card:has([data-joined='confirmed'])) .shirt-ask {
+  display: none;
+}
+:is(.shirt[data-shirt='in'], .game-card:has([data-joined='confirmed'])) .shirt-you {
+  display: block;
+}
+
+.shirt-line {
+  --shirt: 32px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 1px;
+}
+.shirt-line[data-many] {
+  --shirt: 22px;
+}
+@media (max-width: 760px) {
+  .shirt-line:not([data-many]) {
+    --shirt: 28px;
+  }
+}
+
+/* ---- the body ------------------------------------------------------------------------------ */
+
+.game-card-body {
+  position: absolute;
+  inset: 274px 0 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px 12px;
+  color: hsl(var(--foreground));
+  background: var(--tint);
+  border-radius: 50% 50% 0 0 / 14px 14px 0 0;
+}
+.game-card-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  min-height: 46px;
+  align-items: center;
+  gap: 10px;
+}
+.game-card-row + .game-card-row {
+  border-top: 1.5px solid color-mix(in srgb, var(--tone) 18%, transparent);
+}
+.game-card-mark {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 900;
+  line-height: 1;
+  color: hsl(var(--on-art));
+  background: var(--deep);
+  border-radius: 50%;
+}
+.game-card-mark svg {
+  width: 19px;
+  height: 19px;
+}
+.game-card-row b {
+  display: block;
+  overflow: hidden;
+  font-size: 0.96875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.game-card-row small {
+  display: block;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: hsl(var(--muted-foreground));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.game-card-side {
+  max-width: 7.5rem;
+  text-align: right;
+}
+.game-card-side strong {
+  display: block;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.3125rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--tone);
+}
+.game-card-facts {
+  display: grid;
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+  justify-content: space-evenly;
+  gap: 6px;
+  margin: auto 0 9px;
+  padding: 7px 4px;
+  background: color-mix(in srgb, var(--deep) 11%, hsl(var(--surface)));
+  border-radius: 12px;
+}
+.game-card-facts div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  text-align: center;
+  white-space: nowrap;
+}
+.game-card-facts dt {
+  font-size: 0.78125rem;
+  line-height: 1.3;
+  color: hsl(var(--muted-foreground));
+}
+.game-card-facts dd {
+  overflow: hidden;
+  font-size: 0.84375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+/* A refusal lies over the facts, so the card keeps its size. */
+.game-card-body [role='alert'] {
+  position: absolute;
+  z-index: 2;
+  inset: auto 14px 75px;
+  padding: 0.625rem 0.75rem;
+  background: hsl(var(--surface));
+  border-radius: 12px;
+}
+
+/* ---- the action ---------------------------------------------------------------------------- */
+
+.game-action {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 54px;
+  flex: none;
+  padding: 0 16px 7px;
+  overflow: hidden;
+  text-align: left;
+  color: hsl(var(--tone-foreground));
+  background: var(--tone);
+  border-radius: 15px;
+}
+:is(button, a).game-action:hover {
+  background: color-mix(in srgb, var(--tone) 86%, hsl(var(--shadow)));
+}
+.game-action:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -6px;
+}
+.game-action:disabled {
+  opacity: 0.7;
+}
+.game-action-words {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 1.03125rem;
+  font-weight: 600;
+}
+.game-action strong {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.game-action small {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.game-action-bar {
+  position: absolute;
+  inset: auto 12px 7px;
+  display: flex;
+  height: 5px;
+  gap: 3px;
+}
+.game-action-bar[data-many] {
+  gap: 1.5px;
+}
+.game-action-bar i {
+  flex: 1;
+  background: currentColor;
+  border-radius: 3px;
+  opacity: 0.27;
+}
+.game-action-bar i[data-place] {
+  opacity: 1;
+}
+.game-action-bar i[data-place='in'] {
+  background: hsl(var(--you-strong));
+}
+/* The viewer's place, or nothing to press: white, in the sport's colour. */
+.game-action[data-joined],
+.game-action[data-joined]:hover,
+p.game-action {
+  color: var(--deep);
+  background: hsl(var(--art-button));
+}
+p.game-action {
+  background: color-mix(in srgb, hsl(var(--art-button)) 72%, var(--frame));
+}
+
+.game-card[data-cancelled] :is(.game-card-art, .shirts, .sport-ball) {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* ---- rows ---------------------------------------------------------------------------------- */
+
+/* Cards in a row: four on a desktop, a sideways scroll below that. Room for the shadow and the
+   ball that leaves the frame. */
+.card-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18.75rem, 1fr));
+  gap: 1.25rem;
+  padding-bottom: 1.75rem;
+}
+@media (max-width: 1320px) {
+  .card-row {
+    display: flex;
+    margin: -0.625rem calc(-1 * var(--page-x)) 0;
+    padding: 0.625rem var(--page-x) 1.875rem;
+    overflow-x: auto;
+    scroll-padding-inline: var(--page-x);
+    scrollbar-width: none;
+  }
+  .card-row > * {
+    width: 20.625rem;
+    min-width: 0;
+    flex: none;
+  }
+}
+@media (max-width: 760px) {
+  .card-row {
+    gap: 0.75rem;
+    scroll-snap-type: x mandatory;
+  }
+  .card-row > * {
+    width: min(86vw, 21rem);
+    scroll-snap-align: center;
+  }
+}
+
+/* ---- motion --------------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .game-card,
+  .game-card > .sport-ball {
+    transition:
+      transform 0.35s var(--ease-out),
+      box-shadow 0.35s;
+  }
+  .game-card-foil {
+    transition: opacity 0.3s;
+  }
+  .shirt[data-shirt='next'] {
+    animation: shirt-next 1.7s ease-in-out infinite;
+  }
+  .game-action {
+    transition: scale 0.4s var(--ease-spring);
+  }
+  .game-action:is(button, a):active {
+    scale: 0.97;
+  }
+}
+@media (hover: hover) {
+  .card-row .game-card:hover {
+    box-shadow: 0 26px 44px hsl(var(--shadow) / 0.28);
+  }
+}
+@keyframes shirt-next {
+  50% {
+    translate: 0 -6px;
+  }
+}

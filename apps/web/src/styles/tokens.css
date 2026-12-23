@@ -3,16 +3,21 @@
  * Values are HSL channel triplets so Tailwind can apply opacity
  * (bg-action/80). Components never use raw hex/rgb/hsl values; lint enforces it.
  *
- * Visual system v5 (owner, 22 Dec 2026; ADR 0051): sharp, flat, colour only for status.
- *   background, surface, surface-raised, surface-strong   the four neutral steps, page to control
+ * Visual system v11 (owner, 24 Dec 2026; ADR 0059): real renders of each sport's ball on its court,
+ * a warm paper page, ink text, soft corners. The colour comes from the sports.
+ *   background, surface, surface-raised, surface-strong   the neutral steps, page to control
  *   foreground, muted-foreground   text; `faint` is for marks (an empty seat), never for text
- *   action   the primary button: off-white on dark, ink on light; never a hue
- *   success, warning, danger   status only: fits or confirmed, closing soon or to do, cancelled
- *   sport-*  the thin bar on top of a card, one muted hue per sport; no text sits on it
- *   court-*  the playing surface behind a card's content, light tint or deep tone; text sits on it
- *   board    the kick-off block: black with white numerals in both themes
+ *   action   the primary button on a plain page: ink on light, off-white on dark
+ *   success, warning, danger   status text only
+ *   plate-*  a state as a filled plate: on (going, joined), todo, off (cancelled)
+ *   scrim-*  one dark hue per sport over its render; on-art is the text on it, art-button the
+ *            white button
+ *   tint-*, deep-*   a sport's pale card body and its deep colour; tone-foreground is the text on
+ *            the deep colour
+ *   sport-*  a sport's mark on the map and in lists
+ *   board    a kick-off time as a block
  *   crest-*  the team crest's plate
- *   stadium  the top bar (it follows the theme)
+ *   stadium  the top bar on a plain page (it follows the theme)
  *   pitch, line   public brand surfaces (the landing page)
  *   map-*    the Games map's base style (land, water, roads, labels) and the player's dot;
  *            read at runtime by lib/map-style.ts (ADR 0055)
@@ -27,22 +32,22 @@
   --pitch-muted: 152 35% 30%;
   --pitch-ink: 152 58% 24%;
   --line: 0 0% 100%;
-  --action: 216 10.6% 9.2%;
-  --action-foreground: 48 17.2% 94.3%;
-  --action-ink: 216 10.6% 9.2%;
+  --action: 143.1 22% 11.6%;
+  --action-foreground: 0 0% 100%;
+  --action-ink: 143.1 22% 11.6%;
   --danger: 3 71.3% 41%;
   --danger-foreground: 0 0% 100%;
   --success: 156 73.6% 25.3%;
   --success-foreground: 0 0% 100%;
-  --warning: 36 100% 26.3%;
-  --info: 216 10.6% 9.2%;
+  --warning: 36.9 100% 23.9%;
+  --info: 143.1 22% 11.6%;
 
   /* app chrome: the top bar */
-  --stadium: 0 0% 100%;
-  --stadium-foreground: 216 10.6% 9.2%;
-  --stadium-muted: 215 6.6% 35.7%;
-  --stadium-raised: 48 12.2% 92%;
-  --stadium-border: 51 9.3% 85.3%;
+  --stadium: 49.1 40.7% 94.7%;
+  --stadium-foreground: 143.1 22% 11.6%;
+  --stadium-muted: 143.1 22% 11.6%;
+  --stadium-raised: 60 22.8% 88.8%;
+  --stadium-border: 67.1 20.5% 83.7%;
 
   /* sports: the thin bar on top of a card (decoration: the sport is always named beside it) */
   --sport-football: 144 54.1% 40.2%;
@@ -55,47 +60,109 @@
   --sport-table-tennis: 344 46% 54%;
   --sport-other: 215 8% 52%;
 
+  /* sport art (ADR 0059): the colour laid over each sport's render so white text reads on it,
+     the text and the white button on top. The same in both themes: an image has one theme. */
+  --scrim-football: 123.1 61.9% 12.4%;
+  --scrim-futsal: 22.7 83.7% 19.2%;
+  --scrim-volleyball: 31.8 89.5% 18.6%;
+  --scrim-basketball: 268.2 75% 17.3%;
+  --scrim-badminton: 7.2 79% 20.6%;
+  --scrim-pickleball: 219.2 89.7% 22.7%;
+  --scrim-tennis: 164.1 80.3% 12%;
+  --scrim-table-tennis: 216.7 77.8% 12.4%;
+  --scrim-other: 171.4 77.8% 10.6%;
+  --on-art: 0 0% 100%;
+  --art-button: 0 0% 100%;
+  --art-button-hover: 91.4 51.2% 92%;
+  --art-button-foreground: 143.1 22% 11.6%;
+  --art-button-muted: 140 7.4% 31.8%;
+
+  /* a card's body (dark words on it) and the sport's deep colour: over the court, in the time, the
+     icons and the button. In the dark theme the body is a dark tint and the time a pale one. */
+  --tint-football: 92 44.1% 86.7%;
+  --tint-futsal: 25.3 76.3% 88.4%;
+  --tint-volleyball: 39.6 84.8% 87.1%;
+  --tint-basketball: 263.6 66.7% 91.8%;
+  --tint-badminton: 16.9 83% 90.8%;
+  --tint-pickleball: 211.6 82.6% 91%;
+  --tint-tennis: 150 40.6% 87.5%;
+  --tint-table-tennis: 219.3 61.7% 90.8%;
+  --tint-other: 77.1 23.3% 88.2%;
+
+  --deep-football: 123.3 48.7% 22.2%;
+  --deep-futsal: 22.7 83.2% 28%;
+  --deep-volleyball: 33.8 92.1% 24.9%;
+  --deep-basketball: 266 65.4% 31.8%;
+  --deep-badminton: 9.8 77.2% 31%;
+  --deep-pickleball: 218 86.6% 32.2%;
+  --deep-tennis: 162.3 76.5% 20%;
+  --deep-table-tennis: 216.2 68.7% 28.8%;
+  --deep-other: 146.7 22.3% 23.7%;
+  --tone-football: var(--deep-football);
+  --tone-futsal: var(--deep-futsal);
+  --tone-volleyball: var(--deep-volleyball);
+  --tone-basketball: var(--deep-basketball);
+  --tone-badminton: var(--deep-badminton);
+  --tone-pickleball: var(--deep-pickleball);
+  --tone-tennis: var(--deep-tennis);
+  --tone-table-tennis: var(--deep-table-tennis);
+  --tone-other: var(--deep-other);
+  --tone-foreground: 0 0% 100%;
+
+  /* the game card: rays of light behind the ball, the foil's shine, the viewer's yellow shirt (the
+     strong one lies on white) and the dark side's shirts. The same in both themes. */
+  --ray-football: 75.9 100% 84.5%;
+  --ray-futsal: 36 100% 81.4%;
+  --ray-volleyball: 44.8 100% 82.9%;
+  --ray-basketball: 34.1 100% 64.5%;
+  --ray-badminton: 30.3 100% 81.4%;
+  --ray-pickleball: 170.3 85.5% 72.9%;
+  --ray-tennis: 70.1 100% 70.8%;
+  --ray-table-tennis: 205.2 100% 78%;
+  --ray-other: 75.9 100% 84.5%;
+  --foil-1: 46.1 100% 81.4%;
+  --foil-2: 195.9 100% 82.9%;
+  --foil-3: 316.5 100% 87.8%;
+  --you: 45.2 100% 65.1%;
+  --you-strong: 45.8 100% 45.5%;
+  --shirt-dark: 143.1 22% 11.6%;
+
+  /* state plates: an answer given or a place held, something to do, cancelled */
+  --plate-on: 101.8 65.1% 83.1%;
+  --plate-todo: 40.5 100% 77.1%;
+  --plate-off: 9.8 64.2% 86.9%;
+  --plate-foreground: 143.1 22% 11.6%;
+
   /* the kick-off block and the crests, the same in both themes */
-  --board: 210 12.5% 3.1%;
-  --board-foreground: 48 17.2% 94.3%;
-  --board-muted: 216 5.7% 65.9%;
+  --board: 143.1 22% 11.6%;
+  --board-foreground: 0 0% 100%;
+  --board-muted: 133.3 9.1% 80.6%;
   --crest-hi: 0 0% 100%;
   --crest-lo: 212 7% 65%;
   --crest-away-hi: 213 52% 92%;
   --crest-away-lo: 214 30% 58%;
-  --crest-ink: 213 13% 10%;
+  --crest-ink: 143.1 22% 11.6%;
 
   /* surfaces (light) */
-  --background: 48 12.2% 92%;
-  --foreground: 216 10.6% 9.2%;
+  --background: 49.1 40.7% 94.7%;
+  --foreground: 143.1 22% 11.6%;
   --card: 0 0% 100%;
-  --card-foreground: 216 10.6% 9.2%;
+  --card-foreground: 143.1 22% 11.6%;
   --popover: 0 0% 100%;
-  --popover-foreground: 216 10.6% 9.2%;
-  --muted: 48 12% 89%;
-  --muted-foreground: 215 6.6% 35.7%;
+  --popover-foreground: 143.1 22% 11.6%;
+  --muted: 55.4 28.9% 91.2%;
+  --muted-foreground: 145 6.5% 36.1%;
   /* Groups sit on filled tiles, never inside lines (DESIGN.md section 5). */
   --surface: 0 0% 100%;
-  --surface-raised: 48 14% 94.5%;
-  --surface-strong: 51 9.3% 85.3%;
-  --faint: 215 4.8% 50.6%; /* marks only, >= 3:1 */
+  --surface-raised: 55 30% 92.2%;
+  --surface-strong: 64.3 22.6% 87.8%;
+  --faint: 140 4.8% 49.4%; /* marks only, >= 3:1 */
 
   /* playing surfaces behind a card's content, their second tone and their lines */
-  --court-football: 146 38% 88%;
-  --court-futsal: 176 32% 88%;
-  --court-volleyball: 266 38% 92.5%;
-  --court-basketball: 28 52% 89%;
-  --court-badminton: 220 50% 92%;
-  --court-pickleball: 56 38% 86%;
-  --court-tennis: 198 46% 89.5%;
-  --court-table-tennis: 344 40% 92.5%;
-  --court-other: var(--surface);
-  --court-band: 0 0% 100% / 0.28;
-  --court-line: 0 0% 100% / 0.85;
-  --border: 51 9.3% 82%;
-  --input: 215 5% 55%;
-  --ring: 216 10.6% 9.2%;
-  --shadow: 222 45% 8%;
+  --border: 67.1 20.5% 83.7%;
+  --input: 140 4.8% 51.4%;
+  --ring: 143.1 22% 11.6%;
+  --shadow: 143.1 22% 11.6%;
   --glow: var(--action);
 
   /* shadcn aliases: primary == action, destructive == danger */
@@ -115,96 +182,106 @@
   --chart-4: 38 92% 50%;
   --chart-5: var(--danger);
 
-  /* sharp: no rounded corners (cards and buttons cut one corner instead, styles/match.css) */
-  --radius: 0rem;
-  --radius-card: 0rem;
+  /* corners: a button or a field, a card, a panel (from here up to 44px, the map) */
+  --radius: 1.125rem;
+  --radius-card: 2.125rem;
+  --radius-panel: 1.75rem;
 
   /* motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: linear(0, 0.34 12%, 0.86 25%, 1.09 36%, 1.12 42%, 1.02 57%, 0.98 68%, 1);
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 400ms;
 
   /* map (ADR 0055): the Games map's own style, muted so the sport pins carry the colour */
   /* The Games map base (v5): neutral greys, warm under the light page; ink pins carry the contrast. */
-  --map-land: 48 10% 87%;
-  --map-water: 205 14% 78%;
-  --map-park: 90 8% 82%;
-  --map-building: 48 6% 82%;
-  --map-road: 0 0% 97%;
+  --map-land: 70 28.6% 91.8%;
+  --map-water: 198.8 58.2% 78.4%;
+  --map-park: 92.6 46% 80.4%;
+  --map-building: 68.6 21.9% 87.5%;
+  --map-road: 0 0% 100%;
   --map-road-major: 0 0% 100%;
-  --map-road-casing: 48 6% 76%;
-  --map-boundary: 215 5% 60%;
-  --map-label: 215 7% 34%;
-  --map-label-halo: 48 10% 90%;
-  --map-me: 216 10.6% 9.2%;
+  --map-road-casing: 70.6 19.5% 82.9%;
+  --map-boundary: 90 8.1% 66.3%;
+  --map-label: 145.7 8.1% 33.7%;
+  --map-label-halo: 66.7 31% 94.3%;
+  --map-me: 215.5 81.4% 48.4%;
 }
 
 .dark {
   --pitch: 152 50% 14%;
   --pitch-muted: 152 35% 20%;
   --pitch-ink: 150 45% 62%;
-  --action: 48 17.2% 94.3%;
-  --action-foreground: 220 11.1% 5.3%;
-  --action-ink: 48 17.2% 94.3%;
-  --danger: 1 83.2% 62.5%;
-  --danger-foreground: 220 11.1% 5.3%;
+  --action: 77.1 22.6% 93.9%;
+  --action-foreground: 143.1 22% 11.6%;
+  --action-ink: 77.1 22.6% 93.9%;
+  --danger: 1 88% 67%;
+  --danger-foreground: 143.1 22% 11.6%;
   --success: 153 60.2% 52.7%;
-  --success-foreground: 220 11.1% 5.3%;
+  --success-foreground: 143.1 22% 11.6%;
   --warning: 36 85.8% 58.4%;
-  --info: 48 17.2% 94.3%;
+  --info: 77.1 22.6% 93.9%;
 
-  --stadium: 216 10.6% 9.2%;
-  --stadium-foreground: 48 17.2% 94.3%;
-  --stadium-muted: 216 5.7% 65.9%;
-  --stadium-raised: 216 11.4% 17.3%;
-  --stadium-border: 216 11.4% 17.3%;
+  --stadium: 145.7 18.9% 7.3%;
+  --stadium-foreground: 77.1 22.6% 93.9%;
+  --stadium-muted: 77.1 22.6% 93.9%;
+  --stadium-raised: 145 12.8% 18.4%;
+  --stadium-border: 145 12.8% 18.4%;
 
-  --background: 220 11.1% 5.3%;
-  --foreground: 48 17.2% 94.3%;
-  --card: 216 10.6% 9.2%;
-  --card-foreground: 48 17.2% 94.3%;
-  --popover: 214 11.1% 12.4%;
-  --popover-foreground: 48 17.2% 94.3%;
-  --muted: 214 11.1% 12.4%;
-  --muted-foreground: 216 5.7% 65.9%;
-  --surface: 216 10.6% 9.2%;
-  --surface-raised: 214 11.1% 12.4%;
-  --surface-strong: 216 11.4% 17.3%;
-  --faint: 215 5.3% 44.3%;
+  --background: 145.7 18.9% 7.3%;
+  --foreground: 77.1 22.6% 93.9%;
+  --card: 146.7 15.8% 11.2%;
+  --card-foreground: 77.1 22.6% 93.9%;
+  --popover: 147.3 15.1% 14.3%;
+  --popover-foreground: 77.1 22.6% 93.9%;
+  --muted: 147.3 15.1% 14.3%;
+  --muted-foreground: 140 7.3% 67.8%;
+  --surface: 146.7 15.8% 11.2%;
+  --surface-raised: 147.3 15.1% 14.3%;
+  --surface-strong: 145 12.8% 18.4%;
+  --faint: 143.1 5.8% 44.1%;
 
-  --court-football: 146 42% 9%;
-  --court-futsal: 176 40% 9%;
-  --court-volleyball: 266 28% 13.1%;
-  --court-basketball: 28 40% 10.2%;
-  --court-badminton: 220 42% 13.1%;
-  --court-pickleball: 56 36% 8.6%;
-  --court-tennis: 198 48% 9.8%;
-  --court-table-tennis: 344 34% 12.2%;
-  --court-other: var(--surface);
-  --court-band: 0 0% 100% / 0.022;
-  --court-line: 48 17.2% 94.3% / 0.1;
-  --border: 216 11.4% 17.3%;
-  --input: 215 5.3% 44.3%;
-  --ring: 48 17.2% 94.3%;
+  --tint-football: 123.3 20.4% 14%;
+  --tint-futsal: 22.7 35% 14%;
+  --tint-volleyball: 33.8 38.7% 14%;
+  --tint-basketball: 266 27.5% 14%;
+  --tint-badminton: 9.8 32.4% 14%;
+  --tint-pickleball: 218 36.4% 14%;
+  --tint-tennis: 162.3 32.1% 14%;
+  --tint-table-tennis: 216.2 28.9% 14%;
+  --tint-other: 146.7 9.4% 14%;
+  --tone-football: 92 44.1% 86.7%;
+  --tone-futsal: 25.3 76.3% 88.4%;
+  --tone-volleyball: 39.6 84.8% 87.1%;
+  --tone-basketball: 263.6 66.7% 91.8%;
+  --tone-badminton: 16.9 83% 90.8%;
+  --tone-pickleball: 211.6 82.6% 91%;
+  --tone-tennis: 150 40.6% 87.5%;
+  --tone-table-tennis: 219.3 61.7% 90.8%;
+  --tone-other: 77.1 23.3% 88.2%;
+  --tone-foreground: 143.1 22% 11.6%;
+
+  --border: 145 12.8% 18.4%;
+  --input: 143.1 5.8% 44.1%;
+  --ring: 77.1 22.6% 93.9%;
   --shadow: 0 0% 0%;
 
   --chart-3: 190 50% 50%;
   --chart-4: 38 92% 60%;
 
-  /* Floodlight night (owner, 21 Dec): near-black land, navy roads, cool muted labels. */
   /* The Games map base (v5): neutral greys, a step above the dark page; off-white pins carry the contrast. */
-  --map-land: 216 9% 11%;
-  --map-water: 214 12% 16%;
-  --map-park: 150 5% 13%;
-  --map-building: 216 9% 14%;
-  --map-road: 216 9% 18%;
-  --map-road-major: 216 9% 23%;
-  --map-road-casing: 220 11% 7%;
-  --map-boundary: 215 5% 36%;
-  --map-label: 216 6% 64%;
-  --map-label-halo: 220 11% 7%;
-  --map-me: 48 17.2% 94.3%;
+  --map-land: 146.7 14.8% 12%;
+  --map-water: 198.1 38.7% 21.8%;
+  --map-park: 130.6 20% 16.7%;
+  --map-building: 144 13.5% 14.5%;
+  --map-road: 145 11.3% 20.8%;
+  --map-road-major: 145.7 10.8% 25.5%;
+  --map-road-casing: 145.7 16.3% 8.4%;
+  --map-boundary: 143.1 7.1% 35.9%;
+  --map-label: 140 7.3% 67.8%;
+  --map-label-halo: 145.7 16.3% 8.4%;
+  --map-me: 216.6 100% 67.8%;
 }
 
 /*
@@ -219,7 +296,7 @@
   --glow: 84 81% 50%;
   --primary: 84 81% 50%;
   --primary-foreground: 150 40% 7%;
-  --radius: 0.375rem;
+  --radius: 0.75rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

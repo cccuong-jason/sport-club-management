@@ -6,15 +6,11 @@ hex/rgb/hsl literals in components.
 
 ## 1. Idea
 
-A fixture board (visual system v5, ADR 0051): near-black neutrals, sharp corners, condensed
-capitals, the kick-off time as white numerals on a black block. Colour means status and nothing
-else. The product is player-first: what is next, what do I have to do, what can I join. Football
-is one sport among several, so no screen assumes a pitch. Signed-in screens are designed dark
-first and must hold in light. Vietnamese first: every layout is designed with Vietnamese strings,
-which run longer and carry stacked diacritics.
-
-The public landing page keeps its earlier look (turf green, lime actions, soft corners: the
-`.landing` scope in `tokens.css`) until it gets its own pass.
+Sport you can almost touch (visual system v13, ADR 0059): every sport has its own rendered ball and
+court, on a warm paper page with soft corners and big round numerals. The product is player-first:
+what is next, what do I have to do, what can I join. Football is one sport among several, so no
+screen assumes a pitch. Vietnamese first: every layout is designed with Vietnamese strings, which
+run longer and carry stacked diacritics.
 
 ## 2. Color tokens
 
@@ -43,20 +39,21 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 
 Rules:
 
-- **Colour is status.** Green, amber and red answer "can I play, must I act, is it off". Never
-  decoration, never "hot" or "new", never for a link or a button.
+- **Colour is the sport or a status.** A sport's hue (`--k`, `--tint`, `--deep`, `--tone`, `--ray` from
+  `sportStyle`, `lib/sport-art.ts`) colours its own pictures and cards; green, amber and red answer
+  "can I play, must I act, is it off". Yellow (`--you`) is the viewer. Never colour as the only signal.
 - **Status text never sits on `--surface-strong`**: the red does not reach AA there. On a tint of
   itself (10%) and on the other surfaces it does.
-- No glow, no neon, no gradients except the crest's plate, no `text-shadow`. Only floating menus
-  and dialogs cast a shadow.
+- White text on a picture needs a shade of the sport's own deep colour under it, also over white
+  court lines (4.5:1). Shadows are soft and mean "this lies on top".
 - shadcn aliases: `primary` = `action`, `destructive` = `danger`. Use the semantic names in new code.
 - Tailwind palette classes (`bg-zinc-900`, `text-blue-600`) are legacy. Replace them with tokens
   when touching a file; do not add new ones.
 - A status tint on a card is an opaque plate (`plate-ok`, `-warn`, `-bad`), so the court never shows
   through under status text.
-- A new sport is one `--sport-<id>` and one `--court-<id>` token (both themes), a drawing in
-  `lib/court.ts` (without one the card stays plain), one entry in `SPORT_TOKENS` (`lib/sport.ts`) and one
-  `Sports.<id>` label.
+- A new sport is one render (`design/3d/README.md`), its `scrim`, `tint`, `deep`, `tone` and
+  `ray` tokens, one entry in `lib/sport-art.ts` and one `Sports.<id>` label. Without a render it gets
+  the picture with every ball.
 
 Contrast: text >= 4.5:1, marks and field borders >= 3:1, in both themes.
 `tests/tokens-contrast.test.ts` holds the token pairs to it; axe and `e2e/card-contrast.ts` check
@@ -66,24 +63,23 @@ what is drawn.
 
 | Role | Family | Use |
 | --- | --- | --- |
-| Display | **Barlow Condensed** 600/700/800 (`font-heading`, `.caps`, `.numerals`) | Page titles, labels, buttons, tags, filters, team names (uppercase, slightly tracked); times and numbers (`.numerals`, tabular). |
+| Display | **Nunito** 800/900 (`--font-num`, `.numerals`, `.page-title`, `.section-title`) | Headings, the brand, times and numbers. |
 | Body | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`) | Everything else: titles of games, venues, forms, paragraphs. |
 
 - Both load through `next/font/google` with the `vietnamese` subset, `display: swap`, self-hosted
   by Next (no request to Google at runtime).
 - 12px is the floor, on cards too. Body is 14-16px / 1.5 in the app, 16px / 1.6 on public pages.
-- App scale: page title 24px, 34px from 1024px (`PageHeader`); a section heading is a small muted
-  caption in capitals (`Section`); a stat is a caption over a big numeral (`Stat`).
+- App scale: a hero title 27-44px, a section title 27px, 34px from 761px, a card's time 46px.
 - Check headings with real Vietnamese copy from `messages/vi.json`: stacked marks must not clip,
   so display text that can wrap or truncate gets a `line-height` of 1.15 or some padding.
 
 ## 4. Light and dark
 
 - `next-themes` toggles `.dark` on `<html>`; default follows the system.
-- Public pages and the signed-in app are designed dark-first; both must work in both themes. The
+- The page is designed light first; both themes must work. The
   avatar menu switches dark, light or the device's setting.
-- Cards follow the theme like everything else (white tiles on light). Only the kick-off block and
-  the crests are the same in both.
+- Pictures, a game card's frame and the text on them are the same in both themes; a card's body
+  follows the theme (a pale tint, or a dark one).
 - Only tokens change between themes. If a component needs `dark:` overrides for color, the token
   is missing; add it to `tokens.css` instead.
 
@@ -103,40 +99,39 @@ what is drawn.
   stretching. Grids start from `grid-cols-1` (minmax 0) so long text truncates instead of
   pushing the page wider. Long lists scroll inside their panel, never the page.
 
-### 5.1 Flat and sharp (player pages)
+### 5.1 Soft shapes (player pages)
 
-For Home, Games, My games, Teams, Venues and Profile. The club dashboard and /ops take the tokens
-(so they are sharp too) but keep their ruled layouts until they get the same pass.
-
-- **No rounded corners.** Radius is 0 everywhere; an avatar photo may be round. A card cuts its
-  top-right corner and a primary button its bottom-right one (`clip-path`, `styles/match.css`).
-  Because the shape clips, focus rings are drawn inside.
-- **No lines, no outlines.** A group is a filled tile, apart from the next by space. Only form
-  fields keep a border.
-- **Tags, filters and tabs are flat rectangles.** The active one is inverted.
-- **Less text.** The greeting is "Hi <given name>" (the last word of the name) without a subtitle. A list row is one title and
-  one meta line of two or three items.
-- **One focal point.** Home opens with the next agreed match (`NextMatchCard`).
-- **Cancelled:** the title struck through, with a short red word.
+- **Corners:** 18px buttons and fields (`--radius`), 26px game cards, 28px panels (`--radius-panel`),
+  34px other cards (`--radius-card`), 44px the map. `e2e/calm.ts` (`expectSoft`) checks them.
+- **No outlines.** A group is a filled shape, apart from the next by space. Only form fields keep a border.
+- **No chips or badges on games.** A state is a sentence, a count or a shirt.
+- **The current page or filter** is a word with a short smile under it.
+- **One focal point.** Home opens with the next agreed match.
+- **Cancelled:** the title struck through, the picture grey, a short word.
 - A field without data is left out; nothing stands in for it.
-
-e2e `calm.ts` checks the pages: `expectNoLines` (no borders but form fields), `expectSharp` (no
-border radius and no text shadow, the top bar included) and `expectTouchTargets` (44px).
 
 ### 5.2 Home
 
-`components/home/HomeBoard.tsx` holds the selection; the server draws every card, so choosing a
-day or a filter sends no request.
+`components/home/HomeBoard.tsx` holds the chosen day; the server draws every card, so choosing a day
+sends no request.
 
-- **Next 7 days** (380px on the left; a strip of seven days on a phone). A day shows the player's
-  own item (time, title, status) or how many games they can join and the earliest. The counts come
-  from the bounded list on the page (`lib/week.ts`); a day the list does not reach has no number.
-- **Next match** with how many of each team are going ("FC Ben Nghe · 6 going"), the to-do bar in
-  amber for the viewer's own answer, the organiser's note and the answer buttons (ADR 0056). An answer shows at once and the toast can
-  undo it; "Directions" opens Google Maps with the pitch's coordinates only.
-- **Games to join** on the chosen day, with filters by sport, format, price and level. A filter
-  that cannot separate anything is not shown.
+- **Hero** (`NextMatchHero`): the next agreed match on its sport's picture. The ball never
+  covers a digit of the giant time (beside it on a wide screen, above it on a phone), and the
+  sentence under it says the time again. Shirts for who is going out of the
+  players this pitch needs, the viewer's own glowing until they answer; confirm, directions, absent.
+- **Next 7 days** on a curved line. A day of the viewer's own shows its sport's ball, time and
+  place; another day how many games are open, near the viewer once the browser knows where they are.
+  A day the bounded list does not reach has no number.
+- **Games of the day** with a place to take, as game cards; joined ones are included until
+  kick-off, full ones are only on the map and the Games page. A day with fewer than four is filled
+  up to a row of four with the nearest other days' games that have a place (fewer when there are
+  fewer); then every card has its day written over it and the heading says "next 7 days". A day
+  without any game stays empty and says so.
 - **For captains**, one row to the matches between teams.
+- **Around you** (`AroundMap`): a live map on the Games map's stack, loaded near the view. A row of
+  balls picks a sport; a ball flies to its pitch and names it, "Back" restores the view. The chosen game's
+  card on the map has the same shirts. One finger
+  or the wheel scrolls the page.
 - The player card, funds and teams are not on Home.
 
 - Money: integer VND, `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`
@@ -195,18 +190,18 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - Trading cards (`components/cards/TradingCards.tsx`): the player card and the team squad card, in
   the same material as match cards. A clickable card uses a full-card cover link or button inside
   it (never a card inside a button). Every number comes from core; a missing number is a dash.
-- Status tags (`components/match/Tag.tsx`): `ok`, `warn`, `bad`, `mute` (section 9).
+- Status tags (`components/match/Tag.tsx`) in lists and dashboards: `ok` (confirmed), `warn` (something to
+  do), `bad` (cancelled), `mute` (a fact). Not on game cards.
 - Component gallery: `/gallery/match-cards`, every card and state, the hero, tags, controls and
   sport bars in a light and a dark panel, from typed fixtures (`components/match/fixtures.ts`). It
   is a 404 unless `COMPONENT_GALLERY=true` (local review and the e2e server; never in production).
-- Grid for match cards: 1 column on phones, 2 from 640px, 3 from 1280px, 4 from 1920px.
 - Agenda rows (`AgendaList`, My games): the date block, the title, one meta line, and one short
   state on the right.
 - Filters are links or toggle buttons (`.chip`), with the count per option when one page of
   results holds them all.
 - Games map (`components/games-map/`, ADR 0055): the map is an enhancement, the list is the
-  primary path. Visual system v5 like the rest (section 9): sharp, flat, no glow or rounding,
-  Barlow Condensed for labels and numerals, colour for status only. The basemap is neutral greys
+  primary path. Its own redesign follows in ADR 0060; until then it is the ADR 0055 map in the
+  shared tokens (soft corners, Nunito numerals) with game cards in its list. The basemap is neutral greys
   (`--map-*`: warm greys in light, near-black in dark) so the markers carry the contrast. A pin
   is a solid block in the foreground colour (ink in light, off-white in dark) with the sport's
   3 px bar on top, the sport's Material glyph and the count in `.numerals`, and a small tail; the
@@ -237,66 +232,40 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or
   nothing.
 
-## 9. Match cards (v5)
+## 9. Pictures and game cards (ADR 0059)
 
-Six facts and one action (`components/match/MatchCard.tsx`, server components; CSS in
-`styles/match.css`). From top to bottom:
+**Pictures** (`components/sport-art/SportArt.tsx`, CSS in `styles/sport-art.css`): `SportHero` opens a
+page, `SportBall` is the ball alone, `SportTile` and `SportBand` carry a name. A picture is decoration
+(empty alt); the sport is always named in text beside it.
 
-1. **Head:** the sport and the kind of game ("FOOTBALL · 7-A-SIDE"; a game of individual players
-   has no pitch size in core, so it names its format), and at most one status tag.
-2. **Kick-off:** the time as white numerals on a black block, the day under it (today, tonight,
-   tomorrow, else the weekday and date).
-   - _A game of individual players:_ the title (the host's own words, else the format) and one
-     square per place, filled when taken, with "8/10".
-   - _A match between teams:_ three columns, each crest centred over its name, the block between
-     them; "?" is "Your team".
-3. **Host:** who runs it and one plain answer about how far to rely on them ("Never cancelled",
-   "Shows up 96%", "New here"). From `hostReliability` (ADR 0057). Never stars.
-4. **Where:** the venue with a trust mark, then the district (the address when core does not know it)
-   and the distance. The distance is worked out on the device, only when the player has already
-   allowed the location, from a rounded position that is never sent.
-5. **Level:** five ascending bars; "FITS YOU" in green, else the range.
-6. **Action**, full width: "Join" or "Accept for <team>". Matches between teams show only to
-   someone who runs a team.
+**The game card** (`components/match/GameCard.tsx`, CSS in `styles/game-card.css`), one per game,
+516px high everywhere:
 
-**The playing surface** lies behind the content (`Surface.tsx`, drawn in `lib/court.ts`): the sport's
-own pitch or court from above, at its true proportions, filling the card from the middle. Mown turf
-for football, floor boards for basketball, the kitchen for pickleball. Two flat tones and thin
-lines: no lamps, glare, glow or gradient. Dark uses a deep tone, light a pale tint of the same
-surface; both keep every text at AA, on the lines too. Player and team cards have it as well.
+1. The sport (and the day, when no heading above says it), the title in two lines, the big time.
+2. The ball, breaking the frame on the right.
+3. **A shirt per place** (`Shirts.tsx`): filled is taken, dashed is open, glowing "?" is the viewer's to
+   take, yellow is the viewer. Always the real capacity, 2 to 40. Never a "+3" or "3 missing" label.
+   Shirts are blank; names are for those who joined. Two teams are two shirts.
+4. The host and one answer about how far to rely on them ("96% on time", "Never cancelled", "New
+   here"), never stars. In the last three hours "1h20 left" stands under the name.
+5. The venue, start to end, and the distance worked out on the device; without a position, the district.
+6. Three facts: level (next to the viewer's when known), format, length.
+7. One action (`GameAction`): the words, "3/4", a segment per place. A `<button>`, a link once the
+   viewer holds a place, or a `<p>` when there is nothing to press.
 
-**A head count has no denominator** unless the game itself has a number of places. A team shows how
-many are going, never "6/20" out of the club's size; who has not answered or is absent shows only as
-the viewer's own to-do.
+`MatchCard` (server) turns `MatchCardData` into that; `GameCard`, `GameAction` and `Shirts` get words
+as props and run anywhere. No money, no amenities on a card. Rows of cards are `CardRow`: four on a
+desktop, a sideways scroll below 1320px, tilt and foil for a mouse only.
 
-**No money, no amenities, no stars on a card.** Money comes up in the confirm step: a price per
-player, or the pitch share and any deposit a captain commits the team to. A free game without
-positions is joined at once.
-
-**One status, the most useful first:** cancelled (red); the viewer's own place; full, waitlist or
-locked; closing within three hours (amber, a blinking square dot); places left (green).
-
-| Tone | Means |
-| --- | --- |
-| `ok` | Fits, confirmed, places left |
-| `warn` | Closing soon, something to do |
-| `bad` | Cancelled |
-| `mute` | A fact |
-
-**Compact** cards (Home) keep the head, the time, the title and the action, and put place, distance
-and fit on one line.
-
-**Motion:** the dot blinks; nothing else moves. It stands still under `prefers-reduced-motion`.
-
-**Cost:** CSS and inline SVG, no images. The only client code is the action button and the
-distance.
+**Motion:** the viewer's shirt bobs, a card leans to the mouse, the hero's ball rolls in once. All CSS or
+a tiny handler, all off under `prefers-reduced-motion`.
 
 ## 10. Checklist before handing off UI
 
 - [ ] Tokens only; lint is clean.
 - [ ] 390px and 1440px, light and dark, checked in the running app.
 - [ ] Vietnamese copy in place and not clipped.
-- [ ] Keyboard: focus visible (drawn inside cut shapes), order sensible, dialogs trap focus.
+- [ ] Keyboard: focus visible , order sensible, dialogs trap focus.
 - [ ] axe: no serious or critical violations.
 - [ ] Bundle check passes; nothing new on the client that could stay on the server.
 - [ ] Reduced motion respected.

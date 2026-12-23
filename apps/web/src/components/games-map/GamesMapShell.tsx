@@ -58,7 +58,7 @@ const MapStatusLine = lazy(() => import('./MapStatus').then((m) => ({ default: m
 // the list. Its frame is drawn at once (the same size), so nothing moves when it arrives.
 const MapSearch = lazy(() => import('./MapSearch').then((m) => ({ default: m.MapSearch })))
 const searchFrame = (trailing: ReactNode) => (
-  <div className="flex h-[3.25rem] min-w-0 flex-1 items-center justify-end bg-surface pr-1">
+  <div className="flex h-[3.375rem] min-w-0 flex-1 items-center justify-end bg-surface pr-1">
     {trailing}
   </div>
 )
@@ -122,6 +122,14 @@ export function GamesMapShell({
   const pathname = usePathname()
   const now = useMemo(() => new Date(nowIso), [nowIso])
   const [pending, startTransition] = useTransition()
+  // React (the build inside Next 15.5) can miss that the new list has arrived: the navigation then
+  // stays pending for good (about 1 in 60 in a stress run). Any update makes it look again.
+  const [, look] = useState(0)
+  useEffect(() => {
+    if (!pending) return
+    const timer = setInterval(() => look((n) => n + 1), 1000)
+    return () => clearInterval(timer)
+  }, [pending])
 
   const mapApi = useRef<MapHandle>(null)
   const search = useRef<MapSearchHandle>(null)
@@ -374,7 +382,7 @@ export function GamesMapShell({
     <div
       ref={frame}
       onClickCapture={onNavClick}
-      className="relative -mx-4 -my-5 flex h-[calc(100dvh-7.75rem)] min-h-[30rem] overflow-hidden lg:-mx-6 lg:-my-6"
+      className="bleed relative flex h-[calc(100dvh-7.75rem)] min-h-[30rem] overflow-hidden"
       style={{
         ['--map-attrib-bottom' as string]: `${desktop ? 76 : chromeBottom}px`,
         ...(chromeTop !== null && { height: `calc(100dvh - ${chromeTop}px)` }),

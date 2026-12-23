@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 
 /*
  * Text contrast on the match cards (DESIGN.md section 9). axe skips text over a drawing, and
- * the cards have a court behind their content, so this measures what is drawn. For each card it records every
+ * the cards have a picture behind their content, so this measures what is drawn. For each card it records every
  * text box with its colour, hides the text, screenshots the card at CSS scale and reads the
  * pixels behind each box. A box passes when 90% of the pixels behind it give WCAG AA against the
  * text colour (4.5:1, or 3:1 for large text). Fixed bars are hidden while it measures, so they
@@ -21,9 +21,11 @@ type Box = {
 
 export type ContrastFailure = { text: string; ratio: number; needed: number }
 
+/** Match cards, the map's chosen card, player and team cards. */
+const CARDS = '.game-card, .match-pick, .mc-card'
 const MARK = 'data-contrast-card'
 
-export async function cardTextContrast(page: Page, scope = '.mc-card'): Promise<ContrastFailure[]> {
+export async function cardTextContrast(page: Page, scope = CARDS): Promise<ContrastFailure[]> {
   const count = await page.evaluate(
     ({ scope, mark }) => {
       // Fixed and sticky bars could cover a card in a screenshot: hide them while measuring.
@@ -65,6 +67,8 @@ export async function cardTextContrast(page: Page, scope = '.mc-card'): Promise<
           if (!text || !el) continue
           // Screen-reader-only text is clipped to a pixel: nothing to see.
           if (el.closest('.sr-only')) continue
+          // The shirts are one picture with a label: the letters on them only repeat it.
+          if (el.closest('[data-shirts]')) continue
           const style = getComputedStyle(el)
           if (style.visibility === 'hidden') continue
           const range = document.createRange()
@@ -92,7 +96,7 @@ export async function cardTextContrast(page: Page, scope = '.mc-card'): Promise<
   }
 
   const hide = await page.addStyleTag({
-    content: `${scope} *, ${scope} *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; animation: none !important; transition: none !important; }`,
+    content: `:is(${scope}) *, :is(${scope}) *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; animation: none !important; transition: none !important; }`,
   })
   const failures: ContrastFailure[] = []
   for (let i = 0; i < count; i++) {

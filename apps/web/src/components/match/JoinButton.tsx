@@ -2,17 +2,23 @@
 
 import { TriangleAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useId, useOptimistic, useRef, useState, useTransition } from 'react'
+import { lazy, Suspense, useId, useOptimistic, useState, useTransition } from 'react'
+import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import {
   acceptMatchAction,
   joinGameAction,
   leaveGameAction,
 } from '@/app/[locale]/(main)/games/actions'
-import { HELD_STATUS, JoinedAction } from '@/components/games/JoinedAction'
+import { HELD_STATUS, HeldLink } from '@/components/games/JoinedAction'
 import { outcomeOfCode, UNDO_MS, undoIsFree, type JoinOutcome } from '@/components/games/quick-join'
+import type { Confirm } from './ConfirmDialog'
+import { GameAction, type GameCount } from './GameAction'
 import { useAction, useActionMessage } from '@/hooks/use-action'
 import { useRouter } from '@/i18n/routing'
+
+// Its own chunk: most visits never open it.
+const ConfirmDialog = lazy(() => import('./ConfirmDialog'))
 
 type GameTarget = {
   kind: 'game'
@@ -29,35 +35,32 @@ export type JoinButtonProps = {
   /** The game in words, so a list of buttons is told apart by screen readers. */
   name: string
   /** What the viewer agrees to; null joins at once. */
-  confirm: { title: string; lines: string[]; positions: { id: string; label: string }[] } | null
+  confirm: Confirm | null
+  /** How full the game is, on the button. */
+  count?: GameCount
 }
 
 /**
  * The card's one action. A free game takes the place at once; anything that costs money, needs
- * a position or commits a team asks first, in a native dialog that is empty until it opens (the
+ * a position or commits a team asks first, in a native dialog that is not there until it opens (the
  * card itself never carries a price).
  *
  * Joining a game is quick (ADR 0053): the card shows the place at once, the toast offers undo
  * while leaving is still free, and a refusal shows under the button, not only in a toast.
  */
-export function JoinButton({ target, label, name, confirm }: JoinButtonProps) {
+export function JoinButton({ target, label, name, confirm, count }: JoinButtonProps) {
   const t = useTranslations('Match')
   const message = useActionMessage()
   const accept = useAction()
   const [joining, start] = useTransition()
   const router = useRouter()
-  const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
-  const [position, setPosition] = useState(confirm?.positions[0]?.id ?? '')
   const [error, setError] = useState<string | null>(null)
   // Set when core said yes; the refreshed card then draws the same place itself.
   const [settled, setSettled] = useState<JoinOutcome | null>(null)
   const [optimistic, setOptimistic] = useOptimistic<JoinOutcome | null>(null)
-  const titleId = useId()
   const errorId = useId()
   const pending = joining || accept.pending
-
-  const close = () => dialog.current?.close()
 
   const undo = (gameId: string) =>
     void leaveGameAction(gameId).then((r) => {
@@ -67,7 +70,7 @@ export function JoinButton({ target, label, name, confirm }: JoinButtonProps) {
       router.refresh()
     })
 
-  const joinGame = (g: GameTarget) =>
+  const joinGame = (g: GameTarget, position: string) =>
     start(async () => {
       setError(null)
       setOptimistic(g.outcome)
@@ -84,15 +87,15 @@ export function JoinButton({ target, label, name, confirm }: JoinButtonProps) {
       router.refresh()
     })
 
-  const go = () => {
+  const go = (position = '') => {
     if (target.kind === 'game') {
-      close()
-      return joinGame(target)
+      setOpen(false)
+      return joinGame(target, position)
     }
     accept.run(
       () => acceptMatchAction(target.clubId, target.shareToken),
       () => {
-        close()
+        setOpen(false)
         router.refresh()
       },
     )
@@ -102,12 +105,14 @@ export function JoinButton({ target, label, name, confirm }: JoinButtonProps) {
   const shown = optimistic ?? settled
   if (shown && target.kind === 'game')
     return (
-      <JoinedAction
+      <HeldLink
         href={`/games/${target.gameId}`}
         state={shown}
         status={t(`status.${HELD_STATUS[shown]}`)}
-        view={t('viewGame')}
-        name={name}
+        name={`${t('viewGame')}: ${name}`}
+        count={
+          count && shown === 'confirmed' ? { ...count, taken: count.taken + 1, mine: true } : count
+        }
       />
     )
 
@@ -118,15 +123,11 @@ export function JoinButton({ target, label, name, confirm }: JoinButtonProps) {
         disabled={pending}
         aria-haspopup={confirm ? 'dialog' : undefined}
         aria-describedby={error ? errorId : undefined}
-        className="btn btn-primary w-full"
-        onClick={() => {
-          if (!confirm) return go()
-          setOpen(true)
-          dialog.current?.showModal()
-        }}
+        className="game-action"
+        onClick={() => (confirm ? setOpen(true) : go())}
       >
-        <span className="line-clamp-2 break-words">{label}</span>
-        <span className="sr-only">: {name}</span>
+        <GameAction count={count}>{label}</GameAction>
+        <span className="sr-only">. {name}</span>
       </button>
       {error && (
         <p
@@ -138,51 +139,21 @@ export function JoinButton({ target, label, name, confirm }: JoinButtonProps) {
           <span>{error}</span>
         </p>
       )}
-      {confirm && (
-        <dialog
-          ref={dialog}
-          aria-labelledby={titleId}
-          className="sheet-dialog"
-          onClose={() => setOpen(false)}
-        >
-          {open && (
-            <div className="space-y-4 text-left">
-              <h2 id={titleId} className="text-lg font-bold leading-snug">
-                {confirm.title}
-              </h2>
-              <ul className="space-y-1 text-sm text-muted-foreground">
-                {confirm.lines.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-              {confirm.positions.length > 0 && (
-                <label className="block space-y-1.5 text-sm font-semibold">
-                  <span>{t('confirm.position')}</span>
-                  <select
-                    value={position}
-                    onChange={(e) => setPosition(e.target.value)}
-                    className="h-11 w-full border border-input bg-background px-3 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {confirm.positions.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" disabled={pending} className="btn btn-primary" onClick={go}>
-                  {t('confirm.yes')}
-                </button>
-                <button type="button" className="btn btn-secondary" onClick={close}>
-                  {t('confirm.no')}
-                </button>
-              </div>
-            </div>
-          )}
-        </dialog>
-      )}
+      {/* On the page, not in the card: the Games list hides a card once the map leaves its pitch,
+          and an open dialog inside it would be hidden too, still blocking the page. */}
+      {confirm &&
+        open &&
+        createPortal(
+          <Suspense>
+            <ConfirmDialog
+              confirm={confirm}
+              pending={pending}
+              onYes={go}
+              onClose={() => setOpen(false)}
+            />
+          </Suspense>,
+          document.body,
+        )}
     </>
   )
 }

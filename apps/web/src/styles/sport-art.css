@@ -1,0 +1,487 @@
+/*
+ * The sports' pictures (DESIGN.md section 9, ADR 0059): the renders and what lies on them. `--k`,
+ * `--tint`, `--deep` and `--tone` are the sport's colours (sportColors, lib/sport-art.ts). Colours are tokens (tokens.css). Motion is CSS and off
+ * under reduced motion.
+ */
+
+/* ---- hero ------------------------------------------------------------------------------ */
+
+.hero {
+  /* The scene keeps the render's shape (1984 x 896) and is at least as wide as the page. */
+  --h: clamp(600px, 46vw, 760px);
+  --w: max(100vw, calc(var(--h) * 2.2143));
+  --x: calc((100vw - var(--w)) * 0.92);
+  --edge: max(1.75rem, calc((100% - 82.5rem) / 2));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: var(--h);
+  overflow: hidden;
+  color: hsl(var(--on-art));
+  background: var(--k);
+  /* The lower edge is an arc. */
+  border-radius: 0 0 50% 50% / 0 0 4.5rem 4.5rem;
+}
+.hero[data-size='short'] {
+  --h: clamp(440px, 33vw, 540px);
+}
+.hero-scene {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--w);
+  height: calc(var(--w) / 2.2143);
+  container-type: inline-size;
+  pointer-events: none;
+}
+.hero-scene img,
+.hero-scene video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  /* A hero taller than its picture has no edge where the picture ends. */
+  mask-image: linear-gradient(hsl(var(--shadow)) 80%, transparent);
+}
+.hero-scene video {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.hero[data-rolling] .hero-scene video {
+  opacity: 1;
+  transition: none;
+}
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--k) 88%, transparent) 0,
+      color-mix(in srgb, var(--k) 52%, transparent) 40%,
+      transparent 68%
+    ),
+    linear-gradient(
+      0deg,
+      var(--k) 0,
+      color-mix(in srgb, var(--k) 75%, transparent) 7%,
+      transparent 48%
+    );
+}
+/* The giant time or word. It ends before the ball (whose left side is at 60% of the scene), so
+   every digit is read. 2.45 is the width of the widest time, "20:00", in its own size. */
+.hero-kick {
+  --edge-x: max(1.75rem, calc((100vw - 82.5rem) / 2));
+  position: relative;
+  z-index: 2;
+  margin-top: calc(var(--h) * 0.1);
+  margin-left: calc(var(--edge) - 0.25rem);
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: min(
+    calc(var(--h) * var(--kick, 0.55)),
+    calc((var(--x) + var(--w) * 0.6 - var(--edge-x)) / 2.45)
+  );
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.hero-front {
+  z-index: 3;
+}
+.hero-front img {
+  clip-path: var(--front);
+}
+.hero[data-rolling] .hero-front {
+  visibility: hidden;
+}
+.hero-copy {
+  position: relative;
+  z-index: 5;
+  margin-top: auto;
+  padding: 0.75rem var(--edge) 3.625rem;
+}
+/* A headline in the hero's words. */
+.hero-title {
+  max-width: 19em;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: clamp(1.6875rem, 3vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.hero[data-size='short'] .hero-title {
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.hero-line {
+  margin-top: 0.375rem;
+  font-size: 1.03125rem;
+}
+/* A shirt for each player of the side, the count and the viewer's own answer. */
+.hero-shirts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+  margin-top: 0.625rem;
+  font-size: 1rem;
+}
+.hero-shirts > b {
+  font-weight: 700;
+}
+.hero-state {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 600;
+  color: hsl(var(--you));
+}
+.hero-state svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+
+@media (max-width: 760px) {
+  .hero {
+    --h: 752px;
+    /* The ball is above the time, not over it. */
+    --w: 980px;
+    --x: calc(100vw - 815px);
+    --edge: 1.125rem;
+    border-radius: 0 0 50% 50% / 0 0 2.125rem 2.125rem;
+  }
+  .hero[data-size='short'] {
+    --h: 560px;
+  }
+  /* Measured from the top, where the picture is: a longer text only adds plain ground below. */
+  .hero-shade {
+    background: linear-gradient(
+      180deg,
+      transparent 200px,
+      color-mix(in srgb, var(--k) 60%, transparent) 370px,
+      var(--k) 520px
+    );
+  }
+  .hero[data-size='short'] .hero-shade {
+    background: linear-gradient(
+      180deg,
+      transparent 160px,
+      color-mix(in srgb, var(--k) 60%, transparent) 310px,
+      var(--k) 430px
+    );
+  }
+  .hero-kick {
+    margin-top: 308px;
+    margin-left: 0.875rem;
+    font-size: min(124px, 31.8vw);
+  }
+  .hero-copy {
+    padding-top: 0.625rem;
+    padding-bottom: 2.375rem;
+  }
+  .hero-title {
+    font-size: 1.6875rem;
+  }
+  .hero[data-size='short'] .hero-title {
+    font-size: 2.875rem;
+  }
+  .hero-line {
+    margin-top: 0.375rem;
+    font-size: 0.96875rem;
+  }
+  .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  .hero-actions > :first-child,
+  .hero-actions > :last-child:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- the top bar over a hero ------------------------------------------------------------ */
+
+/* A page with a hero draws the bar on the picture; it scrolls away with it. */
+body:has([data-hero]) .topbar {
+  position: absolute;
+  inset-inline: 0;
+  color: hsl(var(--on-art));
+}
+body:has([data-hero]) .topbar-row,
+body:has([data-hero]) .topbar-tabs {
+  background: transparent;
+  color: hsl(var(--on-art));
+}
+body:has([data-hero]) .topbar :is(.topbar-link, .topbar-icon) {
+  color: hsl(var(--on-art));
+}
+body:has([data-hero]) .topbar :is(.topbar-link, .topbar-icon):is(:hover, [data-state='open']) {
+  background: hsl(var(--on-art) / 0.16);
+}
+body:has([data-hero]) .topbar .topbar-link[aria-current='page'],
+body:has([data-hero]) .topbar .topbar-link[data-current] {
+  background: hsl(var(--on-art) / 0.16);
+}
+body:has([data-hero]) .topbar :focus-visible {
+  outline-color: hsl(var(--on-art));
+}
+/* The hues are dark enough for white text; a pale court line behind the bar is not. */
+.hero::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 8.5rem;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--k) 78%, transparent) 0,
+    color-mix(in srgb, var(--k) 66%, transparent) 45%,
+    transparent
+  );
+}
+
+/* ---- the ball and the court ------------------------------------------------------------- */
+
+.sport-ball {
+  object-fit: contain;
+  max-width: none;
+}
+.sport-court {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 13.875rem;
+  overflow: hidden;
+  background: var(--deep);
+  border-radius: var(--radius-card) var(--radius-card) 50% 50% / var(--radius-card)
+    var(--radius-card) 2.875rem 2.875rem;
+}
+.sport-court img {
+  position: absolute;
+  top: 0;
+  left: -68px;
+  width: max(430px, 100% + 68px);
+  max-width: none;
+  height: auto;
+}
+/* Dark at the top, where the sport and the format are written. */
+.sport-court::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--deep) 88%, hsl(var(--shadow))) 0,
+    color-mix(in srgb, var(--deep) 82%, transparent) 26%,
+    transparent 54%
+  );
+}
+
+/* The chosen game's card on Home's map: the ball over its top right corner, no court. */
+.match-pick {
+  position: relative;
+  padding: 1.25rem 1.25rem 1.125rem;
+  background: var(--tint);
+  border-radius: 1.875rem;
+  box-shadow: 0 18px 40px hsl(var(--shadow) / 0.2);
+}
+.match-pick > .sport-ball {
+  position: absolute;
+  top: -42px;
+  right: 14px;
+  filter: drop-shadow(0 14px 10px hsl(var(--shadow) / 0.2));
+}
+/* The card's own shirts, on a strip of the sport's deep colour. */
+.match-pick .shirts {
+  position: static;
+  height: auto;
+  margin-bottom: 0.75rem;
+  padding: 0.625rem 0.5rem 0.5rem;
+  background: var(--deep);
+  border-radius: 14px;
+  transform: none;
+}
+.match-pick-time {
+  margin-left: -2px;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--tone);
+  font-size: 3.375rem;
+}
+.match-pick h3 {
+  margin: 0.3125rem 0 0.5625rem;
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.match-pick ul {
+  display: grid;
+  gap: 0.3125rem;
+  margin-bottom: 1rem;
+  font-size: 0.90625rem;
+}
+.match-pick li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5625rem;
+  white-space: nowrap;
+}
+.match-pick li > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  color: var(--tone);
+}
+.match-pick-sport {
+  padding-right: 8rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--tone);
+}
+
+/* ---- tiles, thumbnails and bands ---------------------------------------------------------- */
+
+/* The ball fills most of a small picture. */
+.thumb-art img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 175%;
+  max-width: none;
+  height: auto;
+  transform: translate(-27%, -17%);
+  transition: transform 0.6s var(--ease-out);
+}
+.sport-tile {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  height: 7.375rem;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  color: hsl(var(--on-art));
+  background: var(--k);
+}
+.sport-tile[data-large] {
+  height: 14.375rem;
+}
+.sport-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, var(--k) 8%, transparent 66%);
+}
+.sport-tile-text {
+  position: absolute;
+  inset: auto 1rem 0.75rem;
+  font-size: 0.96875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.sport-band {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 2.125rem;
+  min-height: 8.25rem;
+  padding: 0 1.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  color: hsl(var(--on-art));
+  background: var(--k);
+}
+.sport-band > img {
+  position: absolute;
+  z-index: -2;
+  top: 26%;
+  right: 0;
+  width: min(100%, 82.5rem);
+  max-width: none;
+  height: auto;
+  transform: translateY(-26%);
+  transform-origin: 75% 50%;
+  transition: transform 0.8s var(--ease-out);
+}
+.sport-band::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--k) 8%,
+    color-mix(in srgb, var(--k) 72%, transparent) 48%,
+    transparent 74%
+  );
+}
+@media (max-width: 760px) {
+  .sport-band {
+    padding: 1rem 1.125rem;
+  }
+  .sport-band > img {
+    top: 14%;
+    right: -12%;
+    width: auto;
+    height: 210%;
+    transform: translateY(-14%);
+  }
+  .sport-band::after {
+    background: linear-gradient(
+      90deg,
+      var(--k) 0,
+      color-mix(in srgb, var(--k) 60%, transparent) 60%,
+      transparent 95%
+    );
+  }
+}
+
+/* ---- motion ------------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button):hover > .sport-tile .thumb-art img {
+    transform: translate(-27%, -17%) scale(1.08);
+  }
+  :is(a, button):hover > .sport-band > img {
+    transform: translateY(-26%) scale(1.05);
+  }
+  /* Only a move, never a fade: the words are readable (and painted) from the first frame. */
+  .hero-kick {
+    animation: hero-rise 0.9s var(--ease-out) both;
+  }
+  .hero-copy {
+    animation: hero-rise 0.7s var(--ease-out) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb-art img,
+  .sport-band > img,
+  .hero-scene video {
+    transition: none;
+  }
+}
+@keyframes hero-rise {
+  from {
+    transform: translateY(40px);
+  }
+}

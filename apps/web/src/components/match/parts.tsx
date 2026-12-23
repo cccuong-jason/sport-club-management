@@ -63,7 +63,7 @@ export function SportLine({
   kind: string | null
 }) {
   return (
-    <span className="caps flex min-w-0 items-center gap-1.5 text-sm leading-none tracking-[0.08em] text-muted-foreground">
+    <span className="caps flex min-w-0 items-center gap-1.5 text-sm leading-none text-muted-foreground">
       <SportIcon sport={sport} className="size-4 shrink-0" />
       <span className="truncate py-0.5">
         <b className="font-bold text-foreground">{label}</b>
@@ -90,7 +90,7 @@ export function Shield({
   )
 }
 
-/** The kick-off time as white numerals on a black block, the day under it. */
+/** The kick-off time as white numerals on a dark block, the day under it. */
 export function Kickoff({
   time,
   day,
@@ -104,7 +104,7 @@ export function Kickoff({
     <span
       data-kickoff
       className={cn(
-        'block shrink-0 bg-board px-3.5 py-2 text-center text-board-foreground',
+        'block shrink-0 rounded-[0.875rem] bg-board px-3.5 py-2 text-center text-board-foreground',
         large && 'card-wide:px-6 card-wide:py-2.5',
       )}
     >
@@ -145,7 +145,7 @@ export function Seats({
         ))}
       <span
         className={cn(
-          'caps text-sm leading-none tracking-[0.04em] text-muted-foreground',
+          'caps text-sm leading-none text-muted-foreground',
           capacity <= 16 && 'ml-1.5',
         )}
       >
@@ -236,7 +236,7 @@ export function Whereabouts({
 }
 
 export const teamName =
-  'caps line-clamp-2 w-full break-words text-center text-[0.9375rem] leading-[1.15] tracking-[0.04em]'
+  'caps line-clamp-2 w-full break-words text-center text-[0.9375rem] leading-[1.15]'
 
 /** A side of a head to head: the crest centred over the name. */
 export function Side({ crest, children }: { crest: ReactNode; children: ReactNode }) {

@@ -1,0 +1,181 @@
+/*
+ * Home under its hero (ADR 0059): the week on a curved line, section heads, the map's frame.
+ * Plain CSS (no @layer), imported before Tailwind's utilities.
+ */
+
+.home-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 2.5rem 0 1.5rem;
+}
+
+/* ---- the week --------------------------------------------------------------------------- */
+
+.week {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 1.25rem;
+  padding-bottom: 2.25rem;
+}
+.week-line {
+  position: absolute;
+  top: 41px;
+  left: 0;
+  width: 100%;
+  height: 44px;
+  overflow: visible;
+  pointer-events: none;
+}
+.week-line path {
+  fill: none;
+  stroke: hsl(var(--surface-strong));
+  stroke-width: 5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.week-day {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  padding-bottom: 0.625rem;
+  text-align: center;
+  transform: translateY(var(--dip));
+  border-radius: var(--radius);
+}
+.week-day > * {
+  max-width: 100%;
+}
+.week-spot {
+  display: grid;
+  height: 5.75rem;
+  place-items: center;
+}
+.week-spot > * {
+  grid-area: 1 / 1;
+}
+.week-spot i {
+  width: 17px;
+  height: 17px;
+  background: hsl(var(--faint));
+  border-radius: 50%;
+  box-shadow: 0 0 0 7px hsl(var(--background));
+}
+.week-day[aria-pressed='true'] .week-spot i {
+  background: hsl(var(--foreground));
+  scale: 1.5;
+}
+/* A ball takes the dot's place. */
+.week-spot:has(.sport-ball) i {
+  visibility: hidden;
+}
+.week-spot .sport-ball {
+  filter: drop-shadow(0 12px 9px hsl(var(--shadow) / 0.25));
+}
+.week-day[data-own='cancelled'] .sport-ball {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.week-name {
+  font-size: 0.90625rem;
+  color: hsl(var(--muted-foreground));
+}
+.week-day b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+.week-day small {
+  overflow: hidden;
+  padding-inline: 0.25rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.week-day[data-own] small {
+  font-weight: 600;
+}
+.week-day[data-own='cancelled'] small {
+  text-decoration: line-through;
+}
+.week-day[aria-pressed='true'] .week-name {
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+/* The chosen day of the player's own keeps its ball: the smile says it is chosen. */
+.week-day[aria-pressed='true']::after {
+  content: '';
+  width: 30px;
+  height: 9px;
+  border-bottom: 3.5px solid currentColor;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .week-spot i {
+    transition:
+      scale 0.4s var(--ease-spring),
+      background-color 0.2s;
+  }
+  .week-spot .sport-ball {
+    transition:
+      rotate 0.9s var(--ease-out),
+      scale 0.5s var(--ease-spring);
+  }
+  .week-day:hover .sport-ball {
+    rotate: 28deg;
+    scale: 1.07;
+  }
+}
+.week-day:hover .week-spot i {
+  scale: 1.35;
+}
+
+.week-own {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.125rem 0.75rem 0.75rem;
+  background: var(--tint);
+  border-radius: var(--radius-panel);
+}
+
+/* ---- the map's frame: its height is there before the map is ------------------------------ */
+
+.around {
+  --around-h: 600px;
+  min-height: calc(var(--around-h) + 7.625rem);
+}
+
+@media (max-width: 760px) {
+  .home-head {
+    margin: 1.75rem 0 1.125rem;
+  }
+  .week-scroll {
+    margin-inline: calc(-1 * var(--page-x));
+    padding-inline: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .week {
+    width: 826px;
+  }
+  .around {
+    --around-h: 720px;
+    min-height: calc(var(--around-h) + 7.25rem);
+  }
+}
+
+/* Over each card when a short day's row is filled with other days' games. */
+.card-date {
+  margin-bottom: 0.625rem;
+  font-weight: 700;
+}
+[data-other-day] .card-date {
+  color: hsl(var(--muted-foreground));
+}

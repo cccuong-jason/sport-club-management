@@ -1,5 +1,9 @@
 @import '../styles/tokens.css';
+@import '../styles/shell.css';
 @import '../styles/match.css';
+@import '../styles/sport-art.css';
+@import '../styles/game-card.css';
+@import '../styles/home.css';
 
 @tailwind base;
 @tailwind components;
@@ -27,8 +31,8 @@
 
 @layer utilities {
   .font-heading {
-    font-family: var(--font-display), 'Arial Narrow', sans-serif;
-    font-weight: 700;
-    letter-spacing: 0.03em;
+    font-family: var(--font-num), var(--font-body), sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
 }

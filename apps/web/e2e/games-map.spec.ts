@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
-import { expectNoLines, expectSharp } from './calm'
+import { expectNoLines, expectSoft } from './calm'
 import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
 import { cardTextContrast } from './card-contrast'
@@ -102,10 +102,10 @@ test('the list is server-rendered; pins are labelled buttons with a popup', asyn
   const popup = page.getByRole('dialog', { name: 'Thu Duc sports hall' })
   await expect(popup).toBeVisible()
   await expect(popup).toContainText(vi('GamesMap.popup.here', { count: 2 }))
-  // Calm and sharp (DESIGN.md 5.1, v5): no outlines, no rounded corners, no text shadow on the
+  // Calm (DESIGN.md 5.1): no outlines, no text shadow on the
   // map's chrome, pins or popup (MapLibre's own controls included).
   await expectNoLines(page)
-  await expectSharp(page)
+  await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
   // AA on what is drawn: the popup card and the pins, in both themes.
   expect(await cardTextContrast(page, '.scm-popup')).toEqual([])
@@ -154,7 +154,7 @@ test('a captain has three views of the same pins: all, per person, team; the pop
   const popup = page.getByRole('dialog', { name: 'Go Vap community pitch' })
   await expect(popup).toContainText(vi('GamesMap.popup.placesLeft', { count: 10 }))
   await expect(popup).toContainText(vi('GamesMap.popup.ticket'))
-  await expectSharp(page)
+  await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
   expect(await cardTextContrast(page, '.scm-popup')).toEqual([])
   expect(await cardTextContrast(page, '.maplibregl-marker')).toEqual([])
@@ -292,7 +292,7 @@ test('one block of places fans out; keys move through it; Esc folds it; a disc o
   await page.keyboard.press('ArrowRight')
   await expect(discs.first()).toBeFocused()
   await expectNoLines(page)
-  await expectSharp(page)
+  await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
   expect(await cardTextContrast(page, '.maplibregl-marker')).toEqual([])
 
@@ -409,17 +409,23 @@ test('the list header is one line; the filters sheet holds the day, the notes an
   await expect(button).toHaveAccessibleName(new RegExp(vi('GamesMap.filters.active', { count: 1 })))
 })
 
-test('a ticket title takes two lines in the side list, never clipped', async ({ page }, info) => {
+test('a card in the side list has at most two lines of title and stays inside the column', async ({
+  page,
+}, info) => {
   test.skip(info.project.name !== 'desktop-1440', 'the side column is the desktop layout')
   await signIn(page, `/vi/games?box=${GO_VAP}${ME}`)
   const cards = inView(page)
   await expect(cards).toHaveCount(1)
-  const title = cards.first().locator('.mc-title')
-  const fit = await title.evaluate((el) => ({
-    clamp: getComputedStyle(el).webkitLineClamp,
-    clipped: el.scrollHeight > el.clientHeight + 1,
-  }))
-  expect(fit).toEqual({ clamp: '2', clipped: false })
+  const column = (await list(page).boundingBox())!
+  const card = (await cards.first().boundingBox())!
+  expect(card.x + card.width).toBeLessThanOrEqual(column.x + column.width)
+  const lines = await cards
+    .first()
+    .getByRole('heading')
+    .evaluate(
+      (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+    )
+  expect(lines).toBeLessThanOrEqual(2.1)
 })
 
 test('phone: the peeking sheet shows the soonest place; tapping it opens the list there', async ({
@@ -531,7 +537,8 @@ test('desktop: the search bar is one flat row (field, near me, create); the stat
   test.skip(info.project.name !== 'desktop-1440', 'the create button is in the sheet on phones')
   await signIn(page, `/vi/games?box=${THU_DUC}${TEAM}`)
   const field = page.getByRole('combobox', { name: vi('GamesMap.search.label') })
-  const near = page.getByRole('button', { name: vi('GamesMap.search.nearMe') })
+  // Exact: the map's own locate button has a longer name with these words in it.
+  const near = page.getByRole('button', { name: vi('GamesMap.search.nearMe'), exact: true })
   const create = page.getByRole('region', { name: vi('GamesMap.mapLabel') }).getByRole('link', {
     name: vi('GamesMap.create'),
   })
