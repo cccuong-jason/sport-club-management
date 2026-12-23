@@ -1,12 +1,12 @@
-import { useLocale, useTranslations } from 'next-intl'
+import { getLocale, getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 
 /** The top bar over the landing hero (styles/shell.css): brand, language, sign in. */
-export function LandingHeader() {
-  const t = useTranslations('Landing')
-  const locale = useLocale()
-  const tBrand = useTranslations('Brand')
+export async function LandingHeader() {
+  const t = await getTranslations('Landing')
+  const locale = await getLocale()
+  const tBrand = await getTranslations('Brand')
   return (
     <header className="topbar">
       <div className="topbar-row">

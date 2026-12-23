@@ -1,11 +1,11 @@
-import { useLocale, useTranslations } from 'next-intl'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { routing } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
 
 /** Plain links to the landing page in each language: no client code on public pages. */
-export function LanguageSwitcher() {
-  const locale = useLocale()
-  const t = useTranslations('Shell.language')
+export async function LanguageSwitcher() {
+  const locale = await getLocale()
+  const t = await getTranslations('Shell.language')
   return (
     <div className="flex items-center text-sm" role="group" aria-label={t('label')}>
       {routing.locales.map((l) => (

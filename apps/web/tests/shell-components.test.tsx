@@ -5,9 +5,9 @@ import { useFormStatus } from 'react-dom'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { ThemeToggle } from '@/components/landing/ThemeToggle'
 
-test('LanguageSwitcher links to each language and marks the current one', () => {
+test('LanguageSwitcher links to each language and marks the current one', async () => {
   globalThis.__TEST_INTL__.locale = 'en'
-  render(<LanguageSwitcher />)
+  render(await LanguageSwitcher())
   expect(screen.getByRole('link', { name: /Shell\.language\.vi/ })).toHaveAttribute('href', '/vi')
   expect(screen.getByRole('link', { name: /Shell\.language\.en/ })).toHaveAttribute(
     'aria-current',
@@ -15,10 +15,10 @@ test('LanguageSwitcher links to each language and marks the current one', () => 
   )
 })
 
-test('LanguageSwitcher highlights the active Vietnamese locale', () => {
+test('LanguageSwitcher highlights the active Vietnamese locale', async () => {
   globalThis.__TEST_INTL__.locale = 'vi'
 
-  render(<LanguageSwitcher />)
+  render(await LanguageSwitcher())
 
   expect(screen.getByRole('link', { name: /Shell\.language\.vi/ })).toHaveClass('font-bold')
 })

@@ -1,10 +1,10 @@
-import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 import { ThemeToggle } from './ThemeToggle'
 
-export function Footer() {
-  const t = useTranslations('Landing')
-  const tShell = useTranslations('Shell')
-  const tBrand = useTranslations('Brand')
+export async function Footer() {
+  const t = await getTranslations('Landing')
+  const tShell = await getTranslations('Shell')
+  const tBrand = await getTranslations('Brand')
   return (
     <footer className="mx-auto flex w-full max-w-[86rem] flex-wrap items-center justify-between gap-4 px-4 pb-8 lg:px-7">
       <div>

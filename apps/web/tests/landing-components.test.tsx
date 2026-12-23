@@ -4,19 +4,21 @@ import { Footer } from '@/components/landing/Footer'
 import { LandingHeader } from '@/components/landing/LandingHeader'
 import { forVisitor, signUpHref } from '@/lib/landing'
 
-test('the landing header has the brand, both languages and a plain link to sign in', () => {
+// An async server component of its own, tested in shell-components.
+vi.mock('@/components/LanguageSwitcher', () => ({ LanguageSwitcher: () => null }))
+
+test('the landing header has the brand and a plain link to sign in', async () => {
   globalThis.__TEST_INTL__.locale = 'vi'
-  render(<LandingHeader />)
+  render(await LandingHeader())
   expect(screen.getByRole('link', { name: 'Brand.name' })).toHaveAttribute('href', '/vi')
   expect(screen.getByRole('link', { name: 'Landing.signIn' })).toHaveAttribute(
     'href',
     '/vi/sign-in',
   )
-  expect(screen.getByRole('group', { name: 'Shell.language.label' })).toBeInTheDocument()
 })
 
-test('the footer has the tagline, the theme switch and no dead or mail link', () => {
-  render(<Footer />)
+test('the footer has the tagline, the theme switch and no dead or mail link', async () => {
+  render(await Footer())
   expect(screen.getByText('Brand.tagline')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Shell.theme.label' })).toBeInTheDocument()
   expect(document.querySelector('a[href^="mailto:"], a[href="#"]')).toBeNull()
