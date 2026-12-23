@@ -32,6 +32,16 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
     content:
       '.join-dock { visibility: hidden !important; } .carousel .game-action { visibility: visible !important; }',
   })
+  // Text is where it stays only once the fonts are in and the entrance has ended (some
+  // animations never end: those move a shirt, not text).
+  await page.evaluate(async (scope) => {
+    await document.fonts.ready
+    const ending = document.getAnimations().filter((a) => {
+      const target = (a.effect as KeyframeEffect | null)?.target
+      return target?.closest(scope) && a.effect?.getComputedTiming().endTime !== Infinity
+    })
+    await Promise.all(ending.map((a) => a.finished.catch(() => undefined)))
+  }, scope)
   const count = await page.evaluate(
     ({ scope, mark }) => {
       // Fixed and sticky bars could cover a card in a screenshot: hide them while measuring.
