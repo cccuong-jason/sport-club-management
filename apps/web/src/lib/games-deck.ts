@@ -1,0 +1,125 @@
+import type { HostReliability } from '@scm/contract'
+import type { TrustKey } from '@/components/match/parts'
+import type { HeldState } from '@/components/games/JoinedAction'
+import type { JoinOutcome } from '@/components/games/quick-join'
+import type { JoinButtonProps } from '@/components/match/JoinButton'
+
+/*
+ * The Games list as a stack of sport cards (ADR 0060): the plain data one game needs, built on
+ * the server (lib/server/games-deck.ts), and the pure rules of the stack. Isomorphic.
+ */
+
+export type LevelKind = 'any' | 'fits' | 'above' | 'below' | 'range'
+
+/** How a game's level sits next to the viewer's: what the level chip says and draws. */
+export function levelKind(g: {
+  levelMin: number
+  levelMax: number
+  levelGap: number | null
+}): LevelKind {
+  if (g.levelMin <= 1 && g.levelMax >= 5) return 'any'
+  if (g.levelGap === null) return 'range'
+  return g.levelGap === 0 ? 'fits' : g.levelGap > 0 ? 'above' : 'below'
+}
+
+export type DeckGame = {
+  id: string
+  kind: 'game' | 'match'
+  sport: string
+  venueId: string | null
+  /** Null for a game with no position: it is listed apart. */
+  at: { lat: number; lng: number } | null
+  startsAt: string
+  /** "19:30". */
+  time: string
+  /** "Today", "Tomorrow", "Sat, 26/12". */
+  day: string
+  venue: string
+  trust: TrustKey | null
+  /** Who runs it: the organiser's public name, or the club. */
+  host: string
+  /** Places and how many are taken; null for a match between teams (no head count there). */
+  capacity: number | null
+  taken: number
+  waitlisted: number
+  /** "Doubles", "7-a-side". */
+  format: string
+  /** "96% on time", "New here"; the kind picks the chip's icon. */
+  reliability: { kind: HostReliability['kind']; label: string }
+  /** The level next to the viewer's own when it is known, else the game's range. */
+  level: { kind: LevelKind; label: string }
+  /** What ends the search or how long is left: "Full", "1h20 left"; `dot` closes soon. */
+  status: { label: string; dot?: boolean } | null
+  myPlace: HeldState | null
+  /** The viewer runs it: no join action. */
+  hosting: boolean
+  href: string | null
+  /** The game in words, for screen readers. */
+  name: string
+  /** Null when there is nothing the viewer can do. */
+  action: JoinButtonProps | null
+  /**
+   * The other players' given names: filled only for a game the viewer is in or runs, from their
+   * own view of it (core's buildGameView). Never from the public feed, which has no names.
+   */
+  mates: string[]
+}
+
+export type SportCount = { sport: string; count: number }
+
+/** One card of the stack: a sport, its games soonest first, and how many there are in all. */
+export type DeckStack = {
+  sport: string
+  games: DeckGame[]
+  /** From the pins, so it also counts games the list has not loaded. */
+  count: number
+}
+
+const byStart = (a: DeckGame, b: DeckGame) =>
+  Date.parse(a.startsAt) - Date.parse(b.startsAt) || (a.id < b.id ? -1 : 1)
+
+/** The games by sport, the sport with most games first (then the soonest). */
+export function deckStacks(games: readonly DeckGame[], counts: readonly SportCount[]): DeckStack[] {
+  const bySport = new Map<string, DeckGame[]>(counts.map((c) => [c.sport, []]))
+  for (const g of games) bySport.set(g.sport, [...(bySport.get(g.sport) ?? []), g])
+  const count = new Map(counts.map((c) => [c.sport, c.count]))
+  const first = (s: DeckStack) => (s.games[0] ? Date.parse(s.games[0].startsAt) : Infinity)
+  return [...bySport]
+    .map(([sport, list]) => ({
+      sport,
+      games: list.sort(byStart),
+      count: Math.max(count.get(sport) ?? 0, list.length),
+    }))
+    .filter((s) => s.count > 0)
+    .sort((a, b) => b.count - a.count || first(a) - first(b) || (a.sport < b.sport ? -1 : 1))
+}
+
+/** Per-sport counts of several places added up, most first. */
+export function addCounts(lists: readonly (readonly SportCount[])[]): SportCount[] {
+  const sum = new Map<string, number>()
+  for (const { sport, count } of lists.flat()) sum.set(sport, (sum.get(sport) ?? 0) + count)
+  return [...sum]
+    .map(([sport, count]) => ({ sport, count }))
+    .sort((a, b) => b.count - a.count || (a.sport < b.sport ? -1 : 1))
+}
+
+/** Two lists as one, each game once; the first list's copy wins (it is the fresher one). */
+export function mergeGames(fresh: readonly DeckGame[], more: readonly DeckGame[]): DeckGame[] {
+  const seen = new Set(fresh.map((g) => g.id))
+  return [...fresh, ...more.filter((g) => !seen.has(g.id))]
+}
+
+/** A game right after a join, before the server has drawn it again: the viewer holds a place. */
+export function withJoin(g: DeckGame, outcome: JoinOutcome | null | undefined): DeckGame {
+  if (!outcome || g.myPlace) return g
+  return {
+    ...g,
+    myPlace: outcome,
+    taken: g.taken + (outcome === 'confirmed' ? 1 : 0),
+    waitlisted: g.waitlisted + (outcome === 'waitlisted' ? 1 : 0),
+  }
+}
+
+/** Places still free; null for a match between teams. */
+export const freePlaces = (g: Pick<DeckGame, 'capacity' | 'taken'>) =>
+  g.capacity === null ? null : Math.max(0, g.capacity - g.taken)

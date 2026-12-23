@@ -4,10 +4,10 @@ import type { LatLng, MapBox, MapPin } from './games-map'
  * Pin clustering for the Games map (ADR 0055), kept apart from lib/games-map so only the
  * lazily loaded map chunk carries it.
  *
- * The rule is "no two markers overlap", at every zoom: each node (a place's pin or a cluster's
- * pill) takes a screen box of its drawn size plus a gap, and any two whose boxes meet merge,
- * until none do. Positions are web-mercator pixels at the whole zoom step, the smallest scale
- * inside that step, so zooming in within the step only moves markers apart.
+ * The rule is "no two markers overlap", at every zoom: each node (one place, or a pile of
+ * places) takes a screen box of its drawn size plus a gap, and any two whose boxes meet merge,
+ * until none do. Positions are web-mercator pixels at the zoom step (half a zoom), the smallest
+ * scale inside that step, so zooming in within the step only moves markers apart.
  */
 
 export type SportCount = { sport: string; count: number }
@@ -35,24 +35,60 @@ export function worldPx(p: LatLng, zoom: number): { x: number; y: number } {
   }
 }
 
+/** The zoom step the markers are laid out for. */
+export const zoomStep = (zoom: number) => Math.floor(zoom * 2) / 2
+
 /** Space kept between two markers' boxes. */
 export const MARKER_GAP_PX = 8
 
-/** A pin's drawn box, anchored at its bottom tip: icon tile, count, ticket mark. */
-const PIN_BOX = { w: 68, h: 42, dy: -21 }
+/** Ball cutouts a marker shows at most: the most common sports there. */
+export const PILE_MAX = 3
 
-/** Sport discs a cluster's pill shows. */
-export const CLUSTER_DISCS = 3
+/** What the marker's size depends on besides the games: the screen, and the label's word. */
+export type MarkerLook = {
+  /** Smaller piles below 1024 px. */
+  phone: boolean
+  /** Letters in the label's unit ("games" is 5). */
+  unit: number
+}
+const DEFAULT_LOOK: MarkerLook = { phone: false, unit: 5 }
+
+export type MarkerBox = {
+  /** The whole marker: the balls and the label under them. */
+  w: number
+  h: number
+  /** The balls' own box and how many there are. */
+  pile: { w: number; h: number; balls: number }
+  /** The label's size: bigger from 8 games on. */
+  font: number
+  line: number
+}
 
 /**
- * A cluster pill's width: up to three stacked sport discs, then the total in LED digits. The
- * marker draws itself with the same numbers, so the box clustering uses is the drawn one.
+ * A marker's drawn box, centred on its place: one ball for one sport, else a pile of two or
+ * three in one of three sizes by the number of games, then the label. The marker draws itself
+ * with these numbers, so the box clustering uses is the drawn one.
  */
-export function clusterPillWidth(sports: number, total: number): number {
-  const discs = Math.min(CLUSTER_DISCS, Math.max(1, sports))
-  return 8 + 28 + (discs - 1) * 18 + 6 + 13 * String(total).length + 12
+export function markerBox(sports: number, total: number, look = DEFAULT_LOOK): MarkerBox {
+  const balls = Math.min(PILE_MAX, Math.max(1, sports))
+  const z = Math.round((total >= 20 ? 104 : total >= 8 ? 88 : 72) * (look.phone ? 0.8 : 1))
+  const one = Math.round((total >= 20 ? 76 : total >= 8 ? 66 : 58) * (look.phone ? 0.84 : 1))
+  const pile =
+    balls === 1
+      ? { w: one, h: one, balls }
+      : { w: z, h: balls === 2 ? Math.round(z * 0.66) : z, balls }
+  const font = total >= 8 ? 23 : 18
+  const line = Math.ceil(font * 1.15)
+  // One game shows its kick-off time; more show "12 games".
+  const letters = total === 1 ? 5 : String(total).length + 1 + look.unit
+  return {
+    w: Math.max(pile.w, Math.ceil(letters * font * 0.6)),
+    h: pile.h + line,
+    pile,
+    font,
+    line,
+  }
 }
-const CLUSTER_H = 40
 
 type Group<P> = {
   members: { p: P; px: { x: number; y: number } }[]
@@ -61,21 +97,23 @@ type Group<P> = {
   y: number
   w: number
   h: number
-  dy: number
 }
 
-function groupOf<P extends Clusterable>(members: Group<P>['members']): Group<P> {
+function groupOf<P extends Clusterable>(
+  members: Group<P>['members'],
+  look: MarkerLook,
+): Group<P> {
   const total = members.reduce((n, m) => n + m.p.count, 0)
   const x = members.reduce((n, m) => n + m.px.x * m.p.count, 0) / total
   const y = members.reduce((n, m) => n + m.px.y * m.p.count, 0) / total
-  if (members.length === 1) return { members, total, x, y, ...PIN_BOX }
   const sports = new Set(members.flatMap((m) => m.p.sports.map((s) => s.sport))).size
-  return { members, total, x, y, w: clusterPillWidth(sports, total), h: CLUSTER_H, dy: 0 }
+  const { w, h } = markerBox(sports, total, look)
+  return { members, total, x, y, w, h }
 }
 
 const overlaps = <P>(a: Group<P>, b: Group<P>) =>
   Math.abs(a.x - b.x) * 2 < a.w + b.w + 2 * MARKER_GAP_PX &&
-  Math.abs(a.y + a.dy - (b.y + b.dy)) * 2 < a.h + b.h + 2 * MARKER_GAP_PX
+  Math.abs(a.y - b.y) * 2 < a.h + b.h + 2 * MARKER_GAP_PX
 
 const firstKey = <P extends Clusterable>(g: Group<P>) => g.members[0]!.p.key
 
@@ -83,9 +121,13 @@ const firstKey = <P extends Clusterable>(g: Group<P>) => g.members[0]!.p.key
  * Groups places whose markers would overlap at a zoom: the busiest group takes every group it
  * touches, and the pass repeats (a grown cluster can touch new neighbours) until none touch.
  */
-function groupsAt<P extends Clusterable>(pins: readonly P[], zoom: number): Group<P>[] {
-  const z = Math.floor(zoom)
-  let groups = pins.map((p) => groupOf([{ p, px: worldPx(p.location, z) }]))
+function groupsAt<P extends Clusterable>(
+  pins: readonly P[],
+  zoom: number,
+  look: MarkerLook,
+): Group<P>[] {
+  const z = zoomStep(zoom)
+  let groups = pins.map((p) => groupOf([{ p, px: worldPx(p.location, z) }], look))
   for (let changed = true; changed;) {
     changed = false
     groups.sort((a, b) => b.total - a.total || (firstKey(a) < firstKey(b) ? -1 : 1))
@@ -96,7 +138,7 @@ function groupsAt<P extends Clusterable>(pins: readonly P[], zoom: number): Grou
       let g = groups[i]!
       for (let j = i + 1; j < groups.length; j++) {
         if (used.has(j) || !overlaps(g, groups[j]!)) continue
-        g = groupOf([...g.members, ...groups[j]!.members])
+        g = groupOf([...g.members, ...groups[j]!.members], look)
         used.add(j)
         changed = true
       }
@@ -112,8 +154,12 @@ function groupsAt<P extends Clusterable>(pins: readonly P[], zoom: number): Grou
  * A cluster's id is the sorted member keys, so the same group keeps its id (and its marker)
  * across renders.
  */
-export function clusterPins<P extends Clusterable>(pins: readonly P[], zoom: number): MapNode<P>[] {
-  return groupsAt(pins, zoom).map((g): MapNode<P> => {
+export function clusterPins<P extends Clusterable>(
+  pins: readonly P[],
+  zoom: number,
+  look: MarkerLook = DEFAULT_LOOK,
+): MapNode<P>[] {
+  return groupsAt(pins, zoom, look).map((g): MapNode<P> => {
     if (g.members.length === 1) {
       const p = g.members[0]!.p
       return { kind: 'pin', id: p.key, location: p.location, pin: p }
@@ -152,16 +198,17 @@ export function clusterPins<P extends Clusterable>(pins: readonly P[], zoom: num
 }
 
 /**
- * The first whole zoom above `zoom` at which a cluster's places no longer all share one marker,
+ * The first zoom step above `zoom` at which a cluster's places no longer all share one marker,
  * or null when even `maxZoom` keeps them together (one block: the map fans them out instead).
  */
 export function expansionZoom(
   members: readonly Clusterable[],
   zoom: number,
   maxZoom: number,
+  look: MarkerLook = DEFAULT_LOOK,
 ): number | null {
-  for (let z = Math.floor(zoom) + 1; z <= maxZoom; z++) {
-    if (groupsAt(members, z).length > 1) return z
+  for (let z = zoomStep(zoom) + 0.5; z <= maxZoom; z += 0.5) {
+    if (groupsAt(members, z, look).length > 1) return z
   }
   return null
 }

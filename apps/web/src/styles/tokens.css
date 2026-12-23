@@ -14,6 +14,7 @@
  *            white button
  *   tint-*, deep-*   a sport's pale card body and its deep colour; tone-foreground is the text on
  *            the deep colour
+ *   court-*, shirt-you   the drawn court of a line-up and the viewer's shirt on it
  *   sport-*  a sport's mark on the map and in lists
  *   board    a kick-off time as a block
  *   crest-*  the team crest's plate
@@ -108,6 +109,20 @@
   --tone-table-tennis: var(--deep-table-tennis);
   --tone-other: var(--deep-other);
   --tone-foreground: 0 0% 100%;
+
+  /* the drawn court under a line-up (ADR 0060): the playing surface of each sport, the kitchen of
+     pickleball, and the viewer's own shirt. The same in both themes, like the renders. */
+  --court-football: 117.8 47.9% 33.1%;
+  --court-futsal: 26.4 62.7% 44.1%;
+  --court-volleyball: 34.9 79.6% 42.4%;
+  --court-basketball: 263.9 58.9% 41%;
+  --court-badminton: 8.6 71.2% 42.2%;
+  --court-pickleball: 216.8 81.5% 42.4%;
+  --court-tennis: 163.1 71.2% 24.5%;
+  --court-table-tennis: 216.8 68.1% 35.7%;
+  --court-other: 146.7 18% 34%;
+  --court-kitchen: 173.1 83.3% 30.6%;
+  --shirt-you: 50.1 100% 64.5%;
 
   /* state plates: an answer given or a place held, something to do, cancelled */
   --plate-on: 101.8 65.1% 83.1%;

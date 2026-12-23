@@ -44,7 +44,7 @@ function leftText(closesAt: Date, now: Date, t: T): string | null {
  * One status at most, the most useful first: cancelled; the viewer's own place; a state that
  * ends the search (full, waitlist, locked); how long is left when it closes soon; places left.
  */
-function statusOf(d: MatchCardData, now: Date, t: T): Status | null {
+export function statusOf(d: MatchCardData, now: Date, t: T): Status | null {
   if (d.slotState === 'cancelled') return { label: t('status.cancelled') }
   switch (d.myPlace) {
     case 'confirmed':
@@ -93,7 +93,7 @@ function levelText(d: MatchCardData, t: T): string {
 }
 
 /** The one action on the card, or null when there is nothing the viewer can do. */
-function actionOf(
+export function actionOf(
   d: MatchCardData,
   m: { t: T; title: string; when: string; captain: Captain | null; now: Date; locale: string },
 ): JoinButtonProps | null {

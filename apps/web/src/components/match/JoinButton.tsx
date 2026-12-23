@@ -39,6 +39,11 @@ export type JoinButtonProps = {
   onCard?: boolean
   /** Places left, or the time left (`dot`). */
   note?: { label: string; dot?: boolean } | null
+  /**
+   * Tells the parent about the place: at once when the viewer joins (`settled` false), again when
+   * core agrees, and null when it refuses or the join is undone.
+   */
+  onOutcome?: (outcome: JoinOutcome | null, settled: boolean) => void
 }
 
 /**
@@ -56,6 +61,7 @@ export function JoinButton({
   confirm,
   onCard = false,
   note = null,
+  onOutcome,
 }: JoinButtonProps) {
   const t = useTranslations('Match')
   const message = useActionMessage()
@@ -75,6 +81,7 @@ export function JoinButton({
       if (!r.success) return void toast.error(message(r))
       toast.success(message(r))
       setSettled(null)
+      onOutcome?.(null, true)
       router.refresh()
     })
 
@@ -82,8 +89,12 @@ export function JoinButton({
     start(async () => {
       setError(null)
       setOptimistic(g.outcome)
+      onOutcome?.(g.outcome, false)
       const r = await joinGameAction(g.gameId, { position })
-      if (!r.success) return setError(message(r))
+      if (!r.success) {
+        onOutcome?.(null, true)
+        return setError(message(r))
+      }
       const outcome = outcomeOfCode(r.code)
       setSettled(outcome)
       const free = undoIsFree(outcome, g.leaveFreeUntil, new Date())
@@ -92,6 +103,7 @@ export function JoinButton({
         description: free ? undefined : t('quick.lateNote'),
         action: free ? { label: t('quick.undo'), onClick: () => undo(g.gameId) } : undefined,
       })
+      onOutcome?.(outcome, true)
       router.refresh()
     })
 
