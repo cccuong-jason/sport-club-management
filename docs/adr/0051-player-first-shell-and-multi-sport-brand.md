@@ -1,6 +1,6 @@
 # 0051. Player-first app shell, information architecture and a multi-sport brand
 
-- Status: Proposed (owner decision of 20 Dec 2026 on the direction; the owner reviews the UI
+- Status: Proposed (owner decision of 20 Dec 2026 on the direction; the owner reviews the UI; its visual system v5 is superseded by [0059](0059-sport-pictures-and-the-game-card.md)
   taste before merging)
 - Date: 2026-12-20
 - Related: DESIGN.md sections 1, 2, 4, 5 and 8 follow this ADR.

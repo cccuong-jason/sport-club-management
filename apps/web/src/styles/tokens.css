@@ -109,18 +109,29 @@
   --tone-other: var(--deep-other);
   --tone-foreground: 0 0% 100%;
 
+  /* the game card: rays of light behind the ball, the foil's shine, the viewer's yellow shirt (the
+     strong one lies on white) and the dark side's shirts. The same in both themes. */
+  --ray-football: 75.9 100% 84.5%;
+  --ray-futsal: 36 100% 81.4%;
+  --ray-volleyball: 44.8 100% 82.9%;
+  --ray-basketball: 34.1 100% 64.5%;
+  --ray-badminton: 30.3 100% 81.4%;
+  --ray-pickleball: 170.3 85.5% 72.9%;
+  --ray-tennis: 70.1 100% 70.8%;
+  --ray-table-tennis: 205.2 100% 78%;
+  --ray-other: 75.9 100% 84.5%;
+  --foil-1: 46.1 100% 81.4%;
+  --foil-2: 195.9 100% 82.9%;
+  --foil-3: 316.5 100% 87.8%;
+  --you: 45.2 100% 65.1%;
+  --you-strong: 45.8 100% 45.5%;
+  --shirt-dark: 143.1 22% 11.6%;
+
   /* state plates: an answer given or a place held, something to do, cancelled */
   --plate-on: 101.8 65.1% 83.1%;
   --plate-todo: 40.5 100% 77.1%;
   --plate-off: 9.8 64.2% 86.9%;
   --plate-foreground: 143.1 22% 11.6%;
-
-  /* chips and badges: needs you, or one player missing; confirmed or full */
-  --chip-warn: 45.2 100% 65.1%;
-  --chip-warn-ink: 43.3 100% 12%;
-  --chip-ok: 101.8 65.1% 83.1%;
-  --chip-ok-ink: 111 51.4% 14.5%;
-  --badge-soft: 81 28.6% 86.3%;
 
   /* the kick-off block and the crests, the same in both themes */
   --board: 143.1 22% 11.6%;
@@ -249,7 +260,6 @@
   --tone-tennis: 150 40.6% 87.5%;
   --tone-table-tennis: 219.3 61.7% 90.8%;
   --tone-other: 77.1 23.3% 88.2%;
-  --badge-soft: 140 14% 24%;
   --tone-foreground: 143.1 22% 11.6%;
 
   --border: 145 12.8% 18.4%;

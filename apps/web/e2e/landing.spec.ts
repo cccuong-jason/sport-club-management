@@ -30,7 +30,7 @@ test('landing shows open games and leads to sign-up; the language links work', a
     '/vi/sign-up?redirect_url=%2Fvi%2Fgames',
   )
   // Every open game leads a visitor to sign-up, never to a join action.
-  const games = page.locator('main [data-open-game]')
+  const games = page.locator('main [data-open-games] [data-match-card]')
   await expect(games.first()).toBeVisible()
   await expect(games.locator('button')).toHaveCount(0)
   await expect(games.locator('a:not([href*="/sign-up?redirect_url="])')).toHaveCount(0)

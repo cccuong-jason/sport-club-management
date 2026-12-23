@@ -1352,35 +1352,48 @@
     "nextMatchEmpty": "Bạn chưa có trận nào đã chốt.",
     "next": {
       "versus": "{home} vs {away}",
-      "goingCount": "{count} người đi",
       "pending": "Bạn chưa xác nhận",
       "confirm": "Xác nhận đi",
       "going": "Đã xác nhận",
       "directions": "Chỉ đường",
       "decline": "Báo vắng",
       "absent": "Đã báo vắng",
-      "undo": "Hoàn tác"
+      "undo": "Hoàn tác",
+      "youGo": "Bạn đi trận này"
     },
     "week": {
       "title": "7 ngày tới",
-      "month": "Xem cả tháng",
-      "today": "Nay",
-      "count": "{count} kèo vào chơi được",
+      "today": "Hôm nay",
+      "nearNone": "Chưa có kèo gần",
       "none": "Chưa có kèo",
       "unknown": "Xem ở trang Kèo",
-      "earliest": "Sớm nhất {time}",
       "organising": "Bạn tổ chức",
-      "post": "Đăng kèo cho ngày này",
-      "unanswered": "Chưa xác nhận"
+      "post": "Mở kèo cho ngày này",
+      "unanswered": "Chưa xác nhận",
+      "count": "{count} kèo",
+      "near": "{count} kèo gần bạn"
     },
     "games": {
-      "title": "Có thể vào chơi · {day}",
+      "title": "{day} còn chỗ cho bạn",
       "all": "Xem tất cả",
-      "filters": "Lọc kèo",
-      "fits": "Hợp trình độ",
-      "under": "Dưới {amount}/người",
-      "empty": "Chưa có kèo nào để vào chơi ngày này.",
-      "noMatch": "Không có kèo nào khớp bộ lọc trong ngày này."
+      "empty": "Chưa có kèo nào để vào chơi ngày này."
+    },
+    "map": {
+      "title": "Quanh bạn {day}",
+      "label": "Bản đồ kèo quanh bạn. Các kèo cũng nằm trong danh sách phía trên.",
+      "sports": "Chọn môn",
+      "all": "Tất cả",
+      "open": "Mở bản đồ lớn",
+      "picked": "Kèo đang chọn",
+      "here": "{count, plural, other {Thêm # kèo ở sân này}}",
+      "noneTitle": "Chưa có kèo",
+      "none": "{day} quanh đây đang trống.",
+      "noneSport": "{sport} quanh đây đang trống.",
+      "post": "Mở kèo đầu tiên",
+      "gestureKeys": "Giữ Ctrl và cuộn để phóng to bản đồ",
+      "gestureMac": "Giữ ⌘ và cuộn để phóng to bản đồ",
+      "gestureTouch": "Dùng hai ngón tay để di chuyển bản đồ",
+      "back": "Quay lại"
     },
     "captain": {
       "title": "Bạn là đội trưởng {team}",
@@ -1393,11 +1406,12 @@
       "game": "{day}: {title}",
       "thisWeekday": "{weekday} này",
       "onDate": "{weekday}, {date}",
-      "timeAt": "{time} tại <venue></venue>.",
-      "going": "{team} có <count></count>.",
-      "taken": "{taken}/{capacity} người, {host} tổ chức.",
-      "status": "{status}.",
-      "findOne": "Tìm một kèo gần bạn, vào chơi là có trận."
+      "findOne": "Tìm một kèo gần bạn, vào chơi là có trận.",
+      "with": "{time} tại <venue></venue>, cùng {team}",
+      "hosted": "{time} tại <venue></venue>, {host} tổ chức",
+      "going": "{count} người đi",
+      "goingOf": "{count}/{size} người đi",
+      "you": "Bạn"
     },
     "weekday": {
       "mon": "Thứ 2",
@@ -1532,7 +1546,7 @@
     "cta": {
       "join": "Vào chơi",
       "request": "Xin vào chơi",
-      "waitlist": "Vào danh sách chờ",
+      "waitlist": "Vào hàng chờ",
       "accept": "Nhận kèo cho {team}"
     },
     "confirm": {
@@ -1560,21 +1574,35 @@
     "district": "Quận {number}",
     "card": {
       "host": {
-        "neverCancelled": "{host}, chưa huỷ lần nào",
-        "onTime": "{host}, đúng hẹn {percent}%",
-        "new": "{host}, mới tham gia"
+        "role": "Chủ kèo này",
+        "team": "Đội chủ kèo",
+        "onTime": "đúng hẹn",
+        "neverCancelled": "Chưa huỷ kèo",
+        "new": "Mới tham gia"
       },
       "level": {
-        "fits": "Vừa sức bạn",
-        "fitsTeam": "Vừa sức đội bạn",
-        "any": "Ai cũng chơi được",
-        "bitAbove": "Nhỉnh hơn bạn một chút",
-        "above": "Cao hơn sức bạn",
-        "bitBelow": "Nhẹ hơn sức bạn một chút",
-        "below": "Nhẹ hơn sức bạn",
-        "range": "Trình độ từ {min} đến {max} trên 5",
-        "one": "Trình độ {band} trên 5"
-      }
+        "label": "Trình độ",
+        "fits": "Vừa sức",
+        "any": "Ai cũng được",
+        "bitAbove": "Nhỉnh hơn",
+        "above": "Cao hơn",
+        "bitBelow": "Nhẹ hơn",
+        "below": "Thấp hơn",
+        "range": "{min} đến {max}"
+      },
+      "format": "Kiểu chơi",
+      "length": "Thời lượng",
+      "until": "{start} đến {end}",
+      "away": "km từ bạn",
+      "you": "Bạn",
+      "places": "{taken} trên {capacity} chỗ đã có người",
+      "held": "{taken} người đã vào",
+      "sides": "{taken} trên {capacity} đội đã có",
+      "people": "người",
+      "teams": "đội",
+      "last": "Vào cho đủ đội",
+      "accept": "Nhận kèo",
+      "open": "Đang tìm đội"
     }
   },
   "Teams": {
