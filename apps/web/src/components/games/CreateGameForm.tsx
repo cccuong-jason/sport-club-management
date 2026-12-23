@@ -1,44 +1,51 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { HostReliability } from '@scm/contract'
 import { createGameAction } from '@/app/[locale]/(main)/games/actions'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { useActionToast } from '@/hooks/use-action'
 import { useRouter } from '@/i18n/routing'
-import { cn } from '@/lib/utils'
-import { buttonStyles } from './button-styles'
+import { readDraft, type GameDraft } from './game-draft'
+import { GamePreview } from './GamePreview'
+import { Stepper } from './Stepper'
+
+/*
+ * The create-game form (ADR 0053) in the v11 look (styles/schedule.css): the sport as its ball,
+ * plain questions, and beside them the card other players will see, kept up to date from the form
+ * itself. Plain fields posted to one server action; what core refuses comes back as a code.
+ */
 
 type Option = { id: string; label: string }
+type LevelPick = 'any' | 'mine' | 'strong' | 'custom'
 
-const select =
-  'flex h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-// Calm (DESIGN.md 5.1): filled choices; a ring marks the checked one, an outline the focused one.
-const picked =
-  'cursor-pointer rounded-lg bg-surface-raised text-sm hover:bg-muted has-[:checked]:font-semibold has-[:checked]:ring-2 has-[:checked]:ring-action-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring'
-const choice = `inline-flex min-h-11 items-center gap-2 px-3 ${picked}`
-const radio = 'size-4 accent-[hsl(var(--action-ink))]'
+const BANDS = [1, 2, 3, 4, 5]
+/** "Good players": from the middle of the scale up. */
+const STRONG_FROM = 3
 
 function Field({
   id,
   label,
   hint,
+  className,
   children,
 }: {
   id: string
   label: string
   hint?: string
+  className?: string
   children: ReactNode
 }) {
   return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium leading-none">
+    <div className={className}>
+      <label htmlFor={id} className="form-label">
         {label}
       </label>
       {children}
       {hint && (
-        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+        <p id={`${id}-hint`} className="form-hint mt-1.5">
           {hint}
         </p>
       )}
@@ -46,35 +53,43 @@ function Field({
   )
 }
 
-/** A numbered step: the number in a filled dot, the title as the group's heading. */
-function Step({ id, n, title }: { id: string; n: number; title: string }) {
+function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <h2 id={id} className="flex items-center gap-2.5 text-base font-semibold">
-      <span
-        aria-hidden
-        className="grid size-7 shrink-0 place-items-center bg-surface-raised text-sm tabular-nums"
-      >
-        {n}
-      </span>
-      {title}
-    </h2>
+    <section aria-labelledby={id} className="space-y-4">
+      <h2 id={id} className="form-title">
+        {title}
+      </h2>
+      {children}
+    </section>
   )
 }
 
-function Group({ legend, children, hint }: { legend: string; children: ReactNode; hint?: string }) {
+function Options({ legend, children }: { legend: string; children: ReactNode }) {
   return (
-    <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">{legend}</legend>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    <fieldset>
+      <legend className="form-label">{legend}</legend>
       <div className="flex flex-wrap gap-2">{children}</div>
     </fieldset>
   )
 }
 
-/**
- * The create-game form (ADR 0053). Plain inputs posted to one server action; what core refuses
- * comes back as a result code. Positions replace the place count for a fill-in on a pitch.
- */
+/** One choice as a filled block; the chosen one is inverted. */
+function Choice({
+  label,
+  hint,
+  ...input
+}: { label: string; hint?: string } & React.ComponentProps<'input'>) {
+  return (
+    <label className="option">
+      <input type="radio" {...input} />
+      <span>
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
+    </label>
+  )
+}
+
 export function CreateGameForm({
   sports,
   formats,
@@ -82,10 +97,12 @@ export function CreateGameForm({
   limits,
   defaultDate,
   hasAccount,
+  me,
   club,
+  level,
+  now,
 }: {
-  /** `icon` and `tile` (the sport's colour) are drawn on the server and passed in. */
-  sports: (Option & { formats: string[]; positions: boolean; icon: ReactNode; tile: string })[]
+  sports: (Option & { formats: string[]; positions: boolean })[]
   formats: (Option & { hint: string })[]
   positions: Option[]
   limits: {
@@ -98,313 +115,438 @@ export function CreateGameForm({
   }
   defaultDate: string
   hasAccount: boolean
+  /** The organiser, and their record as a host; null when it is not known. */
+  me: { name: string; reliability: HostReliability | null }
   club: { name: string } | null
+  /** The organiser's settled level and the sports it counts for. */
+  level: { band: number; sports: readonly string[] } | null
+  now: number
 }) {
   const t = useTranslations('GameForm')
   const show = useActionToast()
   const router = useRouter()
+  const form = useRef<HTMLFormElement>(null)
   const [pending, setPending] = useState(false)
-  const [sport, setSport] = useState(sports[0]?.id ?? '')
-  const [format, setFormat] = useState('open_session')
+  const [forClub, setForClub] = useState(false)
   const [byPosition, setByPosition] = useState(true)
-  const [price, setPrice] = useState(0)
+  const [levelPick, setLevelPick] = useState<LevelPick>('any')
+  const [draft, setDraft] = useState<GameDraft>({
+    sport: sports[0]?.id ?? '',
+    format: 'open_session',
+    date: defaultDate,
+    time: '18:00',
+    endTime: '20:00',
+    venue: '',
+    note: '',
+    levelMin: 1,
+    levelMax: 5,
+    capacity: 8,
+    taken: 0,
+    placesLeft: 8,
+    joinMode: 'instant',
+    price: 0,
+  })
+
+  const { sport, format, price } = draft
   const current = sports.find((s) => s.id === sport)
   const allowed = formats.filter((f) => current?.formats.includes(f.id))
   const positioned = format === 'fill_in' && !!current?.positions && byPosition
+  const mine = level?.sports.includes(sport) ? level.band : null
+  // "My level" is only offered for a sport the level is about.
+  const pick = levelPick === 'mine' && mine === null ? 'any' : levelPick
+  const band =
+    pick === 'mine'
+      ? [mine!, mine!]
+      : pick === 'strong'
+        ? [STRONG_FROM, 5]
+        : pick === 'any' && [1, 5]
+
+  const read = () => {
+    if (form.current)
+      setDraft(
+        readDraft(
+          new FormData(form.current),
+          positions.map((p) => p.id),
+        ),
+      )
+  }
+  // Fields come and go with these answers (and a browser may restore old ones): read them again.
+  useEffect(read, [sport, format, positioned, pick, positions])
+
+  const submit = async (fd: FormData) => {
+    setPending(true)
+    try {
+      const r = await createGameAction(fd)
+      show(r)
+      if (r.success && r.gameId) router.push(`/games/${r.gameId}`)
+    } finally {
+      setPending(false)
+    }
+  }
 
   return (
     <form
-      className="max-w-2xl space-y-10"
-      action={async (fd) => {
-        setPending(true)
-        try {
-          const r = await createGameAction(fd)
-          show(r)
-          if (r.success && r.gameId) router.push(`/games/${r.gameId}`)
-        } finally {
-          setPending(false)
-        }
+      ref={form}
+      action={submit}
+      onSubmit={(e) => {
+        // Not through `action`: React would then empty the form, also when core refuses it.
+        e.preventDefault()
+        if (!pending) void submit(new FormData(e.currentTarget))
       }}
+      onChange={read}
     >
-      <section aria-labelledby="what" className="space-y-4 rounded-2xl bg-surface p-4 sm:p-6">
-        <Step id="what" n={1} title={t('sections.what')} />
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">{t('sport')}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {sports.map((s) => (
-              <label key={s.id} className={cn('flex min-h-14 items-center gap-2.5 p-2', picked)}>
+      <fieldset className="sport-picks-group">
+        <legend className="sr-only">{t('sport')}</legend>
+        <div className="sport-picks">
+          {sports.map((s) => (
+            <label key={s.id} className="sport-pick" style={sportStyle(s.id)}>
+              <input
+                type="radio"
+                name="sport"
+                value={s.id}
+                defaultChecked={s.id === sports[0]?.id}
+              />
+              <SportBall sport={s.id} size={88} />
+              <span>{s.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="form-columns">
+        <div className="min-w-0 space-y-10">
+          <Part id="where" title={t('sections.where')}>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1.4fr_1fr_1fr]">
+              <Field id="date" label={t('date')} className="col-span-2 sm:col-span-1">
                 <input
-                  type="radio"
-                  name="sport"
-                  value={s.id}
-                  checked={sport === s.id}
-                  onChange={() => setSport(s.id)}
-                  className="sr-only"
+                  id="date"
+                  name="date"
+                  type="date"
+                  required
+                  defaultValue={defaultDate}
+                  className="field"
                 />
-                <span
-                  aria-hidden
-                  className={cn(
-                    'grid size-10 shrink-0 place-items-center rounded-md text-board-foreground',
-                    s.tile,
-                  )}
-                >
-                  {s.icon}
-                </span>
-                <span className="min-w-0 break-words leading-tight">{s.label}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <Group legend={t('format')}>
-          {allowed.map((f) => (
-            <label key={f.id} className={cn(choice, 'flex-col items-start py-2')}>
-              <span className="flex items-center gap-2">
+              </Field>
+              <Field id="startTime" label={t('startTime')}>
                 <input
-                  type="radio"
+                  id="startTime"
+                  name="startTime"
+                  type="time"
+                  required
+                  defaultValue="18:00"
+                  className="field"
+                />
+              </Field>
+              <Field id="endTime" label={t('endTime')}>
+                <input
+                  id="endTime"
+                  name="endTime"
+                  type="time"
+                  required
+                  defaultValue="20:00"
+                  className="field"
+                />
+              </Field>
+            </div>
+            <Field id="venueName" label={t('venueName')}>
+              <input
+                id="venueName"
+                name="venueName"
+                required
+                minLength={2}
+                maxLength={120}
+                className="field"
+              />
+            </Field>
+            <Field id="venueAddress" label={t('venueAddress')}>
+              <input id="venueAddress" name="venueAddress" maxLength={200} className="field" />
+            </Field>
+          </Part>
+
+          <Part id="places" title={t('sections.places')}>
+            <Options legend={t('format')}>
+              {allowed.map((f) => (
+                <Choice
+                  key={f.id}
                   name="format"
                   value={f.id}
-                  checked={format === f.id}
-                  onChange={() => setFormat(f.id)}
-                  className={radio}
+                  defaultChecked={f.id === 'open_session'}
+                  label={f.label}
+                  hint={f.hint}
                 />
-                {f.label}
-              </span>
-              <span className="text-xs font-normal text-muted-foreground">{f.hint}</span>
+              ))}
+            </Options>
+            {format === 'fill_in' && current?.positions && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  name="byPosition"
+                  checked={byPosition}
+                  onChange={(e) => setByPosition(e.target.checked)}
+                />
+                {t('byPosition')}
+              </label>
+            )}
+            {positioned ? (
+              <fieldset>
+                <legend className="form-label">{t('positions')}</legend>
+                <p className="form-hint mb-3">{t('positionsHint')}</p>
+                <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                  {positions.map((p) => (
+                    <div key={p.id} className="flex items-center justify-between gap-3">
+                      <label htmlFor={`pos_${p.id}`} className="font-medium">
+                        {p.label}
+                      </label>
+                      <Stepper
+                        id={`pos_${p.id}`}
+                        small
+                        min={0}
+                        max={limits.positionMax}
+                        defaultValue={p.id === 'mf' || p.id === 'fw' ? 1 : 0}
+                        less={t('fewer', { what: p.label })}
+                        more={t('more', { what: p.label })}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
+            ) : (
+              <Field id="capacity" label={t('capacity')} hint={t('capacityHint')}>
+                <Stepper
+                  // Each kind of game starts from its own usual number.
+                  key={format}
+                  id="capacity"
+                  min={limits.capacityMin}
+                  max={limits.capacityMax}
+                  defaultValue={format === 'fill_in' ? 2 : 8}
+                  less={t('fewer', { what: t('capacity') })}
+                  more={t('more', { what: t('capacity') })}
+                  describedBy="capacity-hint"
+                />
+              </Field>
+            )}
+            <label className="check">
+              <input type="checkbox" name="organiserPlays" />
+              {t('organiserPlays')}
             </label>
-          ))}
-        </Group>
-        {format === 'fill_in' && current?.positions && (
-          <label className={choice}>
-            <input
-              type="checkbox"
-              name="byPosition"
-              checked={byPosition}
-              onChange={(e) => setByPosition(e.target.checked)}
-              className={radio}
-            />
-            {t('byPosition')}
-          </label>
-        )}
-        {positioned ? (
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t('positions')}</legend>
-            <p className="text-xs text-muted-foreground">{t('positionsHint')}</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {positions.map((p) => (
-                <Field key={p.id} id={`pos_${p.id}`} label={p.label}>
-                  <Input
-                    id={`pos_${p.id}`}
-                    name={`pos_${p.id}`}
-                    type="number"
+          </Part>
+
+          <Part id="who" title={t('sections.who')}>
+            <Options legend={t('level')}>
+              {(['any', ...(mine ? (['mine'] as const) : []), 'strong', 'custom'] as const).map(
+                (p) => (
+                  <Choice
+                    key={p}
+                    name="levelPick"
+                    value={p}
+                    checked={pick === p}
+                    onChange={() => setLevelPick(p)}
+                    label={t(`levels.${p}`)}
+                    hint={
+                      p === 'mine'
+                        ? t('band', { band: mine! })
+                        : p === 'strong'
+                          ? t('bandUp', { band: STRONG_FROM })
+                          : undefined
+                    }
+                  />
+                ),
+              )}
+            </Options>
+            {band ? (
+              <>
+                <input type="hidden" name="levelMin" value={band[0]} />
+                <input type="hidden" name="levelMax" value={band[1]} />
+              </>
+            ) : (
+              <div className="grid max-w-md grid-cols-2 gap-2">
+                {(['levelMin', 'levelMax'] as const).map((id) => (
+                  <Field key={id} id={id} label={t(id)}>
+                    <select
+                      id={id}
+                      name={id}
+                      defaultValue={id === 'levelMin' ? 1 : 5}
+                      className="field"
+                    >
+                      {BANDS.map((b) => (
+                        <option key={b} value={b}>
+                          {t('band', { band: b })}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                ))}
+              </div>
+            )}
+            <Options legend={t('genderMix')}>
+              {(['', 'mixed', 'men', 'women'] as const).map((g) => (
+                <Choice
+                  key={g || 'any'}
+                  name="genderMix"
+                  value={g}
+                  defaultChecked={g === ''}
+                  label={t(`gender.${g || 'any'}`)}
+                />
+              ))}
+            </Options>
+          </Part>
+
+          <Part id="money" title={t('sections.money')}>
+            <Field id="pricePerPerson" label={t('price')} hint={t('priceHint')}>
+              <input
+                id="pricePerPerson"
+                name="pricePerPerson"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={limits.priceMax}
+                step={1000}
+                defaultValue={0}
+                className="field max-w-56"
+                aria-describedby="pricePerPerson-hint"
+              />
+            </Field>
+            {price > 0 && !hasAccount && (
+              <fieldset className="space-y-4 rounded-[1.75rem] bg-surface-raised p-5">
+                <legend className="sr-only">{t('account')}</legend>
+                <div>
+                  <p aria-hidden className="font-semibold">
+                    {t('account')}
+                  </p>
+                  <p className="form-hint">{t('accountHint')}</p>
+                </div>
+                <Field id="bankBin" label={t('bankBin')} hint={t('bankBinHint')}>
+                  <input
+                    id="bankBin"
+                    name="bankBin"
+                    required
                     inputMode="numeric"
-                    min={0}
-                    max={limits.positionMax}
-                    defaultValue={p.id === 'mf' || p.id === 'fw' ? 1 : 0}
+                    pattern="[0-9]{6}"
+                    className="field max-w-40"
+                    aria-describedby="bankBin-hint"
                   />
                 </Field>
-              ))}
-            </div>
-          </fieldset>
-        ) : (
-          <Field id="capacity" label={t('capacity')} hint={t('capacityHint')}>
-            <Input
-              id="capacity"
-              name="capacity"
-              type="number"
-              inputMode="numeric"
-              required
-              min={limits.capacityMin}
-              max={limits.capacityMax}
-              defaultValue={format === 'fill_in' ? 2 : 8}
-              className="max-w-32"
-              aria-describedby="capacity-hint"
-            />
-          </Field>
-        )}
-      </section>
+                <Field id="accountNumber" label={t('accountNumber')}>
+                  <input
+                    id="accountNumber"
+                    name="accountNumber"
+                    required
+                    pattern="[0-9A-Za-z]{4,19}"
+                    className="field max-w-64"
+                  />
+                </Field>
+                <Field id="accountName" label={t('accountName')}>
+                  <input
+                    id="accountName"
+                    name="accountName"
+                    required
+                    maxLength={50}
+                    className="field max-w-sm uppercase"
+                  />
+                </Field>
+              </fieldset>
+            )}
+          </Part>
 
-      <section aria-labelledby="where" className="space-y-4 rounded-2xl bg-surface p-4 sm:p-6">
-        <Step id="where" n={2} title={t('sections.where')} />
-        <Field id="venueName" label={t('venueName')}>
-          <Input id="venueName" name="venueName" required minLength={2} maxLength={120} />
-        </Field>
-        <Field id="venueAddress" label={t('venueAddress')}>
-          <Input id="venueAddress" name="venueAddress" maxLength={200} />
-        </Field>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Field id="date" label={t('date')}>
-            <Input id="date" name="date" type="date" required defaultValue={defaultDate} />
-          </Field>
-          <Field id="startTime" label={t('startTime')}>
-            <Input id="startTime" name="startTime" type="time" required defaultValue="18:00" />
-          </Field>
-          <Field id="endTime" label={t('endTime')}>
-            <Input id="endTime" name="endTime" type="time" required defaultValue="20:00" />
-          </Field>
-        </div>
-      </section>
-
-      <section aria-labelledby="who" className="space-y-4 rounded-2xl bg-surface p-4 sm:p-6">
-        <Step id="who" n={3} title={t('sections.who')} />
-        <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
-          <Field id="levelMin" label={t('levelMin')}>
-            <select id="levelMin" name="levelMin" defaultValue="1" className={select}>
-              {[1, 2, 3, 4, 5].map((b) => (
-                <option key={b} value={b}>
-                  {t('band', { band: b })}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field id="levelMax" label={t('levelMax')}>
-            <select id="levelMax" name="levelMax" defaultValue="5" className={select}>
-              {[1, 2, 3, 4, 5].map((b) => (
-                <option key={b} value={b}>
-                  {t('band', { band: b })}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        <Group legend={t('genderMix')}>
-          {(['', 'mixed', 'men', 'women'] as const).map((g) => (
-            <label key={g || 'any'} className={choice}>
-              <input
-                type="radio"
-                name="genderMix"
-                value={g}
-                defaultChecked={g === ''}
-                className={radio}
+          <Part id="words" title={t('sections.words')}>
+            <Field id="note" label={t('note')} hint={t('noteHint')}>
+              <textarea
+                id="note"
+                name="note"
+                maxLength={500}
+                rows={3}
+                className="field"
+                aria-describedby="note-hint"
               />
-              {t(`gender.${g || 'any'}`)}
-            </label>
-          ))}
-        </Group>
-        <label className={choice}>
-          <input type="checkbox" name="organiserPlays" className={radio} />
-          {t('organiserPlays')}
-        </label>
-      </section>
+            </Field>
+          </Part>
 
-      <section aria-labelledby="rules" className="space-y-4 rounded-2xl bg-surface p-4 sm:p-6">
-        <Step id="rules" n={4} title={t('sections.rules')} />
-        <Group legend={t('joinMode')}>
-          {(['instant', 'request'] as const).map((m) => (
-            <label key={m} className={cn(choice, 'flex-col items-start py-2')}>
-              <span className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="joinMode"
-                  value={m}
-                  defaultChecked={m === 'instant'}
-                  className={radio}
+          <details
+            className="more-rules group"
+            // A field that is wrong must be seen: the browser cannot point into a closed part.
+            onInvalidCapture={(e) => (e.currentTarget.open = true)}
+          >
+            <summary>
+              <span className="min-w-0">
+                <span className="form-title block">{t('sections.rules')}</span>
+                <span className="form-hint block">{t('rulesHint')}</span>
+              </span>
+              <ChevronDown
+                aria-hidden
+                className="size-6 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <div className="mt-5 space-y-5">
+              <Options legend={t('joinMode')}>
+                {(['instant', 'request'] as const).map((m) => (
+                  <Choice
+                    key={m}
+                    name="joinMode"
+                    value={m}
+                    defaultChecked={m === 'instant'}
+                    label={t(`joinModes.${m}`)}
+                    hint={t(`joinModeHints.${m}`)}
+                  />
+                ))}
+              </Options>
+              <Field id="leaveCutoffHours" label={t('cutoff')} hint={t('cutoffHint')}>
+                <Stepper
+                  id="leaveCutoffHours"
+                  small
+                  min={0}
+                  max={limits.cutoffMax}
+                  defaultValue={limits.cutoffDefault}
+                  less={t('fewer', { what: t('hours') })}
+                  more={t('more', { what: t('hours') })}
+                  describedBy="leaveCutoffHours-hint"
                 />
-                {t(`joinModes.${m}`)}
-              </span>
-              <span className="text-xs font-normal text-muted-foreground">
-                {t(`joinModeHints.${m}`)}
-              </span>
-            </label>
-          ))}
-        </Group>
-        <Field id="leaveCutoffHours" label={t('cutoff')} hint={t('cutoffHint')}>
-          <Input
-            id="leaveCutoffHours"
-            name="leaveCutoffHours"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={limits.cutoffMax}
-            defaultValue={limits.cutoffDefault}
-            className="max-w-32"
-            aria-describedby="leaveCutoffHours-hint"
+              </Field>
+              <Options legend={t('visibility')}>
+                {(['public', 'unlisted'] as const).map((v) => (
+                  <Choice
+                    key={v}
+                    name="visibility"
+                    value={v}
+                    defaultChecked={v === 'public'}
+                    label={t(`visibilities.${v}`)}
+                  />
+                ))}
+              </Options>
+              {club && (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    name="forClub"
+                    checked={forClub}
+                    onChange={(e) => setForClub(e.target.checked)}
+                  />
+                  {t('forClub', { club: club.name })}
+                </label>
+              )}
+            </div>
+          </details>
+
+          <button
+            type="submit"
+            disabled={pending}
+            className="btn btn-primary min-h-16 w-full text-lg"
+          >
+            {pending ? t('creating') : t('submit')}
+          </button>
+        </div>
+
+        <section aria-labelledby="preview" className="form-preview">
+          <h2 id="preview" className="form-title mb-4">
+            {t('preview')}
+          </h2>
+          <GamePreview
+            draft={draft}
+            sportName={current?.label ?? sport}
+            host={forClub && club ? { ...me, name: club.name } : me}
+            now={now}
           />
-        </Field>
-        <Group legend={t('visibility')}>
-          {(['public', 'unlisted'] as const).map((v) => (
-            <label key={v} className={choice}>
-              <input
-                type="radio"
-                name="visibility"
-                value={v}
-                defaultChecked={v === 'public'}
-                className={radio}
-              />
-              {t(`visibilities.${v}`)}
-            </label>
-          ))}
-        </Group>
-        {club && (
-          <label className={choice}>
-            <input type="checkbox" name="forClub" className={radio} />
-            {t('forClub', { club: club.name })}
-          </label>
-        )}
-      </section>
-
-      <section aria-labelledby="money" className="space-y-4 rounded-2xl bg-surface p-4 sm:p-6">
-        <Step id="money" n={5} title={t('sections.money')} />
-        <Field id="pricePerPerson" label={t('price')} hint={t('priceHint')}>
-          <Input
-            id="pricePerPerson"
-            name="pricePerPerson"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={limits.priceMax}
-            step={1000}
-            value={price}
-            onChange={(e) => setPrice(Number(e.target.value) || 0)}
-            className="max-w-48"
-            aria-describedby="pricePerPerson-hint"
-          />
-        </Field>
-        {price > 0 && !hasAccount && (
-          <fieldset className="space-y-3 rounded-xl bg-surface-raised p-4">
-            <legend className="px-1 text-sm font-medium">{t('account')}</legend>
-            <p className="text-xs text-muted-foreground">{t('accountHint')}</p>
-            <Field id="bankBin" label={t('bankBin')} hint={t('bankBinHint')}>
-              <Input
-                id="bankBin"
-                name="bankBin"
-                required
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                className="max-w-40"
-                aria-describedby="bankBin-hint"
-              />
-            </Field>
-            <Field id="accountNumber" label={t('accountNumber')}>
-              <Input
-                id="accountNumber"
-                name="accountNumber"
-                required
-                pattern="[0-9A-Za-z]{4,19}"
-                className="max-w-64"
-              />
-            </Field>
-            <Field id="accountName" label={t('accountName')}>
-              <Input
-                id="accountName"
-                name="accountName"
-                required
-                maxLength={50}
-                className="max-w-sm uppercase"
-              />
-            </Field>
-          </fieldset>
-        )}
-      </section>
-
-      <section className="space-y-4 rounded-2xl bg-surface p-4 sm:p-6">
-        <Field id="note" label={t('note')}>
-          <Textarea id="note" name="note" maxLength={500} rows={3} />
-        </Field>
-      </section>
-
-      <button type="submit" disabled={pending} className={buttonStyles.primary}>
-        {pending ? t('creating') : t('submit')}
-      </button>
+        </section>
+      </div>
     </form>
   )
 }
