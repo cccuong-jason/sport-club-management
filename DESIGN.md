@@ -172,6 +172,8 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - Levers, in order: keep components on the server; no client providers on public pages that they
   do not need (Clerk belongs to signed-in routes); lazy-load heavy widgets (charts, date pickers);
   native inputs over JS pickers; images through `next/image` with explicit sizes.
+- Fonts are not preloaded (`app/[locale]/layout.tsx`): on a throttled phone their files held the hero
+  picture back by a second. Next's size-matched fallback keeps the layout still.
 
 ## 8. Components and icons
 
