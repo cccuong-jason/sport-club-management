@@ -53,7 +53,7 @@ const placedOnly = (g: MapGame): g is MapGame & { at: Point } => g.at !== null
 /** Room for the button above, and for the game's card beside (or, on a phone, below) the pins. */
 const padding = (phone: boolean) =>
   phone
-    ? { top: 160, bottom: 350, left: 46, right: 46 }
+    ? { top: 160, bottom: 430, left: 46, right: 46 }
     : { top: 130, bottom: 70, left: 400, right: 90 }
 
 export default function AroundMap({
@@ -190,7 +190,7 @@ export default function AroundMap({
     // MapLibre jumps instead of flying under reduced motion.
     // On a phone the card covers the lower half: the pitch lands above it.
     const phone = map.getContainer().clientWidth <= 760
-    map.flyTo({ center: at, zoom: STREET_ZOOM, duration: 1400, offset: [0, phone ? -70 : 0] })
+    map.flyTo({ center: at, zoom: STREET_ZOOM, duration: 1400, offset: [0, phone ? -110 : 0] })
   }
   const goBack = () => {
     if (before) mapRef.current?.flyTo({ ...before, duration: 1000 })

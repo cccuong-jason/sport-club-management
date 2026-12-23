@@ -76,6 +76,8 @@ export type BoardGame = {
   /** The viewer already holds a place in it: it stays, but is not one more game to join. */
   held: boolean
   time: string
+  /** Its day in words, over a card shown among another day's. */
+  date: string
   venue: string
   at: Point | null
   card: ReactNode
@@ -84,6 +86,8 @@ export type BoardGame = {
 }
 
 const SHOWN = 8
+/** A desktop row. A day with fewer games is filled up with games of the days around it. */
+const ROW = 4
 /** How far each day hangs below the line's ends, in pixels. */
 const DIP = [0, 16, 25, 28, 25, 16, 0]
 
@@ -106,6 +110,14 @@ export function HomeBoard({
   const [selected, setSelected] = useState(days[0]!.key)
   const day = days.find((d) => d.key === selected) ?? days[0]!
   const list = games.filter((g) => g.day === day.key)
+  // The days after it first, then the ones before; in the order they are played.
+  const others = games.filter((g) => g.day !== day.key && !g.held)
+  const fill = [
+    ...others.filter((g) => g.day > day.key),
+    ...others.filter((g) => g.day < day.key).reverse(),
+  ]
+    .slice(0, Math.max(0, ROW - list.length))
+    .sort((a, b) => games.indexOf(a) - games.indexOf(b))
 
   /** Games to join that day; near the player once the browser knows where they are. */
   const countLine = (d: BoardDay) => {
@@ -194,8 +206,11 @@ export function HomeBoard({
         </p>
         {list.length > 0 ? (
           <CardRow>
-            {list.slice(0, SHOWN).map((g) => (
-              <li key={g.id}>{g.card}</li>
+            {[...list.slice(0, SHOWN), ...fill].map((g) => (
+              <li key={g.id} data-other-day={g.day !== day.key || undefined}>
+                {fill.length > 0 && <p className="card-date">{g.date}</p>}
+                {g.card}
+              </li>
             ))}
           </CardRow>
         ) : (

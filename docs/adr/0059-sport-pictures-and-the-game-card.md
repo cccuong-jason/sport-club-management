@@ -54,13 +54,15 @@ A round of chips and badges on the cards was tried and dropped: too busy.
 
 ### Home
 
-- The hero is the viewer's real next match on its sport's picture, with the time written twice: the
-  giant one may lie partly behind the ball. The ball rolls in as a short film for football only,
+- The hero is the viewer's real next match on its sport's picture, with the time written twice: giant,
+  where the ball never covers a digit (owner's review; the mock had it partly behind), and in the
+  sentence. The ball rolls in as a short film for football only,
   and only without reduced motion, data saving or a slow connection; the still image is the LCP.
 - The team in the hero is shirts too: who is going out of the players this pitch needs ("6/7", from
   the pitch type). This changes ADR 0051's "a head count has no denominator": the denominator is the
   pitch's, never the club's size, and is left out when the pitch is unknown.
-- Seven days on a curved line; the day's games as cards; a live map of the same games, loaded when
+- Seven days on a curved line; the day's games as cards, a short day filled up with other days'
+  games under their dates; a live map of the same games, loaded when
   it comes near the view. Choosing a ball on the map flies to that pitch at street zoom and names
   it; "Back" restores the view.
 - Home no longer has filters by format, price and level: the approved page has none, and Games has them.
