@@ -49,7 +49,23 @@ const SIDES = { phone: { left: 40, right: 72 }, desktop: { left: 56, right: 100 
 const WHOLE_AFTER = 0.75
 
 /** Where the map should look: one place, or a frame around several. */
-export type Camera = { key: string } & ({ at: LatLng } | { box: MapBox })
+type Camera = { key: string } & ({ at: LatLng } | { box: MapBox })
+
+/** One place at street level, several in one frame, nothing: the view stays (or comes back). */
+function cameraFor(at: MapPin[]): Camera | null {
+  const [first, ...rest] = at
+  if (!first) return null
+  if (rest.length === 0) return { key: first.key, at: first.location }
+  const lats = at.map((p) => p.location.lat)
+  const lngs = at.map((p) => p.location.lng)
+  const box = {
+    minLat: Math.min(...lats),
+    minLng: Math.min(...lngs),
+    maxLat: Math.max(...lats),
+    maxLng: Math.max(...lngs),
+  }
+  return { key: Object.values(box).join(), box }
+}
 
 export type MapHandle = {
   zoomBy(delta: number): void
@@ -66,13 +82,12 @@ export type MapCanvasProps = {
   initialBox: MapBox
   pins: MapPin[]
   me: LatLng | null
-  hoverKey: string | null
   selectedKey: string | null
   phone: boolean
   /** Map space under the list sheet (phones) or the date strip, kept clear of markers. */
   paddingBottom: number
-  /** The place or frame to look at; back to null returns to the view before it. */
-  camera: Camera | null
+  /** The places to look at, one or several; back to none returns to the view before it. */
+  lookAt: MapPin[]
   /** The sheet's height now (phones): what the camera looks at is kept above it. */
   covered: number
   /** Map space under the search field and (phones) the status: pins are framed below it. */
@@ -80,7 +95,6 @@ export type MapCanvasProps = {
   now: Date
   onMove: (m: MapMove) => void
   onSelect: (key: string) => void
-  onHover: (key: string | null) => void
   onFailed: () => void
   /** Zoom and "near me" buttons, drawn with the map (they need it). */
   controlsBottom: number
@@ -144,6 +158,7 @@ export default function MapCanvas(props: MapCanvasProps) {
     ]
       .filter(Boolean)
       .join(', ')
+  const [hoverKey, setHover] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   // The view to come back to when nothing is chosen any more.
   const before = useRef<{ center: [number, number]; zoom: number } | null>(null)
@@ -333,10 +348,10 @@ export default function MapCanvas(props: MapCanvasProps) {
   // The active pin sits above its neighbours.
   useEffect(() => {
     for (const s of mounted) {
-      const active = s.id === props.hoverKey || s.id === props.selectedKey
+      const active = s.id === hoverKey || s.id === props.selectedKey
       s.el.style.zIndex = s.id === fan ? '4' : active ? '3' : s.id.startsWith('c:') ? '1' : '2'
     }
-  }, [mounted, props.hoverKey, props.selectedKey, fan])
+  }, [mounted, hoverKey, props.selectedKey, fan])
 
   // The player's approximate position.
   useEffect(() => {
@@ -352,7 +367,7 @@ export default function MapCanvas(props: MapCanvasProps) {
   }, [props.me, ready])
 
   // Look where the list looks: fly to the chosen place, and back when the list goes back.
-  const { camera } = props
+  const camera = cameraFor(props.lookAt)
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
@@ -462,9 +477,9 @@ export default function MapCanvas(props: MapCanvasProps) {
               }
               named={n.id === namedKey}
               look={look}
-              active={n.id === props.hoverKey || n.id === props.selectedKey}
+              active={n.id === hoverKey || n.id === props.selectedKey}
               onSelect={() => props.onSelect(n.id)}
-              onHover={(on) => props.onHover(on ? n.id : null)}
+              onHover={(on) => setHover(on ? n.id : null)}
             />
           ) : (
             <ClusterMarker

@@ -28,7 +28,7 @@ import type { DeckGame, SportCount } from '@/lib/games-deck'
 import { clsx as cn } from 'clsx'
 import { BottomSheet, PEEK_PX, type Snap } from './BottomSheet'
 import type { Browse } from './Deck'
-import type { Camera, MapCanvasProps, MapHandle, MapMove } from './MapCanvas'
+import type { MapCanvasProps, MapHandle, MapMove } from './MapCanvas'
 import type { MapSearchHandle, PlacePick } from './MapSearch'
 
 /*
@@ -85,22 +85,6 @@ const NO_PINS: MapPin[] = []
 
 const boxParam = (b: MapBox) =>
   [b.minLat, b.minLng, b.maxLat, b.maxLng].map((v) => v.toFixed(4)).join(',')
-
-/** One place at street level, several in one frame, nothing: the view stays (or comes back). */
-function cameraFor(at: MapPin[], open: { kind: string } | null): Camera | null {
-  const [first, ...rest] = at
-  if (!open || !first) return null
-  if (rest.length === 0) return { key: first.key, at: first.location }
-  const lats = at.map((p) => p.location.lat)
-  const lngs = at.map((p) => p.location.lng)
-  const box = {
-    minLat: Math.min(...lats),
-    minLng: Math.min(...lngs),
-    maxLat: Math.max(...lats),
-    maxLng: Math.max(...lngs),
-  }
-  return { key: boxParam(box), box }
-}
 
 export function GamesMapShell({
   title,
@@ -180,7 +164,6 @@ export function GamesMapShell({
   const [bandPx, setBandPx] = useState(0)
   const [view, setView] = useState<MapBox | null>(null)
   const viewRef = useRef<MapBox | null>(null)
-  const [hoverKey, setHover] = useState<string | null>(null)
   // Browsing one game at a time: at a place, or a sport in the view it was opened from.
   const [open, setOpen] = useState<
     | { kind: 'place'; key: string }
@@ -356,7 +339,6 @@ export function GamesMapShell({
             p.sports.some((s) => s.sport === open.sport),
         )
       : []
-  const camera = cameraFor(chosen ? [chosen] : sportPins, open)
   const counts = new Map<string, number>()
   // While games are browsed the map is at street level: count the view they were opened from.
   const countView = browse ? viewBefore.current : filterView
@@ -511,9 +493,8 @@ export function GamesMapShell({
                 initialBox={viewBox}
                 pins={pins}
                 me={me}
-                hoverKey={hoverKey}
                 selectedKey={chosen?.key ?? null}
-                camera={camera}
+                lookAt={open && chosen ? [chosen] : sportPins}
                 phone={!desktop}
                 // The date strip and half a marker over it, or the peeking sheet.
                 paddingBottom={desktop ? 128 : PEEK_PX + 56}
@@ -523,7 +504,6 @@ export function GamesMapShell({
                 now={now}
                 onMove={onMove}
                 onSelect={openPlace}
-                onHover={setHover}
                 onFailed={() => setMapFailed(true)}
                 controlsBottom={chromeBottom}
                 onLocate={locate}

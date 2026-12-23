@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { msg } from './messages'
 
 /**
@@ -20,11 +20,20 @@ export async function openList(page: Page) {
 /** The cards of the games being browsed, one sport or one place at a time (ADR 0060). */
 export const listedCards = (page: Page) => page.locator('main .carousel [data-match-card]')
 
+/**
+ * Presses a band until its games are there: the list is on screen before its script has loaded,
+ * and a press that early does nothing.
+ */
+const openBand = (page: Page, band: Locator) =>
+  expect(async () => {
+    if ((await listedCards(page).count()) === 0) await band.click({ timeout: 1000 })
+    await expect(listedCards(page).first()).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 10_000 })
+
 /** The list open on one sport: its band, then a card per game. */
 export async function openSport(page: Page, sport: string) {
   await openList(page)
-  await page.locator(`main .deck-band[data-sport="${sport}"]`).first().click()
-  await expect(listedCards(page).first()).toBeVisible()
+  await openBand(page, page.locator(`main .deck-band[data-sport="${sport}"]`).first())
 }
 
 /** Calls `check` with the cards of each sport in the list, one sport after the other. */
@@ -34,8 +43,7 @@ export async function eachSport(page: Page, check: (sport: string) => Promise<vo
   await expect(bands.first()).toBeVisible()
   for (let i = 0; i < (await bands.count()); i++) {
     const sport = (await bands.nth(i).getAttribute('data-sport'))!
-    await bands.nth(i).click()
-    await expect(listedCards(page).first()).toBeVisible()
+    await openBand(page, bands.nth(i))
     await check(sport)
     await page.getByRole('button', { name: msg('vi', 'GamesMap.place.back') }).click()
     await expect(bands.first()).toBeVisible()

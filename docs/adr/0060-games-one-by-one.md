@@ -22,8 +22,8 @@ The Games page listed every game as a row or a card of text beside the map. With
    per game. On the rail a stop is a time and a circle is one game by one host, with a ring segment
    per place, so three games at 18:00 are three people's games.
 3. **The map follows the list.** Choosing a game flies to its place at street zoom and labels the
-   marker with the place's name; "Back" restores the view from before. The camera is a prop
-   (`camera`), so the list never drives the map by hand. Reduced motion jumps instead of flying.
+   marker with the place's name; "Back" restores the view from before. The places to look at are a prop
+   (`lookAt`), so the list never drives the map by hand. Reduced motion jumps instead of flying.
 4. **Counts are real.** They come from the pins, not from the games the list has loaded. When the
    pins stop at their limit the numbers read "90+" and the list says so. Later games load at the
    end of the rail (`moreGamesAction`), and nothing shows past the time the list is complete to.
