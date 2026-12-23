@@ -285,13 +285,16 @@ describe('clusterPins', () => {
       const { w, h } = markerBox(sports.length, total, look)
       return { ...worldPx(n.location, z), w, h }
     })
+    // One assertion for all pairs: an `expect` each took seconds on CI.
+    const touching: string[] = []
     for (const [i, a] of boxes.entries())
-      for (const b of boxes.slice(i + 1)) {
+      for (const [k, b] of boxes.slice(i + 1).entries()) {
         const apart =
           Math.abs(a.x - b.x) * 2 >= a.w + b.w + 2 * MARKER_GAP_PX - 0.01 ||
           Math.abs(a.y - b.y) * 2 >= a.h + b.h + 2 * MARKER_GAP_PX - 0.01
-        expect(apart, `zoom ${z}: marker ${i}`).toBe(true)
+        if (!apart) touching.push(`zoom ${z}: markers ${i} and ${i + 1 + k}`)
       }
+    expect(touching).toEqual([])
     return boxes.length
   }
 
