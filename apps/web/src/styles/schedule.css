@@ -33,6 +33,9 @@
 .agenda-row > .sport-court img {
   top: -3.5rem;
   left: -5.5rem;
+  /* A tall row (a long title on a phone) is still filled. */
+  height: max(17.5rem, 100% + 3.5rem);
+  object-fit: cover;
 }
 /* Dark on the left, where the day is written. */
 .agenda-row > .sport-court::after {
