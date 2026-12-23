@@ -1636,7 +1636,25 @@
       "undo": "Undo",
       "lateNote": "The leave cut-off has passed: leaving now counts as a late leave."
     },
-    "district": "District {number}"
+    "district": "District {number}",
+    "card": {
+      "host": {
+        "neverCancelled": "{host}, never cancelled",
+        "onTime": "{host}, shows up {percent}%",
+        "new": "{host}, new here"
+      },
+      "level": {
+        "fits": "Your level",
+        "fitsTeam": "Your team's level",
+        "any": "Anyone can play",
+        "bitAbove": "A little above your level",
+        "above": "Above your level",
+        "bitBelow": "A little below your level",
+        "below": "Below your level",
+        "range": "Level {min} to {max} of 5",
+        "one": "Level {band} of 5"
+      }
+    }
   },
   "Teams": {
     "title": "My teams",

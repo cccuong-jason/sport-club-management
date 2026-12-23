@@ -41,22 +41,29 @@
 }
 
 .page-title {
+  font-family: var(--font-num), var(--font-body), sans-serif;
   font-size: clamp(1.75rem, 3.4vw, 2.875rem);
-  font-weight: 600;
+  font-weight: 800;
   line-height: 1.15;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .section-title {
-  font-size: 1.4375rem;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.03em;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.6875rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 @media (min-width: 761px) {
   .section-title {
-    font-size: 1.6875rem;
+    font-size: 2.125rem;
   }
+}
+
+/* A filled surface is rounded; a utility class can still say how much. */
+:where(.page > :not(.bleed), .bleed.hero) :where(.bg-surface, .bg-surface-raised, .cut-card) {
+  border-radius: var(--radius);
 }
 
 /* ---- top bar ---------------------------------------------------------------------------- */
@@ -84,9 +91,10 @@
   min-height: 2.75rem;
   align-items: center;
   margin-right: auto;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.4375rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .topbar-link {
@@ -98,6 +106,7 @@
   font-weight: 500;
   font-size: 0.9375rem;
   white-space: nowrap;
+  border-radius: 0.875rem;
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 .topbar-icon {
@@ -108,6 +117,7 @@
   align-items: center;
   justify-content: center;
   color: inherit;
+  border-radius: 0.875rem;
 }
 .topbar-link:hover,
 .topbar-icon:hover,
@@ -163,7 +173,17 @@
 }
 .topbar-tab[aria-current='page'] {
   font-weight: 600;
-  box-shadow: inset 0 -3px 0 currentColor;
+}
+/* The current page's mark: a short smile under the word. */
+.topbar-tab[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: calc(50% - 15px);
+  width: 30px;
+  height: 9px;
+  border-bottom: 3.5px solid currentColor;
+  border-radius: 50%;
 }
 .topbar-tab:focus-visible {
   outline: 2px solid currentColor;

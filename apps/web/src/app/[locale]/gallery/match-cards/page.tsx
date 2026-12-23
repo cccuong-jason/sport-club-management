@@ -58,7 +58,6 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
     getTranslations('Match'),
     getTranslations('Home'),
   ])
-  const grid = 'md:grid-cols-2 xl:grid-cols-3'
   return (
     <section
       aria-label={dark ? t('dark') : t('light')}
@@ -67,11 +66,11 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
       <h2 className="page-title">{dark ? t('dark') : t('light')}</h2>
       {gallerySections(now).map((s) => (
         <Block key={s.key} title={t(`sections.${s.key}`)}>
-          <MatchGrid cards={s.cards} now={now} captain={galleryCaptain} className={grid} />
+          <MatchGrid cards={s.cards} now={now} captain={galleryCaptain} />
         </Block>
       ))}
       <Block title={t('sections.compact')}>
-        <MatchGrid cards={compactSamples(now)} now={now} compact className={grid} />
+        <MatchGrid cards={compactSamples(now)} now={now} compact />
       </Block>
       <Block title={t('sections.nextMatch')}>
         <div className="-mx-4 grid gap-4 lg:-mx-6">

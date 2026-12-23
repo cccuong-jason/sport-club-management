@@ -1636,7 +1636,25 @@
       "undo": "Hoàn tác",
       "lateNote": "Đã qua hạn rút: rút bây giờ sẽ tính là rút muộn."
     },
-    "district": "Quận {number}"
+    "district": "Quận {number}",
+    "card": {
+      "host": {
+        "neverCancelled": "{host}, chưa huỷ lần nào",
+        "onTime": "{host}, đúng hẹn {percent}%",
+        "new": "{host}, mới tham gia"
+      },
+      "level": {
+        "fits": "Vừa sức bạn",
+        "fitsTeam": "Vừa sức đội bạn",
+        "any": "Ai cũng chơi được",
+        "bitAbove": "Nhỉnh hơn bạn một chút",
+        "above": "Cao hơn sức bạn",
+        "bitBelow": "Nhẹ hơn sức bạn một chút",
+        "below": "Nhẹ hơn sức bạn",
+        "range": "Trình độ từ {min} đến {max} trên 5",
+        "one": "Trình độ {band} trên 5"
+      }
+    }
   },
   "Teams": {
     "title": "Đội của tôi",

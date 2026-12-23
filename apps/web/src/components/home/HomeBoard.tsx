@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useState, type ReactNode } from 'react'
 import { AsideLink } from '@/components/layout/AsideLink'
+import { CardRow } from '@/components/match/CardRow'
 import { TONE_TEXT, type Tone } from '@/components/match/Tag'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
@@ -53,7 +54,7 @@ export type BoardGame = {
 
 type Option = { id: string; label: string }
 
-const SHOWN = 9
+const SHOWN = 8
 
 export function HomeBoard({
   days,
@@ -211,11 +212,11 @@ export function HomeBoard({
           {t('week.count', { count: list.length })}
         </p>
         {list.length > 0 ? (
-          <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3" data-games>
+          <CardRow>
             {list.slice(0, SHOWN).map((g) => (
               <li key={g.id}>{g.card}</li>
             ))}
-          </ul>
+          </CardRow>
         ) : (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-surface px-4 py-4 text-sm">
             <p className="text-muted-foreground">

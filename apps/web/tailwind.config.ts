@@ -82,17 +82,19 @@ export default {
       },
       fontFamily: {
         sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
-        heading: ['var(--font-body)', 'system-ui', 'sans-serif'],
+        // Nunito, extra bold: headings, times and big numerals.
+        heading: ['var(--font-num)', 'var(--font-body)', 'sans-serif'],
       },
-      // One switch (--radius, tokens.css): 0 in the app; the landing page still sets its own.
+      // One switch (--radius, tokens.css): 18px in the app; the landing page still sets its own.
       borderRadius: {
-        DEFAULT: 'calc(var(--radius) * 0.667)',
+        DEFAULT: 'calc(var(--radius) * 0.5)',
         sm: 'calc(var(--radius) * 0.333)',
         md: 'calc(var(--radius) * 0.667)',
         lg: 'var(--radius)',
-        xl: 'calc(var(--radius) * 2)',
-        '2xl': 'calc(var(--radius) * 2.667)',
-        '3xl': 'calc(var(--radius) * 4)',
+        xl: 'calc(var(--radius) * 1.222)',
+        '2xl': 'calc(var(--radius) * 1.556)',
+        '3xl': 'calc(var(--radius) * 2)',
+        panel: 'var(--radius-panel)',
         card: 'var(--radius-card)',
       },
       boxShadow: {

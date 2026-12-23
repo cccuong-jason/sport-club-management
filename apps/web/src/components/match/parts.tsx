@@ -90,7 +90,7 @@ export function Shield({
   )
 }
 
-/** The kick-off time as white numerals on a black block, the day under it. */
+/** The kick-off time as white numerals on a dark block, the day under it. */
 export function Kickoff({
   time,
   day,
@@ -104,7 +104,7 @@ export function Kickoff({
     <span
       data-kickoff
       className={cn(
-        'block shrink-0 bg-board px-3.5 py-2 text-center text-board-foreground',
+        'block shrink-0 rounded-[0.875rem] bg-board px-3.5 py-2 text-center text-board-foreground',
         large && 'card-wide:px-6 card-wide:py-2.5',
       )}
     >

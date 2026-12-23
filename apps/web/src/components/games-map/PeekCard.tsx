@@ -4,7 +4,6 @@ import { ChevronUp } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { CSSProperties } from 'react'
 import { Icon, SportIcon } from '@/components/icons/Icon'
-import { Surface } from '@/components/match/Surface'
 import { pinSport, type LatLng, type MapPin } from '@/lib/games-map'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
@@ -84,8 +83,6 @@ export default function PeekCard({
       style={sportBar(sport) as CSSProperties}
       className="cut-card mc-card flex h-[4.5rem] w-full items-stretch text-left text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
-      {/* The sport's court behind the content, as on the match cards (#51). */}
-      <Surface sport={next.sport} pitchType={next.kind === 'match' ? next.pitchType : null} />
       {/* Its words are its name, in reading order: why, where, what, when. */}
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 pl-3 pt-[3px]">
         <span className="caps flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
@@ -102,7 +99,7 @@ export default function PeekCard({
           )}
           <span className="truncate">{detail}</span>
           {next.kind === 'game' && (
-            // Status on a solid plate: the court never shows through under it.
+            // Status on a solid plate.
             <span
               className={cn(
                 'shrink-0 px-1 font-semibold',

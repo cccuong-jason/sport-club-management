@@ -48,7 +48,7 @@ export function JoinedAction({
       href={href}
       data-joined={state}
       className={cn(
-        'group flex min-h-[3.25rem] w-full items-center justify-between gap-3 px-[1.125rem] font-semibold',
+        'group flex min-h-[3.375rem] w-full items-center justify-between gap-3 rounded-lg px-[1.125rem] font-semibold',
         'focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[5px] focus-visible:outline-current',
         TONE[state],
       )}

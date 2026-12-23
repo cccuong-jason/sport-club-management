@@ -1,6 +1,6 @@
 /*
- * Visual system v9 (DESIGN.md section 9, ADR 0059): the renders and what lies on them. `--k` is
- * the sport's scrim (lib/sport-art.ts). Colours are tokens (tokens.css). Motion is CSS and off
+ * The sports' pictures (DESIGN.md section 9, ADR 0059): the renders and what lies on them. `--k`,
+ * `--tint`, `--deep` and `--tone` are the sport's colours (sportColors, lib/sport-art.ts). Colours are tokens (tokens.css). Motion is CSS and off
  * under reduced motion.
  */
 
@@ -20,6 +20,8 @@
   overflow: hidden;
   color: hsl(var(--on-art));
   background: var(--k);
+  /* The lower edge is an arc. */
+  border-radius: 0 0 50% 50% / 0 0 4.5rem 4.5rem;
 }
 .hero[data-size='short'] {
   --h: clamp(440px, 33vw, 540px);
@@ -70,13 +72,13 @@
 .hero-kick {
   position: relative;
   z-index: 2;
-  margin-top: calc(var(--h) * 0.11);
-  margin-left: calc(var(--edge) - 0.375rem);
-  font-size: min(calc(var(--h) * 0.535), 33vw);
-  font-weight: 700;
+  margin-top: calc(var(--h) * 0.1);
+  margin-left: calc(var(--edge) - 0.25rem);
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: min(calc(var(--h) * 0.55), 33vw);
+  font-weight: 900;
   line-height: 0.94;
-  letter-spacing: -0.075em;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.055em;
   white-space: nowrap;
 }
 .hero-front {
@@ -92,24 +94,25 @@
   position: relative;
   z-index: 5;
   margin-top: auto;
-  padding: 1.5rem var(--edge) 2.375rem;
+  padding: 0.75rem var(--edge) 3.625rem;
 }
 /* A headline in the hero's words. */
 .hero-title {
   max-width: 19em;
-  font-size: clamp(1.5625rem, 2.7vw, 2.5rem);
-  font-weight: 600;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: clamp(1.6875rem, 3vw, 2.75rem);
+  font-weight: 800;
   line-height: 1.2;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .hero[data-size='short'] .hero-title {
   font-size: clamp(2.5rem, 6vw, 5.5rem);
-  letter-spacing: -0.05em;
+  letter-spacing: -0.03em;
   line-height: 1.1;
 }
 .hero-line {
-  margin-top: 0.5rem;
+  margin-top: 0.375rem;
   font-size: 1.03125rem;
 }
 .hero-actions {
@@ -121,10 +124,11 @@
 
 @media (max-width: 760px) {
   .hero {
-    --h: 690px;
+    --h: 700px;
     --w: 1180px;
     --x: calc(100vw - 957px);
     --edge: 1.125rem;
+    border-radius: 0 0 50% 50% / 0 0 2.125rem 2.125rem;
   }
   .hero[data-size='short'] {
     --h: 560px;
@@ -148,15 +152,15 @@
   }
   .hero-kick {
     margin-top: 300px;
-    margin-left: 0.75rem;
-    font-size: min(122px, 31.3vw);
+    margin-left: 0.875rem;
+    font-size: min(124px, 31.8vw);
   }
   .hero-copy {
     padding-top: 0.625rem;
-    padding-bottom: 1.5rem;
+    padding-bottom: 2.375rem;
   }
   .hero-title {
-    font-size: 1.625rem;
+    font-size: 1.6875rem;
   }
   .hero[data-size='short'] .hero-title {
     font-size: 2.875rem;
@@ -198,8 +202,7 @@ body:has([data-hero]) .topbar :is(.topbar-link, .topbar-icon):is(:hover, [data-s
 }
 body:has([data-hero]) .topbar .topbar-link[aria-current='page'],
 body:has([data-hero]) .topbar .topbar-link[data-current] {
-  background: transparent;
-  box-shadow: inset 0 -2px 0 hsl(var(--on-art));
+  background: hsl(var(--on-art) / 0.16);
 }
 body:has([data-hero]) .topbar :focus-visible {
   outline-color: hsl(var(--on-art));
@@ -220,85 +223,157 @@ body:has([data-hero]) .topbar :focus-visible {
   );
 }
 
-/* ---- posters (the match card) ------------------------------------------------------------ */
+/* ---- the ball and the court ------------------------------------------------------------- */
 
-.poster {
+.sport-ball {
+  object-fit: contain;
+  max-width: none;
+}
+.sport-court {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 13.875rem;
+  overflow: hidden;
+  background: var(--deep);
+  border-radius: var(--radius-card) var(--radius-card) 50% 50% / var(--radius-card)
+    var(--radius-card) 2.875rem 2.875rem;
+}
+.sport-court img {
+  position: absolute;
+  top: 0;
+  left: -68px;
+  width: max(430px, 100% + 68px);
+  max-width: none;
+  height: auto;
+}
+/* Dark at the top, where the sport and the format are written. */
+.sport-court::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--deep) 88%, hsl(var(--shadow))) 0,
+    color-mix(in srgb, var(--deep) 82%, transparent) 26%,
+    transparent 54%
+  );
+}
+
+/* ---- the match card ----------------------------------------------------------------------- */
+
+/* Every card has one size, whatever it says. */
+.match-card {
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 540px;
+  /* As wide as the court picture reaches. */
+  max-width: 22.625rem;
+  height: 33rem;
   padding: 1.125rem 1.25rem 1.25rem;
   overflow: hidden;
-  color: hsl(var(--on-art));
-  background: var(--k);
+  background: var(--tint);
+  border-radius: var(--radius-card);
 }
-.poster :focus-visible {
-  outline: 3px solid hsl(var(--on-art));
-  outline-offset: -5px;
+.match-card > * {
+  position: relative;
 }
-.card-art,
-.thumb-art {
+.match-card > .sport-court {
   position: absolute;
-  inset: 0;
+  z-index: -2;
+}
+.match-card > .sport-ball {
+  position: absolute;
   z-index: -1;
-  overflow: hidden;
+  height: auto;
+  filter: drop-shadow(0 14px 10px hsl(var(--shadow) / 0.2));
 }
-.card-art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 62% 0;
-  transform-origin: 62% 30%;
-  transition: transform 0.9s var(--ease-out);
+.match-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0.125rem auto;
+  color: hsl(var(--on-art));
 }
-/* Dark at both ends: the names sit on the first 10%, the facts on the lower half. */
-.card-art::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--k) 82%, transparent) 0,
-      color-mix(in srgb, var(--k) 68%, transparent) 10%,
-      transparent 24%
-    ),
-    linear-gradient(
-      0deg,
-      color-mix(in srgb, var(--k) 84%, transparent) 0,
-      color-mix(in srgb, var(--k) 80%, transparent) 22%,
-      transparent 62%
-    );
+.match-card-top b {
+  font-weight: 600;
 }
-.poster-time {
-  font-size: 4rem;
-  font-weight: 700;
+.match-card-time {
+  margin-left: -2px;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 4.125rem;
+  font-weight: 900;
   line-height: 1;
-  letter-spacing: -0.065em;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  color: var(--tone);
+}
+.match-card-title {
+  margin: 0.3125rem 0 0.5625rem;
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.match-card-facts {
+  display: grid;
+  gap: 0.3125rem;
+  margin-bottom: 1rem;
+  font-size: 0.90625rem;
+}
+.match-card-facts li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5625rem;
+  white-space: nowrap;
+}
+.match-card-facts svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  color: var(--tone);
 }
 
-/* Posters in a row: four on a desktop, a sideways scroll on a phone. */
-.poster-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
-  gap: 0.875rem;
+/* In the button's place when there is nothing to press: "Full", "Cancelled". */
+.match-card-state {
+  display: flex;
+  min-height: 3.375rem;
+  align-items: center;
+  padding-inline: 1.25rem;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  border-radius: var(--radius);
 }
-@media (max-width: 760px) {
-  .poster-row {
+
+/* Cards in a row: four on a desktop, a sideways scroll below that. */
+.card-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18.5rem, 1fr));
+  gap: 1.125rem;
+}
+@media (max-width: 1180px) {
+  .card-row {
     display: flex;
-    gap: 0.625rem;
     margin-inline: calc(-1 * var(--page-x));
     padding-inline: var(--page-x);
     overflow-x: auto;
     scroll-padding-inline: var(--page-x);
-    scroll-snap-type: x mandatory;
     scrollbar-width: none;
   }
-  .poster-row > * {
-    flex: 0 0 min(84vw, 360px);
+  .card-row > * {
+    flex: 0 0 20rem;
+  }
+}
+@media (max-width: 760px) {
+  .card-row {
+    gap: 0.75rem;
+    scroll-snap-type: x mandatory;
+  }
+  .card-row > * {
+    flex-basis: min(84vw, 20.5rem);
     scroll-snap-align: center;
   }
 }
@@ -322,6 +397,7 @@ body:has([data-hero]) .topbar :focus-visible {
   display: block;
   height: 7.375rem;
   overflow: hidden;
+  border-radius: var(--radius-panel);
   color: hsl(var(--on-art));
   background: var(--k);
 }
@@ -337,7 +413,7 @@ body:has([data-hero]) .topbar :focus-visible {
 }
 .sport-tile-text {
   position: absolute;
-  inset: auto 0.75rem 0.5625rem;
+  inset: auto 1rem 0.75rem;
   font-size: 0.96875rem;
   font-weight: 600;
   line-height: 1.3;
@@ -351,6 +427,7 @@ body:has([data-hero]) .topbar :focus-visible {
   min-height: 8.25rem;
   padding: 0 1.75rem;
   overflow: hidden;
+  border-radius: var(--radius-card);
   color: hsl(var(--on-art));
   background: var(--k);
 }
@@ -402,8 +479,18 @@ body:has([data-hero]) .topbar :focus-visible {
 /* ---- motion ------------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: no-preference) {
-  .poster:hover .card-art img {
-    transform: scale(1.09);
+  .match-card > .sport-ball {
+    transition:
+      translate 0.6s var(--ease-spring),
+      rotate 0.9s var(--ease-out);
+  }
+  .match-card:hover > .sport-ball {
+    translate: 0 -14px;
+    rotate: 16deg;
+  }
+  /* The ball drops and bounces once, when its card comes into view (CardRow marks it). */
+  .match-card[data-in] > .sport-ball {
+    animation: ball-drop 0.95s calc(var(--n, 0) * 0.09s) both;
   }
   :is(a, button):hover > .sport-tile .thumb-art img {
     transform: translate(-27%, -17%) scale(1.08);
@@ -420,11 +507,34 @@ body:has([data-hero]) .topbar :focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card-art img,
   .thumb-art img,
   .sport-band > img,
   .hero-scene video {
     transition: none;
+  }
+}
+@keyframes ball-drop {
+  0% {
+    transform: translateY(-300px) rotate(-120deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  45% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.1, 0.5, 0.4, 1);
+  }
+  65% {
+    transform: translateY(-34px) rotate(18deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  82% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.1, 0.5, 0.4, 1);
+  }
+  91% {
+    transform: translateY(-8px);
+  }
+  100% {
+    transform: none;
   }
 }
 @keyframes hero-rise {

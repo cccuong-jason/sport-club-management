@@ -60,9 +60,9 @@ export function AvatarMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={buttonClassName}>
-        <Avatar className="size-8 rounded-none">
+        <Avatar className="size-8 rounded-[0.625rem]">
           {player.photoUrl && <AvatarImage src={player.photoUrl} alt="" />}
-          <AvatarFallback className="rounded-none bg-stadium-raised text-xs font-bold text-stadium-foreground">
+          <AvatarFallback className="rounded-[0.625rem] bg-stadium-raised text-xs font-bold text-stadium-foreground">
             {monogram(player.name)}
           </AvatarFallback>
         </Avatar>

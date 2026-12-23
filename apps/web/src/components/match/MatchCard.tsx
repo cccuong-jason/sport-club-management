@@ -1,42 +1,32 @@
-import type { CSSProperties } from 'react'
+import { MapPin, ShieldCheck, UserRound } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { districtNumber, formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
-import { dayWord } from '@/lib/kickoff'
-import { formatVnd } from '@/lib/money'
-import { monogram, sportBar } from '@/lib/sport'
-import { Link } from '@/i18n/routing'
-import { cn } from '@/lib/utils'
 import type { HostReliability } from '@scm/contract'
 import { HELD_STATUS, JoinedAction, type HeldState } from '@/components/games/JoinedAction'
 import { expectedOutcome } from '@/components/games/quick-join'
+import { SportBall, SportCourt, sportStyle } from '@/components/sport-art/SportArt'
+import { Link } from '@/i18n/routing'
+import { districtNumber, formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
+import { dayWord } from '@/lib/kickoff'
+import { formatVnd } from '@/lib/money'
+import { sportArt } from '@/lib/sport-art'
+import { cn } from '@/lib/utils'
+import { CardRow } from './CardRow'
+import { Distance } from './Distance'
 import { CLOSING_SOON_MS, isTeamMatch, placesLeft, timeLeft, type MatchCardData } from './data'
 import { JoinButton, type JoinButtonProps } from './JoinButton'
-import {
-  Kickoff,
-  Level,
-  Seats,
-  Shield,
-  Side,
-  SportLine,
-  TrustMark,
-  Whereabouts,
-  teamName,
-  trustKeyOf,
-} from './parts'
-import { Surface } from './Surface'
-import { Tag, type Tone } from './Tag'
+import { TrustMark, trustKeyOf } from './parts'
 
 /*
- * The match card, v5 (ADR 0051; DESIGN.md section 9): six facts and one action. When; the pitch
- * and its district; the kind of game; whether the level fits; places left or the deadline; how
- * far the host can be relied on; then one full-width button. A game of individual players shows
- * its title and a row of seats; a match between clubs is head to head. No money (the confirm
- * step says it), no amenities, no stars.
+ * The match card (ADR 0059; DESIGN.md section 9). The sport's court across the top with the sport
+ * and the format on it, the ball over its curved edge; then the time, the title, three facts
+ * (venue and distance, the host's reliability, the level in words) and one button that says how
+ * many places are left. Every card is the same size. No money (the confirm step says it).
  */
 
 type T = Awaited<ReturnType<typeof getTranslations<'Match'>>>
 
-type Status = { tone: Tone; label: string; dot?: boolean }
+type Status = { label: string; /** Closes soon. */ dot?: boolean }
 
 /** "1h20", "45 min": what is left before the post closes. */
 function leftText(closesAt: Date, now: Date, t: T): string | null {
@@ -54,45 +44,53 @@ function leftText(closesAt: Date, now: Date, t: T): string | null {
  * One status at most, the most useful first: cancelled; the viewer's own place; a state that
  * ends the search (full, waitlist, locked); how long is left when it closes soon; places left.
  */
-function statusOf(d: MatchCardData, now: Date, t: T, compact: boolean): Status | null {
-  if (d.slotState === 'cancelled') return { tone: 'bad', label: t('status.cancelled') }
+function statusOf(d: MatchCardData, now: Date, t: T): Status | null {
+  if (d.slotState === 'cancelled') return { label: t('status.cancelled') }
   switch (d.myPlace) {
     case 'confirmed':
-      return { tone: 'ok', label: t('status.joined') }
+      return { label: t('status.joined') }
     case 'offered':
-      return { tone: 'warn', label: t('status.offered') }
+      return { label: t('status.offered') }
     case 'waitlisted':
-      return { tone: 'mute', label: t('status.waitlisted') }
+      return { label: t('status.waitlisted') }
     case 'requested':
-      return { tone: 'mute', label: t('status.requested') }
+      return { label: t('status.requested') }
   }
   switch (d.slotState) {
     case 'full':
-      return { tone: 'mute', label: t('status.full') }
+      return { label: t('status.full') }
     case 'waitlist':
-      return { tone: 'mute', label: t('status.waitlist') }
+      return { label: t('status.waitlist') }
     case 'locked':
-      return { tone: isTeamMatch(d) ? 'ok' : 'mute', label: t('status.locked') }
+      return { label: t('status.locked') }
   }
   if (d.closesAt && d.closesAt.getTime() - now.getTime() <= CLOSING_SOON_MS) {
     const time = leftText(d.closesAt, now, t)
-    if (time)
-      return {
-        tone: 'warn',
-        dot: true,
-        label: compact
-          ? t('status.closing', { time })
-          : t(isTeamMatch(d) ? 'status.closingMatch' : 'status.closingGame', { time }),
-      }
+    if (time) return { dot: true, label: t('status.closing', { time }) }
   }
   const left = placesLeft(d)
-  return left ? { tone: 'ok', label: t('status.placesLeft', { count: left }) } : null
+  return left ? { label: t('status.placesLeft', { count: left }) } : null
 }
 
-const trustText = (h: HostReliability, t: T) =>
+/** The host and whether they keep what they post: "Lan, shows up 96%". */
+const hostText = (host: string, h: HostReliability, t: T) =>
   h.kind === 'rate'
-    ? t('trust.onTime', { percent: h.percent })
-    : t(h.kind === 'new' ? 'trust.new' : 'trust.neverCancelled')
+    ? t('card.host.onTime', { host, percent: h.percent })
+    : t(`card.host.${h.kind === 'new' ? 'new' : 'neverCancelled'}`, { host })
+
+/** The level in words, next to the viewer's own when it is known. */
+function levelText(d: MatchCardData, t: T): string {
+  if (d.levelMin <= 1 && d.levelMax >= 5) return t('card.level.any')
+  const gap = d.levelGap
+  if (gap === 0) return t(isTeamMatch(d) ? 'card.level.fitsTeam' : 'card.level.fits')
+  if (gap !== null) {
+    if (gap > 0) return t(gap === 1 ? 'card.level.bitAbove' : 'card.level.above')
+    return t(gap === -1 ? 'card.level.bitBelow' : 'card.level.below')
+  }
+  return d.levelMin === d.levelMax
+    ? t('card.level.one', { band: d.levelMin })
+    : t('card.level.range', { min: d.levelMin, max: d.levelMax })
+}
 
 /** The one action on the card, or null when there is nothing the viewer can do. */
 function actionOf(
@@ -176,10 +174,23 @@ type CardProps = {
   d: MatchCardData
   now: Date
   captain?: Captain | null
-  /** Home's list: the clock without its day, one line of place, distance and fit. */
+  /** The heading above already says the day, so the card leaves it out. */
   compact?: boolean
   /** False on the game's own page, where the place panel holds the actions. */
   withAction?: boolean
+}
+
+/** What the button says on its right: places left or the time left; never "Full". */
+const actionNote = (status: Status | null, d: MatchCardData): Status | null =>
+  d.slotState === 'open' || d.slotState === 'almost_full' ? status : null
+
+function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <li>
+      {icon}
+      {children}
+    </li>
+  )
 }
 
 export async function MatchCard({
@@ -195,213 +206,137 @@ export async function MatchCard({
     getTranslations('Sports'),
     getLocale(),
   ])
-  const team = isTeamMatch(d)
   const sportKey = d.sport as Parameters<typeof tSports>[0]
   const sport = tSports.has(sportKey) ? tSports(sportKey) : d.sport
   const kind = d.pitchType ? tGames(`pitchTypes.${d.pitchType}`) : t(`formats.${d.format}`)
-  const title = team
+  const title = isTeamMatch(d)
     ? t('titles.team_match', { host: d.hostName })
     : (d.note ?? t(`titles.${d.format}`, { host: d.hostName }))
   const time = formatTime(d.startsAt, locale)
   const date = `${formatWeekday(d.startsAt, locale)} ${formatDayMonth(d.startsAt, locale)}`
   const word = dayWord(d.startsAt, now)
-  const day = word ? t(`day.${word}`) : date
   const when = `${date} ${time}`
-  const status = statusOf(d, now, t, compact)
+  const status = statusOf(d, now, t)
+  const venue = d.venue.name || t('venueTbc')
   const venueTrust = trustKeyOf(d.venue.status)
   const districtNo = d.venue.district && districtNumber(d.venue.district)
-  const place = districtNo
-    ? t('district', { number: districtNo })
-    : (d.venue.district ?? d.venue.address)
-  const fits = d.fits === true ? (team ? t('fitsTeam') : t('fitsYou')) : null
-  const level =
-    d.levelMin === d.levelMax
-      ? {
-          label: t('levelShortOne', { band: d.levelMin }),
-          aria: t('level', { band: d.levelMin }),
-        }
-      : {
-          label: t('levelShort', { min: d.levelMin, max: d.levelMax }),
-          aria: t('levelRange', { min: d.levelMin, max: d.levelMax }),
-        }
+  const district = districtNo ? t('district', { number: districtNo }) : d.venue.district
+  const { ball } = sportArt(d.sport)
   const action = withAction ? actionOf(d, { t, title, when, captain, now, locale }) : null
   // A game the viewer holds a place in: its state and the way to its page (#55).
-  const held =
-    d.myPlace && d.myPlace in HELD_STATUS && d.href ? (
-      <JoinedAction
-        href={d.href}
-        state={d.myPlace as HeldState}
-        status={t(`status.${HELD_STATUS[d.myPlace as HeldState]}`)}
-        view={t('viewGame')}
-        name={`${title}, ${when}`}
-      />
-    ) : null
-  const cancelled = d.slotState === 'cancelled'
+  const held = withAction && d.myPlace && d.myPlace in HELD_STATUS && d.href
 
   return (
-    <div className="mc-wrap h-full">
-      <article
-        aria-label={t('label', { title, when })}
-        style={sportBar(d.sport) as CSSProperties}
-        data-match-card
-        data-compact={compact || undefined}
-        className={cn(
-          'cut-card mc-card flex h-full flex-col p-4 pb-3.5',
-          compact ? 'gap-2.5' : 'gap-3',
-        )}
-      >
-        <Surface sport={d.sport} pitchType={d.pitchType} />
-        <div className="flex min-h-6 min-w-0 items-center justify-between gap-2">
-          <SportLine
-            sport={d.sport}
-            label={sport}
-            // "Futsal · Futsal" says one thing twice.
-            kind={kind.toLocaleLowerCase(locale) === sport.toLocaleLowerCase(locale) ? null : kind}
-          />
-          {status && (
-            <span className="flex max-w-[70%] shrink-0 justify-end" data-card-status>
-              <Tag tone={status.tone} dot={status.dot}>
-                {status.label}
-              </Tag>
-            </span>
-          )}
-        </div>
+    <article
+      aria-label={t('label', { title, when })}
+      style={sportStyle(d.sport)}
+      data-match-card
+      className="match-card"
+    >
+      <SportCourt sport={d.sport} />
+      {ball && <SportBall sport={d.sport} size={ball.onCard[2]} onCard />}
+      <p className="match-card-top">
+        <b>{sport}</b>
+        {/* "Futsal, Futsal" says one thing twice. */}
+        {kind.toLocaleLowerCase(locale) !== sport.toLocaleLowerCase(locale) && <span>{kind}</span>}
+      </p>
 
-        {team ? (
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2.5">
-            <h3 className="sr-only">{title}</h3>
-            <Side crest={<Shield name={d.hostName} className="w-[2.875rem] text-lg" />}>
-              <span className={teamName}>{d.hostName}</span>
-            </Side>
-            <Kickoff time={time} day={day} />
-            <Side crest={<Shield name="" side="open" className="w-[2.875rem] text-2xl" />}>
-              <span className={cn(teamName, 'text-muted-foreground')}>{t('yourTeam')}</span>
-            </Side>
-          </div>
+      <p className="flex items-baseline justify-between gap-3">
+        <span className="match-card-time" data-kickoff>
+          {time}
+        </span>
+        {!compact && (
+          <span className="truncate text-sm font-medium">{word ? t(`day.${word}`) : date}</span>
+        )}
+      </p>
+      <h3 className={cn('match-card-title', d.slotState === 'cancelled' && 'line-through')}>
+        {d.href ? (
+          // The game's own page (ADR 0053). Not stretched: the card's button keeps its clicks.
+          <Link
+            href={d.href}
+            aria-label={t('viewGameLabel', { venue, title, when })}
+            className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            {title}
+          </Link>
         ) : (
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3.5">
-            <Kickoff time={time} day={compact ? null : day} />
-            <div className="min-w-0 space-y-2">
-              <h3 className={cn('mc-title font-bold leading-tight', cancelled && 'line-through')}>
-                {d.href ? (
-                  // The game's own page (ADR 0053). Not stretched: the card's button keeps its clicks.
-                  <Link
-                    href={d.href}
-                    aria-label={t('viewGameLabel', {
-                      venue: d.venue.name || t('venueTbc'),
-                      title,
-                      when,
-                    })}
-                    className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  >
-                    {title}
-                  </Link>
-                ) : (
-                  title
-                )}
-              </h3>
-              {compact ? (
-                <Whereabouts
-                  place={place ?? (d.venue.name || t('venueTbc'))}
-                  location={d.venue.location}
-                >
-                  {fits && (
-                    <span className="shrink-0 whitespace-pre font-medium text-success" data-fits>
-                      <span aria-hidden className="text-muted-foreground">
-                        {' · '}
-                      </span>
-                      {fits}
-                    </span>
-                  )}
-                </Whereabouts>
-              ) : (
-                d.capacity !== null && (
-                  <Seats
-                    filled={Math.min(d.slotsFilled, d.capacity)}
-                    capacity={d.capacity}
-                    label={t('people', { filled: d.slotsFilled, capacity: d.capacity })}
-                  />
-                )
-              )}
-            </div>
-          </div>
+          title
         )}
+      </h3>
+      <ul className="match-card-facts">
+        <Fact icon={<MapPin aria-hidden />}>
+          <span className="flex min-w-0 items-center">
+            <span className="truncate">{venue}</span>
+            {venueTrust && (
+              <TrustMark
+                trust={venueTrust}
+                label={t(`venueTrust.${venueTrust}`)}
+                className="ml-1 size-4"
+              />
+            )}
+            {d.venue.location ? (
+              <Distance {...d.venue.location} separator=", " fallback={district} />
+            ) : (
+              district && <span className="shrink-0 whitespace-pre">, {district}</span>
+            )}
+          </span>
+        </Fact>
+        <Fact icon={<ShieldCheck aria-hidden />}>
+          <span className="truncate" data-trust>
+            {hostText(d.hostName, d.hostReliability, t)}
+          </span>
+        </Fact>
+        <Fact icon={<UserRound aria-hidden />}>
+          <span className="truncate" data-fits={d.levelGap === 0 || undefined}>
+            {levelText(d, t)}
+          </span>
+        </Fact>
+      </ul>
 
-        {!compact && (
-          <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground" data-trust>
-            <span
-              aria-hidden
-              className="caps grid h-5 min-w-5 shrink-0 place-items-center bg-surface-strong px-0.5 text-xs leading-none tracking-normal text-foreground"
-            >
-              {team ? monogram(d.hostName) : d.hostName.trim().charAt(0).toUpperCase()}
-            </span>
-            <span className="truncate">
-              {team ? t('hostTeam') : t('hostedBy', { host: d.hostName })}
-              {' · '}
-              <b className="font-semibold text-foreground">{trustText(d.hostReliability, t)}</b>
-            </span>
+      {action ? (
+        <div>
+          <JoinButton {...action} onCard note={actionNote(status, d)} />
+        </div>
+      ) : held ? (
+        <JoinedAction
+          href={d.href!}
+          state={d.myPlace as HeldState}
+          status={t(`status.${HELD_STATUS[d.myPlace as HeldState]}`)}
+          view={t('viewGame')}
+          name={`${title}, ${when}`}
+        />
+      ) : (
+        status && (
+          <p className="match-card-state" data-card-status>
+            {status.label}
           </p>
-        )}
-
-        {!compact && (
-          <div className="flex items-end justify-between gap-2.5">
-            <div className="min-w-0 flex-1">
-              <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
-                <span className={cn('truncate', !d.venue.name && 'text-muted-foreground')}>
-                  {d.venue.name || t('venueTbc')}
-                </span>
-                {venueTrust && (
-                  <TrustMark
-                    trust={venueTrust}
-                    label={t(`venueTrust.${venueTrust}`)}
-                    className="size-[0.9375rem]"
-                  />
-                )}
-              </p>
-              <Whereabouts place={place} location={d.venue.location} className="mt-0.5" />
-            </div>
-            <Level
-              min={d.levelMin}
-              max={d.levelMax}
-              label={level.label}
-              ariaLabel={level.aria}
-              fitsLabel={fits}
-            />
-          </div>
-        )}
-
-        {action && (
-          <div className="mt-auto pt-0.5">
-            <JoinButton {...action} />
-          </div>
-        )}
-        {withAction && !action && held && <div className="mt-auto pt-0.5">{held}</div>}
-      </article>
-    </div>
+        )
+      )}
+    </article>
   )
 }
 
-/** Match cards in a grid; the caller picks the columns for its panel width. */
+/** Match cards side by side: four on a desktop, a sideways scroll on a phone. */
 export function MatchGrid({
   cards,
   now,
   captain,
   compact,
-  className,
+  label,
 }: {
   cards: MatchCardData[]
   now: Date
   captain?: Captain | null
   compact?: boolean
-  className?: string
+  label?: string
 }) {
   return (
-    <ul className={cn('grid grid-cols-1 gap-3.5', className)}>
+    <CardRow label={label}>
       {cards.map((d) => (
         <li key={d.id}>
           <MatchCard d={d} now={now} captain={captain} compact={compact} />
         </li>
       ))}
-    </ul>
+    </CardRow>
   )
 }

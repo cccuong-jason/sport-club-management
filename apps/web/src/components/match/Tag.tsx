@@ -20,7 +20,7 @@ const TONE: Record<Tone, string> = {
   mute: 'bg-surface-strong text-foreground',
 }
 
-/** A status as a flat rectangle; `dot` adds a blinking square (still under reduced motion). */
+/** A status as a small plate; `dot` adds a blinking dot (still under reduced motion). */
 export function Tag({
   tone,
   dot = false,
@@ -36,12 +36,14 @@ export function Tag({
     <span
       data-tone={tone}
       className={cn(
-        'caps inline-flex h-6 max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap px-2 text-[0.8125rem] leading-none',
+        'caps inline-flex h-6 max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 text-[0.8125rem] leading-none',
         TONE[tone],
         className,
       )}
     >
-      {dot && <span aria-hidden data-dot className="blink size-1.5 shrink-0 bg-current" />}
+      {dot && (
+        <span aria-hidden data-dot className="blink size-1.5 rounded-full shrink-0 bg-current" />
+      )}
       <span className="truncate">{children}</span>
     </span>
   )

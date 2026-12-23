@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 
 /*
- * WCAG AA for visual system v5, on the token values themselves, in both themes. Text pairs need
+ * WCAG AA for the visual system, on the token values themselves, in both themes. Text pairs need
  * 4.5:1; marks (an empty seat, a field's border) 3:1.
  */
 
@@ -20,12 +20,6 @@ function block(selector: string): Record<string, string> {
 const light = block('.light')
 const themes = { light, dark: { ...light, ...block('.dark') } }
 
-/** `h s% l% / alpha`, laid over an opaque colour. */
-function laidOver(value: string, under: Rgb): Rgb {
-  const [triplet, alpha] = value.split(' / ')
-  return over(rgb(triplet!), under, Number(alpha))
-}
-
 function rgb(value: string): Rgb {
   const m = /^([\d.]+) ([\d.]+)% ([\d.]+)%$/.exec(value)
   if (!m) throw new Error(`not a triplet: ${value}`)
@@ -37,6 +31,7 @@ function rgb(value: string): Rgb {
   }
   return [f(0), f(8), f(4)]
 }
+const WHITE: Rgb = [1, 1, 1]
 const over = (top: Rgb, under: Rgb, alpha: number): Rgb =>
   top.map((c, i) => c * alpha + under[i]! * (1 - alpha)) as Rgb
 function luminance(c: Rgb) {
@@ -49,7 +44,10 @@ function contrast(a: Rgb, b: Rgb) {
 }
 
 describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
-  const c = (name: string) => rgb(tokens[name]!)
+  const c = (name: string): Rgb => {
+    const alias = /^var\(--([\w-]+)\)$/.exec(tokens[name]!)
+    return alias ? c(alias[1]!) : rgb(tokens[name]!)
+  }
   const surfaces = ['background', 'surface', 'surface-raised', 'surface-strong']
 
   test.each(['foreground', 'muted-foreground'])('%s on every surface', (text) => {
@@ -66,24 +64,22 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     expect(contrast(c('foreground'), tint)).toBeGreaterThanOrEqual(4.5)
   })
 
-  const courts = Object.keys(tokens).filter(
-    (k) => k.startsWith('court-') && !['court-band', 'court-line', 'court-other'].includes(k),
-  )
-  test('eight playing surfaces', () => expect(courts).toHaveLength(8))
-  test.each(courts)('text and marks on %s, its bands and its lines', (court) => {
-    const base = c(court)
-    const band = laidOver(tokens['court-band']!, base)
-    const line = laidOver(tokens['court-line']!, band)
-    for (const on of [base, band, line])
-      for (const text of ['foreground', 'muted-foreground'])
-        expect(contrast(c(text), on), text).toBeGreaterThanOrEqual(4.5)
-    // A line is 1.5px wide: status text and marks are held to the areas.
-    for (const on of [base, band]) {
-      // Tags are opaque plates over `surface` (above); bare status text sits on the court.
-      for (const tone of ['success', 'warning', 'danger'])
-        expect(contrast(c(tone), on), tone).toBeGreaterThanOrEqual(4.5)
-      expect(contrast(c('faint'), on), 'faint').toBeGreaterThanOrEqual(3)
-    }
+  const sports = Object.keys(tokens)
+    .filter((k) => k.startsWith('tint-'))
+    .map((k) => k.slice('tint-'.length))
+  test('eight sports and one for the rest', () => expect(sports).toHaveLength(9))
+  test.each(sports)('a card in the colours of %s', (sport) => {
+    const [tint, deep, tone] = ['tint', 'deep', 'tone'].map((k) => c(`${k}-${sport}`)) as [
+      Rgb,
+      Rgb,
+      Rgb,
+    ]
+    for (const text of ['foreground', 'muted-foreground', 'danger'])
+      expect(contrast(c(text), tint), text).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(tone, tint), 'time and icons').toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c('tone-foreground'), tone), 'button').toBeGreaterThanOrEqual(4.5)
+    // The words at the top of the court lie on at least 82% deep, even over a white line.
+    expect(contrast(WHITE, over(deep, WHITE, 0.82)), 'top of the court').toBeGreaterThanOrEqual(4.5)
   })
 
   test('buttons, the top bar and the kick-off block', () => {

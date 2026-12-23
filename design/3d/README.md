@@ -23,3 +23,13 @@ tighter) to lay the ball over the giant kick-off time. Move the camera or the ba
 Export WebP at 1984 and 1280 wide (hero) and 720 and 400 wide (card), named
 `<sport>-<hero|card>-<width>.v<N>.webp`. The files are served as immutable, so never reuse a name:
 raise `VERSION` in `sport-art.ts` instead.
+
+## Cut-outs and empty courts (v11)
+
+Two variants of the scene, with the same camera, make the pieces of a match card:
+
+- `scenecut.py` with `CUT=1` renders the ball alone on a transparent ground (`<sport>-ball-*`).
+- `sceneplate.py` renders the court without the ball (`<sport>-court-*`).
+
+Because the camera is the same, the ball lies on the card where it lay on the court
+(`onCard` in `apps/web/src/lib/sport-art.ts`).

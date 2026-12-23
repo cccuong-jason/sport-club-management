@@ -33,8 +33,13 @@ function viewerPosition(): Promise<Point | null> {
   return position
 }
 
-/** "2,1 km"; nothing without a position. */
-export function Distance({ lat, lng, separator }: Point & { separator: string }) {
+/** "2,1 km"; without a position the `fallback` (the district), or nothing. */
+export function Distance({
+  lat,
+  lng,
+  separator,
+  fallback = null,
+}: Point & { separator: string; fallback?: string | null }) {
   const t = useTranslations('Match')
   const locale = useLocale()
   const [km, setKm] = useState<number | null>(null)
@@ -47,7 +52,13 @@ export function Distance({ lat, lng, separator }: Point & { separator: string })
       live = false
     }
   }, [lat, lng])
-  if (km === null) return null
+  if (km === null)
+    return fallback ? (
+      <span className="shrink-0 whitespace-pre">
+        {separator}
+        {fallback}
+      </span>
+    ) : null
   const text = formatKm(km, intlLocale(locale))
   return (
     <span className="shrink-0 whitespace-pre" data-distance>

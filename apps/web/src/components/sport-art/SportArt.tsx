@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- the files are already sized, versioned and immutable; next/image would add client JS and a resize step for nothing */
 import type { CSSProperties, ReactNode } from 'react'
-import { scrim, sportArt } from '@/lib/sport-art'
+import { sportArt, sportColors } from '@/lib/sport-art'
 import { cn } from '@/lib/utils'
 import { RollIn } from './RollIn'
 
@@ -10,13 +10,14 @@ import { RollIn } from './RollIn'
  * the scrim under white text is mixed from the sport's own hue (`--k`).
  *
  *   SportHero   the page opener: the wide render, an optional giant word or time behind the ball
- *   CardArt     fills a positioned parent with the upright render and its scrims (a poster)
+ *   SportBall   the ball alone
+ *   SportCourt  the empty court with its curved lower edge, across the top of a card
  *   SportTile   a small picture with a name on it
  *   SportBand   a wide row with the ball on the right
  */
 
-/** The `--k` of a sport on any element that needs it. */
-export const sportStyle = (sport: string | null) => scrim(sport) as CSSProperties
+/** A sport's colours (`--k`, `--tint`, `--deep`, `--tone`) on any element that needs them. */
+export const sportStyle = (sport: string | null) => sportColors(sport) as CSSProperties
 
 function HeroPicture({ sport, className }: { sport: string | null; className?: string }) {
   const { hero } = sportArt(sport)
@@ -93,31 +94,67 @@ export function SportHero({
   )
 }
 
-/** The upright render and its scrims; the parent is positioned and sets `sportStyle`. */
-export function CardArt({ sport }: { sport: string | null }) {
-  const { card } = sportArt(sport)
+/**
+ * The ball alone. `size` is its box in CSS pixels (the ball keeps its shape inside); a sport
+ * without its own render shows nothing.
+ */
+export function SportBall({
+  sport,
+  size,
+  onCard = false,
+  className,
+}: {
+  sport: string | null
+  size: number
+  /** At its place on a match card, where the camera saw it. */
+  onCard?: boolean
+  className?: string
+}) {
+  const { ball } = sportArt(sport)
+  if (!ball) return null
   return (
-    <span className="card-art" aria-hidden>
-      <img
-        src={card.src}
-        srcSet={card.srcSet}
-        sizes="(max-width: 760px) 412px, 420px"
-        width={card.width}
-        height={card.height}
-        alt=""
-        loading="lazy"
-        decoding="async"
-      />
+    <img
+      src={ball.small}
+      srcSet={ball.srcSet}
+      sizes={`${size}px`}
+      width={size}
+      height={size}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      style={onCard ? { left: ball.onCard[0], top: ball.onCard[1] } : undefined}
+      className={cn('sport-ball', className)}
+    />
+  )
+}
+
+/** The empty court across the top of a card, under a shade for the white words on it. */
+export function SportCourt({ sport }: { sport: string | null }) {
+  const { court } = sportArt(sport)
+  return (
+    <span className="sport-court" aria-hidden>
+      {court && (
+        <img
+          src={court.src}
+          srcSet={court.srcSet}
+          sizes="430px"
+          width={court.width}
+          height={court.height}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      )}
     </span>
   )
 }
 
 /** The render cropped to its ball, to fill a small positioned parent. */
 export function ThumbArt({ sport }: { sport: string | null }) {
-  const { key, card } = sportArt(sport)
+  const { key, thumb } = sportArt(sport)
   return (
     <span className="thumb-art" data-art={key} aria-hidden>
-      <img src={card.small} width={400} height={522} alt="" loading="lazy" decoding="async" />
+      <img src={thumb} width={400} height={522} alt="" loading="lazy" decoding="async" />
     </span>
   )
 }
