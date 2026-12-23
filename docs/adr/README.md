@@ -62,6 +62,7 @@ supersedes the old one and update the old one's status line.
 | 0055 | [Games map: map stack, pins and location privacy](0055-map-stack-and-location-privacy.md) | Proposed |
 | 0057 | [Host reliability, the viewer's schedule and district labels](0057-host-reliability-schedule-and-district-labels.md) | Accepted |
 | 0058 | [Multi-sport venue facts, Exa discovery with cost caps, extraction prompt v2 for Opus 5.6](0058-multi-sport-venues-exa-and-extraction-v2.md) | Accepted |
+| 0060 | [Finding a game: piles on the map, one card per game, the map follows](0060-games-one-by-one.md) | Proposed |
 
 Template:
 

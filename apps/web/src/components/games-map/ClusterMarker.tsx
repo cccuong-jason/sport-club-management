@@ -6,7 +6,8 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { TrustMark, type TrustKey } from '@/components/match/parts'
 import { FAN_MAX, fanOffset, type MarkerLook, type SportCount } from '@/lib/map-clusters'
 import { cn } from '@/lib/utils'
-import { MapBall, Pile } from './Pins'
+import { MapBall } from './MapBall'
+import { Pile } from './Pins'
 
 /*
  * A pile of places on the Games map (ADR 0055, look ADR 0060): up to three balls of the most
@@ -77,6 +78,8 @@ type Props = {
   /** What is drawn under the balls ("9 games"). */
   text: string
   look: MarkerLook
+  /** `text` is the chosen place's name: it is one of these. */
+  named: boolean
   open: boolean
   onActivate: () => void
   onClose: () => void
@@ -198,7 +201,7 @@ export function ClusterMarker(p: Props) {
         {p.open ? (
           <X aria-hidden className="size-5" />
         ) : (
-          <Pile sports={p.sports} total={p.total} label={p.text} look={p.look} />
+          <Pile sports={p.sports} total={p.total} label={p.text} look={p.look} named={p.named} />
         )}
       </button>
 

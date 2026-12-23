@@ -14,15 +14,14 @@ async function signIn(page: Page, as: string, next: string) {
   await page.goto(`/api/test-auth?as=${as}&next=${encodeURIComponent(next)}`)
 }
 
-/** Opens a game from the open games (the map's list) by its venue. */
+/** Opens a game from the open games by its venue: the page's plain links, in its HTML. */
 async function openFromFeed(page: Page, venue: string) {
-  await page.goto('/vi/games')
-  await openList(page)
-  const card = page.locator('article').filter({ hasText: venue }).first()
-  await card
-    .getByRole('link', { name: viRe('Match.viewGame') })
-    .first()
-    .click()
+  const html = await (await page.request.get('/vi/games')).text()
+  const plain = html.match(/<noscript>.*?<\/noscript>/s)?.[0] ?? ''
+  const row = plain.split('<li').find((li) => li.includes(venue))
+  const href = row?.match(/href="([^"]+)"/)?.[1]
+  expect(href, `${venue} is in the open games`).toBeTruthy()
+  await page.goto(href!)
   await expect(page.locator('main')).toContainText(venue)
 }
 
@@ -34,6 +33,8 @@ async function openFromMine(page: Page, venue: string) {
 }
 
 const myPlace = (page: Page) => page.getByRole('region', { name: vi('GameDetail.myPlace') })
+/** The game page's hero: the kick-off, the place and the way in. */
+const hero = (page: Page) => page.locator('main [data-hero]')
 
 test('the open games list shows games to join and offers to open one', async ({ page }) => {
   await signIn(page, 'e2e_player', '/vi/games')
@@ -60,15 +61,15 @@ test('a player joins, pays by VietQR, leaves; then joins and leaves a waitlist',
   await signIn(page, `e2e_join_${testInfo.project.name}`, '/vi/games')
 
   await openFromFeed(page, 'Tao Dan pitch 3')
-  await myPlace(page)
-    .getByRole('button', { name: vi('GameDetail.actions.join') })
+  await hero(page)
+    .getByRole('button', { name: viRe('GameDetail.actions.join') })
     .click()
   await expect(page.getByText(vi('Actions.gamesJoined'))).toBeVisible()
   await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
   // A priced game: the organiser's VietQR for this player's share, with its reference.
   await expect(myPlace(page).getByRole('img')).toBeVisible()
   await expect(myPlace(page)).toContainText(vi('GameDetail.pay.reference'))
-  // The place as a Floodlight ticket: the state and the payment; the price is in the rules.
+  // The place in words, with the payment; the price is in "before you go".
   await expect(myPlace(page)).toContainText(vi('GameDetail.ticketLabel'))
   await expect(myPlace(page)).toContainText(vi('GameDetail.state.unpaid'))
   await expect(page.getByRole('main')).toContainText(vi('GameDetail.priceLabel'))
@@ -84,8 +85,8 @@ test('a player joins, pays by VietQR, leaves; then joins and leaves a waitlist',
 
   // A full game puts the player on the waitlist, with their place in line.
   await openFromFeed(page, 'Nguyen Du badminton hall')
-  await myPlace(page)
-    .getByRole('button', { name: vi('GameDetail.actions.joinWaitlist') })
+  await hero(page)
+    .getByRole('button', { name: viRe('GameDetail.actions.joinWaitlist') })
     .click()
   await expect(myPlace(page)).toContainText(vi('Match.status.waitlisted'))
   await myPlace(page)
@@ -101,11 +102,11 @@ test('leaving inside the cut-off asks first and warns about reliability', async 
   await openFromFeed(page, 'Phu Tho pitch 7')
   // A fill-in by position: the player picks one of the open positions.
   // Each project takes its own open position, so the two never race for one.
-  await myPlace(page)
+  await hero(page)
     .getByLabel(vi('GameDetail.position'))
     .selectOption(testInfo.project.name === 'mobile-390' ? 'mf' : 'fw')
-  await myPlace(page)
-    .getByRole('button', { name: vi('GameDetail.actions.join') })
+  await hero(page)
+    .getByRole('button', { name: viRe('GameDetail.actions.join') })
     .click()
   await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
   await myPlace(page)

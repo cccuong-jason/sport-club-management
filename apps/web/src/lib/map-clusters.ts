@@ -50,7 +50,11 @@ export type MarkerLook = {
   phone: boolean
   /** Letters in the label's unit ("games" is 5). */
   unit: number
+  /** The chosen place, labelled with its name instead of a count. */
+  named?: { key: string; letters: number }
 }
+/** A name's label is cut off past this width. */
+export const NAME_MAX_PX = 240
 const DEFAULT_LOOK: MarkerLook = { phone: false, unit: 5 }
 
 export type MarkerBox = {
@@ -69,7 +73,12 @@ export type MarkerBox = {
  * three in one of three sizes by the number of games, then the label. The marker draws itself
  * with these numbers, so the box clustering uses is the drawn one.
  */
-export function markerBox(sports: number, total: number, look = DEFAULT_LOOK): MarkerBox {
+export function markerBox(
+  sports: number,
+  total: number,
+  look = DEFAULT_LOOK,
+  named = false,
+): MarkerBox {
   const balls = Math.min(PILE_MAX, Math.max(1, sports))
   const z = Math.round((total >= 20 ? 104 : total >= 8 ? 88 : 72) * (look.phone ? 0.8 : 1))
   const one = Math.round((total >= 20 ? 76 : total >= 8 ? 66 : 58) * (look.phone ? 0.84 : 1))
@@ -81,8 +90,12 @@ export function markerBox(sports: number, total: number, look = DEFAULT_LOOK): M
   const line = Math.ceil(font * 1.15)
   // One game shows its kick-off time; more show "12 games".
   const letters = total === 1 ? 5 : String(total).length + 1 + look.unit
+  const text =
+    named && look.named
+      ? Math.min(NAME_MAX_PX, look.named.letters * font * 0.62)
+      : letters * font * 0.6
   return {
-    w: Math.max(pile.w, Math.ceil(letters * font * 0.6)),
+    w: Math.max(pile.w, Math.ceil(text)),
     h: pile.h + line,
     pile,
     font,
@@ -99,15 +112,13 @@ type Group<P> = {
   h: number
 }
 
-function groupOf<P extends Clusterable>(
-  members: Group<P>['members'],
-  look: MarkerLook,
-): Group<P> {
+function groupOf<P extends Clusterable>(members: Group<P>['members'], look: MarkerLook): Group<P> {
   const total = members.reduce((n, m) => n + m.p.count, 0)
   const x = members.reduce((n, m) => n + m.px.x * m.p.count, 0) / total
   const y = members.reduce((n, m) => n + m.px.y * m.p.count, 0) / total
   const sports = new Set(members.flatMap((m) => m.p.sports.map((s) => s.sport))).size
-  const { w, h } = markerBox(sports, total, look)
+  const named = members.some((m) => m.p.key === look.named?.key)
+  const { w, h } = markerBox(sports, total, look, named)
   return { members, total, x, y, w, h }
 }
 

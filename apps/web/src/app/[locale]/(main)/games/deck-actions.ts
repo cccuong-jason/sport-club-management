@@ -9,13 +9,13 @@ import { loadMoreItems, loadSportIds, parseBoxParam, parseFilters } from '@/lib/
 import { requireSession } from '@/lib/server/session'
 
 /**
- * Later games of one sport for the Games deck (ADR 0060): the same open search as the page, from
+ * Later games of one sport (null: any sport, at one place) for the Games deck (ADR 0060): the same open search as the page, from
  * a kick-off on, in the box the page searched or around one place. `until` is how far the answer
  * is complete; null when nothing comes after it. A bad input gives an empty answer.
  */
 export async function moreGamesAction(q: {
   box: string
-  sport: string
+  sport: string | null
   day: string | null
   for: string | null
   from: string | null
@@ -26,12 +26,12 @@ export async function moreGamesAction(q: {
   const from = q.from ? new Date(String(q.from)) : now
   if (!box || Number.isNaN(from.getTime())) return { games: [], until: null }
   const filters = parseFilters(
-    { sport: String(q.sport), day: q.day, for: q.for },
+    { sport: q.sport ?? undefined, day: q.day, for: q.for },
     await loadSportIds(),
     now,
     captainOf(session) !== null,
   )
-  if (!filters.sport) return { games: [], until: null }
+  if (q.sport !== null && !filters.sport) return { games: [], until: null }
   const page = await loadMoreItems(
     session,
     fetchBox(box, DISCOVERY_LIMITS.matchMaxBoxDeg, 0),

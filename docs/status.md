@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-24_
 
 ## Where we are
 
@@ -267,6 +267,11 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     games are also on Home's seven days and My games. The e2e seed has a game in
     every state.
   - Next: step 2, fixed sides (singles, doubles) for racket sports.
+
+- **Games page and game page in the v11/v13 look** (`cccuong-jason/v11-games`, ADR 0060; stacked on
+  `cccuong-jason/web-v9`). No migration, no API change. Ball piles on the map, a stack of sports as
+  the overview, then one card per game under a rail of kick-offs, with the map flying to the
+  chosen venue and back; the game page gets the sport hero, the line-up and a still venue map.
 
 - **Map-first Games page** (`cccuong-jason/games-map`, ADR 0055 building on the ADR 0054 plan;
   stacked on the games web PR, which is stacked on the player-first shell PR). No migration.

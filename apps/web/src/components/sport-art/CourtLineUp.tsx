@@ -13,8 +13,7 @@ import { cn } from '@/lib/utils'
  * are blank and only the counts are said. The spots are for show; they are not positions.
  */
 
-const TEE =
-  'M14 4 L4 11 L9 20 L13 17.5 V42 H33 V17.5 L37 20 L42 11 L32 4 C30 9 16 9 14 4Z'
+const TEE = 'M14 4 L4 11 L9 20 L13 17.5 V42 H33 V17.5 L37 20 L42 11 L32 4 C30 9 16 9 14 4Z'
 
 /** A net across the middle, thicker than the lines. */
 const Net = ({ d = 'M200 0V240' }: { d?: string }) => <path className="court-net" d={d} />
@@ -74,7 +73,15 @@ const COURTS: Record<string, ReactNode> = {
 /** A sport without its own markings gets a plain field with a halfway line. */
 const PLAIN = <path d="M6 6H394V234H6ZM200 6V234" />
 
-function Tee({ className, style, text }: { className: string; style: CSSProperties; text?: ReactNode }) {
+function Tee({
+  className,
+  style,
+  text,
+}: {
+  className: string
+  style: CSSProperties
+  text?: ReactNode
+}) {
   return (
     <span className={cn('shirt', className)} style={style}>
       <svg viewBox="0 0 46 46" focusable="false">

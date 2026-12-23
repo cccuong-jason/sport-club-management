@@ -32,12 +32,15 @@ export type DeckGame = {
   startsAt: string
   /** "19:30". */
   time: string
-  /** "Today", "Tomorrow", "Sat, 26/12". */
+  /** "Today", "Tomorrow", "Sat 26/12". */
   day: string
+  today: boolean
   venue: string
   trust: TrustKey | null
   /** Who runs it: the organiser's public name, or the club. */
   host: string
+  /** The host's given name, or the club: under a circle on the rail. */
+  hostShort: string
   /** Places and how many are taken; null for a match between teams (no head count there). */
   capacity: number | null
   taken: number
@@ -118,6 +121,51 @@ export function withJoin(g: DeckGame, outcome: JoinOutcome | null | undefined): 
     taken: g.taken + (outcome === 'confirmed' ? 1 : 0),
     waitlisted: g.waitlisted + (outcome === 'waitlisted' ? 1 : 0),
   }
+}
+
+export type RailStop = {
+  key: string
+  time: string
+  /** The day, on its first stop when it is not today. */
+  day: string | null
+  /** Time and day in words, for screen readers. */
+  label: string
+  games: DeckGame[]
+}
+
+/** The rail's stops: one per kick-off time, the games in the order given. */
+export function railStops(games: readonly DeckGame[]): RailStop[] {
+  const stops: RailStop[] = []
+  let day: string | null = null
+  for (const g of games) {
+    const last = stops.at(-1)
+    if (last?.key === g.startsAt) {
+      last.games.push(g)
+      continue
+    }
+    stops.push({
+      key: g.startsAt,
+      time: g.time,
+      day: g.today || g.day === day ? null : g.day,
+      label: g.today ? g.time : `${g.time}, ${g.day}`,
+      games: [g],
+    })
+    day = g.day
+  }
+  return stops
+}
+
+/** The arcs of a ring with one segment per place, clockwise from the top (viewBox 52 x 52). */
+export function ringSegments(places: number): string[] {
+  const step = (2 * Math.PI) / places
+  const gap = Math.min(places > 6 ? 0.09 : 0.13, step / 4)
+  const at = (a: number) =>
+    `${(26 + 23 * Math.cos(a)).toFixed(1)} ${(26 + 23 * Math.sin(a)).toFixed(1)}`
+  return Array.from({ length: places }, (_, i) => {
+    const from = i * step - Math.PI / 2 + gap
+    const to = (i + 1) * step - Math.PI / 2 - gap
+    return `M${at(from)}A23 23 0 ${to - from > Math.PI ? 1 : 0} 1 ${at(to)}`
+  })
 }
 
 /** Places still free; null for a match between teams. */

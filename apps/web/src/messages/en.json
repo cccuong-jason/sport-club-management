@@ -1726,7 +1726,7 @@
   "GameDetail": {
     "metaTitle": "Game",
     "back": "All open games",
-    "subtitle": "Organised by {organiser}",
+    "subtitle": "{organiser} runs it.",
     "organiserSubtitle": "You organise this game.",
     "note": "From the organiser",
     "joinModeLabel": "Joining",
@@ -1737,7 +1737,6 @@
     "leaveLabel": "Leaving",
     "leaveAnytime": "Free until kick-off",
     "leaveBefore": "Free until {time}",
-    "placesLabel": "Places",
     "placesValue": "{taken} of {capacity} taken",
     "waitlistLabel": "Waitlist",
     "waitlistValue": "{count, plural, =0 {Nobody waiting} one {# waiting} other {# waiting}}",
@@ -1858,7 +1857,19 @@
     "youTag": "You",
     "ticketLabel": "Your ticket",
     "boardLabel": "Game board",
-    "boardRequests": "Requests"
+    "boardRequests": "Requests",
+    "hero": {
+      "where": "{time} {day}, <venue></venue>.",
+      "what": "{sport}, {format}, {level}."
+    },
+    "directions": "Directions",
+    "before": "Before you go",
+    "addressLabel": "Address",
+    "hostSays": "{host} says",
+    "mapLabel": "Map around {venue}",
+    "lineUpCount": "{count, plural, =0 {Nobody in yet, {capacity} places} other {# of {capacity} are in}}",
+    "freePlaces": "{count, plural, one {# place still free} other {# places still free}}",
+    "couldBeYou": "One could be yours"
   },
   "GameForm": {
     "title": "Open a game",
@@ -1935,7 +1946,6 @@
   },
   "GamesMap": {
     "mapLabel": "Map of open games. The list of games is next to it.",
-    "mapAttribution": "Map data",
     "listLabel": "Open games in the map area",
     "inView": "{count, plural, =0 {No games in this area} one {# game in this area} other {# games in this area}}",
     "searchArea": "Search this area",
@@ -1987,14 +1997,6 @@
       "closing": "closing soon",
       "perPlayer": "{count, plural, one {# paid per player} other {# paid per player}}"
     },
-    "popup": {
-      "close": "Close",
-      "here": "{count, plural, one {# game here} other {# games here}}",
-      "view": "View games",
-      "placesLeft": "{count, plural, =0 {Full: join the waitlist} one {# place left} other {# places left}}",
-      "openGame": "View game",
-      "ticket": "Paid per player"
-    },
     "sheet": {
       "handle": "Games list",
       "expand": "Show more of the list",
@@ -2015,12 +2017,6 @@
     },
     "more": "Showing the soonest 50 games here. Zoom in to see the rest.",
     "elsewhere": "Not on the map",
-    "legend": {
-      "label": "On the map",
-      "perPlayer": "Paid per player",
-      "fits": "Fits your level",
-      "closing": "Closing soon"
-    },
     "cluster": {
       "label": "{count, plural, one {# game} other {# games}} at {places} places",
       "fan": "Places in this cluster",
@@ -2029,7 +2025,8 @@
       "moreShort": "More"
     },
     "header": {
-      "count": "{count, plural, one {# game} other {# games}} · {day}"
+      "count": "{count, plural, =0 {No games here} one {#{plus} game in this area} other {#{plus} games in this area}}",
+      "short": "{count, plural, =0 {No games here} one {#{plus} game here} other {#{plus} games here}}"
     },
     "filters": {
       "open": "Filters",
@@ -2042,6 +2039,57 @@
       "nearest": "Nearest to you",
       "none": "No games in this area. Drag or zoom out the map to find more.",
       "open": "Open in the list"
-    }
+    },
+    "deck": {
+      "hint": "Pick a sport to turn over its games one by one.",
+      "games": "{count, plural, one {# game} other {# games}}",
+      "gamesAtLeast": "{count}+ games",
+      "capped": "The map counts the first {count} places here. Zoom in to see them all.",
+      "times": "Kick-off times",
+      "needs": "{host} needs {count, plural, one {# more player} other {# more}}",
+      "full": "{host}'s game is full",
+      "waiting": "{count, plural, one {# player is waiting} other {# players are waiting}}",
+      "wantsGame": "{host} wants a game",
+      "yours": "You run this game",
+      "joined": "You're in",
+      "joinedAlone": "You're the first one in",
+      "joinedWith": "{names} {count, plural, one {plays} other {play}} with you",
+      "joinedMore": "{names} and {more, plural, one {# other} other {# others}} play with you",
+      "offered": "A place is held for you",
+      "requested": "{host} has your request",
+      "waitlisted": "You're on the waitlist",
+      "you": "You",
+      "lineUp": "{taken} of {capacity} places taken",
+      "teams": "{host} against a team still to come",
+      "view": "View game",
+      "load": "More times",
+      "loading": "Loading...",
+      "loadFailed": "Could not load more. Try again.",
+      "reliability": {
+        "onTime": "{percent}% on time",
+        "neverCancelled": "Never cancelled",
+        "new": "New here"
+      },
+      "level": {
+        "any": "All levels",
+        "fits": "Your level",
+        "above": "Above you",
+        "below": "Below you",
+        "one": "Level {band}",
+        "range": "Level {min}–{max}"
+      },
+      "noScript": "Games, soonest first",
+      "band": "{count, plural, one {#{plus} game} other {#{plus} games}}",
+      "bandFrom": "{count, plural, one {#{plus} game, {time}} other {#{plus} games, soonest {time}}}",
+      "railGame": "{time}, {host}'s game, {taken} of {capacity} places taken",
+      "railTeam": "{time}, {host} is looking for a team",
+      "cards": "Games, one card each"
+    },
+    "place": {
+      "back": "Back",
+      "summary": "{count, plural, one {#{plus} game here} other {#{plus} games, each with its own host}}",
+      "away": "{distance} from you"
+    },
+    "whole": "Whole area"
   }
 }

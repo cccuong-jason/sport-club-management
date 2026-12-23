@@ -248,6 +248,17 @@ export async function loadMoreItems(
     limit: DISCOVERY_LIMITS.pageMax,
   }
   const captain = captainOf(session)
+  // Nothing starts after the window's end (and core refuses an empty window).
+  if (window.from >= window.to)
+    return {
+      items: [],
+      more: false,
+      venues: {},
+      myPlaces: {},
+      hosting: [],
+      level: await viewerLevel(session),
+      captain,
+    }
   const club = filters.for === 'team' || filters.for === 'all' ? captain : null
   const [games, matches, own, mine, level] = await Promise.all([
     filters.for === 'team' ? null : searchOpenGames(db, OpenGameQuery.parse(window)),

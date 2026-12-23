@@ -86,9 +86,11 @@ export async function toDeck(
       startsAt: d.startsAt.toISOString(),
       time,
       day: word ? t(`day.${word}`) : date,
+      today: word === 'today' || word === 'tonight',
       venue: d.venue.name || t('venueTbc'),
       trust: trustKeyOf(status),
       host: d.hostName,
+      hostShort: item.kind === 'match' || item.game.game.club ? d.hostName : givenName(d.hostName),
       capacity: d.capacity,
       taken: d.slotsFilled,
       waitlisted: item.kind === 'game' ? item.game.game.waitlisted : 0,
@@ -98,9 +100,7 @@ export async function toDeck(
         label:
           d.hostReliability.kind === 'rate'
             ? tDeck('reliability.onTime', { percent: d.hostReliability.percent })
-            : tDeck(
-                `reliability.${d.hostReliability.kind === 'new' ? 'new' : 'neverCancelled'}`,
-              ),
+            : tDeck(`reliability.${d.hostReliability.kind === 'new' ? 'new' : 'neverCancelled'}`),
       },
       level: {
         kind,

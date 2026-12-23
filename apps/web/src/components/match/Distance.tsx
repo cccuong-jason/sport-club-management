@@ -33,17 +33,14 @@ function viewerPosition(): Promise<Point | null> {
   return position
 }
 
-/** "2,1 km"; without a position the `fallback` (the district), or nothing. */
-export function Distance({
-  lat,
-  lng,
-  separator,
-  fallback = null,
-}: Point & { separator: string; fallback?: string | null }) {
-  const t = useTranslations('Match')
+/** "2,1 km" from the player to a pitch; null while either position is not known. */
+export function useDistance(at: Point | null): string | null {
+  const lat = at?.lat
+  const lng = at?.lng
   const locale = useLocale()
   const [km, setKm] = useState<number | null>(null)
   useEffect(() => {
+    if (lat === undefined || lng === undefined) return
     let live = true
     void viewerPosition().then((p) => {
       if (live && p) setKm(distanceKm(p, { lat, lng }))
@@ -52,14 +49,25 @@ export function Distance({
       live = false
     }
   }, [lat, lng])
-  if (km === null)
+  return km === null ? null : formatKm(km, intlLocale(locale))
+}
+
+/** "2,1 km"; without a position the `fallback` (the district), or nothing. */
+export function Distance({
+  lat,
+  lng,
+  separator,
+  fallback = null,
+}: Point & { separator: string; fallback?: string | null }) {
+  const t = useTranslations('Match')
+  const text = useDistance({ lat, lng })
+  if (text === null)
     return fallback ? (
       <span className="shrink-0 whitespace-pre">
         {separator}
         {fallback}
       </span>
     ) : null
-  const text = formatKm(km, intlLocale(locale))
   return (
     <span className="shrink-0 whitespace-pre" data-distance>
       <span aria-hidden>

@@ -79,7 +79,7 @@ const hostText = (host: string, h: HostReliability, t: T) =>
     : t(`card.host.${h.kind === 'new' ? 'new' : 'neverCancelled'}`, { host })
 
 /** The level in words, next to the viewer's own when it is known. */
-function levelText(d: MatchCardData, t: T): string {
+export function levelText(d: MatchCardData, t: T): string {
   if (d.levelMin <= 1 && d.levelMax >= 5) return t('card.level.any')
   const gap = d.levelGap
   if (gap === 0) return t(isTeamMatch(d) ? 'card.level.fitsTeam' : 'card.level.fits')

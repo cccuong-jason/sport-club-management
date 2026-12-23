@@ -1726,7 +1726,7 @@
   "GameDetail": {
     "metaTitle": "Kèo",
     "back": "Tất cả kèo đang mở",
-    "subtitle": "Do {organiser} tổ chức",
+    "subtitle": "Do {organiser} tổ chức.",
     "organiserSubtitle": "Bạn là người tổ chức kèo này.",
     "note": "Lời nhắn của người tổ chức",
     "joinModeLabel": "Tham gia",
@@ -1737,7 +1737,6 @@
     "leaveLabel": "Rời kèo",
     "leaveAnytime": "Tự do đến giờ đá",
     "leaveBefore": "Tự do đến {time}",
-    "placesLabel": "Chỗ",
     "placesValue": "Đã có {taken}/{capacity}",
     "waitlistLabel": "Danh sách chờ",
     "waitlistValue": "{count, plural, =0 {Chưa ai chờ} other {# người chờ}}",
@@ -1858,7 +1857,19 @@
     "youTag": "Bạn",
     "ticketLabel": "Vé của bạn",
     "boardLabel": "Bảng kèo",
-    "boardRequests": "Yêu cầu"
+    "boardRequests": "Yêu cầu",
+    "hero": {
+      "where": "{time} {day}, <venue></venue>.",
+      "what": "{sport}, {format}, {level}."
+    },
+    "directions": "Chỉ đường",
+    "before": "Trước khi vào sân",
+    "addressLabel": "Địa chỉ",
+    "hostSays": "{host} nhắn",
+    "mapLabel": "Bản đồ quanh {venue}",
+    "lineUpCount": "{count, plural, =0 {Chưa có ai, {capacity} chỗ} other {#/{capacity} người đã vào}}",
+    "freePlaces": "{count, plural, other {Còn # chỗ trống}}",
+    "couldBeYou": "Có thể là bạn"
   },
   "GameForm": {
     "title": "Mở kèo",
@@ -1935,7 +1946,6 @@
   },
   "GamesMap": {
     "mapLabel": "Bản đồ các kèo đang mở. Danh sách kèo nằm bên cạnh.",
-    "mapAttribution": "Dữ liệu bản đồ",
     "listLabel": "Kèo đang mở trong vùng bản đồ",
     "inView": "{count, plural, =0 {Không có kèo nào trong vùng này} other {# kèo trong vùng này}}",
     "searchArea": "Tìm trong vùng này",
@@ -1987,14 +1997,6 @@
       "closing": "sắp hết hạn nhận kèo",
       "perPlayer": "{count, plural, other {# kèo tính tiền theo người}}"
     },
-    "popup": {
-      "close": "Đóng",
-      "here": "{count, plural, other {# kèo ở sân này}}",
-      "view": "Xem kèo",
-      "placesLeft": "{count, plural, =0 {Đã đủ người: vào danh sách chờ} other {Còn # chỗ}}",
-      "openGame": "Xem kèo",
-      "ticket": "Tính tiền theo người"
-    },
     "sheet": {
       "handle": "Danh sách kèo",
       "expand": "Mở rộng danh sách",
@@ -2015,12 +2017,6 @@
     },
     "more": "Đang hiện 50 kèo gần nhất ở đây. Phóng to để xem các kèo còn lại.",
     "elsewhere": "Chưa có trên bản đồ",
-    "legend": {
-      "label": "Trên bản đồ",
-      "perPlayer": "Tính tiền theo người",
-      "fits": "Hợp trình độ của bạn",
-      "closing": "Sắp hết hạn nhận"
-    },
     "cluster": {
       "label": "{count, plural, other {# kèo}} ở {places} sân",
       "fan": "Các sân trong cụm",
@@ -2029,7 +2025,8 @@
       "moreShort": "Thêm sân"
     },
     "header": {
-      "count": "{count, plural, other {# kèo}} · {day}"
+      "count": "{count, plural, =0 {Chưa có kèo ở đây} other {#{plus} kèo trong khung này}}",
+      "short": "{count, plural, =0 {Chưa có kèo} other {#{plus} kèo ở đây}}"
     },
     "filters": {
       "open": "Lọc",
@@ -2042,6 +2039,57 @@
       "nearest": "Gần bạn nhất",
       "none": "Không có kèo nào trong vùng này. Kéo hoặc thu nhỏ bản đồ để tìm thêm.",
       "open": "Mở trong danh sách"
-    }
+    },
+    "deck": {
+      "hint": "Chọn một môn để lật từng thẻ kèo.",
+      "games": "{count, plural, other {# kèo}}",
+      "gamesAtLeast": "{count}+ kèo",
+      "capped": "Bản đồ chỉ đếm {count} sân đầu tiên ở đây. Phóng to để xem đủ.",
+      "times": "Giờ bắt đầu",
+      "needs": "{host} cần thêm {count, plural, other {# người}}",
+      "full": "Kèo của {host} đã đủ người",
+      "waiting": "{count, plural, other {# người đang chờ}}",
+      "wantsGame": "{host} tìm đối",
+      "yours": "Kèo của bạn",
+      "joined": "Bạn đã vào",
+      "joinedAlone": "Bạn là người đầu tiên",
+      "joinedWith": "{names} {count, plural, other {chơi cùng bạn}}",
+      "joinedMore": "{names} và {more, plural, other {# người}} chơi cùng bạn",
+      "offered": "Có một chỗ đang giữ cho bạn",
+      "requested": "{host} đã nhận lời xin vào của bạn",
+      "waitlisted": "Bạn đang trong danh sách chờ",
+      "you": "Bạn",
+      "lineUp": "{taken} trên {capacity} người đã vào",
+      "teams": "{host} gặp một đội chưa có",
+      "view": "Xem kèo",
+      "load": "Xem thêm giờ",
+      "loading": "Đang tải...",
+      "loadFailed": "Chưa tải thêm được. Hãy thử lại.",
+      "reliability": {
+        "onTime": "{percent}% đúng hẹn",
+        "neverCancelled": "Chưa huỷ kèo",
+        "new": "Mới tham gia"
+      },
+      "level": {
+        "any": "Mọi trình độ",
+        "fits": "Vừa sức",
+        "above": "Nhỉnh hơn",
+        "below": "Nhẹ hơn",
+        "one": "Trình độ {band}",
+        "range": "Trình độ {min}–{max}"
+      },
+      "noScript": "Các kèo, sớm nhất trước",
+      "band": "{count, plural, other {#{plus} kèo}}",
+      "bandFrom": "{count, plural, other {#{plus} kèo, sớm nhất {time}}}",
+      "railGame": "{time}, kèo của {host}, {taken} trên {capacity} người",
+      "railTeam": "{time}, {host} tìm đối",
+      "cards": "Các kèo, mỗi kèo một thẻ"
+    },
+    "place": {
+      "back": "Quay lại",
+      "summary": "{count, plural, other {#{plus} kèo, mỗi kèo một chủ}}",
+      "away": "cách bạn {distance}"
+    },
+    "whole": "Cả khu vực"
   }
 }

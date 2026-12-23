@@ -1,19 +1,17 @@
 'use client'
 
-import { ChevronUp } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { CSSProperties } from 'react'
-import { Icon, SportIcon } from '@/components/icons/Icon'
 import { pinSport, type LatLng, type MapPin } from '@/lib/games-map'
-import { sportBar } from '@/lib/sport'
-import { cn } from '@/lib/utils'
+import { sportColors } from '@/lib/sport-art'
+import { MapBall } from './MapBall'
 import { kickoffTime, weekdayDate, whenKey } from './time'
 
 /*
  * The peeking sheet's compact card (phones, ADR 0055): one place in view, the one nearest the
  * player when they shared their position, else the one whose next game starts soonest. A small
- * cut card like the match cards (v5): the sport's bar, the kick-off block. Tapping it opens the
- * list at that place's first game.
+ * card in the sport's tint: its ball, the kick-off, the place. Tapping it opens that place in
+ * the list.
  * Its own lazy chunk: it costs the page's first load nothing.
  */
 
@@ -49,76 +47,42 @@ export default function PeekCard({
   onOpen: (pin: MapPin) => void
 }) {
   const t = useTranslations('GamesMap')
-  const tMatch = useTranslations('Match')
-  const tSports = useTranslations('Sports')
   const locale = useLocale()
   const pin = peekPin(pins, me)
   if (!pin) {
     return (
-      <p className="flex h-full items-center bg-surface px-3 text-sm text-muted-foreground">
+      <p className="flex h-full items-center rounded-lg bg-surface px-4 text-sm text-muted-foreground">
         {t('peek.none')}
       </p>
     )
   }
-  const next = pin.next
-  const sport = pinSport(pin)
+  const { next } = pin
   const w = whenKey(next.startsAt, now)
   const day = w ? t(`when.${w}`) : weekdayDate(next.startsAt, locale)
-  const time = kickoffTime(next.startsAt, locale)
-  const sportName = tSports.has(next.sport as Parameters<typeof tSports>[0])
-    ? tSports(next.sport as Parameters<typeof tSports>[0])
-    : next.sport
-  const detail =
-    next.kind === 'match'
-      ? next.hostName
-      : tMatch.has(`formats.${next.format}` as Parameters<typeof tMatch>[0])
-        ? tMatch(`formats.${next.format}` as Parameters<typeof tMatch>[0])
-        : next.format
-  const reason = me ? t('peek.nearest') : t('peek.soonest')
+  const sport = pinSport(pin)
   return (
     <button
       type="button"
       data-peek-card
       onClick={() => onOpen(pin)}
-      style={sportBar(sport) as CSSProperties}
-      className="cut-card mc-card flex h-[4.5rem] w-full items-stretch text-left text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      style={sportColors(sport) as CSSProperties}
+      className="peek-card"
     >
-      {/* Its words are its name, in reading order: why, where, what, when. */}
-      <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 pl-3 pt-[3px]">
-        <span className="caps flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-          <SportIcon sport={sport} className="size-3.5 shrink-0" />
-          <span className="truncate">
-            {reason} · {sportName}
-            {pin.count > 1 && ` · ${t('popup.here', { count: pin.count })}`}
-          </span>
+      {/* Its words are its name, in reading order: when, where, why. */}
+      <MapBall sport={next.sport} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex items-baseline gap-2">
+          <b>{kickoffTime(next.startsAt, locale)}</b>
+          <span className="truncate text-sm font-medium">{day}</span>
         </span>
-        <span className="truncate text-sm font-semibold leading-tight">{pin.venueName}</span>
-        <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-          {next.kind === 'game' && (
-            <Icon name="confirmation_number" className="size-3.5 shrink-0" />
-          )}
-          <span className="truncate">{detail}</span>
-          {next.kind === 'game' && (
-            // Status on a solid plate.
-            <span
-              className={cn(
-                'shrink-0 px-1 font-semibold',
-                next.placesLeft > 0 ? 'plate-ok' : 'bg-surface-strong text-foreground',
-              )}
-            >
-              {t('popup.placesLeft', { count: next.placesLeft })}
-            </span>
-          )}
+        <span className="truncate text-[0.9375rem] font-semibold leading-tight">
+          {pin.venueName}
         </span>
       </span>
-      <span className="my-2.5 ml-2 flex shrink-0 flex-col items-center justify-center bg-board px-2 text-board-foreground">
-        <span className="numerals text-lg">{time}</span>
-        <span className="caps mt-0.5 text-[0.6875rem] leading-none text-board-muted">{day}</span>
+      <span className="shrink-0 text-sm font-semibold">
+        {me ? t('peek.nearest') : t('peek.soonest')}
       </span>
       <span className="sr-only">{t('peek.open')}</span>
-      <span className="grid w-8 shrink-0 place-items-center text-muted-foreground">
-        <ChevronUp aria-hidden className="size-4" />
-      </span>
     </button>
   )
 }
