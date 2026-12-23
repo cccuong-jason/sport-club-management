@@ -102,3 +102,25 @@ export async function expectTimeClearOfBall(page: Page) {
   expect(covered.length).toBeGreaterThan(0)
   for (const px of covered) expect(px).toBeLessThanOrEqual(0)
 }
+
+/** The page tabs over a hero stand clear of its ball, which is as white as they are. */
+export async function expectTabsClearOfBall(page: Page) {
+  const covered = await page.locator('[data-hero] .hero-front').evaluate((front) => {
+    const scene = front.getBoundingClientRect()
+    const [r, x, y] = getComputedStyle(front)
+      .getPropertyValue('--front')
+      .match(/[\d.]+/g)!
+      .map((n) => Number(n) / 100)
+    const ball = { x: scene.x + x! * scene.width, y: scene.y + y! * scene.height }
+    return [...document.querySelectorAll('.topbar-tabs a')].map((tab) => {
+      const words = document.createRange()
+      words.selectNodeContents(tab)
+      const t = words.getBoundingClientRect()
+      const dx = Math.max(t.left - ball.x, 0, ball.x - t.right)
+      const dy = Math.max(t.top - ball.y, 0, ball.y - t.bottom)
+      return Math.round(r! * scene.width - Math.hypot(dx, dy))
+    })
+  })
+  expect(covered.length).toBeGreaterThan(0)
+  for (const px of covered) expect(px).toBeLessThanOrEqual(0)
+}

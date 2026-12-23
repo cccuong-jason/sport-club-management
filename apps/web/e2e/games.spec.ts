@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { msg, msgRe } from './messages'
-import { expectNoLines, expectTimeClearOfBall } from './calm'
+import { expectNoLines, expectTabsClearOfBall, expectTimeClearOfBall } from './calm'
 import { expectCardTextContrast } from './card-contrast'
 import { chooseGame, eachSport, listedCards, openSport } from './map-list'
 
@@ -68,6 +68,7 @@ test('a player joins, pays by VietQR, leaves; then joins and leaves a waitlist',
 
   await openFromFeed(page, 'Tao Dan pitch 3')
   await expectTimeClearOfBall(page)
+  await expectTabsClearOfBall(page)
   await hero(page)
     .getByRole('button', { name: viRe('GameDetail.actions.join') })
     .click()

@@ -48,6 +48,22 @@
     flex: 1 1 100%;
   }
 }
+/* Phones: the whole picture starts lower, so the ball is under the tabs and not behind them. It
+   fades in from the hero's dark ground, which the tabs then stand on. */
+@media (max-width: 760px) {
+  body:has(.topbar-tabs) .hero[data-size='full'] {
+    --under-tabs: 3.5rem;
+  }
+  body:has(.topbar-tabs) .hero[data-size='full'] :is(.hero-scene, .hero-shade) {
+    top: var(--under-tabs);
+  }
+  body:has(.topbar-tabs) .hero[data-size='full'] .hero-scene:not(.hero-front) {
+    mask-image: linear-gradient(transparent, black 6rem);
+  }
+  body:has(.topbar-tabs) .hero[data-size='full'] .hero-kick {
+    margin-top: calc(308px + var(--under-tabs));
+  }
+}
 /* The Games pages have a second row of tabs: the giant time starts under it. */
 @media (min-width: 761px) {
   body:has(.topbar-tabs) .hero[data-size='full'] .hero-kick {
