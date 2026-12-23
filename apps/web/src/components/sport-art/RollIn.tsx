@@ -41,6 +41,8 @@ export function RollIn({ src }: { src: string }) {
       video.play().then(() => (hero.dataset.rolling = ''), stop)
     }
     const load = () => {
+      // The element starts with preload="none", which would keep even this from being fetched.
+      video.preload = 'auto'
       video.src = src
       deadline = window.setTimeout(() => {
         video.removeEventListener('canplaythrough', play)

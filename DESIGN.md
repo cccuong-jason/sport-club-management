@@ -51,7 +51,7 @@ Rules:
   when touching a file; do not add new ones.
 - A status tint on a card is an opaque plate (`plate-ok`, `-warn`, `-bad`), so the court never shows
   through under status text.
-- A new sport is one render (`apps/web/design/3d/README.md`), its `scrim`, `tint`, `deep`, `tone` and
+- A new sport is one render (`design/3d/README.md`), its `scrim`, `tint`, `deep`, `tone` and
   `ray` tokens, one entry in `lib/sport-art.ts` and one `Sports.<id>` label. Without a render it gets
   the picture with every ball.
 
