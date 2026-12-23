@@ -1,9 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { msg, msgRe } from './messages'
-import { expectNoLines, expectTabsClearOfBall, expectTimeClearOfBall, expectTouchTargets } from './calm'
+import {
+  expectNoLines,
+  expectTabsClearOfBall,
+  expectTimeClearOfBall,
+  expectTouchTargets,
+} from './calm'
 import { expectCardTextContrast, cardTextContrast } from './card-contrast'
-import { chooseGame, eachSport, listedCards, openSport, openList } from './map-list'
+import { chooseGame, eachSport, listedCards, openSport } from './map-list'
 
 // Games individual players join (ADR 0053). Games and people come from the e2e seed; copy from
 // the messages files. Each project signs in as its own joiner, so the two run side by side.
