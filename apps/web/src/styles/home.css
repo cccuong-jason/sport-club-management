@@ -166,7 +166,16 @@
     width: 826px;
   }
   .around {
-    --around-h: 640px;
+    --around-h: 720px;
     min-height: calc(var(--around-h) + 7.25rem);
   }
+}
+
+/* Over each card when a short day's row is filled with other days' games. */
+.card-date {
+  margin-bottom: 0.625rem;
+  font-weight: 700;
+}
+[data-other-day] .card-date {
+  color: hsl(var(--muted-foreground));
 }

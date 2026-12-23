@@ -68,6 +68,31 @@ async function expectPlainCards(page: Page) {
   for (const text of await cards.allTextContents()) expect(text).not.toMatch(money)
 }
 
+/** The hero's giant time ends before the ball starts, or above or below it: every digit is read. */
+async function expectTimeClearOfBall(page: Page) {
+  const covered = await page.locator('[data-hero]:has(.hero-front)').evaluateAll((heroes) =>
+    heroes.map((hero) => {
+      const range = document.createRange()
+      range.selectNodeContents(hero.querySelector('[data-kick]')!)
+      const time = range.getBoundingClientRect()
+      const scene = hero.querySelector('.hero-front')!.getBoundingClientRect()
+      const [r, x, y] = getComputedStyle(hero.querySelector('.hero-front')!)
+        .getPropertyValue('--front')
+        .match(/[\d.]+/g)!
+        .map((n) => Number(n) / 100)
+      const ball = { x: scene.x + x! * scene.width, y: scene.y + y! * scene.height }
+      // From the ball's centre to the nearest point of the digits (without the line's own air).
+      const top = time.top + time.height * 0.14
+      const bottom = time.bottom - time.height * 0.14
+      const dx = Math.max(time.left - ball.x, 0, ball.x - time.right)
+      const dy = Math.max(top - ball.y, 0, ball.y - bottom)
+      return Math.round(r! * scene.width - Math.hypot(dx, dy))
+    }),
+  )
+  expect(covered.length).toBeGreaterThan(0)
+  for (const px of covered) expect(px).toBeLessThanOrEqual(0)
+}
+
 async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -93,6 +118,7 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
     vi('Home.hero.goingOf', { count: 6, size: 7 }),
   )
 
+  await expectTimeClearOfBall(page)
   // Seven days on a line, today selected; the match FC Thao Dien called off is struck through.
   const week = main.getByRole('region', { name: vi('Home.week.title') })
   const days = week.locator('[data-week] button')
@@ -108,7 +134,14 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
   for (let i = 0; i < 7; i++) {
     await days.nth(i).click()
     await expect(days.nth(i)).toHaveAttribute('aria-pressed', 'true')
-    seen += await joinable.locator('[data-match-card]').count()
+    const own = await joinable.locator('li:not([data-other-day]) [data-match-card]').count()
+    const others = joinable.locator('li[data-other-day]')
+    seen += own
+    // A short day is filled up with other days' games, and then every card has its date over it.
+    if (own > 0 && own < 4) {
+      expect(await others.count()).toBeGreaterThan(0)
+      await expect(joinable.locator('li .card-date')).toHaveCount(own + (await others.count()))
+    } else await expect(others).toHaveCount(0)
   }
   // The admin sees the seed's public open games except those they run or asked to join.
   expect(seen).toBeGreaterThan(0)
@@ -217,6 +250,8 @@ test("Home's map shows the chosen day's games; a pin or a ball changes the card 
   await expect(cards.first()).toBeVisible()
   await expectPlainCards(page)
   await expectCardContentFits(page)
+  // The map's own card has the game's shirts too.
+  await expect(picked.locator('[data-shirts] [data-shirt]').first()).toBeVisible()
 
   // The soonest game is chosen; another pin brings its own card.
   await expect(pins.and(map.locator('[aria-pressed=true]'))).toHaveCount(1)
@@ -317,18 +352,22 @@ test('a player without a team: games to join, no team matches; team pages send t
 test('a player joins a game; the price is said before, not on the card', async ({ page }, info) => {
   await signIn(page, `e2e_join_${info.project.name}`, '/vi/games?sport=football')
   await openList(page)
-  const card = listedCards(page)
+  const dialog = page.getByRole('dialog')
+  // Pressed before the map is up. The first card's pitch can lie outside the map's view, and the
+  // list then hides that card: its dialog is not part of it and stays.
+  await listedCards(page)
     .filter({ has: page.getByRole('button', { name: viRe('Match.cta.join') }) })
     .first()
-  const label = await card.getAttribute('aria-label')
-  await card.getByRole('button', { name: viRe('Match.cta.join') }).click()
-  const dialog = page.getByRole('dialog')
+    .getByRole('button', { name: viRe('Match.cta.join') })
+    .click()
   await expect(dialog).toContainText('₫')
-  // It is not part of the card: the list hides cards once the map leaves their pitch.
   await expect(page.locator('li dialog')).toHaveCount(0)
   // "Not now" changes nothing; Escape closes a native dialog too.
   await dialog.getByRole('button', { name: vi('Match.confirm.no') }).click()
   await expect(dialog).toHaveCount(0)
+  // By its name from here on: "the first card" is another one once the map has settled.
+  const card = listedCards(page).filter({ hasText: 'Tao Dan pitch 3' })
+  const label = await card.getAttribute('aria-label')
   await card.getByRole('button', { name: viRe('Match.cta.join') }).click()
   await expectNoSeriousA11yViolations(page)
   await dialog.getByRole('button', { name: vi('Match.confirm.yes') }).click()
@@ -339,7 +378,8 @@ test('a player joins a game; the price is said before, not on the card', async (
     page.getByRole('article', { name: label!, exact: true }).locator('[data-joined="confirmed"]'),
   ).toContainText(vi('Match.status.joined'))
   await page.goto('/vi/home')
-  await expect(page.locator('main [data-focal]')).toContainText(vi('Match.status.joined'))
+  // In the week, not the hero: another test opens an earlier game for the same player.
+  await expect(page.locator('main [data-week]')).toContainText('Tao Dan pitch 3')
 })
 
 test('a player creates a player card from the consent screen', async ({ page }, info) => {
@@ -616,6 +656,7 @@ test('the match-card gallery shows every card and state', async ({ page }) => {
   ])
     for (const part of ['ball', 'plate'])
       expect(pictures.some((src) => src.startsWith(`/sport/${sport}-${part}-`))).toBe(true)
+  await expectTimeClearOfBall(page)
   // The hero that waits for an answer: its answer, the count, three buttons.
   const hero = main.locator('[data-focal]').first()
   await expect(hero.locator('[data-answer=pending]')).toContainText(vi('Home.next.pending'))

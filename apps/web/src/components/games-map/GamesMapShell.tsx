@@ -122,6 +122,14 @@ export function GamesMapShell({
   const pathname = usePathname()
   const now = useMemo(() => new Date(nowIso), [nowIso])
   const [pending, startTransition] = useTransition()
+  // React (the build inside Next 15.5) can miss that the new list has arrived: the navigation then
+  // stays pending for good (about 1 in 60 in a stress run). Any update makes it look again.
+  const [, look] = useState(0)
+  useEffect(() => {
+    if (!pending) return
+    const timer = setInterval(() => look((n) => n + 1), 1000)
+    return () => clearInterval(timer)
+  }, [pending])
 
   const mapApi = useRef<MapHandle>(null)
   const search = useRef<MapSearchHandle>(null)

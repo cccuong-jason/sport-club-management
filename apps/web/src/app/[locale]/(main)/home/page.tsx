@@ -153,13 +153,14 @@ export default async function HomePage() {
       postHref: postGameHref(d.key),
     }
   })
-  const games = week.flatMap((d) =>
+  const games = week.flatMap((d, i) =>
     d.games.map((g): BoardGame => ({
       id: g.id,
       day: d.key,
       sport: g.sport,
       held: g.myPlace !== null,
       time: formatTime(g.startsAt, locale),
+      date: days[i]!.name,
       venue: g.venue.name || tMatch('venueTbc'),
       at: g.venue.location,
       card: <MatchCard d={g} now={now} compact />,
@@ -221,6 +222,7 @@ export default async function HomePage() {
         footer={
           captain && (
             <div
+              key="captain"
               className="mt-5 flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-panel bg-surface px-5 py-4"
               data-captain
             >

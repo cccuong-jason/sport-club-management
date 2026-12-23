@@ -9,7 +9,7 @@ import { RollIn } from './RollIn'
  * markup: a picture is decoration (empty alt), the sport is always named in text beside it, and
  * the scrim under white text is mixed from the sport's own hue (`--k`).
  *
- *   SportHero   the page opener: the wide render, an optional giant word or time behind the ball
+ *   SportHero   the page opener: the wide render, an optional giant word or time beside the ball
  *   SportBall   the ball alone
  *   SportCourt  the empty court with its curved lower edge, across the top of a card
  *   SportTile   a small picture with a name on it
@@ -41,8 +41,9 @@ function HeroPicture({ sport, className }: { sport: string | null; className?: s
 
 /**
  * The page opener. Full-bleed at the top of a page; the top bar turns transparent and lies over
- * it (styles/sport-art.css, `body:has([data-hero])`). `kick` is a giant time or word that the
- * ball may partly cover, so the page must also say it in words.
+ * it (styles/sport-art.css, `body:has([data-hero])`). `kick` is a giant time or word, hidden
+ * from screen readers, so the page must also say it in words. A time is sized to end before the
+ * ball.
  */
 export function SportHero({
   sport,
