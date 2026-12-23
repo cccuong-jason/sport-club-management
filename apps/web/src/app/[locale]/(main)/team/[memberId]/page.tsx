@@ -1,9 +1,8 @@
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { DomainError, getMember } from '@scm/core'
+import { AsideLink } from '@/components/layout/page'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Link } from '@/i18n/routing'
 import { formatDate } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
@@ -20,42 +19,47 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
   const t = await getTranslations('Team.profile')
   const locale = await getLocale()
 
+  // Contact details reach admins only (core returns null for everyone else).
+  const facts = [
+    { label: t('position'), value: member.position },
+    ...(member.email === null
+      ? []
+      : [
+          { label: t('email'), value: member.email },
+          { label: t('phone'), value: member.phoneNumber },
+        ]),
+  ].filter((f) => f.value)
+
   return (
-    <div className="mx-auto w-full max-w-xl space-y-4">
-      <Link href="/team" className="text-sm text-muted-foreground hover:underline">
-        ← {t('back')}
-      </Link>
-      <Card>
-        <CardHeader className="flex flex-row items-center gap-4">
-          <Avatar className="h-16 w-16">
+    <div className="mx-auto w-full max-w-xl space-y-5">
+      <AsideLink href="/team">{t('back')}</AsideLink>
+      <section aria-labelledby="member-name" className="rounded-card bg-surface p-5 sm:p-7">
+        <div className="flex items-center gap-4">
+          <Avatar className="size-20">
             {photo && <AvatarImage src={photo} alt="" />}
-            <AvatarFallback className="bg-pitch text-xl font-bold text-pitch-foreground">
+            <AvatarFallback className="bg-surface-strong font-heading text-2xl">
               {member.name.charAt(0).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <div>
-            <CardTitle>{member.name}</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              {t(member.role === 'admin' ? 'roleAdmin' : 'roleMember')} ·{' '}
+          <div className="min-w-0">
+            <h1 id="member-name" className="page-title break-words">
+              {member.name}
+            </h1>
+            <p className="text-muted-foreground">
+              {t(member.role === 'admin' ? 'roleAdmin' : 'roleMember')},{' '}
               {t('joined', { date: formatDate(member.joinedAt, locale) })}
             </p>
           </div>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
-            <dt className="text-muted-foreground">{t('position')}</dt>
-            <dd>{member.position ?? '—'}</dd>
-            {member.email !== null && (
-              <>
-                <dt className="text-muted-foreground">{t('email')}</dt>
-                <dd className="break-all">{member.email}</dd>
-                <dt className="text-muted-foreground">{t('phone')}</dt>
-                <dd>{member.phoneNumber ?? '—'}</dd>
-              </>
-            )}
-          </dl>
-        </CardContent>
-      </Card>
+        </div>
+        <dl className="fact-list mt-4 px-0">
+          {facts.map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}</dt>
+              <dd className="min-w-0 break-words">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </div>
   )
 }

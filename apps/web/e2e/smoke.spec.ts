@@ -30,9 +30,11 @@ test('admin dashboard shows real numbers in VND and passes axe', async ({ page }
 
 test('team list shows members without contact details', async ({ page }) => {
   await signIn(page, 'e2e_admin')
-  await open(page, '/team', viRe('Team.list.title'))
-  await expect(page.getByText('Nguyen Van An')).toBeVisible()
+  await page.goto('/vi/team')
+  const members = page.getByRole('region', { name: vi('Team.list.title'), exact: true })
+  await expect(members.getByRole('heading', { name: 'Nguyen Van An' })).toBeVisible()
   await expect(page.locator('main')).not.toContainText('@e2e.test')
+  await expectNoSeriousA11yViolations(page)
 })
 
 test('admin creates an event; a member RSVPs to it', async ({ page, browser }, info) => {
