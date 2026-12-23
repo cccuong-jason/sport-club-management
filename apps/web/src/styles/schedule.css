@@ -101,7 +101,17 @@
   white-space: nowrap;
 }
 .agenda-state {
+  display: flex;
   grid-column: 4;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.agenda-state svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
 }
 :is(a, button).agenda-row:hover .agenda-title {
   text-decoration: underline;

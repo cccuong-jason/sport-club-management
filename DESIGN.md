@@ -137,7 +137,7 @@ sends no request.
 CSS in `styles/schedule.css`, on the sport's colours and the shared court and ball.
 
 - **My games** (`AgendaList`): each row is the match card on its side: the day on the sport's court,
-  the ball over its curved edge, the time, the title, the place and one status. A cancelled row
+  the ball over its curved edge, the time, the title, the place and one status (a plain icon and words, no chip). A cancelled row
   loses its colour and its title is struck through. The headline counts the next seven days without
   the cancelled ones; the rest of the thirty days follows under its own heading.
 - **Calendar**: the active club's events with the viewer's own matches and games. Days are Vietnam

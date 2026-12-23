@@ -1,7 +1,15 @@
+import {
+  CircleCheck,
+  CircleHelp,
+  CircleX,
+  Clock,
+  Flag,
+  Hourglass,
+  type LucideIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { Tag, type Tone } from '@/components/match/Tag'
 import { ClubLink } from '@/components/shell/ClubLink'
 import { SportBall, SportCourt, sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
@@ -45,14 +53,17 @@ function RowLink({
   )
 }
 
-type State = { label: string; tone: Tone }
+type State = { label: string; icon: LucideIcon }
 
-/** The row's one status. The only place it is drawn, so a shared badge can take over here. */
-function RowState({ label, tone }: State) {
+const RSVP_ICON = { yes: CircleCheck, no: CircleX, maybe: CircleHelp } as const
+
+/** The row's one status: an icon and its words, as in Home's hero. Never colour alone, no chip. */
+function RowState({ label, icon: Icon }: State) {
   return (
-    <Tag tone={tone} className="agenda-state">
+    <span className="agenda-state">
+      <Icon aria-hidden />
       {label}
-    </Tag>
+    </span>
   )
 }
 
@@ -82,31 +93,30 @@ export async function AgendaList({
   const stateOf = (item: AgendaItem): State | null => {
     if (isCancelled(item))
       return {
-        tone: 'bad',
+        icon: CircleX,
         label:
           item.kind === 'match' && t.has(matchStatusKey(item.status))
             ? t(matchStatusKey(item.status))
             : tMatch('status.cancelled'),
       }
     if (item.kind === 'event') {
-      if (item.myRsvp)
-        return { tone: item.myRsvp === 'yes' ? 'ok' : 'mute', label: t(`rsvp.${item.myRsvp}`) }
-      return item.rsvpOpen ? { tone: 'warn', label: t('rsvp.none') } : null
+      if (item.myRsvp) return { icon: RSVP_ICON[item.myRsvp], label: t(`rsvp.${item.myRsvp}`) }
+      return item.rsvpOpen ? { icon: Hourglass, label: t('rsvp.none') } : null
     }
     if (item.kind === 'game') {
-      if (item.place === null) return { tone: 'ok', label: tHome('week.organising') }
-      if (item.place === 'confirmed') return { tone: 'ok', label: tMatch('status.joined') }
+      if (item.place === null) return { icon: Flag, label: tHome('week.organising') }
+      if (item.place === 'confirmed') return { icon: CircleCheck, label: tMatch('status.joined') }
       // A move-up offer lapses: the one game state with something to do (ADR 0053).
-      if (item.place === 'offered') return { tone: 'warn', label: tMatch('status.offered') }
+      if (item.place === 'offered') return { icon: Hourglass, label: tMatch('status.offered') }
       return {
-        tone: 'mute',
+        icon: Clock,
         label: tMatch(item.place === 'requested' ? 'status.requested' : 'status.waitlisted'),
       }
     }
-    if (item.needsAttendance) return { tone: 'warn', label: t('rsvp.none') }
-    if (item.attendance?.mine === 'absent') return { tone: 'mute', label: tHome('next.absent') }
+    if (item.needsAttendance) return { icon: Hourglass, label: t('rsvp.none') }
+    if (item.attendance?.mine === 'absent') return { icon: CircleX, label: tHome('next.absent') }
     return {
-      tone: item.status === 'confirmed' ? 'ok' : 'mute',
+      icon: item.status === 'confirmed' ? CircleCheck : Clock,
       label: t(matchStatusKey(item.status)),
     }
   }
