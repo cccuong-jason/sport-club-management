@@ -112,6 +112,19 @@
   height: 100%;
   flex: none;
 }
+/* A jump with the arms or a racket up is a third taller than a standing player: it stays under the
+   top bar. */
+.hero-figures
+  > .player:only-child:has(
+    > [data-sport]:is(
+        [data-sport='volleyball'],
+        [data-sport='basketball'],
+        [data-sport='badminton']
+      )[data-player='play']
+  ) {
+  height: 76%;
+  margin-top: calc(var(--figure) * 0.232);
+}
 /* In a line they stand closer than their boxes. */
 .hero-figures > .player + .player {
   margin-left: calc(var(--figure) * var(--closer, -0.2));
@@ -143,6 +156,12 @@
   z-index: 5;
   margin-top: auto;
   padding: 0.75rem var(--edge) 3.625rem;
+}
+/* Beside the player, never over it. */
+@media (min-width: 761px) {
+  .hero:has(.hero-figures) .hero-copy {
+    padding-right: 40%;
+  }
 }
 /* A headline in the hero's words. */
 .hero-title {
@@ -285,5 +304,88 @@ body:has([data-hero]) .topbar :focus-visible {
 @keyframes hero-rise {
   from {
     translate: 0 40px;
+  }
+}
+
+/* ---- sign-in and sign-up ------------------------------------------------------------------- */
+
+.auth-screen {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+.auth-court {
+  --horizon: 76%;
+  position: relative;
+  isolation: isolate;
+  height: 15rem;
+  flex: none;
+  overflow: hidden;
+  padding: 0.5rem 1rem;
+  color: hsl(var(--on-art));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 0 100%);
+}
+.auth-court a:focus-visible {
+  outline: 2px solid currentColor;
+}
+.auth-court .flat-floor :is(svg, &::before) {
+  mask-image: none;
+}
+.auth-player {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  height: 10rem;
+  translate: -50%;
+}
+.auth-form {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+@media (min-width: 1024px) {
+  .auth-screen {
+    flex-direction: row;
+  }
+  .auth-court {
+    --slant: 7vw;
+    width: 52%;
+    height: auto;
+    padding: 1.25rem 1.75rem;
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+  }
+  .auth-player {
+    bottom: 12%;
+    left: 46%;
+    height: min(62vh, 34rem);
+  }
+}
+
+/* ---- the kit of the chosen sport (new game) -------------------------------------------------- */
+
+.kit-stage {
+  --horizon: 74%;
+  position: relative;
+  isolation: isolate;
+  height: 9.5rem;
+  margin-top: 1rem;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+}
+.kit-stage > .player {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  height: 7.25rem;
+  translate: -50%;
+}
+@media (min-width: 761px) {
+  .kit-stage {
+    height: 11rem;
+  }
+  .kit-stage > .player {
+    height: 9.5rem;
   }
 }

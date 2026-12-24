@@ -41,6 +41,20 @@
   }
 }
 
+/* Three of the team in a line, in the short hero. */
+.hero-team .hero-figures {
+  --figure: calc(var(--h) * 0.7);
+  --middle: 72%;
+  --closer: -0.2;
+}
+@media (max-width: 760px) {
+  .hero-team .hero-figures {
+    --figure: 13rem;
+    --middle: 50%;
+    --closer: -0.36;
+  }
+}
+
 /* ---- big numbers ------------------------------------------------------------------------- */
 
 /* As many columns as numbers. */

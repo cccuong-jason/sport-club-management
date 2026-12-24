@@ -3,7 +3,7 @@ import { expectNoSeriousA11yViolations } from './a11y'
 import { stubMapTiles } from './map-tiles'
 import { msg, msgRe, msgCountRe } from './messages'
 import { expectCardTextContrast, cardTextContrast } from './card-contrast'
-import { expectNoLines, expectSoft, expectTouchTargets, expectTimeClearOfBall } from './calm'
+import { expectNoLines, expectSoft, expectTouchTargets, expectClearOfPlayer } from './calm'
 import { chooseGame, closeList, eachSport, listedCards, openList, openSport } from './map-list'
 
 // The player-first shell (ADR 0051). Copy comes from the messages files; names from the seed.
@@ -93,7 +93,7 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
     vi('Home.hero.goingOf', { count: 6, size: 7 }),
   )
 
-  await expectTimeClearOfBall(page)
+  await expectClearOfPlayer(page)
   // Seven days on a line; the match FC Thao Dien called off is struck through.
   const week = main.getByRole('region', { name: vi('Home.week.title') })
   const days = week.locator('[data-week] button')
@@ -238,23 +238,33 @@ test('answering for the next match shows at once, and undo takes it back', async
   await expect(card.locator('[data-answer=pending]')).toContainText(vi('Home.next.pending'))
 })
 
-test('the ball rolls in once for football, and never under reduced motion', async ({ page }) => {
-  const films: string[] = []
-  page.on('request', (r) => {
-    if (r.url().endsWith('.mp4')) films.push(r.url())
-  })
+test("the hero's player moves, and stands still under reduced motion", async ({ page }) => {
+  const shirt = page.locator('main .hero-figures [data-p=shirt]')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await signIn(page, 'e2e_admin', '/vi/home')
   await page.waitForLoadState('networkidle')
-  expect(films).toEqual([])
-  // The connection of a busy test machine is not what is tested here.
-  await page.addInitScript(() =>
-    Object.defineProperty(navigator, 'connection', { value: { effectiveType: '4g' } }),
-  )
+  const still = await shirt.getAttribute('d')
+  await page.waitForTimeout(1000)
+  expect(await shirt.getAttribute('d')).toBe(still)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.reload()
-  await expect.poll(() => films.length).toBeGreaterThan(0)
-  expect(films[0]).toContain('/sport/football-roll.')
+  await expect.poll(() => shirt.getAttribute('d')).not.toBe(still)
+  // Nobody is in the kit until the viewer says they are coming.
+  await expect(page.locator('main .hero-figures [data-player]')).toHaveAttribute('data-wear', '0')
+})
+
+test('an address that leads nowhere is a 404 in the same language, with a way home', async ({
+  page,
+}) => {
+  const response = await page.goto('/vi/no-such-page/at-all')
+  expect(response!.status()).toBe(404)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(vi('States.notFound.title'))
+  await expect(page.locator('[data-player=look]')).toBeVisible()
+  await expect(page.getByRole('link', { name: vi('States.notFound.home') })).toHaveAttribute(
+    'href',
+    '/vi',
+  )
+  await expectNoSeriousA11yViolations(page)
 })
 
 test("Home's map shows the chosen day's games; a pin or a ball changes the card on it", async ({
@@ -717,7 +727,7 @@ test('the match-card gallery shows every card and state', async ({ page }) => {
   ])
     for (const part of ['ball', 'plate'])
       expect(pictures.some((src) => src.startsWith(`/sport/${sport}-${part}-`))).toBe(true)
-  await expectTimeClearOfBall(page)
+  await expectClearOfPlayer(page)
   // The hero that waits for an answer: its answer, the count, three buttons.
   const hero = main.locator('[data-focal]').first()
   await expect(hero.locator('[data-answer=pending]')).toContainText(vi('Home.next.pending'))

@@ -268,10 +268,11 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
     every state.
   - Next: step 2, fixed sides (singles, doubles) for racket sports.
 
-- **Home opens on the nearest day with a place; last-match and closing bands** (`cccuong-jason/v16-shirt`,
-  ADR 0061, stacked on the v13 integration PR; owner reviews). Brand colour tokens, a page to rate
-  teammates (`/games/rate/[matchId]`). Waiting for the owner's artwork: logo, icons, mascot and the
-  drawn loading, empty, error and not-found states; the bands have an empty `art` slot.
+- **The invisible player** (`cccuong-jason/v16-shirt`, ADR 0061, stacked on the v13 integration PR; owner
+  reviews). A kit with nobody in it is the logo, the icons, every hero (flat courts instead of
+  photographs), the join moment and the empty, loading, not-found and error states. Home opens on the
+  nearest day with a place and has a last-match and a closing band; teammates are rated on
+  `/games/rate/[matchId]`. No migration, no API change.
 - **Games page and game page in the v11/v13 look** (`cccuong-jason/v11-games`, ADR 0060; stacked on
   `cccuong-jason/web-v9`). No migration, no API change. Ball piles on the map, a stack of sports as
   the overview, then one card per game under a rail of kick-offs, with the map flying to the

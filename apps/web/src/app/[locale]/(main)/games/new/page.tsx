@@ -1,5 +1,8 @@
 import { GAME_LIMITS, GAME_POSITIONS } from '@scm/contract'
 import { getTranslations } from 'next-intl/server'
+import { Fragment } from 'react'
+import { Court } from '@/components/brand/Court'
+import { Player } from '@/components/brand/Player'
 import { CreateGameForm } from '@/components/games/CreateGameForm'
 import { AsideLink } from '@/components/layout/AsideLink'
 import { loadHostRecord, loadPaymentAccount, viewerLevel } from '@/lib/server/games'
@@ -79,6 +82,16 @@ export default async function NewGamePage({
           { id: 'fill_in', label: tMatch('formats.fill_in'), hint: t('formatHint.fill_in') },
         ]}
         positions={GAME_POSITIONS.map((p) => ({ id: p, label: t(`positionNames.${p}`) }))}
+        // Drawn by the server, so the drawing stays out of the form's bundle.
+        kits={Object.fromEntries(
+          playable.map((s) => [
+            s.id,
+            <Fragment key={s.id}>
+              <Court sport={s.id} />
+              <Player sport={s.id} />
+            </Fragment>,
+          ]),
+        )}
         limits={{
           capacityMin: GAME_LIMITS.capacityMin,
           capacityMax: GAME_LIMITS.capacityMax,

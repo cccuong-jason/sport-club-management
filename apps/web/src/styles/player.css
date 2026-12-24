@@ -305,3 +305,26 @@
     height: 2.5rem;
   }
 }
+
+/* ---- states ------------------------------------------------------------------------------- */
+
+/* Beside an empty list; on a page of its own (not found, error, loading). */
+.player-small {
+  height: 8.5rem;
+}
+.player-large {
+  height: 15rem;
+}
+/* Called off: still there, but no colour in it. */
+.player-off {
+  filter: grayscale(0.75) brightness(0.86);
+}
+/* Nothing for most of a second: a page that is quick never flashes it. */
+.waiting {
+  animation: waiting 0.3s 0.7s both;
+}
+@keyframes waiting {
+  from {
+    opacity: 0;
+  }
+}

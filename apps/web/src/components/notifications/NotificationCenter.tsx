@@ -1,5 +1,6 @@
 'use client'
 
+import { LazyPlayer } from '@/components/brand/LazyPlayer'
 import { Bell } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -80,7 +81,10 @@ export function NotificationCenter({ triggerClassName }: { triggerClassName?: st
         </div>
         <div className="max-h-[300px] overflow-y-auto">
           {notifications.length === 0 ? (
-            <div className="p-4 text-center text-sm text-muted-foreground">{t('empty')}</div>
+            <div className="flex flex-col items-center gap-2 p-5 text-center text-sm text-muted-foreground">
+              <LazyPlayer sport={null} move="stand" className="player-small" />
+              {t('empty')}
+            </div>
           ) : (
             <div className="grid gap-1">
               {notifications.map((notification) => (

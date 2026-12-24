@@ -1,5 +1,6 @@
 import { DISCOVERY_LIMITS } from '@scm/contract'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { Player } from '@/components/brand/Player'
 import { GamesMapShell } from '@/components/games-map/GamesMapShell'
 import { DateStrip, EmptyArea, type StripDay } from '@/components/games-map/MapFilters'
 import { weekdayDate } from '@/components/games-map/time'
@@ -172,6 +173,7 @@ export default async function OpenGamesPage({
       more={data.more}
       empty={
         <EmptyArea
+          figure={<Player sport={null} className="player-small" />}
           key="empty"
           title={
             filters.day

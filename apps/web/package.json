@@ -13,6 +13,7 @@
     "test:coverage": "vitest run --coverage",
     "size": "node scripts/check-bundle-size.mjs",
     "e2e": "playwright test",
+    "brand-icons": "tsx scripts/brand-icons.mjs",
     "icons": "node scripts/material-symbols.mjs && prettier --write src/components/icons/material-symbols.ts"
   },
   "dependencies": {

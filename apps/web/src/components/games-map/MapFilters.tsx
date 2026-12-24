@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from '@/i18n/routing'
 
 /*
@@ -64,6 +65,7 @@ export function DateStrip({
  * day or the sport, or create a game.
  */
 export function EmptyArea({
+  figure,
   title,
   body,
   zoomOut,
@@ -71,6 +73,8 @@ export function EmptyArea({
   allSports,
   create,
 }: {
+  /** A drawing over the words. */
+  figure: ReactNode
   title: string
   body: string
   zoomOut: { href: string; label: string }
@@ -81,6 +85,7 @@ export function EmptyArea({
   const secondary = 'btn btn-secondary'
   return (
     <div className="mt-2 flex flex-col items-start gap-3 rounded-[1.75rem] bg-surface px-5 py-6">
+      {figure}
       <p className="deck-title">{title}</p>
       <p className="text-sm text-muted-foreground">{body}</p>
       <div className="flex flex-wrap gap-2">

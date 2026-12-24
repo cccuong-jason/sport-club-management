@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { BigStats } from '@/components/layout/BigStats'
 import { AsideLink, PageHeader, Section, labelClass } from '@/components/layout/page'
 import { CreateCardForm } from '@/components/profile/CreateCardForm'
+import { Player } from '@/components/brand/Player'
 import { SportHero } from '@/components/sport-art/SportHero'
 import { TeamPanel } from '@/components/sport-art/TeamPanel'
 import { Link } from '@/i18n/routing'
@@ -116,7 +117,8 @@ export default async function ProfilePage() {
           // Its size follows its letters (styles/people.css).
           <span style={{ '--len': Math.max(3, [...given].length) } as CSSProperties}>{given}</span>
         }
-        className="hero-name hero-tabbed"
+        figures={<Player sport={CARD_SPORT} worn />}
+        className="hero-name"
         aria-labelledby="player"
       >
         <h1 id="player" className="hero-title">

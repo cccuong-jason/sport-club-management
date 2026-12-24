@@ -14,20 +14,13 @@ blender -b -P design/3d/scene.py -- fb hero /tmp/sc-h-fb.png 256
 - **scale** is the resolution factor. **frames** (hero only) renders the ball rolling in instead.
 - The script selects a Metal GPU; change `compute_device_type` on another machine.
 
-`ball.txt` is the ball's circle in the wide render: centre x, centre y and radius, as fractions of
-the picture's width, height and width. `apps/web/src/lib/sport-art.ts` uses that circle (a little
-tighter) to lay the ball over the giant kick-off time. Move the camera or the ball, and both change.
+The wide `hero` render is no longer on the site: heroes are flat drawn courts (ADR 0061). The script can
+still make it.
 
 ## Publishing a new render
 
-Export WebP at 1984 and 1280 wide (hero) and 720 and 400 wide (card), named
-`<sport>-<hero|card>-<width>.v<N>.webp`. The files are served as immutable, so never reuse a name:
-raise `VERSION` in `sport-art.ts` instead.
-
-`all-hero` has four more files, because it is the landing page's largest paint: AVIF at 1984 and 1440
-wide (quality 55), and `all-hero-phone` in AVIF (quality 45) and WebP (72). The phone file is columns 678
-to 1650 of the 1984, all that a screen up to 480px shows; `[data-crop]` in `sport-art.css` puts it back
-in its place. If the camera or `.hero`'s phone width changes, cut it again.
+Export WebP at 720 and 400 wide (card), named `<sport>-card-<width>.v<N>.webp`. The files are served as
+immutable, so never reuse a name: raise `VERSION` in `sport-art.ts` instead.
 
 ## Cut-outs and empty courts (v11)
 

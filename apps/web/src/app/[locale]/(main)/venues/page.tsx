@@ -2,6 +2,7 @@ import { DISCOVERY_LIMITS, VenueSearchQuery } from '@scm/contract'
 import { searchVenues } from '@scm/core'
 import { MapPin } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
+import { Player } from '@/components/brand/Player'
 import { EmptyState, PageHeader, Section } from '@/components/layout/page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -87,7 +88,11 @@ export default async function VenuesPage({
           aside={t('count', { count: result.items.length, km: radiusKm })}
         >
           {result.items.length === 0 ? (
-            <EmptyState title={t('empty')} body={q ? t('emptyBody') : undefined} />
+            <EmptyState
+              icon={<Player sport={null} className="player-small" />}
+              title={t('empty')}
+              body={q ? t('emptyBody') : undefined}
+            />
           ) : (
             <ul className="space-y-1">
               {result.items.map((v) => {

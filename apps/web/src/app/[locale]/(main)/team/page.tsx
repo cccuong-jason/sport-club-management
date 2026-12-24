@@ -2,6 +2,8 @@ import { CalendarDays, Swords, UserPlus } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { BigStats } from '@/components/layout/BigStats'
 import { EmptyState, Section } from '@/components/layout/page'
+import { lookOf } from '@/components/brand/look'
+import { Player } from '@/components/brand/Player'
 import { SportHero } from '@/components/sport-art/SportHero'
 import { NextMatchPanel } from '@/components/team/NextMatchPanel'
 import { TeamList } from '@/components/team/TeamList'
@@ -34,7 +36,10 @@ export default async function TeamPage() {
       <SportHero
         sport={club.sport}
         size="short"
-        className="hero-tabbed"
+        className="hero-team"
+        figures={[0, 1, 2].map((i) => (
+          <Player key={i} sport={club.sport} worn look={lookOf(i)} shift={0.4 + i * 0.5} />
+        ))}
         aria-labelledby="team-name"
       >
         <h1 id="team-name" className="hero-title break-words">

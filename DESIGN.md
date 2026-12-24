@@ -37,7 +37,8 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 | `--court-<id>`                                               | the sport's hue, very deep         | its light tint       | The playing surface behind a card's content; text sits on it.                               |
 | `--court-band`, `--court-line`                               | white 2%, off-white 10%            | white 28%, white 85% | A surface's second tone and its lines.                                                      |
 | `--pitch*`, `--line`                                         | green / white                      | same                 | The brand's green and white.                                                                |
-| `--brand-*` (tomato, sun, pitch, ink, cream)                 | same                               | same                 | Home's bands (ADR 0061). On tomato text is ink; cream only for the giant score (3:1).        |
+| `--brand-*` (tomato, sun, pitch, ink, cream)                 | same                               | same                 | Bands, logo and kits (ADR 0061). On tomato text is ink; cream only for the giant score.      |
+| `--kit-*`, `--shorts-*`, `--skin-*`, `--hair`, `--ball-*`     | same                               | same                 | The drawn player only (section 9.1).                                                        |
 | `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water         | near-black greys     | The Games map style only (`lib/map-style.ts`): muted so pins carry the status.              |
 | `--chart-1..5`                                               | pitch, action, teal, amber, danger | same                 | Charts, in that order.                                                                      |
 
@@ -48,7 +49,7 @@ Rules:
   "can I play, must I act, is it off". Yellow (`--you`) is the viewer. Never colour as the only signal.
 - **Status text never sits on `--surface-strong`**: the red does not reach AA there. On a tint of
   itself (10%) and on the other surfaces it does.
-- **Tomato is for bands and the logo tile**, never a page background or an ordinary button.
+- **Tomato is for bands, kits and the logo**, never a page background or an ordinary button.
 - White text on a picture needs a shade of the sport's own deep colour under it, also over white
   court lines (4.5:1). Shadows are soft and mean "this lies on top".
 - shadcn aliases: `primary` = `action`, `destructive` = `danger`. Use the semantic names in new code.
@@ -121,8 +122,9 @@ what is drawn.
 `components/home/HomeBoard.tsx` holds the chosen day; the server draws every card, so choosing a day
 sends no request.
 
-- **Hero** (`NextMatchHero`): the next agreed match on its sport's picture. The ball never
-  covers a digit of the giant time (beside it on a wide screen, above it on a phone), and the
+- **Hero** (`NextMatchHero`): the next agreed match on its sport's flat court, with the sport's kit: empty
+  until the viewer says they are coming. The player never covers a digit of the giant time (beside it on
+  a wide screen, above it on a phone), and the
   sentence under it says the time again. Shirts for who is going out of the
   players this pitch needs, the viewer's own glowing until they answer; confirm, directions, absent.
 - **Next 7 days** on a curved line. It opens on today, or on the nearest day with a place to take when
@@ -136,14 +138,14 @@ sends no request.
   without any game stays empty and says so.
 - **For captains**, one row to the matches between teams.
 - **The last match** (`LastMatchBand`, tomato): the latest confirmed score, a kind heading on a loss,
-  rating teammates only while it is open, and the streak as balls, five spots at most. Real data or
-  no band.
+  rating teammates only while it is open, and the streak as balls, five spots at most. The player
+  kicks, or stands calmly after a loss. Real data or no band.
 - **Around you** (`AroundMap`): a live map on the Games map's stack, loaded near the view. A row of
   balls picks a sport; a ball flies to its pitch and names it, "Back" restores the view. The chosen game's
   card on the map has the same shirts. One finger
   or the wheel scrolls the page.
-- **The closing band** (`ClosingBand`, green): one player short, and the button to post a game. Both
-  bands have an `art` slot for the owner's artwork, empty for now.
+- **The closing band** (`ClosingBand`, green): one player short, the button to post a game, a row
+  of kits with one of them an outline, and the big name.
 - The player card, funds and teams are not on Home.
 
 - Money: integer VND, `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`
@@ -257,8 +259,8 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 
 ## 9. Pictures and game cards (ADR 0059)
 
-**Pictures** (`components/sport-art/SportArt.tsx`, CSS in `styles/sport-art.css`): `SportHero` opens a
-page, `SportBall` is the ball alone, `SportTile` and `SportBand` carry a name. A picture is decoration
+**Pictures** (`components/sport-art/SportArt.tsx`, CSS in `styles/sport-art.css`): `SportBall` is
+the ball alone, `SportTile` carries a name. A picture is decoration
 (empty alt); the sport is always named in text beside it.
 
 **The game card** (`components/match/GameCard.tsx`, CSS in `styles/game-card.css`), one per game,
@@ -280,8 +282,27 @@ page, `SportBall` is the ball alone, `SportTile` and `SportBand` carry a name. A
 as props and run anywhere. No money, no amenities on a card. Rows of cards are `CardRow`: four on a
 desktop, a sideways scroll below 1320px, tilt and foil for a mouse only.
 
-**Motion:** the viewer's shirt bobs, a card leans to the mouse, the hero's ball rolls in once. All CSS or
-a tiny handler, all off under `prefers-reduced-motion`.
+**Motion:** the viewer's shirt bobs, a card leans to the mouse, the player moves (9.1). All CSS, a
+tiny handler or the player's rig, all off under `prefers-reduced-motion`.
+
+### 9.1 The invisible player (ADR 0061)
+
+`components/brand/`, CSS in `styles/player.css` and `styles/hero.css`. A game short of a player is a kit
+with nobody in it.
+
+- **`SportHero`** opens a page: `Court` (wall, diagonal light, floor, lines, a net where the sport has one)
+  in the sport's `--k` and `--deep`, the `figures`, the giant `kick`, the words. Words stand on plain
+  colour: lines and net fade out before them. The lower edge is the slanted `--cut`.
+- **`Player`**: `sport` picks the kit, the action and the ball; `worn` puts somebody in it; `move` is `play`,
+  `look` (nothing found), `run` (loading) or `stand` (called off, a loss); `still` never moves. It is always
+  decoration. In client code that seldom shows one, use `LazyPlayer`.
+- **Where**: heroes; empty lists; not found and error (`look`); loading over 0.7 s (`run`); a cancelled game
+  (standing, muted); sign-in and sign-up; the kit of the chosen sport on a new game. Not on cards, lists
+  or the map.
+- **Big motion ends.** Two goes, then calm, then rest. The join plays once, after the server's answer.
+- **People differ** in a group by their place in it (`lookOf`), never by who they are.
+- **The logo** (`Logo`, `Wordmark`): the jersey and the name; letters take the text colour, 30px high on a
+  phone and 40px above. Icons come from the same paths (`brand-icons`).
 
 ### Teams, profile and landing (`styles/people.css`)
 
@@ -290,10 +311,11 @@ a tiny handler, all off under `prefers-reduced-motion`.
   fund page. It says how many are going and who; it never says "out of", picks no
   squad, and shows "not answered" or "not coming" only to the person it is about (ADR 0056). Edits
   open in a native dialog, loaded when first opened.
-- **Profile**: the given name behind the ball, positions as the headline, big numbers, then what
+- **Profile**: the given name beside the viewer's own kit, positions as the headline, big numbers, then what
   other players rated ("4.3 out of 5", no bars), the sports played, reliability, level and badges.
   The visibility rules are ADR 0039's.
-- **Landing**: server components only, no translations or auth in the client (`AppProviders` brings
+- **Landing**: a line of players of five sports, one kit empty; the headline is the largest paint. Server
+  components only, no translations or auth in the client (`AppProviders` brings
   both to signed-in pages), so it links with `next/link` and full locale paths. Open games are the
   public feed, at most a minute old, and the section is left out when there are none. A visitor sees
   the organiser's given name only, and no note that carries a phone number (`lib/landing.ts`).

@@ -78,49 +78,33 @@ export async function expectTouchTargets(page: Page) {
   expect(small).toEqual([])
 }
 
-/** The hero's giant time ends before the ball starts, or above or below it: every digit is read. */
-export async function expectTimeClearOfBall(page: Page) {
-  const covered = await page.locator('[data-hero]:has(.hero-front)').evaluateAll((heroes) =>
-    heroes.map((hero) => {
-      const range = document.createRange()
-      range.selectNodeContents(hero.querySelector('[data-kick]')!)
-      const time = range.getBoundingClientRect()
-      const scene = hero.querySelector('.hero-front')!.getBoundingClientRect()
-      const [r, x, y] = getComputedStyle(hero.querySelector('.hero-front')!)
-        .getPropertyValue('--front')
-        .match(/[\d.]+/g)!
-        .map((n) => Number(n) / 100)
-      const ball = { x: scene.x + x! * scene.width, y: scene.y + y! * scene.height }
-      // From the ball's centre to the nearest point of the digits (without the line's own air).
-      const top = time.top + time.height * 0.14
-      const bottom = time.bottom - time.height * 0.14
-      const dx = Math.max(time.left - ball.x, 0, ball.x - time.right)
-      const dy = Math.max(top - ball.y, 0, ball.y - bottom)
-      return Math.round(r! * scene.width - Math.hypot(dx, dy))
+/** Nothing of the hero's player lies over the giant time, nor over the page tabs. */
+export async function expectClearOfPlayer(page: Page) {
+  const covered = await page.locator('[data-hero]:has([data-kick])').evaluateAll((heroes) =>
+    heroes.flatMap((hero) => {
+      const words = [hero.querySelector('[data-kick]')!, ...document.querySelectorAll('.topbar a')]
+      const parts = [
+        ...hero.querySelectorAll('.hero-figures [data-p=body], .hero-figures [data-p=ball]'),
+      ]
+      return words.flatMap((word) => {
+        const range = document.createRange()
+        range.selectNodeContents(word)
+        const w = range.getBoundingClientRect()
+        // Without the line's own air above and below the digits.
+        const air = w.height * 0.14
+        return parts
+          .map((p) => p.getBoundingClientRect())
+          .filter(
+            (p) =>
+              w.width > 0 &&
+              p.left < w.right &&
+              p.right > w.left &&
+              p.top < w.bottom - air &&
+              p.bottom > w.top + air,
+          )
+          .map((p) => `${word.textContent}: ${Math.round(p.left)},${Math.round(p.top)}`)
+      })
     }),
   )
-  expect(covered.length).toBeGreaterThan(0)
-  for (const px of covered) expect(px).toBeLessThanOrEqual(0)
-}
-
-/** The page tabs over a hero stand clear of its ball, which is as white as they are. */
-export async function expectTabsClearOfBall(page: Page) {
-  const covered = await page.locator('[data-hero] .hero-front').evaluate((front) => {
-    const scene = front.getBoundingClientRect()
-    const [r, x, y] = getComputedStyle(front)
-      .getPropertyValue('--front')
-      .match(/[\d.]+/g)!
-      .map((n) => Number(n) / 100)
-    const ball = { x: scene.x + x! * scene.width, y: scene.y + y! * scene.height }
-    return [...document.querySelectorAll('.topbar-tabs a')].map((tab) => {
-      const words = document.createRange()
-      words.selectNodeContents(tab)
-      const t = words.getBoundingClientRect()
-      const dx = Math.max(t.left - ball.x, 0, ball.x - t.right)
-      const dy = Math.max(t.top - ball.y, 0, ball.y - t.bottom)
-      return Math.round(r! * scene.width - Math.hypot(dx, dy))
-    })
-  })
-  expect(covered.length).toBeGreaterThan(0)
-  for (const px of covered) expect(px).toBeLessThanOrEqual(0)
+  expect(covered).toEqual([])
 }

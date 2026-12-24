@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
+import { Logo } from '@/components/brand/Logo'
 import { OpsNav } from '@/components/ops/OpsNav'
 import { AppProviders } from '@/components/providers/AppProviders'
 import { Badge } from '@/components/ui/badge'
@@ -18,13 +19,15 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
   const staff = await requireStaff('viewer')
   await reportWebEnv(await getDb())
   const t = await getTranslations('Ops')
+  const tBrand = await getTranslations('Brand')
   return (
     <AppProviders>
       <div className="flex min-h-screen flex-col">
         <header className="sticky top-0 z-10 border-b bg-background">
           <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-4">
-            <Link href="/ops" className="truncate text-sm font-semibold">
-              {t('title')}
+            <Link href="/ops" className="flex min-w-0 items-center gap-3 text-sm font-semibold">
+              <Logo name={tBrand('name')} className="shrink-0" />
+              <span className="truncate">{t('title')}</span>
             </Link>
             <div className="flex items-center gap-2 text-sm">
               <span className="hidden truncate text-muted-foreground sm:inline">

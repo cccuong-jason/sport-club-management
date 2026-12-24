@@ -94,6 +94,7 @@ export function CreateGameForm({
   sports,
   formats,
   positions,
+  kits,
   limits,
   defaultDate,
   hasAccount,
@@ -105,6 +106,8 @@ export function CreateGameForm({
   sports: (Option & { formats: string[]; positions: boolean })[]
   formats: (Option & { hint: string })[]
   positions: Option[]
+  /** The empty kit on its court, by sport. */
+  kits: Record<string, ReactNode>
   limits: {
     capacityMin: number
     capacityMax: number
@@ -212,6 +215,15 @@ export function CreateGameForm({
           ))}
         </div>
       </fieldset>
+      <div
+        key={`kit-${sport}`}
+        className="kit-stage"
+        style={sportStyle(sport)}
+        aria-hidden
+        data-stage
+      >
+        {kits[sport]}
+      </div>
 
       <div className="form-columns">
         <div className="min-w-0 space-y-10">

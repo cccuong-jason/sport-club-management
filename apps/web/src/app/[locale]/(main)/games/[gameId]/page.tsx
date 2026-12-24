@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ArrowLeft, Navigation } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { Player } from '@/components/brand/Player'
 import {
   ConfirmButton,
   GameControls,
@@ -112,10 +113,24 @@ export default async function GamePage({
     !organiser &&
     (!place || place.state === 'left' || place.state === 'lapsed')
   const time = formatTime(start, locale)
+  // The kit waits while a place is open; the viewer's own confirmed place puts somebody in it. The
+  // same element before and after joining, so the rig can play that moment.
+  const cancelled = game.status === 'cancelled'
+  const figure = (
+    <Player
+      key="player"
+      sport={game.sport}
+      move={cancelled ? 'stand' : 'play'}
+      worn={place?.state === 'confirmed' || (!cancelled && game.placesLeft === 0)}
+      joins={mayJoin || place?.state === 'confirmed'}
+      still={cancelled}
+      className={cancelled ? 'player-off' : undefined}
+    />
+  )
 
   return (
     <>
-      <SportHero sport={game.sport} kick={time} aria-labelledby="game-title">
+      <SportHero sport={game.sport} kick={time} figures={figure} aria-labelledby="game-title">
         <Link href="/games" className="hero-back">
           <ArrowLeft aria-hidden className="size-4" />
           {t('back')}

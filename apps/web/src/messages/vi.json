@@ -2044,5 +2044,19 @@
       "summary": "{count, plural, other {#{plus} kèo, mỗi kèo một chủ}}"
     },
     "whole": "Cả khu vực"
+  },
+  "States": {
+    "loading": "Đang tải, chờ chút nhé.",
+    "notFound": {
+      "title": "Không tìm thấy trang này",
+      "body": "Trang đã đổi địa chỉ, đã đóng hoặc bạn không xem được.",
+      "home": "Về trang chủ",
+      "games": "Tìm kèo"
+    },
+    "error": {
+      "title": "Trang này đang gặp lỗi",
+      "body": "Bạn thử lại nhé. Dữ liệu đã lưu của bạn không bị ảnh hưởng.",
+      "retry": "Thử lại"
+    }
   }
 }

@@ -1,5 +1,6 @@
 import { Clock } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
+import { Player } from '@/components/brand/Player'
 import { AsideLink, EmptyState, PageHeader, Section } from '@/components/layout/page'
 import { ClubLink } from '@/components/shell/ClubLink'
 import { TeamPanel, panelCoverClass } from '@/components/sport-art/TeamPanel'
@@ -42,6 +43,7 @@ export default async function TeamsPage() {
       <section aria-label={t('listTitle')}>
         {teams.length === 0 ? (
           <EmptyState
+            icon={<Player sport={null} className="player-small" />}
             title={t('emptyTitle')}
             body={t('emptyBody')}
             action={{ href: '/onboarding', label: tShell('actions.joinTeam') }}

@@ -60,7 +60,18 @@ export function JoinButton({
   return (
     <form
       className="hero-join"
-      action={() => go(() => joinGameAction(gameId, { position, shareToken }))}
+      action={() =>
+        go(async () => {
+          const r = await joinGameAction(gameId, { position, shareToken })
+          // Only a confirmed place: not a request, not the waitlist. Nothing waits for it.
+          if (r.success && r.code === 'gamesJoined')
+            void import('@/components/brand/rig').then(
+              (m) => m.celebrateJoin(),
+              () => {},
+            )
+          return r
+        })
+      }
     >
       {positions && positions.length > 0 && (
         <label className="flex flex-col gap-1 text-sm font-medium">

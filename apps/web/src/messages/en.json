@@ -2044,5 +2044,19 @@
       "summary": "{count, plural, one {#{plus} game here} other {#{plus} games, each with its own host}}"
     },
     "whole": "Whole area"
+  },
+  "States": {
+    "loading": "Loading, just a moment.",
+    "notFound": {
+      "title": "We could not find this page",
+      "body": "It has moved, it is closed, or you cannot see it.",
+      "home": "Go home",
+      "games": "Find a game"
+    },
+    "error": {
+      "title": "Something went wrong on this page",
+      "body": "Please try again. What you saved is safe.",
+      "retry": "Try again"
+    }
   }
 }

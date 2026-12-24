@@ -41,46 +41,51 @@ test('landing shows open games and leads to sign-up; the language links work', a
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 })
 
-test('the hero picture is the largest paint, right-sized and early; no spare fonts', async ({
+test('the headline is the largest paint, no picture is waited for; no spare fonts', async ({
   page,
-}, info) => {
+}) => {
   const fonts: string[] = []
   page.on('request', (r) => r.resourceType() === 'font' && fonts.push(r.url()))
-  const response = await page.goto('/vi', { waitUntil: 'load' })
-  const phone = info.project.name === 'mobile-390'
-  expect(response!.headers()['link']).toContain('/sport/all-hero-phone.v1.avif')
-
-  // It really loaded (a redirected or missing file is 0 wide) and has a pixel for each on screen.
-  const image = page.locator('.hero-scene img')
-  await expect(image).toHaveJSProperty('complete', true)
-  const seen = await image.evaluate((el: HTMLImageElement) => ({
-    file: el.currentSrc.replace(/.*\//, ''),
-    natural: el.naturalWidth,
-    width: el.getBoundingClientRect().width,
-    lazy: el.loading === 'lazy',
-    moving: [el, el.closest('.hero-scene')!].flatMap((e) => e.getAnimations()).length,
-  }))
-  if (phone) expect(seen.file).toBe('all-hero-phone.v1.avif')
-  else expect(seen.file).toMatch(/^all-hero-(1440|1984)\.v1\.avif$/)
-  // `naturalWidth` is divided by the density a srcset chose, so compare with the box.
-  expect(seen.natural).toBeGreaterThanOrEqual(Math.floor(seen.width * 0.98))
-  expect(seen).toMatchObject({ lazy: false, moving: 0 })
+  await page.goto('/vi', { waitUntil: 'load' })
+  await expect(page.locator('.hero img')).toHaveCount(0)
+  // A line of players, and one kit that nobody wears.
+  await expect(page.locator('.hero [data-player]')).toHaveCount(5)
+  await expect(page.locator('.hero [data-player][data-wear="0"]')).toHaveCount(1)
 
   const largest = await page.evaluate(
     () =>
       new Promise<string | undefined>((done) =>
         new PerformanceObserver((list) =>
-          done(
-            (list.getEntries().at(-1) as PerformanceEntry & { element?: Element })?.element
-              ?.tagName,
-          ),
+          done((list.getEntries().at(-1) as PerformanceEntry & { element?: Element })?.element?.id),
         ).observe({ type: 'largest-contentful-paint', buffered: true }),
       ),
   )
-  expect(largest).toBe('IMG')
+  expect(largest).toBe('landing-title')
 
   // One file per weight; the extra Latin letters are not on this page.
   await page.evaluate(() => document.fonts.ready)
   expect(fonts.length).toBeLessThanOrEqual(5)
   expect(fonts.filter((f) => f.includes('-ext.'))).toEqual([])
+})
+
+test('the app has its icons, its manifest and the picture of a shared link', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/vi')
+  const manifest = await request.get(
+    (await page.locator('link[rel=manifest]').getAttribute('href')) ?? '',
+  )
+  const { name, icons } = (await manifest.json()) as { name: string; icons: { src: string }[] }
+  expect(name).toBe(msg('vi', 'Brand.name'))
+  const hrefs = await page
+    .locator('link[rel~=icon], link[rel=apple-touch-icon]')
+    .evaluateAll((links) => links.map((l) => l.getAttribute('href')!))
+  expect(hrefs.length).toBeGreaterThanOrEqual(3)
+  const share = await page.locator('meta[property="og:image"]').getAttribute('content')
+  for (const path of [...hrefs, ...icons.map((i) => i.src), new URL(share!).pathname]) {
+    const file = await request.get(path)
+    expect(file.status(), path).toBe(200)
+    expect(file.headers()['content-type'], path).toContain('image/')
+  }
 })

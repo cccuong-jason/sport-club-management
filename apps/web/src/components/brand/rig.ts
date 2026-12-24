@@ -261,7 +261,8 @@ function replay(rig: Rig) {
 const states = new MutationObserver((changes) => {
   for (const { target } of changes) {
     const rig = rigs.get(target as SVGSVGElement)
-    if (rig && !rig.join && rig.wear !== wornOf(rig.svg)) replay(rig)
+    // Somebody came: the action. Somebody left: the body only fades.
+    if (rig && !rig.join && rig.wear < wornOf(rig.svg)) replay(rig)
   }
   wake()
 })

@@ -1,12 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { msg, msgRe } from './messages'
-import {
-  expectNoLines,
-  expectTabsClearOfBall,
-  expectTimeClearOfBall,
-  expectTouchTargets,
-} from './calm'
+import { expectNoLines, expectClearOfPlayer, expectTouchTargets } from './calm'
 import { expectCardTextContrast, cardTextContrast } from './card-contrast'
 import { chooseGame, eachSport, listedCards, openSport } from './map-list'
 
@@ -72,11 +67,26 @@ test('a player joins, pays by VietQR, leaves; then joins and leaves a waitlist',
   await signIn(page, `e2e_join_${testInfo.project.name}`, '/vi/games')
 
   await openFromFeed(page, 'Tao Dan pitch 3')
-  await expectTimeClearOfBall(page)
-  await expectTabsClearOfBall(page)
+  await expectClearOfPlayer(page)
+  // The kit stays empty until the server has confirmed the place; then somebody is in it.
+  const kit = hero(page).locator('[data-player]')
+  await expect(kit).toHaveAttribute('data-wear', '0')
+  let answered = false
+  await page.route('**/games/**', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    const response = await route.fetch()
+    expect(await kit.getAttribute('data-wear')).toBe('0')
+    expect(await kit.getAttribute('data-filled')).toBeNull()
+    answered = true
+    await route.fulfill({ response })
+  })
   await hero(page)
     .getByRole('button', { name: viRe('GameDetail.actions.join') })
     .click()
+  await expect(kit).toHaveAttribute('data-filled', '1')
+  await expect(kit).toHaveAttribute('data-wear', '1')
+  expect(answered).toBe(true)
+  await page.unroute('**/games/**')
   await expect(page.getByText(vi('Actions.gamesJoined'))).toBeVisible()
   await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
   // A priced game: the organiser's VietQR for this player's share, with its reference.

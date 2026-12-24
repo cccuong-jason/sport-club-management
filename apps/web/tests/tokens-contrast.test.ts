@@ -112,6 +112,22 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
       expect(contrast(c(text), c(on)), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5)
   })
 
+  test('a hero: words on the wall, under its light, and on the floor of every court', () => {
+    for (const s of sports) {
+      const [scrim, deep] = [c(`scrim-${s}`), c(`deep-${s}`)]
+      const wall = over(scrim, deep, 0.72)
+      for (const [name, ground] of [
+        ['wall', wall],
+        ['light', over(c('on-art'), wall, 0.05)],
+        ['floor', deep],
+        ['lit floor', over(c('on-art'), deep, 0.05)],
+      ] as const) {
+        expect(contrast(c('on-art'), ground), `${s} ${name}`).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(c('you'), ground), `${s} ${name}, the answer`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+
   test('the brand bands: ink on tomato, cream and ink on green, cream; the giant score 3:1', () => {
     for (const [text, on] of [
       ['brand-ink', 'brand-tomato'],
