@@ -42,7 +42,7 @@ export default async function RatePage({ params }: { params: Promise<{ matchId: 
       {!view.open ? (
         <p className="rounded-card bg-surface p-6">{t('closed')}</p>
       ) : (
-        <div className="max-w-3xl space-y-5">
+        <div className="mt-4 max-w-3xl space-y-5">
           <div className="space-y-1">
             <p>
               {t('scale')} {t('anonymous')}

@@ -333,12 +333,14 @@ test("Home's map shows the chosen day's games; a pin or a ball changes the card 
 test('with a position, Home frames the near games and counts them, and sends it nowhere', async ({
   page,
   context,
-}) => {
+}, info) => {
   await context.grantPermissions(['geolocation'])
   await context.setGeolocation({ latitude: 10.77123, longitude: 106.69877 })
   const sent: string[] = []
   page.on('request', (r) => sent.push(`${r.url()} ${r.postData() ?? ''}`))
-  await signIn(page, 'e2e_player', '/vi/home')
+  // Somebody with nothing of their own that week: a day of one's own shows that instead of a count,
+  // and at some hours the seed's other player has one on every day with games.
+  await signIn(page, `e2e_rater_${info.project.name}`, '/vi/home')
   const main = page.locator('main')
   await expect(main.locator('[data-match-card] [data-distance]').first()).toBeAttached()
   const near = new RegExp(vi('Home.week.near', { count: 7 }).replace('7', '\\d+'))
