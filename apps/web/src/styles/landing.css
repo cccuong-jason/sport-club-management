@@ -566,7 +566,7 @@
 }
 /* Dark hair would be lost on the dark page. */
 .dark .know-line .p-hair {
-  fill: color-mix(in srgb, hsl(var(--hair)), hsl(var(--on-art)) 30%);
+  fill: color-mix(in srgb, hsl(var(--hair)), hsl(var(--brand-tomato)) 30%);
 }
 .know li {
   display: flex;
