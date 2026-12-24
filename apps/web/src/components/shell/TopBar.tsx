@@ -43,6 +43,8 @@ export type TopBarProps = {
   authMode: 'clerk' | 'test'
   /** Each section's icon, drawn by the server so the icons stay out of the bundle. */
   icons: Record<SectionId, ReactNode>
+  /** The logo, drawn by the server for the same reason; it carries the brand's name. */
+  logo: ReactNode
 }
 
 /**
@@ -52,9 +54,8 @@ export type TopBarProps = {
  * plain page it takes the page's colour and stays. A second row of pages appears only for a
  * section with more than one.
  */
-export function TopBar({ player, club, clubs, counts, authMode, icons }: TopBarProps) {
+export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: TopBarProps) {
   const t = useTranslations('Shell')
-  const tBrand = useTranslations('Brand')
   const pathname = usePathname() ?? '/'
   const [sheetOpen, setSheetOpen] = useState(false)
   const [navLoaded, setNavLoaded] = useState(false)
@@ -77,7 +78,7 @@ export function TopBar({ player, club, clubs, counts, authMode, icons }: TopBarP
       <div className="topbar-row">
         <div className="topbar-inner">
           <Link href="/home" className="topbar-brand">
-            {tBrand('name')}
+            {logo}
           </Link>
 
           <nav aria-label={t('sectionsLabel')} className="mr-3 hidden items-center gap-1 lg:flex">

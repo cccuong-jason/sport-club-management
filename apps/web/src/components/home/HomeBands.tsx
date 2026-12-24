@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react'
 import { getTranslations } from 'next-intl/server'
+import { Wordmark } from '@/components/brand/Logo'
+import { lookOf } from '@/components/brand/look'
+import { Player } from '@/components/brand/Player'
 import { SportBall } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { STREAK_SPOTS } from '@/lib/last-match'
@@ -7,7 +9,8 @@ import { sportArt } from '@/lib/sport-art'
 
 /*
  * Home's two coloured bands (ADR 0061), drawn by the server. They only say what is recorded: a
- * result both teams confirmed, and the player's own streak of confirmed matches.
+ * result both teams confirmed, and the player's own streak of confirmed matches. The drawings
+ * beside the words are decoration.
  */
 
 /** Who is asked for: the shape of the thing, dashed. */
@@ -21,27 +24,16 @@ export type LastMatch = {
   rateHref: string | null
 }
 
-/** Where a band's artwork goes (decoration). Without any the band stands as it is. */
-function BandArt({ children }: { children: ReactNode }) {
-  return children ? (
-    <div className="band-art" aria-hidden data-art>
-      {children}
-    </div>
-  ) : null
-}
-
 /** The last match on the left, the streak on the right; either may be missing. */
 export async function LastMatchBand({
   last,
   streak,
   sport,
-  art,
 }: {
   last: LastMatch | null
   streak: { count: number; line: string } | null
   /** Whose ball the row shows; without a render of it the words stand alone. */
   sport: string | null
-  art?: ReactNode
 }) {
   if (!last && !streak) return null
   const t = await getTranslations('Home.band')
@@ -49,6 +41,7 @@ export async function LastMatchBand({
   return (
     <section
       className="band band-last bleed"
+      data-stage
       data-band="last"
       data-both={(last && streak) || undefined}
       aria-label={t('label')}
@@ -67,6 +60,15 @@ export async function LastMatchBand({
           )}
         </div>
       )}
+      <div className="band-player">
+        {/* A lost match stands calmly; on tomato the kit is cream. */}
+        <Player
+          sport={last?.outcome === 'lost' ? null : sport}
+          move={last?.outcome === 'lost' ? 'stand' : 'play'}
+          kit="cream"
+          worn
+        />
+      </div>
       {streak && (
         <div className="band-streak" data-streak={streak.count}>
           <Title>{t('streak', { count: streak.count })}</Title>
@@ -84,13 +86,15 @@ export async function LastMatchBand({
           )}
         </div>
       )}
-      <BandArt>{art}</BandArt>
     </section>
   )
 }
 
+/** The last line-up of the page: every place taken but one. */
+const LINE = [0, 1, 2, null, 3, 4, 5]
+
 /** The end of Home: one player short, and the way to post a game. */
-export async function ClosingBand({ art }: { art?: ReactNode }) {
+export async function ClosingBand() {
   const t = await getTranslations('Home.closing')
   return (
     <section className="band band-close bleed" data-band="close" aria-labelledby="closing">
@@ -102,7 +106,21 @@ export async function ClosingBand({ art }: { art?: ReactNode }) {
           {t('post')}
         </Link>
       </div>
-      <BandArt>{art}</BandArt>
+      <div className="band-line" aria-hidden>
+        {LINE.map((seed, i) => (
+          <Player
+            key={i}
+            sport={null}
+            move="stand"
+            kit={seed === null ? 'tomato' : 'cream'}
+            worn={seed !== null}
+            look={lookOf(seed ?? 0)}
+            still
+            className={seed === null ? 'player-ghost' : undefined}
+          />
+        ))}
+      </div>
+      <Wordmark className="band-mark" />
     </section>
   )
 }

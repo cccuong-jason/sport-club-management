@@ -7,8 +7,9 @@
 .band {
   --band-x: max(1.125rem, calc((100% - 82.5rem) / 2));
   position: relative;
+  overflow: hidden;
   margin-top: 4rem;
-  padding: 4rem var(--band-x);
+  padding: calc(var(--cut) + 2.5rem) var(--band-x);
 }
 .band-title {
   font-family: var(--font-num), var(--font-body), sans-serif;
@@ -28,7 +29,7 @@
   gap: 2.5rem;
   color: hsl(var(--brand-ink));
   background: hsl(var(--brand-tomato));
-  border-radius: 50% / 1.625rem;
+  clip-path: polygon(0 var(--cut), 100% 0, 100% calc(100% - var(--cut)), 0 100%);
 }
 .band-last + section {
   margin-top: 1.5rem;
@@ -43,6 +44,8 @@
   line-height: 0.82;
   letter-spacing: -0.055em;
   white-space: nowrap;
+  transform: skewX(-8deg);
+  transform-origin: 0 100%;
 }
 .band-teams {
   margin: 1.5rem 0 1.25rem;
@@ -63,10 +66,14 @@
   line-height: 1.12;
   letter-spacing: -0.02em;
 }
+.band-streak p {
+  text-wrap: balance;
+}
 .band-balls {
-  --ball: clamp(3.25rem, 6.7vw, 6rem);
+  --ball: clamp(2.75rem, 5.4vw, 5rem);
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.625rem;
   margin-top: 1.125rem;
 }
 .band-balls > * {
@@ -86,14 +93,14 @@
 @media (min-width: 761px) {
   .band {
     margin-top: 5.625rem;
-    padding-block: 6rem 5.5rem;
+    padding-block: calc(var(--cut) + 2.75rem) calc(var(--cut) + 1.5rem);
   }
   .band-last {
-    border-radius: 50% / 4rem;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
   }
   .band-last[data-both] {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    align-items: end;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 23rem);
   }
 }
 @media (min-width: 1024px) {
@@ -104,10 +111,10 @@
 
 .band-close {
   margin-top: 4.5rem;
-  padding-block: 3.75rem 1.5rem;
+  padding-block: calc(var(--cut) + 2.25rem) 0;
   color: hsl(var(--brand-cream));
   background: hsl(var(--brand-pitch));
-  border-radius: 50% 50% 0 0 / 1.625rem 1.625rem 0 0;
+  clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
 }
 .page:has(> .band-close:last-child) {
   padding-bottom: 0;
@@ -122,20 +129,92 @@
 @media (min-width: 761px) {
   .band-close {
     margin-top: 8rem;
-    padding-block: 6rem 3rem;
-    border-radius: 50% 50% 0 0 / 4rem 4rem 0 0;
+    padding-block: calc(var(--cut) + 3rem) 0;
   }
 }
 
-/* Room for the owner's artwork: nothing is drawn, and nothing is reserved, until it is passed in. */
-.band-art {
-  pointer-events: none;
+/* ---- the drawings ------------------------------------------------------------------------ */
+
+/* On a phone the player stands beside the streak, from tablets up between the score and it. */
+.band-player {
+  height: 11.5rem;
 }
-.band-last > .band-art {
-  position: absolute;
-  top: 3rem;
-  right: var(--band-x);
+.band-player > .player {
+  height: 100%;
 }
-.band-close > .band-art {
-  margin-top: 2.5rem;
+@media (max-width: 760px) {
+  .band-last {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    align-items: end;
+  }
+  .band-last > :first-child:not(.band-player) {
+    grid-column: 1 / -1;
+  }
+  .band-last > .band-player {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .band-last > .band-streak {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  /* Without a streak: beside the teams' names. */
+  .band-last:not([data-both]) > .band-player {
+    margin-top: -9rem;
+  }
+}
+@media (min-width: 761px) {
+  .band-last .band-title {
+    max-width: 8.5em;
+  }
+  .band-player {
+    height: clamp(16rem, 30vw, 28rem);
+    justify-self: center;
+  }
+}
+
+/* The line-up: one place is only an outline. It stands on the big name. */
+.band-line {
+  display: flex;
+  height: clamp(7.5rem, 17vw, 14rem);
+  justify-content: space-between;
+  margin-top: 2.25rem;
+}
+.band-line > .player {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+  justify-content: center;
+}
+.band-line svg {
+  flex: none;
+}
+@media (max-width: 760px) {
+  .band-line > .player:is(:first-child, :last-child) {
+    display: none;
+  }
+}
+.player-ghost :is(.p-shirt, .p-shorts, .p-sock, .p-boot) {
+  fill: hsl(var(--brand-pitch));
+  stroke: hsl(var(--brand-sun));
+  stroke-width: 3;
+  stroke-dasharray: 7 5;
+}
+.player-ghost
+  :is(.p-trim, .p-fold, .p-light, .p-inside, .p-mark, .p-collar, .p-sole, .p-wrist, .p-shadow) {
+  display: none;
+}
+.player-ghost .p-chest {
+  stroke: hsl(var(--brand-sun));
+}
+.player-ghost .p-ask path + path {
+  fill: hsl(var(--brand-sun));
+}
+.band-mark {
+  width: 100%;
+  height: auto;
+  margin-top: 1.5rem;
+  --logo-hook: var(--brand-sun);
 }

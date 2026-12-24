@@ -6,7 +6,10 @@ import { Suspense } from 'react'
 import { Footer } from '@/components/landing/Footer'
 import { LandingHeader } from '@/components/landing/LandingHeader'
 import { OpenGames } from '@/components/landing/OpenGames'
-import { SportBall, SportHero, sportStyle } from '@/components/sport-art/SportArt'
+import { lookOf } from '@/components/brand/look'
+import { Player } from '@/components/brand/Player'
+import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
+import { SportHero } from '@/components/sport-art/SportHero'
 import { isClerkConfigured } from '@/lib/clerk-env'
 import { signUpHref } from '@/lib/landing'
 
@@ -19,6 +22,15 @@ const SPORTS = [
   'volleyball',
   'futsal',
   'table_tennis',
+] as const
+
+/** The hero's line, left to right: the kit in front is the one nobody wears yet. */
+const LINE_UP = [
+  { sport: 'basketball', worn: true },
+  { sport: 'badminton', worn: true },
+  { sport: 'football', worn: false },
+  { sport: 'volleyball', worn: true },
+  { sport: 'pickleball', worn: true },
 ] as const
 
 const STEPS = ['find', 'join', 'play'] as const
@@ -37,7 +49,21 @@ export default async function LandingPage() {
     <div className="flex min-h-screen flex-col">
       <LandingHeader />
       <main className="page">
-        <SportHero sport={null} className="hero-land" aria-labelledby="landing-title">
+        <SportHero
+          sport="football"
+          className="hero-land"
+          aria-labelledby="landing-title"
+          figures={LINE_UP.map(({ sport, worn }, i) => (
+            <Player
+              key={sport}
+              sport={sport}
+              worn={worn}
+              look={lookOf(i)}
+              shift={0.5 + i * 0.35}
+              className={worn ? undefined : 'hero-empty'}
+            />
+          ))}
+        >
           <h1 id="landing-title" className="hero-title">
             {t('hero.title')}
           </h1>

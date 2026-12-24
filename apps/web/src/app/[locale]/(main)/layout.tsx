@@ -1,4 +1,6 @@
 import { House, MapPin, Search, Trophy, Users } from 'lucide-react'
+import { getTranslations } from 'next-intl/server'
+import { Logo } from '@/components/brand/Logo'
 import { AppProviders } from '@/components/providers/AppProviders'
 import { TopBar, type ShellClub } from '@/components/shell/TopBar'
 import { isClerkConfigured } from '@/lib/clerk-env'
@@ -23,6 +25,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const clubs: ShellClub[] = session.memberships
     .filter((m) => m.status === 'active')
     .map(({ clubId, clubName, sport, role }) => ({ clubId, clubName, sport, role }))
+  const tBrand = await getTranslations('Brand')
   const club = clubs.find((c) => c.clubId === session.ctx?.clubId) ?? null
 
   return (
@@ -34,6 +37,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
           clubs={clubs}
           counts={{ teamsMine: session.memberships.length }}
           icons={ICONS}
+          logo={<Logo name={tBrand('name')} />}
           authMode={isClerkConfigured() ? 'clerk' : 'test'}
         />
         <main id="main" tabIndex={-1} className="page">

@@ -91,11 +91,6 @@
   min-height: 2.75rem;
   align-items: center;
   margin-right: auto;
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.4375rem;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
 }
 .topbar-link {
   display: flex;

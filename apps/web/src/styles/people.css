@@ -18,27 +18,26 @@
 .hero-land .hero-line {
   max-width: 26em;
 }
+/* The empty kit stands in front. */
+.hero-land .hero-figures {
+  --figure: calc(var(--h) * 0.47);
+  --middle: 73.5%;
+  --closer: -0.32;
+}
+.hero-land .hero-empty {
+  z-index: 1;
+  translate: 0 5%;
+}
+@media (max-width: 760px) {
+  .hero-land .hero-figures {
+    --figure: 168px;
+    --middle: 49%;
+    --closer: -0.36;
+  }
+}
 @media (max-width: 760px) {
   .hero-name .hero-kick > span {
     font-size: min(124px, calc(145vw / var(--len)));
-  }
-}
-
-/* On a phone the section tabs run over the ball: the sport's deep colour behind them, over the
-   ball's front layer too. */
-@media (max-width: 760px) {
-  .hero-tabbed::after {
-    content: '';
-    position: absolute;
-    z-index: 4;
-    inset: 0 0 auto;
-    height: 11rem;
-    pointer-events: none;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--k) 88%, transparent) 60%,
-      transparent
-    );
   }
 }
 

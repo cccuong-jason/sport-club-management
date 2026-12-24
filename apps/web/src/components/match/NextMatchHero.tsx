@@ -1,7 +1,8 @@
 import type { VenueStatus } from '@scm/contract'
 import { Check, CircleCheck, CircleX, Hourglass, Navigation } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { SportHero } from '@/components/sport-art/SportArt'
+import { Player } from '@/components/brand/Player'
+import { SportHero } from '@/components/sport-art/SportHero'
 import { formatDayMonth, formatTime } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
 import { directionsUrl, vnWeekday, weekdayKey } from '@/lib/week'
@@ -78,7 +79,18 @@ export async function NextMatchHero({
 
   return (
     <AnswerProvider attendance={m.attendance}>
-      <SportHero sport={m.sport} kick={time} roll aria-label={tHome('nextMatch')}>
+      <SportHero
+        sport={m.sport}
+        kick={time}
+        // Nobody in the kit until the viewer says they are coming.
+        figures={
+          <Player
+            sport={m.sport}
+            worn={m.kind === 'game' ? m.plays : m.attendance?.mine === 'going'}
+          />
+        }
+        aria-label={tHome('nextMatch')}
+      >
         <div data-focal>
           <Heading className="hero-title">
             {m.kind === 'match'

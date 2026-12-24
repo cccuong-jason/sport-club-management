@@ -12,7 +12,9 @@ import {
 import { MatchGrid } from '@/components/match/MatchCard'
 import { NextMatchHero } from '@/components/match/NextMatchHero'
 import { Tag } from '@/components/match/Tag'
-import { SportBand, SportHero, SportTile } from '@/components/sport-art/SportArt'
+import { Player } from '@/components/brand/Player'
+import { SportTile } from '@/components/sport-art/SportArt'
+import { SportHero } from '@/components/sport-art/SportHero'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
 
@@ -140,8 +142,14 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
       </Block>
       <Block title={t('sections.sports')}>
         <div className="-mx-4 grid gap-4 lg:-mx-6">
-          {SPORTS.map((sport) => (
-            <SportHero key={sport} sport={sport} kick="20:00" aria-label={tSports(sport)}>
+          {SPORTS.map((sport, i) => (
+            <SportHero
+              key={sport}
+              sport={sport}
+              kick="20:00"
+              figures={<Player sport={sport} worn={i % 2 === 0} />}
+              aria-label={tSports(sport)}
+            >
               <h4 className="hero-title">{tSports(sport)}</h4>
             </SportHero>
           ))}
@@ -151,13 +159,6 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
             <SportTile key={sport} sport={sport}>
               {tSports(sport)}
             </SportTile>
-          ))}
-        </div>
-        <div className="grid gap-2">
-          {SPORTS.map((sport) => (
-            <SportBand key={sport} sport={sport}>
-              <b className="text-lg font-semibold">{tSports(sport)}</b>
-            </SportBand>
           ))}
         </div>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">

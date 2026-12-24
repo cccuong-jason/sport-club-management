@@ -17,7 +17,9 @@ test('a result alone says its outcome, and offers no rating once that is over', 
   expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Home.band.lost')
   expect(screen.getByText('1:2')).toBeInTheDocument()
   expect(screen.queryByRole('link')).toBeNull()
-  expect(document.querySelector('.band-streak, [data-art]')).toBeNull()
+  expect(document.querySelector('.band-streak')).toBeNull()
+  // A lost match: the player stands, no kick.
+  expect(document.querySelector('[data-player]')).toHaveAttribute('data-player', 'stand')
 })
 
 test('the rating action leads to its page', async () => {
@@ -44,11 +46,13 @@ test.each([
   expect(document.querySelectorAll('[data-next-ball]')).toHaveLength(1)
 })
 
-test('the closing band asks for a player; artwork is hidden decoration in its slot', async () => {
-  render(await ClosingBand({ art: <span>art</span> }))
+test('the closing band asks for the one missing player; its drawings are hidden decoration', async () => {
+  render(await ClosingBand())
   expect(screen.getByRole('link', { name: 'Home.closing.post' })).toHaveAttribute(
     'href',
     '/games/new',
   )
-  expect(screen.getByText('art').parentElement).toHaveAttribute('aria-hidden', 'true')
+  expect(document.querySelectorAll('.band-line [data-wear="0"]')).toHaveLength(1)
+  for (const svg of document.querySelectorAll('svg'))
+    expect(svg.closest('[aria-hidden=true]')).not.toBeNull()
 })

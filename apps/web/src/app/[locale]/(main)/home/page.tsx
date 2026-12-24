@@ -16,7 +16,8 @@ import { Shield } from '@/components/match/parts'
 import type { Tone } from '@/components/match/Tag'
 import { postGameHref } from '@/lib/features'
 import { formatDayMonth, formatFullDate, formatTime, formatWeekday } from '@/lib/format'
-import { SportHero } from '@/components/sport-art/SportArt'
+import { Player } from '@/components/brand/Player'
+import { SportHero } from '@/components/sport-art/SportHero'
 import { Link } from '@/i18n/routing'
 import { dayWord } from '@/lib/kickoff'
 import { captainOf, loadTeamMatches } from '@/lib/server/games'
@@ -264,7 +265,11 @@ export default async function HomePage() {
       {hero ? (
         <NextMatchHero now={now} m={hero} />
       ) : (
-        <SportHero sport={null} aria-label={t('nextMatch')}>
+        <SportHero
+          sport={null}
+          figures={<Player sport={null} move="look" />}
+          aria-label={t('nextMatch')}
+        >
           <h1 className="hero-title">{t('nextMatchEmpty')}</h1>
           <p className="hero-line">{t('hero.findOne')}</p>
           <div className="hero-actions">

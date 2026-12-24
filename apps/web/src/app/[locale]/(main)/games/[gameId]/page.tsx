@@ -22,7 +22,8 @@ import { initialOf, levelPhrase } from '@/components/match/card-text'
 import { ShirtLine } from '@/components/match/Shirts'
 import { Tag, type Tone } from '@/components/match/Tag'
 import { CourtLineUp } from '@/components/sport-art/CourtLineUp'
-import { SportHero, sportStyle } from '@/components/sport-art/SportArt'
+import { sportStyle } from '@/components/sport-art/SportArt'
+import { SportHero } from '@/components/sport-art/SportHero'
 import { Link } from '@/i18n/routing'
 import {
   formatDateTime,

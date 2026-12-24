@@ -2,7 +2,9 @@
 @import '../styles/tokens.css';
 @import '../styles/shell.css';
 @import '../styles/match.css';
+@import '../styles/player.css';
 @import '../styles/sport-art.css';
+@import '../styles/hero.css';
 @import '../styles/court-line-up.css';
 @import '../styles/games-deck.css';
 @import '../styles/game-page.css';
