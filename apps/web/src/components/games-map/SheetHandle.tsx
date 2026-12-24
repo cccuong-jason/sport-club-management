@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useCallback, useRef } from 'react'
 import { PEEK_PX, SNAPS, visibleHeight, type Snap } from './BottomSheet'
 
@@ -29,7 +30,6 @@ export default function SheetHandle({
   listId,
   snap,
   onSnap,
-  label,
   visible,
   containerPx,
   maxPx,
@@ -39,7 +39,6 @@ export default function SheetHandle({
   listId: string
   snap: Snap
   onSnap: (s: Snap) => void
-  label: { expand: string; collapse: string; name: string }
   /** The sheet's visible height now (its drag position while dragging). */
   visible: number
   containerPx: number
@@ -49,6 +48,7 @@ export default function SheetHandle({
   /** The visible height while dragging, null when the drag ends. */
   onDrag: (px: number | null) => void
 }) {
+  const t = useTranslations('GamesMap.sheet')
   const start = useRef<{ y: number; visible: number; t: number } | null>(null)
 
   const step = useCallback(
@@ -64,10 +64,10 @@ export default function SheetHandle({
     <button
       type="button"
       data-sheet-handle
-      aria-label={label.name}
+      aria-label={t('handle')}
       aria-expanded={snap !== 'peek'}
       aria-controls={listId}
-      aria-description={snap === 'full' ? label.collapse : label.expand}
+      aria-description={snap === 'full' ? t('collapse') : t('expand')}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
         start.current = { y: e.clientY, visible, t: e.timeStamp }

@@ -575,11 +575,6 @@ export function GamesMapShell({
           desktop={layout !== 'phone'}
           tall={browse !== null}
           label={t('listLabel')}
-          handleLabel={{
-            name: t('sheet.handle'),
-            expand: t('sheet.expand'),
-            collapse: t('sheet.collapse'),
-          }}
           header={header}
           peek={
             layout === 'phone' &&
