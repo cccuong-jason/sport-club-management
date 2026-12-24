@@ -307,7 +307,7 @@ with nobody in it.
 - **Profile**: the given name beside the viewer's own kit, positions as the headline, big numbers, then what
   other players rated ("4.3 out of 5", no bars), the sports played, reliability, level and badges.
   The visibility rules are ADR 0039's.
-- **Landing** (`styles/landing.css`, ADR 0063): find a game that suits. Sport, days, area and level are links;
+- **Landing** (`styles/landing.css`, loaded by that page only, ADR 0063): find a game that suits. Sport, days, area and level are links;
   the map and the cards answer together and the kit stands at the best game. One best answer, then a
   few cards; a near miss says what differs. No counts or "none" when the list was cut. On a phone the
   first screen holds the headline, the sports, the map with its answer and the way to join, and the best

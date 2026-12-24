@@ -1,3 +1,4 @@
+import '@/styles/landing.css'
 import type { Metadata } from 'next'
 import { auth } from '@clerk/nextjs/server'
 import { getMessages, getTranslations } from 'next-intl/server'
