@@ -212,6 +212,14 @@
   }
 }
 
+/* A phone's file is columns 678 to 1650 of the render's 1984: all that .hero shows up to 480px. */
+@media (max-width: 480px) {
+  .hero-scene [data-crop] img {
+    left: 34.173%;
+    width: 48.992%;
+  }
+}
+
 /* ---- the top bar over a hero ------------------------------------------------------------ */
 
 /* A page with a hero draws the bar on the picture; it scrolls away with it. */

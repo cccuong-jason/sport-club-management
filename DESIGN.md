@@ -20,25 +20,25 @@ landing").
 HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `text-success`,
 `border-line/20`) or `hsl(var(--token))`. The hex values are the owner's palette for dark.
 
-| Token | Dark | Light | Use |
-| --- | --- | --- | --- |
-| `--background` | `#0c0d0f` | warm grey | Page. |
-| `--surface`, `-raised`, `-strong` | `#15171a`, `#1c1f23`, `#272b31` | white, then darker | Tiles and cards; hover, selected and date blocks; secondary buttons and the active section. |
-| `--foreground`, `--muted-foreground` | `#f3f2ee`, `#a3a7ad` | ink, slate | Text. |
-| `--faint` | `#6b7077` | mid grey | **Marks only** (an empty seat): as text it fails AA. |
-| `--action` / `-foreground` | off-white / ink | ink / off-white | The primary button and an active filter. Never a hue. |
-| `--success` | `#3ecf8e` | deep green | Fits, confirmed, places left. |
-| `--warning` | `#f0a83a` | deep amber | Closing soon, something to do. |
-| `--danger` / `-foreground` | `#ef5350` | deep red | Cancelled; errors and destructive buttons. |
-| `--sport-<id>` | one muted hue per sport | same | The 3px bar on top of a card. No text on it, no meaning beyond the sport named beside it. |
-| `--board` (+ `-foreground`, `-muted`) | black / off-white | same | The kick-off block. |
-| `--crest-*` | steel | same | A team's crest. |
-| `--stadium` (+ `-foreground`, `-muted`, `-raised`) | surface | white | The top bar and the phone menu. |
-| `--court-<id>` | the sport's hue, very deep | its light tint | The playing surface behind a card's content; text sits on it. |
-| `--court-band`, `--court-line` | white 2%, off-white 10% | white 28%, white 85% | A surface's second tone and its lines. |
-| `--pitch*`, `--line` | green / white | same | The brand's green and white. |
-| `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water | near-black greys | The Games map style only (`lib/map-style.ts`): muted so pins carry the status. |
-| `--chart-1..5` | pitch, action, teal, amber, danger | same | Charts, in that order. |
+| Token                                                        | Dark                               | Light                | Use                                                                                         |
+| ------------------------------------------------------------ | ---------------------------------- | -------------------- | ------------------------------------------------------------------------------------------- |
+| `--background`                                               | `#0c0d0f`                          | warm grey            | Page.                                                                                       |
+| `--surface`, `-raised`, `-strong`                            | `#15171a`, `#1c1f23`, `#272b31`    | white, then darker   | Tiles and cards; hover, selected and date blocks; secondary buttons and the active section. |
+| `--foreground`, `--muted-foreground`                         | `#f3f2ee`, `#a3a7ad`               | ink, slate           | Text.                                                                                       |
+| `--faint`                                                    | `#6b7077`                          | mid grey             | **Marks only** (an empty seat): as text it fails AA.                                        |
+| `--action` / `-foreground`                                   | off-white / ink                    | ink / off-white      | The primary button and an active filter. Never a hue.                                       |
+| `--success`                                                  | `#3ecf8e`                          | deep green           | Fits, confirmed, places left.                                                               |
+| `--warning`                                                  | `#f0a83a`                          | deep amber           | Closing soon, something to do.                                                              |
+| `--danger` / `-foreground`                                   | `#ef5350`                          | deep red             | Cancelled; errors and destructive buttons.                                                  |
+| `--sport-<id>`                                               | one muted hue per sport            | same                 | The 3px bar on top of a card. No text on it, no meaning beyond the sport named beside it.   |
+| `--board` (+ `-foreground`, `-muted`)                        | black / off-white                  | same                 | The kick-off block.                                                                         |
+| `--crest-*`                                                  | steel                              | same                 | A team's crest.                                                                             |
+| `--stadium` (+ `-foreground`, `-muted`, `-raised`)           | surface                            | white                | The top bar and the phone menu.                                                             |
+| `--court-<id>`                                               | the sport's hue, very deep         | its light tint       | The playing surface behind a card's content; text sits on it.                               |
+| `--court-band`, `--court-line`                               | white 2%, off-white 10%            | white 28%, white 85% | A surface's second tone and its lines.                                                      |
+| `--pitch*`, `--line`                                         | green / white                      | same                 | The brand's green and white.                                                                |
+| `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water         | near-black greys     | The Games map style only (`lib/map-style.ts`): muted so pins carry the status.              |
+| `--chart-1..5`                                               | pitch, action, teal, amber, danger | same                 | Charts, in that order.                                                                      |
 
 Rules:
 
@@ -69,8 +69,9 @@ what is drawn.
 | Display | **Nunito** 800/900 (`--font-num`, `.numerals`, `.page-title`, `.section-title`) | Headings, the brand, times and numbers.                      |
 | Body    | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`)                 | Everything else: titles of games, venues, forms, paragraphs. |
 
-- Both load through `next/font/google` with the `vietnamese` subset, `display: swap`, self-hosted
-  by Next (no request to Google at runtime).
+- Self-hosted, `display: swap`, declared in `styles/fonts.css`: one file per weight with Latin and
+  Vietnamese together (five files, 92 KB). Other Latin letters are in `-ext` files that load only when
+  a name needs one. `design/fonts/build.py` builds them.
 - 12px is the floor, on cards too. Body is 14-16px / 1.5 in the app, 16px / 1.6 on public pages.
 - App scale: a hero title 27-44px, a section title 27px, 34px from 761px, a card's time 46px.
 - Check headings with real Vietnamese copy from `messages/vi.json`: stacked marks must not clip,
@@ -192,8 +193,11 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - Levers, in order: keep components on the server; no client providers on public pages that they
   do not need (Clerk belongs to signed-in routes); lazy-load heavy widgets (charts, date pickers);
   native inputs over JS pickers; images through `next/image` with explicit sizes.
-- Fonts are not preloaded (`app/[locale]/layout.tsx`): on a throttled phone their files held the hero
-  picture back by a second. Next's size-matched fallback keeps the layout still.
+- Fonts are not preloaded (`styles/fonts.css`): on a throttled phone their files held the hero
+  picture back by a second. A size-matched fallback keeps the layout still.
+- The landing's largest paint is its hero picture. A phone gets only the part it shows, as AVIF at full
+  detail (21 KB), asked for in the response's headers with high priority. It is never lazy and
+  nothing animates it (`HeroPicture`, `components/sport-art/SportArt.tsx`).
 
 ## 8. Components and icons
 
@@ -273,8 +277,9 @@ a tiny handler, all off under `prefers-reduced-motion`.
 
 ### Teams, profile and landing (`styles/people.css`)
 
-- **Team**: a short hero (name, sport, the viewer's role), up to four big numbers, the next match
-  and the members in one grid. It says how many are going and who; it never says "out of", picks no
+- **Team**: a short hero (name, sport, the viewer's role), two or three big numbers (members, matches
+  coming up, matches kept), the next match and the members in one grid. No money: the fund is on the
+  fund page. It says how many are going and who; it never says "out of", picks no
   squad, and shows "not answered" or "not coming" only to the person it is about (ADR 0056). Edits
   open in a native dialog, loaded when first opened.
 - **Profile**: the given name behind the ball, positions as the headline, big numbers, then what

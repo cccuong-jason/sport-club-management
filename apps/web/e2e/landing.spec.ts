@@ -40,3 +40,47 @@ test('landing shows open games and leads to sign-up; the language links work', a
   await expect(page).toHaveURL(/\/en$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 })
+
+test('the hero picture is the largest paint, right-sized and early; no spare fonts', async ({
+  page,
+}, info) => {
+  const fonts: string[] = []
+  page.on('request', (r) => r.resourceType() === 'font' && fonts.push(r.url()))
+  const response = await page.goto('/vi', { waitUntil: 'load' })
+  const phone = info.project.name === 'mobile-390'
+  expect(response!.headers()['link']).toContain('/sport/all-hero-phone.v1.avif')
+
+  // It really loaded (a redirected or missing file is 0 wide) and has a pixel for each on screen.
+  const image = page.locator('.hero-scene img')
+  await expect(image).toHaveJSProperty('complete', true)
+  const seen = await image.evaluate((el: HTMLImageElement) => ({
+    file: el.currentSrc.replace(/.*\//, ''),
+    natural: el.naturalWidth,
+    width: el.getBoundingClientRect().width,
+    lazy: el.loading === 'lazy',
+    moving: [el, el.closest('.hero-scene')!].flatMap((e) => e.getAnimations()).length,
+  }))
+  if (phone) expect(seen.file).toBe('all-hero-phone.v1.avif')
+  else expect(seen.file).toMatch(/^all-hero-(1440|1984)\.v1\.avif$/)
+  // `naturalWidth` is divided by the density a srcset chose, so compare with the box.
+  expect(seen.natural).toBeGreaterThanOrEqual(Math.floor(seen.width * 0.98))
+  expect(seen).toMatchObject({ lazy: false, moving: 0 })
+
+  const largest = await page.evaluate(
+    () =>
+      new Promise<string | undefined>((done) =>
+        new PerformanceObserver((list) =>
+          done(
+            (list.getEntries().at(-1) as PerformanceEntry & { element?: Element })?.element
+              ?.tagName,
+          ),
+        ).observe({ type: 'largest-contentful-paint', buffered: true }),
+      ),
+  )
+  expect(largest).toBe('IMG')
+
+  // One file per weight; the extra Latin letters are not on this page.
+  await page.evaluate(() => document.fonts.ready)
+  expect(fonts.length).toBeLessThanOrEqual(5)
+  expect(fonts.filter((f) => f.includes('-ext.'))).toEqual([])
+})

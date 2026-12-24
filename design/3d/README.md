@@ -24,6 +24,11 @@ Export WebP at 1984 and 1280 wide (hero) and 720 and 400 wide (card), named
 `<sport>-<hero|card>-<width>.v<N>.webp`. The files are served as immutable, so never reuse a name:
 raise `VERSION` in `sport-art.ts` instead.
 
+`all-hero` has four more files, because it is the landing page's largest paint: AVIF at 1984 and 1440
+wide (quality 55), and `all-hero-phone` in AVIF (quality 45) and WebP (72). The phone file is columns 678
+to 1650 of the 1984, all that a screen up to 480px shows; `[data-crop]` in `sport-art.css` puts it back
+in its place. If the camera or `.hero`'s phone width changes, cut it again.
+
 ## Cut-outs and empty courts (v11)
 
 Two variants of the scene, with the same camera, make the pieces of a match card:

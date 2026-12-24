@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- the files are already sized, versioned and immutable; next/image would add client JS and a resize step for nothing */
 import type { CSSProperties, ReactNode } from 'react'
+import { preload } from 'react-dom'
 import { sportArt, sportColors } from '@/lib/sport-art'
 import { cn } from '@/lib/utils'
 import { RollIn } from './RollIn'
@@ -19,15 +20,36 @@ import { RollIn } from './RollIn'
 /** A sport's colours (`--k`, `--tint`, `--deep`, `--tone`) on any element that needs them. */
 export const sportStyle = (sport: string | null) => sportColors(sport) as CSSProperties
 
+const PHONE = '(max-width: 480px)'
+const HERO_SIZES = 'max(100vw, 1330px)'
+
 function HeroPicture({ sport, className }: { sport: string | null; className?: string }) {
   const { hero } = sportArt(sport)
+  const { files } = hero
+  if (files) {
+    // Asked for in the response's own headers, before the page is read; a browser without AVIF
+    // skips these and takes the WebP below.
+    preload(files.phone.avif, {
+      as: 'image',
+      type: 'image/avif',
+      media: PHONE,
+      fetchPriority: 'high',
+    })
+  }
   return (
-    <picture>
+    <picture data-crop={files ? '' : undefined}>
+      {files && (
+        <>
+          <source media={PHONE} type="image/avif" srcSet={files.phone.avif} />
+          <source media={PHONE} srcSet={files.phone.webp} />
+          <source type="image/avif" srcSet={files.avifSet} sizes={HERO_SIZES} />
+        </>
+      )}
       <source media="(max-width: 760px)" srcSet={hero.small} />
       <img
         src={hero.src}
         srcSet={hero.srcSet}
-        sizes="max(100vw, 1330px)"
+        sizes={HERO_SIZES}
         width={hero.width}
         height={hero.height}
         alt=""

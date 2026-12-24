@@ -28,6 +28,13 @@ export type Picture = {
   height: number
 }
 
+/** The landing's hero is the page's largest paint, so it has smaller files of its own. */
+export type HeroFiles = {
+  avifSet: string
+  /** Only the part a phone up to 480px wide shows (`data-crop` in sport-art.css), at full detail. */
+  phone: { avif: string; webp: string }
+}
+
 export type Ball = Picture & {
   /** Where it lies on a game card. */
   onCard: OnCard
@@ -36,7 +43,7 @@ export type Ball = Picture & {
 export type SportArt = {
   /** `all` is the picture with every ball: a sport without its own render, or no sport at all. */
   key: ArtKey
-  hero: Picture
+  hero: Picture & { files?: HeroFiles }
   /** The upright render, cropped small: tiles and thumbnails. */
   thumb: string
   /** The ball alone, on nothing; null for a sport without its own render. */
@@ -51,7 +58,7 @@ export type SportArt = {
   roll: string | null
 }
 
-const file = (name: string) => `/sport/${name}.${VERSION}.webp`
+const file = (name: string, type = 'webp') => `/sport/${name}.${VERSION}.${type}`
 
 const picture = (name: string, small: number, large: number, height: number): Picture => ({
   src: file(`${name}-${large}`),
@@ -108,10 +115,18 @@ function ballOf(key: Exclude<ArtKey, 'all'>): Ball {
   }
 }
 
+const ALL_HERO: HeroFiles = {
+  avifSet: `${file('all-hero-1440', 'avif')} 1440w, ${file('all-hero-1984', 'avif')} 1984w`,
+  phone: { avif: file('all-hero-phone', 'avif'), webp: file('all-hero-phone') },
+}
+
 function build(key: ArtKey): SportArt {
   return {
     key,
-    hero: picture(`${key}-hero`, 1280, 1984, 896),
+    hero: {
+      ...picture(`${key}-hero`, 1280, 1984, 896),
+      files: key === 'all' ? ALL_HERO : undefined,
+    },
     thumb: file(`${key}-card-400`),
     ball: key === 'all' ? null : ballOf(key),
     court: key === 'all' ? null : picture(`${key}-court`, 460, 920, 600),
