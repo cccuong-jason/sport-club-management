@@ -89,7 +89,18 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
           if (style.visibility === 'hidden') continue
           const range = document.createRange()
           range.selectNodeContents(n)
-          const r = range.getBoundingClientRect()
+          const drawn = range.getBoundingClientRect()
+          // A title cut after two lines still has the box of all its lines: only what shows counts.
+          let bottom = drawn.bottom
+          for (let up: Element | null = el; up && up !== root; up = up.parentElement)
+            if (getComputedStyle(up).overflowY !== 'visible')
+              bottom = Math.min(bottom, up.getBoundingClientRect().bottom)
+          const r = {
+            left: drawn.left,
+            top: drawn.top,
+            width: drawn.width,
+            height: bottom - drawn.top,
+          }
           if (r.width < 2 || r.height < 2) continue
           if (style.webkitTextFillColor && parse(style.webkitTextFillColor)?.[3] === 0) continue
           const rgba = parse(style.color)

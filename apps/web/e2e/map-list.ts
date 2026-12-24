@@ -42,9 +42,12 @@ export async function openSport(page: Page, sport: string) {
  */
 export async function chooseGame(page: Page, card: Locator) {
   const id = await card.locator('xpath=ancestor::li[@data-card]').getAttribute('data-card')
-  await page.locator(`main .rail [data-game="${id}"]`).click()
   const item = page.locator(`main .carousel > [data-card="${id}"]`)
-  await expect(item).toHaveAttribute('aria-current', 'true')
+  // Cards still moving from an earlier scroll (the contrast camera's) choose the one they stop at.
+  await expect(async () => {
+    await page.locator(`main .rail [data-game="${id}"]`).click({ timeout: 1000 })
+    await expect(item).toHaveAttribute('aria-current', 'true', { timeout: 1000 })
+  }).toPass({ timeout: 10_000 })
   return (page.viewportSize()?.width ?? 0) >= 1024 ? item : page.locator('main .join-dock')
 }
 

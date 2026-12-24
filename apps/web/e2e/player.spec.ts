@@ -250,7 +250,8 @@ test('an address that leads nowhere is a 404 in the same language, with a way ho
 test('someone new: no parts without data, their sport to pick, three games', async ({
   page,
 }, info) => {
-  await signIn(page, `e2e_quick_${info.project.name}`, '/vi/home')
+  // Untouched by the tests before this one: another new player has joined games by now.
+  await signIn(page, `e2e_card_${info.project.name}`, '/vi/home')
   const main = page.locator('main')
   await expect(main.locator('[data-me]')).toBeVisible()
   await expect(main.locator('[data-need], [data-teams], [data-last], [data-streak]')).toHaveCount(0)
