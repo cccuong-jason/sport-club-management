@@ -10,6 +10,7 @@
 @import '../styles/game-card.css';
 @import '../styles/home.css';
 @import '../styles/people.css';
+@import '../styles/home-bands.css';
 
 @tailwind base;
 @tailwind components;

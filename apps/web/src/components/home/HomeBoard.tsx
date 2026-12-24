@@ -17,7 +17,7 @@ import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import type { Point } from '@/lib/distance'
 import { near } from '@/lib/home-map'
-import { homeRow } from '@/lib/home-row'
+import { homeRow, openingDay } from '@/lib/home-row'
 import { cn } from '@/lib/utils'
 import { useViewerPosition } from '@/lib/viewer-position'
 import type { AroundMapProps } from './AroundMap'
@@ -97,6 +97,7 @@ export function HomeBoard({
   sports,
   centre,
   footer,
+  band,
 }: {
   days: BoardDay[]
   games: BoardGame[]
@@ -104,10 +105,19 @@ export function HomeBoard({
   /** Where the map opens without a position. */
   centre: Point
   footer: ReactNode
+  /** Between the row and the map. */
+  band: ReactNode
 }) {
   const t = useTranslations('Home')
   const me = useViewerPosition()
-  const [selected, setSelected] = useState(days[0]!.key)
+  const [selected, setSelected] = useState(() => openingDay(days, games))
+  const strip = useRef<HTMLDivElement>(null)
+  // On a phone the days scroll sideways: show the one that is open.
+  useEffect(() => {
+    const el = strip.current
+    const open = el?.querySelector<HTMLElement>('[aria-pressed=true]')
+    if (el && open) el.scrollLeft = open.offsetLeft - (el.clientWidth - open.offsetWidth) / 2
+  }, [])
   const day = days.find((d) => d.key === selected) ?? days[0]!
   const list = games.filter((g) => g.day === day.key)
   const row = homeRow(games, day.key)
@@ -128,7 +138,7 @@ export function HomeBoard({
         <h2 id="week" className="sr-only">
           {t('week.title')}
         </h2>
-        <div className="week-scroll">
+        <div ref={strip} className="week-scroll">
           <div className="week" data-week>
             <svg className="week-line" viewBox="0 0 700 44" preserveAspectRatio="none" aria-hidden>
               <path d="M8 3Q350 60 692 3" />
@@ -222,6 +232,8 @@ export function HomeBoard({
         )}
         {footer}
       </section>
+
+      {band}
 
       <section aria-labelledby="around" className="min-w-0">
         <div className="home-head">

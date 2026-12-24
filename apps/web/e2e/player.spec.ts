@@ -94,11 +94,11 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
   )
 
   await expectTimeClearOfBall(page)
-  // Seven days on a line, today selected; the match FC Thao Dien called off is struck through.
+  // Seven days on a line; the match FC Thao Dien called off is struck through.
   const week = main.getByRole('region', { name: vi('Home.week.title') })
   const days = week.locator('[data-week] button')
   await expect(days).toHaveCount(7)
-  await expect(days.first()).toHaveAttribute('aria-pressed', 'true')
+  await expect(week.locator('[aria-pressed=true]')).toHaveCount(1)
   await expect(week.getByText(vi('Match.status.cancelled')).first()).toBeAttached()
   // The match on its own day says what is missing: the admin's answer.
   await expect(week.getByText(vi('Home.week.unanswered')).first()).toBeAttached()
@@ -135,6 +135,15 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
   ).toHaveAttribute('href', /\/games\?for=team$/)
   // The card, funds and teams have their own pages.
   await expect(main).not.toContainText('December 2026 fund')
+  // The last confirmed match, 3-1 ten days ago: its score, no rating any more, and the streak.
+  const band = main.locator('[data-band=last]')
+  await expect(band).toContainText(vi('Home.band.won'))
+  await expect(band.locator('[data-score]')).toHaveText('3:1')
+  await expect(band.getByRole('link')).toHaveCount(0)
+  await expect(band.locator('[data-next-ball]')).toHaveCount(1)
+  await expect(
+    main.locator('[data-band=close]').getByRole('link', { name: vi('Home.closing.post') }),
+  ).toHaveAttribute('href', /\/games\/new$/)
   await expect(main.getByRole('article', { name: vi('PlayerCard.title') })).toHaveCount(0)
   await noHorizontalScroll(page)
   await expectNoLines(page)
@@ -142,6 +151,52 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
   await expectTouchTargets(page)
   await expectNoSeriousA11yViolations(page)
   await expectCardTextContrast(page)
+})
+
+test('Home opens on the nearest day with a place, and the last match leads to rating a teammate', async ({
+  page,
+}, info) => {
+  // Lost 1-2 yesterday, nothing planned: every game listed is one they can join.
+  await signIn(page, `e2e_rater_${info.project.name}`, '/vi/home')
+  const main = page.locator('main')
+  const days = main.locator('[data-week] button')
+  const cards = main.locator(
+    'section[aria-labelledby=joinable] li:not([data-other-day]) [data-match-card]',
+  )
+  await expect(cards.first()).toBeVisible()
+  const pressed = await days.evaluateAll((els) =>
+    els.findIndex((e) => e.getAttribute('aria-pressed') === 'true'),
+  )
+  await expect(days.nth(pressed)).toBeInViewport()
+  // Which day it is depends on the hour of the run; no earlier day may have a place.
+  for (let i = 0; i < pressed; i++) {
+    await days.nth(i).click()
+    await expect(days.nth(i)).toHaveAttribute('aria-pressed', 'true')
+    await expect(cards).toHaveCount(0)
+  }
+
+  const band = main.locator('[data-band=last]')
+  await expect(band).toContainText(vi('Home.band.lost'))
+  await expect(band.locator('[data-score]')).toHaveText('1:2')
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await noHorizontalScroll(page)
+  }
+  await expectNoLines(page)
+  await expectNoSeriousA11yViolations(page)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expectNoSeriousA11yViolations(page)
+
+  await band.getByRole('link', { name: vi('Home.band.rate') }).click()
+  await expect(h1(page, viRe('PlayerCard.ratings.teammates'))).toBeVisible()
+  const form = page.locator('[data-rate]').filter({ hasText: 'Lions Captain' })
+  await form.getByLabel(vi('PlayerCard.attributes.passing')).selectOption('4')
+  await form.getByRole('button').click()
+  await expect(page.getByText(vi('Actions.playerRated')).first()).toBeVisible()
+  await page.reload()
+  await expect(form.getByLabel(vi('PlayerCard.attributes.passing'))).toHaveValue('4')
+  await expectNoSeriousA11yViolations(page)
+  await expectTouchTargets(page)
 })
 
 test('answering for the next match shows at once, and undo takes it back', async ({ page }) => {

@@ -7,6 +7,7 @@ import {
   type BoardGame,
   type BoardOwn,
 } from '@/components/home/HomeBoard'
+import { ClosingBand, LastMatchBand } from '@/components/home/HomeBands'
 import { AsideLink } from '@/components/layout/AsideLink'
 import { hasPlaceToTake } from '@/components/match/data'
 import { MatchCard, MatchPick } from '@/components/match/MatchCard'
@@ -21,8 +22,16 @@ import { dayWord } from '@/lib/kickoff'
 import { captainOf, loadTeamMatches } from '@/lib/server/games'
 import { loadGamesFeed } from '@/lib/server/games-feed'
 import { initialMapView, loadSportIds } from '@/lib/server/games-map'
-import { isCancelled, loadHomeAgenda, loadVenueStatus, type AgendaItem } from '@/lib/server/player'
+import {
+  isCancelled,
+  loadHomeAgenda,
+  loadLastMatch,
+  loadOwnCard,
+  loadVenueStatus,
+  type AgendaItem,
+} from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
+import { outcomeOf } from '@/lib/last-match'
 import { sportArt } from '@/lib/sport-art'
 import { WEEK_DAYS, buildWeek, dayStart, weekdayKey } from '@/lib/week'
 
@@ -59,20 +68,35 @@ function isAgreed(i: AgendaItem): i is OwnMatch | OwnGame {
 export default async function HomePage() {
   const session = await requireSession()
   const now = new Date()
-  const [t, tGames, tMatch, tSports, tShell, locale, agenda, open, team, view, sportIds] =
-    await Promise.all([
-      getTranslations('Home'),
-      getTranslations('Games'),
-      getTranslations('Match'),
-      getTranslations('Sports'),
-      getTranslations('Shell'),
-      getLocale(),
-      loadHomeAgenda(session, AGENDA_DAYS),
-      loadGamesFeed(session, WEEK_DAYS),
-      loadTeamMatches(session, WEEK_DAYS),
-      initialMapView(session),
-      loadSportIds(),
-    ])
+  const [
+    t,
+    tGames,
+    tMatch,
+    tSports,
+    tShell,
+    locale,
+    agenda,
+    open,
+    team,
+    view,
+    sportIds,
+    last,
+    own,
+  ] = await Promise.all([
+    getTranslations('Home'),
+    getTranslations('Games'),
+    getTranslations('Match'),
+    getTranslations('Sports'),
+    getTranslations('Shell'),
+    getLocale(),
+    loadHomeAgenda(session, AGENDA_DAYS),
+    loadGamesFeed(session, WEEK_DAYS),
+    loadTeamMatches(session, WEEK_DAYS),
+    initialMapView(session),
+    loadSportIds(),
+    loadLastMatch(session),
+    loadOwnCard(session),
+  ])
   const captain = captainOf(session)
   const next = agenda.find(isAgreed) ?? null
   const nextStatus = next ? await loadVenueStatus(next.venueId) : null
@@ -199,6 +223,42 @@ export default async function HomePage() {
         }),
   }
 
+  // Confirmed club matches in a row; the next one counts only if it is such a match.
+  const streak = own?.reputation.showUpStreak ?? 0
+  const nextMatchAt = next?.kind === 'match' && next.attendance?.mine !== 'absent' && next.startsAt
+  const activeClub = session.memberships.find((m) => m.clubId === session.ctx?.clubId)
+  const band = (
+    <LastMatchBand
+      key="band"
+      last={
+        last && {
+          outcome: outcomeOf(last.ourScore, last.theirScore),
+          score: `${last.ourScore}:${last.theirScore}`,
+          teams: t('band.teams', {
+            ours: last.ourName,
+            theirs: last.theirName,
+            date: formatDayMonth(last.startsAt, locale),
+          }),
+          rateHref: last.canRate ? `/games/rate/${last.matchId}` : null,
+        }
+      }
+      streak={
+        streak > 0
+          ? {
+              count: streak,
+              line: nextMatchAt
+                ? t('band.next', {
+                    day: `${formatWeekday(nextMatchAt, locale)} ${formatDayMonth(nextMatchAt, locale)}`,
+                    count: streak + 1,
+                  })
+                : t('band.keep', { count: streak + 1 }),
+            }
+          : null
+      }
+      sport={last?.sport ?? activeClub?.sport ?? null}
+    />
+  )
+
   return (
     <>
       {hero ? (
@@ -221,6 +281,7 @@ export default async function HomePage() {
           .filter((id) => sportArt(id).ball)
           .map((id) => ({ id, label: sportName(id) }))}
         centre={view.centre}
+        band={band}
         footer={
           captain && (
             <div
@@ -244,6 +305,7 @@ export default async function HomePage() {
           )
         }
       />
+      <ClosingBand />
     </>
   )
 }

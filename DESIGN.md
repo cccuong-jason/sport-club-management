@@ -37,6 +37,7 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 | `--court-<id>`                                               | the sport's hue, very deep         | its light tint       | The playing surface behind a card's content; text sits on it.                               |
 | `--court-band`, `--court-line`                               | white 2%, off-white 10%            | white 28%, white 85% | A surface's second tone and its lines.                                                      |
 | `--pitch*`, `--line`                                         | green / white                      | same                 | The brand's green and white.                                                                |
+| `--brand-*` (tomato, sun, pitch, ink, cream)                 | same                               | same                 | Home's bands (ADR 0061). On tomato text is ink; cream only for the giant score (3:1).        |
 | `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water         | near-black greys     | The Games map style only (`lib/map-style.ts`): muted so pins carry the status.              |
 | `--chart-1..5`                                               | pitch, action, teal, amber, danger | same                 | Charts, in that order.                                                                      |
 
@@ -47,6 +48,7 @@ Rules:
   "can I play, must I act, is it off". Yellow (`--you`) is the viewer. Never colour as the only signal.
 - **Status text never sits on `--surface-strong`**: the red does not reach AA there. On a tint of
   itself (10%) and on the other surfaces it does.
+- **Tomato is for bands and the logo tile**, never a page background or an ordinary button.
 - White text on a picture needs a shade of the sport's own deep colour under it, also over white
   court lines (4.5:1). Shadows are soft and mean "this lies on top".
 - shadcn aliases: `primary` = `action`, `destructive` = `danger`. Use the semantic names in new code.
@@ -123,7 +125,8 @@ sends no request.
   covers a digit of the giant time (beside it on a wide screen, above it on a phone), and the
   sentence under it says the time again. Shirts for who is going out of the
   players this pitch needs, the viewer's own glowing until they answer; confirm, directions, absent.
-- **Next 7 days** on a curved line. A day of the viewer's own shows its sport's ball, time and
+- **Next 7 days** on a curved line. It opens on today, or on the nearest day with a place to take when
+  today has nothing for the viewer (`openingDay`). A day of the viewer's own shows its sport's ball, time and
   place; another day how many games are open, near the viewer once the browser knows where they are.
   A day the bounded list does not reach has no number.
 - **Games of the day** with a place to take, as game cards; joined ones are included until
@@ -132,10 +135,15 @@ sends no request.
   fewer); then every card has its day written over it and the heading says "next 7 days". A day
   without any game stays empty and says so.
 - **For captains**, one row to the matches between teams.
+- **The last match** (`LastMatchBand`, tomato): the latest confirmed score, a kind heading on a loss,
+  rating teammates only while it is open, and the streak as balls, five spots at most. Real data or
+  no band.
 - **Around you** (`AroundMap`): a live map on the Games map's stack, loaded near the view. A row of
   balls picks a sport; a ball flies to its pitch and names it, "Back" restores the view. The chosen game's
   card on the map has the same shirts. One finger
   or the wheel scrolls the page.
+- **The closing band** (`ClosingBand`, green): one player short, and the button to post a game. Both
+  bands have an `art` slot for the owner's artwork, empty for now.
 - The player card, funds and teams are not on Home.
 
 - Money: integer VND, `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`

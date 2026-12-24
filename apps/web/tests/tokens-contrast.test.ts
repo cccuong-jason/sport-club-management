@@ -112,6 +112,17 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
       expect(contrast(c(text), c(on)), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5)
   })
 
+  test('the brand bands: ink on tomato, cream and ink on green, cream; the giant score 3:1', () => {
+    for (const [text, on] of [
+      ['brand-ink', 'brand-tomato'],
+      ['brand-cream', 'brand-pitch'],
+      ['brand-cream', 'brand-ink'],
+      ['brand-ink', 'brand-sun'],
+    ] as const)
+      expect(contrast(c(text), c(on)), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c('brand-cream'), c('brand-tomato'))).toBeGreaterThanOrEqual(3)
+  })
+
   test('marks and focus rings', () => {
     expect(contrast(c('faint'), c('surface'))).toBeGreaterThanOrEqual(3)
     expect(contrast(c('input'), c('surface'))).toBeGreaterThanOrEqual(3)

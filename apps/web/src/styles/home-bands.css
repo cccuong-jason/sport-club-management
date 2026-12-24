@@ -1,0 +1,141 @@
+/*
+ * Home's two coloured bands (ADR 0061; components/home/HomeBands.tsx): the last match on tomato,
+ * the closing one on green. Plain CSS, imported before Tailwind's utilities. Both keep their
+ * colours in the dark theme: they are the brand's own.
+ */
+
+.band {
+  --band-x: max(1.125rem, calc((100% - 82.5rem) / 2));
+  position: relative;
+  margin-top: 4rem;
+  padding: 4rem var(--band-x);
+}
+.band-title {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: clamp(2.125rem, 4.4vw, 4rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.band .btn:focus-visible {
+  outline-color: currentColor;
+  outline-offset: 3px;
+}
+
+.band-last {
+  display: grid;
+  gap: 2.5rem;
+  color: hsl(var(--brand-ink));
+  background: hsl(var(--brand-tomato));
+  border-radius: 50% / 1.625rem;
+}
+.band-last + section {
+  margin-top: 1.5rem;
+}
+.band-score {
+  margin-top: 0.75rem;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  /* Only this is cream on tomato: 3:1 is enough for a figure this big. */
+  color: hsl(var(--brand-cream));
+  font-size: clamp(9.375rem, 23vw, 20.625rem);
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.band-teams {
+  margin: 1.5rem 0 1.25rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.btn-ink {
+  color: hsl(var(--brand-cream));
+  background: hsl(var(--brand-ink));
+}
+.btn-ink:hover {
+  background: hsl(var(--brand-ink) / 0.86);
+}
+.band-streak :is(h2, h3) {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.band-balls {
+  --ball: clamp(3.25rem, 6.7vw, 6rem);
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.125rem;
+}
+.band-balls > * {
+  width: var(--ball);
+  height: var(--ball);
+  flex: none;
+}
+.band-balls .next-ball {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.next-ball path {
+  stroke-width: 7;
+}
+@media (min-width: 761px) {
+  .band {
+    margin-top: 5.625rem;
+    padding-block: 6rem 5.5rem;
+  }
+  .band-last {
+    border-radius: 50% / 4rem;
+  }
+  .band-last[data-both] {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: end;
+  }
+}
+@media (min-width: 1024px) {
+  .band {
+    --band-x: max(1.75rem, calc((100% - 82.5rem) / 2));
+  }
+}
+
+.band-close {
+  margin-top: 4.5rem;
+  padding-block: 3.75rem 1.5rem;
+  color: hsl(var(--brand-cream));
+  background: hsl(var(--brand-pitch));
+  border-radius: 50% 50% 0 0 / 1.625rem 1.625rem 0 0;
+}
+.page:has(> .band-close:last-child) {
+  padding-bottom: 0;
+}
+.band-close .btn {
+  color: hsl(var(--brand-ink));
+  background: hsl(var(--brand-cream));
+}
+.band-close .btn:hover {
+  background: hsl(var(--line));
+}
+@media (min-width: 761px) {
+  .band-close {
+    margin-top: 8rem;
+    padding-block: 6rem 3rem;
+    border-radius: 50% 50% 0 0 / 4rem 4rem 0 0;
+  }
+}
+
+/* Room for the owner's artwork: nothing is drawn, and nothing is reserved, until it is passed in. */
+.band-art {
+  pointer-events: none;
+}
+.band-last > .band-art {
+  position: absolute;
+  top: 3rem;
+  right: var(--band-x);
+}
+.band-close > .band-art {
+  margin-top: 2.5rem;
+}

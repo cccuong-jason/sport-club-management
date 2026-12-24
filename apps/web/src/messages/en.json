@@ -176,7 +176,9 @@
     "matchNotOpen": "This match is no longer open.",
     "matchOwn": "This is your own team's match.",
     "matchPaymentAccountRequired": "This match has a deposit: add your team's bank account first.",
-    "matchPhoneRequired": "This match has a deposit: verify your phone number first."
+    "matchPhoneRequired": "This match has a deposit: verify your phone number first.",
+    "playerRated": "Rating saved.",
+    "playerRatingClosed": "Ratings for this match are closed, or you have none left."
   },
   "Notifications": {
     "title": "Notifications",
@@ -865,7 +867,14 @@
       "title": "Rate players",
       "closesAt": "Open until {date}",
       "opponentsLeft": "{count, plural, =0 {No opponents left to rate} one {# opponent left to rate} other {# opponents left to rate}}",
-      "anonymous": "Your rating is anonymous to the player you rate."
+      "anonymous": "Your rating is anonymous to the player you rate.",
+      "teammates": "Rate your teammates",
+      "scale": "From 1 to 5, 5 is best. Leave out what you are not sure about.",
+      "teammatesLeft": "{count, plural, =0 {No teammates left to rate} one {# teammate left to rate} other {# teammates left to rate}}",
+      "skip": "Skip",
+      "save": "Save rating",
+      "saveFor": "Save rating for {name}",
+      "closed": "Ratings for this match are closed."
     },
     "conduct": {
       "reasons": {
@@ -1424,6 +1433,21 @@
       "fri": "Friday",
       "sat": "Saturday",
       "sun": "Sunday"
+    },
+    "band": {
+      "label": "Your last match and your streak",
+      "won": "Last match: your team won",
+      "drew": "Last match: a draw",
+      "lost": "Not this time. The next one is yours",
+      "teams": "{ours} against {theirs}, {date}",
+      "rate": "Rate your teammates",
+      "streak": "{count, plural, =1 {You showed up for your last match} other {# matches in a row without missing}}",
+      "next": "{day} makes it {count}.",
+      "keep": "The next match makes it {count}."
+    },
+    "closing": {
+      "title": "Still one player short?",
+      "post": "Post your game"
     }
   },
   "Games": {

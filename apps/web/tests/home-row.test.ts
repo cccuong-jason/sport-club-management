@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { hasPlaceToTake } from '@/components/match/data'
-import { homeRow } from '@/lib/home-row'
+import { homeRow, openingDay } from '@/lib/home-row'
 
 const g = (id: string, day: string, state: 'open' | 'full' | 'held') => ({
   id,
@@ -69,4 +69,23 @@ test('a place to take: not in a full, waiting, locked or already joined game', (
   for (const slotState of ['full', 'waitlist', 'locked', 'cancelled'] as const)
     expect(hasPlaceToTake({ ...d, slotState })).toBe(false)
   expect(hasPlaceToTake({ ...d, myPlace: 'confirmed' })).toBe(false)
+})
+
+describe('the day Home opens on', () => {
+  const days = (own: { cancelled: boolean }[] = []) =>
+    ['24', '25', '26'].map((key, i) => ({ key, own: i === 0 ? own : [] }))
+
+  test('today, when it has a game to join', () => {
+    expect(openingDay(days(), [g('a', '24', 'open'), g('b', '25', 'open')])).toBe('24')
+  })
+  test('the nearest day with a place when today has none: full and held games do not count', () => {
+    const games = [g('f', '24', 'full'), g('h', '25', 'held'), g('o', '26', 'open')]
+    expect(openingDay(days(), games)).toBe('26')
+  })
+  test("today, when something of the viewer's is on; a cancelled item is not", () => {
+    const games = [g('o', '26', 'open')]
+    expect(openingDay(days([{ cancelled: false }]), games)).toBe('24')
+    expect(openingDay(days([{ cancelled: true }]), games)).toBe('26')
+  })
+  test('today, when no day has a game', () => expect(openingDay(days(), [])).toBe('24'))
 })

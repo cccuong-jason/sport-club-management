@@ -24,6 +24,21 @@ export type HomeRow<G> = {
   full: boolean
 }
 
+/**
+ * The day Home opens on: today while the viewer has something on (cancelled items do not count)
+ * or can join a game; else the nearest day with a game to join, so the row and the map are not
+ * empty; else today. It only reads what the page was given, so server and browser agree.
+ */
+export function openingDay(
+  days: { key: string; own: { cancelled: boolean }[] }[],
+  games: RowGame[],
+): string {
+  const today = days[0]!
+  if (today.own.some((o) => !o.cancelled)) return today.key
+  const joinable = (key: string) => games.some((g) => g.day === key && g.open && !g.held)
+  return (days.find((d) => joinable(d.key)) ?? today).key
+}
+
 /** `games` in the order they are played. */
 export function homeRow<G extends RowGame>(games: G[], day: string): HomeRow<G> {
   const today = games.filter((g) => g.day === day)

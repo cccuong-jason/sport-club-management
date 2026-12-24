@@ -176,7 +176,9 @@
     "matchNotOpen": "Kèo này không còn nhận đối.",
     "matchOwn": "Đây là kèo của đội bạn.",
     "matchPaymentAccountRequired": "Kèo này có đặt cọc: đội bạn cần thêm tài khoản ngân hàng trước.",
-    "matchPhoneRequired": "Kèo này có đặt cọc: bạn cần xác minh số điện thoại trước."
+    "matchPhoneRequired": "Kèo này có đặt cọc: bạn cần xác minh số điện thoại trước.",
+    "playerRated": "Đã lưu điểm.",
+    "playerRatingClosed": "Trận này đã đóng chấm điểm, hoặc bạn đã hết lượt chấm."
   },
   "Notifications": {
     "title": "Thông báo",
@@ -865,7 +867,14 @@
       "title": "Chấm điểm cầu thủ",
       "closesAt": "Mở đến {date}",
       "opponentsLeft": "{count, plural, =0 {Đã hết lượt chấm đối thủ} other {Còn # lượt chấm đối thủ}}",
-      "anonymous": "Cầu thủ được chấm sẽ không biết bạn là người chấm."
+      "anonymous": "Cầu thủ được chấm sẽ không biết bạn là người chấm.",
+      "teammates": "Chấm đồng đội",
+      "scale": "Từ 1 đến 5, 5 là tốt nhất. Bỏ trống mục bạn không rõ.",
+      "teammatesLeft": "{count, plural, =0 {Đã hết lượt chấm đồng đội} other {Còn # lượt chấm đồng đội}}",
+      "skip": "Bỏ qua",
+      "save": "Lưu điểm",
+      "saveFor": "Lưu điểm cho {name}",
+      "closed": "Trận này không còn mở chấm điểm."
     },
     "conduct": {
       "reasons": {
@@ -1424,6 +1433,21 @@
       "fri": "Thứ 6",
       "sat": "Thứ 7",
       "sun": "Chủ nhật"
+    },
+    "band": {
+      "label": "Trận vừa rồi và chuỗi trận",
+      "won": "Trận vừa rồi, đội bạn thắng",
+      "drew": "Trận vừa rồi, hai đội hòa",
+      "lost": "Trận này chưa thắng, trận sau gỡ lại",
+      "teams": "{ours} gặp {theirs}, {date}",
+      "rate": "Chấm đồng đội",
+      "streak": "{count, plural, =1 {Bạn đã đi đủ trận gần nhất} other {Đi đủ # trận liền}}",
+      "next": "Thêm trận {day} là {count}.",
+      "keep": "Thêm trận tới là {count}."
+    },
+    "closing": {
+      "title": "Vẫn thiếu một người?",
+      "post": "Mở kèo của bạn"
     }
   },
   "Games": {

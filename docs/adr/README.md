@@ -64,6 +64,7 @@ supersedes the old one and update the old one's status line.
 | 0058 | [Multi-sport venue facts, Exa discovery with cost caps, extraction prompt v2 for Opus 5.6](0058-multi-sport-venues-exa-and-extraction-v2.md) | Accepted |
 | 0059 | [Sport pictures, soft shapes and one card per game (visual system v13)](0059-sport-pictures-and-the-game-card.md) | Proposed |
 | 0060 | [Finding a game: piles on the map, one card per game, the map follows](0060-games-one-by-one.md) | Proposed |
+| 0061 | [Brand colours, Home's opening day and its two bands](0061-brand-colours-and-home-bands.md) | Proposed |
 
 Template:
 

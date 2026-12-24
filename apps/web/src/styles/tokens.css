@@ -19,7 +19,10 @@
  *   board    a kick-off time as a block
  *   crest-*  the team crest's plate
  *   stadium  the top bar on a plain page (it follows the theme)
- *   pitch, line   the brand's green and white
+ *   pitch, line   the older green and white (the match day picture)
+ *   brand-*  the brand's own colours (ADR 0061), the same in both themes: tomato for bands and the
+ *            logo tile only, never a page or an ordinary button; on it ink is text, cream only the
+ *            giant score (3:1).
  *   map-*    the Games map's base style (land, water, roads, labels) and the player's dot;
  *            read at runtime by lib/map-style.ts (ADR 0055)
  * tests/tokens-contrast.test.ts holds every text pair to WCAG AA in both themes.
@@ -33,6 +36,11 @@
   --pitch-muted: 152 35% 30%;
   --pitch-ink: 152 58% 24%;
   --line: 0 0% 100%;
+  --brand-tomato: 11.7 96.3% 57.3%;
+  --brand-sun: 43.4 100% 61.8%;
+  --brand-pitch: 138.2 58.5% 26.5%;
+  --brand-ink: 144 35.7% 11%;
+  --brand-cream: 45.7 72.4% 94.3%;
   --action: 143.1 22% 11.6%;
   --action-foreground: 0 0% 100%;
   --action-ink: 143.1 22% 11.6%;

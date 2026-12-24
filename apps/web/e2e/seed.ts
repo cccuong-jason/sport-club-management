@@ -1474,6 +1474,56 @@ const heldLocked = await game(organiserId, 44, {
 await join(holderId, heldLocked.id)
 await lockGameLineup(db, { userId: organiserId }, heldLocked.id)
 
+// Played yesterday, both rosters confirmed: Quan Bay Lions lost 1-2. Its players have cards, so
+// they can still rate a teammate; Home's band leads there (ADR 0061). One rater per e2e project.
+{
+  const lions = await rivalClub('lions', 'Quan Bay Lions')
+  const tigers = await rivalClub('tigers', 'Quan Tam Tigers')
+  const squad = [lions.userId]
+  const others = [tigers.userId]
+  // A roster needs a full side; these players have no card, so nobody can rate them.
+  for (const [club, list] of [
+    [lions, squad],
+    [tigers, others],
+  ] as const)
+    for (let i = 0; i < 6; i++) {
+      const name = `Side Player ${i + 1}`
+      const email = `${club === lions ? 'lion' : 'tiger'}-${i}@e2e.test`
+      list.push((await addMemberByEmail(db, club, { name, email, position: 'Defender' })).userId)
+    }
+  const cards = [lions.userId]
+  for (const project of ['mobile-390', 'desktop-1440']) {
+    const email = `rater-${project}@e2e.test`
+    const name = `Rater ${project}`
+    const { userId } = await addMemberByEmail(db, lions, { name, email, position: 'Midfielder' })
+    await upsertUserFromIdentity(db, { clerkId: `e2e_rater_${project}`, email, name })
+    squad.push(userId)
+    cards.push(userId)
+  }
+  for (const [i, userId] of cards.entries())
+    await upsertPlayerProfile(
+      db,
+      { userId },
+      {
+        displayName: i === 0 ? 'Lions Captain' : `Rater ${i}`,
+        positions: ['MID'],
+        acceptedTermsVersion: PLAYER_CARD_TERMS_VERSION,
+      },
+      hoursFrom(-24 * 30),
+    )
+  const start = hoursFrom(-24)
+  const done = new Date(start.getTime() + 3 * HOUR)
+  const id = await hostMatch(tigers, matchAt(start), new Date(start.getTime() - 72 * HOUR), lions)
+  const lost = { outcome: 'played' as const, hostScore: 2, guestScore: 1 }
+  await reportMatchResult(db, tigers, id, lost, done)
+  await confirmMatchResult(db, lions, id, done)
+  await submitMatchRoster(db, tigers, id, roster(others), done)
+  await submitMatchRoster(db, lions, id, roster(squad), done)
+  await answerOpponentRoster(db, tigers, id, { action: 'confirm', version: 1 }, done)
+  await answerOpponentRoster(db, lions, id, { action: 'confirm', version: 1 }, done)
+  await runPlayerStatsRefresh(db, new Date())
+}
+
 // The venue search read model (Venues page).
 await refreshVenueSearch(db, venueActor, { all: true })
 
