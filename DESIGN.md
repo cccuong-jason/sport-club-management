@@ -120,7 +120,8 @@ what is drawn.
 ### 5.2 Home (ADR 0062)
 
 The player's own page: "what about me?" and nothing that explains or sells the app. Every part is there only
-with real data. Two columns from 1100px, one on a phone with the most urgent first. CSS in `styles/home.css`.
+with real data. Two columns from 1100px that always end together: the side's panels grow, and what waits for
+the player stands over both. One column on a phone, the most urgent first. CSS in `styles/home.css`.
 
 - **Hero** (`NextMatchHero`): the next agreed match on its sport's flat court, with the sport's kit: empty
   until the viewer says they are coming. The player never covers a digit of the giant time (beside it on
@@ -131,9 +132,10 @@ with real data. Two columns from 1100px, one on a phone with the most urgent fir
 - **Your week** (`Week`): seven days on a curved line, with the ball, time and place of the viewer's own
   things. A free day is a dot and links to that day on Games.
 - **The player** (`Me`): the card in short on the sport's deep colour, the last result on tomato, the streak as
-  balls (five spots at most). **My teams**, each with its next match; a captain's open team matches there.
-- **Suggested**: three game cards at most, then the link to Games. With little to say beside the week they
-  take the whole width.
+  balls (five spots at most). **My teams**, four at most and each with its next match; a captain's open team matches there.
+- **Suggested**: three game cards at most, then the link to Games. Before a first
+  result there is little to say beside the week: it takes the whole width, and the player's panel stands
+  beside the three cards like a fourth.
 - **The location** (`components/location`): our sheet once, then a quiet line under the games. Distances
   say "from you", or "from <area>" for an area picked by hand.
 
@@ -259,7 +261,7 @@ the ball alone, `SportTile` carries a name. A picture is decoration
 1. The day (when no heading above says it) and the sport, the title in two lines, the big time.
 2. The ball, breaking the frame on the right.
 3. The venue, its district, and on the right the distance worked out on the device.
-4. Two or three facts: the level as a mark (`LevelMark`: tick, two peaks, low hill, two heads, or "2–4"),
+4. Two or three facts: the level as a mark (`LevelMark`: tick, two peaks, low hill, two heads, or from-to beside "2–4"),
    the format, then the positions still wanted or else the host's record ("96% on time", "Never
    cancelled"), never stars. Nothing to say means no third fact.
 5. One action (`GameAction`): **a shirt per place** (`Shirts.tsx`), the words, "3/4". Filled is taken, dashed is

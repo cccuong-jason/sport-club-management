@@ -33,6 +33,10 @@ useful thing on a card, were missing for nearly everyone, because nothing ever a
 - The last result keeps the brand's tomato, as a small panel. The live map, the day's row of games, the
   captain's row and the closing band are gone from Home, with their code.
 
+- On a wide screen both columns end together, whatever the player has: what waits stands over both, the
+  side's panels grow, at most four teams are listed, and before a first result the player's panel is a fourth
+  column beside the three cards (`expectFullColumns` in the e2e tests).
+
 ### Asking for the location
 
 - On the first signed-in visit to Home or Games, when the browser has no answer yet (or cannot say), our own

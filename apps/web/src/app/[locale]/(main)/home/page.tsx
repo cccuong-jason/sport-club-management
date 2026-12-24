@@ -47,6 +47,9 @@ const DAY_MS = 86_400_000
 /** Cards drawn for the device to choose three from: enough that a nearer one can win. */
 const CANDIDATES = 12
 
+/** Teams listed beside the week; the rest are on their own page. */
+const TEAMS = 4
+
 /** Players a side needs on each pitch: the shirts in the hero. */
 const SIDE_SIZE = { five_a_side: 5, seven_a_side: 7, eleven_a_side: 11, futsal: 5 } as const
 
@@ -355,9 +358,9 @@ export default async function HomePage() {
           <Player sport={null} move="look" className="player-small" />
         </section>
       )}
-      <div className="home" data-short={(!last && clubs.length === 0) || undefined}>
+      <Needs title={t('needs.title')} rows={needs} />
+      <div className="home" data-short={!last || undefined}>
         <div className="home-main">
-          <Needs title={t('needs.title')} rows={needs} />
           <Week title={t('week.title')} days={days} activeClubId={session.ctx?.clubId ?? null} />
         </div>
         <div className="home-side">
@@ -397,7 +400,7 @@ export default async function HomePage() {
                 {t('teams.title')}
               </h2>
               <ul className="home-teams">
-                {clubs.map(({ ctx, clubName }) => {
+                {clubs.slice(0, TEAMS).map(({ ctx, clubName }) => {
                   const match = agenda.find(
                     (i): i is Extract<AgendaItem, { kind: 'match' }> =>
                       i.kind === 'match' && i.clubId === ctx.clubId && !isCancelled(i),
@@ -436,6 +439,11 @@ export default async function HomePage() {
                   )
                 })}
               </ul>
+              {clubs.length > TEAMS && (
+                <p className="mt-3">
+                  <AsideLink href="/teams">{t('teams.all', { count: clubs.length })}</AsideLink>
+                </p>
+              )}
             </section>
           )}
         </div>

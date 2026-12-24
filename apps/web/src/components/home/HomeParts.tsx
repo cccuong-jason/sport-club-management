@@ -25,7 +25,7 @@ export type NeedRow = {
 export function Needs({ title, rows }: { title: string; rows: NeedRow[] }) {
   if (rows.length === 0) return null
   return (
-    <section aria-labelledby="needs">
+    <section aria-labelledby="needs" className="home-needs">
       <h2 id="needs" className="section-title">
         {title}
       </h2>
@@ -154,7 +154,16 @@ export async function Me({ sport, name, hasCard, line, streak, last }: MeProps) 
   return (
     <section aria-label={t('label')} className="me" data-me>
       <Link href="/profile" className="me-card" style={sportStyle(sport)}>
-        <SportBall sport={sport} size={104} />
+        {sport ? (
+          <SportBall sport={sport} size={220} />
+        ) : (
+          // No sport yet: any of them.
+          <span className="me-any" aria-hidden>
+            {['football', 'badminton', 'pickleball'].map((id) => (
+              <SportBall key={id} sport={id} size={150} />
+            ))}
+          </span>
+        )}
         <b>{name}</b>
         <span>{hasCard ? line : t('noCard')}</span>
         <em>

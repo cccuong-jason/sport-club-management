@@ -1435,7 +1435,8 @@
       "against": "gặp {opponent}",
       "noMatch": "Chưa có trận sắp tới",
       "posts": "{count, plural, other {# đội đang tìm đối tuần này}}",
-      "manyPosts": "Hơn {count} đội đang tìm đối tuần này"
+      "manyPosts": "Hơn {count} đội đang tìm đối tuần này",
+      "all": "Cả {count} đội"
     },
     "suggested": {
       "title": "Gợi ý cho bạn",

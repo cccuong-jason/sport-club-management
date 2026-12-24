@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 import { factsOf, levelOf, levelPhrase, type MatchT } from '@/components/match/card-text'
 import { GameAction } from '@/components/match/GameAction'
 import { GameCard } from '@/components/match/GameCard'
+import { LevelMark } from '@/components/match/LevelMark'
 import { rowLayout, ShirtLine, shirtsOf } from '@/components/match/Shirts'
 
 const count = (shirts: string[], kind: string) => shirts.filter((s) => s === kind).length
@@ -140,6 +141,15 @@ describe('the level mark', () => {
     expect([level(1, 5, null).kind, level(1, 5, 0).kind]).toEqual(['any', 'any'])
     expect(level(2, 4, null)).toMatchObject({ kind: 'range', label: 'card.level.range 2-4' })
     expect(level(3, 3, null).label).toBe('3')
+  })
+
+  test('is always a drawing of its own beside the words', () => {
+    const shapes = (['fits', 'stronger', 'easier', 'any', 'range'] as const).map((kind) => {
+      const { container } = render(<LevelMark kind={kind} label="2" />)
+      return container.querySelector('path')?.getAttribute('d')
+    })
+    expect(shapes.every(Boolean)).toBe(true)
+    expect(new Set(shapes).size).toBe(5)
   })
 
   test('has the whole sentence, with the size of the gap', () => {
