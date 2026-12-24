@@ -551,8 +551,7 @@
       "label": "Đội qua các con số",
       "members": "{count, plural, other {thành viên}}",
       "upcoming": "{count, plural, other {trận sắp tới}}",
-      "kept": "đúng hẹn",
-      "fund": "quỹ đội"
+      "kept": "đúng hẹn"
     },
     "next": {
       "title": "Trận tới",

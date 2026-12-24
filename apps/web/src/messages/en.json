@@ -551,8 +551,7 @@
       "label": "The team in numbers",
       "members": "{count, plural, one {member} other {members}}",
       "upcoming": "{count, plural, one {match coming up} other {matches coming up}}",
-      "kept": "of matches kept",
-      "fund": "club funds"
+      "kept": "of matches kept"
     },
     "next": {
       "title": "Next match",

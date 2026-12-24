@@ -3,7 +3,8 @@ import { sportStyle } from '@/components/sport-art/SportArt'
 
 export type BigStat = { label: string; value: ReactNode }
 
-/** The page's few big numbers, in the sport's colour. The caller leaves out what has no data. */
+/** The page's few big numbers, in the sport's colour. The caller leaves out what has no data;
+ * the row is filled by what is left. */
 export function BigStats({
   sport,
   label,
@@ -14,7 +15,12 @@ export function BigStats({
   stats: BigStat[]
 }) {
   return (
-    <dl aria-label={label} style={sportStyle(sport)} className="big-stats">
+    <dl
+      aria-label={label}
+      style={sportStyle(sport)}
+      data-count={stats.length}
+      className="big-stats"
+    >
       {stats.map((s) => (
         <div key={s.label}>
           <dt>{s.label}</dt>

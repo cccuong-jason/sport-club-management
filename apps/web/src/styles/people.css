@@ -44,10 +44,17 @@
 
 /* ---- big numbers ------------------------------------------------------------------------- */
 
+/* As many columns as numbers. */
 .big-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.25rem;
+}
+.big-stats[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.big-stats[data-count='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .big-stats > div {
   display: flex;
@@ -70,6 +77,14 @@
 @media (max-width: 760px) {
   .big-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Three share one line: two and one would leave a hole. */
+  .big-stats[data-count='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .big-stats[data-count='3'] dd {
+    font-size: min(2.5rem, 10.25vw);
   }
 }
 

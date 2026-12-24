@@ -2,7 +2,6 @@ import { CalendarDays, Swords, UserPlus } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { BigStats } from '@/components/layout/BigStats'
 import { EmptyState, Section } from '@/components/layout/page'
-import { CompactVnd } from '@/components/match/CompactVnd'
 import { SportHero } from '@/components/sport-art/SportArt'
 import { NextMatchPanel } from '@/components/team/NextMatchPanel'
 import { TeamList } from '@/components/team/TeamList'
@@ -73,7 +72,6 @@ export default async function TeamPage() {
             { label: t('stats.members', { count: active }), value: active },
             { label: t('stats.upcoming', { count: team.upcoming }), value: team.upcoming },
             ...(kept === null ? [] : [{ label: t('stats.kept'), value: `${kept}%` }]),
-            { label: t('stats.fund'), value: <CompactVnd amount={team.balance} /> },
           ]}
         />
         <Section id="next" title={t('next.title')}>

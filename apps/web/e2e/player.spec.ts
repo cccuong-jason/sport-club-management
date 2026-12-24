@@ -396,6 +396,21 @@ test('a team page says who is going and never who is not', async ({ page }) => {
   await signIn(page, 'e2e_member', '/vi/team')
   await expect(h1(page, /FC Ben Nghe/)).toBeVisible()
   await expect(page.locator('main [data-next-match]')).toBeVisible()
+  // Who the team is and how many: no money here (it is on the fund page), and one full row.
+  const numbers = page
+    .locator('main dl')
+    .filter({ has: page.locator('dd') })
+    .first()
+  await expect(numbers).toHaveAccessibleName(vi('Team.stats.label'))
+  await expect(numbers).not.toContainText('\u20ab')
+  const boxes = await numbers.locator(':scope > div').evaluateAll((all) =>
+    all.map((e) => {
+      const { top, right } = e.getBoundingClientRect()
+      return { top: Math.round(top), right, clipped: e.scrollWidth > e.clientWidth + 1 }
+    }),
+  )
+  expect(new Set(boxes.map((b) => b.top)).size).toBe(1)
+  expect(boxes.filter((b) => b.clipped)).toEqual([])
   const members = page.getByRole('region', { name: vi('Team.list.title'), exact: true })
   await expect(members.locator('[data-attendance="going"]').first()).toBeVisible()
   await expect(

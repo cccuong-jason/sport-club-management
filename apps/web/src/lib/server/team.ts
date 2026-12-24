@@ -1,7 +1,6 @@
 import 'server-only'
 import {
   DomainError,
-  fundSummary,
   getMatchAttendance,
   getTeamReputation,
   listClubMatches,
@@ -32,7 +31,7 @@ export type TeamNextMatch = {
 export async function loadTeamPage(ctx: ClubContext) {
   const db = await getDb()
   const now = new Date()
-  const [rows, matches, reputation, fund] = await Promise.all([
+  const [rows, matches, reputation] = await Promise.all([
     listMembers(db, ctx, {
       statuses: ctx.role === 'admin' ? undefined : ['active', 'leaving'],
     }),
@@ -41,7 +40,6 @@ export async function loadTeamPage(ctx: ClubContext) {
       if (e instanceof DomainError) return null
       throw e
     }),
-    fundSummary(db, ctx),
   ])
   // Deposits are hidden (lib/features.ts), so a match waiting for one reads as agreed.
   const agreed = matches
@@ -79,6 +77,5 @@ export async function loadTeamPage(ctx: ClubContext) {
     next,
     upcoming: agreed.length,
     noShowRate: reputation?.reliability.noShowRate ?? null,
-    balance: fund.balance,
   }
 }
