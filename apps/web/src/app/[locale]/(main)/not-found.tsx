@@ -1,16 +1,19 @@
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
+import Link from 'next/link'
 import { Lost } from '@/components/brand/Lost'
-import { Link } from '@/i18n/routing'
 
-/** Something of the app that is gone or not the viewer's, inside the shell. */
+/**
+ * Something of the app that is gone or not the viewer's, inside the shell. Plain links: the
+ * translated ones would tie next-intl's client code to the player, and so to the landing page.
+ */
 export default async function NotFound() {
-  const t = await getTranslations('States.notFound')
+  const [t, locale] = await Promise.all([getTranslations('States.notFound'), getLocale()])
   return (
     <Lost title={t('title')} body={t('body')}>
-      <Link href="/home" className="btn btn-primary">
+      <Link href={`/${locale}/home`} className="btn btn-primary">
         {t('home')}
       </Link>
-      <Link href="/games" className="btn btn-secondary">
+      <Link href={`/${locale}/games`} className="btn btn-secondary">
         {t('games')}
       </Link>
     </Lost>

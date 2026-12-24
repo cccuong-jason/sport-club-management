@@ -222,7 +222,7 @@ test('a player opens a free game and lands on its organiser view', async ({ page
   await page.getByLabel(vi('GameForm.note')).fill('Easy evening game')
   await expect(preview).toContainText('Easy evening game')
   const venue = `E2E court ${testInfo.project.name}`
-  await page.getByLabel(vi('GameForm.venueName')).fill(venue)
+  await page.getByLabel(vi('GameForm.venueName'), { exact: true }).fill(venue)
   await expect(preview).toContainText(venue)
   // Unlisted, so the open feed other specs count stays as seeded; the organiser gets a link.
   await page.getByText(vi('GameForm.sections.rules')).click()

@@ -1,3 +1,4 @@
+import { Moon, Sun } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { Logo } from '@/components/brand/Logo'
 import { ThemeToggle } from './ThemeToggle'
@@ -14,7 +15,10 @@ export async function Footer() {
       </div>
       <div className="flex items-center gap-4 text-sm text-muted-foreground">
         <p>{t('copyright', { brand: tBrand('name') })}</p>
-        <ThemeToggle label={tShell('theme.label')} />
+        <ThemeToggle label={tShell('theme.label')}>
+          <Sun aria-hidden className="hidden size-5 dark:block" />
+          <Moon aria-hidden className="size-5 dark:hidden" />
+        </ThemeToggle>
       </div>
     </footer>
   )

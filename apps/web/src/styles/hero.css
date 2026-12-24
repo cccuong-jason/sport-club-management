@@ -85,8 +85,8 @@
   position: absolute;
   inset: calc(var(--horizon) - var(--net, 5.5rem)) 0 auto;
   height: var(--net, 5.5rem);
-  border-top: 7px solid hsl(var(--brand-cream) / 0.5);
   background:
+    linear-gradient(hsl(var(--brand-cream) / 0.5) 0 0) top / 100% 7px no-repeat,
     repeating-linear-gradient(
       90deg,
       hsl(var(--brand-cream) / 0.13) 0 1.5px,
@@ -140,10 +140,7 @@
   margin-top: calc(var(--h) * 0.12);
   margin-left: calc(var(--edge) + 0.5rem);
   font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: min(
-    calc(var(--h) * var(--kick, 0.52)),
-    calc((var(--kick-end, 60vw) - var(--edge-x)) / 2.5)
-  );
+  font-size: min(calc(var(--h) * var(--kick, 0.52)), calc((57vw - var(--edge-x)) / 2.5));
   font-weight: 900;
   line-height: 0.94;
   letter-spacing: -0.055em;
