@@ -82,6 +82,8 @@ const props = (over: Partial<Props> = {}): Props => ({
 const answer = () => screen.getByRole('region', { name: ui.answer })
 const link = (name: string | RegExp) => screen.getAllByRole('link', { name })[0]!
 
+// The cards are a chunk of their own: import it first, so no test waits for a slow machine to.
+beforeAll(async () => void (await import('@/components/landing/Answers')))
 beforeEach(() => {
   replace.mockReset()
   history.replaceState(null, '', '/en')
