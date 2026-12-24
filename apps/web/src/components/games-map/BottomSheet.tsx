@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { clsx as cn } from 'clsx'
+import '@/styles/games-sheet.css'
 
 /*
  * The list panel (ADR 0055). From 1024px it is a static column beside the map. Below, it is a
@@ -9,7 +10,7 @@ import { clsx as cn } from 'clsx'
  * card, the game nearest or soonest in view), half and full. Drag the handle, or use it as a
  * button: Enter/Space steps up and wraps to peek, the arrow keys go up or down a stop. The list
  * never leaves the accessibility tree: focusing a game in a peeking sheet opens it to half.
- * Fixed looks are in styles/games-deck.css, which keeps them out of the page's JavaScript.
+ * Fixed looks are in styles/games-sheet.css, which keeps them out of the page's JavaScript.
  */
 
 const SheetHandle = lazy(() => import('./SheetHandle'))
