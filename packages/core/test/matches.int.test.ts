@@ -523,6 +523,8 @@ describe('match day', () => {
       problemCode: 'match_not_started',
     })
     const proposed = await m.reportMatchResult(t.db, admin(host), c.id, score, after)
+    // A report the other side has not confirmed is no result yet.
+    expect((await m.getLatestClubResult(t.db, member(guest)))?.matchId).not.toBe(c.id)
     expect(proposed.result).toMatchObject({
       proposedBy: 'host',
       confirmedAt: null,
@@ -537,6 +539,21 @@ describe('match day', () => {
     const played = await m.reportMatchResult(t.db, admin(guest), c.id, score, after)
     expect(played.status).toBe('played')
     expect(played.result).toMatchObject({ confirmedBy: 'guest' })
+    // Each side reads the same score from its own end.
+    expect(await m.getLatestClubResult(t.db, member(host))).toMatchObject({
+      matchId: c.id,
+      sport: 'football',
+      ourName: 'Host FC',
+      theirName: 'Guest FC',
+      ourScore: 3,
+      theirScore: 1,
+    })
+    expect(await m.getLatestClubResult(t.db, member(guest))).toMatchObject({
+      ourName: 'Guest FC',
+      theirName: 'Host FC',
+      ourScore: 1,
+      theirScore: 3,
+    })
     expect(played.deposits.map((d) => d.status)).toEqual(['refunded'])
     // The host owes the deposit back (a plain refund), whatever the score.
     expect(played.obligations).toMatchObject([

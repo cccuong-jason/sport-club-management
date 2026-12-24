@@ -246,6 +246,11 @@ const cases: Record<string, () => Promise<void>> = {
     const own = await repos.getClubMatch(t.db, ctx(A), ab.id, at(2))
     expect(own).toMatchObject({ viewerSide: 'host', guestClubId: B.id, guestClubName: 'Bravo FC' })
   },
+  getLatestClubResult: async () => {
+    // B and C have a confirmed 2-2; A played neither and gets nothing.
+    expect(await repos.getLatestClubResult(t.db, ctx(A))).toBeNull()
+    expect(await repos.getLatestClubResult(t.db, ctx(C))).toMatchObject({ matchId: bcPlayed.id })
+  },
   listOpenMatchPosts: async () => {
     const ids = (await repos.listOpenMatchPosts(t.db, ctx(A), at(0))).map((x) => x.id)
     for (const other of [bc.id, bOpen.id, bDraft.id]) expect(ids).not.toContain(other)
