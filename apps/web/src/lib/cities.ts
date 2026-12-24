@@ -57,14 +57,18 @@ export function placeOf(venue: {
 }): { city: CityId | null; area: string | null } {
   const { location: at, address, district } = venue
   const written = address ? slug(address) : ''
-  const label = district ? slug(district) : null
+  // An area may stand in the address without "district" before it: a whole part is its name.
+  const parts = (address ?? '').split(',').map((p) => slug(p.trim()))
+  const names = [district ? slug(district) : '', ...parts.reverse()]
   const city: CityId | null = at
     ? (DRAWN.find((id) => {
         const { n, s, w, e } = CITY_SHAPES[id].box
         return at.lat <= n && at.lat >= s && at.lng >= w && at.lng <= e
       }) ?? 'elsewhere')
-    : (DRAWN.find((id) => NAMED[id].test(written)) ?? null)
-  const area = city && AREAS.find((a) => a.city === city && a.id === label)
+    : (DRAWN.find((id) => NAMED[id].test(written)) ??
+      (AREAS.some((a) => a.city === 'elsewhere' && names.includes(a.id)) ? 'elsewhere' : null))
+  const areas = AREAS.filter((a) => a.city === city)
+  const area = names.map((n) => areas.find((a) => a.id === n)).find(Boolean)
   return { city, area: area ? area.id : null }
 }
 

@@ -16,6 +16,7 @@ import {
 } from '@/lib/finder'
 import { returnPath } from '@/lib/return-path'
 import { joinPages } from '@/lib/server/landing'
+import vi_ from '@/messages/vi.json'
 
 vi.mock('server-only', () => ({}))
 
@@ -212,6 +213,18 @@ describe('where a game is', () => {
     expect(placeOf({ location: null, address: '12 A', district: goVap })).toEqual({
       city: null,
       area: null,
+    })
+  })
+})
+
+describe('an address the create form filled in', () => {
+  test.each(AREAS.map((a) => [a.id, a]))('%s is found again', (id, area) => {
+    const name = vi_.Landing.areas[id as keyof typeof vi_.Landing.areas]
+    const city = area.city === 'elsewhere' ? [] : [vi_.Landing.cities[area.city]]
+    const address = ['12 A', name, ...city].join(', ')
+    expect(placeOf({ location: null, address, district: null })).toEqual({
+      city: area.city,
+      area: id,
     })
   })
 })
