@@ -90,7 +90,9 @@ After using the card the owner asked for less on it. What changed from "One card
   has one height, so cards stay equal. A place kept for the viewer counts as taken. With an unknown capacity
   only those who are in are drawn and counted.
 - **The level is a mark** (`LevelMark`): a tick in a disc, two peaks, a low hill or two heads, with one or two
-  words; "2–4" when the viewer's level is unknown. The whole sentence is for screen readers and on the game's page.
+  words. When the viewer's level is unknown, the disc has an up and a down mark ("from, to") beside "2–4":
+  recognised as a level, and compared with nobody. The whole sentence is for screen readers and on the game's
+  page.
 - **The last fact is the most useful true one** (`factsOf`): the positions still wanted (two at most), else the
   host's rate or "never cancelled", else nothing. The length is gone, and a new host is not labelled.
 - "1h20 left" stands under the verb, where it matters.

@@ -51,6 +51,25 @@ async function expectCardContentFits(page: Page, scope = page.locator('main')) {
   for (const s of spill) expect(s).toBeLessThanOrEqual(0.5)
 }
 
+/** On a wide screen both of Home's columns end together, and the cards keep their usual gap. */
+async function expectFullColumns(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) < 1400) return
+  const { ends, gaps } = await page.locator('main .home').evaluate((home) => {
+    const cards = [...home.querySelectorAll('.home-more .card-row > li')].map((e) =>
+      e.getBoundingClientRect(),
+    )
+    const end = (of: string) =>
+      Math.max(...[...home.querySelectorAll(of)].map((e) => e.getBoundingClientRect().bottom))
+    return {
+      ends: end('.home-side > * > *') - end('.home-more'),
+      gaps: cards.slice(1).map((c, i) => c.left - cards[i]!.right),
+    }
+  })
+  expect(Math.abs(ends)).toBeLessThan(40)
+  expect(gaps.length).toBeGreaterThan(0)
+  for (const gap of gaps) expect(gap).toBeLessThanOrEqual(21)
+}
+
 /** One action or state at the bottom, no other button, and no money in any form. */
 async function expectPlainCards(page: Page) {
   const cards = page.locator('main .game-card')
@@ -136,6 +155,7 @@ test("signing in lands on the player's own page: next match, what waits, week, t
     'href',
     /\/games$/,
   )
+  await expectFullColumns(page)
   // Finding games is the Games page: no map here. Funds have their own page.
   await expect(main.locator('.maplibregl-map')).toHaveCount(0)
   await expect(main).not.toContainText('December 2026 fund')
@@ -158,7 +178,8 @@ test('nothing coming up: one way to find a game, and the last match leads to rat
   await expect(main.locator('[data-hero]')).toHaveCount(0)
   await expect(main.locator('[data-week] [data-own]')).toHaveCount(0)
   await expect(main.locator('[data-me] [data-last=lost] [data-score]')).toHaveText('1:2')
-  for (const width of [320, 390, 768, 1024, 1440]) {
+  await expectFullColumns(page)
+  for (const width of [320, 390, 768, 1024, 1200, 1360, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await noHorizontalScroll(page)
   }
@@ -265,6 +286,7 @@ test('someone new: no parts without data, their sport to pick, three games', asy
   )
   await page.reload()
   await expect(sport).toHaveAttribute('aria-pressed', 'true')
+  await expectFullColumns(page)
   await noHorizontalScroll(page)
   await expectNoLines(page)
   await expectSoft(page)
@@ -335,6 +357,7 @@ test('a player without a team: games to join, no team matches; team pages send t
   await signIn(page, 'e2e_player', '/vi/home')
   await expect(page.locator('main [data-hero]')).toBeVisible()
   await expect(page.locator('main [data-captain]')).toHaveCount(0)
+  await expectFullColumns(page)
   await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
 

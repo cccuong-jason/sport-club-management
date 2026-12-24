@@ -1531,7 +1531,8 @@
       "against": "against {opponent}",
       "noMatch": "No match coming up",
       "posts": "{count, plural, one {# team is looking for an opponent this week} other {# teams are looking for an opponent this week}}",
-      "manyPosts": "More than {count} teams are looking for an opponent this week"
+      "manyPosts": "More than {count} teams are looking for an opponent this week",
+      "all": "All {count} teams"
     },
     "suggested": {
       "title": "Suggested for you",

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { configure, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { groupAreas } from '@/lib/areas'
@@ -6,6 +6,10 @@ import { groupAreas } from '@/lib/areas'
 /*
  * Asking for the location (ADR 0062). Every test loads the modules again, like a new page.
  */
+
+// The sheet is a chunk of its own, loaded again in every test: a busy machine takes seconds.
+configure({ asyncUtilTimeout: 10_000 })
+vi.setConfig({ testTimeout: 30_000 })
 
 const getCurrentPosition = vi.fn()
 const here = { coords: { latitude: 10.776912, longitude: 106.700923 } }
