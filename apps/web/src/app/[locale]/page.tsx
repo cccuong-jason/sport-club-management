@@ -1,137 +1,168 @@
+import type { Metadata } from 'next'
 import { auth } from '@clerk/nextjs/server'
-import { getLocale, getTranslations } from 'next-intl/server'
-import Link from 'next/link'
+import { getMessages, getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
-import { Suspense } from 'react'
+import { connection } from 'next/server'
+import { kitOf, lookOf } from '@/components/brand/look'
+import { Player } from '@/components/brand/Player'
+import { Answers } from '@/components/landing/Answers'
+import { CityDrawing } from '@/components/landing/CityDrawing'
+import { Finder, type FinderProps } from '@/components/landing/Finder'
+import { toView } from '@/components/landing/finder-view'
 import { Footer } from '@/components/landing/Footer'
 import { LandingHeader } from '@/components/landing/LandingHeader'
-import { OpenGames } from '@/components/landing/OpenGames'
-import { lookOf } from '@/components/brand/look'
-import { Player } from '@/components/brand/Player'
-import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
-import { SportHero } from '@/components/sport-art/SportHero'
+import type { AreaView, Copy } from '@/components/landing/view'
+import { routing } from '@/i18n/locales'
+import { AREAS, DRAWN, isDrawn } from '@/lib/cities'
+import { CITY_SHAPES } from '@/lib/city-shapes'
 import { isClerkConfigured } from '@/lib/clerk-env'
-import { signUpHref } from '@/lib/landing'
+import {
+  choicesQuery,
+  CITY_IDS,
+  defaultCity,
+  FINDER_SPORTS,
+  findGames,
+  LEVELS,
+  parseChoices,
+} from '@/lib/finder'
+import { formatFullDate, formatWeekday } from '@/lib/format'
+import { dateStrip, dayDate } from '@/lib/games-map'
+import { loadLandingGames } from '@/lib/server/landing'
 
-const SPORTS = [
-  'football',
-  'badminton',
-  'pickleball',
-  'basketball',
-  'tennis',
-  'volleyball',
-  'futsal',
-  'table_tennis',
-] as const
+/** The days a visitor picks from: a week, today first. */
+const DAYS = 7
+/** From a first game to a hard one, as poses. */
+const LEVEL_MOVES = ['look', 'stand', 'run', 'play'] as const
 
-/** The hero's line, left to right: the kit in front is the one nobody wears yet. */
-const LINE_UP = [
-  { sport: 'basketball', worn: true },
-  { sport: 'badminton', worn: true },
-  { sport: 'football', worn: false },
-  { sport: 'volleyball', worn: true },
-  { sport: 'pickleball', worn: true },
-] as const
+type Props = {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
 
-const STEPS = ['find', 'join', 'play'] as const
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params
+  // Choices are a view of one page, not pages of their own.
+  return {
+    alternates: {
+      canonical: `/${locale}`,
+      languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}`])),
+    },
+  }
+}
 
-/** The public landing page, for players: find a game near you and join it. */
-export default async function LandingPage() {
+/**
+ * The public landing page (ADR 0063): say what suits you, see the game on the map, join. The server
+ * draws the answer to the address; `Finder` answers every next choice in place.
+ */
+export default async function LandingPage({ params, searchParams }: Props) {
   const { userId } = isClerkConfigured() ? await auth() : { userId: null }
   if (userId) redirect('/home')
-  const [t, tSports, locale] = await Promise.all([
+  await connection()
+  const [{ locale }, query, t, tMatch, tSports, messages] = await Promise.all([
+    params,
+    searchParams,
     getTranslations('Landing'),
+    getTranslations('Match'),
     getTranslations('Sports'),
-    getLocale(),
+    getMessages(),
   ])
+  const now = new Date()
+  const days = dateStrip(now, DAYS)
+  const choices = parseChoices(query, days, AREAS)
+
+  const all = await loadLandingGames(now)
+  // A list that was cut may miss games of the sport they picked: read those alone too.
+  const own = all.until && choices.sport ? await loadLandingGames(now, choices.sport) : all
+  const open = own === all || own.failed ? all : own
+  const seen = new Set(all.games.map((g) => g.id))
+  const games = [...all.games, ...open.games.filter((g) => !seen.has(g.id))].map((g) =>
+    toView(g, { t: tMatch, tSports, locale, now }),
+  )
+
+  const city = choices.city ?? defaultCity(games)
+  const areas: AreaView[] = AREAS.map((a) => ({
+    ...a,
+    label: t(`areas.${a.id}` as 'areas.quan-1'),
+  }))
+  // Templates, filled in by the finder.
+  const { copy, ui } = (messages as { Landing: { copy: Copy; ui: FinderProps['ui'] } }).Landing
+  const cities = CITY_IDS.map((id) => ({ id, label: t(`cities.${id}`) }))
+  const cityName = (id: string) => cities.find((c) => c.id === id)!.label
+  const found = findGames(games, city, { choices, me: null, areas })
+  const sport = choices.sport ?? found.best?.game.sport ?? 'football'
+  const title = t('title')
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <LandingHeader />
-      <main className="page">
-        <SportHero
-          sport="football"
-          className="hero-land"
-          aria-labelledby="landing-title"
-          figures={LINE_UP.map(({ sport, worn }, i) => (
-            <Player
-              key={sport}
-              sport={sport}
-              worn={worn}
-              look={lookOf(i)}
-              shift={0.5 + i * 0.35}
-              className={worn ? undefined : 'hero-empty'}
-            />
-          ))}
-        >
-          <h1 id="landing-title" className="hero-title">
-            {t('hero.title')}
-          </h1>
-          <p className="hero-line">{t('hero.line')}</p>
-          <div className="hero-actions">
-            <Link href={signUpHref(locale, '/games')} className="btn btn-light">
-              {t('hero.find')}
-            </Link>
-            <Link href={signUpHref(locale, '/games/new')} className="btn btn-scrim">
-              {t('hero.open')}
-            </Link>
-          </div>
-        </SportHero>
-
-        <div className="space-y-14 pt-11">
-          <section aria-labelledby="sports">
-            <h2 id="sports" className="section-title mb-3">
-              {t('sports')}
-            </h2>
-            <ul className="sport-picks">
-              {SPORTS.map((id) => (
-                <li key={id}>
-                  <Link
-                    href={signUpHref(locale, `/games?sport=${id}`)}
-                    style={sportStyle(id)}
-                    className="sport-pick"
-                  >
-                    <SportBall sport={id} size={112} />
-                    {tSports(id)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <div className="grid gap-x-9 gap-y-7 md:grid-cols-3">
-            {STEPS.map((step) => (
-              <section key={step} aria-labelledby={`step-${step}`}>
-                <h2 id={`step-${step}`} className="section-title">
-                  {t(`steps.${step}.title`)}
-                </h2>
-                <p className="mt-2 max-w-[26em] text-base text-muted-foreground">
-                  {t(`steps.${step}.body`)}
-                </p>
-              </section>
-            ))}
-          </div>
-
-          <Suspense fallback={null}>
-            <OpenGames />
-          </Suspense>
-
-          <section
-            aria-labelledby="for-teams"
-            className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 rounded-card bg-surface p-6 sm:p-9"
-          >
-            <div>
-              <h2 id="for-teams" className="section-title">
-                {t('teams.title')}
-              </h2>
-              <p className="mt-2 max-w-[36em] text-base text-muted-foreground">{t('teams.body')}</p>
-            </div>
-            <Link href={signUpHref(locale, '/onboarding')} className="btn btn-primary">
-              {t('teams.cta')}
-            </Link>
-          </section>
-        </div>
-      </main>
+    <div className="landing-page">
+      <LandingHeader query={choicesQuery(choices)} />
+      <Finder
+        locale={locale}
+        title={title}
+        choices={choices}
+        city={city}
+        drawn={
+          isDrawn(city)
+            ? {
+                box: CITY_SHAPES[city].box,
+                width: CITY_SHAPES[city].width,
+                height: CITY_SHAPES[city].height,
+                drawing: <CityDrawing city={city} chosen={choices.area} />,
+                label: cityName(city),
+              }
+            : null
+        }
+        cities={cities}
+        boxes={DRAWN.map((id) => ({ id, box: CITY_SHAPES[id].box }))}
+        games={games}
+        until={open.until}
+        cutAt={all.until}
+        failed={all.failed}
+        sports={FINDER_SPORTS.map((id) => ({ id, label: tSports(id) }))}
+        days={days.map((key, i) => {
+          const date = dayDate(key)
+          return {
+            key,
+            weekday: i === 0 ? t('today') : formatWeekday(date, locale),
+            day: String(Number(key.slice(8))),
+            label: formatFullDate(date, locale),
+            short:
+              i === 0
+                ? tMatch('day.today')
+                : i === 1
+                  ? tMatch('day.tomorrow')
+                  : `${formatWeekday(date, locale)} ${Number(key.slice(8))}`,
+          }
+        })}
+        levels={LEVELS.map(({ id }, i) => ({
+          id,
+          label: t(`levels.${id}`),
+          figure: <Player sport="football" kit={kitOf(sport)} move={LEVEL_MOVES[i]} still />,
+        }))}
+        areas={areas}
+        copy={copy}
+        ui={ui}
+        kit={{
+          stand: <Player sport={sport} move="stand" />,
+          run: <Player sport={sport} move="run" />,
+        }}
+        line={[1, 2, 3].map((i) => (
+          <Player
+            key={i}
+            sport={sport}
+            move={i === 3 ? 'look' : 'stand'}
+            worn={i < 3}
+            look={i < 3 ? lookOf(i) : undefined}
+            shift={i * 0.4}
+          />
+        ))}
+        opener={<Player sport={sport} move="look" />}
+      >
+        <Answers
+          found={found}
+          partial={open.until !== null}
+          words={{ copy, areas, choices, mine: false, locale }}
+        />
+      </Finder>
       <Footer />
     </div>
   )

@@ -194,9 +194,8 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   native inputs over JS pickers; images through `next/image` with explicit sizes.
 - Fonts are not preloaded (`styles/fonts.css`): on a throttled phone their files held the hero
   picture back by a second. A size-matched fallback keeps the layout still.
-- The landing's largest paint is its hero picture. A phone gets only the part it shows, as AVIF at full
-  detail (21 KB), asked for in the response's headers with high priority. It is never lazy and
-  nothing animates it (`HeroPicture`, `components/sport-art/SportArt.tsx`).
+- The landing's largest paint is its headline. The drawn city is inline SVG in small pieces; the ball
+  pictures are lazy, and the cards' code and the player's motion load after the first paint.
 
 ## 8. Components and icons
 
@@ -306,11 +305,14 @@ with nobody in it.
 - **Profile**: the given name beside the viewer's own kit, positions as the headline, big numbers, then what
   other players rated ("4.3 out of 5", no bars), the sports played, reliability, level and badges.
   The visibility rules are ADR 0039's.
-- **Landing**: a line of players of five sports, one kit empty; the headline is the largest paint. Server
-  components only, no translations or auth in the client (`AppProviders` brings
-  both to signed-in pages), so it links with `next/link` and full locale paths. Open games are the
-  public feed, at most a minute old, and the section is left out when there are none. A visitor sees
-  the organiser's given name only, and no note that carries a phone number (`lib/landing.ts`).
+- **Landing** (`styles/landing.css`, ADR 0063): find a game that suits. Sport, days, area and level are links;
+  the map and the cards answer together and the kit stands at the best game. One best answer, then a
+  few cards; a near miss says what differs. No counts or "none" when the list was cut. On a phone the
+  first screen holds the headline, the sports, the map with its answer and the way to join, and the best
+  game stays docked. The city is drawn from OpenStreetMap (credit on the page); a city we have not drawn
+  gets cards, never a wrong map. On the map nothing covers anything: close balls become one group, a
+  name without room is left out. No translations or auth in the client. A visitor sees the organiser's
+  given name only, and no note that carries a phone number (`lib/landing.ts`).
 
 ## 10. Checklist before handing off UI
 

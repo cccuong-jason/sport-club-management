@@ -1,19 +1,26 @@
 import { Moon, Sun } from 'lucide-react'
-import { getTranslations } from 'next-intl/server'
-import { Logo } from '@/components/brand/Logo'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { Wordmark } from '@/components/brand/Logo'
+import { signUpHref } from '@/lib/finder'
 import { ThemeToggle } from './ThemeToggle'
 
 export async function Footer() {
-  const t = await getTranslations('Landing')
-  const tShell = await getTranslations('Shell')
-  const tBrand = await getTranslations('Brand')
+  const [t, tShell, tBrand, locale] = await Promise.all([
+    getTranslations('Landing'),
+    getTranslations('Shell'),
+    getTranslations('Brand'),
+    getLocale(),
+  ])
   return (
-    <footer className="mx-auto flex w-full max-w-[86rem] flex-wrap items-center justify-between gap-4 px-4 pb-8 lg:px-7">
+    <footer className="landing-foot">
+      <Wordmark />
       <div>
-        <Logo name={tBrand('name')} />
-        <p className="mt-2 text-muted-foreground">{tBrand('tagline')}</p>
-      </div>
-      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+        <p>
+          {t('teams.body')}{' '}
+          <a href={signUpHref(locale, '/onboarding')} className="landing-link">
+            {t('teams.cta')}
+          </a>
+        </p>
         <p>{t('copyright', { brand: tBrand('name') })}</p>
         <ThemeToggle label={tShell('theme.label')}>
           <Sun aria-hidden className="hidden size-5 dark:block" />

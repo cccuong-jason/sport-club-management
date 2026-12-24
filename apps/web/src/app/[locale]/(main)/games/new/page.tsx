@@ -5,6 +5,8 @@ import { Court } from '@/components/brand/Court'
 import { Player } from '@/components/brand/Player'
 import { CreateGameForm } from '@/components/games/CreateGameForm'
 import { AsideLink } from '@/components/layout/AsideLink'
+import { AREAS } from '@/lib/cities'
+import { bandsOf, parseLevel } from '@/lib/finder'
 import { loadHostRecord, loadPaymentAccount, viewerLevel } from '@/lib/server/games'
 import { loadSports } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
@@ -39,9 +41,10 @@ function defaultDay(asked: string | undefined, now: Date): string {
 export default async function NewGamePage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string }>
+  /** The day from Home's week; all of them from the landing (ADR 0063). */
+  searchParams: Promise<{ date?: string; sport?: string; area?: string; level?: string }>
 }) {
-  const { date } = await searchParams
+  const { date, sport, area: areaId, level: levelId } = await searchParams
   const session = await requireSession()
   const [t, tSports, tMatch, sports, account, reliability, level] = await Promise.all([
     getTranslations('GameForm'),
@@ -61,6 +64,11 @@ export default async function NewGamePage({
       ? { name: session.activeClub.clubName }
       : null
   const now = new Date()
+  // Addresses are written in Vietnamese in either language, and core reads the district from them.
+  const area = AREAS.find((a) => a.id === areaId)
+  const tPlace = await getTranslations({ locale: 'vi', namespace: 'Landing' })
+  const areaName = area && tPlace(`areas.${area.id}` as 'areas.quan-1')
+  const asked = parseLevel(levelId)
   return (
     <div>
       <AsideLink href="/games">{t('back')}</AsideLink>
@@ -101,6 +109,13 @@ export default async function NewGamePage({
           priceMax: GAME_LIMITS.pricePerPersonMax,
         }}
         defaultDate={defaultDay(date, now)}
+        defaultSport={playable.find((s) => s.id === sport)?.id}
+        defaultAddress={
+          area && area.city !== 'elsewhere'
+            ? `${areaName}, ${tPlace(`cities.${area.city}`)}`
+            : areaName
+        }
+        defaultBands={asked ? bandsOf(asked) : undefined}
         hasAccount={account !== null}
         me={{ name: session.name, reliability }}
         club={club}

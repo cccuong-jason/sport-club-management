@@ -83,7 +83,13 @@ const AreaHeader = lazy(() => import('./ListHeader').then((m) => ({ default: m.A
  * null for anyone else (games per person, no switch).
  */
 type GamesFor = 'all' | 'me' | 'team'
-type Filters = { sport: string | null; day: string | null; for: GamesFor | null }
+type Filters = {
+  sport: string | null
+  day: string | null
+  for: GamesFor | null
+  /** From the landing; only a link of the server's drops it. */
+  level?: number | null
+}
 
 const NO_PINS: MapPin[] = []
 
@@ -235,7 +241,7 @@ export function GamesMapShell({
       if (next.day !== undefined) f.day = next.day
       if (next.for !== undefined) f.for = next.for
       wanted.current = f
-      const q = new URLSearchParams()
+      const q = new URLSearchParams(filters.level ? { level: `${filters.level}` } : {})
       q.set('box', boxParam(next.box ?? viewBefore.current ?? viewRef.current ?? viewBox))
       if (f.sport) q.set('sport', f.sport)
       if (f.day) q.set('day', f.day)
@@ -243,7 +249,7 @@ export function GamesMapShell({
       stopBrowsing()
       startTransition(() => router.replace(`${pathname}?${q.toString()}`, { scroll: false }))
     },
-    [viewBox, pathname, router, stopBrowsing],
+    [viewBox, pathname, router, stopBrowsing, filters.level],
   )
 
   // Filter links are plain links from the server; keep the current view when following one.
@@ -470,6 +476,7 @@ export function GamesMapShell({
     box: boxParam(loadedBox),
     day: filters.day,
     for: filters.for,
+    level: filters.level,
   }
 
   const chromeBottom = desktop ? 16 : Math.min(sheetPx, 420) + 12

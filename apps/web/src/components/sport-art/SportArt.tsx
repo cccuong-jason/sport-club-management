@@ -45,7 +45,8 @@ export function SportBall({
       loading="lazy"
       decoding="async"
       style={onCard ? { right: ball.onCard[0], top: ball.onCard[1] } : undefined}
-      className={cn('sport-ball', className)}
+      // No `cn`: it would bring tailwind-merge to the landing page (ADR 0063).
+      className={className ? `sport-ball ${className}` : 'sport-ball'}
     />
   )
 }

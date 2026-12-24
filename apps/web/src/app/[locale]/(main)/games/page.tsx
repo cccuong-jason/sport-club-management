@@ -4,6 +4,7 @@ import { Player } from '@/components/brand/Player'
 import { GamesMapShell } from '@/components/games-map/GamesMapShell'
 import { DateStrip, EmptyArea, type StripDay } from '@/components/games-map/MapFilters'
 import { weekdayDate } from '@/components/games-map/time'
+import { centreOf } from '@/lib/cities'
 import { boxAround, dateStrip, dayDate, fetchBox, listFacts, type MapBox } from '@/lib/games-map'
 import {
   INITIAL_ASPECT,
@@ -78,7 +79,15 @@ export async function generateMetadata() {
 export default async function OpenGamesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ box?: string; sport?: string; day?: string; for?: string }>
+  searchParams: Promise<{
+    box?: string
+    sport?: string
+    day?: string
+    for?: string
+    /** From the landing (ADR 0063): where the map opens, and the player's own level. */
+    area?: string
+    level?: string
+  }>
 }) {
   const session = await requireSession()
   const params = await searchParams
@@ -93,7 +102,11 @@ export default async function OpenGamesPage({
   const filters = parseFilters(params, sports, now, captainOf(session) !== null)
   const view =
     parseBoxParam(params.box) ??
-    boxAround((await initialMapView(session)).centre, INITIAL_HALF_DEG, INITIAL_ASPECT)
+    boxAround(
+      centreOf(params.area) ?? (await initialMapView(session)).centre,
+      INITIAL_HALF_DEG,
+      INITIAL_ASPECT,
+    )
   const box = fetchBox(view, DISCOVERY_LIMITS.matchMaxBoxDeg)
   const data = await loadGamesMap(session, box, filters)
 
@@ -102,6 +115,7 @@ export default async function OpenGamesPage({
     sport?: string | null
     day?: string | null
     for?: GamesFor
+    level?: null
     box?: MapBox
   }) => {
     const f = { ...filters, ...next }
@@ -109,6 +123,7 @@ export default async function OpenGamesPage({
     if (f.sport) q.set('sport', f.sport)
     if (f.day) q.set('day', f.day)
     if (f.for === 'me' || f.for === 'team') q.set('for', f.for)
+    if (f.level) q.set('level', String(f.level))
     return `/${locale}/games?${q}`
   }
   const weekday = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'vi-VN', {
@@ -192,17 +207,30 @@ export default async function OpenGamesPage({
         />
       }
       who={
-        filters.for && (
-          <WhoSwitch
-            label={tGames('filters.who')}
-            current={filters.for}
-            links={[
-              ['all', { href: href({ for: 'all' }), label: tGames('filters.forAll') }],
-              ['me', { href: href({ for: 'me' }), label: tGames('filters.forMe') }],
-              ['team', { href: href({ for: 'team' }), label: tGames('filters.forTeam') }],
-            ]}
-          />
-        )
+        <>
+          {filters.level && (
+            <p className="deck-hint">
+              {t('level.only', { level: t(`level.${filters.level}`) })}{' '}
+              <a
+                href={href({ level: null })}
+                className="font-semibold underline underline-offset-4"
+              >
+                {t('level.all')}
+              </a>
+            </p>
+          )}
+          {filters.for && (
+            <WhoSwitch
+              label={tGames('filters.who')}
+              current={filters.for}
+              links={[
+                ['all', { href: href({ for: 'all' }), label: tGames('filters.forAll') }],
+                ['me', { href: href({ for: 'me' }), label: tGames('filters.forMe') }],
+                ['team', { href: href({ for: 'team' }), label: tGames('filters.forTeam') }],
+              ]}
+            />
+          )}
+        </>
       }
       plainList={
         // The deck needs JavaScript to open its cards; without it the games are plain links.

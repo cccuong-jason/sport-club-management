@@ -24,6 +24,13 @@ describe('parseFilters: whose games', () => {
   })
 })
 
+test('parseFilters reads the level the landing asked for, and drops any other', () => {
+  const level = (raw: string) => parseFilters({ level: raw }, SPORTS, new Date(NOW), false).level
+  expect(level('4')).toBe(4)
+  expect(level('5')).toBeNull()
+  expect(level('null')).toBeNull()
+})
+
 const game = (over: Partial<GamePublic> & { id: string; startsAt: string }): GamePublic =>
   ({
     status: 'locked',

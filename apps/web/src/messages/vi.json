@@ -4,39 +4,135 @@
     "tagline": "Sân đáng tin, kèo đáng tin."
   },
   "Meta": {
-    "title": "Quản lý CLB bóng đá phủi",
-    "description": "Điểm danh, quỹ đội, tiền phạt, phí trận và bình chọn MVP cho đội bóng của bạn."
+    "title": "tìm kèo thể thao còn chỗ gần bạn",
+    "description": "Kèo bóng đá, cầu lông, pickleball còn chỗ gần bạn. Chọn môn, ngày và khu vực, thấy ngay trận hợp với mình. Không cần có đội.",
+    "share": {
+      "title": "Đang thiếu một người.",
+      "line": "Có phải bạn không?"
+    }
   },
   "Landing": {
+    "title": "Kèo nào hợp bạn, có ngay trên bản đồ",
     "signIn": "Đăng nhập",
-    "hero": {
-      "title": "Thiếu một người? Có người đang tìm bạn.",
-      "line": "Tìm kèo gần nhà, vào chơi trong một chạm. Không cần có đội.",
-      "find": "Tìm kèo",
-      "open": "Mở kèo của bạn"
+    "today": "Nay",
+    "levels": {
+      "1": "Mới chơi",
+      "2": "Chơi vui",
+      "3": "Chơi đều",
+      "4": "Chơi cứng"
     },
-    "sports": "Chọn môn của bạn",
-    "steps": {
-      "find": {
-        "title": "Thấy kèo gần bạn",
-        "body": "Giờ, sân, trình độ và số chỗ trống nằm ngay trên thẻ."
-      },
-      "join": {
-        "title": "Bấm là có chỗ",
-        "body": "Biết trước chủ kèo có hay huỷ không, rồi mới quyết định."
-      },
-      "play": {
-        "title": "Ra sân đúng giờ",
-        "body": "Nhắc lịch trước trận, chỉ đường tới tận sân."
-      }
+    "cities": {
+      "ho-chi-minh-city": "TP.HCM",
+      "ha-noi": "Hà Nội",
+      "elsewhere": "Nơi khác"
     },
-    "games": {
-      "tonight": "Tối nay còn chỗ",
-      "soon": "Kèo sắp tới còn chỗ"
+    "areas": {
+      "quan-1": "Quận 1",
+      "quan-3": "Quận 3",
+      "quan-4": "Quận 4",
+      "quan-5": "Quận 5",
+      "quan-6": "Quận 6",
+      "quan-7": "Quận 7",
+      "quan-8": "Quận 8",
+      "quan-10": "Quận 10",
+      "quan-11": "Quận 11",
+      "quan-12": "Quận 12",
+      "binh-tan": "Bình Tân",
+      "binh-thanh": "Bình Thạnh",
+      "go-vap": "Gò Vấp",
+      "phu-nhuan": "Phú Nhuận",
+      "tan-binh": "Tân Bình",
+      "tan-phu": "Tân Phú",
+      "thu-duc": "Thủ Đức",
+      "ba-dinh": "Ba Đình",
+      "hoan-kiem": "Hoàn Kiếm",
+      "tay-ho": "Tây Hồ",
+      "long-bien": "Long Biên",
+      "cau-giay": "Cầu Giấy",
+      "dong-da": "Đống Đa",
+      "hai-ba-trung": "Hai Bà Trưng",
+      "hoang-mai": "Hoàng Mai",
+      "thanh-xuan": "Thanh Xuân",
+      "bac-tu-liem": "Bắc Từ Liêm",
+      "nam-tu-liem": "Nam Từ Liêm",
+      "ha-dong": "Hà Đông",
+      "da-nang": "Đà Nẵng",
+      "hai-phong": "Hải Phòng",
+      "can-tho": "Cần Thơ",
+      "hue": "Huế"
+    },
+    "ui": {
+      "sports": "Môn",
+      "days": "Ngày bạn rảnh",
+      "levels": "Sức chơi",
+      "chosen": "đang chọn",
+      "map": "Khu vực",
+      "nearMe": "Gần tôi",
+      "where": "Chọn khu",
+      "whereTitle": "Bạn hay chơi ở đâu?",
+      "everywhere": "Cả {city}",
+      "askWhere": "Bạn chơi ở đâu?",
+      "asking": "Đang hỏi trình duyệt...",
+      "denied": "Trình duyệt đang tắt vị trí. Bạn chọn khu nhé.",
+      "unavailable": "Chưa lấy được vị trí. Bạn chọn khu nhé.",
+      "inOther": "Có vẻ bạn đang ở {city}. Xem kèo ở đó",
+      "dayFree": "0 kèo",
+      "dayOne": "1 kèo",
+      "dayMany": "{count} kèo",
+      "answer": "Kèo hợp nhất",
+      "credit": "© OpenMapTiles © OpenStreetMap",
+      "knowTitle": "Biết hết trước khi bấm",
+      "knowLeft": "chỗ còn trống. Mỗi áo trên thẻ là một chỗ thật.",
+      "knowLevel": "là trình độ chủ kèo muốn, trên thang 5.",
+      "knowHostWord": "Đúng hẹn?",
+      "knowHost": "Chủ kèo có hay huỷ không, bạn xem được trước khi vào.",
+      "openTitle": "Chưa thấy kèo ưng? Mở kèo của bạn",
+      "openBody": "Chọn môn, ngày, khu vực rồi thêm sân. Ai tìm kèo cũng thấy.",
+      "openKept": "Những gì bạn vừa chọn đã nằm sẵn trên thẻ.",
+      "openCta": "Mở kèo",
+      "blankSport": "Môn",
+      "blankDay": "Ngày",
+      "blankArea": "Khu vực"
+    },
+    "copy": {
+      "fitOne": "1 kèo hợp với bạn",
+      "fitMany": "{count} kèo hợp với bạn",
+      "fitSome": "Kèo hợp với bạn",
+      "soon": "Sắp chơi, còn chỗ",
+      "none": "Chưa có kèo đúng ý. Mấy kèo này gần nhất",
+      "nonePartial": "Trong các kèo sắp tới, mấy kèo này gần ý bạn nhất",
+      "nearly": "Lệch một chút, cũng đáng xem",
+      "empty": "Chưa có kèo nào ở đây",
+      "emptyBody": "Bạn mở kèo đầu tiên nhé",
+      "failed": "Chưa tải được kèo",
+      "failedBody": "Bạn thử lại sau, hoặc mở kèo mới",
+      "seeAll": "Xem hết trên bản đồ kèo",
+      "join": "Vào chơi",
+      "joinLast": "Vào cho đủ đội",
+      "joinAsk": "Xin vào chơi",
+      "people": "người",
+      "levelTitle": "Trình độ",
+      "levelFits": "Vừa sức",
+      "levelHarder": "Mạnh hơn",
+      "levelEasier": "Nhẹ hơn",
+      "isSport": "Đúng môn {sport}",
+      "isNear": "Cách {from} {km}",
+      "isArea": "Ở {area}",
+      "isLevel": "Vừa sức bạn",
+      "notSport": "Môn khác: {sport}",
+      "notDay": "Khác ngày: {when}",
+      "notNear": "Hơi xa: {km}",
+      "notArea": "Khu khác: {area}",
+      "notPlace": "Chưa rõ ở khu nào",
+      "notHarder": "Mạnh hơn bạn một chút",
+      "notEasier": "Nhẹ hơn bạn một chút",
+      "fromMe": "chỗ bạn",
+      "openFirst": "Mở kèo đầu tiên",
+      "sayFit": "Hợp nhất: {game}",
+      "sayNear": "Chưa có kèo đúng ý. Gần nhất: {game}. {what}"
     },
     "teams": {
-      "title": "Bạn đã có đội?",
-      "body": "Lịch, điểm danh và quỹ đội nằm chung một chỗ.",
+      "body": "Đã có đội? Lịch, điểm danh và quỹ đội nằm chung một chỗ.",
       "cta": "Đưa đội vào đây"
     },
     "copyright": "© {brand}. Bảo lưu mọi quyền."
@@ -2036,7 +2132,15 @@
       "back": "Quay lại",
       "summary": "{count, plural, other {#{plus} kèo, mỗi kèo một chủ}}"
     },
-    "whole": "Cả khu vực"
+    "whole": "Cả khu vực",
+    "level": {
+      "1": "Mới chơi",
+      "2": "Chơi vui",
+      "3": "Chơi đều",
+      "4": "Chơi cứng",
+      "only": "Chỉ hiện kèo hợp mức “{level}”.",
+      "all": "Xem mọi mức"
+    }
   },
   "States": {
     "loading": "Đang tải, chờ chút nhé.",

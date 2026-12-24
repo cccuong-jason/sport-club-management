@@ -17,7 +17,3 @@ export function forVisitor(game: GamePublic): GamePublic {
     note: game.note && LONG_NUMBER.test(game.note) ? null : game.note,
   }
 }
-
-/** Sign-up, then on to the page the visitor asked for (Clerk reads `redirect_url`). */
-export const signUpHref = (locale: string, path: string) =>
-  `/${locale}/sign-up?redirect_url=${encodeURIComponent(`/${locale}${path}`)}`

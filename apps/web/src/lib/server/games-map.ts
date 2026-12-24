@@ -41,6 +41,7 @@ import {
   type MapListItem,
   type MapPin,
 } from '@/lib/games-map'
+import { bandsOf, parseLevel, type LevelId } from '@/lib/finder'
 import type { ViewerLevel } from '@/components/match/data'
 import type { Captain } from '@/components/match/MatchCard'
 import { getDb } from './db'
@@ -73,7 +74,20 @@ export const STRIP_DAYS = DISCOVERY_LIMITS.matchDefaultWindowDays
  */
 export type GamesFor = 'all' | 'me' | 'team'
 
-export type GamesMapFilters = { sport: string | null; day: string | null; for: GamesFor | null }
+export type GamesMapFilters = {
+  sport: string | null
+  day: string | null
+  for: GamesFor | null
+  /** The level the landing asked for (ADR 0063): games individual players join only. */
+  level?: LevelId | null
+}
+
+/** The bands of the asked level, for core's open-game reads. */
+const bandsFilter = (level: LevelId | null | undefined) => {
+  if (!level) return {}
+  const [bandMin, bandMax] = bandsOf(level)
+  return { bandMin, bandMax }
+}
 
 /** A place and its games per sport. */
 export type PlaceTally = { at: LatLng; sports: { sport: string; count: number }[] }
@@ -110,7 +124,12 @@ export type GamesMapData = {
  * a captain (`isCaptain`), who sees both kinds without it; anyone else gets the games to join.
  */
 export function parseFilters(
-  params: { sport?: string | null; day?: string | null; for?: string | null },
+  params: {
+    sport?: string | null
+    day?: string | null
+    for?: string | null
+    level?: string | null
+  },
   sports: readonly string[],
   now: Date,
   isCaptain: boolean,
@@ -120,6 +139,7 @@ export function parseFilters(
     sport: sport.success && sports.includes(sport.data) ? sport.data : null,
     day: parseDay(params.day, now, STRIP_DAYS),
     for: !isCaptain ? null : params.for === 'team' ? 'team' : params.for === 'me' ? 'me' : 'all',
+    level: parseLevel(params.level ?? undefined),
   }
 }
 
@@ -202,7 +222,11 @@ async function loadTally(
       ? null
       : searchOpenGamePins(
           db,
-          GamePinQuery.parse({ ...window, limit: GAME_DISCOVERY_LIMITS.pinPageMax }),
+          GamePinQuery.parse({
+            ...window,
+            ...bandsFilter(filters.level),
+            limit: GAME_DISCOVERY_LIMITS.pinPageMax,
+          }),
         ),
     club
       ? searchOpenMatchPins(
@@ -261,7 +285,9 @@ export async function loadMoreItems(
     }
   const club = filters.for === 'team' || filters.for === 'all' ? captain : null
   const [games, matches, own, mine, level] = await Promise.all([
-    filters.for === 'team' ? null : searchOpenGames(db, OpenGameQuery.parse(window)),
+    filters.for === 'team'
+      ? null
+      : searchOpenGames(db, OpenGameQuery.parse({ ...window, ...bandsFilter(filters.level) })),
     club ? searchOpenMatches(db, club.ctx, OpenMatchQuery.parse(window)) : null,
     club ? ownReputation(session, club) : null,
     loadMyGames(session),
@@ -322,16 +348,25 @@ async function loadGames(
   filtered: Window,
 ) {
   const db = await getDb()
+  const bands = bandsFilter(filters.level)
   const [pins, list, elsewhere, mine, level] = await Promise.all([
     searchOpenGamePins(
       db,
-      GamePinQuery.parse({ ...common, limit: GAME_DISCOVERY_LIMITS.pinPageMax }),
+      GamePinQuery.parse({ ...bands, ...common, limit: GAME_DISCOVERY_LIMITS.pinPageMax }),
     ),
-    searchOpenGames(db, OpenGameQuery.parse({ ...common, limit: DISCOVERY_LIMITS.pageMax })),
+    searchOpenGames(
+      db,
+      OpenGameQuery.parse({ ...bands, ...common, limit: DISCOVERY_LIMITS.pageMax }),
+    ),
     // Games with no position (a free-text pitch): no map shows them, the list still does.
     searchOpenGames(
       db,
-      OpenGameQuery.parse({ ...filtered, placement: 'unplaced', limit: DISCOVERY_LIMITS.pageMax }),
+      OpenGameQuery.parse({
+        ...bands,
+        ...filtered,
+        placement: 'unplaced',
+        limit: DISCOVERY_LIMITS.pageMax,
+      }),
     ),
     loadMyGames(session),
     viewerLevel(session),
@@ -452,7 +487,11 @@ async function loadMatches(
     searchOpenMatches(
       db,
       ctx,
-      OpenMatchQuery.parse({ ...filtered, placement: 'unplaced', limit: DISCOVERY_LIMITS.pageMax }),
+      OpenMatchQuery.parse({
+        ...filtered,
+        placement: 'unplaced',
+        limit: DISCOVERY_LIMITS.pageMax,
+      }),
     ),
     ownReputation(session, captain),
   ])

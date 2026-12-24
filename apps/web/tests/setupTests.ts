@@ -113,7 +113,8 @@ vi.mock('next-intl', () => ({
 vi.mock('next-intl/server', async () => {
   const intl = await import('next-intl')
   return {
-    getTranslations: async (namespace?: never) => intl.useTranslations(namespace),
+    getTranslations: async (ns?: string | { namespace?: string }) =>
+      intl.useTranslations((typeof ns === 'string' ? ns : ns?.namespace) as never),
     getLocale: async () => intl.useLocale(),
   }
 })

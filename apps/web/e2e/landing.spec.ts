@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { cardTextContrast } from './card-contrast'
 import { msg, msgRe } from './messages'
@@ -23,34 +23,140 @@ test('landing passes axe (serious/critical)', async ({ page }) => {
   await expectNoSeriousA11yViolations(page)
 })
 
+async function signIn(page: Page, as: string, next: string) {
+  await page.goto(`/api/test-auth?as=${as}&next=${encodeURIComponent(next)}`)
+}
+
+const answer = (page: Page) => page.locator('[data-answer]')
+const balls = (page: Page) => page.locator('.finder-balls')
+
+test('the first screen holds the headline, the sports, the map, an answer and the way in', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  const { height } = page.viewportSize()!
+  for (const part of [
+    page.locator('#landing-title'),
+    balls(page),
+    page.locator('.city-map'),
+    page.locator('.map-pin').first(),
+    answer(page).getByRole('link'),
+  ]) {
+    const box = (await part.boundingBox())!
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height).toBeLessThanOrEqual(height)
+  }
+  // The licence of the drawn city.
+  await expect(page.getByRole('link', { name: /OpenStreetMap/ })).toBeVisible()
+  expect(await cardTextContrast(page, '.finder')).toEqual([])
+  expect(await cardTextContrast(page, '.open-own')).toEqual([])
+})
+
 test('landing shows open games and leads to sign-up; the language links work', async ({ page }) => {
   await page.goto('/vi')
-  await expect(page.getByRole('link', { name: msg('vi', 'Landing.hero.find') })).toHaveAttribute(
-    'href',
-    '/vi/sign-up?redirect_url=%2Fvi%2Fgames',
-  )
   // Every open game leads a visitor to sign-up, never to a join action.
   const games = page.locator('main [data-open-games] [data-match-card]')
   await expect(games.first()).toBeVisible()
   await expect(games.locator('button')).toHaveCount(0)
   await expect(games.locator('a:not([href*="/sign-up?redirect_url="])')).toHaveCount(0)
-  expect(await cardTextContrast(page, '.hero')).toEqual([])
-  expect(await cardTextContrast(page, '.topbar')).toEqual([])
+  await balls(page)
+    .getByRole('link', { name: msg('vi', 'Sports.badminton') })
+    .click()
+  await expect(page).toHaveURL(/\/vi\?sport=badminton$/)
+  // The other language keeps what was chosen.
   await page.getByRole('link', { name: msgRe('vi', 'Shell.language.en') }).click()
-  await expect(page).toHaveURL(/\/en$/)
+  await expect(page).toHaveURL(/\/en\?sport=badminton$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(balls(page).locator('[aria-current]')).toContainText(msg('en', 'Sports.badminton'))
 })
 
-test('the headline is the largest paint, no picture is waited for; no spare fonts', async ({
+test('from a choice through sign-up to the game, and back to the same choices', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  await balls(page)
+    .getByRole('link', { name: msg('vi', 'Sports.badminton') })
+    .click()
+  await page
+    .locator('.finder-levels')
+    .getByRole('link', { name: msg('vi', 'Landing.levels.2') })
+    .click()
+  await page.locator('.map-tools summary').click()
+  await page
+    .locator('.where')
+    .getByRole('link', { name: msg('vi', 'Landing.areas.phu-nhuan') })
+    .click()
+  await expect(page).toHaveURL(/\?sport=badminton&area=phu-nhuan&level=2$/)
+  const id = await answer(page).getAttribute('data-answer')
+  const href = (await answer(page).getByRole('link').getAttribute('href'))!
+  const back = new URL(href, page.url()).searchParams.get('redirect_url')!
+  expect(back).toBe(`/vi/games/${id}?sport=badminton&area=phu-nhuan&level=2`)
+  await page.goto(href)
+  await expect(page).toHaveURL(/\/sign-up/)
+
+  // Signed up (Clerk is not part of this run): the return path is where they land.
+  await signIn(page, 'e2e_member', back)
+  await expect(page.locator('#game-title')).toBeVisible()
+  await page.locator('.hero-back').click()
+  await expect(page).toHaveURL(/\/vi\/games\?sport=badminton&area=phu-nhuan&level=2$/)
+  await expect(page.locator('.games-map')).toBeVisible()
+
+  // The same choices start a game of their own.
+  await page.goto('/vi/games/new?sport=badminton&area=phu-nhuan&level=2')
+  await expect(page.locator('input[name=sport][value=badminton]')).toBeChecked()
+  await expect(page.locator('#venueAddress')).toHaveValue(
+    new RegExp(msg('vi', 'Landing.areas.phu-nhuan')),
+  )
+  await expect(page.locator('#levelMin')).toHaveValue('2')
+})
+
+test('a return path out of the app is dropped', async ({ page }) => {
+  for (const mode of ['sign-up', 'sign-in']) {
+    await page.goto(`/vi/${mode}?redirect_url=${encodeURIComponent('https://evil.example/vi')}`)
+    await expect(page).toHaveURL(new RegExp(`/vi/${mode}$`))
+  }
+})
+
+test('without JavaScript a choice is a link and the server answers it', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto('/vi')
+  await expect(answer(page).getByRole('link')).toBeVisible()
+  await balls(page)
+    .getByRole('link', { name: msg('vi', 'Sports.football') })
+    .click()
+  await expect(page).toHaveURL(/\?sport=football$/)
+  await expect(balls(page).locator('[aria-current]')).toContainText(msg('vi', 'Sports.football'))
+  await expect(answer(page)).not.toHaveAttribute('data-answer', 'none')
+  await expect(page.locator('[data-match-card]').first()).toBeVisible()
+  await context.close()
+})
+
+test('nothing suits: the nearest one is offered with what differs, never a dead end', async ({
+  page,
+}) => {
+  await page.goto('/vi?sport=table_tennis&area=thu-duc&level=4')
+  await expect(answer(page).locator('small[data-off]')).toBeVisible()
+  await expect(answer(page).getByRole('link')).toBeVisible()
+  // No game is known in Hanoi: open the first one, with the area filled in.
+  await page.goto('/vi?area=ba-dinh&sport=tennis')
+  await expect(answer(page).getByRole('link')).toBeVisible()
+  await expect(page.locator('.blank-card')).toContainText(msg('vi', 'Landing.areas.ba-dinh'))
+  await expectNoSeriousA11yViolations(page)
+  // Nowhere we have drawn: the choice, no map.
+  await page.goto('/vi?city=elsewhere')
+  await expect(page.locator('.city-map')).toHaveCount(0)
+  await expect(page.locator('.where').getByRole('link').first()).toBeVisible()
+})
+
+test('text is the largest paint, no large picture is waited for; no spare fonts', async ({
   page,
 }) => {
   const fonts: string[] = []
   page.on('request', (r) => r.resourceType() === 'font' && fonts.push(r.url()))
   await page.goto('/vi', { waitUntil: 'load' })
-  await expect(page.locator('.hero img')).toHaveCount(0)
-  // A line of players, and one kit that nobody wears.
-  await expect(page.locator('.hero [data-player]')).toHaveCount(5)
-  await expect(page.locator('.hero [data-player][data-wear="0"]')).toHaveCount(1)
+  // One kit that nobody wears stands on the map.
+  await expect(page.locator('.map-kit [data-player][data-wear="0"]:visible')).toHaveCount(1)
 
   const largest = await page.evaluate(
     () =>

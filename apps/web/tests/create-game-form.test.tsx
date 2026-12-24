@@ -151,3 +151,16 @@ describe('CreateGameForm', () => {
     expect(venue).toHaveValue('Court 9')
   })
 })
+
+test('the form starts from what somebody chose on the landing (ADR 0063)', () => {
+  show({ defaultSport: 'tennis', defaultAddress: 'District 7', defaultBands: [4, 5] })
+  expect(screen.getByRole('radio', { name: 'Tennis' })).toBeChecked()
+  const sent = new FormData(document.querySelector('form')!)
+  expect(Object.fromEntries(sent)).toMatchObject({
+    sport: 'tennis',
+    date: '2026-12-29',
+    venueAddress: 'District 7',
+    levelMin: '4',
+    levelMax: '5',
+  })
+})

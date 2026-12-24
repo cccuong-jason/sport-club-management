@@ -37,7 +37,11 @@ import {
 } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
 import { directionsUrl } from '@/lib/week'
+import { AREAS } from '@/lib/cities'
+import { gamesQuery, parseChoices } from '@/lib/finder'
+import { dateStrip } from '@/lib/games-map'
 import { loadGame, viewerLevel } from '@/lib/server/games'
+import { STRIP_DAYS } from '@/lib/server/games-map'
 import { requireSession } from '@/lib/server/session'
 import { venueStatusesById } from '@scm/core'
 import { getDb } from '@/lib/server/db'
@@ -72,10 +76,16 @@ export default async function GamePage({
   searchParams,
 }: {
   params: Promise<Params>
-  searchParams: Promise<{ t?: string }>
+  searchParams: Promise<{
+    t?: string
+    sport?: string
+    days?: string
+    area?: string
+    level?: string
+  }>
 }) {
   const { gameId } = await params
-  const { t: shareToken } = await searchParams
+  const { t: shareToken, ...asked } = await searchParams
   if (!UUID.test(gameId)) notFound()
   const session = await requireSession()
   const game = await loadGame(session, gameId, shareToken)
@@ -93,6 +103,8 @@ export default async function GamePage({
     viewerLevel(session),
   ])
   const now = new Date()
+  // Somebody sent here by the landing goes back to what they chose there (ADR 0063).
+  const back = gamesQuery(parseChoices(asked, dateStrip(now, STRIP_DAYS), AREAS))
   const card = fromGame(game, { venueStatus, level, myPlace: game.myPlace?.state ?? null })
   const organiser = game.viewerRole === 'organiser'
   // The organiser's own words are the title when they are title-sized; else what kind of game.
@@ -132,7 +144,7 @@ export default async function GamePage({
   return (
     <>
       <SportHero sport={game.sport} kick={time} figures={figure} aria-labelledby="game-title">
-        <Link href="/games" className="hero-back">
+        <Link href={`/games${back}`} className="hero-back">
           <ArrowLeft aria-hidden className="size-4" />
           {t('back')}
         </Link>

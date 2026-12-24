@@ -546,6 +546,9 @@ export const GamePinQuery = z.object({
   to: Instant.optional(),
   sport: SportId.optional(),
   format: GamePlayerFormat.optional(),
+  /** Only games whose level range meets these bands (1 to 5), on either side when given. */
+  bandMin: int().min(1).max(5).optional(),
+  bandMax: int().min(1).max(5).optional(),
   cursor: z.string().max(600).optional(),
   limit: int().default(GAME_DISCOVERY_LIMITS.pinPageDefault),
 })
@@ -576,6 +579,9 @@ export const OpenGameQuery = z.object({
   to: Instant.optional(),
   sport: SportId.optional(),
   format: GamePlayerFormat.optional(),
+  /** Only games whose level range meets these bands (1 to 5), on either side when given. */
+  bandMin: int().min(1).max(5).optional(),
+  bandMax: int().min(1).max(5).optional(),
   placement: z.enum(['placed', 'unplaced']).default('placed'),
   limit: int().default(DISCOVERY_LIMITS.pageDefault),
 })

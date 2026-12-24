@@ -81,6 +81,8 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
           const text = n.textContent?.trim()
           const el = n.parentElement
           if (!text || !el) continue
+          // Nothing in a closed <details> is drawn, though it has a box.
+          if (!el.checkVisibility()) continue
           // Screen-reader-only text is clipped to a pixel: nothing to see.
           if (el.closest('.sr-only')) continue
           // The shirts are one picture with a label: the letters on them only repeat it.

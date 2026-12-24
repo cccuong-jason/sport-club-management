@@ -30,7 +30,7 @@ test('request config keeps valid locales', async () => {
   })
 
   expect(config.locale).toBe('en')
-  expect(config.messages).toHaveProperty('Landing.hero.title')
+  expect(config.messages).toHaveProperty('Landing.title')
 })
 
 test('request config falls back to the default locale for invalid values', async () => {
@@ -40,5 +40,5 @@ test('request config falls back to the default locale for invalid values', async
   })
 
   expect(config.locale).toBe('vi')
-  expect(config.messages).toHaveProperty('Landing.hero.title')
+  expect(config.messages).toHaveProperty('Landing.title')
 })

@@ -4,39 +4,135 @@
     "tagline": "Pitches you can trust. Games you can count on."
   },
   "Meta": {
-    "title": "Amateur football club manager",
-    "description": "Attendance, club funds, fines, match fees and MVP votes for your team."
+    "title": "find a game near you with a place left",
+    "description": "Football, badminton and pickleball games with a place left. Pick a sport, a day and an area, and see the ones that suit you. No team needed.",
+    "share": {
+      "title": "One player short.",
+      "line": "Is it you?"
+    }
   },
   "Landing": {
+    "title": "The game that suits you, right on the map",
     "signIn": "Sign in",
-    "hero": {
-      "title": "One player short? Someone is looking for you.",
-      "line": "Find a game near home and join it in one tap. You do not need a team.",
-      "find": "Find a game",
-      "open": "Open your own game"
+    "today": "Today",
+    "levels": {
+      "1": "New to it",
+      "2": "For fun",
+      "3": "Regular",
+      "4": "Strong"
     },
-    "sports": "Pick your sport",
-    "steps": {
-      "find": {
-        "title": "See games near you",
-        "body": "The time, the venue, the level and the places left are all on the card."
-      },
-      "join": {
-        "title": "Tap and you are in",
-        "body": "See first whether the host tends to cancel, then decide."
-      },
-      "play": {
-        "title": "Play on time",
-        "body": "A reminder before the game, and directions to the venue."
-      }
+    "cities": {
+      "ho-chi-minh-city": "Ho Chi Minh City",
+      "ha-noi": "Hanoi",
+      "elsewhere": "Elsewhere"
     },
-    "games": {
-      "tonight": "Places left tonight",
-      "soon": "Coming up, with places left"
+    "areas": {
+      "quan-1": "District 1",
+      "quan-3": "District 3",
+      "quan-4": "District 4",
+      "quan-5": "District 5",
+      "quan-6": "District 6",
+      "quan-7": "District 7",
+      "quan-8": "District 8",
+      "quan-10": "District 10",
+      "quan-11": "District 11",
+      "quan-12": "District 12",
+      "binh-tan": "Bình Tân",
+      "binh-thanh": "Bình Thạnh",
+      "go-vap": "Gò Vấp",
+      "phu-nhuan": "Phú Nhuận",
+      "tan-binh": "Tân Bình",
+      "tan-phu": "Tân Phú",
+      "thu-duc": "Thủ Đức",
+      "ba-dinh": "Ba Đình",
+      "hoan-kiem": "Hoàn Kiếm",
+      "tay-ho": "Tây Hồ",
+      "long-bien": "Long Biên",
+      "cau-giay": "Cầu Giấy",
+      "dong-da": "Đống Đa",
+      "hai-ba-trung": "Hai Bà Trưng",
+      "hoang-mai": "Hoàng Mai",
+      "thanh-xuan": "Thanh Xuân",
+      "bac-tu-liem": "Bắc Từ Liêm",
+      "nam-tu-liem": "Nam Từ Liêm",
+      "ha-dong": "Hà Đông",
+      "da-nang": "Đà Nẵng",
+      "hai-phong": "Hải Phòng",
+      "can-tho": "Cần Thơ",
+      "hue": "Huế"
+    },
+    "ui": {
+      "sports": "Sport",
+      "days": "Days you are free",
+      "levels": "How you play",
+      "chosen": "chosen",
+      "map": "Area",
+      "nearMe": "Near me",
+      "where": "Pick an area",
+      "whereTitle": "Where do you play?",
+      "everywhere": "All of {city}",
+      "askWhere": "Where do you play?",
+      "asking": "Asking your browser...",
+      "denied": "Location is off in your browser. Pick your area.",
+      "unavailable": "We could not get your location. Pick your area.",
+      "inOther": "You seem to be in {city}. See the games there",
+      "dayFree": "none",
+      "dayOne": "1 game",
+      "dayMany": "{count} games",
+      "answer": "Best match",
+      "credit": "© OpenMapTiles © OpenStreetMap",
+      "knowTitle": "Know it all before you tap",
+      "knowLeft": "still open. Every shirt on the card is a real place.",
+      "knowLevel": "is the level the host wants, out of 5.",
+      "knowHostWord": "Reliable?",
+      "knowHost": "See whether the host tends to cancel before you join.",
+      "openTitle": "Nothing you like? Open your own game",
+      "openBody": "Pick a sport, a day and an area, then add the venue. Everyone looking for a game sees it.",
+      "openKept": "What you just picked is already on the card.",
+      "openCta": "Open a game",
+      "blankSport": "Sport",
+      "blankDay": "Day",
+      "blankArea": "Area"
+    },
+    "copy": {
+      "fitOne": "1 game suits you",
+      "fitMany": "{count} games suit you",
+      "fitSome": "Games that suit you",
+      "soon": "Coming up, with places left",
+      "none": "No exact match yet. These come closest",
+      "nonePartial": "Of the next games, these come closest",
+      "nearly": "A little different, still worth a look",
+      "empty": "No games here yet",
+      "emptyBody": "Open the first one",
+      "failed": "We could not load the games",
+      "failedBody": "Try again later, or open your own",
+      "seeAll": "See them all on the games map",
+      "join": "Join",
+      "joinLast": "Complete the team",
+      "joinAsk": "Ask to join",
+      "people": "players",
+      "levelTitle": "Level",
+      "levelFits": "Fits you",
+      "levelHarder": "Stronger",
+      "levelEasier": "Easier",
+      "isSport": "Your sport: {sport}",
+      "isNear": "{km} from {from}",
+      "isArea": "In {area}",
+      "isLevel": "Fits your level",
+      "notSport": "Another sport: {sport}",
+      "notDay": "Another day: {when}",
+      "notNear": "A bit far: {km}",
+      "notArea": "Another area: {area}",
+      "notPlace": "Area not given",
+      "notHarder": "A little stronger than you",
+      "notEasier": "A little easier than you",
+      "fromMe": "you",
+      "openFirst": "Open the first game",
+      "sayFit": "Best match: {game}",
+      "sayNear": "No exact match yet. Closest: {game}. {what}"
     },
     "teams": {
-      "title": "Already have a team?",
-      "body": "Keep its schedule, attendance and club funds in one place.",
+      "body": "Already have a team? Keep its schedule, attendance and club funds in one place.",
       "cta": "Bring your team"
     },
     "copyright": "© {brand}. All rights reserved."
@@ -2036,7 +2132,15 @@
       "back": "Back",
       "summary": "{count, plural, one {#{plus} game here} other {#{plus} games, each with its own host}}"
     },
-    "whole": "Whole area"
+    "whole": "Whole area",
+    "level": {
+      "1": "New to it",
+      "2": "For fun",
+      "3": "Regular",
+      "4": "Strong",
+      "only": "Only games that suit “{level}”.",
+      "all": "Show every level"
+    }
   },
   "States": {
     "loading": "Loading, just a moment.",

@@ -153,6 +153,13 @@ build time or at runtime.
 | Why          | The payment code must be scannable without a third-party image service (the payload names a bank account and amount, so it never leaves our server). The payload itself is built in core (EMVCo VietQR, ADR 0022); this package only encodes it. |
 | Upgrade rule | Keep the exact pin. After a bump, scan a game's code with a banking app in light and dark mode before committing.                                                                                                                                |
 
+## Drawn cities on the landing (OpenStreetMap data), `apps/web`
+
+`apps/web/src/lib/city-shapes.ts` is a simplified drawing of Ho Chi Minh City and Hanoi made by
+`design/maps/build.mjs` from OpenStreetMap ward outlines and OpenFreeMap water tiles (ODbL 1.0, schema
+(c) OpenMapTiles). It is a produced work: the landing shows "© OpenMapTiles © OpenStreetMap" next to
+the map, with links (ADR 0063).
+
 ## maplibre-gl (map renderer) and OpenFreeMap (tiles), `apps/web` only
 
 |              |                                                                                                                                                                                                                                                              |

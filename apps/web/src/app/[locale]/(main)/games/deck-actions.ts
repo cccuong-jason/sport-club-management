@@ -19,6 +19,7 @@ export async function moreGamesAction(q: {
   day: string | null
   for: string | null
   from: string | null
+  level?: number | null
 }): Promise<{ games: DeckGame[]; until: string | null }> {
   const session = await requireSession()
   const now = new Date()
@@ -26,7 +27,7 @@ export async function moreGamesAction(q: {
   const from = q.from ? new Date(String(q.from)) : now
   if (!box || Number.isNaN(from.getTime())) return { games: [], until: null }
   const filters = parseFilters(
-    { sport: q.sport ?? undefined, day: q.day, for: q.for },
+    { sport: q.sport ?? undefined, day: q.day, for: q.for, level: String(q.level) },
     await loadSportIds(),
     now,
     captainOf(session) !== null,

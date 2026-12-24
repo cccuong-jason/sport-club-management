@@ -274,6 +274,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   Then, after the owner used it (ADR 0062, amended ADR 0059): a shorter game card with its shirts on the
   button and the level as a mark; Home as the player's own page, without the map and the bands; our own
   sheet before the browser asks for the location, or an area picked by hand. No migration, no API change.
+- **The landing finds your game** (`cccuong-jason/landing-v2`, ADR 0063, stacked on the invisible player's PR; owner
+  reviews). Sport, days, area and level answered on a drawn city (Ho Chi Minh City, Hanoi) with real open
+  games, near misses with what differs, and the choices kept through sign-up. `/games` reads `area` and
+  `level`; the open-game list and pins take `bandMin`/`bandMax`. No migration. Next: areas for more cities.
 - **Games page and game page in the v11/v13 look** (`cccuong-jason/v11-games`, ADR 0060; stacked on
   `cccuong-jason/web-v9`). No migration, no API change. Ball piles on the map, a stack of sports as
   the overview, then one card per game under a rail of kick-offs, with the map flying to the

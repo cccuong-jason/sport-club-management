@@ -97,6 +97,9 @@ export function CreateGameForm({
   kits,
   limits,
   defaultDate,
+  defaultSport = sports[0]?.id ?? '',
+  defaultAddress,
+  defaultBands,
   hasAccount,
   me,
   club,
@@ -117,6 +120,10 @@ export function CreateGameForm({
     priceMax: number
   }
   defaultDate: string
+  defaultSport?: string
+  defaultAddress?: string
+  /** The level somebody already asked for. */
+  defaultBands?: readonly [number, number]
   hasAccount: boolean
   /** The organiser, and their record as a host; null when it is not known. */
   me: { name: string; reliability: HostReliability | null }
@@ -132,17 +139,17 @@ export function CreateGameForm({
   const [pending, setPending] = useState(false)
   const [forClub, setForClub] = useState(false)
   const [byPosition, setByPosition] = useState(true)
-  const [levelPick, setLevelPick] = useState<LevelPick>('any')
+  const [levelPick, setLevelPick] = useState<LevelPick>(defaultBands ? 'custom' : 'any')
   const [draft, setDraft] = useState<GameDraft>({
-    sport: sports[0]?.id ?? '',
+    sport: defaultSport,
     format: 'open_session',
     date: defaultDate,
     time: '18:00',
     endTime: '20:00',
     venue: '',
     note: '',
-    levelMin: 1,
-    levelMax: 5,
+    levelMin: defaultBands?.[0] ?? 1,
+    levelMax: defaultBands?.[1] ?? 5,
     capacity: 8,
     taken: 0,
     placesLeft: 8,
@@ -208,7 +215,7 @@ export function CreateGameForm({
                 type="radio"
                 name="sport"
                 value={s.id}
-                defaultChecked={s.id === sports[0]?.id}
+                defaultChecked={s.id === defaultSport}
               />
               <SportBall sport={s.id} size={88} />
               <span>{s.label}</span>
@@ -272,7 +279,13 @@ export function CreateGameForm({
               />
             </Field>
             <Field id="venueAddress" label={t('venueAddress')}>
-              <input id="venueAddress" name="venueAddress" maxLength={200} className="field" />
+              <input
+                id="venueAddress"
+                name="venueAddress"
+                maxLength={200}
+                defaultValue={defaultAddress}
+                className="field"
+              />
             </Field>
           </Part>
 
@@ -378,7 +391,9 @@ export function CreateGameForm({
                     <select
                       id={id}
                       name={id}
-                      defaultValue={id === 'levelMin' ? 1 : 5}
+                      defaultValue={
+                        defaultBands?.[id === 'levelMin' ? 0 : 1] ?? (id === 'levelMin' ? 1 : 5)
+                      }
                       className="field"
                     >
                       {BANDS.map((b) => (

@@ -22,7 +22,14 @@ export async function generateMetadata({
     openGraph: {
       siteName: brand,
       type: 'website',
-      images: [{ url: '/icons/share.png', width: 1200, height: 630, alt: brand }],
+      images: [
+        {
+          url: `/icons/share-${locale}.png`,
+          width: 1200,
+          height: 630,
+          alt: `${brand}: ${t('share.title')} ${t('share.line')}`,
+        },
+      ],
     },
     twitter: { card: 'summary_large_image' },
   }

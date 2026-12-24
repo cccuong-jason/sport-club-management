@@ -21,7 +21,12 @@ import { KickoffRail } from './KickoffRail'
  * loaded. Its own chunk: rendered on the server, hydrated after the page.
  */
 
-export type DeckQuery = { box: string; day: string | null; for: string | null }
+export type DeckQuery = {
+  box: string
+  day: string | null
+  for: string | null
+  level?: number | null
+}
 
 /** What is browsed one game at a time: a place, or a sport in the view it was opened from. */
 export type Browse =
@@ -113,6 +118,7 @@ export default function Deck({
       sport,
       day: query.day,
       for: query.for,
+      level: query.level,
       from: new Date(completeTo).toISOString(),
     })
     const to = r.until === null ? Infinity : Date.parse(r.until)

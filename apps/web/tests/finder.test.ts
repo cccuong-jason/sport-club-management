@@ -1,0 +1,242 @@
+import type { GamePublic } from '@scm/contract'
+import { AREAS, placeOf } from '@/lib/cities'
+import {
+  choicesQuery,
+  countOn,
+  defaultCity,
+  findGames,
+  gamesQuery,
+  newGameQuery,
+  NO_CHOICES,
+  parseChoices,
+  signUpHref,
+  toggleDay,
+  type Choices,
+  type Findable,
+} from '@/lib/finder'
+import { returnPath } from '@/lib/return-path'
+import { joinPages } from '@/lib/server/landing'
+
+vi.mock('server-only', () => ({}))
+
+const DAYS = ['2026-12-25', '2026-12-26', '2026-12-27']
+const areaOf = (id: string) => AREAS.find((a) => a.id === id)!
+
+const game = (id: string, over: Partial<Findable> = {}): Findable => ({
+  id,
+  sport: 'football',
+  startsAt: '2026-12-25T12:00:00.000Z',
+  day: '2026-12-25',
+  levelMin: 1,
+  levelMax: 5,
+  at: { lat: 10.8, lng: 106.68 },
+  area: 'phu-nhuan',
+  city: 'ho-chi-minh-city',
+  ...over,
+})
+const where = (c: Partial<Choices>) => ({
+  choices: { ...NO_CHOICES, ...c },
+  me: null,
+  areas: AREAS,
+})
+const find = (games: Findable[], c: Partial<Choices>) =>
+  findGames(games, 'ho-chi-minh-city', where(c))
+
+describe('choices in the address', () => {
+  test('they come back as they were, in one order', () => {
+    const q = 'sport=tennis&days=2026-12-25,2026-12-27&area=quan-7&level=2'
+    const c = parseChoices(
+      { sport: 'tennis', days: '2026-12-27,2026-12-25', area: 'quan-7', level: '2' },
+      DAYS,
+      AREAS,
+    )
+    expect(c.city).toBe('ho-chi-minh-city')
+    expect(choicesQuery(c)).toBe(`?${q}`)
+    expect(choicesQuery(NO_CHOICES)).toBe('')
+    expect(choicesQuery({ ...NO_CHOICES, city: 'elsewhere' })).toBe('?city=elsewhere')
+  })
+
+  test('what is not known, or a day gone by, is dropped', () => {
+    expect(
+      parseChoices(
+        { sport: 'chess', days: '2026-12-24,x', area: '<b>', level: '9', city: 'paris' },
+        DAYS,
+        AREAS,
+      ),
+    ).toEqual(NO_CHOICES)
+    expect(parseChoices({ sport: ['tennis', 'futsal'], level: '1.0' }, DAYS, AREAS)).toEqual({
+      ...NO_CHOICES,
+      sport: 'tennis',
+    })
+  })
+
+  test('the games map gets one day or all; the form gets the first', () => {
+    const c: Choices = {
+      ...NO_CHOICES,
+      sport: 'futsal',
+      days: DAYS.slice(0, 2),
+      area: 'go-vap',
+      level: 4,
+    }
+    expect(gamesQuery(c)).toBe('?sport=futsal&area=go-vap&level=4')
+    expect(gamesQuery({ ...c, days: [DAYS[1]!] })).toContain('day=2026-12-26')
+    expect(gamesQuery({ ...NO_CHOICES, city: 'ha-noi' })).toBe('?area=ha-noi')
+    expect(newGameQuery(c)).toBe('?sport=futsal&date=2026-12-25&area=go-vap&level=4')
+  })
+
+  test('a day is added in order and taken off again', () => {
+    expect(toggleDay([DAYS[2]!], DAYS[0]!)).toEqual([DAYS[0], DAYS[2]])
+    expect(toggleDay(DAYS, DAYS[1]!)).toEqual([DAYS[0], DAYS[2]])
+  })
+})
+
+describe('which games suit', () => {
+  test('without a choice every game suits, soonest first', () => {
+    const f = find([game('b', { startsAt: '2026-12-26T12:00:00Z' }), game('a')], {})
+    expect(f.fit.map((j) => j.game.id)).toEqual(['a', 'b'])
+    expect(f.near).toEqual([])
+    expect(f.best?.game.id).toBe('a')
+  })
+
+  test('each choice says why', () => {
+    const { fit } = find([game('a', { levelMin: 2, levelMax: 3 })], {
+      sport: 'football',
+      days: ['2026-12-25'],
+      area: 'phu-nhuan',
+      level: 2,
+    })
+    expect(fit[0]!.no).toEqual([])
+    expect(fit[0]!.yes.map((r) => 'is' in r && r.is)).toEqual(['sport', 'day', 'near', 'level'])
+  })
+
+  test('the level meets the game on either edge; the strongest pick means bands 4 and 5', () => {
+    const g = game('a', { levelMin: 2, levelMax: 4 })
+    expect(find([g], { level: 4 }).fit).toHaveLength(1)
+    expect(find([g], { level: 1 }).best!.no).toEqual([{ not: 'level', harder: true }])
+    expect(find([game('b', { levelMax: 2 })], { level: 4 }).best!.no).toEqual([
+      { not: 'level', harder: false },
+    ])
+  })
+
+  test('the nearest miss leads: one small difference before two, and the sport last', () => {
+    const f = find(
+      [
+        game('sport', { sport: 'tennis' }),
+        game('day', { day: '2026-12-26' }),
+        game('both', { day: '2026-12-27', levelMin: 4 }),
+      ],
+      { sport: 'football', days: ['2026-12-25'], level: 2 },
+    )
+    expect(f.fit).toEqual([])
+    expect(f.near.map((j) => j.game.id)).toEqual(['day', 'both'])
+    // Another sport only when there is nothing of theirs.
+    expect(find([game('sport', { sport: 'tennis' })], { sport: 'football' }).best!.no).toEqual([
+      { not: 'sport' },
+    ])
+  })
+
+  test('a game with no position is matched by its area, or says its place is not known', () => {
+    const at = null
+    expect(find([game('a', { at })], { area: 'phu-nhuan' }).fit[0]!.yes).toEqual([{ is: 'area' }])
+    expect(find([game('a', { at })], { area: 'quan-7' }).best!.no).toEqual([{ not: 'area' }])
+    const lost = game('a', { at, area: null, city: null })
+    expect(find([lost], { area: 'quan-7' }).best!.no).toEqual([{ not: 'place' }])
+  })
+
+  test('a position measures from the visitor, whatever area is named', () => {
+    const f = findGames([game('a')], 'ho-chi-minh-city', {
+      ...where({}),
+      me: { lat: 10.8, lng: 106.68 },
+    })
+    expect(f.fit[0]!.yes).toEqual([{ is: 'near', km: 0 }])
+  })
+
+  test('another city is another answer, and none is none', () => {
+    expect(find([game('a', { city: 'ha-noi' })], {}).best).toBeNull()
+    expect(find([], { sport: 'tennis' })).toEqual({ fit: [], near: [], best: null })
+    expect(defaultCity([])).toBe('ho-chi-minh-city')
+    expect(defaultCity([game('a', { city: 'ha-noi' })])).toBe('ha-noi')
+  })
+})
+
+describe('counts are never wrong', () => {
+  const count = (day: string, until: string | null) =>
+    countOn(day, [game('a')], 'ho-chi-minh-city', where({}), until)
+  test('a day the read did not cover has no count, not a zero', () => {
+    expect(count('2026-12-25', null)).toBe(1)
+    expect(count('2026-12-26', null)).toBe(0)
+    // Read up to noon on the 26th, Vietnam time.
+    expect(count('2026-12-25', '2026-12-26T05:00:00Z')).toBe(1)
+    expect(count('2026-12-26', '2026-12-26T05:00:00Z')).toBeNull()
+  })
+
+  test('pages of several reads stop where the first of them stops', () => {
+    const g = (id: string, hour: number) =>
+      ({ id, startsAt: `2026-12-25T${hour}:00:00.000Z` }) as GamePublic
+    const cut = joinPages(
+      [
+        { games: [g('a', 10), g('c', 12)], more: true },
+        { games: [g('b', 11), g('d', 13)], more: false },
+      ],
+      10,
+    )
+    expect(cut.games.map((x) => x.id)).toEqual(['a', 'b', 'c'])
+    expect(cut.until).toBe('2026-12-25T12:00:00.000Z')
+    expect(joinPages([{ games: [g('a', 10)], more: false }], 10).until).toBeNull()
+    expect(joinPages([{ games: [g('a', 10), g('b', 11)], more: false }], 1).until).toBe(
+      '2026-12-25T10:00:00.000Z',
+    )
+  })
+})
+
+describe('where a game is', () => {
+  // Accented, as addresses are written.
+  const goVap = 'G\u00f2 V\u1ea5p'
+  test('a position decides the city; the district names the area', () => {
+    const { lat, lng } = areaOf('go-vap')
+    expect(placeOf({ location: { lat, lng }, address: null, district: goVap })).toEqual({
+      city: 'ho-chi-minh-city',
+      area: 'go-vap',
+    })
+    expect(
+      placeOf({ location: { lat: 16.05, lng: 108.2 }, address: null, district: null }),
+    ).toEqual({ city: 'elsewhere', area: null })
+  })
+  test('without one the address must name the city: many towns share a district', () => {
+    expect(placeOf({ location: null, address: `12 A, ${goVap}, TP.HCM`, district: goVap })).toEqual(
+      {
+        city: 'ho-chi-minh-city',
+        area: 'go-vap',
+      },
+    )
+    expect(placeOf({ location: null, address: '12 A', district: goVap })).toEqual({
+      city: null,
+      area: null,
+    })
+  })
+})
+
+describe('the way back after signing up', () => {
+  const ORIGIN = 'https://club.example'
+  test('sign-up leads on to the page the visitor asked for', () => {
+    expect(signUpHref('vi', '/games?sport=tennis')).toBe(
+      '/vi/sign-up?redirect_url=%2Fvi%2Fgames%3Fsport%3Dtennis',
+    )
+  })
+  test('only a page of this app', () => {
+    expect(returnPath('/vi/games?sport=tennis', ORIGIN)).toBe('/vi/games?sport=tennis')
+    expect(returnPath(`${ORIGIN}/en/home`, ORIGIN)).toBe('/en/home')
+    for (const bad of [
+      undefined,
+      ['/vi/games', '/vi'],
+      'https://evil.example/vi/games',
+      '//evil.example/vi',
+      '/\\evil.example/vi',
+      'javascript:alert(1)',
+      '/api/x',
+      'http://club.example/vi',
+      '',
+    ])
+      expect(returnPath(bad, ORIGIN), String(bad)).toBeNull()
+  })
+})

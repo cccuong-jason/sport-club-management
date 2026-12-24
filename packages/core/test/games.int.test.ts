@@ -468,6 +468,46 @@ describe('open feed and pins', () => {
     }
   })
 
+  test("a player's bands keep the games whose level range meets them, in the list and the pins", async () => {
+    const fresh = await createTestDb()
+    try {
+      const o = await seedUser(fresh, 'BandOrg')
+      const mk = (h: number, levelMin: number, levelMax: number) =>
+        createGame(
+          fresh.db,
+          { userId: o },
+          game({
+            startsAt: at(h).toISOString(),
+            endsAt: at(h + 1).toISOString(),
+            levelMin,
+            levelMax,
+          }),
+          T0,
+        )
+      const easy = await mk(30, 1, 2)
+      const middle = await mk(40, 2, 4)
+      const hard = await mk(50, 5, 5)
+      const box = { minLat: 10.7, minLng: 106.6, maxLat: 10.9, maxLng: 106.8 }
+      const ids = async (q: { bandMin?: number; bandMax?: number }) => {
+        const list = await searchOpenGames(fresh.db, OpenGameQuery.parse({ ...box, ...q }), {
+          now: T0,
+        })
+        const pins = await searchOpenGamePins(fresh.db, GamePinQuery.parse({ ...box, ...q }), {
+          now: T0,
+        })
+        expect(pins.pins.reduce((n, p) => n + p.count, 0)).toBe(list.items.length)
+        return list.items.map((i) => i.game.id)
+      }
+      expect(await ids({})).toEqual([easy.id, middle.id, hard.id])
+      expect(await ids({ bandMin: 2, bandMax: 2 })).toEqual([easy.id, middle.id])
+      expect(await ids({ bandMin: 4, bandMax: 5 })).toEqual([middle.id, hard.id])
+      expect(await ids({ bandMin: 3, bandMax: 3 })).toEqual([middle.id])
+      expect(OpenGameQuery.safeParse({ ...box, bandMin: 6 }).success).toBe(false)
+    } finally {
+      await fresh.close()
+    }
+  })
+
   test('the map list: games in a box, filtered, soonest first; unplaced ones apart', async () => {
     const fresh = await createTestDb()
     try {

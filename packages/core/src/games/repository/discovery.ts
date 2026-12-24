@@ -48,6 +48,8 @@ type GamePlan = {
   sport: string | null
   format: GamePlayerFormat | null
   available: boolean
+  /** The player's own bands: games whose range meets them. */
+  bands?: { min?: number; max?: number }
 }
 
 function planArea(q: {
@@ -98,6 +100,8 @@ function gameConditions(
   if (plan.sport) where.push(sql`g.sport = ${plan.sport}`)
   if (plan.format) where.push(sql`g.format = ${plan.format}`)
   if (plan.available) where.push(sql`g.confirmed_count + g.offered_count < g.capacity`)
+  if (plan.bands?.max !== undefined) where.push(sql`g.level_min <= ${plan.bands.max}`)
+  if (plan.bands?.min !== undefined) where.push(sql`g.level_max >= ${plan.bands.min}`)
   if (opts.unplaced) where.push(sql`(g.venue_lat is null or g.venue_lng is null)`)
   const a = plan.area
   if (a && opts.area !== false && !opts.unplaced) {
@@ -381,6 +385,7 @@ export async function searchOpenGames(
     sport: q.sport ?? null,
     format: q.format ?? null,
     available: false,
+    bands: { min: q.bandMin, max: q.bandMax },
   }
   const hits = await withDiscoveryReader(db, (tx) =>
     openGamesPage(tx, plan, now, limit + 1, null, { unplaced }),
@@ -456,6 +461,7 @@ export async function searchOpenGamePins(
     sport: q.sport ?? null,
     format: q.format ?? null,
     available: false,
+    bands: { min: q.bandMin, max: q.bandMax },
   }
   return withDiscoveryReader(db, async (tx) => {
     const after: SQL = cursor
