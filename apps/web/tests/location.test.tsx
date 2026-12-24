@@ -115,7 +115,9 @@ describe('the first visit', () => {
     await settle()
     expect(screen.queryByRole('dialog')).toBeNull()
     await userEvent.click(await screen.findByRole('button', { name: 'Location.turnOn' }))
-    expect(await sheet()).toHaveAccessibleName('Location.area.title')
+    // It opens a moment before React has drawn the step it opens on.
+    const opened = await sheet()
+    await waitFor(() => expect(opened).toHaveAccessibleName('Location.area.title'))
     expect(screen.getByText('Location.area.denied')).toBeInTheDocument()
     expect(getCurrentPosition).not.toHaveBeenCalled()
   })
