@@ -65,6 +65,7 @@ supersedes the old one and update the old one's status line.
 | 0059 | [Sport pictures, soft shapes and one card per game (visual system v13)](0059-sport-pictures-and-the-game-card.md) | Proposed |
 | 0060 | [Finding a game: piles on the map, one card per game, the map follows](0060-games-one-by-one.md) | Proposed |
 | 0061 | [The invisible player: logo, heroes and Home's bands](0061-the-invisible-player.md) | Proposed |
+| 0062 | [Home is the player's own page, and how we ask for the location](0062-home-is-the-players-page-and-asking-for-the-location.md) | Proposed |
 
 Template:
 

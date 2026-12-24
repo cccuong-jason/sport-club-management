@@ -20,6 +20,8 @@ export type GameDraft = {
   taken: number
   /** Places others can take. */
   placesLeft: number
+  /** Positions asked for, when the places are counted by position. */
+  positions: string[]
   joinMode: 'instant' | 'request'
   price: number
 }
@@ -29,10 +31,10 @@ const whole = (form: FormData, key: string) => Math.max(0, Math.trunc(Number(for
 
 export function readDraft(form: FormData, positions: readonly string[]): GameDraft {
   const format = text(form, 'format')
-  const capacity =
-    format === 'fill_in' && form.get('byPosition') === 'on'
-      ? positions.reduce((n, p) => n + whole(form, `pos_${p}`), 0)
-      : whole(form, 'capacity')
+  const byPosition = format === 'fill_in' && form.get('byPosition') === 'on'
+  const capacity = byPosition
+    ? positions.reduce((n, p) => n + whole(form, `pos_${p}`), 0)
+    : whole(form, 'capacity')
   const taken = form.get('organiserPlays') === 'on' ? Math.min(1, capacity) : 0
   return {
     sport: text(form, 'sport'),
@@ -47,6 +49,7 @@ export function readDraft(form: FormData, positions: readonly string[]): GameDra
     capacity,
     taken,
     placesLeft: capacity - taken,
+    positions: byPosition ? positions.filter((p) => whole(form, `pos_${p}`) > 0) : [],
     joinMode: text(form, 'joinMode') === 'request' ? 'request' : 'instant',
     price: whole(form, 'pricePerPerson'),
   }

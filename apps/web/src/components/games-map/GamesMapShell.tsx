@@ -27,6 +27,7 @@ import { useLookAgain } from '@/hooks/use-look-again'
 import type { MapPin } from '@/lib/games-map'
 import type { DeckGame, SportCount } from '@/lib/games-deck'
 import { clsx as cn } from 'clsx'
+import type { Located } from '@/components/location/LocationSheet'
 import { BottomSheet, PEEK_PX, type Snap } from './BottomSheet'
 import type { Browse } from './Deck'
 import type { MapCanvasProps, MapHandle, MapMove } from './MapCanvas'
@@ -71,6 +72,8 @@ function Hydrated({ then }: { then: () => void }) {
 // The filter row and the list are rendered on the server, so the page is whole before these
 // chunks arrive; their code still stays out of the first load.
 const SportRow = lazy(() => import('./SportRow').then((m) => ({ default: m.SportRow })))
+// Asking for the location, and where distances are measured from (ADR 0062).
+const Here = lazy(() => import('@/components/location/Here'))
 const Deck = lazy(() => import('./Deck'))
 const PlaceHeader = lazy(() => import('./ListHeader').then((m) => ({ default: m.PlaceHeader })))
 const AreaHeader = lazy(() => import('./ListHeader').then((m) => ({ default: m.AreaHeader })))
@@ -317,6 +320,17 @@ export function GamesMapShell({
         fly(r.pick)
       })
   }
+
+  // The location sheet (ADR 0062) got a position or an area: look there, as after "near me".
+  useEffect(() => {
+    const look = (e: Event) => {
+      const { at, mine } = (e as CustomEvent<Located>).detail
+      if (mine) setMe(at)
+      void import('./locate').then((m) => fly(m.nearPick(at)))
+    }
+    addEventListener('scm:located', look)
+    return () => removeEventListener('scm:located', look)
+  })
 
   // What is in view: the list shows only that while the view is inside the loaded box.
   const filterView = view && boxContains(loadedBox, view) ? view : null
@@ -622,6 +636,11 @@ export function GamesMapShell({
               <p className="deck-hint">{t('deck.capped', { count: pins.length })}</p>
             )}
           </div>
+          {layout !== null && (
+            <Suspense>
+              <Here />
+            </Suspense>
+          )}
           {plainList}
         </BottomSheet>
       </div>

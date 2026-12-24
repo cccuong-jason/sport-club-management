@@ -1,11 +1,11 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import type { HostReliability } from '@scm/contract'
-import { durationText, initialOf, levelText } from '@/components/match/card-text'
+import type { GamePosition, HostReliability } from '@scm/contract'
+import { factsOf, levelOf } from '@/components/match/card-text'
 import type { CardFormat } from '@/components/match/data'
 import { GameAction } from '@/components/match/GameAction'
-import { Figure, GameCard } from '@/components/match/GameCard'
+import { GameCard } from '@/components/match/GameCard'
 import { formatDayMonth, formatWeekday } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
 import { dayStart } from '@/lib/week'
@@ -40,15 +40,7 @@ export function GamePreview({
   const day =
     start &&
     (word ? t(`day.${word}`) : `${formatWeekday(start, locale)} ${formatDayMonth(start, locale)}`)
-  let end =
-    start && draft.time && draft.endTime
-      ? new Date(`${draft.date}T${draft.endTime}:00+07:00`)
-      : null
-  // Past midnight, as the server action reads it.
-  if (start && end && end <= start) end = new Date(end.getTime() + 24 * 3_600_000)
-  const length = start && durationText(start, end, t)
   const { capacity, taken, placesLeft } = draft
-  const h = host.reliability
   return (
     <GameCard
       aria-label={t('label', { title, when: [day, draft.time].filter(Boolean).join(' ') })}
@@ -57,34 +49,23 @@ export function GamePreview({
       day={day}
       title={title}
       time={draft.time || '--:--'}
-      // Others see the open places; one of them is the reader's.
-      places={{ taken, capacity, mine: placesLeft > 0 ? 'next' : null }}
-      placesLabel={t('card.places', { taken, capacity })}
-      you={t('card.you')}
-      host={{
-        name: host.name,
-        initial: initialOf(host.name),
-        note: t('card.host.role'),
-        side:
-          h &&
-          (h.kind === 'rate' ? (
-            <Figure value={`${h.percent}%`} unit={t('card.host.onTime')} />
-          ) : (
-            <small>{t(h.kind === 'new' ? 'card.host.new' : 'card.host.neverCancelled')}</small>
-          )),
-      }}
-      venue={{
-        name: draft.venue || t('venueTbc'),
-        note: length && t('card.until', { start: draft.time, end: draft.endTime }),
-      }}
-      facts={[
-        { label: t('card.level.label'), value: levelText({ ...draft, levelGap: null }, t) },
-        { label: t('card.format'), value: t(`formats.${format}`) },
-        { label: t('card.length'), value: length },
-      ]}
+      venue={{ name: draft.venue || t('venueTbc') }}
+      level={{ title: t('card.level.label'), ...levelOf({ ...draft, levelGap: null }, t) }}
+      facts={factsOf(
+        {
+          kind: t(`formats.${format}`),
+          fillIn: format === 'fill_in',
+          openPositions: draft.positions as GamePosition[],
+          hostReliability: host.reliability,
+        },
+        t,
+      )}
     >
       <p className="game-action">
-        <GameAction count={{ taken, capacity, unit: t('card.people') }}>
+        <GameAction
+          // Others see the open places; one of them is the reader's.
+          count={{ taken, capacity, mine: placesLeft > 0 ? 'next' : null, unit: t('card.people') }}
+        >
           {t(
             draft.joinMode === 'request'
               ? 'cta.request'

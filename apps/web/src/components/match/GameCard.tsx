@@ -4,56 +4,43 @@ import type { ReactNode } from 'react'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { sportArt } from '@/lib/sport-art'
 import { cn } from '@/lib/utils'
-import { Shirts, type Places } from './Shirts'
+import type { Fact, levelOf } from './card-text'
+import { LevelMark } from './LevelMark'
 
 /*
  * One game, one collectible card (ADR 0059; DESIGN.md section 9; CSS in styles/game-card.css). A
  * foil frame in the sport's colour, the title and the big time, the ball breaking out of the
- * frame, a shirt per place, the host, the venue, three facts and one action. Every card is 516px
- * high. No money on it.
+ * frame, the venue, two or three facts, and one action with a shirt per place. Every card has
+ * the same height. No money on it, and nothing about the host but their record: they are on the
+ * game's own page.
  *
  * Only a drawing: no server or client code, no links and no translations. The server card
  * (MatchCard), the public pages and the create form's live preview share it. A part without data
  * is left out. Tilt and foil come from CardRow, for a mouse only.
  */
 
-type Row = {
-  name: ReactNode
-  note?: ReactNode
-  /** On the right: a figure or a few words. */
-  side?: ReactNode
-}
-
 export type GameCardProps = {
   /** The sport's id: its court, ball and colours. */
   sport: string
   sportName: string
-  /** After the sport, when nothing above the card says the day. */
+  /** Before the sport (which the ball shows too), when nothing above the card says the day. */
   day?: string | null
   title: ReactNode
   time: string
   cancelled?: boolean
-  places: Places
-  /** The places in words: "3 of 4 places taken". */
-  placesLabel: string
-  /** "You", on the viewer's shirt. */
-  you: string
-  host: Row & { initial: string }
-  venue: Row
-  /** At most three; one without a value is left out. */
-  facts: { label: string; value: ReactNode }[]
+  venue: {
+    name: ReactNode
+    /** The district. */
+    note?: ReactNode
+    /** On the right: how far it is. */
+    side?: ReactNode
+  }
+  level: ReturnType<typeof levelOf> & { title: string }
+  /** One or two beside the level (`factsOf`). */
+  facts: Fact[]
   /** The action or the state at the bottom, drawn with GameAction. */
   children: ReactNode
   'aria-label': string
-}
-
-/** A figure over its unit: "96%" "on time". */
-export function Figure({ value, unit }: { value: ReactNode; unit: ReactNode }) {
-  return (
-    <>
-      <strong>{value}</strong> <small>{unit}</small>
-    </>
-  )
 }
 
 export function GameCard({
@@ -63,17 +50,13 @@ export function GameCard({
   title,
   time,
   cancelled = false,
-  places,
-  placesLabel,
-  you,
-  host,
   venue,
+  level,
   facts,
   children,
   ...rest
 }: GameCardProps) {
   const { plate, ball } = sportArt(sport)
-  const shown = facts.filter((f) => f.value)
   return (
     <article
       {...rest}
@@ -103,7 +86,7 @@ export function GameCard({
         </div>
         <div className="game-card-head">
           <div className="min-w-0">
-            <p>{[sportName, day].filter(Boolean).join(', ')}</p>
+            <p>{day ? `${day}, ${sportName.toLocaleLowerCase()}` : sportName}</p>
             <h3 className={cn(cancelled && 'line-through')}>{title}</h3>
           </div>
           <span className="game-card-time" data-kickoff>
@@ -111,21 +94,7 @@ export function GameCard({
           </span>
         </div>
         <div className="game-card-body">
-          <div className="game-card-row">
-            <span className="game-card-mark" aria-hidden>
-              {host.initial}
-            </span>
-            <div className="min-w-0">
-              <b>{host.name}</b>
-              {host.note && <small>{host.note}</small>}
-            </div>
-            {host.side && (
-              <div className="game-card-side" data-trust>
-                {host.side}
-              </div>
-            )}
-          </div>
-          <div className="game-card-row">
+          <div className="game-card-venue">
             <span className="game-card-mark" aria-hidden>
               <MapPin />
             </span>
@@ -135,22 +104,27 @@ export function GameCard({
             </div>
             {venue.side && <div className="game-card-side">{venue.side}</div>}
           </div>
-          {shown.length > 0 && (
-            <dl className="game-card-facts">
-              {shown.map((f) => (
-                <div key={f.label}>
-                  <dt>{f.label}</dt>
-                  <dd>{f.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          <dl className="game-card-facts">
+            <div>
+              <dt>{level.title}</dt>
+              <dd>
+                <LevelMark {...level} />
+              </dd>
+            </div>
+            {facts.map((f) => (
+              <div key={f.label}>
+                <dt>{f.label}</dt>
+                <dd>
+                  <span aria-hidden={f.say ? true : undefined}>{f.value}</span>
+                  {f.say && <span className="sr-only">{f.say}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
           {children}
         </div>
       </div>
       {ball && <SportBall sport={sport} size={ball.onCard[2]} onCard />}
-      {/* In front of the ball: a covered shirt would be a player nobody sees. */}
-      <Shirts places={places} label={placesLabel} you={you} />
       <div className="game-card-foil" aria-hidden />
     </article>
   )

@@ -13,8 +13,6 @@ export async function expectNoLines(page: Page) {
     const found: string[] = []
     for (const el of mains.flatMap((m) => [...m.querySelectorAll<HTMLElement>('*')])) {
       if (el.closest('input, textarea, select, svg')) continue
-      // The one line of the approved game card: between its host and its venue (ADR 0059).
-      if (el.matches('.game-card-row + .game-card-row')) continue
       const cs = getComputedStyle(el)
       for (const side of ['top', 'right', 'bottom', 'left'] as const) {
         const w = parseFloat(cs.getPropertyValue(`border-${side}-width`))
@@ -50,8 +48,7 @@ export async function expectSoft(page: Page) {
         const round = cs.borderTopLeftRadius.endsWith('%') ? 999 : corner
         if (round < 14 || round > 18) out.push(`button ${round}px: ${name}`)
       }
-      if (cs.textShadow !== 'none' && !el.closest('.around-pin, .map-marker'))
-        out.push(`text-shadow: ${name}`)
+      if (cs.textShadow !== 'none' && !el.closest('.map-marker')) out.push(`text-shadow: ${name}`)
     }
     return out
   })

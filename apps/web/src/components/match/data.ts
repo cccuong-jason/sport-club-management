@@ -53,8 +53,6 @@ export type MatchCardData = {
   slotsFilled: number
   /** Positions a fill-in still asks for; the player picks one when joining. */
   openPositions: GamePosition[]
-  /** Whether the level fits the viewer (a game) or their team (a match); null if unknown. */
-  fits: boolean | null
   /**
    * Bands from the viewer's level to the game's: 0 fits, above 0 the game is stronger, below 0
    * weaker; null while either side is unknown.
@@ -105,7 +103,6 @@ export function fromOpenMatch(item: OpenMatchItem, venueStatus: VenueStatus | nu
     capacity: null,
     slotsFilled: 0,
     openPositions: [],
-    fits: item.levelFit ? item.levelFit.declaredBands : null,
     levelGap: item.levelFit?.declaredBands ? 0 : null,
     myPlace: null,
     terms: {
@@ -127,12 +124,6 @@ export function levelGapOf(game: Levelled, level: ViewerLevel | null): number | 
   if (!level || !level.sports.includes(game.sport)) return null
   if (level.band < game.levelMin) return game.levelMin - level.band
   return level.band > game.levelMax ? game.levelMax - level.band : 0
-}
-
-/** Whether a game's level holds the player's; null without a settled level in that sport. */
-export function fitsPlayer(game: Levelled, level: ViewerLevel | null): boolean | null {
-  const gap = levelGapOf(game, level)
-  return gap === null ? null : gap === 0
 }
 
 /** A game individual players join. */
@@ -171,7 +162,6 @@ export function fromGame(
     openPositions: (game.positions ?? [])
       .filter((p) => p.taken < p.capacity)
       .map((p) => p.position),
-    fits: fitsPlayer(game, opts.level ?? null),
     levelGap: levelGapOf(game, opts.level ?? null),
     myPlace: opts.myPlace ?? null,
     href: `/games/${game.id}`,

@@ -210,7 +210,7 @@ test('a player opens a free game and lands on its organiser view', async ({ page
   // The card other players will see follows the form.
   const preview = page.getByRole('region', { name: vi('GameForm.preview') })
   await page.getByRole('radio', { name: vi('Sports.pickleball') }).check({ force: true })
-  await expect(preview).toContainText(vi('Sports.pickleball'))
+  await expect(preview).toContainText(vi('Sports.pickleball'), { ignoreCase: true })
   await page.getByLabel(vi('GameForm.startTime')).fill('17:30')
   await expect(preview).toContainText('17:30')
   await page
@@ -303,6 +303,8 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   await page.goto('/vi/games')
   await openSport(page, 'football')
   await (await feedAction(page, venue)).locator('[data-joined="confirmed"]').click()
+  // Who organises it is said here, not on the card.
+  await expect(page.locator('main [data-host-record]')).toBeVisible()
   await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
   await expect(
     myPlace(page).getByRole('button', { name: vi('GameDetail.actions.leave') }),

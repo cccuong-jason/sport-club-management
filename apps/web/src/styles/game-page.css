@@ -140,6 +140,37 @@
   font-weight: 500;
   overflow-wrap: break-word;
 }
+.before .level-mark svg {
+  color: var(--tone);
+}
+.before-host {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.before-host i {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.25rem;
+  font-style: normal;
+  font-weight: 900;
+  color: hsl(var(--on-art));
+  background: var(--deep);
+  border-radius: 50%;
+}
+.before-host b {
+  display: block;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.before-host small {
+  display: block;
+  font-size: 0.9375rem;
+}
 .venue-map {
   position: relative;
   height: 15rem;

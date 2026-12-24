@@ -1,29 +1,28 @@
 import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { Player } from '@/components/brand/Player'
 import { matchStatusKey } from '@/components/games/GameLists'
-import {
-  HomeBoard,
-  type BoardDay,
-  type BoardGame,
-  type BoardOwn,
-} from '@/components/home/HomeBoard'
-import { ClosingBand, LastMatchBand } from '@/components/home/HomeBands'
+import { AnswerRow } from '@/components/home/AnswerRow'
+import { Countdown } from '@/components/home/Countdown'
+import { Me, Needs, Week, type NeedRow, type WeekDayView } from '@/components/home/HomeParts'
+import { Suggested } from '@/components/home/Suggested'
 import { AsideLink } from '@/components/layout/AsideLink'
+import { LocationGate } from '@/components/location/LocationGate'
+import { LocationLine } from '@/components/location/LocationLine'
 import { hasPlaceToTake } from '@/components/match/data'
-import { MatchCard, MatchPick } from '@/components/match/MatchCard'
+import { MatchCard } from '@/components/match/MatchCard'
 import { NextMatchHero, type NextMatch } from '@/components/match/NextMatchHero'
 import { Shield } from '@/components/match/parts'
-import type { Tone } from '@/components/match/Tag'
-import { postGameHref } from '@/lib/features'
-import { formatDayMonth, formatFullDate, formatTime, formatWeekday } from '@/lib/format'
-import { Player } from '@/components/brand/Player'
-import { SportHero } from '@/components/sport-art/SportHero'
+import { ClubLink } from '@/components/shell/ClubLink'
 import { Link } from '@/i18n/routing'
-import { dayWord } from '@/lib/kickoff'
-import { captainOf, loadTeamMatches } from '@/lib/server/games'
+import { formatDayMonth, formatFullDate, formatTime, formatWeekday, givenName } from '@/lib/format'
+import { outcomeOf } from '@/lib/last-match'
+import { needsOf } from '@/lib/needs'
+import { captainOf, loadMyGames, loadTeamMatches } from '@/lib/server/games'
 import { loadGamesFeed } from '@/lib/server/games-feed'
-import { initialMapView, loadSportIds } from '@/lib/server/games-map'
+import { loadSportIds } from '@/lib/server/games-map'
 import {
+  activeClubs,
   isCancelled,
   loadHomeAgenda,
   loadLastMatch,
@@ -32,8 +31,8 @@ import {
   type AgendaItem,
 } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
-import { outcomeOf } from '@/lib/last-match'
 import { sportArt } from '@/lib/sport-art'
+import { misfit, suggest, type Candidate } from '@/lib/suggest'
 import { WEEK_DAYS, buildWeek, dayStart, weekdayKey } from '@/lib/week'
 
 export async function generateMetadata() {
@@ -43,6 +42,10 @@ export async function generateMetadata() {
 
 /** How far ahead the next match may be. */
 const AGENDA_DAYS = 30
+const DAY_MS = 86_400_000
+
+/** Cards drawn for the device to choose three from: enough that a nearer one can win. */
+const CANDIDATES = 12
 
 /** Players a side needs on each pitch: the shirts in the hero. */
 const SIDE_SIZE = { five_a_side: 5, seven_a_side: 7, eleven_a_side: 11, futsal: 5 } as const
@@ -62,24 +65,27 @@ function isAgreed(i: AgendaItem): i is OwnMatch | OwnGame {
 }
 
 /**
- * The player's home (ADR 0059): what is next and what to do about it, the seven days around it,
- * the games to join on the day they pick, and the same games on a live map. The player card, funds and teams have
- * their own pages.
+ * The player's own page (ADR 0062): their next match, what waits for them, their week, themselves
+ * and their teams, then at most three games that would suit them. It answers only "what about
+ * me?": finding games is the Games page, and nothing here explains the app.
  */
 export default async function HomePage() {
   const session = await requireSession()
   const now = new Date()
+  const clubs = activeClubs(session)
+  const captain = captainOf(session)
   const [
     t,
     tGames,
     tMatch,
     tSports,
     tShell,
+    tCard,
     locale,
     agenda,
+    mine,
     open,
-    team,
-    view,
+    teamPosts,
     sportIds,
     last,
     own,
@@ -89,16 +95,16 @@ export default async function HomePage() {
     getTranslations('Match'),
     getTranslations('Sports'),
     getTranslations('Shell'),
+    getTranslations('PlayerCard'),
     getLocale(),
     loadHomeAgenda(session, AGENDA_DAYS),
+    loadMyGames(session),
     loadGamesFeed(session, WEEK_DAYS),
     loadTeamMatches(session, WEEK_DAYS),
-    initialMapView(session),
     loadSportIds(),
     loadLastMatch(session),
     loadOwnCard(session),
   ])
-  const captain = captainOf(session)
   const next = agenda.find(isAgreed) ?? null
   const nextStatus = next ? await loadVenueStatus(next.venueId) : null
 
@@ -106,7 +112,8 @@ export default async function HomePage() {
     tSports.has(id as Parameters<typeof tSports>[0])
       ? tSports(id as Parameters<typeof tSports>[0])
       : id
-  const gameTitle = (g: OwnGame) => g.note ?? tMatch(`titles.${g.format}`, { host: g.hostName })
+  const gameTitle = (g: { note: string | null; format: OwnGame['format']; hostName: string }) =>
+    g.note ?? tMatch(`titles.${g.format}`, { host: g.hostName })
   const titleOf = (i: AgendaItem) =>
     i.kind === 'event'
       ? i.title
@@ -118,93 +125,40 @@ export default async function HomePage() {
   const placeOf = (i: AgendaItem) => (i.kind === 'event' ? i.location : i.venue)
   const timeOf = (i: AgendaItem) =>
     i.kind === 'event' ? (i.startTime ?? '') : formatTime(i.startsAt, locale)
+  const sportOf = (i: AgendaItem) => (i.kind === 'match' ? i.matchSport : i.sport)
+  const dateOf = (d: Date) => `${formatWeekday(d, locale)} ${formatDayMonth(d, locale)}`
+  const whenOf = (i: AgendaItem) => [dateOf(i.startsAt), timeOf(i)].filter(Boolean).join(' ')
+  const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(', ')
 
-  const stateOf = (i: AgendaItem): { status: string; tone: Tone } => {
-    if (isCancelled(i)) return { status: tMatch('status.cancelled'), tone: 'bad' }
+  /** What the player's own item is waiting for, or how it stands. */
+  const statusOf = (i: AgendaItem): string => {
+    if (isCancelled(i)) return tMatch('status.cancelled')
     if (i.kind === 'event')
       return i.myRsvp
-        ? {
-            status: tGames(`rsvp.${i.myRsvp}` as `rsvp.${keyof Messages['Games']['rsvp']}`),
-            tone: i.myRsvp === 'yes' ? 'ok' : 'mute',
-          }
-        : { status: i.rsvpOpen ? tGames('rsvp.none') : '', tone: 'warn' }
+        ? tGames(`rsvp.${i.myRsvp}` as `rsvp.${keyof Messages['Games']['rsvp']}`)
+        : i.rsvpOpen
+          ? tGames('rsvp.none')
+          : ''
     if (i.kind === 'game') {
-      if (i.place === null) return { status: t('week.organising'), tone: 'ok' }
-      if (i.place === 'confirmed') return { status: tMatch('status.joined'), tone: 'ok' }
-      if (i.place === 'offered') return { status: tMatch('status.offered'), tone: 'warn' }
-      return {
-        status: tMatch(i.place === 'requested' ? 'status.requested' : 'status.waitlisted'),
-        tone: 'mute',
-      }
+      if (i.place === null) return t('week.organising')
+      if (i.place === 'confirmed') return tMatch('status.joined')
+      if (i.place === 'offered') return tMatch('status.offered')
+      return tMatch(i.place === 'requested' ? 'status.requested' : 'status.waitlisted')
     }
-    if (i.needsAttendance) return { status: t('week.unanswered'), tone: 'warn' }
-    if (i.attendance?.mine === 'absent') return { status: t('next.absent'), tone: 'mute' }
-    return { status: tGames(matchStatusKey(i.status)), tone: isAgreed(i) ? 'ok' : 'mute' }
+    if (i.needsAttendance) return t('week.unanswered')
+    if (i.attendance?.mine === 'absent') return t('next.absent')
+    return tGames(matchStatusKey(i.status))
   }
 
-  const week = buildWeek({ now, own: agenda, games: open.cards, complete: open.complete })
-  const days = week.map((d, i): BoardDay => {
-    const at = dayStart(d.key)
-    const date = `${formatWeekday(at, locale)} ${formatDayMonth(at, locale)}`
-    // The day opens with what is on; a cancelled item leads only when it is alone.
-    const own = [...d.own].sort((a, b) => Number(isCancelled(a)) - Number(isCancelled(b)))
-    const first = d.games[0]
-    const name =
-      i === 0
-        ? tMatch(`day.${(first && dayWord(first.startsAt, now)) ?? 'today'}`)
-        : i === 1
-          ? tMatch('day.tomorrow')
-          : date
-    // Inside a sentence the day starts small, except an English weekday.
-    const inside =
-      i < 2 || locale === 'vi' ? name.charAt(0).toLocaleLowerCase(locale) + name.slice(1) : name
-    return {
-      key: d.key,
-      weekday: i === 0 ? t('week.today') : t(`weekday.${weekdayKey(at)}`),
-      day: Number(d.key.slice(8)),
-      label: formatFullDate(at, locale),
-      heading: { open: t('games.title', { day: name }), day: t('games.day', { day: inside }) },
-      around: t('map.title', { day: inside }),
-      name,
-      own: own.map((o): BoardOwn => ({
-        key: o.key,
-        sport: o.kind === 'match' ? o.matchSport : o.sport,
-        time: timeOf(o),
-        title: titleOf(o),
-        place: placeOf(o) || null,
-        cancelled: isCancelled(o),
-        ...stateOf(o),
-      })),
-      count: d.count === null ? null : d.games.filter((g) => !g.myPlace).length,
-      postHref: postGameHref(d.key),
-    }
-  })
-  const games = week.flatMap((d, i) =>
-    d.games.map((g): BoardGame => ({
-      id: g.id,
-      day: d.key,
-      sport: g.sport,
-      held: g.myPlace !== null,
-      open: hasPlaceToTake(g),
-      time: formatTime(g.startsAt, locale),
-      date: days[i]!.name,
-      venue: g.venue.name || tMatch('venueTbc'),
-      at: g.venue.location,
-      card: <MatchCard d={g} now={now} compact />,
-      pick: g.venue.location ? <MatchPick d={g} now={now} /> : null,
-    })),
-  )
+  // ---- the next match ------------------------------------------------------------------------
 
+  const name = givenName(session.name)
   const hero: NextMatch | null = next && {
     startsAt: next.startsAt,
-    sport: next.kind === 'match' ? next.matchSport : next.sport,
-    venue: {
-      name: next.venue,
-      location: next.venueLocation,
-      status: nextStatus,
-    },
+    sport: sportOf(next),
+    venue: { name: next.venue, location: next.venueLocation, status: nextStatus },
     // The card's tag is the match's own state; the viewer's answer has its own place on it.
-    statusLabel: next.kind === 'match' ? tGames(matchStatusKey(next.status)) : stateOf(next).status,
+    statusLabel: next.kind === 'match' ? tGames(matchStatusKey(next.status)) : statusOf(next),
     attendance: next.kind === 'match' ? next.attendance : null,
     organiserNote: next.kind === 'match' ? next.organiserNote : null,
     ...(next.kind === 'match'
@@ -224,93 +178,289 @@ export default async function HomePage() {
         }),
   }
 
+  // ---- what waits for the player -------------------------------------------------------------
+
+  const needs = needsOf({
+    agenda,
+    mine,
+    rate: last?.canRate ? last.matchId : null,
+    // The hero asks for an answer only where there is one to give.
+    hero: next?.kind === 'match' ? next.key : null,
+    now,
+  }).map((n): NeedRow => {
+    const link = (href: string, label: string, about: string) => (
+      <Link href={href} className="btn btn-primary">
+        {label}
+        <span className="sr-only">: {about}</span>
+      </Link>
+    )
+    if (n.kind === 'rate')
+      return {
+        key: n.key,
+        kind: n.kind,
+        sport: last!.sport,
+        title: t('needs.rateTitle'),
+        note: t('needs.against', { opponent: last!.theirName, date: dateOf(last!.startsAt) }),
+        action: link(`/games/rate/${n.matchId}`, t('needs.rate'), last!.theirName),
+      }
+    if ('mine' in n) {
+      const { game, myPlace, pendingRequests } = n.mine
+      const title = gameTitle({
+        note: game.note?.trim() || null,
+        format: game.format,
+        hostName: game.club?.name ?? game.organiserName,
+      })
+      const start = new Date(game.startsAt)
+      const when = joined(title, `${dateOf(start)} ${formatTime(start, locale)}`)
+      const until = myPlace?.offerExpiresAt && new Date(myPlace.offerExpiresAt)
+      return n.kind === 'offer'
+        ? {
+            key: n.key,
+            kind: n.kind,
+            sport: game.sport,
+            title: until
+              ? t('needs.offerUntil', { time: `${formatTime(until, locale)} ${dateOf(until)}` })
+              : t('needs.offer'),
+            note: when,
+            action: link(`/games/${game.id}`, t('needs.confirm'), when),
+          }
+        : {
+            key: n.key,
+            kind: n.kind,
+            sport: game.sport,
+            title: t('needs.requests', { count: pendingRequests }),
+            note: when,
+            action: link(`/games/${game.id}`, t('needs.review'), when),
+          }
+    }
+    const { item } = n
+    const title = item.kind === 'match' && item.opponent ? item.opponent : titleOf(item)
+    return {
+      key: n.key,
+      kind: n.kind,
+      sport: sportOf(item),
+      title: t(item.kind === 'match' ? 'needs.match' : 'needs.event', { title }),
+      note: joined(whenOf(item), placeOf(item)),
+      action:
+        item.kind === 'match' && item.attendance ? (
+          <AnswerRow
+            clubId={item.attendance.clubId}
+            matchId={item.attendance.matchId}
+            title={title}
+          />
+        ) : (
+          <ClubLink
+            clubId={item.clubId ?? ''}
+            activeClubId={session.ctx?.clubId ?? null}
+            href={item.href}
+            className="btn btn-primary"
+          >
+            {t('needs.answer')}
+            <span className="sr-only">: {title}</span>
+          </ClubLink>
+        ),
+    }
+  })
+
+  // ---- the week ------------------------------------------------------------------------------
+
+  const days = buildWeek(now, agenda).map((d, i): WeekDayView => {
+    const at = dayStart(d.key)
+    // The day opens with what is on; a cancelled item leads only when it is alone.
+    const items = [...d.own].sort((a, b) => Number(isCancelled(a)) - Number(isCancelled(b)))
+    const first = items[0]
+    const several = items.length > 1
+    const date = formatFullDate(at, locale)
+    return {
+      key: d.key,
+      weekday: i === 0 ? t('week.today') : t(`weekday.${weekdayKey(at)}`),
+      day: Number(d.key.slice(8)),
+      say: first
+        ? `${date}: ${items.map((x) => joined(timeOf(x), titleOf(x), placeOf(x), statusOf(x))).join('; ')}`
+        : t('week.freeDay', { date }),
+      line: !first
+        ? t('week.free')
+        : several
+          ? t('week.several', { count: items.length })
+          : joined(timeOf(first), placeOf(first)),
+      sport: first ? sportOf(first) : null,
+      cancelled: first ? isCancelled(first) : false,
+      href: !first ? `/games?day=${d.key}` : several ? '/games/mine' : first.href,
+      clubId: first?.kind === 'event' && !several ? first.clubId : null,
+    }
+  })
+
+  // ---- the player ----------------------------------------------------------------------------
+
   // Confirmed club matches in a row; the next one counts only if it is such a match.
   const streak = own?.reputation.showUpStreak ?? 0
   const nextMatchAt = next?.kind === 'match' && next.attendance?.mine !== 'absent' && next.startsAt
   const activeClub = session.memberships.find((m) => m.clubId === session.ctx?.clubId)
-  const band = (
-    <LastMatchBand
-      key="band"
-      last={
-        last && {
-          outcome: outcomeOf(last.ourScore, last.theirScore),
-          score: `${last.ourScore}:${last.theirScore}`,
-          teams: t('band.teams', {
-            ours: last.ourName,
-            theirs: last.theirName,
-            date: formatDayMonth(last.startsAt, locale),
-          }),
-          rateHref: last.canRate ? `/games/rate/${last.matchId}` : null,
-        }
-      }
-      streak={
-        streak > 0
-          ? {
-              count: streak,
-              line: nextMatchAt
-                ? t('band.next', {
-                    day: `${formatWeekday(nextMatchAt, locale)} ${formatDayMonth(nextMatchAt, locale)}`,
-                    count: streak + 1,
-                  })
-                : t('band.keep', { count: streak + 1 }),
-            }
-          : null
-      }
-      sport={last?.sport ?? activeClub?.sport ?? null}
-    />
+  const level = own?.level && !own.level.provisional ? own.level.band : null
+  const sports = [
+    ...new Set([...clubs.map((c) => c.sport), ...mine.map((m) => m.game.sport)]),
+  ].filter((s) => s !== 'other')
+
+  // ---- games that would suit them ------------------------------------------------------------
+
+  const candidates = open.cards
+    .filter((d) => d.myPlace !== null || hasPlaceToTake(d))
+    .map((d) => ({
+      d,
+      id: d.id,
+      sport: d.sport,
+      levelGap: d.levelGap,
+      at: d.venue.location,
+      inDays: (d.startsAt.getTime() - now.getTime()) / DAY_MS,
+      held: d.myPlace !== null,
+    }))
+  // Where the player is stays on the device, so the first cut is by everything else, and in each
+  // sport when none is known.
+  const cut = [...candidates].sort((a, b) => misfit(a, sports, null) - misfit(b, sports, null))
+  const drawn = sports.length
+    ? cut.filter((c) => !c.held).slice(0, CANDIDATES)
+    : [...new Set(cut.map((c) => c.sport))].flatMap((s) =>
+        cut.filter((c) => !c.held && c.sport === s).slice(0, 3),
+      )
+  const games = [...drawn, ...candidates.filter((c) => c.held)].map(
+    ({ d, ...c }): Candidate & { card: React.ReactNode } => ({
+      ...c,
+      card: <MatchCard d={d} now={now} />,
+    }),
   )
+  const anything = suggest(games, { sports, from: null, kept: [] }).length > 0
 
   return (
     <>
       {hero ? (
-        <NextMatchHero now={now} m={hero} />
+        <NextMatchHero
+          now={now}
+          m={hero}
+          greeting={t.rich('greetingNext', {
+            name,
+            time: () => <Countdown to={hero.startsAt.toISOString()} now={now.toISOString()} />,
+          })}
+        />
       ) : (
-        <SportHero
-          sport={null}
-          figures={<Player sport={null} move="look" />}
-          aria-label={t('nextMatch')}
-        >
-          <h1 className="hero-title">{t('nextMatchEmpty')}</h1>
-          <p className="hero-line">{t('hero.findOne')}</p>
-          <div className="hero-actions">
-            <Link href="/games" className="btn btn-light">
+        <section className="home-hello" aria-labelledby="hello" data-hello>
+          <div>
+            <h1 id="hello" className="page-title">
+              {t('greeting', { name })}
+            </h1>
+            <p>{t('nextMatchEmpty')}</p>
+            <Link href="/games" className="btn btn-primary">
               {tShell('actions.findGame')}
             </Link>
           </div>
-        </SportHero>
+          <Player sport={null} move="look" className="player-small" />
+        </section>
       )}
-      <HomeBoard
-        days={days}
-        games={games}
-        sports={sportIds
-          .filter((id) => sportArt(id).ball)
-          .map((id) => ({ id, label: sportName(id) }))}
-        centre={view.centre}
-        band={band}
-        footer={
-          captain && (
-            <div
-              key="captain"
-              className="mt-5 flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-panel bg-surface px-5 py-4"
-              data-captain
-            >
-              <Shield name={captain.name} className="w-9 text-sm" />
-              <div className="min-w-0 flex-1 basis-52">
-                <p className="break-words font-semibold">
-                  {t('captain.title', { team: captain.name })}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {team.complete
-                    ? t('captain.count', { count: team.cards.length })
-                    : t('captain.many', { count: team.cards.length })}
-                </p>
-              </div>
-              <AsideLink href="/games?for=team">{t('captain.link')}</AsideLink>
-            </div>
-          )
-        }
-      />
-      <ClosingBand />
+      <div className="home" data-short={(!last && clubs.length === 0) || undefined}>
+        <div className="home-main">
+          <Needs title={t('needs.title')} rows={needs} />
+          <Week title={t('week.title')} days={days} activeClubId={session.ctx?.clubId ?? null} />
+        </div>
+        <div className="home-side">
+          <Me
+            sport={activeClub?.sport ?? sports[0] ?? null}
+            name={session.name}
+            hasCard={own !== null}
+            line={joined(
+              ...(own?.profile.positions ?? []).map((p) => tCard(`positions.${p}`)),
+              level === null ? null : tCard('level.band', { band: level }),
+            )}
+            last={
+              last && {
+                outcome: outcomeOf(last.ourScore, last.theirScore),
+                score: `${last.ourScore}:${last.theirScore}`,
+                teams: t('me.teams', {
+                  ours: last.ourName,
+                  theirs: last.theirName,
+                  date: formatDayMonth(last.startsAt, locale),
+                }),
+              }
+            }
+            streak={
+              streak > 0
+                ? {
+                    count: streak,
+                    line: nextMatchAt
+                      ? t('me.next', { day: dateOf(nextMatchAt), count: streak + 1 })
+                      : t('me.keep', { count: streak + 1 }),
+                  }
+                : null
+            }
+          />
+          {clubs.length > 0 && (
+            <section aria-labelledby="teams" data-teams>
+              <h2 id="teams" className="section-title">
+                {t('teams.title')}
+              </h2>
+              <ul className="home-teams">
+                {clubs.map(({ ctx, clubName }) => {
+                  const match = agenda.find(
+                    (i): i is Extract<AgendaItem, { kind: 'match' }> =>
+                      i.kind === 'match' && i.clubId === ctx.clubId && !isCancelled(i),
+                  )
+                  return (
+                    <li key={ctx.clubId}>
+                      <ClubLink
+                        clubId={ctx.clubId}
+                        activeClubId={session.ctx?.clubId ?? null}
+                        href="/dashboard"
+                        className="home-team"
+                      >
+                        <Shield name={clubName} className="w-9 text-sm" />
+                        <span className="needs-words">
+                          <b>{clubName}</b>
+                          <small>
+                            {match
+                              ? joined(
+                                  whenOf(match),
+                                  match.opponent
+                                    ? t('teams.against', { opponent: match.opponent })
+                                    : tGames('awaitingOpponent'),
+                                )
+                              : t('teams.noMatch')}
+                          </small>
+                        </span>
+                      </ClubLink>
+                      {captain?.clubId === ctx.clubId && teamPosts.cards.length > 0 && (
+                        <Link href="/games?for=team" className="home-captain" data-captain>
+                          {teamPosts.complete
+                            ? t('teams.posts', { count: teamPosts.cards.length })
+                            : t('teams.manyPosts', { count: teamPosts.cards.length })}
+                        </Link>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )}
+        </div>
+        <section aria-labelledby="suggested" className="home-more" data-suggested>
+          <div className="home-head">
+            <h2 id="suggested" className="section-title">
+              {t('suggested.title')}
+            </h2>
+            <AsideLink href="/games">{t('suggested.all')}</AsideLink>
+          </div>
+          <Suggested
+            games={games}
+            sports={sports}
+            pick={
+              sports.length > 0
+                ? null
+                : sportIds
+                    .filter((id) => sportArt(id).ball)
+                    .map((id) => ({ id, label: sportName(id) }))
+            }
+          />
+          {anything && <LocationLine />}
+        </section>
+      </div>
+      <LocationGate />
     </>
   )
 }

@@ -2,7 +2,15 @@
 
 import { TriangleAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { lazy, Suspense, useId, useOptimistic, useState, useTransition } from 'react'
+import {
+  lazy,
+  Suspense,
+  useId,
+  useOptimistic,
+  useState,
+  useTransition,
+  type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import {
@@ -39,6 +47,8 @@ export type JoinButtonProps = {
   confirm: Confirm | null
   /** How full the game is, on the button. */
   count?: GameCount
+  /** Under the label: how long is left. */
+  note?: ReactNode
 }
 
 /**
@@ -49,7 +59,7 @@ export type JoinButtonProps = {
  * Joining a game is quick (ADR 0053): the card shows the place at once, the toast offers undo
  * while leaving is still free, and a refusal shows under the button, not only in a toast.
  */
-export function JoinButton({ target, label, name, confirm, count }: JoinButtonProps) {
+export function JoinButton({ target, label, name, confirm, count, note }: JoinButtonProps) {
   const t = useTranslations('Match')
   const message = useActionMessage()
   const accept = useAction()
@@ -114,7 +124,7 @@ export function JoinButton({ target, label, name, confirm, count }: JoinButtonPr
         status={t(`status.${HELD_STATUS[shown]}`)}
         name={`${t('viewGame')}: ${name}`}
         count={
-          count && shown === 'confirmed' ? { ...count, taken: count.taken + 1, mine: true } : count
+          count && shown === 'confirmed' ? { ...count, taken: count.taken + 1, mine: 'in' } : count
         }
       />
     )
@@ -129,7 +139,9 @@ export function JoinButton({ target, label, name, confirm, count }: JoinButtonPr
         className="game-action"
         onClick={() => (confirm ? setOpen(true) : go())}
       >
-        <GameAction count={count}>{label}</GameAction>
+        <GameAction count={count} note={note}>
+          {label}
+        </GameAction>
         <span className="sr-only">. {name}</span>
       </button>
       {error && (

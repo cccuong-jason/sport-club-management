@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { CreateGameForm } from '@/components/games/CreateGameForm'
@@ -83,7 +83,7 @@ describe('CreateGameForm', () => {
     show()
     expect(preview().getByText('18:00')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'Tennis' }))
-    expect(preview().getByText(/^Tennis/)).toBeInTheDocument()
+    expect(preview().getByText(/, tennis$/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('GameForm.startTime'), { target: { value: '07:15' } })
     expect(preview().getByText('07:15')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('GameForm.venueName'), { target: { value: 'Court 9' } })
@@ -104,13 +104,6 @@ describe('CreateGameForm', () => {
     expect(preview().queryByRole('button')).toBeNull()
   })
 
-  test('a game past midnight still has a length', () => {
-    show()
-    fireEvent.change(screen.getByLabelText('GameForm.startTime'), { target: { value: '23:00' } })
-    fireEvent.change(screen.getByLabelText('GameForm.endTime'), { target: { value: '00:30' } })
-    expect(preview().getByText(/duration\.minutes/)).toBeInTheDocument()
-  })
-
   test('no price reaches the card, and a priced game asks for an account', async () => {
     show()
     expect(screen.queryByLabelText('GameForm.bankBin')).toBeNull()
@@ -119,9 +112,13 @@ describe('CreateGameForm', () => {
     expect(preview().queryByText(/60/)).toBeNull()
   })
 
-  test('an unknown host record is left out of the card', () => {
-    show({ me: { name: 'Lan', reliability: null } })
-    expect(preview().queryByText(/card\.host\.(new|onTime|neverCancelled)/)).toBeNull()
+  test('the host is on the card only by a record worth showing', () => {
+    show({ me: { name: 'Lan', reliability: { kind: 'never_cancelled', hosted: 4 } } })
+    expect(preview().getByText('Match.card.host.neverCancelled')).toBeInTheDocument()
+    expect(preview().queryByText(/Lan/)).toBeNull()
+    cleanup()
+    show()
+    expect(preview().queryByText(/card\.host/)).toBeNull()
   })
 
   test('"my level" shows only for a sport the level is about', async () => {

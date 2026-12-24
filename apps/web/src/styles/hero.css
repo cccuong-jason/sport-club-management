@@ -175,6 +175,11 @@
   letter-spacing: -0.03em;
   line-height: 1.1;
 }
+.hero-hello {
+  margin-bottom: 0.25rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
 .hero-line {
   margin-top: 0.375rem;
   font-size: 1.03125rem;

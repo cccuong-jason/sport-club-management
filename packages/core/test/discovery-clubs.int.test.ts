@@ -676,6 +676,9 @@ describe('cross-club isolation', () => {
       const r = await repos.searchMapPlaces(t.db, MapPlaceQuery.parse({ q: 'fc', ...C }))
       expect(JSON.stringify(r)).not.toContain(B().id)
     },
+    listMapWards: async () => {
+      expect(JSON.stringify(await repos.listMapWards(t.db))).not.toContain(B().id)
+    },
     suggestOpponents: async () => {
       const r = await repos.suggestOpponents(t.db, member(A()), OpponentQuery.parse({}), {
         now: NOW,

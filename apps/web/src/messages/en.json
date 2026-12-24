@@ -592,14 +592,14 @@
       "en": "English"
     },
     "sections": {
-      "home": "Home",
+      "home": "My page",
       "games": "Games",
       "profile": "Profile",
       "teams": "Teams",
       "venues": "Venues"
     },
     "tabs": {
-      "home": "For you",
+      "home": "My page",
       "gamesOpen": "Open games",
       "gamesMine": "My games",
       "profileCard": "Player card",
@@ -1358,7 +1358,7 @@
   },
   "Home": {
     "nextMatch": "Next match",
-    "nextMatchEmpty": "You have no confirmed match yet.",
+    "nextMatchEmpty": "You have no match coming up.",
     "next": {
       "versus": "{home} vs {away}",
       "pending": "You have not answered yet",
@@ -1371,54 +1371,19 @@
       "youGo": "You're going"
     },
     "week": {
-      "title": "Next 7 days",
+      "title": "Your week",
       "today": "Today",
-      "nearNone": "None near you",
-      "none": "No games yet",
-      "unknown": "See the Games page",
       "organising": "You host",
-      "post": "Post a game for this day",
       "unanswered": "Not answered",
-      "count": "{count, plural, one {# game} other {# games}}",
-      "near": "{count, plural, one {# game near you} other {# games near you}}"
-    },
-    "games": {
-      "title": "{day}: places for you",
-      "week": "Places for you in the next 7 days",
-      "day": "Games {day}",
-      "full": "The games on this day are full.",
-      "all": "See all",
-      "empty": "No games to join on this day yet."
-    },
-    "map": {
-      "title": "Around you {day}",
-      "label": "Map of games around you. The Games page lists them all.",
-      "sports": "Pick a sport",
-      "all": "All",
-      "open": "Open the big map",
-      "picked": "Selected game",
-      "here": "{count, plural, one {# more game at this venue} other {# more games at this venue}}",
-      "noneTitle": "No games yet",
-      "none": "{day}: nothing around here.",
-      "noneSport": "{sport}: nothing around here.",
-      "post": "Post the first game",
-      "gestureKeys": "Hold Ctrl and scroll to zoom the map",
-      "gestureMac": "Hold ⌘ and scroll to zoom the map",
-      "gestureTouch": "Use two fingers to move the map",
-      "back": "Back"
-    },
-    "captain": {
-      "title": "You captain {team}",
-      "count": "{count, plural, =0 {No team is looking for an opponent this week} one {# team match is looking for an opponent this week} other {# team matches are looking for an opponent this week}}",
-      "many": "More than {count} team matches are looking for an opponent this week",
-      "link": "Matches for my team"
+      "free": "Free",
+      "freeDay": "{date}: you are free, find a game that day",
+      "several": "{count} plans"
     },
     "hero": {
       "against": "{day} against {opponent}",
       "game": "{day}: {title}",
       "thisWeekday": "This {weekday}",
       "onDate": "{weekday} {date}",
-      "findOne": "Find a game near you: join one and it shows here.",
       "with": "{time} at <venue></venue>, with {team}",
       "hosted": "{time} at <venue></venue>, hosted by {host}",
       "going": "{count} going",
@@ -1434,20 +1399,49 @@
       "sat": "Saturday",
       "sun": "Sunday"
     },
-    "band": {
-      "label": "Your last match and your streak",
-      "won": "Last match: your team won",
+    "greeting": "Hi {name}",
+    "greetingNext": "Hi {name}, <time></time> to kick-off",
+    "needs": {
+      "title": "Waiting for you",
+      "offer": "A place is yours if you confirm",
+      "offerUntil": "A place is yours, kept until {time}",
+      "confirm": "Confirm",
+      "match": "Are you going to the match against {title}?",
+      "event": "Are you joining {title}?",
+      "answer": "Answer",
+      "going": "I'm going",
+      "absent": "Can't",
+      "requests": "{count, plural, one {# player asks to join} other {# players ask to join}}",
+      "review": "Review",
+      "rateTitle": "How did your teammates play?",
+      "against": "Against {opponent}, {date}",
+      "rate": "Rate them"
+    },
+    "me": {
+      "label": "About you",
+      "card": "Player card",
+      "create": "Create your player card",
+      "noCard": "Choose your position. Your level comes from match results.",
+      "won": "Last match: won",
       "drew": "Last match: a draw",
-      "lost": "Not this time. The next one is yours",
+      "lost": "Last match: not this time",
       "teams": "{ours} against {theirs}, {date}",
-      "rate": "Rate your teammates",
       "streak": "{count, plural, =1 {You showed up for your last match} other {# matches in a row without missing}}",
       "next": "{day} makes it {count}.",
       "keep": "The next match makes it {count}."
     },
-    "closing": {
-      "title": "Still one player short?",
-      "post": "Post your game"
+    "teams": {
+      "title": "My teams",
+      "against": "against {opponent}",
+      "noMatch": "No match coming up",
+      "posts": "{count, plural, one {# team is looking for an opponent this week} other {# teams are looking for an opponent this week}}",
+      "manyPosts": "More than {count} teams are looking for an opponent this week"
+    },
+    "suggested": {
+      "title": "Suggested for you",
+      "all": "All games",
+      "sport": "Which sport do you play?",
+      "none": "No game has a place left this week."
     }
   },
   "Games": {
@@ -1515,32 +1509,18 @@
       "fill_in": "Players wanted to complete a team"
     },
     "label": "{title}, {when}",
-    "people": "{filled}/{capacity} players",
-    "yourTeam": "Your team",
-    "hostTeam": "Host team",
-    "hostedBy": "Hosted by {host}",
-    "trust": {
-      "neverCancelled": "Never cancelled",
-      "onTime": "Shows up {percent}%",
-      "new": "New here"
-    },
     "venueTbc": "Venue to be confirmed",
     "venueTrust": {
       "verified": "Verified venue",
       "multiSource": "Venue confirmed by several sources",
       "possiblyClosed": "Venue may have closed"
     },
-    "level": "Level {band}",
-    "levelRange": "Level {min}–{max}",
-    "levelShort": "{min}–{max}",
-    "levelShortOne": "{band}",
-    "fitsYou": "Fits you",
-    "fitsTeam": "Fits your team",
     "distance": "{distance} away",
     "duration": {
       "minutes": "{minutes} min",
       "hours": "{hours}h",
-      "hoursMinutes": "{hours}h{minutes}"
+      "hoursMinutes": "{hours}h{minutes}",
+      "days": "{days, plural, one {# day} other {# days}}"
     },
     "viewGame": "View game",
     "viewGameLabel": "View game at {venue}: {title}, {when}",
@@ -1558,7 +1538,6 @@
       "full": "Full",
       "waitlist": "Waitlist",
       "locked": "Locked in",
-      "closing": "{time} left",
       "closingGame": "{time} left to join",
       "closingMatch": "{time} left to accept",
       "placesLeft": "{count, plural, one {# place left} other {# places left}}"
@@ -1593,37 +1572,42 @@
     },
     "district": "District {number}",
     "card": {
-      "host": {
-        "role": "Hosts this game",
-        "team": "Host team",
-        "onTime": "on time",
-        "neverCancelled": "Never cancelled",
-        "new": "New here"
-      },
-      "level": {
-        "label": "Level",
-        "fits": "Your level",
-        "any": "Everyone",
-        "bitAbove": "A bit above",
-        "above": "Above you",
-        "bitBelow": "A bit below",
-        "below": "Below you",
-        "range": "{min} to {max}"
-      },
       "format": "Format",
-      "length": "Length",
-      "until": "{start} to {end}",
       "away": "km away",
       "you": "You",
       "places": "{taken} of {capacity} places taken",
-      "held": "{taken} in so far",
-      "sides": "{taken} of {capacity} teams in",
       "people": "players",
       "teams": "teams",
       "last": "Complete the team",
       "accept": "Take the match",
-      "open": "Looking for a team"
-    }
+      "open": "Looking for a team",
+      "level": {
+        "label": "Level",
+        "fits": "Fits you",
+        "stronger": "Stronger",
+        "easier": "Easier",
+        "any": "Anyone",
+        "range": "{min}–{max}",
+        "phrase": "level {level}",
+        "one": "level {min} of 5",
+        "span": "levels {min} to {max} of 5",
+        "say": {
+          "fits": "Fits you: {scale}",
+          "stronger": "{gap, plural, one {# level} other {# levels}} above yours: {scale}",
+          "easier": "{gap, plural, one {# level} other {# levels}} below yours: {scale}",
+          "any": "Anyone can play",
+          "range": "{scale}"
+        }
+      },
+      "wanted": "Wanted",
+      "host": {
+        "label": "Host",
+        "onTime": "{percent}% on time",
+        "neverCancelled": "Never cancelled"
+      },
+      "awayFrom": "km from {area}"
+    },
+    "distanceFrom": "{distance} from {area}"
   },
   "Teams": {
     "title": "My teams",
@@ -1836,7 +1820,16 @@
     "mapLabel": "Map around {venue}",
     "lineUpCount": "{count, plural, =0 {Nobody in yet, {capacity} places} other {# of {capacity} are in}}",
     "freePlaces": "{count, plural, one {# place still free} other {# places still free}}",
-    "couldBeYou": "One could be yours"
+    "couldBeYou": "One could be yours",
+    "hostLabel": "Host",
+    "hostRecord": {
+      "rate": "{percent}% of {hosted} hosted games went ahead",
+      "never_cancelled": "Never cancelled one of {hosted} hosted games",
+      "new": "New host: a record shows after 3 hosted games"
+    },
+    "timeLabel": "Time",
+    "timeValue": "{start} to {end}, {day}",
+    "levelLabel": "Level"
   },
   "GameForm": {
     "title": "Open a game",
@@ -2057,6 +2050,29 @@
       "title": "Something went wrong on this page",
       "body": "Please try again. What you saved is safe.",
       "retry": "Try again"
+    }
+  },
+  "Location": {
+    "title": "Which games are near you?",
+    "why": "Share your location to see games around you and how far each pitch is.",
+    "private": "Your exact position never leaves this device and is not saved.",
+    "allow": "Allow location",
+    "asking": "Asking your browser...",
+    "later": "Not now",
+    "byHand": "Pick an area myself",
+    "turnOn": "Turn on location to see distances",
+    "from": "Distances are from {area}.",
+    "change": "Change",
+    "area": {
+      "title": "Measure distances from where?",
+      "why": "Pick where you usually play. The choice is kept on this device only.",
+      "denied": "Your browser has location turned off. Pick where you usually play, kept on this device only.",
+      "unavailable": "Your position is not available. Pick where you usually play, kept on this device only.",
+      "city": "City",
+      "ward": "Ward",
+      "centre": "City centre",
+      "use": "Use this area",
+      "failed": "The list of areas did not load. Try again later."
     }
   }
 }

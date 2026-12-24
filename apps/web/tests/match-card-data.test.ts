@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GamePublic } from '@scm/contract'
-import { fitsPlayer, fromGame, placesLeft, timeLeft } from '@/components/match/data'
+import { fromGame, placesLeft, timeLeft } from '@/components/match/data'
 
 const game: GamePublic = {
   id: '0190a000-0000-7000-8000-000000000001',
@@ -47,17 +47,9 @@ describe('match card data', () => {
 
   it('takes a game as it is and claims nothing core does not say', () => {
     const d = fromGame(game)
-    expect(d).toMatchObject({ note: null, fits: null, openPositions: ['mf'] })
+    expect(d).toMatchObject({ note: null, openPositions: ['mf'] })
     expect(d.venue).toMatchObject({ name: 'Tao Dan', district: 'Quan 1' })
     expect(d.hostReliability).toEqual({ kind: 'never_cancelled', hosted: 4 })
     expect(placesLeft(d)).toBe(2)
-  })
-
-  it('compares a level only in the sports it was earned in', () => {
-    const level = { band: 3, sports: ['football', 'futsal'] }
-    expect(fitsPlayer(game, level)).toBe(true)
-    expect(fitsPlayer(game, { ...level, band: 5 })).toBe(false)
-    expect(fitsPlayer({ ...game, sport: 'badminton' }, level)).toBeNull()
-    expect(fitsPlayer(game, null)).toBeNull()
   })
 })

@@ -1,7 +1,6 @@
 /*
- * Home's seven days (ADR 0051, Home v5): Vietnam calendar days as "YYYY-MM-DD" keys, the
- * player's own items on each and the games they could join. Pure, so it is tested without a
- * database.
+ * Home's seven days (ADR 0051, 0062): Vietnam calendar days as "YYYY-MM-DD" keys and the
+ * player's own items on each. Pure, so it is tested without a database.
  */
 
 const TZ = 'Asia/Ho_Chi_Minh'
@@ -21,46 +20,15 @@ export function shiftDay(key: string, delta: number): string {
 /** Midnight in Vietnam at the start of a day key. */
 export const dayStart = (key: string): Date => new Date(`${key}T00:00:00+07:00`)
 
-export type WeekDay<Own, Game> = {
-  key: string
-  own: Own[]
-  games: Game[]
-  /**
-   * Games to join that day; null when the list was cut before this day was fully read, so no
-   * number is claimed.
-   */
-  count: number | null
-}
-
-/**
- * The seven days from today. `games` is a bounded list, soonest first; when it is not complete,
- * the day it stops in and every day after it have no count.
- */
-export function buildWeek<Own extends { startsAt: Date }, Game extends { startsAt: Date }>({
-  now,
-  own,
-  games,
-  complete,
-}: {
-  now: Date
-  own: Own[]
-  games: Game[]
-  complete: boolean
-}): WeekDay<Own, Game>[] {
+/** The seven days from today, each with the player's own items on it. */
+export function buildWeek<Own extends { startsAt: Date }>(
+  now: Date,
+  own: readonly Own[],
+): { key: string; own: Own[] }[] {
   const today = vnDayKey(now)
-  const last = games.at(-1)
-  const cut = complete ? null : last ? vnDayKey(last.startsAt) : today
   return Array.from({ length: WEEK_DAYS }, (_, i) => {
     const key = shiftDay(today, i)
-    const on = <X extends { startsAt: Date }>(xs: X[]) =>
-      xs.filter((x) => vnDayKey(x.startsAt) === key)
-    const dayGames = on(games)
-    return {
-      key,
-      own: on(own),
-      games: dayGames,
-      count: cut !== null && key >= cut ? null : dayGames.length,
-    }
+    return { key, own: own.filter((x) => vnDayKey(x.startsAt) === key) }
   })
 }
 

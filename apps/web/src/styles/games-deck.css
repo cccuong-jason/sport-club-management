@@ -501,9 +501,10 @@
 }
 
 /*
- * Phones: the sheet shows the top of the card, so the chosen game's action is docked at the
- * sheet's lower edge. Scrolled to the end it lies exactly on the card's own button (54px high,
- * 12px and the frame's 9px above the card's end), which it stands in for.
+ * On a phone the chosen card may be taller than what the sheet shows, so its action is docked at the
+ * sheet's lower edge: the words and the count, on one line, for a tall bar would hide the card.
+ * Scrolled to the end it lies exactly on the same line of the card's own button (12px and the
+ * frame's 9px above the card's end), under that button's shirts.
  */
 .join-dock {
   --frame: var(--tint);
@@ -511,12 +512,16 @@
   z-index: 5;
   bottom: 0.75rem;
   width: calc(var(--card) - 46px);
-  margin: calc(-1rem - 9px - 12px - 54px) auto 0;
+  --dock-h: 54px;
+  margin: calc(-1rem - 9px - 12px - var(--dock-h)) auto 0;
 }
 .join-dock .game-action {
-  box-shadow:
-    0 0 0 3px hsl(var(--background)),
-    0 10px 24px hsl(var(--shadow) / 0.35);
+  height: var(--dock-h);
+  padding-block: 4px 6px;
+  box-shadow: 0 10px 24px hsl(var(--shadow) / 0.35);
+}
+.join-dock .shirt-row {
+  display: none;
 }
 .join-dock [role='alert'] {
   position: absolute;
@@ -531,8 +536,21 @@
   }
 }
 @media (max-width: 1023.98px) {
+  /* Its own button keeps its place, colour and shirts; the docked one is the one to press. */
   .carousel > [aria-current] .game-action {
     visibility: hidden;
+  }
+  .carousel > [aria-current] .game-action::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    visibility: visible;
+    background: inherit;
+    border-radius: inherit;
+  }
+  .carousel > [aria-current] .shirt-row {
+    position: relative;
+    visibility: visible;
   }
 }
 

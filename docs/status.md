@@ -270,9 +270,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 - **The invisible player** (`cccuong-jason/v16-shirt`, ADR 0061, stacked on the v13 integration PR; owner
   reviews). A kit with nobody in it is the logo, the icons, every hero (flat courts instead of
-  photographs), the join moment and the empty, loading, not-found and error states. Home opens on the
-  nearest day with a place and has a last-match and a closing band; teammates are rated on
-  `/games/rate/[matchId]`. No migration, no API change.
+  photographs), the join moment and the empty, loading, not-found and error states. Teammates are rated on `/games/rate/[matchId]`.
+  Then, after the owner used it (ADR 0062, amended ADR 0059): a shorter game card with its shirts on the
+  button and the level as a mark; Home as the player's own page, without the map and the bands; our own
+  sheet before the browser asks for the location, or an area picked by hand. No migration, no API change.
 - **Games page and game page in the v11/v13 look** (`cccuong-jason/v11-games`, ADR 0060; stacked on
   `cccuong-jason/web-v9`). No migration, no API change. Ball piles on the map, a stack of sports as
   the overview, then one card per game under a rail of kick-offs, with the map flying to the

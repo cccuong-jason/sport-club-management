@@ -4,6 +4,8 @@
 - Date: 2026-12-24
 - Builds on: ADR 0039 (player card, ratings), 0053 (games for individuals), 0059 (visual system, whose
   hero photographs this replaces)
+- Changed by: [0062](0062-home-is-the-players-page-and-asking-for-the-location.md): Home has no opening day and
+  no bands (points 8 and 9); the last match and the streak are small panels there
 
 ## Context
 

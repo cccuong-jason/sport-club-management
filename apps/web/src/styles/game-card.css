@@ -1,6 +1,6 @@
 /*
  * The game card (components/match/GameCard.tsx; DESIGN.md section 9, ADR 0059), the shirts and the
- * rows of cards. Every card is 516px high. Colours are the sport's (sportColors) and tokens.
+ * rows of cards. Every card has the same height. Colours are the sport's (sportColors) and tokens.
  * Plain CSS (no @layer), imported before Tailwind's utilities.
  */
 
@@ -10,7 +10,7 @@
   position: relative;
   width: 100%;
   max-width: 22.5rem;
-  height: 516px;
+  height: 468px;
   padding: 9px;
   color: hsl(var(--on-art));
   /* The foil frame: light bands over the sport's colours. */
@@ -31,6 +31,7 @@
   --frame: var(--tone);
 }
 .game-card-face {
+  container-type: inline-size;
   position: relative;
   height: 100%;
   overflow: hidden;
@@ -43,7 +44,7 @@
 .game-card-art {
   position: absolute;
   inset: 0 0 auto;
-  height: 282px;
+  height: 230px;
   overflow: hidden;
 }
 .game-card-art img {
@@ -61,9 +62,9 @@
   background: linear-gradient(
     180deg,
     var(--deep) 0,
-    color-mix(in srgb, var(--deep) 86%, transparent) 20%,
-    transparent 42%,
-    transparent 74%,
+    color-mix(in srgb, var(--deep) 88%, transparent) 26%,
+    transparent 50%,
+    transparent 82%,
     var(--deep) 100%
   );
 }
@@ -162,23 +163,6 @@
 
 /* ---- the shirts --------------------------------------------------------------------------- */
 
-.shirts {
-  position: absolute;
-  z-index: 3;
-  inset: 177px 17px auto;
-  display: flex;
-  height: 100px;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 14px;
-  transform: translateZ(47px);
-  pointer-events: none;
-}
-.shirts-side {
-  display: grid;
-  grid-template-columns: repeat(var(--cols), auto);
-  gap: 0 3px;
-}
 .shirt {
   --cloth: hsl(var(--on-art));
   position: relative;
@@ -186,18 +170,16 @@
   width: var(--shirt);
   height: var(--shirt);
   flex: none;
-  color: var(--cloth);
+  container-type: inline-size;
   filter: drop-shadow(0 4px 2px hsl(var(--shadow) / 0.4));
 }
-.shirts-side:nth-child(2) .shirt {
-  --cloth: hsl(var(--shirt-dark));
-}
 .shirt svg {
+  display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
   fill: var(--cloth);
-  stroke: hsl(var(--on-art));
+  stroke: var(--cloth);
   stroke-width: 1.6;
   stroke-linejoin: round;
 }
@@ -205,17 +187,21 @@
   filter: none;
 }
 .shirt[data-shirt='open'] svg {
-  fill: hsl(var(--on-art) / 0.14);
+  fill: color-mix(in srgb, var(--cloth) 14%, transparent);
   stroke-width: 2;
   stroke-dasharray: 4 3.2;
 }
 .shirt[data-shirt='next'] {
-  filter: drop-shadow(0 0 9px hsl(var(--you) / 0.8));
+  filter: drop-shadow(0 0 7px hsl(var(--you) / 0.7));
 }
 .shirt[data-shirt='next'] svg {
   fill: hsl(var(--you) / 0.33);
   stroke: hsl(var(--you));
   stroke-width: 2.6;
+}
+.shirt[data-shirt='in'] svg {
+  fill: hsl(var(--you));
+  stroke: hsl(var(--you));
 }
 .shirt b {
   position: absolute;
@@ -228,30 +214,43 @@
   transform: translateY(-30%);
 }
 .shirt-ask {
-  font-size: calc(var(--shirt) * 0.42);
-  color: hsl(var(--on-art));
+  font-size: 46cqw;
+  color: var(--cloth);
 }
 .shirt-you {
-  display: none;
-  font-size: calc(var(--shirt) * 0.25);
+  font-size: 25cqw;
   color: hsl(var(--shirt-dark));
 }
-/* The viewer's own: at once after a join on the card, before the page has refreshed. */
-.shirt[data-shirt='in'],
-.game-card:has([data-joined='confirmed']) .shirt[data-shirt='next'] {
-  filter: drop-shadow(0 4px 2px hsl(var(--shadow) / 0.4));
-  animation: none;
+
+/* On a card's button: as many rows as the places need, always as high together. */
+.shirt-row {
+  --size: 36px;
+  display: grid;
+  height: 42px;
+  grid-template-columns: repeat(var(--cols), minmax(0, var(--size)));
+  align-content: center;
+  gap: 0 3px;
 }
-.shirt[data-shirt='in'] svg,
-.game-card:has([data-joined='confirmed']) .shirt[data-shirt='next'] svg {
+.shirt-row[data-rows='2'] {
+  --size: 21px;
+}
+.shirt-row[data-rows='3'] {
+  --size: 14px;
+}
+.shirt-row .shirt {
+  --cloth: currentColor;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  filter: none;
+}
+.shirt-row .shirt[data-shirt='next'] svg {
   fill: hsl(var(--you));
   stroke: hsl(var(--you));
 }
-:is(.shirt[data-shirt='in'], .game-card:has([data-joined='confirmed'])) .shirt-ask {
-  display: none;
-}
-:is(.shirt[data-shirt='in'], .game-card:has([data-joined='confirmed'])) .shirt-you {
-  display: block;
+.shirt-row .shirt-ask {
+  font-size: 54cqw;
+  color: hsl(var(--shirt-dark));
 }
 
 .shirt-line {
@@ -273,23 +272,20 @@
 
 .game-card-body {
   position: absolute;
-  inset: 274px 0 0;
+  inset: 222px 0 0;
   display: flex;
   flex-direction: column;
-  padding: 8px 14px 12px;
+  padding: 10px 14px 12px;
   color: hsl(var(--foreground));
   background: var(--tint);
   border-radius: 50% 50% 0 0 / 14px 14px 0 0;
 }
-.game-card-row {
+.game-card-venue {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) auto;
   min-height: 46px;
   align-items: center;
   gap: 10px;
-}
-.game-card-row + .game-card-row {
-  border-top: 1.5px solid color-mix(in srgb, var(--tone) 18%, transparent);
 }
 .game-card-mark {
   display: grid;
@@ -308,7 +304,7 @@
   width: 19px;
   height: 19px;
 }
-.game-card-row b {
+.game-card-venue b {
   display: block;
   overflow: hidden;
   font-size: 0.96875rem;
@@ -317,7 +313,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.game-card-row small {
+.game-card-venue small {
   display: block;
   overflow: hidden;
   font-size: 0.8125rem;
@@ -344,9 +340,9 @@
   grid-auto-columns: auto;
   grid-auto-flow: column;
   justify-content: space-evenly;
-  gap: 6px;
+  gap: 4px;
   margin: auto 0 9px;
-  padding: 7px 4px;
+  padding: 7px 2px;
   background: color-mix(in srgb, var(--deep) 11%, hsl(var(--surface)));
   border-radius: 12px;
 }
@@ -369,11 +365,37 @@
   line-height: 1.3;
   text-overflow: ellipsis;
 }
+/* A narrow card: three facts still stand on one line. */
+@container (max-width: 285px) {
+  .game-card-facts dd {
+    font-size: 0.78125rem;
+    letter-spacing: -0.01em;
+  }
+}
+/* The level: a shape and its words, on one line. */
+.level-mark {
+  display: inline-flex;
+  max-width: 100%;
+  /* The shape is taller than the words, and must not make the line taller. */
+  height: 1.3em;
+  align-items: center;
+  gap: 0.3em;
+  vertical-align: top;
+}
+.level-mark svg {
+  width: 1.4em;
+  height: 1.4em;
+  flex: none;
+  fill: currentColor;
+}
+.game-card-facts .level-mark {
+  color: var(--tone);
+}
 /* A refusal lies over the facts, so the card keeps its size. */
 .game-card-body [role='alert'] {
   position: absolute;
   z-index: 2;
-  inset: auto 14px 75px;
+  inset: auto 14px calc(12px + var(--action-h) + 9px);
   padding: 0.625rem 0.75rem;
   background: hsl(var(--surface));
   border-radius: 12px;
@@ -381,13 +403,18 @@
 
 /* ---- the action ---------------------------------------------------------------------------- */
 
+:root {
+  --action-h: 102px;
+}
 .game-action {
   position: relative;
-  display: block;
+  display: flex;
   width: 100%;
-  height: 54px;
+  height: var(--action-h);
   flex: none;
-  padding: 0 16px 7px;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 16px 6px;
   overflow: hidden;
   text-align: left;
   color: hsl(var(--tone-foreground));
@@ -406,12 +433,14 @@
 }
 .game-action-words {
   display: flex;
-  height: 100%;
+  min-height: 40px;
+  flex: 1;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   font-size: 1.03125rem;
   font-weight: 600;
+  line-height: 1.2;
 }
 .game-action strong {
   font-family: var(--font-num), var(--font-body), sans-serif;
@@ -423,27 +452,12 @@
   font-size: 0.875rem;
   font-weight: 500;
 }
-.game-action-bar {
-  position: absolute;
-  inset: auto 12px 7px;
-  display: flex;
-  height: 5px;
-  gap: 3px;
-}
-.game-action-bar[data-many] {
-  gap: 1.5px;
-}
-.game-action-bar i {
-  flex: 1;
-  background: currentColor;
-  border-radius: 3px;
-  opacity: 0.27;
-}
-.game-action-bar i[data-place] {
-  opacity: 1;
-}
-.game-action-bar i[data-place='in'] {
-  background: hsl(var(--you-strong));
+[data-closing] svg {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25rem;
+  vertical-align: -0.12em;
 }
 /* The viewer's place, or nothing to press: white, in the sport's colour. */
 .game-action[data-joined],
@@ -456,7 +470,7 @@ p.game-action {
   background: color-mix(in srgb, hsl(var(--art-button)) 72%, var(--frame));
 }
 
-.game-card[data-cancelled] :is(.game-card-art, .shirts, .sport-ball) {
+.game-card[data-cancelled] :is(.game-card-art, .shirt-row, .sport-ball) {
   filter: grayscale(1);
   opacity: 0.6;
 }

@@ -37,7 +37,6 @@ function sample(now: Date, { inHours = 72, venue, ...o }: Over): MatchCardData {
     capacity: team ? null : 10,
     slotsFilled: team ? 0 : 8,
     openPositions: [],
-    fits: null,
     levelGap: null,
     myPlace: null,
     terms: team
@@ -77,7 +76,6 @@ export function gallerySections(
           hostReliability: { kind: 'never_cancelled', hosted: 8 },
           levelMin: 1,
           levelMax: 3,
-          fits: true,
           levelGap: 0,
           inHours: 9,
         }),
@@ -87,6 +85,7 @@ export function gallerySections(
           format: 'doubles',
           hostName: 'Lan',
           note: 'Mixed doubles, partners rotate',
+          levelGap: -1,
           capacity: 6,
           slotsFilled: 5,
           closesAt: new Date(now.getTime() + 80 * 60_000),
@@ -123,6 +122,7 @@ export function gallerySections(
           capacity: 5,
           slotsFilled: 3,
           openPositions: ['mf', 'fw'],
+          levelGap: 2,
           inHours: 50,
         }),
         s({
@@ -148,7 +148,6 @@ export function gallerySections(
           id: 'tm-7',
           sport: 'football',
           closesAt: new Date(now.getTime() + 3 * H - 1000),
-          fits: true,
           levelGap: 0,
           venue: { name: 'Tao Dan pitch', district: 'District 3' },
           inHours: 96,
@@ -204,6 +203,9 @@ export function gallerySections(
         }),
         // The smallest and the largest game core allows, and an odd number.
         s({ id: 'st-two', sport: 'tennis', format: 'singles', capacity: 2, slotsFilled: 1 }),
+        s({ id: 'st-fourteen', sport: 'football', capacity: 14, slotsFilled: 9 }),
+        s({ id: 'st-twenty-two', sport: 'football', capacity: 22, slotsFilled: 15 }),
+        s({ id: 'st-unknown', sport: 'basketball', capacity: null, slotsFilled: 5 }),
         s({ id: 'st-odd', sport: 'volleyball', capacity: 13, slotsFilled: 4 }),
         s({ id: 'st-forty', sport: 'futsal', capacity: 40, slotsFilled: 23 }),
         s({ id: 'st-full', sport: 'table_tennis', slotState: 'full', slotsFilled: 10 }),
@@ -216,7 +218,7 @@ export function gallerySections(
 
 /** Home's compact cards. */
 export function compactSamples(now: Date): MatchCardData[] {
-  const s = (o: Over) => sample(now, { fits: true, levelGap: 0, ...o })
+  const s = (o: Over) => sample(now, { levelGap: 0, ...o })
   return [
     s({ id: 'cp-1', sport: 'football', note: 'Friendly, all for fun', inHours: 9 }),
     s({
@@ -232,7 +234,6 @@ export function compactSamples(now: Date): MatchCardData[] {
       id: 'cp-3',
       sport: 'tennis',
       note: 'A long title that needs its two lines and then some more words than fit',
-      fits: null,
       venue: {
         district: null,
         address: '14 A Very Long Street Name, Ward 12, Binh Thanh District',

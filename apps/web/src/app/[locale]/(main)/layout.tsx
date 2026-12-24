@@ -1,4 +1,4 @@
-import { House, MapPin, Search, Trophy, Users } from 'lucide-react'
+import { MapPin, Search, Trophy, UserRound, Users } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { Logo } from '@/components/brand/Logo'
 import { AppProviders } from '@/components/providers/AppProviders'
@@ -8,7 +8,7 @@ import { requireSession } from '@/lib/server/session'
 
 const icon = 'size-[1.125rem] shrink-0'
 const ICONS = {
-  home: <House aria-hidden className={icon} />,
+  home: <UserRound aria-hidden className={icon} />,
   games: <Search aria-hidden className={icon} />,
   profile: <Trophy aria-hidden className={icon} />,
   teams: <Users aria-hidden className={icon} />,

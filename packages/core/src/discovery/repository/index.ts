@@ -1,7 +1,7 @@
 export { blockClub, listClubBlocks, unblockClub } from './blocks'
 export { searchOpenMatchPins } from './open-match-pins'
 export { searchOpenMatches } from './open-matches'
-export { searchMapPlaces } from './places'
+export { listMapWards, searchMapPlaces } from './places'
 export { suggestOpponents } from './opponents'
 export { getDiscoveryProfile, setDiscoveryProfile } from './profiles'
 export { refreshVenueSearch, type RefreshResult } from './refresh'

@@ -2,11 +2,11 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { connection } from 'next/server'
 import type { GamePublic } from '@scm/contract'
-import { durationText, initialOf, levelText } from '@/components/match/card-text'
+import { factsOf, levelOf } from '@/components/match/card-text'
 import { CardRow } from '@/components/match/CardRow'
 import { fromGame, placesLeft } from '@/components/match/data'
 import { GameAction } from '@/components/match/GameAction'
-import { Figure, GameCard } from '@/components/match/GameCard'
+import { GameCard } from '@/components/match/GameCard'
 import { districtNumber, formatDayMonth, formatTime, formatWeekday, isSport } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
 import { signUpHref } from '@/lib/landing'
@@ -15,7 +15,7 @@ import { loadLandingGames } from '@/lib/server/landing'
 /**
  * The game card for a visitor: the app's own card and facts, and a button that leads to sign-up.
  * It leaves out what needs client code (DESIGN.md, performance budgets) or an account: the
- * distance (the district stands in) and the level next to the viewer's.
+ * distance and the level next to the viewer's.
  */
 async function VisitorCard({ game, now }: { game: GamePublic; now: Date }) {
   const [t, tGames, tSports, locale] = await Promise.all([
@@ -31,7 +31,7 @@ async function VisitorCard({ game, now }: { game: GamePublic; now: Date }) {
   const word = dayWord(d.startsAt, now)
   const number = d.venue.district && districtNumber(d.venue.district)
   const district = number ? t('district', { number }) : d.venue.district
-  const { slotsFilled: taken, capacity, hostReliability: h } = d
+  const { slotsFilled: taken, capacity } = d
   const asks = d.terms.kind === 'game' && d.terms.joinMode === 'request'
   return (
     <GameCard
@@ -41,38 +41,20 @@ async function VisitorCard({ game, now }: { game: GamePublic; now: Date }) {
       day={word ? t(`day.${word}`) : date}
       title={title}
       time={time}
-      places={{ taken, capacity, mine: 'next' }}
-      placesLabel={
-        capacity === null ? t('card.held', { taken }) : t('card.places', { taken, capacity })
-      }
-      you={t('card.you')}
-      host={{
-        name: d.hostName,
-        initial: initialOf(d.hostName),
-        note: t('card.host.role'),
-        side:
-          h.kind === 'rate' ? (
-            <Figure value={`${h.percent}%`} unit={t('card.host.onTime')} />
-          ) : (
-            <small>{t(h.kind === 'new' ? 'card.host.new' : 'card.host.neverCancelled')}</small>
-          ),
-      }}
-      venue={{
-        name: d.venue.name || t('venueTbc'),
-        note: t('card.until', { start: time, end: formatTime(d.endsAt, locale) }),
-        side: district && <small>{district}</small>,
-      }}
-      facts={[
-        { label: t('card.level.label'), value: levelText(d, t) },
+      venue={{ name: d.venue.name || t('venueTbc'), note: district }}
+      level={{ title: t('card.level.label'), ...levelOf(d, t) }}
+      facts={factsOf(
         {
-          label: t('card.format'),
-          value: d.pitchType ? tGames(`pitchTypes.${d.pitchType}`) : t(`formats.${d.format}`),
+          kind: d.pitchType ? tGames(`pitchTypes.${d.pitchType}`) : t(`formats.${d.format}`),
+          fillIn: d.format === 'fill_in',
+          openPositions: d.openPositions,
+          hostReliability: d.hostReliability,
         },
-        { label: t('card.length'), value: durationText(d.startsAt, d.endsAt, t) },
-      ]}
+        t,
+      )}
     >
       <Link href={signUpHref(locale, d.href ?? '/games')} className="game-action">
-        <GameAction count={{ taken, capacity, unit: t('card.people') }}>
+        <GameAction count={{ taken, capacity, mine: 'next', unit: t('card.people') }}>
           {asks ? t('cta.request') : t(placesLeft(d) === 1 ? 'card.last' : 'cta.join')}
         </GameAction>
         <span className="sr-only">

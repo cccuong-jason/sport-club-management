@@ -19,7 +19,8 @@ import { Icon } from '@/components/icons/Icon'
 import { labelClass, Section, Stat, StatGrid } from '@/components/layout/page'
 import { fromGame } from '@/components/match/data'
 import { Distance } from '@/components/match/Distance'
-import { initialOf, levelPhrase } from '@/components/match/card-text'
+import { initialOf, levelOf, levelPhrase } from '@/components/match/card-text'
+import { LevelMark } from '@/components/match/LevelMark'
 import { ShirtLine } from '@/components/match/Shirts'
 import { Tag, type Tone } from '@/components/match/Tag'
 import { CourtLineUp } from '@/components/sport-art/CourtLineUp'
@@ -221,6 +222,12 @@ export default async function GamePage({
             game={game}
             note={isTitle(card.note) ? null : card.note}
             host={card.hostName}
+            level={levelOf(card, tMatch)}
+            when={t('timeValue', {
+              start: time,
+              end: formatTime(game.endsAt, locale),
+              day: `${formatWeekday(start, locale)} ${formatDayMonth(start, locale)}`,
+            })}
             locale={locale}
             t={t}
           >
@@ -247,11 +254,16 @@ const isTitle = (note: string | null): note is string =>
 type T = Awaited<ReturnType<typeof getTranslations<'GameDetail'>>>
 type TMatch = Awaited<ReturnType<typeof getTranslations<'Match'>>>
 
-/** Price, join mode, leave cut-off, address and the organiser's words: what a player agrees to. */
+/**
+ * Who hosts it and how they keep their word, from when to when, the level in a whole sentence (the
+ * card only has room for its mark), then price, join mode, leave cut-off, address and the organiser's words: what a player agrees to.
+ */
 function Before({
   game,
   note,
   host,
+  level,
+  when,
   locale,
   t,
   children,
@@ -259,11 +271,33 @@ function Before({
   game: GameView
   note: string | null
   host: string
+  level: ReturnType<typeof levelOf>
+  when: string
   locale: string
   t: T
   children: ReactNode
 }) {
+  const record = game.hostReliability
   const rows: [string, ReactNode][] = [
+    [
+      t('hostLabel'),
+      <span key="host" className="before-host">
+        <i aria-hidden>{initialOf(host)}</i>
+        <span>
+          <b>{host}</b>
+          <small data-host-record>
+            {record.kind === 'new'
+              ? t('hostRecord.new')
+              : t(`hostRecord.${record.kind}`, {
+                  hosted: record.hosted,
+                  percent: record.kind === 'rate' ? record.percent : 100,
+                })}
+          </small>
+        </span>
+      </span>,
+    ],
+    [t('timeLabel'), when],
+    [t('levelLabel'), <LevelMark key="level" kind={level.kind} label={level.say} />],
     [t('priceLabel'), game.pricePerPerson ? formatVnd(game.pricePerPerson) : t('priceFree')],
     [t('joinModeLabel'), t(`joinMode.${game.joinMode}`)],
     [

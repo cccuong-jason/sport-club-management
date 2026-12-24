@@ -369,6 +369,19 @@ describe('searchMapPlaces', () => {
     expect(r.items[0]).toMatchObject({ id: 'ho-chi-minh-city/an-khanh' })
   })
 
+  test('the list to pick an area from: every ward with a centre, in no need of a query', async () => {
+    const wards = await repos.listMapWards(t.db)
+    expect(wards.map((w) => w.id).sort()).toEqual([
+      'ho-chi-minh-city/an-khanh',
+      'ho-chi-minh-city/far-dien',
+      'ho-chi-minh-city/thao-dien',
+    ])
+    expect(wards.find((w) => w.name === anKhanh)).toMatchObject({
+      provinceId: 'ho-chi-minh-city',
+      venueCount: 9,
+    })
+  })
+
   test('directory venues near the centre, after the wards', async () => {
     const r = await places({ q: 'arena', lat: C.lat, lng: C.lng })
     expect(r.items).toEqual([

@@ -117,36 +117,25 @@ what is drawn.
 - **Cancelled:** the title struck through, the picture grey, a short word.
 - A field without data is left out; nothing stands in for it.
 
-### 5.2 Home
+### 5.2 Home (ADR 0062)
 
-`components/home/HomeBoard.tsx` holds the chosen day; the server draws every card, so choosing a day
-sends no request.
+The player's own page: "what about me?" and nothing that explains or sells the app. Every part is there only
+with real data. Two columns from 1100px, one on a phone with the most urgent first. CSS in `styles/home.css`.
 
 - **Hero** (`NextMatchHero`): the next agreed match on its sport's flat court, with the sport's kit: empty
   until the viewer says they are coming. The player never covers a digit of the giant time (beside it on
-  a wide screen, above it on a phone), and the
-  sentence under it says the time again. Shirts for who is going out of the
-  players this pitch needs, the viewer's own glowing until they answer; confirm, directions, absent.
-- **Next 7 days** on a curved line. It opens on today, or on the nearest day with a place to take when
-  today has nothing for the viewer (`openingDay`). A day of the viewer's own shows its sport's ball, time and
-  place; another day how many games are open, near the viewer once the browser knows where they are.
-  A day the bounded list does not reach has no number.
-- **Games of the day** with a place to take, as game cards; joined ones are included until
-  kick-off, full ones are only on the map and the Games page. A day with fewer than four is filled
-  up to a row of four with the nearest other days' games that have a place (fewer when there are
-  fewer); then every card has its day written over it and the heading says "next 7 days". A day
-  without any game stays empty and says so.
-- **For captains**, one row to the matches between teams.
-- **The last match** (`LastMatchBand`, tomato): the latest confirmed score, a kind heading on a loss,
-  rating teammates only while it is open, and the streak as balls, five spots at most. The player
-  kicks, or stands calmly after a loss. Real data or no band.
-- **Around you** (`AroundMap`): a live map on the Games map's stack, loaded near the view. A row of
-  balls picks a sport; a ball flies to its pitch and names it, "Back" restores the view. The chosen game's
-  card on the map has the same shirts. One finger
-  or the wheel scrolls the page.
-- **The closing band** (`ClosingBand`, green): one player short, the button to post a game, a row
-  of kits with one of them an outline, and the big name.
-- The player card, funds and teams are not on Home.
+  a wide screen, above it on a phone). Under it the viewer's name and a countdown, then the match in a
+  sentence, shirts for who is going out of the players this pitch needs, and confirm, directions, absent.
+  With nothing coming up: a compact greeting and one button to Games.
+- **Waiting for you** (`Needs`): a soft row in the sport's tint per thing to do, one action each.
+- **Your week** (`Week`): seven days on a curved line, with the ball, time and place of the viewer's own
+  things. A free day is a dot and links to that day on Games.
+- **The player** (`Me`): the card in short on the sport's deep colour, the last result on tomato, the streak as
+  balls (five spots at most). **My teams**, each with its next match; a captain's open team matches there.
+- **Suggested**: three game cards at most, then the link to Games. With little to say beside the week they
+  take the whole width.
+- **The location** (`components/location`): our sheet once, then a quiet line under the games. Distances
+  say "from you", or "from <area>" for an area picked by hand.
 
 - Money: integer VND, `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`
   (`150.000 ₫`). Never `$`, never decimals.
@@ -244,7 +233,8 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   - One by one: the rail (a stop per time, a ring per game with a segment per place, the host's
     initial and given name; the ball too when sports mix) over a carousel of cards. Rail, card and
     map always show the same game. Arrow keys move along the rail. On 1440 by 900 the whole card
-    fits under the rail; in a phone's sheet the chosen game's action is docked at the lower edge.
+    fits under the rail; in a phone's sheet the chosen game's action is docked at the lower edge, as
+    one line without its shirts.
   - No chips and no "+N" marks: a free place is drawn as a free place.
   - Phones: the list is a sheet (peek 160 px, half, full; half is 62% while games are browsed). The
     filters sheet holds the day picker and the notes. Captains get "All / Per person / Team" as
@@ -264,21 +254,23 @@ the ball alone, `SportTile` carries a name. A picture is decoration
 (empty alt); the sport is always named in text beside it.
 
 **The game card** (`components/match/GameCard.tsx`, CSS in `styles/game-card.css`), one per game,
-516px high everywhere:
+468px high everywhere:
 
-1. The sport (and the day, when no heading above says it), the title in two lines, the big time.
+1. The day (when no heading above says it) and the sport, the title in two lines, the big time.
 2. The ball, breaking the frame on the right.
-3. **A shirt per place** (`Shirts.tsx`): filled is taken, dashed is open, glowing "?" is the viewer's to
-   take, yellow is the viewer. Always the real capacity, 2 to 40. Never a "+3" or "3 missing" label.
-   Shirts are blank; names are for those who joined. Two teams are two shirts.
-4. The host and one answer about how far to rely on them ("96% on time", "Never cancelled", "New
-   here"), never stars. In the last three hours "1h20 left" stands under the name.
-5. The venue, start to end, and the distance worked out on the device; without a position, the district.
-6. Three facts: level (next to the viewer's when known), format, length.
-7. One action (`GameAction`): the words, "3/4", a segment per place. A `<button>`, a link once the
-   viewer holds a place, or a `<p>` when there is nothing to press.
+3. The venue, its district, and on the right the distance worked out on the device.
+4. Two or three facts: the level as a mark (`LevelMark`: tick, two peaks, low hill, two heads, or "2–4"),
+   the format, then the positions still wanted or else the host's record ("96% on time", "Never
+   cancelled"), never stars. Nothing to say means no third fact.
+5. One action (`GameAction`): **a shirt per place** (`Shirts.tsx`), the words, "3/4". Filled is taken, dashed is
+   open, yellow "?" is the viewer's to take, plain yellow is the viewer. Always the real capacity, 2 to 40 in
+   one to three rows. Never a "+3" or "3 missing" label. Shirts are blank; names are for those who joined.
+   Two teams are two shirts. In the last three hours "1h20 left" stands under the words. A `<button>`, a
+   link once the viewer holds a place, or a `<p>` when there is nothing to press.
 
-`MatchCard` (server) turns `MatchCardData` into that; `GameCard`, `GameAction` and `Shirts` get words
+The host, the start and end and the level in a sentence are on the game's page.
+
+`MatchCard` (server) turns `MatchCardData` into that; `GameCard`, `GameAction`, `LevelMark` and `Shirts` get words
 as props and run anywhere. No money, no amenities on a card. Rows of cards are `CardRow`: four on a
 desktop, a sideways scroll below 1320px, tilt and foil for a mouse only.
 

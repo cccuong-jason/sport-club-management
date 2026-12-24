@@ -146,6 +146,7 @@ export function CreateGameForm({
     capacity: 8,
     taken: 0,
     placesLeft: 8,
+    positions: [],
     joinMode: 'instant',
     price: 0,
   })

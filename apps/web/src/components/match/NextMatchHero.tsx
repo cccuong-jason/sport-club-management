@@ -1,6 +1,7 @@
 import type { VenueStatus } from '@scm/contract'
 import { Check, CircleCheck, CircleX, Hourglass, Navigation } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
+import type { ReactNode } from 'react'
 import { Player } from '@/components/brand/Player'
 import { SportHero } from '@/components/sport-art/SportHero'
 import { formatDayMonth, formatTime } from '@/lib/format'
@@ -44,17 +45,20 @@ export type NextMatch = {
 )
 
 /**
- * Home's opener (ADR 0059): the viewer's next agreed match on its own sport's picture. The giant
+ * Home's opener (ADR 0059, 0062): the viewer's next agreed match on its own sport's picture. The giant
  * kick-off time is decoration: the sentence under it says the time again. A
  * part without data stays out: directions need the pitch's coordinates.
  */
 export async function NextMatchHero({
   m,
   now,
+  greeting,
   heading: Heading = 'h1',
 }: {
   m: NextMatch
   now: Date
+  /** The line over the title: the player's name and how long it still is. */
+  greeting?: ReactNode
   /** The gallery shows several on one page. */
   heading?: 'h1' | 'h3'
 }) {
@@ -92,6 +96,11 @@ export async function NextMatchHero({
         aria-label={tHome('nextMatch')}
       >
         <div data-focal>
+          {greeting && (
+            <p className="hero-hello" data-hello>
+              {greeting}
+            </p>
+          )}
           <Heading className="hero-title">
             {m.kind === 'match'
               ? t('against', { day, opponent: m.opponent })

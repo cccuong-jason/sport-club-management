@@ -21,8 +21,8 @@ type Box = {
 
 export type ContrastFailure = { text: string; ratio: number; needed: number }
 
-/** Match cards, the map's chosen card, player and team cards. */
-const CARDS = '.game-card, .match-pick, .mc-card'
+/** Match cards, player and team cards. */
+const CARDS = '.game-card, .mc-card'
 const MARK = 'data-contrast-card'
 
 export async function cardTextContrast(page: Page, scope = CARDS): Promise<ContrastFailure[]> {

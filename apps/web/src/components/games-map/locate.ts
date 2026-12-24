@@ -7,17 +7,16 @@ import type { PlacePick } from './MapSearch'
  * anything else sees it; the map then centres on a coarser point (about 1 km). Its own chunk,
  * loaded on the first "near me".
  */
-export type Located = { me: LatLng; pick: PlacePick } | 'denied' | 'unavailable'
+type Answer = { me: LatLng; pick: PlacePick } | 'denied' | 'unavailable'
 
-export async function locate(): Promise<Located> {
+/** The area around a position: a coarser centre, so the address bar never holds the position. */
+export const nearPick = (at: LatLng): PlacePick => ({
+  centre: { lat: roundCoord(at.lat, 2), lng: roundCoord(at.lng, 2) },
+  zoom: MAP_ZOOM.area + 1,
+})
+
+export async function locate(): Promise<Answer> {
   // Shared by the page, so the cards' distances follow at once.
   const me = await askPosition()
-  if (typeof me === 'string') return me
-  return {
-    me,
-    pick: {
-      centre: { lat: roundCoord(me.lat, 2), lng: roundCoord(me.lng, 2) },
-      zoom: MAP_ZOOM.area + 1,
-    },
-  }
+  return typeof me === 'string' ? me : { me, pick: nearPick(me) }
 }

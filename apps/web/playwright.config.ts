@@ -41,6 +41,11 @@ export default defineConfig({
     baseURL,
     trace: 'retain-on-failure',
     locale: 'vi-VN',
+    // The location sheet (ADR 0062) opens once per browser; its own tests start without this.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL, localStorage: [{ name: 'scm-location-asked', value: '1' }] }],
+    },
   },
   projects: [
     {

@@ -4,6 +4,8 @@
 - Date: 2026-12-24
 - Supersedes: the visual system v5 in [0051](0051-player-first-shell-and-multi-sport-brand.md) (sharp
   corners, Barlow Condensed, drawn courts, card v5). Its shell and navigation stay.
+- Changed by: the amendment below (the card), and [0062](0062-home-is-the-players-page-and-asking-for-the-location.md)
+  (Home)
 - Relates to: [0053](0053-games-individual-players-join.md) (who may see the players),
   [0055](0055-map-stack-and-location-privacy.md) (map stack, location privacy),
   [0056](0056-match-attendance-and-organiser-note.md) (who is going),
@@ -76,3 +78,23 @@ A round of chips and badges on the cards was tried and dropped: too busy.
 - `mask-image`, `:has()` and `color-mix()` are required (all evergreen browsers since 2023).
 - Pages that still use older pieces (the club dashboard, /ops) take the tokens, so they match in
   colour and corners until they get their own pass.
+
+## Amendment, 24 Dec 2026: a simpler card
+
+After using the card the owner asked for less on it. What changed from "One card per game" above:
+
+- **No host row.** The host, their record and the start and end are on the game's page. A match between
+  teams still names the host team in its title.
+- **The shirts are on the button**, in place of its segment bar, so how full a game is stands once, with
+  the count and the verb. One row up to 12 places, two up to 24, three up to 40 (`rowLayout`); the button
+  has one height, so cards stay equal. A place kept for the viewer counts as taken. With an unknown capacity
+  only those who are in are drawn and counted.
+- **The level is a mark** (`LevelMark`): a tick in a disc, two peaks, a low hill or two heads, with one or two
+  words; "2–4" when the viewer's level is unknown. The whole sentence is for screen readers and on the game's page.
+- **The last fact is the most useful true one** (`factsOf`): the positions still wanted (two at most), else the
+  host's rate or "never cancelled", else nothing. The length is gone, and a new host is not labelled.
+- "1h20 left" stands under the verb, where it matters.
+- The venue's second line is the district only. The day comes before the sport, which the ball shows too.
+- The card is 468px high instead of 516px, with more of the picture in view.
+- On a phone's Games sheet the docked action is the words and the count on one line, so it does not cover the
+  card; at the end of the scroll it lies on that line of the card's own button.

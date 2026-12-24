@@ -1,40 +1,82 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
+import type { Area } from './areas'
 import { roundedPosition, type Point } from './distance'
 
 /*
- * The player's position, on the device only (ADR 0055): rounded before anything sees it, shared
- * by everything on the page, never sent, stored or logged. Reading it never prompts; asking for
- * it (`askPosition`) is always the player's own press.
+ * Where distances are measured from, on the device only (ADR 0055, 0062). The player's position
+ * is rounded before anything sees it, shared by everything on the page, never sent, stored or
+ * logged; reading it never prompts, and asking for it (`askPosition`) is always the player's own
+ * press. Without it an area they picked by hand stands in: that one is kept, in this browser.
  */
 
 export type Refusal = 'denied' | 'unavailable'
 
-let known: Point | null = null
-let read: Promise<void> | null = null
-const listeners = new Set<(p: Point) => void>()
+/** `area` names the place measured from; null when it is the player's own position. */
+export type Origin = { at: Point; area: string | null }
+
+const AREA_KEY = 'scm-area'
+/** Says only that the location was asked about once, never the answer or a place. */
+export const ASKED_KEY = 'scm-location-asked'
+
+let known: Origin | null = null
+let picked: Origin | null = null
+let started = false
+const listeners = new Set<() => void>()
+const changed = () => listeners.forEach((tell) => tell())
+
+/** Storage may be blocked (private mode): the choice then lasts as long as the page. */
+const storage = {
+  get(key: string) {
+    try {
+      return localStorage.getItem(key)
+    } catch {
+      return null
+    }
+  },
+  set(key: string, value: string) {
+    try {
+      localStorage.setItem(key, value)
+    } catch {
+      // See above.
+    }
+  },
+}
+
+function storedArea(): Origin | null {
+  try {
+    const a = JSON.parse(storage.get(AREA_KEY) ?? 'null') as Partial<Area> | null
+    return a && typeof a.name === 'string' && Number.isFinite(a.lat) && Number.isFinite(a.lng)
+      ? { at: { lat: a.lat!, lng: a.lng! }, area: a.name }
+      : null
+  } catch {
+    return null
+  }
+}
 
 const current = () =>
   new Promise<Point | Refusal>((resolve) =>
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        known = roundedPosition(coords.latitude, coords.longitude)
-        for (const tell of listeners) tell(known)
-        resolve(known)
+        const at = roundedPosition(coords.latitude, coords.longitude)
+        known = { at, area: null }
+        changed()
+        resolve(at)
       },
       (err) => resolve(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable'),
       { maximumAge: 600_000, timeout: 10_000 },
     ),
   )
 
-async function readIfAllowed() {
-  if (!('geolocation' in navigator) || !navigator.permissions) return
+/** What the browser says without asking the player; `unknown` in one that cannot tell. */
+export async function positionPermission(): Promise<PermissionState | 'unknown' | 'none'> {
+  if (!('geolocation' in navigator)) return 'none'
+  if (!navigator.permissions) return 'unknown'
   try {
-    const { state } = await navigator.permissions.query({ name: 'geolocation' })
-    if (state === 'granted') await current()
+    return (await navigator.permissions.query({ name: 'geolocation' })).state
   } catch {
-    // A browser that cannot answer counts as "not allowed".
+    return 'unknown'
   }
 }
 
@@ -42,14 +84,34 @@ async function readIfAllowed() {
 export const askPosition = async (): Promise<Point | Refusal> =>
   'geolocation' in navigator ? current() : 'unavailable'
 
-/** The rounded position once the browser may share it, else null. */
-export function useViewerPosition(): Point | null {
-  const [at, setAt] = useState<Point | null>(null)
-  useEffect(() => {
-    listeners.add(setAt)
-    if (known) setAt(known)
-    else read ??= readIfAllowed()
-    return () => void listeners.delete(setAt)
-  }, [])
-  return at
+export function pickArea({ name, lat, lng }: Area) {
+  storage.set(AREA_KEY, JSON.stringify({ name, lat, lng }))
+  picked = { at: { lat, lng }, area: name }
+  changed()
 }
+
+export const wasAsked = () => storage.get(ASKED_KEY) !== null
+export const setAsked = () => storage.set(ASKED_KEY, '1')
+
+function subscribe(tell: () => void) {
+  listeners.add(tell)
+  if (!started) {
+    started = true
+    picked = storedArea()
+    if (picked) changed()
+    void positionPermission().then((state) => {
+      if (state === 'granted') void current()
+    })
+  }
+  return () => void listeners.delete(tell)
+}
+
+const none = () => null
+
+/** Where distances are measured from: the position, else the picked area, else null. */
+export const useOrigin = (): Origin | null =>
+  useSyncExternalStore(subscribe, () => known ?? picked, none)
+
+/** The rounded position once the browser may share it, else null. */
+export const useViewerPosition = (): Point | null =>
+  useSyncExternalStore(subscribe, () => known?.at ?? null, none)

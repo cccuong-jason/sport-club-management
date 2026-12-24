@@ -613,14 +613,15 @@ test('the whole chosen card, or its action in the sheet, is on screen without sc
   await page.keyboard.press('ArrowDown')
   const dock = page.locator('.join-dock .game-action')
   await expect(dock).toBeInViewport({ ratio: 1 })
-  // At the end of the scroll it lies on the card's own button.
+  // One line, so the card stays in sight. At the end of the scroll it lies on the lower line of
+  // the card's own button, whose shirts stand above it.
   await page
     .locator('#games-list-list')
     .evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }))
   const own = item.locator('.game-action')
   await expect(async () => {
     const [a, b] = [(await dock.boundingBox())!, (await own.boundingBox())!]
-    expect(Math.abs(a.y - b.y)).toBeLessThan(1.5)
+    expect(Math.abs(a.y + a.height - (b.y + b.height))).toBeLessThan(1.5)
     expect(Math.abs(a.x - b.x)).toBeLessThan(1.5)
   }).toPass()
 })

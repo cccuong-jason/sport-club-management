@@ -67,9 +67,9 @@ const CARDS: Record<
   Exclude<ArtKey, 'all'>,
   { cutout: readonly [number, number]; ball: OnCard; plate: OnCard }
 > = {
-  football: { cutout: [350, 350], ball: [16, 61, 126], plate: [-39, -26, 331] },
-  futsal: { cutout: [350, 350], ball: [16, 61, 126], plate: [-39, -26, 331] },
-  volleyball: { cutout: [350, 350], ball: [16, 61, 126], plate: [-39, -26, 331] },
+  football: { cutout: [350, 350], ball: [3, 67, 147], plate: [-60, -34, 386] },
+  futsal: { cutout: [350, 350], ball: [3, 67, 147], plate: [-60, -34, 386] },
+  volleyball: { cutout: [350, 350], ball: [3, 67, 147], plate: [-60, -34, 386] },
   basketball: { cutout: [350, 350], ball: [3, 67, 147], plate: [-60, -34, 386] },
   badminton: { cutout: [418, 388], ball: [17, 57, 176], plate: [-120, -14, 386] },
   pickleball: { cutout: [350, 350], ball: [3, 67, 147], plate: [-60, -34, 386] },

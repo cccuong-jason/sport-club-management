@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 async function expectCardContentFits(page: Page, scope = page.locator('main')) {
   // Text measured in the fallback font is a different size.
   await page.evaluate(() => document.fonts.ready)
-  const spill = await scope.locator('.game-card, .match-pick').evaluateAll((cards) =>
+  const spill = await scope.locator('.game-card').evaluateAll((cards) =>
     cards.map((card) => {
       const box = card.getBoundingClientRect()
       let worst = 0
@@ -53,7 +53,7 @@ async function expectCardContentFits(page: Page, scope = page.locator('main')) {
 
 /** One action or state at the bottom, no other button, and no money in any form. */
 async function expectPlainCards(page: Page) {
-  const cards = page.locator('main :is(.game-card, .match-pick)')
+  const cards = page.locator('main .game-card')
   const counts = await cards.evaluateAll((els) =>
     els.map((e) => [e.querySelectorAll('.game-action').length, e.querySelectorAll('.btn').length]),
   )
@@ -75,7 +75,7 @@ async function noHorizontalScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
-test('signing in lands on Home: the next match, seven days, and the games of a day', async ({
+test("signing in lands on the player's own page: next match, what waits, week, teams, three games", async ({
   page,
 }) => {
   // The sign-in route's default target is Home.
@@ -94,56 +94,51 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
   )
 
   await expectClearOfPlayer(page)
-  // Seven days on a line; the match FC Thao Dien called off is struck through.
+  // What waits for the admin, one action each: another match, a training, requests to their game.
+  const needs = main.getByRole('region', { name: vi('Home.needs.title') })
+  await expect(needs.locator('[data-need=match]')).toContainText('FC Thao Dien')
+  await expect(
+    needs.locator('[data-need=match]').getByRole('button', { name: viRe('Home.needs.going') }),
+  ).toBeVisible()
+  await expect(needs.locator('[data-need=event]')).toContainText('Fitness training')
+  await expect(needs.locator('[data-need=requests]').getByRole('link')).toHaveAttribute(
+    'href',
+    /\/games\/[\w-]+$/,
+  )
+  // The hero's own match is answered in the hero only.
+  await expect(needs).not.toContainText('Tan Dinh United')
+
+  // Seven days with the admin's own things only; a free day leads to that day's games.
   const week = main.getByRole('region', { name: vi('Home.week.title') })
-  const days = week.locator('[data-week] button')
-  await expect(days).toHaveCount(7)
-  await expect(week.locator('[aria-pressed=true]')).toHaveCount(1)
+  await expect(week.locator('[data-week] > li')).toHaveCount(7)
   await expect(week.getByText(vi('Match.status.cancelled')).first()).toBeAttached()
-  // The match on its own day says what is missing: the admin's answer.
   await expect(week.getByText(vi('Home.week.unanswered')).first()).toBeAttached()
+  const free = week.locator('li:not([data-own])').first()
+  await expect(free.getByRole('link')).toHaveAttribute(
+    'href',
+    new RegExp(`/games\\?day=${await free.getAttribute('data-day')}$`),
+  )
 
-  // Every day has its own list of games.
-  const joinable = main.locator('section[aria-labelledby=joinable]')
-  let seen = 0
-  for (let i = 0; i < 7; i++) {
-    await days.nth(i).click()
-    await expect(days.nth(i)).toHaveAttribute('aria-pressed', 'true')
-    const own = await joinable.locator('li:not([data-other-day]) [data-match-card]').count()
-    const others = joinable.locator('li[data-other-day]')
-    seen += own
-    // A short day is filled up with other days' games; then every card has its date over it, and
-    // the heading speaks of the week instead of the day.
-    const filled = await others.count()
-    const heading = joinable.getByRole('heading', { level: 2 })
-    if (own > 0 && own < 4) expect(filled).toBeGreaterThan(0)
-    if (filled > 0) {
-      expect(own + filled).toBeLessThanOrEqual(4)
-      await expect(joinable.locator('li .card-date')).toHaveCount(own + filled)
-      await expect(heading).toHaveText(vi('Home.games.week'))
-    } else await expect(heading).not.toHaveText(vi('Home.games.week'))
-    // A place for the player, never a queue: the seed's full game is not here on any day.
-    await expect(joinable.getByRole('button', { name: vi('Match.cta.waitlist') })).toHaveCount(0)
-    await expect(joinable).not.toContainText('Nguyen Du badminton hall')
-  }
-  // The admin sees the seed's public open games except those they run or asked to join.
-  expect(seen).toBeGreaterThan(0)
-
-  // A captain also gets the way to matches between teams.
-  await expect(
-    main.locator('[data-captain]').getByRole('link', { name: vi('Home.captain.link') }),
-  ).toHaveAttribute('href', /\/games\?for=team$/)
-  // The card, funds and teams have their own pages.
+  // The last confirmed match, 3-1 ten days ago, and the streak.
+  const me = main.locator('[data-me]')
+  await expect(me.locator('[data-last=won] [data-score]')).toHaveText('3:1')
+  await expect(me.locator('[data-next-ball]')).toHaveCount(1)
+  // Their teams, and a captain's way to matches between teams.
+  const teams = main.getByRole('region', { name: vi('Home.teams.title') })
+  await expect(teams.getByRole('listitem')).toHaveCount(2)
+  await expect(teams).toContainText('Tan Dinh United')
+  await expect(teams.locator('[data-captain]')).toHaveAttribute('href', /\/games\?for=team$/)
+  // Three games at most, with a place for the player, never a queue; the rest is in Games.
+  const suggested = main.getByRole('region', { name: vi('Home.suggested.title') })
+  await expect(suggested.locator('[data-match-card]')).toHaveCount(3)
+  await expect(suggested.getByRole('button', { name: vi('Match.cta.waitlist') })).toHaveCount(0)
+  await expect(suggested.getByRole('link', { name: vi('Home.suggested.all') })).toHaveAttribute(
+    'href',
+    /\/games$/,
+  )
+  // Finding games is the Games page: no map here. Funds have their own page.
+  await expect(main.locator('.maplibregl-map')).toHaveCount(0)
   await expect(main).not.toContainText('December 2026 fund')
-  // The last confirmed match, 3-1 ten days ago: its score, no rating any more, and the streak.
-  const band = main.locator('[data-band=last]')
-  await expect(band).toContainText(vi('Home.band.won'))
-  await expect(band.locator('[data-score]')).toHaveText('3:1')
-  await expect(band.getByRole('link')).toHaveCount(0)
-  await expect(band.locator('[data-next-ball]')).toHaveCount(1)
-  await expect(
-    main.locator('[data-band=close]').getByRole('link', { name: vi('Home.closing.post') }),
-  ).toHaveAttribute('href', /\/games\/new$/)
   await expect(main.getByRole('article', { name: vi('PlayerCard.title') })).toHaveCount(0)
   await noHorizontalScroll(page)
   await expectNoLines(page)
@@ -153,31 +148,16 @@ test('signing in lands on Home: the next match, seven days, and the games of a d
   await expectCardTextContrast(page)
 })
 
-test('Home opens on the nearest day with a place, and the last match leads to rating a teammate', async ({
+test('nothing coming up: one way to find a game, and the last match leads to rating a teammate', async ({
   page,
 }, info) => {
-  // Lost 1-2 yesterday, nothing planned: every game listed is one they can join.
+  // Lost 1-2 yesterday, nothing planned.
   await signIn(page, `e2e_rater_${info.project.name}`, '/vi/home')
   const main = page.locator('main')
-  const days = main.locator('[data-week] button')
-  const cards = main.locator(
-    'section[aria-labelledby=joinable] li:not([data-other-day]) [data-match-card]',
-  )
-  await expect(cards.first()).toBeVisible()
-  const pressed = await days.evaluateAll((els) =>
-    els.findIndex((e) => e.getAttribute('aria-pressed') === 'true'),
-  )
-  await expect(days.nth(pressed)).toBeInViewport()
-  // Which day it is depends on the hour of the run; no earlier day may have a place.
-  for (let i = 0; i < pressed; i++) {
-    await days.nth(i).click()
-    await expect(days.nth(i)).toHaveAttribute('aria-pressed', 'true')
-    await expect(cards).toHaveCount(0)
-  }
-
-  const band = main.locator('[data-band=last]')
-  await expect(band).toContainText(vi('Home.band.lost'))
-  await expect(band.locator('[data-score]')).toHaveText('1:2')
+  await expect(main.locator('[data-hello]').getByRole('link')).toHaveAttribute('href', /\/games$/)
+  await expect(main.locator('[data-hero]')).toHaveCount(0)
+  await expect(main.locator('[data-week] [data-own]')).toHaveCount(0)
+  await expect(main.locator('[data-me] [data-last=lost] [data-score]')).toHaveText('1:2')
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await noHorizontalScroll(page)
@@ -187,7 +167,7 @@ test('Home opens on the nearest day with a place, and the last match leads to ra
   await page.emulateMedia({ colorScheme: 'dark' })
   await expectNoSeriousA11yViolations(page)
 
-  await band.getByRole('link', { name: vi('Home.band.rate') }).click()
+  await main.locator('[data-need=rate]').getByRole('link').click()
   await expect(h1(page, viRe('PlayerCard.ratings.teammates'))).toBeVisible()
   const form = page.locator('[data-rate]').filter({ hasText: 'Lions Captain' })
   await form.getByLabel(vi('PlayerCard.attributes.passing')).selectOption('4')
@@ -267,112 +247,85 @@ test('an address that leads nowhere is a 404 in the same language, with a way ho
   await expectNoSeriousA11yViolations(page)
 })
 
-test("Home's map shows the chosen day's games; a pin or a ball changes the card on it", async ({
+test('someone new: no parts without data, their sport to pick, three games', async ({
   page,
-}) => {
-  await signIn(page, 'e2e_player', '/vi/home')
+}, info) => {
+  await signIn(page, `e2e_quick_${info.project.name}`, '/vi/home')
   const main = page.locator('main')
-  const cards = main.locator('section[aria-labelledby=joinable] [data-match-card]')
-  const days = main.locator('[data-week] button')
-  // The map comes with the page, not before: nothing of it loads at the top of Home.
-  await expect(main.locator('.around-map')).toHaveCount(0)
-  await main.locator('.around').scrollIntoViewIfNeeded()
-  const map = main.locator('.around-map')
-  const pins = map.locator('.around-pin')
-  const picked = map.getByRole('region', { name: vi('Home.map.picked') })
-  await expect(map).toBeVisible()
-
-  // The day with the most places on the map.
-  let best = 0
-  let most = 0
-  for (let i = 0; i < 7; i++) {
-    await days.nth(i).click()
-    await expect(days.nth(i)).toHaveAttribute('aria-pressed', 'true')
-    await page.waitForTimeout(150)
-    const n = await pins.count()
-    if (n > most) [best, most] = [i, n]
-  }
-  expect(most).toBeGreaterThan(1)
-  await days.nth(best).click()
-  await expect(pins).toHaveCount(most)
-  await expect(cards.first()).toBeVisible()
-  await expectPlainCards(page)
-  await expectCardContentFits(page)
-  // The map's own card has the game's shirts too.
-  await expect(picked.locator('[data-shirts] [data-shirt]').first()).toBeVisible()
-
-  // The soonest game is chosen; another pin brings its own card.
-  await expect(pins.and(map.locator('[aria-pressed=true]'))).toHaveCount(1)
-  const before = await picked.getByRole('article').getAttribute('aria-label')
-  await pins.and(map.locator('[aria-pressed=false]')).first().focus()
-  await page.keyboard.press('Enter')
-  await expect(picked.getByRole('article')).not.toHaveAttribute('aria-label', before!)
-
-  // The map flies to that pitch and names it; Back restores the view and the times.
-  const chosen = pins.and(map.locator('[aria-pressed=true]'))
-  const back = map.getByRole('button', { name: vi('Home.map.back') })
-  const name = await picked.locator('li').first().locator('.truncate').innerText()
-  await expect(chosen).toHaveText(name)
-  await back.click()
-  await expect(back).toHaveCount(0)
-  await expect(chosen).toHaveText(/^\d\d:\d\d$/)
-  await expect(chosen).toBeFocused()
-
-  // A sport with no game that day says so and offers to post one.
-  const sports = main.getByRole('group', { name: vi('Home.map.sports') }).getByRole('button')
-  for (let i = 1; i < (await sports.count()); i++) {
-    await sports.nth(i).click()
-    await expect(sports.nth(i)).toHaveAttribute('aria-pressed', 'true')
-    if ((await pins.count()) > 0) continue
-    await expect(picked).toContainText(vi('Home.map.noneTitle'))
-    await expect(picked.getByRole('link', { name: vi('Home.map.post') })).toHaveAttribute(
-      'href',
-      /\/games\/new\?date=/,
-    )
-    break
-  }
-  await sports.first().click()
-  await expect(pins).toHaveCount(most)
+  await expect(main.locator('[data-me]')).toBeVisible()
+  await expect(main.locator('[data-need], [data-teams], [data-last], [data-streak]')).toHaveCount(0)
+  const suggested = main.locator('[data-suggested]')
+  const sport = suggested.getByRole('button', { name: vi('Sports.badminton'), exact: true })
+  await sport.click()
+  await expect(sport).toHaveAttribute('aria-pressed', 'true')
+  await expect(suggested.locator('[data-match-card]').first()).toContainText(
+    vi('Sports.badminton'),
+    { ignoreCase: true },
+  )
+  await page.reload()
+  await expect(sport).toHaveAttribute('aria-pressed', 'true')
   await noHorizontalScroll(page)
+  await expectNoLines(page)
   await expectSoft(page)
   await expectTouchTargets(page)
   await expectNoSeriousA11yViolations(page)
-  await expectCardTextContrast(page)
 })
 
-test('with a position, Home frames the near games and counts them, and sends it nowhere', async ({
-  page,
-  context,
-}, info) => {
-  await context.grantPermissions(['geolocation'])
-  await context.setGeolocation({ latitude: 10.77123, longitude: 106.69877 })
-  const sent: string[] = []
-  page.on('request', (r) => sent.push(`${r.url()} ${r.postData() ?? ''}`))
-  // Somebody with nothing of their own that week: a day of one's own shows that instead of a count,
-  // and at some hours the seed's other player has one on every day with games.
-  await signIn(page, `e2e_rater_${info.project.name}`, '/vi/home')
-  const main = page.locator('main')
-  await expect(main.locator('[data-match-card] [data-distance]').first()).toBeAttached()
-  const near = new RegExp(vi('Home.week.near', { count: 7 }).replace('7', '\\d+'))
-  await expect(main.locator('[data-week]')).toContainText(near)
-  const days = main.locator('[data-week] button')
-  await days.filter({ hasText: near }).first().click()
-  await main.locator('.around').scrollIntoViewIfNeeded()
-  await expect(main.locator('.around-me')).toBeVisible()
-  await page.waitForTimeout(800)
-  // At least one ball is in the frame, clear of the map's edges.
-  const frame = (await main.locator('.around-map').boundingBox())!
-  const balls = await main
-    .locator('.around-pin')
-    .evaluateAll((els) =>
-      els
-        .map((e) => e.getBoundingClientRect())
-        .map(({ left, right, top }) => ({ left, right, top })),
-    )
-  expect(
-    balls.some((b) => b.left >= frame.x && b.right <= frame.x + frame.width && b.top >= frame.y),
-  ).toBe(true)
-  expect(sent.filter((r) => /10\.77|106\.69|106\.7(?!\d)/.test(r))).toEqual([])
+test.describe('the first visit asks for the location in our own words (ADR 0062)', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+  const sheet = (page: Page) => page.getByRole('dialog', { name: vi('Location.title') })
+
+  test('allowed: distances on Home, and the position is sent nowhere', async ({
+    page,
+    context,
+  }) => {
+    await context.setGeolocation({ latitude: 10.77123, longitude: 106.69877 })
+    // As in a browser that has not asked yet: it grants on the press.
+    await page.addInitScript(() => {
+      navigator.permissions.query = async () => ({ state: 'prompt' }) as PermissionStatus
+    })
+    await context.grantPermissions(['geolocation'])
+    const sent: string[] = []
+    page.on('request', (r) => sent.push(`${r.url()} ${r.postData() ?? ''}`))
+    await signIn(page, 'e2e_player', '/vi/home')
+    await expect(sheet(page)).toBeVisible()
+    await expect(page.locator('main [data-distance]')).toHaveCount(0)
+    await expectNoSeriousA11yViolations(page)
+    await sheet(page)
+      .getByRole('button', { name: vi('Location.allow') })
+      .click()
+    await expect(page.locator('main [data-match-card] [data-distance]').first()).toBeAttached()
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(page.locator('[data-location-line]')).toHaveCount(0)
+    expect(sent.filter((r) => /10\.77|106\.69|106\.7(?!\d)/.test(r))).toEqual([])
+  })
+
+  test('later, by Escape: not asked again; the quiet way leads to an area by hand', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      navigator.permissions.query = async () => ({ state: 'prompt' }) as PermissionStatus
+    })
+    await signIn(page, 'e2e_player', '/vi/games')
+    await expect(sheet(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+    await page.goto('/vi/home')
+    const line = page.locator('main [data-location-line]')
+    await line.getByRole('button').click()
+    await expect(sheet(page)).toBeVisible()
+    await sheet(page)
+      .getByRole('button', { name: vi('Location.byHand') })
+      .click()
+    const areas = page.getByRole('dialog', { name: vi('Location.area.title') })
+    await expect(areas.getByLabel(vi('Location.area.city'))).toBeFocused()
+    await expectNoSeriousA11yViolations(page)
+    await areas.getByRole('button', { name: vi('Location.area.use') }).click()
+    const city = vi('SeoPages.provinces.ho-chi-minh-city')
+    await expect(line).toContainText(vi('Location.from', { area: city }))
+    await expect(page.locator('main [data-match-card] [data-distance]').first()).toContainText(city)
+    await expectSoft(page)
+  })
 })
 
 test('a player without a team: games to join, no team matches; team pages send them to Teams', async ({
@@ -597,33 +550,29 @@ test('games to join are match cards on the map: places, clock, host, level; spor
   await expect(h1(page, viRe('Games.title'))).toBeAttached()
   const main = page.locator('main')
   const cards = listedCards(page)
-  /** What each organiser's cards say about them. */
-  const trust = new Map<string, string>()
+  const said: string[] = []
   await eachSport(page, async (sport) => {
     const total = await cards.count()
     // Each card has its time, and a shirt per place.
     await expect(cards.locator('[data-kickoff]')).toHaveCount(total)
     await expect(cards.locator('[data-shirts]')).toHaveCount(total)
-    // One plain answer about each organiser, from the games they really hosted (ADR 0057).
-    await expect(cards.locator('[data-trust]')).toHaveCount(total)
+    // One mark for the level on each; no settled level here, so none claims a fit.
+    await expect(cards.locator('[data-level]')).toHaveCount(total)
+    await expect(main.locator('[data-level=fits]')).toHaveCount(0)
     for (const card of await cards.all()) {
       const text = (await card.textContent())!
-      expect(text).toContain(vi(`Sports.${sport}`))
-      for (const name of ['Lan Organiser', 'Minh Organiser', 'Hoa Newcomer'])
-        if (text.includes(name))
-          trust.set(name, (await card.locator('[data-trust]').textContent())!.trim())
+      expect(text.toLowerCase()).toContain(vi(`Sports.${sport}`).toLowerCase())
+      // The organiser is on the game's own page.
+      expect(text).not.toMatch(/Organiser|Newcomer/)
+      said.push(text)
       // The district label from core, not the whole address.
       expect(text).not.toContain('Hoang Minh Giam')
     }
-    // No settled level: no card claims a fit.
-    await expect(main.locator('[data-fits]')).toHaveCount(0)
     await noHorizontalScroll(page)
   })
-  expect(Object.fromEntries(trust)).toEqual({
-    'Lan Organiser': vi('Match.card.host.neverCancelled'),
-    'Minh Organiser': `75% ${vi('Match.card.host.onTime')}`,
-    'Hoa Newcomer': vi('Match.card.host.new'),
-  })
+  // From the games they really hosted (ADR 0057); where positions are wanted, those come first.
+  expect(said.some((x) => x.includes(vi('Match.card.host.neverCancelled')))).toBe(true)
+  expect(said.some((x) => x.includes(vi('Match.card.host.onTime', { percent: 75 })))).toBe(true)
 
   await openSport(page, 'football')
   await expectNoLines(page)
@@ -646,7 +595,8 @@ test('games to join are match cards on the map: places, clock, host, level; spor
   )
   // One sport left in the list; its games are still open one by one, or behind its band.
   if ((await cards.count()) === 0) await expect(main.locator('.deck-band')).toHaveCount(1)
-  for (const text of await cards.allTextContents()) expect(text).toContain(vi('Sports.football'))
+  for (const text of await cards.allTextContents())
+    expect(text.toLowerCase()).toContain(vi('Sports.football').toLowerCase())
 })
 
 test('a captain sees matches between teams on the map, on their own switch, and confirms before taking one', async ({
@@ -665,7 +615,7 @@ test('a captain sees matches between teams on the map, on their own switch, and 
   // The open team matches in the map's view (the club's home area).
   await expect(cards.first()).toBeVisible()
   // The team's level is provisional, so no card claims a fit.
-  await expect(main.locator('[data-fits]')).toHaveCount(0)
+  await expect(main.locator('[data-level=fits]')).toHaveCount(0)
   await noHorizontalScroll(page)
   await expectNoLines(page)
   await expectSoft(page)
@@ -674,10 +624,9 @@ test('a captain sees matches between teams on the map, on their own switch, and 
   await expectNoSeriousA11yViolations(page)
   await expectCardTextContrast(page)
   // Taking a match always asks first; this run backs out.
-  await page
-    .locator('main :is(.carousel, .join-dock)')
+  const action = await chooseGame(page, cards.first())
+  await action
     .getByRole('button', { name: viRe('Match.cta.accept', { team: 'FC Ben Nghe' }) })
-    .first()
     .click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('FC Ben Nghe')
@@ -700,18 +649,17 @@ test('the match-card gallery shows every card and state', async ({ page }) => {
   await expectNoSeriousA11yViolations(page)
   await expectCardTextContrast(page)
 
-  // Closing soon says how long is left, with a dot that stands still on request.
-  const soon = main.locator('.game-card [data-closing] [data-dot]').first()
-  await expect(soon).toBeVisible()
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  expect(await soon.evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
-  // A fit is said in words, for the player or for their team.
-  await expect(main.locator('[data-fits]').first()).toHaveText(vi('Match.card.level.fits'))
+  // Closing soon says how long is left, under the action.
+  await expect(main.locator('.game-action [data-closing]').first()).toBeVisible()
+  // The level is a mark with a word, and its whole sentence for screen readers.
+  for (const kind of ['fits', 'stronger', 'easier', 'any', 'range'])
+    await expect(main.locator(`[data-level=${kind}]`).first()).toBeAttached()
+  await expect(main.locator('[data-level=fits] .sr-only').first()).not.toBeEmpty()
   // Every card has one size and its own sport's court and ball.
   const sizes = await main
     .locator('.game-card')
     .evaluateAll((els) => [...new Set(els.map((e) => e.getBoundingClientRect().height))])
-  expect(sizes).toEqual([516])
+  expect(sizes).toEqual([468])
   const pictures = await main
     .locator('.game-card img')
     .evaluateAll((els) => els.map((e) => e.getAttribute('src')!))

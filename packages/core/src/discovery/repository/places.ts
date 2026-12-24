@@ -6,7 +6,7 @@ import {
   type VenueStatus,
 } from '@scm/contract'
 import { sql } from 'drizzle-orm'
-import type { Database } from '../../db/client'
+import type { Database, Tx } from '../../db/client'
 import { simplifyText } from '../../venue-truth/domain/normalize'
 import { rowsOf } from '../../venue-truth/repository/tx'
 import { parseArea, parseLimit, parseSearchText, type LatLngPoint } from '../domain/query'
@@ -41,6 +41,30 @@ const sq = (x: number) => x * x
 const near = (a: LatLngPoint, b: LatLngPoint) =>
   sq(a.lat - b.lat) + sq((a.lng - b.lng) * Math.cos((a.lat * Math.PI) / 180))
 
+/** Every ward with placed venues. A few thousand rows at most, so callers filter in code. */
+async function wardPlaces(tx: Tx): Promise<WardPlace[]> {
+  return rowsOf<WardRow>(
+    await tx.execute(sql`
+      select province_id, ward_slug, ward_name, centroid_lat as lat, centroid_lng as lng, venue_count
+      from seo_areas
+      where kind = 'ward' and centroid_lat is not null and centroid_lng is not null`),
+  ).map((w) => ({
+    kind: 'ward',
+    id: `${w.province_id}/${w.ward_slug}`,
+    provinceId: w.province_id,
+    name: w.ward_name,
+    location: { lat: toNum(w.lat), lng: toNum(w.lng) },
+    venueCount: toNum(w.venue_count),
+  }))
+}
+
+/**
+ * All areas a player can pick by hand when their position is not shared (ADR 0062). It takes no
+ * input, so the server cannot learn which one they picked. Public read model, no club data.
+ */
+export const listMapWards = (db: Database): Promise<WardPlace[]> =>
+  withDiscoveryReader(db, wardPlaces)
+
 /**
  * The Games map's search field (ADR 0055): wards (the ADR 0046 ward list, from the SEO area
  * projection: only wards with placed venues have a centroid) and directory venues whose name
@@ -57,23 +81,9 @@ export async function searchMapPlaces(db: Database, q: MapPlaceQueryParsed): Pro
   const centre = area?.center ?? null
 
   return withDiscoveryReader(db, async (tx) => {
-    // The ward list is a few thousand rows at most; names are folded in code like every
-    // other search (simplifyText), so the filter runs here, not in SQL.
-    const wards = rowsOf<WardRow>(
-      await tx.execute(sql`
-        select province_id, ward_slug, ward_name, centroid_lat as lat, centroid_lng as lng, venue_count
-        from seo_areas
-        where kind = 'ward' and centroid_lat is not null and centroid_lng is not null`),
-    )
-      .filter((w) => simplifyText(w.ward_name).includes(text))
-      .map((w): WardPlace => ({
-        kind: 'ward',
-        id: `${w.province_id}/${w.ward_slug}`,
-        provinceId: w.province_id,
-        name: w.ward_name,
-        location: { lat: toNum(w.lat), lng: toNum(w.lng) },
-        venueCount: toNum(w.venue_count),
-      }))
+    // Names are folded in code like every other search (simplifyText), so the filter runs here.
+    const wards = (await wardPlaces(tx))
+      .filter((w) => simplifyText(w.name).includes(text))
       .sort((a, b) =>
         centre
           ? near(centre, a.location) - near(centre, b.location)
