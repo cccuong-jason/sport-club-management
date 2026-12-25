@@ -4,8 +4,7 @@ import { useEffect, useState, useTransition } from 'react'
 import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/hooks/use-action'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { SPORTS, isSport } from '@/lib/format'
 import { joinClubAction, searchClubsAction } from './actions'
 
@@ -35,14 +34,17 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
   }, [query, sport])
 
   return (
-    <div className="space-y-4 text-left">
+    <div className="grid gap-5">
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden />
-          <Input
+          <Search
+            className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <input
             aria-label={t('nameLabel')}
             placeholder={t('placeholder')}
-            className="h-11 pl-9"
+            className="field pl-12"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -51,7 +53,7 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
           aria-label={t('sportLabel')}
           value={sport}
           onChange={(e) => setSport(e.target.value)}
-          className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+          className="field sm:w-auto"
         >
           <option value="all">{t('allSports')}</option>
           {SPORTS.map((v) => (
@@ -61,19 +63,17 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
           ))}
         </select>
       </div>
-      <ul className="space-y-2" aria-busy={searching}>
+      <ul className="needs" aria-busy={searching}>
         {results.map((c) => (
-          <li
-            key={c.id}
-            className="flex items-center justify-between gap-2 rounded-lg border bg-card p-4"
-          >
-            <div>
-              <p className="font-semibold">{c.name}</p>
-              <p className="text-xs text-muted-foreground">
-                {isSport(c.sport) ? tSport(c.sport) : c.sport}
-              </p>
-            </div>
-            <Button
+          <li key={c.id} style={sportStyle(c.sport)}>
+            <SportBall sport={c.sport} size={52} />
+            <span className="needs-words">
+              <b>{c.name}</b>
+              <small>{isSport(c.sport) ? tSport(c.sport) : c.sport}</small>
+            </span>
+            <button
+              type="button"
+              className="btn btn-primary"
               disabled={joining}
               onClick={() =>
                 start(async () => {
@@ -83,18 +83,19 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
               }
             >
               {t('join')}
-            </Button>
+              <span className="sr-only">: {c.name}</span>
+            </button>
           </li>
         ))}
       </ul>
       {!searching && results.length === 0 && (
-        <p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground">
+        <p className="rounded-panel bg-surface p-5" role="status">
           {t('empty')}
         </p>
       )}
-      <Button variant="outline" onClick={onBack}>
+      <button type="button" className="btn btn-secondary justify-self-start" onClick={onBack}>
         {t('back')}
-      </Button>
+      </button>
     </div>
   )
 }

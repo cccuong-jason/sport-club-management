@@ -29,6 +29,12 @@ async function signIn(page: Page, as: string, next: string) {
 
 const answer = (page: Page) => page.locator('[data-answer]')
 const balls = (page: Page) => page.locator('.finder-balls')
+/** Pick a sport, from behind "more" when it is not among the first. */
+async function pickSport(page: Page, name: string) {
+  const link = balls(page).getByRole('link', { name })
+  if (!(await link.isVisible())) await balls(page).locator('summary').click()
+  await link.click()
+}
 
 test('the first screen holds the headline, the sports, the map, an answer and the way in', async ({
   page,
@@ -46,6 +52,24 @@ test('the first screen holds the headline, the sports, the map, an answer and th
     expect(box.y).toBeGreaterThanOrEqual(0)
     expect(box.y + box.height).toBeLessThanOrEqual(height)
   }
+  // Three zones: nothing of the choices lies on the map, and the answer belongs to it.
+  const box = async (css: string) => (await page.locator(css).boundingBox())!
+  const [title, sports, later, map, strip] = await Promise.all(
+    [
+      '#landing-title',
+      '.finder-balls',
+      '.finder-later nav >> nth=0',
+      '.finder-place',
+      '.finder-answer',
+    ].map(box),
+  )
+  const apart = (a: typeof map, b: typeof map) =>
+    a!.x + a!.width <= b!.x ||
+    b!.x + b!.width <= a!.x ||
+    a!.y + a!.height <= b!.y ||
+    b!.y + b!.height <= a!.y
+  for (const zone of [title, sports, later]) expect(apart(zone, map)).toBe(true)
+  expect(Math.abs(map!.y + map!.height - strip!.y)).toBeLessThan(2)
   // The licence of the drawn city.
   await expect(page.getByRole('link', { name: /OpenStreetMap/ })).toBeVisible()
   expect(await cardTextContrast(page, '.finder')).toEqual([])
@@ -59,9 +83,7 @@ test('landing shows open games and leads to sign-up; the language links work', a
   await expect(games.first()).toBeVisible()
   await expect(games.locator('button')).toHaveCount(0)
   await expect(games.locator('a:not([href*="/sign-up?redirect_url="])')).toHaveCount(0)
-  await balls(page)
-    .getByRole('link', { name: msg('vi', 'Sports.badminton') })
-    .click()
+  await pickSport(page, msg('vi', 'Sports.badminton'))
   await expect(page).toHaveURL(/\/vi\?sport=badminton$/)
   // The other language keeps what was chosen.
   await page.getByRole('link', { name: msgRe('vi', 'Shell.language.en') }).click()
@@ -74,9 +96,7 @@ test('from a choice through sign-up to the game, and back to the same choices', 
   page,
 }) => {
   await page.goto('/vi')
-  await balls(page)
-    .getByRole('link', { name: msg('vi', 'Sports.badminton') })
-    .click()
+  await pickSport(page, msg('vi', 'Sports.badminton'))
   await page
     .locator('.finder-levels')
     .getByRole('link', { name: msg('vi', 'Landing.levels.2') })
@@ -122,13 +142,16 @@ test('without JavaScript a choice is a link and the server answers it', async ({
   const page = await context.newPage()
   await page.goto('/vi')
   await expect(answer(page).getByRole('link')).toBeVisible()
-  await balls(page)
-    .getByRole('link', { name: msg('vi', 'Sports.football') })
-    .click()
+  await pickSport(page, msg('vi', 'Sports.football'))
   await expect(page).toHaveURL(/\?sport=football$/)
   await expect(balls(page).locator('[aria-current]')).toContainText(msg('vi', 'Sports.football'))
   await expect(answer(page)).not.toHaveAttribute('data-answer', 'none')
   await expect(page.locator('[data-match-card]').first()).toBeVisible()
+  // The answers behind "more" open too.
+  await page.locator('.finder-days summary').click()
+  await page.locator('.finder-days details a').last().click()
+  await expect(page).toHaveURL(/\?sport=football&days=[\d-]{10}$/)
+  await expect(page.locator('.finder-days summary[data-on]')).toBeVisible()
   await context.close()
 })
 
@@ -137,6 +160,8 @@ test('nothing suits: the nearest one is offered with what differs, never a dead 
 }) => {
   await page.goto('/vi?sport=table_tennis&area=thu-duc&level=4')
   await expect(answer(page).locator('small[data-off]')).toBeVisible()
+  // The chosen area is tinted, and names stay readable on it.
+  expect(await cardTextContrast(page, '.finder-place')).toEqual([])
   await expect(answer(page).getByRole('link')).toBeVisible()
   // No game is known in Hanoi: open the first one, with the area filled in.
   await page.goto('/vi?area=ba-dinh&sport=tennis')

@@ -26,8 +26,8 @@ const onDrawing = ({ box, width, height }: CityBox, p: Point) => ({
 /** 12 km across at least: closer, and nobody would know where they are. Without a game, the city. */
 const MIN_W = 240
 const EMPTY_W = 380
-/** Room for the kit above the games, and for the buttons under them. */
-const PAD = { x: 0.13, top: 0.3, bottom: 0.24 }
+/** Room for the kit above the games, and for a time under them. */
+const PAD = { x: 0.13, top: 0.3, bottom: 0.15 }
 
 /** The window that holds every point, as close as it can be. */
 export function frameOf(city: CityBox, points: readonly Point[], empty = false): Frame {
@@ -87,11 +87,9 @@ export type Layout = {
 
 /** Balls nearer than this become one group: each keeps a finger's room. */
 const APART = 40
-/** The buttons at the lower left. */
-const TAKEN: Rect[] = [{ x: 0, y: MAP_H - 58, w: 262, h: 58 }]
 /** "Where do you play?", while the map has no answer. */
 const ASK: Rect = { x: 0, y: 24, w: 200, h: 92 }
-const NAMES_SHOWN = 7
+const NAMES_SHOWN = 5
 
 export function layoutMap({
   city,
@@ -168,7 +166,7 @@ export function layoutMap({
     (top && hit(ballRect(top), body(k)) ? 9 : 0)
   const kit = spots.reduce((least, k) => (hides(k) < hides(least) ? k : least))
 
-  const taken: Rect[] = [...TAKEN, body(kit)]
+  const taken: Rect[] = [body(kit)]
   if (!answer && !chosen) taken.push(ASK)
   for (const p of pins) taken.push(ballRect(p))
   let answered: Layout['best'] = null
@@ -183,41 +181,39 @@ export function layoutMap({
   const mine = me && place(me)
   if (mine && visible(mine)) taken.push({ x: mine.x - 12, y: mine.y - 12, w: 24, h: 24 })
 
-  // Names: the chosen area, the ones with games (the answer's first), then the rest while there is
-  // room. One that would cover something moves a little, or is left out.
+  // Names: the chosen area and the ones with games, the answer's first. Only a map without a game
+  // names others: there it asks where the visitor plays. One that would cover something moves a
+  // little, or is left out.
   const withGames = [...(answer ? [answer] : []), ...games].map((g) => g.area)
-  const from = answer ? place(answer.at) : waits
   const rank = (a: Point & { id: string }) => {
     if (a.id === chosen) return -1
     if (withGames.includes(a.id)) return withGames.indexOf(a.id)
     const p = place(a)
-    return 999 + Math.hypot(p.x - from.x, p.y - from.y)
+    return 999 + Math.hypot(p.x - waits.x, p.y - waits.y)
   }
   const names: Layout['names'] = []
-  for (const a of [...areas].sort((p, q) => rank(p) - rank(q))) {
+  const named = games.length ? areas.filter((a) => rank(a) < 999) : [...areas]
+  for (const a of named.sort((p, q) => rank(p) - rank(q))) {
     if (names.length >= NAMES_SHOWN) break
-    const p = place(a)
-    const w = a.label.length * (a.id === chosen ? 10 : 7.6) + 8
+    const w = a.label.length * (a.id === chosen ? 10 : 7) + 8
     const hh = a.id === chosen ? 26 : 20
-    // Only a little: further off, the name would lie on somebody else's area.
+    // At its centre or under one of its own balls. Only a little off: further, the name would lie on
+    // somebody else's area.
+    const own = games.filter((g) => g.area === a.id).map((g) => place(g.at))
     const spot = [
-      [0, 0],
-      [0, 14],
-      [0, -14],
-      [14, 0],
-      [-14, 0],
-    ]
-      .map(([dx, dy]) => ({ x: p.x + dx!, y: p.y + dy! }))
-      .find((c) => {
-        const r = { x: c.x - w / 2, y: c.y - hh / 2, w, h: hh }
-        return (
-          r.x >= 4 &&
-          r.y >= 4 &&
-          r.x + r.w <= MAP_W - 4 &&
-          r.y + r.h <= MAP_H - 4 &&
-          !taken.some((o) => hit(o, r))
-        )
-      })
+      ...[0, 14, -14].map((dy) => ({ x: place(a).x, y: place(a).y + dy })),
+      ...[14, -14].map((dx) => ({ x: place(a).x + dx, y: place(a).y })),
+      ...own.flatMap((p) => [28, -28, -34].map((dy) => ({ x: p.x, y: p.y + dy }))),
+    ].find((c) => {
+      const r = { x: c.x - w / 2, y: c.y - hh / 2, w, h: hh }
+      return (
+        r.x >= 4 &&
+        r.y >= 4 &&
+        r.x + r.w <= MAP_W - 4 &&
+        r.y + r.h <= MAP_H - 4 &&
+        !taken.some((o) => hit(o, { ...r, x: r.x - 3, w: w + 6 }))
+      )
+    })
     if (!spot) continue
     names.push({ id: a.id, ...spot })
     taken.push({ x: spot.x - w / 2, y: spot.y - hh / 2, w, h: hh })

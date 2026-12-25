@@ -282,3 +282,78 @@
     rotate: 14deg;
   }
 }
+
+/* ---- two ways to a team (ADR 0064) ------------------------------------------------------------- */
+
+.team-ways {
+  display: grid;
+  gap: 1.125rem;
+}
+.team-ways > button {
+  display: flex;
+  flex-direction: column;
+  padding: 0 1.375rem 1.5rem;
+  overflow: hidden;
+  text-align: left;
+  background: hsl(var(--surface));
+  border-radius: var(--radius-card);
+}
+.team-ways > button:hover {
+  background: hsl(var(--surface-raised));
+}
+.team-ways > button:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+.team-ways b {
+  margin-top: 1.125rem;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.6875rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.team-ways b + span {
+  margin-top: 0.25rem;
+}
+.team-picture {
+  --horizon: 58%;
+  --net: 3.25rem;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  height: 9.5rem;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 1.125rem;
+  overflow: hidden;
+}
+.team-ways .team-picture {
+  margin-inline: -1.375rem;
+}
+.team-picture :is(.flat-net, .flat-floor svg, .flat-floor::before) {
+  mask-image: none;
+}
+.team-picture[data-kind='find'] > .sport-ball {
+  width: 5.25rem;
+  height: 5.25rem;
+}
+.team-picture[data-kind='find'] > .sport-ball:nth-of-type(2) {
+  margin-inline: -0.375rem;
+  translate: 0 0.5rem;
+}
+.team-picture[data-kind='bring'] > .sport-ball {
+  width: 7rem;
+  height: 7rem;
+}
+.team-form {
+  max-width: 36rem;
+}
+@media (min-width: 761px) {
+  .team-ways {
+    grid-template-columns: 1fr 1fr;
+  }
+  .team-picture {
+    height: 13rem;
+  }
+}

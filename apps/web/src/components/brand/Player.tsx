@@ -20,6 +20,7 @@ export function Player({
   worn = false,
   kit = kitOf(sport),
   look = VIEWER_LOOK,
+  name,
   joins = false,
   shift = 0,
   still = false,
@@ -32,6 +33,8 @@ export function Player({
   worn?: boolean
   kit?: Kit
   look?: Look
+  /** The viewer's own name on the chest, never anybody else's. */
+  name?: string
   /** It plays the moment the viewer's place is confirmed on this page (`celebrateJoin`). */
   joins?: boolean
   /** Seconds it waits, so a line does not move as one. */
@@ -41,7 +44,8 @@ export function Player({
   className?: string
 }) {
   const html =
-    shadowMarkup(move, sport) + figureMarkup({ move, sport, tail: look.tail, number: look.number })
+    shadowMarkup(move, sport) +
+    figureMarkup({ move, sport, tail: look.tail, number: look.number, name })
   return (
     <span aria-hidden className={cn('player', className)}>
       <svg

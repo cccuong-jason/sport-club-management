@@ -9,6 +9,7 @@ import { AREAS } from '@/lib/cities'
 import { bandsOf, parseLevel } from '@/lib/finder'
 import { loadHostRecord, loadPaymentAccount, viewerLevel } from '@/lib/server/games'
 import { loadSports } from '@/lib/server/player'
+import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 
 export async function generateMetadata() {
@@ -46,7 +47,7 @@ export default async function NewGamePage({
 }) {
   const { date, sport, area: areaId, level: levelId } = await searchParams
   const session = await requireSession()
-  const [t, tSports, tMatch, sports, account, reliability, level] = await Promise.all([
+  const [t, tSports, tMatch, sports, account, reliability, level, saved] = await Promise.all([
     getTranslations('GameForm'),
     getTranslations('Sports'),
     getTranslations('Match'),
@@ -54,6 +55,7 @@ export default async function NewGamePage({
     loadPaymentAccount(session),
     loadHostRecord(session),
     viewerLevel(session),
+    loadPreferences(session),
   ])
   type SportKey = Parameters<typeof tSports>[0]
   const playable = sports.filter((s) =>
@@ -109,7 +111,7 @@ export default async function NewGamePage({
           priceMax: GAME_LIMITS.pricePerPersonMax,
         }}
         defaultDate={defaultDay(date, now)}
-        defaultSport={playable.find((s) => s.id === sport)?.id}
+        defaultSport={playable.find((s) => s.id === (sport ?? saved?.sports[0]))?.id}
         defaultAddress={
           area && area.city !== 'elsewhere'
             ? `${areaName}, ${tPlace(`cities.${area.city}`)}`

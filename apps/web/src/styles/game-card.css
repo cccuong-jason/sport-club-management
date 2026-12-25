@@ -452,6 +452,11 @@
   font-size: 0.875rem;
   font-weight: 500;
 }
+/* A rule to know before joining is never cut short. */
+.game-action small:has([data-late]) {
+  line-height: 1.15;
+  white-space: normal;
+}
 [data-closing] svg {
   display: inline-block;
   width: 1em;

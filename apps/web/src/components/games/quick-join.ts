@@ -27,8 +27,8 @@ export function outcomeOfCode(code: string): JoinOutcome {
 /**
  * Whether undo after a join is free: leaving a waitlist place or withdrawing a request never
  * counts, and a held place only before the leave cut-off (ADR 0053: leaving later is a late
- * leave and counts on reliability). Past the cut-off the toast offers no undo; leaving is on
- * the game's page, with its warning.
+ * leave and counts on reliability). Past the cut-off the card's button says so before the join and
+ * the toast offers no undo; leaving is on the game's page, with its warning.
  */
 export function undoIsFree(outcome: JoinOutcome, leaveFreeUntil: string, now: Date): boolean {
   if (outcome !== 'confirmed') return true

@@ -1,0 +1,15 @@
+/* The drawn city (lib/city-shapes.ts): its areas and its water, on the page's sport colours. */
+
+.map-area {
+  fill: hsl(var(--brand-cream) / 0.1);
+  stroke: var(--deep);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: fill 0.3s;
+}
+.map-area[data-on] {
+  fill: hsl(var(--brand-sun) / 0.42);
+}
+.map-water {
+  fill: color-mix(in srgb, var(--k) 88%, hsl(var(--brand-cream)));
+}

@@ -14,7 +14,6 @@
   "Landing": {
     "title": "The game that suits you, right on the map",
     "signIn": "Sign in",
-    "today": "Today",
     "levels": {
       "1": "New to it",
       "2": "For fun",
@@ -62,9 +61,12 @@
       "hue": "Huế"
     },
     "ui": {
-      "sports": "Sport",
-      "days": "Days you are free",
-      "levels": "How you play",
+      "sports": "Which sport?",
+      "days": "Which day?",
+      "levels": "How do you play?",
+      "moreSports": "More sports",
+      "weekend": "Weekend",
+      "otherDay": "Another day",
       "chosen": "chosen",
       "map": "Area",
       "nearMe": "Near me",
@@ -76,9 +78,7 @@
       "denied": "Location is off in your browser. Pick your area.",
       "unavailable": "We could not get your location. Pick your area.",
       "inOther": "You seem to be in {city}. See the games there",
-      "dayFree": "none",
-      "dayOne": "1 game",
-      "dayMany": "{count} games",
+      "dayFree": "no games yet",
       "answer": "Best match",
       "credit": "© OpenMapTiles © OpenStreetMap",
       "knowTitle": "Know it all before you tap",
@@ -812,13 +812,13 @@
     "income": "Income"
   },
   "Onboarding": {
-    "title": "Join or create a team",
-    "intro": "You can join or create more teams later, one per sport.",
+    "title": "Your team",
+    "intro": "One team per sport; you can add more any time.",
     "options": {
-      "player": "Join a team",
-      "playerHint": "Find your team and ask to join.",
-      "manager": "Create a team",
-      "managerHint": "Start a new team; you will be its admin."
+      "player": "Find my team",
+      "playerHint": "It is already here: look up its name and ask to join.",
+      "manager": "Bring my team here",
+      "managerHint": "Set it up, then invite everyone. You will be its admin."
     },
     "create": {
       "name": "Club name",
@@ -1538,7 +1538,10 @@
       "title": "Suggested for you",
       "all": "All games",
       "sport": "Which sport do you play?",
-      "none": "No game has a place left this week."
+      "none": "No game has a place left this week.",
+      "invite": "Say what you play and where, and the suggestions fit better.",
+      "inviteCta": "Choose now",
+      "change": "Change sports and how you play"
     }
   },
   "Games": {
@@ -1664,11 +1667,11 @@
       "fw": "Forward"
     },
     "quick": {
-      "undo": "Undo",
-      "lateNote": "The leave cut-off has passed: leaving now counts as a late leave."
+      "undo": "Undo"
     },
     "district": "District {number}",
     "card": {
+      "leaveLate": "Leaving counts as late",
       "format": "Format",
       "away": "km away",
       "you": "You",
@@ -2178,6 +2181,61 @@
       "centre": "City centre",
       "use": "Use this area",
       "failed": "The list of areas did not load. Try again later."
+    }
+  },
+  "Welcome": {
+    "title": "Getting ready to play",
+    "step": "Question {n} of {total}",
+    "next": "Next",
+    "skip": "Skip this one",
+    "later": "Later",
+    "back": "Back",
+    "chosen": "You chose",
+    "change": "Change: {what}",
+    "team": "I run a team",
+    "failed": "That was not saved. Please try again.",
+    "sports": {
+      "title": "What do you play?",
+      "hint": "Pick one or more."
+    },
+    "where": {
+      "title": "Where do you usually play?",
+      "hint": "To tell how far each venue is. Both are kept on this device, never in your account.",
+      "near": "Near me",
+      "asking": "Asking your browser...",
+      "denied": "Location is off in your browser. Pick your area.",
+      "unavailable": "We could not get your location. Pick your area.",
+      "here": "Measured from where you are",
+      "hereShort": "Where you are",
+      "area": "Area",
+      "none": "Pick an area",
+      "credit": "© OpenMapTiles © OpenStreetMap"
+    },
+    "play": {
+      "title": "How do you play?",
+      "hint": "Only to find games that suit you; nobody else sees it. Your real level comes from matches."
+    },
+    "name": {
+      "title": "What goes on your shirt?",
+      "label": "Your name",
+      "hint": "The people you play with will see this name.",
+      "short": "The name needs at least 2 characters.",
+      "finish": "Shirt on, let’s play",
+      "finishing": "On your way..."
+    },
+    "games": {
+      "fit": "{name}, these games suit you",
+      "near": "No exact match yet. These come closest",
+      "none": "No game has a place left right now",
+      "noneBody": "Open the first one. Everyone looking for a game sees it.",
+      "list": "Games that suit you",
+      "open": "Open your own game",
+      "openBody": "Your sport and level are already filled in.",
+      "all": "See all games",
+      "home": "Go to my page",
+      "card": "Player card",
+      "cardBody": "With a card, your level is worked out from match results. It is optional, now or any time later.",
+      "cardCta": "See and create the card"
     }
   }
 }

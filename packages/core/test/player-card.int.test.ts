@@ -24,6 +24,7 @@ import {
 } from '../src/db/player-card-schema'
 import { domainEvents } from '../src/db/outbox-schema'
 import * as m from '../src/matches/repository'
+import { savePlayerPreferences } from '../src/player-preferences'
 import * as card from '../src/player-card/repository'
 import { withPlayerStats } from '../src/player-card/repository/tx'
 import { createTestDb, ctxOf, seedClub, seedMember, seedUser, type TestDb } from './helpers/db'
@@ -916,9 +917,11 @@ describe('rebuild and erasure', () => {
 
   test('export holds everything about the player and nothing about raters', async () => {
     const u = C.players[1]!
+    await savePlayerPreferences(t.db, me(u), { sports: ['tennis'], suitLevel: 2 })
     const data = await card.exportPlayerData(t.db, me(u), at(1600))
     expect(data.profile.displayName).toBeTruthy()
     expect(data.consents.map((c) => c.action)).toEqual(['granted'])
+    expect(data.preferences).toMatchObject({ sports: ['tennis'], suitLevel: 2 })
     expect(data.ratingsGiven).toHaveLength(4)
     expect(data.ratingsGiven.every((g) => g.rateeDisplayName)).toBe(true)
     expect(data.matches.length).toBeGreaterThan(0)
@@ -930,6 +933,7 @@ describe('rebuild and erasure', () => {
     const empty = await card.exportPlayerData(t.db, me(fresh), at(1600))
     expect(empty).toMatchObject({ matches: [], ratingsGiven: [], conductReportsUpheld: 0 })
     expect(empty.card.level).toBeNull()
+    expect(empty.preferences).toBeNull()
     expect(empty.card.reputation.matchesPlayed).toBe(0)
   })
 

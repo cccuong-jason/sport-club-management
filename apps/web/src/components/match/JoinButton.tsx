@@ -47,7 +47,7 @@ export type JoinButtonProps = {
   confirm: Confirm | null
   /** How full the game is, on the button. */
   count?: GameCount
-  /** Under the label: how long is left. */
+  /** Under the label: that leaving would count as late, or how long is left. */
   note?: ReactNode
 }
 
@@ -93,9 +93,10 @@ export function JoinButton({ target, label, name, confirm, count, note }: JoinBu
       setSettled(outcome)
       const free = undoIsFree(outcome, g.leaveFreeUntil, new Date())
       toast.success(message(r), {
-        duration: UNDO_MS,
-        description: free ? undefined : t('quick.lateNote'),
-        action: free ? { label: t('quick.undo'), onClick: () => undo(g.gameId) } : undefined,
+        ...(free && {
+          duration: UNDO_MS,
+          action: { label: t('quick.undo'), onClick: () => undo(g.gameId) },
+        }),
       })
       router.refresh()
     })

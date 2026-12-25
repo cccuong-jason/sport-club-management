@@ -112,6 +112,41 @@ export function newGameQuery(c: Choices): string {
 export const toggleDay = (days: readonly string[], day: string) =>
   days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort()
 
+/** The first answers to "which day?": today, tomorrow and, until it has begun, the weekend. */
+export function firstDays(days: readonly string[]): string[][] {
+  const isOn = (day: string, weekday: number) =>
+    new Date(`${day}T00:00:00Z`).getUTCDay() === weekday
+  const weekend = days.filter((d) => isOn(d, 6) || isOn(d, 0))
+  const ahead = weekend.length === 2 && isOn(weekend[0]!, 6) && weekend[0] !== days[0]
+  return [...days.slice(0, 2).map((d) => [d]), ...(ahead ? [weekend] : [])]
+}
+
+export const sameDays = (a: readonly string[], b: readonly string[]) => a.join() === b.join()
+
+/** Another day: it takes the place of a first answer, and stands beside other days like it. */
+export const pickDay = (days: readonly string[], day: string, first: readonly string[][]) =>
+  first.some((f) => sameDays(f, days)) ? [day] : toggleDay(days, day)
+
+/** How many sports are offered before "more". */
+const SPORTS_FIRST = 4
+
+/** The sports of a city, those with most games first; without a difference, the landing's order. */
+export function sportsByGames(games: readonly Findable[], city: CityId): FinderSport[] {
+  const count = (sport: string) => games.filter((g) => g.sport === sport && inCity(g, city)).length
+  return [...FINDER_SPORTS].sort((a, b) => count(b) - count(a))
+}
+
+/** The first few and the rest. A chosen one is always among the first, so it is always seen. */
+export function splitSports<S extends { id: FinderSport }>(
+  sports: readonly S[],
+  chosen: string | null,
+) {
+  const first = sports.slice(0, SPORTS_FIRST)
+  const late = sports.slice(SPORTS_FIRST).find((s) => s.id === chosen)
+  if (late) first[SPORTS_FIRST - 1] = late
+  return { first, rest: sports.filter((s) => !first.includes(s)) }
+}
+
 /** What matching needs to know of a game. */
 export type Findable = {
   id: string
@@ -151,11 +186,17 @@ export type Judged<G> = { game: G; yes: Reason[]; no: Reason[]; km: number | nul
 export const NEAR_KM = 6
 export const CITY_KM = 30
 
-type Where = { choices: Choices; me: Point | null; areas: readonly Area[] }
+type Where = {
+  choices: Choices
+  me: Point | null
+  areas: readonly Area[]
+  /** Any of these instead of the one in `choices`: a player may play several (ADR 0064). */
+  sports?: readonly string[]
+}
 
 const DAY_MS = 86_400_000
 
-function judge<G extends Findable>(game: G, { choices, me, areas }: Where) {
+function judge<G extends Findable>(game: G, { choices, me, areas, sports }: Where) {
   const yes: Reason[] = []
   const no: Reason[] = []
   let cost = 0
@@ -163,8 +204,9 @@ function judge<G extends Findable>(game: G, { choices, me, areas }: Where) {
     no.push(reason)
     cost += 4 + by
   }
-  if (choices.sport) {
-    if (game.sport === choices.sport) yes.push({ is: 'sport' })
+  const wanted = sports ?? (choices.sport ? [choices.sport] : [])
+  if (wanted.length) {
+    if (wanted.includes(game.sport)) yes.push({ is: 'sport' })
     else miss({ not: 'sport' }, 100)
   }
   if (choices.days.length) {
@@ -206,8 +248,9 @@ export type Found<G> = {
   best: Judged<G> | null
 }
 
-/** Which games a city shows: its own, and those of which nobody knows the city. */
-const inCity = (game: Findable, city: CityId) => game.city === city || game.city === null
+/** Which games a city shows: its own, and those of which nobody knows the city. Null: all. */
+const inCity = (game: Findable, city: CityId | null) =>
+  city === null || game.city === city || game.city === null
 
 const NEAR_SHOWN = 4
 /** Cards of games that suit: a first few, more once the visitor said something. */
@@ -215,7 +258,7 @@ export const fitShown = (asked: boolean) => (asked ? 8 : 4)
 
 export function findGames<G extends Findable>(
   games: readonly G[],
-  city: CityId,
+  city: CityId | null,
   where: Where,
 ): Found<G> {
   const start = (g: Findable) => Date.parse(g.startsAt)
@@ -263,3 +306,32 @@ export const hasChoices = (c: Choices, me: Point | null) =>
 /** Sign-up, then on to the page the visitor asked for (Clerk reads `redirect_url`). */
 export const signUpHref = (locale: string, path: string) =>
   `/${locale}/sign-up?redirect_url=${encodeURIComponent(`/${locale}${path}`)}`
+
+/**
+ * Sign-in for somebody who joins no game in particular: `/welcome` asks a new player the rest and
+ * sends everybody else on with these choices (ADR 0064).
+ */
+export function welcomeHref(
+  locale: string,
+  c: Choices,
+  page: 'sign-up' | 'sign-in',
+  /** They asked for the Games page, whatever they chose. */
+  to?: 'games',
+) {
+  const q = choicesQuery(c)
+  const next = `/${locale}/welcome${q}${to ? `${q ? '&' : '?'}to=${to}` : ''}`
+  return `/${locale}/${page}?redirect_url=${encodeURIComponent(next)}`
+}
+
+/**
+ * Bands from the level they look for to a game's: 0 when it suits, null when they never said. Only
+ * the order of the suggestions uses it; a card never claims it (ADR 0064).
+ */
+export function suitGap(
+  g: { levelMin: number; levelMax: number },
+  level: LevelId | null,
+): number | null {
+  if (!level) return null
+  const [low, high] = bandsOf(level)
+  return g.levelMin > high ? g.levelMin - high : g.levelMax < low ? g.levelMax - low : 0
+}

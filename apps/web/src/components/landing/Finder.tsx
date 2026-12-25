@@ -21,12 +21,16 @@ import {
   choicesQuery,
   countOn,
   findGames,
+  firstDays,
   fitShown,
   hasChoices,
   LEVELS,
   newGameQuery,
-  toggleDay,
+  pickDay,
+  sameDays,
   signUpHref,
+  splitSports,
+  welcomeHref,
   type Choices,
   type CityId,
   type FinderSport,
@@ -62,8 +66,10 @@ export type FinderProps = {
   until: string | null
   cutAt: string | null
   failed: boolean
+  /** Those with most games first. */
   sports: { id: FinderSport; label: string }[]
-  days: { key: string; weekday: string; day: string; label: string; short: string }[]
+  /** `label` is the whole date, `short` what people say: "Today", "Mon 28". */
+  days: { key: string; label: string; short: string }[]
   levels: { id: number; label: string; figure: ReactNode }[]
   areas: AreaView[]
   copy: Copy
@@ -81,9 +87,10 @@ export type FinderProps = {
     | 'denied'
     | 'unavailable'
     | 'inOther'
+    | 'moreSports'
+    | 'weekend'
+    | 'otherDay'
     | 'dayFree'
-    | 'dayOne'
-    | 'dayMany'
     | 'answer'
     | 'map'
     | 'credit'
@@ -118,6 +125,7 @@ export function Finder(props: FinderProps) {
   const router = useRouter()
   const root = useRef<HTMLElement>(null)
   const where = useRef<HTMLDetailsElement>(null)
+  const moreSports = useRef<HTMLDetailsElement>(null)
   const [choices, setChoices] = useState(props.choices)
   const until = choices.sport === props.choices.sport ? props.until : cutAt
   const [me, setMe] = useState<Point | null>(null)
@@ -190,7 +198,10 @@ export function Finder(props: FinderProps) {
     document.querySelectorAll<HTMLAnchorElement>('a[data-keeps-choices]').forEach((a) => {
       a.search = choicesQuery(choices)
     })
-  }, [sport, choices, drawn])
+    document
+      .querySelectorAll('a[data-sign-in]')
+      .forEach((a) => a.setAttribute('href', welcomeHref(locale, choices, 'sign-in')))
+  }, [sport, choices, drawn, locale])
 
   // ---- choosing -----------------------------------------------------------------------------
 
@@ -208,7 +219,12 @@ export function Finder(props: FinderProps) {
     const href = `/${locale}${choicesQuery(now)}`
     setChoices(now)
     setMe(position)
-    if (where.current && drawn) where.current.open = false
+    for (const list of [where.current, moreSports.current]) {
+      if (!list?.open) continue
+      // What was pressed goes away with its list: a keyboard goes on from the list's button.
+      if (list.contains(document.activeElement)) list.querySelector('summary')?.focus()
+      list.open = false
+    }
     const elsewhere = now.city !== null && now.city !== city
     const cut = cutAt !== null && now.sport !== choices.sport
     if (elsewhere || cut) router.replace(href, { scroll: false })
@@ -310,6 +326,13 @@ export function Finder(props: FinderProps) {
 
   const g = best?.game
   const said = best ? reasonsOf(best, words) : []
+  // The strip says the day and shows the ball already: only what differs, or tells something new.
+  const why =
+    best &&
+    reasonsOf(
+      { ...best, yes: best.yes.filter((r) => 'is' in r && r.is !== 'day' && r.is !== 'sport') },
+      words,
+    )[0]
   const openHref = signUpHref(locale, `/games/new${newGameQuery(choices)}`)
   const told = g
     ? fill(found.fit.length ? copy.sayFit : copy.sayNear, {
@@ -326,123 +349,168 @@ export function Finder(props: FinderProps) {
   ]
   const partial = until !== null
 
+  // ---- the three questions -----------------------------------------------------------------------
+
+  const { first, rest } = splitSports(props.sports, choices.sport)
+  const balls = (list: typeof first) => (
+    <ul>
+      {list.map((s) => {
+        const on = choices.sport === s.id
+        return (
+          <li key={s.id}>
+            <a {...link({ sport: on ? null : s.id }, on)} data-sport={s.id}>
+              <SportBall sport={s.id} size={84} />
+              <span>{s.label}</span>
+              {mark(on)}
+            </a>
+          </li>
+        )
+      })}
+    </ul>
+  )
+
+  const quick = firstDays(props.days.map((d) => d.key))
+  const other = props.days.slice(2)
+  const others = quick.some((d) => sameDays(d, choices.days)) ? [] : choices.days
+  const dayName = (key: string) => props.days.find((d) => d.key === key)!
+  /** Days we know to have no game that suits: quieter, and said to a screen reader. */
+  const isFree = (days: string[]) =>
+    !props.failed &&
+    games.length > 0 &&
+    days.every((d) => countOn(d, games, city, context, until) === 0)
+  const dayLink = (days: string[], label: string, next: string[], on: boolean) => (
+    <li key={days.join()}>
+      <a {...link({ days: next }, on)} data-free={isFree(days) || undefined}>
+        <span>{label}</span>
+        <span className="sr-only">
+          , {days.map((d) => dayName(d).label).join(', ')}
+          {isFree(days) && `, ${ui.dayFree}`}
+        </span>
+        {mark(on)}
+      </a>
+    </li>
+  )
+
   return (
     <main ref={root} className="landing">
       <section className="finder" data-hero style={vars(sport)} aria-labelledby="landing-title">
         <h1 id="landing-title">{props.title}</h1>
-        <nav aria-label={ui.sports} className="finder-balls">
-          <ul>
-            {props.sports.map((s) => {
-              const on = choices.sport === s.id
-              return (
-                <li key={s.id}>
-                  <a {...link({ sport: on ? null : s.id }, on)} data-sport={s.id}>
-                    <SportBall sport={s.id} size={60} />
-                    {s.label}
-                    {mark(on)}
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
-
-        <div className="finder-place" role="group" aria-label={ui.map}>
-          {drawn && frame && layout ? (
-            // A tap on the map picks the nearest area; the list below it is the same for a keyboard.
-            <div className="city-map" onClick={onMap} data-follows data-empty={!best || undefined}>
-              <CityMap
-                drawing={drawn.drawing}
-                frame={frame}
-                layout={layout}
-                games={byId}
-                areas={here}
-                chosen={choices.area}
-                kit={props.kit}
-                going={going}
-                href={(id) =>
-                  found.fit.slice(0, fitShown(asked)).some((j) => j.game.id === id) ||
-                  found.near.some((j) => j.game.id === id)
-                    ? `#game-${id}`
-                    : signUpHref(locale, `/games/${id}`)
-                }
-              />
-              {!best && !area && <p className="map-ask">{ui.askWhere}</p>}
-              <div className="map-tools">
-                {ready && (
-                  <button type="button" onClick={nearMe} aria-pressed={me !== null}>
-                    <svg viewBox="0 0 24 24" aria-hidden>
-                      <path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8" />
-                    </svg>
-                    {ui.nearMe}
-                  </button>
-                )}
-                <details ref={where}>
-                  <summary>{area?.label ?? ui.where}</summary>
-                  <div className="where">{places}</div>
+        <div className="finder-tray">
+          <nav aria-labelledby="ask-sport" className="finder-balls">
+            <h2 id="ask-sport">{ui.sports}</h2>
+            {balls(first)}
+            <details ref={moreSports}>
+              <summary>{ui.moreSports}</summary>
+              {balls(rest)}
+            </details>
+          </nav>
+          <div className="finder-later">
+            <nav aria-labelledby="ask-day" className="finder-days">
+              <h2 id="ask-day">{ui.days}</h2>
+              <ul>
+                {quick.map((days) => {
+                  const on = sameDays(days, choices.days)
+                  const label = days.length > 1 ? ui.weekend : dayName(days[0]!).short
+                  return dayLink(days, label, on ? [] : days, on)
+                })}
+              </ul>
+              {other.length > 0 && (
+                <details>
+                  <summary data-on={others.length > 0 || undefined}>
+                    <span>{others.map((d) => dayName(d).short).join(', ') || ui.otherDay}</span>
+                    {mark(others.length > 0)}
+                  </summary>
+                  <ul>
+                    {other.map((d) =>
+                      dayLink(
+                        [d.key],
+                        d.short,
+                        pickDay(choices.days, d.key, quick),
+                        others.includes(d.key),
+                      ),
+                    )}
+                  </ul>
                 </details>
-              </div>
-            </div>
-          ) : (
-            <div className="where" data-follows>
-              {places}
-              <span className="where-kit">{props.kit.stand}</span>
-            </div>
-          )}
-          <div className="finder-note">
-            <p role="status">{note}</p>
-            {drawn && <a href="https://www.openstreetmap.org/copyright">{ui.credit}</a>}
+              )}
+            </nav>
+            <nav aria-labelledby="ask-level" className="finder-levels" data-follows>
+              <h2 id="ask-level">{ui.levels}</h2>
+              <ul>
+                {LEVELS.map(({ id }, i) => {
+                  const on = choices.level === id
+                  return (
+                    <li key={id}>
+                      <a {...link({ level: on ? null : id }, on)}>
+                        {props.levels[i]!.figure}
+                        <span>{props.levels[i]!.label}</span>
+                        {mark(on)}
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            </nav>
           </div>
         </div>
 
-        <nav aria-label={ui.days} className="finder-days">
-          <ul>
-            {props.days.map((d) => {
-              const on = choices.days.includes(d.key)
-              const n =
-                props.failed || games.length === 0
-                  ? null
-                  : countOn(d.key, games, city, context, until)
-              return (
-                <li key={d.key}>
-                  <a
-                    {...link({ days: toggleDay(choices.days, d.key) }, on)}
-                    data-free={n === 0 || undefined}
+        <div className="finder-place" role="group" aria-label={ui.map}>
+          <div>
+            {drawn && frame && layout ? (
+              <>
+                <div className="map-tools">
+                  {ready && (
+                    <button type="button" onClick={nearMe} aria-pressed={me !== null}>
+                      <svg viewBox="0 0 24 24" aria-hidden>
+                        <path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8" />
+                      </svg>
+                      {ui.nearMe}
+                    </button>
+                  )}
+                  <details ref={where}>
+                    <summary data-on={area ? '' : undefined}>{area?.label ?? ui.where}</summary>
+                    <div className="where">{places}</div>
+                  </details>
+                </div>
+                <div className="map-fit">
+                  {/* A tap on the map picks the nearest area; the list above is the same for a keyboard. */}
+                  <div
+                    className="city-map"
+                    onClick={onMap}
+                    data-follows
+                    data-empty={!best || undefined}
                   >
-                    <span>{d.weekday}</span>
-                    <b>{d.day}</b>
-                    <small>
-                      {n === null
-                        ? '\u00a0'
-                        : n === 0
-                          ? ui.dayFree
-                          : fill(n === 1 ? ui.dayOne : ui.dayMany, { count: n })}
-                    </small>
-                    <span className="sr-only">, {d.label}</span>
-                    {mark(on)}
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
-
-        <nav aria-label={ui.levels} className="finder-levels" data-follows>
-          <ul>
-            {LEVELS.map(({ id }, i) => {
-              const on = choices.level === id
-              return (
-                <li key={id}>
-                  <a {...link({ level: on ? null : id }, on)}>
-                    {props.levels[i]!.figure}
-                    {props.levels[i]!.label}
-                    {mark(on)}
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
+                    <CityMap
+                      drawing={drawn.drawing}
+                      frame={frame}
+                      layout={layout}
+                      games={byId}
+                      areas={here}
+                      chosen={choices.area}
+                      kit={props.kit}
+                      going={going}
+                      href={(id) =>
+                        found.fit.slice(0, fitShown(asked)).some((j) => j.game.id === id) ||
+                        found.near.some((j) => j.game.id === id)
+                          ? `#game-${id}`
+                          : signUpHref(locale, `/games/${id}`)
+                      }
+                    />
+                  </div>
+                  {!best && !area && <p className="map-ask">{ui.askWhere}</p>}
+                </div>
+              </>
+            ) : (
+              <div className="where" data-follows>
+                {places}
+                <span className="where-kit">{props.kit.stand}</span>
+              </div>
+            )}
+            <div className="finder-note">
+              <p role="status">{note}</p>
+              {drawn && <a href="https://www.openstreetmap.org/copyright">{ui.credit}</a>}
+            </div>
+          </div>
+        </div>
 
         <section className="finder-answer" aria-label={ui.answer} data-answer={g?.id ?? 'none'}>
           {g ? (
@@ -454,7 +522,7 @@ export function Finder(props: FinderProps) {
                   {g.venue}
                   {g.district && <span className="answer-area">, {g.district}</span>}
                 </span>
-                {said[0] && <small data-off={said[0].ok ? undefined : ''}>{said[0].text}</small>}
+                {why && <small data-off={why.ok ? undefined : ''}>{why.text}</small>}
               </div>
               <a
                 className="btn"

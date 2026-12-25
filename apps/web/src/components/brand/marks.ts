@@ -31,6 +31,26 @@ export function numberPaths(value: number): { d: string; x: number }[] {
   return digits.map((digit, i) => ({ d: DIGITS[Number(digit)]!, x: i * 23 - width / 2 }))
 }
 
+/** What the near sleeve leaves of the chest, in the drawing's units, and the tallest letters. */
+const CHEST = 36
+const NAME_MAX = 15
+/** A capital of the heavy numeral face is about this wide, in its own size. */
+const CAPITAL = 0.7
+const LONGEST = 12
+
+/**
+ * A name as a shirt carries it: the given name (the last word in Vietnamese) in capitals, as large
+ * as the chest allows. Null without one.
+ */
+export function shirtName(name: string): { text: string; size: number } | null {
+  const word = [...(name.normalize('NFC').trim().split(/\s+/).at(-1) ?? '').toLocaleUpperCase('vi')]
+  if (!word.length) return null
+  const text =
+    word.length > LONGEST ? `${word.slice(0, LONGEST - 1).join('')}\u2026` : word.join('')
+  const size = Math.min(NAME_MAX, CHEST / (CAPITAL * [...text].length))
+  return { text, size: Math.round(size * 10) / 10 }
+}
+
 const LETTERS = {
   S: 'M46 8.5H17L8.5 17V27L17 35H38L46 43V53L38 61.5H6',
   A: 'M8.5 70V22L22 8.5H33L46.5 22V70M8.5 47H46.5',

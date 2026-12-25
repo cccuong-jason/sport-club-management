@@ -1101,6 +1101,15 @@ for (const project of ['mobile-390', 'desktop-1440']) {
   })
 }
 
+// Brand-new accounts for the first questions (ADR 0064): each test changes its own.
+for (const project of ['mobile-390', 'desktop-1440'])
+  for (const flow of ['flow', 'later', 'carried', 'game', 'refused', 'keys', 'home', 'device'])
+    await upsertUserFromIdentity(db, {
+      clerkId: `e2e_new_${flow}_${project}`,
+      email: `new-${flow}-${project}@e2e.test`,
+      name: 'Pham Minh Anh',
+    })
+
 // Games individual players join (ADR 0053), one per state the screens draw: open, almost full,
 // full with a waitlist, a move-up awaiting confirmation, locked, cancelled, request mode with
 // pending requests, paid and unpaid places. Mai (no team) holds a place in several of them.

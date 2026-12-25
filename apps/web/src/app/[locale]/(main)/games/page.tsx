@@ -19,6 +19,7 @@ import {
 } from '@/lib/server/games-map'
 import { captainOf } from '@/lib/server/games'
 import { toDeck } from '@/lib/server/games-deck'
+import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 import { Link } from '@/i18n/routing'
 
@@ -90,7 +91,16 @@ export default async function OpenGamesPage({
   }>
 }) {
   const session = await requireSession()
-  const params = await searchParams
+  const asked = await searchParams
+  // A first look opens on what they said suits them (ADR 0064); every link here says its own.
+  const saved = Object.keys(asked).length ? null : await loadPreferences(session)
+  const params = saved
+    ? {
+        ...asked,
+        sport: saved.sports.length === 1 ? saved.sports[0] : undefined,
+        level: saved.suitLevel ? String(saved.suitLevel) : undefined,
+      }
+    : asked
   const now = new Date()
   const [sports, locale, t, tSports, tGames] = await Promise.all([
     loadSportIds(),

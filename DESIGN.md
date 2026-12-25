@@ -127,7 +127,7 @@ the player stands over both. One column on a phone, the most urgent first. CSS i
   until the viewer says they are coming. The player never covers a digit of the giant time (beside it on
   a wide screen, above it on a phone). Under it the viewer's name and a countdown, then the match in a
   sentence, shirts for who is going out of the players this pitch needs, and confirm, directions, absent.
-  With nothing coming up: a compact greeting and one button to Games.
+  With nothing coming up: a greeting beside the viewer in their own shirt (`OwnFigure`), and one button to Games.
 - **Waiting for you** (`Needs`): a soft row in the sport's tint per thing to do, one action each.
 - **Your week** (`Week`): seven days on a curved line, with the ball, time and place of the viewer's own
   things. A free day is a dot and links to that day on Games.
@@ -307,8 +307,21 @@ with nobody in it.
 - **Profile**: the given name beside the viewer's own kit, positions as the headline, big numbers, then what
   other players rated ("4.3 out of 5", no bars), the sports played, reliability, level and badges.
   The visibility rules are ADR 0039's.
+- **The first questions** (`/welcome`, `components/welcome`, `styles/welcome.css`, ADR 0064): one question per
+  screen on the floor of one dark court; the figure above it (beside it from 900px) is the progress, never a bar.
+  Its court and pose change with every step, and each answer puts something on it. Choices are quiet blocks,
+  the chosen one inverted; how you play is four held poses, small on the buttons and at once on the figure. One main
+  button in sun yellow, "Next"; until there is an answer it is a quiet "Skip this one".
+- **The viewer's own figure** (`OwnFigure`): worn, with their given name on the chest, only on pages nobody else
+  sees. The question mark is for a place that waits for somebody, not for somebody who is here.
+- **Team page** (`/onboarding`): two pictures to choose from (`TeamPicture`), then the form of one.
 - **Landing** (`styles/landing.css`, loaded by that page only, ADR 0063): find a game that suits. Sport, days, area and level are links;
-  the map and the cards answer together and the kit stands at the best game. One best answer, then a
+  the first screen has three zones, told apart by surface and space, never by lines: the headline on the court's
+  deep colour, the questions on a tray (`--tray`), the map and its answer as one panel, both leaning by
+  `--lean`. The cards are a section of their own. A question offers a few answers, the rest behind one word;
+  the chosen one has a brush stroke under it and the others step back. Three text sizes on the tray, and a day
+  without games is only quieter (and says so to a screen reader). The map and the cards answer
+  together and the kit stands at the best game. One best answer, then a
   few cards; a near miss says what differs. No counts or "none" when the list was cut. On a phone the
   first screen holds the headline, the sports, the map with its answer and the way to join, and the best
   game stays docked. The city is drawn from OpenStreetMap (credit on the page); a city we have not drawn

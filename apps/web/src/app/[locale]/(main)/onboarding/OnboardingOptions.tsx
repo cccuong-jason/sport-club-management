@@ -1,30 +1,57 @@
 'use client'
 
-import { useState } from 'react'
-import { Search, ShieldPlus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { TeamPicture } from '@/components/teams/TeamPicture'
 import { CreateClubForm } from './CreateClubForm'
 import { SearchClubForm } from './SearchClubForm'
 
+type Mode = 'join' | 'create'
+
+/** Two ways to a team, then the form of the one they chose, under its own heading. */
 export function OnboardingOptions() {
-  const [mode, setMode] = useState<'choose' | 'create' | 'join'>('choose')
+  const [mode, setMode] = useState<Mode | null>(null)
+  const last = useRef<Mode | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const buttons = useRef<Partial<Record<Mode, HTMLButtonElement | null>>>({})
   const t = useTranslations('Onboarding.options')
-  if (mode === 'create') return <CreateClubForm onBack={() => setMode('choose')} />
-  if (mode === 'join') return <SearchClubForm onBack={() => setMode('choose')} />
-  const card =
-    'flex flex-col items-start gap-3 rounded-lg border bg-card p-6 text-left transition-colors duration-fast hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+  // The keyboard follows: to the form's heading, and back to the choice it came from.
+  useEffect(() => {
+    if (mode) heading.current?.focus()
+    else if (last.current) buttons.current[last.current]?.focus()
+    last.current = mode
+  }, [mode])
+
+  if (mode)
+    return (
+      <div className="team-form">
+        <h2 ref={heading} tabIndex={-1} className="section-title mb-4 focus:outline-none">
+          {t(mode === 'join' ? 'player' : 'manager')}
+        </h2>
+        {mode === 'join' ? (
+          <SearchClubForm onBack={() => setMode(null)} />
+        ) : (
+          <CreateClubForm onBack={() => setMode(null)} />
+        )}
+      </div>
+    )
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <button type="button" className={card} onClick={() => setMode('join')}>
-        <Search className="h-8 w-8 text-action-ink" aria-hidden />
-        <span className="text-lg font-semibold">{t('player')}</span>
-        <span className="text-sm text-muted-foreground">{t('playerHint')}</span>
-      </button>
-      <button type="button" className={card} onClick={() => setMode('create')}>
-        <ShieldPlus className="h-8 w-8 text-action-ink" aria-hidden />
-        <span className="text-lg font-semibold">{t('manager')}</span>
-        <span className="text-sm text-muted-foreground">{t('managerHint')}</span>
-      </button>
+    <div className="team-ways">
+      {(['join', 'create'] as const).map((way) => (
+        <button
+          key={way}
+          type="button"
+          ref={(el) => {
+            buttons.current[way] = el
+          }}
+          onClick={() => setMode(way)}
+        >
+          <TeamPicture kind={way === 'join' ? 'find' : 'bring'} />
+          <b>{t(way === 'join' ? 'player' : 'manager')}</b>
+          <span>{t(way === 'join' ? 'playerHint' : 'managerHint')}</span>
+        </button>
+      ))}
     </div>
   )
 }

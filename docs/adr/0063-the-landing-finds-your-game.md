@@ -25,6 +25,33 @@ honest and useful in each case, on a phone, before anybody signs up.
 - The matching is one pure module (`lib/finder.ts`) that server and browser share, so both always agree.
 - `/games` stays the place to browse: live map, every game, filters. The landing has no map library.
 
+### Three zones, told apart by surface and space (amended 25 Dec 2026)
+
+The owner found the first version one mass of text: headline, sports, days, levels, area names and the cards'
+title floated on one green at nearly one size.
+
+- **Promise, choices, answer.** The headline stands on the court's deep colour. The questions stand on a tray of
+  their own (cream, or the dark theme's surface). The map and its answer are one panel with its own edge, and
+  the cards are a section on the page's ground. The tray and the panel lean the same way. No divider lines,
+  outlines, chips or badges, and nothing of the choices lies on the map.
+- **Each question is asked in a few words and offers a few answers.** Four sports, those with most games in the
+  city; today, tomorrow and the weekend. The rest is behind one word ("More sports", "Another day"), which is
+  a `details`, so it opens without JavaScript. A chosen answer always comes out from behind it.
+- **No counts under the days.** A day we know to have no game is quieter and says so to a screen reader; when
+  the list was cut it says nothing.
+- **The levels keep their four poses,** smaller than the sports. A closed line with the present answer would save
+  four words, but the poses explain the levels faster than the words do, and a phone shows them after the map.
+- **The map names only areas with games, five at most,** quieter than the time at the best game. A map without
+  any game names a few, because there it asks where the visitor plays.
+- **The answer strip gives a reason only when it adds something:** what differs, how far, or the level. The day
+  and the sport can be seen already.
+- **On a phone** the order is promise, sports, map with its answer, then days and levels on a second tray. The
+  strip stays in sight below the map's place and above it, so a day or a level still answers at once. In the
+  document days and levels come before the map, as on a wide screen, so there a keyboard's order differs from
+  the phone's.
+- First screen of the Vietnamese page, same data: 77 words at 1440 by 900 (138 before) and 50 at 390 by
+  844 (86 before).
+
 ### Choices live in the address, a position never does
 
 - `sport`, `days`, `area`, `level`, `city`. Every choice is a link, so the page works without JavaScript; with

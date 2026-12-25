@@ -66,8 +66,15 @@
   .home[data-short] .home-side {
     grid-row: 2;
   }
-  .home[data-short] .me-card .sport-ball {
-    width: 13.75rem;
+  /* The ball on its court fills the panel. */
+  .home[data-short] .me-card {
+    background: linear-gradient(color-mix(in srgb, var(--k) 72%, var(--deep)) 52%, var(--deep) 52%);
+  }
+  .home[data-short] .me-card > .sport-ball {
+    top: 14%;
+    right: 50%;
+    width: 15.5rem;
+    translate: 50%;
   }
   .home[data-short] .me-any {
     display: block;
@@ -107,25 +114,63 @@
 
 /* ---- nothing coming up ------------------------------------------------------------------- */
 
+/* The player in their own shirt, on their court. */
 .home-hello {
+  --horizon: 74%;
+  position: relative;
+  isolation: isolate;
   display: flex;
+  min-height: 25.5rem;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.75rem 1.5rem;
-  background: hsl(var(--surface));
+  padding: 1.5rem;
+  overflow: hidden;
+  color: hsl(var(--on-art));
+  background: var(--deep);
   border-radius: var(--radius-card);
 }
 .home-hello p {
   margin: 0.375rem 0 1.25rem;
 }
 .home-hello > .player {
-  margin-bottom: -0.5rem;
+  position: absolute;
+  z-index: -1;
+  top: 1rem;
+  left: 50%;
+  height: 13rem;
+  translate: -50%;
+}
+@media (max-width: 760px) {
+  .home-hello {
+    --horizon: 42%;
+  }
 }
 @media (min-width: 761px) {
   .home-hello {
-    padding: 2rem 3.5rem 2rem 2.25rem;
+    min-height: 21rem;
+    align-items: center;
+    padding: 2rem 2.25rem;
   }
+  .home-hello > .player {
+    top: auto;
+    bottom: 1.25rem;
+    left: 72%;
+    height: 17.5rem;
+  }
+}
+.home-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  margin-top: 0.5rem;
+}
+.home-ask a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
 
 /* ---- what waits for the player ------------------------------------------------------------ */
