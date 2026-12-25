@@ -111,7 +111,7 @@ for (const slow of [1, 4, 6]) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
   await page.goto(url)
   await page.evaluate(() => {
-    const keep = ['save', 'spike', 'late', 'push', 'wave', 'header'].map((k) =>
+    const keep = ['save', 'spike', 'late', 'shoot', 'wave', 'header'].map((k) =>
       document.querySelector<SVGElement>(`[data-picture="act:${k}"]`)!,
     )
     const stage = document.createElement('div')

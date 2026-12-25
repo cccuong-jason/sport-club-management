@@ -64,6 +64,8 @@ export const BALLS = {
   small: p('f-white', ring(0, 0, 6)) + shade(6),
 } as const
 export type Ball = keyof typeof BALLS
+/** For a ball that turns on the spot: the pattern alone, and the shade that does not turn with it. */
+export const FOOTBALL = { turns: BALLS.football.replace(shade(13), ''), shade: shade(13) }
 
 /** Held in a hand. */
 export const HELD = {
@@ -87,9 +89,20 @@ export const HELD = {
     p('f-deep', 'M-9 -14H9V20H-9Z') +
     p('f-sky', 'M-6.5 -10H6.5V16H-6.5Z') +
     p('li', 'M-6.5 -10H5L-6.5 10Z'),
-  bottle: `<g transform="scale(1.4)">${p('f-white', 'M-6 -14H6L7 12L3 18V22H-3V18L-7 12Z') + p('sh', 'M-6 -14H-1L-2 22H-3V18L-7 12Z') + p('f-tomato', 'M-6.4 -4H6.4L6.8 5H-6.8ZM-4 21H4V27H-4Z')}</g>`,
+  /** Held round the middle, the spout down. */
+  bottle:
+    p('f-blue', 'M-9 -20H9L10 14L5 22H-5L-10 14Z') +
+    p('li', 'M2 -20H9L10 14L5 22Z') +
+    p('f-cream', 'M-9.4 -8H9.4L9.8 6H-9.8Z') +
+    p('f-tomato', 'M-5 22H5V28H-5ZM-3 28H3V33H-3Z'),
   tea: `<g transform="scale(1.45)">${p('f-white', 'M-7.6 -10H7.6L10 15H-10Z') + p('f-tea', 'M-7 -8H7L8.6 9H-8.6Z') + p('li', 'M-5 0L1 1L0 7L-6 6ZM2 -6L7 -5L6 1L1 0Z') + p('s-tomato mid', 'M3 9L8 26')}</g>`,
-  whistle: `<g transform="scale(-1.5 1.5)">${p('f-cream', 'M-4 -4H14V3H6L4 10H-5L-8 4Z') + p('sh', 'M-8 4H6L4 10H-5Z')}</g>`,
+  /** Between two fingers: a round chamber, a short mouthpiece back to the lips, at -17 -6. */
+  whistle:
+    p('f-tomato', 'M-17 -10H6C13 -10 16 -5 16 1C16 7 11 11 5 11C-1 11 -5 7 -6 0L-17 -2Z') +
+    p('sh', 'M-6 0H16C16 7 11 11 5 11C-1 11 -5 7 -6 0Z') +
+    p('f-deep', 'M-7 -10H0L-2 -5H-6Z') +
+    p('f-cream', 'M2 -1H8V5H2Z'),
+  finger: p('a-skin f', 'M-1 6H5L5 21H0Z'),
 } as const
 export type HeldThing = keyof typeof HELD
 
@@ -207,14 +220,17 @@ export const THINGS = {
       )
       .join(''),
   },
+  /** A motorbike half helmet, its strap hanging open. */
   helmet: {
     w: 110,
     m:
-      p('f-sun', 'M-48 -12L-46 -38L-28 -60L8 -66L38 -52L48 -28L50 -14L64 -6L44 -4H-46Z') +
-      p('li', 'M-28 -60L8 -66L38 -52L10 -46Z') +
-      p('sh', 'M-48 -12L50 -14L64 -6L44 -4H-46Z') +
-      p('f-tomato', 'M-47 -30L48 -32L49 -22L-48 -20Z') +
-      p('s-ink mid', 'M-20 -4L-8 6L16 6L24 -4'),
+      p('s-ink mid', 'M-34 -20L-16 -8L-8 -24M-16 -8L0 -1L22 -4L32 -28') +
+      p('f-skydark', 'M42 -44C56 -42 64 -34 68 -26L42 -27Z') +
+      p('f-sky', 'M-46 -18C-54 -62 -30 -90 4 -90C36 -90 52 -66 47 -30Z') +
+      p('f-cream', 'M-47.6 -36C-34 -46 26 -54 47.6 -50L47.6 -39C26 -43 -30 -34 -46.6 -25Z') +
+      p('li', 'M-14 -87C18 -93 48 -76 48 -36C36 -62 14 -78 -14 -88Z') +
+      p('s-ink', 'M-46 -17L47 -29') +
+      p('f-tomato', 'M4 -5L14 -7L15 -1L5 1Z'),
   },
   floodlight: {
     w: 120,

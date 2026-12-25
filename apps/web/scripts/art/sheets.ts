@@ -29,7 +29,7 @@ const WHO: Record<PersonId, string> = {
   organiser: 'Organiser: cap, jacket, whistle',
   referee: 'Referee: a bob, whistle',
   friend: 'A friend on the bench',
-  late: 'Late: helmet still on',
+  late: 'Late: motorbike helmet still on',
 }
 const DOES: Record<ActId, string> = {
   laces: 'Tying laces',
@@ -48,8 +48,10 @@ const DOES: Record<ActId, string> = {
   phone: 'Phone, ball under the arm',
   late: 'The late runner',
   push: 'Pushing the wheels',
+  shoot: 'A shot from the chair',
+  jump: 'It went in',
   sit: 'Waiting on the bench',
-  lookUp: 'Looking up',
+  lookUp: 'There it is, up there',
   signal: 'Looking for signal',
   signalLow: 'Finding the way',
   shelter: 'Bag as umbrella',
@@ -261,4 +263,7 @@ export const STRIPS = [
   'handUp',
   'late',
   'push',
+  'shoot',
+  'whistle',
+  'lookUp',
 ].map((id) => `strip:act:${id}`)

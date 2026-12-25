@@ -1,7 +1,8 @@
 import { perform, type ActId } from './acts'
 import { moving, put, still, type Layer, type Picture } from './draw'
 import type { PersonId } from './people'
-import { BALLS, THINGS, type Thing } from './things'
+import { clamp } from './pose'
+import { BALLS, FOOTBALL, THINGS, type Thing } from './things'
 
 /*
  * One picture per moment of the app. A scene is a cut panel in a sport's flat colour with a floor,
@@ -121,12 +122,18 @@ export const SCENES = {
       ...rain(14),
       ...people('shelter', 122),
     ]),
+  /** Won: the last shot drops, a team mate is already in the air. */
   won: () =>
-    scene('cheer', [
-      panel('basketball'),
-      thing('scoreboard', 292, 0.62, 174),
-      ...people('cheer', 138, undefined, { k: 0.74 }),
-    ]),
+    scene(
+      'shoot',
+      [
+        panel('basketball', NET_LINES),
+        thing('hoop', 316, 0.85, 186),
+        ...people('jump', 76, undefined, { k: 0.7, after: 0.05 }),
+        ...people('shoot', 162),
+      ],
+      { poster: 1.22 },
+    ),
   /** Lost: the other side helps you up. */
   lost: () =>
     scene('handUp', [
@@ -196,10 +203,25 @@ export const SCENES = {
       ...people('stretch', 92, ['veteran']),
       ...people('laces', 206, ['winger'], { y: FLOOR + 8 }),
     ]),
-  /** Loading: on the way. */
-  loading: () => {
-    const p = perform('push')
-    return { ...p, view: [-100, -220, 200, 232] as const }
-  },
+  /** Loading: a ball rolls along the line. Nobody has to stand for the wait. */
+  loading: () => ({
+    view: [-90, -84, 180, 96],
+    seconds: 1.2,
+    poster: 0,
+    loop: true,
+    layers: [
+      ...[0, 1, 2, 3].map((i) =>
+        // The ground goes back as far as the ball rolls: a fifth of its way round.
+        moving('<path class="s-grey mid" d="M-9 2H9"/>', (c) => {
+          const x = 68 - 34 * (i + c / 1.2)
+          return { t: `translate(${x.toFixed(1)} 0)`, o: clamp(1.6 - Math.abs(x) / 44) }
+        }),
+      ),
+      moving(FOOTBALL.turns, (c) => ({
+        t: `translate(0 -27) scale(2.1) rotate(${((c / 1.2) * 72).toFixed(1)})`,
+      })),
+      still(FOOTBALL.shade, 'translate(0 -27) scale(2.1)'),
+    ],
+  }),
 } satisfies Record<string, () => Picture>
 export type SceneId = keyof typeof SCENES

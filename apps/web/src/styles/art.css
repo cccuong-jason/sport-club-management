@@ -198,7 +198,13 @@
   stroke-width: 0;
 }
 .a-lid {
-  fill: hsl(var(--brand-sun));
+  fill: hsl(var(--kit-sky));
+}
+.a-lidband {
+  fill: hsl(var(--brand-cream));
+}
+.a-peak {
+  fill: hsl(var(--kit-sky-dark));
 }
 .a-jaw,
 .a-ear {
@@ -330,6 +336,9 @@
 }
 .art .f-sky {
   fill: hsl(var(--kit-sky));
+}
+.art .f-skydark {
+  fill: hsl(var(--kit-sky-dark));
 }
 .art .f-blue {
   fill: hsl(var(--court-pickleball));

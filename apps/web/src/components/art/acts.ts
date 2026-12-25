@@ -356,30 +356,14 @@ const SERVED = s({
   ef: 80,
   hd: -14,
 })
-const DRINK = s({
-  lean: -7,
-  tn: -10,
-  kn: 4,
-  tf: 14,
-  kf: 8,
-  ...near(46, -208),
-  wn: 72,
-  ...HIP,
-  hd: -24,
-})
+/** The far hand brings something to the lips, from the front, so the near arm leaves the face free. */
+const toLips = (who: Person, q: Pose, dx: number, dy: number): Pose => {
+  const { mouth } = figure(who, q).joints
+  return { ...q, ...far(mouth[0] + dx, mouth[1] + dy) }
+}
+const DRINK = s({ lean: -8, tn: -10, kn: 4, tf: 14, kf: 8, sn: -44, en: 96, wf: 62, hd: -22 })
 const TIME = s({ lean: 6, tn: -10, kn: 6, tf: 16, kf: 12, ...near(40, -152), ...HIP, hd: 20 })
-const WHISTLING = s({
-  lean: 4,
-  tn: -16,
-  kn: 6,
-  tf: 18,
-  kf: 8,
-  ...far(46, -190),
-  wf: 4,
-  sn: 58,
-  en: 6,
-  hd: -6,
-})
+const WHISTLING = s({ lean: 2, tn: -16, kn: 6, tf: 18, kf: 8, sn: -96, en: -4, hd: -8, gf: 1 })
 const PHONE = s({
   lean: 5,
   tn: -7,
@@ -416,6 +400,9 @@ const hopping = (hop: number, up: P, at: number, high: number) => {
     return { ...blend(low, top, ease(clamp(air * 1.4))), h: high * air }
   }
 }
+
+/** The ring `shoot` aims at, from where the shooter sits. */
+export const RIM = [176, -160] as const
 
 export type ActId = keyof typeof ACTS
 type Act = { cast: readonly PersonId[]; make: (...who: Person[]) => Picture }
@@ -687,16 +674,15 @@ export const ACTS = {
   }),
   drink: act({
     cast: ['back'],
-    make: (w) =>
-      solo(w!, 3, 1.2, {
-        pose: keys(
-          [0, s({ sn: 20, en: 60, wn: 0 }, STAND)],
-          [0.7, DRINK],
-          [2, s({ hd: -27, ny: -210 }, DRINK)],
-          [2.8, s({ sn: 20, en: 60 }, STAND)],
-        ),
-        held: { near: HELD.bottle },
-      }),
+    make: (w) => {
+      const up = toLips(w!, DRINK, 29, -16)
+      const more = toLips(w!, s({ hd: -26, wf: 66 }, DRINK), 29, -17)
+      const low = s({ sn: -44, en: 96, ...far(48, -128), wf: 150 }, STAND)
+      return solo(w!, 3, 1.2, {
+        pose: keys([0, low], [0.7, up], [1.3, more], [2, up], [2.8, low]),
+        held: { far: HELD.bottle },
+      })
+    },
   }),
   time: act({
     cast: ['organiser'],
@@ -751,11 +737,38 @@ export const ACTS = {
   }),
   whistle: act({
     cast: ['referee'],
-    make: (w) =>
-      solo(w!, 2.2, 0.8, {
-        pose: keys([0, STAND], [0.45, WHISTLING], [1.4, s({ sn: 63 }, WHISTLING)], [2, STAND]),
-        held: { far: HELD.whistle },
-      }),
+    make: (w) => {
+      const blow = toLips(w!, WHISTLING, 17, 6)
+      return solo(
+        w!,
+        2.2,
+        0.8,
+        {
+          pose: keys(
+            [0, s({ ...far(46, -128) }, STAND)],
+            [0.45, blow],
+            [0.9, s({ sn: -92 }, blow)],
+            [1.4, blow],
+            [2, s({ ...far(46, -128) }, STAND)],
+          ),
+          held: { far: HELD.whistle },
+          open: true,
+        },
+        {
+          view: [-110, -250, 220, 262],
+          after: (a) => [
+            // The sound, for as long as the whistle is at the lips.
+            moving('<path class="s-tomato mid" d="M0 -12L12 -20M3 0H18M0 12L12 20"/>', (c) => {
+              const [x, y] = a.scene([blow.fx + 24, blow.fy], c)
+              return {
+                t: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(1 + 0.12 * swing(c, 0.3)).toFixed(2)})`,
+                o: c > 0.45 && c < 1.4 ? 1 : 0,
+              }
+            }),
+          ],
+        },
+      )
+    },
   }),
   phone: act({
     cast: ['organiser'],
@@ -817,6 +830,64 @@ export const ACTS = {
         { loop: true, view: [-90, -220, 190, 232] },
       ),
   }),
+  /** From the chair: the ball goes up from the far hand and down through a ring at RIM. */
+  shoot: act({
+    cast: ['guard'],
+    make: (w) => {
+      const hold = s({ lean: 6, ...near(38, -146), ...far(48, -148), hd: -6 }, CHAIR)
+      const free = s({ lean: 4, gn: 0, sn: 58, en: 46, gf: 0, sf: 152, ef: 6, hd: -20 }, CHAIR)
+      const loose = s({ lean: 6, gn: 0, sn: 44, en: 48, gf: 0, sf: 136, ef: 18, hd: -18 }, CHAIR)
+      const { handFar } = figure(w!, free).joints
+      const up = ((free.sf + free.ef) * PI) / 180
+      const from = [handFar[0] + sin(up) * 24, handFar[1] + Math.cos(up) * 24] as const
+      const [rx, ry] = [RIM[0] / w!.tall, RIM[1] / w!.tall]
+      return solo(
+        w!,
+        2.7,
+        0.56,
+        {
+          pose: keys([0, hold], [0.2, hold], [0.5, free], [1.5, loose], [2.4, hold]),
+          open: true,
+        },
+        {
+          view: [-90, -300, 300, 312],
+          after: (a) => [
+            ball(a, 'basketball', (c, j) => {
+              const held = [
+                (j.hand[0] + j.handFar[0]) / 2 + 12,
+                (j.hand[1] + j.handFar[1]) / 2 - 12,
+              ] as const
+              if (c < 0.5) {
+                const k = ease(clamp((c - 0.2) / 0.3))
+                return { at: [mix(held[0], from[0], k), mix(held[1], from[1], k)] }
+              }
+              const k = clamp((c - 0.5) / 0.75)
+              const f = clamp((c - 1.25) / 0.35)
+              if (k < 1)
+                return {
+                  at: [mix(from[0], rx, k), mix(from[1], ry, k) - 198 * k * (1 - k)],
+                  turn: k * -260,
+                }
+              // Through the net, down and gone; the next one is in the hands when the arms are back.
+              if (c < 2.2) return { at: [rx, ry + 130 * f * f], show: clamp((1 - f) * 3) }
+              return { at: held, show: clamp((c - 2.25) * 5) }
+            }),
+          ],
+        },
+      )
+    },
+  }),
+  jump: act({
+    cast: ['centre'],
+    make: (w) =>
+      solo(
+        w!,
+        0.9,
+        0.36,
+        { pose: hopping(0.9, { lean: -2, sn: 196, en: 4, sf: 158, ef: 10 }, 0, 24) },
+        { loop: true, view: [-100, -300, 200, 312] },
+      ),
+  }),
   sit: act({
     cast: ['runner'],
     make: (w) =>
@@ -834,6 +905,7 @@ export const ACTS = {
         { loop: true },
       ),
   }),
+  /** Where the ball went: head back, a straight arm and a finger. */
   lookUp: act({
     cast: ['veteran'],
     make: (w) =>
@@ -844,15 +916,16 @@ export const ACTS = {
         {
           pose: (c) => ({
             ...STAND,
-            lean: -4,
-            ...far(42, -206),
+            lean: -5,
+            sf: 134 + 2 * swing(c, 1.5),
+            ef: 2,
             sn: -46,
             en: 98,
-            hd: -30 + 3 * swing(c, 3),
+            hd: -26 + 3 * swing(c, 3),
           }),
-          open: true,
+          held: { far: HELD.finger },
         },
-        { loop: true },
+        { loop: true, view: [-90, -260, 200, 272] },
       ),
   }),
   signal: act({
@@ -1217,7 +1290,11 @@ const OWN: Record<PersonId, { pose?: P; held?: Actor['held']; open?: boolean; ba
     open: true,
   },
   organiser: { pose: PHONE, held: { far: HELD.phone, side: UNDER_ARM('football') } },
-  referee: { pose: { ...WHISTLING }, held: { far: HELD.whistle } },
+  referee: {
+    pose: toLips(person('referee'), WHISTLING, 17, 6),
+    held: { far: HELD.whistle },
+    open: true,
+  },
   friend: {
     pose: { ...near(40, -140), wn: 186, sf: -30, ef: 92, hd: -4 },
     held: { near: HELD.tea },

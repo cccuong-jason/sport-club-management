@@ -150,9 +150,13 @@ const HAIRS: Record<Hair, { over: string; lit?: string; behind?: string }> = {
 /** Worn over the hair, in the kit's or an own colour. */
 const CAP = 'M-16 -10L-15 -22L-6 -30L6 -30L14 -23L15 -17L31 -13L30 -9L14 -11Z'
 const CAP_LIT = 'M-6 -30L6 -30L14 -23L15 -17L4 -19Z'
-const HELMET = 'M-20 -7L-21 -20L-13 -33L2 -38L15 -33L21 -21L22 -13L27 -9L18 -9L-19 -4Z'
-const HELMET_LIT = 'M-13 -33L2 -38L15 -33L21 -21L4 -27Z'
-const STRAP = 'M-9 -6L-5 10L4 15'
+/** A motorbike half helmet: a round shell down to the ear, a rubber rim, a short peak, a chin strap. */
+const HELMET = 'M-19 -5C-23 -24 -13 -37 2 -37C16 -37 23 -27 21 -12Z'
+const HELMET_LIT = 'M-6 -35.5C8 -40 21 -31 21 -15C15 -25 7 -31 -6 -35.5Z'
+const HELMET_BAND = 'M-20.3 -13C-14 -17 12 -21 21.3 -19L21.2 -14C12 -16 -12 -11 -19.8 -8Z'
+const PEAK = 'M20 -18C27 -17 31 -14 33 -10L20 -10Z'
+const RIM = 'M-19 -5L21 -11.5'
+const STRAP = 'M-12 -5L-5 6L-1 -8M-5 6L3 14L10 13'
 
 /** The shirt's outline and what is drawn on it, across and up from the hips. */
 type Fig = readonly (readonly [number, number])[]
@@ -219,6 +223,8 @@ export type Joints = {
   grip: number
   toe: Point
   head: Point
+  /** At the lips, for a whistle or a bottle. */
+  mouth: Point
   hip: Point
 }
 
@@ -664,8 +670,11 @@ export function figure(p: Person, q: Pose, t = 0, { held = {}, flip, open }: Opt
   }
   if (p.hair === 'helmet') {
     inHead('a-strap', STRAP)
+    inHead('a-peak', PEAK)
     inHead('a-lid', HELMET)
+    inHead('a-lidband', HELMET_BAND)
     inHead('a-lit hair', HELMET_LIT)
+    inHead('a-strap', RIM)
   }
   if (p.headband) inHead('a-band', 'M-16 -11L15 -20L15.5 -13L-15 -4Z')
   if (p.glasses) {
@@ -703,6 +712,10 @@ export function figure(p: Person, q: Pose, t = 0, { held = {}, flip, open }: Opt
     grip: A.grip - q.wn,
     toe: ground([N.a[0] + cos(N.foot) * 20, N.a[1] + sin(N.foot) * 20]),
     head: ground([hx, hy]),
+    mouth: ground([
+      hx + (15 * cos(turn * RAD) - 5 * sin(turn * RAD)) * p.head,
+      hy + (15 * sin(turn * RAD) + 5 * cos(turn * RAD)) * p.head,
+    ]),
     hip: ground([0, 0]),
   }
   return { parts, joints, lift }
