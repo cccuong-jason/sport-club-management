@@ -15,6 +15,29 @@
   position: absolute;
   inset: 0 0 auto;
 }
+/* Narrower than its words: the language one reads already goes, and what is left moves closer. */
+@media (max-width: 379px) {
+  .landing-page > .topbar {
+    [data-keeps-choices][aria-current] {
+      display: none;
+    }
+    .topbar-link {
+      padding-inline: 0.5rem;
+    }
+    .topbar-inner {
+      padding-right: 0.5rem;
+    }
+  }
+}
+@media (max-width: 359px) {
+  .landing-page > .topbar .logo {
+    height: 1.625rem;
+  }
+  /* Four names beside each other, none into the next. */
+  .landing-page .finder-balls a {
+    font-size: 0.75rem;
+  }
+}
 .landing-page > .topbar .topbar-row {
   background: none;
   color: hsl(var(--on-art));

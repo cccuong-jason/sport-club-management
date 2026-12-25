@@ -50,7 +50,7 @@ export function Section({
 }) {
   return (
     <section aria-labelledby={id} className={cn('min-w-0', className)}>
-      <div className="mb-3 flex min-h-6 items-baseline justify-between gap-4">
+      <div className="mb-3 flex min-h-6 flex-wrap items-baseline justify-between gap-x-4">
         <h2 id={id} className="section-title">
           {title}
         </h2>

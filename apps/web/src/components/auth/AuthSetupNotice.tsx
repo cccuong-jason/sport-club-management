@@ -11,7 +11,7 @@ export function AuthSetupNotice({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         The app is running in fallback mode because Clerk environment variables are not set. Add
         real Clerk keys in your local env override to turn on signing in.
       </p>
-      <div className="mt-5 rounded-panel bg-surface p-5 font-mono text-sm">
+      <div className="mt-5 rounded-panel bg-surface p-5 break-all font-mono text-sm">
         <div>NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_...</div>
         <div>CLERK_SECRET_KEY=sk_...</div>
       </div>
