@@ -284,8 +284,16 @@ test('someone new: no parts without data, their sport to pick, three games', asy
     vi('Sports.badminton'),
     { ignoreCase: true },
   )
-  await page.reload()
-  await expect(sport).toHaveAttribute('aria-pressed', 'true')
+  // The account keeps it (ADR 0064): the question is gone, on every device.
+  await expect(async () => {
+    await page.reload()
+    await expect(main.locator('[data-me]')).toBeVisible()
+    await expect(sport).toHaveCount(0, { timeout: 500 })
+  }).toPass()
+  await expect(suggested.locator('[data-match-card]').first()).toContainText(
+    vi('Sports.badminton'),
+    { ignoreCase: true },
+  )
   await expectFullColumns(page)
   await noHorizontalScroll(page)
   await expectNoLines(page)

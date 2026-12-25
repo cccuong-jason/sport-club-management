@@ -107,6 +107,7 @@ export const PRIVATE_APP_SEGMENTS = [
   'sign-up',
   'team',
   'voting',
+  'welcome',
 ] as const
 
 /** Paths crawlers have no business in: the API, uploads and the signed-in app in each locale. */

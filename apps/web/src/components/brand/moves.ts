@@ -206,7 +206,14 @@ export const actionOf = (sport: string | null): Action | null =>
   (sport !== null && ACTIONS[sport]) || null
 
 /** `play` is the sport's action; the others are the states of a page. */
-export type Move = 'play' | 'look' | 'run' | 'stand'
+export type Move = 'play' | 'look' | 'run' | 'stand' | 'ready' | 'reach'
+
+/** Held poses, never animated: low and waiting, and an arm up in a light step. */
+const HELD: Partial<Record<Move, Pose>> = {
+  stand: POSES.stand,
+  ready: POSES.blockLow,
+  reach: POSES.handUp,
+}
 
 /** The calm between two goes. */
 export const restPose = (t: number) =>
@@ -226,5 +233,5 @@ export const runPose = (t: number) => run(t * 15)
 export function stillPose(move: Move, sport: string | null): Pose {
   const action = move === 'play' ? actionOf(sport) : null
   if (action) return action.pose(action.poster)
-  return move === 'run' ? runPose(0.03) : move === 'stand' ? POSES.stand : POSES.look
+  return move === 'run' ? runPose(0.03) : (HELD[move] ?? POSES.look)
 }

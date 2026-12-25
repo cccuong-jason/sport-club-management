@@ -13,7 +13,7 @@ test('the landing header has the brand and a plain link to sign in', async () =>
   expect(screen.getByRole('link', { name: 'Brand.name' })).toHaveAttribute('href', '/vi')
   expect(screen.getByRole('link', { name: 'Landing.signIn' })).toHaveAttribute(
     'href',
-    '/vi/sign-in',
+    '/vi/sign-in?redirect_url=%2Fvi%2Fwelcome',
   )
 })
 

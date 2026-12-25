@@ -67,6 +67,7 @@ supersedes the old one and update the old one's status line.
 | 0061 | [The invisible player: logo, heroes and Home's bands](0061-the-invisible-player.md) | Proposed |
 | 0062 | [Home is the player's own page, and how we ask for the location](0062-home-is-the-players-page-and-asking-for-the-location.md) | Proposed |
 | 0063 | [The landing finds the visitor's game on a drawn city](0063-the-landing-finds-your-game.md) | Proposed |
+| 0064 | [The first questions dress the player](0064-the-first-questions-dress-the-player.md) | Proposed |
 
 Template:
 

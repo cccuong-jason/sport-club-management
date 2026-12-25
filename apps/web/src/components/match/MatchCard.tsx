@@ -1,7 +1,7 @@
 import { Hourglass } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { HELD_STATUS, HeldLink, type HeldState } from '@/components/games/JoinedAction'
-import { expectedOutcome } from '@/components/games/quick-join'
+import { expectedOutcome, undoIsFree } from '@/components/games/quick-join'
 import { Link } from '@/i18n/routing'
 import { districtNumber, formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
@@ -187,6 +187,11 @@ async function describe(
       {t(team ? 'status.closingMatch' : 'status.closingGame', { time: left })}
     </span>
   )
+  // Known before the place is taken, so it comes before how long is left (ADR 0053).
+  const late =
+    action?.target.kind === 'game' &&
+    action.target.outcome === 'confirmed' &&
+    !undoIsFree('confirmed', action.target.leaveFreeUntil, now)
   const held = withAction && d.myPlace && d.myPlace in HELD_STATUS && (d.myPlace as HeldState)
 
   return {
@@ -222,7 +227,11 @@ async function describe(
       </>
     ),
     action: action ? (
-      <JoinButton {...action} count={count} note={closing} />
+      <JoinButton
+        {...action}
+        count={count}
+        note={late ? <span data-late>{t('card.leaveLate')}</span> : closing}
+      />
     ) : held && d.href ? (
       // A game the viewer holds a place in: its state and the way to its page (#55).
       <HeldLink

@@ -17,15 +17,7 @@ import { routing } from '@/i18n/locales'
 import { AREAS, DRAWN, isDrawn } from '@/lib/cities'
 import { CITY_SHAPES } from '@/lib/city-shapes'
 import { isClerkConfigured } from '@/lib/clerk-env'
-import {
-  choicesQuery,
-  CITY_IDS,
-  defaultCity,
-  findGames,
-  LEVELS,
-  parseChoices,
-  sportsByGames,
-} from '@/lib/finder'
+import { CITY_IDS, defaultCity, findGames, LEVELS, parseChoices, sportsByGames } from '@/lib/finder'
 import { formatFullDate, formatWeekday } from '@/lib/format'
 import { dateStrip, dayDate } from '@/lib/games-map'
 import { loadLandingGames } from '@/lib/server/landing'
@@ -95,7 +87,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
 
   return (
     <div className="landing-page">
-      <LandingHeader query={choicesQuery(choices)} />
+      <LandingHeader choices={choices} />
       <Finder
         locale={locale}
         title={title}

@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-24_
+_Last updated: 2026-12-25_
 
 ## Where we are
 
@@ -280,6 +280,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   `level`; the open-game list and pins take `bandMin`/`bandMax`. No migration. Then, after the owner
   used it (`cccuong-jason/landing-layout`): the first screen in three zones with a third fewer words. Next: areas
   for more cities.
+- **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
+  dresses the invisible player answer by answer, then shows real games that suit; `/onboarding` is only about teams.
+  Answers are saved per account (`player_preferences`, migrations 0064-0065, additive); position and area stay on
+  the device. Next: the art pack's drawings; a look at Clerk's own forms in our theme with real keys.
 - **Games page and game page in the v11/v13 look** (`cccuong-jason/v11-games`, ADR 0060; stacked on
   `cccuong-jason/web-v9`). No migration, no API change. Ball piles on the map, a stack of sports as
   the overview, then one card per game under a rail of kick-offs, with the map flying to the

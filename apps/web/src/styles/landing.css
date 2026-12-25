@@ -4,6 +4,8 @@
  * own. The first screen of a phone holds the headline, the sports, the map and the answer.
  */
 
+@import './city-map.css';
+
 .landing-page {
   --edge: max(1.125rem, calc((100vw - 82.5rem) / 2));
   --page-x: var(--edge);
@@ -273,6 +275,7 @@
   transform-origin: 50% 100%;
 }
 .map-fit {
+  position: relative;
   flex: 1;
   padding: 0.75rem 0 3.625rem;
 }
@@ -289,18 +292,9 @@
   height: 100%;
   overflow: visible;
 }
-.map-area {
-  fill: hsl(var(--brand-cream) / 0.1);
-  stroke: var(--deep);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  transition: fill 0.3s;
-}
+/* Lighter than elsewhere (city-map.css): names lie on it. */
 .map-area[data-on] {
   fill: hsl(var(--brand-sun) / 0.22);
-}
-.map-water {
-  fill: color-mix(in srgb, var(--k) 88%, hsl(var(--brand-cream)));
 }
 .map-name,
 .map-me,
@@ -393,6 +387,7 @@
   line-height: 1.05;
   letter-spacing: -0.03em;
   text-wrap: balance;
+  pointer-events: none;
 }
 .map-tools {
   position: relative;
@@ -851,7 +846,6 @@
   }
   /* The map is as large as the panel lets it be, and the drawing fills the rest. */
   .map-fit {
-    position: relative;
     min-height: 23rem;
     padding: 0;
   }
@@ -876,7 +870,6 @@
     max-height: 23rem;
   }
   .map-ask {
-    left: 0;
     font-size: 3.25rem;
   }
   .map-name {

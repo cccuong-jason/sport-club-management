@@ -1,5 +1,5 @@
 import { frameOf } from './figure'
-import { ASK, ASK_DOT, numberPaths } from './marks'
+import { ASK, ASK_DOT, numberPaths, shirtName } from './marks'
 import { actionOf, stillPose, type BallKind, type Move, type PropKind } from './moves'
 
 /*
@@ -51,7 +51,13 @@ export type FigureOptions = {
   /** A ponytail; short hair otherwise. */
   tail?: boolean
   number: number
+  /** Somebody's name on the chest, instead of the question mark and the number. */
+  name?: string
 }
+
+/** The markup is set as HTML, and a name is anything a person types. */
+const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
+const escaped = (text: string) => text.replace(/[&<>"]/g, (c) => ENTITIES[c]!)
 
 const SHARDS = Array.from(
   { length: 9 },
@@ -62,7 +68,13 @@ const RUSH = [0, 1, 2, 3]
   .map((i) => `<path data-p="rush${i}" d="M0 ${-172 + i * 36}H-70"/>`)
   .join('')
 
-export function figureMarkup({ move, sport, tail = false, number }: FigureOptions): string {
+export function figureMarkup({
+  move,
+  sport,
+  tail = false,
+  number,
+  name = '',
+}: FigureOptions): string {
   const { d, at, ...rest } = frameOf(stillPose(move, sport))
   const action = move === 'play' ? actionOf(sport) : null
   /** `body` parts show only once somebody wears the kit. */
@@ -84,6 +96,7 @@ export function figureMarkup({ move, sport, tail = false, number }: FigureOption
     p(`${s}Cuff`, 'p-mark') +
     p(`${s}Wrist`, `p-wrist ${s}`)
   const ball = action?.ballAt(action.poster, { d, at, ...rest })
+  const own = shirtName(name)
   const digits = numberPaths(number)
     .map((c) => `<path transform="translate(${c.x} -28)" d="${c.d}"/>`)
     .join('')
@@ -102,7 +115,11 @@ export function figureMarkup({ move, sport, tail = false, number }: FigureOption
     p('shirt', 'p-shirt') +
     p('shade', 'p-fold') +
     p('light', 'p-light') +
-    `<g data-p="chest" class="p-chest" transform="${at.chest}"><g class="p-ask" transform="scale(.7) translate(-50 -81.5)"><path d="${ASK}"/><path d="${ASK_DOT}"/></g><g class="p-number">${digits}</g></g>` +
+    `<g data-p="chest" class="p-chest" transform="${at.chest}">${
+      own
+        ? `<text class="p-name" x="4.5" y="${(own.size * 0.36 - 15).toFixed(1)}" font-size="${own.size}">${escaped(own.text)}</text>`
+        : `<g class="p-ask" transform="scale(.7) translate(-50 -81.5)"><path d="${ASK}"/><path d="${ASK_DOT}"/></g><g class="p-number">${digits}</g>`
+    }</g>` +
     p('collar', 'p-collar') +
     (action?.prop ? `<g data-p="prop" transform="${at.prop}">${PROPS[action.prop]}</g>` : '') +
     arm('n') +

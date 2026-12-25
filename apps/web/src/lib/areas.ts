@@ -6,7 +6,11 @@ import { MAP_CITIES } from './games-map'
  * their wards that have pitches in the directory. Pure.
  */
 
-export type Area = Point & { name: string }
+export type Area = Point & {
+  name: string
+  /** Only for an area of the drawn cities (lib/cities.ts), which games are matched by. */
+  id?: string
+}
 /** A city or province: its own centre is the first choice, then its wards by name. */
 export type AreaGroup = { id: string; name: string; areas: Area[] }
 

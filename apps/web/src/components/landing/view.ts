@@ -87,11 +87,11 @@ export type Said = { ok: boolean; text: string }
 const TELLS = ['near', 'area', 'level', 'day', 'sport']
 const tells = (r: Reason) => ('is' in r ? TELLS.indexOf(r.is) : -1)
 
+/** What the reasons need to know of a game. */
+export type Told = Findable & Pick<GameView, 'sportName' | 'when' | 'whenInside'>
+
 /** Why a game suits, and what differs, the differences first. Never a score. */
-export function reasonsOf(
-  j: Judged<GameView>,
-  { copy, areas, choices, mine, locale }: Words,
-): Said[] {
+export function reasonsOf(j: Judged<Told>, { copy, areas, choices, mine, locale }: Words): Said[] {
   const { game } = j
   const sport = game.sportName.toLocaleLowerCase(locale)
   const name = (id: string | null) => areas.find((a) => a.id === id)?.label ?? ''

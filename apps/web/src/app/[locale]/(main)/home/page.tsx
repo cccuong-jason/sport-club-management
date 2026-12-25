@@ -1,6 +1,7 @@
 import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { Player } from '@/components/brand/Player'
+import { Court } from '@/components/brand/Court'
+import { OwnFigure } from '@/components/brand/OwnFigure'
 import { matchStatusKey } from '@/components/games/GameLists'
 import { AnswerRow } from '@/components/home/AnswerRow'
 import { Countdown } from '@/components/home/Countdown'
@@ -14,7 +15,9 @@ import { MatchCard } from '@/components/match/MatchCard'
 import { NextMatchHero, type NextMatch } from '@/components/match/NextMatchHero'
 import { Shield } from '@/components/match/parts'
 import { ClubLink } from '@/components/shell/ClubLink'
+import { sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
+import { suitGap } from '@/lib/finder'
 import { formatDayMonth, formatFullDate, formatTime, formatWeekday, givenName } from '@/lib/format'
 import { outcomeOf } from '@/lib/last-match'
 import { needsOf } from '@/lib/needs'
@@ -30,6 +33,7 @@ import {
   loadVenueStatus,
   type AgendaItem,
 } from '@/lib/server/player'
+import { loadPreferences, suitLevelOf } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 import { sportArt } from '@/lib/sport-art'
 import { misfit, suggest, type Candidate } from '@/lib/suggest'
@@ -92,6 +96,7 @@ export default async function HomePage() {
     sportIds,
     last,
     own,
+    prefs,
   ] = await Promise.all([
     getTranslations('Home'),
     getTranslations('Games'),
@@ -107,6 +112,7 @@ export default async function HomePage() {
     loadSportIds(),
     loadLastMatch(session),
     loadOwnCard(session),
+    loadPreferences(session),
   ])
   const next = agenda.find(isAgreed) ?? null
   const nextStatus = next ? await loadVenueStatus(next.venueId) : null
@@ -301,8 +307,15 @@ export default async function HomePage() {
   const activeClub = session.memberships.find((m) => m.clubId === session.ctx?.clubId)
   const level = own?.level && !own.level.provisional ? own.level.band : null
   const sports = [
-    ...new Set([...clubs.map((c) => c.sport), ...mine.map((m) => m.game.sport)]),
+    ...new Set([
+      ...clubs.map((c) => c.sport),
+      ...mine.map((m) => m.game.sport),
+      // What they said they play (ADR 0064).
+      ...(prefs?.sports ?? []),
+    ]),
   ].filter((s) => s !== 'other')
+
+  const ownSport = activeClub?.sport ?? sports[0] ?? null
 
   // ---- games that would suit them ------------------------------------------------------------
 
@@ -312,7 +325,8 @@ export default async function HomePage() {
       d,
       id: d.id,
       sport: d.sport,
-      levelGap: d.levelGap,
+      // Their earned level first; else the level they said they look for.
+      levelGap: d.levelGap ?? suitGap(d, suitLevelOf(prefs)),
       at: d.venue.location,
       inDays: (d.startsAt.getTime() - now.getTime()) / DAY_MS,
       held: d.myPlace !== null,
@@ -345,17 +359,23 @@ export default async function HomePage() {
           })}
         />
       ) : (
-        <section className="home-hello" aria-labelledby="hello" data-hello>
+        <section
+          className="home-hello"
+          style={sportStyle(ownSport)}
+          aria-labelledby="hello"
+          data-hello
+        >
+          <Court sport={ownSport} />
           <div>
             <h1 id="hello" className="page-title">
               {t('greeting', { name })}
             </h1>
             <p>{t('nextMatchEmpty')}</p>
-            <Link href="/games" className="btn btn-primary">
+            <Link href="/games" className="btn btn-light">
               {tShell('actions.findGame')}
             </Link>
           </div>
-          <Player sport={null} move="look" className="player-small" />
+          <OwnFigure sport={ownSport} name={session.name} />
         </section>
       )}
       <Needs title={t('needs.title')} rows={needs} />
@@ -365,7 +385,7 @@ export default async function HomePage() {
         </div>
         <div className="home-side">
           <Me
-            sport={activeClub?.sport ?? sports[0] ?? null}
+            sport={ownSport}
             name={session.name}
             hasCard={own !== null}
             line={joined(
@@ -466,6 +486,15 @@ export default async function HomePage() {
             }
           />
           {anything && <LocationLine />}
+          {/* Never a redirect: one quiet line for somebody who skipped or never saw the questions. */}
+          {(prefs || session.memberships.length === 0) && (
+            <p className="home-ask" data-welcome={prefs ? 'change' : 'invite'}>
+              {!prefs && <span>{t('suggested.invite')}</span>}
+              <Link href="/welcome?step=sports">
+                {t(prefs ? 'suggested.change' : 'suggested.inviteCta')}
+              </Link>
+            </p>
+          )}
         </section>
       </div>
       <LocationGate />

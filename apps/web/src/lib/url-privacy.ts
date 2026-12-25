@@ -6,8 +6,8 @@
  * before anything leaves the browser.
  */
 
-/** Query parameters that may carry a place derived from the player's position. */
-export const LOCATION_PARAMS = ['box', 'lat', 'lng'] as const
+/** Query parameters that carry a place: near the player's position, or the area they picked. */
+export const LOCATION_PARAMS = ['box', 'lat', 'lng', 'area', 'city'] as const
 
 const DROP = new Set<string>(LOCATION_PARAMS)
 

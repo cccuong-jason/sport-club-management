@@ -2,17 +2,19 @@
 
 import { useTranslations } from 'next-intl'
 import { useEffect, useState, type ReactNode } from 'react'
+import { saveSport } from '@/app/[locale]/welcome/actions'
 import { CardRow } from '@/components/match/CardRow'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { suggest, type Candidate } from '@/lib/suggest'
 import { useOrigin } from '@/lib/viewer-position'
 
-const SPORT_KEY = 'scm-sport'
+/** Where the pick lived before accounts kept it (ADR 0064): moved there once, then gone. */
+const OLD_KEY = 'scm-sport'
 
 /**
  * Home's suggestions (ADR 0062): the server drew the cards, the device picks three by sport,
  * level and distance, so nobody is told where the player is. Someone with no team and no game has
- * no sport on record: they pick one here, kept in this browser.
+ * no sport on record: they pick one here, and their account keeps it (ADR 0064).
  */
 export function Suggested({
   games,
@@ -31,9 +33,15 @@ export function Suggested({
   const asks = pick !== null
   useEffect(() => {
     try {
-      if (asks) setChosen(localStorage.getItem(SPORT_KEY))
+      const old = localStorage.getItem(OLD_KEY)
+      if (!old) return
+      if (asks) setChosen(old)
+      void (asks ? saveSport(old) : Promise.resolve({ ok: true })).then(
+        (r) => r.ok && localStorage.removeItem(OLD_KEY),
+        () => {},
+      )
     } catch {
-      // Storage is blocked: the choice lasts as long as the page.
+      // Storage is blocked: there is nothing to move.
     }
   }, [asks])
   // What was shown before a join stays shown: see `suggest`.
@@ -45,11 +53,8 @@ export function Suggested({
 
   const choose = (id: string) => {
     setChosen(id)
-    try {
-      localStorage.setItem(SPORT_KEY, id)
-    } catch {
-      // As above.
-    }
+    // Not saved, the choice still lasts as long as the page.
+    void saveSport(id).catch(() => {})
   }
 
   return (

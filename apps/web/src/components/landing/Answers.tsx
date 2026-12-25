@@ -4,9 +4,9 @@ import { GameCard } from '@/components/match/GameCard'
 import {
   choicesQuery,
   fitShown,
-  gamesQuery,
   hasChoices,
   signUpHref,
+  welcomeHref,
   type Found,
   type Judged,
 } from '@/lib/finder'
@@ -109,7 +109,7 @@ export function Answers({
         </>
       )}
       <p>
-        <a href={signUpHref(locale, `/games${gamesQuery(choices)}`)} className="landing-link">
+        <a href={welcomeHref(locale, choices, 'sign-up', 'games')} className="landing-link">
           {copy.seeAll}
         </a>
       </p>

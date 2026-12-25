@@ -14,7 +14,7 @@ export default async function OnboardingPage() {
   const t = await getTranslations('Onboarding')
 
   return (
-    <div className="w-full max-w-4xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader title={t('title')} subtitle={t('intro')} />
       <OnboardingOptions />
     </div>
