@@ -7,7 +7,7 @@
 
 const VERSION = 'v1'
 
-const ART_KEYS = [
+export const ART_KEYS = [
   'football',
   'futsal',
   'volleyball',
@@ -122,12 +122,18 @@ function ballOf(key: Exclude<ArtKey, 'all'>): Ball {
   }
 }
 
+/** Grass is a heavy file: football's court has detail only in its piece (design/3d/courtpiece.py). */
+function courtOf(key: Exclude<ArtKey, 'all'>): Picture {
+  const court = picture(`${key}-court`, 460, 920, 600)
+  return key === 'football' ? { ...court, src: file('football-court-piece-920') } : court
+}
+
 function build(key: ArtKey): SportArt {
   return {
     key,
     thumb: file(`${key}-card-400`),
     ball: key === 'all' ? null : ballOf(key),
-    court: key === 'all' ? null : picture(`${key}-court`, 460, 920, 600),
+    court: key === 'all' ? null : courtOf(key),
     piece: key === 'all' ? null : pieceOf(key),
     plate:
       key === 'all'

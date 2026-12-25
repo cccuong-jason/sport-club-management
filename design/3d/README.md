@@ -29,5 +29,8 @@ Two variants of the scene, with the same camera, make the pieces of a match card
 - `scenecut.py` with `CUT=1` renders the ball alone on a transparent ground (`<sport>-ball-*`).
 - `sceneplate.py` renders the court without the ball (`<sport>-court-*`).
 
+`courtpiece.py` makes the football court for the picker card: detail only where the card shows it (100 KB to
+15 KB). Run it again when the football render or its entry in `PIECES` changes.
+
 Because the camera is the same, the ball lies on the card where it lay on the court
 (`onCard` in `apps/web/src/lib/sport-art.ts`).

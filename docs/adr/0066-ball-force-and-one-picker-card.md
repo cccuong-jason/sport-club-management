@@ -55,7 +55,8 @@ a level, whatever they do. On a phone the first screen was still text and zones 
 ## Consequences
 
 - The headline is still the largest paint, which is why "every sport" has a painted court and not a photo. With a sport
-  in the address the court's photo is larger than the text and is then the largest paint.
+  in the address the court's photo is larger than the text and can be the largest paint, so it is asked for first and
+  stays under 20 KB (a test holds that). Grass was 100 KB; its file has detail only in the piece the card shows.
 - Only the chosen sport's court is loaded. The sport sheet loads the small balls when it opens.
 - Without JavaScript the sheets need a browser with `commandfor` (Chrome 135, Firefox 144, Safari 26.2).
 - A bounce on screen goes on until a level is changed, the page scrolls on or reduced motion is set. If that is too much,

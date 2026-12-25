@@ -131,6 +131,8 @@ export function BallForce({
             alt=""
             decoding="async"
             loading={now ? 'eager' : 'lazy'}
+            // Larger than the text, so the first screen is not done without it: it goes first.
+            fetchPriority={now ? 'high' : 'auto'}
             style={courtIn(view, piece)}
           />
         )}
