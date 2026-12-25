@@ -27,6 +27,7 @@ export default async function TeamPage() {
     loadTeamPage(ctx),
   ])
   const club = session.activeClub!
+  const [first, second, third] = castFor(club.clubId, 3)
   const isAdmin = ctx.role === 'admin'
   const active = team.members.filter((m) => m.status === 'active').length
   const kept = percent(team.noShowRate === null ? null : 1 - team.noShowRate)
@@ -38,9 +39,14 @@ export default async function TeamPage() {
         size="short"
         className="hero-team"
         // The team's own three, by its id: nobody's portrait, and the same on every visit.
-        figures={castFor(club.clubId, 3).map((who, i) => (
-          <Art key={who} sport={club.sport} who={who} after={0.4 + i * 0.5} />
-        ))}
+        // Three things to do and one ball, so they are not one figure in three colours.
+        figures={
+          <>
+            <Art act="run" who={[first!]} />
+            <Art act="wave" who={[second!]} after={0.5} />
+            <Art sport={club.sport} who={third!} after={1.4} />
+          </>
+        }
         aria-labelledby="team-name"
       >
         <h1 id="team-name" className="hero-title break-words">

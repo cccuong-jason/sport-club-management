@@ -1,4 +1,4 @@
-import { solo, swing, type Act } from '../acting'
+import { CHAIR, solo, swing, type Act } from '../acting'
 import { STAND } from '../pose'
 
 export const wave: Act = {
@@ -10,7 +10,7 @@ export const wave: Act = {
       0.2,
       {
         pose: (c) => ({
-          ...STAND,
+          ...(w!.chair ? { ...CHAIR, gn: 0, gf: 0 } : STAND),
           lean: 2,
           sf: 118,
           ef: 34 + 26 * swing(c, 0.8),

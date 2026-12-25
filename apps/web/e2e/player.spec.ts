@@ -765,6 +765,31 @@ test('nobody drawn stands on a game that is off or in a kit that is not theirs (
   await expect(off.locator('[data-player], .who')).toHaveCount(0)
 })
 
+test('three of the team do three things with one ball at most, all clear of the slanted edge', async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await signIn(page, 'e2e_admin', '/vi/team')
+  const hero = page.locator('.hero-team')
+  await expect(hero.locator('.who')).toHaveCount(3)
+  expect(await hero.locator('.hero-figures svg > [data-l]:not(.who)').count()).toBeLessThan(2)
+  for (const width of info.project.name === 'mobile-390' ? [390, 320] : [1440, 1024]) {
+    await page.setViewportSize({ width, height: 844 })
+    const room = await hero.evaluate((el) => {
+      const h = el.getBoundingClientRect()
+      const [, right] = getComputedStyle(el).clipPath.match(/100% calc\(100% - ([\d.]+)px\)/) ?? []
+      if (!right) throw new Error(`no slanted edge: ${getComputedStyle(el).clipPath}`)
+      return [...el.querySelectorAll('.hero-figures [data-l]')].map((e) => {
+        const r = e.getBoundingClientRect()
+        const edge = h.bottom - (Number(right) * (r.right - h.left)) / h.width
+        // To the slanted edge under it, and to either side of the screen.
+        return Math.min(edge - r.bottom, h.right - r.right, r.left - h.left)
+      })
+    })
+    for (const r of room) expect(r, `${width}`).toBeGreaterThan(3)
+  }
+})
+
 test('the same person is never drawn twice on a screen', async ({ page }) => {
   test.slow()
   const twice = () =>

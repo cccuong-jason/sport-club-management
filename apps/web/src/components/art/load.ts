@@ -18,6 +18,7 @@ const SCENES: Partial<Record<string, () => Promise<Picture>>> = {
 }
 const ACTS: Partial<Record<string, () => Promise<Act>>> = {
   wave: () => import('./acts/wave').then((m) => m.wave),
+  run: () => import('./acts/run').then((m) => m.run),
   phone: () => import('./acts/phone').then((m) => m.phone),
   highFive: () =>
     import(/* webpackChunkName: "together" */ './acts/highFive').then((m) => m.highFive),

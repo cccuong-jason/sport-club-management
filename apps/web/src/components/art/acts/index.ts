@@ -17,6 +17,7 @@ import { whistle } from './whistle'
 import { phone } from './phone'
 import { late } from './late'
 import { push } from './push'
+import { run } from './run'
 import { shoot } from './shoot'
 import { jump } from './jump'
 import { sit } from './sit'
@@ -49,6 +50,7 @@ export const ACTS = {
   phone,
   late,
   push,
+  run,
   shoot,
   jump,
   sit,

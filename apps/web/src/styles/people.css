@@ -17,16 +17,25 @@
 }
 
 /* Three of the team in a line, in the short hero. */
+/* All three stand clear of the slanted edge, which is highest under the last one. */
+.hero-team {
+  --horizon: 62%;
+  --feet: calc(100% - var(--cut) - 1.5rem);
+}
 .hero-team .hero-figures {
-  --figure: calc(var(--h) * 0.7);
+  --figure: calc(var(--h) * 0.6);
   --middle: 72%;
-  --closer: -0.2;
+  --closer: -0.14;
 }
 @media (max-width: 760px) {
+  .hero-team {
+    --horizon: calc(var(--under-tabs, 0px) + 264px);
+    --feet: calc(var(--under-tabs, 0px) + 306px);
+  }
   .hero-team .hero-figures {
-    --figure: 13rem;
-    --middle: 50%;
-    --closer: -0.36;
+    --figure: min(11.25rem, 45vw);
+    --middle: 51%;
+    --closer: -0.2;
   }
 }
 
