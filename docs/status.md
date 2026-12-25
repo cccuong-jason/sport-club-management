@@ -286,8 +286,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 - **The art pack** (`cccuong-jason/art-pack`, ADR 0065, stacked on `cccuong-jason/landing-layout`; owner reviews). Our own
   cast, scenes, things and one icon set replace the empty kit wherever it did not mean a free place, and both icon
   libraries. A player may choose their figure (`player_preferences.figure`, migration 0066, additive; owner-only).
-  With the Next patch below, React error 418 went from 24 to 0 of 160 cold loads. `e2e/narrow.spec.ts` keeps every page
-  from scrolling sideways at 320 and 360 px.
+  With the Next patch below, React error 418 went from 24 to 0 of 160 cold loads. `e2e/narrow.spec.ts` keeps the
+  main pages from scrolling sideways at 320 and 360 px (not yet: one game, event, member or vote, invite, leaderboard).
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
   dresses the invisible player answer by answer, then shows real games that suit; `/onboarding` is only about teams.
   Answers are saved per account (`player_preferences`, migrations 0064-0065, additive); position and area stay on
