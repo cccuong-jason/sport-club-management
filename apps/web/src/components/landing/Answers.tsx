@@ -107,6 +107,7 @@ export function Answers({
   return (
     <section aria-labelledby="open-games" data-open-games className="answers">
       <h2 id="open-games">{title}</h2>
+      {fit.length > 0 && !asked && <p className="landing-lead">{copy.soonLead}</p>}
       {row(fit.length ? fit.slice(0, fitShown(asked)) : near, title)}
       {fit.length > 0 && fit.length < FEW && near.length > 0 && (
         <>

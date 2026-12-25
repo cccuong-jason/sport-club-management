@@ -26,6 +26,14 @@
   gap: 1rem;
   margin-bottom: 1rem;
 }
+/* One line under a heading, in its zone. */
+.home-lead {
+  margin: -0.75rem 0 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  color: hsl(var(--muted-foreground));
+  text-wrap: balance;
+}
 @media (min-width: 1100px) {
   /*
    * What waits stands over both columns, so its length never leaves one of them empty. Beside the week

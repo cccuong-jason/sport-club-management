@@ -475,6 +475,7 @@ export default async function HomePage() {
             </h2>
             <AsideLink href="/games">{t('suggested.all')}</AsideLink>
           </div>
+          {anything && <p className="home-lead">{t('suggested.lead')}</p>}
           <Suggested
             games={games}
             sports={sports}

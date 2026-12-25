@@ -35,6 +35,7 @@ export type Copy = Record<
   | 'fitMany'
   | 'fitSome'
   | 'soon'
+  | 'soonLead'
   | 'none'
   | 'nonePartial'
   | 'nearly'

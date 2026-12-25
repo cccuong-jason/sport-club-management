@@ -1,18 +1,19 @@
 {
   "Brand": {
     "name": "Sân Chuẩn",
-    "tagline": "Pitches you can trust. Games you can count on."
+    "tagline": "A pitch, a game, and only you missing."
   },
   "Meta": {
-    "title": "find a game near you with a place left",
-    "description": "Football, badminton and pickleball games with a place left. Pick a sport, a day and an area, and see the ones that suit you. No team needed.",
+    "title": "Find a sports game near you with a place left",
+    "description": "Find football, badminton and pickleball games with a place left near you. Pick a sport, a day and an area to see the games that suit you.",
     "share": {
-      "title": "One player short.",
-      "line": "Is it you?"
+      "title": "This game is one player short.",
+      "line": "You are the last piece."
     }
   },
   "Landing": {
-    "title": "The game that suits you, right on the map",
+    "title": "You are the last piece",
+    "lead": "Find football, badminton and pickleball games with a place left near you.",
     "signIn": "Sign in",
     "levels": {
       "1": "New to it",
@@ -61,9 +62,9 @@
       "hue": "Huế"
     },
     "ui": {
-      "sports": "Which sport?",
-      "days": "Which day?",
-      "levels": "How do you play?",
+      "sports": "Favourite sport",
+      "days": "Your free days",
+      "levels": "Your level",
       "moreSports": "More sports",
       "weekend": "Weekend",
       "otherDay": "Another day",
@@ -71,24 +72,25 @@
       "map": "Area",
       "nearMe": "Near me",
       "where": "Pick an area",
-      "whereTitle": "Where do you play?",
+      "whereTitle": "Where you usually play",
       "everywhere": "All of {city}",
-      "askWhere": "Where do you play?",
-      "asking": "Asking your browser...",
-      "denied": "Location is off in your browser. Pick your area.",
-      "unavailable": "We could not get your location. Pick your area.",
+      "askWhere": "Where you usually play",
+      "asking": "Finding your location...",
+      "denied": "Location is off. Please pick an area.",
+      "unavailable": "Your location could not be found. Please pick an area.",
       "inOther": "You seem to be in {city}. See the games there",
       "dayFree": "no games yet",
       "answer": "Best match",
       "credit": "© OpenMapTiles © OpenStreetMap",
-      "knowTitle": "Know it all before you tap",
+      "knowTitle": "Clear details before you join",
+      "knowLead": "Places left, level and host are all shown on the card.",
       "knowLeft": "still open. Every shirt on the card is a real place.",
-      "knowLevel": "is the level the host wants, out of 5.",
-      "knowHostWord": "Reliable?",
-      "knowHost": "See whether the host tends to cancel before you join.",
-      "openTitle": "Nothing you like? Open your own game",
-      "openBody": "Pick a sport, a day and an area, then add the venue. Everyone looking for a game sees it.",
-      "openKept": "What you just picked is already on the card.",
+      "knowLevel": "is the level the host is looking for, out of 5.",
+      "knowHostWord": "Host history",
+      "knowHost": "You can see whether the host often cancels games.",
+      "openTitle": "No game that suits you? Open your own",
+      "openBody": "Pick a sport, a day and an area, then add the venue. Everyone looking for a game sees yours.",
+      "openKept": "Your choices are already filled in.",
       "openCta": "Open a game",
       "blankSport": "Sport",
       "blankDay": "Day",
@@ -98,14 +100,15 @@
       "fitOne": "1 game suits you",
       "fitMany": "{count} games suit you",
       "fitSome": "Games that suit you",
-      "soon": "Coming up, with places left",
-      "none": "No exact match yet. These come closest",
-      "nonePartial": "Of the next games, these come closest",
+      "soon": "Games coming up, with places left",
+      "soonLead": "Pick a day that suits you and join the others.",
+      "none": "No exact match yet. These are the closest games",
+      "nonePartial": "Of the next games, these are the closest to your choices",
       "nearly": "A little different, still worth a look",
-      "empty": "No games here yet",
-      "emptyBody": "Open the first one",
+      "empty": "No games in this area yet",
+      "emptyBody": "Be the first to open one",
       "failed": "We could not load the games",
-      "failedBody": "Try again later, or open your own",
+      "failedBody": "Please try again later, or open a new game",
       "seeAll": "See them all on the games map",
       "join": "Join",
       "joinLast": "Complete the team",
@@ -132,8 +135,8 @@
       "sayNear": "No exact match yet. Closest: {game}. {what}"
     },
     "teams": {
-      "body": "Already have a team? Keep its schedule, attendance and club funds in one place.",
-      "cta": "Bring your team"
+      "body": "Already have a team? Manage its schedule, attendance and club funds here.",
+      "cta": "Manage a team"
     },
     "copyright": "© {brand}. All rights reserved."
   },
@@ -680,7 +683,7 @@
     "signOut": "Sign out",
     "switchClub": "Switch team",
     "selected": "Selected",
-    "createOrJoin": "Join or create another team",
+    "createOrJoin": "Create or join another team",
     "menu": "Menu",
     "profile": "Profile",
     "language": {
@@ -716,7 +719,7 @@
       "findGame": "Find a game",
       "findVenue": "Find a venue",
       "editProfile": "Edit profile",
-      "joinTeam": "Join or create a team",
+      "joinTeam": "Create or join a team",
       "newEvent": "New event",
       "teamEvents": "Team events"
     },
@@ -1005,26 +1008,26 @@
   },
   "SeoPages": {
     "venue": {
-      "title": "{name}: football pitch, prices and opening hours | {brand}",
-      "description": "{name}: address, pitch sizes, prices and opening hours from {sources, plural, one {# source} other {# sources}}, with how well each fact is verified.",
-      "titleCourts": "{name}: courts, prices and opening hours | {brand}",
-      "descriptionCourts": "{name}: address, sports, prices and opening hours from {sources, plural, one {# source} other {# sources}}, with how well each fact is verified.",
+      "title": "{name}: pitch prices, opening hours | {brand}",
+      "description": "{name}: address, football pitch sizes, prices and opening hours where known. Compiled from {sources, plural, one {# source} other {# sources}}, showing which facts are verified.",
+      "titleCourts": "{name}: court prices, opening hours | {brand}",
+      "descriptionCourts": "{name}: address, sports you can play, prices and opening hours where known. Compiled from {sources, plural, one {# source} other {# sources}}, showing which facts are verified.",
       "titleGenerated": {
         "nearStreet": "Football pitch near {place} | {brand}",
         "nearLandmark": "Football pitch near {place} | {brand}",
         "inLocality": "Football pitch in {place} | {brand}"
       },
       "descriptionGenerated": {
-        "nearStreet": "Football pitch near {place}: location, pitch sizes and prices from {sources, plural, one {# source} other {# sources}}.",
-        "nearLandmark": "Football pitch near {place}: location, pitch sizes and prices from {sources, plural, one {# source} other {# sources}}.",
-        "inLocality": "Football pitch in {place}: location, pitch sizes and prices from {sources, plural, one {# source} other {# sources}}."
+        "nearStreet": "Football pitch near {place}: location, pitch sizes, prices where known. Compiled from {sources, plural, one {# source} other {# sources}}.",
+        "nearLandmark": "Football pitch near {place}: location, pitch sizes, prices where known. Compiled from {sources, plural, one {# source} other {# sources}}.",
+        "inLocality": "Football pitch in {place}: location, pitch sizes, prices where known. Compiled from {sources, plural, one {# source} other {# sources}}."
       }
     },
     "area": {
-      "provinceTitle": "{count, plural, one {# football pitch} other {# football pitches}} in {province}{page, plural, =1 {} other { (page #)}} | {brand}",
-      "provinceDescription": "Find football pitches in {province}: {count, plural, one {# football pitch} other {# football pitches}} with pitch sizes, prices and opening hours.",
-      "wardTitle": "{count, plural, one {# football pitch} other {# football pitches}} in {ward}, {province}{page, plural, =1 {} other { (page #)}} | {brand}",
-      "wardDescription": "Find football pitches in {ward}, {province}: {count, plural, one {# football pitch} other {# football pitches}} with pitch sizes, prices and opening hours."
+      "provinceTitle": "Football pitches in {province}: {count, plural, one {# pitch} other {# pitches}}{page, plural, =1 {} other { (page #)}} | {brand}",
+      "provinceDescription": "{count, plural, one {# football pitch} other {# football pitches}} in {province}. See pitch sizes, prices and opening hours where known.",
+      "wardTitle": "Football pitches in {ward}, {province}: {count, plural, one {# pitch} other {# pitches}}{page, plural, =1 {} other { (page #)}} | {brand}",
+      "wardDescription": "{count, plural, one {# football pitch} other {# football pitches}} in {ward}, {province}. See pitch sizes, prices and opening hours where known."
     },
     "sources": {
       "google_places": "Google Maps",
@@ -1476,12 +1479,12 @@
       "youGo": "You're going"
     },
     "week": {
-      "title": "Your week",
+      "title": "This week",
       "today": "Today",
       "organising": "You host",
       "unanswered": "Not answered",
       "free": "Free",
-      "freeDay": "{date}: you are free, find a game that day",
+      "freeDay": "{date}: nothing scheduled. Find a game that day",
       "several": "{count} plans"
     },
     "hero": {
@@ -1544,18 +1547,19 @@
       "all": "All {count} teams"
     },
     "suggested": {
-      "title": "Suggested for you",
+      "title": "Games for you",
+      "lead": "Games with a place left this week.",
       "all": "All games",
       "sport": "Which sport do you play?",
       "none": "No game has a place left this week.",
-      "invite": "Say what you play and where, and the suggestions fit better.",
+      "invite": "Pick a sport and an area to get closer suggestions.",
       "inviteCta": "Choose now",
       "change": "Change sports and how you play"
     }
   },
   "Games": {
     "title": "Open games",
-    "subtitle": "Games you can join, soonest first.",
+    "subtitle": "Games with a place left, soonest first.",
     "listTitle": "Next 14 days",
     "count": "{count, plural, =0 {No games} one {# game} other {# games}}",
     "filters": {
@@ -1573,7 +1577,7 @@
       "futsal": "Futsal"
     },
     "empty": "No open games in the next 14 days.",
-    "emptyTeam": "Check back soon: new matches appear here as soon as a team posts one.",
+    "emptyTeam": "New games appear here when a team posts one.",
     "mineTitle": "My games",
     "mineEmpty": "Nothing on your schedule in the next 30 days.",
     "versus": "Game vs {opponent}",
@@ -1595,9 +1599,9 @@
     },
     "filterCount": "{count, plural, one {# game} other {# games}}",
     "create": "Open a game",
-    "emptyOpenOne": "Open a game yourself: players near you can join it.",
+    "emptyOpenOne": "Open a game, and players near you will see it.",
     "subtitleTeam": "Matches looking for an opponent that {team} can take.",
-    "emptyBody": "Check back soon: new games appear here as soon as someone posts one.",
+    "emptyBody": "New games appear here when someone posts one.",
     "mineHeadline": "{count, plural, =0 {Nothing on in the next {days} days} one {# game in the next {days} days} other {# games in the next {days} days}}",
     "mineLater": "Later",
     "wholeMonth": "Whole month"
@@ -2177,20 +2181,20 @@
     }
   },
   "Location": {
-    "title": "Which games are near you?",
-    "why": "Share your location to see games around you and how far each pitch is.",
+    "title": "Games near you",
+    "why": "Allow your location to see games around you and the distance to each venue.",
     "private": "Your exact position never leaves this device and is not saved.",
     "allow": "Allow location",
-    "asking": "Asking your browser...",
+    "asking": "Finding your location...",
     "later": "Not now",
     "byHand": "Pick an area myself",
     "turnOn": "Turn on location to see distances",
     "from": "Distances are from {area}.",
     "change": "Change",
     "area": {
-      "title": "Measure distances from where?",
+      "title": "Where distances start",
       "why": "Pick where you usually play. The choice is kept on this device only.",
-      "denied": "Your browser has location turned off. Pick where you usually play, kept on this device only.",
+      "denied": "Location is off. Please pick the area where you usually play, kept on this device only.",
       "unavailable": "Your position is not available. Pick where you usually play, kept on this device only.",
       "city": "City",
       "ward": "Ward",
@@ -2211,16 +2215,16 @@
     "team": "I run a team",
     "failed": "That was not saved. Please try again.",
     "sports": {
-      "title": "What do you play?",
-      "hint": "Pick one or more."
+      "title": "Favourite sport",
+      "hint": "You can pick more than one."
     },
     "where": {
-      "title": "Where do you usually play?",
-      "hint": "To tell how far each venue is. Both are kept on this device, never in your account.",
+      "title": "Where you usually play",
+      "hint": "Used to find games near you. Your location and area are kept on this device only, never in your account.",
       "near": "Near me",
-      "asking": "Asking your browser...",
-      "denied": "Location is off in your browser. Pick your area.",
-      "unavailable": "We could not get your location. Pick your area.",
+      "asking": "Finding your location...",
+      "denied": "Location is off. Please pick an area.",
+      "unavailable": "Your location could not be found. Please pick an area.",
       "here": "Measured from where you are",
       "hereShort": "Where you are",
       "area": "Area",
@@ -2228,30 +2232,30 @@
       "credit": "© OpenMapTiles © OpenStreetMap"
     },
     "play": {
-      "title": "How do you play?",
-      "hint": "Only to find games that suit you; nobody else sees it. Your real level comes from matches."
+      "title": "Your level",
+      "hint": "Used to find games at your level; only you see it. Your real level is worked out from match results."
     },
     "name": {
-      "title": "What goes on your shirt?",
+      "title": "The name on your shirt",
       "label": "Your name",
       "hint": "The people you play with will see this name.",
       "short": "The name needs at least 2 characters.",
-      "finish": "Shirt on, let’s play",
+      "finish": "Start finding games",
       "finishing": "On your way...",
       "figure": "Pick your figure, only you see it"
     },
     "games": {
       "fit": "{name}, these games suit you",
-      "near": "No exact match yet. These come closest",
+      "near": "No exact match yet. These are the closest games",
       "none": "No game has a place left right now",
-      "noneBody": "Open the first one. Everyone looking for a game sees it.",
+      "noneBody": "Be the first to open a game. Everyone looking for one sees yours.",
       "list": "Games that suit you",
       "open": "Open your own game",
       "openBody": "Your sport and level are already filled in.",
       "all": "See all games",
       "home": "Go to my page",
       "card": "Player card",
-      "cardBody": "With a card, your level is worked out from match results. It is optional, now or any time later.",
+      "cardBody": "Create a card to have your level worked out from match results. It is optional, and you can do it later.",
       "cardCta": "See and create the card"
     }
   }

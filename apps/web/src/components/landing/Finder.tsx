@@ -54,6 +54,7 @@ const loadAnswers = () => import('./Answers').then((m) => m.Answers)
 export type FinderProps = {
   locale: string
   title: string
+  lead: string
   choices: Choices
   /** The city shown, and its drawing; no drawing means cards without a map. */
   city: CityId
@@ -95,6 +96,7 @@ export type FinderProps = {
     | 'map'
     | 'credit'
     | 'knowTitle'
+    | 'knowLead'
     | 'knowLeft'
     | 'knowLevel'
     | 'knowHost'
@@ -395,6 +397,9 @@ export function Finder(props: FinderProps) {
     <main ref={root} className="landing">
       <section className="finder" data-hero style={vars(sport)} aria-labelledby="landing-title">
         <h1 id="landing-title">{props.title}</h1>
+        <p id="landing-lead" className="landing-lead">
+          {props.lead}
+        </p>
         <div className="finder-tray">
           <nav aria-labelledby="ask-sport" className="finder-balls">
             <h2 id="ask-sport">{ui.sports}</h2>
@@ -554,6 +559,7 @@ export function Finder(props: FinderProps) {
       {g && (
         <section className="know" style={vars(g.sport)} aria-labelledby="know">
           <h2 id="know">{ui.knowTitle}</h2>
+          <p className="landing-lead">{ui.knowLead}</p>
           <div className="know-line" data-follows>
             {props.line}
           </div>

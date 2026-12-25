@@ -191,7 +191,8 @@ test('text is the largest paint, no large picture is waited for; no spare fonts'
         ).observe({ type: 'largest-contentful-paint', buffered: true }),
       ),
   )
-  expect(largest).toBe('landing-title')
+  // The headline or the line under it, whichever sentence is longer; never a picture.
+  expect(['landing-title', 'landing-lead']).toContain(largest)
 
   // One file per weight; the extra Latin letters are not on this page.
   await page.evaluate(() => document.fonts.ready)

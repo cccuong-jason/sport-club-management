@@ -54,15 +54,16 @@ i { position: absolute; inset: 0 }
 .light { background: hsl(var(--on-art) / .05); clip-path: polygon(62% 0, 86% 0, 66% 100%, 36% 100%) }
 .floor { top: 70%; background: hsl(var(--deep-football)) }
 .cut { background: hsl(var(--brand-tomato)); clip-path: polygon(0 100%, 100% 91%, 100% 100%) }
-.player, .logo, h1, p { position: absolute }
+.player, .logo, .words { position: absolute }
 .logo { left: 58px; top: 58px; height: 74px }
-h1 { left: 64px; top: 190px; width: 6.4em; font: 900 86px/1.04 var(--font-num); letter-spacing: -.03em; text-wrap: balance }
-p { left: 66px; top: 398px; font: 600 34px var(--font-body) }
+.words { left: 64px; top: 190px }
+h1 { width: 6.4em; font: 900 86px/1.04 var(--font-num); letter-spacing: -.03em; text-wrap: balance }
+p { margin: 28px 0 0 2px; font: 600 34px var(--font-body) }
 </style><i class="light"></i><i class="floor"></i>
 ${player('stand', true, lookOf(1), 'right:365px;bottom:90px;height:290px;filter:brightness(.86)')}
 ${player('stand', true, lookOf(2), 'right:-40px;bottom:90px;height:290px;filter:brightness(.86)')}
 ${player('play', false, VIEWER_LOOK, 'right:60px;bottom:58px;height:440px')}
-<i class="cut"></i>${logo}<h1>${title}</h1><p>${line}</p>`
+<i class="cut"></i>${logo}<div class="words"><h1>${title}</h1><p>${line}</p></div>`
 
 const browser = await chromium.launch()
 const tab = await browser.newPage({ viewport: { width: 1200, height: 630 } })

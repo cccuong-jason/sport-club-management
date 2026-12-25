@@ -17,7 +17,7 @@ export async function generateMetadata({
   return {
     metadataBase: new URL(seoSiteUrl()),
     applicationName: brand,
-    title: { default: `${brand} · ${t('title')}`, template: `%s · ${brand}` },
+    title: { default: `${t('title')} · ${brand}`, template: `%s · ${brand}` },
     description: t('description'),
     openGraph: {
       siteName: brand,

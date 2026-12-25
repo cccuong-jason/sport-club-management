@@ -97,6 +97,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
       <Finder
         locale={locale}
         title={title}
+        lead={t('lead')}
         choices={choices}
         city={city}
         drawn={

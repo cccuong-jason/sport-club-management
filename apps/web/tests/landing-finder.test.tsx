@@ -44,6 +44,7 @@ const { box, width, height } = CITY_SHAPES['ho-chi-minh-city']
 const props = (over: Partial<Props> = {}): Props => ({
   locale: 'en',
   title: 'Title',
+  lead: 'Lead',
   choices: NO_CHOICES,
   city: 'ho-chi-minh-city',
   drawn: { box, width, height, drawing: <path data-shape="quan-7" />, label: 'HCMC' },

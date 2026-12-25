@@ -288,6 +288,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   libraries. A player may choose their figure (`player_preferences.figure`, migration 0066, additive; owner-only).
   With the Next patch below, React error 418 went from 24 to 0 of 160 cold loads. `e2e/narrow.spec.ts` keeps the
   main pages from scrolling sideways at 320 and 360 px (not yet: one game, event, member or vote, invite, leaderboard).
+- **The voice** (`cccuong-jason/copy-voice`, stacked on the art pack; owner reviews, and may still change sentences). The
+  texts a player meets first are simple and calm: labels are noun phrases, headings plain statements, no slang, and one lead
+  line under four headings. A game one can still join is a
+  "game" in the Vietnamese sense of an open call, a scheduled or played one a "match". The landing's layout holds longer sentences.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
   dresses the invisible player answer by answer, then shows real games that suit; `/onboarding` is only about teams.
   Answers are saved per account (`player_preferences`, migrations 0064-0065, additive); position and area stay on
