@@ -1,0 +1,123 @@
+/*
+ * The grounds of the sports as patterns that tile. One element, one class; the colour under it is
+ * the caller's, `--tx` is the paint (light on a dark court, dark on a light one) and `--tx-on` how
+ * strong it is. At their own strength small text over them still passes 4.5:1 on the courts and on
+ * the page (scripts/art/check.ts), but not `tx-paint`, and never on the plain futsal orange: cream
+ * fails there without any pattern, so the wood lies on that court's darker wall.
+ */
+
+[class*='tx-'] {
+  --tx: var(--brand-cream);
+  --tx-on: 0.07;
+  --ink: hsl(var(--tx) / var(--tx-on));
+}
+/* On a light page. */
+.tx-page {
+  --tx: var(--brand-ink);
+  --tx-on: 0.05;
+}
+.dark .tx-page {
+  --tx: var(--brand-cream);
+}
+
+/* Mown bands, leaning like the cut. */
+.tx-turf {
+  background-image: repeating-linear-gradient(98deg, var(--ink) 0 56px, transparent 56px 112px);
+}
+/* A chalk line: worn, with crumbs beside it. For an edge or a rule, not a surface. */
+.tx-chalk {
+  height: 10px;
+  background: hsl(var(--tx) / 0.8);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='10'%3E%3Cpath d='M0 2L14 1L30 3L52 1L70 2L96 1L118 3L140 1L162 2L180 2V7L160 8L141 6L120 8L99 7L80 8L55 6L33 8L15 7L0 7ZM22 0h3v1h-3zM88 9h4v1h-4zM130 9h2v1h-2z'/%3E%3Cpath fill='white' fill-opacity='.9' d='M40 4h9v1h-9zM104 4h5v1h-5z'/%3E%3C/svg%3E")
+    0 0 / 180px 10px repeat-x;
+}
+/* Clay: grit in three sizes, brushed one way. */
+.tx-clay {
+  --tx-on: 0.04;
+  background-image:
+    radial-gradient(circle at 20% 30%, var(--ink) 0 1.2px, transparent 1.7px),
+    radial-gradient(circle at 70% 80%, var(--ink) 0 0.9px, transparent 1.4px),
+    repeating-linear-gradient(4deg, var(--ink) 0 1px, transparent 1px 9px);
+  background-size:
+    17px 19px,
+    11px 13px,
+    auto;
+}
+/* A hall's boards. */
+.tx-wood {
+  position: relative;
+}
+.tx-wood::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--tx) / calc(var(--tx-on) * 1.4));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='72'%3E%3Cpath d='M0 0H240V1.2H0ZM0 24H240V25.2H0ZM0 48H240V49.2H0ZM70 0H71.2V24H70ZM190 24H191.2V48H190ZM120 48H121.2V72H120Z'/%3E%3Cpath fill-opacity='.45' d='M71 1H190V24H71ZM0 49H120V72H0Z'/%3E%3C/svg%3E")
+    0 0 / 240px 72px;
+}
+/* A net, hung: diamonds. */
+.tx-net {
+  --tx-on: 0.05;
+  background-image:
+    repeating-linear-gradient(45deg, var(--ink) 0 1.5px, transparent 1.5px 14px),
+    repeating-linear-gradient(-45deg, var(--ink) 0 1.5px, transparent 1.5px 14px);
+}
+/* Rubber: flecks, cut and thrown. */
+.tx-rubber {
+  position: relative;
+}
+.tx-rubber::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--tx) / calc(var(--tx-on) * 1.8));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath d='M6 8l4-2 2 3-4 2zM30 4l3 1-1 3-3-1zM54 12l5-1 1 3-4 1zM18 26l3-3 3 2-3 3zM42 30l4 1-2 3-3-1zM64 34l3-2 2 3-3 2zM8 46l4 0 0 3-4 0zM28 50l5-2 1 3-5 2zM52 52l3-3 3 3-3 2zM16 64l4 1-2 3-3-2zM40 66l3-2 2 2-3 3zM66 62l3 0 0 4-3-1z'/%3E%3C/svg%3E")
+    0 0 / 72px 72px;
+}
+/* Floodlight beams, from the upper right. */
+.tx-beams {
+  background-image: conic-gradient(
+    from 200deg at 88% -12%,
+    transparent 0 14deg,
+    var(--ink) 14deg 24deg,
+    transparent 24deg 34deg,
+    var(--ink) 34deg 48deg,
+    transparent 48deg 58deg,
+    var(--ink) 58deg 66deg,
+    transparent 66deg
+  );
+}
+/* Old line paint that has been walked on. For big marks behind nothing but air. */
+.tx-paint {
+  position: relative;
+}
+.tx-paint::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--tx) / 0.3);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='160'%3E%3Cpath fill-rule='evenodd' d='M0 120L300 98V110L0 132ZM40 122l9-1 3 4-8 2zM120 116l14 0-4 4-9 0zM214 106l6-1 5 4-9 1zM262 101l5 0 0 5-6-1zM196 0H208L176 107H164ZM199 30l4 1-3 8-3-3zM186 70l5 2-4 7-4-2z'/%3E%3C/svg%3E")
+    0 0 / 300px 160px;
+}
+/* Rain, falling the way everything leans. */
+.tx-rain {
+  position: relative;
+}
+.tx-rain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--tx) / calc(var(--tx-on) * 2));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='110'%3E%3Cpath d='M20 4h2l-6 22h-2zM62 18h2l-7 26h-2zM36 48h2l-5 18h-2zM80 62h2l-6 22h-2zM12 74h2l-6 22h-2zM52 84h2l-5 18h-2z'/%3E%3C/svg%3E")
+    0 0 / 90px 110px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tx-rain[data-falls]::before {
+    animation: tx-rain 0.9s linear infinite;
+  }
+}
+@keyframes tx-rain {
+  to {
+    mask-position: -30px 110px;
+  }
+}

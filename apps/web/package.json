@@ -15,6 +15,7 @@
     "e2e": "playwright test",
     "brand-icons": "tsx scripts/brand-icons.mjs",
     "share-images": "tsx scripts/share-images.mjs",
+    "art": "tsx scripts/art/gallery.ts",
     "icons": "node scripts/material-symbols.mjs && prettier --write src/components/icons/material-symbols.ts"
   },
   "dependencies": {

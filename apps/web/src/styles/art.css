@@ -1,0 +1,420 @@
+/*
+ * The art pack: the cast, its things and its scenes (components/art). Shapes come from the code,
+ * colours from tokens.css. Every figure sits in an <g class="who"> that names its kit and skin.
+ */
+
+.art {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+.art .who {
+  --kit: var(--kit-tomato);
+  --kit-dark: var(--kit-tomato-dark);
+  --kit-light: var(--kit-tomato-light);
+  --kit-in: var(--kit-tomato-inside);
+  --mark: var(--brand-cream);
+  --below: var(--shorts-ink);
+  --below-dark: var(--shorts-ink-dark);
+  --sock: var(--kit);
+  --low: var(--brand-cream);
+  --shoe: var(--brand-sun);
+  --under: var(--court-pickleball);
+  --wrap: var(--court-pickleball);
+}
+.art .kit-cream {
+  --sock: var(--brand-tomato);
+  --kit: var(--kit-cream);
+  --kit-dark: var(--kit-cream-dark);
+  --kit-light: var(--kit-cream-light);
+  --kit-in: var(--kit-cream-inside);
+  --mark: var(--brand-tomato);
+}
+.art .kit-sun {
+  --kit: var(--kit-sun);
+  --kit-dark: var(--kit-sun-dark);
+  --kit-light: var(--kit-sun-light);
+  --kit-in: var(--kit-sun-inside);
+  --mark: var(--shorts-plum);
+}
+.art .kit-lime {
+  --kit: var(--kit-lime);
+  --kit-dark: var(--kit-lime-dark);
+  --kit-light: var(--kit-lime-light);
+  --kit-in: var(--kit-lime-inside);
+  --mark: var(--shorts-ink);
+}
+.art .kit-sky {
+  --kit: var(--kit-sky);
+  --kit-dark: var(--kit-sky-dark);
+  --kit-light: var(--kit-sky-light);
+  --kit-in: var(--kit-sky-inside);
+  --mark: var(--shorts-navy);
+}
+.art .kit-pitch {
+  --kit: var(--court-kitchen);
+  --kit-dark: var(--court-tennis);
+  --kit-light: var(--kit-sky);
+  --kit-in: var(--brand-ink);
+}
+.art .kit-plum {
+  --kit: var(--court-basketball);
+  --kit-dark: var(--shorts-plum);
+  --kit-light: var(--court-basketball);
+  --kit-in: var(--shorts-plum-dark);
+  --mark: var(--brand-sun);
+}
+.art .kit-ink {
+  --kit: var(--shorts-ink);
+  --kit-dark: var(--shorts-ink-dark);
+  --kit-light: var(--pitch-muted);
+  --kit-in: var(--shorts-ink-dark);
+  --mark: var(--brand-sun);
+}
+.art .below-plum {
+  --below: var(--shorts-plum);
+  --below-dark: var(--shorts-plum-dark);
+}
+.art .below-navy {
+  --below: var(--shorts-navy);
+  --below-dark: var(--shorts-navy-dark);
+}
+.art .below-cream {
+  --below: var(--brand-cream);
+  --below-dark: var(--kit-cream-dark);
+}
+.art .shoe-cream {
+  --shoe: var(--brand-cream);
+}
+.art .shoe-tomato {
+  --shoe: var(--kit-tomato);
+}
+.art .shoe-lime {
+  --shoe: var(--kit-lime);
+}
+.art .shoe-ink {
+  --shoe: var(--pitch-muted);
+}
+.art .skin-0 {
+  --skin: var(--skin-0);
+  --skin-far: var(--skin-0-dark);
+}
+.art .skin-1 {
+  --skin: var(--skin-1);
+  --skin-far: var(--skin-1-dark);
+}
+.art .skin-2 {
+  --skin: var(--skin-2);
+  --skin-far: var(--skin-2-dark);
+}
+.art .skin-3 {
+  --skin: var(--skin-3);
+  --skin-far: var(--skin-3-dark);
+}
+
+/* A part fills and outlines itself in one colour; the far side is the shaded one. */
+.art :is(.a-skin, .a-kit, .a-below, .a-sock, .a-shoe, .a-under, .a-glove, .a-face, .a-wrap) {
+  fill: var(--c);
+  stroke: var(--c);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.art :is(.a-kit.flat, .a-trim, .a-hair, .a-cap) {
+  fill: var(--c);
+  stroke: none;
+}
+.a-skin,
+.a-face {
+  --c: hsl(var(--skin));
+}
+.a-skin.f {
+  --c: hsl(var(--skin-far));
+}
+.a-kit {
+  --c: hsl(var(--kit));
+}
+.a-kit.f {
+  --c: hsl(var(--kit-dark));
+}
+.a-trim {
+  --c: hsl(var(--mark));
+}
+.a-trim.f {
+  --c: color-mix(in srgb, hsl(var(--mark)) 82%, black);
+}
+.a-below {
+  --c: hsl(var(--below));
+}
+.a-below.f {
+  --c: hsl(var(--below-dark));
+}
+.a-sock {
+  --c: hsl(var(--sock));
+}
+.a-sock.low {
+  --c: hsl(var(--low));
+}
+.a-sock.f {
+  --c: color-mix(in srgb, hsl(var(--sock)) 82%, black);
+}
+.a-shoe {
+  --c: hsl(var(--shoe));
+}
+.a-shoe.f {
+  --c: color-mix(in srgb, hsl(var(--shoe)) 80%, black);
+}
+.a-under {
+  --c: hsl(var(--under));
+}
+.a-under.f {
+  --c: hsl(var(--shorts-navy));
+}
+.a-glove {
+  --c: hsl(var(--kit-tomato));
+}
+.a-glove.f {
+  --c: hsl(var(--kit-tomato-dark));
+}
+.a-wrap {
+  --c: hsl(var(--wrap));
+}
+.a-hair {
+  --c: hsl(var(--hair));
+}
+.a-hair.grey {
+  --c: hsl(var(--ball-line));
+}
+.a-hair.brown {
+  --c: hsl(var(--skin-2-dark));
+}
+/* Dark hair on the dark page. */
+.dark .a-hair:not(.grey, .brown) {
+  --c: color-mix(in srgb, hsl(var(--hair)) 62%, hsl(var(--skin-2)));
+}
+.a-cap {
+  --c: hsl(var(--kit));
+}
+.a-face {
+  stroke-width: 0;
+}
+.a-lid {
+  fill: hsl(var(--brand-sun));
+}
+.a-jaw,
+.a-ear {
+  fill: hsl(var(--skin-far));
+  opacity: 0.55;
+}
+.a-ear {
+  opacity: 1;
+}
+.a-sole {
+  fill: hsl(var(--shorts-ink-dark));
+}
+.a-fold {
+  fill: hsl(var(--kit-in));
+  opacity: 0.34;
+}
+.a-lit {
+  fill: hsl(var(--kit-light));
+  opacity: 0.7;
+}
+.a-lit.hair {
+  fill: hsl(var(--line));
+  opacity: 0.16;
+}
+.art
+  :is(
+    .a-collar,
+    .a-zip,
+    .a-cord,
+    .a-strap,
+    .a-rim,
+    .a-blade,
+    .a-frame,
+    .a-spokes,
+    .a-tyre,
+    .a-push
+  ) {
+  fill: none;
+  stroke: hsl(var(--mark));
+  stroke-width: 4.5;
+}
+.art .a-zip {
+  stroke-width: 2.4;
+}
+.art .a-cord {
+  stroke: hsl(var(--brand-sun));
+  stroke-width: 2.4;
+}
+.art .a-strap {
+  stroke: hsl(var(--shorts-ink));
+  stroke-width: 2.6;
+}
+.a-lens {
+  fill: hsl(var(--line));
+  opacity: 0.5;
+}
+.art .a-rim {
+  stroke: hsl(var(--shorts-ink-dark));
+  stroke-width: 2.4;
+}
+.a-band {
+  fill: hsl(var(--brand-sun));
+}
+.a-metal {
+  fill: hsl(var(--brand-cream));
+}
+.art .a-blade {
+  stroke: hsl(var(--kit-cream-inside));
+  stroke-width: 6.5;
+  stroke-linejoin: round;
+}
+.a-socket {
+  fill: hsl(var(--brand-sun));
+}
+.art .a-frame {
+  stroke: hsl(var(--brand-tomato));
+  stroke-width: 5.5;
+  stroke-linejoin: round;
+}
+.art .a-spokes {
+  stroke: hsl(var(--ball-line));
+  stroke-width: 1.4;
+}
+.art .a-tyre {
+  stroke: hsl(var(--shorts-ink-dark));
+  stroke-width: 6;
+}
+.dark .art .a-tyre {
+  stroke: hsl(var(--pitch-muted));
+}
+.art .a-push {
+  stroke: hsl(var(--brand-cream));
+  stroke-width: 2.4;
+}
+.a-number {
+  fill: none;
+  stroke: hsl(var(--mark));
+  stroke-width: 6.6;
+}
+.a-number.on {
+  stroke: hsl(var(--kit));
+}
+.a-shadow {
+  fill: hsl(var(--shorts-ink-dark));
+  opacity: 0.28;
+}
+
+/* Things. Two tones each: the colour, and `.sh` over its shaded planes. */
+.art .f-cream {
+  fill: hsl(var(--brand-cream));
+}
+.art .f-white {
+  fill: hsl(var(--line));
+}
+.art .f-tomato {
+  fill: hsl(var(--kit-tomato));
+}
+.art .f-sun {
+  fill: hsl(var(--brand-sun));
+}
+.art .f-ink {
+  fill: hsl(var(--shorts-ink));
+}
+.art .f-deep {
+  fill: hsl(var(--shorts-ink-dark));
+}
+.art .f-pitch {
+  fill: hsl(var(--brand-pitch));
+}
+.art .f-sky {
+  fill: hsl(var(--kit-sky));
+}
+.art .f-blue {
+  fill: hsl(var(--court-pickleball));
+}
+.art .f-lime {
+  fill: hsl(var(--kit-lime));
+}
+.art .f-orange {
+  fill: hsl(var(--ball-orange));
+}
+.art .f-plum {
+  fill: hsl(var(--court-basketball));
+}
+.art .f-wood {
+  fill: hsl(var(--skin-0));
+}
+.art .f-tea {
+  fill: hsl(var(--ball-orange));
+}
+.art .f-grey {
+  fill: hsl(var(--ball-line));
+}
+.art .sh {
+  fill: hsl(var(--shorts-ink-dark));
+  opacity: 0.26;
+}
+.art .li {
+  fill: hsl(var(--line));
+  opacity: 0.34;
+}
+.art :is(.s-cream, .s-white, .s-ink, .s-sun, .s-tomato, .s-grey, .s-lime) {
+  fill: none;
+  stroke-width: 4;
+}
+.art .s-cream {
+  stroke: hsl(var(--brand-cream));
+}
+.art .s-white {
+  stroke: hsl(var(--line));
+}
+.art .s-ink {
+  stroke: hsl(var(--shorts-ink));
+}
+.art .s-sun {
+  stroke: hsl(var(--brand-sun));
+}
+.art .s-tomato {
+  stroke: hsl(var(--kit-tomato));
+}
+.art .s-grey {
+  stroke: hsl(var(--ball-line));
+}
+.art .s-lime {
+  stroke: hsl(var(--kit-lime));
+}
+.art .thin {
+  stroke-width: 1.6;
+}
+.art .mid {
+  stroke-width: 2.6;
+}
+.art .fat {
+  stroke-width: 7;
+}
+
+/* The floors and walls a scene stands on. */
+.art .wall {
+  fill: color-mix(in srgb, hsl(var(--wall, var(--brand-pitch))) 72%, hsl(var(--brand-ink)));
+}
+.art .floor {
+  fill: hsl(var(--wall, var(--brand-pitch)));
+}
+.art .beam {
+  fill: hsl(var(--line));
+  opacity: 0.07;
+}
+.art .paint {
+  fill: none;
+  stroke: hsl(var(--brand-cream));
+  stroke-width: 4;
+  opacity: 0.45;
+}
+.art .rain {
+  fill: none;
+  stroke: hsl(var(--kit-sky));
+  stroke-width: 3;
+  opacity: 0.6;
+}
