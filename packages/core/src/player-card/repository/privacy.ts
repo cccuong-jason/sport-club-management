@@ -15,6 +15,8 @@ import {
   playerSkillRatings,
   playerStatsQueue,
 } from '../../db/player-card-schema'
+import { playerPreferences } from '../../db/player-preferences-schema'
+import { preferencesView } from '../../player-preferences/repository'
 import { matchPosts } from '../../db/schema-matches'
 import type { UserContext } from '../../domain/context'
 import { ratingKey } from '../domain/aggregate'
@@ -114,6 +116,10 @@ export async function exportPlayerData(
           eq(playerConductReports.status, 'upheld'),
         ),
       )
+    const [preferences] = await tx
+      .select()
+      .from(playerPreferences)
+      .where(eq(playerPreferences.userId, user.userId))
     return {
       exportedAt: now.toISOString(),
       profile: profileView(profile),
@@ -139,6 +145,7 @@ export async function exportPlayerData(
       })),
       ratingsReceived: ownAttributes(attributes, rules),
       conductReportsUpheld: upheld?.n ?? 0,
+      preferences: preferences ? preferencesView(preferences) : null,
     }
   })
 }

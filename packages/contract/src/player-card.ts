@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { Id } from './common'
+import { PlayerPreferencesView } from './player-preferences'
 
 /*
  * Player card (ADR 0039): a minimal player profile, rosters that prove who took part in a
@@ -436,5 +437,7 @@ export const PlayerDataExport = z.object({
   /** Ratings received are only exported as aggregates, so raters stay anonymous. */
   ratingsReceived: z.array(OwnAttributeView),
   conductReportsUpheld: z.number().int().nonnegative(),
+  /** What they said suits them (ADR 0064); null when they never said. */
+  preferences: PlayerPreferencesView.nullable(),
 })
 export type PlayerDataExport = z.infer<typeof PlayerDataExport>

@@ -1,9 +1,10 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Logo } from '@/components/brand/Logo'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { choicesQuery, NO_CHOICES, welcomeHref, type Choices } from '@/lib/finder'
 
 /** The top bar over the landing hero (styles/shell.css): brand, language, sign in. */
-export async function LandingHeader({ query = '' }: { query?: string }) {
+export async function LandingHeader({ choices = NO_CHOICES }: { choices?: Choices }) {
   const t = await getTranslations('Landing')
   const locale = await getLocale()
   const tBrand = await getTranslations('Brand')
@@ -15,8 +16,8 @@ export async function LandingHeader({ query = '' }: { query?: string }) {
           <a href={`/${locale}`} className="topbar-brand">
             <Logo name={tBrand('name')} />
           </a>
-          <LanguageSwitcher query={query} />
-          <a href={`/${locale}/sign-in`} className="topbar-link">
+          <LanguageSwitcher query={choicesQuery(choices)} />
+          <a href={welcomeHref(locale, choices, 'sign-in')} data-sign-in className="topbar-link">
             {t('signIn')}
           </a>
         </div>

@@ -4,6 +4,8 @@
  * own. The first screen of a phone holds the headline, the sports, the map and the answer.
  */
 
+@import './city-map.css';
+
 .landing-page {
   --edge: max(1.125rem, calc((100vw - 82.5rem) / 2));
   --page-x: var(--edge);
@@ -121,19 +123,6 @@
   width: 100%;
   height: 100%;
   mask-image: linear-gradient(hsl(var(--shadow)) 84%, transparent);
-}
-.map-area {
-  fill: hsl(var(--brand-cream) / 0.1);
-  stroke: var(--deep);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  transition: fill 0.3s;
-}
-.map-area[data-on] {
-  fill: hsl(var(--brand-sun) / 0.42);
-}
-.map-water {
-  fill: color-mix(in srgb, var(--k) 88%, hsl(var(--brand-cream)));
 }
 .map-name,
 .map-me,

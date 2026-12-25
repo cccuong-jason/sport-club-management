@@ -14,7 +14,7 @@ import { roundedPosition, type Point } from './distance'
 export type Refusal = 'denied' | 'unavailable'
 
 /** `area` names the place measured from; null when it is the player's own position. */
-export type Origin = { at: Point; area: string | null }
+export type Origin = { at: Point; area: string | null; id?: string }
 
 const AREA_KEY = 'scm-area'
 /** Says only that the location was asked about once, never the answer or a place. */
@@ -48,7 +48,11 @@ function storedArea(): Origin | null {
   try {
     const a = JSON.parse(storage.get(AREA_KEY) ?? 'null') as Partial<Area> | null
     return a && typeof a.name === 'string' && Number.isFinite(a.lat) && Number.isFinite(a.lng)
-      ? { at: { lat: a.lat!, lng: a.lng! }, area: a.name }
+      ? {
+          at: { lat: a.lat!, lng: a.lng! },
+          area: a.name,
+          id: a.id,
+        }
       : null
   } catch {
     return null
@@ -84,9 +88,11 @@ export async function positionPermission(): Promise<PermissionState | 'unknown' 
 export const askPosition = async (): Promise<Point | Refusal> =>
   'geolocation' in navigator ? current() : 'unavailable'
 
-export function pickArea({ name, lat, lng }: Area) {
-  storage.set(AREA_KEY, JSON.stringify({ name, lat, lng }))
-  picked = { at: { lat, lng }, area: name }
+export function pickArea(a: Area) {
+  storage.set(AREA_KEY, JSON.stringify(a))
+  picked = { at: a, area: a.name, id: a.id }
+  // What they say last counts, also after their position.
+  known = null
   changed()
 }
 

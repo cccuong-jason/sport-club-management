@@ -812,13 +812,13 @@
     "income": "Thu"
   },
   "Onboarding": {
-    "title": "Tham gia hoặc tạo đội",
-    "intro": "Bạn có thể tham gia hoặc tạo thêm đội sau, mỗi môn một đội.",
+    "title": "Đội của bạn",
+    "intro": "Mỗi môn một đội, lúc nào thêm cũng được.",
     "options": {
-      "player": "Tham gia đội",
-      "playerHint": "Tìm đội của bạn và gửi yêu cầu tham gia.",
-      "manager": "Tạo đội",
-      "managerHint": "Lập đội mới, bạn sẽ là quản trị viên."
+      "player": "Tìm đội của tôi",
+      "playerHint": "Đội đã có trên này: tìm tên rồi xin vào.",
+      "manager": "Đưa đội lên đây",
+      "managerHint": "Lập đội rồi mời anh em vào. Bạn là quản trị viên."
     },
     "create": {
       "name": "Tên CLB",
@@ -1538,7 +1538,10 @@
       "title": "Gợi ý cho bạn",
       "all": "Tất cả kèo",
       "sport": "Bạn chơi môn nào?",
-      "none": "Tuần này chưa có kèo nào còn chỗ."
+      "none": "Tuần này chưa có kèo nào còn chỗ.",
+      "invite": "Cho biết bạn chơi môn gì, ở đâu, gợi ý sẽ sát hơn.",
+      "inviteCta": "Chọn ngay",
+      "change": "Đổi môn và sức chơi"
     }
   },
   "Games": {
@@ -2178,6 +2181,61 @@
       "centre": "Trung tâm",
       "use": "Dùng khu vực này",
       "failed": "Chưa tải được danh sách khu vực. Bạn thử lại sau nhé."
+    }
+  },
+  "Welcome": {
+    "title": "Chuẩn bị ra sân",
+    "step": "Câu {n} trên {total}",
+    "next": "Tiếp",
+    "skip": "Bỏ qua câu này",
+    "later": "Để sau",
+    "back": "Quay lại",
+    "chosen": "Bạn đã chọn",
+    "change": "Đổi: {what}",
+    "team": "Tôi quản lý một đội",
+    "failed": "Chưa lưu được. Bạn thử lại nhé.",
+    "sports": {
+      "title": "Bạn chơi môn nào?",
+      "hint": "Chọn một hoặc nhiều môn."
+    },
+    "where": {
+      "title": "Bạn hay chơi ở đâu?",
+      "hint": "Để tính sân cách bao xa. Vị trí và khu vực chỉ lưu trên máy này, không vào tài khoản.",
+      "near": "Gần tôi",
+      "asking": "Đang hỏi trình duyệt...",
+      "denied": "Trình duyệt đang tắt vị trí. Bạn chọn khu nhé.",
+      "unavailable": "Chưa lấy được vị trí. Bạn chọn khu nhé.",
+      "here": "Đang tính từ chỗ bạn",
+      "hereShort": "Chỗ bạn",
+      "area": "Khu vực",
+      "none": "Chọn khu vực",
+      "credit": "© OpenMapTiles © OpenStreetMap"
+    },
+    "play": {
+      "title": "Bạn chơi kiểu nào?",
+      "hint": "Chỉ để tìm kèo hợp sức, không ai khác thấy. Trình độ thật tính từ các trận."
+    },
+    "name": {
+      "title": "Áo của bạn in tên gì?",
+      "label": "Tên của bạn",
+      "hint": "Người chơi cùng sẽ thấy tên này.",
+      "short": "Tên cần ít nhất 2 ký tự.",
+      "finish": "Mặc áo, ra sân",
+      "finishing": "Đang ra sân..."
+    },
+    "games": {
+      "fit": "{name} ơi, kèo hợp với bạn đây",
+      "near": "Chưa có kèo đúng ý. Mấy kèo này gần nhất",
+      "none": "Chưa có kèo nào còn chỗ",
+      "noneBody": "Bạn mở kèo đầu tiên nhé. Ai tìm kèo cũng thấy.",
+      "list": "Kèo hợp với bạn",
+      "open": "Mở kèo của bạn",
+      "openBody": "Môn và sức chơi đã điền sẵn.",
+      "all": "Xem tất cả kèo",
+      "home": "Về trang của tôi",
+      "card": "Thẻ cầu thủ",
+      "cardBody": "Muốn trình độ được tính từ kết quả các trận thì tạo thẻ. Không bắt buộc, lúc nào làm cũng được.",
+      "cardCta": "Xem và tạo thẻ"
     }
   }
 }

@@ -27,6 +27,7 @@ import {
   newGameQuery,
   toggleDay,
   signUpHref,
+  welcomeHref,
   type Choices,
   type CityId,
   type FinderSport,
@@ -190,7 +191,10 @@ export function Finder(props: FinderProps) {
     document.querySelectorAll<HTMLAnchorElement>('a[data-keeps-choices]').forEach((a) => {
       a.search = choicesQuery(choices)
     })
-  }, [sport, choices, drawn])
+    document
+      .querySelectorAll('a[data-sign-in]')
+      .forEach((a) => a.setAttribute('href', welcomeHref(locale, choices, 'sign-in')))
+  }, [sport, choices, drawn, locale])
 
   // ---- choosing -----------------------------------------------------------------------------
 

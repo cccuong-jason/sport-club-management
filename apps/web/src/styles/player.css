@@ -173,6 +173,14 @@
   fill: hsl(var(--mark));
   stroke: none;
 }
+/* A name on the chest. */
+.p-name {
+  fill: hsl(var(--mark));
+  stroke: none;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-weight: 900;
+  text-anchor: middle;
+}
 .p-shadow {
   fill: hsl(var(--shorts-ink-dark));
   opacity: 0.28;
