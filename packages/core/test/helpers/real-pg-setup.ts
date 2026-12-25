@@ -1,5 +1,6 @@
 import postgres from 'postgres'
 import { runMigrations } from '../../src/db/migrate'
+import { cleanUp, dropDatabase } from './drop-database'
 import { TEMPLATE_DB, withDatabase } from './real-pg'
 
 /*
@@ -17,7 +18,7 @@ export default async function setup() {
       `select datname from pg_database where datname like 'scm\\_t\\_%' or datname = '${template}'`,
     )
     for (const { datname } of stale) {
-      await admin.unsafe(`drop database if exists ${datname} with (force)`)
+      await dropDatabase((s) => admin.unsafe(s), datname)
     }
     await admin.unsafe(`create database ${template}`)
   } finally {
@@ -28,10 +29,7 @@ export default async function setup() {
   })
   return async () => {
     const drop = postgres(url, { max: 1, onnotice: () => {} })
-    try {
-      await drop.unsafe(`drop database if exists ${template} with (force)`)
-    } finally {
-      await drop.end()
-    }
+    await cleanUp(`drop ${template}`, () => dropDatabase((s) => drop.unsafe(s), template))
+    await cleanUp('disconnect', () => drop.end())
   }
 }
