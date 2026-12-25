@@ -28,22 +28,24 @@ async function signIn(page: Page, as: string, next: string) {
 }
 
 const answer = (page: Page) => page.locator('[data-answer]')
-const balls = (page: Page) => page.locator('.finder-balls')
-/** Pick a sport, from behind "more" when it is not among the first. */
-async function pickSport(page: Page, name: string) {
-  const link = balls(page).getByRole('link', { name })
-  if (!(await link.isVisible())) await balls(page).locator('summary').click()
-  await link.click()
+type Part = 'sport' | 'level' | 'day'
+const part = (page: Page, name: Part) => page.locator(`.pick-${name}`)
+const sheet = (page: Page) => page.locator('dialog[open]')
+/** Press a part of the picker card, then an answer in the sheet it opens. */
+async function pick(page: Page, name: Part, answer: string | RegExp) {
+  await part(page, name).click()
+  await sheet(page).getByRole('link', { name: answer }).click()
 }
+const pickSport = (page: Page, name: string) => pick(page, 'sport', name)
 
-test('the first screen holds the headline, the sports, the map, an answer and the way in', async ({
+test('the first screen holds the headline, the picker card, the map, an answer and the way in', async ({
   page,
 }) => {
   await page.goto('/vi')
   const { height } = page.viewportSize()!
   for (const part of [
     page.locator('#landing-title'),
-    balls(page),
+    page.locator('.pick'),
     page.locator('.city-map'),
     page.locator('.map-pin').first(),
     answer(page).getByRole('link'),
@@ -52,23 +54,18 @@ test('the first screen holds the headline, the sports, the map, an answer and th
     expect(box.y).toBeGreaterThanOrEqual(0)
     expect(box.y + box.height).toBeLessThanOrEqual(height)
   }
-  // Three zones: nothing of the choices lies on the map, and the answer belongs to it.
+  // Three blocks: nothing of the choices lies on the map, and the answer belongs to it.
   const box = async (css: string) => (await page.locator(css).boundingBox())!
-  const [title, sports, later, map, strip] = await Promise.all(
-    [
-      '#landing-title',
-      '.finder-balls',
-      '.finder-later nav >> nth=0',
-      '.finder-place',
-      '.finder-answer',
-    ].map(box),
+  const [title, lead, card, map, strip] = await Promise.all(
+    ['#landing-title', '#landing-lead', '.pick', '.finder-place', '.finder-answer'].map(box),
   )
   const apart = (a: typeof map, b: typeof map) =>
     a!.x + a!.width <= b!.x ||
     b!.x + b!.width <= a!.x ||
     a!.y + a!.height <= b!.y ||
     b!.y + b!.height <= a!.y
-  for (const zone of [title, sports, later]) expect(apart(zone, map)).toBe(true)
+  for (const zone of [title, lead, card]) expect(apart(zone, map)).toBe(true)
+  expect(apart(lead, card)).toBe(true)
   expect(Math.abs(map!.y + map!.height - strip!.y)).toBeLessThan(2)
   // The licence of the drawn city.
   await expect(page.getByRole('link', { name: /OpenStreetMap/ })).toBeVisible()
@@ -89,7 +86,7 @@ test('landing shows open games and leads to sign-up; the language links work', a
   await page.getByRole('link', { name: msgRe('vi', 'Shell.language.en') }).click()
   await expect(page).toHaveURL(/\/en\?sport=badminton$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(balls(page).locator('[aria-current]')).toContainText(msg('en', 'Sports.badminton'))
+  await expect(part(page, 'sport')).toContainText(msg('en', 'Sports.badminton'))
 })
 
 test('from a choice through sign-up to the game, and back to the same choices', async ({
@@ -97,13 +94,9 @@ test('from a choice through sign-up to the game, and back to the same choices', 
 }) => {
   await page.goto('/vi')
   await pickSport(page, msg('vi', 'Sports.badminton'))
-  await page
-    .locator('.finder-levels')
-    .getByRole('link', { name: msg('vi', 'Landing.levels.2') })
-    .click()
-  await page.locator('.map-tools summary').click()
-  await page
-    .locator('.where')
+  await pick(page, 'level', new RegExp(`^${msg('vi', 'Landing.levels.2')}`))
+  await page.getByRole('button', { name: msg('vi', 'Landing.ui.where') }).click()
+  await sheet(page)
     .getByRole('link', { name: msg('vi', 'Landing.areas.phu-nhuan') })
     .click()
   await expect(page).toHaveURL(/\?sport=badminton&area=phu-nhuan&level=2$/)
@@ -144,14 +137,14 @@ test('without JavaScript a choice is a link and the server answers it', async ({
   await expect(answer(page).getByRole('link')).toBeVisible()
   await pickSport(page, msg('vi', 'Sports.football'))
   await expect(page).toHaveURL(/\?sport=football$/)
-  await expect(balls(page).locator('[aria-current]')).toContainText(msg('vi', 'Sports.football'))
+  await expect(part(page, 'sport')).toContainText(msg('vi', 'Sports.football'))
   await expect(answer(page)).not.toHaveAttribute('data-answer', 'none')
   await expect(page.locator('[data-match-card]').first()).toBeVisible()
-  // The answers behind "more" open too.
-  await page.locator('.finder-days summary').click()
-  await page.locator('.finder-days details a').last().click()
+  // The later days open too.
+  await part(page, 'day').click()
+  await sheet(page).locator('.sheet-days a').last().click()
   await expect(page).toHaveURL(/\?sport=football&days=[\d-]{10}$/)
-  await expect(page.locator('.finder-days summary[data-on]')).toBeVisible()
+  await expect(part(page, 'day').locator('b')).toHaveText(/^\d{1,2}$/)
   await context.close()
 })
 
@@ -172,6 +165,107 @@ test('nothing suits: the nearest one is offered with what differs, never a dead 
   await page.goto('/vi?city=elsewhere')
   await expect(page.locator('.city-map')).toHaveCount(0)
   await expect(page.locator('.where').getByRole('link').first()).toBeVisible()
+})
+
+const SPORTS = [
+  'football',
+  'futsal',
+  'badminton',
+  'pickleball',
+  'basketball',
+  'volleyball',
+  'table_tennis',
+  'tennis',
+] as const
+
+test('every sport and level: the words are whole, off the ball, and readable', async ({ page }) => {
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const phone = page.viewportSize()!.width < 900
+  if (phone) await page.setViewportSize({ width: 320, height: 640 })
+  for (const [i, sport] of [null, ...SPORTS].entries()) {
+    const locale = i % 2 ? 'vi' : 'en'
+    await page.goto(`/${locale}?level=3${sport ? `&sport=${sport}` : ''}`)
+    const force = page.locator('.pick .force')
+    await expect(force).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    for (const level of ['0', '1', '2', '3', '4']) {
+      // The scene follows this attribute alone, so one load shows every level.
+      await force.evaluate((el, value) => el.setAttribute('data-level', value), level)
+      const where = `${sport} ${level} ${locale}`
+      const hit = await page.evaluate(() => {
+        const box = (css: string) => document.querySelector(css)!.getBoundingClientRect()
+        const ball = box('.pick .force-ball .force-pic')
+        const name = box('.pick-sport > span:not(.sr-only)')
+        const word = box('.pick-level > span:not(.sr-only)')
+        const card = box('.pick')
+        // A round ball fills an ellipse of its box; the words' lower right corner is the near one.
+        const over = (r: DOMRect) => {
+          const x = Math.max(r.left, Math.min(ball.x + ball.width / 2, r.right))
+          const y = Math.max(r.top, Math.min(ball.y + ball.height / 2, r.bottom))
+          const dx = (x - ball.x - ball.width / 2) / (ball.width / 2)
+          const dy = (y - ball.y - ball.height / 2) / (ball.height / 2)
+          return dx * dx + dy * dy < 0.94
+        }
+        return { ball: over(name) || over(word), cut: name.right > card.right }
+      })
+      expect(hit, where).toEqual({ ball: false, cut: false })
+      expect(await cardTextContrast(page, '.pick'), where).toEqual([])
+    }
+  }
+})
+
+test('a sheet is a dialog: named, closed by its button or Escape, and it gives the focus back', async ({
+  page,
+}) => {
+  await page.goto('/vi?sport=football&level=2')
+  const level = page.getByRole('button', {
+    name: `${msg('vi', 'Landing.ui.partLevel')}: ${msg('vi', 'Landing.levels.2')}`,
+  })
+  for (const name of ['sport', 'level', 'day'] as const) {
+    await part(page, name).click()
+    const { width, height } = (await sheet(page)
+      .getByRole('button', { name: msg('vi', 'Landing.ui.close') })
+      .boundingBox())!
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(44)
+    await expect(sheet(page).locator('[aria-current]')).toHaveCount(1)
+    await expectNoSeriousA11yViolations(page)
+    await sheet(page)
+      .getByRole('button', { name: msg('vi', 'Landing.ui.close') })
+      .click()
+    await expect(sheet(page)).toHaveCount(0)
+  }
+  await level.press('Enter')
+  await expect(sheet(page)).toHaveAccessibleName(msg('vi', 'Landing.ui.levels'))
+  await page.keyboard.press('Escape')
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(level).toBeFocused()
+  // The parts are as large as a finger, on the narrowest phone too.
+  await page.setViewportSize({ width: 320, height: 640 })
+  for (const name of ['sport', 'level', 'day'] as const)
+    expect((await part(page, name).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+})
+
+test('the ball bounces only on screen, and never under reduced motion', async ({ page }) => {
+  const running = () =>
+    page
+      .locator('.pick .force-hop')
+      .evaluate((el) => el.getAnimations().some((a) => a.playState === 'running'))
+  await page.goto('/vi?level=2')
+  await expect.poll(running).toBe(true)
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await expect.poll(running).toBe(false)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/vi?level=2')
+  await expect(page.locator('.pick .force[data-live]')).toBeVisible()
+  expect(await running()).toBe(false)
+})
+
+test('only the pictures of the chosen sport are loaded', async ({ page }) => {
+  const courts: string[] = []
+  page.on('request', (r) => /-court-/.test(r.url()) && courts.push(r.url()))
+  await page.goto('/vi?sport=badminton', { waitUntil: 'networkidle' })
+  expect(courts.map((u) => u.split('/').at(-1)!.split('-court')[0])).toEqual(['badminton'])
 })
 
 test('text is the largest paint, no large picture is waited for; no spare fonts', async ({

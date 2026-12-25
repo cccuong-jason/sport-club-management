@@ -2,6 +2,7 @@
 
 - Status: Proposed (owner's brief, 25 Dec 2026)
 - Date: 2026-12-25
+- Amended by: 0066 (the ball, not a pose, tells how you play)
 - Builds on: ADR 0039 (levels are earned; the player card has its own consent), 0051 (never a wall), 0061 (the
   invisible player), 0062 (Home, and how we ask for the location), 0063 (the landing's finder)
 

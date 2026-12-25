@@ -4,6 +4,7 @@
 - Date: 2026-12-25
 - Builds on: ADR 0013 (messages), 0047 (ward outlines), 0053 (games), 0055 (map and location privacy),
   0059 (game card), 0061 (the invisible player), 0062 (landing, Games and Home answer different questions)
+- Amended by: 0066 (one picker card and sheets instead of the trays; the ball tells the level)
 - Replaces: the landing's part of 0061 (the line of players in the hero)
 
 ## Context

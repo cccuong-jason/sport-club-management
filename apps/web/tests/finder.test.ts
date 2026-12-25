@@ -3,16 +3,17 @@ import { AREAS, placeOf } from '@/lib/cities'
 import {
   choicesQuery,
   countOn,
+  datesOf,
   defaultCity,
   findGames,
   firstDays,
   gamesQuery,
+  isWeekend,
   newGameQuery,
   NO_CHOICES,
   parseChoices,
   pickDay,
   signUpHref,
-  splitSports,
   sportsByGames,
   toggleDay,
   type Choices,
@@ -117,20 +118,24 @@ describe('what is offered first', () => {
     expect(pickDay(['2026-12-29'], '2026-12-28', first)).toEqual(['2026-12-28', '2026-12-29'])
     expect(pickDay(['2026-12-29'], '2026-12-29', first)).toEqual([])
   })
-  test('the sports with most games in the city, and always the chosen one', () => {
+  test('the dates as the card shows them: a weekend is one line, also over the end of a month', () => {
+    expect(datesOf([])).toBeNull()
+    expect(datesOf(['2026-12-06'])).toBe('6')
+    expect(datesOf(['2026-12-26', '2026-12-27'])).toBe('26\u201327')
+    expect(isWeekend(['2027-01-30', '2027-01-31'])).toBe(true)
+    expect(isWeekend(['2026-12-27', '2026-12-28'])).toBe(false)
+    expect(datesOf(['2026-12-28', '2026-12-30'])).toBe('28, 30')
+  })
+  test('the sports of the city, those with most games first', () => {
     const games = [
       game('a', { sport: 'tennis' }),
       game('b', { sport: 'tennis' }),
       game('c', { sport: 'futsal' }),
       game('d', { sport: 'volleyball', city: 'ha-noi' }),
     ]
-    const sports = sportsByGames(games, 'ho-chi-minh-city').map((id) => ({ id }))
-    const ids = (chosen: string | null) => splitSports(sports, chosen).first.map((s) => s.id)
-    expect(ids(null)).toEqual(['tennis', 'futsal', 'football', 'badminton'])
-    expect(ids('futsal')).toEqual(ids(null))
-    expect(ids('volleyball')).toEqual(['tennis', 'futsal', 'football', 'volleyball'])
-    const { first, rest } = splitSports(sports, 'volleyball')
-    expect([...first, ...rest].map((s) => s.id).sort()).toEqual(sports.map((s) => s.id).sort())
+    const sports = sportsByGames(games, 'ho-chi-minh-city')
+    expect(sports.slice(0, 4)).toEqual(['tennis', 'futsal', 'football', 'badminton'])
+    expect(new Set(sports).size).toBe(8)
   })
 })
 

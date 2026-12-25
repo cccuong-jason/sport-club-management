@@ -6,7 +6,6 @@ import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { Art } from '@/components/art/Art'
 import { castFor } from '@/components/art/pick'
-import { LEVEL_PICTURES, LevelPicture } from '@/components/brand/LevelPicture'
 import { Player } from '@/components/brand/Player'
 import { Answers } from '@/components/landing/Answers'
 import { CityDrawing } from '@/components/landing/CityDrawing'
@@ -20,18 +19,14 @@ import { AREAS, DRAWN, isDrawn } from '@/lib/cities'
 import { CITY_SHAPES } from '@/lib/city-shapes'
 import { isClerkConfigured } from '@/lib/clerk-env'
 import { CITY_IDS, defaultCity, findGames, LEVELS, parseChoices, sportsByGames } from '@/lib/finder'
-import { formatFullDate, formatWeekday } from '@/lib/format'
+import { formatFullDate, formatWeekday, formatWeekdayName } from '@/lib/format'
 import { dateStrip, dayDate } from '@/lib/games-map'
 import { loadLandingGames } from '@/lib/server/landing'
 
 /** The days a visitor picks from: a week, today first. */
 const DAYS = 7
 /** Two who are in, beside the kit of the free place; nobody twice on the page. */
-const LINE = castFor(
-  'landing',
-  2,
-  Object.values(LEVEL_PICTURES).flatMap((p) => p.who),
-)
+const LINE = castFor('landing', 2)
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -126,21 +121,18 @@ export default async function LandingPage({ params, searchParams }: Props) {
         }))}
         days={days.map((key, i) => {
           const date = dayDate(key)
+          const said = i === 0 ? tMatch('day.today') : i === 1 ? tMatch('day.tomorrow') : null
           return {
             key,
             label: formatFullDate(date, locale),
-            short:
-              i === 0
-                ? tMatch('day.today')
-                : i === 1
-                  ? tMatch('day.tomorrow')
-                  : `${formatWeekday(date, locale)} ${Number(key.slice(8))}`,
+            short: said ?? `${formatWeekday(date, locale)} ${Number(key.slice(8))}`,
+            word: said ?? formatWeekdayName(date, locale),
           }
         })}
         levels={LEVELS.map(({ id }) => ({
           id,
           label: t(`levels.${id}`),
-          figure: <LevelPicture level={id} />,
+          hint: t(`levelHints.${id}`),
         }))}
         areas={areas}
         copy={copy}

@@ -20,39 +20,34 @@ for (const locale of ['vi', 'en'] as const) {
         await page.setViewportSize(size)
         await page.goto(`/${locale}`)
         await expect(page.locator('h1')).toHaveCount(1)
-        // A question never runs into the way to its other answers.
-        const clashes = await page.evaluate(() =>
-          [...document.querySelectorAll('.finder-tray nav')].flatMap((nav) => {
-            const summary = nav.querySelector('summary')
-            const h2 = nav.querySelector('h2')
-            if (!summary || !h2) return []
-            const words = document.createRange()
-            words.selectNodeContents(h2)
-            const room = summary.getBoundingClientRect().left
-            return [...words.getClientRects()].some((r) => r.right > room - 4)
-              ? [h2.textContent]
-              : []
-          }),
-        )
-        expect(clashes).toEqual([])
-        // A label stays on one line and is never cut.
-        const broken = await page.evaluate(() =>
-          [
+        // A word on the card stays on one line and inside it, clear of the ball.
+        const broken = await page.evaluate(() => {
+          const card = document.querySelector('.pick')!.getBoundingClientRect()
+          return [
             ...document.querySelectorAll<HTMLElement>(
-              '.finder-tray :is(a, summary) > span:not(.sr-only, .player)',
+              '.pick > button > :is(span, b):not(.sr-only)',
             ),
           ]
-            .filter((label) => label.checkVisibility())
             .filter((label) => {
               const words = document.createRange()
               words.selectNodeContents(label)
-              const lines = new Set([...words.getClientRects()].map((r) => Math.round(r.top)))
-              const cut = label.scrollWidth > label.clientWidth + 1 && label.clientWidth > 0
-              return lines.size > 1 || cut
+              const box = words.getBoundingClientRect()
+              return words.getClientRects().length !== 1 || box.right > card.right - 8
             })
-            .map((label) => label.textContent),
-        )
+            .map((label) => label.textContent)
+        })
         expect(broken).toEqual([])
+        // In a sheet no answer is cut.
+        for (const part of ['sport', 'level', 'day']) {
+          await page.locator(`.pick-${part}`).click()
+          const cut = await page
+            .locator('dialog[open] a')
+            .evaluateAll((all) =>
+              all.filter((a) => a.scrollWidth > a.clientWidth + 1).map((a) => a.textContent),
+            )
+          expect(cut).toEqual([])
+          await page.keyboard.press('Escape')
+        }
         // The first screen shows the map, the game that suits, and its button.
         await expect(page.locator('.city-map')).toBeInViewport()
         await expect(page.locator('.finder-answer .btn')).toBeInViewport({ ratio: 1 })

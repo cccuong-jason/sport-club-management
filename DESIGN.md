@@ -316,20 +316,23 @@ with nobody in it.
 - **The first questions** (`/welcome`, `components/welcome`, `styles/welcome.css`, ADR 0064): one question per
   screen on the floor of one dark court; the figure above it (beside it from 900px) is the progress, never a bar.
   Its court and pose change with every step, and each answer puts something on it. Choices are quiet blocks,
-  the chosen one inverted; how you play is four held poses, small on the buttons and at once on the figure. One main
+  the chosen one inverted; how you play is told by the ball (`BallForce`), and the figure rests for that question. One main
   button in sun yellow, "Next"; until there is an answer it is a quiet "Skip this one".
 - **The viewer's own figure** (`OwnFigure`): worn, with their given name on the chest, only on pages nobody else
   sees. The question mark is for a place that waits for somebody, not for somebody who is here.
 - **Team page** (`/onboarding`): two pictures to choose from (`TeamPicture`), then the form of one.
-- **Landing** (`styles/landing.css`, loaded by that page only, ADR 0063): find a game that suits. Sport, days, area and level are links;
-  the first screen has three zones, told apart by surface and space, never by lines: the headline on the court's
-  deep colour, the questions on a tray (`--tray`), the map and its answer as one panel, both leaning by
-  `--lean`. The cards are a section of their own. A question offers a few answers, the rest behind one word;
-  the chosen one has a brush stroke under it and the others step back. Three text sizes on the tray, and a day
-  without games is only quieter (and says so to a screen reader). The map and the cards answer
-  together and the kit stands at the best game. One best answer, then a
+- **Ball force** (`BallForce`, `styles/ball-force.css`, ADR 0066): how hard somebody plays is what the ball does, never
+  a person: it lies still, bounces, flies out over the edge, or tears the picture's corner open. Not chosen is a large
+  ball cut by the edge. Use it wherever a level is asked for. A shuttle leads with its cork, court lines never run
+  through words, wind and tear never touch them.
+- **Landing** (`styles/landing.css`, loaded by that page only, ADR 0063, 0066): find a game that suits. Sport, days, area and
+  level are links in sheets; the first screen has three blocks, told apart by surface and space, never by lines: the
+  headline on the court's deep colour, one slanted picker card, the map and its answer as one panel. The card's parts
+  are buttons without any sign of it: no chevron, icon, underline or outline. In a sheet the chosen answer is filled
+  with the sport's deep colour, and a day without games is only quieter (and says so to a screen reader). The map and
+  the cards answer together and the kit stands at the best game. One best answer, then a
   few cards; a near miss says what differs. No counts or "none" when the list was cut. On a phone the
-  first screen holds the headline, the sports, the map with its answer and the way to join, and the best
+  first screen holds the headline, the card, the map with its answer and the way to join, and the best
   game stays docked. The city is drawn from OpenStreetMap (credit on the page); a city we have not drawn
   gets cards, never a wrong map. On the map nothing covers anything: close balls become one group, a
   name without room is left out. No translations or auth in the client. A visitor sees the organiser's

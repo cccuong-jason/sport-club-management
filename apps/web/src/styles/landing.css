@@ -1,9 +1,10 @@
 /*
- * The landing (ADR 0063; components/landing): the finder on a court in the sport's colours, its
+ * The landing (ADR 0063, 0066; components/landing): the finder on a court in the sport's colours, its
  * drawn city, the answer in a sun band, then the cards, what a card tells, and a game of one's
- * own. The first screen of a phone holds the headline, the sports, the map and the answer.
+ * own. The first screen of a phone holds the headline, the picker card, the map and the answer.
  */
 
+@import './ball-force.css';
 @import './city-map.css';
 
 .landing-page {
@@ -32,10 +33,6 @@
 @media (max-width: 359px) {
   .landing-page > .topbar .logo {
     height: 1.625rem;
-  }
-  /* Four names beside each other, none into the next. */
-  .landing-page .finder-balls a {
-    font-size: 0.75rem;
   }
 }
 .landing-page > .topbar .topbar-row {
@@ -77,9 +74,8 @@
 /* ---- the finder: the promise, the choices, the answer ----------------------------------------- */
 
 /*
- * Three zones told apart by surface and space, never by lines: the headline on the court's deep
- * colour, the questions on a tray of their own, and the map with its answer as one panel. The
- * tray and the panel lean the same way (`--lean`), so the gap between them is one slanted lane.
+ * Three blocks told apart by surface and space, never by lines: the headline on the court's deep
+ * colour, the picker card, and the map with its answer as one panel. The options live in sheets.
  */
 .finder {
   --lean: -1.25deg;
@@ -88,7 +84,7 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  padding: 4rem 0.875rem calc(var(--cut) + 2rem);
+  padding: 3.75rem 0.875rem calc(var(--cut) + 2rem);
   color: hsl(var(--on-art));
   background: color-mix(in srgb, var(--k) 78%, var(--deep));
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 0 100%);
@@ -104,207 +100,278 @@
   padding-inline: calc(var(--edge) - 0.875rem);
   font-size: 1.75rem;
 }
+/* What flies out of the card stays under the words. */
 .finder > .landing-lead {
-  margin-bottom: 1.25rem;
+  margin-bottom: 4rem;
   padding-inline: calc(var(--edge) - 0.875rem);
   color: hsl(var(--on-art) / 0.88);
 }
 
-/* ---- the choices ------------------------------------------------------------------------------ */
+/* ---- the picker card ------------------------------------------------------------------------- */
 
-/* A phone shows the sports before the map and the other questions after it: two trays, one look. */
-.finder-tray {
-  display: contents;
-}
-.finder-balls,
-.finder-later {
+/*
+ * One slanted picture: the court with the sport and the level on it, and the day on the paper below.
+ * Everything is sized by its width (`--u`, one of 374 units), so it is the same picture on any screen.
+ */
+.pick {
+  --slant: -3deg;
   position: relative;
-  padding: var(--pad);
-  color: hsl(var(--foreground));
+  container-type: inline-size;
+  transform: skewY(var(--slant));
 }
-.finder-balls::before,
-.finder-later::before {
+.pick > * {
+  --u: calc(100cqw / 374);
+}
+.pick > .force {
+  --slant: -3deg;
+  --corner: var(--radius-panel) var(--radius-panel) 0 0;
+}
+/* These three courts are of another colour than their sport's deep one: a plain dark shade. */
+.pick > .force:is([data-art='all'], [data-art='pickleball'], [data-art='tennis']) {
+  --shade: hsl(var(--shadow) / 0.6);
+}
+/* A shade under the words, never over the ball. */
+.pick .force-court::after {
   content: '';
   position: absolute;
-  z-index: -1;
   inset: 0;
-  background: hsl(var(--tray));
-  border-radius: var(--radius-panel);
-  transform: skewX(var(--lean));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--shade, var(--deep)) 82%, transparent),
+    color-mix(in srgb, var(--shade, var(--deep)) 58%, transparent) 52%,
+    transparent 84%
+  );
+  mask-image: linear-gradient(transparent 14%, black 46%);
 }
-.finder {
-  --tray: var(--brand-cream);
-}
-.dark .finder {
-  --tray: var(--surface);
-}
-.finder-later {
-  display: grid;
-  order: 1;
-  gap: 2.25rem;
-  margin-top: 1.125rem;
-  padding-block: 1.25rem;
-}
-.finder-tray a:focus-visible,
-.finder-tray summary:focus-visible {
-  outline-color: hsl(var(--foreground));
-}
-.finder-tray h2 {
-  font-size: 1.125rem;
-}
-.finder-tray nav {
-  position: relative;
-}
-.finder-tray ul {
-  display: flex;
-}
-.finder-tray summary {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-}
-.finder-tray summary::-webkit-details-marker,
-.map-tools summary::-webkit-details-marker {
-  display: none;
-}
-.finder-tray summary::after,
-.map-tools summary::after {
-  content: '';
-  width: 0.5rem;
-  height: 0.5rem;
-  border: solid currentColor;
-  border-width: 0 2.5px 2.5px 0;
-  translate: 0 -2px;
-  rotate: 45deg;
-}
-.finder-tray details[open] > summary::after,
-.map-tools details[open] > summary::after {
-  translate: 0 2px;
-  rotate: 225deg;
-}
-
-/* The chosen one is underlined with a brush and grows; the others step back. */
-.finder-tray :is(a, summary) > span:not(.sr-only, .player) {
-  background: linear-gradient(hsl(var(--brand-tomato)) 0 0) 0 100% / 0 0.3125rem no-repeat;
-}
-.finder-tray :is([aria-current], [data-on]) > span:not(.sr-only, .player) {
-  padding-bottom: 0.25rem;
-  font-weight: 800;
-  background-size: 100% 0.3125rem;
-}
-.finder-tray nav:has([aria-current], [data-on]) a:not([aria-current]) {
-  color: hsl(var(--muted-foreground));
-}
-.finder-tray nav:has([aria-current]) a:not([aria-current]) > :is(.sport-ball, .player) {
-  opacity: 0.5;
-}
-
-/* The way to the other answers stands beside the question; what it opens, under the first ones. */
-.finder-tray nav > details > summary {
+.pick > button {
   position: absolute;
-  top: -0.625rem;
-  right: 0;
-  max-width: 62%;
-}
-.finder-tray summary > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.finder-tray .finder-balls > details > summary {
-  top: calc(var(--pad) - 0.625rem);
-  right: var(--pad);
-}
-
-/* The question keeps out of that way's room, and takes a second line before it runs into it. */
-.finder-balls > h2 {
-  padding-right: 7.75rem;
-}
-.finder-days > h2 {
-  padding-right: 48%;
-}
-.finder-tray .finder-days > details > summary {
-  max-width: 47%;
-}
-
-/* Sports: large. */
-.finder-balls > ul,
-.finder-balls > details > ul {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-inline: -0.5rem;
-  padding-top: 0.625rem;
-}
-.finder-balls a {
-  display: grid;
-  justify-items: center;
-  gap: 0.25rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-.finder-balls .sport-ball {
-  width: 58px;
-  height: 58px;
-}
-.finder-balls [aria-current] .sport-ball {
-  translate: 0 -2px;
-  scale: 1.14;
-}
-
-.finder-days ul {
-  flex-wrap: wrap;
-  column-gap: 1.75rem;
-  padding-top: 0.125rem;
-}
-.finder-days a {
+  z-index: 1;
   display: flex;
-  min-height: 2.75rem;
-  align-items: center;
-  font-weight: 600;
+  text-align: left;
   white-space: nowrap;
+  cursor: pointer;
 }
-.finder-tray .finder-days [data-free]:not([aria-current]) {
+.pick > button > :is(span, b) {
+  display: block;
+  transform-origin: 0 100%;
+}
+.pick > button:active > :is(span, b):not(.sr-only) {
+  transform: scale(0.95);
+}
+.pick > button:focus-visible {
+  outline-offset: -4px;
+  border-radius: 1rem;
+}
+.pick-sport,
+.pick-day > b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+/* The words stand low on the court; the press covers the rest of it, the ball included. */
+.pick-sport {
+  inset: 0 0 auto;
+  height: calc(164 * var(--u) - max(2.75rem, 42 * var(--u)));
+  align-items: flex-end;
+  padding-left: calc(14 * var(--u));
+  font-size: calc(var(--fit) * var(--u));
+  color: hsl(var(--on-art));
+}
+.pick-level {
+  top: calc(164 * var(--u) - max(2.75rem, 42 * var(--u)));
+  right: 0;
+  left: 0;
+  height: max(2.75rem, calc(42 * var(--u)));
+  align-items: flex-start;
+  padding: calc(3 * var(--u)) 0 0 calc(16 * var(--u));
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: calc(25 * var(--u));
+  font-weight: 800;
+  line-height: 1.2;
+  color: hsl(var(--brand-sun));
+}
+.pick > .pick-day {
+  position: relative;
+  width: 100%;
+  height: calc(84 * var(--u));
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  gap: calc(16 * var(--u));
+  padding-left: calc(13 * var(--u));
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: calc(24 * var(--u));
+  font-weight: 800;
+  color: hsl(var(--brand-ink));
+  background: hsl(var(--brand-cream));
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+}
+.pick-day > b {
+  font-size: calc(var(--fit, 52) * var(--u));
+  color: var(--deep);
+}
+.finder .pick > .pick-day:focus-visible {
+  outline-color: hsl(var(--brand-ink));
+}
+
+/* ---- the sheets with the answers -------------------------------------------------------------- */
+
+.sheet {
+  width: 100%;
+  max-width: 100%;
+  max-height: min(88dvh, 44rem);
+  margin: auto 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: hsl(var(--foreground));
+  background: hsl(var(--sheet));
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+}
+.sheet {
+  --sheet: var(--brand-cream);
+}
+.dark .sheet {
+  --sheet: var(--popover);
+}
+.sheet::backdrop {
+  background: hsl(var(--shadow) / 0.6);
+}
+.sheet > div {
+  position: relative;
+  padding: 1.25rem 1.125rem max(1.25rem, env(safe-area-inset-bottom));
+}
+.sheet h2 {
+  padding-right: 3rem;
+  font-size: 1.5rem;
+}
+.sheet form {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.625rem;
+}
+.sheet form > button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+}
+.sheet h2 ~ :is(ul, div, p) {
+  margin-top: 0.875rem;
+}
+.finder .sheet :is(a, button):focus-visible {
+  outline-color: hsl(var(--foreground));
+  border-radius: var(--radius);
+}
+.sheet a {
+  border-radius: var(--radius);
+}
+.sheet a[aria-current] {
+  font-weight: 800;
+  color: hsl(var(--on-art));
+  background: var(--deep);
+}
+.sheet-any {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  margin-top: 0.5rem;
+  padding-inline: 0.75rem;
+  font-weight: 700;
+}
+.sheet-sports {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+  gap: 0.375rem;
+}
+.sheet-sports a {
+  display: grid;
+  height: 100%;
+  justify-items: center;
+  gap: 0.375rem;
+  padding: 0.625rem 0.125rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.sheet-sports .sport-ball {
+  width: 3.75rem;
+  height: 3.75rem;
+}
+.sheet-levels {
+  display: grid;
+  gap: 0.25rem;
+}
+.sheet-levels a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem;
+}
+.sheet-levels .force {
+  --corner: 0.875rem;
+  width: 5.5rem;
+  flex: none;
+}
+.sheet-levels b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.sheet-levels small {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.sheet-days {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.sheet-days a {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding-inline: 0.75rem;
+  font-weight: 600;
+}
+.sheet-days b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.875rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  min-width: 2.375rem;
+}
+.sheet-days [data-free]:not([aria-current]) {
   font-weight: 400;
   color: hsl(var(--muted-foreground));
 }
-
-/* How they play: small, the four poses say it before the words do. */
-.finder-levels > ul {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-inline: -0.5rem;
-  padding-top: 0.625rem;
-}
-.finder-levels a {
-  display: grid;
-  min-height: 2.75rem;
-  justify-items: center;
-  gap: 0.25rem;
-  font-weight: 500;
-  line-height: 1.25;
-  text-align: center;
-}
-.finder-levels .player {
-  height: 3.25rem;
-}
-.finder-levels a[aria-current] .player {
-  scale: 1.2;
-  transform-origin: 50% 100%;
-}
-
-@media (max-width: 379px) {
-  .finder-levels a {
-    font-size: 0.8125rem;
-    white-space: nowrap;
+@media (min-width: 640px) {
+  .sheet {
+    width: min(32rem, calc(100% - 2rem));
+    margin: auto;
+    border-radius: var(--radius-panel);
   }
-  .landing-page .know-line {
-    height: 12rem;
+  .sheet > div {
+    padding: 1.75rem;
+  }
+  .sheet form {
+    top: 1.25rem;
+    right: 1.25rem;
+  }
+  .sheet-sports {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sheet-sports a {
+    font-size: 1rem;
   }
 }
 
@@ -313,7 +380,7 @@
 /* One panel with the answer under it: it leans, what is in it stands straight. */
 .finder-place {
   min-width: 0;
-  margin-top: 1.125rem;
+  margin-top: 1.75rem;
   overflow: hidden;
   background: var(--deep);
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
@@ -331,11 +398,14 @@
 .map-fit {
   position: relative;
   flex: 1;
-  padding: 0.75rem 0 3.625rem;
 }
+/* As tall as leaves the answer on the first screen; the drawing fills the panel beside it. */
 .city-map {
   position: relative;
+  height: clamp(13.5rem, calc(100svh - 39.25rem), 17.5rem);
   aspect-ratio: 390 / 306;
+  max-width: 100%;
+  margin-inline: auto;
   cursor: pointer;
 }
 /* The drawing goes on to the panel's own edge. */
@@ -382,6 +452,11 @@
   object-fit: contain;
   filter: drop-shadow(0 4px 3px hsl(var(--shadow) / 0.4));
 }
+@media (max-width: 899px) {
+  .map-pin .sport-ball {
+    scale: 0.86;
+  }
+}
 .map-pin .sport-ball + .sport-ball {
   margin-left: -18px;
 }
@@ -406,6 +481,16 @@
 .map-pin > b[data-above] {
   top: 0;
   translate: -50% -100%;
+}
+/* The map is lower on a phone: the time stands closer to its ball, clear of the credit. */
+@media (max-width: 899px) {
+  .map-pin > b {
+    font-size: 1rem;
+    translate: -50% -0.5625rem;
+  }
+  .map-pin > b[data-above] {
+    translate: -50% calc(-100% + 0.5625rem);
+  }
 }
 .map-me {
   width: 20px;
@@ -450,8 +535,7 @@
   justify-content: space-between;
   padding: 0.25rem var(--pad) 0;
 }
-.map-tools > button,
-.map-tools summary {
+.map-tools > button {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
@@ -459,16 +543,13 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  list-style: none;
 }
-.map-tools > details:only-child {
+.map-tools > button:only-child {
   margin-left: auto;
 }
-.map-tools > button[aria-pressed='true'],
-.map-tools summary[data-on] {
+.map-tools > button:is([aria-pressed='true'], [data-on]) {
   font-weight: 800;
-  text-decoration: underline 0.25rem hsl(var(--brand-sun));
-  text-underline-offset: 0.375rem;
+  color: hsl(var(--brand-sun));
 }
 .map-tools svg {
   width: 1.2em;
@@ -480,20 +561,6 @@
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;
-}
-/* The list of areas lies over the whole map, inside its panel. */
-.map-tools .where {
-  position: absolute;
-  top: 100%;
-  right: 0.75rem;
-  left: 0.75rem;
-  max-height: 18rem;
-  overflow-y: auto;
-  padding: 0.75rem 0.875rem;
-  color: hsl(var(--brand-ink));
-  background: hsl(var(--brand-cream));
-  border-radius: var(--radius);
-  box-shadow: 0 16px 30px hsl(var(--shadow) / 0.35);
 }
 .where-title {
   font-family: var(--font-num), var(--font-body), sans-serif;
@@ -527,16 +594,29 @@
   text-decoration-thickness: 3px;
   text-underline-offset: 5px;
 }
-.where a[aria-current] {
+.finder-place .where a[aria-current] {
   font-weight: 800;
   color: hsl(var(--brand-sun));
 }
-.map-tools .where a[aria-current] {
-  color: inherit;
+.sheet .where a {
+  padding-inline: 0.75rem;
 }
-.map-tools .where a:focus-visible {
-  outline-color: hsl(var(--brand-ink));
-  outline-offset: -2px;
+.sheet .where a[aria-current] {
+  text-decoration: none;
+}
+.sheet .where > ul {
+  grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
+  gap: 0.25rem;
+}
+.sheet .where > ul + ul {
+  margin-top: 0.25rem;
+}
+.sheet .where > .where-cities {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 0.5rem;
+}
+.sheet .where li:has(> [data-every]) {
+  grid-column: 1 / -1;
 }
 /* A place we have no drawing of: the choice itself, big, and the kit waiting. */
 .finder-place > div > .where {
@@ -561,14 +641,14 @@
 .where-kit > .player {
   height: 100%;
 }
+/* On the map's lower edge; words about the position get ground of their own. */
 .finder-note {
   position: relative;
   display: flex;
-  min-height: 1.375rem;
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.25rem var(--pad) 0.5rem;
+  padding: 0.125rem var(--pad) 0.375rem;
   font-size: 0.875rem;
 }
 .finder-note p a {
@@ -652,6 +732,35 @@
   flex: none;
   padding-inline: 1rem;
 }
+/* On a phone the answer keeps its height: with a third line it stands closer. */
+@media (max-width: 899px) {
+  .finder-answer:has(small) {
+    padding-block: 0.5rem;
+  }
+  /* What differs counts more here than the venue, which stands on its card. */
+  .finder-answer > div:has(> [data-off]) > span {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .sheet-days a {
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+  }
+  .sheet-days b {
+    font-size: 1.625rem;
+    min-width: 2rem;
+  }
+  .finder-answer {
+    gap: 0.625rem;
+  }
+  .finder-answer .answer-time {
+    font-size: 1.5rem;
+  }
+  .finder-answer .btn {
+    padding-inline: 0.75rem;
+  }
+}
 .finder .finder-answer .btn:focus-visible {
   outline-color: hsl(var(--brand-ink));
   outline-offset: 2px;
@@ -725,6 +834,11 @@
 }
 .know-line > .player {
   height: 100%;
+}
+@media (max-width: 379px) {
+  .landing-page .know-line {
+    height: 12rem;
+  }
 }
 .know-line > .player + .player {
   margin-left: -4.25rem;
@@ -844,18 +958,18 @@
     --edge: max(1.75rem, calc((100vw - 82.5rem) / 2));
   }
   .finder {
-    --lean: -2.5deg;
+    --lean: -2deg;
     --pad: 1.5rem;
     display: grid;
-    grid-template-areas: 'h h' 'l l' 't m' 't a';
-    grid-template-columns: clamp(25rem, 34vw, 30rem) minmax(0, 1fr);
+    grid-template-areas: 'h m' 'l m' 'p m' 'p a';
+    grid-template-columns: clamp(24rem, 38vw, 34rem) minmax(0, 1fr);
     grid-template-rows: auto auto 1fr auto;
-    column-gap: 2rem;
-    padding: 5.25rem var(--edge) calc(var(--cut) + 2.5rem);
+    column-gap: clamp(2rem, 4vw, 4rem);
+    padding: 5.75rem var(--edge) calc(var(--cut) + 2.5rem);
   }
   .finder > h1 {
     grid-area: h;
-    margin-bottom: 0.375rem;
+    margin-bottom: 0.625rem;
     padding: 0;
     font-size: clamp(2.5rem, 4vw, 3.5rem);
   }
@@ -864,51 +978,13 @@
   }
   .finder > .landing-lead {
     grid-area: l;
-    margin-bottom: 1.5rem;
+    margin-bottom: clamp(5rem, 8vw, 7rem);
     padding: 0;
   }
-  .finder-tray {
-    position: relative;
-    display: grid;
-    grid-area: t;
-    align-content: space-between;
-    gap: 2.5rem;
-    padding: 1.75rem var(--pad);
-  }
-  .finder-tray::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    background: hsl(var(--tray));
-    border-radius: var(--radius-panel);
-    transform: skewX(var(--lean));
-  }
-  .finder-balls,
-  .finder-later {
-    margin: 0;
-    padding: 0;
-  }
-  .finder-balls::before,
-  .finder-later::before {
-    content: none;
-  }
-  .finder-later {
-    display: contents;
-  }
-  .finder-tray h2 {
-    font-size: 1.375rem;
-  }
-  .finder-tray .finder-balls > details > summary {
-    top: -0.625rem;
-    right: 0;
-  }
-  .finder-balls .sport-ball {
-    width: 76px;
-    height: 76px;
-  }
-  .finder-levels .player {
-    height: 3.75rem;
+  .pick {
+    grid-area: p;
+    align-self: end;
+    margin-bottom: 0.875rem;
   }
   .finder-place {
     grid-area: m;
@@ -923,6 +999,7 @@
     position: absolute;
     left: 50%;
     height: 100%;
+    max-width: none;
     translate: -50% 0;
   }
   .map-tools {
@@ -930,14 +1007,8 @@
     gap: 2rem;
     padding-top: 0.75rem;
   }
-  .map-tools > details:only-child {
+  .map-tools > button:only-child {
     margin: 0;
-  }
-  .map-tools .where {
-    right: auto;
-    left: var(--pad);
-    width: min(28rem, calc(100% - 2 * var(--pad)));
-    max-height: 23rem;
   }
   .map-ask {
     font-size: 3.25rem;
@@ -1032,13 +1103,6 @@
   .city-map {
     left: 44%;
   }
-  .finder-balls a {
-    font-size: 1.125rem;
-  }
-  .finder-balls .sport-ball {
-    width: 84px;
-    height: 84px;
-  }
 }
 
 /* ---- motion --------------------------------------------------------------------------------- */
@@ -1047,14 +1111,14 @@
   .finder {
     transition: background-color 0.5s;
   }
-  .finder-balls .sport-ball,
-  .finder-levels .player {
-    transition:
-      translate 0.4s var(--ease-spring),
-      scale 0.4s var(--ease-spring);
+  .pick > button > * {
+    transition: transform 0.15s;
   }
-  .finder-balls a:hover .sport-ball {
-    translate: 0 -4px;
+  .sheet[open] {
+    animation: sheet-up 0.32s var(--ease-out);
+  }
+  .sheet[open]::backdrop {
+    animation: force-in 0.2s;
   }
   .city-map > svg > g {
     transition: transform 0.9s cubic-bezier(0.4, 0.1, 0.4, 1);
@@ -1064,5 +1128,11 @@
       left 0.9s cubic-bezier(0.4, 0.1, 0.4, 1),
       top 0.9s cubic-bezier(0.4, 0.1, 0.4, 1),
       height 0.9s;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(3rem);
+    opacity: 0;
   }
 }

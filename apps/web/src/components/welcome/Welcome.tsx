@@ -19,6 +19,7 @@ import {
 import { putOffWelcome, saveWelcome } from '@/app/[locale]/welcome/actions'
 import { Court } from '@/components/brand/Court'
 import type { AreaView } from '@/components/landing/view'
+import { BallForce } from '@/components/sport-art/BallForce'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Link, useRouter } from '@/i18n/routing'
 import type { CityBox } from '@/lib/cities'
@@ -60,7 +61,7 @@ export type WelcomeProps = {
   area: string | null
   city: CityId | null
   sports: Option<string>[]
-  levels: (Option<LevelId> & { picture: ReactNode })[]
+  levels: Option<LevelId>[]
   areas: AreaView[]
   cities: Option<CityId>[]
   drawings: (CityBox & { id: CityId; drawing: ReactNode })[]
@@ -279,16 +280,15 @@ export function Welcome(props: WelcomeProps) {
                 top: percent(map.layout.kit.y, MAP_H),
               }}
             >
-              <WelcomeFigure
-                step={step}
-                sport={sport}
-                placed={origin !== null}
-                level={draft.level}
-                name=""
-              />
+              <WelcomeFigure step={step} sport={sport} placed={origin !== null} name="" />
               {area && <b aria-hidden>{area.label}</b>}
             </span>
           </div>
+        ) : step === 'play' ? (
+          // The ball says how hard, nobody stands for it (ADR 0066).
+          <span className="welcome-force">
+            <BallForce sport={sport ?? 'football'} level={draft.level} view="tile" moves />
+          </span>
         ) : (
           <>
             <Court sport={sport} />
@@ -296,7 +296,6 @@ export function Welcome(props: WelcomeProps) {
               step={step}
               sport={sport}
               placed={origin !== null}
-              level={draft.level}
               name={label.name}
               own={
                 draft.figure !== null && (
@@ -423,7 +422,7 @@ export function Welcome(props: WelcomeProps) {
                 aria-pressed={draft.level === l.id}
                 onClick={() => change({ level: draft.level === l.id ? null : l.id })}
               >
-                {l.picture}
+                <BallForce sport={sport ?? 'football'} level={l.id} view="tile" />
                 {l.label}
               </button>
             ))}

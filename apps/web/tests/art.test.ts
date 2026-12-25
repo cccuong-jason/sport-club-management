@@ -11,7 +11,6 @@ import { castFor, PLAYERS } from '@/components/art/pick'
 import { pose } from '@/components/art/pose'
 import { portrait } from '@/components/art/portrait'
 import { SCENES } from '@/components/art/scenes'
-import { LEVEL_PICTURES } from '@/components/brand/LevelPicture'
 import en from '@/messages/en.json'
 
 const pictures: [string, Picture][] = [
@@ -101,10 +100,12 @@ describe('the art pack', () => {
     )
   })
 
-  it('the levels are four people doing four things', () => {
-    const levels = Object.values(LEVEL_PICTURES)
-    expect(new Set(levels.map((l) => l.act)).size).toBe(4)
-    expect(new Set(levels.flatMap((l) => l.who)).size).toBe(4)
+  it('nobody stands for a level: the places that ask for one draw the ball', () => {
+    const read = (f: string) => readFileSync(join(__dirname, '../src/components', f), 'utf8')
+    for (const f of ['landing/PickCard.tsx', 'welcome/Welcome.tsx'])
+      expect(read(f)).toContain('<BallForce')
+    expect(read('sport-art/BallForce.tsx')).not.toMatch(/@\/components\/(art|brand)/)
+    expect(read('welcome/WelcomeFigure.tsx')).not.toMatch(/level/i)
   })
 
   it('nothing of the two old icon sets is left', () => {

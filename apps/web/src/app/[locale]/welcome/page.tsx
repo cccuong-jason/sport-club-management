@@ -1,7 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import { CityDrawing } from '@/components/landing/CityDrawing'
-import { LevelPicture } from '@/components/brand/LevelPicture'
 import { Welcome } from '@/components/welcome/Welcome'
 import { AREAS, DRAWN } from '@/lib/cities'
 import { CITY_SHAPES } from '@/lib/city-shapes'
@@ -69,7 +68,6 @@ export default async function WelcomePage({
       levels={LEVELS.map(({ id }) => ({
         id,
         label: t(`levels.${id}`),
-        picture: <LevelPicture level={id} />,
       }))}
       areas={areas}
       cities={CITY_IDS.map((id) => ({ id, label: t(`cities.${id}`) }))}

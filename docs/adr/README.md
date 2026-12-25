@@ -69,6 +69,7 @@ supersedes the old one and update the old one's status line.
 | 0063 | [The landing finds the visitor's game on a drawn city](0063-the-landing-finds-your-game.md) | Proposed |
 | 0064 | [The first questions dress the player](0064-the-first-questions-dress-the-player.md) | Proposed |
 | 0065 | [A cast of our own: people, things, scenes and icons](0065-a-cast-of-our-own.md) | Proposed |
+| 0066 | [The ball says how hard: one picker card, and sheets for the answers](0066-ball-force-and-one-picker-card.md) | Proposed |
 
 Template:
 

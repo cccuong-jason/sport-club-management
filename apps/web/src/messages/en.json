@@ -21,6 +21,12 @@
       "3": "Regular",
       "4": "Strong"
     },
+    "levelHints": {
+      "1": "Just started, still learning the rules.",
+      "2": "Knows the game, plays for fun.",
+      "3": "On the court every week.",
+      "4": "Solid player, enjoys a tough match."
+    },
     "cities": {
       "ho-chi-minh-city": "Ho Chi Minh City",
       "ha-noi": "Hanoi",
@@ -65,9 +71,14 @@
       "sports": "Favourite sport",
       "days": "Your free days",
       "levels": "Your level",
-      "moreSports": "More sports",
+      "partSport": "Sport",
+      "partLevel": "Level",
+      "partDay": "Day",
+      "allSports": "Every sport",
+      "allLevels": "Any level",
+      "allDays": "Any day",
+      "close": "Close",
       "weekend": "Weekend",
-      "otherDay": "Another day",
       "chosen": "chosen",
       "map": "Area",
       "nearMe": "Near me",

@@ -109,6 +109,8 @@ export function newGameQuery(c: Choices): string {
   return q.length ? `?${q.join('&')}` : ''
 }
 
+const DAY_MS = 86_400_000
+
 export const toggleDay = (days: readonly string[], day: string) =>
   days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort()
 
@@ -127,24 +129,20 @@ export const sameDays = (a: readonly string[], b: readonly string[]) => a.join()
 export const pickDay = (days: readonly string[], day: string, first: readonly string[][]) =>
   first.some((f) => sameDays(f, days)) ? [day] : toggleDay(days, day)
 
-/** How many sports are offered before "more". */
-const SPORTS_FIRST = 4
+/** Saturday and the Sunday after it, whenever they are. */
+export const isWeekend = (days: readonly string[]) =>
+  days.length === 2 &&
+  new Date(`${days[0]}T00:00:00Z`).getUTCDay() === 6 &&
+  Date.parse(days[1]!) - Date.parse(days[0]!) === DAY_MS
+
+/** The days of the month as they stand on the card: "26", "26-27" for a weekend, "28, 30". */
+export const datesOf = (days: readonly string[]) =>
+  days.length ? days.map((d) => Number(d.slice(8))).join(isWeekend(days) ? '\u2013' : ', ') : null
 
 /** The sports of a city, those with most games first; without a difference, the landing's order. */
 export function sportsByGames(games: readonly Findable[], city: CityId): FinderSport[] {
   const count = (sport: string) => games.filter((g) => g.sport === sport && inCity(g, city)).length
   return [...FINDER_SPORTS].sort((a, b) => count(b) - count(a))
-}
-
-/** The first few and the rest. A chosen one is always among the first, so it is always seen. */
-export function splitSports<S extends { id: FinderSport }>(
-  sports: readonly S[],
-  chosen: string | null,
-) {
-  const first = sports.slice(0, SPORTS_FIRST)
-  const late = sports.slice(SPORTS_FIRST).find((s) => s.id === chosen)
-  if (late) first[SPORTS_FIRST - 1] = late
-  return { first, rest: sports.filter((s) => !first.includes(s)) }
 }
 
 /** What matching needs to know of a game. */
@@ -193,8 +191,6 @@ type Where = {
   /** Any of these instead of the one in `choices`: a player may play several (ADR 0064). */
   sports?: readonly string[]
 }
-
-const DAY_MS = 86_400_000
 
 function judge<G extends Findable>(game: G, { choices, me, areas, sports }: Where) {
   const yes: Reason[] = []

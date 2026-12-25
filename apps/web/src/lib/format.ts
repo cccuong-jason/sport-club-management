@@ -97,6 +97,13 @@ export function formatWeekday(d: Date | string, locale: string): string {
   )
 }
 
+/** "Thu" in full, as a heading says it: the first letter is a capital in both languages. */
+export function formatWeekdayName(d: Date | string, locale: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: TZ, weekday: 'long' }).format(
+    new Date(d),
+  )
+}
+
 /** The name to greet: Vietnamese names end with the given name ("Nguyen Van Nam" is Nam). */
 export const givenName = (name: string) => name.trim().split(/\s+/).at(-1) || name
 

@@ -1,0 +1,689 @@
+/*
+ * What the ball does (ADR 0066; components/sport-art/BallForce.tsx). Two views of one scene: the
+ * card, 374 by 164 units with room for words on its left, and the tile, 100 by 72. `--u` is one
+ * unit, so a scene keeps its shape at any width. Per level `--x --y` is the ball's middle, `--s` its
+ * share of the largest size and `--r` its turn; `--slant` is the lean of whatever holds the scene, so
+ * the ball itself stays round. Only transform and opacity move, and only what is on screen repeats.
+ */
+
+.force {
+  --slant: 0deg;
+  --corner: var(--radius-panel);
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  aspect-ratio: 374 / 164;
+  pointer-events: none;
+}
+.force > * {
+  --u: calc(100cqw / 374);
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.force[data-view='tile'] {
+  aspect-ratio: 100 / 72;
+}
+.force[data-view='tile'] > * {
+  --u: 1cqw;
+}
+.force svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ---- the court, and the paper it is printed on ------------------------------------------------ */
+
+.force-court,
+.force-rim {
+  overflow: hidden;
+  border-radius: var(--corner);
+}
+.force-court {
+  background: var(--deep);
+}
+.force-rim {
+  background: hsl(var(--brand-cream));
+  visibility: hidden;
+}
+/*
+ * Every sport: a painted court, not a photo. It is there with the first paint, and the page's text
+ * stays the largest thing a visitor waits for.
+ */
+.force[data-art='all'] {
+  --court: linear-gradient(hsl(var(--deep-tennis)) 0 0);
+}
+.force[data-art='all'] > .force-court {
+  background: linear-gradient(
+    hsl(var(--deep-badminton)) 6.8%,
+    hsl(var(--brand-cream) / 0.92) 7.5% 15%,
+    hsl(var(--deep-tennis)) 15.7%
+  );
+}
+.force-court > img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+.force[data-level='4'] > .force-court {
+  clip-path: polygon(
+    0 0,
+    61.1% 0%,
+    60.4% 5.8%,
+    62.8% 12.6%,
+    62.6% 22%,
+    61.1% 30%,
+    66% 32.7%,
+    67.6% 41.3%,
+    71.2% 47.2%,
+    74% 49.3%,
+    74.4% 63.8%,
+    77% 62.1%,
+    81.4% 63.6%,
+    84.2% 65.2%,
+    87.7% 69.7%,
+    90.4% 60%,
+    93.7% 56.8%,
+    97.8% 50%,
+    100% 45%,
+    100% 100%,
+    0 100%
+  );
+}
+.force[data-level='4'] > .force-rim {
+  clip-path: polygon(
+    0 0,
+    62.7% 0%,
+    61.6% 5.9%,
+    64.4% 12.3%,
+    64.1% 21%,
+    61.8% 29.3%,
+    68.1% 30.1%,
+    68.4% 39.7%,
+    72.2% 44.4%,
+    75.6% 43.4%,
+    74.8% 62.2%,
+    78% 55.5%,
+    81.6% 60%,
+    84.3% 58.2%,
+    87.6% 67.9%,
+    89.9% 54.6%,
+    93.3% 54.4%,
+    97.4% 48.6%,
+    100% 40.8%,
+    100% 100%,
+    0 100%
+  );
+  visibility: visible;
+}
+.force[data-view='tile'][data-level='4'] > .force-court {
+  clip-path: polygon(
+    0 0,
+    43.9% 0%,
+    42% 7.4%,
+    39.5% 21.5%,
+    38.5% 31.3%,
+    38.2% 38.4%,
+    49.1% 42.6%,
+    51.2% 52%,
+    57.4% 59.6%,
+    65.4% 60%,
+    68.2% 65.1%,
+    75.5% 69.3%,
+    86.2% 59.2%,
+    91.6% 58.2%,
+    97% 47.6%,
+    100% 42.8%,
+    100% 100%,
+    0 100%
+  );
+}
+.force[data-view='tile'][data-level='4'] > .force-rim {
+  clip-path: polygon(
+    0 0,
+    49.2% 0%,
+    44.6% 8.2%,
+    41.2% 21.2%,
+    40.1% 30.6%,
+    39.9% 37.3%,
+    53.5% 37.6%,
+    54.8% 45.9%,
+    60.5% 50.6%,
+    66.6% 52.2%,
+    69% 55.1%,
+    75.3% 66.6%,
+    83.8% 52%,
+    90.7% 56.3%,
+    91.6% 40.9%,
+    100% 41.5%,
+    100% 100%,
+    0 100%
+  );
+}
+
+/* ---- the ball --------------------------------------------------------------------------------- */
+
+.force {
+  --size: 142;
+  --x: 330;
+  --y: 126;
+  --s: 1.14;
+  --r: -14deg;
+  --drop: 60;
+  --ground: 152;
+}
+.force[data-level='1'] {
+  --x: 308;
+  --y: 102;
+  --s: 0.74;
+  --r: -12deg;
+}
+.force[data-level='2'] {
+  --x: 297;
+  --y: 46;
+  --s: 0.68;
+  --r: 10deg;
+}
+.force[data-level='3'] {
+  --x: 304;
+  --y: 4;
+  --s: 0.84;
+  --r: 28deg;
+}
+.force[data-level='4'] {
+  --x: 316;
+  --y: 8;
+  --s: 0.93;
+  --r: 42deg;
+}
+.force[data-view='tile'] {
+  --size: 58;
+  --x: 66;
+  --y: 54;
+  --s: 1.3;
+  --drop: 25;
+  --ground: 64;
+}
+.force[data-view='tile'][data-level='1'] {
+  --x: 50;
+  --y: 42;
+  --s: 0.8;
+}
+.force[data-view='tile'][data-level='2'] {
+  --x: 50;
+  --y: 20;
+  --s: 0.7;
+}
+.force[data-view='tile'][data-level='3'] {
+  --x: 66;
+  --y: 4;
+  --s: 0.78;
+}
+.force[data-view='tile'][data-level='4'] {
+  --x: 73;
+  --y: 8;
+  --s: 0.9;
+}
+/* Straight and a little smaller, so the headline's lines stay the page's largest paint (LCP). */
+.force[data-art='all'][data-level='0'] {
+  --s: 1.06;
+  --r: 0deg;
+}
+/* A shuttle leads with its cork: up on the way up, forward in a flight. It lies on its side. */
+.force[data-art='badminton'] {
+  --r: -4deg;
+}
+.force[data-art='badminton'][data-level='1'] {
+  --r: -22deg;
+}
+.force[data-art='badminton'][data-level='2'] {
+  --r: -122deg;
+}
+.force[data-art='badminton']:is([data-level='3'], [data-level='4']) {
+  --r: -72deg;
+}
+
+.force:not([data-view='tile'])[data-art='badminton'] {
+  --drop: 44;
+  &[data-level='1'] {
+    --x: 302;
+    --y: 116;
+  }
+  &[data-level='3'] {
+    --x: 298;
+  }
+  &[data-level='4'] {
+    --x: 304;
+    --y: 14;
+    --s: 0.88;
+  }
+}
+.force[data-view='tile'][data-art='badminton'] {
+  --drop: 19;
+  &[data-level='1'] {
+    --y: 47;
+  }
+}
+
+/* Not said: the ball stands at the edge, cut by the picture. In a flight it leaves the picture. */
+.force[data-level='0'] > .force-stage {
+  overflow: hidden;
+}
+.force[data-view='tile'][data-level='0'] > .force-stage {
+  border-radius: var(--corner);
+}
+.force-ball,
+.force-mate {
+  position: absolute;
+  top: calc(var(--size) * -0.5 * var(--u));
+  left: calc(var(--size) * -0.5 * var(--u));
+  width: calc(var(--size) * var(--u));
+  height: calc(var(--size) * var(--u));
+  transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u)))
+    skewY(calc(-1 * var(--slant)));
+}
+.force :is(.force-hop, .force-turn, .force-pic) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.force-turn {
+  transform: rotate(var(--r)) scale(var(--s));
+}
+.force-pic > img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+}
+.force-pic[data-art='badminton'] > img {
+  scale: 1.14;
+}
+.force:is([data-level='3'], [data-level='4']) .force-pic > img {
+  filter: drop-shadow(0 0.4rem 0.35rem hsl(var(--shadow) / 0.34));
+}
+/* The ball of table tennis, cut out of its picture: 190 of 605 by 566 pixels. */
+.force-pic[data-art='table-tennis'] {
+  position: relative;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.force-pic[data-art='table-tennis'] > img {
+  position: absolute;
+  top: -152.5%;
+  left: -219%;
+  width: 319.5%;
+  height: auto;
+  filter: none;
+}
+
+/* ---- where it touches the court ---------------------------------------------------------------- */
+
+.force > .force-shade,
+.force > .force-ring {
+  inset: auto;
+  top: calc(var(--ground) * var(--u));
+  left: calc(var(--x) * var(--u));
+  width: calc(var(--size) * 0.72 * var(--u));
+  height: calc(var(--size) * 0.17 * var(--u));
+  margin: calc(var(--size) * -0.085 * var(--u)) calc(var(--size) * -0.36 * var(--u));
+}
+.force-shade {
+  background: radial-gradient(
+    closest-side,
+    hsl(var(--shadow) / 0.9) 30%,
+    hsl(var(--shadow) / 0.55) 65%,
+    transparent
+  );
+  opacity: 0;
+}
+.force[data-level='1'] > .force-shade {
+  opacity: 1;
+  transform: scale(1.22, 1.3);
+}
+.force[data-level='2'] > .force-shade {
+  opacity: 0.85;
+  transform: scale(0.72);
+}
+.force > .force-ring {
+  fill: hsl(var(--brand-cream));
+  opacity: 0;
+}
+.force[data-level='2'] > .force-ring {
+  opacity: 0.95;
+}
+
+/* ---- the air behind it -------------------------------------------------------------------------- */
+
+.force-wind,
+.force-up {
+  fill: hsl(var(--brand-cream));
+  opacity: 0;
+}
+.force-wind {
+  transform: scale(0.4);
+  transform-origin: 6% 42%;
+}
+.force-wind > :nth-child(1) {
+  opacity: 0.36;
+}
+.force-wind > :nth-child(2) {
+  opacity: 0.5;
+}
+.force-wind > :nth-child(3) {
+  opacity: 0.7;
+}
+.force[data-level='3'] > .force-wind {
+  opacity: 1;
+  transform: none;
+}
+.force-up > :first-child {
+  opacity: 0.55;
+}
+.force-up {
+  opacity: 0;
+}
+.force[data-level='2'] > .force-up {
+  opacity: 0.85;
+}
+
+/* ---- what the tear throws off: pieces of this court ---------------------------------------------- */
+
+.force-bits {
+  opacity: 0;
+  transform: scale(0.5);
+  transform-origin: 84% 10%;
+}
+.force[data-level='4'] > .force-bits {
+  opacity: 1;
+  transform: none;
+}
+.force-bits > i {
+  position: absolute;
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--w) * var(--u));
+  background: hsl(var(--brand-cream));
+  clip-path: polygon(0 34%, 46% 0, 100% 40%, 72% 78%, 30% 100%);
+}
+.force-bits > i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--court) 60% 40% / 900%;
+  clip-path: polygon(9% 35%, 45% 3%, 96% 40%, 66% 66%, 31% 82%);
+}
+.force-bits > :nth-child(1) {
+  --w: 27;
+  top: calc(-24 * var(--u));
+  left: calc(206 * var(--u));
+  rotate: -18deg;
+}
+.force-bits > :nth-child(2) {
+  --w: 17;
+  top: calc(-44 * var(--u));
+  left: calc(238 * var(--u));
+  rotate: 40deg;
+}
+.force-bits > :nth-child(3) {
+  --w: 15;
+  top: calc(18 * var(--u));
+  left: calc(205 * var(--u));
+  rotate: 84deg;
+}
+.force-bits > :nth-child(4) {
+  --w: 11;
+  top: calc(-12 * var(--u));
+  left: calc(186 * var(--u));
+  rotate: 130deg;
+}
+.force[data-view='tile'] > .force-bits > :nth-child(1) {
+  --w: 13;
+  top: calc(-12 * var(--u));
+  left: calc(26 * var(--u));
+}
+.force[data-view='tile'] > .force-bits > :nth-child(2) {
+  --w: 8;
+  top: calc(-17 * var(--u));
+  left: calc(42 * var(--u));
+}
+.force[data-view='tile'] > .force-bits > :nth-child(3) {
+  --w: 7;
+  top: calc(8 * var(--u));
+  left: calc(27 * var(--u));
+}
+.force[data-view='tile'] > .force-bits > :nth-child(4) {
+  --w: 6;
+  top: calc(-7 * var(--u));
+  left: calc(16 * var(--u));
+}
+
+/* ---- table tennis: the bat lies on the court, its small ball is the one that moves --------------- */
+
+.force-bat {
+  --bw: 132;
+  position: absolute;
+  top: calc(var(--by, 48) * var(--u));
+  left: calc(var(--bx, 234) * var(--u));
+  width: calc(var(--bw) * var(--u));
+  height: auto;
+  max-width: none;
+  /* Its own ball is cut away. */
+  mask-image: radial-gradient(
+    circle calc(var(--bw) * 0.161 * var(--u)) at 84.4% 67.8%,
+    transparent 98%,
+    black
+  );
+  transform: skewY(calc(-1 * var(--slant)));
+}
+.force:not([data-view='tile'])[data-art='table-tennis'] {
+  --x: 340;
+  --y: 128;
+  --s: 0.46;
+  &[data-level='0'] {
+    --bx: 218;
+    --by: 34;
+    .force-bat {
+      --bw: 186;
+    }
+  }
+  &[data-level='1'] {
+    --x: 345;
+    --y: 131;
+    --s: 0.29;
+    --ground: 150;
+  }
+  &[data-level='2'] {
+    --x: 308;
+    --y: 6;
+    --s: 0.36;
+    --drop: 50;
+    --ground: 84;
+  }
+  &[data-level='2'] > .force-up {
+    transform: translate(calc(129 * var(--u)), calc(-9 * var(--u))) scale(0.6);
+    transform-origin: 0 0;
+  }
+  &[data-level='3'] {
+    --s: 0.58;
+    --x: 312;
+    --y: -6;
+  }
+  &[data-level='4'] {
+    --s: 0.82;
+    --x: 316;
+    --y: 6;
+    --by: 104;
+    --bx: 226;
+  }
+}
+.force[data-view='tile'][data-art='table-tennis'] {
+  --bx: 20;
+  --by: 14;
+  .force-bat {
+    --bw: 60;
+  }
+  &[data-level='1'] {
+    --x: 71;
+    --y: 52;
+    --s: 0.34;
+    --ground: 60;
+  }
+  &[data-level='2'] {
+    --x: 54;
+    --y: 0;
+    --s: 0.36;
+    --drop: 22;
+    --ground: 35;
+  }
+  &[data-level='2'] > .force-up {
+    transform: translate(calc(26 * var(--u)), calc(-9 * var(--u))) scale(0.56);
+    transform-origin: 0 0;
+  }
+  &[data-level='3'] {
+    --x: 72;
+    --y: 0;
+    --s: 0.58;
+  }
+  &[data-level='4'] {
+    --s: 0.82;
+    --by: 40;
+    --bx: 12;
+  }
+}
+
+/* ---- every sport: two more balls lie there -------------------------------------------------------- */
+
+.force[data-art='all'] > .force-ring {
+  visibility: hidden;
+}
+.force-mate {
+  --size: 46;
+  --x: 260;
+  --y: 137;
+}
+.force-mate + .force-mate {
+  --size: 38;
+  --x: 351;
+  --y: 142;
+}
+
+/* ---- motion ---------------------------------------------------------------------------------------- */
+
+@keyframes force-in {
+  from {
+    opacity: 0;
+  }
+}
+.force[data-swapped] :is(.force-court > img, .force-stage) {
+  animation: force-in 0.35s backwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .force-ball,
+  .force-turn,
+  .force-mate {
+    transition: transform 0.7s var(--ease-spring);
+  }
+  .force-wind,
+  .force-bits {
+    transition:
+      opacity 0.25s,
+      transform 0.5s var(--ease-out);
+  }
+  .force-shade,
+  .force-ring,
+  .force-up {
+    transition: opacity 0.3s;
+  }
+  /* The court gives way as the ball gets there, not before. */
+  .force[data-level='4'] {
+    .force-court {
+      transition: clip-path 0s 0.16s;
+    }
+    .force-rim {
+      transition: visibility 0s 0.16s;
+    }
+    .force-bits {
+      transition-delay: 0.16s;
+    }
+  }
+  .force[data-live][data-level='2'] {
+    .force-hop {
+      animation: force-hop 1.25s 0.7s infinite;
+    }
+    .force-shade {
+      animation: force-shade 1.25s 0.7s infinite;
+    }
+    .force-ring {
+      animation: force-ring 1.25s 0.7s infinite;
+    }
+    .force-up {
+      animation: force-up 1.25s 0.7s infinite;
+    }
+  }
+  .force[data-live][data-level='2'][data-art='badminton'] .force-turn {
+    animation: force-flip 1.25s 0.7s infinite;
+  }
+}
+/* From the top of the bounce, where the still picture holds it, and back. */
+@keyframes force-hop {
+  0% {
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  46% {
+    transform: translateY(calc(var(--drop) * var(--u)));
+    animation-timing-function: ease-out;
+  }
+  50% {
+    transform: translateY(calc((var(--drop) + 3) * var(--u))) scale(1.05, 0.94);
+    animation-timing-function: ease-in;
+  }
+  54% {
+    transform: translateY(calc(var(--drop) * var(--u)));
+    animation-timing-function: cubic-bezier(0.1, 0.4, 0.5, 1);
+  }
+}
+@keyframes force-shade {
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes force-ring {
+  0%,
+  48% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  56% {
+    opacity: 0.9;
+    transform: scale(0.9);
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+@keyframes force-up {
+  0%,
+  56% {
+    opacity: 0;
+  }
+  76% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* A shuttle turns over at the top and is struck up again: the cork always goes first. */
+@keyframes force-flip {
+  14%,
+  48% {
+    transform: rotate(45deg) scale(var(--s));
+  }
+  56% {
+    transform: rotate(-122deg) scale(var(--s));
+  }
+}

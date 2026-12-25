@@ -2,6 +2,7 @@
 
 - Status: Proposed (owner approved the drawings, 25 Dec 2026)
 - Date: 2026-12-25
+- Amended by: 0066 (no person stands for a level)
 - Builds on: ADR 0061 (the invisible player), 0062 (Home), 0063 (the landing), 0064 (the first questions)
 
 ## Context

@@ -21,6 +21,12 @@
       "3": "Chơi đều",
       "4": "Chơi cứng"
     },
+    "levelHints": {
+      "1": "Vừa tập, còn làm quen với luật.",
+      "2": "Biết chơi, ra sân cho vui.",
+      "3": "Tuần nào cũng ra sân.",
+      "4": "Chơi chắc, thích trận căng."
+    },
     "cities": {
       "ho-chi-minh-city": "TP.HCM",
       "ha-noi": "Hà Nội",
@@ -65,9 +71,14 @@
       "sports": "Môn thể thao yêu thích",
       "days": "Ngày bạn rảnh",
       "levels": "Trình độ của bạn",
-      "moreSports": "Môn khác",
+      "partSport": "Môn",
+      "partLevel": "Trình độ",
+      "partDay": "Ngày",
+      "allSports": "Mọi môn",
+      "allLevels": "Mọi trình",
+      "allDays": "Mọi ngày",
+      "close": "Đóng",
       "weekend": "Cuối tuần",
-      "otherDay": "Ngày khác",
       "chosen": "đang chọn",
       "map": "Khu vực",
       "nearMe": "Gần tôi",

@@ -33,6 +33,15 @@ export type Ball = Picture & {
   onCard: OnCard
 }
 
+/** A piece of a court's picture, in its pixels at 460 by 300. */
+export type CourtPiece = {
+  x: number
+  y: number
+  width: number
+  /** Upside down: a plain floor below its lines instead of above them. */
+  flip: boolean
+}
+
 export type SportArt = {
   /** `all` is the picture with every ball: a sport without its own render, or no sport at all. */
   key: ArtKey
@@ -42,6 +51,8 @@ export type SportArt = {
   ball: Ball | null
   /** The court without its ball, seen by the same camera; null as above. */
   court: Picture | null
+  /** The part of the court with no line where words stand; null as above. */
+  piece: CourtPiece | null
   /** The court again, taller: the picture of a game card; null as above. */
   plate: (Picture & { onCard: OnCard }) | null
 }
@@ -77,6 +88,26 @@ const CARDS: Record<
   'table-tennis': { cutout: [605, 566], ball: [12, 64, 175], plate: [-17, -6, 267] },
 }
 
+/** Top left corner and width of each piece; with `flip` they are those of the turned picture. */
+const PIECES: Record<
+  Exclude<ArtKey, 'all'>,
+  readonly [x: number, y: number, width: number, flip?: 'flip']
+> = {
+  football: [172, 86, 250],
+  futsal: [180, 98, 232],
+  volleyball: [172, 121, 224, 'flip'],
+  basketball: [204, 58, 224],
+  badminton: [60, 149, 224, 'flip'],
+  pickleball: [60, 93, 224, 'flip'],
+  tennis: [60, 93, 224, 'flip'],
+  'table-tennis': [120, 159, 224, 'flip'],
+}
+
+function pieceOf(key: Exclude<ArtKey, 'all'>): CourtPiece {
+  const [x, y, width, flip] = PIECES[key]
+  return { x, y, width, flip: flip !== undefined }
+}
+
 function ballOf(key: Exclude<ArtKey, 'all'>): Ball {
   const { cutout, ball } = CARDS[key]
   const [width, height] = cutout
@@ -97,6 +128,7 @@ function build(key: ArtKey): SportArt {
     thumb: file(`${key}-card-400`),
     ball: key === 'all' ? null : ballOf(key),
     court: key === 'all' ? null : picture(`${key}-court`, 460, 920, 600),
+    piece: key === 'all' ? null : pieceOf(key),
     plate:
       key === 'all'
         ? null

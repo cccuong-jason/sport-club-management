@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react'
 import { kitOf } from '@/components/brand/look'
+import { BallForce } from '@/components/sport-art/BallForce'
 import { SportBall } from '@/components/sport-art/SportArt'
 import { areaAt, frameOf, layoutMap } from '@/lib/city-map'
 import type { CityBox } from '@/lib/cities'
@@ -20,24 +21,27 @@ import type { Point } from '@/lib/distance'
 import {
   choicesQuery,
   countOn,
+  datesOf,
   findGames,
   firstDays,
   fitShown,
   hasChoices,
-  LEVELS,
+  isWeekend,
   newGameQuery,
   pickDay,
   sameDays,
   signUpHref,
-  splitSports,
   welcomeHref,
   type Choices,
   type CityId,
   type FinderSport,
+  type LevelId,
 } from '@/lib/finder'
 import { sportColors } from '@/lib/sport-art'
 import type { Answers } from './Answers'
 import { CityMap } from './CityMap'
+import { PickCard } from './PickCard'
+import { opens, Sheet } from './Sheet'
 import { fill, joinWords, reasonsOf, type AreaView, type Copy, type GameView } from './view'
 
 /*
@@ -69,9 +73,9 @@ export type FinderProps = {
   failed: boolean
   /** Those with most games first. */
   sports: { id: FinderSport; label: string }[]
-  /** `label` is the whole date, `short` what people say: "Today", "Mon 28". */
-  days: { key: string; label: string; short: string }[]
-  levels: { id: number; label: string; figure: ReactNode }[]
+  /** `label` is the whole date, `short` what people say ("Today", "Mon 28"), `word` without its number. */
+  days: { key: string; label: string; short: string; word: string }[]
+  levels: { id: LevelId; label: string; hint: string }[]
   areas: AreaView[]
   copy: Copy
   ui: Record<
@@ -88,9 +92,14 @@ export type FinderProps = {
     | 'denied'
     | 'unavailable'
     | 'inOther'
-    | 'moreSports'
+    | 'partSport'
+    | 'partLevel'
+    | 'partDay'
+    | 'allSports'
+    | 'allLevels'
+    | 'allDays'
+    | 'close'
     | 'weekend'
-    | 'otherDay'
     | 'dayFree'
     | 'answer'
     | 'map'
@@ -126,8 +135,7 @@ export function Finder(props: FinderProps) {
   const { locale, city, drawn, games, cutAt, areas, copy, ui } = props
   const router = useRouter()
   const root = useRef<HTMLElement>(null)
-  const where = useRef<HTMLDetailsElement>(null)
-  const moreSports = useRef<HTMLDetailsElement>(null)
+  const where = useRef<HTMLDialogElement>(null)
   const [choices, setChoices] = useState(props.choices)
   const until = choices.sport === props.choices.sport ? props.until : cutAt
   const [me, setMe] = useState<Point | null>(null)
@@ -216,17 +224,13 @@ export function Finder(props: FinderProps) {
   }, [])
 
   const hrefOf = (next: Partial<Choices>) => `/${locale}${choicesQuery({ ...choices, ...next })}`
-  const choose = (next: Partial<Choices>, position: Point | null = me) => {
+  const choose = (next: Partial<Choices>, position: Point | null = me, stay = false) => {
     const now = { ...choices, ...next }
     const href = `/${locale}${choicesQuery(now)}`
     setChoices(now)
     setMe(position)
-    for (const list of [where.current, moreSports.current]) {
-      if (!list?.open) continue
-      // What was pressed goes away with its list: a keyboard goes on from the list's button.
-      if (list.contains(document.activeElement)) list.querySelector('summary')?.focus()
-      list.open = false
-    }
+    // One answer closes its sheet; days can be several.
+    if (!stay) root.current?.querySelector<HTMLDialogElement>('dialog[open]')?.close()
     const elsewhere = now.city !== null && now.city !== city
     const cut = cutAt !== null && now.sport !== choices.sport
     if (elsewhere || cut) router.replace(href, { scroll: false })
@@ -235,14 +239,14 @@ export function Finder(props: FinderProps) {
     wakeCards().catch(() => location.assign(href))
   }
   /** A choice as a link: the address does it without JavaScript. */
-  const link = (next: Partial<Choices>, on: boolean, position?: Point | null) => ({
+  const link = (next: Partial<Choices>, on: boolean, position?: Point | null, stay?: boolean) => ({
     href: hrefOf(next),
     'aria-current': on || undefined,
     onClick: (e: MouseEvent) => {
       if (!plain(e)) return
       e.preventDefault()
       setNote(null)
-      choose(next, position)
+      choose(next, position, stay)
     },
   })
 
@@ -254,7 +258,7 @@ export function Finder(props: FinderProps) {
       .then((at) => {
         if (typeof at === 'string') {
           setNote(at === 'denied' ? ui.denied : ui.unavailable)
-          if (where.current) where.current.open = true
+          if (where.current && !where.current.open) where.current.showModal()
           return
         }
         const inside = props.boxes.find(
@@ -273,8 +277,15 @@ export function Finder(props: FinderProps) {
       })
   }
 
+  /** For a browser that does not know `commandfor` yet. */
+  const openSheet = (e: MouseEvent<HTMLElement>) => {
+    if ('commandForElement' in HTMLButtonElement.prototype) return
+    const id = (e.target as Element).closest('[commandfor]')?.getAttribute('commandfor')
+    if (id) (document.getElementById(id) as HTMLDialogElement | null)?.showModal()
+  }
+
   const onMap = (e: MouseEvent<HTMLElement>) => {
-    if (!drawn || !frame || (e.target as Element).closest('a, button, details')) return
+    if (!drawn || !frame || (e.target as Element).closest('a, button')) return
     const box = e.currentTarget.getBoundingClientRect()
     const near = areaAt(drawn, frame, here, {
       x: (e.clientX - box.left) / box.width,
@@ -286,7 +297,6 @@ export function Finder(props: FinderProps) {
   const mark = (on: boolean) => on && <span className="sr-only"> ({ui.chosen})</span>
   const places = (
     <>
-      <p className="where-title">{ui.whereTitle}</p>
       <ul className="where-cities">
         {props.cities.map((c) => (
           <li key={c.id}>
@@ -300,7 +310,7 @@ export function Finder(props: FinderProps) {
       <ul>
         {drawn && (
           <li>
-            <a {...link({ area: null, city }, !area && !me, null)}>
+            <a data-every {...link({ area: null, city }, !area && !me, null)}>
               {fill(ui.everywhere, { city: drawn.label })}
               {mark(!area && !me)}
             </a>
@@ -353,24 +363,9 @@ export function Finder(props: FinderProps) {
 
   // ---- the three questions -----------------------------------------------------------------------
 
-  const { first, rest } = splitSports(props.sports, choices.sport)
-  const balls = (list: typeof first) => (
-    <ul>
-      {list.map((s) => {
-        const on = choices.sport === s.id
-        return (
-          <li key={s.id}>
-            <a {...link({ sport: on ? null : s.id }, on)} data-sport={s.id}>
-              <SportBall sport={s.id} size={84} />
-              <span>{s.label}</span>
-              {mark(on)}
-            </a>
-          </li>
-        )
-      })}
-    </ul>
-  )
-
+  // Without a sport the ones most played here lie on the court, the first of them large.
+  const [lead, ...mates] = props.sports.slice(0, 3).map((s) => s.id)
+  const shownSport = choices.sport ?? lead ?? 'football'
   const quick = firstDays(props.days.map((d) => d.key))
   const other = props.days.slice(2)
   const others = quick.some((d) => sameDays(d, choices.days)) ? [] : choices.days
@@ -380,9 +375,10 @@ export function Finder(props: FinderProps) {
     !props.failed &&
     games.length > 0 &&
     days.every((d) => countOn(d, games, city, context, until) === 0)
-  const dayLink = (days: string[], label: string, next: string[], on: boolean) => (
+  const dayLink = (days: string[], label: string, next: string[], on: boolean, stay = false) => (
     <li key={days.join()}>
-      <a {...link({ days: next }, on)} data-free={isFree(days) || undefined}>
+      <a {...link({ days: next }, on, undefined, stay)} data-free={isFree(days) || undefined}>
+        <b aria-hidden>{datesOf(days)}</b>
         <span>{label}</span>
         <span className="sr-only">
           , {days.map((d) => dayName(d).label).join(', ')}
@@ -393,70 +389,42 @@ export function Finder(props: FinderProps) {
     </li>
   )
 
+  const dayWord =
+    choices.days.length === 0
+      ? ui.allDays
+      : isWeekend(choices.days)
+        ? ui.weekend
+        : choices.days.length === 1
+          ? dayName(choices.days[0]!).word
+          : ''
+
   return (
-    <main ref={root} className="landing">
+    <main ref={root} className="landing" onClick={openSheet}>
       <section className="finder" data-hero style={vars(sport)} aria-labelledby="landing-title">
         <h1 id="landing-title">{props.title}</h1>
         <p id="landing-lead" className="landing-lead">
           {props.lead}
         </p>
-        <div className="finder-tray">
-          <nav aria-labelledby="ask-sport" className="finder-balls">
-            <h2 id="ask-sport">{ui.sports}</h2>
-            {balls(first)}
-            <details ref={moreSports}>
-              <summary>{ui.moreSports}</summary>
-              {balls(rest)}
-            </details>
-          </nav>
-          <div className="finder-later">
-            <nav aria-labelledby="ask-day" className="finder-days">
-              <h2 id="ask-day">{ui.days}</h2>
-              <ul>
-                {quick.map((days) => {
-                  const on = sameDays(days, choices.days)
-                  const label = days.length > 1 ? ui.weekend : dayName(days[0]!).short
-                  return dayLink(days, label, on ? [] : days, on)
-                })}
-              </ul>
-              {other.length > 0 && (
-                <details>
-                  <summary data-on={others.length > 0 || undefined}>
-                    <span>{others.map((d) => dayName(d).short).join(', ') || ui.otherDay}</span>
-                    {mark(others.length > 0)}
-                  </summary>
-                  <ul>
-                    {other.map((d) =>
-                      dayLink(
-                        [d.key],
-                        d.short,
-                        pickDay(choices.days, d.key, quick),
-                        others.includes(d.key),
-                      ),
-                    )}
-                  </ul>
-                </details>
-              )}
-            </nav>
-            <nav aria-labelledby="ask-level" className="finder-levels" data-follows>
-              <h2 id="ask-level">{ui.levels}</h2>
-              <ul>
-                {LEVELS.map(({ id }, i) => {
-                  const on = choices.level === id
-                  return (
-                    <li key={id}>
-                      <a {...link({ level: on ? null : id }, on)}>
-                        {props.levels[i]!.figure}
-                        <span>{props.levels[i]!.label}</span>
-                        {mark(on)}
-                      </a>
-                    </li>
-                  )
-                })}
-              </ul>
-            </nav>
-          </div>
-        </div>
+        <PickCard
+          sport={shownSport}
+          mates={choices.sport ? [] : mates}
+          level={choices.level}
+          dates={datesOf(choices.days)}
+          dayLabel={choices.days.map((d) => dayName(d).label).join(', ')}
+          parts={{
+            sport: {
+              id: 'pick-sport',
+              name: ui.partSport,
+              value: props.sports.find((s) => s.id === choices.sport)?.label ?? ui.allSports,
+            },
+            level: {
+              id: 'pick-level',
+              name: ui.partLevel,
+              value: props.levels.find((l) => l.id === choices.level)?.label ?? ui.allLevels,
+            },
+            day: { id: 'pick-day', name: ui.partDay, value: dayWord },
+          }}
+        />
 
         <div className="finder-place" role="group" aria-label={ui.map}>
           <div>
@@ -471,10 +439,9 @@ export function Finder(props: FinderProps) {
                       {ui.nearMe}
                     </button>
                   )}
-                  <details ref={where}>
-                    <summary data-on={area ? '' : undefined}>{area?.label ?? ui.where}</summary>
-                    <div className="where">{places}</div>
-                  </details>
+                  <button type="button" data-on={area ? '' : undefined} {...opens('pick-area')}>
+                    {area?.label ?? ui.where}
+                  </button>
                 </div>
                 <div className="map-fit">
                   {/* A tap on the map picks the nearest area; the list above is the same for a keyboard. */}
@@ -506,6 +473,7 @@ export function Finder(props: FinderProps) {
               </>
             ) : (
               <div className="where" data-follows>
+                <p className="where-title">{ui.whereTitle}</p>
                 {places}
                 <span className="where-kit">{props.kit.stand}</span>
               </div>
@@ -552,6 +520,81 @@ export function Finder(props: FinderProps) {
         <p className="sr-only" role="status">
           {asked ? told : ''}
         </p>
+
+        <Sheet id="pick-sport" title={ui.sports} close={ui.close}>
+          <ul className="sheet-sports">
+            {props.sports.map((s) => {
+              const on = choices.sport === s.id
+              return (
+                <li key={s.id}>
+                  <a {...link({ sport: s.id }, on)}>
+                    <SportBall sport={s.id} size={84} />
+                    <span>{s.label}</span>
+                    {mark(on)}
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+          <a className="sheet-any" {...link({ sport: null }, choices.sport === null)}>
+            {ui.allSports}
+            {mark(choices.sport === null)}
+          </a>
+        </Sheet>
+        <Sheet id="pick-level" title={ui.levels} close={ui.close}>
+          <ul className="sheet-levels">
+            {props.levels.map((l) => {
+              const on = choices.level === l.id
+              return (
+                <li key={l.id}>
+                  <a {...link({ level: l.id }, on)}>
+                    <BallForce sport={shownSport} level={l.id} view="tile" />
+                    <span>
+                      <b>{l.label}</b>
+                      {mark(on)}
+                      <small>{l.hint}</small>
+                    </span>
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+          <a className="sheet-any" {...link({ level: null }, choices.level === null)}>
+            {ui.allLevels}
+            {mark(choices.level === null)}
+          </a>
+        </Sheet>
+        <Sheet id="pick-day" title={ui.days} close={ui.close}>
+          <ul className="sheet-days">
+            {quick.map((days) =>
+              dayLink(
+                days,
+                days.length > 1 ? ui.weekend : dayName(days[0]!).word,
+                days,
+                sameDays(days, choices.days),
+              ),
+            )}
+            {other.map((d) =>
+              dayLink(
+                [d.key],
+                d.word,
+                pickDay(choices.days, d.key, quick),
+                others.includes(d.key),
+                true,
+              ),
+            )}
+          </ul>
+          <a className="sheet-any" {...link({ days: [] }, choices.days.length === 0)}>
+            {ui.allDays}
+            {mark(choices.days.length === 0)}
+          </a>
+        </Sheet>
+        {drawn && (
+          <Sheet id="pick-area" ref={where} title={ui.whereTitle} close={ui.close}>
+            {typeof note === 'string' && note && <p>{note}</p>}
+            <div className="where">{places}</div>
+          </Sheet>
+        )}
       </section>
 
       {Cards ? <Cards found={found} partial={partial} words={words} /> : props.children}

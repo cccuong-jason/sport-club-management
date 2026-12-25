@@ -292,6 +292,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   texts a player meets first are simple and calm: labels are noun phrases, headings plain statements, no slang, and one lead
   line under four headings. A game one can still join is a
   "game" in the Vietnamese sense of an open call, a scheduled or played one a "match". The landing's layout holds longer sentences.
+- **Ball force** (`cccuong-jason/ball-force`, ADR 0066, stacked on the voice; owner reviews). The landing asks with one
+  picker card (sport, level, day) and sheets, and its first screen on a phone is three blocks. The ball tells the level
+  there and in `/welcome`; no person does. Next: the owner's look at it on a real phone.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
   dresses the invisible player answer by answer, then shows real games that suit; `/onboarding` is only about teams.
   Answers are saved per account (`player_preferences`, migrations 0064-0065, additive); position and area stay on
