@@ -1511,7 +1511,7 @@
     "greetingNext": "Chào {name}, còn <time></time> nữa là ra sân",
     "needs": {
       "title": "Đang chờ bạn",
-      "offer": "Có chỗ cho bạn, xác nhận nhé",
+      "offer": "Đã có chỗ cho bạn. Hãy xác nhận.",
       "offerUntil": "Có chỗ cho bạn, giữ đến {time}",
       "confirm": "Xác nhận chỗ",
       "match": "Bạn có đi trận gặp {title} không?",
@@ -1550,7 +1550,7 @@
       "title": "Kèo dành cho bạn",
       "lead": "Những kèo còn chỗ trong tuần này.",
       "all": "Tất cả kèo",
-      "sport": "Bạn chơi môn nào?",
+      "sport": "Môn thể thao yêu thích",
       "none": "Tuần này chưa có kèo nào còn chỗ.",
       "invite": "Chọn môn và khu vực để nhận gợi ý sát hơn.",
       "inviteCta": "Chọn ngay",
@@ -2200,7 +2200,7 @@
       "ward": "Phường, xã",
       "centre": "Trung tâm",
       "use": "Dùng khu vực này",
-      "failed": "Chưa tải được danh sách khu vực. Bạn thử lại sau nhé."
+      "failed": "Chưa tải được danh sách khu vực. Bạn hãy thử lại sau."
     }
   },
   "Welcome": {
@@ -2213,7 +2213,7 @@
     "chosen": "Bạn đã chọn",
     "change": "Đổi: {what}",
     "team": "Tôi quản lý một đội",
-    "failed": "Chưa lưu được. Bạn thử lại nhé.",
+    "failed": "Chưa lưu được. Bạn hãy thử lại.",
     "sports": {
       "title": "Môn thể thao yêu thích",
       "hint": "Bạn có thể chọn nhiều môn."
@@ -2245,7 +2245,7 @@
       "figure": "Chọn hình của bạn, chỉ bạn thấy"
     },
     "games": {
-      "fit": "{name} ơi, kèo hợp với bạn đây",
+      "fit": "{name}, đây là kèo phù hợp với bạn",
       "near": "Chưa có kèo đúng ý. Đây là những kèo gần nhất",
       "none": "Chưa có kèo nào còn chỗ",
       "noneBody": "Hãy là người mở kèo đầu tiên. Mọi người tìm kèo đều thấy kèo của bạn.",
