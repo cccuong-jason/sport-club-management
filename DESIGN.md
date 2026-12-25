@@ -308,7 +308,12 @@ with nobody in it.
   other players rated ("4.3 out of 5", no bars), the sports played, reliability, level and badges.
   The visibility rules are ADR 0039's.
 - **Landing** (`styles/landing.css`, loaded by that page only, ADR 0063): find a game that suits. Sport, days, area and level are links;
-  the map and the cards answer together and the kit stands at the best game. One best answer, then a
+  the first screen has three zones, told apart by surface and space, never by lines: the headline on the court's
+  deep colour, the questions on a tray (`--tray`), the map and its answer as one panel, both leaning by
+  `--lean`. The cards are a section of their own. A question offers a few answers, the rest behind one word;
+  the chosen one has a brush stroke under it and the others step back. Three text sizes on the tray, and a day
+  without games is only quieter (and says so to a screen reader). The map and the cards answer
+  together and the kit stands at the best game. One best answer, then a
   few cards; a near miss says what differs. No counts or "none" when the list was cut. On a phone the
   first screen holds the headline, the sports, the map with its answer and the way to join, and the best
   game stays docked. The city is drawn from OpenStreetMap (credit on the page); a city we have not drawn

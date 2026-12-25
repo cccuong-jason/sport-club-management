@@ -66,16 +66,25 @@ test('no name lies on a ball, on the kit or on another name', () => {
   }
 })
 
-test('every name stays on its own area', () => {
+test('only areas with games are named, a few, each at its centre or by its own ball', () => {
   const frame = frameOf(
     city,
     CITY_GAMES.map((g) => g.at),
   )
-  for (const n of lay(CITY_GAMES).names) {
+  const { names } = lay(CITY_GAMES)
+  expect(names.length).toBeGreaterThan(2)
+  expect(names.length).toBeLessThanOrEqual(5)
+  const at = (p: { lat: number; lng: number }) => ({
+    x: (((p.lng - city.box.w) / (city.box.e - city.box.w)) * city.width - frame.x) / frame.w,
+    y: (((city.box.n - p.lat) / (city.box.n - city.box.s)) * city.height - frame.y) / frame.h,
+  })
+  for (const n of names) {
     const a = areas.find((x) => x.id === n.id)!
-    const x = (((a.lng - city.box.w) / (city.box.e - city.box.w)) * city.width - frame.x) / frame.w
-    const y = (((city.box.n - a.lat) / (city.box.n - city.box.s)) * city.height - frame.y) / frame.h
-    expect(Math.hypot(x * MAP_W - n.x, y * MAP_H - n.y)).toBeLessThanOrEqual(15)
+    const own = CITY_GAMES.filter((g) => g.area === n.id)
+    expect(own.length, n.id).toBeGreaterThan(0)
+    const off = (p: { lat: number; lng: number }) =>
+      Math.hypot(at(p).x * MAP_W - n.x, at(p).y * MAP_H - n.y)
+    expect(off(a) <= 15 || own.some((g) => off(g.at) <= 35), n.id).toBe(true)
   }
 })
 
@@ -100,6 +109,9 @@ test('without games: the kit alone, in the chosen area when there is one', () =>
   const none = lay([])
   expect(none.best).toBeNull()
   expect(none.pins).toEqual([])
+  // It asks where they play, so it names a few places.
+  expect(none.names.length).toBeGreaterThan(0)
+  expect(none.names.length).toBeLessThanOrEqual(5)
   const there = lay([], null, 'go-vap')
   expect(there.names.concat([]).length).toBeGreaterThan(0)
   expect(there.kit.x).not.toBe(none.kit.x)

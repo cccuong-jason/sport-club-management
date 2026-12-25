@@ -14,7 +14,6 @@
   "Landing": {
     "title": "Kèo nào hợp bạn, có ngay trên bản đồ",
     "signIn": "Đăng nhập",
-    "today": "Nay",
     "levels": {
       "1": "Mới chơi",
       "2": "Chơi vui",
@@ -62,9 +61,12 @@
       "hue": "Huế"
     },
     "ui": {
-      "sports": "Môn",
-      "days": "Ngày bạn rảnh",
-      "levels": "Sức chơi",
+      "sports": "Chơi môn nào?",
+      "days": "Rảnh hôm nào?",
+      "levels": "Sức chơi cỡ nào?",
+      "moreSports": "Môn khác",
+      "weekend": "Cuối tuần",
+      "otherDay": "Ngày khác",
       "chosen": "đang chọn",
       "map": "Khu vực",
       "nearMe": "Gần tôi",
@@ -76,9 +78,7 @@
       "denied": "Trình duyệt đang tắt vị trí. Bạn chọn khu nhé.",
       "unavailable": "Chưa lấy được vị trí. Bạn chọn khu nhé.",
       "inOther": "Có vẻ bạn đang ở {city}. Xem kèo ở đó",
-      "dayFree": "0 kèo",
-      "dayOne": "1 kèo",
-      "dayMany": "{count} kèo",
+      "dayFree": "chưa có kèo",
       "answer": "Kèo hợp nhất",
       "credit": "© OpenMapTiles © OpenStreetMap",
       "knowTitle": "Biết hết trước khi bấm",

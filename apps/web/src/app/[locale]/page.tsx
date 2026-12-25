@@ -21,10 +21,10 @@ import {
   choicesQuery,
   CITY_IDS,
   defaultCity,
-  FINDER_SPORTS,
   findGames,
   LEVELS,
   parseChoices,
+  sportsByGames,
 } from '@/lib/finder'
 import { formatFullDate, formatWeekday } from '@/lib/format'
 import { dateStrip, dayDate } from '@/lib/games-map'
@@ -118,13 +118,17 @@ export default async function LandingPage({ params, searchParams }: Props) {
         until={open.until}
         cutAt={all.until}
         failed={all.failed}
-        sports={FINDER_SPORTS.map((id) => ({ id, label: tSports(id) }))}
+        sports={sportsByGames(
+          games.filter((g) => seen.has(g.id)),
+          city,
+        ).map((id) => ({
+          id,
+          label: tSports(id),
+        }))}
         days={days.map((key, i) => {
           const date = dayDate(key)
           return {
             key,
-            weekday: i === 0 ? t('today') : formatWeekday(date, locale),
-            day: String(Number(key.slice(8))),
             label: formatFullDate(date, locale),
             short:
               i === 0

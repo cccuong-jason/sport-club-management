@@ -5,11 +5,15 @@ import {
   countOn,
   defaultCity,
   findGames,
+  firstDays,
   gamesQuery,
   newGameQuery,
   NO_CHOICES,
   parseChoices,
+  pickDay,
   signUpHref,
+  splitSports,
+  sportsByGames,
   toggleDay,
   type Choices,
   type Findable,
@@ -88,6 +92,45 @@ describe('choices in the address', () => {
   test('a day is added in order and taken off again', () => {
     expect(toggleDay([DAYS[2]!], DAYS[0]!)).toEqual([DAYS[0], DAYS[2]])
     expect(toggleDay(DAYS, DAYS[1]!)).toEqual([DAYS[0], DAYS[2]])
+  })
+})
+
+describe('what is offered first', () => {
+  const week = (from: string) =>
+    Array.from({ length: 7 }, (_, i) =>
+      new Date(Date.parse(from) + i * 86_400_000).toISOString().slice(0, 10),
+    )
+  test('today, tomorrow and the weekend ahead', () => {
+    // A Friday: tomorrow is also a day of the weekend.
+    expect(firstDays(week('2026-12-25'))).toEqual([
+      ['2026-12-25'],
+      ['2026-12-26'],
+      ['2026-12-26', '2026-12-27'],
+    ])
+    // On the weekend itself today and tomorrow say it already, or it is over.
+    expect(firstDays(week('2026-12-26'))).toEqual([['2026-12-26'], ['2026-12-27']])
+    expect(firstDays(week('2026-12-27'))).toEqual([['2026-12-27'], ['2026-12-28']])
+  })
+  test('another day replaces a first answer, and joins other days', () => {
+    const first = firstDays(week('2026-12-25'))
+    expect(pickDay(['2026-12-25'], '2026-12-29', first)).toEqual(['2026-12-29'])
+    expect(pickDay(['2026-12-29'], '2026-12-28', first)).toEqual(['2026-12-28', '2026-12-29'])
+    expect(pickDay(['2026-12-29'], '2026-12-29', first)).toEqual([])
+  })
+  test('the sports with most games in the city, and always the chosen one', () => {
+    const games = [
+      game('a', { sport: 'tennis' }),
+      game('b', { sport: 'tennis' }),
+      game('c', { sport: 'futsal' }),
+      game('d', { sport: 'volleyball', city: 'ha-noi' }),
+    ]
+    const sports = sportsByGames(games, 'ho-chi-minh-city').map((id) => ({ id }))
+    const ids = (chosen: string | null) => splitSports(sports, chosen).first.map((s) => s.id)
+    expect(ids(null)).toEqual(['tennis', 'futsal', 'football', 'badminton'])
+    expect(ids('futsal')).toEqual(ids(null))
+    expect(ids('volleyball')).toEqual(['tennis', 'futsal', 'football', 'volleyball'])
+    const { first, rest } = splitSports(sports, 'volleyball')
+    expect([...first, ...rest].map((s) => s.id).sort()).toEqual(sports.map((s) => s.id).sort())
   })
 })
 

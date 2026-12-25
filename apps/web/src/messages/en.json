@@ -14,7 +14,6 @@
   "Landing": {
     "title": "The game that suits you, right on the map",
     "signIn": "Sign in",
-    "today": "Today",
     "levels": {
       "1": "New to it",
       "2": "For fun",
@@ -62,9 +61,12 @@
       "hue": "Huế"
     },
     "ui": {
-      "sports": "Sport",
-      "days": "Days you are free",
-      "levels": "How you play",
+      "sports": "Which sport?",
+      "days": "Which day?",
+      "levels": "How do you play?",
+      "moreSports": "More sports",
+      "weekend": "Weekend",
+      "otherDay": "Another day",
       "chosen": "chosen",
       "map": "Area",
       "nearMe": "Near me",
@@ -76,9 +78,7 @@
       "denied": "Location is off in your browser. Pick your area.",
       "unavailable": "We could not get your location. Pick your area.",
       "inOther": "You seem to be in {city}. See the games there",
-      "dayFree": "none",
-      "dayOne": "1 game",
-      "dayMany": "{count} games",
+      "dayFree": "no games yet",
       "answer": "Best match",
       "credit": "© OpenMapTiles © OpenStreetMap",
       "knowTitle": "Know it all before you tap",

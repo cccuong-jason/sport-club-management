@@ -68,7 +68,7 @@ const props = (over: Partial<Props> = {}): Props => ({
   cutAt: null,
   failed: false,
   sports: FINDER_SPORTS.map((id) => ({ id, label: en.Sports[id] })),
-  days: DAYS.map((key) => ({ key, weekday: 'D', day: key.slice(8), label: key, short: key })),
+  days: DAYS.map((key) => ({ key, label: key, short: key })),
   levels: LEVELS.map(({ id }) => ({ id, label: levels[id], figure: null })),
   areas: AREAS.map((a) => ({ ...a, label: areas[a.id as keyof typeof areas] })),
   copy,
@@ -123,6 +123,34 @@ test('nothing suits: the nearest one, and what differs, in words', async () => {
   expect(answer()).toHaveAttribute('data-answer', 'b')
   expect(answer()).toHaveTextContent('Another day: tomorrow')
   expect(await screen.findByRole('heading', { name: copy.none })).toBeInTheDocument()
+})
+
+test('each question offers a few answers, and the rest behind one word', async () => {
+  const days = ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28'].map((key) => ({
+    key,
+    label: `Full ${key}`,
+    short: key,
+  }))
+  render(<Finder {...props({ days })} />)
+  const sports = screen.getByRole('navigation', { name: ui.sports })
+  const more = sports.querySelector('details')!
+  expect(sports.querySelectorAll(':scope > ul a')).toHaveLength(4)
+  expect(more.querySelectorAll('a')).toHaveLength(4)
+  more.open = true
+  await act(async () => void fireEvent.click(within(more).getByText('Tennis')))
+  // The chosen one comes out of the list, which closes.
+  expect(more.open).toBe(false)
+  expect(sports.querySelector(':scope > ul [aria-current]')).toHaveTextContent('Tennis')
+
+  const when = screen.getByRole('navigation', { name: ui.days })
+  await act(async () => void fireEvent.click(within(when).getByText(ui.weekend)))
+  expect(location.search).toBe('?sport=tennis&days=2026-12-26,2026-12-27')
+  // A day without games says so, but not on the screen.
+  const free = [...when.querySelectorAll('details a[data-free]')].at(-1)!
+  expect(free).toHaveAccessibleName(`2026-12-28 , Full 2026-12-28, ${ui.dayFree}`)
+  await act(async () => void fireEvent.click(free))
+  expect(location.search).toBe('?sport=tennis&days=2026-12-28')
+  expect(when.querySelector('summary')).toHaveTextContent('2026-12-28')
 })
 
 test('a list that was cut never says "none", and asks the server for the sport', async () => {

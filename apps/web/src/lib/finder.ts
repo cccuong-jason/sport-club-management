@@ -112,6 +112,41 @@ export function newGameQuery(c: Choices): string {
 export const toggleDay = (days: readonly string[], day: string) =>
   days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort()
 
+/** The first answers to "which day?": today, tomorrow and, until it has begun, the weekend. */
+export function firstDays(days: readonly string[]): string[][] {
+  const isOn = (day: string, weekday: number) =>
+    new Date(`${day}T00:00:00Z`).getUTCDay() === weekday
+  const weekend = days.filter((d) => isOn(d, 6) || isOn(d, 0))
+  const ahead = weekend.length === 2 && isOn(weekend[0]!, 6) && weekend[0] !== days[0]
+  return [...days.slice(0, 2).map((d) => [d]), ...(ahead ? [weekend] : [])]
+}
+
+export const sameDays = (a: readonly string[], b: readonly string[]) => a.join() === b.join()
+
+/** Another day: it takes the place of a first answer, and stands beside other days like it. */
+export const pickDay = (days: readonly string[], day: string, first: readonly string[][]) =>
+  first.some((f) => sameDays(f, days)) ? [day] : toggleDay(days, day)
+
+/** How many sports are offered before "more". */
+const SPORTS_FIRST = 4
+
+/** The sports of a city, those with most games first; without a difference, the landing's order. */
+export function sportsByGames(games: readonly Findable[], city: CityId): FinderSport[] {
+  const count = (sport: string) => games.filter((g) => g.sport === sport && inCity(g, city)).length
+  return [...FINDER_SPORTS].sort((a, b) => count(b) - count(a))
+}
+
+/** The first few and the rest. A chosen one is always among the first, so it is always seen. */
+export function splitSports<S extends { id: FinderSport }>(
+  sports: readonly S[],
+  chosen: string | null,
+) {
+  const first = sports.slice(0, SPORTS_FIRST)
+  const late = sports.slice(SPORTS_FIRST).find((s) => s.id === chosen)
+  if (late) first[SPORTS_FIRST - 1] = late
+  return { first, rest: sports.filter((s) => !first.includes(s)) }
+}
+
 /** What matching needs to know of a game. */
 export type Findable = {
   id: string
