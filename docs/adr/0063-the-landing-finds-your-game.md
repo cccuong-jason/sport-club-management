@@ -49,7 +49,7 @@ title floated on one green at nearly one size.
   strip stays in sight below the map's place and above it, so a day or a level still answers at once. In the
   document days and levels come before the map, as on a wide screen, so there a keyboard's order differs from
   the phone's.
-- First screen of the Vietnamese page, same data: WORDS_D words at 1440 by 900 (138 before) and WORDS_P at 390 by
+- First screen of the Vietnamese page, same data: 77 words at 1440 by 900 (138 before) and 50 at 390 by
   844 (86 before).
 
 ### Choices live in the address, a position never does
