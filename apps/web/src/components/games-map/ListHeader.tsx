@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, SlidersHorizontal } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Distance } from '@/components/match/Distance'
@@ -47,7 +47,7 @@ export function PlaceHeader({
         </p>
       </div>
       <button type="button" onClick={onBack} className="btn btn-secondary min-h-11 shrink-0 px-4">
-        <ArrowLeft aria-hidden className="size-4" />
+        <Icon name="back" className="size-4" />
         {t('place.back')}
       </button>
     </div>
@@ -87,7 +87,7 @@ export function AreaHeader({
         onClick={onFilters}
         className="btn btn-secondary min-h-11 shrink-0 px-3.5"
       >
-        <SlidersHorizontal aria-hidden className="size-4" />
+        <Icon name="settings" className="size-4" />
         <span className="max-lg:sr-only">{t('filters.open')}</span>
         {activeFilters > 0 && (
           <>

@@ -15,6 +15,7 @@ export function SportHero({
   size = 'full',
   kick,
   figures,
+  off = false,
   className,
   children,
   ...rest
@@ -25,6 +26,8 @@ export function SportHero({
   kick?: ReactNode
   /** One <Player>, or several in a line. */
   figures?: ReactNode
+  /** Called off: rain, and the colour gone. */
+  off?: boolean
   className?: string
   /** The words and buttons, at the bottom left. */
   children: ReactNode
@@ -38,9 +41,9 @@ export function SportHero({
       data-stage
       data-size={size}
       style={sportStyle(sport)}
-      className={cn('hero bleed', className)}
+      className={cn('hero bleed', off && 'hero-off', className)}
     >
-      <Court sport={sport} />
+      <Court sport={sport} rain={off} />
       {figures && <div className="hero-figures">{figures}</div>}
       {kick !== undefined && (
         <div className="hero-kick" aria-hidden data-kick>

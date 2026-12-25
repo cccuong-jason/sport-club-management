@@ -44,6 +44,14 @@ const nextConfig = {
         priority: 50,
         enforce: true,
       }
+      // The icons too: the frame of every page has them, so no page carries its own copy.
+      splitChunks.cacheGroups.icons = {
+        test: /[\\/]components[\\/]icons[\\/]/,
+        name: 'icons',
+        chunks: 'all',
+        priority: 50,
+        enforce: true,
+      }
     }
     return config
   },

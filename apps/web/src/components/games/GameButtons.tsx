@@ -2,16 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  ArrowLeftRight,
-  CircleCheck,
-  CircleX,
-  Lock,
-  LockOpen,
-  LogOut,
-  Share2,
-  UserPlus,
-} from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import {
   confirmPlaceAction,
   gameAction,
@@ -90,7 +81,7 @@ export function JoinButton({
         </label>
       )}
       <button type="submit" disabled={pending} className="btn btn-light">
-        <UserPlus aria-hidden className="size-4" />
+        <Icon name="join" className="size-4" />
         {label}
         {note && <small>{note}</small>}
       </button>
@@ -141,7 +132,7 @@ export function LeaveButton({
       className={buttonStyles.secondary}
       onClick={() => (confirm ? setAsking(true) : go(() => leaveGameAction(gameId)))}
     >
-      <LogOut aria-hidden className="size-4" />
+      <Icon name="leave" className="size-4" />
       {label}
     </button>
   )
@@ -156,7 +147,7 @@ export function ConfirmButton({ gameId, label }: { gameId: string; label: string
       className={buttonStyles.primary}
       onClick={() => go(() => confirmPlaceAction(gameId))}
     >
-      <CircleCheck aria-hidden className="size-4" />
+      <Icon name="confirmed" className="size-4" />
       {label}
     </button>
   )
@@ -223,18 +214,18 @@ export function GameControls({
             onClick={() => go(() => gameAction(gameId, o.op))}
           >
             {o.op === 'lock' ? (
-              <Lock aria-hidden className="size-4" />
+              <Icon name="lock" className="size-4" />
             ) : o.op === 'unlock' ? (
-              <LockOpen aria-hidden className="size-4" />
+              <Icon name="unlock" className="size-4" />
             ) : (
-              <ArrowLeftRight aria-hidden className="size-4" />
+              <Icon name="swap" className="size-4" />
             )}
             {o.label}
           </button>
         ))}
         {cancel && !asking && (
           <button type="button" className={buttonStyles.danger} onClick={() => setAsking(true)}>
-            <CircleX aria-hidden className="size-4" />
+            <Icon name="cancelled" className="size-4" />
             {cancel.label}
           </button>
         )}
@@ -279,7 +270,7 @@ export function ShareLink({ url, label, copied }: { url: string; label: string; 
         })
       }
     >
-      <Share2 aria-hidden className="size-4" />
+      <Icon name="share" className="size-4" />
       <span aria-live="polite">{done ? copied : label}</span>
     </button>
   )

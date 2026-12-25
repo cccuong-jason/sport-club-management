@@ -1,11 +1,11 @@
-import { Clock } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { getTranslations } from 'next-intl/server'
 import { AsideLink, EmptyState, PageHeader, Section } from '@/components/layout/page'
 import { ClubLink } from '@/components/shell/ClubLink'
 import { TeamPanel, panelCoverClass } from '@/components/sport-art/TeamPanel'
 import { isSport } from '@/lib/format'
 import { loadTeams } from '@/lib/server/player'
-import { TeamPicture } from '@/components/teams/TeamPicture'
+import { Art } from '@/components/art/Art'
 import { requireSession } from '@/lib/server/session'
 
 export async function generateMetadata() {
@@ -43,7 +43,7 @@ export default async function TeamsPage() {
       <section aria-label={t('listTitle')}>
         {teams.length === 0 ? (
           <EmptyState
-            icon={<TeamPicture kind="find" />}
+            picture={<Art scene="teamIdle" />}
             title={t('emptyTitle')}
             body={t('emptyBody')}
             action={{ href: '/onboarding', label: tShell('actions.joinTeam') }}
@@ -87,7 +87,7 @@ export default async function TeamsPage() {
           <ul className="people">
             {waiting.map((m) => (
               <li key={m.clubId} className="person">
-                <Clock className="size-5 shrink-0 text-warning" aria-hidden />
+                <Icon name="time" className="size-5 shrink-0 text-warning" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{m.clubName}</span>
                   <span className="block text-sm text-muted-foreground">{sportName(m.sport)}</span>

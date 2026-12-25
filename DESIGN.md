@@ -203,12 +203,18 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 
 - Primitives: shadcn/ui (Radix) in `apps/web/src/components/ui`. Extend them; do not fork ad hoc
   markup.
-- Icons: **No emoji as icons**, anywhere. Two sets, by job:
-  - `lucide-react` (outline) for generic interface chrome: navigation, menus, buttons, forms.
-  - Material Symbols Rounded, filled, weight 700 (`components/icons/Icon.tsx`, generated from
-    `@material-symbols/svg-700`, docs/third-party.md) for sports and trust marks. Our own glyphs
-    in the same style where Material has none: the futsal ball, the table-tennis paddle.
-    `SportIcon` maps a sport id to its glyph.
+- Icons: **No emoji as icons**, anywhere. One set, ours (ADR 0065): `Icon` (outline, 2 on a 24 grid, cut
+  corners, a slight lean) and `SolidIcon` for solid states and trust marks. Arrows, plus, check and close are
+  plain and upright. Always decoration: the meaning stands beside it in words or in the button's label.
+- Drawings (`components/art`, ADR 0065; `/gallery/art` shows all):
+  - The "?" kit means a free place and nothing else.
+  - On a game page nobody drawn stands who could be taken for a player: the kit, the viewer's own figure, or a thing.
+  - Elsewhere one drawing per screen part, of somebody doing something that fits the moment; nobody twice on a
+    screen. A page that is full without a drawing gets none.
+  - What a person does carries the meaning, never their body.
+  - Motion ends by itself and is off under reduced motion.
+- Textures (`styles/textures.css`): turf, boards, rain; on the courts of heroes only, beside the words, never under
+  small text, on cards or on forms.
 - Match cards: section 9.
 - Team panels (`components/sport-art/TeamPanel.tsx`): a team on My teams, a sport on the profile.
   A clickable one uses a full-panel cover link or button inside it (never a panel inside a button).
@@ -243,7 +249,7 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - Game page (`styles/game-page.css`): the sport hero with the kick-off, the title, one line of
   facts and the way in; then the viewer's place, the organiser's tools and the line-up beside
   "before you go" (a term and its answer, no rules) and a still map of the venue.
-- Empty states say what to do next, with one action (`EmptyState`). Errors say what happened and how to fix it,
+- Empty states say what to do next, with one action and at most one scene (`EmptyState`). Errors say what happened and how to fix it,
   in red, next to the field.
 - No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or
   nothing.

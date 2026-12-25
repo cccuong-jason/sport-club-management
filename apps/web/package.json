@@ -14,9 +14,7 @@
     "size": "node scripts/check-bundle-size.mjs",
     "e2e": "playwright test",
     "brand-icons": "tsx scripts/brand-icons.mjs",
-    "share-images": "tsx scripts/share-images.mjs",
-    "art": "tsx scripts/art/gallery.ts",
-    "icons": "node scripts/material-symbols.mjs && prettier --write src/components/icons/material-symbols.ts"
+    "share-images": "tsx scripts/share-images.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "7.10.11",
@@ -44,7 +42,6 @@
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "framer-motion": "^12.35.0",
-    "lucide-react": "^0.556.0",
     "maplibre-gl": "6.23.0",
     "next": "15.5.29",
     "next-intl": "4.16.2",
@@ -62,7 +59,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@material-symbols/svg-700": "0.51.0",
     "@playwright/test": "1.65.2",
     "@testing-library/jest-dom": "^6.5.0",
     "@testing-library/react": "16.3.3",

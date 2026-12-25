@@ -1,7 +1,8 @@
 import { getTranslations } from 'next-intl/server'
-import { Player } from './Player'
+import { Art } from '@/components/art/Art'
 
-/** A page that may take over a second: nothing at first, then the player runs. */
+/** A page that may take over a second: nothing at first, then a ball rolls (player.css: it moves
+    before any script is there). */
 export async function Waiting() {
   const t = await getTranslations('States')
   return (
@@ -9,7 +10,7 @@ export async function Waiting() {
       className="waiting flex min-h-[70vh] flex-col items-center justify-center gap-4"
       data-waiting
     >
-      <Player sport={null} move="run" worn className="player-large" />
+      <Art scene="loading" still className="rolling" />
       <p role="status" className="font-semibold">
         {t('loading')}
       </p>

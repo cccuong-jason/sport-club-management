@@ -1,17 +1,17 @@
 'use client'
 
 import { useOptimistic, useTransition } from 'react'
-import { Check, HelpCircle, X } from 'lucide-react'
+import { Icon, type IconId } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { rsvpAction } from '@/app/[locale]/(main)/events/actions'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
 type Status = 'yes' | 'no' | 'maybe'
-const OPTIONS: Array<{ value: Status; icon: typeof Check }> = [
-  { value: 'yes', icon: Check },
-  { value: 'maybe', icon: HelpCircle },
-  { value: 'no', icon: X },
+const OPTIONS: Array<{ value: Status; icon: IconId }> = [
+  { value: 'yes', icon: 'check' },
+  { value: 'maybe', icon: 'help' },
+  { value: 'no', icon: 'close' },
 ]
 
 export function RsvpButtons({
@@ -31,7 +31,7 @@ export function RsvpButtons({
   const tAction = useTranslations('Actions')
   return (
     <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('rsvpGroup')}>
-      {OPTIONS.map(({ value, icon: Icon }) => (
+      {OPTIONS.map(({ value, icon }) => (
         <Button
           key={value}
           type="button"
@@ -47,7 +47,7 @@ export function RsvpButtons({
             })
           }
         >
-          <Icon className="mr-1 h-4 w-4" aria-hidden /> {t(`rsvp.${value}`)}
+          <Icon name={icon} className="mr-1 h-4 w-4" /> {t(`rsvp.${value}`)}
         </Button>
       ))}
     </div>

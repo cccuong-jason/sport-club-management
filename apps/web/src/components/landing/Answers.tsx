@@ -27,7 +27,13 @@ export function Reasons({ said }: { said: Said[] }) {
       {said.map(({ ok, text }) => (
         <li key={text} data-off={ok ? undefined : ''}>
           <svg viewBox="0 0 24 24" aria-hidden>
-            <path d={ok ? 'M4 13l5 5L20 6' : 'M4 9h13l-4-4M20 15H7l4 4'} />
+            <path
+              d={
+                ok
+                  ? 'M4 12.5L9.5 18L20 6.5'
+                  : 'M4 8H20M15.5 3.5L20 8L15.5 12.5M20 16H4M8.5 11.5L4 16L8.5 20.5'
+              }
+            />
           </svg>
           {text}
         </li>

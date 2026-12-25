@@ -10,6 +10,13 @@ import { SportId } from './matches'
 /** From a first game (1) to a hard one (4): the four answers of the finder. */
 export const SuitLevel = z.number().int().min(1).max(4)
 
+/**
+ * The drawn figure they chose for themselves (ADR 0065), by its number; null is the neutral one.
+ * Only ever their own pick, never a guess, and the number says nothing about a person.
+ */
+export const PLAYER_FIGURES = 12
+export const PlayerFigure = z.number().int().min(1).max(PLAYER_FIGURES)
+
 /** How the first questions ended; null while they were neither finished nor put off. */
 export const OnboardingOutcome = z.enum(['finished', 'skipped'])
 export type OnboardingOutcome = z.infer<typeof OnboardingOutcome>
@@ -26,6 +33,7 @@ export const PlayerPreferencesInput = z
       .optional(),
     suitLevel: SuitLevel.nullable().optional(),
     onboarding: OnboardingOutcome.optional(),
+    figure: PlayerFigure.nullable().optional(),
   })
   .strict()
 export type PlayerPreferencesInput = z.input<typeof PlayerPreferencesInput>
@@ -35,5 +43,6 @@ export const PlayerPreferencesView = z.object({
   suitLevel: SuitLevel.nullable(),
   onboarding: OnboardingOutcome.nullable(),
   onboardedAt: z.iso.datetime({ offset: true }).nullable(),
+  figure: PlayerFigure.nullable(),
 })
 export type PlayerPreferencesView = z.infer<typeof PlayerPreferencesView>

@@ -108,6 +108,9 @@ test('a player joins, pays by VietQR, leaves; then joins and leaves a waitlist',
 
   // A full game puts the player on the waitlist, with their place in line.
   await openFromFeed(page, 'Nguyen Du badminton hall')
+  // No place is free: a thing on the court, neither the kit nor anybody (ADR 0065).
+  await expect(hero(page).locator('.court-thing svg')).toBeVisible()
+  await expect(hero(page).locator('[data-player], .who')).toHaveCount(0)
   await hero(page)
     .getByRole('button', { name: viRe('GameDetail.actions.joinWaitlist') })
     .click()

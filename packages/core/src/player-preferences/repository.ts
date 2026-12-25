@@ -13,6 +13,7 @@ export const preferencesView = (r: Row): PlayerPreferencesView => ({
   suitLevel: r.suitLevel,
   onboarding: r.onboarding,
   onboardedAt: r.onboardedAt?.toISOString() ?? null,
+  figure: r.figure,
 })
 
 /** The caller's answers, or null when they never gave one nor put it off. */
@@ -39,7 +40,7 @@ export async function savePlayerPreferences(
   raw: PlayerPreferencesInput,
   now: Date = new Date(),
 ): Promise<PlayerPreferencesView> {
-  const { sports, suitLevel, onboarding } = PlayerPreferencesInput.parse(raw)
+  const { sports, suitLevel, onboarding, figure } = PlayerPreferencesInput.parse(raw)
   const t = playerPreferences
   return withUser(db, user, async (tx) => {
     const [row] = await tx
@@ -50,6 +51,7 @@ export async function savePlayerPreferences(
         suitLevel: suitLevel ?? null,
         onboarding: onboarding ?? null,
         onboardedAt: onboarding ? now : null,
+        figure: figure ?? null,
         createdAt: now,
         updatedAt: now,
       })
@@ -58,6 +60,7 @@ export async function savePlayerPreferences(
         set: {
           ...(sports && { sports }),
           ...(suitLevel !== undefined && { suitLevel }),
+          ...(figure !== undefined && { figure }),
           ...(onboarding && {
             onboarding:
               onboarding === 'finished' ? onboarding : sql`coalesce(${t.onboarding}, 'skipped')`,

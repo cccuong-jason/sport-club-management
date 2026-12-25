@@ -2,12 +2,14 @@ import { frameOf, trailPath, type Frame, type Point } from './figure'
 import {
   actionOf,
   lookPose,
+  momentOf,
   restPose,
   runPose,
   stillPose,
   tipOf,
   type Action,
   type BallAt,
+  type Moment,
   type Move,
 } from './moves'
 import { POSES, blend, clamp, ease, type Pose } from './pose'
@@ -52,6 +54,8 @@ let reduced: MediaQueryList | undefined
 let watcher: IntersectionObserver | undefined
 
 const moveOf = (svg: SVGSVGElement) => svg.dataset.player as Move
+const startOf = (svg: SVGSVGElement, a: Action) =>
+  momentOf(a, Number(svg.dataset.moment ?? 0) as Moment)
 const wornOf = (svg: SVGSVGElement) => Number(svg.dataset.wear ?? 0)
 const actionFor = (svg: SVGSVGElement) =>
   moveOf(svg) === 'play' ? actionOf(svg.dataset.sport ?? null) : null
@@ -244,10 +248,16 @@ function settle(rig: Rig) {
   rig.trail = []
   rig.wear = wornOf(rig.svg)
   paintWear(rig)
-  const f = frameOf(stillPose(moveOf(rig.svg), rig.svg.dataset.sport ?? null))
+  const f = frameOf(
+    stillPose(
+      moveOf(rig.svg),
+      rig.svg.dataset.sport ?? null,
+      Number(rig.svg.dataset.moment ?? 0) as Moment,
+    ),
+  )
   paint(rig, f)
   const a = actionFor(rig.svg)
-  if (a) paintPlay(rig, a, f, a.poster)
+  if (a) paintPlay(rig, a, f, startOf(rig.svg, a))
 }
 
 function replay(rig: Rig) {
@@ -286,7 +296,11 @@ function add(svg: SVGSVGElement): Rig {
     document.addEventListener('visibilitychange', wake)
   }
   const action = actionFor(svg)
-  const still = stillPose(moveOf(svg), svg.dataset.sport ?? null)
+  const still = stillPose(
+    moveOf(svg),
+    svg.dataset.sport ?? null,
+    Number(svg.dataset.moment ?? 0) as Moment,
+  )
   const rig: Rig = {
     svg,
     parts: collect(svg),
@@ -294,9 +308,9 @@ function add(svg: SVGSVGElement): Rig {
     t: 0,
     // Goes on from the very moment the server drew, a little later in a line.
     go: action && {
-      at: Number(svg.dataset.shift ?? 0) - action.poster,
+      at: Number(svg.dataset.shift ?? 0) - startOf(svg, action),
       left: GOES - 1,
-      from: action.poster,
+      from: startOf(svg, action),
     },
     calmSince: 0,
     pose: still,

@@ -120,7 +120,7 @@ A change is done when all of these hold:
   `.env.example` holds names and safe defaults only.
 - Never send personal data to the client that the screen does not need (no email or phone in
   lists; never national ID; we do not collect CCCD).
-- Never add emoji as icons; use `lucide-react`.
+- Never add emoji or another icon set; use `Icon` (`apps/web/src/components/icons`, ADR 0065).
 - Never show invented numbers (fake KPIs, testimonials, "500+ clubs"). Real data or nothing.
 
 ## Recipes

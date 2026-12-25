@@ -274,7 +274,8 @@
     "matchPaymentAccountRequired": "This match has a deposit: add your team's bank account first.",
     "matchPhoneRequired": "This match has a deposit: verify your phone number first.",
     "playerRated": "Rating saved.",
-    "playerRatingClosed": "Ratings for this match are closed, or you have none left."
+    "playerRatingClosed": "Ratings for this match are closed, or you have none left.",
+    "figureSaved": "Figure changed"
   },
   "Notifications": {
     "title": "Notifications",
@@ -788,7 +789,15 @@
     },
     "moreRatings": "Needs more ratings",
     "outOfFive": "{value, number} out of 5",
-    "since": "Player since"
+    "since": "Player since",
+    "figure": {
+      "title": "Your figure",
+      "hint": "Pick the one you like and change it any time. Only you see it.",
+      "change": "Change figure",
+      "done": "Back to profile",
+      "neutral": "The default figure, orange shirt",
+      "label": "Figure {number}, {kit, select, tomato {orange shirt} cream {cream shirt} sun {yellow shirt} lime {lime shirt} sky {blue shirt} pitch {green shirt} plum {purple shirt} other {black shirt}}{thing, select, ball {, ball} racket {, racket} paddle {, paddle} tea {, iced tea} other {}}"
+    }
   },
   "Dashboard": {
     "title": "Overview",
@@ -1772,6 +1781,13 @@
       "tags": "Status tags",
       "controls": "Buttons and filters",
       "sports": "Sport bars"
+    },
+    "art": {
+      "title": "Drawings",
+      "cast": "Cast",
+      "acts": "Acts",
+      "scenes": "Scenes",
+      "icons": "Icons"
     }
   },
   "GameDetail": {
@@ -2221,7 +2237,8 @@
       "hint": "The people you play with will see this name.",
       "short": "The name needs at least 2 characters.",
       "finish": "Shirt on, let’s play",
-      "finishing": "On your way..."
+      "finishing": "On your way...",
+      "figure": "Pick your figure, only you see it"
     },
     "games": {
       "fit": "{name}, these games suit you",

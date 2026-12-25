@@ -1,4 +1,4 @@
-import { CalendarDays, Receipt, Users, Wallet } from 'lucide-react'
+import { Icon, type IconId } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
 import {
   fundSummary,
@@ -19,13 +19,13 @@ function Kpi({
   title,
   value,
   hint,
-  icon: Icon,
+  icon,
   href,
 }: {
   title: string
   value: string
   hint?: string
-  icon: typeof Users
+  icon: IconId
   href: string
 }) {
   return (
@@ -36,7 +36,7 @@ function Kpi({
       <Card className="h-full transition-colors duration-fast hover:bg-muted/40">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">{title}</CardTitle>
-          <Icon className="h-4 w-4 text-muted-foreground" aria-hidden />
+          <Icon name={icon} className="size-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
           <p className="text-2xl font-bold tabular-nums">{value}</p>
@@ -74,8 +74,8 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi title={t('balance')} value={formatVnd(summary.balance)} icon={Wallet} href="/funds" />
-        <Kpi title={t('activeMembers')} value={String(members.length)} icon={Users} href="/team" />
+        <Kpi title={t('balance')} value={formatVnd(summary.balance)} icon="wallet" href="/funds" />
+        <Kpi title={t('activeMembers')} value={String(members.length)} icon="people" href="/team" />
         <Kpi
           title={t('upcomingEvents')}
           value={String(upcoming.length)}
@@ -86,14 +86,14 @@ export default async function DashboardPage() {
                 })
               : undefined
           }
-          icon={CalendarDays}
+          icon="day"
           href="/events"
         />
         <Kpi
           title={t('youOwe')}
           value={formatVnd(owed)}
           hint={dues.length ? t('dueCount', { count: dues.length }) : t('noDues')}
-          icon={Receipt}
+          icon="receipt"
           href="/funds"
         />
       </div>

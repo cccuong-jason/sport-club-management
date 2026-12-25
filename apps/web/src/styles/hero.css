@@ -80,6 +80,12 @@
 .flat-floor path {
   vector-effect: non-scaling-stroke;
 }
+/* What it is made of (textures.css), under the figure and fading out before the words. */
+.flat-ground {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(90deg, transparent 44%, black 68%);
+}
 /* A net behind the player: its tape, then the mesh. */
 .flat-net {
   position: absolute;
@@ -120,10 +126,14 @@
         [data-sport='volleyball'],
         [data-sport='basketball'],
         [data-sport='badminton']
-      )[data-player='play']
+      )
   ) {
   height: 76%;
   margin-top: calc(var(--figure) * 0.232);
+}
+/* Called off: the colour goes out of the court. */
+.hero-off .flat-court {
+  filter: grayscale(0.7) brightness(0.86);
 }
 /* In a line they stand closer than their boxes. */
 .hero-figures > .player + .player {

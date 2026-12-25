@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { Player } from '@/components/brand/Player'
+import { Art } from '@/components/art/Art'
 import { AgendaList } from '@/components/games/GameLists'
 import { AsideLink, EmptyState, PageHeader, Section } from '@/components/layout/page'
 import { isCancelled, loadAgenda } from '@/lib/server/player'
@@ -44,7 +44,7 @@ export default async function MyGamesPage() {
         <div className="mt-6">
           {agenda.length === 0 ? (
             <EmptyState
-              icon={<Player sport={null} className="player-small" />}
+              picture={<Art scene="bench" />}
               title={t('mineEmpty')}
               action={{ href: '/games', label: tShell('actions.findGame') }}
             />

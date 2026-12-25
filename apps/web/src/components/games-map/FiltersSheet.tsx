@@ -1,6 +1,6 @@
 'use client'
 
-import { X } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { useEffect, type RefObject } from 'react'
 
@@ -49,7 +49,7 @@ export default function FiltersSheet({
             aria-label={t('filters.close')}
             className="-mr-2 grid size-11 place-items-center rounded-xl text-muted-foreground hover:bg-surface-raised hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
-            <X aria-hidden className="size-5" />
+            <Icon name="close" className="size-5" />
           </button>
         </div>
         <label className="flex flex-col gap-1.5 text-sm">

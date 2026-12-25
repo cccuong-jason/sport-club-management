@@ -1,4 +1,4 @@
-import { OnboardingOutcome } from '@scm/contract'
+import { OnboardingOutcome, PLAYER_FIGURES } from '@scm/contract'
 import { sql } from 'drizzle-orm'
 import { check, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { users } from './schema'
@@ -28,6 +28,8 @@ export const playerPreferences = pgTable(
       enum: OnboardingOutcome.options as [OnboardingOutcome, ...OnboardingOutcome[]],
     }),
     onboardedAt: tstz('onboarded_at'),
+    /** The drawn figure they chose for themselves (ADR 0065); null is the neutral one. */
+    figure: smallint('figure'),
     createdAt: tstz('created_at').notNull().defaultNow(),
     updatedAt: tstz('updated_at').notNull().defaultNow(),
   },
@@ -40,6 +42,10 @@ export const playerPreferences = pgTable(
     check(
       'player_preferences_onboarding_ck',
       sql.raw(`onboarding is null or onboarding in (${OUTCOMES})`),
+    ),
+    check(
+      'player_preferences_figure_ck',
+      sql.raw(`figure is null or figure between 1 and ${PLAYER_FIGURES}`),
     ),
     check(
       'player_preferences_onboarded_at_ck',

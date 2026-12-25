@@ -4,7 +4,9 @@ import { auth } from '@clerk/nextjs/server'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
-import { kitOf, lookOf } from '@/components/brand/look'
+import { Art } from '@/components/art/Art'
+import { castFor } from '@/components/art/pick'
+import { LEVEL_PICTURES, LevelPicture } from '@/components/brand/LevelPicture'
 import { Player } from '@/components/brand/Player'
 import { Answers } from '@/components/landing/Answers'
 import { CityDrawing } from '@/components/landing/CityDrawing'
@@ -24,8 +26,12 @@ import { loadLandingGames } from '@/lib/server/landing'
 
 /** The days a visitor picks from: a week, today first. */
 const DAYS = 7
-/** From a first game to a hard one, as poses. */
-const LEVEL_MOVES = ['look', 'stand', 'run', 'play'] as const
+/** Two who are in, beside the kit of the free place; nobody twice on the page. */
+const LINE = castFor(
+  'landing',
+  2,
+  Object.values(LEVEL_PICTURES).flatMap((p) => p.who),
+)
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -130,10 +136,10 @@ export default async function LandingPage({ params, searchParams }: Props) {
                   : `${formatWeekday(date, locale)} ${Number(key.slice(8))}`,
           }
         })}
-        levels={LEVELS.map(({ id }, i) => ({
+        levels={LEVELS.map(({ id }) => ({
           id,
           label: t(`levels.${id}`),
-          figure: <Player sport="football" kit={kitOf(sport)} move={LEVEL_MOVES[i]} still />,
+          figure: <LevelPicture level={id} />,
         }))}
         areas={areas}
         copy={copy}
@@ -142,17 +148,15 @@ export default async function LandingPage({ params, searchParams }: Props) {
           stand: <Player sport={sport} move="stand" />,
           run: <Player sport={sport} move="run" />,
         }}
-        line={[1, 2, 3].map((i) => (
-          <Player
-            key={i}
-            sport={sport}
-            move={i === 3 ? 'look' : 'stand'}
-            worn={i < 3}
-            look={i < 3 ? lookOf(i) : undefined}
-            shift={i * 0.4}
-          />
-        ))}
-        opener={<Player sport={sport} move="look" />}
+        line={
+          <>
+            {LINE.map((who) => (
+              <Art key={who} stands={who} still />
+            ))}
+            <Player sport={sport} move="look" />
+          </>
+        }
+        opener={<Art act="phone" />}
       >
         <Answers
           found={found}

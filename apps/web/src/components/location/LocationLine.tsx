@@ -1,6 +1,6 @@
 'use client'
 
-import { LocateFixed } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { askPosition, positionPermission, useOrigin } from '@/lib/viewer-position'
@@ -26,7 +26,7 @@ export function LocationLine() {
   if (!open && (from ? from.area === null : !without)) return null
   return (
     <div className="location-line" data-location-line>
-      <LocateFixed aria-hidden />
+      <Icon name="nearMe" />
       {from?.area && <span>{t('from', { area: from.area })}</span>}
       <button type="button" className="location-link" onClick={() => setOpen(true)}>
         {t(from?.area ? 'change' : 'turnOn')}

@@ -280,6 +280,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   `level`; the open-game list and pins take `bandMin`/`bandMax`. No migration. Then, after the owner
   used it (`cccuong-jason/landing-layout`): the first screen in three zones with a third fewer words. Next: areas
   for more cities.
+- **The art pack** (`cccuong-jason/art-pack`, ADR 0065, stacked on `cccuong-jason/landing-layout`; owner reviews). Our own
+  cast, scenes, things and one icon set replace the empty kit wherever it did not mean a free place, and both icon
+  libraries. A player may choose their figure (`player_preferences.figure`, migration 0066, additive; owner-only).
+  Open: React error 418 on some cold loads of signed-in pages is older than this work and still there.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
   dresses the invisible player answer by answer, then shows real games that suit; `/onboarding` is only about teams.
   Answers are saved per account (`player_preferences`, migrations 0064-0065, additive); position and area stay on

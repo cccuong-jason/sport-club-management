@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { HostReliability } from '@scm/contract'
@@ -499,8 +499,8 @@ export function CreateGameForm({
                 <span className="form-title block">{t('sections.rules')}</span>
                 <span className="form-hint block">{t('rulesHint')}</span>
               </span>
-              <ChevronDown
-                aria-hidden
+              <Icon
+                name="down"
                 className="size-6 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
               />
             </summary>

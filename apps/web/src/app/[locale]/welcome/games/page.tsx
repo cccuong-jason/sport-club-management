@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import { Court } from '@/components/brand/Court'
@@ -114,7 +114,13 @@ export default async function WelcomeGamesPage() {
         figure={
           <>
             <Court sport={sport} />
-            <OwnFigure sport={sport} name={session.name} move="play" className="welcome-own" />
+            <OwnFigure
+              sport={sport}
+              name={session.name}
+              figure={prefs.figure}
+              move="play"
+              className="welcome-own"
+            />
           </>
         }
         offer={
@@ -133,7 +139,7 @@ export default async function WelcomeGamesPage() {
         home={
           <Link href="/home" className="btn btn-primary">
             {t('home')}
-            <ChevronRight aria-hidden className="size-[1.125rem]" />
+            <Icon name="right" className="size-[1.125rem]" />
           </Link>
         }
       />

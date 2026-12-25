@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- the files are already sized, versioned and immutable */
-import { MapPin } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import type { ReactNode } from 'react'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { sportArt } from '@/lib/sport-art'
@@ -96,7 +96,7 @@ export function GameCard({
         <div className="game-card-body">
           <div className="game-card-venue">
             <span className="game-card-mark" aria-hidden>
-              <MapPin />
+              <Icon name="place" />
             </span>
             <div className="min-w-0">
               <b>{venue.name}</b>

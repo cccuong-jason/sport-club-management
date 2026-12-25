@@ -30,11 +30,26 @@ describe('saving', () => {
       suitLevel: 2,
       onboarding: null,
       onboardedAt: null,
+      figure: null,
     })
     expect(await savePlayerPreferences(t.db, alice, { suitLevel: null })).toMatchObject({
       sports: ['badminton', 'football'],
       suitLevel: null,
     })
+  })
+
+  test('a figure is kept, changed and given back; nothing else moves with it', async () => {
+    const before = await getPlayerPreferences(t.db, alice)
+    expect(await savePlayerPreferences(t.db, alice, { figure: 3 })).toEqual({
+      ...before,
+      figure: 3,
+    })
+    expect(await savePlayerPreferences(t.db, alice, { figure: 12 })).toMatchObject({ figure: 12 })
+    // A save that does not speak of the figure leaves it.
+    expect(await savePlayerPreferences(t.db, alice, { suitLevel: null })).toMatchObject({
+      figure: 12,
+    })
+    expect(await savePlayerPreferences(t.db, alice, { figure: null })).toEqual(before)
   })
 
   test('put off, then finished; finished stays finished and keeps its time', async () => {
@@ -65,6 +80,9 @@ describe('saving', () => {
   test('refuses what is not an answer, a position above all', async () => {
     for (const bad of [
       { suitLevel: 5 },
+      { figure: 0 },
+      { figure: 13 },
+      { figure: 1.5 },
       { sports: ['Not a sport!'] },
       { area: 'phu-nhuan' },
       { lat: 10.7, lng: 106.7 },
@@ -80,7 +98,7 @@ describe('whose it is', () => {
     const changed = await withUser(t.db, bob, (tx) =>
       tx
         .update(playerPreferences)
-        .set({ suitLevel: 4 })
+        .set({ suitLevel: 4, figure: 5 })
         .where(eq(playerPreferences.userId, alice.userId))
         .returning(),
     )

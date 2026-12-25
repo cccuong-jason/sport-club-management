@@ -1,6 +1,6 @@
 'use client'
 
-import { LocateFixed } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { usePathname, useRouter } from '@/i18n/routing'
@@ -39,7 +39,7 @@ export function LocateButton({ query }: { query: string }) {
         disabled={state === 'locating'}
         className="btn btn-primary"
       >
-        <LocateFixed className="size-4" aria-hidden />
+        <Icon name="nearMe" className="size-4" />
         {state === 'locating' ? t('locating') : t('useLocation')}
       </button>
       {state === 'denied' && (

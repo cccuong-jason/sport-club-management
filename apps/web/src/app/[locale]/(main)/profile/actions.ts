@@ -1,10 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { PlayerFigure } from '@scm/contract'
 import {
   DomainError,
   getOwnProfile,
   prepareImageUpload,
+  savePlayerPreferences,
   updateOwnProfile,
   upsertPlayerProfile,
 } from '@scm/core'
@@ -82,4 +84,19 @@ export async function createPlayerCard(formData: FormData): Promise<ActionResult
   }
   revalidatePath('/', 'layout')
   return { success: true, code: 'playerCardCreated' }
+}
+
+/** The figure that stands for the caller on their own pages (ADR 0065); null is the neutral one. */
+export async function saveFigure(figure: number | null): Promise<ActionResult> {
+  const { userId } = await requireSession()
+  const parsed = PlayerFigure.nullable().safeParse(figure)
+  if (!parsed.success) return fail('validationFailed')
+  try {
+    await savePlayerPreferences(await getDb(), { userId }, { figure: parsed.data })
+  } catch (err) {
+    console.error('[figure]', err)
+    return fail('unexpected')
+  }
+  revalidatePath('/', 'layout')
+  return { success: true, code: 'figureSaved' }
 }

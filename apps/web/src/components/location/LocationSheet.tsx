@@ -1,10 +1,10 @@
 'use client'
 
-import { LocateFixed, ShieldCheck } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { LazyPlayer } from '@/components/brand/LazyPlayer'
+import { LazyArt } from '@/components/art/LazyArt'
 import type { AreaGroup } from '@/lib/areas'
 import type { Point } from '@/lib/distance'
 import {
@@ -83,14 +83,14 @@ export default function LocationSheet({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <>
-          <LazyPlayer sport={null} move="look" className="location-player" />
+          <LazyArt scene="locating" className="location-scene" />
           <div className="location-words">
             <h2 id={titleId} className="deck-title">
               {t('title')}
             </h2>
             <p>{t('why')}</p>
             <p className="location-private">
-              <ShieldCheck aria-hidden />
+              <Icon name="safe" />
               {t('private')}
             </p>
             <div className="location-actions">
@@ -100,7 +100,7 @@ export default function LocationSheet({ onClose }: { onClose: () => void }) {
                 aria-disabled={step === 'asking' || undefined}
                 onClick={() => step === 'ask' && void allow()}
               >
-                <LocateFixed aria-hidden className="size-[1.125rem]" />
+                <Icon name="nearMe" className="size-[1.125rem]" />
                 {t(step === 'asking' ? 'asking' : 'allow')}
               </button>
               <button

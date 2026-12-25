@@ -1,6 +1,6 @@
 'use client'
 
-import { Minus, Plus } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useRef } from 'react'
 
 /**
@@ -40,7 +40,7 @@ export function Stepper({
   return (
     <span className="stepper" data-small={small || undefined}>
       <button type="button" aria-label={less} onClick={() => step(-1)}>
-        <Minus aria-hidden />
+        <Icon name="minus" />
       </button>
       <input
         ref={input}
@@ -57,7 +57,7 @@ export function Stepper({
         className="numerals"
       />
       <button type="button" aria-label={more} onClick={() => step(1)}>
-        <Plus aria-hidden />
+        <Icon name="plus" />
       </button>
     </span>
   )

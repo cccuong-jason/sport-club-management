@@ -463,6 +463,13 @@
       "when": 1798172376615,
       "tag": "0065_player_preferences_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798177610282,
+      "tag": "0066_player_figure",
+      "breakpoints": true
     }
   ]
 }

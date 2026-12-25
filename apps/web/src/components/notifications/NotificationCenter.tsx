@@ -1,7 +1,7 @@
 'use client'
 
-import { LazyPlayer } from '@/components/brand/LazyPlayer'
-import { Bell } from 'lucide-react'
+import { LazyArt } from '@/components/art/LazyArt'
+import { Icon } from '@/components/icons/Icon'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useEffect, useState } from 'react'
@@ -60,7 +60,7 @@ export function NotificationCenter({ triggerClassName }: { triggerClassName?: st
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <button type="button" className={cn('relative', triggerClassName)}>
-          <Bell className="h-5 w-5" aria-hidden />
+          <Icon name="bell" className="h-5 w-5" />
           {unreadCount > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 bg-danger" />}
           <span className="sr-only">{t('title')}</span>
         </button>
@@ -82,7 +82,7 @@ export function NotificationCenter({ triggerClassName }: { triggerClassName?: st
         <div className="max-h-[300px] overflow-y-auto">
           {notifications.length === 0 ? (
             <div className="flex flex-col items-center gap-2 p-5 text-center text-sm text-muted-foreground">
-              <LazyPlayer sport={null} move="stand" className="player-small" />
+              <LazyArt scene="quiet" />
               {t('empty')}
             </div>
           ) : (

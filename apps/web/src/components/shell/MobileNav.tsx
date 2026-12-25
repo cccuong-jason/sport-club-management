@@ -1,6 +1,6 @@
 'use client'
 
-import { Check } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import type { ReactNode, RefObject } from 'react'
 import { Link } from '@/i18n/routing'
@@ -57,7 +57,7 @@ export function MobileNav({
                       className="flex min-h-11 items-center justify-between px-2 text-lg font-medium tracking-[-0.01em] hover:bg-stadium-raised focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:font-bold"
                     >
                       {t(`tabs.${tab.id}`)}
-                      {currentTab === tab.id && <Check className="size-4" aria-hidden />}
+                      {currentTab === tab.id && <Icon name="check" className="size-4" />}
                     </Link>
                   </li>
                 ))}

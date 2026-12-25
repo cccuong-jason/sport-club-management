@@ -1,0 +1,2 @@
+ALTER TABLE "player_preferences" ADD COLUMN "figure" smallint;--> statement-breakpoint
+ALTER TABLE "player_preferences" ADD CONSTRAINT "player_preferences_figure_ck" CHECK (figure is null or figure between 1 and 12);

@@ -461,7 +461,7 @@ export function Finder(props: FinderProps) {
                   {ready && (
                     <button type="button" onClick={nearMe} aria-pressed={me !== null}>
                       <svg viewBox="0 0 24 24" aria-hidden>
-                        <path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8" />
+                        <path d="M9 5.5H15L18.5 9V15L15 18.5H9L5.5 15V9ZM12 1.5V5.5M12 18.5V22.5M1.5 12H5.5M18.5 12H22.5M11 11H13V13H11Z" />
                       </svg>
                       {ui.nearMe}
                     </button>

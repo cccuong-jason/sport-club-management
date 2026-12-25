@@ -1,6 +1,6 @@
 'use client'
 
-import { Bell, CalendarDays, Check } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useLocale, useTranslations } from 'next-intl'
 import { markRecordAsPaid, sendReminders, waive } from '@/app/[locale]/(main)/funds/actions'
 import { Button } from '@/components/ui/button'
@@ -40,7 +40,7 @@ export function RequestList({
                   <span className="tabular-nums">{formatVnd(req.amount)}</span>
                   {req.dueDate && (
                     <>
-                      <CalendarDays className="h-3 w-3" aria-hidden />{' '}
+                      <Icon name="day" className="h-3 w-3" />{' '}
                       {tf('due', { date: formatDate(req.dueDate, locale) })}
                     </>
                   )}
@@ -68,7 +68,7 @@ export function RequestList({
                 disabled={pending}
                 onClick={() => run(() => sendReminders(req.id))}
               >
-                <Bell className="mr-2 h-3 w-3" aria-hidden /> {t('remind', { count: open })}
+                <Icon name="bell" className="mr-2 h-3 w-3" /> {t('remind', { count: open })}
               </Button>
             )}
             <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -88,7 +88,7 @@ export function RequestList({
                         disabled={pending}
                         onClick={() => run(() => markRecordAsPaid(rec.id))}
                       >
-                        <Check className="mr-1 h-3 w-3" aria-hidden /> {t('markPaid')}
+                        <Icon name="check" className="mr-1 h-3 w-3" /> {t('markPaid')}
                       </Button>
                       <Button
                         size="sm"

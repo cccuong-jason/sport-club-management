@@ -2,7 +2,8 @@ import { GAME_LIMITS, GAME_POSITIONS } from '@scm/contract'
 import { getTranslations } from 'next-intl/server'
 import { Fragment } from 'react'
 import { Court } from '@/components/brand/Court'
-import { Player } from '@/components/brand/Player'
+import { Art } from '@/components/art/Art'
+import { castFor } from '@/components/art/pick'
 import { CreateGameForm } from '@/components/games/CreateGameForm'
 import { AsideLink } from '@/components/layout/AsideLink'
 import { AREAS } from '@/lib/cities'
@@ -98,7 +99,7 @@ export default async function NewGamePage({
             s.id,
             <Fragment key={s.id}>
               <Court sport={s.id} />
-              <Player sport={s.id} />
+              <Art sport={s.id} who={castFor(`new ${s.id}`)[0]!} />
             </Fragment>,
           ]),
         )}

@@ -1,7 +1,9 @@
 import type { VenueStatus } from '@scm/contract'
-import { Check, CircleCheck, CircleX, Hourglass, Navigation } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
+import { CourtThing } from '@/components/art/CourtThing'
+import { OwnFigure } from '@/components/brand/OwnFigure'
 import { Player } from '@/components/brand/Player'
 import { SportHero } from '@/components/sport-art/SportHero'
 import { formatDayMonth, formatTime } from '@/lib/format'
@@ -53,12 +55,15 @@ export async function NextMatchHero({
   m,
   now,
   greeting,
+  figure = null,
   heading: Heading = 'h1',
 }: {
   m: NextMatch
   now: Date
   /** The line over the title: the player's name and how long it still is. */
   greeting?: ReactNode
+  /** The figure the viewer chose for themselves; null for the neutral one. */
+  figure?: number | null
   /** The gallery shows several on one page. */
   heading?: 'h1' | 'h3'
 }) {
@@ -86,12 +91,15 @@ export async function NextMatchHero({
       <SportHero
         sport={m.sport}
         kick={time}
-        // Nobody in the kit until the viewer says they are coming.
+        // The empty kit is the viewer's own place until they say they are coming, or one still free.
         figures={
-          <Player
-            sport={m.sport}
-            worn={m.kind === 'game' ? m.plays : m.attendance?.mine === 'going'}
-          />
+          (m.kind === 'game' ? m.plays : m.attendance?.mine === 'going') ? (
+            <OwnFigure key="player" sport={m.sport} figure={figure} move="play" />
+          ) : m.kind === 'game' && m.taken >= m.capacity ? (
+            <CourtThing id={`${m.title} ${m.startsAt.toISOString()}`} sport={m.sport} />
+          ) : (
+            <Player key="player" sport={m.sport} />
+          )
         }
         aria-label={tHome('nextMatch')}
       >
@@ -125,7 +133,7 @@ export async function NextMatchHero({
               />
               <b>{t('goingOf', { count: m.taken, size: m.capacity })}</b>
               <span className="hero-state">
-                <CircleCheck aria-hidden />
+                <Icon name="confirmed" />
                 {m.statusLabel}
               </span>
             </p>
@@ -136,19 +144,19 @@ export async function NextMatchHero({
                 states={{
                   pending: (
                     <span className="hero-state">
-                      <Hourglass aria-hidden />
+                      <Icon name="wait" />
                       {tHome('next.pending')}
                     </span>
                   ),
                   going: (
                     <span className="hero-state">
-                      <CircleCheck aria-hidden />
+                      <Icon name="confirmed" />
                       {tHome('next.youGo')}
                     </span>
                   ),
                   absent: (
                     <span className="hero-state">
-                      <CircleX aria-hidden />
+                      <Icon name="cancelled" />
                       {tHome('next.absent')}
                     </span>
                   ),
@@ -163,8 +171,8 @@ export async function NextMatchHero({
           )}
           <AnswerActions
             directions={directions}
-            confirmIcon={<Check aria-hidden className="size-[1.125rem]" />}
-            directionsIcon={<Navigation aria-hidden className="size-[1.125rem]" />}
+            confirmIcon={<Icon name="check" className="size-[1.125rem]" />}
+            directionsIcon={<Icon name="directions" className="size-[1.125rem]" />}
           />
         </div>
       </SportHero>

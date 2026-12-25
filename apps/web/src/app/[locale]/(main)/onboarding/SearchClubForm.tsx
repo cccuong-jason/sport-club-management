@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import { Search } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/hooks/use-action'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
@@ -37,9 +37,9 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
     <div className="grid gap-5">
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
-          <Search
+          <Icon
+            name="search"
             className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
           />
           <input
             aria-label={t('nameLabel')}

@@ -353,6 +353,7 @@ export default async function HomePage() {
         <NextMatchHero
           now={now}
           m={hero}
+          figure={prefs?.figure}
           greeting={t.rich('greetingNext', {
             name,
             time: () => <Countdown to={hero.startsAt.toISOString()} now={now.toISOString()} />,
@@ -375,7 +376,7 @@ export default async function HomePage() {
               {tShell('actions.findGame')}
             </Link>
           </div>
-          <OwnFigure sport={ownSport} name={session.name} />
+          <OwnFigure sport={ownSport} name={session.name} figure={prefs?.figure} />
         </section>
       )}
       <Needs title={t('needs.title')} rows={needs} />

@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { Player } from '@/components/brand/Player'
 import type { LevelId } from '@/lib/finder'
 import type { Step } from '@/lib/welcome'
@@ -13,11 +14,6 @@ import type { Step } from '@/lib/welcome'
 /** From a first game to a hard one, as poses that cannot be taken for one another. */
 const LEVEL_MOVES = { 1: 'ready', 2: 'reach', 3: 'run', 4: 'play' } as const
 
-/** The small picture on a level's button: the pose the figure takes when it is chosen. */
-export function LevelPicture({ level, sport }: { level: LevelId; sport: string | null }) {
-  return <Player sport={sport} move={LEVEL_MOVES[level]} still className="welcome-pose" />
-}
-
 export type Dressed = {
   step: Step
   sport: string | null
@@ -25,10 +21,13 @@ export type Dressed = {
   placed: boolean
   level: LevelId | null
   name: string
+  /** The one they picked for themselves, once it is drawn. */
+  own?: ReactNode
 }
 
-export function WelcomeFigure({ step, sport, placed, level, name }: Dressed) {
+export function WelcomeFigure({ step, sport, placed, level, name, own }: Dressed) {
   const last = step === 'name'
+  if (last && own) return <span className="welcome-figure">{own}</span>
   const move =
     step === 'sports' && sport
       ? 'play'

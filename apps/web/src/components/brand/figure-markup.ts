@@ -1,6 +1,14 @@
 import { frameOf } from './figure'
 import { ASK, ASK_DOT, numberPaths, shirtName } from './marks'
-import { actionOf, stillPose, type BallKind, type Move, type PropKind } from './moves'
+import {
+  actionOf,
+  momentOf,
+  stillPose,
+  type BallKind,
+  type Moment,
+  type Move,
+  type PropKind,
+} from './moves'
 
 /*
  * One still picture of a player as SVG markup (ADR 0061). `data-p` names the parts the lazy rig
@@ -53,6 +61,8 @@ export type FigureOptions = {
   number: number
   /** Somebody's name on the chest, instead of the question mark and the number. */
   name?: string
+  /** Another moment of the action than its poster. */
+  moment?: Moment
 }
 
 /** The markup is set as HTML, and a name is anything a person types. */
@@ -74,8 +84,9 @@ export function figureMarkup({
   tail = false,
   number,
   name = '',
+  moment,
 }: FigureOptions): string {
-  const { d, at, ...rest } = frameOf(stillPose(move, sport))
+  const { d, at, ...rest } = frameOf(stillPose(move, sport, moment))
   const action = move === 'play' ? actionOf(sport) : null
   /** `body` parts show only once somebody wears the kit. */
   const p = (name: string, className: string) =>
@@ -95,7 +106,7 @@ export function figureMarkup({
     (s === 'n' ? p('nFold', 'p-fold') : '') +
     p(`${s}Cuff`, 'p-mark') +
     p(`${s}Wrist`, `p-wrist ${s}`)
-  const ball = action?.ballAt(action.poster, { d, at, ...rest })
+  const ball = action?.ballAt(momentOf(action, moment), { d, at, ...rest })
   const own = shirtName(name)
   const digits = numberPaths(number)
     .map((c) => `<path transform="translate(${c.x} -28)" d="${c.d}"/>`)
@@ -125,10 +136,10 @@ export function figureMarkup({
     arm('n') +
     '</g>' +
     (action && ball
-      ? `<g data-p="ball" transform="translate(${ball.at[0].toFixed(1)} ${ball.at[1].toFixed(1)}) rotate(${ball.turn})">${BALLS[action.ball]}</g>`
+      ? `<g data-p="ball" transform="translate(${ball.at[0].toFixed(1)} ${ball.at[1].toFixed(1)}) rotate(${ball.turn})" opacity="${ball.show}">${BALLS[action.ball]}</g>`
       : '')
   )
 }
 /** Lies under everything, on the ground. */
-export const shadowMarkup = (move: Move, sport: string | null) =>
-  `<circle data-p="shadow" class="p-shadow" r="1" transform="${frameOf(stillPose(move, sport)).at.shadow}"/>`
+export const shadowMarkup = (move: Move, sport: string | null, moment?: Moment) =>
+  `<circle data-p="shadow" class="p-shadow" r="1" transform="${frameOf(stillPose(move, sport, moment)).at.shadow}"/>`

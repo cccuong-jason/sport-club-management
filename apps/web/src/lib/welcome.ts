@@ -32,6 +32,8 @@ export type Draft = {
   sports: string[]
   level: LevelId | null
   name: string
+  /** The drawn figure they picked; null is the neutral one. */
+  figure: number | null
   /** This device knew where they play before the question came up: it is not asked. */
   placed: boolean
 }
@@ -49,6 +51,7 @@ export function readDraft(from: string): Draft | null {
       sports: d.sports.filter((s) => typeof s === 'string'),
       level,
       name: d.name,
+      figure: typeof d.figure === 'number' ? d.figure : null,
       placed: d.placed === true,
     }
   } catch {

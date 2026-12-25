@@ -1,7 +1,7 @@
 'use client'
 
 import type { MapPlace } from '@scm/contract'
-import { LocateFixed, Search, X } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { MAP_CITIES, MAP_ZOOM, roundCoord, type LatLng } from '@/lib/games-map'
@@ -139,7 +139,7 @@ export function MapSearch({
     <div className="relative min-w-0 flex-1">
       {/* One row: the field and near me. */}
       <div className="flex h-[3.25rem] items-center gap-1 rounded-lg bg-surface pl-4 pr-1 shadow-float">
-        <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <Icon name="search" className="size-4 shrink-0 text-muted-foreground" />
         <input
           ref={input}
           type="search"
@@ -187,7 +187,7 @@ export function MapSearch({
             }}
             className="grid size-11 shrink-0 place-items-center hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
-            <X aria-hidden className="size-4" />
+            <Icon name="close" className="size-4" />
           </button>
         )}
         <button
@@ -196,7 +196,7 @@ export function MapSearch({
           aria-busy={locating}
           className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-surface-raised px-3 text-sm font-semibold hover:bg-surface-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
-          <LocateFixed aria-hidden className={cn('size-4', locating && 'animate-pulse')} />
+          <Icon name="nearMe" className={cn('size-4', locating && 'animate-pulse')} />
           {t('nearMe')}
         </button>
       </div>

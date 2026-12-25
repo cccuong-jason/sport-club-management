@@ -581,13 +581,9 @@
 .location-sheet {
   padding: 1.5rem;
 }
-.location-player {
-  height: 9rem;
-  margin-bottom: 1rem;
-}
-.location-player .player {
-  display: flex;
-  justify-content: center;
+.location-scene {
+  width: 14rem;
+  margin: 0 auto 1rem;
 }
 .location-words {
   display: grid;

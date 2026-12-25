@@ -1,4 +1,4 @@
-import { Hourglass } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { HELD_STATUS, HeldLink, type HeldState } from '@/components/games/JoinedAction'
 import { expectedOutcome, undoIsFree } from '@/components/games/quick-join'
@@ -183,7 +183,7 @@ async function describe(
   // How long is left stands on the button it is about.
   const closing = left && (
     <span data-closing>
-      <Hourglass aria-hidden />
+      <Icon name="wait" />
       {t(team ? 'status.closingMatch' : 'status.closingGame', { time: left })}
     </span>
   )

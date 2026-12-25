@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils'
 import { figureMarkup, shadowMarkup } from './figure-markup'
 import { VIEWER_LOOK, kitOf, type Kit, type Look } from './look'
-import type { Move } from './moves'
+import type { Moment, Move } from './moves'
 import { PlayerWake } from './PlayerWake'
 
 /*
@@ -24,6 +24,7 @@ export function Player({
   joins = false,
   shift = 0,
   still = false,
+  moment,
   className,
 }: {
   /** A sport id from core; null or a sport without an action stands and looks. */
@@ -41,11 +42,13 @@ export function Player({
   shift?: number
   /** Never moves. */
   still?: boolean
+  /** Another moment of the sport's action, so two games do not look alike. */
+  moment?: Moment
   className?: string
 }) {
   const html =
-    shadowMarkup(move, sport) +
-    figureMarkup({ move, sport, tail: look.tail, number: look.number, name })
+    shadowMarkup(move, sport, moment) +
+    figureMarkup({ move, sport, tail: look.tail, number: look.number, name, moment })
   return (
     <span aria-hidden className={cn('player', className)}>
       <svg
@@ -59,6 +62,7 @@ export function Player({
         data-wear={worn ? 1 : 0}
         data-joins={joins || undefined}
         data-shift={shift || undefined}
+        data-moment={moment || undefined}
         dangerouslySetInnerHTML={{ __html: html }}
       />
       {!still && <PlayerWake />}

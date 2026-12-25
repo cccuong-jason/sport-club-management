@@ -118,23 +118,26 @@ export function EmptyState({
   title,
   body,
   action,
-  icon,
+  picture,
 }: {
   title: ReactNode
   body?: ReactNode
   action?: { href: string; label: string }
-  icon?: ReactNode
+  /** One scene (<Art>): over the words on a phone, beside them on a wide screen. */
+  picture?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-start gap-2 bg-surface px-5 py-5">
-      {icon && <div className="text-muted-foreground">{icon}</div>}
-      <p className="font-semibold">{title}</p>
-      {body && <p className="max-w-prose text-sm text-muted-foreground">{body}</p>}
-      {action && (
-        <Link href={action.href} className="btn btn-primary mt-1">
-          {action.label}
-        </Link>
-      )}
+    <div className="empty-state">
+      {picture}
+      <div>
+        <p className="font-semibold">{title}</p>
+        {body && <p className="max-w-prose text-sm text-muted-foreground">{body}</p>}
+        {action && (
+          <Link href={action.href} className="btn btn-primary mt-1">
+            {action.label}
+          </Link>
+        )}
+      </div>
     </div>
   )
 }

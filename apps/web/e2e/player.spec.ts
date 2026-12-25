@@ -260,7 +260,7 @@ test('an address that leads nowhere is a 404 in the same language, with a way ho
   const response = await page.goto('/vi/no-such-page/at-all')
   expect(response!.status()).toBe(404)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(vi('States.notFound.title'))
-  await expect(page.locator('[data-player=look]')).toBeVisible()
+  await expect(page.locator('main svg.art')).toBeVisible()
   await expect(page.getByRole('link', { name: vi('States.notFound.home') })).toHaveAttribute(
     'href',
     '/vi',
@@ -737,4 +737,101 @@ test('the calendar shows the club month with the viewer own games, and moves by 
   await page.getByRole('link', { name: vi('Calendar.previousMonth') }).click()
   await expect(page).toHaveURL(/m=2026-12$/)
   await expect(page.getByRole('link', { name: /Fitness training/ })).toHaveCount(0)
+})
+
+/** The hero of a seeded game, by its venue. */
+async function gameHero(page: Page, venue: string) {
+  await page.goto('/vi/games/mine')
+  await page
+    .locator('main')
+    .getByRole('link', { name: new RegExp(venue) })
+    .first()
+    .click()
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]{36}/)
+  return page.locator('main .hero-figures')
+}
+
+test('nobody drawn stands on a game that is off or in a kit that is not theirs (ADR 0065)', async ({
+  page,
+}) => {
+  await signIn(page, 'e2e_player', '/vi/games/mine')
+  // In: the viewer themselves, worn, and nobody else.
+  const mine = await gameHero(page, 'Phu Tho pitch 7')
+  await expect(mine.locator('[data-player][data-wear="1"]')).toHaveCount(1)
+  await expect(mine.locator('.who')).toHaveCount(0)
+  // Called off: things, neither a kit nor a person.
+  const off = await gameHero(page, 'Ky Dong tennis courts')
+  await expect(off.locator('.court-thing svg')).toBeVisible()
+  await expect(off.locator('[data-player], .who')).toHaveCount(0)
+})
+
+test('the same person is never drawn twice on a screen', async ({ page }) => {
+  test.slow()
+  const twice = () =>
+    page.locator('svg.art .who').evaluateAll((all) => {
+      const seen = all
+        .filter((e) => e.getBoundingClientRect().width > 0)
+        .map((e) => e.getAttribute('class'))
+      return seen.filter((c, i) => seen.indexOf(c) !== i)
+    })
+  await page.goto('/vi')
+  await expect(page.locator('.know-line .who').first()).toBeVisible()
+  expect(await twice()).toEqual([])
+  for (const [as, path] of [
+    ['e2e_admin', '/vi/team'],
+    ['e2e_player', '/vi/teams'],
+    ['e2e_player', '/vi/onboarding'],
+    ['e2e_player', '/vi/venues'],
+    ['e2e_player', '/vi/profile/figure'],
+  ] as const) {
+    await signIn(page, as, path)
+    await expect(page.locator('main svg.art .who').first()).toBeVisible()
+    expect(await twice(), path).toEqual([])
+  }
+})
+
+test('a player picks their figure with the name, sees it on their own pages, takes it back', async ({
+  page,
+  browser,
+}, info) => {
+  test.slow()
+  const user = `e2e_new_figure_${info.project.name}`
+  const label = (key: string, values?: Record<string, string | number>) =>
+    vi(`Profile.figure.${key}`, values)
+  const figure = (number: number, kit: string, thing: string) =>
+    page.getByRole('radio', { name: label('label', { number, kit, thing }), exact: true })
+  await page.addInitScript(() => localStorage.setItem('scm-location-asked', '1'))
+  await signIn(page, user, '/vi/welcome?sport=football&area=quan-1&level=2')
+  // Nothing is chosen for them.
+  const neutral = page.getByRole('radio', { name: label('neutral') })
+  await expect(neutral).toBeChecked()
+  await figure(5, 'cream', 'none').check({ force: true })
+  await expect(page.locator('.welcome-figure .kit-cream')).toBeVisible()
+  await noHorizontalScroll(page)
+  await expectNoSeriousA11yViolations(page)
+  await page.getByRole('button', { name: vi('Welcome.name.finish') }).click()
+  await expect(page).toHaveURL(/\/vi\/welcome\/games$/)
+  await expect(page.locator('.welcome-own .kit-cream')).toBeVisible()
+  await page.goto('/vi/home')
+  await expect(page.locator('[data-hello] .kit-cream')).toBeVisible()
+
+  // Another account, another device: nothing of it, wherever this player may show up.
+  const other = await browser.newContext()
+  const elsewhere = await other.newPage()
+  await stubMapTiles(elsewhere)
+  await signIn(elsewhere, 'e2e_admin', '/vi/profile/figure')
+  await expect(elsewhere.getByRole('radio', { name: label('neutral') })).toBeChecked()
+  await other.close()
+
+  // Any time, also back to the neutral one; a reload keeps it.
+  await page.goto('/vi/profile/figure')
+  await expect(figure(5, 'cream', 'none')).toBeChecked()
+  await expectNoSeriousA11yViolations(page)
+  await noHorizontalScroll(page)
+  await neutral.check({ force: true })
+  await expect(page.getByText(vi('Actions.figureSaved'))).toBeVisible()
+  await page.reload()
+  await expect(neutral).toBeChecked()
+  await page.goto('/vi/home')
+  await expect(page.locator('[data-hello] [data-player]')).toHaveAttribute('data-wear', '1')
 })

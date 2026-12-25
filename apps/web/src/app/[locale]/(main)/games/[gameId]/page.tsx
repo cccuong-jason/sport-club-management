@@ -1,8 +1,14 @@
 import type { GamePlaceView, GameView } from '@scm/contract'
 import type { ReactNode } from 'react'
-import { ArrowLeft, Navigation } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
+import { SolidIcon } from '@/components/icons/SolidIcon'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { CourtThing } from '@/components/art/CourtThing'
+import { figureOf } from '@/components/art/figures'
+import { seedOf } from '@/components/art/pick'
+import type { Moment } from '@/components/brand/moves'
+import { OwnFigure } from '@/components/brand/OwnFigure'
 import { Player } from '@/components/brand/Player'
 import {
   ConfirmButton,
@@ -15,7 +21,6 @@ import {
 import { PlaceTicket, type TicketBadge } from '@/components/games/GameTicket'
 import { PaymentQr } from '@/components/games/PaymentQr'
 import { VenueMap } from '@/components/games/VenueMap'
-import { Icon } from '@/components/icons/Icon'
 import { labelClass, Section, Stat, StatGrid } from '@/components/layout/page'
 import { fromGame } from '@/components/match/data'
 import { Distance } from '@/components/match/Distance'
@@ -42,6 +47,7 @@ import { gamesQuery, parseChoices } from '@/lib/finder'
 import { dateStrip } from '@/lib/games-map'
 import { loadGame, viewerLevel } from '@/lib/server/games'
 import { STRIP_DAYS } from '@/lib/server/games-map'
+import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 import { venueStatusesById } from '@scm/core'
 import { getDb } from '@/lib/server/db'
@@ -91,7 +97,7 @@ export default async function GamePage({
   const game = await loadGame(session, gameId, shareToken)
   if (!game) notFound()
 
-  const [t, tMatch, tSports, tDeck, locale, venueStatus, level] = await Promise.all([
+  const [t, tMatch, tSports, tDeck, locale, venueStatus, level, prefs] = await Promise.all([
     getTranslations('GameDetail'),
     getTranslations('Match'),
     getTranslations('Sports'),
@@ -101,6 +107,7 @@ export default async function GamePage({
       ? venueStatusesById(await getDb(), [game.venue.venueId]).then((v) => v[0]?.status ?? null)
       : null,
     viewerLevel(session),
+    loadPreferences(session),
   ])
   const now = new Date()
   // Somebody sent here by the landing goes back to what they chose there (ADR 0063).
@@ -126,26 +133,39 @@ export default async function GamePage({
     !organiser &&
     (!place || place.state === 'left' || place.state === 'lapsed')
   const time = formatTime(start, locale)
-  // The kit waits while a place is open; the viewer's own confirmed place puts somebody in it. The
-  // same element before and after joining, so the rig can play that moment.
+  // Who stands on the court (ADR 0065): the viewer when they are in, the empty kit while a place is
+  // free, else a thing. Never somebody drawn who could be taken for a player of this game. The kit is
+  // the same element before and after joining, so the rig can play that moment; a figure the viewer
+  // chose comes in its place.
   const cancelled = game.status === 'cancelled'
-  const figure = (
-    <Player
-      key="player"
-      sport={game.sport}
-      move={cancelled ? 'stand' : 'play'}
-      worn={place?.state === 'confirmed' || (!cancelled && game.placesLeft === 0)}
-      joins={mayJoin || place?.state === 'confirmed'}
-      still={cancelled}
-      className={cancelled ? 'player-off' : undefined}
-    />
-  )
+  const isIn = place?.state === 'confirmed'
+  const chosen = figureOf(prefs?.figure) !== null
+  const figure =
+    cancelled || (!isIn && game.placesLeft <= 0) ? (
+      <CourtThing id={game.id} sport={game.sport} cancelled={cancelled} />
+    ) : isIn && chosen ? (
+      <OwnFigure sport={game.sport} figure={prefs?.figure} move="play" />
+    ) : (
+      <Player
+        key="player"
+        sport={game.sport}
+        moment={(seedOf(game.id) % 3) as Moment}
+        worn={isIn}
+        joins={!chosen && (mayJoin || isIn)}
+      />
+    )
 
   return (
     <>
-      <SportHero sport={game.sport} kick={time} figures={figure} aria-labelledby="game-title">
+      <SportHero
+        sport={game.sport}
+        kick={time}
+        figures={figure}
+        off={cancelled}
+        aria-labelledby="game-title"
+      >
         <Link href={`/games${back}`} className="hero-back">
-          <ArrowLeft aria-hidden className="size-4" />
+          <Icon name="back" className="size-4" />
           {t('back')}
         </Link>
         <h1 id="game-title" className="hero-title">
@@ -210,7 +230,7 @@ export default async function GamePage({
               rel="noreferrer"
               className={mayJoin ? 'btn btn-scrim' : 'btn btn-light'}
             >
-              <Navigation aria-hidden className="size-[1.125rem]" />
+              <Icon name="directions" className="size-[1.125rem]" />
               {t('directions')}
             </a>
           )}
@@ -525,7 +545,7 @@ function Payment({ game, locale, t }: { game: GameView; locale: string; t: T }) 
   if (p.paidAt)
     return (
       <p className="flex items-center gap-2 text-sm">
-        <Icon name="paid" className="text-success" />
+        <SolidIcon name="confirmed" className="size-4 shrink-0 text-success" />
         {t('paid', { amount: formatVnd(p.amountDue), time: formatDateTime(p.paidAt, locale) })}
       </p>
     )

@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ChevronDown, Menu } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
 import { useRef, useState, type ReactNode } from 'react'
@@ -115,7 +115,7 @@ export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: T
             }}
             className="topbar-icon lg:hidden"
           >
-            <Menu className="size-5" aria-hidden />
+            <Icon name="menu" className="size-5" />
             <span className="sr-only">{t('openMenu')}</span>
           </button>
           {navLoaded && (
@@ -189,14 +189,14 @@ function SectionMenu({
       <DropdownMenuTrigger className="topbar-link" data-current={active || undefined}>
         {icon}
         {label}
-        <ChevronDown className="size-3.5 opacity-70" aria-hidden />
+        <Icon name="down" className="size-3.5 opacity-70" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-52">
         {tabs.map((tab) => (
           <DropdownMenuItem key={tab.id} asChild>
             <Link href={tab.href} className="cursor-pointer justify-between">
               <span className={cn(isCurrent(tab) && 'font-bold')}>{tabLabel(tab)}</span>
-              {isCurrent(tab) && <Check className="size-4 text-action-ink" aria-hidden />}
+              {isCurrent(tab) && <Icon name="check" className="size-4 text-action-ink" />}
             </Link>
           </DropdownMenuItem>
         ))}

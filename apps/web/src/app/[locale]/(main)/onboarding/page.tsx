@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { TeamPicture } from '@/components/teams/TeamPicture'
 import { PageHeader } from '@/components/layout/page'
 import { requireSession } from '@/lib/server/session'
 import { OnboardingOptions } from './OnboardingOptions'
@@ -16,7 +17,12 @@ export default async function OnboardingPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader title={t('title')} subtitle={t('intro')} />
-      <OnboardingOptions />
+      <OnboardingOptions
+        pictures={{
+          join: <TeamPicture sport="volleyball" act="highFive" />,
+          create: <TeamPicture sport="football" act="carry" who={['student', 'centre']} />,
+        }}
+      />
     </div>
   )
 }

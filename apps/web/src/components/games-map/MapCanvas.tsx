@@ -1,7 +1,7 @@
 'use client'
 
 import { Map as MapLibre, Marker, setWorkerUrl, type MapMouseEvent } from 'maplibre-gl'
-import { Expand, Locate, Minus, Plus } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '@/styles/games-map.css'
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
@@ -442,19 +442,19 @@ export default function MapCanvas(props: MapCanvasProps) {
           [
             [
               t('controls.zoomIn'),
-              Plus,
+              'plus',
               () => mapRef.current?.easeTo({ zoom: mapRef.current.getZoom() + 1 }),
             ],
             [
               t('controls.zoomOut'),
-              Minus,
+              'minus',
               () => mapRef.current?.easeTo({ zoom: mapRef.current.getZoom() - 1 }),
             ],
-            [t('controls.locate'), Locate, props.onLocate],
+            [t('controls.locate'), 'nearMe', props.onLocate],
           ] as const
-        ).map(([label, Icon, run]) => (
+        ).map(([label, icon, run]) => (
           <button key={label} type="button" aria-label={label} onClick={run}>
-            <Icon aria-hidden className="size-5" />
+            <Icon name={icon} className="size-5" />
           </button>
         ))}
       </div>
@@ -466,7 +466,7 @@ export default function MapCanvas(props: MapCanvasProps) {
           style={phone ? { bottom: props.controlsBottom } : undefined}
           className="btn btn-light absolute left-3 z-10 min-h-11 px-4 text-[0.9375rem] shadow-float lg:left-auto lg:right-5 lg:top-5"
         >
-          <Expand aria-hidden className="size-[1.125rem]" />
+          <Icon name="expand" className="size-[1.125rem]" />
           {t('whole')}
         </button>
       )}

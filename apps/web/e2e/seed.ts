@@ -1103,7 +1103,17 @@ for (const project of ['mobile-390', 'desktop-1440']) {
 
 // Brand-new accounts for the first questions (ADR 0064): each test changes its own.
 for (const project of ['mobile-390', 'desktop-1440'])
-  for (const flow of ['flow', 'later', 'carried', 'game', 'refused', 'keys', 'home', 'device'])
+  for (const flow of [
+    'flow',
+    'later',
+    'carried',
+    'game',
+    'refused',
+    'keys',
+    'home',
+    'device',
+    'figure',
+  ])
     await upsertUserFromIdentity(db, {
       clerkId: `e2e_new_${flow}_${project}`,
       email: `new-${flow}-${project}@e2e.test`,

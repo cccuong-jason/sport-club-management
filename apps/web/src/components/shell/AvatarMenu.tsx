@@ -1,6 +1,6 @@
 'use client'
 
-import { LogOut, Users, UserRound } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useClerk } from '@clerk/nextjs'
 import { useLocale, useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
@@ -27,7 +27,7 @@ function ClerkSignOutItem() {
   const t = useTranslations('Shell')
   return (
     <DropdownMenuItem onClick={() => signOut({ redirectUrl: '/' })} className="cursor-pointer">
-      <LogOut className="size-4" aria-hidden />
+      <Icon name="leave" className="size-4" />
       {t('signOut')}
     </DropdownMenuItem>
   )
@@ -76,13 +76,13 @@ export function AvatarMenu({
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/profile" className="cursor-pointer">
-            <UserRound className="size-4" aria-hidden />
+            <Icon name="person" className="size-4" />
             {t('profile')}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/teams" className="cursor-pointer">
-            <Users className="size-4" aria-hidden />
+            <Icon name="people" className="size-4" />
             {t('tabs.teamsMine')}
           </Link>
         </DropdownMenuItem>

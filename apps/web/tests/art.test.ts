@@ -1,12 +1,18 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PLAYER_FIGURES } from '@scm/contract'
 import { describe, expect, it } from 'vitest'
-import { ACTS, perform, portrait, type ActId } from '@/components/art/acts'
+import { ACTS, perform, type ActId } from '@/components/art/acts'
 import { figure, type Part } from '@/components/art/body'
-import { markup, type Picture } from '@/components/art/draw'
-import { ICONS, iconSvg, type IconId } from '@/components/art/icons'
+import { classesOf, markup, type Picture } from '@/components/art/draw'
+import { FIGURE_CHOICES, figureOf } from '@/components/art/figures'
 import { PEOPLE, type PersonId } from '@/components/art/people'
 import { castFor, PLAYERS } from '@/components/art/pick'
 import { pose } from '@/components/art/pose'
+import { portrait } from '@/components/art/portrait'
 import { SCENES } from '@/components/art/scenes'
+import { LEVEL_PICTURES } from '@/components/brand/LevelPicture'
+import en from '@/messages/en.json'
 
 const pictures: [string, Picture][] = [
   ...(Object.keys(ACTS) as ActId[]).map((id): [string, Picture] => [id, perform(id)]),
@@ -56,9 +62,60 @@ describe('the art pack', () => {
     for (const make of Object.values(SCENES)) expect(markup(make())).not.toContain('p-ask')
   })
 
-  it('every icon draws in both states', () => {
-    for (const id of Object.keys(ICONS) as IconId[])
-      for (const filled of [false, true])
-        expect(iconSvg(id, { filled })).not.toMatch(/NaN|undefined/)
+  it('a person is known by what they wear, so nobody can be there twice unseen', () => {
+    const all = Object.values(PEOPLE).map(classesOf)
+    expect(new Set(all).size).toBe(all.length)
+  })
+
+  it('a figure to choose is a number for good; roles are not among them', () => {
+    expect(FIGURE_CHOICES.map((f) => f.figure)).toEqual(
+      Array.from({ length: PLAYER_FIGURES }, (_, i) => i + 1),
+    )
+    // A number on record never changes its person.
+    expect(FIGURE_CHOICES.map((f) => f.who)).toEqual([
+      'striker',
+      'veteran',
+      'winger',
+      'setter',
+      'back',
+      'student',
+      'centre',
+      'guard',
+      'keeper',
+      'smasher',
+      'runner',
+      'friend',
+    ])
+    for (const nobody of [null, undefined, 0, 13, 1.5]) expect(figureOf(nobody)).toBeNull()
+  })
+
+  it('what a figure is called says nothing about a body or an origin', () => {
+    for (const { kit, thing } of FIGURE_CHOICES)
+      expect(en.Profile.figure.label).toMatch(
+        new RegExp(
+          `${kit === 'ink' ? 'other' : kit} \\{.*${thing === 'none' ? 'other' : thing} \\{`,
+        ),
+      )
+    expect(JSON.stringify(en.Profile.figure)).not.toMatch(
+      /\b(man|woman|boy|girl|old|young|dark|light|skin|hijab|wheelchair|blade|big|small|grey)\b/i,
+    )
+  })
+
+  it('the levels are four people doing four things', () => {
+    const levels = Object.values(LEVEL_PICTURES)
+    expect(new Set(levels.map((l) => l.act)).size).toBe(4)
+    expect(new Set(levels.flatMap((l) => l.who)).size).toBe(4)
+  })
+
+  it('nothing of the two old icon sets is left', () => {
+    const root = join(__dirname, '..')
+    const files = readdirSync(join(root, 'src'), { recursive: true, encoding: 'utf8' })
+    const old = /lucide|material-symbols/i
+    expect(files.filter((f) => old.test(f))).toEqual([])
+    const used = files
+      .filter((f) => /\.(tsx?|css)$/.test(f))
+      .filter((f) => old.test(readFileSync(join(root, 'src', f), 'utf8')))
+    expect(used).toEqual([])
+    expect(readFileSync(join(root, 'package.json'), 'utf8')).not.toMatch(old)
   })
 })

@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { getTranslations } from 'next-intl/server'
 import type { CSSProperties, ReactNode } from 'react'
 import { ClubLink } from '@/components/shell/ClubLink'
@@ -168,7 +168,7 @@ export async function Me({ sport, name, hasCard, line, streak, last }: MeProps) 
         <span>{hasCard ? line : t('noCard')}</span>
         <em>
           {t(hasCard ? 'card' : 'create')}
-          <ChevronRight aria-hidden />
+          <Icon name="right" />
         </em>
       </Link>
       {last && (

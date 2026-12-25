@@ -1,9 +1,9 @@
-import { CalendarDays, Swords, UserPlus } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { getTranslations } from 'next-intl/server'
 import { BigStats } from '@/components/layout/BigStats'
 import { EmptyState, Section } from '@/components/layout/page'
-import { lookOf } from '@/components/brand/look'
-import { Player } from '@/components/brand/Player'
+import { Art } from '@/components/art/Art'
+import { castFor } from '@/components/art/pick'
 import { SportHero } from '@/components/sport-art/SportHero'
 import { NextMatchPanel } from '@/components/team/NextMatchPanel'
 import { TeamList } from '@/components/team/TeamList'
@@ -37,8 +37,9 @@ export default async function TeamPage() {
         sport={club.sport}
         size="short"
         className="hero-team"
-        figures={[0, 1, 2].map((i) => (
-          <Player key={i} sport={club.sport} worn look={lookOf(i)} shift={0.4 + i * 0.5} />
+        // The team's own three, by its id: nobody's portrait, and the same on every visit.
+        figures={castFor(club.clubId, 3).map((who, i) => (
+          <Art key={who} sport={club.sport} who={who} after={0.4 + i * 0.5} />
         ))}
         aria-labelledby="team-name"
       >
@@ -52,17 +53,17 @@ export default async function TeamPage() {
           {isAdmin ? (
             <>
               <Link href="/games?for=team" className="btn btn-light">
-                <Swords className="size-5" aria-hidden />
+                <Icon name="opponent" className="size-5" />
                 {t('hero.findOpponent')}
               </Link>
               <a href="#add-member" className="btn btn-scrim">
-                <UserPlus className="size-5" aria-hidden />
+                <Icon name="join" className="size-5" />
                 {t('hero.addMember')}
               </a>
             </>
           ) : (
             <Link href="/events" className="btn btn-light">
-              <CalendarDays className="size-5" aria-hidden />
+              <Icon name="day" className="size-5" />
               {tShell('actions.teamEvents')}
             </Link>
           )}

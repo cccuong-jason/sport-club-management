@@ -1,15 +1,19 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { TeamPicture } from '@/components/teams/TeamPicture'
 import { CreateClubForm } from './CreateClubForm'
 import { SearchClubForm } from './SearchClubForm'
 
 type Mode = 'join' | 'create'
 
 /** Two ways to a team, then the form of the one they chose, under its own heading. */
-export function OnboardingOptions() {
+export function OnboardingOptions({
+  pictures,
+}: {
+  /** Drawn by the server, so the drawings stay out of the bundle. */
+  pictures: Record<Mode, ReactNode>
+}) {
   const [mode, setMode] = useState<Mode | null>(null)
   const last = useRef<Mode | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -47,7 +51,7 @@ export function OnboardingOptions() {
           }}
           onClick={() => setMode(way)}
         >
-          <TeamPicture kind={way === 'join' ? 'find' : 'bring'} />
+          {pictures[way]}
           <b>{t(way === 'join' ? 'player' : 'manager')}</b>
           <span>{t(way === 'join' ? 'playerHint' : 'managerHint')}</span>
         </button>

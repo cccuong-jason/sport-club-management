@@ -12,22 +12,42 @@ const LINES: Partial<Record<string, string>> = {
   table_tennis: NET,
 }
 
+/** What the floor is made of, where a texture says it: turf outside, boards in a hall. */
+const GROUND: Partial<Record<string, string>> = {
+  football: 'tx-turf',
+  futsal: 'tx-wood',
+  basketball: 'tx-wood',
+  volleyball: 'tx-wood',
+  badminton: 'tx-wood',
+  table_tennis: 'tx-wood',
+}
+
 /**
  * A flat court (ADR 0061): a dark wall in the sport's colour with a diagonal light, the floor and
  * its lines, and a net where the sport has one. Decoration that fills a positioned parent; the
  * lines keep to the side of the player, away from the words (styles/hero.css).
  */
-export function Court({ sport }: { sport: string | null }) {
+export function Court({
+  sport,
+  rain = false,
+}: {
+  sport: string | null
+  /** Called off. */
+  rain?: boolean
+}) {
+  const ground = sport && GROUND[sport]
   const lines = (sport && LINES[sport]) || GOAL
   return (
     <div className="flat-court" aria-hidden>
       <i className="flat-light" />
       {lines === NET && <i className="flat-net" />}
       <div className="flat-floor">
+        {ground && <i className={`flat-ground ${ground}`} />}
         <svg viewBox="0 0 1000 200" preserveAspectRatio="none">
           <path d={lines} />
         </svg>
       </div>
+      {rain && <i className="flat-ground tx-rain" />}
     </div>
   )
 }

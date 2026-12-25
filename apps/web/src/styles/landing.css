@@ -249,10 +249,6 @@
   scale: 1.2;
   transform-origin: 50% 100%;
 }
-/* The same body in four poses; a ball would make them four sports. */
-.finder-levels [data-p='ball'] {
-  display: none;
-}
 
 /* ---- the map ------------------------------------------------------------------------------- */
 
@@ -425,9 +421,7 @@
   flex: none;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-width: 2.4;
 }
 /* The list of areas lies over the whole map, inside its panel. */
 .map-tools .where {
@@ -669,7 +663,7 @@
   height: 100%;
 }
 .know-line > .player + .player {
-  margin-left: -3rem;
+  margin-left: -4.25rem;
 }
 /* Dark hair would be lost on the dark page. */
 .dark .know-line .p-hair {

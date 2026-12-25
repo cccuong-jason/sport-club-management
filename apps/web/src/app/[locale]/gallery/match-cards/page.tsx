@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { SportIcon } from '@/components/icons/Icon'
+import { Icon } from '@/components/icons/Icon'
 import {
   compactSamples,
   galleryCaptain,
@@ -168,7 +168,7 @@ async function Panel({ dark, now }: { dark: boolean; now: Date }) {
               style={sportBar(sport) as CSSProperties}
               className="cut-card caps flex h-12 items-center gap-2 px-3 text-sm"
             >
-              <SportIcon sport={sport} className="size-4" />
+              <Icon name="ball" className="size-4" />
               {tSports(sport)}
             </li>
           ))}

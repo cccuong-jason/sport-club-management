@@ -1,8 +1,7 @@
 import { DISCOVERY_LIMITS, VenueSearchQuery } from '@scm/contract'
 import { searchVenues } from '@scm/core'
-import { MapPin } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
-import { Player } from '@/components/brand/Player'
+import { Art } from '@/components/art/Art'
 import { EmptyState, PageHeader, Section } from '@/components/layout/page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -77,7 +76,7 @@ export default async function VenuesPage({
 
       {result === null ? (
         <EmptyState
-          icon={<MapPin className="size-5" aria-hidden />}
+          picture={<Art scene="locating" />}
           title={t('needLocationTitle')}
           body={t('needLocationBody')}
         />
@@ -89,7 +88,7 @@ export default async function VenuesPage({
         >
           {result.items.length === 0 ? (
             <EmptyState
-              icon={<Player sport={null} className="player-small" />}
+              picture={<Art scene="noGames" />}
               title={t('empty')}
               body={q ? t('emptyBody') : undefined}
             />

@@ -316,16 +316,101 @@
 
 /* ---- states ------------------------------------------------------------------------------- */
 
-/* Beside an empty list; on a page of its own (not found, error, loading). */
-.player-small {
-  height: 8.5rem;
+/* A drawn scene (components/art) keeps its room before it is there: beside or over the words of an
+   empty list, on a page of its own, in a sheet. Its width is the caller's to change. */
+.scene {
+  display: block;
+  width: 15rem;
+  max-width: 100%;
+  aspect-ratio: 364 / 250;
 }
-.player-large {
-  height: 15rem;
+.scene > svg {
+  width: 100%;
+  height: 100%;
 }
-/* Called off: still there, but no colour in it. */
-.player-off {
-  filter: grayscale(0.75) brightness(0.86);
+.empty-state {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+.empty-state > div {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+@media (min-width: 761px) {
+  .empty-state {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2.25rem;
+  }
+  .empty-state > .scene {
+    width: 20rem;
+  }
+}
+/* Choosing a figure: pictures on tiles, the chosen one on the court. */
+.figures {
+  /* A fieldset is never narrower than its content by itself. */
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 0.625rem;
+}
+.figures label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 0.75rem 0.25rem 0.5rem;
+  cursor: pointer;
+  background: hsl(var(--surface));
+  border-radius: var(--radius);
+}
+.figures .player {
+  height: 7rem;
+}
+.figures label:has(:checked) {
+  background: hsl(var(--brand-pitch));
+}
+.figures label:has(:focus-visible) {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+@media (min-width: 761px) {
+  .figures {
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 1rem;
+  }
+  .figures .player {
+    height: 11rem;
+  }
+}
+/* The ball of a page that loads: it turns a fifth of its way while the ground goes back one dash. */
+.rolling {
+  width: 9rem;
+  aspect-ratio: 180 / 96;
+  mask-image: linear-gradient(90deg, transparent 10%, black 38% 62%, transparent 90%);
+}
+.rolling [data-l]:nth-child(-n + 4) > g {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rolling [data-l]:nth-child(-n + 4) {
+    animation: rolling-ground 1.2s 12 linear;
+  }
+  .rolling [data-l]:nth-child(5) {
+    transform-origin: 0 -27px;
+    animation: rolling-ball 1.2s 12 linear;
+  }
+}
+@keyframes rolling-ground {
+  to {
+    translate: -34px;
+  }
+}
+@keyframes rolling-ball {
+  to {
+    rotate: 72deg;
+  }
 }
 /* Nothing for most of a second: a page that is quick never flashes it. */
 .waiting {

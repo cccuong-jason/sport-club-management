@@ -1,14 +1,18 @@
 'use client'
 
-import { ArrowLeft, LocateFixed } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useLocale, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import {
+  lazy,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
   useState,
   useTransition,
+  type ComponentProps,
+  type ComponentType,
   type MouseEvent,
   type ReactNode,
 } from 'react'
@@ -33,7 +37,8 @@ import {
   type Draft,
   type Step,
 } from '@/lib/welcome'
-import { LevelPicture, WelcomeFigure } from './WelcomeFigure'
+import type FigureStepType from './FigureStep'
+import { WelcomeFigure } from './WelcomeFigure'
 
 /*
  * The first questions (ADR 0064): one at a time under the figure they dress. The address holds the
@@ -55,11 +60,22 @@ export type WelcomeProps = {
   area: string | null
   city: CityId | null
   sports: Option<string>[]
-  levels: Option<LevelId>[]
+  levels: (Option<LevelId> & { picture: ReactNode })[]
   areas: AreaView[]
   cities: Option<CityId>[]
   drawings: (CityBox & { id: CityId; drawing: ReactNode })[]
 }
+
+/** With the name question, and only then. */
+const FigureStep = lazy<ComponentType<ComponentProps<typeof FigureStepType>>>(() =>
+  import('./FigureStep').catch(() => ({ default: () => null })),
+)
+const ChosenFigure = lazy<ComponentType<{ figure: number }>>(() =>
+  import('./FigureStep').then(
+    (m) => ({ default: m.ChosenFigure }),
+    () => ({ default: () => null }),
+  ),
+)
 
 /** Names on the map keep clear of Back and Later over it. */
 const UNDER_BAR = 66
@@ -141,7 +157,12 @@ export function Welcome(props: WelcomeProps) {
     if (sent.current) return
     sent.current = true
     start(async () => {
-      const r = await saveWelcome({ sports: draft.sports, level: draft.level, name }).catch(() => ({
+      const r = await saveWelcome({
+        sports: draft.sports,
+        level: draft.level,
+        name,
+        figure: draft.figure,
+      }).catch(() => ({
         ok: false,
       }))
       if (!r.ok) {
@@ -277,6 +298,13 @@ export function Welcome(props: WelcomeProps) {
               placed={origin !== null}
               level={draft.level}
               name={label.name}
+              own={
+                draft.figure !== null && (
+                  <Suspense>
+                    <ChosenFigure figure={draft.figure} />
+                  </Suspense>
+                )
+              }
             />
           </>
         )}
@@ -287,7 +315,7 @@ export function Welcome(props: WelcomeProps) {
           <span />
         ) : (
           <button type="button" className="welcome-link" onClick={() => history.back()}>
-            <ArrowLeft aria-hidden />
+            <Icon name="back" />
             {t('back')}
           </button>
         )}
@@ -351,7 +379,7 @@ export function Welcome(props: WelcomeProps) {
               aria-disabled={note === 'asking' || undefined}
               onClick={() => note !== 'asking' && nearMe()}
             >
-              <LocateFixed aria-hidden className="size-[1.125rem]" />
+              <Icon name="nearMe" className="size-[1.125rem]" />
               {t('where.near')}
             </button>
             <label>
@@ -395,7 +423,7 @@ export function Welcome(props: WelcomeProps) {
                 aria-pressed={draft.level === l.id}
                 onClick={() => change({ level: draft.level === l.id ? null : l.id })}
               >
-                <LevelPicture level={l.id} sport={sport} />
+                {l.picture}
                 {l.label}
               </button>
             ))}
@@ -418,6 +446,13 @@ export function Welcome(props: WelcomeProps) {
               aria-describedby={error === 'short' ? 'question-error' : 'question-hint'}
               onChange={(e) => change({ name: e.target.value })}
             />
+            <Suspense>
+              <FigureStep
+                value={draft.figure}
+                onChange={(figure) => change({ figure })}
+                legend={t('name.figure')}
+              />
+            </Suspense>
           </div>
         )}
 

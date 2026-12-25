@@ -1,4 +1,4 @@
-import { Pencil, Search } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { PLAYER_CARD_TERMS_VERSION, PROVINCE_IDS, PlayerPosition } from '@scm/contract'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Messages } from 'next-intl'
@@ -6,12 +6,13 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { BigStats } from '@/components/layout/BigStats'
 import { AsideLink, PageHeader, Section, labelClass } from '@/components/layout/page'
 import { CreateCardForm } from '@/components/profile/CreateCardForm'
-import { Player } from '@/components/brand/Player'
+import { OwnFigure } from '@/components/brand/OwnFigure'
 import { SportHero } from '@/components/sport-art/SportHero'
 import { TeamPanel } from '@/components/sport-art/TeamPanel'
 import { Link } from '@/i18n/routing'
 import { formatDate, givenName, isSport, percent } from '@/lib/format'
 import { loadOwnCard } from '@/lib/server/player'
+import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 
 export async function generateMetadata() {
@@ -48,7 +49,7 @@ function Facts({ label, facts }: { label: string; facts: Fact[] }) {
  */
 export default async function ProfilePage() {
   const session = await requireSession()
-  const [t, tCard, tProvince, tSports, tShell, locale, card] = await Promise.all([
+  const [t, tCard, tProvince, tSports, tShell, locale, card, prefs] = await Promise.all([
     getTranslations('Profile'),
     getTranslations('PlayerCard'),
     getTranslations('SeoPages.provinces'),
@@ -56,12 +57,17 @@ export default async function ProfilePage() {
     getTranslations('Shell'),
     getLocale(),
     loadOwnCard(session),
+    loadPreferences(session),
   ])
 
   if (!card) {
     return (
       <div className="space-y-10">
-        <PageHeader title={t('cardTitle')} subtitle={t('noCardSubtitle')} />
+        <PageHeader
+          title={t('cardTitle')}
+          subtitle={t('noCardSubtitle')}
+          aside={<AsideLink href="/profile/figure">{t('figure.change')}</AsideLink>}
+        />
         <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[1600px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Section
             id="consent"
@@ -117,7 +123,7 @@ export default async function ProfilePage() {
           // Its size follows its letters (styles/people.css).
           <span style={{ '--len': Math.max(3, [...given].length) } as CSSProperties}>{given}</span>
         }
-        figures={<Player sport={CARD_SPORT} worn />}
+        figures={<OwnFigure sport={CARD_SPORT} figure={prefs?.figure} move="play" />}
         className="hero-name"
         aria-labelledby="player"
       >
@@ -133,12 +139,16 @@ export default async function ProfilePage() {
         </p>
         <div className="hero-actions">
           <Link href="/profile/edit" className="btn btn-light">
-            <Pencil className="size-5" aria-hidden />
+            <Icon name="edit" className="size-5" />
             {tShell('actions.editProfile')}
           </Link>
           <Link href="/games" className="btn btn-scrim">
-            <Search className="size-5" aria-hidden />
+            <Icon name="search" className="size-5" />
             {tShell('actions.findGame')}
+          </Link>
+          <Link href="/profile/figure" className="btn btn-scrim">
+            <Icon name="person" className="size-5" />
+            {t('figure.change')}
           </Link>
         </div>
       </SportHero>

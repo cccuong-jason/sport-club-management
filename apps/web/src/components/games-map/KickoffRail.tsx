@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronRight } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
 import { sportStyle } from '@/components/sport-art/SportArt'
@@ -96,7 +96,7 @@ export function KickoffRail({
       {more && (
         <button type="button" disabled={more.busy} onClick={more.onLoad} className="rail-more">
           {more.label}
-          <ChevronRight aria-hidden className="size-4" />
+          <Icon name="right" className="size-4" />
         </button>
       )}
     </div>

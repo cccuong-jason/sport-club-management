@@ -1,7 +1,7 @@
 'use client'
 
 import { lazy, Suspense, useState, useTransition, type CSSProperties } from 'react'
-import { Pencil } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { approveTransfer, requestLeaveClub, setStatus } from '@/app/[locale]/(main)/team/actions'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -97,7 +97,7 @@ export function MemberCard({
           className="btn btn-ghost size-11 min-h-11 shrink-0 p-0"
           onClick={() => setEditing(true)}
         >
-          <Pencil className="size-[1.125rem]" aria-hidden />
+          <Icon name="edit" className="size-[1.125rem]" />
         </button>
       )}
       {isAdmin && member.status === 'pending_approval' && (

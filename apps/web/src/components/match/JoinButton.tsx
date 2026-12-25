@@ -1,6 +1,6 @@
 'use client'
 
-import { TriangleAlert } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import {
   lazy,
@@ -151,7 +151,7 @@ export function JoinButton({ target, label, name, confirm, count, note }: JoinBu
           role="alert"
           className="mt-2 flex items-start gap-1.5 text-left text-sm text-danger"
         >
-          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <Icon name="warning" className="mt-0.5 size-4 shrink-0" />
           <span>{error}</span>
         </p>
       )}

@@ -28,7 +28,7 @@ describe('which question comes next', () => {
 })
 
 describe('the answers of this tab', () => {
-  const draft = { sports: ['tennis'], level: 3 as const, name: 'Lan', placed: true }
+  const draft = { sports: ['tennis'], level: 3 as const, name: 'Lan', figure: 3, placed: true }
 
   test('come back after a reload, only for the same visit', () => {
     writeDraft('?sport=tennis', draft)

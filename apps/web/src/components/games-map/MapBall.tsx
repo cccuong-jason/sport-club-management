@@ -1,8 +1,8 @@
-import { SportIcon } from '@/components/icons/Icon'
+import { Icon } from '@/components/icons/Icon'
 import { sportArt } from '@/lib/sport-art'
 import { clsx } from 'clsx'
 
-/** A sport's small ball cutout; a sport without its own render shows its icon. Decoration. */
+/** A sport's small ball cutout; a sport without its own render shows a plain ball icon. Decoration. */
 export function MapBall({ sport, className }: { sport: string; className?: string }) {
   const { ball } = sportArt(sport)
   return ball ? (
@@ -16,6 +16,6 @@ export function MapBall({ sport, className }: { sport: string; className?: strin
       className={clsx('map-ball', className)}
     />
   ) : (
-    <SportIcon sport={sport} className={clsx('map-ball', className)} />
+    <Icon name="ball" className={clsx('map-ball', className)} />
   )
 }

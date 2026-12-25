@@ -917,11 +917,11 @@ describe('rebuild and erasure', () => {
 
   test('export holds everything about the player and nothing about raters', async () => {
     const u = C.players[1]!
-    await savePlayerPreferences(t.db, me(u), { sports: ['tennis'], suitLevel: 2 })
+    await savePlayerPreferences(t.db, me(u), { sports: ['tennis'], suitLevel: 2, figure: 4 })
     const data = await card.exportPlayerData(t.db, me(u), at(1600))
     expect(data.profile.displayName).toBeTruthy()
     expect(data.consents.map((c) => c.action)).toEqual(['granted'])
-    expect(data.preferences).toMatchObject({ sports: ['tennis'], suitLevel: 2 })
+    expect(data.preferences).toMatchObject({ sports: ['tennis'], suitLevel: 2, figure: 4 })
     expect(data.ratingsGiven).toHaveLength(4)
     expect(data.ratingsGiven.every((g) => g.rateeDisplayName)).toBe(true)
     expect(data.matches.length).toBeGreaterThan(0)

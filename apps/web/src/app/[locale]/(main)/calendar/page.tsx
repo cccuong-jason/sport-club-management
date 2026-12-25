@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
@@ -69,7 +69,7 @@ export default async function CalendarPage(props: { searchParams: Promise<{ m?: 
             aria-label={t('previousMonth')}
             className="btn btn-secondary px-4"
           >
-            <ChevronLeft aria-hidden className="size-5" />
+            <Icon name="left" className="size-5" />
           </Link>
           <h2 className="font-heading min-w-44 text-center text-xl first-letter:uppercase">
             {name}
@@ -79,7 +79,7 @@ export default async function CalendarPage(props: { searchParams: Promise<{ m?: 
             aria-label={t('nextMonth')}
             className="btn btn-secondary px-4"
           >
-            <ChevronRight aria-hidden className="size-5" />
+            <Icon name="right" className="size-5" />
           </Link>
         </div>
       </div>

@@ -1,6 +1,5 @@
 import type { VenueStatus } from '@scm/contract'
-import { Icon } from '@/components/icons/Icon'
-import type { MaterialSymbol } from '@/components/icons/material-symbols'
+import { Icon, type IconId } from '@/components/icons/Icon'
 import { monogram } from '@/lib/sport'
 import { cn } from '@/lib/utils'
 
@@ -21,9 +20,9 @@ export function trustKeyOf(status: VenueStatus | null): TrustKey | null {
       : 'verified'
 }
 
-const TRUST: Record<TrustKey, [string, MaterialSymbol]> = {
-  verified: ['text-success', 'verified'],
-  multiSource: ['text-muted-foreground', 'done_all'],
+const TRUST: Record<TrustKey, [string, IconId]> = {
+  verified: ['text-success', 'safe'],
+  multiSource: ['text-muted-foreground', 'allChecks'],
   possiblyClosed: ['text-warning', 'warning'],
 }
 

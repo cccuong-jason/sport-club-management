@@ -1,6 +1,6 @@
 'use client'
 
-import { X } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { TrustMark, type TrustKey } from '@/components/match/parts'
@@ -199,7 +199,7 @@ export function ClusterMarker(p: Props) {
         className={cn('map-marker', p.open && 'map-marker-close')}
       >
         {p.open ? (
-          <X aria-hidden className="size-5" />
+          <Icon name="close" className="size-5" />
         ) : (
           <Pile sports={p.sports} total={p.total} label={p.text} look={p.look} named={p.named} />
         )}

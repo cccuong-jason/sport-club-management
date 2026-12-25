@@ -1,5 +1,6 @@
 'use server'
 
+import { PlayerFigure } from '@scm/contract'
 import { savePlayerPreferences, updateOwnProfile } from '@scm/core'
 import { getLocale } from 'next-intl/server'
 import { redirect } from 'next/navigation'
@@ -44,11 +45,14 @@ export async function saveWelcome(answers: {
   level: number | null
   /** Only when they gave one. */
   name?: string
+  /** The figure they picked; null is the neutral one. */
+  figure?: number | null
 }): Promise<{ ok: boolean }> {
   const session = await requireSession()
   const user = { userId: session.userId }
   try {
     const db = await getDb()
+    const figure = PlayerFigure.nullable().safeParse(answers.figure)
     const name = tidyName(String(answers.name ?? ''))
     if ([...name].length >= NAME_MIN && name !== session.name)
       await updateOwnProfile(db, user, { name })
@@ -56,6 +60,7 @@ export async function saveWelcome(answers: {
       sports: sportsOf(answers.sports),
       suitLevel: parseLevel(String(answers.level ?? '')),
       onboarding: 'finished',
+      ...(figure.success && { figure: figure.data }),
     })
     return { ok: true }
   } catch (err) {

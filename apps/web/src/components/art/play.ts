@@ -42,6 +42,7 @@ function tick(now: number) {
     if (!svg.isConnected) runs.delete(svg)
     else if (busy(run)) {
       run.t += dt
+      if (run.t < 0) continue
       const { seconds, poster, stays } = run.pic
       // Starts from the still and comes back to it, so neither end jumps.
       paint(run, run.t >= run.end ? (stays ?? poster) : (poster + run.t) % seconds)
@@ -55,8 +56,8 @@ function wake() {
   frame = requestAnimationFrame(tick)
 }
 
-/** Keeps a drawn picture moving until the returned function is called. */
-export function play(svg: SVGSVGElement, pic: Picture): () => void {
+/** Keeps a drawn picture moving until the returned function is called; it begins `after` seconds. */
+export function play(svg: SVGSVGElement, pic: Picture, after = 0): () => void {
   if (!watcher) {
     watcher = new IntersectionObserver((entries) => {
       for (const e of entries) {
@@ -75,7 +76,7 @@ export function play(svg: SVGSVGElement, pic: Picture): () => void {
   const run: Run = {
     pic,
     shapes: [...svg.querySelectorAll('[data-l] > *')].map((el) => ({ el })),
-    t: 0,
+    t: -after,
     seen: false,
     end: lengthOf(pic),
   }

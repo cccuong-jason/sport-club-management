@@ -205,6 +205,11 @@ const ACTIONS: Partial<Record<string, Action>> = {
 export const actionOf = (sport: string | null): Action | null =>
   (sport !== null && ACTIONS[sport]) || null
 
+/** Which moment of its action a still player shows: about to, just done it, or getting there. */
+export type Moment = 0 | 1 | 2
+export const momentOf = (a: Action, m: Moment = 0) =>
+  [a.poster, a.impact + 0.08, a.poster * 0.55][m]!
+
 /** `play` is the sport's action; the others are the states of a page. */
 export type Move = 'play' | 'look' | 'run' | 'stand' | 'ready' | 'reach'
 
@@ -230,8 +235,8 @@ export const lookPose = (t: number) =>
 export const runPose = (t: number) => run(t * 15)
 
 /** The still picture of a move. */
-export function stillPose(move: Move, sport: string | null): Pose {
+export function stillPose(move: Move, sport: string | null, moment?: Moment): Pose {
   const action = move === 'play' ? actionOf(sport) : null
-  if (action) return action.pose(action.poster)
+  if (action) return action.pose(momentOf(action, moment))
   return move === 'run' ? runPose(0.03) : (HELD[move] ?? POSES.look)
 }

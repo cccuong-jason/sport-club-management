@@ -1,4 +1,4 @@
-import { Moon, Sun } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Wordmark } from '@/components/brand/Logo'
 import { signUpHref } from '@/lib/finder'
@@ -23,8 +23,8 @@ export async function Footer() {
         </p>
         <p>{t('copyright', { brand: tBrand('name') })}</p>
         <ThemeToggle label={tShell('theme.label')}>
-          <Sun aria-hidden className="hidden size-5 dark:block" />
-          <Moon aria-hidden className="size-5 dark:hidden" />
+          <Icon name="sun" className="hidden size-5 dark:block" />
+          <Icon name="moon" className="size-5 dark:hidden" />
         </ThemeToggle>
       </div>
     </footer>

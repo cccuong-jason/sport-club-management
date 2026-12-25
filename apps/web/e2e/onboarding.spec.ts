@@ -65,7 +65,7 @@ test('four questions dress the figure, then real games; nothing says where they 
   const poses = new Set([await drawn()])
   for (const level of ['1', '3', '4', '2']) {
     const choice = page.getByRole('button', { name: vi(`Landing.levels.${level}`), exact: true })
-    await expect(choice.locator('.player')).toBeVisible()
+    await expect(choice.locator('svg.art')).toBeVisible()
     await choice.click()
     poses.add(await drawn())
   }

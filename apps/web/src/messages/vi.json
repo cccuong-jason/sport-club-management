@@ -274,7 +274,8 @@
     "matchPaymentAccountRequired": "Kèo này có đặt cọc: đội bạn cần thêm tài khoản ngân hàng trước.",
     "matchPhoneRequired": "Kèo này có đặt cọc: bạn cần xác minh số điện thoại trước.",
     "playerRated": "Đã lưu điểm.",
-    "playerRatingClosed": "Trận này đã đóng chấm điểm, hoặc bạn đã hết lượt chấm."
+    "playerRatingClosed": "Trận này đã đóng chấm điểm, hoặc bạn đã hết lượt chấm.",
+    "figureSaved": "Đã đổi hình"
   },
   "Notifications": {
     "title": "Thông báo",
@@ -788,7 +789,15 @@
     },
     "moreRatings": "Cần thêm lượt chấm",
     "outOfFive": "{value, number} trên 5",
-    "since": "Chơi từ"
+    "since": "Chơi từ",
+    "figure": {
+      "title": "Hình của bạn",
+      "hint": "Chọn hình bạn thích, đổi lúc nào cũng được. Chỉ bạn thấy hình này.",
+      "change": "Đổi hình",
+      "done": "Về hồ sơ",
+      "neutral": "Hình mặc định, áo cam",
+      "label": "Hình {number}, {kit, select, tomato {áo cam} cream {áo kem} sun {áo vàng} lime {áo xanh nõn chuối} sky {áo xanh da trời} pitch {áo xanh lá} plum {áo tím} other {áo đen}}{thing, select, ball {, có bóng} racket {, cầm vợt} paddle {, cầm vợt pickleball} tea {, cầm ly trà đá} other {}}"
+    }
   },
   "Dashboard": {
     "title": "Tổng quan",
@@ -1772,6 +1781,13 @@
       "tags": "Nhãn trạng thái",
       "controls": "Nút và bộ lọc",
       "sports": "Vạch màu theo môn"
+    },
+    "art": {
+      "title": "Bộ hình vẽ",
+      "cast": "Nhân vật",
+      "acts": "Động tác",
+      "scenes": "Cảnh",
+      "icons": "Biểu tượng"
     }
   },
   "GameDetail": {
@@ -2221,7 +2237,8 @@
       "hint": "Người chơi cùng sẽ thấy tên này.",
       "short": "Tên cần ít nhất 2 ký tự.",
       "finish": "Mặc áo, ra sân",
-      "finishing": "Đang ra sân..."
+      "finishing": "Đang ra sân...",
+      "figure": "Chọn hình của bạn, chỉ bạn thấy"
     },
     "games": {
       "fit": "{name} ơi, kèo hợp với bạn đây",
