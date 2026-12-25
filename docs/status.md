@@ -274,6 +274,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   Then, after the owner used it (ADR 0062, amended ADR 0059): a shorter game card with its shirts on the
   button and the level as a mark; Home as the player's own page, without the map and the bands; our own
   sheet before the browser asks for the location, or an area picked by hand. No migration, no API change.
+- **The page drawn twice** (`cccuong-jason/hydration-fix`): React error 418 on about 1 signed-in load in 40 came from
+  the copy of React inside Next 15.5, not from our pages. `patches/next@15.5.29.patch` carries React's own later fix
+  and `apps/web/tests/hydration-replay.test.ts` guards it. Drop the patch with a Next whose React has the fix.
 - **The landing finds your game** (`cccuong-jason/landing-v2`, ADR 0063, stacked on the invisible player's PR; owner
   reviews). Sport, days, area and level answered on a drawn city (Ho Chi Minh City, Hanoi) with real open
   games, near misses with what differs, and the choices kept through sign-up. `/games` reads `area` and

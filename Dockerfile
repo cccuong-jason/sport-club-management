@@ -16,6 +16,7 @@ RUN npm install -g pnpm@10.34.9 && npm cache clean --force \
  && pnpm config set store-dir /pnpm/store --global
 WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY patches ./patches
 RUN pnpm fetch --frozen-lockfile
 
 # ---- API: one self-contained bundle (tsup noExternal) --------------------------------------
