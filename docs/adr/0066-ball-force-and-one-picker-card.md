@@ -36,6 +36,8 @@ a level, whatever they do. On a phone the first screen was still text and zones 
 - The answers live in sheets: a native modal `<dialog>`, from the lower edge on a phone, in the middle of a wide
   screen, always with a visible way out. The button opens it by `commandfor`, so it works before and without our
   JavaScript; a browser that does not know it yet is helped by one handler. In a sheet an answer is still a link.
+- The weekend is an answer of its own on every day. On a Saturday it is today and tomorrow; on a Sunday the days go one
+  further, to the end of the next one.
 - One answer closes its sheet. Later days can be several, so theirs stays open. Each sheet has "any" to clear.
 
 ### The first screen is three blocks
@@ -43,7 +45,8 @@ a level, whatever they do. On a phone the first screen was still text and zones 
 - Headline, picker card, map with the best game. On a phone of 390 by 844 all three are visible, with the button. The
   area and "Near me" stay on the map; the areas are a sheet too. A city without a drawing keeps its list on the page.
 - A wide screen has the headline over the card on the left and the map beside both.
-- On a phone the answer keeps its height: when the game differs from what was asked, that stands in place of the venue.
+- The answer says each fact once: time and day, the venue, then what differs. When that is the day, it says "not the
+  day you picked" without the date again. Nothing is cut: a long venue takes a second line.
 
 ### Where a level stood with a person
 

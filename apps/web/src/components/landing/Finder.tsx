@@ -337,14 +337,18 @@ export function Finder(props: FinderProps) {
   // ---- the one answer --------------------------------------------------------------------------
 
   const g = best?.game
-  const said = best ? reasonsOf(best, words) : []
+  const inStrip = { ...words, dayShown: true }
+  const said = best ? reasonsOf(best, inStrip) : []
   // The strip says the day and shows the ball already: only what differs, or tells something new.
   const why =
     best &&
     reasonsOf(
       { ...best, yes: best.yes.filter((r) => 'is' in r && r.is !== 'day' && r.is !== 'sport') },
-      words,
+      inStrip,
     )[0]
+  // The district stands after the venue, unless that line names it already.
+  const namesArea =
+    why?.about === 'area' || (why?.about === 'near' && !me && g?.area === choices.area)
   const openHref = signUpHref(locale, `/games/new${newGameQuery(choices)}`)
   const told = g
     ? fill(found.fit.length ? copy.sayFit : copy.sayNear, {
@@ -376,7 +380,7 @@ export function Finder(props: FinderProps) {
     games.length > 0 &&
     days.every((d) => countOn(d, games, city, context, until) === 0)
   const dayLink = (days: string[], label: string, next: string[], on: boolean, stay = false) => (
-    <li key={days.join()}>
+    <li key={days.join()} data-wide={days.length > 1 || undefined}>
       <a {...link({ days: next }, on, undefined, stay)} data-free={isFree(days) || undefined}>
         <b aria-hidden>{datesOf(days)}</b>
         <span>{label}</span>
@@ -493,7 +497,7 @@ export function Finder(props: FinderProps) {
                 <b>{g.when}</b>
                 <span>
                   {g.venue}
-                  {g.district && <span className="answer-area">, {g.district}</span>}
+                  {g.district && !namesArea && <span className="answer-area">, {g.district}</span>}
                 </span>
                 {why && <small data-off={why.ok ? undefined : ''}>{why.text}</small>}
               </div>

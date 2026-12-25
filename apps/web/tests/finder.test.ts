@@ -19,6 +19,7 @@ import {
   type Choices,
   type Findable,
 } from '@/lib/finder'
+import { finderDays } from '@/lib/finder-days'
 import { returnPath } from '@/lib/return-path'
 import { joinPages } from '@/lib/server/landing'
 import vi_ from '@/messages/vi.json'
@@ -108,9 +109,27 @@ describe('what is offered first', () => {
       ['2026-12-26'],
       ['2026-12-26', '2026-12-27'],
     ])
-    // On the weekend itself today and tomorrow say it already, or it is over.
-    expect(firstDays(week('2026-12-26'))).toEqual([['2026-12-26'], ['2026-12-27']])
-    expect(firstDays(week('2026-12-27'))).toEqual([['2026-12-27'], ['2026-12-28']])
+    // On a Saturday it is today and tomorrow, and still one answer of its own.
+    expect(firstDays(week('2026-12-26'))).toEqual([
+      ['2026-12-26'],
+      ['2026-12-27'],
+      ['2026-12-26', '2026-12-27'],
+    ])
+  })
+  test('whatever day it is, one whole weekend can be picked', () => {
+    for (let i = 0; i < 7; i++) {
+      const now = new Date(Date.parse('2026-12-21T12:00:00+07:00') + i * 86_400_000)
+      const days = finderDays(now)
+      const weekends = firstDays(days).filter(isWeekend)
+      expect(weekends, days[0]).toHaveLength(1)
+      expect(weekends[0]!.every((d) => days.includes(d))).toBe(true)
+      expect(days).toHaveLength(i === 6 ? 8 : 7)
+    }
+    // Sunday: this weekend is nearly over, so it is the next one.
+    expect(firstDays(finderDays(new Date('2026-12-27T12:00:00+07:00')))[2]).toEqual([
+      '2027-01-02',
+      '2027-01-03',
+    ])
   })
   test('another day replaces a first answer, and joins other days', () => {
     const first = firstDays(week('2026-12-25'))

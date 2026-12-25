@@ -19,12 +19,11 @@ import { AREAS, DRAWN, isDrawn } from '@/lib/cities'
 import { CITY_SHAPES } from '@/lib/city-shapes'
 import { isClerkConfigured } from '@/lib/clerk-env'
 import { CITY_IDS, defaultCity, findGames, LEVELS, parseChoices, sportsByGames } from '@/lib/finder'
+import { finderDays } from '@/lib/finder-days'
 import { formatFullDate, formatWeekday, formatWeekdayName } from '@/lib/format'
-import { dateStrip, dayDate } from '@/lib/games-map'
+import { dayDate } from '@/lib/games-map'
 import { loadLandingGames } from '@/lib/server/landing'
 
-/** The days a visitor picks from: a week, today first. */
-const DAYS = 7
 /** Two who are in, beside the kit of the free place; nobody twice on the page. */
 const LINE = castFor('landing', 2)
 
@@ -61,7 +60,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
     getMessages(),
   ])
   const now = new Date()
-  const days = dateStrip(now, DAYS)
+  const days = finderDays(now)
   const choices = parseChoices(query, days, AREAS)
 
   const all = await loadLandingGames(now)

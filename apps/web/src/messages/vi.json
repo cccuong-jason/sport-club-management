@@ -135,6 +135,7 @@
       "isLevel": "Vừa sức bạn",
       "notSport": "Môn khác: {sport}",
       "notDay": "Khác ngày: {when}",
+      "notDayHere": "Khác ngày bạn chọn",
       "notNear": "Hơi xa: {km}",
       "notArea": "Khu khác: {area}",
       "notPlace": "Chưa rõ ở khu nào",

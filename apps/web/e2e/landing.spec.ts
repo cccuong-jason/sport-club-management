@@ -302,14 +302,18 @@ test('text is the largest paint, no large picture is waited for; no spare fonts'
 
   const largest = await page.evaluate(
     () =>
-      new Promise<string | undefined>((done) =>
-        new PerformanceObserver((list) =>
-          done((list.getEntries().at(-1) as PerformanceEntry & { element?: Element })?.element?.id),
-        ).observe({ type: 'largest-contentful-paint', buffered: true }),
+      new Promise<{ name?: string; picture?: string }>((done) =>
+        new PerformanceObserver((list) => {
+          const last = list.getEntries().at(-1) as
+            (PerformanceEntry & { element?: Element; url?: string }) | undefined
+          done({ name: last?.element?.id || last?.element?.className, picture: last?.url })
+        }).observe({ type: 'largest-contentful-paint', buffered: true }),
       ),
   )
-  // The headline or the line under it, whichever sentence is longer; never a picture.
-  expect(['landing-title', 'landing-lead']).toContain(largest)
+  // The headline, the line under it, or "any day" on the card when its type is there at once: which
+  // of them is a matter of milliseconds. Never a picture.
+  expect(largest.picture).toBe('')
+  expect(['landing-title', 'landing-lead', 'pick-any']).toContain(largest.name)
 
   // One file per weight; the extra Latin letters are not on this page.
   await page.evaluate(() => document.fonts.ready)

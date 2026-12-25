@@ -58,6 +58,7 @@ export type Copy = Record<
   | 'isLevel'
   | 'notSport'
   | 'notDay'
+  | 'notDayHere'
   | 'notNear'
   | 'notArea'
   | 'notPlace'
@@ -80,9 +81,11 @@ export type Words = {
   /** Distances are from the visitor, not from an area. */
   mine: boolean
   locale: string
+  /** The day already stands beside these words: they do not say it again. */
+  dayShown?: boolean
 }
 
-export type Said = { ok: boolean; text: string }
+export type Said = { ok: boolean; text: string; about: string }
 
 /** What tells most first: the ball already shows the sport. */
 const TELLS = ['near', 'area', 'level', 'day', 'sport']
@@ -92,7 +95,10 @@ const tells = (r: Reason) => ('is' in r ? TELLS.indexOf(r.is) : -1)
 export type Told = Findable & Pick<GameView, 'sportName' | 'when' | 'whenInside'>
 
 /** Why a game suits, and what differs, the differences first. Never a score. */
-export function reasonsOf(j: Judged<Told>, { copy, areas, choices, mine, locale }: Words): Said[] {
+export function reasonsOf(
+  j: Judged<Told>,
+  { copy, areas, choices, mine, locale, dayShown }: Words,
+): Said[] {
   const { game } = j
   const sport = game.sportName.toLocaleLowerCase(locale)
   const name = (id: string | null) => areas.find((a) => a.id === id)?.label ?? ''
@@ -107,17 +113,17 @@ export function reasonsOf(j: Judged<Told>, { copy, areas, choices, mine, locale 
         area: () => fill(copy.isArea, { area: name(game.area) }),
         level: () => copy.isLevel,
       }[r.is]()
-      return { ok: true, text }
+      return { ok: true, text, about: r.is }
     }
     const text = {
       sport: () => fill(copy.notSport, { sport }),
-      day: () => fill(copy.notDay, { when: game.whenInside }),
+      day: () => (dayShown ? copy.notDayHere : fill(copy.notDay, { when: game.whenInside })),
       near: () => fill(copy.notNear, { km: 'km' in r ? km(r.km) : '' }),
       area: () => fill(copy.notArea, { area: name(game.area) }),
       place: () => copy.notPlace,
       level: () => ('harder' in r && r.harder ? copy.notHarder : copy.notEasier),
     }[r.not]()
-    return { ok: false, text }
+    return { ok: false, text, about: r.not }
   })
 }
 

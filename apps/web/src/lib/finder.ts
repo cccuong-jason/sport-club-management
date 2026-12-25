@@ -114,13 +114,10 @@ const DAY_MS = 86_400_000
 export const toggleDay = (days: readonly string[], day: string) =>
   days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort()
 
-/** The first answers to "which day?": today, tomorrow and, until it has begun, the weekend. */
+/** The first answers to "which day?": today, tomorrow and the weekend, also when it is today. */
 export function firstDays(days: readonly string[]): string[][] {
-  const isOn = (day: string, weekday: number) =>
-    new Date(`${day}T00:00:00Z`).getUTCDay() === weekday
-  const weekend = days.filter((d) => isOn(d, 6) || isOn(d, 0))
-  const ahead = weekend.length === 2 && isOn(weekend[0]!, 6) && weekend[0] !== days[0]
-  return [...days.slice(0, 2).map((d) => [d]), ...(ahead ? [weekend] : [])]
+  const weekend = days.map((_, i) => days.slice(i, i + 2)).filter(isWeekend)
+  return [...days.slice(0, 2).map((d) => [d]), ...weekend.slice(0, 1)]
 }
 
 export const sameDays = (a: readonly string[], b: readonly string[]) => a.join() === b.join()

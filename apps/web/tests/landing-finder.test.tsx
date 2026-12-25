@@ -83,7 +83,7 @@ const props = (over: Partial<Props> = {}): Props => ({
 const answer = () => screen.getByRole('region', { name: ui.answer })
 /** Opens the sheet a part of the card leads to, by the part's name. */
 const open = (part: string) => {
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${part}: `) }))
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${part}(: |$)`) }))
   return screen.getByRole('dialog')
 }
 const pick = async (part: string, name: string | RegExp) => {
@@ -143,8 +143,37 @@ test('nothing suits: the nearest one, and what differs, in words', async () => {
   await pick(ui.partSport, 'Tennis')
   await pick(ui.partDay, new RegExp(DAYS[0]!))
   expect(answer()).toHaveAttribute('data-answer', 'b')
-  expect(answer()).toHaveTextContent('Another day: tomorrow')
+  // The day once, the venue, and that it is not the day they asked for.
+  expect(answer()).toHaveTextContent('Tomorrow')
+  expect(answer().textContent!.match(/tomorrow/gi)).toHaveLength(1)
+  expect(answer()).toHaveTextContent('Pitch b')
+  expect(answer()).toHaveTextContent(copy.notDayHere)
   expect(await screen.findByRole('heading', { name: copy.none })).toBeInTheDocument()
+})
+
+test('the answer names an area once: after the venue, or in what differs', async () => {
+  const far = { at: null, area: 'phu-nhuan', district: areas['phu-nhuan'] }
+  render(<Finder {...props({ games: [game('a', far)] })} />)
+  const times = () => answer().textContent!.split(areas['phu-nhuan']).length - 1
+  expect(times()).toBe(1)
+  await pick(ui.where, areas['quan-7'])
+  expect(answer()).toHaveTextContent(copy.notArea.replace('{area}', areas['phu-nhuan']))
+  expect(times()).toBe(1)
+})
+
+test('on a Saturday the weekend is one answer beside today and tomorrow', async () => {
+  const days = ['2026-12-26', '2026-12-27', '2026-12-28'].map((key) => ({
+    key,
+    label: `Full ${key}`,
+    short: key,
+    word: `Word ${key}`,
+  }))
+  render(<Finder {...props({ days })} />)
+  await pick(ui.partDay, new RegExp(`^${ui.weekend}`))
+  expect(location.search).toBe('?days=2026-12-26,2026-12-27')
+  expect(
+    screen.getByRole('button', { name: new RegExp(`^${ui.partDay}: ${ui.weekend}`) }),
+  ).toHaveTextContent('26\u201327')
 })
 
 test('the card says what was chosen, and its three parts open their sheets', async () => {
