@@ -225,9 +225,14 @@
   --y: 8;
   --s: 0.9;
 }
-/* Straight and a little smaller, so the headline's lines stay the page's largest paint (LCP). */
-.force[data-art='all'][data-level='0'] {
-  --s: 1.06;
+/*
+ * Straight, and cut by the edge so that clearly less of it shows than the lead text takes: the text
+ * is the page's largest paint (LCP; e2e/landing.spec.ts holds the margin).
+ */
+.force[data-view='card'][data-art='all'][data-level='0'] {
+  --x: 352;
+  --y: 132;
+  --s: 0.96;
   --r: 0deg;
 }
 /* A shuttle leads with its cork: up on the way up, forward in a flight. It lies on its side. */

@@ -54,7 +54,8 @@ a level, whatever they do. On a phone the first screen was still text and zones 
 
 ## Consequences
 
-- The headline is still the largest paint, which is why "every sport" has a painted court and not a photo. With a sport
+- On a phone the page's text is still the largest paint. That is why "every sport" has a painted court and not a photo,
+  and why its large ball shows clearly less than the lead text takes (a test holds the margin). With a sport
   in the address the court's photo is larger than the text and can be the largest paint, so it is asked for first and
   stays under 20 KB (a test holds that). Grass was 100 KB; its file has detail only in the piece the card shows.
 - Only the chosen sport's court is loaded. The sport sheet loads the small balls when it opens.

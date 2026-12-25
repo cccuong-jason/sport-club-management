@@ -268,6 +268,29 @@ test('only the pictures of the chosen sport are loaded', async ({ page }) => {
   expect(courts.map((u) => u.split('/').at(-1)!.split('-court')[0])).toEqual(['badminton'])
 })
 
+test('on a phone the large ball shows clearly less than the lead text takes', async ({ page }) => {
+  // Equal areas make the largest paint a matter of luck, and a picture is seconds later on 4G.
+  for (const locale of ['vi', 'en'])
+    for (const width of [320, 360, 390, 412]) {
+      await page.setViewportSize({ width, height: 823 })
+      await page.goto(`/${locale}`)
+      await page.evaluate(() => document.fonts.ready)
+      const share = await page.evaluate(() => {
+        const ball = document.querySelector('.pick .force-ball img')!
+        const [b, s] = [ball, ball.closest('.force-stage')!].map((e) => e.getBoundingClientRect())
+        const seen =
+          (Math.min(b!.right, s!.right) - Math.max(b!.left, s!.left)) *
+          (Math.min(b!.bottom, s!.bottom) - Math.max(b!.top, s!.top))
+        const words = document.createRange()
+        words.selectNodeContents(document.getElementById('landing-lead')!)
+        const w = words.getBoundingClientRect()
+        return seen / (w.width * w.height)
+      })
+      expect(share, `${locale} at ${width}`).toBeGreaterThan(0)
+      expect(share, `${locale} at ${width}`).toBeLessThan(0.85)
+    }
+})
+
 test('text is the largest paint, no large picture is waited for; no spare fonts', async ({
   page,
 }) => {
