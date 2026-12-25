@@ -60,7 +60,16 @@ test('four questions dress the figure, then real games; nothing says where they 
   await press(page, 'next')
 
   await expect(question(page, 'play')).toBeFocused()
-  await page.getByRole('button', { name: vi('Landing.levels.2'), exact: true }).click()
+  // Each answer is a pose of its own, on the figure before "Next" and small on its button.
+  const drawn = () => figure.locator('[data-p="body"]').innerHTML()
+  const poses = new Set([await drawn()])
+  for (const level of ['1', '3', '4', '2']) {
+    const choice = page.getByRole('button', { name: vi(`Landing.levels.${level}`), exact: true })
+    await expect(choice.locator('.player')).toBeVisible()
+    await choice.click()
+    poses.add(await drawn())
+  }
+  expect(poses.size).toBe(5)
   await expectGood(page)
   // Back is one question; a reload keeps every answer.
   await page.goBack()
@@ -97,6 +106,9 @@ test('four questions dress the figure, then real games; nothing says where they 
   expect(await cards.count()).toBeGreaterThan(0)
   expect(await cards.count()).toBeLessThanOrEqual(3)
   await expect(cards.locator('.game-action').first()).toBeVisible()
+  // Past the leave cut-off, that is on the button, in full, before anybody joins.
+  const late = cards.locator('button.game-action [data-late]').first()
+  await expect(late).toHaveText(vi('Match.card.leaveLate'))
   await expectGood(page)
   // The area went to no server, by name or as a point.
   expect(sent.filter((r) => /phu-nhuan|10\.79|106\.6[78]/.test(r))).toEqual([])
@@ -141,10 +153,12 @@ test('by keyboard, without motion, skipping every question: still games at the e
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
-  await page.setViewportSize({ width: 320, height: 640 })
+  await page.setViewportSize({ width: 320, height: 568 })
   await signIn(page, `e2e_new_keys_${info.project.name}`, '/vi/welcome')
   const skip = page.getByRole('button', { name: vi('Welcome.skip'), exact: true })
   for (const next of ['where', 'play', 'name']) {
+    // The way on needs no scrolling, on the smallest phone too.
+    await expect(skip).toBeInViewport({ ratio: 1 })
     await skip.focus()
     await page.keyboard.press('Enter')
     await expect(question(page, next)).toBeFocused()
@@ -154,6 +168,9 @@ test('by keyboard, without motion, skipping every question: still games at the e
   await page.keyboard.press('Tab')
   const name = page.getByLabel(vi('Welcome.name.label'))
   await expect(name).toBeFocused()
+  await expect(
+    page.getByRole('button', { name: vi('Welcome.name.finish'), exact: true }),
+  ).toBeInViewport({ ratio: 1 })
   await name.fill('x'.repeat(60))
   await expect(name).toHaveValue('x'.repeat(40))
   await noHorizontalScroll(page)

@@ -33,7 +33,7 @@ import {
   type Draft,
   type Step,
 } from '@/lib/welcome'
-import { WelcomeFigure } from './WelcomeFigure'
+import { LevelPicture, WelcomeFigure } from './WelcomeFigure'
 
 /*
  * The first questions (ADR 0064): one at a time under the figure they dress. The address holds the
@@ -347,7 +347,7 @@ export function Welcome(props: WelcomeProps) {
           <div className="welcome-where">
             <button
               type="button"
-              className="btn btn-light"
+              className="btn welcome-quiet"
               aria-disabled={note === 'asking' || undefined}
               onClick={() => note !== 'asking' && nearMe()}
             >
@@ -395,6 +395,7 @@ export function Welcome(props: WelcomeProps) {
                 aria-pressed={draft.level === l.id}
                 onClick={() => change({ level: draft.level === l.id ? null : l.id })}
               >
+                <LevelPicture level={l.id} sport={sport} />
                 {l.label}
               </button>
             ))}
@@ -428,7 +429,7 @@ export function Welcome(props: WelcomeProps) {
 
         <button
           type="submit"
-          className={answered || last ? 'btn btn-light' : 'btn welcome-skip'}
+          className={answered || last ? 'btn welcome-go' : 'btn welcome-quiet'}
           aria-disabled={saving || undefined}
         >
           {t(last ? (saving ? 'name.finishing' : 'name.finish') : answered ? 'next' : 'skip')}

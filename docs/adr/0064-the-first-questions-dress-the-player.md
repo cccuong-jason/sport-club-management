@@ -18,6 +18,11 @@ most new players do not want yet. The landing had already asked what suits a vis
   on the court is the progress: a shirt with a question mark gets its colours, shorts and ball, then boots on the
   drawn city, then a pose, then a body and a name. Assistive technology hears "Question 2 of 4".
 - "When do you play?" was dropped: with it the third question no longer fits a small phone in one look.
+- Each way of playing is a held pose of its own (crouch, reach, run, the sport's action), on the figure at once and
+  small on its button. One yellow button per screen is the way on; choices and "skip" are quieter. On a 320 x 568
+  phone it is reachable without scrolling.
+- A game past its leave cut-off says "leaving counts as late" on its join button, everywhere the card is used; the
+  message after a join only says there is a place. Messages stand at the top, clear of the cards' buttons.
 - Every question can be skipped, "Later" leaves at once, and Back goes back one question (the step is in the
   address, the answers wait in the tab). At the end stand at most three real games that take players, one per
   sport before a second of any; a near miss says what differs; without any, the button opens a game.

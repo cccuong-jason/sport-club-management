@@ -260,14 +260,21 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   // The place shows at once; the toast says it and offers undo while leaving is still free.
   const toast = page.locator('[data-sonner-toast]').filter({ hasText: vi('Actions.gamesJoined') })
   await expect(toast).toBeVisible()
+  // It never lies on the button it answers.
+  const place = (await card.locator('[data-joined]').boundingBox())!
+  await expect
+    .poll(async () => {
+      const box = (await toast.boundingBox())!
+      return box.y + box.height <= place.y || box.y >= place.y + place.height
+    })
+    .toBe(true)
   // The scan can outlast the toast; it stays while the mouse is on it.
   await toast.hover()
   await expectNoSeriousA11yViolations(page)
   await toast.getByRole('button', { name: vi('Match.quick.undo') }).click()
   const left = page.getByText(vi('Actions.gamesLeft'))
   await expect(left).toBeVisible()
-  // On a phone the toast sits over the lower cards: let it go before the next tap. A pointer
-  // resting on a toast pauses it, so move it away first.
+  // Let the toast go before the next one. A pointer resting on it pauses it, so move it away.
   await page.mouse.move(0, 0)
   await expect(left).toBeHidden({ timeout: 10_000 })
   // The game is back in the feed with its button.

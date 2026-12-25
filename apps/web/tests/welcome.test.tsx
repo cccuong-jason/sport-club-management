@@ -115,6 +115,8 @@ describe('the games at the end', () => {
         name="Lan"
         locale="en"
         figure={null}
+        offer={null}
+        home={null}
       />,
     )
   const listed = () => screen.queryAllByRole('listitem').map((li) => li.textContent)

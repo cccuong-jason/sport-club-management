@@ -1667,11 +1667,11 @@
       "fw": "Forward"
     },
     "quick": {
-      "undo": "Undo",
-      "lateNote": "The leave cut-off has passed: leaving now counts as a late leave."
+      "undo": "Undo"
     },
     "district": "District {number}",
     "card": {
+      "leaveLate": "Leaving counts as late",
       "format": "Format",
       "away": "km away",
       "you": "You",

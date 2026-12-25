@@ -117,24 +117,26 @@ export default async function WelcomeGamesPage() {
             <OwnFigure sport={sport} name={session.name} move="play" className="welcome-own" />
           </>
         }
+        offer={
+          !card && (
+            <section aria-labelledby="card-offer">
+              <h2 id="card-offer" className="section-title">
+                {t('card')}
+              </h2>
+              <p>{t('cardBody')}</p>
+              <Link href="/profile" className="welcome-open">
+                {t('cardCta')}
+              </Link>
+            </section>
+          )
+        }
+        home={
+          <Link href="/home" className="btn btn-primary">
+            {t('home')}
+            <ChevronRight aria-hidden className="size-[1.125rem]" />
+          </Link>
+        }
       />
-      <footer className="welcome-foot">
-        {!card && (
-          <section aria-labelledby="card-offer">
-            <h2 id="card-offer" className="section-title">
-              {t('card')}
-            </h2>
-            <p>{t('cardBody')}</p>
-            <Link href="/profile" className="welcome-open">
-              {t('cardCta')}
-            </Link>
-          </section>
-        )}
-        <Link href="/home" className="btn btn-primary">
-          {t('home')}
-          <ChevronRight aria-hidden className="size-[1.125rem]" />
-        </Link>
-      </footer>
     </main>
   )
 }

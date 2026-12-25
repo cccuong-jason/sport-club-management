@@ -10,8 +10,13 @@ import type { Step } from '@/lib/welcome'
  * drawing can take its place; styles/welcome.css shows and hides the parts.
  */
 
-/** From a first game to a hard one, as poses. */
-const LEVEL_MOVES = { 1: 'look', 2: 'stand', 3: 'run', 4: 'play' } as const
+/** From a first game to a hard one, as poses that cannot be taken for one another. */
+const LEVEL_MOVES = { 1: 'ready', 2: 'reach', 3: 'run', 4: 'play' } as const
+
+/** The small picture on a level's button: the pose the figure takes when it is chosen. */
+export function LevelPicture({ level, sport }: { level: LevelId; sport: string | null }) {
+  return <Player sport={sport} move={LEVEL_MOVES[level]} still className="welcome-pose" />
+}
 
 export type Dressed = {
   step: Step
@@ -29,9 +34,9 @@ export function WelcomeFigure({ step, sport, placed, level, name }: Dressed) {
       ? 'play'
       : step === 'play' && level
         ? LEVEL_MOVES[level]
-        : last || step === 'where'
-          ? 'stand'
-          : 'look'
+        : step === 'sports'
+          ? 'look'
+          : 'stand'
   return (
     <span
       // A new pose is a new drawing; the name alone is written on the one that stands there.
@@ -45,7 +50,8 @@ export function WelcomeFigure({ step, sport, placed, level, name }: Dressed) {
         move={move}
         name={last ? name : undefined}
         worn={last && name !== ''}
-        still={last}
+        // The pose is the answer: it is held, not played and left.
+        still={last || step === 'play'}
       />
     </span>
   )

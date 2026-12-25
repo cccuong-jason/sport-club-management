@@ -12,6 +12,7 @@
 }
 .welcome {
   --horizon: 74%;
+  --stage: clamp(9rem, 43vh, 24rem);
   position: relative;
   display: grid;
   min-height: 100vh;
@@ -32,7 +33,7 @@
 .welcome-stage {
   position: relative;
   isolation: isolate;
-  height: clamp(13.5rem, 43vh, 24rem);
+  height: var(--stage);
   overflow: hidden;
 }
 .welcome-stage .flat-floor :is(svg, &::before),
@@ -116,12 +117,15 @@
   }
 }
 
-/* The drawn city, with the figure where they play. */
+/* The drawn city, with the figure where they play. All of its width shows, so no name is cut. */
+.welcome[data-step='where'] {
+  --stage: clamp(9rem, min(43vh, 78.4vw), 24rem);
+}
 .welcome-map {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: max(100%, calc(clamp(13.5rem, 43vh, 24rem) * 1.2745));
+  width: max(100%, calc(var(--stage) * 1.2745));
   aspect-ratio: 390 / 306;
   background: color-mix(in srgb, var(--k) 72%, var(--deep));
   cursor: pointer;
@@ -228,11 +232,19 @@
 .welcome-ask > .btn {
   margin-top: 1rem;
 }
-.welcome-skip {
+.welcome-go {
+  color: hsl(var(--brand-ink));
+  background: hsl(var(--brand-sun));
+}
+.welcome-go:hover {
+  background: color-mix(in srgb, hsl(var(--brand-sun)) 86%, hsl(var(--on-art)));
+}
+/* Whatever is not the way on: a choice, or passing this question. */
+.welcome-quiet {
   color: hsl(var(--on-art));
   background: hsl(var(--on-art) / 0.14);
 }
-.welcome-skip:hover {
+.welcome-quiet:hover {
   background: hsl(var(--on-art) / 0.22);
 }
 
@@ -255,9 +267,10 @@
   min-height: 5.75rem;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  /* From the top, so a name on two lines moves no ball. */
+  justify-content: flex-start;
   gap: 0.375rem;
-  padding: 0.5rem 0.125rem 0.625rem;
+  padding: 0.5rem 0.125rem 0.5rem;
   font-size: 0.8125rem;
   line-height: 1.2;
 }
@@ -268,12 +281,24 @@
 }
 .welcome-levels {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem;
 }
 .welcome-levels > button {
-  min-height: 3.75rem;
-  font-size: 1.0625rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0.125rem 0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+}
+.welcome-pose {
+  height: 3.75rem;
+}
+/* The same body in four poses, small: nothing in the hand and nothing beside it. */
+.welcome-pose :is([data-p='ball'], [data-p='prop'], .p-rush) {
+  display: none;
 }
 .welcome :is(.welcome-sports, .welcome-levels) > button[aria-pressed='true'] {
   color: hsl(var(--art-button-foreground));
@@ -287,10 +312,13 @@
   display: none;
 }
 .welcome .field {
-  color: hsl(var(--art-button-foreground));
-  background-color: hsl(var(--art-button));
+  color: hsl(var(--on-art));
+  background-color: hsl(var(--on-art) / 0.14);
   border-color: transparent;
-  color-scheme: light;
+}
+.welcome .field :is(option, optgroup) {
+  color: hsl(var(--art-button-foreground));
+  background: hsl(var(--art-button));
 }
 .welcome-name .field {
   font-size: 1.25rem;
@@ -330,6 +358,41 @@
     letter-spacing: -0.025em;
   }
 }
+/* A short phone: a smaller figure and closer rows keep the way on in sight. */
+@media (max-height: 640px) and (max-width: 899px) {
+  .welcome {
+    --stage: clamp(9rem, 33vh, 13rem);
+  }
+  .welcome[data-step='where'] {
+    --stage: clamp(9rem, min(33vh, 78.4vw), 13rem);
+  }
+  .welcome-ask {
+    padding-top: 0.75rem;
+  }
+  .welcome-ask > :is(.welcome-sports, .welcome-where, .welcome-levels, .welcome-name, .btn) {
+    margin-top: 0.75rem;
+  }
+  .welcome-sports {
+    gap: 0.25rem;
+  }
+  .welcome-sports > button {
+    min-height: 0;
+    gap: 0.25rem;
+    padding-block: 0.375rem;
+  }
+  .welcome-sports .sport-ball {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+@media (max-width: 359px) {
+  .welcome-levels {
+    gap: 0.25rem;
+  }
+  .welcome-levels > button {
+    font-size: 0.8125rem;
+  }
+}
 @media (min-width: 900px) {
   .welcome {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -345,6 +408,7 @@
     left: 47%;
   }
   .welcome[data-step='play'] .welcome-figure {
+    left: 53%;
     bottom: 16%;
     height: min(70%, 42rem);
   }
@@ -369,6 +433,9 @@
   }
   .welcome-spot > b {
     font-size: 1.375rem;
+  }
+  .welcome-pose {
+    height: 5rem;
   }
   .welcome-ask {
     align-self: center;
@@ -429,18 +496,6 @@
   margin-bottom: 0.5rem;
   font-weight: 600;
 }
-.welcome-more {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.5rem;
-  margin-top: 1rem;
-}
-.welcome-more small {
-  display: block;
-  font-size: 0.9375rem;
-  color: hsl(var(--muted-foreground));
-}
 .welcome-open {
   display: inline-flex;
   min-height: 2.75rem;
@@ -451,14 +506,33 @@
 }
 .welcome-foot {
   display: grid;
-  max-width: 40rem;
-  justify-items: start;
-  gap: 1.5rem;
-  margin-top: 2.5rem;
-  padding: 0 1.125rem 3rem var(--edge);
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 0 var(--edge) 3rem;
 }
-.welcome-foot p {
+.welcome-foot > * {
+  padding: 1.25rem;
+  background: hsl(var(--card));
+  border-radius: var(--radius-card);
+}
+.welcome-foot section > p {
   margin-top: 0.25rem;
+}
+.welcome-on {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.welcome-on > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.welcome-on small {
+  display: block;
+  font-size: 0.9375rem;
+  color: hsl(var(--muted-foreground));
 }
 .welcome-end :focus-visible {
   outline: 3px solid hsl(var(--ring));
@@ -468,9 +542,15 @@
   outline-color: hsl(var(--on-art));
 }
 @media (min-width: 761px) {
+  /* The words stand on the plain wall: the floor is lower, the net and the lines keep right. */
   .welcome-done {
+    --horizon: 76%;
     min-height: 27rem;
     justify-content: center;
+  }
+  .welcome-done .flat-net,
+  .welcome-done .flat-floor :is(svg, &::before) {
+    mask-image: linear-gradient(90deg, transparent 54%, black 66%);
   }
   .welcome-done h1 {
     max-width: 11em;
@@ -483,6 +563,20 @@
     height: 20rem;
   }
   .welcome-games .card-row {
-    max-width: 62rem;
+    display: flex;
+  }
+  .welcome-games .game-card {
+    max-width: none;
+  }
+  .welcome-games .card-row > li {
+    width: auto;
+    max-width: 41rem;
+    flex: 1 0 20rem;
+  }
+  .welcome-foot {
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  }
+  .welcome-foot > * {
+    padding: 1.75rem;
   }
 }

@@ -309,8 +309,9 @@ with nobody in it.
   The visibility rules are ADR 0039's.
 - **The first questions** (`/welcome`, `components/welcome`, `styles/welcome.css`, ADR 0064): one question per
   screen on the floor of one dark court; the figure above it (beside it from 900px) is the progress, never a bar.
-  Its court and pose change with every step, and each answer puts something on it. Choices are filled blocks,
-  the chosen one inverted. One main button: "Skip this one" until there is an answer, then "Next".
+  Its court and pose change with every step, and each answer puts something on it. Choices are quiet blocks,
+  the chosen one inverted; how you play is four held poses, small on the buttons and at once on the figure. One main
+  button in sun yellow, "Next"; until there is an answer it is a quiet "Skip this one".
 - **The viewer's own figure** (`OwnFigure`): worn, with their given name on the chest, only on pages nobody else
   sees. The question mark is for a place that waits for somebody, not for somebody who is here.
 - **Team page** (`/onboarding`): two pictures to choose from (`TeamPicture`), then the form of one.

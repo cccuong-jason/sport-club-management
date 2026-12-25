@@ -1667,11 +1667,11 @@
       "fw": "Tiền đạo"
     },
     "quick": {
-      "undo": "Hoàn tác",
-      "lateNote": "Đã qua hạn rút: rút bây giờ sẽ tính là rút muộn."
+      "undo": "Hoàn tác"
     },
     "district": "Quận {number}",
     "card": {
+      "leaveLate": "Rút sẽ tính là muộn",
       "format": "Kiểu chơi",
       "away": "km từ bạn",
       "you": "Bạn",

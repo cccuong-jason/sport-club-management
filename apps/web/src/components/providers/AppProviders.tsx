@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ClerkProvider } from '@clerk/nextjs'
 import { NextIntlClientProvider } from 'next-intl'
+import '@/styles/toast.css'
 import { Toaster } from '@/components/ui/sonner'
 import { isClerkConfigured } from '@/lib/clerk-env'
 

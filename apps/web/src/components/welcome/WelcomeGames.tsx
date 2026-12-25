@@ -30,6 +30,8 @@ export function WelcomeGames({
   name,
   locale,
   figure,
+  offer,
+  home,
 }: {
   games: (Told & { card: ReactNode })[]
   sports: FinderSport[]
@@ -40,6 +42,10 @@ export function WelcomeGames({
   locale: string
   /** The player, dressed. */
   figure: ReactNode
+  /** The player card, for who has none. */
+  offer: ReactNode
+  /** The way to their own page. */
+  home: ReactNode
 }) {
   const t = useTranslations('Welcome.games')
   const origin = useOrigin()
@@ -72,7 +78,7 @@ export function WelcomeGames({
         {shown.length === 0 && (
           <>
             <p>{t('noneBody')}</p>
-            <Link href={open} className="btn btn-light">
+            <Link href={open} className="btn welcome-go">
               {t('open')}
             </Link>
           </>
@@ -93,19 +99,29 @@ export function WelcomeGames({
               )
             })}
           </CardRow>
-          <p className="welcome-more">
-            <Link href="/games" className="btn btn-secondary">
-              {t('all')}
-            </Link>
-            <span>
+        </section>
+      )}
+      <footer className="welcome-foot">
+        {offer}
+        <div className="welcome-on">
+          <p>
+            {home}
+            {shown.length > 0 && (
+              <Link href="/games" className="btn btn-secondary">
+                {t('all')}
+              </Link>
+            )}
+          </p>
+          {shown.length > 0 && (
+            <div>
               <Link href={open} className="welcome-open">
                 {t('open')}
               </Link>
               <small>{t('openBody')}</small>
-            </span>
-          </p>
-        </section>
-      )}
+            </div>
+          )}
+        </div>
+      </footer>
     </>
   )
 }
