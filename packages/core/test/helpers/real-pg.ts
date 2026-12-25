@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import type { Database } from '../../src/db/client'
 import * as schema from '../../src/db/schema'
+import { cleanUp, dropDatabase } from './drop-database'
 
 /*
  * Integration tests against a real Postgres server (ADR 0034): TEST_DATABASE_URL points at a
@@ -93,13 +94,10 @@ export async function createPgTestDb(url: string) {
     raw,
     client: clientShim(client),
     async close() {
-      await client.end()
-      const drop = postgres(url, { max: 1, onnotice: () => {} })
-      try {
-        await drop.unsafe(`drop database if exists ${name} with (force)`)
-      } finally {
-        await drop.end()
-      }
+      await cleanUp(`disconnect from ${name}`, () => client.end())
+      const admin = postgres(url, { max: 1, onnotice: () => {} })
+      await cleanUp(`drop ${name}`, () => dropDatabase((s) => admin.unsafe(s), name))
+      await cleanUp('disconnect', () => admin.end())
     },
   }
 }
