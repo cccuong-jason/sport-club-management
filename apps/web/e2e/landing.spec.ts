@@ -160,6 +160,8 @@ test('nothing suits: the nearest one is offered with what differs, never a dead 
 }) => {
   await page.goto('/vi?sport=table_tennis&area=thu-duc&level=4')
   await expect(answer(page).locator('small[data-off]')).toBeVisible()
+  // The chosen area is tinted, and names stay readable on it.
+  expect(await cardTextContrast(page, '.finder-place')).toEqual([])
   await expect(answer(page).getByRole('link')).toBeVisible()
   // No game is known in Hanoi: open the first one, with the area filled in.
   await page.goto('/vi?area=ba-dinh&sport=tennis')

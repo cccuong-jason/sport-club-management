@@ -297,7 +297,7 @@
   transition: fill 0.3s;
 }
 .map-area[data-on] {
-  fill: hsl(var(--brand-sun) / 0.42);
+  fill: hsl(var(--brand-sun) / 0.22);
 }
 .map-water {
   fill: color-mix(in srgb, var(--k) 88%, hsl(var(--brand-cream)));
@@ -313,14 +313,14 @@
   font-size: 0.8125rem;
   line-height: 1.2;
   white-space: nowrap;
-  color: hsl(var(--brand-cream) / 0.86);
+  color: hsl(var(--brand-cream) / 0.96);
   pointer-events: none;
 }
 .map-name[data-on] {
   font-family: var(--font-num), var(--font-body), sans-serif;
   font-size: 1.125rem;
   font-weight: 800;
-  color: hsl(var(--brand-sun));
+  color: hsl(var(--brand-cream));
 }
 .map-pin {
   position: relative;
@@ -417,7 +417,9 @@
 }
 .map-tools > button[aria-pressed='true'],
 .map-tools summary[data-on] {
-  color: hsl(var(--brand-sun));
+  font-weight: 800;
+  text-decoration: underline 0.25rem hsl(var(--brand-sun));
+  text-underline-offset: 0.375rem;
 }
 .map-tools svg {
   width: 1.2em;
