@@ -87,11 +87,15 @@ export function choicesQuery(c: Choices): string {
   return q.length ? `?${q.join('&')}` : ''
 }
 
-/** The same choices in the words of the Games page, which shows one day or all of them. */
-export function gamesQuery(c: Choices): string {
+/**
+ * The same choices in the words of the Games page, which shows one day or all of its strip. Days the
+ * strip does not reach would be lost in "all", so then it opens on the first day they picked.
+ */
+export function gamesQuery(c: Choices, strip: readonly string[]): string {
+  const oneDay = c.days.length === 1 || c.days.some((d) => !strip.includes(d))
   const q = [
     c.sport && `sport=${c.sport}`,
-    c.days.length === 1 && `day=${c.days[0]}`,
+    oneDay && `day=${c.days[0]}`,
     c.area ? `area=${c.area}` : c.city && c.city !== 'elsewhere' && `area=${c.city}`,
     c.level && `level=${c.level}`,
   ].filter(Boolean)
@@ -122,19 +126,44 @@ export function firstDays(days: readonly string[]): string[][] {
 
 export const sameDays = (a: readonly string[], b: readonly string[]) => a.join() === b.join()
 
-/** Another day: it takes the place of a first answer, and stands beside other days like it. */
-export const pickDay = (days: readonly string[], day: string, first: readonly string[][]) =>
-  first.some((f) => sameDays(f, days)) ? [day] : toggleDay(days, day)
-
 /** Saturday and the Sunday after it, whenever they are. */
 export const isWeekend = (days: readonly string[]) =>
   days.length === 2 &&
   new Date(`${days[0]}T00:00:00Z`).getUTCDay() === 6 &&
   Date.parse(days[1]!) - Date.parse(days[0]!) === DAY_MS
 
-/** The days of the month as they stand on the card: "26", "26-27" for a weekend, "28, 30". */
-export const datesOf = (days: readonly string[]) =>
-  days.length ? days.map((d) => Number(d.slice(8))).join(isWeekend(days) ? '\u2013' : ', ') : null
+/** Each unbroken run of days, first to last. */
+function runsOf(days: readonly string[]): string[][] {
+  const runs: string[][] = []
+  for (const day of days) {
+    const run = runs.at(-1)
+    if (run && Date.parse(day) - Date.parse(run.at(-1)!) === DAY_MS) run.push(day)
+    else runs.push([day])
+  }
+  return runs
+}
+
+/** The longest list of dates the card has room for. */
+const DATES_MAX = 16
+
+/**
+ * The dates as they stand on the card: "26", "26-27" for days in a row, "28, 30". `month` says
+ * whether they are all of one, which then stands beside them; else each carries its own ("30/12, 2/1").
+ * Null text: too many to list.
+ */
+export function datesOf(days: readonly string[]): { text: string | null; month: boolean } {
+  const month = days.every((d) => d.slice(0, 7) === days[0]!.slice(0, 7))
+  const date = (d: string, own = !month) =>
+    Number(d.slice(8)) + (own ? `/${Number(d.slice(5, 7))}` : '')
+  const text = runsOf(days)
+    .map((run) => {
+      const [first, last] = [run[0]!, run.at(-1)!]
+      if (first === last) return date(first)
+      return `${date(first, !month && first.slice(0, 7) !== last.slice(0, 7))}\u2013${date(last)}`
+    })
+    .join(', ')
+  return { text: text.length > DATES_MAX ? null : text, month }
+}
 
 /** The sports of a city, those with most games first; without a difference, the landing's order. */
 export function sportsByGames(games: readonly Findable[], city: CityId): FinderSport[] {
@@ -269,23 +298,11 @@ export function findGames<G extends Findable>(
 }
 
 /**
- * How many games a day has under the other choices. Null when we cannot know: the read stopped at
- * `until`, so a later day may have more than we saw.
+ * Whether we have every game of a day: the read went past it (`until`, null when it saw all), or the
+ * day was read by itself. Of any other day nobody may say it has no game.
  */
-export function countOn(
-  day: string,
-  games: readonly Findable[],
-  city: CityId,
-  where: Where,
-  until: string | null,
-): number | null {
-  const n = findGames(games, city, {
-    ...where,
-    choices: { ...where.choices, days: [day] },
-  }).fit.length
-  const end = Date.parse(`${day}T24:00:00+07:00`)
-  return until !== null && end > Date.parse(until) ? null : n
-}
+export const isRead = (day: string, until: string | null, alone: readonly string[] = []) =>
+  until === null || alone.includes(day) || Date.parse(`${day}T24:00:00+07:00`) <= Date.parse(until)
 
 /** The city to open on when nobody said one: the drawn one with more games, else the first. */
 export function defaultCity(games: readonly Findable[]): CityId {

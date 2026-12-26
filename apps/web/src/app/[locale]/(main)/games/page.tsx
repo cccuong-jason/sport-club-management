@@ -141,12 +141,16 @@ export default async function OpenGamesPage({
     weekday: 'short',
     timeZone: 'Asia/Ho_Chi_Minh',
   })
-  const strip: StripDay[] = dateStrip(now, STRIP_DAYS).map((key, i) => {
+  const near = dateStrip(now, STRIP_DAYS)
+  // A later day, asked for by a link, stands at the end with its month: days are missing before it.
+  const far = filters.day && !near.includes(filters.day) ? [filters.day] : []
+  const strip: StripDay[] = [...near, ...far].map((key, i) => {
     const date = dayDate(key)
     return {
       key,
       weekday: i === 0 ? t('days.today') : weekday.format(date),
       day: key.slice(8, 10),
+      month: far.includes(key) ? String(Number(key.slice(5, 7))) : null,
       label: i === 0 ? t('days.today') : weekdayDate(date.toISOString(), locale),
     }
   })

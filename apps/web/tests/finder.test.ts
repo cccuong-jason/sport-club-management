@@ -1,25 +1,26 @@
-import type { GamePublic } from '@scm/contract'
+import { DISCOVERY_LIMITS, type GamePublic } from '@scm/contract'
 import { AREAS, placeOf } from '@/lib/cities'
 import {
   choicesQuery,
-  countOn,
   datesOf,
   defaultCity,
   findGames,
   firstDays,
   gamesQuery,
+  isRead,
   isWeekend,
   newGameQuery,
   NO_CHOICES,
   parseChoices,
-  pickDay,
   signUpHref,
   sportsByGames,
   toggleDay,
   type Choices,
   type Findable,
 } from '@/lib/finder'
+import { daysWith, weeksOf } from '@/lib/finder-calendar'
 import { finderDays } from '@/lib/finder-days'
+import { dateStrip, dayWindow } from '@/lib/games-map'
 import { returnPath } from '@/lib/return-path'
 import { joinPages } from '@/lib/server/landing'
 import vi_ from '@/messages/vi.json'
@@ -85,9 +86,12 @@ describe('choices in the address', () => {
       area: 'go-vap',
       level: 4,
     }
-    expect(gamesQuery(c)).toBe('?sport=futsal&area=go-vap&level=4')
-    expect(gamesQuery({ ...c, days: [DAYS[1]!] })).toContain('day=2026-12-26')
-    expect(gamesQuery({ ...NO_CHOICES, city: 'ha-noi' })).toBe('?area=ha-noi')
+    expect(gamesQuery(c, DAYS)).toBe('?sport=futsal&area=go-vap&level=4')
+    expect(gamesQuery({ ...c, days: [DAYS[1]!] }, DAYS)).toContain('day=2026-12-26')
+    expect(gamesQuery({ ...NO_CHOICES, city: 'ha-noi' }, DAYS)).toBe('?area=ha-noi')
+    // "All days" of that page would leave a later one out.
+    expect(gamesQuery({ ...c, days: ['2027-01-20'] }, DAYS)).toContain('&day=2027-01-20&')
+    expect(gamesQuery({ ...c, days: [DAYS[1]!, '2027-01-20'] }, DAYS)).toContain('day=2026-12-26')
     expect(newGameQuery(c)).toBe('?sport=futsal&date=2026-12-25&area=go-vap&level=4')
   })
 
@@ -123,7 +127,6 @@ describe('what is offered first', () => {
       const weekends = firstDays(days).filter(isWeekend)
       expect(weekends, days[0]).toHaveLength(1)
       expect(weekends[0]!.every((d) => days.includes(d))).toBe(true)
-      expect(days).toHaveLength(i === 6 ? 8 : 7)
     }
     // Sunday: this weekend is nearly over, so it is the next one.
     expect(firstDays(finderDays(new Date('2026-12-27T12:00:00+07:00')))[2]).toEqual([
@@ -131,19 +134,38 @@ describe('what is offered first', () => {
       '2027-01-03',
     ])
   })
-  test('another day replaces a first answer, and joins other days', () => {
-    const first = firstDays(week('2026-12-25'))
-    expect(pickDay(['2026-12-25'], '2026-12-29', first)).toEqual(['2026-12-29'])
-    expect(pickDay(['2026-12-29'], '2026-12-28', first)).toEqual(['2026-12-28', '2026-12-29'])
-    expect(pickDay(['2026-12-29'], '2026-12-29', first)).toEqual([])
+  test('the days are today and thirty more, in Vietnam, over the ends of months and years', () => {
+    // 23:30 and 00:30 in Vietnam are the same day in UTC.
+    for (const [at, first, last] of [
+      ['2026-12-26T16:30:00Z', '2026-12-26', '2027-01-25'],
+      ['2026-12-26T17:30:00Z', '2026-12-27', '2027-01-26'],
+      ['2027-01-31T05:00:00Z', '2027-01-31', '2027-03-02'],
+    ] as const) {
+      const now = new Date(at)
+      const days = finderDays(now)
+      expect([days[0], days.at(-1), days.length]).toEqual([first, last, 31])
+      // One read may span this much and no more, so the landing reads the last day by itself.
+      const span = Date.parse(dayWindow(last).from) - Date.parse(dayWindow(first).from)
+      expect(span / 86_400_000).toBe(DISCOVERY_LIMITS.matchMaxWindowDays)
+      expect(parseChoices({ days: last }, days, AREAS).days).toEqual([last])
+      const after = dateStrip(now, 32).at(-1)!
+      expect(parseChoices({ days: after }, days, AREAS).days).toEqual([])
+    }
   })
-  test('the dates as the card shows them: a weekend is one line, also over the end of a month', () => {
-    expect(datesOf([])).toBeNull()
-    expect(datesOf(['2026-12-06'])).toBe('6')
-    expect(datesOf(['2026-12-26', '2026-12-27'])).toBe('26\u201327')
+  test('the dates as the card shows them, never two months as one', () => {
+    const text = (...days: string[]) => datesOf(days).text
+    expect(datesOf(['2026-12-06'])).toEqual({ text: '6', month: true })
+    expect(datesOf(['2026-12-26', '2026-12-27'])).toEqual({ text: '26\u201327', month: true })
     expect(isWeekend(['2027-01-30', '2027-01-31'])).toBe(true)
     expect(isWeekend(['2026-12-27', '2026-12-28'])).toBe(false)
-    expect(datesOf(['2026-12-28', '2026-12-30'])).toBe('28, 30')
+    expect(datesOf(['2026-12-28', '2026-12-30'])).toEqual({ text: '28, 30', month: true })
+    expect(datesOf(['2026-12-30', '2027-01-02'])).toEqual({ text: '30/12, 2/1', month: false })
+    expect(text('2026-12-31', '2027-01-01')).toBe('31/12\u20131/1')
+    expect(text('2026-12-26', '2026-12-27', '2027-01-02', '2027-01-03')).toBe(
+      '26\u201327/12, 2\u20133/1',
+    )
+    // More than the line holds: the card counts them instead.
+    expect(text('2026-12-26', '2026-12-28', '2026-12-30', '2027-01-02')).toBeNull()
   })
   test('the sports of the city, those with most games first', () => {
     const games = [
@@ -228,14 +250,13 @@ describe('which games suit', () => {
 })
 
 describe('counts are never wrong', () => {
-  const count = (day: string, until: string | null) =>
-    countOn(day, [game('a')], 'ho-chi-minh-city', where({}), until)
-  test('a day the read did not cover has no count, not a zero', () => {
-    expect(count('2026-12-25', null)).toBe(1)
-    expect(count('2026-12-26', null)).toBe(0)
+  test('of a day the read did not cover nobody says it has none', () => {
+    expect(isRead('2026-12-26', null)).toBe(true)
     // Read up to noon on the 26th, Vietnam time.
-    expect(count('2026-12-25', '2026-12-26T05:00:00Z')).toBe(1)
-    expect(count('2026-12-26', '2026-12-26T05:00:00Z')).toBeNull()
+    expect(isRead('2026-12-25', '2026-12-26T05:00:00Z')).toBe(true)
+    expect(isRead('2026-12-26', '2026-12-26T05:00:00Z')).toBe(false)
+    expect(isRead('2026-12-26', '2026-12-26T17:00:00Z')).toBe(true)
+    expect(isRead('2027-01-20', '2026-12-26T05:00:00Z', ['2027-01-20'])).toBe(true)
   })
 
   test('pages of several reads stop where the first of them stops', () => {
@@ -254,6 +275,33 @@ describe('counts are never wrong', () => {
     expect(joinPages([{ games: [g('a', 10), g('b', 11)], more: false }], 1).until).toBe(
       '2026-12-25T10:00:00.000Z',
     )
+  })
+})
+
+describe('the calendar', () => {
+  test('whole weeks from Monday, five or six of them', () => {
+    const december = weeksOf('2026-12')
+    expect(december).toHaveLength(5)
+    expect(december[0]!.slice(0, 2)).toEqual([null, '2026-12-01'])
+    // The first of January 2027 is a Friday, the 31st a Sunday.
+    expect(weeksOf('2027-01')[0]!.indexOf('2027-01-01')).toBe(4)
+    expect(weeksOf('2027-01').at(-1)!.at(-1)).toBe('2027-01-31')
+    expect(weeksOf('2027-02')).toHaveLength(4)
+    expect(weeksOf('2027-05')).toHaveLength(6)
+    expect(weeksOf('2028-02').flat().filter(Boolean)).toHaveLength(29)
+  })
+  test('a day is marked by the sport of its first game that suits the other choices', () => {
+    const games = [
+      game('late', { startsAt: '2026-12-25T14:00:00Z' }),
+      game('early', { sport: 'tennis', startsAt: '2026-12-25T02:00:00Z' }),
+      game('strong', { day: '2026-12-26', startsAt: '2026-12-26T12:00:00Z', levelMin: 5 }),
+    ]
+    const days = (c: Partial<Choices>) => [...daysWith(games, 'ho-chi-minh-city', where(c))]
+    expect(days({ level: 1, days: ['2026-12-27'] })).toEqual([['2026-12-25', 'tennis']])
+    expect(days({ sport: 'football' })).toEqual([
+      ['2026-12-25', 'football'],
+      ['2026-12-26', 'football'],
+    ])
   })
 })
 

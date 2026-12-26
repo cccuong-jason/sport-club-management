@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ComponentType,
   type CSSProperties,
   type MouseEvent,
   type ReactNode,
@@ -20,16 +19,13 @@ import type { CityBox } from '@/lib/cities'
 import type { Point } from '@/lib/distance'
 import {
   choicesQuery,
-  countOn,
   datesOf,
   findGames,
-  firstDays,
   fitShown,
   hasChoices,
+  isRead,
   isWeekend,
   newGameQuery,
-  pickDay,
-  sameDays,
   signUpHref,
   welcomeHref,
   type Choices,
@@ -38,11 +34,20 @@ import {
   type LevelId,
 } from '@/lib/finder'
 import { sportColors } from '@/lib/sport-art'
-import type { Answers } from './Answers'
 import { CityMap } from './CityMap'
 import { PickCard } from './PickCard'
 import { opens, Sheet } from './Sheet'
-import { fill, joinWords, reasonsOf, type AreaView, type Copy, type GameView } from './view'
+import type { DaysProps } from './Days'
+import {
+  fill,
+  joinWords,
+  reasonsOf,
+  type AreaView,
+  type Copy,
+  type DayView,
+  type GameView,
+  type MonthView,
+} from './view'
 
 /*
  * The landing's finder (ADR 0063): say what suits you, see it on the map and on cards, join. The
@@ -52,8 +57,8 @@ import { fill, joinWords, reasonsOf, type AreaView, type Copy, type GameView } f
  * rounded, and stays in this component's memory.
  */
 
-type AnswersType = typeof Answers
-const loadAnswers = () => import('./Answers').then((m) => m.Answers)
+type Late = Awaited<ReturnType<typeof loadLate>>
+const loadLate = () => import('./late')
 
 export type FinderProps = {
   locale: string
@@ -70,11 +75,14 @@ export type FinderProps = {
   /** How far the games are complete for the chosen sport, and for every other one. */
   until: string | null
   cutAt: string | null
+  /** Days read by themselves, for the choices the server answered. */
+  read: string[]
   failed: boolean
   /** Those with most games first. */
   sports: { id: FinderSport; label: string }[]
-  /** `label` is the whole date, `short` what people say ("Today", "Mon 28"), `word` without its number. */
-  days: { key: string; label: string; short: string; word: string }[]
+  days: DayView[]
+  months: MonthView[]
+  weekdays: DaysProps['weekdays']
   levels: { id: LevelId; label: string; hint: string }[]
   areas: AreaView[]
   copy: Copy
@@ -82,7 +90,6 @@ export type FinderProps = {
     | 'sports'
     | 'days'
     | 'levels'
-    | 'chosen'
     | 'nearMe'
     | 'where'
     | 'whereTitle'
@@ -97,10 +104,7 @@ export type FinderProps = {
     | 'partDay'
     | 'allSports'
     | 'allLevels'
-    | 'allDays'
     | 'close'
-    | 'weekend'
-    | 'dayFree'
     | 'answer'
     | 'map'
     | 'credit'
@@ -116,13 +120,16 @@ export type FinderProps = {
     | 'openCta'
     | 'blankSport'
     | 'blankDay'
-    | 'blankArea',
+    | 'blankArea'
+    | 'manyDays',
     string
-  >
+  > &
+    DaysProps['ui']
   kit: { stand: ReactNode; run: ReactNode }
   line: ReactNode
   opener: ReactNode
-  /** The first cards, drawn by the server. */
+  /** The first calendar and the first cards, drawn by the server. */
+  calendar: ReactNode
   children: ReactNode
 }
 
@@ -137,11 +144,13 @@ export function Finder(props: FinderProps) {
   const root = useRef<HTMLElement>(null)
   const where = useRef<HTMLDialogElement>(null)
   const [choices, setChoices] = useState(props.choices)
-  const until = choices.sport === props.choices.sport ? props.until : cutAt
+  // What the server read answers the sport it was asked for.
+  const ofAsked = choices.sport === props.choices.sport
+  const until = ofAsked ? props.until : cutAt
   const [me, setMe] = useState<Point | null>(null)
   const [note, setNote] = useState<ReactNode>(null)
   const [ready, setReady] = useState(false)
-  const [Cards, setCards] = useState<ComponentType<Parameters<AnswersType>[0]> | null>(null)
+  const [late, setLate] = useState<Late | null>(null)
 
   const context = useMemo(() => ({ choices, me, areas }), [choices, me, areas])
   const found = useMemo(() => findGames(games, city, context), [games, city, context])
@@ -215,11 +224,11 @@ export function Finder(props: FinderProps) {
 
   // ---- choosing -----------------------------------------------------------------------------
 
-  const wakeCards = useCallback(() => loadAnswers().then((C) => setCards(() => C)), [])
+  const wake = useCallback(() => loadLate().then((m) => (setLate(m), m)), [])
   useEffect(() => {
     setReady(true)
-    // The code of the next cards, once the page is quiet: a choice then answers at once.
-    const idle = setTimeout(() => void loadAnswers().catch(() => {}), 2500)
+    // The code of the next cards and days, once the page is quiet: a choice then answers at once.
+    const idle = setTimeout(() => void loadLate().catch(() => {}), 2500)
     return () => clearTimeout(idle)
   }, [])
 
@@ -232,11 +241,18 @@ export function Finder(props: FinderProps) {
     // One answer closes its sheet; days can be several.
     if (!stay) root.current?.querySelector<HTMLDialogElement>('dialog[open]')?.close()
     const elsewhere = now.city !== null && now.city !== city
-    const cut = cutAt !== null && now.sport !== choices.sport
-    if (elsewhere || cut) router.replace(href, { scroll: false })
+    // Compared with what the server answered last: a press must not drop a question still on its way.
+    const sameSport = now.sport === props.choices.sport
+    const cut = cutAt !== null && !sameSport
+    const unread = now.days.some(
+      (d) =>
+        !isRead(d, sameSport ? props.until : cutAt) &&
+        !(sameSport && props.choices.days.includes(d)),
+    )
+    if (elsewhere || cut || unread) router.replace(href, { scroll: false })
     else history.replaceState(null, '', href)
     // Without the code of the cards the server can still answer.
-    wakeCards().catch(() => location.assign(href))
+    wake().catch(() => location.assign(href))
   }
   /** A choice as a link: the address does it without JavaScript. */
   const link = (next: Partial<Choices>, on: boolean, position?: Point | null, stay?: boolean) => ({
@@ -277,11 +293,18 @@ export function Finder(props: FinderProps) {
       })
   }
 
-  /** For a browser that does not know `commandfor` yet. */
   const openSheet = (e: MouseEvent<HTMLElement>) => {
-    if ('commandForElement' in HTMLButtonElement.prototype) return
     const id = (e.target as Element).closest('[commandfor]')?.getAttribute('commandfor')
-    if (id) (document.getElementById(id) as HTMLDialogElement | null)?.showModal()
+    const sheet = id && (document.getElementById(id) as HTMLDialogElement | null)
+    if (!sheet) return
+    // For a browser that does not know `commandfor` yet.
+    if (!('commandForElement' in HTMLButtonElement.prototype)) sheet.showModal()
+    // The calendar opens on the month of the first picked day.
+    if (id === 'pick-day')
+      void wake().then(
+        ({ showMonth }) => requestAnimationFrame(() => showMonth(sheet)),
+        () => {},
+      )
   }
 
   const onMap = (e: MouseEvent<HTMLElement>) => {
@@ -337,14 +360,13 @@ export function Finder(props: FinderProps) {
   // ---- the one answer --------------------------------------------------------------------------
 
   const g = best?.game
-  const inStrip = { ...words, dayShown: true }
-  const said = best ? reasonsOf(best, inStrip) : []
+  const said = best ? reasonsOf(best, words) : []
   // The strip says the day and shows the ball already: only what differs, or tells something new.
   const why =
     best &&
     reasonsOf(
       { ...best, yes: best.yes.filter((r) => 'is' in r && r.is !== 'day' && r.is !== 'sport') },
-      inStrip,
+      words,
     )[0]
   // The district stands after the venue, unless that line names it already.
   const namesArea =
@@ -370,37 +392,18 @@ export function Finder(props: FinderProps) {
   // Without a sport the ones most played here lie on the court, the first of them large.
   const [lead, ...mates] = props.sports.slice(0, 3).map((s) => s.id)
   const shownSport = choices.sport ?? lead ?? 'football'
-  const quick = firstDays(props.days.map((d) => d.key))
-  const other = props.days.slice(2)
-  const others = quick.some((d) => sameDays(d, choices.days)) ? [] : choices.days
   const dayName = (key: string) => props.days.find((d) => d.key === key)!
-  /** Days we know to have no game that suits: quieter, and said to a screen reader. */
-  const isFree = (days: string[]) =>
-    !props.failed &&
-    games.length > 0 &&
-    days.every((d) => countOn(d, games, city, context, until) === 0)
-  const dayLink = (days: string[], label: string, next: string[], on: boolean, stay = false) => (
-    <li key={days.join()} data-wide={days.length > 1 || undefined}>
-      <a {...link({ days: next }, on, undefined, stay)} data-free={isFree(days) || undefined}>
-        <b aria-hidden>{datesOf(days)}</b>
-        <span>{label}</span>
-        <span className="sr-only">
-          , {days.map((d) => dayName(d).label).join(', ')}
-          {isFree(days) && `, ${ui.dayFree}`}
-        </span>
-        {mark(on)}
-      </a>
-    </li>
-  )
-
+  const dates = choices.days.length ? datesOf(choices.days) : null
   const dayWord =
     choices.days.length === 0
       ? ui.allDays
-      : isWeekend(choices.days)
-        ? ui.weekend
-        : choices.days.length === 1
-          ? dayName(choices.days[0]!).word
-          : ''
+      : dates?.text === null
+        ? fill(ui.manyDays, { count: choices.days.length })
+        : isWeekend(choices.days)
+          ? ui.weekend
+          : choices.days.length === 1
+            ? dayName(choices.days[0]!).word
+            : ''
 
   return (
     <main ref={root} className="landing" onClick={openSheet}>
@@ -413,7 +416,12 @@ export function Finder(props: FinderProps) {
           sport={shownSport}
           mates={choices.sport ? [] : mates}
           level={choices.level}
-          dates={datesOf(choices.days)}
+          dates={dates?.text ?? null}
+          month={
+            (dates?.month &&
+              props.months.find((m) => m.key === choices.days[0]!.slice(0, 7))?.short) ||
+            null
+          }
           dayLabel={choices.days.map((d) => dayName(d).label).join(', ')}
           parts={{
             sport: {
@@ -568,30 +576,24 @@ export function Finder(props: FinderProps) {
             {mark(choices.level === null)}
           </a>
         </Sheet>
-        <Sheet id="pick-day" title={ui.days} close={ui.close}>
-          <ul className="sheet-days">
-            {quick.map((days) =>
-              dayLink(
-                days,
-                days.length > 1 ? ui.weekend : dayName(days[0]!).word,
-                days,
-                sameDays(days, choices.days),
-              ),
-            )}
-            {other.map((d) =>
-              dayLink(
-                [d.key],
-                d.word,
-                pickDay(choices.days, d.key, quick),
-                others.includes(d.key),
-                true,
-              ),
-            )}
-          </ul>
-          <a className="sheet-any" {...link({ days: [] }, choices.days.length === 0)}>
-            {ui.allDays}
-            {mark(choices.days.length === 0)}
-          </a>
+        <Sheet id="pick-day" title={ui.days}>
+          {late ? (
+            <late.Days
+              {...{ locale, choices, games, city, areas, me, until, ui }}
+              days={props.days}
+              months={props.months}
+              weekdays={props.weekdays}
+              read={ofAsked ? props.read : []}
+              failed={props.failed}
+              onPick={(e, days, stay) => {
+                if (!plain(e)) return
+                e.preventDefault()
+                choose({ days }, me, stay)
+              }}
+            />
+          ) : (
+            props.calendar
+          )}
         </Sheet>
         {drawn && (
           <Sheet id="pick-area" ref={where} title={ui.whereTitle} close={ui.close}>
@@ -601,7 +603,7 @@ export function Finder(props: FinderProps) {
         )}
       </section>
 
-      {Cards ? <Cards found={found} partial={partial} words={words} /> : props.children}
+      {late ? <late.Answers found={found} partial={partial} words={words} /> : props.children}
 
       {g && (
         <section className="know" style={vars(g.sport)} aria-labelledby="know">

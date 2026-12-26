@@ -114,6 +114,15 @@ export function formatFullDate(d: Date | string, locale: string): string {
   )
 }
 
+/** The month, with its year when asked: en "January", "January 2027". Always Vietnam time. */
+export function formatMonth(d: Date, locale: string, year = false): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    timeZone: TZ,
+    month: 'long',
+    ...(year && { year: 'numeric' }),
+  }).format(d)
+}
+
 /** A 0..1 share as a whole percent, or null. */
 export function percent(share: number | null): number | null {
   return share === null ? null : Math.round(share * 100)

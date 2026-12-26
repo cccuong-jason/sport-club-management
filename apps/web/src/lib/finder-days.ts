@@ -1,13 +1,10 @@
-import { isWeekend } from './finder'
+import { DISCOVERY_LIMITS } from '@scm/contract'
 import { dateStrip } from './games-map'
 
 /* Apart from `finder.ts`, which the landing's client loads: only the server counts the days. */
 
-/**
- * The days a visitor picks from: a week, today first. On a Sunday it ends with the next one, so
- * there is always a whole weekend to pick.
- */
-export const finderDays = (now: Date): string[] => {
-  const days = dateStrip(now, 8)
-  return isWeekend(days.slice(6)) ? days : days.slice(0, 7)
-}
+/** Today and the thirty days after it, as far ahead as discovery looks. */
+export const PICK_DAYS = DISCOVERY_LIMITS.matchMaxWindowDays + 1
+
+/** The days a visitor can pick, today first. There is always a whole weekend among them. */
+export const finderDays = (now: Date): string[] => dateStrip(now, PICK_DAYS)

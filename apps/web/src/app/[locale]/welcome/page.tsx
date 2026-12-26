@@ -13,8 +13,10 @@ import {
   LEVELS,
   parseChoices,
 } from '@/lib/finder'
+import { finderDays } from '@/lib/finder-days'
 import { dateStrip } from '@/lib/games-map'
 import { areaViews } from '@/lib/server/areas'
+import { STRIP_DAYS } from '@/lib/server/games-map'
 import { isNewcomer, loadPreferences, suitLevelOf } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 import { firstStep, givenBy, isStep, tidyName } from '@/lib/welcome'
@@ -36,10 +38,11 @@ export default async function WelcomePage({
 }) {
   const session = await requireSession()
   const [query, locale] = await Promise.all([searchParams, getLocale()])
-  const choices = parseChoices(query, dateStrip(new Date(), 14), AREAS)
+  const now = new Date()
+  const choices = parseChoices(query, finderDays(now), AREAS)
   const onward =
     query.to === 'games' || hasChoices(choices, null)
-      ? `/${locale}/games${gamesQuery(choices)}`
+      ? `/${locale}/games${gamesQuery(choices, dateStrip(now, STRIP_DAYS))}`
       : `/${locale}/home`
   if (!isStep(query.step) && !(await isNewcomer(session))) redirect(onward)
 

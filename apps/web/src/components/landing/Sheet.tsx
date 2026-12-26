@@ -27,8 +27,8 @@ export function Sheet({
   id: string
   ref?: Ref<HTMLDialogElement>
   title: string
-  /** The word on the way out. */
-  close: string
+  /** The word on the way out; without it `children` bring their own. */
+  close?: string
   children: ReactNode
 }) {
   const name = useId()
@@ -42,11 +42,13 @@ export function Sheet({
     >
       <div>
         <h2 id={name}>{title}</h2>
-        <form method="dialog">
-          <button type="submit" aria-label={close}>
-            <Icon name="close" />
-          </button>
-        </form>
+        {close && (
+          <form method="dialog">
+            <button type="submit" aria-label={close}>
+              <Icon name="close" />
+            </button>
+          </form>
+        )}
         {children}
       </div>
     </dialog>

@@ -37,8 +37,8 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 | `--court-<id>`                                               | the sport's hue, very deep         | its light tint       | The playing surface behind a card's content; text sits on it.                               |
 | `--court-band`, `--court-line`                               | white 2%, off-white 10%            | white 28%, white 85% | A surface's second tone and its lines.                                                      |
 | `--pitch*`, `--line`                                         | green / white                      | same                 | The brand's green and white.                                                                |
-| `--brand-*` (tomato, sun, pitch, ink, cream)                 | same                               | same                 | Bands, logo and kits (ADR 0061). On tomato text is ink; cream only for the giant score.      |
-| `--kit-*`, `--shorts-*`, `--skin-*`, `--hair`, `--ball-*`     | same                               | same                 | The drawn player only (section 9.1).                                                        |
+| `--brand-*` (tomato, sun, pitch, ink, cream)                 | same                               | same                 | Bands, logo and kits (ADR 0061). On tomato text is ink; cream only for the giant score.     |
+| `--kit-*`, `--shorts-*`, `--skin-*`, `--hair`, `--ball-*`    | same                               | same                 | The drawn player only (section 9.1).                                                        |
 | `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water         | near-black greys     | The Games map style only (`lib/map-style.ts`): muted so pins carry the status.              |
 | `--chart-1..5`                                               | pitch, action, teal, amber, danger | same                 | Charts, in that order.                                                                      |
 
@@ -328,10 +328,15 @@ with nobody in it.
 - **Landing** (`styles/landing.css`, loaded by that page only, ADR 0063, 0066): find a game that suits. Sport, days, area and
   level are links in sheets; the first screen has three blocks, told apart by surface and space, never by lines: the
   headline on the court's deep colour, one slanted picker card, the map and its answer as one panel. The card's parts
-  are buttons without any sign of it: no chevron, icon, underline or outline. In a sheet the chosen answer is filled
-  with the sport's deep colour, and a day without games is only quieter (and says so to a screen reader). The map and
-  the cards answer together and the kit stands at the best game. One best answer, then a
-  few cards; a near miss says what differs. No counts or "none" when the list was cut. On a phone the
+  are buttons. Sport and level end in one small open wedge (`.pick-mark`), drawn like a letter of the word: its colour,
+  weight and slant, never a line chevron, never in a circle or box. The day is a calendar's page: date, weekday, month
+  and a corner that lifts. In a sheet the chosen answer is filled with the sport's deep colour.
+- **The calendar** (`Days`, `.cal`): Monday first, big italic numerals, a soft leaning shape for a picked day, sun yellow
+  for today, small upright numerals for days that cannot be picked. A day with a game that suits has that sport's small
+  ball; a day known to have none is only quieter (and says so to a screen reader); a day we have not read says nothing.
+  Months lie side by side, so the height never jumps. Quick answers above it are plain words.
+- **The landing's answer**: the map and the cards answer together and the kit stands at the best game. One best
+  answer, then a few cards; a near miss says what differs. No counts or "none" when the list was cut. On a phone the
   first screen holds the headline, the card, the map with its answer and the way to join, and the best
   game stays docked. The city is drawn from OpenStreetMap (credit on the page); a city we have not drawn
   gets cards, never a wrong map. On the map nothing covers anything: close balls become one group, a

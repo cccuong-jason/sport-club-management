@@ -42,6 +42,7 @@ import {
   type MapPin,
 } from '@/lib/games-map'
 import { bandsOf, parseLevel, type LevelId } from '@/lib/finder'
+import { PICK_DAYS } from '@/lib/finder-days'
 import type { ViewerLevel } from '@/components/match/data'
 import type { Captain } from '@/components/match/MatchCard'
 import { getDb } from './db'
@@ -65,7 +66,10 @@ import type { Session } from './session'
  * locks it (owner, 23 Dec 2026; the same rule as #55's Games feed).
  */
 
-/** The date strip's length: today and the next 13 days (the discovery window is 14 days). */
+/**
+ * The date strip's length: today and the next 13 days, which "all days" shows too. A link from the
+ * landing may name a later one (`PICK_DAYS`): that day is shown by itself.
+ */
 export const STRIP_DAYS = DISCOVERY_LIMITS.matchDefaultWindowDays
 
 /**
@@ -137,7 +141,7 @@ export function parseFilters(
   const sport = SportId.safeParse(params.sport)
   return {
     sport: sport.success && sports.includes(sport.data) ? sport.data : null,
-    day: parseDay(params.day, now, STRIP_DAYS),
+    day: parseDay(params.day, now, PICK_DAYS),
     for: !isCaptain ? null : params.for === 'team' ? 'team' : params.for === 'me' ? 'me' : 'all',
     level: parseLevel(params.level ?? undefined),
   }
@@ -396,7 +400,7 @@ async function loadGames(
 
 /**
  * The public games the viewer holds a place in (in, offered, waiting, asked) that have not
- * started, within the strip and the filters: they stay on the map until kick-off.
+ * started, on the chosen day or within the strip: they stay on the map until kick-off.
  */
 export function heldGames(
   mine: readonly { game: GamePublic; myPlace: { state: PlaceState } | null }[],
@@ -413,9 +417,8 @@ export function heldGames(
       game.status !== 'cancelled' &&
       game.visibility === 'public' &&
       start > now &&
-      start <= until &&
       (!filters.sport || game.sport === filters.sport) &&
-      (!day || (start >= Date.parse(day.from) && start < Date.parse(day.to)))
+      (day ? start >= Date.parse(day.from) && start < Date.parse(day.to) : start <= until)
     return keep ? [game] : []
   })
 }
