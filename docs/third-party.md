@@ -66,6 +66,18 @@ Both are permissive. None is copyleft.
 | Isolation    | Only `parse.ts` imports it. Tests build PBF files with its own writer, so a changed format or API fails them.                                                                                                                               |
 | Upgrade rule | Keep the exact pin. After a bump, rerun the crawler's `osm-extract-*` tests and one real parse (`pnpm --filter @scm/worker crawl --area provinces --source osm_extract --dry-run` with `CRAWL_CACHE_DIR` set) and compare the venue counts. |
 
+## @clerk/localizations (Clerk's language pack), `apps/web`
+
+|              |     |
+| ------------ | --- |
+| Package      | [`@clerk/localizations`](https://github.com/clerk/javascript/tree/main/packages/localizations), exact pin `4.28.0` |
+| License      | MIT. Its one dependency, `@clerk/shared` `^4.50.0`, is the version `@clerk/nextjs` 7.10.11 already brings. |
+| Used by      | `apps/web/src/lib/server/clerk-texts.ts`: the Vietnamese words of Clerk's sign-in and sign-up forms. English is built into Clerk. |
+| Why          | Clerk's forms take their words from a resource object only. The pack fills what our `Clerk` messages (`messages/{vi,en}.json`) do not replace. |
+| Risk         | Clerk marks the error texts `unstable__errors`, and its form code loads from Clerk's CDN within a major version: a later form can ask for a text the pack does not have, which then shows in English. "Secured by" and "Development mode" are fixed in Clerk's code. |
+| Isolation    | Imported on the server only. The layouts of the two pages with a form pass the texts on; no other page and no JS bundle carries them. |
+| Upgrade rule | Keep the exact pin, in step with `@clerk/nextjs`: take the release whose `@clerk/shared` range starts at the version in the lockfile. Then run `apps/web/tests/clerk-texts.test.tsx`, which lists texts left in English and keys Clerk no longer knows. |
+
 ## Crawl data and web sources (no package), `packages/crawler`
 
 Data the crawler ships with or reads from other people's sites (ADR 0035). Each web source is a

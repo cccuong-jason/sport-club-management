@@ -300,6 +300,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   picker card (sport, level, day) and sheets, and its first screen on a phone is three blocks. The ball tells the level
   there and in `/welcome`; no person does. The day is picked in a month calendar, today and thirty days on, and a far day
   holds through sign-up to Games. Next: the owner's look at it on a real phone.
+- **Sign-in in Vietnamese** (`cccuong-jason/sign-in-vi`; owner reviews). Clerk's sign-in and sign-up forms, with their
+  errors and the email code step, follow the page's language: our `Clerk` messages over Clerk's own pack
+  (`docs/third-party.md`), sent only to those two pages. Next: the app's name in the Clerk dashboard (owner), and a look with real keys.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
   dresses the invisible player answer by answer, then shows real games that suit; `/onboarding` is only about teams.
   Answers are saved per account (`player_preferences`, migrations 0064-0065, additive); position and area stay on
