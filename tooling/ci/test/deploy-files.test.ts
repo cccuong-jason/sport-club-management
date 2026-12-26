@@ -282,6 +282,39 @@ describe('deploy/selfhost/compose.yml', () => {
   })
 })
 
+describe('deploy/selfhost/router.yml', () => {
+  const file = read('deploy/selfhost/router.yml')
+  const svc = services(file)
+
+  it('is an overlay of its own: the stack without it keeps its limits', () => {
+    expect([...svc.keys()]).toEqual(['router', 'router-build'])
+    expect(overlay).not.toContain('router')
+  })
+
+  it('has limits that match its header, no host port, one pinned image, a health check', () => {
+    expect(file).not.toMatch(/^\s+ports:/m)
+    const images = new Set<string>()
+    for (const [name, body] of svc) {
+      const cpus = body.match(/^\s+cpus: ([\d.]+)$/m)![1]
+      const mem = body.match(/^\s+mem_limit: (\S+)$/m)![1]
+      const row = file.match(new RegExp(`^#\\s+${name}\\s+([\\d.]+)\\s+(\\d+m)\\s`, 'm'))!
+      expect([Number(row[1]), row[2]], name).toEqual([Number(cpus), mem])
+      images.add(body.match(/^\s+image: (.+)$/m)![1]!)
+      expect(body, name).toContain('logging: *logging')
+      expect(body, name).toContain('<<: *hardening')
+      expect(body, name).toContain('read_only: true')
+    }
+    expect([...images]).toHaveLength(1)
+    expect([...images][0]).toMatch(/@sha256:[0-9a-f]{64}$/)
+    expect(svc.get('router')).toContain('healthcheck:')
+    expect(svc.get('router')).toContain("user: '65534:65534'")
+    // The build reads the worker's extract and needs no network.
+    expect(svc.get('router-build')).toContain('crawl_cache:/crawl-cache:ro')
+    expect(svc.get('router-build')).toContain('network_mode: none')
+    expect(svc.get('router-build')).toMatch(/profiles:\n\s+- ops\n/)
+  })
+})
+
 describe('deploy/selfhost files', () => {
   const manifest = read('deploy/selfhost/files.txt')
     .split('\n')

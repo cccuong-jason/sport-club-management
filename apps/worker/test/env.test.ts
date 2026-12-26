@@ -266,6 +266,7 @@ describe('worker env', () => {
         .filter((j) => j.enabled)
         .map((j) => j.name)
       expect(enabled.sort()).toEqual([
+        'area_outlines_refresh',
         'crawl_coverage_refresh',
         'crawl_retention',
         'crawl_run_requests',

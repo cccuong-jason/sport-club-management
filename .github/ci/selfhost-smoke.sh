@@ -155,6 +155,43 @@ VENUES="$(psql_su 'select count(*) from venues')"
 echo "venues: $VENUES"
 [ "$VENUES" -gt 0 ] || fail "nothing ingested"
 
+step "directions without a router, then with one: built from an extract, asked through both apps"
+read -r VENUE LAT LNG < <(psql_su "select id || ' ' || extensions.ST_Y(location::extensions.geometry) || ' ' || extensions.ST_X(location::extensions.geometry) from venues where location is not null and publishable and merged_into_id is null order by id limit 1")
+[ -n "$LNG" ] || fail "no venue with a position"
+# $1: service to ask from, $2: address of the endpoint
+way() {
+  js "$1" "fetch('$2', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: { lat: Math.round(($LAT - 0.006) * 1000) / 1000, lng: Math.round(($LNG - 0.006) * 1000) / 1000 }, to: { kind: 'venue', id: '$VENUE' } }) }).then(async (r) => console.log(r.status + ' ' + (await r.text()).slice(0, 2000)))"
+}
+[[ "$(way api http://127.0.0.1:4000/v1/map/routes)" == 503*router_unavailable* ]] || fail "directions without a router"
+compose run --rm -T --no-deps \
+  -v "$ROOT/packages/crawler/test:/repo/packages/crawler/test:ro" -v "$ROOT/.github/ci/router-extract.mts:/ci/router-extract.mts:ro" \
+  worker node --import tsx /ci/router-extract.mts "$LAT" "$LNG" /var/lib/scm/crawl-cache || fail "test extract"
+"$DIR/selfhost/router.sh" on || fail "router.sh on"
+for _ in $(seq 1 60); do
+  [ "$(compose ps --format '{{.Health}}' api)" = healthy ] && [ "$(compose ps --format '{{.Health}}' web)" = healthy ] && break
+  sleep 2
+done
+WAY="$(way api http://127.0.0.1:4000/v1/map/routes)"
+echo "${WAY:0:300}"
+[[ "$WAY" == 200*'"metres":'*'"name":"'* ]] || fail "directions through the API"
+[[ "$(way web http://127.0.0.1:3000/api/map/routes)" == 200*'"metres":'* ]] || fail "directions through the web app"
+id="$(compose ps -q router)"
+ports="$(docker inspect -f '{{json .HostConfig.PortBindings}}' "$id")"
+[ "$ports" = "{}" ] || [ "$ports" = "null" ] || fail "router publishes $ports"
+[ "$(docker inspect -f '{{.HostConfig.Memory}}' "$id")" -gt 0 ] || fail "router has no memory limit"
+[ "$(compose exec -T router id -u)" != 0 ] || fail "router runs as root"
+# The position is in no log of the stack.
+FROM_LAT="$(node -p "Math.round(($LAT - 0.006) * 1000) / 1000")"
+FROM_LNG="$(node -p "Math.round(($LNG - 0.006) * 1000) / 1000")"
+compose logs --no-log-prefix router >"$WORK/router.log" 2>&1
+compose logs --no-log-prefix router api web db >"$WORK/all.log" 2>&1
+grep -q '/route' "$WORK/router.log" || echo "router logs no requests"
+if grep -F -e "$FROM_LAT," -e "$FROM_LNG" "$WORK/all.log"; then fail "a position in the logs"; fi
+"$DIR/selfhost/router.sh" build >"$WORK/rebuild.log"
+grep -q 'already' "$WORK/rebuild.log" || fail "the graph was built twice"
+"$DIR/selfhost/router.sh" off || fail "router.sh off"
+[[ "$(way api http://127.0.0.1:4000/v1/map/routes)" == 503* ]] || fail "directions after router.sh off"
+
 step "backup, then restore into a scratch database and compare"
 "$DIR/selfhost/backup.sh" 2>&1 | tee "$WORK/backup.log"
 grep -q 'dumps stay on this machine only' "$WORK/backup.log" || fail "upload should be skipped without backup.env"
@@ -193,6 +230,7 @@ size() { docker image inspect -f '{{.Size}}' "$1" | awk '{printf "%.0f MB", $1 /
   echo "| edge proxy (apps/edge) to web and api, VPC binding emulated | ok |"
   echo "| no host port; CPU and memory limits set | ok |"
   echo "| real crawl into PostGIS | $VENUES venues |"
+  echo "| router off, on (graph built from an extract), off again; no position in a log | ok |"
   echo "| backup, restore into a scratch database, counts equal | ok |"
   echo "| rollback and forward (api, worker, web) | ok |"
 } >>"$SUMMARY"

@@ -26,6 +26,7 @@ export const JobName = z.enum([
   'player_stats_refresh',
   'seo_pages_refresh',
   'seo_revalidate',
+  'area_outlines_refresh',
   'crawl_run_requests',
   'crawl_verification_judge',
   'source_accuracy_refresh',

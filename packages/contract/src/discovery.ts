@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { AreaCode } from './areas'
 import { District, Id, MoneyVnd } from './common'
 import { GameFormat, LevelBand, MatchPitchType, MatchPostPublic, SportId } from './matches'
 import { GeneratedNameLabel, pitchType, venueSport } from './venue-ingest'
@@ -180,6 +181,11 @@ export const OpenMatchQuery = z.object({
   minLng: num().optional(),
   maxLat: num().optional(),
   maxLng: num().optional(),
+  /**
+   * Only inside this area's outline (ADR 0067), not its box. An area without an outline holds
+   * nothing here. A map box is optional then.
+   */
+  area: AreaCode.optional(),
   /** Kick-off window; defaults to now .. now + 14 days. */
   from: z.iso.datetime({ offset: true }).optional(),
   to: z.iso.datetime({ offset: true }).optional(),
@@ -253,6 +259,11 @@ export const OpenMatchPinQuery = z.object({
   minLng: num().optional(),
   maxLat: num().optional(),
   maxLng: num().optional(),
+  /**
+   * Only inside this area's outline (ADR 0067), not its box. An area without an outline holds
+   * nothing here. A map box is optional then.
+   */
+  area: AreaCode.optional(),
   /** Same filters and defaults as OpenMatchQuery, so the pins and the list agree. */
   from: z.iso.datetime({ offset: true }).optional(),
   to: z.iso.datetime({ offset: true }).optional(),

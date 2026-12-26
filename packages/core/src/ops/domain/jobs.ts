@@ -193,6 +193,15 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: false,
     catchUp: false,
   },
+  // Outlines of the map's areas (ADR 0067): rebuilt when the cached extract is another one.
+  area_outlines_refresh: {
+    name: 'area_outlines_refresh',
+    cron: '20 * * * *',
+    staleAfterSeconds: 6 * HOUR,
+    leaseTtlSeconds: 20 * MINUTE,
+    logNoop: false,
+    catchUp: true,
+  },
   // SEO pages: turn venue.page_changed / venue.merged outbox events into cache revalidation.
   seo_revalidate: {
     name: 'seo_revalidate',

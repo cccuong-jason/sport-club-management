@@ -7,6 +7,7 @@ import { inquiryAgentRoutes } from './inquiry-agent-routes'
 import { matchRoutes } from './matches-routes'
 import { settlementRoutes } from './settlement-routes'
 import { resultDisputeRoutes } from './result-dispute-routes'
+import { areaRoutes } from './areas-routes'
 import { discoveryRoutes } from './discovery-routes'
 import { gameRoutes } from './games-routes'
 import { notificationRoutes } from './notification-routes'
@@ -73,6 +74,7 @@ export const routes = {
   ...settlementRoutes,
   ...resultDisputeRoutes,
   ...discoveryRoutes,
+  ...areaRoutes,
   ...gameRoutes,
   ...notificationRoutes,
   ...opsRoutes,

@@ -762,6 +762,16 @@ describe('selfhost/install.sh', { timeout: 60_000 }, () => {
     expect(statSync(api).mode & 0o777).toBe(0o600)
   })
 
+  it('keeps the router on when selfhost/router.sh turned it on', async () => {
+    await install()
+    expect(envOf('.env').SCM_SERVICES).toBe('"db api worker web cloudflared"')
+    const env = join(target, '.env')
+    writeFileSync(env, readFileSync(env, 'utf8').replace(/^(SCM_SERVICES=.*)"$/m, '$1 router"'))
+    const r = await install()
+    expect(r.code, r.stderr).toBe(0)
+    expect(envOf('.env').SCM_SERVICES).toBe('"db api worker web cloudflared router"')
+  })
+
   it('refuses a directory inside a git checkout, and root', async () => {
     const r = await run(
       'bash',
@@ -874,6 +884,94 @@ describe('selfhost/install.sh', { timeout: 60_000 }, () => {
 // --------------------------------------------------------------------------------------------
 // deploy.sh: services per mode, exit codes, migrate before start (stub docker)
 // --------------------------------------------------------------------------------------------
+
+describe('selfhost/router.sh', { timeout: 30_000 }, () => {
+  let dir: string
+  let bin: string
+
+  beforeEach(() => {
+    dir = tmp('router')
+    bin = join(dir, 'bin')
+    mkdirSync(join(dir, 'selfhost'))
+    mkdirSync(join(dir, '.deploy'))
+    writeFileSync(join(dir, '.deploy/history'), 'sha-1\n')
+    copyFileSync(join(ROOT, 'deploy/selfhost/router.sh'), join(dir, 'selfhost/router.sh'))
+    writeFileSync(join(dir, '.env'), ENV)
+    writeFileSync(join(dir, 'api.env'), 'A=1\nROUTER_URL=\n')
+    writeFileSync(join(dir, 'web.env'), 'B=2\n')
+    stub(
+      bin,
+      'docker',
+      [
+        `echo "$*" >> "${dir}/calls"`,
+        'case "$*" in',
+        '  *router-build*) exit "${BUILD_RC:-0}" ;;',
+        '  *" up -d --wait "*) exit "${UP_RC:-0}" ;;',
+        '  *" ps -q "*) echo "${RUNNING:-}" ;;',
+        'esac',
+      ].join('\n'),
+    )
+  })
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  const ENV =
+    'COMPOSE_FILE=compose.yml:selfhost/compose.yml:local.yml\nSCM_SERVICES="db api worker web cloudflared"\n'
+  const router = (args: string[], env: Record<string, string> = {}) =>
+    run('bash', [join(dir, 'selfhost/router.sh'), ...args], {
+      env: baseEnv({ PATH: `${bin}:${process.env.PATH}`, ...env }),
+    })
+  const file = (f: string) => readFileSync(join(dir, f), 'utf8')
+
+  it('on: builds, starts it, then tells the apps; off: the other way round', async () => {
+    const on = await router(['on'])
+    expect(on.code, on.stderr).toBe(0)
+    expect(file('.env')).toContain('SCM_SERVICES="db api worker web cloudflared router"')
+    expect(file('api.env')).toBe('A=1\nROUTER_URL=http://router:8002\n')
+    expect(file('web.env')).toBe('B=2\nROUTER_URL=http://router:8002\n')
+    expect(statSync(join(dir, 'api.env')).mode & 0o777).toBe(0o600)
+    const calls = file('calls')
+    const at = (s: string) => calls.indexOf(s)
+    expect(at('run --rm -T router-build')).toBeGreaterThanOrEqual(0)
+    expect(at('up -d --wait')).toBeGreaterThan(at('router-build'))
+    expect(at('up -d --no-deps api web')).toBeGreaterThan(at('up -d --wait'))
+    // Twice names it once.
+    await router(['on'])
+    expect(file('.env')).toContain(
+      'COMPOSE_FILE=compose.yml:selfhost/compose.yml:local.yml:selfhost/router.yml\n',
+    )
+    expect(file('.env').match(/router/g)).toHaveLength(2)
+
+    const off = await router(['off'])
+    expect(off.code, off.stderr).toBe(0)
+    expect(file('.env').split('\n').sort()).toEqual(ENV.split('\n').sort())
+    expect(file('api.env')).toBe('A=1\nROUTER_URL=\n')
+  })
+
+  it('changes nothing for the apps when the build or the start fails', async () => {
+    for (const fails of ['BUILD_RC', 'UP_RC']) {
+      expect((await router(['on'], { [fails]: '1' })).code).not.toBe(0)
+      expect(file('.env')).not.toContain('router')
+      expect(file('api.env')).toBe('A=1\nROUTER_URL=\n')
+    }
+  })
+
+  it('build restarts a running router only', async () => {
+    await router(['build', '--force'])
+    expect(file('calls')).toContain('router-build --force')
+    expect(file('calls')).not.toContain('restart router')
+    await router(['build'], { RUNNING: 'abc' })
+    expect(file('calls')).toContain('restart router')
+  })
+
+  it('waits its turn behind a deploy', async () => {
+    const holder = spawn('flock', [join(dir, '.deploy/deploy.lock'), 'sleep', '3'])
+    await new Promise((r) => setTimeout(r, 300))
+    const r = await router(['on'])
+    holder.kill()
+    expect(r.code).toBe(1)
+    expect(r.stderr).toContain('a deploy is running')
+  })
+})
 
 describe('deploy/deploy.sh', { timeout: 30_000 }, () => {
   let dir: string

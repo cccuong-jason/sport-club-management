@@ -50,6 +50,7 @@ export const JOB_QUEUES: Record<JobName, string> = {
   player_stats_refresh: 'player-stats-refresh',
   seo_pages_refresh: 'seo-pages-refresh',
   seo_revalidate: 'seo-revalidate',
+  area_outlines_refresh: 'area-outlines-refresh',
   crawl_run_requests: 'crawl-run-requests',
   crawl_verification_judge: 'crawl-verification-judge',
   source_accuracy_refresh: 'source-accuracy-refresh',

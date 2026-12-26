@@ -274,7 +274,10 @@ for part in "${parts[@]+"${parts[@]}"}"; do
   case "$part" in '' | compose.yml | selfhost/compose.yml) ;; *) compose_files="$compose_files:$part" ;; esac
 done
 set_key "$DIR/.env" COMPOSE_FILE "$compose_files"
-set_key "$DIR/.env" SCM_SERVICES '"db api worker web cloudflared"'
+# The router stays on if selfhost/router.sh turned it on (ADR 0067).
+router=""
+[[ " $(dotenv_get SCM_SERVICES "$DIR/.env") " == *" router "* ]] && router=" router"
+set_key "$DIR/.env" SCM_SERVICES "\"db api worker web cloudflared$router\""
 
 if [ -n "$WEB_URL" ]; then
   set_key "$DIR/.env" PUBLIC_WEB_URL "$WEB_URL"

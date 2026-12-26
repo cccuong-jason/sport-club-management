@@ -1,6 +1,12 @@
 import { Hono } from 'hono'
 import { BRAND, HealthResponse, buildOpenApiDocument, routes } from '@scm/contract'
-import { createConfigReader, noopVenueObservationSink, type ConfigReader } from '@scm/core'
+import {
+  createConfigReader,
+  noopVenueObservationSink,
+  RouteError,
+  type ConfigReader,
+} from '@scm/core'
+import { mountAreaRoutes, type AreaDeps } from './areas'
 import { disabledAuthenticator } from './auth'
 import { mountDiscoveryRoutes, type DiscoveryDeps } from './discovery'
 import { mountInquiryAgentRoutes, type InquiryAgentDeps } from './inquiry-agent'
@@ -31,6 +37,7 @@ export const API_VERSION = '0.1.0'
 export type AppDeps = MatchDeps &
   Pick<VenueDeps, 'internalAuth'> &
   Pick<DiscoveryDeps, 'limiters'> &
+  Pick<AreaDeps, 'router' | 'routeLimiter'> &
   Pick<VerificationDeps, 'messenger' | 'otp' | 'claimCodeSecret'> &
   Pick<NotificationDeps, 'vapidPublicKey' | 'webPush' | 'sms' | 'testPushLimiter'> &
   Pick<InquiryAgentDeps, 'killSwitch'> &
@@ -90,6 +97,12 @@ export function createApp(deps: Partial<AppDeps> = {}) {
   mountPlayerCardRoutes(app, { ...resolved, internalAuth: deps.internalAuth, config })
   mountDiscoveryRoutes(app, { ...resolved, limiters: deps.limiters })
   mountGameRoutes(app, { ...resolved, limiters: deps.limiters })
+  mountAreaRoutes(app, {
+    ...resolved,
+    limiters: deps.limiters,
+    routeLimiter: deps.routeLimiter,
+    router: deps.router,
+  })
   mountVerificationRoutes(app, {
     ...resolved,
     internalAuth: deps.internalAuth,
@@ -147,7 +160,8 @@ export function createApp(deps: Partial<AppDeps> = {}) {
 
   app.onError((err, c) => {
     const problem = toProblem(err, new URL(c.req.url).pathname)
-    if (problem.status >= 500) reportError(err)
+    // A router that is off or slow is expected (ADR 0067); its health check tells the operator.
+    if (problem.status >= 500 && !(err instanceof RouteError)) reportError(err)
     return c.body(JSON.stringify(problem), problem.status as 500, {
       'content-type': 'application/problem+json',
     })

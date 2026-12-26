@@ -683,7 +683,28 @@ docker compose run --rm -v "$PWD/scm.dump:/backups/daily/scm-20261211T203000Z.du
 and switch as above. CI restores a fresh dump into a scratch database and compares the counts on
 every pull request (`.github/ci/selfhost-smoke.sh`).
 
-### 11.8 Reboot, power loss and laptop caveats
+### 11.8 Directions: turn the router on (optional, ADR 0067)
+
+Without it everything works; "Directions" says the way is not available and "Open Google Maps" stays. With it, the way
+to a pitch comes from this machine. It needs about 0.4 GB of disk for the graph and 0.8 GB for the image, 512 MB of
+memory at most while it runs, and up to 6 GB of memory and 1.5 CPUs for a few minutes while it builds, on top of the
+stack's 12 GB: check `free -h` first.
+
+The road graph comes from the OSM extract the worker downloaded (`osm_extract_refresh`). In `~/scm-prod`:
+
+```bash
+export SCM_IMAGE_TAG=$(tail -n 1 .deploy/history)
+docker compose exec worker sh -c 'ls -l /var/lib/scm/crawl-cache/*/extract.json'   # the extract is there
+free -h                                                                            # 6 GB available
+selfhost/router.sh on       # builds, starts it, sets ROUTER_URL in api.env and web.env, restarts both
+selfhost/router.sh status   # healthy, and "test route: 4.x km"
+```
+
+`selfhost/router.sh build` makes a new graph after the worker has a newer extract (every few months is enough), and
+`selfhost/router.sh off` turns it off. While it is on, `.env` names it in `SCM_SERVICES` and `COMPOSE_FILE`, so deploys keep it.
+The outlines of areas need no step: the worker's `area_outlines_refresh` fills them within an hour of the first deploy.
+
+### 11.9 Reboot, power loss and laptop caveats
 
 - **Reboot:** Docker starts at boot and brings back every container (`restart: unless-stopped`);
   lingering starts the user manager and both timers without a login. The site is back within a

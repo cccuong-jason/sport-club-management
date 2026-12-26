@@ -64,6 +64,7 @@ check_files() {
       db) files+=(db.env) ;;
       web) files+=(web.env) ;;
       cloudflared) files+=(tunnel.env) ;;
+      router) ;;
       *) die_config "unknown service in SCM_SERVICES: $s" ;;
     esac
   done
