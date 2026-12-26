@@ -735,11 +735,12 @@
   position: absolute;
   top: 4%;
   left: var(--pad);
-  max-width: 4.8em;
+  /* Two lines in either language: more of them run into the names of the areas below. */
+  max-width: 6.6em;
   font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 2rem;
+  font-size: 1.75rem;
   font-weight: 900;
-  line-height: 1.05;
+  line-height: 1.1;
   letter-spacing: -0.03em;
   text-wrap: balance;
   pointer-events: none;
@@ -1225,7 +1226,7 @@
     margin: 0;
   }
   .map-ask {
-    font-size: 3.25rem;
+    font-size: 2.75rem;
   }
   .map-name {
     font-size: 0.9375rem;
