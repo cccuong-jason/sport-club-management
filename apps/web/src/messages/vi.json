@@ -2274,5 +2274,427 @@
       "cardBody": "Tạo thẻ để trình độ được tính từ kết quả các trận. Không bắt buộc, bạn có thể làm sau.",
       "cardCta": "Xem và tạo thẻ"
     }
+  },
+  "Clerk": {
+    "footerActionLink__alternativePhoneCodeProvider": "Gửi mã qua SMS",
+    "footerActionLink__useAnotherMethod": "Cách khác",
+    "formFieldError__matchingPasswords": "Hai mật khẩu khớp nhau.",
+    "formFieldError__notMatchingPasswords": "Hai mật khẩu chưa khớp.",
+    "formFieldError__verificationLinkExpired": "Liên kết đã hết hạn. Bạn hãy yêu cầu liên kết mới.",
+    "formFieldHintText__optional": "Không bắt buộc",
+    "formFieldInputPlaceholder__emailAddress": "Nhập email",
+    "formFieldInputPlaceholder__password": "Nhập mật khẩu",
+    "formFieldInputPlaceholder__phoneNumber": "Nhập số điện thoại",
+    "formFieldInputPlaceholder__signUpPassword": "Tạo mật khẩu",
+    "formFieldInputPlaceholder__username": "Nhập tên đăng nhập",
+    "formFieldInputPlaceholder__emailAddress_username": "Nhập email hoặc tên đăng nhập",
+    "formFieldInput__emailAddress_format": "Ví dụ: name@example.com",
+    "formFieldLabel__emailAddress": "Email",
+    "formFieldLabel__emailAddress_username": "Email hoặc tên đăng nhập",
+    "formFieldLabel__username": "Tên đăng nhập",
+    "formFieldLabel__confirmPassword": "Nhập lại mật khẩu",
+    "formFieldLabel__signOutOfOtherSessions": "Đăng xuất khỏi các thiết bị khác",
+    "identityPreviewEditButton__emailAddress": "Đổi email",
+    "identityPreviewEditButton__identifier": "Đổi tài khoản",
+    "identityPreviewEditButton__phoneNumber": "Đổi số điện thoại",
+    "lastAuthenticationStrategy": "Lần trước",
+    "maintenanceMode": "Hệ thống đang bảo trì trong vài phút. Bạn hãy quay lại sau.",
+    "actionBlocked": {
+      "title": "Chưa thực hiện được yêu cầu",
+      "subtitle": "Yêu cầu bị chặn để bảo vệ tài khoản của bạn.",
+      "traceIdLabel": "Mã tham chiếu"
+    },
+    "signIn": {
+      "start": {
+        "titleCombined": "Tiếp tục vào {{applicationName}}",
+        "subtitle": "Nhập thông tin tài khoản của bạn",
+        "actionText": "Chưa có tài khoản?",
+        "actionLink__use_email": "Dùng email",
+        "actionLink__use_email_username": "Dùng email hoặc tên đăng nhập",
+        "actionLink__use_passkey": "Dùng passkey",
+        "actionLink__use_phone": "Dùng số điện thoại",
+        "actionLink__use_username": "Dùng tên đăng nhập",
+        "alternativePhoneCodeProvider": {
+          "actionLink": "Cách khác",
+          "label": "Số điện thoại {{provider}}",
+          "subtitle": "Nhập số điện thoại để nhận mã qua {{provider}}.",
+          "title": "Đăng nhập vào {{applicationName}} bằng {{provider}}"
+        }
+      },
+      "password": {
+        "title": "Mật khẩu",
+        "subtitle": "Nhập mật khẩu của tài khoản này",
+        "actionLink": "Cách khác"
+      },
+      "passwordCompromised": {
+        "title": "Mật khẩu không còn an toàn"
+      },
+      "passwordPwned": {
+        "title": "Mật khẩu không còn an toàn"
+      },
+      "passwordUntrusted": {
+        "title": "Mật khẩu không còn an toàn"
+      },
+      "emailCode": {
+        "title": "Mã xác minh",
+        "subtitle": "Nhập mã đã gửi đến email của bạn",
+        "resendButton": "Chưa nhận được mã? Gửi lại"
+      },
+      "emailCodeMfa": {
+        "title": "Mã xác minh",
+        "subtitle": "Nhập mã đã gửi đến email của bạn",
+        "formTitle": "Mã xác minh",
+        "resendButton": "Chưa nhận được mã? Gửi lại"
+      },
+      "phoneCode": {
+        "title": "Mã xác minh",
+        "subtitle": "Nhập mã đã gửi đến điện thoại của bạn",
+        "resendButton": "Chưa nhận được mã? Gửi lại"
+      },
+      "phoneCodeMfa": {
+        "title": "Mã xác minh",
+        "subtitle": "Nhập mã đã gửi đến điện thoại của bạn",
+        "resendButton": "Chưa nhận được mã? Gửi lại"
+      },
+      "alternativePhoneCodeProvider": {
+        "title": "Mã xác minh từ {{provider}}",
+        "subtitle": "Để tiếp tục vào {{applicationName}}",
+        "resendButton": "Chưa nhận được mã? Gửi lại"
+      },
+      "emailLink": {
+        "title": "Liên kết trong email của bạn",
+        "subtitle": "Để tiếp tục vào {{applicationName}}",
+        "formSubtitle": "Mở liên kết đã gửi đến email của bạn",
+        "resendButton": "Chưa nhận được liên kết? Gửi lại",
+        "clientMismatch": {
+          "title": "Liên kết không dùng được trên thiết bị này",
+          "subtitle": "Bạn hãy mở liên kết trên thiết bị và trình duyệt đã bắt đầu đăng nhập."
+        },
+        "expired": {
+          "title": "Liên kết đã hết hạn",
+          "subtitle": "Quay lại tab ban đầu để tiếp tục."
+        },
+        "failed": {
+          "title": "Liên kết không hợp lệ",
+          "subtitle": "Quay lại tab ban đầu để tiếp tục."
+        },
+        "loading": {
+          "subtitle": "Trang sẽ tự chuyển sau giây lát"
+        },
+        "verified": {
+          "title": "Đã đăng nhập",
+          "subtitle": "Trang sẽ tự chuyển sau giây lát"
+        },
+        "verifiedSwitchTab": {
+          "subtitle": "Quay lại tab ban đầu để tiếp tục",
+          "subtitleNewTab": "Tiếp tục ở tab vừa mở",
+          "titleNewTab": "Đã đăng nhập ở tab khác"
+        },
+        "verifiedTransferable": {
+          "title": "Đã xác minh email",
+          "subtitle": "Quay lại tab ban đầu để tiếp tục"
+        }
+      },
+      "emailLinkMfa": {
+        "title": "Liên kết trong email của bạn",
+        "subtitle": "Để tiếp tục vào {{applicationName}}",
+        "formSubtitle": "Mở liên kết đã gửi đến email của bạn",
+        "resendButton": "Chưa nhận được liên kết? Gửi lại"
+      },
+      "backupCodeMfa": {
+        "title": "Mã dự phòng",
+        "subtitle": "Mã bạn đã lưu khi bật xác minh hai bước"
+      },
+      "totpMfa": {
+        "title": "Xác minh hai bước",
+        "subtitle": "Nhập mã trong ứng dụng xác thực của bạn"
+      },
+      "passkey": {
+        "title": "Passkey",
+        "subtitle": "Thiết bị có thể hỏi vân tay, khuôn mặt hoặc khóa màn hình."
+      },
+      "passkeyMfa": {
+        "title": "Passkey",
+        "subtitle": "Thiết bị có thể hỏi vân tay, khuôn mặt hoặc khóa màn hình."
+      },
+      "forgotPassword": {
+        "formTitle": "Mã đặt lại mật khẩu",
+        "resendButton": "Chưa nhận được mã? Gửi lại",
+        "subtitle": "Để đặt lại mật khẩu",
+        "subtitle_email": "Nhập mã đã gửi đến email của bạn",
+        "subtitle_phone": "Nhập mã đã gửi đến điện thoại của bạn"
+      },
+      "forgotPasswordAlternativeMethods": {
+        "label__alternativeMethods": "Hoặc đăng nhập bằng cách khác"
+      },
+      "resetPassword": {
+        "title": "Mật khẩu mới",
+        "formButtonPrimary": "Lưu mật khẩu",
+        "requiredMessage": "Bạn cần đặt mật khẩu mới để bảo vệ tài khoản.",
+        "successMessage": "Đã đổi mật khẩu. Đang đăng nhập..."
+      },
+      "resetPasswordMfa": {
+        "detailsLabel": "Cần xác minh danh tính trước khi đặt lại mật khẩu."
+      },
+      "alternativeMethods": {
+        "title": "Đăng nhập bằng cách khác",
+        "subtitle": "Bạn có thể đăng nhập bằng một trong các cách sau.",
+        "actionText": "Không dùng được cách nào?",
+        "actionLink": "Trợ giúp",
+        "blockButton__backupCode": "Dùng mã dự phòng",
+        "blockButton__emailCode": "Gửi mã đến {{identifier}}",
+        "blockButton__emailLink": "Gửi liên kết đến {{identifier}}",
+        "blockButton__passkey": "Dùng passkey",
+        "blockButton__password": "Dùng mật khẩu",
+        "blockButton__totp": "Dùng ứng dụng xác thực",
+        "getHelp": {
+          "title": "Trợ giúp",
+          "blockButton__emailSupport": "Gửi email cho bộ phận hỗ trợ",
+          "content": "Nếu không đăng nhập được, bạn hãy gửi email để được hỗ trợ lấy lại tài khoản."
+        }
+      },
+      "accountSwitcher": {
+        "title": "Tài khoản của bạn",
+        "subtitle": "Chọn tài khoản để tiếp tục",
+        "action__signOutAll": "Đăng xuất khỏi mọi tài khoản"
+      },
+      "newDeviceVerificationNotice": "Bạn đang đăng nhập trên thiết bị mới, nên cần thêm một bước xác minh.",
+      "noAvailableMethods": {
+        "title": "Chưa đăng nhập được",
+        "subtitle": "Đã có lỗi xảy ra",
+        "message": "Tài khoản này chưa có cách đăng nhập nào dùng được."
+      },
+      "enterpriseConnections": {
+        "title": "Tài khoản doanh nghiệp",
+        "subtitle": "Chọn tài khoản doanh nghiệp để tiếp tục"
+      },
+      "enterpriseSSO": {
+        "formButtonPrimary": "Tiếp tục với SSO"
+      },
+      "ssoBypass": {
+        "actionLink": "Không dùng được SSO?",
+        "notice": "Tổ chức của bạn yêu cầu đăng nhập qua SSO. Lần đăng nhập không qua SSO sẽ được ghi lại.",
+        "code": {
+          "title": "Mã xác minh",
+          "subtitle": "Nhập mã đã gửi đến email của bạn",
+          "resendButton": "Chưa nhận được mã? Gửi lại"
+        }
+      },
+      "protectCheck": {
+        "title": "Đang kiểm tra yêu cầu",
+        "subtitle": "Việc này mất vài giây.",
+        "loading": "Đang tải...",
+        "retryButton": "Thử lại"
+      }
+    },
+    "signUp": {
+      "start": {
+        "title": "Tạo tài khoản",
+        "titleCombined": "Tạo tài khoản",
+        "subtitle": "Nhập thông tin để bắt đầu",
+        "subtitleCombined": "Nhập thông tin để bắt đầu",
+        "actionLink__use_email": "Dùng email",
+        "actionLink__use_phone": "Dùng số điện thoại",
+        "alternativePhoneCodeProvider": {
+          "actionLink": "Cách khác",
+          "label": "Số điện thoại {{provider}}",
+          "subtitle": "Nhập số điện thoại để nhận mã qua {{provider}}.",
+          "title": "Tạo tài khoản {{applicationName}} bằng {{provider}}"
+        }
+      },
+      "continue": {
+        "title": "Thông tin còn thiếu",
+        "subtitle": "Điền thêm để hoàn tất tài khoản"
+      },
+      "emailCode": {
+        "subtitle": "Nhập mã đã gửi đến email của bạn",
+        "formSubtitle": "Nhập mã đã gửi đến email của bạn",
+        "resendButton": "Chưa nhận được mã? Gửi lại"
+      },
+      "phoneCode": {
+        "title": "Xác minh số điện thoại",
+        "subtitle": "Nhập mã đã gửi đến điện thoại của bạn",
+        "formSubtitle": "Nhập mã đã gửi đến điện thoại của bạn",
+        "resendButton": "Chưa nhận được mã? Gửi lại"
+      },
+      "alternativePhoneCodeProvider": {
+        "subtitle": "Nhập mã đã gửi đến {{provider}} của bạn",
+        "resendButton": "Chưa nhận được mã? Gửi lại"
+      },
+      "emailLink": {
+        "subtitle": "Để tiếp tục vào {{applicationName}}",
+        "formSubtitle": "Mở liên kết đã gửi đến email của bạn",
+        "resendButton": "Chưa nhận được liên kết? Gửi lại",
+        "clientMismatch": {
+          "title": "Liên kết không dùng được trên thiết bị này",
+          "subtitle": "Bạn hãy mở liên kết trên thiết bị và trình duyệt đã bắt đầu đăng ký."
+        },
+        "loading": {
+          "title": "Đang tạo tài khoản..."
+        },
+        "verified": {
+          "title": "Đã tạo tài khoản"
+        },
+        "verifiedSwitchTab": {
+          "title": "Đã xác minh email",
+          "subtitle": "Tiếp tục ở tab vừa mở"
+        }
+      },
+      "legalConsent": {
+        "continue": {
+          "title": "Điều khoản sử dụng",
+          "subtitle": "Đọc và đồng ý với điều khoản để tiếp tục"
+        }
+      },
+      "restrictedAccess": {
+        "title": "Chưa mở đăng ký",
+        "subtitle": "Hiện chưa thể tạo tài khoản mới. Nếu bạn cần truy cập, hãy liên hệ bộ phận hỗ trợ.",
+        "blockButton__emailSupport": "Gửi email cho bộ phận hỗ trợ"
+      },
+      "enterpriseConnections": {
+        "title": "Tài khoản doanh nghiệp",
+        "subtitle": "Chọn tài khoản doanh nghiệp để tiếp tục"
+      },
+      "protectCheck": {
+        "title": "Đang kiểm tra yêu cầu",
+        "subtitle": "Việc này mất vài giây.",
+        "loading": "Đang tải...",
+        "retryButton": "Thử lại"
+      }
+    },
+    "taskResetPassword": {
+      "title": "Mật khẩu mới",
+      "subtitle": "Tài khoản của bạn cần mật khẩu mới để tiếp tục",
+      "formButtonPrimary": "Lưu mật khẩu",
+      "signOut": {
+        "actionText": "Đang đăng nhập bằng {{identifier}}"
+      }
+    },
+    "taskSetupMfa": {
+      "signOut": {
+        "actionText": "Đang đăng nhập bằng {{identifier}}"
+      },
+      "start": {
+        "subtitle": "Chọn cách bảo vệ thêm cho tài khoản của bạn"
+      },
+      "smsCode": {
+        "verifyPhone": {
+          "resendButton": "Chưa nhận được mã? Gửi lại"
+        }
+      }
+    },
+    "unstable__errors": {
+      "action_blocked": "Chưa thực hiện được. Bạn hãy thử lại sau.",
+      "captcha_invalid": "Chưa xác nhận được bạn là người thật. Bạn hãy tải lại trang và thử lại.",
+      "captcha_unavailable": "Chưa xác nhận được bạn là người thật. Bạn hãy tải lại trang và thử lại.",
+      "external_account_not_found": "Chưa có tài khoản này. Bạn hãy đăng ký hoặc dùng tài khoản khác.",
+      "form_code_incorrect": "Mã chưa đúng.",
+      "form_conditional_param_missing": "Còn thông tin chưa điền.",
+      "form_email_address_blocked": "Email tạm thời không dùng được ở đây. Bạn hãy dùng email thường ngày.",
+      "form_identifier_exists__email_address": "Email này đã có tài khoản.",
+      "form_identifier_exists__phone_number": "Số điện thoại này đã có tài khoản.",
+      "form_identifier_exists__username": "Tên đăng nhập này đã có người dùng.",
+      "form_identifier_not_found": "Chưa có tài khoản nào với thông tin này.",
+      "form_new_password_matches_current": "Mật khẩu mới phải khác mật khẩu hiện tại.",
+      "form_param_format_invalid": "Thông tin chưa đúng định dạng.",
+      "form_param_format_invalid__email_address": "Email chưa đúng định dạng.",
+      "form_param_format_invalid__identifier": "Email hoặc số điện thoại chưa đúng định dạng.",
+      "form_param_format_invalid__phone_number": "Số điện thoại chưa đúng định dạng.",
+      "form_param_max_length_exceeded__first_name": "Tên dài quá 256 ký tự.",
+      "form_param_max_length_exceeded__last_name": "Họ dài quá 256 ký tự.",
+      "form_param_missing": "Còn thông tin chưa điền.",
+      "form_param_nil": "Mục này không được để trống.",
+      "form_param_type_invalid": "Thông tin chưa đúng định dạng.",
+      "form_param_type_invalid__email_address": "Email chưa đúng định dạng.",
+      "form_param_type_invalid__phone_number": "Số điện thoại chưa đúng định dạng.",
+      "form_param_value_invalid": "Thông tin chưa hợp lệ.",
+      "form_password_compromised__sign_in": "Mật khẩu này không còn an toàn. Bạn hãy đăng nhập bằng cách khác, rồi đặt mật khẩu mới.",
+      "form_password_incorrect": "Mật khẩu chưa đúng.",
+      "form_password_length_too_short": "Mật khẩu cần ít nhất 8 ký tự.",
+      "form_password_matches_identifier": "Mật khẩu phải khác email, số điện thoại và tên đăng nhập.",
+      "form_password_not_strong_enough": "Mật khẩu chưa đủ mạnh.",
+      "form_password_or_identifier_incorrect": "Tài khoản hoặc mật khẩu chưa đúng.",
+      "form_password_pwned": "Mật khẩu này từng bị lộ trên mạng. Bạn hãy chọn mật khẩu khác.",
+      "form_password_pwned__sign_in": "Mật khẩu này từng bị lộ trên mạng. Bạn hãy đặt lại mật khẩu.",
+      "form_password_size_in_bytes_exceeded": "Mật khẩu quá dài.",
+      "form_password_untrusted__sign_in": "Mật khẩu này có thể đã bị lộ. Bạn hãy đăng nhập bằng cách khác, rồi đặt mật khẩu mới.",
+      "form_password_validation_failed": "Mật khẩu chưa đúng.",
+      "form_username_invalid_character": "Tên đăng nhập chỉ gồm chữ không dấu, số, dấu _ và -.",
+      "form_username_invalid_length": "Tên đăng nhập cần từ {{min_length}} đến {{max_length}} ký tự.",
+      "form_username_needs_non_number_char": "Tên đăng nhập cần ít nhất một chữ cái.",
+      "identifier_already_signed_in": "Bạn đang đăng nhập bằng tài khoản này.",
+      "not_allowed_access": "Email này chưa được phép truy cập.",
+      "oauth_access_denied": "Bạn chưa cho phép truy cập tài khoản đó.",
+      "phone_number_exists": "Số điện thoại này đã có người dùng.",
+      "protect_check_execution_failed": "Chưa xác minh xong. Bạn hãy thử lại.",
+      "protect_check_invalid_script": "Chưa tải được bước xác minh. Bạn hãy thử lại sau.",
+      "protect_check_invalid_sdk_url": "Chưa bắt đầu được bước xác minh. Bạn hãy thử lại sau.",
+      "protect_check_required": "Lần đăng nhập này cần thêm một bước xác minh. Bạn hãy thử lại hoặc đăng nhập bằng cách khác.",
+      "protect_check_script_load_failed": "Chưa tải được bước xác minh. Bạn hãy kiểm tra mạng và thử lại.",
+      "protect_check_timed_out": "Bước xác minh đã quá thời gian. Bạn hãy thử lại.",
+      "protect_check_unsupported_environment": "Trình duyệt này không hỗ trợ bước xác minh. Bạn hãy dùng trình duyệt khác.",
+      "session_exists": "Bạn đang đăng nhập rồi.",
+      "sign_up_mode_restricted": "Hiện chưa thể tạo tài khoản mới.",
+      "signup_rate_limit_exceeded": "Có quá nhiều yêu cầu. Bạn hãy thử lại sau ít phút.",
+      "something_went_wrong": "Đã có lỗi xảy ra. Bạn hãy thử lại.",
+      "strategy_for_user_invalid": "Tài khoản này không dùng cách đăng nhập đó. Bạn hãy chọn cách khác.",
+      "ticket_expired_code": "Liên kết đã hết hạn. Bạn hãy yêu cầu liên kết mới.",
+      "ticket_invalid_code": "Liên kết không còn dùng được. Bạn hãy yêu cầu liên kết mới.",
+      "too_many_requests": "Có quá nhiều yêu cầu. Bạn hãy thử lại sau ít phút.",
+      "too_many_unverified_identifications": "Tài khoản này có quá nhiều bước xác minh đang chờ. Bạn hãy thử lại sau ít phút.",
+      "user_banned": "Tài khoản này đã bị khóa.",
+      "user_deactivated": "Tài khoản này đã ngừng hoạt động.",
+      "user_locked": "Tài khoản tạm khóa vì nhập sai nhiều lần. Bạn hãy thử lại sau.",
+      "verification_already_verified": "Bước xác minh này đã hoàn tất.",
+      "verification_expired": "Mã đã hết hạn. Bạn hãy yêu cầu mã mới.",
+      "verification_failed": "Nhập sai quá nhiều lần. Bạn hãy yêu cầu mã mới.",
+      "passwordComplexity": {
+        "minimumLength": "ít nhất {{length}} ký tự",
+        "maximumLength": "tối đa {{length}} ký tự",
+        "requireLowercase": "một chữ thường",
+        "requireUppercase": "một chữ hoa",
+        "requireNumbers": "một chữ số",
+        "sentencePrefix": "Mật khẩu cần có"
+      },
+      "zxcvbn": {
+        "couldBeStronger": "Mật khẩu dùng được, nhưng thêm ký tự sẽ mạnh hơn.",
+        "goodPassword": "Mật khẩu đạt yêu cầu.",
+        "notEnough": "Mật khẩu chưa đủ mạnh.",
+        "suggestions": {
+          "allUppercase": "Viết hoa một vài chữ, không phải tất cả.",
+          "anotherWord": "Thêm vài từ ít gặp.",
+          "associatedYears": "Tránh những năm gắn với bạn.",
+          "capitalization": "Viết hoa cả chữ khác ngoài chữ đầu.",
+          "dates": "Tránh ngày và năm gắn với bạn.",
+          "l33t": "Tránh cách thay chữ dễ đoán như '@' cho 'a'.",
+          "longerKeyboardPattern": "Dùng dãy phím dài hơn và đổi hướng gõ vài lần.",
+          "noNeed": "Mật khẩu mạnh không nhất thiết có ký hiệu, số hay chữ hoa.",
+          "pwned": "Nếu bạn dùng mật khẩu này ở nơi khác, hãy đổi nó.",
+          "recentYears": "Tránh những năm gần đây.",
+          "repeated": "Tránh từ và ký tự lặp lại.",
+          "reverseWords": "Tránh viết ngược các từ thông dụng.",
+          "sequences": "Tránh các dãy ký tự quen thuộc.",
+          "useWords": "Dùng nhiều từ, tránh câu quen thuộc."
+        },
+        "warnings": {
+          "common": "Mật khẩu này nhiều người dùng.",
+          "commonNames": "Tên và họ phổ biến rất dễ đoán.",
+          "dates": "Ngày tháng rất dễ đoán.",
+          "extendedRepeat": "Mẫu lặp lại như \"abcabcabc\" rất dễ đoán.",
+          "keyPattern": "Dãy phím ngắn rất dễ đoán.",
+          "namesByThemselves": "Chỉ có tên hoặc họ rất dễ đoán.",
+          "pwned": "Mật khẩu này từng bị lộ trên mạng.",
+          "recentYears": "Những năm gần đây rất dễ đoán.",
+          "sequences": "Dãy quen thuộc như \"abc\" rất dễ đoán.",
+          "similarToCommon": "Mật khẩu này gần giống một mật khẩu nhiều người dùng.",
+          "simpleRepeat": "Ký tự lặp lại như \"aaa\" rất dễ đoán.",
+          "straightRow": "Một hàng phím liền nhau rất dễ đoán.",
+          "topHundred": "Mật khẩu này rất nhiều người dùng.",
+          "topTen": "Mật khẩu này rất nhiều người dùng.",
+          "userInputs": "Không nên dùng thông tin cá nhân hoặc tên trang này.",
+          "wordByItself": "Một từ đơn rất dễ đoán."
+        }
+      }
+    }
   }
 }
