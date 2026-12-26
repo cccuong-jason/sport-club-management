@@ -1807,6 +1807,7 @@
       "cast": "Nhân vật",
       "acts": "Động tác",
       "scenes": "Cảnh",
+      "plays": "Hình ở trang đăng nhập",
       "icons": "Biểu tượng"
     }
   },
@@ -2181,6 +2182,10 @@
       "only": "Chỉ hiện kèo hợp mức “{level}”.",
       "all": "Xem mọi mức"
     }
+  },
+  "Auth": {
+    "pauseBanner": "Dừng hình động",
+    "playBanner": "Phát hình động"
   },
   "States": {
     "loading": "Đang tải, chờ chút nhé.",

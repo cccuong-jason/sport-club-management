@@ -212,7 +212,8 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   - Elsewhere one drawing per screen part, of somebody doing something that fits the moment; nobody twice on a
     screen. A page that is full without a drawing gets none.
   - What a person does carries the meaning, never their body.
-  - Motion ends by itself and is off under reduced motion.
+  - Motion ends by itself and is off under reduced motion. The sign-in banner alone goes on (`art/rally`, ADR 0067): one
+    ball through every sport, with a button that stops it.
 - Textures (`styles/textures.css`): turf, boards, rain; on the courts of heroes only, beside the words, never under
   small text, on cards or on forms.
 - Match cards: section 9.
@@ -296,7 +297,7 @@ with nobody in it.
   `look` (nothing found), `run` (loading) or `stand` (called off, a loss); `still` never moves. It is always
   decoration. In client code that seldom shows one, use `LazyPlayer`.
 - **Where**: heroes; empty lists; not found and error (`look`); loading over 0.7 s (`run`); a cancelled game
-  (standing, muted); sign-in and sign-up; the kit of the chosen sport on a new game. Not on cards, lists
+  (standing, muted); the kit of the chosen sport on a new game. Not on cards, lists
   or the map.
 - **Big motion ends.** Two goes, then calm, then rest. The join plays once, after the server's answer.
 - **People differ** in a group by their place in it (`lookOf`), never by who they are.

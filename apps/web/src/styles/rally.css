@@ -1,0 +1,178 @@
+/*
+ * The rally of the sign-in banner (components/art/rally, ADR 0067). Every play brings its wall and
+ * its floor; people and balls keep the colours of art.css.
+ */
+.art
+  :is(
+    .r-wall,
+    .r-board,
+    .r-floor,
+    .r-beam,
+    .r-mown,
+    .r-veil,
+    .r-kitchen,
+    .r-pole,
+    .r-rim,
+    .r-post
+  ) {
+  stroke: none;
+}
+.art .r-wall {
+  fill: color-mix(in srgb, hsl(var(--wall)) 82%, hsl(var(--brand-ink)));
+}
+.art .r-board {
+  fill: color-mix(in srgb, hsl(var(--wall)) 55%, hsl(var(--brand-ink)));
+}
+.art .r-floor {
+  fill: hsl(var(--floor));
+}
+.art .r-beam {
+  fill: hsl(var(--line));
+  opacity: 0.06;
+}
+.art .r-mown {
+  fill: hsl(var(--line));
+  opacity: 0.07;
+}
+.art .r-kitchen {
+  fill: hsl(var(--court-kitchen));
+}
+.art .r-veil {
+  fill: hsl(var(--shorts-ink-dark));
+  opacity: 0.16;
+}
+.art .r-pole,
+.art .r-post {
+  fill: hsl(var(--shorts-ink-dark));
+}
+.art .r-rim {
+  fill: hsl(var(--shorts-navy));
+}
+.art :is(.r-paint, .r-mesh, .r-frame, .r-legs) {
+  fill: none;
+  stroke: hsl(var(--brand-cream));
+}
+.art .r-paint {
+  stroke-width: 3;
+  opacity: 0.6;
+}
+.art .r-paint.on {
+  stroke-width: 1.8;
+  opacity: 0.9;
+}
+.art .r-mesh {
+  stroke-width: 1;
+  opacity: 0.5;
+}
+.art .r-frame {
+  stroke-width: 6;
+}
+.art .r-legs {
+  stroke: hsl(var(--shorts-ink-dark));
+  stroke-width: 6;
+}
+.art .swoosh {
+  fill: hsl(var(--brand-cream));
+  fill-opacity: 0.38;
+}
+
+/* ---- the banner ---------------------------------------------------------------------------- */
+
+.rally {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+.rally-slot,
+.rally-in {
+  position: absolute;
+  inset: 0;
+}
+/* The part of a play that is open. It is wider than the banner by what the edge leans, and that edge
+   is a painted line. */
+.rally-cut {
+  position: absolute;
+  overflow: hidden;
+  inset: 0 -25cqh;
+}
+.rally-cut::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 5px;
+  background: hsl(var(--brand-cream));
+}
+.rally-cut[data-from='right']::after {
+  inset: 0 auto 0 0;
+}
+.rally-in {
+  right: 25cqh;
+  left: 25cqh;
+}
+/* A play's units on the screen: its point x y stands at a b of the banner, which shows at least w by h. */
+.rally-cam {
+  --x: var(--sx);
+  --y: var(--sy);
+  --a: var(--sa);
+  --b: var(--sb);
+  --m: var(--sm);
+  --u: min(100cqw / var(--sw), 100cqh / var(--sh));
+  position: absolute;
+  top: calc(var(--b) * 100cqh - var(--y) * var(--u));
+  left: calc(max(var(--a) * 100cqw, var(--m)) - var(--x) * var(--u));
+  width: calc(100 * var(--u));
+  height: calc(100 * var(--u));
+}
+.rally-cam > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rally-cam > .rally-ball {
+  inset: -60% auto auto -60%;
+  width: 120%;
+  height: 120%;
+  will-change: transform;
+}
+@media (min-width: 1024px) {
+  .rally-cam {
+    --x: var(--px);
+    --y: var(--py);
+    --a: var(--pa);
+    --b: var(--pb);
+    --m: var(--pm);
+    --u: min(100cqw / var(--pw), 100cqh / var(--ph));
+  }
+}
+/* Stops and starts it: 44 px to touch, less to look at. */
+.rally-stop button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  color: hsl(var(--brand-cream));
+}
+.rally-stop button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0.25rem;
+  border-radius: 0.625rem;
+  background: hsl(var(--brand-ink));
+}
+.rally-stop button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@media (min-width: 1024px) {
+  .rally-stop button {
+    inset: auto auto 1.25rem 1.5rem;
+  }
+}

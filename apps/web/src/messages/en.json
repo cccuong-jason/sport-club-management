@@ -1807,6 +1807,7 @@
       "cast": "Cast",
       "acts": "Acts",
       "scenes": "Scenes",
+      "plays": "Sign-in banner",
       "icons": "Icons"
     }
   },
@@ -2181,6 +2182,10 @@
       "only": "Only games that suit “{level}”.",
       "all": "Show every level"
     }
+  },
+  "Auth": {
+    "pauseBanner": "Stop the moving picture",
+    "playBanner": "Play the moving picture"
   },
   "States": {
     "loading": "Loading, just a moment.",

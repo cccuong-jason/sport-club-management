@@ -71,6 +71,7 @@ supersedes the old one and update the old one's status line.
 | 0065 | [A cast of our own: people, things, scenes and icons](0065-a-cast-of-our-own.md) | Proposed |
 | 0066 | [The ball says how hard: one picker card, and sheets for the answers](0066-ball-force-and-one-picker-card.md) | Proposed |
 | 0067 | [Areas by their real outline, and directions from our own router](0067-areas-by-their-real-outline-and-directions-from-our-own-router.md) | Proposed |
+| 0067 | [One ball through every sport: the sign-in banner](0067-one-ball-through-every-sport.md) | Proposed |
 
 Template:
 
