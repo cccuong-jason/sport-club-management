@@ -2274,5 +2274,427 @@
       "cardBody": "Create a card to have your level worked out from match results. It is optional, and you can do it later.",
       "cardCta": "See and create the card"
     }
+  },
+  "Clerk": {
+    "footerActionLink__alternativePhoneCodeProvider": "Send code via SMS instead",
+    "footerActionLink__useAnotherMethod": "Use another method",
+    "formFieldError__matchingPasswords": "Passwords match.",
+    "formFieldError__notMatchingPasswords": "Passwords don't match.",
+    "formFieldError__verificationLinkExpired": "The verification link expired. Please request a new link.",
+    "formFieldHintText__optional": "Optional",
+    "formFieldInputPlaceholder__emailAddress": "Enter your email address",
+    "formFieldInputPlaceholder__password": "Enter your password",
+    "formFieldInputPlaceholder__phoneNumber": "Enter your phone number",
+    "formFieldInputPlaceholder__signUpPassword": "Create a password",
+    "formFieldInputPlaceholder__username": "Enter your username",
+    "formFieldInputPlaceholder__emailAddress_username": "Enter email or username",
+    "formFieldInput__emailAddress_format": "Example format: name@example.com",
+    "formFieldLabel__emailAddress": "Email address",
+    "formFieldLabel__emailAddress_username": "Email address or username",
+    "formFieldLabel__username": "Username",
+    "formFieldLabel__confirmPassword": "Confirm password",
+    "formFieldLabel__signOutOfOtherSessions": "Sign out of all other devices",
+    "identityPreviewEditButton__emailAddress": "Edit email address",
+    "identityPreviewEditButton__identifier": "Edit identifier",
+    "identityPreviewEditButton__phoneNumber": "Edit phone number",
+    "lastAuthenticationStrategy": "Last used",
+    "maintenanceMode": "We are currently undergoing maintenance, but don't worry, it shouldn't take more than a few minutes.",
+    "actionBlocked": {
+      "title": "We couldn't complete this request",
+      "subtitle": "For your security, this request could not be completed.",
+      "traceIdLabel": "Reference"
+    },
+    "signIn": {
+      "start": {
+        "titleCombined": "Continue to {{applicationName}}",
+        "subtitle": "Welcome back! Please sign in to continue",
+        "actionText": "Don’t have an account?",
+        "actionLink__use_email": "Use email",
+        "actionLink__use_email_username": "Use email or username",
+        "actionLink__use_passkey": "Use passkey instead",
+        "actionLink__use_phone": "Use phone",
+        "actionLink__use_username": "Use username",
+        "alternativePhoneCodeProvider": {
+          "actionLink": "Use another method",
+          "label": "{{provider}} phone number",
+          "subtitle": "Enter your phone number to get a verification code on {{provider}}.",
+          "title": "Sign in to {{applicationName}} with {{provider}}"
+        }
+      },
+      "password": {
+        "title": "Enter your password",
+        "subtitle": "Enter the password associated with your account",
+        "actionLink": "Use another method"
+      },
+      "passwordCompromised": {
+        "title": "Password compromised"
+      },
+      "passwordPwned": {
+        "title": "Password compromised"
+      },
+      "passwordUntrusted": {
+        "title": "Password untrusted"
+      },
+      "emailCode": {
+        "title": "Check your email",
+        "subtitle": "Enter the code sent to your email",
+        "resendButton": "Didn't receive a code? Resend"
+      },
+      "emailCodeMfa": {
+        "title": "Check your email",
+        "subtitle": "Enter the code sent to your email",
+        "formTitle": "Check your email",
+        "resendButton": "Didn't receive a code? Resend"
+      },
+      "phoneCode": {
+        "title": "Check your phone",
+        "subtitle": "Enter the code sent to your phone",
+        "resendButton": "Didn't receive a code? Resend"
+      },
+      "phoneCodeMfa": {
+        "title": "Check your phone",
+        "subtitle": "To continue, please enter the verification code sent to your phone",
+        "resendButton": "Didn't receive a code? Resend"
+      },
+      "alternativePhoneCodeProvider": {
+        "title": "Check your {{provider}}",
+        "subtitle": "to continue to {{applicationName}}",
+        "resendButton": "Didn't receive a code? Resend"
+      },
+      "emailLink": {
+        "title": "Check your email",
+        "subtitle": "to continue to {{applicationName}}",
+        "formSubtitle": "Use the verification link sent to your email",
+        "resendButton": "Didn't receive a link? Resend",
+        "clientMismatch": {
+          "title": "Verification link is invalid for this device",
+          "subtitle": "To continue, open the verification link on the device and browser from which you initiated the sign-in"
+        },
+        "expired": {
+          "title": "This verification link has expired",
+          "subtitle": "Return to the original tab to continue."
+        },
+        "failed": {
+          "title": "This verification link is invalid",
+          "subtitle": "Return to the original tab to continue."
+        },
+        "loading": {
+          "subtitle": "You will be redirected soon"
+        },
+        "verified": {
+          "title": "Successfully signed in",
+          "subtitle": "You will be redirected soon"
+        },
+        "verifiedSwitchTab": {
+          "subtitle": "Return to original tab to continue",
+          "subtitleNewTab": "Return to the newly opened tab to continue",
+          "titleNewTab": "Signed in on other tab"
+        },
+        "verifiedTransferable": {
+          "title": "Email verified",
+          "subtitle": "Return to original tab to continue"
+        }
+      },
+      "emailLinkMfa": {
+        "title": "Check your email",
+        "subtitle": "to continue to {{applicationName}}",
+        "formSubtitle": "Use the verification link sent to your email",
+        "resendButton": "Didn't receive a link? Resend"
+      },
+      "backupCodeMfa": {
+        "title": "Enter a backup code",
+        "subtitle": "Your backup code is the one you got when setting up two-step authentication."
+      },
+      "totpMfa": {
+        "title": "Two-step verification",
+        "subtitle": "To continue, please enter the verification code generated by your authenticator app"
+      },
+      "passkey": {
+        "title": "Use your passkey",
+        "subtitle": "Using your passkey confirms it's you. Your device may ask for your fingerprint, face or screen lock."
+      },
+      "passkeyMfa": {
+        "title": "Use your passkey",
+        "subtitle": "Using your passkey confirms it's you. Your device may ask for your fingerprint, face or screen lock."
+      },
+      "forgotPassword": {
+        "formTitle": "Reset password code",
+        "resendButton": "Didn't receive a code? Resend",
+        "subtitle": "to reset your password",
+        "subtitle_email": "First, enter the code sent to your email address",
+        "subtitle_phone": "First, enter the code sent to your phone"
+      },
+      "forgotPasswordAlternativeMethods": {
+        "label__alternativeMethods": "Or, sign in with another method"
+      },
+      "resetPassword": {
+        "title": "Set new password",
+        "formButtonPrimary": "Reset Password",
+        "requiredMessage": "For security reasons, it is required to reset your password.",
+        "successMessage": "Your password was successfully changed. Signing you in, please wait a moment."
+      },
+      "resetPasswordMfa": {
+        "detailsLabel": "We need to verify your identity before resetting your password."
+      },
+      "alternativeMethods": {
+        "title": "Use another method",
+        "subtitle": "Facing issues? You can use any of these methods to sign in.",
+        "actionText": "Don’t have any of these?",
+        "actionLink": "Get help",
+        "blockButton__backupCode": "Use a backup code",
+        "blockButton__emailCode": "Email code to {{identifier}}",
+        "blockButton__emailLink": "Email link to {{identifier}}",
+        "blockButton__passkey": "Sign in with your passkey",
+        "blockButton__password": "Sign in with your password",
+        "blockButton__totp": "Use your authenticator app",
+        "getHelp": {
+          "title": "Get help",
+          "blockButton__emailSupport": "Email support",
+          "content": "If you have trouble signing into your account, email us and we will work with you to restore access as soon as possible."
+        }
+      },
+      "accountSwitcher": {
+        "title": "Choose an account",
+        "subtitle": "Select the account with which you wish to continue.",
+        "action__signOutAll": "Sign out of all accounts"
+      },
+      "newDeviceVerificationNotice": "You're signing in from a new device. We're asking for verification to keep your account secure.",
+      "noAvailableMethods": {
+        "title": "Cannot sign in",
+        "subtitle": "An error occurred",
+        "message": "Cannot proceed with sign in. There's no available authentication factor."
+      },
+      "enterpriseConnections": {
+        "title": "Choose an account",
+        "subtitle": "Select an enterprise account to continue."
+      },
+      "enterpriseSSO": {
+        "formButtonPrimary": "Continue with SSO"
+      },
+      "ssoBypass": {
+        "actionLink": "Can't use SSO?",
+        "notice": "Your organization requires single sign-on. Continuing without it is recorded.",
+        "code": {
+          "title": "Check your email",
+          "subtitle": "Enter the code sent to your email",
+          "resendButton": "Didn't receive a code? Resend"
+        }
+      },
+      "protectCheck": {
+        "title": "Verifying your request",
+        "subtitle": "Please wait while we verify your request.",
+        "loading": "Loading…",
+        "retryButton": "Try again"
+      }
+    },
+    "signUp": {
+      "start": {
+        "title": "Create your account",
+        "titleCombined": "Create your account",
+        "subtitle": "Welcome! Please fill in the details to get started.",
+        "subtitleCombined": "Welcome! Please fill in the details to get started.",
+        "actionLink__use_email": "Use email instead",
+        "actionLink__use_phone": "Use phone instead",
+        "alternativePhoneCodeProvider": {
+          "actionLink": "Use another method",
+          "label": "{{provider}} phone number",
+          "subtitle": "Enter your phone number to get a verification code on {{provider}}.",
+          "title": "Sign up to {{applicationName}} with {{provider}}"
+        }
+      },
+      "continue": {
+        "title": "Fill in missing fields",
+        "subtitle": "Please fill in the remaining details to continue."
+      },
+      "emailCode": {
+        "subtitle": "Enter the verification code sent to your email",
+        "formSubtitle": "Enter the verification code sent to your email address",
+        "resendButton": "Didn't receive a code? Resend"
+      },
+      "phoneCode": {
+        "title": "Verify your phone",
+        "subtitle": "Enter the verification code sent to your phone",
+        "formSubtitle": "Enter the verification code sent to your phone number",
+        "resendButton": "Didn't receive a code? Resend"
+      },
+      "alternativePhoneCodeProvider": {
+        "subtitle": "Enter the verification code sent to your {{provider}}",
+        "resendButton": "Didn't receive a code? Resend"
+      },
+      "emailLink": {
+        "subtitle": "to continue to {{applicationName}}",
+        "formSubtitle": "Use the verification link sent to your email address",
+        "resendButton": "Didn't receive a link? Resend",
+        "clientMismatch": {
+          "title": "Verification link is invalid for this device",
+          "subtitle": "To continue, open the verification link on the device and browser from which you initiated the sign-up"
+        },
+        "loading": {
+          "title": "Signing up..."
+        },
+        "verified": {
+          "title": "Successfully signed up"
+        },
+        "verifiedSwitchTab": {
+          "title": "Successfully verified email",
+          "subtitle": "Return to the newly opened tab to continue"
+        }
+      },
+      "legalConsent": {
+        "continue": {
+          "title": "Legal consent",
+          "subtitle": "Please read and accept the terms to continue"
+        }
+      },
+      "restrictedAccess": {
+        "title": "Access restricted",
+        "subtitle": "Sign ups are currently disabled. If you believe you should have access, please contact support.",
+        "blockButton__emailSupport": "Email support"
+      },
+      "enterpriseConnections": {
+        "title": "Choose an account",
+        "subtitle": "Select an enterprise account to continue."
+      },
+      "protectCheck": {
+        "title": "Verifying your request",
+        "subtitle": "Please wait while we verify your request.",
+        "loading": "Loading…",
+        "retryButton": "Try again"
+      }
+    },
+    "taskResetPassword": {
+      "title": "Reset your password",
+      "subtitle": "Your account requires a new password before you can continue",
+      "formButtonPrimary": "Reset Password",
+      "signOut": {
+        "actionText": "Signed in as {{identifier}}"
+      }
+    },
+    "taskSetupMfa": {
+      "signOut": {
+        "actionText": "Signed in as {{identifier}}"
+      },
+      "start": {
+        "subtitle": "Choose which method you prefer to protect your account with an extra layer of security"
+      },
+      "smsCode": {
+        "verifyPhone": {
+          "resendButton": "Didn't receive a code? Resend"
+        }
+      }
+    },
+    "unstable__errors": {
+      "action_blocked": "This action couldn't be completed. Please try again later or contact support if this persists.",
+      "captcha_invalid": "We could not confirm that you are human. Reload the page and try again.",
+      "captcha_unavailable": "Sign up unsuccessful due to failed bot validation. Please refresh the page to try again or reach out to support for more assistance.",
+      "external_account_not_found": "Account not found. Please sign up or try signing in to a different account.",
+      "form_code_incorrect": "Incorrect code.",
+      "form_conditional_param_missing": "Some details are missing.",
+      "form_email_address_blocked": "Temporary email addresses are not supported. Use your regular email address.",
+      "form_identifier_exists__email_address": "This email address already has an account.",
+      "form_identifier_exists__phone_number": "This phone number already has an account.",
+      "form_identifier_exists__username": "This username is taken.",
+      "form_identifier_not_found": "There is no account with these details.",
+      "form_new_password_matches_current": "New password cannot be the same as the current password.",
+      "form_param_format_invalid": "The format is not valid.",
+      "form_param_format_invalid__email_address": "The email address is not valid.",
+      "form_param_format_invalid__identifier": "The email address or phone number is not valid.",
+      "form_param_format_invalid__phone_number": "The phone number is not valid.",
+      "form_param_max_length_exceeded__first_name": "The first name is longer than 256 characters.",
+      "form_param_max_length_exceeded__last_name": "The last name is longer than 256 characters.",
+      "form_param_missing": "Some details are missing.",
+      "form_param_nil": "This field cannot be empty.",
+      "form_param_type_invalid": "The format is not valid.",
+      "form_param_type_invalid__email_address": "The email address is not valid.",
+      "form_param_type_invalid__phone_number": "The phone number is not valid.",
+      "form_param_value_invalid": "The value is not valid.",
+      "form_password_compromised__sign_in": "This password is no longer safe. Sign in another way, then set a new password.",
+      "form_password_incorrect": "Incorrect password.",
+      "form_password_length_too_short": "Your password is too short. It must be at least 8 characters long.",
+      "form_password_matches_identifier": "Password cannot match your email address, phone number or username. For account safety, please use a different password.",
+      "form_password_not_strong_enough": "Your password is not strong enough.",
+      "form_password_or_identifier_incorrect": "Incorrect account or password.",
+      "form_password_pwned": "This password has been found as part of a breach and can not be used, please try another password instead.",
+      "form_password_pwned__sign_in": "This password has been found as part of a breach and can not be used, please reset your password.",
+      "form_password_size_in_bytes_exceeded": "The password is too long.",
+      "form_password_untrusted__sign_in": "Your password may be compromised. To protect your account, please continue with an alternative sign-in method. You will be required to reset your password after signing in.",
+      "form_password_validation_failed": "Incorrect password.",
+      "form_username_invalid_character": "A username can only have letters, numbers, _ and -.",
+      "form_username_invalid_length": "Your username must be between {{min_length}} and {{max_length}} characters long.",
+      "form_username_needs_non_number_char": "Your username must contain at least one non-numeric character.",
+      "identifier_already_signed_in": "You are already signed in with this account.",
+      "not_allowed_access": "This email address is not allowed access.",
+      "oauth_access_denied": "You did not grant access to your account.",
+      "phone_number_exists": "This phone number is in use.",
+      "protect_check_execution_failed": "Verification didn't complete. Please try again.",
+      "protect_check_invalid_script": "Couldn't load verification. Please contact support if this persists.",
+      "protect_check_invalid_sdk_url": "Verification couldn't start. Please contact support.",
+      "protect_check_required": "This sign-in needs an extra verification step that can't be shown here. Please try again or use a different sign-in method.",
+      "protect_check_script_load_failed": "Couldn't load verification. This may be caused by a network issue or a Content Security Policy that blocks the verification script. Please try again or contact support.",
+      "protect_check_timed_out": "Verification didn't complete in time. Please try again.",
+      "protect_check_unsupported_environment": "Verification isn't supported in this environment. Please continue in a standard browser or contact support.",
+      "session_exists": "You are already signed in.",
+      "sign_up_mode_restricted": "New accounts are closed for now.",
+      "signup_rate_limit_exceeded": "Too many requests. Please try again in a bit.",
+      "something_went_wrong": "Something went wrong. Please try again.",
+      "strategy_for_user_invalid": "This account does not use that sign-in method. Choose another one.",
+      "ticket_expired_code": "This link has expired. Please start again or request a new link.",
+      "ticket_invalid_code": "This link is no longer valid or has already been used. Please start again or request a new link.",
+      "too_many_requests": "Too many requests. Please try again in a bit.",
+      "too_many_unverified_identifications": "Too many verifications are pending on this account. Remove an unverified email address, phone number, or wallet you no longer need, or wait a few minutes for an incomplete passkey setup to expire, then try again.",
+      "user_banned": "This account is blocked.",
+      "user_deactivated": "This account is deactivated.",
+      "user_locked": "This account is locked after too many attempts. Try again later.",
+      "verification_already_verified": "This verification is already done.",
+      "verification_expired": "This code has expired. Request a new one.",
+      "verification_failed": "Too many failed attempts. Request a new code.",
+      "passwordComplexity": {
+        "minimumLength": "{{length}} or more characters",
+        "maximumLength": "less than {{length}} characters",
+        "requireLowercase": "a lowercase letter",
+        "requireUppercase": "an uppercase letter",
+        "requireNumbers": "a number",
+        "sentencePrefix": "Your password must contain"
+      },
+      "zxcvbn": {
+        "couldBeStronger": "Your password works, but could be stronger. Try adding more characters.",
+        "goodPassword": "Your password meets all the necessary requirements.",
+        "notEnough": "Your password is not strong enough.",
+        "suggestions": {
+          "allUppercase": "Capitalize some, but not all letters.",
+          "anotherWord": "Add more words that are less common.",
+          "associatedYears": "Avoid years that are associated with you.",
+          "capitalization": "Capitalize more than the first letter.",
+          "dates": "Avoid dates and years that are associated with you.",
+          "l33t": "Avoid predictable letter substitutions like '@' for 'a'.",
+          "longerKeyboardPattern": "Use longer keyboard patterns and change typing direction multiple times.",
+          "noNeed": "You can create strong passwords without using symbols, numbers, or uppercase letters.",
+          "pwned": "If you use this password elsewhere, you should change it.",
+          "recentYears": "Avoid recent years.",
+          "repeated": "Avoid repeated words and characters.",
+          "reverseWords": "Avoid reversed spellings of common words.",
+          "sequences": "Avoid common character sequences.",
+          "useWords": "Use multiple words, but avoid common phrases."
+        },
+        "warnings": {
+          "common": "This is a commonly used password.",
+          "commonNames": "Common names and surnames are easy to guess.",
+          "dates": "Dates are easy to guess.",
+          "extendedRepeat": "Repeated character patterns like \"abcabcabc\" are easy to guess.",
+          "keyPattern": "Short keyboard patterns are easy to guess.",
+          "namesByThemselves": "Single names or surnames are easy to guess.",
+          "pwned": "Your password was exposed by a data breach on the Internet.",
+          "recentYears": "Recent years are easy to guess.",
+          "sequences": "Common character sequences like \"abc\" are easy to guess.",
+          "similarToCommon": "This is similar to a commonly used password.",
+          "simpleRepeat": "Repeated characters like \"aaa\" are easy to guess.",
+          "straightRow": "Straight rows of keys on your keyboard are easy to guess.",
+          "topHundred": "This is a frequently used password.",
+          "topTen": "This is a heavily used password.",
+          "userInputs": "There should not be any personal or page related data.",
+          "wordByItself": "Single words are easy to guess."
+        }
+      }
+    }
   }
 }
