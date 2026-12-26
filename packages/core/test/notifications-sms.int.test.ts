@@ -50,6 +50,8 @@ let prefix = ''
 let run_ = 0
 
 const b64url = (b: Buffer) => b.toString('base64url')
+/** Node drops leading zero bytes (1 key in 256); web-push only takes the full 32 bytes. */
+const padded = (key: Buffer) => Buffer.concat([Buffer.alloc(32 - key.length), key])
 function browserKeys() {
   const ecdh = createECDH('prime256v1')
   ecdh.generateKeys()
@@ -58,7 +60,10 @@ function browserKeys() {
 function vapidKeys() {
   const ecdh = createECDH('prime256v1')
   ecdh.generateKeys()
-  return { publicKey: b64url(ecdh.getPublicKey()), privateKey: b64url(ecdh.getPrivateKey()) }
+  return {
+    publicKey: b64url(ecdh.getPublicKey()),
+    privateKey: b64url(padded(ecdh.getPrivateKey())),
+  }
 }
 
 async function subscribe(userId: string, name: string) {

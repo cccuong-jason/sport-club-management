@@ -3,6 +3,12 @@
 # Relative paths resolve from deploy/ (the first compose file's directory).
 
 services:
+  # Ports of its own: something on the CI machine now and then holds 443 already.
+  caddy:
+    ports: !override
+      - '127.0.0.1:18080:80'
+      - '127.0.0.1:18443:443'
+
   db:
     image: postgis/postgis:17-3.5
     environment:
