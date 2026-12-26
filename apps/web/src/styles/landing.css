@@ -342,11 +342,19 @@
 }
 .sheet-any {
   display: flex;
+  width: fit-content;
   min-height: 3rem;
   align-items: center;
-  margin-top: 0.5rem;
-  padding-inline: 0.75rem;
+  margin-top: 0.75rem;
+  padding-inline: 1.25rem;
   font-weight: 700;
+}
+/* Short answers side by side are buttons: as bare words they read as one line of text. */
+.sheet :is(.sheet-any, .cal-quick a):not([aria-current]) {
+  background: hsl(var(--foreground) / 0.08);
+}
+.sheet :is(.sheet-any, .cal-quick a):not([aria-current]):hover {
+  background: hsl(var(--foreground) / 0.14);
 }
 .sheet-sports {
   display: grid;
@@ -396,24 +404,19 @@
 }
 /* The calendar: quick answers, the months side by side, and the way out that stays in sight. */
 .cal-quick {
-  display: flex;
-  flex-wrap: wrap;
-  margin-inline: -0.625rem;
-}
-.sheet h2 ~ .cal-quick {
-  margin-top: 0.25rem;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
 }
 .sheet .cal-quick a {
-  display: flex;
+  display: grid;
+  height: 100%;
   min-height: 2.75rem;
-  align-items: center;
-  padding-inline: 0.625rem;
-  font-weight: 600;
-}
-.sheet :is(.cal-quick, .cal-foot) a[aria-current] {
-  font-weight: 800;
-  color: inherit;
-  background: none;
+  place-items: center;
+  padding-inline: 0.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
 }
 .cal {
   position: relative;
@@ -426,7 +429,7 @@
   scrollbar-width: none;
 }
 .sheet h2 ~ .cal {
-  margin-top: 0.25rem;
+  margin-top: 0.75rem;
 }
 .cal > section {
   display: grid;
@@ -554,7 +557,7 @@
   margin-top: 0;
 }
 .cal-foot > .sheet-any {
-  margin: 0 0 0 -0.75rem;
+  margin: 0;
 }
 .sheet .cal-foot > form {
   position: static;
