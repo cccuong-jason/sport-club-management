@@ -1,7 +1,7 @@
 # 0062. Home is the player's own page, and how we ask for the location
 
 - Status: Proposed (owner's review of the v18 build, 24 Dec 2026)
-- Date: 2026-12-24
+- Date: 2026-12-24, addendum 2026-12-26 (venues near the player)
 - Builds on: ADR 0051 (shell), 0055 (map and location privacy), 0059 (game card), 0061 (the invisible player)
 - Replaces: Home's part of 0059, and points 8 and 9 (the opening day, the bands) of 0061
 
@@ -60,3 +60,16 @@ useful thing on a card, were missing for nearly everyone, because nothing ever a
 - The sheet and its list are their own chunks. On Games the gate is one too: that page is at 239.9 of 240 KB.
 - A city without wards in the directory offers its centre only.
 - The sport picked on Home does not follow the player to another device.
+
+## Addendum (2026-12-26): venues near the player
+
+The venues page used to put the position in its address. It now follows the same rule as the rest:
+
+- It measures from the shared origin (`useOrigin`): the position after a press (or when the browser already
+  allows it), else the area picked by hand, which the page then names.
+- The browser asks for the box around the **cell of a fixed grid** (0.02 degrees, about 2.2 km) the player
+  stands in, grown by the 5 km radius (`lib/venues-near.ts`). Everybody in a cell sends the same box, so its
+  centre is not the player's. It goes in the body of a server action, and the server answers no other box.
+- The server reads the box from its centre outwards until the nearest 50 are certain for anyone in the cell.
+  Distance, order, the radius and the cut to 50 are worked out on the device, from the rounded position.
+- The address holds the name searched for only. `lat` and `lng` of an old link are dropped by a redirect.

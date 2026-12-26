@@ -540,17 +540,98 @@ test('My teams opens another team and makes it the active club', async ({ page }
   )
 })
 
-test('venues near a point show their trust status', async ({ page }) => {
-  await signIn(page, 'e2e_admin', '/vi/venues?lat=21.03&lng=105.85')
-  await expect(h1(page, viRe('Venues.title'))).toBeVisible()
-  await expect(page.locator('main')).toContainText('Pitch Forty-Two')
-  await expect(page.locator('main')).toContainText(vi('Venues.status.multi_source'))
-  await expect(
-    page.locator('main').getByRole('img', { name: vi('Match.venueTrust.multiSource') }),
-  ).toBeVisible()
-  await expectNoLines(page)
-  await expectSoft(page)
-  await expectNoSeriousA11yViolations(page)
+test.describe('venues near the player (ADR 0062)', () => {
+  const here = { latitude: 21.03417, longitude: 105.84683 }
+  const locate = (page: Page) => page.getByRole('button', { name: vi('Venues.useLocation') })
+  const rows = (page: Page) => page.locator('main [data-venue]')
+
+  test('found around the position, which leaves the browser in no form', async ({
+    page,
+    context,
+  }) => {
+    await context.setGeolocation(here)
+    // As in a browser that has not asked yet: nothing is measured before the press.
+    await page.addInitScript(() => {
+      navigator.permissions.query = async () => ({ state: 'prompt' }) as PermissionStatus
+    })
+    await context.grantPermissions(['geolocation'])
+    const sent: string[] = []
+    context.on('request', (r) =>
+      sent.push(
+        decodeURIComponent(r.url()),
+        JSON.stringify(r.headers()),
+        r.postDataBuffer()?.toString('utf8') ?? '',
+      ),
+    )
+    await signIn(page, 'e2e_admin', '/vi/venues')
+    await expect(h1(page, viRe('Venues.title'))).toBeVisible()
+    await expect(page.locator('main')).toContainText(vi('Venues.needLocationTitle'))
+    await expect(rows(page)).toHaveCount(0)
+
+    await locate(page).click()
+    const row = rows(page).filter({ hasText: 'Pitch Forty-Two' })
+    await expect(row).toContainText(vi('Venues.status.multi_source'))
+    await expect(row).toContainText(vi('Venues.distance', { km: '0.5' }))
+    await expect(row.getByRole('img', { name: vi('Match.venueTrust.multiSource') })).toBeVisible()
+    await expect(page).toHaveURL(/\/vi\/venues$/)
+    await expectNoLines(page)
+    await expectSoft(page)
+    await expectNoSeriousA11yViolations(page)
+
+    // By name: only the name goes in the address, and it still works after a reload.
+    await page.getByLabel(vi('Venues.query')).fill('no such venue')
+    await page.getByRole('button', { name: vi('Venues.search'), exact: true }).click()
+    await expect(page.locator('main')).toContainText(vi('Venues.emptyBody'))
+    await expect(page).toHaveURL(/\/vi\/venues\?q=no\+such\+venue$/)
+    await page.getByLabel(vi('Venues.query')).fill('forty')
+    await page.keyboard.press('Enter')
+    await expect(row).toBeVisible()
+    await page.reload()
+    await locate(page).click()
+    await expect(row).toBeVisible()
+
+    // The search did ask the server, with the box of a cell; neither the exact nor the rounded
+    // position, nor any other number that close to it, was in a request.
+    expect(sent.some((r) => r.includes('"minLat":20.974'))).toBe(true)
+    const near = (n: number) =>
+      Math.abs(n - here.latitude) < 0.004 || Math.abs(n - here.longitude) < 0.004
+    const numbers = sent.flatMap((r) => (r.match(/\d+\.\d+/g) ?? []).map(Number))
+    expect(numbers.filter(near)).toEqual([])
+    expect(sent.filter((r) => /21[.,]034|105[.,]847|21[.,]0341|105[.,]8468/.test(r))).toEqual([])
+    const kept = await page.evaluate(() =>
+      JSON.stringify([{ ...localStorage }, { ...sessionStorage }, history.state, document.cookie]),
+    )
+    expect(kept).not.toMatch(/21\.034|105\.84[67]/)
+  })
+
+  test('a position in an old link is dropped, the name stays', async ({ page }) => {
+    await signIn(page, 'e2e_admin', '/vi/venues?lat=21.03417&lng=105.84683&q=forty')
+    await expect(page).toHaveURL(/\/vi\/venues\?q=forty$/)
+    await expect(page.getByLabel(vi('Venues.query'))).toHaveValue('forty')
+    await expect(page.locator('main')).toContainText(vi('Venues.needLocationTitle'))
+    await expect(rows(page)).toHaveCount(0)
+  })
+
+  test('refused: said once, and an area picked by hand stands in', async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = (_ok, no) =>
+        no?.({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError)
+    })
+    await signIn(page, 'e2e_admin', '/vi/venues')
+    await locate(page).click()
+    await expect(page.locator('main').getByRole('alert')).toHaveText(vi('Venues.locationDenied'))
+    await expect(rows(page)).toHaveCount(0)
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'scm-area',
+        JSON.stringify({ name: 'Ba Dinh', lat: 21.03, lng: 105.85 }),
+      ),
+    )
+    await page.reload()
+    await expect(rows(page).filter({ hasText: 'Pitch Forty-Two' })).toBeVisible()
+    await expect(page.locator('[data-location-line]')).toContainText('Ba Dinh')
+    await expectNoSeriousA11yViolations(page)
+  })
 })
 
 /** Every button, link and field a finger can hit in the map's list is at least 44px high. */

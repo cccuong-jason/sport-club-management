@@ -18,7 +18,7 @@ const PAGES: Array<[path: string, heading: string | RegExp, values?: Record<stri
   ['/profile/edit', 'Profile.title'],
   ['/teams', 'Teams.title'],
   ['/onboarding', 'Onboarding.title'],
-  ['/venues?lat=21.03&lng=105.85', 'Venues.title'],
+  ['/venues', 'Venues.title'],
   ['/dashboard', 'Dashboard.title'],
   ['/events', 'Events.title'],
   ['/funds', 'Funds.title'],
