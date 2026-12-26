@@ -50,7 +50,7 @@ export type Actor = {
   held?: Options['held']
   /** Moves across the ground. */
   go?: (c: number) => number
-  open?: boolean
+  open?: Options['open']
   noShadow?: boolean
 }
 export type Acting = Layer & {

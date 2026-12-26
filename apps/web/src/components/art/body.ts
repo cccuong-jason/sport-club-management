@@ -67,6 +67,28 @@ export type Person = {
   chair?: boolean
 }
 
+/** An open hand along the forearm: a thumb and four fingers. */
+const SPREAD: readonly (readonly [number, number])[] = [
+  [-5, -3],
+  [5, -3],
+  [8, 1],
+  [14, 7],
+  [11, 10],
+  [6.5, 7],
+  [8, 18],
+  [5, 19],
+  [3, 10],
+  [2.4, 22],
+  [-1, 22],
+  [-1.4, 10.4],
+  [-4.4, 20],
+  [-7.4, 19],
+  [-5.4, 9],
+  [-9.6, 15],
+  [-12, 12.6],
+  [-7, 3],
+]
+
 const RAD = Math.PI / 180
 const [THIGH, SHIN, UPPER, FORE] = [47, 46, 32, 31]
 const { sin, cos, abs, max, min, atan2, acos, hypot, PI } = Math
@@ -239,7 +261,8 @@ export type Options = {
   held?: Held
   /** Drawn the other way round: the number is turned back. */
   flip?: boolean
-  open?: boolean
+  /** An open hand; `spread` has its fingers apart, for a hand seen from close by. */
+  open?: boolean | 'spread'
 }
 
 export function figure(p: Person, q: Pose, t = 0, { held = {}, flip, open }: Options = {}) {
@@ -319,24 +342,26 @@ export function figure(p: Person, q: Pose, t = 0, { held = {}, flip, open }: Opt
           [-6, 21],
           [-10, 14],
         ]
-      : open
-        ? [
-            [-5, -3],
-            [5, -3],
-            [10, 3],
-            [6, 6],
-            [5, 14],
-            [-5, 15],
-            [-6, 5],
-          ]
-        : [
-            [-5.5, -3],
-            [5, -3],
-            [8, 2],
-            [6, 9],
-            [-4, 10],
-            [-7, 5],
-          ]
+      : open === 'spread'
+        ? SPREAD
+        : open
+          ? [
+              [-5, -3],
+              [5, -3],
+              [10, 3],
+              [6, 6],
+              [5, 14],
+              [-5, 15],
+              [-6, 5],
+            ]
+          : [
+              [-5.5, -3],
+              [5, -3],
+              [8, 2],
+              [6, 9],
+              [-4, 10],
+              [-7, 5],
+            ]
     return path(shape.map(([x, y]) => [a.hand[0] + x * c - y * s, a.hand[1] + x * s + y * c]))
   }
   const arm = (side: 'n' | 'f', a: typeof A) => {

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
+import { playAt, PLAYS } from '@/components/art/rally'
 
 /*
  * WCAG AA for the visual system, on the token values themselves, in both themes. Text pairs need
@@ -49,6 +50,16 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     return alias ? c(alias[1]!) : rgb(tokens[name]!)
   }
   const surfaces = ['background', 'surface', 'surface-raised', 'surface-strong']
+
+  test('the logo on every wall of the sign-in banner, in its light too', () => {
+    for (let i = 0; i < PLAYS; i++) {
+      const { sport, wall } = playAt(i)
+      // As in styles/rally.css.
+      const painted = over(c(wall.slice(2)), c('brand-ink'), 0.82)
+      // Large and bold: AA asks for 3.
+      expect(contrast(WHITE, over(WHITE, painted, 0.06)), sport).toBeGreaterThanOrEqual(3)
+    }
+  })
 
   test.each(['foreground', 'muted-foreground'])('%s on every surface', (text) => {
     for (const s of surfaces) expect(contrast(c(text), c(s)), s).toBeGreaterThanOrEqual(4.5)

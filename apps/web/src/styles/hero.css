@@ -327,7 +327,6 @@ body:has([data-hero]) .topbar :focus-visible {
   flex-direction: column;
 }
 .auth-court {
-  --horizon: 76%;
   position: relative;
   isolation: isolate;
   height: 15rem;
@@ -339,16 +338,6 @@ body:has([data-hero]) .topbar :focus-visible {
 }
 .auth-court a:focus-visible {
   outline: 2px solid currentColor;
-}
-.auth-court .flat-floor :is(svg, &::before) {
-  mask-image: none;
-}
-.auth-player {
-  position: absolute;
-  bottom: 1.5rem;
-  left: 50%;
-  height: 10rem;
-  translate: -50%;
 }
 .auth-form {
   display: flex;
@@ -367,11 +356,6 @@ body:has([data-hero]) .topbar :focus-visible {
     height: auto;
     padding: 1.25rem 1.75rem;
     clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
-  }
-  .auth-player {
-    bottom: 12%;
-    left: 46%;
-    height: min(62vh, 34rem);
   }
 }
 

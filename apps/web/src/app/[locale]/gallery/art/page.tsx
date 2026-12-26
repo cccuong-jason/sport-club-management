@@ -5,6 +5,8 @@ import { getTranslations } from 'next-intl/server'
 import { ACTS, type ActId } from '@/components/art/acts'
 import { Art } from '@/components/art/Art'
 import { PEOPLE, type PersonId } from '@/components/art/people'
+import { playAt, PLAYS } from '@/components/art/rally'
+import { RallyStill } from '@/components/art/rally/Rally'
 import { SCENES, type SceneId } from '@/components/art/scenes'
 import { Icon } from '@/components/icons/Icon'
 import { ICONS, type IconId } from '@/components/icons/icons'
@@ -67,6 +69,15 @@ export default async function ArtGallery() {
             {keys<SceneId>(SCENES).map((id) => (
               <Named key={id} id={id}>
                 <Art scene={id} />
+              </Named>
+            ))}
+          </Sheet>
+          <Sheet title={`${t('art.plays')}, ${t(theme)}`}>
+            {Array.from({ length: PLAYS }, (_, i) => (
+              <Named key={i} id={playAt(i).sport}>
+                <div className="relative isolate h-60 w-80">
+                  <RallyStill turn={i} />
+                </div>
               </Named>
             ))}
           </Sheet>
