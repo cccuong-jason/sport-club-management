@@ -11,6 +11,7 @@ import {
   type OpenMatchResponse,
 } from '@scm/contract'
 import { sql, type SQL } from 'drizzle-orm'
+import { insideArea } from '../../areas/repository'
 import { withClub, type Database, type Tx } from '../../db/client'
 import type { ClubContext } from '../../domain/context'
 import { REPUTATION, reliabilityRates } from '../../matches/domain/reputation'
@@ -157,6 +158,8 @@ export type OpenMatchPlan = {
   level: 'compatible' | 'any'
   /** Only posts with no position (ADR 0055). */
   unplaced: boolean
+  /** GSO code: only inside this area's outline (ADR 0067). */
+  inside: string | null
   sort: 'soonest' | 'distance'
   limit: number
 }
@@ -172,8 +175,8 @@ export function planOpenMatchSearch(q: OpenMatchQueryParsed, now: Date): OpenMat
     throw new DiscoveryError('invalid_location', 'sort=distance needs lat and lng')
   }
   const unplaced = q.placement === 'unplaced'
-  if (unplaced && area) {
-    throw new DiscoveryError('invalid_location', 'placement=unplaced takes no point or box')
+  if (unplaced && (area || q.area)) {
+    throw new DiscoveryError('invalid_location', 'placement=unplaced takes no point, box or area')
   }
   return {
     area,
@@ -191,6 +194,7 @@ export function planOpenMatchSearch(q: OpenMatchQueryParsed, now: Date): OpenMat
     format: q.format ?? null,
     level: q.level,
     unplaced,
+    inside: q.area ?? null,
     sort: q.sort,
     limit: parseLimit(q.limit, DISCOVERY_LIMITS.pageMax, DISCOVERY_LIMITS.pageDefault),
   }
@@ -199,7 +203,7 @@ export function planOpenMatchSearch(q: OpenMatchQueryParsed, now: Date): OpenMat
 /** What every open-post read filters on: the plan's filters, minus its area and sort. */
 export type OpenPostFilters = Pick<
   OpenMatchPlan,
-  'area' | 'window' | 'pitchType' | 'sport' | 'format' | 'level' | 'unplaced'
+  'area' | 'window' | 'pitchType' | 'sport' | 'format' | 'level' | 'unplaced' | 'inside'
 >
 
 type ViewerLevel = (LevelRange & { interval: Interval }) | null
@@ -238,6 +242,8 @@ export function openPostConditions(
     where.push(sql`${POST_GEO} && ${env}::geography`)
     where.push(sql`ST_Intersects(${POST_GEO}::geometry, ${env})`)
   }
+  if (plan.inside && opts.area !== false)
+    where.push(insideArea(plan.inside, sql`m.venue_lat`, sql`m.venue_lng`))
   if (plan.unplaced) where.push(sql`(m.venue_lat is null or m.venue_lng is null)`)
   if (viewer) {
     where.push(sql`m.club_id <> ${viewer.clubId}::uuid`)

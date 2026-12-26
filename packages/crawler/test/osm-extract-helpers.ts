@@ -181,7 +181,8 @@ export async function buildPbf(spec: PbfSpec): Promise<Uint8Array> {
   const block = (st: ReturnType<typeof stringTable>, g: OsmPbfGroup[]): OsmPbfBlock => ({
     stringtable: st.table(),
     primitivegroup: g,
-    granularity: 100,
+    // The library's unit is steps per degree; the file then says the usual 100 nanodegrees.
+    granularity: 1e7,
     lat_offset: 0,
     lon_offset: 0,
     date_granularity: 1000,

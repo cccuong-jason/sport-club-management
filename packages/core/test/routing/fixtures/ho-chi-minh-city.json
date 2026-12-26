@@ -1,0 +1,119 @@
+{
+  "trip": {
+    "summary": {
+      "has_time_restrictions": false,
+      "has_toll": true,
+      "has_highway": false,
+      "has_ferry": false,
+      "min_lat": 10.729769,
+      "min_lon": 106.720442,
+      "max_lat": 10.85014,
+      "max_lon": 106.792842,
+      "time": 1654.38,
+      "length": 19.781,
+      "cost": 4594.931
+    },
+    "legs": [
+      {
+        "shape": "y{{mS{owpjEfFdIl@bAp@bAwDhBgMdGkBz@ou@`]w@p@}@jALrBNXoF|AuB_CcAeAY[wBsBmF{D[U{AeAeAq@wBsAuc@gW{CaBgD{Aal@qSkK}EmGeFkEaG{CeHiA_HOiEqCeXRiR{A{Cf@oJpBgFrDkj@pCgi@EsVg@ePYcKq@}G}AqMy@oF_BgIuAkGmCgLwD}KmBoGiBmF{CsHaGmK{DwGsGcKqE_GsDiFwCeDsB}BeC{B{B{BeFqEsD_DyDyCsCoBa`@iXi_@oWo\\}UoOqMiEwDwGkGaMoPeJ_OsHaKiDqHuEyKiDsHuFyN_FaMuq@g~A_`@o~@uK}V{Oa]mOk^aCiK{FaMuFwKqKiZ}Rka@aG{L{KcYwOm_@cTog@yVwm@eW{p@eRib@oWup@mYku@ua@ifAqi@utAi_@_dAoa@ocAmg@coAiU}m@aXmr@kO_b@{Tej@o@_B}GqPcR_g@aWkh@oPc`@}DkKkWmh@mTce@gFiJcPaU_`@sf@cToTscA{dA_W{U{r@mo@wr@cq@kh@eg@{`As`Awm@gl@_f@ud@q^m]}AyAqFaAwmA}iA{AwAwAqAef@qc@ye@qf@eCqJiaBocB_S{TgbBuyBgUs[e_BciB{kAohAiB}AeF}@_f@}`@mZqVcQ_NgSeMU}Ag@wA]k@a@i@oAiA_Bs@}Aa@m@Eo@?}EwGqAqAkJmHk~@yt@sb@g]a`@e[od@{a@ue@_c@kMePeNeN{qAeqAmPkPaL{MqMuMy^i`@}Q_Syl@_n@ss@mr@m\\s[yb@kb@}WaYulAgrAsB{Be\\u^_JwKsE}FaOeR}]_`@yM_OyXgZ_EqGoCkD}eA}eAcFwEcDiDu@mFmv@et@iS}OeK{HaMkHeT}KgRcIuPkGkVcGsSiEeNuBuNsA_Jo@yPqAsNe@s`AFoDAcFxCqKdAw@i@_A_@qA[wAKuADsARwAf@kAv@uAfBw@xBUdCNdCr@zBrAhBjBlAtBj@f@zH`@fGtArR~ApUtAxnARzIVrKx@r]PdHtAbl@n@lRR~Fx@fj@j@|f@|@rs@N`HHrCj@|Vd@~Sf@xT|BfiAr@n\\XzN`@|RR~JPnIHlDLnG_D?gA@_XCu`@KwLEgHSqYy@u@A}SnAwGn@aLtB_]jFmQtD{q@tOsk@nMiCe@sGdAgNlCuRzDs`@~HyHtBkQ|DmRhEm[`Gg^`HgDf@umArVqa@bIs`AdQmn@fLyT`Eed@`IqPpDk`@lIeCh@s}@tR_B\\cGlAmW`FsFpAsMzBsZhFsU~Dcq@tMgjDfq@qdAjSid@|IqNzCqJtBa@NgMzEeIhB_UbFe^bJaFnAuD~@mHjB_KfCgCp@wc@tM}TjGyCx@sUrGgD~@wi@vLsDx@_E|@wMvCqBfAoKxFoFbE}@v@aL~IsC|B}HtGgHdFuCvBwDpC{Ar@eA`@wDbAwOhDyAR_Ej@eZvBuEZqIdAmQrBeDf@wATm@Nc@NoT~FaDtAmXjKwCrAaWbNySfKeBhA_Aj@eT~MaM|HgH`FuErDcDvC}SdT{G|GyPnWeCbGoBxE_BbD_Qf^sB`EuA|AqBnA{RpEyRfEqJ`C_I~@oa@`Fa_AxHeY~BiYrBmH\\aLn@eSfAcIJsSToO|AeD^aSzB_SjE{JzCaShGwGvB{ExAgBf@_KvCaHfBsj@|HgKjAgRxDsBn@oS~NkLdG{Cz@iLbDwM|@aLDeZo@wc@sBqDV{BXcLxCyHhDcFhD_F~DeA~@yCt@uFpE{FrEcEnDiDtDiBdCwB~C_EiBiTuJi]_OyDaBs`@uPqD{Auo@wZ}IeEulAck@qKcFkr@c\\aBTc@QwIuDoEmBgLkFkEoBqC_BqB}Dkf@_VoTaKuKcFebA_d@ag@oUyWsL}S{JaEkB}MaH_S}JqFeC{EyBwYwMsC{AuQsJo~@{d@sIqEiRwJiD{@_I}EiPiMqNyKkBaDaDwBkFoEsBsAuFqEqAlA}D|D}LzMgCjD{DhGiFtKwC`GMpKeA|{@j@lGEpb@{MgFoL~AFoRFuD",
+        "maneuvers": [
+          {
+            "type": 2,
+            "street_names": ["Ho\u00e0ng V\u0103n Th\u00e1i"],
+            "length": 0.03
+          },
+          {
+            "type": 10,
+            "street_names": ["Nguy\u1ec5n L\u01b0\u01a1ng B\u1eb1ng"],
+            "length": 0.189
+          },
+          {
+            "type": 18,
+            "street_names": ["Nguy\u1ec5n V\u0103n Linh"],
+            "length": 0.359
+          },
+          {
+            "type": 24,
+            "street_names": ["C\u1ea7u Ph\u00fa M\u1ef9"],
+            "length": 0.109
+          },
+          {
+            "type": 23,
+            "street_names": ["C\u1ea7u Ph\u00fa M\u1ef9"],
+            "length": 1.721
+          },
+          {
+            "type": 23,
+            "street_names": ["C\u1ea7u Ph\u00fa M\u1ef9"],
+            "length": 4.018
+          },
+          {
+            "type": 9,
+            "street_names": ["V\u00f5 Ch\u00ed C\u00f4ng"],
+            "length": 1.366
+          },
+          {
+            "type": 26,
+            "street_names": ["V\u00f2ng xoay M\u1ef9 Th\u1ee7y"],
+            "length": 0.039
+          },
+          {
+            "type": 27,
+            "street_names": ["V\u00f5 Ch\u00ed C\u00f4ng"],
+            "length": 0.581
+          },
+          {
+            "type": 24,
+            "street_names": ["V\u00f5 Ch\u00ed C\u00f4ng"],
+            "length": 2.513
+          },
+          {
+            "type": 26,
+            "street_names": ["V\u00f2ng xoay Ph\u00fa H\u1eefu"],
+            "length": 0.097
+          },
+          {
+            "type": 27,
+            "street_names": ["Nguy\u1ec5n Duy Trinh"],
+            "length": 1.172
+          },
+          {
+            "type": 10,
+            "street_names": ["\u0110\u1ed7 Xu\u00e2n H\u1ee3p"],
+            "length": 1.82
+          },
+          {
+            "type": 24,
+            "street_names": ["\u0110\u1ed7 Xu\u00e2n H\u1ee3p"],
+            "length": 3.567
+          },
+          {
+            "type": 10,
+            "street_names": ["Song H\u00e0nh V\u00f5 Nguy\u00ean Gi\u00e1p"],
+            "length": 1.763
+          },
+          {
+            "type": 15,
+            "street_names": ["V\u00f5 V\u0103n Ng\u00e2n"],
+            "length": 0.335
+          },
+          {
+            "type": 10,
+            "length": 0.054
+          },
+          {
+            "type": 10,
+            "length": 0.043
+          },
+          {
+            "type": 5,
+            "length": 0.0
+          }
+        ]
+      }
+    ],
+    "status": 0,
+    "units": "kilometers",
+    "language": "vi-VN"
+  }
+}

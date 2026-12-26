@@ -1,5 +1,7 @@
 export * from './common'
 export * from './discovery'
+export * from './areas'
+export { areaRoutes } from './areas-routes'
 export * from './events'
 export * from './health'
 export * from './host-reliability'

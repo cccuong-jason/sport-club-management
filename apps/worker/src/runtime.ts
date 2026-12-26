@@ -52,6 +52,7 @@ import { crawlBlobChoice, jobSwitches, retentionConfig, type WorkerEnv } from '.
 import { datasetsConfig, osmExtractRefreshHandler } from './datasets'
 import { agentReader, startInquiryAgent } from './inquiry-agent'
 import { coverageClassifier, coverageRefreshHandler } from './coverage'
+import { areaOutlinesHandler, extractDir } from './areas'
 import { seoClassifierLoader, seoPagesRefreshHandler, seoRevalidateHandler } from './seo'
 import {
   crawlVerificationHandlers,
@@ -385,6 +386,11 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
       ...(agent ? { inquiry_agent_tick: agent.job } : {}),
       ...(social ? { social_crawl_tick: social.job } : {}),
       seo_pages_refresh: seoPagesRefreshHandler({ db, classifier: seoClassifier }),
+      area_outlines_refresh: areaOutlinesHandler({
+        db,
+        extractDir: extractDir(rows, datasets.cacheDir),
+        areas,
+      }),
       seo_revalidate: seoRevalidateHandler({
         db,
         revalidator: revalidatorFromEnv({

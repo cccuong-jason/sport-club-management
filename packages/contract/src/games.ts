@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { AreaCode } from './areas'
 import { District, Id, MoneyVnd } from './common'
 import { DISCOVERY_LIMITS, LevelRange, OpenMatchItem } from './discovery'
 import { HostReliability } from './host-reliability'
@@ -542,6 +543,11 @@ export const GamePinQuery = z.object({
   minLng: num().optional(),
   maxLat: num().optional(),
   maxLng: num().optional(),
+  /**
+   * Only inside this area's outline (ADR 0067), not its box. An area without an outline holds
+   * nothing here. A map box is optional then.
+   */
+  area: AreaCode.optional(),
   from: Instant.optional(),
   to: Instant.optional(),
   sport: SportId.optional(),
@@ -575,6 +581,11 @@ export const OpenGameQuery = z.object({
   minLng: num().optional(),
   maxLat: num().optional(),
   maxLng: num().optional(),
+  /**
+   * Only inside this area's outline (ADR 0067), not its box. An area without an outline holds
+   * nothing here. A map box is optional then.
+   */
+  area: AreaCode.optional(),
   from: Instant.optional(),
   to: Instant.optional(),
   sport: SportId.optional(),

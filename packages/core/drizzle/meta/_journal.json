@@ -470,6 +470,20 @@
       "when": 1798177610282,
       "tag": "0066_player_figure",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798261030726,
+      "tag": "0067_map_areas",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1798261049254,
+      "tag": "0068_map_areas_rls",
+      "breakpoints": true
     }
   ]
 }

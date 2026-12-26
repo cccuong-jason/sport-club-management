@@ -117,6 +117,13 @@ copyleft, used unmodified), and one exception:
 | ---------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `sentry` 0.50.0 (Sentry CLI) | FSL-1.1-Apache-2.0 | Pulled in by `lighthouse` -> `@sentry/node` -> `@sentry/bundler-plugins`. The Functional Source License allows any use except a competing product, and each release becomes Apache-2.0 after two years. It runs nowhere here: install scripts are off (its binary is never downloaded) and Lighthouse's error reporting stays off. |
 
+## Outlines and road graph (OpenStreetMap data), `map_areas` and the router
+
+Derived from the same Geofabrik extract as above (ODbL 1.0, "© OpenStreetMap contributors"), by the worker and by
+`deploy/selfhost/router-build.sh` (ADR 0067). Neither is committed. Every answer names OpenStreetMap and the licence, and the
+map shows the notice. Share-alike: both are derived databases, so whoever asks for them gets them under ODbL; keep them
+apart from club data, and do not mix in shapes from a source ODbL does not allow.
+
 ## Container base images, `Dockerfile`, `deploy/compose.yml` and `deploy/selfhost/compose.yml`
 
 | Image                                                      | Pin                                                                         | License                                                                     | Used for                                                                                |
@@ -126,6 +133,7 @@ copyleft, used unmodified), and one exception:
 | `postgis/postgis:17-3.5`                                   | digest `sha256:01a6a70e...b6f6` in `deploy/selfhost/compose.yml`; tag in CI | PostgreSQL License, GPL-2.0 (PostGIS, run as a separate server, not linked) | Self-host database and its `pg_dump` (ADR 0049); CI smoke test and integration jobs     |
 | `cloudflare/cloudflared:2026.11.2`                         | digest `sha256:55c7e3e8...a3af6` (multi-arch index)                         | Apache-2.0                                                                  | Self-host: outbound tunnel, the only way in (ADR 0049)                                  |
 | `rclone/rclone:1.75.2`                                     | digest `sha256:2687085f...3eb5` (multi-arch index)                          | MIT                                                                         | Self-host: copies the nightly dumps to R2 (ADR 0049)                                    |
+| `ghcr.io/valhalla/valhalla:3.9.3` | digest `sha256:cf618cca...7e9d` (multi-arch index) | MIT; Ubuntu packages under their own licences | Self-host, optional: the way to a pitch, from our own machine (ADR 0067) |
 | `wrangler@4.173.1` (npm, run with `npx`, not a dependency) | exact version in `apps/edge/scripts/deploy.ts`                              | MIT OR Apache-2.0                                                           | Deploys the edge Workers from the owner's machine (ADR 0050); never in CI or the images |
 
 The worker image also contains the Chromium headless shell that `playwright-core` installs

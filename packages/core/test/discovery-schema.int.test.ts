@@ -16,6 +16,7 @@ import * as venueResolution from '../src/db/venue-resolution-schema'
 import * as playerCard from '../src/db/player-card-schema'
 import * as playerPreferences from '../src/db/player-preferences-schema'
 import * as gamesSchema from '../src/db/games-schema'
+import * as areasSchema from '../src/db/areas-schema'
 import * as venueClosure from '../src/db/venue-closure-schema'
 import * as resultDispute from '../src/db/result-dispute-schema'
 import * as phoneVerification from '../src/db/phone-verification-schema'
@@ -60,6 +61,7 @@ const modules = {
   ...playerCard,
   ...playerPreferences,
   ...gamesSchema,
+  ...areasSchema,
   ...venueClosure,
   ...resultDispute,
   ...phoneVerification,

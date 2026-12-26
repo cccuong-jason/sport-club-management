@@ -23,6 +23,7 @@ import * as seoSchema from '../src/db/seo-schema'
 import * as opsPortalSchema from '../src/db/ops-portal-schema'
 import * as crawlVerificationSchema from '../src/db/crawl-verification-schema'
 import * as gamesSchema from '../src/db/games-schema'
+import * as areasSchema from '../src/db/areas-schema'
 import * as crawlerSchema from '../src/db/crawler-schema'
 import * as inquiryAgentSchema from '../src/db/inquiry-agent-schema'
 import * as socialSchema from '../src/db/social-schema'
@@ -66,6 +67,7 @@ const modules = [
   opsPortalSchema,
   crawlVerificationSchema,
   gamesSchema,
+  areasSchema,
 ]
 const exported = modules.flatMap((mod) => Object.values(mod) as unknown[])
 const tables = [...new Set(exported.filter((x): x is PgTable => is(x, PgTable)))]
@@ -106,6 +108,7 @@ function normalizeType(t: string): string {
     .replace(/^"?(\w+)"?$/, '$1')
     .replace(/^serial$/, 'integer')
     .replace(/^bigserial$/, 'bigint')
+    .replace(/^geometry\((\w+), ?4326\)$/i, (_m, g: string) => `geometry(${g},4326)`)
     .replace(/^geography\((\w+), ?4326\)$/i, (_m, g: string) => `geography(${g},4326)`)
 }
 
