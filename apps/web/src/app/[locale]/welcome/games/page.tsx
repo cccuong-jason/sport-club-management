@@ -80,7 +80,6 @@ export default async function WelcomeGamesPage() {
       at: d.venue.location,
       ...placeOf(d.venue),
       when,
-      whenInside: word ? when.toLocaleLowerCase(locale) : date,
     }
   }
   const open = feed.cards.filter((d) => d.myPlace !== null || hasPlaceToTake(d)).map(told)

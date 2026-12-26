@@ -44,6 +44,7 @@ import { dayWord } from '@/lib/kickoff'
 import { directionsUrl } from '@/lib/week'
 import { AREAS } from '@/lib/cities'
 import { gamesQuery, parseChoices } from '@/lib/finder'
+import { finderDays } from '@/lib/finder-days'
 import { dateStrip } from '@/lib/games-map'
 import { loadGame, viewerLevel } from '@/lib/server/games'
 import { STRIP_DAYS } from '@/lib/server/games-map'
@@ -111,7 +112,7 @@ export default async function GamePage({
   ])
   const now = new Date()
   // Somebody sent here by the landing goes back to what they chose there (ADR 0063).
-  const back = gamesQuery(parseChoices(asked, dateStrip(now, STRIP_DAYS), AREAS))
+  const back = gamesQuery(parseChoices(asked, finderDays(now), AREAS), dateStrip(now, STRIP_DAYS))
   const card = fromGame(game, { venueStatus, level, myPlace: game.myPlace?.state ?? null })
   const organiser = game.viewerRole === 'organiser'
   // The organiser's own words are the title when they are title-sized; else what kind of game.

@@ -413,6 +413,8 @@ const upcomingId = await hostMatch(tanDinh, matchAt(evening(4), unlisted), hours
 const offId = await hostMatch(ctx, matchAt(evening(5), unlisted), hoursFrom(0), baDinh)
 await cancelMatch(db, baDinh, offId, hoursFrom(0))
 await createGame(db, minh, gameAt(evening(3), { sport: 'football' }), hoursFrom(0))
+// The last day a visitor can pick, with one game of its own.
+await createGame(db, minh, gameAt(evening(30), { venueName: 'Far Day Court' }), hoursFrom(0))
 
 const schedule = await getMySchedule(db, { userId: admin.id }, {}, hoursFrom(0))
 const statuses = schedule.items.map((i) => i.status).join()

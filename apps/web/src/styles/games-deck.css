@@ -172,6 +172,14 @@
   border-radius: var(--radius);
   box-shadow: 0 8px 24px hsl(var(--shadow) / 0.15);
 }
+.date-strip li:has([aria-current]) {
+  /* The chosen day stays in sight when the strip is longer than its room. */
+  position: sticky;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  background: hsl(var(--surface));
+}
 .date-strip a {
   position: relative;
   display: flex;

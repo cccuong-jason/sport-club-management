@@ -10,7 +10,14 @@ import { Link } from '@/i18n/routing'
 
 type Href = (next: { sport?: string | null; day?: string | null }) => string
 
-export type StripDay = { key: string; weekday: string; day: string; label: string }
+export type StripDay = {
+  key: string
+  weekday: string
+  day: string
+  /** Shown when the day does not follow the one before it. */
+  month: string | null
+  label: string
+}
 
 export function DateStrip({
   days,
@@ -45,7 +52,11 @@ export function DateStrip({
                     <span>{d.weekday}</span>
                     <b>
                       {d.day}
-                      <span className="sr-only">/{d.key.slice(5, 7)}</span>
+                      {d.month ? (
+                        `/${d.month}`
+                      ) : (
+                        <span className="sr-only">/{d.key.slice(5, 7)}</span>
+                      )}
                     </b>
                   </>
                 ) : (

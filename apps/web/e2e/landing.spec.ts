@@ -27,8 +27,17 @@ async function signIn(page: Page, as: string, next: string) {
   await page.goto(`/api/test-auth?as=${as}&next=${encodeURIComponent(next)}`)
 }
 
+/** A Vietnam date so many days from today. */
+const dayKey = (days: number) =>
+  new Date(Date.now() + 7 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10)
+
 const answer = (page: Page) => page.locator('[data-answer]')
 type Part = 'sport' | 'level' | 'day'
+/** Where the answer to these choices leads. */
+async function answerOf(page: Page, path: string) {
+  await page.goto(path)
+  return answer(page).getByRole('link').getAttribute('href')
+}
 const part = (page: Page, name: Part) => page.locator(`.pick-${name}`)
 const sheet = (page: Page) => page.locator('dialog[open]')
 /** Press a part of the picker card, then an answer in the sheet it opens. */
@@ -123,6 +132,121 @@ test('from a choice through sign-up to the game, and back to the same choices', 
   await expect(page.locator('#levelMin')).toHaveValue('2')
 })
 
+test('several days, one of them far away, stay picked through sign-up to Games and back', async ({
+  page,
+}) => {
+  const far = dayKey(30)
+  await page.goto('/vi')
+  await part(page, 'day').click()
+  const days = sheet(page).locator('.cal')
+  const day = (key: string) => days.locator(`a[href*="${key}"]`)
+  // The calendar's code comes with the press; from then on a day answers in place.
+  await expect(days).toHaveAttribute('data-live')
+  await expect(days.locator('td a')).toHaveCount(31)
+  await day(dayKey(3)).click()
+  await expect(page).toHaveURL(new RegExp(`days=${dayKey(3)}$`))
+  // One arrow per month there is; the end of January reaches into March.
+  for (const arrow of await days.locator('.cal-right').all()) await arrow.click()
+  await days.locator('td a').last().click()
+  await expect(page).toHaveURL(new RegExp(`days=${dayKey(3)},${far}$`))
+  await expect(sheet(page)).toHaveCount(1)
+  // Taken off again by a second press.
+  await sheet(page)
+    .getByRole('link', { name: msgRe('vi', 'Landing.ui.chosen') })
+    .first()
+    .press('Enter')
+  await expect(page).toHaveURL(new RegExp(`days=${far}$`))
+  await sheet(page)
+    .getByRole('button', { name: msg('vi', 'Landing.ui.done') })
+    .click()
+  await expect(part(page, 'day').locator('b')).toHaveText(String(Number(far.slice(8))))
+
+  // The one game of that day is the answer, also after a reload and in the other language.
+  await expect(answer(page)).toContainText('Far Day Court')
+  await page.reload()
+  await expect(answer(page)).toContainText('Far Day Court')
+  await page.getByRole('link', { name: msgRe('vi', 'Shell.language.en') }).click()
+  await expect(page).toHaveURL(new RegExp(`/en\\?days=${far}$`))
+  await expect(answer(page)).toContainText('Far Day Court')
+
+  // A new player is asked the first questions, and goes on with the day.
+  const see = (await page
+    .getByRole('link', { name: msg('en', 'Landing.copy.seeAll') })
+    .getAttribute('href'))!
+  const next = new URL(see, page.url()).searchParams.get('redirect_url')!
+  expect(next).toBe(`/en/welcome?days=${far}&to=games`)
+  await signIn(page, 'e2e_member', next)
+  await expect(page).toHaveURL(new RegExp(`/en/games\\?day=${far}$`))
+  // The day stands at the end of the strip with its month; a phone has it among the filters.
+  if (page.viewportSize()!.width > 1000) {
+    const strip = page.locator('.date-strip a[aria-current]')
+    await expect(strip).toContainText(`${far.slice(8)}/${Number(far.slice(5, 7))}`)
+    await expect(strip).toBeInViewport({ ratio: 1 })
+  } else {
+    await page.getByRole('button', { name: msgRe('en', 'GamesMap.filters.title') }).click()
+    await expect(page.locator('#games-filters select')).toHaveValue(far)
+  }
+
+  // Through a game, "back" comes to that day too.
+  const join = (await answerOf(page, `/en?days=${far}`))!
+  await page.goto(new URL(join, page.url()).searchParams.get('redirect_url')!)
+  await expect(page.locator('#game-title')).toBeVisible()
+  await page.locator('.hero-back').click()
+  await expect(page).toHaveURL(new RegExp(`/en/games\\?day=${far}$`))
+})
+
+test('the calendar: Monday first, fingers fit, months of one height, days in Vietnam', async ({
+  browser,
+}) => {
+  // Somebody abroad still picks Vietnam's days.
+  const context = await browser.newContext({
+    timezoneId: 'America/Los_Angeles',
+    viewport: { width: 320, height: 640 },
+    reducedMotion: 'reduce',
+  })
+  const page = await context.newPage()
+  await page.goto('/vi')
+  await part(page, 'day').click()
+  const cal = sheet(page).locator('.cal')
+  await expect(cal).toHaveAttribute('data-live')
+  const link = cal.locator('[data-today]')
+  await expect(link).toHaveAttribute('href', `/vi?days=${dayKey(0)}`)
+  await expect(cal.locator('td a').last()).toHaveAttribute('href', `/vi?days=${dayKey(30)}`)
+  await expect(cal.locator('th').first()).toContainText(msg('vi', 'Calendar.weekdays.mon'))
+  const sizes = await cal.evaluate((el) => ({
+    links: [...el.querySelectorAll('a')].map((a) => {
+      const box = a.getBoundingClientRect()
+      return Math.min(box.width, box.height)
+    }),
+    // Every day stands under its own weekday.
+    wrong: [...el.querySelectorAll<HTMLAnchorElement>('td a')].filter((a) => {
+      const day = new Date(`${new URL(a.href).searchParams.get('days')}T00:00:00Z`)
+      return (a.parentElement as HTMLTableCellElement).cellIndex !== (day.getUTCDay() + 6) % 7
+    }).length,
+  }))
+  expect(Math.min(...sizes.links)).toBeGreaterThanOrEqual(44)
+  expect(sizes.wrong).toBe(0)
+  const before = (await sheet(page).boundingBox())!.height
+  const second = cal.locator('section').nth(1)
+  await cal.locator('.cal-right').first().click()
+  await expect(second).toBeInViewport({ ratio: 0.99 })
+  await expect(second.locator('h3')).toBeFocused()
+  expect((await sheet(page).boundingBox())!.height).toBe(before)
+  await expectNoSeriousA11yViolations(page)
+  expect(await cardTextContrast(page, 'dialog[open]')).toEqual([])
+  // It opens again where the picked day is.
+  await second.locator('td a').first().press('Enter')
+  await page.keyboard.press('Escape')
+  await part(page, 'day').click()
+  await expect(second).toBeInViewport({ ratio: 0.99 })
+  // Also when the code of the calendar arrives in a sheet that is open already.
+  await page.goto(`/vi?days=${dayKey(30)}`, { waitUntil: 'commit' })
+  await part(page, 'day').click()
+  await expect(cal).toHaveAttribute('data-live')
+  await expect(cal.locator('td a').last()).toBeInViewport({ ratio: 0.99 })
+  await context.close()
+})
+
 test('a return path out of the app is dropped', async ({ page }) => {
   for (const mode of ['sign-up', 'sign-in']) {
     await page.goto(`/vi/${mode}?redirect_url=${encodeURIComponent('https://evil.example/vi')}`)
@@ -140,11 +264,14 @@ test('without JavaScript a choice is a link and the server answers it', async ({
   await expect(part(page, 'sport')).toContainText(msg('vi', 'Sports.football'))
   await expect(answer(page)).not.toHaveAttribute('data-answer', 'none')
   await expect(page.locator('[data-match-card]').first()).toBeVisible()
-  // The later days open too.
+  // The calendar opens, its arrow leads to the next month, and a day there is a link as well.
   await part(page, 'day').click()
-  await sheet(page).locator('.sheet-days a').last().click()
-  await expect(page).toHaveURL(/\?sport=football&days=[\d-]{10}$/)
-  await expect(part(page, 'day').locator('b')).toHaveText(/^\d{1,2}$/)
+  await sheet(page).locator('.cal-right').first().click()
+  const last = sheet(page).locator('.cal td a').last()
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await last.click()
+  await expect(page).toHaveURL(new RegExp(`\\?sport=football&days=${dayKey(30)}$`))
+  await expect(part(page, 'day').locator('b')).toHaveText(String(Number(dayKey(30).slice(8))))
   await context.close()
 })
 
@@ -224,15 +351,14 @@ test('a sheet is a dialog: named, closed by its button or Escape, and it gives t
   })
   for (const name of ['sport', 'level', 'day'] as const) {
     await part(page, name).click()
-    const { width, height } = (await sheet(page)
-      .getByRole('button', { name: msg('vi', 'Landing.ui.close') })
-      .boundingBox())!
-    expect(Math.min(width, height)).toBeGreaterThanOrEqual(44)
+    // The calendar stays open for several days, so its way out is the word for being done.
+    const out = msg('vi', name === 'day' ? 'Landing.ui.done' : 'Landing.ui.close')
+    const { width, height } = (await sheet(page).getByRole('button', { name: out }).boundingBox())!
+    // The sheet may still be on its way up, which leaves a rounding error.
+    expect(Math.min(width, height)).toBeGreaterThan(43.99)
     await expect(sheet(page).locator('[aria-current]')).toHaveCount(1)
     await expectNoSeriousA11yViolations(page)
-    await sheet(page)
-      .getByRole('button', { name: msg('vi', 'Landing.ui.close') })
-      .click()
+    await sheet(page).getByRole('button', { name: out }).click()
     await expect(sheet(page)).toHaveCount(0)
   }
   await level.press('Enter')

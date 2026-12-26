@@ -20,11 +20,13 @@ for (const locale of ['vi', 'en'] as const) {
     await page.goto(`/${locale}`)
     await page.locator('.pick-day').click()
     const days = await page
-      .locator('.sheet-days a')
-      .evaluateAll((all) => all.map((a) => new URL((a as HTMLAnchorElement).href).search))
+      .locator('.cal td a')
+      .evaluateAll((all) =>
+        all.slice(0, 7).map((a) => new URL((a as HTMLAnchorElement).href).search),
+      )
     // Every day for a sport with few games: some of the answers are on another day.
     const asked = ['badminton', 'tennis', 'table_tennis'].flatMap((sport) =>
-      days.filter((d) => !d.includes(',')).map((d) => `${d}&sport=${sport}`),
+      days.map((d) => `${d}&sport=${sport}`),
     )
     let otherDay = 0
     for (const size of SCREENS) {
@@ -66,7 +68,7 @@ for (const locale of ['vi', 'en'] as const) {
         expect(all.split(when!.toLowerCase()).length - 1, at).toBe(1)
         const date = /\d+\/\d+/.exec(when!)?.[0]
         if (date) expect(all.split(date).length - 1, at).toBe(1)
-        if (rest.includes(msg(locale, 'Landing.copy.notDayHere'))) otherDay++
+        if (rest.includes(msg(locale, 'Landing.copy.notDay'))) otherDay++
       }
     }
     expect(otherDay).toBeGreaterThan(0)
@@ -78,13 +80,13 @@ for (const locale of ['vi', 'en'] as const) {
       await page.goto(`/${locale}`)
       await page.locator('.pick-day').click()
       const weekend = page
-        .locator('.sheet-days')
+        .locator('.cal-quick')
         .getByRole('link', { name: new RegExp(`^${msg(locale, 'Landing.ui.weekend')}`) })
       await expect(weekend).toBeInViewport({ ratio: 1 })
-      await expect(weekend.locator('b')).toHaveText(/^\d{1,2}\u2013\d{1,2}$/)
       await weekend.click()
       await expect(page.locator('.pick-day')).toContainText(msg(locale, 'Landing.ui.weekend'))
       await expect(page).toHaveURL(/days=[\d-]{10},[\d-]{10}$/)
+      await expect(page.locator('.pick-day b')).toHaveText(/^\d{1,2}(\/\d+)?\u2013\d{1,2}(\/\d+)?$/)
       await page.reload()
       await expect(page.locator('.pick-day')).toContainText(msg(locale, 'Landing.ui.weekend'))
     }
@@ -101,7 +103,7 @@ for (const locale of ['vi', 'en'] as const) {
           const card = document.querySelector('.pick')!.getBoundingClientRect()
           return [
             ...document.querySelectorAll<HTMLElement>(
-              '.pick > button > :is(span, b):not(.sr-only)',
+              '.pick > button > :is(span, b, small):not(.sr-only)',
             ),
           ]
             .filter((label) => {
@@ -119,12 +121,20 @@ for (const locale of ['vi', 'en'] as const) {
           const cut = await page.locator('dialog[open] a').evaluateAll((all) =>
             all
               .filter((a) => {
-                // Cut off, or a date running into the word beside it.
-                const [date, word] = [...a.children].map((c) => c.getBoundingClientRect())
+                // Cut off, or a number running into what is drawn beside it.
                 const number = a.querySelector(':scope > b')
+                const [n, next] = [number, number?.nextElementSibling].map((e) =>
+                  e?.getBoundingClientRect(),
+                )
+                const over =
+                  n &&
+                  next &&
+                  Math.min(n.right, next.right) - Math.max(n.left, next.left) > 1 &&
+                  Math.min(n.bottom, next.bottom) - Math.max(n.top, next.top) > 1
                 return (
                   a.scrollWidth > a.clientWidth + 1 ||
-                  (number && (date!.right > word!.left || number.scrollWidth > date!.width + 1))
+                  over ||
+                  (number && number.scrollWidth > n!.width + 1)
                 )
               })
               .map((a) => a.textContent),

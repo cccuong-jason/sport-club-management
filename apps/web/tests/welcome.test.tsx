@@ -102,7 +102,6 @@ describe('the games at the end', () => {
     area: null,
     city: null,
     when: 'Sat',
-    whenInside: 'Sat',
   })
   const show = (games: Told[], sports: FinderSport[]) =>
     render(

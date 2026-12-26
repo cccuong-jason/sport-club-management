@@ -41,7 +41,6 @@ export function toView(
     city,
     time,
     when,
-    whenInside: word ? when.toLocaleLowerCase(locale) : date,
     title,
     venue: d.venue.name || t('venueTbc'),
     district: number ? t('district', { number }) : d.venue.district,

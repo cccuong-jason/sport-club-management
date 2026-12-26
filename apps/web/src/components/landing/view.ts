@@ -11,9 +11,8 @@ import type { Choices, CityId, Findable, Judged, Reason } from '@/lib/finder'
 export type GameView = Findable & {
   sportName: string
   time: string
-  /** "Tonight", and how it stands inside a sentence. */
+  /** "Tonight". */
   when: string
-  whenInside: string
   title: string
   venue: string
   /** The district in the visitor's language. */
@@ -27,6 +26,11 @@ export type GameView = Findable & {
   /** "Doubles, Sat 26/12 19:30". */
   label: string
 }
+
+/** `label` is the whole date, `short` what people say ("Today", "Mon 28"), `word` without its number. */
+export type DayView = { key: string; label: string; short: string; word: string }
+/** `key` is yyyy-mm; `name` stands over the calendar, `short` beside a date on the card. */
+export type MonthView = { key: string; name: string; short: string }
 
 export type AreaView = { id: string; city: CityId; lat: number; lng: number; label: string }
 
@@ -58,7 +62,6 @@ export type Copy = Record<
   | 'isLevel'
   | 'notSport'
   | 'notDay'
-  | 'notDayHere'
   | 'notNear'
   | 'notArea'
   | 'notPlace'
@@ -81,8 +84,6 @@ export type Words = {
   /** Distances are from the visitor, not from an area. */
   mine: boolean
   locale: string
-  /** The day already stands beside these words: they do not say it again. */
-  dayShown?: boolean
 }
 
 export type Said = { ok: boolean; text: string; about: string }
@@ -92,13 +93,10 @@ const TELLS = ['near', 'area', 'level', 'day', 'sport']
 const tells = (r: Reason) => ('is' in r ? TELLS.indexOf(r.is) : -1)
 
 /** What the reasons need to know of a game. */
-export type Told = Findable & Pick<GameView, 'sportName' | 'when' | 'whenInside'>
+export type Told = Findable & Pick<GameView, 'sportName' | 'when'>
 
 /** Why a game suits, and what differs, the differences first. Never a score. */
-export function reasonsOf(
-  j: Judged<Told>,
-  { copy, areas, choices, mine, locale, dayShown }: Words,
-): Said[] {
+export function reasonsOf(j: Judged<Told>, { copy, areas, choices, mine, locale }: Words): Said[] {
   const { game } = j
   const sport = game.sportName.toLocaleLowerCase(locale)
   const name = (id: string | null) => areas.find((a) => a.id === id)?.label ?? ''
@@ -117,7 +115,8 @@ export function reasonsOf(
     }
     const text = {
       sport: () => fill(copy.notSport, { sport }),
-      day: () => (dayShown ? copy.notDayHere : fill(copy.notDay, { when: game.whenInside })),
+      // The date itself already stands on the card or the strip above.
+      day: () => copy.notDay,
       near: () => fill(copy.notNear, { km: 'km' in r ? km(r.km) : '' }),
       area: () => fill(copy.notArea, { area: name(game.area) }),
       place: () => copy.notPlace,

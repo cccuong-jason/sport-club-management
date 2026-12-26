@@ -78,7 +78,19 @@ describe('heldGames: a joined game stays until kick-off', () => {
     expect(heldGames([mine(g)], { sport: null, day: '2026-12-24' }, NOW)).toEqual([])
     expect(heldGames([mine(g)], { sport: null, day: '2026-12-23' }, NOW)).toHaveLength(1)
     expect(heldGames([mine(game({ id: 'far', startsAt: at(24 * 20) }))], none, NOW)).toEqual([])
+    // Unless they asked for that very day.
+    const far = { sport: null, day: '2027-01-12' }
+    expect(
+      heldGames([mine(game({ id: 'far', startsAt: at(24 * 20) }))], far, NOW).map((g) => g.id),
+    ).toEqual(['far'])
   })
+})
+
+test('a day may lie beyond the strip, as far as discovery looks', () => {
+  const day = (raw: string) => parseFilters({ day: raw }, SPORTS, new Date(NOW), false).day
+  expect(day('2027-01-22')).toBe('2027-01-22')
+  expect(day('2027-01-23')).toBeNull()
+  expect(day('2026-12-22')).toBeNull()
 })
 
 describe('withHeld: held games on the game pins', () => {

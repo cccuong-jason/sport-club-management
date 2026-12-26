@@ -6,8 +6,9 @@ import { opens } from './Sheet'
 /*
  * What was picked, as one picture (ADR 0066; CSS in styles/landing.css): the court with the sport
  * and the level on it, and the day on the paper below. The three parts are buttons that open their
- * sheet. Nothing marks them but their size: the court's upper part, its lower part with the ball,
- * and the paper.
+ * sheet and share all of it: the court's upper part, its lower part with the ball, and the paper. A
+ * small wedge ends each name on the court, cut like its letters; the paper is a calendar's page, with
+ * the weekday, the month and a corner that lifts.
  */
 
 export type Part = { id: string; name: string; value: string }
@@ -15,16 +16,29 @@ export type Part = { id: string; name: string; value: string }
 /** Roughly how wide a name is, in its own size: enough to keep it off the ball without measuring. */
 const wide = (name: string) =>
   [...name].reduce((w, c) => w + (/[iljtf ]/.test(c) ? 0.34 : /[mwMQ]/.test(c) ? 0.86 : 0.56), 0)
-/** As large as leaves the ball alone, in units of the card. */
-const nameSize = (name: string) => Math.min(50, Math.round(212 / wide(name)))
-/** The day alone is giant; a weekend leaves room for its word; more days share the line. */
-const dateSize = (date: string) => {
-  const room = date.includes(',') ? 330 : 190
+/** As large as leaves the ball alone, in units of the card; the wedge after it counts as a letter. */
+const nameSize = (name: string) => Math.min(50, Math.floor(214 / (wide(name) + 0.58)))
+/** The day alone is giant; dates leave room for the words beside them, if there are any. */
+const dateSize = (date: string, alone: boolean) => {
+  const room = alone ? 320 : 190
   return Math.min(
     84,
-    Math.round(room / [...date].reduce((w, c) => w + (/\d/.test(c) ? 0.6 : 0.28), 0)),
+    Math.round(
+      room /
+        [...date].reduce(
+          (w, c) => w + (/[\d\u2013]/.test(c) ? 0.6 : /[ ,]/.test(c) ? 0.28 : 0.42),
+          0,
+        ),
+    ),
   )
 }
+
+/** "There is more to choose": an open wedge, a letter in the colour, weight and slant of the word it ends. */
+const Mark = () => (
+  <svg className="pick-mark" viewBox="0 0 20 13" aria-hidden>
+    <path d="M1.6 2H7.4L9.6 6.2L14.6 2H18.8L9.8 11.4H7.4Z" />
+  </svg>
+)
 
 export function PickCard({
   sport,
@@ -32,14 +46,17 @@ export function PickCard({
   level,
   parts,
   dates,
+  month,
   dayLabel,
 }: {
   sport: string
   mates: readonly string[]
   level: LevelId | null
   parts: Record<'sport' | 'level' | 'day', Part>
-  /** The day of the month, or several; null when any day will do. */
+  /** The day of the month, or several; null when words say it. */
   dates: string | null
+  /** The month all of them are in. */
+  month: string | null
   /** The whole date, for a screen reader. */
   dayLabel: string
 }) {
@@ -55,10 +72,12 @@ export function PickCard({
       >
         {named(parts.sport)}
         <span>{parts.sport.value}</span>
+        <Mark />
       </button>
       <button type="button" className="pick-level" {...opens(parts.level.id)}>
         {named(parts.level)}
         <span>{parts.level.value}</span>
+        <Mark />
       </button>
       <button type="button" className="pick-day" {...opens(parts.day.id)}>
         {named(parts.day)}
@@ -66,13 +85,17 @@ export function PickCard({
           <b className="pick-any">{parts.day.value}</b>
         ) : (
           <>
-            <b aria-hidden style={{ '--fit': dateSize(dates) } as CSSProperties}>
+            <b
+              aria-hidden
+              style={{ '--fit': dateSize(dates, !month && !parts.day.value) } as CSSProperties}
+            >
               {dates}
             </b>
-            <span>{parts.day.value}</span>
-            <span className="sr-only">, {dayLabel}</span>
+            {parts.day.value && <span>{parts.day.value}</span>}
+            {month && <small aria-hidden>{month}</small>}
           </>
         )}
+        {dayLabel && <span className="sr-only">, {dayLabel}</span>}
       </button>
     </div>
   )
