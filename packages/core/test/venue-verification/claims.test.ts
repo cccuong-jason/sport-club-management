@@ -1,4 +1,4 @@
-import { VenueClaimStatus } from '@scm/contract'
+import { VenueClaimStatus, sourceKind } from '@scm/contract'
 import fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import {
@@ -8,6 +8,7 @@ import {
   VerificationError,
   assertClaimTransition,
   canTransitionClaim,
+  claimContact,
   codeAttemptRefusal,
   codeExpiresAt,
   codeIssueRefusal,
@@ -23,6 +24,51 @@ import {
 const NOW = new Date('2026-12-03T05:00:00Z')
 const MIN = 60_000
 const H = 3_600_000
+
+describe('claimContact', () => {
+  const phone = (
+    source: (typeof sourceKind.options)[number],
+    value: unknown,
+    more: { sourceRef?: string; observedAt?: Date; origin?: string } = {},
+  ) => ({
+    field: 'phone' as const,
+    factKey: '',
+    value,
+    source,
+    sourceRef: more.sourceRef ?? `${source}-1`,
+    observedAt: more.observedAt ?? NOW,
+    origin: more.origin ?? null,
+  })
+  const A = '+84912345678'
+  const B = '+84987654321'
+
+  test('only the allowed source kinds back a number; a new kind is refused', () => {
+    const allowed = sourceKind.options.filter((s) => claimContact([phone(s, A)], NOW) !== null)
+    expect(allowed).toEqual(['google_places'])
+    expect(claimContact([phone('a_new_kind' as 'osm', A)], NOW)).toBeNull()
+    expect(claimContact([], NOW)).toBeNull()
+  })
+
+  test('other sources neither add a number nor outvote the allowed one', () => {
+    const others = sourceKind.options.filter((s) => s !== 'google_places')
+    expect(claimContact([phone('google_places', A), ...others.map((s) => phone(s, B))], NOW)).toBe(
+      A,
+    )
+  })
+
+  test('the number is normalised; a landline gets none', () => {
+    expect(claimContact([phone('google_places', '0912 345 678')], NOW)).toBe(A)
+    expect(claimContact([phone('google_places', '+842838123456')], NOW)).toBeNull()
+  })
+
+  test('a source counts with its newest number, and not at all on probation', () => {
+    const old = phone('google_places', A, { observedAt: new Date(NOW.getTime() - H) })
+    expect(claimContact([old, phone('google_places', B)], NOW)).toBe(B)
+    const onProbation = phone('google_places', A, { origin: 'places' })
+    expect(claimContact([onProbation], NOW, new Set(['places']))).toBeNull()
+    expect(claimContact([onProbation], NOW)).toBe(A)
+  })
+})
 
 describe('claim transitions', () => {
   test('table', () => {

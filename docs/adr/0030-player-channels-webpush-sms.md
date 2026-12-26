@@ -1,7 +1,7 @@
 # 0030. Player notification channels: web push first, SMS for critical messages and codes
 
 - Status: Accepted
-- Date: 2026-12-04
+- Date: 2026-12-04, addendum 2026-12-26 (which number may receive a claim code)
 - Amends: [0029](0029-domain-events-and-notification-delivery.md) (channels, routing),
   [0028](0028-remote-venue-verification.md) (owner-claim codes go by SMS).
 - Builds on: [0013](0013-english-only-code.md) (keys and params, no copy in code).
@@ -194,7 +194,8 @@ core and the crawler share one rule. Landlines get no SMS: `invalid_address` or 
 `requestClaim` now takes an `OtpSender` instead of the Zalo `VenueMessenger`. The `channel`
 input accepts `sms` only (default `sms`; `zalo` is now 400).
 
-- **Destination.** The code goes to the venue's listed **mobile** number; a venue with only a
+- **Destination.** _Changed by the addendum below: not any listed number._ The code goes to the
+  venue's listed **mobile** number; a venue with only a
   landline is `no_contact_for_channel`.
 - **Sending.** The sender renders `VenueClaim.codeMessage.v1`, reserves a platform budget unit,
   sends, and records the SMS (purpose `otp`, claim id, masked destination, never the code). It
@@ -317,3 +318,41 @@ input accepts `sms` only (default `sms`; `zalo` is now 400).
   acknowledge, so SMS is not skipped because of it.
 - **Collecting mobile numbers** in onboarding, and verifying them (an SMS code to the user's own
   number), is not built: SMS uses the profile's number as entered.
+
+## Addendum (2026-12-26): a claim code goes only to an independently sourced number
+
+A claim code decides who owns a venue, so its destination needs a stricter rule than the number
+shown to players. The listed phone is a computed fact: any source can move it, signed-in users
+included.
+
+- **Rule.** A code goes only to a mobile number stated by a source the claimant cannot write. The
+  source kinds are an allow-list, `CLAIM_CONTACT_SOURCES` in `venue-verification/domain/claims.ts`.
+  Any other kind is refused, a kind added later too.
+- **Allowed today: `google_places`.** Google reviews changes to a listing. Not allowed:
+
+  | Kinds | Why |
+  | --- | --- |
+  | `player_report`, `player_checkin`, `owner` | Written by users |
+  | `osm`, `web_page`, `facebook_page`, `tiktok` | Anyone can edit or publish one |
+  | `directory_site` | Some directories list what visitors submit; the kind does not say which |
+  | `operator_inquiry`, `zalo_inquiry`, `operator` | An answer may come from the number that was asked, and the observation does not record who first named it |
+  | `geocoder`, `llm_assessment` | Derived from other sources |
+
+- **Which number.** `claimContact` scores the allowed observations alone, with venue truth's own
+  scoring, so a source counts with its newest statement. Merged venues count; sources on probation
+  (ADR 0048) do not. The number may differ from the listed one: other sources can neither supply
+  the destination nor block it.
+- **Every step.** A resend picks the number again. Entering a code checks that the number it went
+  to is still the claim number, in normalised form; otherwise the answer is `claim_code_expired`,
+  without using an attempt, and a new request goes to the current number. This also voids codes
+  that were pending when the rule was introduced.
+- **No such number:** `no_contact_for_channel`, as for a venue without a mobile.
+- **Inquiries are unchanged.** They ask whichever number is listed, to find out whether it reaches
+  the venue. Their answers give no ownership.
+
+**Consequences.** A venue without a mobile on Google Places cannot be claimed: there is no second
+way (operators only decide between claims whose code was right). Claims verified earlier are not
+re-examined.
+
+**Open for the owner:** a way to claim with an operator's check of documents, and whether single
+directories can be trusted (that needs a per-source flag, not a kind).

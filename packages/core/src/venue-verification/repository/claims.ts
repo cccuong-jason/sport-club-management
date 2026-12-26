@@ -11,20 +11,24 @@ import type {
   VenueClaimStatus,
   VenueVerificationProblemCode,
 } from '@scm/contract'
-import { and, asc, count, desc, eq, gt, inArray, ne, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gt, inArray, ne, or, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import { users } from '../../db/schema'
 import { venueClaims, verificationEvents } from '../../db/venue-verification-schema'
-import { venues } from '../../db/venue-schema'
+import { observations, venues } from '../../db/venue-schema'
+import { loadVenueTruthConfig } from '../../crawl-verification/repository/priors'
+import { loadSourceContext } from '../../crawl-verification/repository/sources'
 import { assertId, notFound } from '../../repositories/guards'
 import type { VenueTruthConfig } from '../../venue-truth/domain'
 import { generateClaimCode, type ClaimCodeHasher } from '../claim-code'
 import {
   ACTIVE_CLAIM,
+  CLAIM_CONTACT_SOURCES,
   CLAIM_CODE_TEMPLATE,
   DEFAULT_VENUE_VERIFICATION_CONFIG,
   VerificationError,
   assertClaimTransition,
+  claimContact,
   codeAttemptRefusal,
   codeExpiresAt,
   codeIssueRefusal,
@@ -36,15 +40,7 @@ import {
 import { HOUR_MS } from '../domain/config'
 import { vnMobileOrNull } from '@scm/contract'
 import type { OtpSender } from '../../sms/otp'
-import {
-  appendEvent,
-  clock,
-  iso,
-  recompute,
-  recordObservations,
-  venueBySlug,
-  venueContact,
-} from './shared'
+import { appendEvent, clock, iso, recompute, recordObservations, venueBySlug } from './shared'
 import {
   actorLabel,
   lockKey,
@@ -169,8 +165,48 @@ function sendFailureCode(reason: string): VenueVerificationProblemCode {
 }
 
 /**
- * Starts (or resends) a claim: a one-time code goes by SMS to the venue's listed mobile
- * number (ADR 0030; Zalo is no longer used for codes). Only an HMAC of the code is stored. Rate limits per claim, per
+ * Where this venue's claim codes go now (claimContact), read from the observations and never
+ * from the listed fact, which reports and inquiries can move. Venues merged into this one
+ * count, as in recomputeVenue.
+ */
+async function claimDestination(
+  tx: Tx,
+  venueId: string,
+  now: Date,
+  truthConfig?: VenueTruthConfig,
+): Promise<string | null> {
+  const cfg = truthConfig ?? (await loadVenueTruthConfig(tx))
+  const { probationOrigins } = await loadSourceContext(tx, cfg)
+  const members = tx.select({ id: venues.id }).from(venues).where(eq(venues.mergedIntoId, venueId))
+  const rows = await tx
+    .select({
+      field: observations.field,
+      factKey: observations.factKey,
+      value: observations.value,
+      source: observations.source,
+      sourceRef: observations.sourceRef,
+      observedAt: observations.observedAt,
+      evidenceHash: observations.evidenceHash,
+      extractorConfidence: observations.extractorConfidence,
+      weight: observations.weight,
+      reporterUserId: observations.reporterUserId,
+      origin: observations.origin,
+    })
+    .from(observations)
+    .where(
+      and(
+        or(eq(observations.venueId, venueId), inArray(observations.venueId, members)),
+        eq(observations.field, 'phone'),
+        inArray(observations.source, [...CLAIM_CONTACT_SOURCES]),
+      ),
+    )
+  return claimContact(rows, now, probationOrigins, cfg)
+}
+
+/**
+ * Starts (or resends) a claim: a one-time code goes by SMS to the venue's mobile number
+ * (ADR 0030; Zalo is no longer used for codes), but only one from a source a claimant cannot
+ * write (claimDestination). Only an HMAC of the code is stored. Rate limits per claim, per
  * venue and per user (codes in 24 h), and active claims per user. Serialized per user and
  * per venue. When the provider refuses, nothing is stored and the request is refused.
  */
@@ -191,9 +227,9 @@ export async function requestClaim(
   return withVerificationWriter(db, user, async (tx) => {
     const venue = await venueBySlug(tx, venueSlug)
     // SMS reaches mobiles only: a listed landline cannot receive a code.
-    const destination = vnMobileOrNull(await venueContact(tx, venue.id, channel))
+    const destination = await claimDestination(tx, venue.id, now, deps.truthConfig)
     if (!destination) {
-      throw new VerificationError('no_contact_for_channel', 'Venue lists no mobile number')
+      throw new VerificationError('no_contact_for_channel', 'No mobile number can receive a code')
     }
     await lockKey(tx, `claimant:${user.id}`)
     await lockKey(tx, `claim:${venue.id}`)
@@ -337,7 +373,8 @@ export async function requestClaim(
 /**
  * The claimant enters the code. Right code: `verified`, or `under_review` when another
  * claim on the venue is verified or under review (an operator decides). Wrong code: one
- * attempt used (recorded even though the request is refused with `claim_code_invalid`).
+ * attempt used (recorded even though the request is refused with `claim_code_invalid`). A code
+ * sent to a number that is no longer the venue's claim number is `claim_code_expired`.
  */
 export async function verifyClaim(
   db: Database,
@@ -362,6 +399,12 @@ export async function verifyClaim(
       cfg,
     )
     if (refusal) return { error: refusal }
+    // The number may have changed or lost its source since the code was sent: that code no
+    // longer proves anything. Uses no attempt; a new request goes to the current number.
+    const current = await claimDestination(tx, c.venueId, now, deps.truthConfig)
+    if (!current || vnMobileOrNull(c.destination) !== current) {
+      return { error: 'claim_code_expired' as const }
+    }
     if (!deps.hasher.matches(c.id, code, c.codeHash!)) {
       const attempts = c.codeAttempts + 1
       await tx

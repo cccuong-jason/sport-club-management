@@ -62,7 +62,8 @@ API and worker, with no UI.
 
 - A signed-in user claims a venue. A 6-digit one-time code goes to the venue's **listed** Zalo
   or phone (from its computed facts, never a number the user types), through the same
-  messenger.
+  messenger. _Changed by [0030](0030-player-channels-webpush-sms.md) and its addendum: by SMS, and
+  only to a number from an allowed source._
 - Codes are stored as HMAC-SHA256(`claimId:code`) with `VENUE_CLAIM_CODE_SECRET`, compared in
   constant time, and expire after 15 minutes.
 - Limits: 5 wrong codes per code; 3 codes per claim; 5 codes per venue and 5 per user per

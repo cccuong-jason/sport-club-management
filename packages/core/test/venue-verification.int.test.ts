@@ -7,7 +7,7 @@
 import type { VenueCandidate } from '@scm/contract'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import { ingestCandidate, type VenueActor } from '../src/venue-truth'
+import { ingestCandidate, recordVenueObservations, type VenueActor } from '../src/venue-truth'
 import {
   DEFAULT_VENUE_VERIFICATION_CONFIG as CFG,
   claimCodeHasher,
@@ -75,7 +75,7 @@ async function row<T>(query: ReturnType<typeof sql>) {
   return firstRow<T>(await t.raw.execute(query))
 }
 
-type SeededVenue = { id: string; slug: string; phone: string; zalo: string }
+type SeededVenue = { id: string; slug: string; phone: string; zalo: string; sourceRef: string }
 
 /** A venue with a name, a location and (optionally) phone and Zalo facts. */
 async function seedVenue(
@@ -94,6 +94,8 @@ async function seedVenue(
     extractor: null,
     extractorConfidence: null,
   }
+  // Contacts come from Google Places: claim codes go only to a number it lists (ADR 0030).
+  const place = { ...meta, source: 'google_places' as const, sourceRef: `place-${900_000 + n}` }
   const observations: VenueCandidate['observations'] = [
     { ...meta, field: 'name', value: `Verification Arena ${n} Zeta${n}` },
     {
@@ -102,8 +104,8 @@ async function seedVenue(
       value: { lat: 10 + n * 0.05, lng: 106 + n * 0.05, accuracyM: 10 },
     },
   ]
-  if (opts.phone !== false) observations.push({ ...meta, field: 'phone', value: phone })
-  if (opts.zalo) observations.push({ ...meta, field: 'zalo', value: zalo })
+  if (opts.phone !== false) observations.push({ ...place, field: 'phone', value: phone })
+  if (opts.zalo) observations.push({ ...place, field: 'zalo', value: zalo })
   const r = await ingestCandidate(
     t.db,
     { kind: 'service', id: 'crawler' },
@@ -111,7 +113,7 @@ async function seedVenue(
     { now: new Date(observedAt) },
   )
   expect(r.outcome).toBe('created')
-  return { id: r.venueId!, slug: r.slug!, phone, zalo }
+  return { id: r.venueId!, slug: r.slug!, phone, zalo, sourceRef: place.sourceRef }
 }
 
 async function seedAccount(name: string, ageDays = 365): Promise<UserActor> {
@@ -1283,6 +1285,165 @@ describe('owner claims', () => {
     ])
     expect(x.id).toBe(y.id)
     expect(await count('venue_claims', `venue_id = '${v.id}'`)).toBe(1)
+  })
+
+  describe('a code goes only to a number a claimant cannot have written (ADR 0030)', () => {
+    let mobileSeq = 0
+    const mobile = () => `+8497${String(1_000_000 + ++mobileSeq)}`
+
+    /** Another source states the venue's phone (a new observation, one venue). */
+    async function statePhone(
+      v: SeededVenue,
+      source: VenueCandidate['source'],
+      value: string,
+      when: Date,
+      sourceRef = v.sourceRef,
+    ) {
+      const meta = {
+        source,
+        sourceRef,
+        observedAt: when.toISOString(),
+        fetchedAt: when.toISOString(),
+        evidenceKey: null,
+        extractor: null,
+        extractorConfidence: null,
+      }
+      await recordVenueObservations(t.db, service, v.id, [{ ...meta, field: 'phone', value }], {
+        now: when,
+      })
+    }
+
+    const listedPhone = async (v: SeededVenue) =>
+      (
+        await row<{ value: string }>(
+          sql`select value from venue_facts where venue_id = ${v.id} and field = 'phone'`,
+        )
+      ).value
+
+    const refused = async (u: UserActor, v: SeededVenue, now = NOW) => {
+      const m = fakeOtp()
+      const err = await requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(m, now)).then(
+        () => null,
+        (e: unknown) => e,
+      )
+      expect(err).toMatchObject({ problemCode: 'no_contact_for_channel' })
+      expect(m.provider.sent).toHaveLength(0)
+      return err as Error
+    }
+
+    test("a player's report never receives the code", async () => {
+      const v = await seedVenue({ phone: false })
+      const u = await seedAccount('reports-own')
+      const own = mobile()
+      await createReport(t.db, u, v.slug, { kind: 'wrong_phone', proposed: own }, { now: NOW })
+      expect(await listedPhone(v)).toBe(own)
+      const err = await refused(u, v)
+      expect(err.message).not.toMatch(/\d{4}/)
+      expect(await count('venue_claims', `venue_id = '${v.id}'`)).toBe(0)
+      expect(await count('sms_messages', `destination_masked like '%${own.slice(-3)}'`)).toBe(0)
+    })
+
+    test('nor does a reported number that a call or an operator then confirmed', async () => {
+      const v = await seedVenue({ phone: false })
+      const u = await seedAccount('confirmed')
+      const own = mobile()
+      await createReport(t.db, u, v.slug, { kind: 'wrong_phone', proposed: own }, { now: NOW })
+      const call = await logInquiryCall(
+        t.db,
+        op,
+        {
+          venueSlug: v.slug,
+          outcome: 'answered',
+          answers: [{ field: 'status', value: 'open' }],
+        },
+        { now: at(H) },
+      )
+      expect(call.recipient).toBe(own)
+      await refused(u, v, at(2 * H))
+      for (const source of ['zalo_inquiry', 'operator', 'owner', 'osm', 'web_page'] as const) {
+        await statePhone(v, source, own, at(2 * H), `later:${source}:${v.id}`)
+      }
+      await refused(u, v, at(3 * H))
+    })
+
+    test('a trusted number still gets the code when the reported one is listed', async () => {
+      const v = await seedVenue()
+      const u = await seedAccount('outvoted')
+      const own = mobile()
+      await createReport(t.db, u, v.slug, { kind: 'wrong_phone', proposed: own }, { now: NOW })
+      await logInquiryCall(
+        t.db,
+        op,
+        {
+          venueSlug: v.slug,
+          recipient: own,
+          outcome: 'answered',
+          answers: [{ field: 'status', value: 'open' }],
+        },
+        { now: at(H) },
+      )
+      expect(await listedPhone(v)).toBe(own)
+      const m = fakeOtp()
+      await requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(m, at(2 * H)))
+      expect(m.provider.sent.map((s) => s.to)).toEqual([v.phone])
+    })
+
+    test('a resend follows the trusted number; a code sent to a replaced one is void', async () => {
+      const v = await seedVenue()
+      const u = await seedAccount('moved')
+      const m = fakeOtp()
+      const c = await requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(m))
+      const oldCode = otpCode(m)
+      const next = mobile()
+      await statePhone(v, 'google_places', next, at(60_000))
+      const attempt = (code: string, ms: number) =>
+        verifyClaim(t.db, u, c.id, code, { hasher, now: at(ms) })
+      await expect(attempt(oldCode, 120_000)).rejects.toMatchObject({
+        problemCode: 'claim_code_expired',
+      })
+      expect((await venueRow(v.id)).owner_claimed).toBe(false)
+      await requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(m, at(180_000)))
+      expect(m.provider.sent.map((s) => s.to)).toEqual([v.phone, next])
+      expect((await attempt(otpCode(m), 240_000)).status).toBe('verified')
+    })
+
+    test('a pending code whose number has no trusted source is void', async () => {
+      const v = await seedVenue({ phone: false })
+      const u = await seedAccount('pending-before')
+      const own = mobile()
+      await statePhone(v, 'player_report', own, NOW)
+      // A claim issued before this rule existed.
+      const id = '01900000-0000-7000-8000-00000000c1a1'
+      await t.raw.execute(sql`
+        insert into venue_claims (id, venue_id, user_id, status, channel, destination, code_hash, code_expires_at, codes_sent)
+        values (${id}, ${v.id}, ${u.id}, 'pending_code', 'sms', ${own}, ${hasher.hash(id, '123456')},
+          ${at(15 * 60_000).toISOString()}::timestamptz, 1)`)
+      await expect(
+        verifyClaim(t.db, u, id, '123456', { hasher, now: at(60_000) }),
+      ).rejects.toMatchObject({ problemCode: 'claim_code_expired' })
+    })
+
+    test('observations of a merged venue count; a source on probation does not', async () => {
+      const v = await seedVenue({ phone: false })
+      const member = await seedVenue()
+      const u = await seedAccount('merged')
+      await refused(u, v)
+      await t.raw.execute(sql`update venues set merged_into_id = ${v.id} where id = ${member.id}`)
+      const m = fakeOtp()
+      await requestClaim(t.db, u, v.slug, { channel: 'sms' }, deps(m))
+      expect(m.provider.sent.map((s) => s.to)).toEqual([member.phone])
+
+      const p = await seedVenue()
+      await t.raw.execute(sql`
+        insert into crawl_sources (id, adapter, candidate_source, rate_limit_ms, trust)
+        values ('claim_probation', 'google_places', 'google_places', 1000, 'probation')`)
+      await t.raw.execute(sql`alter table observations disable trigger user`)
+      await t.raw.execute(
+        sql`update observations set origin = 'claim_probation' where venue_id = ${p.id}`,
+      )
+      await t.raw.execute(sql`alter table observations enable trigger user`)
+      await refused(u, p)
+    })
   })
 
   test('abandoned pending claims expire', async () => {
