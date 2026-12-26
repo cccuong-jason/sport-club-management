@@ -21,7 +21,7 @@ export function RallyStill({ turn }: { turn: number }) {
 }
 
 /**
- * The sign-in banner (ADR 0067): one ball through every sport. The server draws one contact of it,
+ * The sign-in banner (ADR 0068): one ball through every sport. The server draws one contact of it,
  * another sport each visit; the browser plays on from there (RallyMotion). Decoration, but for its
  * button.
  */
