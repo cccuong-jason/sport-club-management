@@ -43,6 +43,10 @@ describe('rateTeams (Weng-Lin Bradley-Terry, scaled teams)', () => {
     fc.assert(
       fc.property(team, team, format, (a, b, n) => {
         const r = rateTeams(a, b, 1, n)
+        r.first.forEach((p, i) => expect(p.mu).toBeGreaterThanOrEqual(a[i]!.mu))
+        r.second.forEach((p, i) => expect(p.mu).toBeLessThanOrEqual(b[i]!.mu))
+        // A win that was certain to a double's precision teaches nothing; any other win does.
+        if (1 - winProbability(a, b, n) < 1e-9) return
         r.first.forEach((p, i) => expect(p.mu).toBeGreaterThan(a[i]!.mu))
         r.second.forEach((p, i) => expect(p.mu).toBeLessThan(b[i]!.mu))
       }),
