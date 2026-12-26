@@ -48,7 +48,7 @@ const COCKED = s({
   h: 100,
   sn: 58,
   en: 50,
-  sf: 176,
+  sf: 168,
   ef: 30,
   hd: -14,
 })
@@ -117,7 +117,7 @@ export function basketball(): Play {
     goes: 1,
     ball: 'basketball',
     size: 1.3,
-    wide: { at: [36, -294], on: [0.6, 0.5], w: 270, h: 196 },
+    wide: { at: [36, -294], on: [0.66, 0.5], w: 270, h: 196 },
     tall: { at: [24, -196], on: [0.47, 0.52], w: 270, h: 430 },
     rise: [
       [0.7, 70],
