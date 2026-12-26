@@ -236,32 +236,34 @@ describe('findRoute', () => {
   test('nothing to go to, no way, no router: each its own code, none with the position', async () => {
     const nowhere = (await game(inside, { venueLocation: undefined, venueName: 'Somewhere' })).id
     const to = { kind: 'game' as const, id: games.inside }
-    const cases: [Promise<unknown>, string, string][] = [
+    // Each starts when it is awaited: a refusal nobody waits for yet fails the run.
+    const cases: [() => Promise<unknown>, string, string][] = [
       [
-        findRoute(t.db, null, { from, to: { ...to, id: nowhere } }, router(found)),
+        () => findRoute(t.db, null, { from, to: { ...to, id: nowhere } }, router(found)),
         'destination_unplaced',
         'not_found',
       ],
-      [findRoute(t.db, null, { from, to }, router('no_route')), 'no_route', 'not_found'],
+      [() => findRoute(t.db, null, { from, to }, router('no_route')), 'no_route', 'not_found'],
       [
-        findRoute(t.db, null, { from, to }, router('unavailable')),
+        () => findRoute(t.db, null, { from, to }, router('unavailable')),
         'router_unavailable',
         'unavailable',
       ],
-      [findRoute(t.db, null, { from, to }, null), 'router_unavailable', 'unavailable'],
+      [() => findRoute(t.db, null, { from, to }, null), 'router_unavailable', 'unavailable'],
       [
-        findRoute(
-          t.db,
-          null,
-          { from, to: { kind: 'venue', id: '00000000-0000-4000-8000-000000000000' } },
-          router(found),
-        ),
+        () =>
+          findRoute(
+            t.db,
+            null,
+            { from, to: { kind: 'venue', id: '00000000-0000-4000-8000-000000000000' } },
+            router(found),
+          ),
         'not_found',
         'not_found',
       ],
     ]
     for (const [call, problemCode, code] of cases) {
-      const e = await call.catch((x: unknown) => x)
+      const e = await call().catch((x: unknown) => x)
       expect(e).toMatchObject({ problemCode, code })
       expect(`${String(e)}${(e as Error).stack}${JSON.stringify(e)}`).not.toMatch(
         /10\.731|106\.649/,
