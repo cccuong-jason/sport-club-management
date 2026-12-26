@@ -62,7 +62,6 @@
   --kit-dark: var(--shorts-plum);
   --kit-light: var(--court-basketball);
   --kit-in: var(--shorts-plum-dark);
-  --mark: var(--brand-sun);
 }
 .art .kit-ink {
   --kit: var(--shorts-ink);

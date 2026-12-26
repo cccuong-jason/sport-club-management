@@ -23,6 +23,7 @@ The empty kit stood everywhere: for a free place, an empty list, a wrong address
 - **Everything else is somebody of a cast of fifteen**, doing something: a scene for each empty list, the wrong
   address, an error, the location sheet and an empty bell; people for the landing, a team's hero, sign-in, opening a
   game and the two ways to a team. Nobody is twice on a screen.
+- **Nobody wears a real star's shirt**: no famous number (8, 10, 23, 24), and no purple with gold (26 Dec 2026).
 - The landing's four levels are four people doing four things (lacing up, waving, a soft shot, a smash). What they do
   is the level. No build, age or disability stands for "beginner" or "strong".
 - A loading page is a ball that rolls: CSS only, so it moves before any script is there.

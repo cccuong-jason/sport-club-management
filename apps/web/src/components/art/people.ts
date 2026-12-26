@@ -195,7 +195,7 @@ export const PEOPLE = {
     hair: 'short',
     kit: 'plum',
     cut: 'plain',
-    number: 23,
+    number: 64,
     top: 'vest',
     bottom: 'shorts',
     below: 'plum',

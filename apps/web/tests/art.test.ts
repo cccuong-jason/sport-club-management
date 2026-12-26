@@ -11,6 +11,7 @@ import { castFor, PLAYERS } from '@/components/art/pick'
 import { pose } from '@/components/art/pose'
 import { portrait } from '@/components/art/portrait'
 import { SCENES } from '@/components/art/scenes'
+import { lookOf } from '@/components/brand/look'
 import en from '@/messages/en.json'
 
 const pictures: [string, Picture][] = [
@@ -64,6 +65,16 @@ describe('the art pack', () => {
   it('a person is known by what they wear, so nobody can be there twice unseen', () => {
     const all = Object.values(PEOPLE).map(classesOf)
     expect(new Set(all).size).toBe(all.length)
+  })
+
+  it('nobody wears a star: no famous number, and no purple with gold', () => {
+    const worn = [
+      ...Object.values(PEOPLE).map((p) => ('number' in p ? p.number : undefined)),
+      ...Array.from({ length: 40 }, (_, i) => lookOf(i).number),
+    ]
+    for (const famous of [8, 10, 23, 24]) expect(worn).not.toContain(famous)
+    const css = readFileSync(join(__dirname, '../src/styles/art.css'), 'utf8')
+    expect(css.match(/\.art \.kit-plum \{[^}]*\}/)![0]).not.toMatch(/--mark/)
   })
 
   it('a figure to choose is a number for good; roles are not among them', () => {

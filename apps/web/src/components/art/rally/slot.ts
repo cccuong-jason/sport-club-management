@@ -12,8 +12,8 @@ export const BALL_BOX = 120
 /** Units of the drawing across its box. */
 const BALL_VIEW = 40
 
-const cam = (name: string, { at, on, w, h }: Cam) =>
-  `--${name}x:${at[0]};--${name}y:${at[1]};--${name}a:${on[0]};--${name}b:${on[1]};--${name}w:${w};--${name}h:${h}`
+const cam = (name: string, { at, on, w, h, from = 0 }: Cam) =>
+  `--${name}x:${at[0]};--${name}y:${at[1]};--${name}a:${on[0]};--${name}b:${on[1]};--${name}w:${w};--${name}h:${h};--${name}m:${from}px`
 
 /** Where the ball is, in the play's units; `k` is its size, 1 as drawn. */
 export const ballAt = (x: number, y: number, k: number, turn: number) => {

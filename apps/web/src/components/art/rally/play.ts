@@ -14,8 +14,12 @@ import type { Ball } from '../things/balls'
 export type Point = readonly [x: number, y: number]
 
 /** What is seen: the world's point `at` stands at `on` (0 to 1 across and down); the picture is at
- * least `w` by `h` units. */
-export type Cam = { at: Point; on: Point; w: number; h: number }
+ * least `w` by `h` units. On a narrow phone `at` stands no less than `from` pixels across, right of
+ * the logo. */
+export type Cam = { at: Point; on: Point; w: number; h: number; from?: number }
+
+/** How far a ball reaches from its middle, as drawn: a shuttle's feathers are long. */
+export const reachOf = (ball: Ball) => (ball === 'shuttle' ? 22 : BALL_R)
 
 export type BallAt = { at: Point; turn: number }
 
@@ -120,7 +124,7 @@ export const speed = (from: Point, to: Point, high: number, seconds: number): Po
   (to[1] - from[1] - 4 * high) / seconds,
 ]
 
-/** How much lower the camera looks at a moment. */
+/** How much lower the camera looks at a moment; nothing at the contact, which the server draws. */
 export function riseAt({ rise }: Pick<Play, 'rise'>, c: number): number {
   if (!rise) return 0
   const i = rise.findIndex(([at]) => at > c)

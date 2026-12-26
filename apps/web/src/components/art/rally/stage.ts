@@ -160,7 +160,13 @@ export function start(root: HTMLElement, first: number): Rally {
     see()
   })
   const ro = new ResizeObserver(() => {
-    box = { w: root.clientWidth, h: root.clientHeight }
+    const [at, logo] = [root.getBoundingClientRect(), root.parentElement?.querySelector('a svg')]
+    const end = logo?.getBoundingClientRect()
+    box = {
+      w: root.clientWidth,
+      h: root.clientHeight,
+      logo: end && [end.right - at.left, end.bottom - at.top],
+    }
     for (const s of slots.values()) measure(s)
     if (!frame) draw()
   })

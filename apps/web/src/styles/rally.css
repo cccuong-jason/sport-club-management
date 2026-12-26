@@ -118,10 +118,11 @@
   --y: var(--sy);
   --a: var(--sa);
   --b: var(--sb);
+  --m: var(--sm);
   --u: min(100cqw / var(--sw), 100cqh / var(--sh));
   position: absolute;
   top: calc(var(--b) * 100cqh - var(--y) * var(--u));
-  left: calc(var(--a) * 100cqw - var(--x) * var(--u));
+  left: calc(max(var(--a) * 100cqw, var(--m)) - var(--x) * var(--u));
   width: calc(100 * var(--u));
   height: calc(100 * var(--u));
 }
@@ -143,6 +144,7 @@
     --y: var(--py);
     --a: var(--pa);
     --b: var(--pb);
+    --m: var(--pm);
     --u: min(100cqw / var(--pw), 100cqh / var(--ph));
   }
 }

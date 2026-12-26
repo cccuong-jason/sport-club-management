@@ -24,6 +24,8 @@ in motion.
 - A hit has weight: a wind-up, a strike of about 0.12 s, both the ball and the body held for 0.09 s, a follow-through.
 - A phone's banner is a low strip: people from the thighs up, with a camera that goes up with a jump. A desktop's is a
   tall panel: the whole figure and a court with depth. Each play has a camera for each.
+- No ball is ever over the logo: between two plays it makes way for it, in a play the camera sees to it. A test holds
+  this for every play at every size.
 
 ### When it stands still
 

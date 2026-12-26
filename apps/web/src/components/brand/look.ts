@@ -23,7 +23,8 @@ export type Look = { skin: 0 | 1 | 2 | 3; tail: boolean; number: number }
 /** For the viewer: one neutral default, inferred from nothing. */
 export const VIEWER_LOOK: Look = { skin: 0, tail: false, number: 7 }
 
-const NUMBERS = [10, 2, 23, 5, 9, 4, 11, 8]
+/** None that a colour of ours would turn into a star's own shirt. */
+const NUMBERS = [16, 2, 64, 5, 9, 4, 11, 58]
 /** Neighbouring seeds always differ. */
 export function lookOf(seed: number): Look {
   return {

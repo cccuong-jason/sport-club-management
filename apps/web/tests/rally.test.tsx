@@ -12,8 +12,8 @@ import {
   type Beat,
   type Stops,
 } from '@/components/art/rally/clock'
-import { look, type View } from '@/components/art/rally/flight'
-import { BALL_R, HOLD } from '@/components/art/rally/play'
+import { cameraAt, look, type View } from '@/components/art/rally/flight'
+import { BALL_R, HOLD, reachOf, riseAt, type Play } from '@/components/art/rally/play'
 import { RallyMotion } from '@/components/art/rally/RallyMotion'
 import { slotMarkup } from '@/components/art/rally/slot'
 import { THINKS, watchTyping } from '@/components/art/rally/typing'
@@ -156,7 +156,11 @@ describe('the pictures', () => {
       const view = (p: typeof a): View => {
         const cam = w > h ? p.wide : p.tall
         const u = Math.min(w / cam.w, h / cam.h)
-        return { x: cam.on[0] * w - cam.at[0] * u, y: cam.on[1] * h - cam.at[1] * u, u }
+        return {
+          x: Math.max(cam.on[0] * w, cam.from ?? 0) - cam.at[0] * u,
+          y: cam.on[1] * h - cam.at[1] * u,
+          u,
+        }
       }
       const [va, vb] = [view(a), view(b)]
       const at = (c: number) => look(a, va, b, () => vb, box, c)
@@ -179,6 +183,56 @@ describe('the pictures', () => {
       expect(largest.x + r * 0.6).toBeLessThan(w)
       expect(largest.y - r * 0.6).toBeGreaterThan(0)
       expect(largest.y + r * 0.6).toBeLessThan(h)
+    })
+  })
+
+  it('the camera is where the server drew it when the ball is struck', () => {
+    for (const p of plays) expect(riseAt(p, p.contact), p.sport).toBe(0)
+  })
+
+  // [banner's width, height, where the logo ends right and below], as the page has them.
+  it.each([
+    [320, 240, 172, 45],
+    [360, 240, 172, 45],
+    [390, 240, 172, 45],
+    [430, 240, 172, 45],
+    [768, 240, 224, 50],
+    [532, 768, 236, 62],
+    [614, 820, 236, 62],
+    [666, 720, 236, 62],
+    [710, 768, 236, 62],
+    [749, 900, 236, 62],
+    [998, 1080, 236, 62],
+    [1331, 1440, 236, 62],
+  ])('in a banner of %i by %i no ball is ever over the logo', (w, h, right, below) => {
+    const strip = h === 240
+    const view = (p: Play, c: number): View => {
+      const cam = strip ? p.wide : p.tall
+      const u = Math.min(w / cam.w, h / cam.h)
+      const v = {
+        x: Math.max(cam.on[0] * w, cam.from ?? 0) - cam.at[0] * u,
+        y: cam.on[1] * h - cam.at[1] * u,
+        u,
+      }
+      return cameraAt(p, v, c, strip)
+    }
+    const box = { w, h, logo: [right, below] as const }
+    plays.forEach((a, i) => {
+      const b = playAt(i + 1)
+      let before: { x: number; y: number } | undefined
+      for (let c = 0; c < lasts(b); c += 0.01) {
+        const { ball } = look(a, view(a, lasts(a)), b, (t) => view(b, t), box, c)
+        // And making way for it is no jump.
+        if (before)
+          expect(Math.hypot(ball.x - before.x, ball.y - before.y)).toBeLessThan(
+            0.09 * Math.max(w, h),
+          )
+        before = ball
+        const gap = Math.hypot(Math.max(0, ball.x - right), Math.max(0, ball.y - below))
+        expect(gap, `${b.sport} at ${c.toFixed(2)}`).toBeGreaterThanOrEqual(
+          ball.k * (c < b.arrive ? Math.max(reachOf(a.ball), reachOf(b.ball)) : reachOf(b.ball)),
+        )
+      }
     })
   })
 })

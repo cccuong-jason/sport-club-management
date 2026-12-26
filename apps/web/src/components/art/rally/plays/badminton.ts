@@ -87,21 +87,22 @@ export function badminton(): Play {
     ),
   })
   const met = a.tip(CONTACT, 62)
-  const high = [met[0] - 66, met[1] + 92] as const
+  const high = [met[0] - 42, met[1] + 96] as const
   const g = ground(-108, -40)
   return {
     sport: 'badminton',
     goes: -1,
     ball: 'shuttle',
     size: 1.15,
-    wide: { at: [4, -268], on: [0.58, 0.5], w: 230, h: 176 },
+    wide: { at: [4, -278], on: [0.58, 0.5], w: 230, h: 176, from: 239 },
     tall: { at: [-14, -176], on: [0.5, 0.54], w: 262, h: 410 },
     rise: [
-      [0.9, 92],
-      [1.16, 92],
-      [1.52, 0],
+      [0.8, 86],
+      [1.16, 66],
+      [1.5, 6],
+      [CONTACT, 0],
       [CONTACT + HOLD, 0],
-      [CONTACT + 0.5, 70],
+      [CONTACT + 0.5, 80],
     ],
     wall: '--court-tennis',
     floor: '--court-tennis',

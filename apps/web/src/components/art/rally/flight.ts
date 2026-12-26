@@ -1,5 +1,5 @@
 import { clamp, ease, mix } from '../pose'
-import { BALL_R, riseAt, type BallAt, type Play, type Point } from './play'
+import { BALL_R, reachOf, riseAt, type BallAt, type Play, type Point } from './play'
 import { OPENS } from './clock'
 
 /*
@@ -10,13 +10,17 @@ import { OPENS } from './clock'
 
 /** Where a play's units are in the banner: its zero point, and how large a unit is. */
 export type View = { x: number; y: number; u: number }
-export type Box = { w: number; h: number }
+/** `logo` is where the logo ends, right and below: it stands in the top left corner. */
+export type Box = { w: number; h: number; logo?: Point }
 /** The ball in pixels: its middle, its scale and its turn. */
 export type InAir = { x: number; y: number; k: number; turn: number }
 
 /** How much of the banner the ball takes when it is nearest. */
 const NEAR = 0.52
 const SPIN = 420
+/** Room between a ball and the logo, and over how far a ball makes way for it. */
+const ROOM = 4
+const YIELD = 70
 
 const put = (v: View, [x, y]: Point): Point => [v.x + x * v.u, v.y + y * v.u]
 
@@ -40,6 +44,13 @@ const held = (p: Play, v: View, c: number): InAir => {
   return { x, y, k: p.size * v.u, turn: b.turn }
 }
 
+/** How much lower a ball has to fly to pass below the logo; it begins before it is there. */
+function under({ logo }: Box, x: number, y: number, reach: number): number {
+  if (!logo) return 0
+  const r = reach + ROOM
+  return Math.max(0, logo[1] + r - y) * ease(clamp((logo[0] + r + YIELD - x) / YIELD))
+}
+
 /** On its way from `a` to `b`, `c` seconds after it was struck. `va` and `vb` are the cameras at the
  * strike and at the arrival. */
 export function flying(a: Play, va: View, b: Play, vb: View, box: Box, c: number): InAir {
@@ -51,10 +62,15 @@ export function flying(a: Play, va: View, b: Play, vb: View, box: Box, c: number
   const swell = Math.sin(Math.PI * k ** 0.92) ** 2
   // Near, it is in the middle: it never leaves the banner while it is large.
   const pull = swell * 0.72
+  const x = mix(way(from.x, a.leave[0] * va.u, to.x, b.enter[0] * vb.u, t, k), box.w / 2, pull)
+  const y = mix(way(from.y, a.leave[1] * va.u, to.y, b.enter[1] * vb.u, t, k), box.h * 0.55, pull)
+  const size = mix(mix(from.k, to.k, k), near, swell)
+  // While the edge passes, both balls are seen.
+  const reach = Math.max(reachOf(a.ball), reachOf(b.ball))
   return {
-    x: mix(way(from.x, a.leave[0] * va.u, to.x, b.enter[0] * vb.u, t, k), box.w / 2, pull),
-    y: mix(way(from.y, a.leave[1] * va.u, to.y, b.enter[1] * vb.u, t, k), box.h * 0.55, pull),
-    k: mix(mix(from.k, to.k, k), near, swell),
+    x,
+    y: y + under(box, x, y, size * reach),
+    k: size,
     turn: to.turn - a.goes * SPIN * (t - c),
   }
 }
