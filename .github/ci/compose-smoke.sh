@@ -20,13 +20,17 @@ fail() {
   echo "smoke: FAILED: $*" >&2
   exit 1
 }
-https() { curl -sS --max-time 10 --resolve localhost:443:127.0.0.1 --cacert "$CA" "https://localhost$1"; }
+# The host ports compose.smoke.yml gives Caddy.
+HTTP_PORT=18080
+HTTPS_PORT=18443
+https() { curl -sS --max-time 10 --resolve "localhost:$HTTPS_PORT:127.0.0.1" --cacert "$CA" "https://localhost:$HTTPS_PORT$1"; }
 
 cleanup() {
   local status=$?
   if [ "$status" -ne 0 ]; then
     compose ps || true
     compose logs --tail 200 || true
+    ss -ltn || true
   fi
   compose --profile ops down -v --remove-orphans >/dev/null 2>&1 || true
   rm -f "$DEPLOY/.env" "$DEPLOY/api.env" "$DEPLOY/worker.env"
@@ -70,7 +74,12 @@ step "templates are valid env files for compose"
   cd "$tmp"
   # The template's empty COMPOSE_FILE must mean the default compose.yml, as on a VPS.
   API_DOMAIN=example.invalid ACME_EMAIL=ops@example.invalid SCM_IMAGE_TAG=x \
-    env -u COMPOSE_FILE docker compose --profile ops config --quiet
+    env -u COMPOSE_FILE docker compose --profile ops config --format json >config.json
+  # The smoke test maps Caddy to other host ports, so the real ones are checked here.
+  node -e '
+    const { services } = JSON.parse(require("fs").readFileSync("config.json", "utf8"))
+    const got = services.caddy.ports.map((p) => `${p.published}:${p.target}/${p.protocol}`).sort()
+    if (got.join() !== "443:443/tcp,443:443/udp,80:80/tcp") throw new Error(`caddy ports: ${got}`)'
   rm -rf "$tmp"
 )
 
@@ -95,7 +104,7 @@ done
 HEALTH="$(https /health)"
 echo "$HEALTH"
 echo "$HEALTH" | grep -q '"status":"ok"' || fail "/health"
-REDIRECT="$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve localhost:80:127.0.0.1 http://localhost/health)"
+REDIRECT="$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "localhost:$HTTP_PORT:127.0.0.1" "http://localhost:$HTTP_PORT/health")"
 echo "http -> $REDIRECT"
 [[ "$REDIRECT" == 308\ https://localhost/health ]] || fail "http redirect"
 
