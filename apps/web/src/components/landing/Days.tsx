@@ -93,16 +93,12 @@ export function Days(props: DaysProps) {
   const cell = (key: string) => {
     const day = days.find((d) => d.key === key)
     const number = Number(key.slice(8))
-    if (!day) return <span>{number}</span>
+    if (!day) return <span aria-disabled>{number}</span>
     const on = choices.days.includes(key)
     const sport = suits.get(key)
     const free = !sport && known(key)
     return (
-      <a
-        {...link(toggleDay(choices.days, key), on, true)}
-        data-today={key === today || undefined}
-        data-free={free || undefined}
-      >
+      <a {...link(toggleDay(choices.days, key), on, true)} data-today={key === today || undefined}>
         <b aria-hidden>{number}</b>
         {sport && <SportBall sport={sport} size={14} />}
         <span className="sr-only">
