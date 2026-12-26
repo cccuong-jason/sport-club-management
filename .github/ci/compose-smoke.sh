@@ -78,8 +78,8 @@ step "templates are valid env files for compose"
   # The smoke test maps Caddy to other host ports, so the real ones are checked here.
   node -e '
     const { services } = JSON.parse(require("fs").readFileSync("config.json", "utf8"))
-    const got = services.caddy.ports.map((p) => `${p.published}:${p.target}/${p.protocol}`).sort()
-    if (got.join() !== "443:443/tcp,443:443/udp,80:80/tcp") throw new Error(`caddy ports: ${got}`)'
+    const got = services.caddy.ports.map((p) => p.published + ":" + p.target + "/" + p.protocol).sort()
+    if (got.join() !== "443:443/tcp,443:443/udp,80:80/tcp") throw new Error("caddy ports: " + got)'
   rm -rf "$tmp"
 )
 
