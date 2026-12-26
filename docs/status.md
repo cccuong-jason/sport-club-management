@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-25_
 
 ## Where we are
 
@@ -49,12 +49,12 @@ merge commit. The product's working name is San Chuan (`san-chuan`, ADR 0012).
 Core, contract and API only; no UI yet. Squash-merged in this order, each rebased on the
 previous one, with migrations regenerated so `0000`-`0010` apply in order on a fresh database:
 
-| PR  | Merge commit | What                                                                                                      |
-| --- | ------------ | --------------------------------------------------------------------------------------------------------- |
-| #12 | `341cc4d`    | No Vietnamese in code (ADR 0013); migrations 0002/0003                                                    |
-| #14 | `da0a5d7`    | Venue truth (ADRs 0014-0017); migrations 0004-0006                                                        |
-| #15 | `f149acc`    | Crawler pipeline and worker (ADRs 0018-0020); migrations 0007/0008                                        |
-| #13 | `a762942`    | Matches, deposits, team reputation (ADRs 0021-0025); migrations 0009/0010                                 |
+| PR  | Merge commit | What                                                                      |
+| --- | ------------ | ------------------------------------------------------------------------- |
+| #12 | `341cc4d`    | No Vietnamese in code (ADR 0013); migrations 0002/0003                    |
+| #14 | `da0a5d7`    | Venue truth (ADRs 0014-0017); migrations 0004-0006                        |
+| #15 | `f149acc`    | Crawler pipeline and worker (ADRs 0018-0020); migrations 0007/0008        |
+| #13 | `a762942`    | Matches, deposits, team reputation (ADRs 0021-0025); migrations 0009/0010 |
 
 - **Venue truth** (#14): every fact is an observation with a source, a time and a decaying
   confidence; the public sees a computed fact plus its trust status. Shared ingest contract
@@ -253,7 +253,92 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - `game_sweep` job (every minute): lapsed offers, payment reminders, played games.
   - One open feed for match posts and games (`/v1/discovery/feed`) and game pins for the map
     (`/v1/discovery/game-pins`, same pin shape as ADR 0055).
+  - Web (`cccuong-jason/games-individual-web`, stacked on PR #51's card v5): create-game form
+    (positions for a fill-in, join mode, cut-off, price with the organiser's bank account; Home's
+    empty day opens it on that date); game page with join, leave (late-leave warning), confirm a
+    move-up, waitlist place, VietQR drawn on the server; organiser tools (requests, paid marks,
+    remove, no-show, lock, join mode, cancel, share link, activity). Card titles and agenda rows
+    open the game page. Quick join on the card: a free game joins at once (optimistic), a price
+    or a position asks first in the confirm sheet with the leave rule; the toast offers undo
+    while leaving is free (a held place before its cut-off, a waitlist place or a request
+    always); a refusal shows under the button. A joined card stays in the Games feed in its
+    place until kick-off (owner, 23 Dec 2026: `loadGamesFeed` adds the public games the viewer
+    holds a place in), green "You're in" with "View game" to the page where leaving is. Joined
+    games are also on Home's seven days and My games. The e2e seed has a game in
+    every state.
   - Next: step 2, fixed sides (singles, doubles) for racket sports.
+
+- **The invisible player** (`cccuong-jason/v16-shirt`, ADR 0061, stacked on the v13 integration PR; owner
+  reviews). A kit with nobody in it is the logo, the icons, every hero (flat courts instead of
+  photographs), the join moment and the empty, loading, not-found and error states. Teammates are rated on `/games/rate/[matchId]`.
+  Then, after the owner used it (ADR 0062, amended ADR 0059): a shorter game card with its shirts on the
+  button and the level as a mark; Home as the player's own page, without the map and the bands; our own
+  sheet before the browser asks for the location, or an area picked by hand. No migration, no API change.
+- **The page drawn twice** (`cccuong-jason/hydration-fix`): React error 418 on about 1 signed-in load in 40 came from
+  the copy of React inside Next 15.5, not from our pages. `patches/next@15.5.29.patch` carries React's own later fix
+  and `apps/web/tests/hydration-replay.test.ts` guards it. Drop the patch with a Next whose React has the fix.
+- **The landing finds your game** (`cccuong-jason/landing-v2`, ADR 0063, stacked on the invisible player's PR; owner
+  reviews). Sport, days, area and level answered on a drawn city (Ho Chi Minh City, Hanoi) with real open
+  games, near misses with what differs, and the choices kept through sign-up. `/games` reads `area` and
+  `level`; the open-game list and pins take `bandMin`/`bandMax`. No migration. Then, after the owner
+  used it (`cccuong-jason/landing-layout`): the first screen in three zones with a third fewer words. Next: areas
+  for more cities.
+- **The art pack** (`cccuong-jason/art-pack`, ADR 0065, stacked on `cccuong-jason/landing-layout`; owner reviews). Our own
+  cast, scenes, things and one icon set replace the empty kit wherever it did not mean a free place, and both icon
+  libraries. A player may choose their figure (`player_preferences.figure`, migration 0066, additive; owner-only).
+  With the Next patch below, React error 418 went from 24 to 0 of 160 cold loads. `e2e/narrow.spec.ts` keeps the
+  main pages from scrolling sideways at 320 and 360 px (not yet: one game, event, member or vote, invite, leaderboard).
+- **The voice** (`cccuong-jason/copy-voice`, stacked on the art pack; owner reviews, and may still change sentences). The
+  texts a player meets first are simple and calm: labels are noun phrases, headings plain statements, no slang, and one lead
+  line under four headings. A game one can still join is a
+  "game" in the Vietnamese sense of an open call, a scheduled or played one a "match". The landing's layout holds longer sentences.
+- **Ball force** (`cccuong-jason/ball-force`, ADR 0066, stacked on the voice; owner reviews). The landing asks with one
+  picker card (sport, level, day) and sheets, and its first screen on a phone is three blocks. The ball tells the level
+  there and in `/welcome`; no person does. The day is picked in a month calendar, today and thirty days on, and a far day
+  holds through sign-up to Games. Next: the owner's look at it on a real phone.
+- **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
+  dresses the invisible player answer by answer, then shows real games that suit; `/onboarding` is only about teams.
+  Answers are saved per account (`player_preferences`, migrations 0064-0065, additive); position and area stay on
+  the device. Next: the art pack's drawings; a look at Clerk's own forms in our theme with real keys.
+- **Games page and game page in the v11/v13 look** (`cccuong-jason/v11-games`, ADR 0060; stacked on
+  `cccuong-jason/web-v9`). No migration, no API change. Ball piles on the map, a stack of sports as
+  the overview, then one card per game under a rail of kick-offs, with the map flying to the
+  chosen venue and back; the game page gets the sport hero, the line-up and a still venue map.
+- **Visual system v13** (`cccuong-jason/web-v9`, ADR 0059, stacked on the Games map PR; owner reviews).
+  Web only, no migration. Rendered balls and courts per sport, soft corners, Nunito headings; one
+  `GameCard` per game with a shirt per place, shared by Home, Games, the landing page and the create
+  form; Home with the next match in its sport's picture, a curved week and a live map. The Games
+  pages (ADR 0060), teams, profile and landing follow in their own PRs on top of it.
+
+- **Map-first Games page** (`cccuong-jason/games-map`, ADR 0055 building on the ADR 0054 plan;
+  stacked on the games web PR, which is stacked on the player-first shell PR). No migration.
+  - `/games` is a map: MapLibre GL 6.23.0 on OpenFreeMap tiles with a token-built light and dark
+    style, loaded lazily (first-load JS 238.5 of 240 KB). Split view on desktop, bottom sheet on
+    phones; one pin per place with sport colour, count, level-fit ring and a closing-soon pulse;
+    clusters wherever markers would overlap; a scoreboard popup; search by city, ward or venue; sport chips and a
+    14-day strip; the URL holds the view.
+  - Core and API: `searchOpenMatchPins` (`GET /v1/discovery/match-pins`, public and per club),
+    `searchMapPlaces` (`GET /v1/discovery/places`), map boxes on the open-match query and a
+    `placement=unplaced` filter for games with no position.
+  - Location stays on the client: geolocation only on request, the map and URL centre on a
+    2-decimal (about 1 km) point, and the PostHog and Sentry SDKs drop `box`, `lat` and `lng`
+    from every event.
+  - Games individual players join (ADR 0053) are on the same map: game pins merged with match
+    pins per place (one pin, combined count, a ticket mark), game tickets in the list next to match
+    cards, a popup link to the game; "Create game" opens `/games/new`. Stacked on the games web
+    PR (`cccuong-jason/games-individual-web`).
+  - Clusters never overlap (a drawn-box rule at every zoom); a cluster is a night pill with sport
+    discs and fans out when its places share one block. The map follows the calm rules (no
+    outlines; the popup uses the match card's parts and, like the cards, shows no money).
+  - Owner feedback (MAPFIX): ticket titles take two lines in the side list; the phone's peeking
+    sheet shows one compact card (nearest or soonest place); the fan chip clears the attribution;
+    the list header is one line with a filters sheet (day, notes, legend).
+  - MAPV5 (owner, 23 Dec 2026): team posts on the map only for captains, who get "All / Per
+    person / Team" in the list (All by default; `for=me`, `for=team`); a joined game stays until
+    kick-off even once locked (as #55's feed); the map chrome in visual system v5 (sharp, flat, Barlow, status-only
+    colour; neutral basemap); the viewer's own games stay in place ("You're in", #55); #51's
+    games list tests run on the map. /games first load 239.7 KB of 240.
+  - Open: whether the side list should use a compact row instead of the full match card.
 
 - **Sports and game formats on match posts** (`cccuong-jason/match-post-formats`, ADR 0052,
   migrations 0054-0055). Core, contract and API only; the web match card builds on it (ADR 0051).
@@ -263,6 +348,75 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - Derived `postState` (open, locked, cancelled) and `postedAt` on the public post; the feed
     filters by sport and format.
   - Planned next for the web: map-first Games (ADR 0054, proposed).
+
+- **Player-first shell, first slice** (`cccuong-jason/player-first-shell`, ADR 0051, owner
+  decision 2026-12-20; in review, the owner checks the UI taste before merging). No migration.
+  - The signed-in web app is player-first and multi-sport: Home, Games (open games, my games),
+    Profile (player card + stats, card creation with the ADR 0039 consent), Teams (my teams;
+    the club pages moved under it, URLs unchanged) and Venues (search near the browser's
+    position). A two-row top bar replaces the sidebar; the section menus fold into a sheet
+    below 1024px.
+  - No club needed outside Teams: `requireClub()` redirects to `/teams`; `/onboarding` (join or
+    create a team) is optional and inside the shell; signed-in landing is `/home`.
+  - New palette: `stadium` chrome, lime kept for actions, `family-*` card gradients by sport
+    family, `band-1..5` level chips; radius 6px; flat chrome.
+  - Every signed-in page is about 11 KB lighter (mobile sheet loaded on first open, no Radix
+    scroll area); 13 routes left the bundle baseline.
+  - E2E seed: a second club, a played match with confirmed rosters and three opponent ratings,
+    an upcoming confirmed match and one the host called off, 25 open team matches from twelve
+    host clubs (eight sports, Ho Chi Minh City and Hanoi, crawled and free-text venues, with and
+    without deposit, every level range, gender mixes, amenities, sparse rows), a badminton club
+    and a player without a club.
+  - Data gaps found (not invented on screen; designed empty states instead): the player card
+    is football-shaped (positions GK..FWD); no web flow to post, open or accept a game, and no
+    match detail page; the notification inbox is per club (empty without one); no player
+    location or "near me" for open games (posts are listed soonest first); no per-player match
+    history read model; no structured district on venues or posts (the card shows the post's
+    free-text address); no public team page (a match card links to its venue only).
+  - Match cards (component-first pass): Material Symbols (filled, Apache-2.0, generated at build
+    time) for cards and badges, lucide for chrome; own glyphs (people in poses, futsal ball,
+    paddle) and top-down courts per sport in true proportions; a `sport-<id>` colour pair per
+    sport. One `MatchCard` shell, four variants (scoreboard, sides, ticket, lineup) and badges
+    by meaning, shown only when core data backs them. Games and Home show real team matches
+    (scoreboards) with a sport filter with counts; My games rows carry the sport glyph and the
+    post state. Every variant, sport, state and badge is in the env-gated gallery
+    (`/gallery/match-cards`, `COMPONENT_GALLERY=true`) from typed fixtures.
+  - Floodlight art direction (owner, 21 Dec 2026; DESIGN.md section 9, ADR 0051 addendum): the
+    cards are a night stadium in both themes (sport surface in perspective with its court lines,
+    beams, lamps, vignette, grain), with an LED clock (Share Tech Mono, digits only), Oswald
+    labels, metal crests and prices, glow chips, stickers for starts soon, last places and new,
+    and a ticket stub for a per-player price. Fixed heights (264px, 216px on a phone), at most
+    three badges with the rest behind "+N" (native popover), no repeated lines. Home agenda rows
+    lead with a sport tile and wrap their titles. An e2e helper measures text contrast on the
+    drawn surface (`e2e/night-contrast.ts`).
+  - Decluttered card (owner, 21 Dec 2026; ADR 0051 second addendum): sport chip only on top,
+    the day in the LED caption, one status at most (no "+N"), fit as a lime level band, trust
+    as a mark after the venue name. Deposits are hidden from every screen behind
+    `SHOW_DEPOSIT` (`lib/features.ts`); the data and core are unchanged. The card sizes itself
+    by its own width (compact in a narrow column too).
+  - Calm player pages (owner, 22 Dec 2026; DESIGN.md section 5.1, ADR 0051 third addendum): no
+    dividers or outlines (filled `surface` tiles apart by space), a one-row top bar (brand,
+    sections, Find a game, bell, avatar with the team switcher), Home with one focal point (the
+    next agreed match as the only large night card, compact open-game cards in a rail, neutral
+    side tiles), one-line meta rows, compact money in cards and rows, first-name greeting.
+  - Card v3, first part (owner, 22 Dec 2026; ADR 0051 addendum): no money on match cards,
+    head-to-head crests in three centred columns, one straight status pill ("1h20 left to
+    accept" with a pulsing dot, "2 players missing"; "new" dropped), a five-bar level meter. The
+    venue footer (distance, amenities), fair-play stars and the calendar Home wait for card v4.
+  - Visual system v5, card v5 and Home v5 (owner, 22 Dec 2026; DESIGN.md, ADR 0051 last
+    addendum): replaces Floodlight. Flat and sharp, colour only for status, Barlow Condensed;
+    cards with one action (join a game, accept a match for a team); Home as seven days, the next
+    match and the games to join. Host reliability, districts and the viewer's schedule come from
+    ADR 0057, attendance and the organiser's note from ADR 0056. Cards have their sport's playing surface
+    behind the content; a team's head count has no denominator (owner, 23 Dec 2026).
+  - Card data gaps: the "fits your team" badge needs a settled level, and with the interval
+    width core uses (k = 2) even a settled team spans almost every band, so core's
+    declared-band fit says yes to nearly every post (the card claims a fit only once the viewer's
+    level is settled; no seeded team is); "deposit paid" and the opponent's name need the
+    player's own match views on a card (My games is still an agenda list); "long-standing host"
+    needs 20 settled matches (no seeded team has them); no venue in the seed is `verified` or
+    `owner_claimed` (crawl-only data reaches `multi_source`); places, waitlist and per-person
+    price wait for ADR 0053.
 
 - **Backend debt: result disputes, phone verification, API sign-up** (`feat/backend-debt-disputes-otp-signup`,
   ADR 0041, migrations 0043-0044). Core, API, and the web formatter and service worker only.
@@ -490,7 +644,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   per source and an overlap matrix), refreshed by the daily `crawl_coverage_refresh` job and
   read from pre-aggregated rows: `GET /internal/crawl/coverage`,
   `pnpm --filter @scm/worker coverage [--province id] [--refresh]`, and `crawl --dry-run
-  --coverage`. Re-crawls compare each reference with its last reading and append typed events
+--coverage`. Re-crawls compare each reference with its last reading and append typed events
   (`price_changed`, `hours_changed`, `phone_changed`, `zalo_changed`, `closure_hint`,
   `opening_hint`; `GET /internal/crawl/changes`); pages and units that change are re-read
   sooner with a higher priority, unchanged ones back off, within per-source bounds. Each
@@ -535,21 +689,21 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## Decided (owner, 2026-12-03)
 
-| Topic                 | Decision                                                                                                                                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Product name          | San Chuan (`san-chuan`); display name and tagline are `Brand.name` / `Brand.tagline` in the messages files (ADR 0013). Working name pending a domain and trademark check (ADR 0012). Package scope stays `@scm/*`. |
-| First-load JS budgets | Public pages 120 KB gz. Signed-in app pages: 240 KB gz ceiling for now (Clerk provider cost), goal 180 KB once the shell is slimmed (DESIGN.md §7, `bundle-budgets.json`).                                         |
-| MongoDB data          | No production data was found, so **no migration script**. Mongo is gone from the code.                                                                                                                             |
-| Venue status windows | `verified` lasts 90 days after the last strong observation; `possibly_closed` after 365 days with no activity (ADR 0014). |
-| Venue photos | Shown publicly by their original public URL; no re-hosting for now (ADR 0015). |
-| Venue phone and Zalo | Shown publicly on the venue detail, not in lists (ADR 0015). |
-| Venue operator access | Bearer tokens are temporary; operator access moves to Clerk roles when the operator UI exists (ADR 0015). |
-| Match deposits | The guest pays its deposit to the host by direct transfer; the platform holds no money (ADR 0022). One deposit binds both sides under Civil Code Art. 328: guest fault forfeits it, host fault owes a double refund, never based on the result (ADR 0026; supersedes the earlier "`hostDeposit` stays" entry: one deposit already binds both sides). **Legal review required before real money** (not waived). |
-| Pitch fee split (2026-12-04) | No share may depend on the result: `loser_pays` removed, existing rows converted to an equal split; custom fixed shares agreed before the match are allowed (ADR 0031). |
-| Match deadlines | Accepting closes 3 h before kick-off; deposit due within 24 h of acceptance; a cancel within 24 h before kick-off is late; a result auto-confirms 48 h after the match (ADR 0024). |
-| Venue inquiries | No ZNS / OA. An automated agent chats with venues from the owner's personal Zalo account; the owner accepts the terms-of-service risk. No voice bots; Zalo only for venue verification (2026-12-04, ADR 0032). |
-| Hosting (2026-12-11)  | Web on Vercel; API and worker on one VPS the owner provides (Docker compose, Caddy TLS, images from GHCR); Postgres on Supabase (ADR 0034, ADR 0042). |
-| Hosting, revised (2026-12-11) | No VPS or Supabase yet: the whole stack runs on the owner's laptop behind a Cloudflare tunnel, R2 for objects, pull-based deploy (ADR 0049); no domain yet, so edge Workers on workers.dev reach it through Workers VPC (ADR 0050). The VPS and Supabase modes stay supported as the exit path. |
+| Topic                         | Decision                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product name                  | San Chuan (`san-chuan`); display name and tagline are `Brand.name` / `Brand.tagline` in the messages files (ADR 0013). Working name pending a domain and trademark check (ADR 0012). Package scope stays `@scm/*`.                                                                                                                                                                                             |
+| First-load JS budgets         | Public pages 120 KB gz. Signed-in app pages: 240 KB gz ceiling for now (Clerk provider cost), goal 180 KB once the shell is slimmed (DESIGN.md §7, `bundle-budgets.json`).                                                                                                                                                                                                                                     |
+| MongoDB data                  | No production data was found, so **no migration script**. Mongo is gone from the code.                                                                                                                                                                                                                                                                                                                         |
+| Venue status windows          | `verified` lasts 90 days after the last strong observation; `possibly_closed` after 365 days with no activity (ADR 0014).                                                                                                                                                                                                                                                                                      |
+| Venue photos                  | Shown publicly by their original public URL; no re-hosting for now (ADR 0015).                                                                                                                                                                                                                                                                                                                                 |
+| Venue phone and Zalo          | Shown publicly on the venue detail, not in lists (ADR 0015).                                                                                                                                                                                                                                                                                                                                                   |
+| Venue operator access         | Bearer tokens are temporary; operator access moves to Clerk roles when the operator UI exists (ADR 0015).                                                                                                                                                                                                                                                                                                      |
+| Match deposits                | The guest pays its deposit to the host by direct transfer; the platform holds no money (ADR 0022). One deposit binds both sides under Civil Code Art. 328: guest fault forfeits it, host fault owes a double refund, never based on the result (ADR 0026; supersedes the earlier "`hostDeposit` stays" entry: one deposit already binds both sides). **Legal review required before real money** (not waived). |
+| Pitch fee split (2026-12-04)  | No share may depend on the result: `loser_pays` removed, existing rows converted to an equal split; custom fixed shares agreed before the match are allowed (ADR 0031).                                                                                                                                                                                                                                        |
+| Match deadlines               | Accepting closes 3 h before kick-off; deposit due within 24 h of acceptance; a cancel within 24 h before kick-off is late; a result auto-confirms 48 h after the match (ADR 0024).                                                                                                                                                                                                                             |
+| Venue inquiries               | No ZNS / OA. An automated agent chats with venues from the owner's personal Zalo account; the owner accepts the terms-of-service risk. No voice bots; Zalo only for venue verification (2026-12-04, ADR 0032).                                                                                                                                                                                                 |
+| Hosting (2026-12-11)          | Web on Vercel; API and worker on one VPS the owner provides (Docker compose, Caddy TLS, images from GHCR); Postgres on Supabase (ADR 0034, ADR 0042).                                                                                                                                                                                                                                                          |
+| Hosting, revised (2026-12-11) | No VPS or Supabase yet: the whole stack runs on the owner's laptop behind a Cloudflare tunnel, R2 for objects, pull-based deploy (ADR 0049); no domain yet, so edge Workers on workers.dev reach it through Workers VPC (ADR 0050). The VPS and Supabase modes stay supported as the exit path.                                                                                                                |
 
 ## Owner actions
 
@@ -585,7 +739,7 @@ These are outside the code and need the owner's accounts or authority:
    then `ZALO_PERSONAL_CREDENTIALS_FILE` and `INQUIRY_AGENT=true` on exactly one worker (whose
    role may `SET ROLE scm_venue_writer`); set the warm-up start if the account is new to this;
    read drafts in `draft_only` before switching to `auto`.
-8. **Social sources** (ADR 0033): a dedicated Facebook account (not a personal one) logged in
+9. **Social sources** (ADR 0033): a dedicated Facebook account (not a personal one) logged in
    with `pnpm --filter @scm/worker fb:login` on a trusted machine; copy the profile directory to
    the worker host (mode 0700) and set `SOCIAL_BROWSER_PROFILE_DIR`; install Chromium
    (`pnpm --filter @scm/crawler exec playwright-core install chromium`); fill
@@ -594,40 +748,40 @@ These are outside the code and need the owner's accounts or authority:
    `scm_social_operator`. When `/health/jobs` alerts, read `GET /internal/social/sources`, clear
    the checkpoint by hand in a real browser with that profile, then resume.
 
-9. **Geocoding** (ADR 0037): keep `GEOCODER=nominatim` on one worker at the default pace
-   for the public instance; for the whole country, run a self-hosted Nominatim or Photon (OSM
-   Vietnam extract) and set `NOMINATIM_URL` (and `GEOCODE_INTERVAL_MS`, e.g. `0`). Show "©
-   OpenStreetMap contributors" next to any map pin that came from OSM data. Review the venue
-   match queue (`GET /internal/venue-matches`) now and then: each decision is a label.
+10. **Geocoding** (ADR 0037): keep `GEOCODER=nominatim` on one worker at the default pace
+    for the public instance; for the whole country, run a self-hosted Nominatim or Photon (OSM
+    Vietnam extract) and set `NOMINATIM_URL` (and `GEOCODE_INTERVAL_MS`, e.g. `0`). Show "©
+    OpenStreetMap contributors" next to any map pin that came from OSM data. Review the venue
+    match queue (`GET /internal/venue-matches`) now and then: each decision is a label.
 
-10. **Player card** (ADR 0039): grant `scm_player_stats` to the API and worker logins
+11. **Player card** (ADR 0039): grant `scm_player_stats` to the API and worker logins
     (`pnpm db:bootstrap` does it with the default login); have the consent text
     (`PlayerCard.consent.*` in `messages/vi.json`) reviewed against Decree 13 before launch; decide
     the open thresholds in ADR 0039 (`PLAYER_CARD_RULES`).
 
-11. **Backend debt** (ADR 0041): set `PHONE_VERIFICATION_SECRET` (32+ characters) on the API;
+12. **Backend debt** (ADR 0041): set `PHONE_VERIFICATION_SECRET` (32+ characters) on the API;
     register `PhoneVerification.codeMessage.v1` from `sms-templates.vi.json` with the carriers
     (word for word); grant `scm_phone_verifier` and `scm_match_system` to the API login
     (`pnpm db:bootstrap`); give operators `INTERNAL_OPERATOR_TOKENS` for the dispute queue; keep
     "verified email required" on in Clerk (API sign-up relies on it).
-12. **VPS deploy** (ADR 0042, `docs/engineering/deployment.md` section 6): a VPS with Docker
+13. **VPS deploy** (ADR 0042, `docs/engineering/deployment.md` section 6): a VPS with Docker
     (2 vCPU / 4 GB or more), a `deploy` user in the `docker` group, DNS for the API host,
     `/opt/scm/{.env,api.env,worker.env}` filled from the templates in `deploy/`, and the GitHub
     secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_SSH_KNOWN_HOSTS`. Until then
     main builds and pushes images and skips the deploy.
-13. **Lighthouse baselines:** the first baseline comes from this PR's CI run; lower it from a
+14. **Lighthouse baselines:** the first baseline comes from this PR's CI run; lower it from a
     later green run's artifact (`pnpm --filter @scm/ci lighthouse baseline`).
-14. **SEO pages** (ADR 0043): set `SEO_REVALIDATE_SECRET` (32+ random characters, the same
+15. **SEO pages** (ADR 0043): set `SEO_REVALIDATE_SECRET` (32+ random characters, the same
     value on web and worker) and `SEO_REVALIDATE_URL` (`https://<site>/api/revalidate`) on the
     worker; check `NEXT_PUBLIC_APP_URL` is the public origin. When the venue and area pages ship,
     set `SEO_PAGES_PUBLIC=true` on the web and submit `/sitemap.xml` in Google Search Console.
 
-15. **Ops portal** (ADR 0044): after `pnpm db:migrate` and `pnpm db:bootstrap` (the web login
+16. **Ops portal** (ADR 0044): after `pnpm db:migrate` and `pnpm db:bootstrap` (the web login
     gains `scm_ops_portal`, `scm_ops_reader`, `scm_venue_writer`, `scm_social_operator`; the API
     login gains `scm_ops_portal`), sign in once, then grant yourself
     `pnpm --filter @scm/core staff grant --email <you> --role admin`. Set `CRAWL_BLOB_STORE` on
     the web and API too if you want the snapshot viewer there.
-16. **LLM judge** (ADR 0045): an `ANTHROPIC_API_KEY` (or `LLM_PROVIDER=openai_compatible` with
+17. **LLM judge** (ADR 0045): an `ANTHROPIC_API_KEY` (or `LLM_PROVIDER=openai_compatible` with
     `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`) on the worker; review the daily budget
     (`LLM_JUDGE_DAILY_TOKENS`, `LLM_JUDGE_DAILY_COST_MICROS`, default 400,000 tokens and $0.50).
     Approve or reject prior proposals at `/internal/crawl/verification/prior-proposals`.
@@ -638,7 +792,7 @@ These are outside the code and need the owner's accounts or authority:
     field), then `judge --top 20` (best-documented venues of Ha Noi and Ho Chi Minh City), then
     `judge --limit 50` (deployment.md 11.6).
 
-17. **Self-host** (ADRs 0049 and 0050, `docs/engineering/deployment.md` section 11): the
+18. **Self-host** (ADRs 0049 and 0050, `docs/engineering/deployment.md` section 11): the
     one-time sudo block (11.1, done), a Cloudflare tunnel without public host names, two VPC
     services and the edge Workers (11.2), R2 buckets and tokens (11.3),
     `deploy/selfhost/install.sh --workers-subdomain <sub>`, then fill `tunnel.env`, the Clerk
@@ -648,57 +802,61 @@ These are outside the code and need the owner's accounts or authority:
 ## Next
 
 1. Match-card gallery and team-match cards on Games and Home (ADR 0051, PR #51), on the sports
-   and formats of ADR 0052.
+   and formats of ADR 0052, in the Floodlight art direction; the owner reviews the look.
 2. Map-first Games page (ADR 0054, proposed): MapLibre GL JS with OpenFreeMap tiles, split view
    on desktop and a bottom sheet on mobile, pins per venue. Needs a bounding-box open-game
    search and a per-venue pin aggregation in discovery; the player's position stays on the
    client (rounded), with an area picker as the fallback.
-3. Games individual players join: web flows (create, detail, join/leave/waitlist, organiser
-   view, My games) stacked on PR #51; then fixed sides (ADR 0053 step 2).
+3. Games individual players join: review the web PR (stacked on PR #51); then fixed sides
+   (ADR 0053 step 2).
 4. Owner actions above (self-host setup, Clerk, Overpass endpoint).
 5. Point an uptime monitor at `https://api.<site>/health/jobs` once the self-hosted stack runs.
 6. Venue and area pages in the web app on the ADR 0043 payloads.
-7. Landing rewrite as server components with CSS reveals (motion rule, landing axe debt, 120 KB).
-8. App shell weight (see debt).
+7. App shell weight (see debt).
+
+8. Owner actions above (self-host setup, Clerk, Overpass endpoint).
+9. Point an uptime monitor at `https://api.<site>/health/jobs` once the self-hosted stack runs.
+10. Venue and area pages in the web app on the ADR 0043 payloads.
+11. App shell weight (see debt).
+12. Player-first slice 2 (ADR 0051): post and accept a game from the web, a match page, sport
+    on match posts, card visibility (share/hide) and data rights on the profile.
 
 ## Known debt (tracked, shrinking)
 
-| Item                                                                                                                                                                                                                                                                     | Where                                      | Plan                                                                                                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| First-load JS over budget: landing 148 KB vs 120; 16 signed-in pages 241-257 KB vs the 240 KB ceiling (goal 180). The signed-in floor is React+Next (~102 KB) + Clerk's provider (~37 KB chunk + its deps, ~70 KB total) + the shell (sidebar/dropdowns/popover ~60 KB). | `apps/web/bundle-baseline.json` (ratchet)  | Landing: server components, no client i18n runtime. Shell: native `<details>` menus instead of Radix dropdown/popover/tooltip, which should bring every app page under 240 and toward 180. |
-| Landing still uses the static `motion` shim (no animation yet)                                                                                                                                                                                                           | `components/landing/motion.tsx`            | Landing rewrite with CSS reveals                                                                                                                                                           |
-| Tailwind palette classes (`bg-zinc-*`) on the landing                                                                                                                                                                                                                    | `components/landing/*`                     | Landing rewrite                                                                                                                                                                            |
-| Removed photo is still in git history                                                                                                                                                                                                                                    | `public/uploads/…jpg` (pre-revamp commits) | Owner action 2                                                                                                                                                                             |
-| No Testcontainers suite (images and the compose stack now run in CI, ADR 0042) | `apps/*/test` | Only if a test needs a service PGlite cannot stand in for |
-| Zalo reply webhook trusts the service token, not the provider signature | `POST /internal/venue-inquiries/replies` | Signature check in the webhook adapter (ADR 0028) |
-| A send that succeeds before a failed commit can be repeated | `sendInquiry` | Outbox, or de-duplicate by ZNS `tracking_id` (ADR 0028); claim codes and SMS notifications de-duplicate by eSMS `RequestId` (ADR 0030) |
-| Existing venue tables use pg enums and UUIDv4 (ADR 0028 uses text + CHECK and UUIDv7) | `venue-schema.ts` | Separate migration |
-| Retention deletes rows in batches; no partitions yet | ADR 0031 | Monthly partitions past ~10M rows or when a run outlasts its 10-minute lease |
-| The `loser_pays` conversion wrote no `match_events` row (no real matches existed) | migration 0023 | Add an audit row if real matches exist before it runs anywhere |
-| No page registers the service worker or offers phone verification yet | `apps/web` | Comes with the owner's visual style (ADR 0041) |
-| No account deletion flow calls `deleteUserAccount` (the daily truth job repairs `owner_claimed` meanwhile) | `venue-verification/repository/user-deletion.ts` | Clerk `user.deleted` webhook when account deletion ships |
-| Only the discovery and phone verification routes use the shared rate limiter | `apps/api` | Use `sharedLimiter` for any new public route |
-| Snapshot expiry runs about 2,000 rows/s (50k rows: 24.7 s on PGlite, 26.4 s on PostGIS 17 in CI) | `expireSnapshots` | Fine daily; if a run outgrows its 30-minute lease, a `(source, source_ref, last_seen_at)` index for the newer-version check |
-| Raw documents written before ADR 0034 (`crawl/<source>/<hash>.<ext>` keys) are no longer read | crawl bucket | None existed in production; delete the old prefix if a dev bucket has one |
+| Item                                                                                                                                                                                                                                                                   | Where                                            | Plan                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| First-load JS over budget: 2 signed-in pages (events 242 KB, a vote 245 KB) vs the 240 KB ceiling (goal 180; most app pages are 232 KB since ADR 0051). The signed-in floor is React+Next (~102 KB) + Clerk's provider (~70 KB total) + the shell (dropdowns/popover). | `apps/web/bundle-baseline.json` (ratchet)        | Shell: native `<details>` menus instead of Radix dropdown/popover/tooltip, which should bring every app page under 240 and toward 180. |
+| Removed photo is still in git history                                                                                                                                                                                                                                  | `public/uploads/…jpg` (pre-revamp commits)       | Owner action 2                                                                                                                         |
+| No Testcontainers suite (images and the compose stack now run in CI, ADR 0042)                                                                                                                                                                                         | `apps/*/test`                                    | Only if a test needs a service PGlite cannot stand in for                                                                              |
+| Zalo reply webhook trusts the service token, not the provider signature                                                                                                                                                                                                | `POST /internal/venue-inquiries/replies`         | Signature check in the webhook adapter (ADR 0028)                                                                                      |
+| A send that succeeds before a failed commit can be repeated                                                                                                                                                                                                            | `sendInquiry`                                    | Outbox, or de-duplicate by ZNS `tracking_id` (ADR 0028); claim codes and SMS notifications de-duplicate by eSMS `RequestId` (ADR 0030) |
+| Existing venue tables use pg enums and UUIDv4 (ADR 0028 uses text + CHECK and UUIDv7)                                                                                                                                                                                  | `venue-schema.ts`                                | Separate migration                                                                                                                     |
+| Retention deletes rows in batches; no partitions yet                                                                                                                                                                                                                   | ADR 0031                                         | Monthly partitions past ~10M rows or when a run outlasts its 10-minute lease                                                           |
+| The `loser_pays` conversion wrote no `match_events` row (no real matches existed)                                                                                                                                                                                      | migration 0023                                   | Add an audit row if real matches exist before it runs anywhere                                                                         |
+| No page registers the service worker or offers phone verification yet                                                                                                                                                                                                  | `apps/web`                                       | Comes with the owner's visual style (ADR 0041)                                                                                         |
+| No account deletion flow calls `deleteUserAccount` (the daily truth job repairs `owner_claimed` meanwhile)                                                                                                                                                             | `venue-verification/repository/user-deletion.ts` | Clerk `user.deleted` webhook when account deletion ships                                                                               |
+| Only the discovery and phone verification routes use the shared rate limiter                                                                                                                                                                                           | `apps/api`                                       | Use `sharedLimiter` for any new public route                                                                                           |
+| Snapshot expiry runs about 2,000 rows/s (50k rows: 24.7 s on PGlite, 26.4 s on PostGIS 17 in CI)                                                                                                                                                                       | `expireSnapshots`                                | Fine daily; if a run outgrows its 30-minute lease, a `(source, source_ref, last_seen_at)` index for the newer-version check            |
+| Raw documents written before ADR 0034 (`crawl/<source>/<hash>.<ext>` keys) are no longer read                                                                                                                                                                          | crawl bucket                                     | None existed in production; delete the old prefix if a dev bucket has one                                                              |
 
 ## Open questions (owner's call; cheapest reversible option picked meanwhile)
 
-| Question                          | Picked for now                                                                                                                                                      | Why it is reversible                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Sentry and PostHog plans/accounts | Free tiers when keys are added; EU PostHog host                                                                                                                     | Env vars only; SDKs are no-ops without keys                   |
-| File storage provider             | Cloudflare R2 (S3 API), local disk in dev                                                                                                                           | Storage interface; any S3-compatible store is an adapter swap |
-| Venue truth priors, half-lives and tolerances | Starting values in `DEFAULT_VENUE_TRUTH_CONFIG` (ADR 0014) | Config only; recompute applies new values |
-| Retention periods | Events 395 days, delivery attempts and finished deliveries 90, job runs 30; no archive (ADR 0031) | `RETENTION_*` env vars |
-| Unpaid-obligation penalty in suggestions | 0.2 base, +0.1 per extra obligation, +0.05 per week overdue, capped at 0.6 (ADR 0031) | `DEFAULT_DISCOVERY_CONFIG.opponent.unpaidPenalty` |
-| Settlement due window and sweep cadence | 72 h to refund, sweep every minute (ADR 0026) | `MATCH_RULES.obligationDueHours`, `MATCH_SWEEP_CRON` |
+| Question                                         | Picked for now                                                                                                                    | Why it is reversible                                                                |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Sentry and PostHog plans/accounts                | Free tiers when keys are added; EU PostHog host                                                                                   | Env vars only; SDKs are no-ops without keys                                         |
+| File storage provider                            | Cloudflare R2 (S3 API), local disk in dev                                                                                         | Storage interface; any S3-compatible store is an adapter swap                       |
+| Venue truth priors, half-lives and tolerances    | Starting values in `DEFAULT_VENUE_TRUTH_CONFIG` (ADR 0014)                                                                        | Config only; recompute applies new values                                           |
+| Retention periods                                | Events 395 days, delivery attempts and finished deliveries 90, job runs 30; no archive (ADR 0031)                                 | `RETENTION_*` env vars                                                              |
+| Unpaid-obligation penalty in suggestions         | 0.2 base, +0.1 per extra obligation, +0.05 per week overdue, capped at 0.6 (ADR 0031)                                             | `DEFAULT_DISCOVERY_CONFIG.opponent.unpaidPenalty`                                   |
+| Settlement due window and sweep cadence          | 72 h to refund, sweep every minute (ADR 0026)                                                                                     | `MATCH_RULES.obligationDueHours`, `MATCH_SWEEP_CRON`                                |
 | A venue without a mobile number on Google Places cannot be claimed | Claim codes go only to a number from `CLAIM_CONTACT_SOURCES` (ADR 0030, addendum) | Owner: a claim path with an operator's document check, or trust for single directories |
-| Inquiry SLA, retries, claim and report limits | Starting values in `DEFAULT_VENUE_VERIFICATION_CONFIG` (ADR 0028): 3-day reply SLA, 3 attempts, 15-minute codes, 10 reports a day | Config only |
-| SMS fallback delays and caps | 10-15 min after push; 4 SMS per user and 300 per platform per local day (ADR 0030) | Policy table and env only |
-| SMS provider | eSMS.vn customer-care brandname (ADR 0030; SpeedSMS compared) | `SmsProvider` interface; one adapter per provider |
-| Meaning of the inquiry status `closed_confirmed` | "Closed with answers recorded"; a venue closure is a `status` observation (ADR 0028) | Rename is a CHECK and enum change |
-| Production database host | Supabase (Postgres 17 + PostGIS in `extensions`), Singapore region (ADR 0034) | Export/import runbook to any Postgres 16+ with PostGIS; CI rehearses it on every PR |
-| Crawl retention | Snapshot rows 180 days (latest per reference kept), bytes 24 h after the last reference goes, job keys 30 days (ADR 0034) | `CRAWL_RETENTION_*` env vars |
-| Result dispute appeal window and reason codes | 72 h, one appeal per dispute; reason lists in `RESULT_DECISION_REASONS` (ADR 0041) | `ResultDisputeConfig`; reason lists are a contract + CHECK change |
-| Phone verification limits | 10-minute codes, 5 tries, 60 s cooldown, 5 codes per verification, 8 per user a day, 5 per number a day (ADR 0041) | `PhoneVerificationConfig` |
-| Verified phone for deposits | Required to accept a deposit match (ADR 0041) | `REQUIRE_VERIFIED_PHONE=false` on the API |
-| Compacting repeated crawl observations | Not done: observations stay append-only (ADR 0015); they grow with every recrawl that sees the same value | Needs an owner decision to carve out of the append-only rule (ADR 0034) |
+| Inquiry SLA, retries, claim and report limits    | Starting values in `DEFAULT_VENUE_VERIFICATION_CONFIG` (ADR 0028): 3-day reply SLA, 3 attempts, 15-minute codes, 10 reports a day | Config only                                                                         |
+| SMS fallback delays and caps                     | 10-15 min after push; 4 SMS per user and 300 per platform per local day (ADR 0030)                                                | Policy table and env only                                                           |
+| SMS provider                                     | eSMS.vn customer-care brandname (ADR 0030; SpeedSMS compared)                                                                     | `SmsProvider` interface; one adapter per provider                                   |
+| Meaning of the inquiry status `closed_confirmed` | "Closed with answers recorded"; a venue closure is a `status` observation (ADR 0028)                                              | Rename is a CHECK and enum change                                                   |
+| Production database host                         | Supabase (Postgres 17 + PostGIS in `extensions`), Singapore region (ADR 0034)                                                     | Export/import runbook to any Postgres 16+ with PostGIS; CI rehearses it on every PR |
+| Crawl retention                                  | Snapshot rows 180 days (latest per reference kept), bytes 24 h after the last reference goes, job keys 30 days (ADR 0034)         | `CRAWL_RETENTION_*` env vars                                                        |
+| Result dispute appeal window and reason codes    | 72 h, one appeal per dispute; reason lists in `RESULT_DECISION_REASONS` (ADR 0041)                                                | `ResultDisputeConfig`; reason lists are a contract + CHECK change                   |
+| Phone verification limits                        | 10-minute codes, 5 tries, 60 s cooldown, 5 codes per verification, 8 per user a day, 5 per number a day (ADR 0041)                | `PhoneVerificationConfig`                                                           |
+| Verified phone for deposits                      | Required to accept a deposit match (ADR 0041)                                                                                     | `REQUIRE_VERIFIED_PHONE=false` on the API                                           |
+| Compacting repeated crawl observations           | Not done: observations stay append-only (ADR 0015); they grow with every recrawl that sees the same value                         | Needs an owner decision to carve out of the append-only rule (ADR 0034)             |

@@ -18,8 +18,10 @@ export default async function AttendanceReportPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-heading text-3xl uppercase">{t('title')}</h1>
-        <p className="text-muted-foreground">{t('summary', { events: report.events })}</p>
+        <h1 className="text-2xl font-bold leading-tight tracking-tight">{t('title')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t('summary', { events: report.events })}
+        </p>
       </div>
       <Card>
         <CardContent className="overflow-x-auto p-0">

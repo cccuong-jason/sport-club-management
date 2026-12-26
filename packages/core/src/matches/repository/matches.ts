@@ -23,7 +23,7 @@ import {
   MatchResultInput as MatchResultInputSchema,
   CheckinInput as CheckinInputSchema,
 } from '@scm/contract'
-import { and, asc, desc, eq, gt, inArray, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, isNotNull, ne, or, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import { clubs } from '../../db/schema'
 import { venues } from '../../db/venue-schema'
@@ -730,6 +730,61 @@ export async function getClubMatch(
   return withMatchClub(db, ctx, async (tx) => {
     const { row } = await loadForUpdate(tx, ctx, id, now)
     return buildView(tx, ctx, row, now)
+  })
+}
+
+/** A finished match of the acting club, seen from its side. */
+export type ClubResultDto = {
+  matchId: string
+  sport: string
+  startsAt: Date
+  ourName: string
+  theirName: string
+  ourScore: number
+  theirScore: number
+}
+
+/**
+ * The club's latest match with a confirmed score, or null. A report nobody confirmed yet, a
+ * disputed one and a walkover have no score to show. Read only: due timeouts are not applied.
+ */
+export async function getLatestClubResult(
+  db: Database,
+  ctx: ClubContext,
+): Promise<ClubResultDto | null> {
+  return withMatchClub(db, ctx, async (tx) => {
+    const [row] = await tx
+      .select({ post: matchPosts, host: matchResults.hostScore, guest: matchResults.guestScore })
+      .from(matchPosts)
+      .innerJoin(matchResults, eq(matchResults.matchId, matchPosts.id))
+      .where(
+        and(
+          or(eq(matchPosts.clubId, ctx.clubId), eq(matchPosts.guestClubId, ctx.clubId)),
+          eq(matchPosts.status, 'played'),
+          eq(matchResults.outcome, 'played'),
+          isNotNull(matchResults.confirmedAt),
+        ),
+      )
+      .orderBy(desc(matchPosts.startsAt), desc(matchPosts.id))
+      .limit(1)
+    if (!row || row.host === null || row.guest === null) return null
+    const scores = { host: row.host, guest: row.guest }
+    const [guest] = await tx
+      .select({ name: matchParticipants.clubName })
+      .from(matchParticipants)
+      .where(and(eq(matchParticipants.matchId, row.post.id), eq(matchParticipants.side, 'guest')))
+    const names = { host: row.post.hostClubName, guest: guest?.name ?? '' }
+    const ours = sideOf(row.post, ctx.clubId)!
+    const theirs = otherSide(ours)
+    return {
+      matchId: row.post.id,
+      sport: row.post.sport,
+      startsAt: row.post.startsAt,
+      ourName: names[ours],
+      theirName: names[theirs],
+      ourScore: scores[ours],
+      theirScore: scores[theirs],
+    }
   })
 }
 

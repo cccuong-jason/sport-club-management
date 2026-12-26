@@ -1,0 +1,423 @@
+/*
+ * The invisible player, the court under it and the logo (ADR 0061; components/brand). Colours are
+ * tokens (tokens.css); the drawing's shapes come from components/brand/figure.ts.
+ */
+
+/* ---- the drawing ------------------------------------------------------------------------ */
+
+.player {
+  display: block;
+  pointer-events: none;
+}
+.player svg {
+  display: block;
+  width: auto;
+  height: 100%;
+  overflow: visible;
+  /* What the shirt's number, collar and bands are drawn in. */
+  --mark: var(--brand-cream);
+  --shorts: var(--shorts-ink);
+  --shorts-dark: var(--shorts-ink-dark);
+  --sock: var(--brand-cream);
+  --boot: var(--brand-sun);
+  --trail: var(--kit-light);
+}
+.player svg[data-kit='tomato'] {
+  --kit: var(--kit-tomato);
+  --kit-dark: var(--kit-tomato-dark);
+  --kit-light: var(--kit-tomato-light);
+  --kit-inside: var(--kit-tomato-inside);
+}
+.player svg[data-kit='cream'] {
+  --kit: var(--kit-cream);
+  --kit-dark: var(--kit-cream-dark);
+  --kit-light: var(--kit-cream-light);
+  --kit-inside: var(--kit-cream-inside);
+  --mark: var(--shorts-ink);
+  --sock: var(--shorts-ink);
+  --boot: var(--brand-cream);
+}
+.player svg[data-kit='sun'] {
+  --kit: var(--kit-sun);
+  --kit-dark: var(--kit-sun-dark);
+  --kit-light: var(--kit-sun-light);
+  --kit-inside: var(--kit-sun-inside);
+  --mark: var(--shorts-plum);
+  --shorts: var(--shorts-plum);
+  --shorts-dark: var(--shorts-plum-dark);
+  --boot: var(--kit-tomato);
+}
+.player svg[data-kit='lime'] {
+  --kit: var(--kit-lime);
+  --kit-dark: var(--kit-lime-dark);
+  --kit-light: var(--kit-lime-light);
+  --kit-inside: var(--kit-lime-inside);
+  --mark: var(--shorts-ink);
+  --boot: var(--brand-cream);
+}
+.player svg[data-kit='sky'] {
+  --kit: var(--kit-sky);
+  --kit-dark: var(--kit-sky-dark);
+  --kit-light: var(--kit-sky-light);
+  --kit-inside: var(--kit-sky-inside);
+  --mark: var(--shorts-navy);
+  --shorts: var(--shorts-navy);
+  --shorts-dark: var(--shorts-navy-dark);
+}
+.player svg[data-sport='pickleball'] {
+  --shorts: var(--shorts-navy);
+  --shorts-dark: var(--shorts-navy-dark);
+  --boot: var(--kit-lime);
+}
+.player svg[data-skin='0'] {
+  --skin: var(--skin-0);
+  --skin-far: var(--skin-0-dark);
+}
+.player svg[data-skin='1'] {
+  --skin: var(--skin-1);
+  --skin-far: var(--skin-1-dark);
+}
+.player svg[data-skin='2'] {
+  --skin: var(--skin-2);
+  --skin-far: var(--skin-2-dark);
+}
+.player svg[data-skin='3'] {
+  --skin: var(--skin-3);
+  --skin-far: var(--skin-3-dark);
+}
+
+/* A part fills and outlines itself in one colour; the far side is the shaded one. */
+.player :is(.p-skin, .p-shirt, .p-shorts, .p-sock, .p-boot) {
+  fill: var(--c);
+  stroke: var(--c);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.player :is(.p-trim, .p-hand, .p-neck, .p-wrist) {
+  fill: var(--c);
+}
+.p-skin,
+.p-hand {
+  --c: hsl(var(--skin));
+}
+:is(.p-skin, .p-hand).f,
+.p-neck {
+  --c: hsl(var(--skin-far));
+}
+.p-shirt,
+.p-trim {
+  --c: hsl(var(--kit));
+}
+:is(.p-shirt, .p-trim).f {
+  --c: hsl(var(--kit-dark));
+}
+.p-shorts {
+  --c: hsl(var(--shorts));
+}
+.p-shorts.f {
+  --c: hsl(var(--shorts-dark));
+}
+.p-sock {
+  --c: hsl(var(--sock));
+}
+.p-sock.f {
+  --c: color-mix(in srgb, hsl(var(--sock)) 82%, black);
+}
+.p-boot {
+  --c: hsl(var(--boot));
+}
+.p-boot.f {
+  --c: color-mix(in srgb, hsl(var(--boot)) 82%, black);
+}
+.p-wrist {
+  --c: hsl(var(--mark));
+}
+.p-wrist.f {
+  --c: color-mix(in srgb, hsl(var(--mark)) 82%, black);
+}
+.p-face {
+  fill: hsl(var(--skin));
+}
+.p-hair {
+  fill: hsl(var(--hair));
+}
+.p-sole {
+  fill: hsl(var(--shorts-ink-dark));
+}
+.p-fold {
+  fill: hsl(var(--kit-dark));
+}
+.p-light {
+  fill: hsl(var(--kit-light));
+}
+.p-inside {
+  fill: hsl(var(--kit-inside));
+}
+.p-mark {
+  fill: hsl(var(--mark));
+}
+.p-collar {
+  fill: none;
+  stroke: hsl(var(--mark));
+  stroke-width: 4.5;
+}
+.p-chest {
+  fill: none;
+  stroke: hsl(var(--mark));
+  stroke-width: 6.6;
+}
+.p-ask {
+  stroke-width: 9.5;
+}
+.p-ask path + path {
+  fill: hsl(var(--mark));
+  stroke: none;
+}
+/* A name on the chest. */
+.p-name {
+  fill: hsl(var(--mark));
+  stroke: none;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-weight: 900;
+  text-anchor: middle;
+}
+.p-shadow {
+  fill: hsl(var(--shorts-ink-dark));
+  opacity: 0.28;
+}
+.p-trail {
+  fill: hsl(var(--trail));
+  opacity: 0.55;
+}
+.p-sun {
+  fill: hsl(var(--brand-sun));
+}
+.p-cream {
+  fill: hsl(var(--brand-cream));
+}
+.p-rush {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  opacity: 0.4;
+}
+
+/* Who wears it. While the rig fills a kit it sets the parts itself (`data-filled`). */
+.player svg[data-wear='0'] .body {
+  opacity: 0;
+}
+.player svg[data-wear='1'] .p-inside {
+  opacity: 0;
+}
+.player svg:is([data-filled='0'], [data-wear='0']:not([data-filled])) .p-number,
+.player svg:is([data-filled='1'], [data-wear='1']:not([data-filled])) .p-ask {
+  display: none;
+}
+
+/* Balls, rackets. */
+.b-white {
+  fill: hsl(var(--line));
+}
+.b-ink {
+  fill: hsl(var(--shorts-ink));
+}
+.b-line {
+  fill: none;
+  stroke: hsl(var(--shorts-ink));
+  stroke-width: 1.8;
+}
+.b-white ~ .b-line {
+  stroke: hsl(var(--ball-line));
+}
+.b-ink ~ .b-line {
+  stroke: hsl(var(--shorts-ink));
+}
+.b-orange {
+  fill: hsl(var(--ball-orange));
+}
+.b-red {
+  fill: hsl(var(--ball-red));
+}
+.b-lime {
+  fill: hsl(var(--kit-lime));
+}
+.b-dots,
+.b-seam {
+  fill: none;
+  stroke: hsl(var(--kit-lime-inside));
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+.b-seam {
+  stroke: hsl(var(--line));
+  stroke-width: 1.8;
+}
+.r-grip {
+  stroke: hsl(var(--hair));
+}
+.r-frame {
+  fill: hsl(var(--line) / 0.19);
+  stroke: hsl(var(--brand-sun));
+  stroke-width: 3.4;
+}
+.r-net {
+  fill: none;
+  stroke: hsl(var(--line));
+  stroke-width: 0.8;
+  opacity: 0.8;
+}
+.r-face {
+  fill: hsl(var(--brand-sun));
+  stroke: hsl(var(--hair));
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+/* ---- the logo ---------------------------------------------------------------------------- */
+
+.logo {
+  display: block;
+  width: auto;
+  height: 1.875rem;
+  overflow: visible;
+  --logo-shirt: var(--brand-tomato);
+  --logo-ask: var(--brand-cream);
+  --logo-hook: var(--brand-tomato);
+}
+.logo-shirt {
+  fill: hsl(var(--logo-shirt));
+}
+.logo-ask {
+  fill: none;
+  stroke: hsl(var(--logo-ask));
+  stroke-width: 11.5;
+}
+.logo-ask + path {
+  fill: hsl(var(--logo-ask));
+}
+.logo-letters {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 20;
+}
+.logo-roof {
+  stroke-width: 12;
+}
+.logo-hook {
+  fill: none;
+  stroke: hsl(var(--logo-hook));
+  stroke-width: 10.5;
+}
+@media (min-width: 761px) {
+  .logo {
+    height: 2.5rem;
+  }
+}
+
+/* ---- states ------------------------------------------------------------------------------- */
+
+/* A drawn scene (components/art) keeps its room before it is there: beside or over the words of an
+   empty list, on a page of its own, in a sheet. Its width is the caller's to change. */
+.scene {
+  display: block;
+  width: 15rem;
+  max-width: 100%;
+  aspect-ratio: 364 / 250;
+}
+.scene > svg {
+  width: 100%;
+  height: 100%;
+}
+.empty-state {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+.empty-state > div {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+@media (min-width: 761px) {
+  .empty-state {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2.25rem;
+  }
+  .empty-state > .scene {
+    width: 20rem;
+  }
+}
+/* Choosing a figure: pictures on tiles, the chosen one on the court. */
+.figures {
+  /* A fieldset is never narrower than its content by itself. */
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 0.625rem;
+}
+.figures label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 0.75rem 0.25rem 0.5rem;
+  cursor: pointer;
+  background: hsl(var(--surface));
+  border-radius: var(--radius);
+}
+.figures .player {
+  height: 7rem;
+}
+.figures label:has(:checked) {
+  background: hsl(var(--brand-pitch));
+}
+.figures label:has(:focus-visible) {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+@media (min-width: 761px) {
+  .figures {
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 1rem;
+  }
+  .figures .player {
+    height: 11rem;
+  }
+}
+/* The ball of a page that loads: it turns a fifth of its way while the ground goes back one dash. */
+.rolling {
+  width: 9rem;
+  aspect-ratio: 180 / 96;
+  mask-image: linear-gradient(90deg, transparent 10%, black 38% 62%, transparent 90%);
+}
+.rolling [data-l]:nth-child(-n + 4) > g {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rolling [data-l]:nth-child(-n + 4) {
+    animation: rolling-ground 1.2s 12 linear;
+  }
+  .rolling [data-l]:nth-child(5) {
+    transform-origin: 0 -27px;
+    animation: rolling-ball 1.2s 12 linear;
+  }
+}
+@keyframes rolling-ground {
+  to {
+    translate: -34px;
+  }
+}
+@keyframes rolling-ball {
+  to {
+    rotate: 72deg;
+  }
+}
+/* Nothing for most of a second: a page that is quick never flashes it. */
+.waiting {
+  animation: waiting 0.3s 0.7s both;
+}
+@keyframes waiting {
+  from {
+    opacity: 0;
+  }
+}

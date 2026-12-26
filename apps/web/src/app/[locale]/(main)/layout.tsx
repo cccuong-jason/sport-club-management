@@ -1,38 +1,49 @@
+import { Icon } from '@/components/icons/Icon'
 import { getTranslations } from 'next-intl/server'
-import { AppSidebar } from '@/components/app-sidebar'
+import { Logo } from '@/components/brand/Logo'
 import { AppProviders } from '@/components/providers/AppProviders'
-import { NotificationCenter } from '@/components/notifications/NotificationCenter'
-import { Separator } from '@/components/ui/separator'
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { TopBar, type ShellClub } from '@/components/shell/TopBar'
 import { isClerkConfigured } from '@/lib/clerk-env'
-import { requireClub } from '@/lib/server/session'
+import { requireSession } from '@/lib/server/session'
 
+const icon = 'size-[1.125rem] shrink-0'
+const ICONS = {
+  home: <Icon name="person" className={icon} />,
+  games: <Icon name="search" className={icon} />,
+  profile: <Icon name="trophy" className={icon} />,
+  teams: <Icon name="people" className={icon} />,
+  venues: <Icon name="place" className={icon} />,
+}
+
+/**
+ * The signed-in player shell (ADR 0051): a top bar, no sidebar; `.page` (styles/shell.css) centres
+ * the content and lets a `.bleed` child take the full width. Home, Games, Profile
+ * and Venues need a signed-in player only; every Teams page checks its own club (requireClub).
+ */
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
-  const { session, ctx } = await requireClub()
-  const t = await getTranslations('Shell')
+  const session = await requireSession()
+  const clubs: ShellClub[] = session.memberships
+    .filter((m) => m.status === 'active')
+    .map(({ clubId, clubName, sport, role }) => ({ clubId, clubName, sport, role }))
+  const tBrand = await getTranslations('Brand')
+  const club = clubs.find((c) => c.clubId === session.ctx?.clubId) ?? null
 
   return (
     <AppProviders>
-      <SidebarProvider>
-        <AppSidebar
-          activeClubId={ctx.clubId}
-          isAdmin={ctx.role === 'admin'}
-          memberships={session.memberships}
-          user={{ name: session.name, email: session.email, photoUrl: session.photoUrl }}
+      <div className="flex min-h-screen flex-col">
+        <TopBar
+          player={{ name: session.name, email: session.email, photoUrl: session.photoUrl }}
+          club={club}
+          clubs={clubs}
+          counts={{ teamsMine: session.memberships.length }}
+          icons={ICONS}
+          logo={<Logo name={tBrand('name')} />}
           authMode={isClerkConfigured() ? 'clerk' : 'test'}
         />
-        <SidebarInset>
-          <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b bg-background px-4">
-            <div className="flex min-w-0 items-center gap-2">
-              <SidebarTrigger className="-ml-1" aria-label={t('openMenu')} />
-              <Separator orientation="vertical" className="mr-2 h-4" />
-              <span className="truncate text-sm font-semibold">{session.activeClub?.clubName}</span>
-            </div>
-            <NotificationCenter />
-          </header>
-          <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">{children}</div>
-        </SidebarInset>
-      </SidebarProvider>
+        <main id="main" tabIndex={-1} className="page">
+          {children}
+        </main>
+      </div>
     </AppProviders>
   )
 }

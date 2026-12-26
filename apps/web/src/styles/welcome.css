@@ -1,0 +1,607 @@
+/*
+ * The first questions (ADR 0064; components/welcome): one dark court, the figure on it and the
+ * question on its floor. On a desktop the court stands beside the question.
+ */
+
+@import './ball-force.css';
+@import './city-map.css';
+
+.welcome,
+.welcome-done {
+  color: hsl(var(--on-art));
+  background: var(--deep);
+}
+.welcome {
+  --horizon: 74%;
+  --stage: clamp(9rem, 43vh, 24rem);
+  position: relative;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  grid-template-rows: auto 1fr;
+  overflow-x: clip;
+  grid-template-columns: minmax(0, 1fr);
+}
+.welcome :focus-visible {
+  outline: 3px solid hsl(var(--on-art));
+  outline-offset: 3px;
+}
+.welcome h1:focus {
+  outline: none;
+}
+
+/* ---- the court and who stands on it ---------------------------------------------------------- */
+
+.welcome-stage {
+  position: relative;
+  isolation: isolate;
+  height: var(--stage);
+  overflow: hidden;
+}
+.welcome-stage .flat-floor :is(svg, &::before),
+.welcome-stage .flat-net,
+.welcome-done .flat-net,
+.welcome-done .flat-floor svg {
+  mask-image: none;
+}
+.welcome-stage .flat-net {
+  --net: 3.25rem;
+}
+.welcome-figure {
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  height: 74%;
+  translate: -50%;
+}
+.welcome-figure > .player {
+  height: 100%;
+}
+/* How hard they play: the ball alone, with room above it to fly. */
+.welcome-force {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  width: calc(var(--stage) * 0.84);
+  max-width: 74%;
+  translate: -50% -50%;
+}
+/* Another moment, another court: a light from above for the name. */
+.welcome[data-step='name'] {
+  --horizon: 80%;
+}
+.welcome[data-step='name'] .flat-light {
+  background: hsl(var(--on-art) / 0.14);
+  clip-path: polygon(43% 0, 57% 0, 78% 100%, 22% 100%);
+}
+.welcome[data-step='name'] .welcome-figure {
+  bottom: 3%;
+  height: 86%;
+}
+
+/* What is not said yet is not worn yet. */
+.welcome-figure
+  :is(
+    [data-p$='Shorts'],
+    [data-p$='Stripe'],
+    [data-p$='Sock'],
+    [data-p$='Band'],
+    [data-p$='Boot'],
+    [data-p$='Sole'],
+    [data-p$='Wrist']
+  ) {
+  transition: opacity 0.35s;
+}
+.welcome-figure:not([data-shorts]) :is([data-p$='Shorts'], [data-p$='Stripe'], [data-p$='Wrist']),
+.welcome-figure:not([data-boots])
+  :is([data-p$='Sock'], [data-p$='Band'], [data-p$='Boot'], [data-p$='Sole']) {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-figure > .player {
+    animation: welcome-dress 0.5s var(--ease-spring) both;
+    transform-origin: 50% 100%;
+  }
+  .welcome[data-step='name'] .welcome-figure .body {
+    transition: opacity 0.7s;
+    animation: welcome-body 0.9s 0.25s both;
+  }
+}
+@keyframes welcome-dress {
+  from {
+    transform: scale(0.92, 1.05);
+  }
+}
+@keyframes welcome-body {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The drawn city, with the figure where they play. All of its width shows, so no name is cut. */
+.welcome[data-step='where'] {
+  --stage: clamp(9rem, min(43vh, 78.4vw), 24rem);
+}
+.welcome-map {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, calc(var(--stage) * 1.2745));
+  aspect-ratio: 390 / 306;
+  background: color-mix(in srgb, var(--k) 72%, var(--deep));
+  cursor: pointer;
+  translate: -50% -50%;
+}
+/* The city goes on past its box, to the stage's edges. */
+.welcome-map > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.welcome-place {
+  position: absolute;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+/* The chosen one is named under the feet. */
+.welcome-spot > b {
+  position: absolute;
+  top: 100%;
+  padding-top: 0.125rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50%;
+}
+.welcome-spot {
+  position: absolute;
+  width: 0;
+  height: 46%;
+  pointer-events: none;
+  translate: 0 -100%;
+}
+.welcome-spot > .welcome-figure {
+  bottom: 0;
+  height: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-map > svg > g {
+    transition: transform 0.7s var(--ease-out);
+  }
+  .welcome-spot {
+    transition:
+      left 0.7s var(--ease-out),
+      top 0.7s var(--ease-out);
+  }
+}
+
+/* ---- the question ------------------------------------------------------------------------------ */
+
+.welcome-top {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0.625rem;
+}
+.welcome-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.625rem;
+  font-weight: 600;
+  border-radius: 0.75rem;
+}
+.welcome-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.welcome-link svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.welcome-ask {
+  display: flex;
+  width: 100%;
+  max-width: 34rem;
+  flex-direction: column;
+  align-items: stretch;
+  margin-inline: auto;
+  padding: 1rem 1.125rem 1.25rem;
+}
+.welcome-ask h1,
+.welcome-done h1 {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: clamp(1.75rem, 7.4vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.welcome-hint {
+  margin-top: 0.375rem;
+  text-wrap: pretty;
+}
+.welcome-ask > :is(.welcome-sports, .welcome-where, .welcome-levels, .welcome-name) {
+  margin-top: 1rem;
+}
+.welcome-ask > .btn {
+  margin-top: 1rem;
+}
+.welcome-go {
+  color: hsl(var(--brand-ink));
+  background: hsl(var(--brand-sun));
+}
+.welcome-go:hover {
+  background: color-mix(in srgb, hsl(var(--brand-sun)) 86%, hsl(var(--on-art)));
+}
+/* Whatever is not the way on: a choice, or passing this question. */
+.welcome-quiet {
+  color: hsl(var(--on-art));
+  background: hsl(var(--on-art) / 0.14);
+}
+.welcome-quiet:hover {
+  background: hsl(var(--on-art) / 0.22);
+}
+
+.welcome-sports {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.welcome :is(.welcome-sports, .welcome-levels) > button {
+  min-width: 0;
+  font-weight: 600;
+  background: hsl(var(--on-art) / 0.1);
+  border-radius: var(--radius);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.welcome-sports > button {
+  display: flex;
+  min-height: 5.75rem;
+  flex-direction: column;
+  align-items: center;
+  /* From the top, so a name on two lines moves no ball. */
+  justify-content: flex-start;
+  gap: 0.375rem;
+  padding: 0.5rem 0.125rem 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+.welcome-sports .sport-ball {
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+}
+.welcome-levels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.welcome-levels > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0.125rem 0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+}
+.welcome-levels .force {
+  --corner: 0.75rem;
+  width: 82%;
+  margin-top: 0.375rem;
+}
+.welcome :is(.welcome-sports, .welcome-levels) > button[aria-pressed='true'] {
+  color: hsl(var(--art-button-foreground));
+  background: hsl(var(--art-button));
+}
+.welcome-where {
+  display: grid;
+  gap: 0.5rem;
+}
+.welcome-where [role='status']:empty {
+  display: none;
+}
+.welcome .field {
+  color: hsl(var(--on-art));
+  background-color: hsl(var(--on-art) / 0.14);
+  border-color: transparent;
+}
+.welcome .field :is(option, optgroup) {
+  color: hsl(var(--art-button-foreground));
+  background: hsl(var(--art-button));
+}
+/* A strip to swipe, so the question keeps its height. */
+.welcome-name .figures {
+  display: flex;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+  padding: 0.25rem 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.welcome-name .figures label {
+  flex: none;
+  padding: 0.375rem 0.125rem 0.25rem;
+  background: hsl(var(--on-art) / 0.1);
+}
+.welcome-name .figures label:has(:checked) {
+  background: hsl(var(--art-button));
+}
+.welcome-name .figures .player {
+  height: 4.25rem;
+}
+.welcome-name .field {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.welcome-error {
+  margin-top: 0.75rem;
+  font-weight: 600;
+  color: hsl(var(--you));
+}
+.welcome-chosen {
+  margin-top: 1rem;
+  text-align: center;
+}
+.welcome-chosen button {
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.welcome-team {
+  margin-top: 0.5rem;
+  align-self: center;
+}
+.welcome-credit {
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+@media (max-width: 359px) {
+  .welcome-sports {
+    gap: 0.25rem;
+  }
+  .welcome-sports > button {
+    font-size: 0.75rem;
+    letter-spacing: -0.025em;
+  }
+}
+/* A short phone: a smaller figure and closer rows keep the way on in sight. */
+@media (max-height: 640px) and (max-width: 899px) {
+  .welcome {
+    --stage: clamp(9rem, 33vh, 13rem);
+  }
+  .welcome[data-step='where'] {
+    --stage: clamp(9rem, min(33vh, 78.4vw), 13rem);
+  }
+  .welcome-force {
+    top: 62%;
+    width: calc(var(--stage) * 0.74);
+  }
+  .welcome-ask {
+    padding-top: 0.75rem;
+  }
+  .welcome-ask > :is(.welcome-sports, .welcome-where, .welcome-levels, .welcome-name, .btn) {
+    margin-top: 0.75rem;
+  }
+  .welcome-sports {
+    gap: 0.25rem;
+  }
+  .welcome-sports > button {
+    min-height: 0;
+    gap: 0.25rem;
+    padding-block: 0.375rem;
+  }
+  .welcome-sports .sport-ball {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+@media (max-width: 359px) {
+  .welcome-levels {
+    gap: 0.25rem;
+  }
+  .welcome-levels > button {
+    font-size: 0.75rem;
+    letter-spacing: -0.01em;
+  }
+}
+@media (min-width: 900px) {
+  .welcome {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: 1fr;
+  }
+  .welcome-stage {
+    height: auto;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 6vw) 100%, 0 100%);
+  }
+  .welcome-figure {
+    height: min(64%, 38rem);
+    bottom: 12%;
+    left: 47%;
+  }
+  .welcome-force {
+    top: 54%;
+    left: 47%;
+    width: min(66%, 34rem);
+  }
+  .welcome[data-step='name'] .welcome-figure {
+    bottom: 8%;
+    height: min(76%, 46rem);
+  }
+  .welcome-map {
+    width: 100%;
+    background: none;
+  }
+  .welcome[data-step='where'] .welcome-stage {
+    background: color-mix(in srgb, var(--k) 72%, var(--deep));
+  }
+  .welcome[data-step='where'] .welcome-figure {
+    left: 50%;
+    bottom: 0;
+    height: 100%;
+  }
+  .welcome-place {
+    font-size: 1rem;
+  }
+  .welcome-spot > b {
+    font-size: 1.375rem;
+  }
+  .welcome-name .figures {
+    max-width: 28rem;
+    flex-wrap: wrap;
+  }
+  .welcome-ask {
+    align-self: center;
+    margin-inline: 0;
+    padding: 4rem 3rem 3rem 1.5rem;
+  }
+  .welcome-ask h1 {
+    font-size: clamp(2.25rem, 3.6vw, 3.25rem);
+  }
+  .welcome-top {
+    padding: 1rem 1.5rem;
+  }
+}
+
+/* ---- the games at the end ------------------------------------------------------------------------ */
+
+.welcome-end {
+  --edge: max(1.125rem, calc((100vw - 82.5rem) / 2));
+  --page-x: var(--edge);
+  min-height: 100vh;
+  overflow-x: clip;
+}
+.welcome-done {
+  --horizon: 62%;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 25rem;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 0 var(--edge) calc(var(--cut) + 1rem);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 0 100%);
+}
+.welcome-done h1 {
+  max-width: 16em;
+}
+.welcome-done p {
+  margin: 0.375rem 0 1rem;
+}
+.welcome-own {
+  position: absolute;
+  z-index: -1;
+  top: 3.25rem;
+  left: 50%;
+  height: 14rem;
+  translate: -50%;
+}
+.welcome-games {
+  padding: 1rem var(--edge) 0;
+}
+.welcome-games .card-row > li {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.welcome-off {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+.welcome-open {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.welcome-foot {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 0 var(--edge) 3rem;
+}
+.welcome-foot > * {
+  padding: 1.25rem;
+  background: hsl(var(--card));
+  border-radius: var(--radius-card);
+}
+.welcome-foot section > p {
+  margin-top: 0.25rem;
+}
+.welcome-on {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.welcome-on > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.welcome-on small {
+  display: block;
+  font-size: 0.9375rem;
+  color: hsl(var(--muted-foreground));
+}
+.welcome-end :focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+.welcome-done :focus-visible {
+  outline-color: hsl(var(--on-art));
+}
+@media (min-width: 761px) {
+  /* The words stand on the plain wall: the floor is lower, the net and the lines keep right. */
+  .welcome-done {
+    --horizon: 76%;
+    min-height: 27rem;
+    justify-content: center;
+  }
+  .welcome-done .flat-net,
+  .welcome-done .flat-floor :is(svg, &::before) {
+    mask-image: linear-gradient(90deg, transparent 54%, black 66%);
+  }
+  .welcome-done h1 {
+    max-width: 11em;
+    font-size: clamp(2.25rem, 4vw, 3.5rem);
+  }
+  .welcome-own {
+    top: auto;
+    bottom: calc(var(--cut) + 1.5rem);
+    left: 72%;
+    height: 20rem;
+  }
+  .welcome-games .card-row {
+    display: flex;
+  }
+  .welcome-games .game-card {
+    max-width: none;
+  }
+  .welcome-games .card-row > li {
+    width: auto;
+    max-width: 41rem;
+    flex: 1 0 20rem;
+  }
+  .welcome-foot {
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  }
+  .welcome-foot > * {
+    padding: 1.75rem;
+  }
+}

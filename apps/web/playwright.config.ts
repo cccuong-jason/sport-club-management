@@ -21,6 +21,8 @@ const serverEnv = {
   CLERK_SECRET_KEY: '',
   // The ops portal's snapshot viewer reads documents from Postgres (seeded).
   CRAWL_BLOB_STORE: 'postgres',
+  // The match-card gallery (dev and test only) is checked by axe.
+  COMPONENT_GALLERY: 'true',
 }
 
 /**
@@ -39,6 +41,11 @@ export default defineConfig({
     baseURL,
     trace: 'retain-on-failure',
     locale: 'vi-VN',
+    // The location sheet (ADR 0062) opens once per browser; its own tests start without this.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL, localStorage: [{ name: 'scm-location-asked', value: '1' }] }],
+    },
   },
   projects: [
     {
@@ -57,7 +64,8 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `pnpm exec tsx e2e/seed.ts && pnpm exec next start -p ${PORT} -H localhost`,
+        // Reads cached by an earlier run would name games of that run's database.
+        command: `rm -rf .next/cache/fetch-cache && pnpm exec tsx e2e/seed.ts && pnpm exec next start -p ${PORT} -H localhost`,
         env: serverEnv,
         url: baseURL,
         reuseExistingServer: false,

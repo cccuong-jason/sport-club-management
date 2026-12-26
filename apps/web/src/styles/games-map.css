@@ -1,0 +1,199 @@
+/*
+ * MapLibre overrides and the fan's motion for the Games map (ADR 0055). Loaded with the map
+ * island only. Colours are tokens. The look is ADR 0060: ball cutouts and plain words, the words
+ * with a halo of the map's ground so they read over any street.
+ */
+.scm-map .maplibregl-ctrl,
+.scm-map .maplibregl-ctrl-attrib {
+  border-radius: 0.75rem;
+  box-shadow: none;
+}
+.scm-map .maplibregl-ctrl-attrib {
+  background: hsl(var(--surface));
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+}
+.scm-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.scm-map .maplibregl-ctrl-attrib-button {
+  background-color: hsl(var(--surface));
+}
+/* Attribution: left of the zoom buttons, above the date strip (desktop) or the sheet (phones). */
+.scm-map .maplibregl-ctrl-bottom-right {
+  right: 60px;
+  bottom: var(--map-attrib-bottom, 0px);
+}
+.scm-map .maplibregl-canvas:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+/* The zoom and "near me" buttons: one white block. */
+.map-controls {
+  display: grid;
+  overflow: hidden;
+  background: hsl(var(--surface));
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px hsl(var(--shadow) / 0.15);
+}
+.map-controls button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+}
+.map-controls button:hover {
+  background: hsl(var(--surface-raised));
+}
+.map-controls button:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: -3px;
+}
+
+/* ---- markers (Pins.tsx, ClusterMarker.tsx) ------------------------------------------------ */
+
+.map-marker {
+  display: block;
+  color: hsl(var(--foreground));
+  border-radius: 0.875rem;
+}
+.map-marker:focus-visible {
+  outline: 3px solid hsl(var(--foreground));
+  outline-offset: 2px;
+}
+/* Exactly markerBox's size: the box the no-overlap rule keeps free. */
+.map-pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.map-balls {
+  position: relative;
+  display: block;
+  flex: none;
+  transition: scale 0.5s var(--ease-spring);
+}
+.map-balls .map-ball {
+  position: absolute;
+  bottom: 0;
+  width: 62%;
+  height: 62%;
+  max-width: none;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 4px hsl(var(--board) / 0.32));
+  transition: translate 0.5s var(--ease-spring);
+}
+.map-balls .map-ball:nth-child(1) {
+  left: 0;
+}
+.map-balls .map-ball:nth-child(2) {
+  right: 0;
+}
+.map-balls .map-ball:nth-child(3) {
+  top: 0;
+  bottom: auto;
+  left: 19%;
+}
+.map-pile[data-pile='2'] .map-ball {
+  height: 94%;
+}
+.map-pile[data-pile='1'] .map-ball {
+  width: 100%;
+  height: 100%;
+}
+.map-pile b,
+.scm-fan-tile b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-weight: 900;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px hsl(var(--background)),
+    0 0 3px hsl(var(--background)),
+    0 0 4px hsl(var(--background)),
+    0 0 4px hsl(var(--background)),
+    0 0 6px hsl(var(--background)),
+    0 0 8px hsl(var(--background));
+}
+.map-pile b[data-named] {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.map-marker:hover .map-ball:nth-child(1):not(:only-child) {
+  translate: -4px 2px;
+}
+.map-marker:hover .map-ball:nth-child(2) {
+  translate: 4px 2px;
+}
+.map-marker:hover .map-ball:nth-child(3) {
+  translate: 0 -5px;
+}
+/* Open, or its time is under the pointer in the list. */
+.map-marker[aria-pressed='true'] .map-balls {
+  scale: 1.2;
+  transform-origin: 50% 100%;
+}
+.map-marker-close {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  background: hsl(var(--action));
+  color: hsl(var(--action-foreground));
+  border-radius: 50%;
+}
+
+/* A fanned-out place springs out from the pile (a slight overshoot); the stagger is an inline
+   delay per place. Under reduced motion it is in place at once. */
+.scm-fan-tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  color: hsl(var(--foreground));
+  border-radius: 0.875rem;
+  transition:
+    transform 340ms var(--ease-spring),
+    opacity 160ms var(--ease-out);
+}
+.scm-fan-tile:focus-visible {
+  outline: 3px solid hsl(var(--foreground));
+  outline-offset: 2px;
+}
+.scm-fan-tile .map-ball {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 4px hsl(var(--board) / 0.32));
+}
+.scm-fan-tile b {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  font-size: 0.9375rem;
+  line-height: 1.15;
+  translate: -50% 0;
+}
+.scm-fan-more {
+  background: hsl(var(--surface));
+}
+.scm-fan-more b {
+  position: static;
+  translate: none;
+  font-size: 0.75rem;
+  white-space: normal;
+}
+/* Floating over the map: the fan's details card. */
+.scm-popup {
+  box-shadow: 0 12px 28px hsl(var(--shadow) / 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scm-fan-tile,
+  .map-balls,
+  .map-balls .map-ball {
+    transition: none;
+  }
+}

@@ -1,0 +1,1359 @@
+/*
+ * The landing (ADR 0063, 0066; components/landing): the finder on a court in the sport's colours, its
+ * drawn city, the answer in a sun band, then the cards, what a card tells, and a game of one's
+ * own. The first screen of a phone holds the headline, the picker card, the map and the answer.
+ */
+
+@import './ball-force.css';
+@import './city-map.css';
+
+.landing-page {
+  --edge: max(1.125rem, calc((100vw - 82.5rem) / 2));
+  --page-x: var(--edge);
+  overflow-x: clip;
+}
+.landing-page > .topbar {
+  position: absolute;
+  inset: 0 0 auto;
+}
+/* Narrower than its words: the language one reads already goes, and what is left moves closer. */
+@media (max-width: 379px) {
+  .landing-page > .topbar {
+    [data-keeps-choices][aria-current] {
+      display: none;
+    }
+    .topbar-link {
+      padding-inline: 0.5rem;
+    }
+    .topbar-inner {
+      padding-right: 0.5rem;
+    }
+  }
+}
+@media (max-width: 359px) {
+  .landing-page > .topbar .logo {
+    height: 1.625rem;
+  }
+}
+.landing-page > .topbar .topbar-row {
+  background: none;
+  color: hsl(var(--on-art));
+}
+.landing-page > .topbar :is(.topbar-link, .topbar-icon):hover {
+  background: hsl(var(--on-art) / 0.14);
+}
+.landing-page > .topbar :is(a, button):focus-visible {
+  outline-color: hsl(var(--brand-sun));
+}
+.landing :is(h1, h2, h3) {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.landing-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+/* One line under a heading, in its zone. */
+.landing-lead {
+  max-width: 60em;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: hsl(var(--muted-foreground));
+  text-wrap: pretty;
+}
+
+/* ---- the finder: the promise, the choices, the answer ----------------------------------------- */
+
+/*
+ * Three blocks told apart by surface and space, never by lines: the headline on the court's deep
+ * colour, the picker card, and the map with its answer as one panel. The options live in sheets.
+ */
+.finder {
+  --lean: -1.25deg;
+  --pad: 1rem;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  padding: 3.75rem 0.875rem calc(var(--cut) + 2rem);
+  color: hsl(var(--on-art));
+  background: color-mix(in srgb, var(--k) 78%, var(--deep));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 0 100%);
+}
+.finder a:focus-visible,
+.finder :is(button, summary):focus-visible {
+  outline: 3px solid hsl(var(--brand-sun));
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.finder > h1 {
+  margin-bottom: 0.375rem;
+  padding-inline: calc(var(--edge) - 0.875rem);
+  font-size: 1.75rem;
+}
+/* What flies out of the card stays under the words. */
+.finder > .landing-lead {
+  margin-bottom: 4rem;
+  padding-inline: calc(var(--edge) - 0.875rem);
+  color: hsl(var(--on-art) / 0.88);
+}
+
+/* ---- the picker card ------------------------------------------------------------------------- */
+
+/*
+ * One slanted picture: the court with the sport and the level on it, and the day on the paper below.
+ * Everything is sized by its width (`--u`, one of 374 units), so it is the same picture on any screen.
+ */
+.pick {
+  --slant: -3deg;
+  position: relative;
+  container-type: inline-size;
+  transform: skewY(var(--slant));
+}
+.pick > * {
+  --u: calc(100cqw / 374);
+}
+.pick > .force {
+  --slant: -3deg;
+  --corner: var(--radius-panel) var(--radius-panel) 0 0;
+}
+/* These three courts are of another colour than their sport's deep one: a plain dark shade. */
+.pick > .force:is([data-art='all'], [data-art='pickleball'], [data-art='tennis']) {
+  --shade: hsl(var(--shadow) / 0.6);
+}
+/* A shade under the words, never over the ball. */
+.pick .force-court::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--shade, var(--deep)) 82%, transparent),
+    color-mix(in srgb, var(--shade, var(--deep)) 58%, transparent) 52%,
+    transparent 84%
+  );
+  mask-image: linear-gradient(transparent 14%, black 46%);
+}
+.pick > button {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pick > button > :is(span, b) {
+  display: block;
+  transform-origin: 0 100%;
+}
+.pick > button:active > :is(span, b):not(.sr-only) {
+  transform: scale(0.95);
+}
+/* A small open wedge after the word: its colour, as heavy and as slanted as its letters. */
+.pick-mark {
+  width: 0.46em;
+  height: 0.299em;
+  flex: none;
+  margin: 0 0 0.28em 0.22em;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.pick-level > .pick-mark {
+  margin-block: 0.52em 0;
+  /* This word stands upright. */
+  transform: skewX(12deg);
+}
+.pick > button:is(:hover, :focus-visible, :active) > .pick-mark {
+  translate: 0 22%;
+}
+.pick > button:focus-visible {
+  outline-offset: -4px;
+  border-radius: 1rem;
+}
+.pick-sport,
+.pick-day > b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+/* The words stand low on the court; the press covers the rest of it, the ball included. */
+.pick-sport {
+  inset: 0 0 auto;
+  height: calc(164 * var(--u) - max(2.75rem, 42 * var(--u)));
+  align-items: flex-end;
+  padding-left: calc(14 * var(--u));
+  font-size: calc(var(--fit) * var(--u));
+  color: hsl(var(--on-art));
+}
+.pick-level {
+  top: calc(164 * var(--u) - max(2.75rem, 42 * var(--u)));
+  right: 0;
+  left: 0;
+  height: max(2.75rem, calc(42 * var(--u)));
+  align-items: flex-start;
+  padding: calc(3 * var(--u)) 0 0 calc(16 * var(--u));
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: calc(25 * var(--u));
+  font-weight: 800;
+  line-height: 1.2;
+  color: hsl(var(--brand-sun));
+}
+.pick > .pick-day {
+  position: relative;
+  width: 100%;
+  height: calc(84 * var(--u));
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  align-items: center;
+  column-gap: calc(19 * var(--u));
+  padding-left: calc(13 * var(--u));
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: calc(24 * var(--u));
+  font-weight: 800;
+  color: hsl(var(--brand-ink));
+  background: hsl(var(--brand-cream));
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+}
+.pick-day > b {
+  grid-row: 1 / span 2;
+  font-size: calc(var(--fit, 52) * var(--u));
+  color: var(--deep);
+}
+.pick-day > span {
+  align-self: end;
+  line-height: 1.15;
+}
+.pick-day > small {
+  align-self: start;
+  font-size: calc(18 * var(--u));
+  font-weight: 600;
+  line-height: 1.25;
+}
+.pick-day > small:lang(vi)::first-letter {
+  text-transform: lowercase;
+}
+/* Nothing over it: the month stands in the middle by itself. */
+.pick-day > b + small {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+/* The page of a calendar: its corner lifts, and the next page is under it. */
+.pick > .pick-day {
+  --lift: calc(26 * var(--u));
+}
+.pick-day::before,
+.pick-day::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--lift);
+  height: var(--lift);
+  transform-origin: 100% 100%;
+}
+.pick-day::before {
+  background: var(--deep);
+  border-radius: 0 0 var(--radius-panel);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.pick-day::after {
+  background: hsl(var(--brand-sun));
+  border-radius: 38% 0 0;
+  clip-path: polygon(100% 0, 0 0, 0 100%);
+}
+.pick > .pick-day:is(:hover, :focus-visible, :active)::before,
+.pick > .pick-day:is(:hover, :focus-visible, :active)::after {
+  transform: scale(1.3);
+}
+.finder .pick > .pick-day:focus-visible {
+  outline-color: hsl(var(--brand-ink));
+}
+
+/* ---- the sheets with the answers -------------------------------------------------------------- */
+
+.sheet {
+  width: 100%;
+  max-width: 100%;
+  max-height: min(88dvh, 44rem);
+  margin: auto 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: hsl(var(--foreground));
+  background: hsl(var(--sheet));
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+}
+.sheet {
+  --sheet: var(--brand-cream);
+}
+.dark .sheet {
+  --sheet: var(--popover);
+}
+.sheet::backdrop {
+  background: hsl(var(--shadow) / 0.6);
+}
+.sheet > div {
+  position: relative;
+  padding: 1.25rem 1.125rem max(1.25rem, env(safe-area-inset-bottom));
+}
+.sheet h2 {
+  padding-right: 3rem;
+  font-size: 1.5rem;
+}
+.sheet form {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.625rem;
+}
+.sheet form > button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+}
+.sheet h2 ~ :is(ul, div, p) {
+  margin-top: 0.875rem;
+}
+.finder .sheet :is(a, button):focus-visible {
+  outline-color: hsl(var(--foreground));
+  border-radius: var(--radius);
+}
+.sheet a {
+  border-radius: var(--radius);
+}
+.sheet a[aria-current] {
+  font-weight: 800;
+  color: hsl(var(--on-art));
+  background: var(--deep);
+}
+.sheet-any {
+  display: flex;
+  width: fit-content;
+  min-height: 3rem;
+  align-items: center;
+  margin-top: 0.75rem;
+  padding-inline: 1.25rem;
+  font-weight: 700;
+}
+/* Short answers side by side are buttons: as bare words they read as one line of text. */
+.sheet :is(.sheet-any, .cal-quick a):not([aria-current]) {
+  background: hsl(var(--foreground) / 0.08);
+}
+.sheet :is(.sheet-any, .cal-quick a):not([aria-current]):hover {
+  background: hsl(var(--foreground) / 0.14);
+}
+.sheet-sports {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+  gap: 0.375rem;
+}
+.sheet-sports a {
+  display: grid;
+  height: 100%;
+  justify-items: center;
+  gap: 0.375rem;
+  padding: 0.625rem 0.125rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.sheet-sports .sport-ball {
+  width: 3.75rem;
+  height: 3.75rem;
+}
+.sheet-levels {
+  display: grid;
+  gap: 0.25rem;
+}
+.sheet-levels a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem;
+}
+.sheet-levels .force {
+  --corner: 0.875rem;
+  width: 5.5rem;
+  flex: none;
+}
+.sheet-levels b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.sheet-levels small {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+/* The calendar: quick answers, the months side by side, and the way out that stays in sight. */
+.cal-quick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.sheet .cal-quick a {
+  display: grid;
+  height: 100%;
+  min-height: 2.75rem;
+  place-items: center;
+  padding-inline: 0.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.cal {
+  position: relative;
+  display: flex;
+  /* Seven columns of a finger's width on the narrowest phone. */
+  margin-inline: -0.75rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.sheet h2 ~ .cal {
+  margin-top: 0.75rem;
+}
+.cal > section {
+  display: grid;
+  width: 100%;
+  flex: none;
+  grid-template-columns: 1fr 2.75rem 2.75rem;
+  align-content: start;
+  align-items: center;
+  scroll-snap-align: start;
+}
+/* Before the page's code the browser itself turns to the first picked day. */
+.cal:not([data-live]) > [data-first] {
+  scroll-initial-target: nearest;
+}
+.cal h3 {
+  padding-left: 0.75rem;
+  font-size: 1.25rem;
+}
+.cal h3::first-letter {
+  text-transform: uppercase;
+}
+.cal section > a {
+  display: grid;
+  grid-row: 1;
+  height: 2.75rem;
+  place-items: center;
+}
+.cal-left {
+  grid-column: 2;
+}
+.cal-right {
+  grid-column: 3;
+}
+.cal table {
+  grid-column: 1 / -1;
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.cal th {
+  padding-block: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+}
+.cal td {
+  height: 2.875rem;
+  padding: 0;
+  text-align: center;
+}
+.cal td > * {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  height: 2.75rem;
+  place-content: center;
+  justify-items: center;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  line-height: 1;
+}
+/* Gone by, or further than anybody can look: small and faint, and every other day in full ink. */
+.cal td > span {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: hsl(var(--foreground) / 0.38);
+}
+.cal td b {
+  font-size: 1.375rem;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+.cal td .sport-ball {
+  position: absolute;
+  bottom: 0.1875rem;
+  left: 50%;
+  translate: -50% 0;
+}
+.cal td a:has(.sport-ball) b {
+  translate: 0 -0.375rem;
+}
+.cal td a::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0.0625rem 0.125rem;
+  border-radius: 0.75rem;
+  transform: skewX(-6deg);
+}
+.cal td a:hover::before {
+  background: hsl(var(--foreground) / 0.08);
+}
+.cal td [data-today]::before {
+  background: hsl(var(--brand-sun));
+}
+.cal td [data-today] b {
+  color: hsl(var(--brand-ink));
+}
+.sheet .cal td a[aria-current] {
+  background: none;
+}
+.cal td a[aria-current]::before {
+  background: var(--deep);
+}
+.cal td a[aria-current] b {
+  font-weight: 900;
+  color: hsl(var(--on-art));
+}
+.cal td [data-today][aria-current] b {
+  color: hsl(var(--brand-sun));
+}
+.cal-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.5rem max(1.25rem, env(safe-area-inset-bottom));
+  margin-bottom: calc(-1 * max(1.25rem, env(safe-area-inset-bottom)));
+  background: hsl(var(--sheet));
+}
+.sheet h2 ~ .cal-foot {
+  margin-top: 0;
+}
+.cal-foot > .sheet-any {
+  margin: 0;
+}
+.sheet .cal-foot > form {
+  position: static;
+}
+.sheet .cal-foot .btn {
+  display: flex;
+  width: auto;
+  height: 3rem;
+  padding-inline: 2rem;
+  color: hsl(var(--brand-ink));
+  background: hsl(var(--brand-sun));
+}
+@media (min-width: 640px) {
+  .sheet {
+    width: min(32rem, calc(100% - 2rem));
+    margin: auto;
+    border-radius: var(--radius-panel);
+  }
+  .sheet > div {
+    padding: 1.75rem;
+  }
+  .sheet form {
+    top: 1.25rem;
+    right: 1.25rem;
+  }
+  .sheet-sports {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sheet-sports a {
+    font-size: 1rem;
+  }
+}
+
+/* ---- the map ------------------------------------------------------------------------------- */
+
+/* One panel with the answer under it: it leans, what is in it stands straight. */
+.finder-place {
+  min-width: 0;
+  margin-top: 1.75rem;
+  overflow: hidden;
+  background: var(--deep);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  transform: skewX(var(--lean));
+  transform-origin: 50% 100%;
+}
+.finder-place > div {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  transform: skewX(calc(-1 * var(--lean)));
+  transform-origin: 50% 100%;
+}
+.map-fit {
+  position: relative;
+  flex: 1;
+}
+/* As tall as leaves the answer on the first screen; the drawing fills the panel beside it. */
+.city-map {
+  position: relative;
+  height: clamp(13.5rem, calc(100svh - 39.25rem), 17.5rem);
+  aspect-ratio: 390 / 306;
+  max-width: 100%;
+  margin-inline: auto;
+  cursor: pointer;
+}
+/* The drawing goes on to the panel's own edge. */
+.city-map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* Lighter than elsewhere (city-map.css): names lie on it. */
+.map-area[data-on] {
+  fill: hsl(var(--brand-sun) / 0.22);
+}
+.map-name,
+.map-me,
+.map-kit,
+.city-map > ul > li {
+  position: absolute;
+  translate: -50% -50%;
+}
+.map-name {
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: hsl(var(--brand-cream) / 0.96);
+  pointer-events: none;
+}
+.map-name[data-on] {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: hsl(var(--brand-cream));
+}
+.map-pin {
+  position: relative;
+  display: flex;
+  min-width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.map-pin .sport-ball {
+  object-fit: contain;
+  filter: drop-shadow(0 4px 3px hsl(var(--shadow) / 0.4));
+}
+@media (max-width: 899px) {
+  .map-pin .sport-ball {
+    scale: 0.86;
+  }
+}
+.map-pin .sport-ball + .sport-ball {
+  margin-left: -18px;
+}
+.map-pin[data-top] {
+  z-index: 2;
+}
+.map-pin > b {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% -2px;
+  padding: 0.0625rem 0.4375rem;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.1875rem;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: hsl(var(--brand-ink));
+  background: hsl(var(--brand-sun));
+  border-radius: 6px;
+}
+.map-pin > b[data-above] {
+  top: 0;
+  translate: -50% -100%;
+}
+/* The map is lower on a phone: the time stands closer to its ball, clear of the credit. */
+@media (max-width: 899px) {
+  .map-pin > b {
+    font-size: 1rem;
+    translate: -50% -0.5625rem;
+  }
+  .map-pin > b[data-above] {
+    translate: -50% calc(-100% + 0.5625rem);
+  }
+}
+.map-me {
+  width: 20px;
+  height: 20px;
+  background: hsl(var(--on-art));
+  border: 6px solid hsl(var(--brand-tomato));
+  border-radius: 50%;
+}
+.map-kit {
+  z-index: 3;
+  translate: -50% -100%;
+  filter: drop-shadow(0 5px 4px hsl(var(--shadow) / 0.35));
+  pointer-events: none;
+}
+.map-kit > .player {
+  height: 100%;
+}
+.map-kit:not([data-going]) > .player:last-child,
+.map-kit[data-going] > .player:first-child {
+  display: none;
+}
+.map-kit[data-going='left'] > .player {
+  transform: scaleX(-1);
+}
+.map-ask {
+  position: absolute;
+  top: 4%;
+  left: var(--pad);
+  max-width: 4.8em;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.map-tools {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  padding: 0.25rem var(--pad) 0;
+}
+.map-tools > button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.map-tools > button:only-child {
+  margin-left: auto;
+}
+.map-tools > button:is([aria-pressed='true'], [data-on]) {
+  font-weight: 800;
+  color: hsl(var(--brand-sun));
+}
+.map-tools svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.map-tools svg,
+.reasons svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+.where-title {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.where > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+  column-gap: 0.5rem;
+}
+.where a {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.where > .where-cities {
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  column-gap: 1.25rem;
+}
+.where-cities a {
+  white-space: nowrap;
+  font-weight: 700;
+}
+.where a[aria-current],
+.where a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+.finder-place .where a[aria-current] {
+  font-weight: 800;
+  color: hsl(var(--brand-sun));
+}
+.sheet .where a {
+  padding-inline: 0.75rem;
+}
+.sheet .where a[aria-current] {
+  text-decoration: none;
+}
+.sheet .where > ul {
+  grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
+  gap: 0.25rem;
+}
+.sheet .where > ul + ul {
+  margin-top: 0.25rem;
+}
+.sheet .where > .where-cities {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 0.5rem;
+}
+.sheet .where li:has(> [data-every]) {
+  grid-column: 1 / -1;
+}
+/* A place we have no drawing of: the choice itself, big, and the kit waiting. */
+.finder-place > div > .where {
+  position: relative;
+  min-height: 15rem;
+  padding: 1.25rem 40% 0.5rem var(--pad);
+}
+.finder-place > div > .where .where-title {
+  line-height: 1.15;
+  text-wrap: balance;
+  font-size: 1.75rem;
+}
+.finder-place > div > .where > ul:not(.where-cities) a {
+  font-size: 1.125rem;
+}
+.where-kit {
+  position: absolute;
+  right: var(--pad);
+  bottom: 0;
+  height: 13rem;
+}
+.where-kit > .player {
+  height: 100%;
+}
+/* On the map's lower edge; words about the position get ground of their own. */
+.finder-note {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.125rem var(--pad) 0.375rem;
+  font-size: 0.875rem;
+}
+.finder-note p a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.finder-note > a {
+  margin-left: auto;
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+
+/* ---- the answer ---------------------------------------------------------------------------- */
+
+/* The panel's lower part. On a phone it stays in sight while the page scrolls past it. */
+.finder-answer {
+  position: sticky;
+  z-index: 6;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem var(--pad);
+  color: hsl(var(--brand-ink));
+}
+.finder-answer::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1px 0 0;
+  background: hsl(var(--brand-sun));
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  transform: skewX(var(--lean));
+  transform-origin: 50% 0;
+}
+.answer-time {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.875rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  transform: skewX(-8deg);
+}
+.finder-answer > div {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.25;
+}
+/* A long venue takes a second line: nothing here is cut. */
+.finder-answer > div > * {
+  display: block;
+  overflow-wrap: break-word;
+}
+.finder-answer > div :is(span, small) {
+  font-size: 0.875rem;
+}
+.answer-area {
+  display: none;
+}
+.finder-answer small[data-off] {
+  font-weight: 700;
+}
+.finder-answer .btn,
+.open-own .btn {
+  color: hsl(var(--on-art));
+  background: hsl(var(--brand-ink));
+}
+.finder-answer .btn {
+  min-height: 3rem;
+  max-width: 8.25rem;
+  text-wrap: balance;
+  flex: none;
+  padding-inline: 1rem;
+}
+/* On a phone the day stands beside the time, so the venue and what differs get the room below. */
+@media (max-width: 899px) {
+  .finder-answer:not([data-answer='none']) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 0.625rem;
+    row-gap: 0;
+    align-content: center;
+    padding-block: 0.5rem;
+  }
+  .finder-answer:not([data-answer='none']) > div {
+    display: contents;
+  }
+  .finder-answer > div > :is(span, small) {
+    grid-column: 1 / 3;
+  }
+  .finder-answer > div ~ .btn {
+    grid-area: 1 / 3 / span 3;
+  }
+}
+@media (max-width: 359px) {
+  .finder-answer:not([data-answer='none']) {
+    column-gap: 0.4375rem;
+  }
+  .finder-answer > div > b {
+    font-size: 0.9375rem;
+  }
+  .finder-answer .answer-time {
+    font-size: 1.5rem;
+  }
+  .finder-answer .btn {
+    padding-inline: 0.75rem;
+  }
+}
+.finder .finder-answer .btn:focus-visible {
+  outline-color: hsl(var(--brand-ink));
+  outline-offset: 2px;
+}
+
+/* ---- the cards, on the page's own ground ------------------------------------------------------ */
+
+.answers {
+  position: relative;
+  z-index: 2;
+  padding: 2rem var(--edge) 1rem;
+}
+.answers > h2 {
+  margin-bottom: 1.125rem;
+  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+}
+.answers > .landing-lead {
+  margin: -0.75rem 0 1.25rem;
+}
+.answers > h3 {
+  margin-bottom: 1.125rem;
+  font-size: 1.5rem;
+}
+.answers > .card-row {
+  justify-content: safe center;
+}
+.answers li {
+  scroll-margin: 5rem;
+}
+.reasons {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.875rem 0.5rem 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.reasons li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.reasons svg {
+  width: 1.1em;
+  height: 1.1em;
+  color: hsl(var(--success));
+}
+.reasons [data-off] {
+  font-weight: 700;
+}
+.reasons [data-off] svg {
+  color: hsl(var(--danger));
+}
+
+/* ---- what a card tells ----------------------------------------------------------------------- */
+
+.know {
+  padding: 2.25rem var(--edge) 3.5rem;
+}
+.know > h2,
+.open-own h2 {
+  font-size: clamp(1.8rem, 3.6vw, 3.2rem);
+}
+.know > .landing-lead {
+  margin: 0.5rem 0 1.25rem;
+}
+.know-line {
+  display: flex;
+  height: 15rem;
+  justify-content: center;
+  border-bottom: 6px solid var(--tone);
+}
+.know-line > .player {
+  height: 100%;
+}
+@media (max-width: 379px) {
+  .landing-page .know-line {
+    height: 12rem;
+  }
+}
+.know-line > .player + .player {
+  margin-left: -4.25rem;
+}
+/* Dark hair would be lost on the dark page. */
+.dark .know-line .p-hair {
+  fill: color-mix(in srgb, hsl(var(--hair)), hsl(var(--brand-tomato)) 30%);
+}
+.know li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  font-weight: 500;
+}
+.know li:nth-child(2) {
+  margin-left: 0.75rem;
+}
+/* Words, not a number: their sentence stands under them. */
+.know li:nth-child(3) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin-left: 1.5rem;
+}
+.know li > b {
+  flex: none;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 3.5rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--tone);
+  transform: skewX(-8deg);
+}
+.know li > b[data-word] {
+  font-size: 1.625rem;
+  letter-spacing: -0.03em;
+}
+
+/* With no card at all the finder's cut meets the band's. */
+.finder + .open-own {
+  margin-top: calc(-1 * var(--cut) - 1px);
+}
+
+/* ---- a game of one's own ---------------------------------------------------------------------- */
+
+.open-own {
+  display: grid;
+  gap: 2rem;
+  padding: calc(var(--cut) + 2.5rem) var(--edge) 3.5rem;
+  color: hsl(var(--brand-ink));
+  background: hsl(var(--brand-tomato));
+  clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
+}
+.open-own p {
+  max-width: 30em;
+  margin: 0.75rem 0 1.25rem;
+  font-weight: 500;
+}
+.blank-card {
+  position: relative;
+  max-width: 36rem;
+  padding: 1.5rem 8.5rem 1.5rem 1.5rem;
+  color: hsl(var(--on-art));
+  background: var(--deep);
+  border-radius: var(--radius-panel);
+  transform: skewX(-3deg);
+}
+.blank-card dl {
+  display: grid;
+  gap: 0.25rem;
+}
+.blank-card dt {
+  font-size: 0.9375rem;
+}
+.blank-card dd {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.75rem;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.blank-card dd[data-blank] {
+  color: hsl(var(--brand-sun));
+}
+.blank-card > .player {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.75rem;
+  height: 12rem;
+  transform: skewX(3deg);
+}
+
+.landing-foot {
+  padding: 2.5rem var(--edge) 1.5rem;
+}
+.landing-foot > .logo {
+  width: 100%;
+  height: auto;
+}
+.landing-foot > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1.25rem;
+}
+.landing-foot > div > :first-child {
+  margin-right: auto;
+}
+
+/* ---- wide ----------------------------------------------------------------------------------- */
+
+@media (min-width: 900px) {
+  .landing-page {
+    --edge: max(1.75rem, calc((100vw - 82.5rem) / 2));
+  }
+  .finder {
+    --lean: -2deg;
+    --pad: 1.5rem;
+    display: grid;
+    grid-template-areas: 'h m' 'l m' 'p m' 'p a';
+    grid-template-columns: clamp(24rem, 38vw, 34rem) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: clamp(2rem, 4vw, 4rem);
+    padding: 5.75rem var(--edge) calc(var(--cut) + 2.5rem);
+  }
+  .finder > h1 {
+    grid-area: h;
+    margin-bottom: 0.625rem;
+    padding: 0;
+    font-size: clamp(2.5rem, 4vw, 3.5rem);
+  }
+  .landing-lead {
+    font-size: 1.125rem;
+  }
+  .finder > .landing-lead {
+    grid-area: l;
+    margin-bottom: clamp(5rem, 8vw, 7rem);
+    padding: 0;
+  }
+  .pick {
+    grid-area: p;
+    align-self: end;
+    margin-bottom: 0.875rem;
+  }
+  .finder-place {
+    grid-area: m;
+    margin: 0;
+  }
+  /* The map is as large as the panel lets it be, and the drawing fills the rest. */
+  .map-fit {
+    min-height: 23rem;
+    padding: 0;
+  }
+  .city-map {
+    position: absolute;
+    left: 50%;
+    height: 100%;
+    max-width: none;
+    translate: -50% 0;
+  }
+  .map-tools {
+    justify-content: flex-start;
+    gap: 2rem;
+    padding-top: 0.75rem;
+  }
+  .map-tools > button:only-child {
+    margin: 0;
+  }
+  .map-ask {
+    font-size: 3.25rem;
+  }
+  .map-name {
+    font-size: 0.9375rem;
+  }
+  .map-name[data-on] {
+    font-size: 1.5rem;
+  }
+  .map-pin {
+    scale: 1.2;
+  }
+  .finder-answer {
+    position: relative;
+    grid-area: a;
+    gap: 1.5rem;
+    padding-block: 1rem;
+  }
+  .answer-area {
+    display: inline;
+  }
+  .answer-time {
+    font-size: 2.75rem;
+  }
+  .finder-answer .btn {
+    max-width: none;
+    padding-inline: 1.5rem;
+  }
+  .finder-answer > div > b {
+    font-size: 1.125rem;
+  }
+  .finder-answer > div :is(span, small) {
+    font-size: 1rem;
+  }
+  .answers {
+    padding-top: 2.5rem;
+  }
+  .know {
+    padding-block: 3rem 5rem;
+  }
+  .know {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    align-items: end;
+    column-gap: 3rem;
+  }
+  .know > :is(h2, .landing-lead) {
+    grid-column: 1 / -1;
+  }
+  .know-line {
+    height: 23rem;
+  }
+  .know li {
+    font-size: 1.125rem;
+  }
+  .know li > b {
+    font-size: 4.5rem;
+  }
+  .know li > b[data-word] {
+    font-size: 2.125rem;
+  }
+  .know li:nth-child(2) {
+    margin-left: 2rem;
+  }
+  .know li:nth-child(3) {
+    margin-left: 4rem;
+  }
+  .open-own {
+    grid-template-columns: 1fr 1.05fr;
+    align-items: center;
+    gap: 3rem;
+    padding-block: calc(var(--cut) + 3rem) 4.5rem;
+  }
+  .blank-card {
+    padding: 2rem 14rem 2rem 2.25rem;
+  }
+  .blank-card dd {
+    font-size: 2.6rem;
+  }
+  .blank-card > .player {
+    right: 1.25rem;
+    height: 18rem;
+  }
+}
+
+/* The panel is wider than the map: the drawing's own west edge stays outside it. */
+@media (min-width: 1200px) {
+  .finder {
+    --pad: 2rem;
+  }
+  .city-map {
+    left: 44%;
+  }
+}
+
+/* ---- motion --------------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .finder {
+    transition: background-color 0.5s;
+  }
+  .pick > button > *,
+  .pick-day::before,
+  .pick-day::after {
+    transition:
+      transform 0.15s,
+      translate 0.15s;
+  }
+  .cal {
+    scroll-behavior: smooth;
+  }
+  .sheet[open] {
+    animation: sheet-up 0.32s var(--ease-out);
+  }
+  .sheet[open]::backdrop {
+    animation: force-in 0.2s;
+  }
+  .city-map > svg > g {
+    transition: transform 0.9s cubic-bezier(0.4, 0.1, 0.4, 1);
+  }
+  .map-kit[data-going] {
+    transition:
+      left 0.9s cubic-bezier(0.4, 0.1, 0.4, 1),
+      top 0.9s cubic-bezier(0.4, 0.1, 0.4, 1),
+      height 0.9s;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(3rem);
+    opacity: 0;
+  }
+}

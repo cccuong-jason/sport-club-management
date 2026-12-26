@@ -1,25 +1,10 @@
 import '../globals.css'
-import { Anton, Be_Vietnam_Pro } from 'next/font/google'
 import type { ReactNode } from 'react'
 
 import { ThemeProvider } from '@/components/theme-provider'
-import { NextIntlClientProvider } from 'next-intl'
-import { getMessages, getTranslations } from 'next-intl/server'
+import { seoSiteUrl } from '@/lib/server/seo'
+import { getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
-
-const display = Anton({
-  subsets: ['latin', 'vietnamese'],
-  weight: '400',
-  variable: '--font-display',
-  display: 'swap',
-})
-
-const body = Be_Vietnam_Pro({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-body',
-  display: 'swap',
-})
 
 export async function generateMetadata({
   params,
@@ -30,12 +15,30 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: 'Meta' })
   const brand = (await getTranslations({ locale, namespace: 'Brand' }))('name')
   return {
+    metadataBase: new URL(seoSiteUrl()),
     applicationName: brand,
-    title: { default: `${brand} · ${t('title')}`, template: `%s · ${brand}` },
+    title: { default: `${t('title')} · ${brand}`, template: `%s · ${brand}` },
     description: t('description'),
+    openGraph: {
+      siteName: brand,
+      type: 'website',
+      images: [
+        {
+          url: `/icons/share-${locale}.png`,
+          width: 1200,
+          height: 630,
+          alt: `${brand}: ${t('share.title')} ${t('share.line')}`,
+        },
+      ],
+    },
+    twitter: { card: 'summary_large_image' },
   }
 }
 
+/**
+ * The document and the theme. The client translations come with AppProviders, so the public landing
+ * page loads neither the runtime nor the messages.
+ */
 export default async function RootLayout({
   children,
   params,
@@ -45,21 +48,18 @@ export default async function RootLayout({
 }) {
   const resolvedParams = await params
   const locale = resolvedParams.locale
-  const messages = await getMessages()
 
   return (
-    <html lang={locale} className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body className="min-h-screen bg-background text-foreground font-sans antialiased">
-        <NextIntlClientProvider messages={messages}>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            {children}
-          </ThemeProvider>
-        </NextIntlClientProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   )

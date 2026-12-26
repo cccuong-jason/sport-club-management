@@ -3,6 +3,8 @@ import {
   ClubBlock,
   ClubBlockList,
   DiscoveryProfile,
+  MapPlaceList,
+  OpenMatchPinResponse,
   OpenMatchResponse,
   OpponentSuggestionList,
   Problem,
@@ -311,6 +313,98 @@ describe('GET /v1/discovery/matches (anonymous)', () => {
     )
     await problem(
       await call('GET', `/v1/discovery/matches?${qs({ sort: 'distance' })}`),
+      400,
+      'invalid_location',
+    )
+  })
+})
+
+describe('map pins (ADR 0055)', () => {
+  const box = {
+    minLat: C.lat - 0.05,
+    minLng: C.lng - 0.05,
+    maxLat: C.lat + 0.05,
+    maxLng: C.lng + 0.05,
+  }
+
+  test('anonymous: one pin per place with the next game, public caching', async () => {
+    const res = await call('GET', `/v1/discovery/match-pins?${qs(box)}`)
+    expect(res.status).toBe(200)
+    const body = OpenMatchPinResponse.parse(await res.json())
+    // Both posts are at the same free-text position: one pin, two games.
+    expect(body.pins).toHaveLength(1)
+    expect(body.pins[0]).toMatchObject({ count: 2, venueId: null, fitsLevel: null })
+    expect(body.pins[0]!.sports).toEqual([{ sport: 'football', count: 2 }])
+    expect([hostPost, viewerPost]).toContain(body.pins[0]!.next.postId)
+    expect(body.unplaced).toBe(0)
+    expect(res.headers.get('cache-control')).toContain('public')
+    expect(res.headers.get('ratelimit-remaining')).toMatch(/^\d+$/)
+  })
+
+  test('the open-match list takes the same box', async () => {
+    const res = await call('GET', `/v1/discovery/matches?${qs(box)}`)
+    const body = OpenMatchResponse.parse(await res.json())
+    expect(body.items.map((i) => i.post.id).sort()).toEqual([hostPost, viewerPost].sort())
+    const away = { minLat: 20, minLng: 105, maxLat: 20.1, maxLng: 105.1 }
+    const none = OpenMatchResponse.parse(
+      await (await call('GET', `/v1/discovery/matches?${qs(away)}`)).json(),
+    )
+    expect(none.items).toEqual([])
+  })
+
+  test('problem codes', async () => {
+    const path = (o: Record<string, string | number>) => `/v1/discovery/match-pins?${qs(o)}`
+    await problem(await call('GET', path({})), 400, 'invalid_location')
+    await problem(await call('GET', path({ minLat: C.lat })), 400, 'invalid_bbox')
+    await problem(
+      await call('GET', path({ minLat: 11, minLng: 106, maxLat: 10, maxLng: 107 })),
+      400,
+      'invalid_bbox',
+    )
+    await problem(
+      await call('GET', path({ minLat: 8, minLng: 105, maxLat: 11, maxLng: 107 })),
+      400,
+      'bbox_too_large',
+    )
+    await problem(await call('GET', path({ ...box, cursor: 'garbage' })), 400, 'invalid_cursor')
+    await problem(await call('GET', path({ ...box, limit: 501 })), 400, 'validation_failed')
+    await problem(await call('GET', path({ ...box, minLat: 'north' })), 400, 'validation_failed')
+    await problem(
+      await call('GET', `/v1/discovery/matches?${qs({ ...box, lat: C.lat, lng: C.lng })}`),
+      400,
+      'invalid_location',
+    )
+  })
+
+  test('for a club: its own posts are left out, the fit flag is set, private caching', async () => {
+    const path = `/v1/clubs/${viewer.id}/discovery/match-pins?${qs(box)}`
+    await problem(await call('GET', path), 401, 'unauthenticated')
+    await problem(await call('GET', path, host.member), 404, 'not_found')
+    const res = await call('GET', path, viewer.member)
+    expect(res.status).toBe(200)
+    const body = OpenMatchPinResponse.parse(await res.json())
+    expect(body.pins).toHaveLength(1)
+    expect(body.pins[0]).toMatchObject({ count: 1, fitsLevel: true })
+    expect(body.pins[0]!.next.postId).toBe(hostPost)
+    expect(res.headers.get('cache-control')).toBe('private, max-age=15')
+  })
+})
+
+describe('GET /v1/discovery/places', () => {
+  test('venues by name near the map centre; problem codes', async () => {
+    const res = await call('GET', `/v1/discovery/places?${qs({ q: 'alpha', ...C })}`)
+    expect(res.status).toBe(200)
+    const body = MapPlaceList.parse(await res.json())
+    expect(body.items).toEqual([expect.objectContaining({ kind: 'venue', name: 'Alpha Arena' })])
+    expect(res.headers.get('cache-control')).toContain('public')
+    await problem(
+      await call('GET', `/v1/discovery/places?${qs({ q: 'a' })}`),
+      400,
+      'query_too_short',
+    )
+    await problem(await call('GET', `/v1/discovery/places`), 400, 'validation_failed')
+    await problem(
+      await call('GET', `/v1/discovery/places?${qs({ q: 'alpha', lat: C.lat })}`),
       400,
       'invalid_location',
     )

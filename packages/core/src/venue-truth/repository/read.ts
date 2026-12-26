@@ -245,3 +245,32 @@ function nameOf(r: Pick<Row, 'name' | 'name_source' | 'name_label'>): {
     ? { name: '', nameSource: 'generated', nameLabel: label.data }
     : { name: r.name, nameSource: 'observed', nameLabel: null }
 }
+
+/** A venue's public trust status, keyed by the id a caller holds (a match post's venueId). */
+export type VenueStatusById = { venueId: string; slug: string; status: VenueStatus }
+
+/**
+ * Public status of up to 100 venues by id, for trust badges beside match posts. A merged id
+ * answers with its canonical venue (ADR 0037); unknown, malformed and unpublishable venues
+ * (ADR 0048) are left out.
+ */
+export async function venueStatusesById(
+  db: Database,
+  ids: readonly string[],
+): Promise<VenueStatusById[]> {
+  const wanted = [...new Set(ids.filter((id) => UUID.test(id)))].slice(0, 100)
+  if (wanted.length === 0) return []
+  return withVenueReader(db, async (tx) =>
+    rowsOf<{ venue_id: string; slug: string; status: VenueStatus }>(
+      await tx.execute(sql`
+        select m.id as venue_id, v.slug, v.status
+        from venues m
+        join venues v on v.id = coalesce(m.merged_into_id, m.id)
+        where m.id in (${sql.join(
+          wanted.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )}) and v.publishable
+        order by m.id`),
+    ).map((r) => ({ venueId: r.venue_id, slug: r.slug, status: r.status })),
+  )
+}

@@ -1,0 +1,39 @@
+/*
+ * Three grounds as patterns that tile (ADR 0065): turf, a hall's boards and rain. Only on the courts of
+ * heroes and scenes, on the side of the figure (`.flat-ground`, hero.css); never on cards or forms, and
+ * never under small text. The colour under them is the court's own.
+ */
+
+[class*='tx-'] {
+  --tx: var(--brand-cream);
+  --tx-on: 0.07;
+  --ink: hsl(var(--tx) / var(--tx-on));
+}
+/* Mown bands, leaning like the cut. */
+.tx-turf {
+  background-image: repeating-linear-gradient(98deg, var(--ink) 0 56px, transparent 56px 112px);
+}
+/* A hall's boards. */
+.tx-wood {
+  position: relative;
+}
+.tx-wood::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--tx) / calc(var(--tx-on) * 1.4));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='60'%3E%3Cpath d='M0 0H640V1H0ZM0 15H640V16H0ZM0 30H640V31H0ZM0 45H640V46H0ZM410 0H411V15H410ZM130 15H131V30H130ZM540 30H541V45H540ZM270 45H271V60H270Z'/%3E%3Cpath fill-opacity='.22' d='M0 1H410V15H0ZM131 16H640V30H131ZM271 46H640V60H271Z'/%3E%3C/svg%3E")
+    0 0 / 640px 60px;
+}
+/* Rain, falling the way everything leans. */
+.tx-rain {
+  position: relative;
+}
+.tx-rain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--tx) / calc(var(--tx-on) * 2));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='110'%3E%3Cpath d='M20 4h2l-6 22h-2zM62 18h2l-7 26h-2zM36 48h2l-5 18h-2zM80 62h2l-6 22h-2zM12 74h2l-6 22h-2zM52 84h2l-5 18h-2z'/%3E%3C/svg%3E")
+    0 0 / 90px 110px;
+}

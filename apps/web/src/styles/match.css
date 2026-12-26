@@ -1,0 +1,262 @@
+/*
+ * The shared pieces (DESIGN.md section 9, ADR 0059): what utilities cannot say in one word. Soft
+ * corners, no outlines, no glow. Colours are tokens (tokens.css). The renders and
+ * the match card are in sport-art.css.
+ *
+ * Plain CSS (no @layer), imported before Tailwind's utilities so a utility class still wins.
+ */
+
+/* ---- type ------------------------------------------------------------------------------ */
+
+/* Labels and captions: sentence case, a little heavier than the text around them. */
+.caps {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Times and big numerals: round and heavy, and one width per digit, so a column of times lines up. */
+.numerals {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- cards ----------------------------------------------------------------------------- */
+
+/* The card's own query container: it sizes itself by its width, not the screen's. */
+.mc-wrap {
+  container-type: inline-size;
+}
+
+/* A plain filled card (rows, tickets). */
+.cut-card {
+  position: relative;
+  overflow: hidden;
+  background-color: hsl(var(--surface));
+  border-radius: var(--radius-card);
+}
+
+/* Player and team cards and the map's popup: on the sport's tint (sportBar). */
+.mc-card {
+  isolation: isolate;
+  background-color: var(--tint, hsl(var(--surface)));
+}
+
+/* A state as a filled plate: the same in both themes, always with dark words. */
+.plate-ok {
+  background-color: hsl(var(--plate-on));
+  color: hsl(var(--plate-foreground));
+}
+.plate-warn {
+  background-color: hsl(var(--plate-todo));
+  color: hsl(var(--plate-foreground));
+}
+.plate-bad {
+  background-color: hsl(var(--plate-off));
+  color: hsl(var(--plate-foreground));
+}
+
+/* A title: two lines, then an ellipsis. */
+.mc-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+/* ---- crests ---------------------------------------------------------------------------- */
+
+/* Our own plain shield, cut from a plate. */
+.crest {
+  display: grid;
+  place-items: center;
+  flex: none;
+  aspect-ratio: 46 / 52;
+  font-weight: 700;
+  line-height: 1;
+  color: hsl(var(--crest-ink));
+  background: linear-gradient(160deg, hsl(var(--crest-hi)) 20%, hsl(var(--crest-lo)));
+  clip-path: polygon(
+    50% 0,
+    100% 13.5%,
+    100% 52%,
+    97% 65%,
+    90% 76%,
+    78% 87%,
+    50% 100%,
+    22% 87%,
+    10% 76%,
+    3% 65%,
+    0 52%,
+    0 13.5%
+  );
+}
+.crest[data-side='away'] {
+  background: linear-gradient(160deg, hsl(var(--crest-away-hi)) 20%, hsl(var(--crest-away-lo)));
+}
+/* The open side: "?" on a flat plate. */
+.crest[data-side='open'] {
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--surface-strong));
+}
+
+/* ---- buttons --------------------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  min-height: 3.375rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  padding: 0.375rem 1.625rem;
+  border-radius: var(--radius);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transition:
+    background-color 0.2s,
+    scale 0.45s var(--ease-spring);
+}
+.btn:active {
+  scale: 0.96;
+}
+.btn:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -5px;
+}
+.btn:disabled {
+  opacity: 0.6;
+}
+/* On a plain page. */
+.btn-primary {
+  background: hsl(var(--action));
+  color: hsl(var(--action-foreground));
+}
+.btn-primary:hover {
+  background: hsl(var(--action) / 0.86);
+}
+.btn-secondary {
+  background: hsl(var(--surface-strong));
+  color: hsl(var(--foreground));
+}
+.btn-secondary:hover {
+  background: hsl(var(--surface-strong) / 0.7);
+}
+.btn-ghost {
+  color: hsl(var(--foreground));
+}
+.btn-ghost:hover {
+  background: hsl(var(--surface-strong));
+}
+/* On a picture: white, or the sport's own hue (`--k`). */
+.btn-light {
+  background: hsl(var(--art-button));
+  color: hsl(var(--art-button-foreground));
+}
+.btn-light:hover {
+  background: hsl(var(--art-button-hover));
+}
+.btn-light small {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: hsl(var(--art-button-muted));
+}
+.btn-scrim {
+  background: color-mix(in srgb, var(--k) 82%, transparent);
+  color: hsl(var(--on-art));
+}
+.btn-scrim:hover {
+  background: var(--k);
+}
+@media (max-width: 760px) {
+  .btn-scrim {
+    background: color-mix(in srgb, var(--k) 84%, hsl(var(--on-art)));
+  }
+}
+/* On a card: the sport's deep colour (`--tone`). */
+.btn-tone {
+  justify-content: space-between;
+  padding-inline: 1.25rem;
+  text-align: left;
+  background: var(--tone);
+  color: hsl(var(--tone-foreground));
+}
+.btn-tone:hover {
+  background: color-mix(in srgb, var(--tone) 86%, hsl(var(--shadow)));
+}
+.btn-tone small {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+/* An answer given or a place held. */
+.btn-on,
+.btn-on:hover {
+  background: hsl(var(--plate-on));
+  color: hsl(var(--plate-foreground));
+}
+
+/* A choice in a row (filters, options): a filled rectangle; the chosen one is inverted. */
+.chip {
+  position: relative; /* holds its screen-reader text inside a scrolling row */
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.875rem;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+  background: hsl(var(--surface-strong));
+  border-radius: 0.875rem;
+}
+.chip:hover {
+  background: hsl(var(--surface-strong) / 0.7);
+}
+.chip:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+.chip[aria-pressed='true'],
+.chip[aria-current='page'] {
+  background: hsl(var(--action));
+  color: hsl(var(--action-foreground));
+}
+
+/* ---- status ---------------------------------------------------------------------------- */
+
+/* The square dot before "closing soon". */
+.blink {
+  animation: blink 1.4s steps(2) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* The confirm step (a native dialog). */
+.sheet-dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.25rem;
+  color: hsl(var(--foreground));
+  background: hsl(var(--popover));
+  border-radius: var(--radius-panel);
+}
+.sheet-dialog::backdrop {
+  background: hsl(var(--board) / 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+  .blink {
+    animation: none;
+  }
+}

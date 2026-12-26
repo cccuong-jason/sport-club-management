@@ -1,0 +1,403 @@
+/*
+ * The page opener (ADR 0061; components/sport-art/SportHero, components/brand/Court): a flat court
+ * in the sport's colours (`--k`, `--deep`; sportColors, lib/sport-art.ts), its players, a giant
+ * time and the words. The words stand on plain colour; lines and net stay with the player.
+ */
+
+:root {
+  /* The one slanted cut: a hero's lower edge and the edges of the bands, rising to the right. */
+  --cut: 4.4vw;
+}
+@media (min-width: 761px) {
+  :root {
+    --cut: min(6vw, 7.5rem);
+  }
+}
+
+.hero {
+  --h: clamp(600px, 46vw, 760px);
+  --edge: max(1.75rem, calc((100% - 82.5rem) / 2));
+  --edge-x: max(1.75rem, calc((100vw - 82.5rem) / 2));
+  /* Where the floor begins, where the feet stand, how tall the drawing is and its middle. */
+  --horizon: 72%;
+  --feet: 87%;
+  --figure: calc(var(--h) * 0.72);
+  --middle: 78%;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: var(--h);
+  overflow: hidden;
+  color: hsl(var(--on-art));
+  background: var(--deep);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 0 100%);
+}
+.hero[data-size='short'] {
+  --h: clamp(440px, 33vw, 540px);
+}
+
+/* ---- the court --------------------------------------------------------------------------- */
+
+.flat-court {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--k) 72%, var(--deep));
+  pointer-events: none;
+}
+.flat-light {
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--on-art) / 0.05);
+  clip-path: polygon(62% 0, 88% 0, 58% 100%, 14% 100%);
+}
+.flat-floor {
+  position: absolute;
+  inset: var(--horizon) 0 0;
+  background: var(--deep);
+}
+/* The far line, kept off the words like the others. */
+.flat-floor::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: hsl(var(--brand-cream) / 0.42);
+  mask-image: linear-gradient(90deg, transparent 44%, black 62%);
+}
+.flat-floor svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: hsl(var(--brand-cream) / 0.42);
+  stroke-width: 4;
+  mask-image: linear-gradient(90deg, transparent 52%, black 66%);
+}
+.flat-floor path {
+  vector-effect: non-scaling-stroke;
+}
+/* What it is made of (textures.css), under the figure and fading out before the words. */
+.flat-ground {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(90deg, transparent 44%, black 68%);
+}
+/* A net behind the player: its tape, then the mesh. */
+.flat-net {
+  position: absolute;
+  inset: calc(var(--horizon) - var(--net, 5.5rem)) 0 auto;
+  height: var(--net, 5.5rem);
+  background:
+    linear-gradient(hsl(var(--brand-cream) / 0.5) 0 0) top / 100% 7px no-repeat,
+    repeating-linear-gradient(
+      90deg,
+      hsl(var(--brand-cream) / 0.13) 0 1.5px,
+      transparent 1.5px 14px
+    ),
+    repeating-linear-gradient(hsl(var(--brand-cream) / 0.13) 0 1.5px, transparent 1.5px 14px);
+  mask-image: linear-gradient(90deg, transparent 50%, black 64%);
+}
+
+/* ---- the players --------------------------------------------------------------------------- */
+
+.hero-figures {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--feet) - var(--figure) * 0.967);
+  left: var(--middle);
+  display: flex;
+  height: var(--figure);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.hero-figures > .player {
+  height: 100%;
+  flex: none;
+}
+/* A jump with the arms or a racket up is a third taller than a standing player: it stays under the
+   top bar. */
+.hero-figures
+  > .player:only-child:has(
+    > [data-sport]:is(
+        [data-sport='volleyball'],
+        [data-sport='basketball'],
+        [data-sport='badminton']
+      )
+  ) {
+  height: 76%;
+  margin-top: calc(var(--figure) * 0.232);
+}
+/* Called off: the colour goes out of the court. */
+.hero-off .flat-court {
+  filter: grayscale(0.7) brightness(0.86);
+}
+/* In a line they stand closer than their boxes. */
+.hero-figures > .player + .player {
+  margin-left: calc(var(--figure) * var(--closer, -0.2));
+}
+
+/* ---- the words --------------------------------------------------------------------------- */
+
+/* The giant time or word. It ends before the player, so every digit is read. 2.45 is the width of
+   the widest time, "20:00", in its own size. */
+.hero-kick {
+  position: relative;
+  z-index: 2;
+  margin-top: calc(var(--h) * 0.12);
+  margin-left: calc(var(--edge) + 0.5rem);
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: min(calc(var(--h) * var(--kick, 0.52)), calc((57vw - var(--edge-x)) / 2.5));
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+  transform: skewX(-8deg);
+  transform-origin: 0 100%;
+}
+.hero-copy {
+  position: relative;
+  z-index: 5;
+  margin-top: auto;
+  padding: 0.75rem var(--edge) 3.625rem;
+}
+/* Beside the player, never over it. */
+@media (min-width: 761px) {
+  .hero:has(.hero-figures) .hero-copy {
+    padding-right: 40%;
+  }
+}
+/* A headline in the hero's words. */
+.hero-title {
+  max-width: 19em;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: clamp(1.6875rem, 3vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.hero[data-size='short'] .hero-title {
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.hero-hello {
+  margin-bottom: 0.25rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.hero-line {
+  margin-top: 0.375rem;
+  font-size: 1.03125rem;
+}
+/* A shirt for each player of the side, the count and the viewer's own answer. */
+.hero-shirts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+  margin-top: 0.625rem;
+  font-size: 1rem;
+}
+.hero-shirts > b {
+  font-weight: 700;
+}
+.hero-state {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 600;
+  color: hsl(var(--you));
+}
+.hero-state svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+
+@media (max-width: 760px) {
+  .hero {
+    --h: 752px;
+    --edge: 1.125rem;
+    /* The player stands above the time, everything else is floor. */
+    --horizon: calc(var(--under-tabs, 0px) + 264px);
+    --feet: calc(var(--under-tabs, 0px) + 306px);
+    --figure: 236px;
+    --middle: 54%;
+  }
+  .hero[data-size='short'] {
+    --h: 560px;
+  }
+  .flat-net {
+    --net: 3.25rem;
+  }
+  :is(.flat-net, .flat-floor svg, .flat-floor::before) {
+    mask-image: none;
+  }
+  .flat-floor svg {
+    height: 72px;
+    mask-image: linear-gradient(black 30%, transparent);
+  }
+  .hero-kick {
+    margin-top: calc(318px + var(--under-tabs, 0px));
+    margin-left: 1.375rem;
+    font-size: min(118px, 30vw);
+  }
+  .hero-copy {
+    padding-top: 0.625rem;
+    padding-bottom: 2.625rem;
+  }
+  .hero-title {
+    font-size: 1.6875rem;
+  }
+  .hero[data-size='short'] .hero-title {
+    font-size: 2.875rem;
+  }
+  .hero-line {
+    margin-top: 0.375rem;
+    font-size: 0.96875rem;
+  }
+  .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  .hero-actions > :first-child,
+  .hero-actions > :last-child:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- the top bar over a hero ------------------------------------------------------------ */
+
+/* A page with a hero draws the bar on the picture; it scrolls away with it. */
+body:has([data-hero]) .topbar {
+  position: absolute;
+  inset-inline: 0;
+  color: hsl(var(--on-art));
+}
+body:has([data-hero]) .topbar-row,
+body:has([data-hero]) .topbar-tabs {
+  background: transparent;
+  color: hsl(var(--on-art));
+}
+body:has([data-hero]) .topbar :is(.topbar-link, .topbar-icon) {
+  color: hsl(var(--on-art));
+}
+body:has([data-hero]) .topbar :is(.topbar-link, .topbar-icon):is(:hover, [data-state='open']) {
+  background: hsl(var(--on-art) / 0.16);
+}
+body:has([data-hero]) .topbar .topbar-link[aria-current='page'],
+body:has([data-hero]) .topbar .topbar-link[data-current] {
+  background: hsl(var(--on-art) / 0.16);
+}
+body:has([data-hero]) .topbar :focus-visible {
+  outline-color: hsl(var(--on-art));
+}
+/* Only a move, never a fade: the words are readable (and painted) from the first frame. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-kick {
+    animation: hero-rise 0.9s var(--ease-out) both;
+  }
+  .hero-copy {
+    animation: hero-rise 0.7s var(--ease-out) both;
+  }
+}
+@keyframes hero-rise {
+  from {
+    translate: 0 40px;
+  }
+}
+
+/* ---- sign-in and sign-up ------------------------------------------------------------------- */
+
+.auth-screen {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+.auth-court {
+  --horizon: 76%;
+  position: relative;
+  isolation: isolate;
+  height: 15rem;
+  flex: none;
+  overflow: hidden;
+  padding: 0.5rem 1rem;
+  color: hsl(var(--on-art));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 0 100%);
+}
+.auth-court a:focus-visible {
+  outline: 2px solid currentColor;
+}
+.auth-court .flat-floor :is(svg, &::before) {
+  mask-image: none;
+}
+.auth-player {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  height: 10rem;
+  translate: -50%;
+}
+.auth-form {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+@media (min-width: 1024px) {
+  .auth-screen {
+    flex-direction: row;
+  }
+  .auth-court {
+    --slant: 7vw;
+    width: 52%;
+    height: auto;
+    padding: 1.25rem 1.75rem;
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+  }
+  .auth-player {
+    bottom: 12%;
+    left: 46%;
+    height: min(62vh, 34rem);
+  }
+}
+
+/* ---- the kit of the chosen sport (new game) -------------------------------------------------- */
+
+.kit-stage {
+  --horizon: 74%;
+  position: relative;
+  isolation: isolate;
+  height: 9.5rem;
+  margin-top: 1rem;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+}
+.kit-stage > .player {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  height: 7.25rem;
+  translate: -50%;
+}
+@media (min-width: 761px) {
+  .kit-stage {
+    height: 11rem;
+  }
+  .kit-stage > .player {
+    height: 9.5rem;
+  }
+}

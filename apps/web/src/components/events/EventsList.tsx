@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { CalendarDays, MapPin, Clock, Trophy, Dumbbell, Search } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { Link } from '@/i18n/routing'
 import { formatDate } from '@/lib/format'
 
@@ -72,7 +72,7 @@ export function EventsList({ events, isAdmin = false }: EventsListProps) {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Icon name="search" className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder={t('list.search')}
             className="pl-8"
@@ -119,11 +119,11 @@ export function EventsList({ events, isAdmin = false }: EventsListProps) {
                     <CardDescription className="capitalize flex items-center gap-1">
                       {e.type === 'match' ? (
                         <>
-                          <Trophy className="h-4 w-4" /> {t('type.match')}
+                          <Icon name="trophy" className="h-4 w-4" /> {t('type.match')}
                         </>
                       ) : (
                         <>
-                          <Dumbbell className="h-4 w-4" /> {t('type.training')}
+                          <Icon name="training" className="h-4 w-4" /> {t('type.training')}
                         </>
                       )}
                     </CardDescription>
@@ -132,17 +132,17 @@ export function EventsList({ events, isAdmin = false }: EventsListProps) {
               </CardHeader>
               <CardContent className="flex-1 space-y-2 text-sm">
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <CalendarDays className="h-4 w-4" aria-hidden />
+                  <Icon name="day" className="h-4 w-4" />
                   <span>{formatDate(e.date, locale, { weekday: true })}</span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Clock className="h-4 w-4" aria-hidden />
+                  <Icon name="time" className="h-4 w-4" />
                   <span>
                     {e.startTime} - {e.endTime}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <MapPin className="h-4 w-4" aria-hidden />
+                  <Icon name="place" className="h-4 w-4" />
                   <span>{e.location || t('locationUnknown')}</span>
                 </div>
               </CardContent>

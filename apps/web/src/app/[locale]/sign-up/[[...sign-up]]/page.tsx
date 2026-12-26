@@ -1,19 +1,26 @@
 import { SignUp } from '@clerk/nextjs'
+import { AuthScreen } from '@/components/auth/AuthScreen'
+import { CLERK_LOOK } from '@/components/auth/look'
 import { AuthSetupNotice } from '@/components/auth/AuthSetupNotice'
 import { isClerkConfigured } from '@/lib/clerk-env'
+import { keepReturnInside } from '@/lib/server/return-path'
 
-export default function Page() {
-  if (!isClerkConfigured()) {
-    return (
-      <div className="flex items-center justify-center min-h-[calc(100vh-80px)] p-6">
-        <AuthSetupNotice mode="sign-up" />
-      </div>
-    )
-  }
-
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<{ redirect_url?: string | string[] }>
+}) {
+  const { locale } = await params
+  await keepReturnInside(`/${locale}/sign-up`, searchParams)
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-80px)]">
-      <SignUp />
-    </div>
+    <AuthScreen>
+      {isClerkConfigured() ? (
+        <SignUp appearance={CLERK_LOOK} fallbackRedirectUrl={`/${locale}/welcome`} />
+      ) : (
+        <AuthSetupNotice mode="sign-up" />
+      )}
+    </AuthScreen>
   )
 }

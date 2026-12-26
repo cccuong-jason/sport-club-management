@@ -8,6 +8,8 @@ import {
   type GamePlacePin,
   type GamePlayerFormat,
   type OpenFeedItem,
+  type OpenGameList,
+  type OpenGameQueryParsed,
   type OpenFeedQueryParsed,
   type OpenFeedResponse,
   type OpenGameItem,
@@ -46,6 +48,8 @@ type GamePlan = {
   sport: string | null
   format: GamePlayerFormat | null
   available: boolean
+  /** The player's own bands: games whose range meets them. */
+  bands?: { min?: number; max?: number }
 }
 
 function planArea(q: {
@@ -81,7 +85,11 @@ const isPlayerFormat = (f: string | undefined | null): f is GamePlayerFormat =>
   !!f && (GAME_PLAYER_FORMATS as readonly string[]).includes(f)
 
 /** Open, public, not started, in the window, matching the filters and the area. */
-function gameConditions(plan: GamePlan, now: Date, opts: { area?: boolean } = {}): SQL[] {
+function gameConditions(
+  plan: GamePlan,
+  now: Date,
+  opts: { area?: boolean; unplaced?: boolean } = {},
+): SQL[] {
   const where: SQL[] = [
     sql`g.status = 'open'`,
     sql`g.visibility = 'public'`,
@@ -92,8 +100,11 @@ function gameConditions(plan: GamePlan, now: Date, opts: { area?: boolean } = {}
   if (plan.sport) where.push(sql`g.sport = ${plan.sport}`)
   if (plan.format) where.push(sql`g.format = ${plan.format}`)
   if (plan.available) where.push(sql`g.confirmed_count + g.offered_count < g.capacity`)
+  if (plan.bands?.max !== undefined) where.push(sql`g.level_min <= ${plan.bands.max}`)
+  if (plan.bands?.min !== undefined) where.push(sql`g.level_max >= ${plan.bands.min}`)
+  if (opts.unplaced) where.push(sql`(g.venue_lat is null or g.venue_lng is null)`)
   const a = plan.area
-  if (a && opts.area !== false) {
+  if (a && opts.area !== false && !opts.unplaced) {
     where.push(sql`g.venue_lat is not null and g.venue_lng is not null`)
     if (a.kind === 'point') {
       where.push(sql`ST_DWithin(${GAME_GEO}, ${geoPoint(a.center)}, ${a.radiusM}::float8)`)
@@ -185,16 +196,18 @@ async function openGamesPage(
   now: Date,
   limit: number,
   after: { kStart: number; id: string } | null,
+  opts: { unplaced?: boolean } = {},
 ): Promise<GameHit[]> {
-  const where = gameConditions(plan, now)
+  const where = gameConditions(plan, now, opts)
   if (after) {
     where.push(
       sql`(${START_KEY} > ${after.kStart}::bigint or (${START_KEY} = ${after.kStart}::bigint and g.id > ${after.id}::uuid))`,
     )
   }
-  const dist = plan.area
-    ? sql`ST_Distance(${GAME_GEO}, ${geoPoint(plan.area.center)})`
-    : sql`null::float8`
+  const dist =
+    plan.area && !opts.unplaced
+      ? sql`ST_Distance(${GAME_GEO}, ${geoPoint(plan.area.center)})`
+      : sql`null::float8`
   const rows = rowsOf<RawGame>(
     await tx.execute(sql`
       select ${PUBLIC_COLUMNS}, ${dist} as dist, ${START_KEY} as k_start
@@ -349,6 +362,41 @@ export async function searchOpenFeed(
   }
 }
 
+/**
+ * Open games for the Games map's list (ADR 0055), soonest first: the ones in a map box, or the
+ * ones with no position (`placement: 'unplaced'`, which no map can show). One page: the map's
+ * pins come from searchOpenGamePins, so the list does not page.
+ */
+export async function searchOpenGames(
+  db: Database,
+  q: OpenGameQueryParsed,
+  opts: { now?: Date } = {},
+): Promise<OpenGameList> {
+  const now = opts.now ?? new Date()
+  const unplaced = q.placement === 'unplaced'
+  const area = unplaced ? null : planArea(q)
+  if (!unplaced && (!area || area.kind !== 'box')) {
+    throw new DiscoveryError('invalid_location', 'A map list needs a map box')
+  }
+  const limit = parseLimit(q.limit, DISCOVERY_LIMITS.pageMax, DISCOVERY_LIMITS.pageDefault)
+  const plan: GamePlan = {
+    area,
+    window: planWindow(q, now),
+    sport: q.sport ?? null,
+    format: q.format ?? null,
+    available: false,
+    bands: { min: q.bandMin, max: q.bandMax },
+  }
+  const hits = await withDiscoveryReader(db, (tx) =>
+    openGamesPage(tx, plan, now, limit + 1, null, { unplaced }),
+  )
+  return {
+    items: hits.slice(0, limit).map((h) => h.item),
+    more: hits.length > limit,
+    asOf: now.toISOString(),
+  }
+}
+
 function halfDiagonalM(b: { minLat: number; minLng: number; maxLat: number; maxLng: number }) {
   const dLat = ((b.maxLat - b.minLat) / 2) * 111_320
   const midLat = ((b.minLat + b.maxLat) / 2) * (Math.PI / 180)
@@ -413,6 +461,7 @@ export async function searchOpenGamePins(
     sport: q.sport ?? null,
     format: q.format ?? null,
     available: false,
+    bands: { min: q.bandMin, max: q.bandMax },
   }
   return withDiscoveryReader(db, async (tx) => {
     const after: SQL = cursor

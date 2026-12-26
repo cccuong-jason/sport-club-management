@@ -1,0 +1,366 @@
+/*
+ * Teams, profile and the landing page (DESIGN.md section 9, ADR 0059): big numbers, a team's panel
+ * with its sport's court and ball, the next match, people, and the sports to pick. The colours are
+ * the sport's (`sportStyle`, components/sport-art). Colours are tokens (tokens.css).
+ */
+
+/* ---- hero variants ---------------------------------------------------------------------- */
+
+/* A name behind the ball: smaller the longer it is (`--len`, its letters). */
+.hero-name .hero-kick > span {
+  font-size: min(calc(var(--h) * 0.55), calc(100vw / var(--len)));
+}
+@media (max-width: 760px) {
+  .hero-name .hero-kick > span {
+    font-size: min(124px, calc(145vw / var(--len)));
+  }
+}
+
+/* Three of the team in a line, in the short hero. */
+/* All three stand clear of the slanted edge, which is highest under the last one. */
+.hero-team {
+  --horizon: 62%;
+  --feet: calc(100% - var(--cut) - 1.5rem);
+}
+.hero-team .hero-figures {
+  --figure: calc(var(--h) * 0.6);
+  --middle: 72%;
+  --closer: -0.14;
+}
+@media (max-width: 760px) {
+  .hero-team {
+    --horizon: calc(var(--under-tabs, 0px) + 264px);
+    --feet: calc(var(--under-tabs, 0px) + 306px);
+  }
+  .hero-team .hero-figures {
+    --figure: min(11.25rem, 45vw);
+    --middle: 51%;
+    --closer: -0.2;
+  }
+}
+
+/* ---- big numbers ------------------------------------------------------------------------- */
+
+/* As many columns as numbers. */
+.big-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.big-stats[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.big-stats[data-count='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.big-stats > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.big-stats dd {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: clamp(2.75rem, 6vw, 5.375rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  color: var(--tone);
+}
+.big-stats dt {
+  color: hsl(var(--muted-foreground));
+}
+@media (max-width: 760px) {
+  .big-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Three share one line: two and one would leave a hole. */
+  .big-stats[data-count='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .big-stats[data-count='3'] dd {
+    font-size: min(2.5rem, 10.25vw);
+  }
+}
+
+/* ---- a team or a sport: the court on top, the ball over its edge --------------------------- */
+
+.team-panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  height: 100%;
+  min-height: 18rem;
+  flex-direction: column;
+  padding: 1.125rem 1.375rem 1.375rem;
+  background: var(--tint);
+  border-radius: var(--radius-card);
+}
+.team-panel > .sport-court {
+  z-index: -2;
+  height: 9.5rem;
+}
+.team-panel > .sport-ball {
+  position: absolute;
+  z-index: -1;
+  top: 3.25rem;
+  right: 1.125rem;
+  filter: drop-shadow(0 14px 10px hsl(var(--shadow) / 0.2));
+}
+.team-panel-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 8.75rem;
+  color: hsl(var(--on-art));
+}
+.team-panel-name {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.875rem;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  color: var(--tone);
+}
+
+/* ---- the next match ------------------------------------------------------------------------ */
+
+.next-panel {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 11rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 2.25rem;
+  padding: 1.5rem 36% 1.5rem 2rem;
+  background: var(--tint);
+  border-radius: var(--radius-card);
+}
+.next-panel > .sport-court {
+  z-index: -2;
+  inset: 0 0 0 auto;
+  width: 34%;
+  height: auto;
+  border-radius: 5rem var(--radius-card) var(--radius-card) 5rem / 50% var(--radius-card)
+    var(--radius-card) 50%;
+}
+.next-panel > .sport-court::after {
+  content: none;
+}
+.next-panel > .sport-ball {
+  position: absolute;
+  z-index: -1;
+  top: -1.25rem;
+  right: 24%;
+  filter: drop-shadow(0 14px 10px hsl(var(--shadow) / 0.2));
+}
+.next-panel-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1.5rem;
+}
+.next-panel-num {
+  display: block;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 3.5rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--tone);
+}
+@media (max-width: 760px) {
+  .next-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 8.5rem 1.25rem 1.25rem;
+  }
+  /* Day and time side by side down to 320 px. */
+  .next-panel-num {
+    font-size: min(3.5rem, 14vw);
+  }
+  .next-panel > .sport-court {
+    inset: 0 0 auto;
+    width: auto;
+    height: 7.5rem;
+    border-radius: var(--radius-card) var(--radius-card) 50% 50% / var(--radius-card)
+      var(--radius-card) 2rem 2rem;
+  }
+  .next-panel > .sport-ball {
+    top: 1rem;
+    right: 1rem;
+  }
+}
+
+/* ---- people -------------------------------------------------------------------------------- */
+
+.people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 0.625rem;
+}
+.person {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 0.875rem;
+  padding: 0.75rem 0.875rem;
+  background: hsl(var(--surface));
+  border-radius: var(--radius-panel);
+}
+.person .person-mark {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 900;
+  background: var(--tint);
+  color: var(--tone);
+}
+
+/* Name and value rows on one panel: space apart, no rules. */
+.fact-list {
+  padding: 0.75rem 1.5rem;
+  background: hsl(var(--surface));
+  border-radius: var(--radius-panel);
+}
+.fact-list > * {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.fact-list :is(dt, b) {
+  font-weight: 600;
+}
+.fact-list dd {
+  text-align: right;
+}
+
+/* ---- the sports to pick -------------------------------------------------------------------- */
+
+.sport-picks {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.sport-pick {
+  position: relative;
+  display: flex;
+  height: 9.75rem;
+  margin-top: 1.75rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 0.5rem 1rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--tone);
+  background: var(--tint);
+  border-radius: var(--radius-panel);
+}
+.sport-pick > .sport-ball {
+  position: absolute;
+  top: -1.75rem;
+  filter: drop-shadow(0 12px 9px hsl(var(--shadow) / 0.22));
+}
+.sport-pick:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+@media (max-width: 1180px) {
+  .sport-picks {
+    display: flex;
+    margin-inline: calc(-1 * var(--page-x));
+    padding: 0 var(--page-x) 0.375rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .sport-picks > * {
+    flex: 0 0 8rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.sport-pick, .team-panel) > .sport-ball {
+    transition:
+      translate 0.6s var(--ease-spring),
+      rotate 0.9s var(--ease-out);
+  }
+  :is(.sport-pick, .team-panel):hover > .sport-ball {
+    translate: 0 -8px;
+    rotate: 14deg;
+  }
+}
+
+/* ---- two ways to a team (ADR 0064) ------------------------------------------------------------- */
+
+.team-ways {
+  display: grid;
+  gap: 1.125rem;
+}
+.team-ways > button {
+  display: flex;
+  flex-direction: column;
+  padding: 0 1.375rem 1.5rem;
+  overflow: hidden;
+  text-align: left;
+  background: hsl(var(--surface));
+  border-radius: var(--radius-card);
+}
+.team-ways > button:hover {
+  background: hsl(var(--surface-raised));
+}
+.team-ways > button:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+.team-ways b {
+  margin-top: 1.125rem;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.6875rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.team-ways b + span {
+  margin-top: 0.25rem;
+}
+.team-picture {
+  --horizon: 58%;
+  --net: 3.25rem;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  height: 9.5rem;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 1.125rem;
+  overflow: hidden;
+}
+.team-ways .team-picture {
+  margin-inline: -1.375rem;
+}
+.team-picture :is(.flat-net, .flat-floor svg, .flat-floor::before) {
+  mask-image: none;
+}
+.team-picture > .player,
+.team-picture > .scene {
+  width: auto;
+  height: 100%;
+}
+.team-form {
+  max-width: 36rem;
+}
+@media (min-width: 761px) {
+  .team-ways {
+    grid-template-columns: 1fr 1fr;
+  }
+  .team-picture {
+    height: 13rem;
+  }
+}

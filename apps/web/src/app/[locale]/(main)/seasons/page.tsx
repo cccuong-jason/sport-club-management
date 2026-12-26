@@ -22,8 +22,8 @@ export default async function SeasonsPage(props: { searchParams: Promise<{ seaso
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-heading text-3xl uppercase">{t('title')}</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl font-bold leading-tight tracking-tight">{t('title')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           {t('scoring', {
             first: SCORING.placement[1],
             second: SCORING.placement[2],

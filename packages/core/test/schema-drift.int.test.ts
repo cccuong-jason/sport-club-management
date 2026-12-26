@@ -15,6 +15,7 @@ import * as crawlRegistrySchema from '../src/db/crawl-registry-schema'
 import * as crawlCoverageSchema from '../src/db/crawl-coverage-schema'
 import * as venueResolutionSchema from '../src/db/venue-resolution-schema'
 import * as playerCardSchema from '../src/db/player-card-schema'
+import * as playerPreferencesSchema from '../src/db/player-preferences-schema'
 import * as venueClosureSchema from '../src/db/venue-closure-schema'
 import * as resultDisputeSchema from '../src/db/result-dispute-schema'
 import * as phoneVerificationSchema from '../src/db/phone-verification-schema'
@@ -57,6 +58,7 @@ const modules = [
   crawlCoverageSchema,
   venueResolutionSchema,
   playerCardSchema,
+  playerPreferencesSchema,
   venueClosureSchema,
   resultDisputeSchema,
   phoneVerificationSchema,

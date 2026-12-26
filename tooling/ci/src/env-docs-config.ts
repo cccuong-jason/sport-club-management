@@ -62,5 +62,6 @@ export const NOT_DEPLOYED: Record<string, string> = {
   SCM_TEST_AUTH_SECRET: 'Test-only sign-in secret for e2e and Lighthouse.',
   LOCAL_UPLOADS_DIR: 'Local disk uploads for e2e and dev; production uses R2.',
   PG_DUMP: 'Operator tool path for db:export (docs/engineering/deployment.md, section 5).',
+  COMPONENT_GALLERY: 'Dev and test only: serves the match-card gallery (/gallery/match-cards).',
   PG_RESTORE: 'Operator tool path for db:import (docs/engineering/deployment.md, section 5).',
 }

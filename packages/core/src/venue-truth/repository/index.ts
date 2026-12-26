@@ -22,7 +22,7 @@ export {
   enqueueVerificationTask,
   listVerificationTasks,
 } from './queue'
-export { getVenueBySlug, listVenues } from './read'
+export { getVenueBySlug, listVenues, venueStatusesById, type VenueStatusById } from './read'
 export { recomputeVenueTruth, resyncOwnerClaimed, type RecomputeJobResult } from './recompute'
 export { listOpenResolutionReviews } from './reviews'
 export { withVenueReader, withVenueWriter, type VenueActor } from './tx'

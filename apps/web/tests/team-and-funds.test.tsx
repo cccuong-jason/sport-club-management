@@ -75,7 +75,7 @@ test('FundsTabs switches between content panes', async () => {
   expect(screen.getByText('Penalty panel')).toBeInTheDocument()
 })
 
-test('TeamList groups members, filters by search, and shows the admin tools', async () => {
+test('TeamList lists members, filters by search, and shows the admin tools', async () => {
   const user = userEvent.setup()
   render(
     <TeamList
@@ -89,6 +89,7 @@ test('TeamList groups members, filters by search, and shows the admin tools', as
           photoUrl: null,
           role: 'admin',
           status: 'active',
+          attendance: null,
         },
         {
           userId: '2',
@@ -97,19 +98,22 @@ test('TeamList groups members, filters by search, and shows the admin tools', as
           photoUrl: null,
           role: 'member',
           status: 'active',
+          attendance: null,
         },
       ]}
     />,
   )
 
-  expect(screen.getByText('Team.list.summary')).toBeInTheDocument()
   expect(screen.getByText('Add member form')).toBeInTheDocument()
   expect(screen.getByText('Alice')).toBeInTheDocument()
   expect(screen.getByText('Bob')).toBeInTheDocument()
 
   await user.type(screen.getByPlaceholderText('Team.list.searchPlaceholder'), 'goalkeeper')
   expect(screen.getByText('Alice')).toBeInTheDocument()
-  expect(screen.getByText('Team.list.noPlayers')).toBeInTheDocument()
+  expect(screen.queryByText('Bob')).not.toBeInTheDocument()
+
+  await user.type(screen.getByPlaceholderText('Team.list.searchPlaceholder'), 'x')
+  expect(screen.getByText('Team.list.noMatch')).toBeInTheDocument()
 })
 
 test('TeamList hides admin tools for regular members', () => {
@@ -125,6 +129,7 @@ test('TeamList hides admin tools for regular members', () => {
           photoUrl: null,
           role: 'member',
           status: 'active',
+          attendance: null,
         },
       ]}
     />,

@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { VIETNAMESE_ALLOWED, VIETNAMESE_CHAR } from '../tooling/vietnamese.mjs'
 
-const BINARY = /\.(png|jpe?g|gif|webp|ico|avif|woff2?|ttf|otf|pdf|zip|gz)$/i
+const BINARY = /\.(png|jpe?g|gif|webp|ico|avif|mp4|woff2?|ttf|otf|pdf|zip|gz)$/i
 
 const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
   .split('\0')

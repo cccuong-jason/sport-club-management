@@ -1,31 +1,28 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { Check, Crown, LogOut, Pencil, Shirt, Trash2, User } from 'lucide-react'
+import { lazy, Suspense, useState, useTransition, type CSSProperties } from 'react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
-import {
-  approveTransfer,
-  removeMember,
-  requestLeaveClub,
-  setRole,
-  setStatus,
-  updateMemberDetails,
-} from '@/app/[locale]/(main)/team/actions'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { approveTransfer, requestLeaveClub, setStatus } from '@/app/[locale]/(main)/team/actions'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useActionToast } from '@/hooks/use-action'
 import type { ActionResult } from '@/lib/action-result'
+import { sportColors } from '@/lib/sport-art'
 import type { TeamMember } from './types'
+
+// Its own chunk: only an admin opens it.
+const MemberDialog = lazy(() => import('./MemberDialog'))
+
+export type RunAction = (
+  fn: () => Promise<ActionResult>,
+  confirmText?: string,
+  after?: () => void,
+) => void
+
+/** The sports' colours, one per person: decoration that stays the same for a name. */
+const HUES = ['football', 'badminton', 'volleyball', 'tennis', 'pickleball', 'basketball', 'futsal']
+const hueOf = (name: string) =>
+  HUES[[...name].reduce((n, c) => n + c.codePointAt(0)!, 0) % HUES.length]!
 
 export function MemberCard({
   member,
@@ -36,14 +33,14 @@ export function MemberCard({
   isAdmin: boolean
   currentUserId: string
 }) {
-  const [editOpen, setEditOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [pending, startTransition] = useTransition()
   const isSelf = member.userId === currentUserId
   const t = useTranslations('Team')
   const tRole = useTranslations('Shell.roles')
   const show = useActionToast()
 
-  const run = (fn: () => Promise<ActionResult>, confirmText?: string, after?: () => void) => {
+  const run: RunAction = (fn, confirmText, after) => {
     if (confirmText && !confirm(confirmText)) return
     startTransition(async () => {
       const r = await fn()
@@ -51,168 +48,104 @@ export function MemberCard({
       if (r.success) after?.()
     })
   }
-  const form = (fields: Record<string, string>) => {
+  const approve = () => {
     const fd = new FormData()
-    for (const [k, v] of Object.entries(fields)) fd.append(k, v)
-    return fd
+    fd.append('userId', member.userId)
+    fd.append('status', 'active')
+    return setStatus(fd)
   }
+  const facts = [
+    member.role === 'admin' && tRole('admin'),
+    member.position,
+    member.status !== 'active' && t(`status.${member.status}`),
+  ].filter(Boolean)
 
   return (
-    <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <Avatar className="h-11 w-11">
-          {member.photoUrl && <AvatarImage src={member.photoUrl} alt="" />}
-          <AvatarFallback className="bg-pitch font-bold text-pitch-foreground">
-            {member.name.charAt(0).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h3 className="truncate font-semibold">{member.name}</h3>
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
-              {member.role === 'admin' ? (
-                <Crown className="h-3 w-3" aria-hidden />
-              ) : (
-                <User className="h-3 w-3" aria-hidden />
-              )}
-              {tRole(member.role === 'admin' ? 'admin' : 'member')}
-            </span>
-            {member.status !== 'active' && (
-              <span className="rounded-full border px-2 py-0.5 text-xs font-medium">
-                {t(`status.${member.status}`)}
-              </span>
-            )}
-          </div>
-          {member.position && (
-            <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
-              <Shirt className="h-3 w-3" aria-hidden /> {member.position}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {isSelf && member.status === 'active' && !isAdmin && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={pending}
-            onClick={() => run(requestLeaveClub, t('card.confirmLeave'))}
-          >
-            <LogOut className="mr-1 h-4 w-4" aria-hidden /> {t('card.leave')}
-          </Button>
+    <li className="person">
+      <Avatar className="size-12" data-avatar>
+        <AvatarFallback
+          className="person-mark"
+          style={sportColors(hueOf(member.name)) as CSSProperties}
+        >
+          {member.name.charAt(0).toUpperCase()}
+        </AvatarFallback>
+        {member.photoUrl && <AvatarImage src={member.photoUrl} alt="" />}
+      </Avatar>
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate font-semibold">{member.name}</h3>
+        {facts.length > 0 && (
+          <p className="truncate text-sm text-muted-foreground">{facts.join(', ')}</p>
         )}
-        {isAdmin && member.status === 'pending_approval' && (
-          <Button
-            size="sm"
-            disabled={pending}
-            onClick={() => run(() => setStatus(form({ userId: member.userId, status: 'active' })))}
-          >
-            <Check className="mr-1 h-4 w-4" aria-hidden /> {t('card.approve')}
-          </Button>
-        )}
-        {isAdmin && member.status === 'leaving' && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={pending}
-            onClick={() =>
-              run(
-                () => approveTransfer(member.userId),
-                t('card.confirmApproveLeave', { name: member.name }),
-              )
+        {member.attendance && (
+          <p
+            className={
+              member.attendance === 'going'
+                ? 'text-sm font-medium text-success'
+                : 'text-sm text-muted-foreground'
             }
+            data-attendance={member.attendance}
           >
-            {t('card.approveLeave')}
-          </Button>
-        )}
-        {isAdmin && member.status === 'active' && !isSelf && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={pending}
-            onClick={() =>
-              run(() =>
-                setRole(
-                  form({
-                    userId: member.userId,
-                    role: member.role === 'admin' ? 'member' : 'admin',
-                  }),
-                ),
-              )
-            }
-          >
-            {member.role === 'admin' ? t('card.revokeAdmin') : t('card.grantAdmin')}
-          </Button>
-        )}
-        {isAdmin && (
-          <Dialog open={editOpen} onOpenChange={setEditOpen}>
-            <DialogTrigger asChild>
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label={t('card.editLabel', { name: member.name })}
-              >
-                <Pencil className="h-4 w-4" />
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>{t('card.editTitle')}</DialogTitle>
-              </DialogHeader>
-              <form
-                action={(fd) =>
-                  run(
-                    () => updateMemberDetails(fd),
-                    undefined,
-                    () => setEditOpen(false),
-                  )
-                }
-                className="space-y-4"
-              >
-                <input type="hidden" name="userId" value={member.userId} />
-                <div className="space-y-2">
-                  <Label htmlFor={`name-${member.userId}`}>{t('card.name')}</Label>
-                  <Input
-                    id={`name-${member.userId}`}
-                    name="name"
-                    defaultValue={member.name}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor={`pos-${member.userId}`}>{t('card.position')}</Label>
-                  <Input
-                    id={`pos-${member.userId}`}
-                    name="position"
-                    defaultValue={member.position ?? ''}
-                    placeholder={t('card.positionPlaceholder')}
-                  />
-                </div>
-                <DialogFooter>
-                  <Button type="submit" disabled={pending}>
-                    {t('card.save')}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
-        )}
-        {isAdmin && !isSelf && (
-          <Button
-            size="icon"
-            variant="ghost"
-            className="text-danger hover:text-danger"
-            aria-label={t('card.removeLabel', { name: member.name })}
-            disabled={pending}
-            onClick={() =>
-              run(() => removeMember(member.userId), t('card.confirmRemove', { name: member.name }))
-            }
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+            {t(`attendance.${member.attendance}`)}
+          </p>
         )}
       </div>
-    </div>
+      {isAdmin && (
+        <button
+          type="button"
+          aria-label={t('card.editLabel', { name: member.name })}
+          aria-haspopup="dialog"
+          className="btn btn-ghost size-11 min-h-11 shrink-0 p-0"
+          onClick={() => setEditing(true)}
+        >
+          <Icon name="edit" className="size-[1.125rem]" />
+        </button>
+      )}
+      {isAdmin && member.status === 'pending_approval' && (
+        <button
+          type="button"
+          disabled={pending}
+          className="btn btn-primary min-h-11 w-full"
+          onClick={() => run(approve)}
+        >
+          {t('card.approve')}
+        </button>
+      )}
+      {isAdmin && member.status === 'leaving' && (
+        <button
+          type="button"
+          disabled={pending}
+          className="btn btn-secondary min-h-11 w-full"
+          onClick={() =>
+            run(
+              () => approveTransfer(member.userId),
+              t('card.confirmApproveLeave', { name: member.name }),
+            )
+          }
+        >
+          {t('card.approveLeave')}
+        </button>
+      )}
+      {isSelf && member.status === 'active' && !isAdmin && (
+        <button
+          type="button"
+          disabled={pending}
+          className="btn btn-secondary min-h-11 shrink-0 px-4"
+          onClick={() => run(requestLeaveClub, t('card.confirmLeave'))}
+        >
+          {t('card.leave')}
+        </button>
+      )}
+      {editing && (
+        <Suspense>
+          <MemberDialog
+            member={member}
+            isSelf={isSelf}
+            pending={pending}
+            run={run}
+            onClose={() => setEditing(false)}
+          />
+        </Suspense>
+      )}
+    </li>
   )
 }

@@ -546,6 +546,9 @@ export const GamePinQuery = z.object({
   to: Instant.optional(),
   sport: SportId.optional(),
   format: GamePlayerFormat.optional(),
+  /** Only games whose level range meets these bands (1 to 5), on either side when given. */
+  bandMin: int().min(1).max(5).optional(),
+  bandMax: int().min(1).max(5).optional(),
   cursor: z.string().max(600).optional(),
   limit: int().default(GAME_DISCOVERY_LIMITS.pinPageDefault),
 })
@@ -561,3 +564,35 @@ export const GamePinResponse = z.object({
   unplaced: z.number().int().nonnegative(),
 })
 export type GamePinResponse = z.input<typeof GamePinResponse>
+
+/**
+ * Open games for the Games map's list (ADR 0055): in a map box (`placement: 'placed'`, the
+ * default) or the ones with no position, which no map can show (`placement: 'unplaced'`).
+ * Soonest first; one page, `more` says whether there are further games.
+ */
+export const OpenGameQuery = z.object({
+  minLat: num().optional(),
+  minLng: num().optional(),
+  maxLat: num().optional(),
+  maxLng: num().optional(),
+  from: Instant.optional(),
+  to: Instant.optional(),
+  sport: SportId.optional(),
+  format: GamePlayerFormat.optional(),
+  /** Only games whose level range meets these bands (1 to 5), on either side when given. */
+  bandMin: int().min(1).max(5).optional(),
+  bandMax: int().min(1).max(5).optional(),
+  placement: z.enum(['placed', 'unplaced']).default('placed'),
+  limit: int().default(DISCOVERY_LIMITS.pageDefault),
+})
+export type OpenGameQuery = z.input<typeof OpenGameQuery>
+export type OpenGameQueryParsed = z.output<typeof OpenGameQuery>
+
+export const OpenGameList = z.object({
+  /** Soonest kick-off first. */
+  items: z.array(OpenGameItem),
+  /** More games match than the page holds. */
+  more: z.boolean(),
+  asOf: TimestampOut,
+})
+export type OpenGameList = z.input<typeof OpenGameList>

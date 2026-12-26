@@ -23,7 +23,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { useState } from 'react'
-import { Medal } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useActionToast } from '@/hooks/use-action'
@@ -140,7 +140,7 @@ export function VotingForm({ matchId, members }: Props) {
     return (
       <div className="border rounded-lg p-6 space-y-4 bg-card">
         <div className="flex items-center gap-2 mb-2">
-          <Medal className={`h-5 w-5 ${colorClass}`} />
+          <Icon name="medal" className={`h-5 w-5 ${colorClass}`} />
           <h3 className="font-semibold text-lg">
             {title}{' '}
             <span className="text-sm font-normal text-muted-foreground">

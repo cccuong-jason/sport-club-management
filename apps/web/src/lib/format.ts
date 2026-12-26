@@ -79,3 +79,60 @@ export type Sport = (typeof SPORTS)[number]
 export function isSport(s: string): s is Sport {
   return (SPORTS as readonly string[]).includes(s)
 }
+
+/** "19:00", Vietnam time. */
+export function formatTime(d: Date | string, locale: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    timeZone: TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(d))
+}
+
+/** Short weekday, Vietnam time: vi "T7", en "Sat". */
+export function formatWeekday(d: Date | string, locale: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: TZ, weekday: 'short' }).format(
+    new Date(d),
+  )
+}
+
+/** "Thu" in full, as a heading says it: the first letter is a capital in both languages. */
+export function formatWeekdayName(d: Date | string, locale: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: TZ, weekday: 'long' }).format(
+    new Date(d),
+  )
+}
+
+/** The name to greet: Vietnamese names end with the given name ("Nguyen Van Nam" is Nam). */
+export const givenName = (name: string) => name.trim().split(/\s+/).at(-1) || name
+
+/** "Saturday, 26 December 2026", for screen readers. */
+export function formatFullDate(d: Date | string, locale: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: TZ, dateStyle: 'full' }).format(
+    new Date(d),
+  )
+}
+
+/** The month, with its year when asked: en "January", "January 2027". Always Vietnam time. */
+export function formatMonth(d: Date, locale: string, year = false): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    timeZone: TZ,
+    month: 'long',
+    ...(year && { year: 'numeric' }),
+  }).format(d)
+}
+
+/** A 0..1 share as a whole percent, or null. */
+export function percent(share: number | null): number | null {
+  return share === null ? null : Math.round(share * 100)
+}
+
+/**
+ * The number of a district core names by number ("Quan 1", with its accents), so the page can say
+ * "District 1" in the reader's language; null for a district with a name, which stays as it is.
+ */
+export function districtNumber(label: string): string | null {
+  const plain = label.normalize('NFD').replace(/\p{M}/gu, '')
+  return /^quan (\d+)$/i.exec(plain)?.[1] ?? null
+}

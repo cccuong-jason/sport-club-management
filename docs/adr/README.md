@@ -55,11 +55,21 @@ supersedes the old one and update the old one's status line.
 | 0048 | [Source independence by organisation, sources on probation, OSM to directory matching](0048-source-independence-probation-and-matcher-recall.md) | Accepted |
 | 0049 | [Self-host the whole stack on the owner's own machine](0049-self-host-on-the-owners-machine.md) | Accepted |
 | 0050 | [Ingress without a domain: edge Workers through Workers VPC](0050-ingress-without-a-domain-workers-vpc.md) | Accepted |
+| 0051 | [Player-first app shell, information architecture and a multi-sport brand](0051-player-first-shell-and-multi-sport-brand.md) | Proposed |
 | 0052 | [Sports and game formats on match posts](0052-sports-and-game-formats-on-match-posts.md) | Accepted |
 | 0053 | [Games individual players join](0053-games-individual-players-join.md) | Accepted |
 | 0054 | [Map-first Games page (plan)](0054-map-first-games-page.md) | Proposed |
+| 0055 | [Games map: map stack, pins and location privacy](0055-map-stack-and-location-privacy.md) | Proposed |
 | 0057 | [Host reliability, the viewer's schedule and district labels](0057-host-reliability-schedule-and-district-labels.md) | Accepted |
 | 0058 | [Multi-sport venue facts, Exa discovery with cost caps, extraction prompt v2 for Opus 5.6](0058-multi-sport-venues-exa-and-extraction-v2.md) | Accepted |
+| 0059 | [Sport pictures, soft shapes and one card per game (visual system v13)](0059-sport-pictures-and-the-game-card.md) | Proposed |
+| 0060 | [Finding a game: piles on the map, one card per game, the map follows](0060-games-one-by-one.md) | Proposed |
+| 0061 | [The invisible player: logo, heroes and Home's bands](0061-the-invisible-player.md) | Proposed |
+| 0062 | [Home is the player's own page, and how we ask for the location](0062-home-is-the-players-page-and-asking-for-the-location.md) | Proposed |
+| 0063 | [The landing finds the visitor's game on a drawn city](0063-the-landing-finds-your-game.md) | Proposed |
+| 0064 | [The first questions dress the player](0064-the-first-questions-dress-the-player.md) | Proposed |
+| 0065 | [A cast of our own: people, things, scenes and icons](0065-a-cast-of-our-own.md) | Proposed |
+| 0066 | [The ball says how hard: one picker card, and sheets for the answers](0066-ball-force-and-one-picker-card.md) | Proposed |
 
 Template:
 

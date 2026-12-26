@@ -1,0 +1,363 @@
+import { expect, test, type Page } from '@playwright/test'
+import { expectNoSeriousA11yViolations } from './a11y'
+import { msg, msgRe } from './messages'
+import { expectNoLines, expectClearOfPlayer, expectTouchTargets } from './calm'
+import { expectCardTextContrast, cardTextContrast } from './card-contrast'
+import { chooseGame, eachSport, listedCards, openSport } from './map-list'
+
+// Games individual players join (ADR 0053). Games and people come from the e2e seed; copy from
+// the messages files. Each project signs in as its own joiner, so the two run side by side.
+const vi = (key: string, values?: Record<string, string | number>) => msg('vi', key, values)
+const viRe = (key: string, values?: Record<string, string | number>) => msgRe('vi', key, values)
+
+async function signIn(page: Page, as: string, next: string) {
+  await page.goto(`/api/test-auth?as=${as}&next=${encodeURIComponent(next)}`)
+}
+
+/** Opens a game from the open games by its venue: the page's plain links, in its HTML. */
+async function openFromFeed(page: Page, venue: string) {
+  const html = await (await page.request.get('/vi/games')).text()
+  const plain = html.match(/<noscript>.*?<\/noscript>/s)?.[0] ?? ''
+  const row = plain.split('<li').find((li) => li.includes(venue))
+  const href = row?.match(/href="([^"]+)"/)?.[1]
+  expect(href, `${venue} is in the open games`).toBeTruthy()
+  await page.goto(href!)
+  await expect(page.locator('main')).toContainText(venue)
+}
+
+/** Opens one of the viewer's own games from My games: they are not in the feed of games to join. */
+async function openFromMine(page: Page, venue: string) {
+  await page.goto('/vi/games/mine')
+  await page.locator('main a').filter({ hasText: venue }).first().click()
+  await expect(page).toHaveURL(/\/vi\/games\/[0-9a-f-]{36}$/)
+}
+
+const myPlace = (page: Page) => page.getByRole('region', { name: vi('GameDetail.myPlace') })
+/** The game page's hero: the kick-off, the place and the way in. */
+const hero = (page: Page) => page.locator('main [data-hero]')
+
+test('the open games list shows games to join and offers to open one', async ({ page }) => {
+  await signIn(page, 'e2e_player', '/vi/games')
+  const main = page.locator('main')
+  let text = ''
+  await eachSport(page, async () => {
+    text += (await listedCards(page).allTextContents()).join()
+  })
+  // Games of individual players only: match posts between clubs show to captains (card v4).
+  expect(text).toContain('Tao Dan pitch 3')
+  // Match posts, and locked, cancelled and unlisted games, are not listed.
+  for (const venue of [
+    'District 3 sports hall',
+    'Cau Giay indoor hall',
+    'Ky Hoa volleyball court',
+    'Ky Dong tennis courts',
+    'Phu Lam beach volleyball',
+  ])
+    expect(text).not.toContain(venue)
+  await expect(main.getByRole('link', { name: vi('GamesMap.create') }).first()).toHaveAttribute(
+    'href',
+    '/vi/games/new',
+  )
+  await expectNoSeriousA11yViolations(page)
+})
+
+test('a player joins, pays by VietQR, leaves; then joins and leaves a waitlist', async ({
+  page,
+}, testInfo) => {
+  await signIn(page, `e2e_join_${testInfo.project.name}`, '/vi/games')
+
+  await openFromFeed(page, 'Tao Dan pitch 3')
+  await expectClearOfPlayer(page)
+  // The kit stays empty until the server has confirmed the place; then somebody is in it.
+  const kit = hero(page).locator('[data-player]')
+  await expect(kit).toHaveAttribute('data-wear', '0')
+  let answered = false
+  await page.route('**/games/**', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    const response = await route.fetch()
+    expect(await kit.getAttribute('data-wear')).toBe('0')
+    expect(await kit.getAttribute('data-filled')).toBeNull()
+    answered = true
+    await route.fulfill({ response })
+  })
+  await hero(page)
+    .getByRole('button', { name: viRe('GameDetail.actions.join') })
+    .click()
+  await expect(kit).toHaveAttribute('data-filled', '1')
+  await expect(kit).toHaveAttribute('data-wear', '1')
+  expect(answered).toBe(true)
+  await page.unroute('**/games/**')
+  await expect(page.getByText(vi('Actions.gamesJoined'))).toBeVisible()
+  await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
+  // A priced game: the organiser's VietQR for this player's share, with its reference.
+  await expect(myPlace(page).getByRole('img')).toBeVisible()
+  await expect(myPlace(page)).toContainText(vi('GameDetail.pay.reference'))
+  // The place in words, with the payment; the price is in "before you go".
+  await expect(myPlace(page)).toContainText(vi('GameDetail.ticketLabel'))
+  await expect(myPlace(page)).toContainText(vi('GameDetail.state.unpaid'))
+  await expect(page.getByRole('main')).toContainText(vi('GameDetail.priceLabel'))
+  await expectNoSeriousA11yViolations(page)
+  await expectCardTextContrast(page)
+  // Calm (DESIGN.md 5.1): no lines on the page around the night cards.
+  await expectNoLines(page)
+  // Two days ahead, the 12-hour cut-off is far: leaving needs no second step.
+  await myPlace(page)
+    .getByRole('button', { name: vi('GameDetail.actions.leave') })
+    .click()
+  await expect(myPlace(page)).toContainText(vi('GameDetail.ended.left'))
+
+  // A full game puts the player on the waitlist, with their place in line.
+  await openFromFeed(page, 'Nguyen Du badminton hall')
+  // No place is free: a thing on the court, neither the kit nor anybody (ADR 0065).
+  await expect(hero(page).locator('.court-thing svg')).toBeVisible()
+  await expect(hero(page).locator('[data-player], .who')).toHaveCount(0)
+  await hero(page)
+    .getByRole('button', { name: viRe('GameDetail.actions.joinWaitlist') })
+    .click()
+  await expect(myPlace(page)).toContainText(vi('Match.status.waitlisted'))
+  await myPlace(page)
+    .getByRole('button', { name: vi('GameDetail.actions.leaveWaitlist') })
+    .click()
+  await expect(myPlace(page)).toContainText(vi('GameDetail.ended.left'))
+})
+
+test('leaving inside the cut-off asks first and warns about reliability', async ({
+  page,
+}, testInfo) => {
+  await signIn(page, `e2e_join_${testInfo.project.name}`, '/vi/games')
+  await openFromFeed(page, 'Phu Tho pitch 7')
+  // A fill-in by position: the player picks one of the open positions.
+  // Each project takes its own open position, so the two never race for one.
+  await hero(page)
+    .getByLabel(vi('GameDetail.position'))
+    .selectOption(testInfo.project.name === 'mobile-390' ? 'mf' : 'fw')
+  await hero(page)
+    .getByRole('button', { name: viRe('GameDetail.actions.join') })
+    .click()
+  await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
+  await myPlace(page)
+    .getByRole('button', { name: vi('GameDetail.actions.leave') })
+    .click()
+  await expect(myPlace(page).getByRole('alert')).toContainText(vi('GameDetail.lateWarning'))
+  await myPlace(page)
+    .getByRole('button', { name: vi('GameDetail.actions.leaveAnyway') })
+    .click()
+  await expect(myPlace(page)).toContainText(vi('GameDetail.ended.left'))
+})
+
+test('the organiser of a request-mode game sees requests and paid marks', async ({ page }) => {
+  await signIn(page, 'e2e_admin', '/vi/games/mine')
+  await openFromMine(page, 'Le Van Tam pitch')
+  const main = page.locator('main')
+  await expect(main).toContainText(vi('GameDetail.organiserSubtitle'))
+  await expect(main).toContainText(vi('GameDetail.requests', { count: 2 }))
+  await expect(
+    main.getByRole('button', { name: vi('GameDetail.aria.accept', { name: 'Ngo Phuc' }) }),
+  ).toBeVisible()
+  await expect(
+    main.getByRole('button', { name: vi('GameDetail.aria.markPaid', { name: 'Ho Minh' }) }),
+  ).toBeVisible()
+  await expect(
+    main.getByRole('button', { name: vi('GameDetail.aria.markUnpaid', { name: 'Dang Khoa' }) }),
+  ).toBeVisible()
+  await expect(main.getByRole('button', { name: vi('GameDetail.actions.lock') })).toBeVisible()
+  // The organiser's counts: confirmed of capacity, waitlist, requests, unpaid.
+  const board = main.getByLabel(vi('GameDetail.boardLabel'))
+  await expect(board.getByRole('definition')).toHaveText(['3/10', '0', '2', '1'])
+  await expectNoSeriousA11yViolations(page)
+  await expectCardTextContrast(page)
+  await expectNoLines(page)
+
+  // In the open games their own card has nothing to join.
+  await page.goto('/vi/games')
+  await openSport(page, 'football')
+  const own = listedCards(page).filter({ hasText: 'Le Van Tam pitch' })
+  await expect(own).toHaveCount(1)
+  const ownAction = await chooseGame(page, own)
+  await expect(ownAction.locator('.game-action')).toBeVisible()
+  await expect(ownAction.getByRole('button')).toHaveCount(0)
+})
+
+test('My games shows a move-up offer, a request and a place to pay', async ({ page }) => {
+  await signIn(page, 'e2e_player', '/vi/games/mine')
+  const main = page.locator('main')
+  // The viewer's games are in the agenda with their teams' matches; a place still to settle
+  // says so on its row.
+  await expect(
+    main.getByRole('link').filter({ hasText: 'An Phu pickleball courts' }),
+  ).toContainText(vi('Match.status.offered'))
+  await expect(main).toContainText(vi('Match.status.requested'))
+  await expectNoSeriousA11yViolations(page)
+
+  await main.getByRole('link').filter({ hasText: 'An Phu pickleball courts' }).click()
+  await expect(myPlace(page)).toContainText(vi('GameDetail.mine.offered'))
+  await expect(
+    myPlace(page).getByRole('button', { name: vi('GameDetail.actions.confirm') }),
+  ).toBeVisible()
+})
+
+test('a player opens a free game and lands on its organiser view', async ({ page }, testInfo) => {
+  await signIn(page, `e2e_join_${testInfo.project.name}`, '/vi/games/new')
+  await expect(
+    page.getByRole('heading', { level: 1, name: vi('GameForm.pickSport') }),
+  ).toBeVisible()
+  await expectNoSeriousA11yViolations(page)
+  // Only form fields keep a border; the choices are filled, the chosen one inverted.
+  await expectNoLines(page)
+  await expectTouchTargets(page)
+  expect(await cardTextContrast(page, '.game-card')).toEqual([])
+  expect(await cardTextContrast(page, '.sport-pick')).toEqual([])
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  expect(wide).toBeLessThanOrEqual(0)
+
+  // The card other players will see follows the form.
+  const preview = page.getByRole('region', { name: vi('GameForm.preview') })
+  await page.getByRole('radio', { name: vi('Sports.pickleball') }).check({ force: true })
+  await expect(preview).toContainText(vi('Sports.pickleball'), { ignoreCase: true })
+  await page.getByLabel(vi('GameForm.startTime')).fill('17:30')
+  await expect(preview).toContainText('17:30')
+  await page
+    .getByRole('button', { name: vi('GameForm.more', { what: vi('GameForm.capacity') }) })
+    .click()
+  await expect(preview).toContainText(/0\/9/)
+  // One shirt per place.
+  await expect(preview.locator('[data-shirt]')).toHaveCount(9)
+  await page.getByLabel(vi('GameForm.note')).fill('Easy evening game')
+  await expect(preview).toContainText('Easy evening game')
+  const venue = `E2E court ${testInfo.project.name}`
+  await page.getByLabel(vi('GameForm.venueName'), { exact: true }).fill(venue)
+  await expect(preview).toContainText(venue)
+  // Unlisted, so the open feed other specs count stays as seeded; the organiser gets a link.
+  await page.getByText(vi('GameForm.sections.rules')).click()
+  await page
+    .getByRole('radio', { name: vi('GameForm.visibilities.unlisted') })
+    .check({ force: true })
+  await page.getByRole('button', { name: vi('GameForm.submit') }).click()
+  await expect(page).toHaveURL(/\/vi\/games\/[0-9a-f-]{36}$/)
+  await expect(page.locator('main')).toContainText(vi('GameDetail.organiserSubtitle'))
+  await expect(page.getByText(vi('Actions.gamesCreated'))).toBeVisible()
+  await expect(page.getByRole('button', { name: vi('GameDetail.actions.copyLink') })).toBeVisible()
+})
+
+/** A football game's card in the open feed, by its venue. */
+const feedCard = (page: Page, venue: string) => listedCards(page).filter({ hasText: venue }).first()
+/** Where that game's action is, once it is the chosen one. */
+const feedAction = (page: Page, venue: string) => chooseGame(page, feedCard(page, venue))
+
+test('quick join from the card: a free game joins at once, undo gives the place back', async ({
+  page,
+  context,
+}, testInfo) => {
+  // Two tabs, a join, an undo and a second join: more than one default timeout.
+  test.slow()
+  const venue = 'Thong Nhat futsal court'
+  await signIn(page, `e2e_quick_${testInfo.project.name}`, '/vi/games')
+  await openSport(page, 'football')
+  // A second tab with the same feed, still showing the join button after the first one joins.
+  const stale = await context.newPage()
+  await stale.goto('/vi/games')
+  await openSport(stale, 'football')
+
+  const card = await feedAction(page, venue)
+  await card.getByRole('button', { name: viRe('Match.cta.join') }).click()
+  // The place shows at once; the toast says it and offers undo while leaving is still free.
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: vi('Actions.gamesJoined') })
+  await expect(toast).toBeVisible()
+  // It never lies on the button it answers. Both are measured together: the refreshed card takes the
+  // pressed one's place meanwhile, and an element on its way out has no box.
+  await expect
+    .poll(async () => {
+      const [box, place] = await Promise.all([
+        toast.boundingBox(),
+        card.locator('[data-joined]').boundingBox(),
+      ])
+      return box && place && (box.y + box.height <= place.y || box.y >= place.y + place.height)
+    })
+    .toBe(true)
+  // The scan can outlast the toast; it stays while the mouse is on it.
+  await toast.hover()
+  await expectNoSeriousA11yViolations(page)
+  await toast.getByRole('button', { name: vi('Match.quick.undo') }).click()
+  const left = page.getByText(vi('Actions.gamesLeft'))
+  await expect(left).toBeVisible()
+  // Let the toast go before the next one. A pointer resting on it pauses it, so move it away.
+  await page.mouse.move(0, 0)
+  await expect(left).toBeHidden({ timeout: 10_000 })
+  // The game is back in the feed with its button.
+  await expect(card.getByRole('button', { name: viRe('Match.cta.join') })).toBeVisible()
+
+  // Join for good: the card stays in its place, green "You're in", and its button is now the
+  // way to the game's page, where leaving is.
+  await card.getByRole('button', { name: viRe('Match.cta.join') }).click()
+  await expect(
+    page.locator('[data-sonner-toast]').filter({ hasText: vi('Actions.gamesJoined') }),
+  ).toBeVisible()
+  const joined = card.locator('[data-joined="confirmed"]')
+  await expect(joined).toContainText(vi('Match.status.joined'))
+  await expect(joined).toHaveAccessibleName(viRe('Match.viewGame'))
+  await expect(card.getByRole('button')).toHaveCount(0)
+  // After a reload too: the feed keeps the games the viewer holds a place in.
+  await page.reload()
+  await openSport(page, 'football')
+  await expect((await feedAction(page, venue)).locator('[data-joined="confirmed"]')).toBeVisible()
+  await expectNoSeriousA11yViolations(page)
+
+  // The stale tab's join is refused in place, on the card, not only in a toast.
+  const staleCard = await feedAction(stale, venue)
+  await staleCard.getByRole('button', { name: viRe('Match.cta.join') }).click()
+  await expect(staleCard.getByRole('alert')).toContainText(vi('Actions.gamesAlreadyIn'))
+  await stale.close()
+
+  // Home's seven days list the game the player just joined.
+  await page.goto('/vi/home')
+  await expect(page.locator('section[aria-labelledby="week"]')).toContainText(venue)
+
+  // "View game" opens the game's page, with the place and the way to leave.
+  await page.goto('/vi/games')
+  await openSport(page, 'football')
+  await (await feedAction(page, venue)).locator('[data-joined="confirmed"]').click()
+  // Who organises it is said here, not on the card.
+  await expect(page.locator('main [data-host-record]')).toBeVisible()
+  await expect(myPlace(page)).toContainText(vi('Match.status.joined'))
+  await expect(
+    myPlace(page).getByRole('button', { name: vi('GameDetail.actions.leave') }),
+  ).toBeVisible()
+})
+
+test('quick join from the card: a priced game shows the price first', async ({
+  page,
+}, testInfo) => {
+  const venue = 'Tao Dan pitch 3'
+  const price = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+    60_000,
+  )
+  await signIn(page, `e2e_quick_${testInfo.project.name}`, '/vi/games')
+  await openSport(page, 'football')
+  const card = await feedAction(page, venue)
+  const join = () => card.getByRole('button', { name: viRe('Match.cta.join') })
+
+  // Not now: nothing is joined.
+  await join().click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet).toContainText(vi('Match.confirm.price', { amount: price }))
+  // The leave rule, without its time: "free to leave until".
+  await expect(sheet).toContainText(
+    vi('Match.confirm.leaveFree', { time: '|' }).split('|')[0].trim(),
+  )
+  await expectNoSeriousA11yViolations(page)
+  await sheet.getByRole('button', { name: vi('Match.confirm.no') }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(join()).toBeVisible()
+
+  // Confirm: the place is taken; undo leaves it again, so the feed stays as seeded.
+  await join().click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: vi('Match.confirm.yes') })
+    .click()
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: vi('Actions.gamesJoined') })
+  await expect(toast).toBeVisible()
+  await toast.getByRole('button', { name: vi('Match.quick.undo') }).click()
+  await expect(page.getByText(vi('Actions.gamesLeft'))).toBeVisible()
+  await expect(join()).toBeVisible()
+})

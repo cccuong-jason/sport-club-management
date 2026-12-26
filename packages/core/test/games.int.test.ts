@@ -23,12 +23,13 @@ import {
   runGameSweep,
   searchOpenFeed,
   searchOpenGamePins,
+  searchOpenGames,
   setGamePlacePaid,
   setOrganiserPaymentAccount,
   unlockGameLineup,
   updateGame,
 } from '../src/games'
-import { OpenFeedQuery, GamePinQuery } from '@scm/contract'
+import { OpenFeedQuery, GamePinQuery, OpenGameQuery } from '@scm/contract'
 import { playerProfiles } from '../src/db/player-card-schema'
 import { dispatchOutbox } from '../src/notifications/repository/dispatch'
 import { listMyNotifications } from '../src/repositories/notifications'
@@ -462,6 +463,88 @@ describe('open feed and pins', () => {
       expect(pins.pins).toHaveLength(1)
       expect(pins.pins[0]).toMatchObject({ count: 1, next: { gameId: pub.id, placesLeft: 4 } })
       expect(pins.unplaced).toBe(1)
+    } finally {
+      await fresh.close()
+    }
+  })
+
+  test("a player's bands keep the games whose level range meets them, in the list and the pins", async () => {
+    const fresh = await createTestDb()
+    try {
+      const o = await seedUser(fresh, 'BandOrg')
+      const mk = (h: number, levelMin: number, levelMax: number) =>
+        createGame(
+          fresh.db,
+          { userId: o },
+          game({
+            startsAt: at(h).toISOString(),
+            endsAt: at(h + 1).toISOString(),
+            levelMin,
+            levelMax,
+          }),
+          T0,
+        )
+      const easy = await mk(30, 1, 2)
+      const middle = await mk(40, 2, 4)
+      const hard = await mk(50, 5, 5)
+      const box = { minLat: 10.7, minLng: 106.6, maxLat: 10.9, maxLng: 106.8 }
+      const ids = async (q: { bandMin?: number; bandMax?: number }) => {
+        const list = await searchOpenGames(fresh.db, OpenGameQuery.parse({ ...box, ...q }), {
+          now: T0,
+        })
+        const pins = await searchOpenGamePins(fresh.db, GamePinQuery.parse({ ...box, ...q }), {
+          now: T0,
+        })
+        expect(pins.pins.reduce((n, p) => n + p.count, 0)).toBe(list.items.length)
+        return list.items.map((i) => i.game.id)
+      }
+      expect(await ids({})).toEqual([easy.id, middle.id, hard.id])
+      expect(await ids({ bandMin: 2, bandMax: 2 })).toEqual([easy.id, middle.id])
+      expect(await ids({ bandMin: 4, bandMax: 5 })).toEqual([middle.id, hard.id])
+      expect(await ids({ bandMin: 3, bandMax: 3 })).toEqual([middle.id])
+      expect(OpenGameQuery.safeParse({ ...box, bandMin: 6 }).success).toBe(false)
+    } finally {
+      await fresh.close()
+    }
+  })
+
+  test('the map list: games in a box, filtered, soonest first; unplaced ones apart', async () => {
+    const fresh = await createTestDb()
+    try {
+      const o = await seedUser(fresh, 'MapOrg')
+      const mk = (h: number, over: Record<string, unknown> = {}) =>
+        createGame(
+          fresh.db,
+          { userId: o },
+          game({ startsAt: at(h).toISOString(), endsAt: at(h + 1).toISOString(), ...over }),
+          T0,
+        )
+      const later = await mk(72)
+      const sooner = await mk(30, { sport: 'pickleball' })
+      await mk(40, { venueLocation: { lat: 21.03, lng: 105.85 } }) // Hanoi: outside the box
+      await mk(50, { visibility: 'unlisted' })
+      const nowhere = await mk(60, { venueLocation: null })
+      const box = { minLat: 10.7, minLng: 106.6, maxLat: 10.9, maxLng: 106.8 }
+      const list = (q: Record<string, unknown>) =>
+        searchOpenGames(fresh.db, OpenGameQuery.parse(q), { now: T0 })
+
+      const all = await list(box)
+      expect(all.items.map((i) => i.game.id)).toEqual([sooner.id, later.id])
+      expect(all.items[0]!.distanceM).not.toBeNull()
+      expect(all.more).toBe(false)
+      expect((await list({ ...box, sport: 'badminton' })).items.map((i) => i.game.id)).toEqual([
+        later.id,
+      ])
+      const day = await list({ ...box, from: at(24).toISOString(), to: at(48).toISOString() })
+      expect(day.items.map((i) => i.game.id)).toEqual([sooner.id])
+      const page = await list({ ...box, limit: 1 })
+      expect(page.items).toHaveLength(1)
+      expect(page.more).toBe(true)
+
+      const apart = await list({ placement: 'unplaced' })
+      expect(apart.items.map((i) => i.game.id)).toEqual([nowhere.id])
+      expect(apart.items[0]!.distanceM).toBeNull()
+      await expect(list({})).rejects.toMatchObject({ problemCode: 'invalid_location' })
     } finally {
       await fresh.close()
     }

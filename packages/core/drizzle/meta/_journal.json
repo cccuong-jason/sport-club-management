@@ -449,6 +449,27 @@
       "when": 1797964817901,
       "tag": "0063_recipient_absent",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1798172368561,
+      "tag": "0064_player_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798172376615,
+      "tag": "0065_player_preferences_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798177610282,
+      "tag": "0066_player_figure",
+      "breakpoints": true
     }
   ]
 }

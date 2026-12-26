@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Wallet } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
 import {
   fundSummary,
@@ -56,7 +56,7 @@ export default async function FundsPage() {
         <Card className="bg-pitch text-pitch-foreground">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">{t('balance')}</CardTitle>
-            <Wallet className="h-4 w-4" aria-hidden />
+            <Icon name="wallet" className="h-4 w-4" />
           </CardHeader>
           <CardContent>
             <p className="font-heading text-3xl tabular-nums">{formatVnd(summary.balance)}</p>
@@ -65,7 +65,7 @@ export default async function FundsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">{t('totalIn')}</CardTitle>
-            <ArrowDownRight className="h-4 w-4 text-success" aria-hidden />
+            <Icon name="in" className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold tabular-nums">{formatVnd(summary.totalIn)}</p>
@@ -74,7 +74,7 @@ export default async function FundsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">{t('totalOut')}</CardTitle>
-            <ArrowUpRight className="h-4 w-4 text-danger" aria-hidden />
+            <Icon name="out" className="h-4 w-4 text-danger" />
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold tabular-nums">{formatVnd(summary.totalOut)}</p>
@@ -182,7 +182,7 @@ export default async function FundsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="font-heading text-3xl uppercase">{t('title')}</h1>
+      <h1 className="text-2xl font-bold leading-tight tracking-tight">{t('title')}</h1>
       <FundsTabs
         overview={overview}
         monthly={

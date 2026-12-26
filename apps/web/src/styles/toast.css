@@ -1,0 +1,29 @@
+/*
+ * Short messages (components/ui/sonner.tsx): the site's ink button as a message, over the top bar
+ * and clear of the cards' buttons. The attributes outweigh the library's own rules.
+ */
+.toaster[data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: hsl(var(--action));
+  --normal-text: hsl(var(--action-foreground));
+  --normal-border: transparent;
+  --border-radius: 1rem;
+  font-family: inherit;
+}
+.toaster [data-sonner-toast][data-styled='true'] {
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border: 0;
+  box-shadow: 0 14px 30px hsl(var(--shadow) / 0.28);
+}
+.toaster [data-sonner-toast][data-styled='true'] [data-button] {
+  height: 2.75rem;
+  margin-block: -0.25rem;
+  padding-inline: 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: hsl(var(--brand-ink));
+  background: hsl(var(--brand-sun));
+  border-radius: 0.75rem;
+}

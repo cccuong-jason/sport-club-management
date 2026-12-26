@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { CalendarDays, Clock, MapPin, Wallet } from 'lucide-react'
+import { Icon } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { DomainError, getEvent, listRsvps } from '@scm/core'
 import { RsvpButtons } from '@/components/events/RsvpButtons'
@@ -37,20 +37,20 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <p className="flex items-center gap-2">
-            <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden />
+            <Icon name="day" className="h-4 w-4 text-muted-foreground" />
             {formatDate(event.startsAt, locale, { weekday: true })}
           </p>
           <p className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
+            <Icon name="time" className="h-4 w-4 text-muted-foreground" />
             {event.startTime} – {event.endTime}
           </p>
           <p className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden />
+            <Icon name="place" className="h-4 w-4 text-muted-foreground" />
             {event.location ?? t('locationUnknown')}
           </p>
           {event.matchFee !== null && (
             <p className="flex items-center gap-2">
-              <Wallet className="h-4 w-4 text-muted-foreground" aria-hidden />
+              <Icon name="wallet" className="h-4 w-4 text-muted-foreground" />
               {t('matchFee', { amount: formatVnd(event.matchFee) })}
             </p>
           )}

@@ -24,6 +24,13 @@ const nextConfig = {
       bodySizeLimit: '5mb',
     },
   },
+  // The renders are named by version (lib/sport-art.ts): a new one never reuses a name.
+  headers: async () => [
+    {
+      source: '/sport/:file*',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    },
+  ],
   webpack(config, { isServer }) {
     // Every page renders translated text, so the next-intl client runtime (use-intl, its ICU
     // formatter and the navigation helpers) is one shared chunk loaded once with the root layout. Without this,
@@ -33,6 +40,14 @@ const nextConfig = {
       splitChunks.cacheGroups.nextIntl = {
         test: /[\\/]node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?(?:next-intl|use-intl|intl-messageformat|@formatjs[\\/][^\\/]+|icu-minify)[\\/]/,
         name: 'next-intl',
+        chunks: 'all',
+        priority: 50,
+        enforce: true,
+      }
+      // The icons too: the frame of every page has them, so no page carries its own copy.
+      splitChunks.cacheGroups.icons = {
+        test: /[\\/]components[\\/]icons[\\/]/,
+        name: 'icons',
         chunks: 'all',
         priority: 50,
         enforce: true,

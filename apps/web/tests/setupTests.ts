@@ -109,8 +109,21 @@ vi.mock('next-intl', () => ({
   useLocale: () => globalThis.__TEST_INTL__.locale,
 }))
 
+// Server components: the same keys, awaited (`render(await Footer())`).
+vi.mock('next-intl/server', async () => {
+  const intl = await import('next-intl')
+  return {
+    getTranslations: async (ns?: string | { namespace?: string }) =>
+      intl.useTranslations((typeof ns === 'string' ? ns : ns?.namespace) as never),
+    getLocale: async () => intl.useLocale(),
+  }
+})
+
 vi.mock('next-themes', () => ({
-  useTheme: () => globalThis.__TEST_THEME__,
+  useTheme: () => ({
+    ...globalThis.__TEST_THEME__,
+    resolvedTheme: globalThis.__TEST_THEME__.theme,
+  }),
 }))
 
 vi.mock('@clerk/nextjs', () => ({

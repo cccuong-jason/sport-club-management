@@ -1,0 +1,94 @@
+/*
+ * The sports' pictures (DESIGN.md section 9, ADR 0059): the renders and what lies on them. `--k`,
+ * `--tint`, `--deep` and `--tone` are the sport's colours (sportColors, lib/sport-art.ts). Colours are tokens (tokens.css). Motion is CSS and off
+ * under reduced motion.
+ */
+
+/* ---- the ball and the court ------------------------------------------------------------- */
+
+.sport-ball {
+  object-fit: contain;
+  max-width: none;
+}
+.sport-court {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 13.875rem;
+  overflow: hidden;
+  background: var(--deep);
+  border-radius: var(--radius-card) var(--radius-card) 50% 50% / var(--radius-card)
+    var(--radius-card) 2.875rem 2.875rem;
+}
+.sport-court img {
+  position: absolute;
+  top: 0;
+  left: -68px;
+  width: max(430px, 100% + 68px);
+  max-width: none;
+  height: auto;
+}
+/* Dark at the top, where the sport and the format are written. */
+.sport-court::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--deep) 88%, hsl(var(--shadow))) 0,
+    color-mix(in srgb, var(--deep) 82%, transparent) 26%,
+    transparent 54%
+  );
+}
+
+/* ---- tiles and thumbnails ---------------------------------------------------------- */
+
+/* The ball fills most of a small picture. */
+.thumb-art img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 175%;
+  max-width: none;
+  height: auto;
+  transform: translate(-27%, -17%);
+  transition: transform 0.6s var(--ease-out);
+}
+.sport-tile {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  height: 7.375rem;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  color: hsl(var(--on-art));
+  background: var(--k);
+}
+.sport-tile[data-large] {
+  height: 14.375rem;
+}
+.sport-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, var(--k) 8%, transparent 66%);
+}
+.sport-tile-text {
+  position: absolute;
+  inset: auto 1rem 0.75rem;
+  font-size: 0.96875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+/* ---- motion ------------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button):hover > .sport-tile .thumb-art img {
+    transform: translate(-27%, -17%) scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb-art img {
+    transition: none;
+  }
+}

@@ -7,7 +7,7 @@
  */
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import { GamePinQuery, OpenFeedQuery } from '@scm/contract'
+import { GamePinQuery, OpenGameQuery, OpenFeedQuery } from '@scm/contract'
 import * as repos from '../src/games/repository'
 import { withGameUser } from '../src/games/repository/tx'
 import { createTestDb, seedClub, seedUser, type TestDb } from './helpers/db'
@@ -277,6 +277,15 @@ const cases: Record<string, () => Promise<void>> = {
       { now: T0 },
     )
     expect(p.pins.map((x) => x.next.gameId)).toEqual([pub.id])
+  },
+  async searchOpenGames() {
+    // Anonymous, like the pins: only the public game, never the unlisted one.
+    const l = await repos.searchOpenGames(
+      t.db,
+      OpenGameQuery.parse({ minLat: 10.7, minLng: 106.6, maxLat: 10.9, maxLng: 106.8 }),
+      { now: T0 },
+    )
+    expect(l.items.map((x) => x.game.id)).toEqual([pub.id])
   },
 }
 
