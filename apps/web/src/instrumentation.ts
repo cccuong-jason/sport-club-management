@@ -11,6 +11,8 @@ export async function register() {
     dsn: process.env.SENTRY_DSN,
     environment: process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV,
     tracesSampleRate: Number(process.env.SENTRY_TRACES_SAMPLE_RATE || 0.1),
+    // Bodies hold what people type and, for a route, where they are (ADR 0067): never sent.
+    dataCollection: { httpBodies: [] },
   })
 }
 

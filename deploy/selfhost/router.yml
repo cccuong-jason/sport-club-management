@@ -1,0 +1,81 @@
+# The optional router (ADR 0067), layered on compose.yml and selfhost/compose.yml by
+# `selfhost/router.sh on`, which adds this file to COMPOSE_FILE and `router` to SCM_SERVICES in
+# .env. Runbook: docs/engineering/deployment.md, section 11.8.
+#
+# On top of the 4 CPUs and 12 GB of the stack, only while the owner has it on:
+#
+#   service        cpus  memory  why
+#   router         0.25   512m   Valhalla, about 140 MB; the graph is mapped from disk
+#   router-build   1.50  6144m   one-off, by hand after a new OSM extract: a few minutes
+
+x-logging: &logging # Rotated JSON logs: at most 5 x 20 MB per container.
+  driver: json-file
+  options:
+    max-size: '20m'
+    max-file: '5'
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:${SCM_NO_NEW_PRIVILEGES:-true}
+  cap_drop:
+    - ALL
+
+# No host port, only the API and the web app reach it. Valhalla logs the address of a request,
+# never its body, and positions travel in the body only (ADR 0067).
+services:
+  router:
+    image: ghcr.io/valhalla/valhalla:3.9.3@sha256:cf618ccafdead96829282acc81a70aa00947c2f28ddcf118f0194acf2fbc7e9d
+    restart: unless-stopped
+    <<: *hardening
+    user: '65534:65534'
+    read_only: true
+    tmpfs:
+      - /tmp
+    init: true
+    cpus: 0.25
+    mem_limit: 512m
+    command: ['valhalla_service', '/tiles/current/valhalla.json', '1']
+    expose:
+      - '8002'
+    volumes:
+      - router_tiles:/tiles:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'curl',
+          '-fsS',
+          '--max-time',
+          '4',
+          '-o',
+          '/dev/null',
+          'http://127.0.0.1:8002/status',
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging: *logging
+
+  # One-off: the road graph from the extract the worker keeps in crawl_cache.
+  router-build:
+    image: ghcr.io/valhalla/valhalla:3.9.3@sha256:cf618ccafdead96829282acc81a70aa00947c2f28ddcf118f0194acf2fbc7e9d
+    profiles:
+      - ops
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp
+    network_mode: none
+    cpus: 1.5
+    mem_limit: 6144m
+    entrypoint: ['bash', '/scm/router-build.sh']
+    volumes:
+      - ./selfhost/router-build.sh:/scm/router-build.sh:ro
+      - crawl_cache:/crawl-cache:ro
+      - router_tiles:/tiles
+    restart: 'no'
+    logging: *logging
+
+volumes:
+  router_tiles:

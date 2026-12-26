@@ -178,6 +178,9 @@ how it was built, the choices the plan left open, and where the build differs fr
 
 ### Location privacy (PDP, Decree 13)
 
+> **Amended by ADR 0067 (26 Dec 2026):** for directions, and only when the player taps "Directions", the position goes to
+> our own server, rounded to 3 decimals on the device, in a request body, and is kept nowhere. The rest below still holds.
+
 - **Only when asked.** Geolocation runs only when the player taps "Near me" or the locate
   button, and only then does the browser prompt. It is never requested on page load.
 - **Rounded on the client, twice.** The position is rounded to 3 decimals (about 110 m) for the

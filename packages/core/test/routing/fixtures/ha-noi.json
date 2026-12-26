@@ -1,0 +1,118 @@
+{
+  "trip": {
+    "summary": {
+      "has_time_restrictions": false,
+      "has_toll": false,
+      "has_highway": false,
+      "has_ferry": false,
+      "min_lat": 20.980139,
+      "min_lon": 105.77846,
+      "max_lat": 21.038558,
+      "max_lon": 105.80263,
+      "time": 762.07,
+      "length": 8.508,
+      "cost": 2439.694
+    },
+    "legs": [
+      {
+        "shape": "_z`cg@kknwhEqCCmIEuAAuOKOfVtD`GxEtH]bg@vTJhIcFhJyGDwGl]\\z@@|@@vKJb@@|BBb@@t@?^@tA@QxVEdIIvDY~CcBxE_BzD{@fEeAzEOnGc@|REtAGbDrHbBvG|@lLb@nFEpRnAlQ@|EPx@DzOf@z@Lv@d@bIZjDZdLrA~@J|@Hz^rDjBPrALfR~AdHSfShBjAJ`CTfq@tGdBR|BjApVxB~BN|BPhJdAtD^lBPjWfCtPxAfAH~@H`F\\hNrArEb@lBRzBT|@H|V`ClBPxEh@LBb@DnVvBfMzA~Df@vFn@vAHvE`@vKbAvEb@hDX`CV~BVzSbBjDZrIf@xBNfBJ~@FtKr@l@DhBLlJnAlO|AvO`BnZzCd@DzV`BtTvAt@DbADP@~Lh@rCDfKNzC?tUa@dCGpDIxACfGQtGUfH]rOaBdY{CzQ{DrE_BrEqAb@Il^cIzHmC|Bw@fDoAbOyFlNsGzLqG~JkFrFsDtDkCnp@me@|AgArAcA|JuHvCyB~DwC~LgJ|BeBrB}AdLwIlA_Ax@m@~R_On[mTdAq@dFEjK}GhCeBtWw\\|KyIxAiAhB{Aj^iWpEeD`PkMbBwAhBqAxm@ce@bBqAfp@ee@zE{DdrAadAjCkBtH}FnFeE~BgBnHcFbDyBpBsAxA_AvHmFfG}ERQn@g@j_@iZbUqPrG{Elr@ch@dJqGdAs@~DiCfDuBzCsBdEyClq@{f@vDgCna@iZhLyIxAgEpHkF|BcBxDgDjYuU~RuNlEaDlF_ClK{FnB}@zNuHxGqCz@g@|DwBvC_Ajb@uZ~FkElP}SpMwRvKmKjBuAdAm@nEiCx]wVdImGvPcN|FcCz@g@tOsJdM{Ixq@{i@hR_OvVsQ~HiHla@gZfIeGrLqIvB{AlLuJxPyNnc@c[dHqF|H_HnKoHbv@wj@x]wWvHsFrA}@|IaG~OsLzQ_MdYsQ~ZyTfIuF~QgMfa@}ZzGaFlHyFlEwGhDwBtHaG`KuG~VwQh\\gVxa@`FhTdI^j@dt@djAfBrCdn@vaAtOrSnk@r}@x^tk@vn@dbAzNfUjHdL~AfCbMkJyA}BuBeD}H_MeW_a@hAw@~\\oYvEaEvH{FnHqGnI_IdFaEdVkTvLeKl@k@dQ}OxAsAdVgRvEoEzCg@lDmBlGqEvPyLtHeEzHmIpKcNfDeErE_BrCKhOPpGRvKTvHAnFe@rHq@xGa@fGi@~FMxPwClJwAjJc@dO~A`I`AtGTG|CDpEl@xDz@zDxBnGpClEhDrDcFfH`JnI",
+        "maneuvers": [
+          {
+            "type": 1,
+            "length": 0.062
+          },
+          {
+            "type": 15,
+            "length": 0.039
+          },
+          {
+            "type": 16,
+            "length": 0.104
+          },
+          {
+            "type": 15,
+            "length": 0.086
+          },
+          {
+            "type": 15,
+            "length": 0.015
+          },
+          {
+            "type": 10,
+            "length": 0.104
+          },
+          {
+            "type": 10,
+            "street_names": ["\u0110\u01b0\u1eddng Xu\u00e2n Th\u1ee7y"],
+            "length": 0.122
+          },
+          {
+            "type": 16,
+            "length": 0.06
+          },
+          {
+            "type": 15,
+            "street_names": ["\u0110\u01b0\u1eddng Ph\u1ea1m V\u0103n \u0110\u1ed3ng"],
+            "length": 3.981
+          },
+          {
+            "type": 26,
+            "length": 0.105
+          },
+          {
+            "type": 27,
+            "street_names": ["\u0110\u01b0\u1eddng Khu\u1ea5t Duy Ti\u1ebfn"],
+            "length": 0.277
+          },
+          {
+            "type": 9,
+            "street_names": ["\u0110\u01b0\u1eddng Khu\u1ea5t Duy Ti\u1ebfn"],
+            "length": 1.496
+          },
+          {
+            "type": 10,
+            "street_names": ["QL.6", "\u0110\u01b0\u1eddng Nguy\u1ec5n Tr\u00e3i"],
+            "length": 0.907
+          },
+          {
+            "type": 13,
+            "street_names": ["QL.6", "\u0110\u01b0\u1eddng Nguy\u1ec5n Tr\u00e3i"],
+            "length": 0.15
+          },
+          {
+            "type": 10,
+            "street_names": ["Ph\u1ed1 Tri\u1ec1u Kh\u00fac"],
+            "length": 0.872
+          },
+          {
+            "type": 10,
+            "street_names": ["Ng\u00f5 188 Ph\u1ed1 Tri\u1ec1u Kh\u00fac"],
+            "length": 0.055
+          },
+          {
+            "type": 16,
+            "street_names": ["Ng\u00f5 118 \u0110\u01b0\u1eddng T\u00e2n Tri\u1ec1u"],
+            "length": 0.027
+          },
+          {
+            "type": 10,
+            "street_names": ["Ng\u00f5 118 \u0110\u01b0\u1eddng T\u00e2n Tri\u1ec1u"],
+            "length": 0.02
+          },
+          {
+            "type": 15,
+            "street_names": ["H\u1ebbm 136/6/33 Ph\u1ed1 Tri\u1ec1u Kh\u00fac"],
+            "length": 0.026
+          },
+          {
+            "type": 6,
+            "length": 0.0
+          }
+        ]
+      }
+    ],
+    "status": 0,
+    "units": "kilometers",
+    "language": "vi-VN"
+  }
+}

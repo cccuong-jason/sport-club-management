@@ -174,11 +174,33 @@ type BoundaryRelation = { id: number; kind: WardKind; name: string; wayIds: numb
 
 const round6 = (v: number) => Math.round(v * 1e6) / 1e6
 
+type WardReadOptions = {
+  md5: string
+  units: readonly WardUnit[]
+  areas: readonly Area[]
+  toleranceM?: number
+}
+
+/** The matched outlines as OSM drew them: rings of node ids, before any simplification. */
+export type WardNodes = {
+  code: string
+  provinceId: string
+  rings: number[][]
+}
+
 /** Parses the extract's ward boundaries and matches them to the official units. */
 export async function parseWardShapes(
   open: ExtractOpener,
-  opts: { md5: string; units: readonly WardUnit[]; areas: readonly Area[]; toleranceM?: number },
+  opts: WardReadOptions,
 ): Promise<WardShapesFile> {
+  return (await readWards(open, opts)).file
+}
+
+/** `parseWardShapes`, with the node rings behind the shapes: neighbours share their nodes. */
+export async function readWards(
+  open: ExtractOpener,
+  opts: WardReadOptions,
+): Promise<{ file: WardShapesFile; wards: WardNodes[]; point: (node: number) => Point }> {
   const toleranceM = opts.toleranceM ?? 10
   const relations: BoundaryRelation[] = []
   // Relations come last in a sorted extract; nodes and ways are skipped cheaply.
@@ -223,6 +245,65 @@ export async function parseWardShapes(
   }
   const exact = (s: string) => s.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim()
   const areaById = new Map(opts.areas.map((a) => [a.id, a]))
+  const namedLike = (r: BoundaryRelation): WardUnit[] => {
+    const all = byName.get(`${r.kind}|${addressKey(r.name)}`) ?? []
+    const same = all.filter((u) => exact(u.name) === exact(r.name))
+    return same.length ? same : all
+  }
+
+  // The provinces along each border way, from the outlines only one unit can be.
+  const provincesAt = new Map<number, Set<string>>()
+  for (const r of relations) {
+    const units = namedLike(r)
+    if (units.length !== 1) continue
+    for (const w of r.wayIds) {
+      const set = provincesAt.get(w)
+      if (set) set.add(units[0]!.provinceId)
+      else provincesAt.set(w, new Set([units[0]!.provinceId]))
+    }
+  }
+  /** Metres of border `r` shares with outlines known to lie in each province. */
+  const sharedM = (r: BoundaryRelation): Map<string, number> => {
+    const out = new Map<string, number>()
+    for (const w of r.wayIds) {
+      const at = provincesAt.get(w)
+      if (!at) continue
+      const pts = (wayRefs.get(w) ?? []).map((n) => nodes.point(n)).filter((p) => p !== null)
+      let m = 0
+      for (let i = 1; i < pts.length; i++) {
+        const [a, b] = [pts[i - 1]!, pts[i]!]
+        m += Math.hypot((a.lat - b.lat) * M_PER_DEG_LAT, (a.lng - b.lng) * mPerDegLng(a.lat))
+      }
+      for (const p of at) out.set(p, (out.get(p) ?? 0) + m)
+    }
+    return out
+  }
+
+  /*
+   * Twins (one name in several provinces): an outline belongs to the province it shares by far
+   * the most border with. The clearest is settled first and its unit is then taken, so the twin
+   * just across the same provincial border has only its own unit left.
+   */
+  const twins = new Map<number, WardUnit>()
+  const taken = new Set<string>()
+  const ambiguous = relations.filter((r) => namedLike(r).length > 1)
+  const shared = new Map(ambiguous.map((r) => [r.id, sharedM(r)]))
+  for (;;) {
+    let best: { r: BoundaryRelation; unit: WardUnit; times: number } | null = null
+    for (const r of ambiguous) {
+      if (twins.has(r.id)) continue
+      const [a, b] = namedLike(r)
+        .filter((u) => !taken.has(u.code))
+        .map((unit) => ({ unit, m: shared.get(r.id)!.get(unit.provinceId) ?? 0 }))
+        .sort((x, y) => y.m - x.m)
+      if (!a?.m) continue
+      const times = b?.m ? a.m / b.m : Infinity
+      if (times >= 2 && (!best || times > best.times)) best = { r, unit: a.unit, times }
+    }
+    if (!best) break
+    twins.set(best.r.id, best.unit)
+    taken.add(best.unit.code)
+  }
 
   const stats: WardShapesFile['stats'] = {
     relations: relations.length,
@@ -231,26 +312,28 @@ export async function parseWardShapes(
     duplicates: 0,
     missingGeometry: 0,
   }
-  const byCode = new Map<string, WardShape[]>()
+  const byCode = new Map<string, { shape: WardShape; nodes: WardNodes }[]>()
   for (const r of relations) {
     const rings: Point[][] = []
+    const nodeRings: number[][] = []
     for (const ids of joinRings(r.wayIds.map((w) => wayRefs.get(w) ?? []))) {
       const pts = ids.map((n) => nodes.point(n))
       if (pts.some((p) => p === null)) continue
       rings.push(simplifyRing(pts as Point[], toleranceM))
+      nodeRings.push(ids)
     }
     if (rings.length === 0) {
       stats.missingGeometry++
       continue
     }
-    let candidates = byName.get(`${r.kind}|${addressKey(r.name)}`) ?? []
+    let candidates = namedLike(r)
     if (candidates.length > 1) {
-      const same = candidates.filter((u) => exact(u.name) === exact(r.name))
-      if (same.length >= 1) candidates = same
+      const twin = twins.get(r.id)
+      if (twin) candidates = [twin]
     }
     if (candidates.length > 1) {
-      // Twins in different provinces: the one whose province holds the outline's centre
-      // (its polygon, else its box; boxes overlap along borders), else the partition rule.
+      // Else the one whose province holds the outline's centre (its polygon, else its box; boxes
+      // overlap along borders), else the partition rule.
       const largest = rings.reduce((a, b) => (b.length > a.length ? b : a))
       const g = ringGeometry(largest)
       if (g) {
@@ -268,25 +351,37 @@ export async function parseWardShapes(
       stats.unmatched.push(`relation/${r.id} ${r.kind} ${r.name}`)
       continue
     }
+    const { code, provinceId } = candidates[0]!
     const shape: WardShape = {
-      code: candidates[0]!.code,
+      code,
       ref: `relation/${r.id}`,
       rings: rings.map((ring) => ring.flatMap((p) => [round6(p.lat), round6(p.lng)])),
     }
-    const list = byCode.get(shape.code)
-    if (list) list.push(shape)
-    else byCode.set(shape.code, [shape])
+    const entry = { shape, nodes: { code, provinceId, rings: nodeRings } }
+    const list = byCode.get(code)
+    if (list) list.push(entry)
+    else byCode.set(code, [entry])
   }
-  const shapes: WardShape[] = []
+  const matched: { shape: WardShape; nodes: WardNodes }[] = []
   for (const list of byCode.values()) {
     // Two outlines for one unit: neither is trusted.
     if (list.length > 1) stats.duplicates += list.length
-    else shapes.push(list[0]!)
+    else matched.push(list[0]!)
   }
-  shapes.sort((a, b) => (a.code < b.code ? -1 : 1))
-  stats.matched = shapes.length
+  matched.sort((a, b) => (a.shape.code < b.shape.code ? -1 : 1))
+  stats.matched = matched.length
   stats.unmatched.sort()
-  return { format: WARD_SHAPES_FORMAT, md5: opts.md5, toleranceM, stats, shapes }
+  return {
+    file: {
+      format: WARD_SHAPES_FORMAT,
+      md5: opts.md5,
+      toleranceM,
+      stats,
+      shapes: matched.map((m) => m.shape),
+    },
+    wards: matched.map((m) => m.nodes),
+    point: (n) => nodes.point(n)!,
+  }
 }
 
 export type WardBoundaries = {
@@ -364,7 +459,7 @@ function edgeDistanceM(rings: readonly Float64Array[], p: Point): number {
   return min
 }
 
-const ExtractManifest = z.object({
+export const ExtractManifest = z.object({
   file: z.string().regex(/^[a-z0-9._-]+$/),
   md5: z.string().regex(/^[a-f0-9]{32}$/),
 })

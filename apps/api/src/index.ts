@@ -13,6 +13,7 @@ import {
   smsOtpSender,
   smsWebhookToken,
   startupCheckEnabled,
+  valhallaRouter,
   venueTruthObservationSink,
   type Database,
 } from '@scm/core'
@@ -112,6 +113,8 @@ serve(
       auth,
       internalAuth: internal.auth,
       messenger,
+      // The way to a pitch (ADR 0067); without a router the route answers 503.
+      router: process.env.ROUTER_URL ? valhallaRouter({ url: process.env.ROUTER_URL }) : null,
       otp,
       requireVerifiedPhoneForDeposits,
       phone: {

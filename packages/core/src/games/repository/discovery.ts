@@ -30,6 +30,7 @@ import { searchOpenMatches } from '../../discovery/repository/open-matches'
 import { geoPoint, toDate, toNum, withDiscoveryReader } from '../../discovery/repository/tx'
 import { rowsOf } from '../../venue-truth/repository/tx'
 import { placeDistricts } from '../../venue-truth/repository/districts'
+import { insideArea } from '../../areas/repository'
 import { gameExtras, gamePublicView, type GameRow } from './games'
 
 /*
@@ -48,6 +49,8 @@ type GamePlan = {
   sport: string | null
   format: GamePlayerFormat | null
   available: boolean
+  /** GSO code: only inside this area's outline (ADR 0067). */
+  inside?: string | null
   /** The player's own bands: games whose range meets them. */
   bands?: { min?: number; max?: number }
 }
@@ -103,6 +106,8 @@ function gameConditions(
   if (plan.bands?.max !== undefined) where.push(sql`g.level_min <= ${plan.bands.max}`)
   if (plan.bands?.min !== undefined) where.push(sql`g.level_max >= ${plan.bands.min}`)
   if (opts.unplaced) where.push(sql`(g.venue_lat is null or g.venue_lng is null)`)
+  if (plan.inside && opts.area !== false && !opts.unplaced)
+    where.push(insideArea(plan.inside, sql`g.venue_lat`, sql`g.venue_lng`))
   const a = plan.area
   if (a && opts.area !== false && !opts.unplaced) {
     where.push(sql`g.venue_lat is not null and g.venue_lng is not null`)
@@ -375,7 +380,7 @@ export async function searchOpenGames(
   const now = opts.now ?? new Date()
   const unplaced = q.placement === 'unplaced'
   const area = unplaced ? null : planArea(q)
-  if (!unplaced && (!area || area.kind !== 'box')) {
+  if (!unplaced && (area ? area.kind !== 'box' : !q.area)) {
     throw new DiscoveryError('invalid_location', 'A map list needs a map box')
   }
   const limit = parseLimit(q.limit, DISCOVERY_LIMITS.pageMax, DISCOVERY_LIMITS.pageDefault)
@@ -385,6 +390,7 @@ export async function searchOpenGames(
     sport: q.sport ?? null,
     format: q.format ?? null,
     available: false,
+    inside: q.area ?? null,
     bands: { min: q.bandMin, max: q.bandMax },
   }
   const hits = await withDiscoveryReader(db, (tx) =>
@@ -447,7 +453,7 @@ export async function searchOpenGamePins(
   const cursor = q.cursor ? decodeCursor(q.cursor, fp, 'number') : null
   const now = cursor ? new Date(cursor.a) : (opts.now ?? new Date())
   const area = planArea(q)
-  if (!area || area.kind !== 'box') {
+  if (area ? area.kind !== 'box' : !q.area) {
     throw new DiscoveryError('invalid_location', 'A pin search needs a map box')
   }
   const limit = parseLimit(
@@ -461,6 +467,7 @@ export async function searchOpenGamePins(
     sport: q.sport ?? null,
     format: q.format ?? null,
     available: false,
+    inside: q.area ?? null,
     bands: { min: q.bandMin, max: q.bandMax },
   }
   return withDiscoveryReader(db, async (tx) => {

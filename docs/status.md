@@ -292,6 +292,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   texts a player meets first are simple and calm: labels are noun phrases, headings plain statements, no slang, and one lead
   line under four headings. A game one can still join is a
   "game" in the Vietnamese sense of an open call, a scheduled or played one a "match". The landing's layout holds longer sentences.
+- **Areas and directions, server side** (`cccuong-jason/map-areas-routes`, ADR 0067). Every area of the map has
+  OpenStreetMap's real outline (`map_areas`, migrations 0067-0068, additive; the worker's `area_outlines_refresh` fills
+  it), searches take an `area` code, and an optional router on our own machine gives the way to a pitch. Nothing on
+  screen changes yet. Next: the screens, stacked on it. The owner turns the router on (deployment.md, 11.8).
 - **Ball force** (`cccuong-jason/ball-force`, ADR 0066, stacked on the voice; owner reviews). The landing asks with one
   picker card (sport, level, day) and sheets, and its first screen on a phone is three blocks. The ball tells the level
   there and in `/welcome`; no person does. The day is picked in a month calendar, today and thirty days on, and a far day

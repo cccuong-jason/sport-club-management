@@ -29,7 +29,7 @@ export function planOpenMatchPins(q: OpenMatchPinQueryParsed, now: Date): OpenMa
     maxBoxDeg: DISCOVERY_LIMITS.matchMaxBoxDeg,
     optional: true,
   })
-  if (!area) throw new DiscoveryError('invalid_location', 'A pin search needs a map box')
+  if (!area && !q.area) throw new DiscoveryError('invalid_location', 'A pin search needs a map box')
   return {
     area,
     window: parseTimeWindow(
@@ -46,6 +46,7 @@ export function planOpenMatchPins(q: OpenMatchPinQueryParsed, now: Date): OpenMa
     format: q.format ?? null,
     level: q.level,
     unplaced: false,
+    inside: q.area ?? null,
     limit: parseLimit(q.limit, DISCOVERY_LIMITS.pinPageMax, DISCOVERY_LIMITS.pinPageDefault),
   }
 }
