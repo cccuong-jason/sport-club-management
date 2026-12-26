@@ -4,7 +4,7 @@ import { ease, mix } from '../pose'
 import type { Ball } from '../things/balls'
 
 /*
- * The sign-in banner's rally (ADR 0067): one ball goes through every sport. A play is one sport's
+ * The sign-in banner's rally (ADR 0068): one ball goes through every sport. A play is one sport's
  * turn: its court, its people and what they do as functions of seconds, and where the ball is.
  * Second 0 is the moment the ball left the play before; at `arrive` it is in this play's hands, at
  * `contact` it is struck for the last time and leaves for the next one.

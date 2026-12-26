@@ -5,7 +5,7 @@ import { Logo } from '@/components/brand/Logo'
 import { Rally } from '@/components/art/rally/Rally'
 
 /**
- * Sign-in and sign-up (ADR 0061, 0067): the form on a plain page, beside (on a phone under) a banner
+ * Sign-in and sign-up (ADR 0061, 0068): the form on a plain page, beside (on a phone under) a banner
  * where one ball goes through every sport. The logo leads back to the start page.
  */
 export async function AuthScreen({ children }: { children: ReactNode }) {
