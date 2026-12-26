@@ -3,26 +3,43 @@
  * island only. Colours are tokens. The look is ADR 0060: ball cutouts and plain words, the words
  * with a halo of the map's ground so they read over any street.
  */
-.scm-map .maplibregl-ctrl,
-.scm-map .maplibregl-ctrl-attrib {
-  border-radius: 0.75rem;
-  box-shadow: none;
+/* The markers' layer fills the map, so the credits can lie in it, under them. */
+.scm-map .maplibregl-canvas-container {
+  position: absolute;
+  inset: 0;
 }
-.scm-map .maplibregl-ctrl-attrib {
-  background: hsl(var(--surface));
-  color: hsl(var(--muted-foreground));
-  font-size: 11px;
-}
-.scm-map .maplibregl-ctrl-attrib a {
-  color: inherit;
-}
-.scm-map .maplibregl-ctrl-attrib-button {
-  background-color: hsl(var(--surface));
-}
-/* Attribution: left of the zoom buttons, above the date strip (desktop) or the sheet (phones). */
-.scm-map .maplibregl-ctrl-bottom-right {
-  right: 60px;
+/* Above the date strip (desktop) or the sheet (phones). */
+.map-credit {
+  position: absolute;
   bottom: var(--map-attrib-bottom, 0px);
+  left: 0.75rem;
+  z-index: 0;
+  padding: 0.1875rem 0.5rem;
+  font-family: var(--font-body), sans-serif;
+  font-size: 0.6875rem;
+  line-height: 0.875rem;
+  white-space: nowrap;
+  color: hsl(var(--foreground));
+  background: hsl(var(--surface) / 0.85);
+  border-radius: 0.5rem;
+}
+/* Clear of the zoom buttons on the narrowest phones. */
+@media (max-width: 359.98px) {
+  .map-credit {
+    padding-inline: 0.25rem;
+    font-size: 0.59375rem;
+  }
+}
+.map-credit a:hover {
+  text-decoration: underline;
+}
+.map-credit a:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+}
+@media (min-width: 1024px) {
+  .map-credit {
+    left: 1rem;
+  }
 }
 .scm-map .maplibregl-canvas:focus-visible {
   outline: 2px solid hsl(var(--ring));

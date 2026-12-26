@@ -23,6 +23,8 @@ import { KickoffRail } from './KickoffRail'
 
 export type DeckQuery = {
   box: string
+  /** The chosen area, in place of the box. */
+  area?: string | null
   day: string | null
   for: string | null
   level?: number | null
@@ -49,6 +51,8 @@ export default function Deck({
   atLeast,
   onSport,
   onChoose,
+  first,
+  onShow,
 }: {
   games: DeckGame[]
   /** How far `games` is complete (a kick-off); null when nothing comes after it. */
@@ -64,6 +68,10 @@ export default function Deck({
   onSport: (sport: string) => void
   /** The player chose a game: its place on the map (null when it has none). */
   onChoose: (pinKey: string | null) => void
+  /** The game a place opens on; else its soonest. */
+  first?: string
+  /** The game on show now, for the way to it. */
+  onShow?: (game: DeckGame) => void
 }) {
   const queryKey = JSON.stringify(query)
   const [extras, setExtras] = useState<Record<string, Extra>>({})
@@ -115,6 +123,7 @@ export default function Deck({
   const load = async () => {
     const r = await moreGamesAction({
       box: place ? boxParam(boxAround(place.location, PLACE_HALF_DEG)) : query.box,
+      area: place ? null : query.area,
       sport,
       day: query.day,
       for: query.for,
@@ -137,7 +146,9 @@ export default function Deck({
 
   return (
     <Browser
-      key={series}
+      key={`${series}|${first ?? ''}`}
+      first={first}
+      onShow={onShow}
       games={listed}
       more={count > listed.length && completeTo !== Infinity}
       load={load}
@@ -193,17 +204,24 @@ function Browser({
   more,
   load,
   onChoose,
+  first,
+  onShow,
 }: {
   games: DeckGame[]
+  first?: string
+  onShow?: (game: DeckGame) => void
   more: boolean
   load: () => Promise<void>
   onChoose: (id: string) => void
 }) {
   const t = useTranslations('GamesMap')
-  const [picked, setPicked] = useState<string | null>(null)
+  const [picked, setPicked] = useState<string | null>(first ?? null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const current = games.find((g) => g.id === picked) ?? games[0]
+  useEffect(() => {
+    if (current) onShow?.(current)
+  })
 
   const loadMore = () => {
     setBusy(true)

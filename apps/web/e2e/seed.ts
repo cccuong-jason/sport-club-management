@@ -49,6 +49,7 @@ import {
   setOrganiserNote,
   setOrganiserPaymentAccount,
   setPaymentAccount,
+  replaceMapAreas,
   submitMatchRoster,
   upsertPlayerProfile,
   upsertUserFromIdentity,
@@ -67,6 +68,7 @@ import {
   type GameInput,
   type MatchPostInput,
 } from '@scm/contract'
+import { AREAS } from './areas'
 import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
 
@@ -406,7 +408,12 @@ await runGameSweep(db, { now: hoursFrom(0) })
 await createGame(db, newHost, gameAt(evening(4)), hoursFrom(0))
 
 // The club admin's next seven days: a game they joined, a confirmed match, a cancelled one.
-const joinedGame = await createGame(db, lan, gameAt(evening(2)), hoursFrom(0))
+const joinedGame = await createGame(
+  db,
+  lan,
+  gameAt(evening(2), { amenities: ['parking', 'water'] }),
+  hoursFrom(0),
+)
 await joinGame(db, { userId: admin.id }, joinedGame.id, {}, hoursFrom(0))
 const unlisted = { visibility: 'unlisted' as const }
 const upcomingId = await hostMatch(tanDinh, matchAt(evening(4), unlisted), hoursFrom(0), ctx)
@@ -1544,6 +1551,9 @@ await lockGameLineup(db, { userId: organiserId }, heldLocked.id)
   await answerOpponentRoster(db, lions, id, { action: 'confirm', version: 1 }, done)
   await runPlayerStatsRefresh(db, new Date())
 }
+
+// Areas of the map (ADR 0067): made-up squares, far simpler than the real outlines.
+await replaceMapAreas(db, { version: 'e2e-1', areas: AREAS })
 
 // The venue search read model (Venues page).
 await refreshVenueSearch(db, venueActor, { all: true })

@@ -269,6 +269,9 @@
   --map-label: 145.7 8.1% 33.7%;
   --map-label-halo: 66.7 31% 94.3%;
   --map-me: 215.5 81.4% 48.4%;
+  --map-veil: 130.8 56.5% 14.1%;
+  --map-area: var(--brand-tomato);
+  --map-area-casing: 0 0% 100%;
 }
 
 .dark {
@@ -344,6 +347,9 @@
   --map-label: 140 7.3% 67.8%;
   --map-label-halo: 145.7 16.3% 8.4%;
   --map-me: 216.6 100% 67.8%;
+  --map-veil: 145.7 40% 3%;
+  --map-area: var(--brand-tomato);
+  --map-area-casing: 77.1 22.6% 93.9%;
 }
 
 @media (prefers-reduced-motion: reduce) {

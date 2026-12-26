@@ -2073,17 +2073,20 @@
       "nearMe": "Gần bạn",
       "cities": "Thành phố",
       "results": "Địa điểm",
-      "ward": "Phường",
+      "ward": "Phường, xã",
       "venue": "Sân",
       "venues": "{count, plural, other {# sân}}",
       "none": "Không có phường hay sân nào gần đây trùng tên này.",
-      "clear": "Xóa tìm kiếm"
+      "clear": "Xóa tìm kiếm",
+      "pick": "Chọn phường, xã, tỉnh",
+      "province": "Tỉnh, thành phố",
+      "clearArea": "Bỏ chọn khu vực"
     },
     "location": {
       "locating": "Đang xác định vị trí...",
       "denied": "Vị trí đang tắt. Hãy chọn một khu vực.",
       "unavailable": "Chưa lấy được vị trí của bạn. Hãy chọn một khu vực.",
-      "privacy": "Vị trí chỉ dùng trong trình duyệt này để di chuyển bản đồ, được làm tròn và không bao giờ lưu lại.",
+      "privacy": "Vị trí được làm tròn khoảng 100 m và không lưu lại. Vị trí chỉ gửi đến máy chủ của chúng tôi khi bạn xem đường đi.",
       "you": "Vị trí gần đúng của bạn"
     },
     "sports": {
@@ -2180,6 +2183,82 @@
       "4": "Chơi cứng",
       "only": "Chỉ hiện kèo hợp mức “{level}”.",
       "all": "Xem mọi mức"
+    },
+    "area": {
+      "short": {
+        "ho-chi-minh-city": "TP. Hồ Chí Minh"
+      },
+      "kind": {
+        "ward": "Phường {name}",
+        "commune": "Xã {name}",
+        "special_zone": "Đặc khu {name}"
+      },
+      "summary": "{count, plural, =0 {Chưa có kèo} other {#{plus} kèo}}, {province}",
+      "summaryCity": "{count, plural, =0 {Chưa có kèo} other {#{plus} kèo ở {units} {kind, select, ward {phường} commune {xã} other {phường, xã}}}}",
+      "choose": "Chọn phường, xã",
+      "change": "Đổi khu vực",
+      "beside": "{kind, select, ward {Phường bên cạnh} commune {Xã bên cạnh} province {Tỉnh, thành phố bên cạnh} other {Phường, xã bên cạnh}}",
+      "drawn": "Ranh giới của {name} được tô trên bản đồ, giáp {beside}.",
+      "drawnAlone": "Ranh giới của {name} được tô trên bản đồ.",
+      "noOutline": "Chưa có ranh giới của {name} trên bản đồ.",
+      "games": "Kèo ở {name}",
+      "seeksTeam": "Tìm đối",
+      "whole": "Xem cả {name}",
+      "empty": {
+        "title": "Chưa có kèo ở {name}",
+        "titleDay": "Chưa có kèo ở {name} vào {day}",
+        "body": "Kèo sẽ hiện ở đây khi có người đăng."
+      },
+      "picker": {
+        "title": "Khu vực",
+        "close": "Đóng",
+        "province": "Tỉnh, thành phố",
+        "changeProvince": "Đổi tỉnh, thành phố",
+        "search": "Tên phường, xã",
+        "searchProvince": "Tên tỉnh, thành phố",
+        "withGames": "Đang có kèo",
+        "others": "Các phường, xã khác",
+        "all": "Phường, xã",
+        "found": "Kết quả",
+        "none": "Không có nơi nào tên này.",
+        "wholeCity": "Xem cả thành phố",
+        "wholeProvince": "Xem cả tỉnh",
+        "loading": "Đang tải...",
+        "failed": "Chưa tải được danh sách khu vực. Bạn hãy thử lại sau.",
+        "count": "{count, plural, other {# kèo}}",
+        "more": "Xem đủ {count} phường, xã"
+      }
+    },
+    "trip": {
+      "open": "Chỉ đường",
+      "back": "Quay lại bản đồ",
+      "to": "Đường đến {place}",
+      "fromMe": "Từ vị trí gần đúng của bạn",
+      "fromArea": "Tính từ giữa {area}, vì chưa có vị trí của bạn",
+      "start": "Giữa {area}",
+      "loading": "Đang tìm đường...",
+      "roads": "Đường đi xe máy",
+      "turn": {
+        "straight": "Đi thẳng",
+        "left": "Rẽ trái",
+        "right": "Rẽ phải",
+        "back": "Quay đầu"
+      },
+      "noRouter": "Bản đồ này chưa vẽ được đường đi. Google Maps có chỉ đường đến sân.",
+      "noRoute": "Chưa có đường xe máy nối hai nơi này trên bản đồ.",
+      "noStart": "Đường đi cần một điểm bắt đầu. Vị trí của bạn được làm tròn khoảng 100 m và không lưu lại.",
+      "allow": "Cho phép vị trí",
+      "denied": "Vị trí đang tắt. Đường đi có thể tính từ một khu vực bạn chọn.",
+      "google": "Mở Google Maps",
+      "there": {
+        "title": "Có ở sân",
+        "by": "Theo người tổ chức kèo",
+        "roof": "Mái che",
+        "parking": "Gửi xe",
+        "shower": "Phòng tắm",
+        "bibs": "Áo tập",
+        "water": "Nước uống"
+      }
     }
   },
   "States": {

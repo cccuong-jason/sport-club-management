@@ -2073,17 +2073,20 @@
       "nearMe": "Near me",
       "cities": "Cities",
       "results": "Places",
-      "ward": "Ward",
+      "ward": "Ward or commune",
       "venue": "Venue",
       "venues": "{count, plural, one {# venue} other {# venues}}",
       "none": "No ward or venue by that name nearby.",
-      "clear": "Clear search"
+      "clear": "Clear search",
+      "pick": "Choose a ward or province",
+      "province": "City or province",
+      "clearArea": "Clear the area"
     },
     "location": {
       "locating": "Finding your position...",
       "denied": "Location is off. Pick an area instead.",
       "unavailable": "Your position is not available. Pick an area instead.",
-      "privacy": "Your position is only used in this browser to move the map. It is rounded and never saved.",
+      "privacy": "Your position is rounded to about 100 m and never saved. It is sent to our server only when you ask for directions.",
       "you": "Your approximate position"
     },
     "sports": {
@@ -2180,6 +2183,82 @@
       "4": "Strong",
       "only": "Only games that suit “{level}”.",
       "all": "Show every level"
+    },
+    "area": {
+      "short": {
+        "ho-chi-minh-city": "Ho Chi Minh City"
+      },
+      "kind": {
+        "ward": "{name} ward",
+        "commune": "{name} commune",
+        "special_zone": "{name} special zone"
+      },
+      "summary": "{count, plural, =0 {No games yet} one {#{plus} game} other {#{plus} games}}, {province}",
+      "summaryCity": "{count, plural, =0 {No games yet} one {#{plus} game} other {#{plus} games}}{count, plural, =0 {} other { in {units, plural, one {# {kind, select, ward {ward} commune {commune} other {place}}} other {# {kind, select, ward {wards} commune {communes} other {wards and communes}}}}}}",
+      "choose": "Choose a ward",
+      "change": "Change area",
+      "beside": "{kind, select, ward {Wards next to it} commune {Communes next to it} province {Provinces next to it} other {Wards and communes next to it}}",
+      "drawn": "The border of {name} is drawn on the map. Next to it: {beside}.",
+      "drawnAlone": "The border of {name} is drawn on the map.",
+      "noOutline": "The border of {name} is not on the map yet.",
+      "games": "Games in {name}",
+      "seeksTeam": "Team wanted",
+      "whole": "See all of {name}",
+      "empty": {
+        "title": "No games in {name} yet",
+        "titleDay": "No games in {name} on {day}",
+        "body": "Games appear here as soon as someone posts one."
+      },
+      "picker": {
+        "title": "Area",
+        "close": "Close",
+        "province": "City or province",
+        "changeProvince": "Change the city or province",
+        "search": "Ward or commune name",
+        "searchProvince": "City or province name",
+        "withGames": "With games now",
+        "others": "Other wards and communes",
+        "all": "Wards and communes",
+        "found": "Results",
+        "none": "No place by that name.",
+        "wholeCity": "See the whole city",
+        "wholeProvince": "See the whole province",
+        "loading": "Loading...",
+        "failed": "The list of areas did not load. Please try again later.",
+        "count": "{count, plural, one {# game} other {# games}}",
+        "more": "Show all {count}"
+      }
+    },
+    "trip": {
+      "open": "Directions",
+      "back": "Back to the map",
+      "to": "The way to {place}",
+      "fromMe": "From your approximate position",
+      "fromArea": "From the middle of {area}, as your position is not shared",
+      "start": "The middle of {area}",
+      "loading": "Finding the way...",
+      "roads": "The way by motorbike",
+      "turn": {
+        "straight": "Straight on",
+        "left": "Turn left",
+        "right": "Turn right",
+        "back": "Turn around"
+      },
+      "noRouter": "This map cannot draw the way yet. Google Maps has directions to the venue.",
+      "noRoute": "The map has no motorbike road between these two places.",
+      "noStart": "The way needs a starting point. Your position is rounded to about 100 m and not saved.",
+      "allow": "Allow location",
+      "denied": "Location is off. The way can start from an area you choose.",
+      "google": "Open Google Maps",
+      "there": {
+        "title": "At the venue",
+        "by": "According to the organiser",
+        "roof": "Roof",
+        "parking": "Parking",
+        "shower": "Shower",
+        "bibs": "Bibs",
+        "water": "Drinking water"
+      }
     }
   },
   "States": {

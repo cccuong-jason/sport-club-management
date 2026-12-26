@@ -380,12 +380,23 @@ test('phone: the peeking sheet shows the soonest place; tapping it opens the pla
   expect(await cardTextContrast(page, '[data-peek-card]')).toEqual([])
   await expectNoSeriousA11yViolations(page)
 
-  // The credits are open over the peeking sheet, and fold when it comes up over the markers.
-  const credits = page.locator('.maplibregl-ctrl-attrib')
-  await expect(credits).toHaveClass(/maplibregl-compact-show/)
+  // One line of credits, with everybody the map comes from, over the sheet at every height.
+  const credits = page.locator('.map-credit')
+  const credited = async () => {
+    await expect(credits.getByRole('link')).toHaveText([
+      'OpenFreeMap',
+      '\u00a9 OpenMapTiles',
+      '\u00a9 OpenStreetMap',
+    ])
+    await expect(async () => {
+      const line = (await credits.boundingBox())!
+      expect(line.y + line.height).toBeLessThanOrEqual((await list(page).boundingBox())!.y)
+    }).toPass({ timeout: 5000 })
+  }
+  await credited()
   await handle.focus()
   await page.keyboard.press('ArrowUp')
-  await expect(credits).not.toHaveClass(/maplibregl-compact-show/)
+  await credited()
   await page.keyboard.press('ArrowDown')
   await expect(handle).toHaveAttribute('aria-expanded', 'false')
 
@@ -404,7 +415,7 @@ test('phone: the fan chip sits above the map attribution and the sheet', async (
   const chip = page.locator('[data-fan-chip]').locator(':scope > *')
   await expect(chip).toBeVisible()
   const c = (await chip.boundingBox())!
-  const attrib = (await page.locator('.maplibregl-ctrl-attrib').boundingBox())!
+  const attrib = (await page.locator('.map-credit').boundingBox())!
   const sheet = (await list(page).boundingBox())!
   const controls = (await page
     .getByRole('group', { name: vi('GamesMap.controls.label') })
@@ -434,9 +445,29 @@ test('the search field finds a city and moves the map there', async ({ page }) =
   await page
     .getByRole('option', { name: new RegExp(vi('SeoPages.provinces.ho-chi-minh-city')) })
     .click()
-  // The map flies to the city and searches there by itself.
-  await expect(page).toHaveURL(/box=10\./)
+  // The city is the chosen area (ADR 0067): its code is in the address, and the map frames it.
+  await expect(page).toHaveURL(/area=79/)
   await expect(page.locator('.map-marker').first()).toBeVisible()
+})
+
+test('a city chosen while the map still loads stays chosen', async ({ page }) => {
+  // The map's first look around is late: it must not search over what the player chose.
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await signIn(page, `/vi/games?box=${DA_NANG}`)
+  await page.route('https://tiles.openfreemap.org/**', async (route) => {
+    await held
+    await route.fallback()
+  })
+  await page.reload()
+  await page.getByRole('combobox', { name: vi('GamesMap.search.label') }).click()
+  await page
+    .getByRole('option', { name: new RegExp(vi('SeoPages.provinces.ho-chi-minh-city')) })
+    .click()
+  release()
+  await expect(page.locator('.map-marker').first()).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(page).toHaveURL(/area=79/)
 })
 
 test('phone: the list sheet opens and closes from the keyboard', async ({ page }, info) => {

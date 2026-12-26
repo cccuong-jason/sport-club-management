@@ -5,6 +5,7 @@ export {
   getAreaOutline,
   listAreas,
   mapAreasVersion,
+  pointsInArea,
   replaceMapAreas,
   unitsAt,
   type MapAreaInput,

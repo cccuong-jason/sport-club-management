@@ -25,10 +25,12 @@ export {
   boxContains,
   fetchBox,
   inBox,
+  pickAt,
   roundCoord,
   tooWide,
   type LatLng,
   type MapBox,
+  type PlacePick,
 } from './map-box'
 
 /** Where the map opens with no club home area and no position: central Ho Chi Minh City. */

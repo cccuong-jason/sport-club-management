@@ -6,8 +6,8 @@ import { roundedPosition, type Point } from './distance'
 
 /*
  * Where distances are measured from, on the device only (ADR 0055, 0062). The player's position
- * is rounded before anything sees it, shared by everything on the page, never sent, stored or
- * logged; reading it never prompts, and asking for it (`askPosition`) is always the player's own
+ * is rounded before anything sees it, shared by everything on the page, never stored or logged, and
+ * sent only when the player asks for the way to a pitch (to our own server, ADR 0067); reading it never prompts, and asking for it (`askPosition`) is always the player's own
  * press. Without it an area they picked by hand stands in: that one is kept, in this browser.
  */
 

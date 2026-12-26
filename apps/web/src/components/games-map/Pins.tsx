@@ -115,3 +115,17 @@ export function MeDot({ label }: { label: string }) {
     </svg>
   )
 }
+
+/** Where a way starts when it is the middle of an area: not the player's own dot. */
+export function StartDot({ label }: { label: string }) {
+  return (
+    <svg role="img" aria-label={label} viewBox="0 0 24 24" className="block size-6">
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        style={{ fill: 'hsl(var(--foreground))', stroke: 'hsl(var(--background))', strokeWidth: 4 }}
+      />
+    </svg>
+  )
+}
