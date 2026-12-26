@@ -31,10 +31,12 @@ const TOKEN = 'sms-webhook-token-for-tests-0123456789abcdef'
 const NOW = new Date('2027-05-01T05:00:00Z')
 
 const b64url = (b: Buffer) => b.toString('base64url')
+/** Node drops leading zero bytes (1 key in 256); web-push only takes the full 32 bytes. */
+const padded = (key: Buffer) => Buffer.concat([Buffer.alloc(32 - key.length), key])
 function keyPair() {
   const ecdh = createECDH('prime256v1')
   ecdh.generateKeys()
-  return { pub: b64url(ecdh.getPublicKey()), priv: b64url(ecdh.getPrivateKey()) }
+  return { pub: b64url(ecdh.getPublicKey()), priv: b64url(padded(ecdh.getPrivateKey())) }
 }
 const vapid = keyPair()
 
