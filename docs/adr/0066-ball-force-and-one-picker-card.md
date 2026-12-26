@@ -50,12 +50,13 @@ a level, whatever they do. On a phone the first screen was still text and zones 
   "weekend" (on a Saturday that is today and tomorrow, on a Sunday the next one); one press on these answers and closes.
   In the grid a press adds a day or takes it off, and the sheet stays open until "Done", its one way out.
 - **Reach:** today and the thirty days after it (`PICK_DAYS`, from `DISCOVERY_LIMITS.matchMaxWindowDays`), in Vietnam's
-  days whatever the browser's time zone. Days gone by and days out of reach are small numbers, not links, and there is
+  days whatever the browser's time zone. Days gone by and days out of reach are small faint numbers, not links, and there is
   no way to a month without a day to pick.
 - The months lie side by side in a row that scrolls. So the arrows are plain links to the next month and work without
   JavaScript, a finger can swipe, and the height never changes. An arrow puts the focus on the month's name, which is
   how a screen reader hears the change. Each month is a table; each day's name is its full date.
-- A day with a game that suits the other choices carries the ball of its first one. A day known to have none is quieter.
+- A day with a game that suits the other choices carries the ball of its first one. Every day that can be
+  picked is in full ink, so the ball alone marks a game; of a day known to have none only a screen reader hears it.
   A day we have not read is neither: it never says "none".
 - **The data follows.** The landing reads all thirty-one days. Discovery takes thirty days in one read, so the last day
   is a read of its own. The page still carries the soonest 60 games. When that list stops before a picked day, the server

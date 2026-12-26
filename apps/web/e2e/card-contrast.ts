@@ -87,6 +87,8 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
           if (el.closest('.sr-only')) continue
           // The shirts are one picture with a label: the letters on them only repeat it.
           if (el.closest('[data-shirts]')) continue
+          // A day that cannot be picked is faint on purpose (WCAG 1.4.3, inactive parts).
+          if (el.closest('.cal td > [aria-disabled="true"]')) continue
           const style = getComputedStyle(el)
           if (style.visibility === 'hidden') continue
           const range = document.createRange()

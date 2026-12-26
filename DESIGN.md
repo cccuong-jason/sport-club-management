@@ -332,8 +332,8 @@ with nobody in it.
   weight and slant, never a line chevron, never in a circle or box. The day is a calendar's page: date, weekday, month
   and a corner that lifts. In a sheet the chosen answer is filled with the sport's deep colour.
 - **The calendar** (`Days`, `.cal`): Monday first, big italic numerals, a soft leaning shape for a picked day, sun yellow
-  for today, small upright numerals for days that cannot be picked. A day with a game that suits has that sport's small
-  ball; a day known to have none is only quieter (and says so to a screen reader); a day we have not read says nothing.
+  for today, small faint upright numerals for days that cannot be picked, full ink for all others. A day with a game that suits has that sport's small
+  ball; a day known to have none looks like any other and says so to a screen reader; a day we have not read says nothing.
   Months lie side by side, so the height never jumps. Quick answers above it are plain words.
 - **The landing's answer**: the map and the cards answer together and the kit stands at the best game. One best
   answer, then a few cards; a near miss says what differs. No counts or "none" when the list was cut. On a phone the

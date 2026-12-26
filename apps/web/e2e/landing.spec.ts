@@ -226,6 +226,26 @@ test('the calendar: Monday first, fingers fit, months of one height, days in Vie
   }))
   expect(Math.min(...sizes.links)).toBeGreaterThanOrEqual(44)
   expect(sizes.wrong).toBe(0)
+  // A day looks as if it can be picked exactly when it can, with or without a game.
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(
+      (t) => document.documentElement.classList.toggle('dark', t === 'dark'),
+      theme,
+    )
+    const inks = (css: string) =>
+      cal.locator(css).evaluateAll((all) => [...new Set(all.map((e) => getComputedStyle(e).color))])
+    const [free, game, off] = [
+      await inks('td a:not([data-today]):not(:has(img)) b'),
+      await inks('td a:not([data-today]):has(img) b'),
+      await inks('td > span'),
+    ]
+    expect(free, theme).toHaveLength(1)
+    expect(game, theme).toEqual(free)
+    expect(off, theme).not.toEqual(free)
+    expect(await cardTextContrast(page, 'dialog[open]'), theme).toEqual([])
+    await expectNoSeriousA11yViolations(page)
+  }
+  await page.evaluate(() => document.documentElement.classList.remove('dark'))
   const before = (await sheet(page).boundingBox())!.height
   const second = cal.locator('section').nth(1)
   await cal.locator('.cal-right').first().click()
