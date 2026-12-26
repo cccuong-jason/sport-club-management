@@ -260,7 +260,8 @@ export const venueVerificationRoutes = {
     method: 'post',
     path: '/v1/venues/{slug}/claims',
     operationId: 'requestVenueClaim',
-    summary: "Claim a venue: a one-time code goes to the venue's listed Zalo or phone",
+    summary:
+      "Claim a venue: a one-time code goes by SMS to the venue's independently sourced mobile",
     tags: ['venues', 'verification'],
     auth: 'user',
     params: VenueSlugParams,

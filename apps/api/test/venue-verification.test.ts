@@ -140,7 +140,9 @@ async function seedVenue(opts: { phone?: boolean } = {}): Promise<Venue> {
       value: { lat: 11 + n * 0.05, lng: 107 + n * 0.05, accuracyM: 10 },
     },
   ]
-  if (opts.phone !== false) observations.push({ ...meta, field: 'phone', value: phone })
+  // Claim codes go only to a number Google Places lists (ADR 0030, addendum).
+  const place = { ...meta, source: 'google_places' as const, sourceRef: `place-${700_000 + n}` }
+  if (opts.phone !== false) observations.push({ ...place, field: 'phone', value: phone })
   const r = await ingestCandidate(
     db,
     { kind: 'service', id: 'seed' },

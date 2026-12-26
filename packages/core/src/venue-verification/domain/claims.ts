@@ -1,4 +1,15 @@
-import type { VenueClaimStatus, VenueVerificationProblemCode } from '@scm/contract'
+import {
+  vnMobileOrNull,
+  type SourceKind,
+  type VenueClaimStatus,
+  type VenueVerificationProblemCode,
+} from '@scm/contract'
+import {
+  DEFAULT_VENUE_TRUTH_CONFIG,
+  scoreField,
+  type VenueObservation,
+  type VenueTruthConfig,
+} from '../../venue-truth/domain'
 import { DEFAULT_VENUE_VERIFICATION_CONFIG, HOUR_MS, type VenueVerificationConfig } from './config'
 import { VerificationError } from './errors'
 
@@ -27,6 +38,40 @@ export const CLAIM_TRANSITIONS: Record<VenueClaimStatus, readonly VenueClaimStat
   rejected: [],
   revoked: [],
   expired: [],
+}
+
+/**
+ * Sources whose phone number may receive a claim code: ones a claimant cannot write (ADR 0030,
+ * addendum). Whoever holds the code becomes the owner, so a kind that is not listed is refused,
+ * new kinds included. Left out on purpose:
+ * - `player_report`, `player_checkin`, `owner`: written by users;
+ * - `osm`, `web_page`, `facebook_page`, `tiktok`, `directory_site`: anyone can edit or publish
+ *   one, or we cannot tell who wrote the entry;
+ * - `operator_inquiry`, `zalo_inquiry`, `operator`: the answer may come from the very number
+ *   that was asked, and the observation does not say who first named that number;
+ * - `geocoder`, `llm_assessment`: derived from other sources.
+ */
+export const CLAIM_CONTACT_SOURCES: readonly SourceKind[] = ['google_places']
+
+/**
+ * The mobile number (E.164) a claim code may go to, from the venue's observations: the phone
+ * the allowed sources state now, whatever number the venue lists. Null when they state none,
+ * or only a landline. Sources on probation (ADR 0048) do not count.
+ */
+export function claimContact(
+  observations: readonly VenueObservation[],
+  now: Date,
+  probationOrigins: ReadonlySet<string> = new Set(),
+  cfg: VenueTruthConfig = DEFAULT_VENUE_TRUTH_CONFIG,
+): string | null {
+  const allowed = observations.filter(
+    (o) =>
+      o.field === 'phone' &&
+      CLAIM_CONTACT_SOURCES.includes(o.source) &&
+      !(o.origin && probationOrigins.has(o.origin)),
+  )
+  const value = scoreField(allowed, now, cfg)?.value
+  return typeof value === 'string' ? vnMobileOrNull(value) : null
 }
 
 export const isActiveClaim = (s: VenueClaimStatus) => ACTIVE_CLAIM.includes(s)
