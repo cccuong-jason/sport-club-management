@@ -1,7 +1,11 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { useEffect } from 'react'
+import type { Located } from '@/components/location/LocationSheet'
+import type { LatLng, PlacePick } from '@/lib/map-box'
 import { clsx as cn } from 'clsx'
+import { nearPick } from './locate'
 
 /*
  * The map's status (ADR 0055): what is in view, "searching", "zoom in", or "search this area"
@@ -74,11 +78,22 @@ export function MapStatusLine({
 export default function MapLocationNote({
   loc,
   located,
+  onLocated,
 }: {
   loc: 'idle' | 'locating' | 'denied' | 'unavailable'
   /** The player shared their position (then the privacy note shows). */
   located: boolean
+  /** The location sheet (ADR 0062) got a position or an area: look there, as after "near me". */
+  onLocated: (me: LatLng | null, pick: PlacePick) => void
 }) {
+  useEffect(() => {
+    const look = (e: Event) => {
+      const { at, mine } = (e as CustomEvent<Located>).detail
+      onLocated(mine ? at : null, nearPick(at))
+    }
+    addEventListener('scm:located', look)
+    return () => removeEventListener('scm:located', look)
+  })
   const t = useTranslations('GamesMap')
   const message = loc === 'idle' ? null : t(`location.${loc}`)
   return (

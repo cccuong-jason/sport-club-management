@@ -4,36 +4,61 @@ import type { MapPlace } from '@scm/contract'
 import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { MAP_CITIES, MAP_ZOOM, roundCoord, type LatLng } from '@/lib/games-map'
+import { areasOf, fold, type AreaTile } from '@/lib/area-outline'
+import {
+  boxCentre,
+  fetchBox,
+  MAP_CITIES,
+  MAP_ZOOM,
+  pickAt,
+  roundCoord,
+  type LatLng,
+  type MapBox,
+  type PlacePick,
+} from '@/lib/games-map'
 import { clsx as cn } from 'clsx'
 
 /*
- * The map's search field (ADR 0055): an area (a city from the quick picks, a ward from the
- * official ward list) or a venue by name. No free-text game search: games are found by place,
+ * The map's search field (ADR 0055): an area (a city or province, a ward or
+ * commune from the official list, chosen by its code: ADR 0067) or a venue by name. No free-text game search: games are found by place,
  * sport and day. An ARIA combobox: arrows move through the options, Enter picks, Escape closes.
  */
 
-export type PlacePick = { centre: LatLng; zoom: number }
 export type MapSearchHandle = { openPicker(): void }
 
 type Option = {
   id: string
   label: string
   sub: string
-  kind: 'city' | 'ward' | 'venue'
-  pick: PlacePick
+  kind: 'pick' | 'city' | 'ward' | 'venue'
+  /** An area's code, or where to look for a venue (and for an area there is no map of yet). */
+  code?: string | null
+  pick?: PlacePick
 }
+
+/** The API's largest box. */
+const MAX_BOX_DEG = 2
 
 export function MapSearch({
   handleRef,
-  mapCentre,
+  mapView,
+  area,
+  onArea,
+  onBox,
+  onPicker,
   onPick,
   onNearMe,
   locating,
 }: {
   handleRef?: Ref<MapSearchHandle>
   /** Ranks wards and venues near the map's centre (rounded before it leaves the browser). */
-  mapCentre: () => LatLng | null
+  mapView: () => MapBox | null
+  /** The chosen area: the field says its name, and clearing it searches the box in view. */
+  area: { code: string; label: string } | null
+  onArea: (code: string) => void
+  onBox: (box: MapBox) => void
+  /** Opens the areas with their shapes. */
+  onPicker: () => void
   onPick: (p: PlacePick) => void
   onNearMe: () => void
   locating: boolean
@@ -53,7 +78,12 @@ export function MapSearch({
       : '')
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
-  const [q, setQ] = useState('')
+  const chosen = area?.label ?? ''
+  const [q, setQ] = useState(chosen)
+  useEffect(() => setQ(chosen), [chosen])
+  // The chosen area's own name is no search.
+  const text = q === chosen ? '' : q.trim()
+  const [provinces, setProvinces] = useState<AreaTile[]>([])
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const [places, setPlaces] = useState<MapPlace[] | null>(null)
@@ -72,14 +102,14 @@ export function MapSearch({
 
   // Wards and venues for 2+ characters, debounced; stale answers are dropped.
   useEffect(() => {
-    const text = q.trim()
     if (text.length < 2) {
       setPlaces(null)
       return
     }
     const ctrl = new AbortController()
     const timer = setTimeout(async () => {
-      const c = mapCentre()
+      const view = mapView()
+      const c: LatLng | null = view && boxCentre(view)
       const qs = new URLSearchParams({ q: text })
       if (c) {
         qs.set('lat', String(roundCoord(c.lat, 2)))
@@ -98,42 +128,68 @@ export function MapSearch({
       clearTimeout(timer)
       ctrl.abort()
     }
-  }, [q, mapCentre])
+    // The view is read when the search runs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text])
 
+  const codeOf = (id: string) => provinces.find((p) => p.provinceId === id)?.code
   const options: Option[] =
-    q.trim().length < 2
-      ? MAP_CITIES.map((c) => ({
-          id: `city:${c.id}`,
-          label: cityName(c.id),
-          sub: t('cities'),
-          kind: 'city',
-          pick: { centre: c.centre, zoom: MAP_ZOOM.city + 1 },
-        }))
-      : (places ?? []).map((p) =>
-          p.kind === 'ward'
-            ? {
-                id: `ward:${p.id}`,
-                label: p.name,
-                sub: `${t('ward')} · ${cityName(p.provinceId)}`,
-                kind: 'ward',
-                pick: { centre: p.location, zoom: MAP_ZOOM.area + 1 },
-              }
-            : {
-                id: `venue:${p.id}`,
-                label: venueLabel(p),
-                sub: t('venue'),
-                kind: 'venue',
-                pick: { centre: p.location, zoom: MAP_ZOOM.place },
-              },
-        )
+    text.length < 2
+      ? [
+          { id: 'pick', label: t('pick'), sub: '', kind: 'pick' },
+          ...MAP_CITIES.map((c): Option => ({
+            id: `city:${c.id}`,
+            label: cityName(c.id),
+            sub: t('cities'),
+            kind: 'city',
+            code: codeOf(c.id),
+            pick: pickAt(c.centre, MAP_ZOOM.city + 1),
+          })),
+        ]
+      : [
+          ...provinces
+            .filter((p) => fold(cityName(p.provinceId)).includes(fold(text)))
+            .map((p): Option => ({
+              id: `city:${p.provinceId}`,
+              label: cityName(p.provinceId),
+              sub: t('province'),
+              kind: 'city',
+              code: p.code,
+            })),
+          ...(places ?? []).map((p): Option =>
+            p.kind === 'ward'
+              ? {
+                  id: `ward:${p.id}`,
+                  label: p.name,
+                  sub: cityName(p.provinceId),
+                  kind: 'ward',
+                  code: p.code,
+                  pick: pickAt(p.location, MAP_ZOOM.area + 1),
+                }
+              : {
+                  id: `venue:${p.id}`,
+                  label: venueLabel(p),
+                  sub: t('venue'),
+                  kind: 'venue',
+                  pick: pickAt(p.location, MAP_ZOOM.place),
+                },
+          ),
+        ]
 
   const choose = (o: Option) => {
     setOpen(false)
+    if (o.kind === 'pick') return onPicker()
+    if (o.code) {
+      // The field says its name once the page has it.
+      setQ(chosen)
+      input.current?.blur()
+      return onArea(o.code)
+    }
     setQ(o.kind === 'city' ? '' : o.label)
-    onPick(o.pick)
+    if (o.pick) onPick(o.pick)
   }
   const listId = `${id}-list`
-  const showList = open && (options.length > 0 || (places !== null && q.trim().length >= 2))
+  const showList = open && (options.length > 0 || (places !== null && text.length >= 2))
 
   return (
     <div className="relative min-w-0 flex-1">
@@ -158,7 +214,12 @@ export function MapSearch({
             setActive(0)
             setOpen(true)
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={(e) => {
+            setOpen(true)
+            // Typing over a chosen area's name replaces it.
+            if (area) e.target.select()
+            if (provinces.length === 0) void areasOf().then((list) => setProvinces(list ?? []))
+          }}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') {
@@ -175,14 +236,17 @@ export function MapSearch({
               setOpen(false)
             }
           }}
-          className="h-9 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+          className="h-9 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
         />
         {q && (
           <button
             type="button"
-            aria-label={t('clear')}
+            aria-label={t(q === chosen ? 'clearArea' : 'clear')}
             onClick={() => {
-              setQ('')
+              const view = mapView()
+              // What is in view stays, as the box to search; a whole city is cut to the most a box may be.
+              if (area && q === chosen && view) return onBox(fetchBox(view, MAX_BOX_DEG, 0))
+              setQ(chosen)
               input.current?.focus()
             }}
             className="grid size-11 shrink-0 place-items-center hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
@@ -207,7 +271,7 @@ export function MapSearch({
         hidden={!showList}
         className="absolute inset-x-0 top-14 z-30 max-h-80 overflow-y-auto rounded-lg bg-popover py-1 shadow-float"
       >
-        {options.length === 0 && places !== null && (
+        {text.length >= 2 && options.length === 0 && places !== null && (
           <li role="presentation" className="px-3 py-2 text-sm text-muted-foreground">
             {t('none')}
           </li>

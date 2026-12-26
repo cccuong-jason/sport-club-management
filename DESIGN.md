@@ -39,6 +39,7 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 | `--pitch*`, `--line`                                         | green / white                      | same                 | The brand's green and white.                                                                |
 | `--brand-*` (tomato, sun, pitch, ink, cream)                 | same                               | same                 | Bands, logo and kits (ADR 0061). On tomato text is ink; cream only for the giant score.     |
 | `--kit-*`, `--shorts-*`, `--skin-*`, `--hair`, `--ball-*`    | same                               | same                 | The drawn player only (section 9.1).                                                        |
+| `--map-veil`, `--map-area`, `--map-area-casing` | dim outside, border, its white edge | the same, for dark | A chosen area and the way to a pitch (ADR 0067). |
 | `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water         | near-black greys     | The Games map style only (`lib/map-style.ts`): muted so pins carry the status.              |
 | `--chart-1..5`                                               | pitch, action, teal, amber, danger | same                 | Charts, in that order.                                                                      |
 
@@ -246,6 +247,11 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   - Phones: the list is a sheet (peek 160 px, half, full; half is 62% while games are browsed). The
     filters sheet holds the day picker and the notes. Captains get "All / Per person / Team" as
     plain links over the stack.
+  - A chosen area (`styles/map-areas.css`, ADR 0067): its shape small and filled, its name big in the italic
+    numeral face, how many games in words, then a row per game. Pickers draw areas by their real shape on
+    filled tiles, the chosen one dark green with a yellow shape. From 1024px the panel floats over the map.
+  - The way to a pitch: a dark green card with the distance as the one huge number, the roads as a list, two
+    filled buttons. The player is the blue dot; the middle of an area is a plain dark one.
 - Game page (`styles/game-page.css`): the sport hero with the kick-off, the title, one line of
   facts and the way in; then the viewer's place, the organiser's tools and the line-up beside
   "before you go" (a term and its answer, no rules) and a still map of the venue.

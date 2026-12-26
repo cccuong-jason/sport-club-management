@@ -44,6 +44,14 @@ export function boxAround(p: LatLng, halfDeg: number, aspect = 1): MapBox {
   })
 }
 
+/** A place to look at: where, how close, and the box to search while there is no map to ask. */
+export type PlacePick = { centre: LatLng; zoom: number; box: MapBox }
+export const pickAt = (centre: LatLng, zoom: number): PlacePick => ({
+  centre,
+  zoom,
+  box: boxAround(centre, 0.04 * 2 ** (MAP_ZOOM.area - zoom)),
+})
+
 /**
  * The box to fetch for a viewport: grown by `ratio` on each side so short pans need no new
  * request, then cut to `maxDeg` a side around its centre (the API's limit), rounded to 4

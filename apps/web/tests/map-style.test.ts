@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { PEEK_PX, visibleHeight } from '@/components/games-map/BottomSheet'
+import { peekHeight, PEEK_PX, visibleHeight } from '@/components/games-map/BottomSheet'
 import { nearestSnap } from '@/components/games-map/SheetHandle'
 import {
   buildMapStyle,
@@ -52,6 +52,48 @@ describe('map style', () => {
   })
 })
 
+describe('what is drawn over the map (ADR 0067)', () => {
+  const ring: [number, number][] = [
+    [106.6, 10.7],
+    [106.7, 10.7],
+    [106.7, 10.8],
+    [106.6, 10.7],
+  ]
+  const ids = (o: Parameters<typeof buildMapStyle>[1]) =>
+    buildMapStyle(colors, o).layers.map((l) => l.id)
+  const plain = ids({ locale: 'vi' })
+
+  test('an area dims the rest: a veil over the world with the area cut out of it', () => {
+    const style = buildMapStyle(colors, {
+      locale: 'vi',
+      area: { polygons: [[ring]], around: [[ring[0]!, ring[1]!]] },
+    })
+    const veil = style.sources['area-veil'] as unknown as {
+      data: { geometry: { coordinates: number[][][][] } }
+    }
+    const [world, ...holes] = veil.data.geometry.coordinates
+    expect(world).toHaveLength(2)
+    expect(world![1]).toEqual(ring)
+    expect(holes).toEqual([])
+    expect(JSON.stringify(style.layers)).toContain(colors.veil)
+    expect(JSON.stringify(style.layers)).toContain(colors.area)
+    expect(style.layers.length).toBeGreaterThan(plain.length)
+  })
+
+  test('a way is a line on a wider casing; nothing chosen draws nothing', () => {
+    const style = buildMapStyle(colors, { locale: 'vi', line: [ring[0]!, ring[1]!] })
+    const added = style.layers.filter((l) => l.type === 'line' && !plain.includes(l.id))
+    const widths = added.map((l) => (l.paint as { 'line-width': number })['line-width'])
+    expect(widths).toHaveLength(2)
+    expect(widths[0]).toBeGreaterThan(widths[1]!)
+    expect(ids({ locale: 'vi', area: null, line: null })).toEqual(plain)
+  })
+
+  test('neighbourhood labels stay off the map: they are not units anybody searches by', () => {
+    expect(JSON.stringify(buildMapStyle(colors, { locale: 'vi' }))).toContain('Khu ph\u1ed1')
+  })
+})
+
 describe('bottom sheet stops', () => {
   const h = 800
 
@@ -59,6 +101,13 @@ describe('bottom sheet stops', () => {
     expect(visibleHeight('peek', h)).toBe(PEEK_PX)
     expect(visibleHeight('half', h)).toBe(400)
     expect(visibleHeight('full', h)).toBe(728)
+  })
+
+  test('a header of its own height moves the peek stop, with or without a card', () => {
+    expect(peekHeight()).toBe(PEEK_PX)
+    expect(peekHeight(96)).toBe(PEEK_PX + 48)
+    expect(peekHeight(160, false)).toBe(196)
+    expect(visibleHeight('peek', h, false, 196)).toBe(196)
   })
 
   test('a slow drag lands on the nearest stop', () => {

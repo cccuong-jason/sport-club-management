@@ -32,8 +32,8 @@ how it was built, the choices the plan left open, and where the build differs fr
   and water, no POIs, so the sport-coloured pins carry the colour. Labels read `name` (OSM's
   Vietnamese names); English readers get `name:en` where it exists. The style is rebuilt when
   the theme class on `<html>` changes.
-- Attribution (OpenFreeMap, OpenMapTiles, OpenStreetMap) is always on the map (compact control,
-  above the date strip or the sheet).
+- Attribution (OpenFreeMap, OpenMapTiles, OpenStreetMap) is always on the map (above the date
+  strip or the sheet; on the Games map one open line of our own since ADR 0067).
 
 ### Pins, clusters and the popup
 

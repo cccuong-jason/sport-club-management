@@ -47,6 +47,7 @@ import { gamesQuery, parseChoices } from '@/lib/finder'
 import { finderDays } from '@/lib/finder-days'
 import { dateStrip } from '@/lib/games-map'
 import { loadGame, viewerLevel } from '@/lib/server/games'
+import { getRouter } from '@/lib/server/map-api'
 import { STRIP_DAYS } from '@/lib/server/games-map'
 import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
@@ -224,16 +225,27 @@ export default async function GamePage({
               positions={openPositions(game, t, tMatch)}
             />
           )}
-          {location && (
-            <a
-              href={directionsUrl(location)}
-              target="_blank"
-              rel="noreferrer"
+          {location && getRouter() ? (
+            // The way on our own map (ADR 0067), which also opens Google Maps.
+            <Link
+              href={`/games?${new URLSearchParams({ to: game.id, ...(shareToken && { t: shareToken }) })}`}
               className={mayJoin ? 'btn btn-scrim' : 'btn btn-light'}
             >
               <Icon name="directions" className="size-[1.125rem]" />
               {t('directions')}
-            </a>
+            </Link>
+          ) : (
+            location && (
+              <a
+                href={directionsUrl(location)}
+                target="_blank"
+                rel="noreferrer"
+                className={mayJoin ? 'btn btn-scrim' : 'btn btn-light'}
+              >
+                <Icon name="directions" className="size-[1.125rem]" />
+                {t('directions')}
+              </a>
+            )
           )}
         </div>
       </SportHero>
