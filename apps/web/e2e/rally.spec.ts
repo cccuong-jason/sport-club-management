@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { msg } from './messages'
 
-/* The banner of sign-in and sign-up (ADR 0067): it plays, stops when asked, and is still where it should be. */
+/* The banner of sign-in and sign-up (ADR 0068): it plays, stops when asked, and is still where it should be. */
 
 const pause = (page: Page) => page.getByRole('button', { name: msg('vi', 'Auth.pauseBanner') })
 const play = (page: Page) => page.getByRole('button', { name: msg('vi', 'Auth.playBanner') })

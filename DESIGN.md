@@ -212,7 +212,7 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   - Elsewhere one drawing per screen part, of somebody doing something that fits the moment; nobody twice on a
     screen. A page that is full without a drawing gets none.
   - What a person does carries the meaning, never their body.
-  - Motion ends by itself and is off under reduced motion. The sign-in banner alone goes on (`art/rally`, ADR 0067): one
+  - Motion ends by itself and is off under reduced motion. The sign-in banner alone goes on (`art/rally`, ADR 0068): one
     ball through every sport, with a button that stops it.
 - Textures (`styles/textures.css`): turf, boards, rain; on the courts of heroes only, beside the words, never under
   small text, on cards or on forms.

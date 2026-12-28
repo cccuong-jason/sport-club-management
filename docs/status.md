@@ -303,7 +303,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 - **Sign-in in Vietnamese** (`cccuong-jason/sign-in-vi`; owner reviews). Clerk's sign-in and sign-up forms, with their
   errors and the email code step, follow the page's language: our `Clerk` messages over Clerk's own pack
   (`docs/third-party.md`), sent only to those two pages. Next: the app's name in the Clerk dashboard (owner), and a look with real keys.
-- **The sign-in banner** (`cccuong-jason/sign-in-scenes`, ADR 0067, stacked on sign-in in Vietnamese; owner reviews). One ball
+- **The sign-in banner** (`cccuong-jason/sign-in-scenes`, ADR 0068, stacked on sign-in in Vietnamese; owner reviews). One ball
   goes through all eight sports beside the form; the ball itself changes the scene. It rests while somebody types and has a
   button that stops it. Next: the owner's look at it on a real phone.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
