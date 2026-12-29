@@ -61,19 +61,26 @@ export async function deleteUserAccount(
   opts: { now?: Date; truthConfig?: VenueTruthConfig } = {},
 ): Promise<{ venueIds: string[] }> {
   const id = assertId(userId, 'User')
-  const now = opts.now ?? new Date()
-  return db.transaction(async (tx) => {
-    await asVenueWriter(tx, actor)
-    const claimed = await tx
-      .selectDistinct({ venueId: venueClaims.venueId })
-      .from(venueClaims)
-      .where(and(eq(venueClaims.userId, id), eq(venueClaims.status, 'verified')))
-    await tx.execute(sql`reset role`)
-    const deleted = await tx.delete(users).where(eq(users.id, id)).returning({ id: users.id })
-    if (deleted.length === 0) throw notFound('User')
-    await asVenueWriter(tx, actor)
-    const venueIds = claimed.map((c) => c.venueId).sort()
-    await syncVenues(tx, venueIds, now, opts.truthConfig)
-    return { venueIds }
-  })
+  return db.transaction((tx) => deleteUserInTx(tx, actor, id, opts))
+}
+
+/** `deleteUserAccount` inside a transaction that has more to do (`account/repository.ts`). */
+export async function deleteUserInTx(
+  tx: Tx,
+  actor: VerificationActor,
+  id: string,
+  opts: { now?: Date; truthConfig?: VenueTruthConfig } = {},
+): Promise<{ venueIds: string[] }> {
+  await asVenueWriter(tx, actor)
+  const claimed = await tx
+    .selectDistinct({ venueId: venueClaims.venueId })
+    .from(venueClaims)
+    .where(and(eq(venueClaims.userId, id), eq(venueClaims.status, 'verified')))
+  await tx.execute(sql`reset role`)
+  const deleted = await tx.delete(users).where(eq(users.id, id)).returning({ id: users.id })
+  if (deleted.length === 0) throw notFound('User')
+  await asVenueWriter(tx, actor)
+  const venueIds = claimed.map((c) => c.venueId).sort()
+  await syncVenues(tx, venueIds, opts.now ?? new Date(), opts.truthConfig)
+  return { venueIds }
 }

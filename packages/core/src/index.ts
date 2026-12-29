@@ -1,6 +1,7 @@
 export * from './domain'
 export * from './security/vote-crypto'
 export * from './repositories'
+export * from './account'
 export * from './matches/payments'
 export * from './matches/repository'
 export * from './matches/sweeper'

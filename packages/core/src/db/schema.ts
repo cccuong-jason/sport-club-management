@@ -107,6 +107,19 @@ export const users = pgTable(
   ],
 )
 
+/**
+ * Accounts that were deleted here (ADR 0069), by their Clerk id: no person, only what is left to do. While a
+ * row stands, a session of that Clerk user that is still valid cannot create the account again.
+ */
+export const accountDeletions = pgTable('account_deletions', {
+  clerkId: text('clerk_id').primaryKey(),
+  /** The profile photo, until it is removed from storage. */
+  photoKey: text('photo_key'),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }).notNull(),
+  /** The Clerk user is gone too. */
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+})
+
 /** The tenant. club_id elsewhere points here. */
 export const clubs = pgTable(
   'clubs',
@@ -118,9 +131,8 @@ export const clubs = pgTable(
     logoKey: text('logo_key'),
     inviteCode: text('invite_code').notNull().unique(),
     isPublic: boolean('is_public').notNull().default(true),
-    createdBy: uuid('created_by')
-      .notNull()
-      .references(() => users.id),
+    /** Null once that person has deleted their account (ADR 0069). */
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
