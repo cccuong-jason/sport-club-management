@@ -138,7 +138,7 @@ export function tennis(): Play {
       boards(-74, 26) +
       p('r-paint', g.line([-3000, 0.4], [3000, 0.4]) + g.line([-3000, 0.56], [3000, 0.56])),
     layers: [
-      still(post(g, 12, 0.4, 84) + net(g, 12, [0.4, 1.14], [0, 78], 8) + post(g, 12, 1.14, 84, 6)),
+      still(post(g, 0, 0.4, 84) + net(g, 0, [0.4, 1.14], [0, 78], 8) + post(g, 0, 1.14, 84, 6)),
       swoosh(left.tip, [30, 66], RETURN - 0.11, RETURN + 0.2),
       left.layer,
       swoosh(right.tip, [30, 66], ARRIVE - 0.11, ARRIVE + 0.2),

@@ -44,7 +44,7 @@ const SPIKE = s({
   hd: -14,
 })
 const SPIKED = s({
-  lean: 24,
+  lean: 16,
   tn: 6,
   kn: 34,
   tf: 26,
@@ -52,10 +52,10 @@ const SPIKED = s({
   an: 16,
   af: 10,
   h: 14,
-  sn: 84,
-  en: 14,
-  sf: -14,
-  ef: 60,
+  sn: 24,
+  en: 30,
+  sf: -24,
+  ef: 50,
   hd: -12,
 })
 const LOW = s({ lean: 14, tn: 40, kn: 74, tf: 34, kf: 70, sn: 44, en: 92, sf: 54, ef: 92, hd: -22 })
@@ -108,7 +108,9 @@ export function volleyball(): Play {
     x: 43,
     flip: true,
     open: 'spread',
-    go: (c) => -10 * (1 - Math.min(1, c / 1.3)),
+    // Up to the net, and a step back from it.
+    go: (c) =>
+      -10 * (1 - Math.min(1, c / 1.3)) - 22 * Math.max(0, Math.min(1, (c - SPIKE_AT - 0.08) / 0.3)),
     pose: keys(
       [0, s({ lean: 12 }, STAND)],
       [0.7, STAND],
@@ -123,13 +125,13 @@ export function volleyball(): Play {
   })
   const blocker = player({
     who: person('friend'),
-    x: -72,
+    x: -75,
     open: 'spread',
     pose: keys([0, LOW], [1.08, LOW], [1.4, WALL], [SPIKE_AT + 0.1, WALL], [SPIKE_AT + 0.5, LOW]),
   })
   const digger = player({
     who: LIBERO,
-    x: -226,
+    x: -236,
     go: (c) => 14 * Math.max(0, Math.min(1, (c - SPIKE_AT) / 0.3)),
     pose: keys(
       [0, READY],
@@ -144,7 +146,7 @@ export function volleyball(): Play {
   const set = [spiked[0] - 14, spiked[1] + 4] as const
   const up = arc(set, spiked, 4, ARRIVE, SPIKE_AT)
   const down = arc(spiked, met, -16, SPIKE_AT + 0.06, CONTACT)
-  const g = ground(-74, -170)
+  const g = ground(-74, -110)
   return {
     sport: 'volleyball',
     goes: -1,
