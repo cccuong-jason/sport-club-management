@@ -20,7 +20,7 @@ passkey, no second factor.
 - `clerk-hooks.ts` uses `useClerk` and the documented resources of the object it gives. A page that has Clerk's hooks but not its provider splits the
   chunk that all pages share and made each of them 0.6 KB heavier, so `/forgot-password` renders `AppProviders` itself.
 - The items of the avatar menu load when a pointer or the focus comes near it. `/games` had 47 bytes left of its budget;
-  every signed-in page is now 1.5 KB lighter than before this change.
+  every signed-in page is now 1.3 to 1.5 KB lighter than before this change.
 
 ### A forgotten password (`/[locale]/forgot-password`)
 

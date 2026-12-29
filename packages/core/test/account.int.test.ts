@@ -17,7 +17,7 @@ import {
   markPhotoDeleted,
   syncUserEmail,
 } from '../src/account'
-import { games } from '../src/db/games-schema'
+import { gamePlaces, games } from '../src/db/games-schema'
 import { accountDeletions, clubMembers, clubs, paymentRecords, users } from '../src/db/schema'
 import { matchPosts } from '../src/db/schema-matches'
 import { IdentityConflictError } from '../src/domain/identity'
@@ -231,7 +231,12 @@ describe('games', () => {
     for (const trace of [host, 'Host Past', 'HOST PAST', '0011223344'])
       expect(all).not.toContain(trace)
     // Nobody can receive it any more, so nobody owes it.
-    expect(all).toContain('"amount_due":0')
+    const due = await t.raw
+      .select({ amountDue: gamePlaces.amountDue })
+      .from(gamePlaces)
+      .where(eq(gamePlaces.gameId, g.id))
+    expect(due.length).toBeGreaterThan(0)
+    expect(due.every((d) => d.amountDue === 0)).toBe(true)
     // A player who leaves later takes only their own name out of the same game.
     await remove(player, at(53))
     const [r] = await t.raw.select().from(games).where(eq(games.id, g.id))
