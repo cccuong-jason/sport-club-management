@@ -64,6 +64,7 @@ const COCKED = s({
   h: 14,
   sn: 190,
   en: 150,
+  wn: 145,
   sf: 126,
   ef: 10,
   hd: -18,
@@ -84,7 +85,7 @@ const SMASH = s({
   hd: -16,
 })
 /** The wrist first, then the arm. */
-const SNAP = s({ wn: 60, sn: 130, h: 18 }, SMASH)
+const SNAP = s({ wn: 100, sn: 128, h: 18 }, SMASH)
 const DOWN = s({
   wn: 44,
   lean: 34,
@@ -145,7 +146,7 @@ export function badminton(): Play {
     goes: -1,
     ball: 'shuttle',
     size: 1.1,
-    cam: { x: 4, on: 0.65, from: 222, w: 456, h: 298, tall: true },
+    cam: { x: 4, on: 0.65, from: 228, w: 456, h: 298, tall: true },
     wall: '--court-tennis',
     floor: '--court-tennis',
     court:

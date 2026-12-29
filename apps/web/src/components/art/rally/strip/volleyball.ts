@@ -105,7 +105,7 @@ const DUG = s({ lean: 20, sn: 84, sf: 88, hd: -30 }, DIG)
 export function volleyball(): Play {
   const hitter = player({
     who: person('setter'),
-    x: 43,
+    x: 40,
     flip: true,
     open: 'spread',
     // Up to the net, and a step back from it.
@@ -125,7 +125,7 @@ export function volleyball(): Play {
   })
   const blocker = player({
     who: person('friend'),
-    x: -75,
+    x: -68,
     open: 'spread',
     pose: keys([0, LOW], [1.08, LOW], [1.4, WALL], [SPIKE_AT + 0.1, WALL], [SPIKE_AT + 0.5, LOW]),
   })
@@ -152,7 +152,7 @@ export function volleyball(): Play {
     goes: -1,
     ball: 'volleyball',
     size: 1.15,
-    cam: { x: 0, on: 0.65, from: 217, w: 440, h: 282, tall: true },
+    cam: { x: 0, on: 0.65, from: 219, w: 440, h: 286, tall: true },
     wall: '--court-volleyball',
     floor: '--brand-sun',
     court:

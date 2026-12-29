@@ -249,7 +249,7 @@ describe.each(STRIPS)('the people in %s', (_, shape, box) => {
     plays.forEach((p, i) => {
       const v = viewOf(p, box)
       const from = playAt(i + PLAYS - 1, shape).goes
-      for (let c = 0; c < seen(i); c += 0.02) {
+      for (let c = 0; c < seen(i); c += 0.005) {
         const drift = -from * DRIFT.strip * Math.max(0, 1 - c / p.arrive) ** 2
         for (const who of people(p))
           for (const part of shapesOf(who, c))
