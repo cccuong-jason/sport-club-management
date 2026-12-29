@@ -42,7 +42,7 @@ that odd. So a phone has eight plays composed for its shape (`strip/*`):
 - **The strip takes what the form leaves**: `100svh - 36.5rem`, from 10rem to 17.5rem (21rem on a tablet). At 390 by 844
   it is 260 px, was 240, and the form starts 20 px higher, so Clerk's sign-up ends above the bottom edge. A phone on its
   side has room between the corners, so everybody stands there at the strip's full height.
-- Somebody takes 65 to 79 % of the strip's height at the hit on a usual phone, 53 to 74 % on a short one, where the logo's
+- Somebody takes 65 to 79 % of the strip's height at the hit on a usual phone, 51 to 74 % on a short one, where the logo's
   row leaves less.
 - The second sides are people of the strip only (`strip/people.ts`): the cast has too few for a round where nobody comes twice.
 - The page holds both stills and CSS shows one; the browser drops the other and makes plays of one shape only.
