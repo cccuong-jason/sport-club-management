@@ -62,7 +62,7 @@ const MapLocationNote = lazy(() => import('./MapStatus'))
 const MapStatusLine = lazy(() => import('./MapStatus').then((m) => ({ default: m.MapStatusLine })))
 // The search box rides on the map: its own chunk, like the map, so the first load holds only
 // the list. Its frame is drawn at once (the same size), so nothing moves when it arrives.
-const MapSearch = lazy(() => import('./MapSearch').then((m) => ({ default: m.MapSearch })))
+const MapSearch = lazy(() => import('./MapSearch'))
 const searchFrame = (
   <div className="h-[3.25rem] min-w-0 flex-1 rounded-lg bg-surface shadow-float" />
 )
@@ -74,7 +74,7 @@ function Hydrated({ then }: { then: () => void }) {
 
 // The filter row and the list are rendered on the server, so the page is whole before these
 // chunks arrive; their code still stays out of the first load.
-const SportRow = lazy(() => import('./SportRow').then((m) => ({ default: m.SportRow })))
+const SportRow = lazy(() => import('./SportRow'))
 // Asking for the location, and where distances are measured from (ADR 0062).
 const Here = lazy(() => import('@/components/location/Here'))
 const Deck = lazy(() => import('./Deck'))
@@ -316,13 +316,8 @@ export function GamesMapShell({
     e.preventDefault()
     // A link changes one filter (its data-nav); the other may have changed since it rendered.
     const params = new URL(a.href).searchParams
-    if (a.dataset.nav === 'for') {
-      const view = params.get('for')
-      go({ for: view === 'me' || view === 'team' ? view : 'all' })
-    } else {
-      const field = a.dataset.nav as 'day' | 'sport' | 'area'
-      go({ [field]: params.get(field) })
-    }
+    const field = a.dataset.nav as 'day' | 'sport' | 'area' | 'for'
+    go({ [field]: params.get(field) })
   }
 
   const onMove = useCallback(

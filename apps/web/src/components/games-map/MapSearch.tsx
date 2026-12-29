@@ -39,7 +39,7 @@ type Option = {
 /** The API's largest box. */
 const MAX_BOX_DEG = 2
 
-export function MapSearch({
+export default function MapSearch({
   handleRef,
   mapView,
   area,

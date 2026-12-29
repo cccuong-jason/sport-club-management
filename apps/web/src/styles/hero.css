@@ -326,10 +326,16 @@ body:has([data-hero]) .topbar :focus-visible {
   min-height: 100vh;
   flex-direction: column;
 }
+/* On a phone the whole of Clerk's sign-up is seen without scrolling where that is possible: from the
+   top of its card to under its last line it takes 36.5rem less the 1rem it slides under the picture,
+   whose slant leaves room there. What is left of the screen is the picture's. */
 .auth-court {
+  --cut: min(4.4vw, 1.5rem);
+  --most: 17.5rem;
   position: relative;
   isolation: isolate;
-  height: 15rem;
+  height: clamp(10rem, 100vh - 36.5rem, var(--most));
+  height: clamp(10rem, 100svh - 36.5rem, var(--most));
   flex: none;
   overflow: hidden;
   padding: 0.5rem 1rem;
@@ -342,13 +348,24 @@ body:has([data-hero]) .topbar :focus-visible {
 .auth-form {
   display: flex;
   flex: 1;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 1.5rem;
+  margin-top: -1rem;
+  padding: 0 1.5rem 1.5rem;
+}
+@media (min-width: 640px) {
+  .auth-court {
+    --most: 21rem;
+  }
 }
 @media (min-width: 1024px) {
   .auth-screen {
     flex-direction: row;
+  }
+  .auth-form {
+    align-items: center;
+    margin-top: 0;
+    padding: 1.5rem;
   }
   .auth-court {
     --slant: 7vw;

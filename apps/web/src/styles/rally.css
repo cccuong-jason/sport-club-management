@@ -112,17 +112,13 @@
   right: 25cqh;
   left: 25cqh;
 }
-/* A play's units on the screen: its point x y stands at a b of the banner, which shows at least w by h. */
+/* A play's units on the screen: its point x y stands at a b of a panel, which shows at least w by h.
+   In a strip its ground lies just over the slanted edge, and h units fit between that and the logo. */
 .rally-cam {
-  --x: var(--sx);
-  --y: var(--sy);
-  --a: var(--sa);
-  --b: var(--sb);
-  --m: var(--sm);
-  --u: min(100cqw / var(--sw), 100cqh / var(--sh));
+  --u: min(100cqw / var(--w), 100cqh / var(--h));
   position: absolute;
   top: calc(var(--b) * 100cqh - var(--y) * var(--u));
-  left: calc(max(var(--a) * 100cqw, var(--m)) - var(--x) * var(--u));
+  left: calc(var(--a) * 100cqw - var(--x) * var(--u));
   width: calc(100 * var(--u));
   height: calc(100 * var(--u));
 }
@@ -138,17 +134,34 @@
   height: 120%;
   will-change: transform;
 }
-@media (min-width: 1024px) {
-  .rally-cam {
-    --x: var(--px);
-    --y: var(--py);
-    --a: var(--pa);
-    --b: var(--pb);
-    --m: var(--pm);
-    --u: min(100cqw / var(--pw), 100cqh / var(--ph));
+.strip .rally-cam {
+  --sky: 3rem;
+  --sky-tall: 0.375rem;
+  --ground: calc(var(--cut) + 0.5rem);
+  --u: min(100cqw / var(--w), (100cqh - var(--sky) - var(--ground)) / var(--h));
+  top: calc(100cqh - var(--ground));
+  left: calc(max(var(--a) * 100cqw, var(--from)) - var(--x) * var(--u));
+}
+/* A phone on its side: the gap between the logo and the button is wide enough for everybody, at the
+   full height of the strip. */
+@container (min-aspect-ratio: 4 / 1) {
+  .strip .rally-cam {
+    --sky: var(--sky-tall) !important;
+    --a: 0.6 !important;
   }
 }
-/* Stops and starts it: 44 px to touch, less to look at. */
+@media (min-width: 1024px) {
+  .rally-slot.strip {
+    display: none;
+  }
+}
+@media (max-width: 1023.98px) {
+  .rally-slot.panel {
+    display: none;
+  }
+}
+/* Stops and starts it: 44 px to touch, less to look at. In a strip it stands on the walls, one of them
+   ink; in a panel on the floors, one of them nearly cream. */
 .rally-stop button {
   position: absolute;
   top: 0.5rem;
@@ -157,7 +170,7 @@
   width: 2.75rem;
   height: 2.75rem;
   place-items: center;
-  color: hsl(var(--brand-cream));
+  color: hsl(var(--brand-ink));
 }
 .rally-stop button::before {
   content: '';
@@ -165,14 +178,18 @@
   z-index: -1;
   inset: 0.25rem;
   border-radius: 0.625rem;
-  background: hsl(var(--brand-ink));
+  background: hsl(var(--brand-cream));
 }
 .rally-stop button:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid hsl(var(--brand-cream));
   outline-offset: -2px;
 }
 @media (min-width: 1024px) {
   .rally-stop button {
     inset: auto auto 1.25rem 1.5rem;
+    color: hsl(var(--brand-cream));
+  }
+  .rally-stop button::before {
+    background: hsl(var(--brand-ink));
   }
 }

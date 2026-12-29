@@ -1,20 +1,26 @@
 import { playAt, PLAYS } from './index'
 import { RallyMotion } from './RallyMotion'
-import { slotMarkup } from './slot'
+import type { Shape } from './play'
+import { slotClass, slotMarkup } from './slot'
 
 /** Asked once, on the server, so the browser is told and never guesses. */
 const anyPlay = () => Math.floor(Math.random() * PLAYS)
 
-/** One play at its contact, filling a positioned parent. */
+const still = (turn: number, shape: Shape) => {
+  const play = playAt(turn, shape)
+  return `<div class="${slotClass(shape)}">${slotMarkup(play, play.contact)}</div>`
+}
+
+/** One sport at its contact, filling a positioned parent: a desktop's play and a phone's, of which the
+ * page shows one. */
 export function RallyStill({ turn }: { turn: number }) {
-  const play = playAt(turn)
   return (
     <div
       className="rally"
       aria-hidden
-      data-sport={play.sport}
+      data-sport={playAt(turn).sport}
       dangerouslySetInnerHTML={{
-        __html: `<div class="rally-slot">${slotMarkup(play, play.contact)}</div>`,
+        __html: still(turn, 'panel') + still(turn, 'strip'),
       }}
     />
   )

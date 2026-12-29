@@ -1,5 +1,5 @@
 import { clamp, ease, mix } from '../pose'
-import { BALL_R, reachOf, riseAt, type BallAt, type Play, type Point } from './play'
+import { BALL_R, reachOf, type BallAt, type Play, type Point } from './play'
 import { OPENS } from './clock'
 
 /*
@@ -10,15 +10,16 @@ import { OPENS } from './clock'
 
 /** Where a play's units are in the banner: its zero point, and how large a unit is. */
 export type View = { x: number; y: number; u: number }
-/** `logo` is where the logo ends, right and below: it stands in the top left corner. */
-export type Box = { w: number; h: number; logo?: Point }
+/** `logo` is where the logo ends, right and below: it stands in the top left corner. `button` is where
+ * the button of a strip begins, and ends below: it stands in the top right corner. */
+export type Box = { w: number; h: number; logo?: Point; button?: Point }
 /** The ball in pixels: its middle, its scale and its turn. */
 export type InAir = { x: number; y: number; k: number; turn: number }
 
 /** How much of the banner the ball takes when it is nearest. */
 const NEAR = 0.52
 const SPIN = 420
-/** Room between a ball and the logo, and over how far a ball makes way for it. */
+/** Room between a ball and a corner that is taken, and over how far a ball makes way for it. */
 const ROOM = 4
 const YIELD = 70
 
@@ -44,15 +45,18 @@ const held = (p: Play, v: View, c: number): InAir => {
   return { x, y, k: p.size * v.u, turn: b.turn }
 }
 
-/** How much lower a ball has to fly to pass below the logo; it begins before it is there. */
-function under({ logo }: Box, x: number, y: number, reach: number): number {
-  if (!logo) return 0
+/** How much lower a ball has to fly to pass below the logo and the button; it begins before it is there. */
+function under({ logo, button }: Box, x: number, y: number, reach: number): number {
   const r = reach + ROOM
-  return Math.max(0, logo[1] + r - y) * ease(clamp((logo[0] + r + YIELD - x) / YIELD))
+  const below = (bottom: number, inside: number) =>
+    Math.max(0, bottom + r - y) * ease(clamp((inside + r + YIELD) / YIELD))
+  return Math.max(
+    logo ? below(logo[1], logo[0] - x) : 0,
+    button ? below(button[1], x - button[0]) : 0,
+  )
 }
 
-/** On its way from `a` to `b`, `c` seconds after it was struck. `va` and `vb` are the cameras at the
- * strike and at the arrival. */
+/** On its way from `a` to `b`, `c` seconds after it was struck. */
 export function flying(a: Play, va: View, b: Play, vb: View, box: Box, c: number): InAir {
   const from = held(a, va, a.contact)
   const to = held(b, vb, b.arrive)
@@ -82,17 +86,9 @@ export type Seen = {
 }
 
 /** The whole banner at second `c` of play `b`, whose ball came from `a`. */
-export function look(
-  a: Play,
-  va: View,
-  b: Play,
-  vb: (c: number) => View,
-  box: Box,
-  c: number,
-): Seen {
+export function look(a: Play, va: View, b: Play, vb: View, box: Box, c: number): Seen {
   const [from, to] = [OPENS[0] * b.arrive, OPENS[1] * b.arrive]
-  const at = (s: number) =>
-    s < b.arrive ? flying(a, va, b, vb(b.arrive), box, s) : held(b, vb(s), s)
+  const at = (s: number) => (s < b.arrive ? flying(a, va, b, vb, box, s) : held(b, vb, s))
   const ball = at(c)
   if (b.ball === 'shuttle' || (a.ball === 'shuttle' && c < b.arrive))
     ball.turn = heading(at(Math.max(0, c - 0.02)), at(Math.min(c, b.contact - 0.02) + 0.02))
@@ -108,7 +104,3 @@ export function look(
 /** The edge leans like everything of ours; this much across over the banner's height. */
 export const LEAN = 14
 export const lean = (box: Box) => box.h * Math.tan((LEAN * Math.PI) / 180)
-
-/** The camera of a play at a second: only the low strip's goes up. */
-export const cameraAt = (p: Play, v: View, c: number, strip: boolean): View =>
-  strip ? { ...v, y: v.y - riseAt(p, c) * v.u } : v

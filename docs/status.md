@@ -309,6 +309,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 - **The sign-in banner** (`cccuong-jason/sign-in-scenes`, ADR 0068, stacked on sign-in in Vietnamese; owner reviews). One ball
   goes through all eight sports beside the form; the ball itself changes the scene. It rests while somebody types and has a
   button that stops it. Next: the owner's look at it on a real phone.
+- **The sign-in banner on a phone** (`cccuong-jason/phone-scenes`, ADR 0068; owner reviews). Eight scenes of its own for the
+  low strip: whole people on ground that is seen, and a strip as tall as Clerk's form leaves it.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
   dresses the invisible player answer by answer, then shows real games that suit; `/onboarding` is only about teams.
   Answers are saved per account (`player_preferences`, migrations 0064-0065, additive); position and area stay on

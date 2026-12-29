@@ -106,16 +106,7 @@ export function tennis(): Play {
     goes: -1,
     ball: 'tennis',
     size: 1.25,
-    wide: { at: [10, -246], on: [0.58, 0.5], w: 230, h: 176, from: 228 },
-    tall: { at: [0, -153], on: [0.5, 0.53], w: 250, h: 390 },
-    rise: [
-      [1.02, 76],
-      [1.36, 10],
-      [CONTACT - 0.15, 10],
-      [CONTACT, 0],
-      [CONTACT + HOLD, 0],
-      [CONTACT + 0.45, 84],
-    ],
+    cam: { at: [0, -153], on: [0.5, 0.53], w: 250, h: 390 },
     wall: '--deep-badminton',
     floor: '--court-badminton',
     court:

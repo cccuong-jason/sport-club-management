@@ -1,17 +1,16 @@
 import type { Part } from '../body'
 import { lasts, mayMove, OPENS, step, still, type Beat, type Stops } from './clock'
-import { cameraAt, LEAN, lean, look, type Box, type InAir, type View } from './flight'
+import { LEAN, lean, look, type Box, type InAir, type View } from './flight'
 import { playAt, PLAYS } from './index'
-import type { Play } from './play'
-import { riseAt } from './play'
-import { ballAt, slotMarkup } from './slot'
+import { DRIFT, type Play, type Shape } from './play'
+import { ballAt, slotClass, slotMarkup } from './slot'
 
 /*
- * Moves the banner the server drew (Rally.tsx). Courts stand still and are painted once; the ball,
- * the camera and the opening edge only take transforms; what is drawn again each frame are the people.
+ * Moves the banner the server drew (Rally.tsx). Courts stand still and are painted once; the ball
+ * and the opening edge only take transforms; what is drawn again each frame are the people.
  */
 
-type Shape = { el: Element; d?: string; t?: string; o?: number }
+type Path = { el: Element; d?: string; t?: string; o?: number }
 type Slot = {
   play: Play
   el: HTMLElement
@@ -20,13 +19,13 @@ type Slot = {
   cam: HTMLElement
   people: SVGElement
   ball: SVGElement
-  shapes: Shape[]
+  shapes: Path[]
   view: View
 }
 
 const DESKTOP = '(min-width: 1024px)'
-/** People come in a little after their court. */
-const DRIFT = 30
+/** The strip's button takes this much of its corner, in pixels (styles/rally.css). */
+const STOP = 48
 
 function slotOf(el: HTMLElement, play: Play): Slot {
   const cut = el.firstElementChild as HTMLElement
@@ -61,11 +60,17 @@ export function start(root: HTMLElement, first: number): Rally {
   const stops: Stops = { paused: false, typing: false, unseen: true, reduced: quiet.matches }
   const slots = new Map<number, Slot>()
   let box: Box = { w: 1, h: 1 }
-  let beat: Beat = still(first, playAt(first))
+  let shape: Shape = desktop.matches ? 'panel' : 'strip'
+  const play = (turn: number) => playAt(turn, shape)
+  let beat: Beat = still(first, play(first))
   let frame = 0
   let last = 0
 
-  slots.set(first % PLAYS, slotOf(root.firstElementChild as HTMLElement, playAt(first)))
+  // The other shape's still is not needed any more.
+  for (const el of [...root.children])
+    if (el.classList.contains(shape))
+      slots.set(first % PLAYS, slotOf(el as HTMLElement, play(first)))
+    else el.remove()
 
   const measure = (s: Slot) => {
     const css = getComputedStyle(s.cam)
@@ -77,23 +82,17 @@ export function start(root: HTMLElement, first: number): Rally {
     let s = slots.get(i)
     if (!s) {
       const el = document.createElement('div')
-      el.className = 'rally-slot'
-      el.innerHTML = slotMarkup(playAt(turn), playAt(turn).arrive)
+      el.className = slotClass(shape)
+      el.innerHTML = slotMarkup(play(turn), play(turn).arrive)
       root.append(el)
-      slots.set(i, (s = slotOf(el, playAt(turn))))
+      slots.set(i, (s = slotOf(el, play(turn))))
       measure(s)
     }
     return s
   }
 
-  const camera = (s: Slot, c: number) => cameraAt(s.play, s.view, c, !desktop.matches)
-  const setBall = (s: Slot, c: number, b: InAir) => {
-    const v = camera(s, c)
-    s.ball.style.transform = ballAt((b.x - v.x) / v.u, (b.y - v.y) / v.u, b.k / v.u, b.turn)
-  }
-  const setCamera = (s: Slot, c: number) => {
-    const up = desktop.matches ? 0 : riseAt(s.play, c) * s.view.u
-    s.cam.style.transform = `translate3d(0,${(-up).toFixed(2)}px,0)`
+  const setBall = ({ ball, view: v }: Slot, b: InAir) => {
+    ball.style.transform = ballAt((b.x - v.x) / v.u, (b.y - v.y) / v.u, b.k / v.u, b.turn)
   }
   /** The part of a slot on the open side of the edge; all of it without one. */
   const open = (s: Slot, edge: number | null, goes: number) => {
@@ -112,7 +111,7 @@ export function start(root: HTMLElement, first: number): Rally {
     const now = slot(turn)
     const old = slot(turn + PLAYS - 1)
     const oldEnd = lasts(old.play)
-    const seen = look(old.play, camera(old, oldEnd), now.play, (t) => camera(now, t), box, c)
+    const seen = look(old.play, old.view, now.play, now.view, box, c)
     const changing = seen.edge !== null
     for (const s of slots.values()) {
       const on = s === now ? 2 : s === old && changing ? 1 : 0
@@ -121,16 +120,14 @@ export function start(root: HTMLElement, first: number): Rally {
     }
     open(now, seen.edge, old.play.goes)
     now.cut.dataset.from = old.play.goes > 0 ? 'left' : 'right'
-    setCamera(now, c)
     paint(now, c)
-    setBall(now, c, seen.ball)
+    setBall(now, seen.ball)
     const late = Math.max(0, 1 - c / now.play.arrive) ** 2
-    now.people.style.transform = `translate3d(${(-old.play.goes * DRIFT * late).toFixed(2)}%,0,0)`
+    now.people.style.transform = `translate3d(${(-old.play.goes * DRIFT[shape] * late).toFixed(2)}%,0,0)`
     if (changing) {
       open(old, null, 1)
-      setCamera(old, oldEnd + c)
       paint(old, oldEnd + c)
-      setBall(old, oldEnd + c, seen.ball)
+      setBall(old, seen.ball)
     }
   }
 
@@ -138,10 +135,10 @@ export function start(root: HTMLElement, first: number): Rally {
     frame = 0
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
     last = now
-    beat = step(beat, dt, stops, playAt)
+    beat = step(beat, dt, stops, play)
     draw()
     // The next court is made ready while this one plays, not when its turn comes.
-    if (beat.c > playAt(beat.turn).arrive * OPENS[1]) slot(beat.turn + 1)
+    if (beat.c > play(beat.turn).arrive * OPENS[1]) slot(beat.turn + 1)
     if (mayMove(stops) || beat.rate > 0) frame = requestAnimationFrame(tick)
   }
   const wake = () => {
@@ -160,12 +157,21 @@ export function start(root: HTMLElement, first: number): Rally {
     see()
   })
   const ro = new ResizeObserver(() => {
-    const [at, logo] = [root.getBoundingClientRect(), root.parentElement?.querySelector('a svg')]
-    const end = logo?.getBoundingClientRect()
+    const now: Shape = desktop.matches ? 'panel' : 'strip'
+    if (now !== shape) {
+      // A phone turned or a window drawn wider: the same sport in its other shape.
+      shape = now
+      for (const s of slots.values()) s.el.remove()
+      slots.clear()
+      beat = still(beat.turn, play(beat.turn))
+    }
+    const at = root.getBoundingClientRect()
+    const end = root.parentElement?.querySelector('a svg')?.getBoundingClientRect()
     box = {
       w: root.clientWidth,
       h: root.clientHeight,
       logo: end && [end.right - at.left, end.bottom - at.top],
+      button: shape === 'strip' ? [root.clientWidth - STOP, STOP] : undefined,
     }
     for (const s of slots.values()) measure(s)
     if (!frame) draw()
