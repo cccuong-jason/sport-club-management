@@ -29,5 +29,7 @@ export const CLERK_LOOK = {
     formButtonPrimary: { minHeight: '3.375rem', fontSize: '1rem', boxShadow: 'none' },
     socialButtonsBlockButton: { minHeight: '3.375rem', boxShadow: 'none' },
     footer: { background: 'none' },
+    // The page has its own link, there before a password is typed (ADR 0069): one way, not two.
+    formFieldAction__password: { display: 'none' },
   },
 }

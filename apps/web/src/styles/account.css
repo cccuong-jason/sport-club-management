@@ -1,0 +1,134 @@
+/*
+ * The account's own forms (ADR 0069): a forgotten password beside the banner, and the account page.
+ * One thing at a time, clear room between groups, no lines and no boxes in boxes.
+ */
+
+.account-step {
+  display: flex;
+  width: 100%;
+  max-width: 26rem;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+/* On a phone as far from the picture as the title of Clerk's card. */
+@media (max-width: 1023px) {
+  .auth-form > .account-step {
+    padding-top: 2.25rem;
+  }
+}
+.account-title {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.account-title:focus {
+  outline: none;
+}
+.account-lead {
+  margin-top: -0.75rem;
+  color: hsl(var(--muted-foreground));
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.account-lead b {
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+.account-lead[role='status'] {
+  margin-top: 0;
+}
+.account-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.account-field > label {
+  font-weight: 600;
+}
+.account-field input {
+  height: 3.375rem;
+}
+.account-code {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+}
+.account-code::placeholder {
+  color: hsl(var(--faint));
+}
+.account-hint {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: hsl(var(--muted-foreground));
+}
+.account-problem {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: hsl(var(--danger));
+}
+/* The word that shows the password stands inside the field, at its end. */
+.account-password {
+  position: relative;
+}
+.account-password > input {
+  padding-right: 5.5rem;
+}
+.account-password > button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  min-width: 4.5rem;
+  padding-inline: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  border-radius: var(--radius);
+}
+.account-password > button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -4px;
+}
+.account-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  line-height: 1.5;
+  color: hsl(var(--muted-foreground));
+}
+.account-aside > h2 {
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+.account-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.account-aside > .btn,
+.account-aside > .account-actions {
+  margin-top: 0.5rem;
+}
+:is(.account-step, .account-page) .btn[aria-disabled='true'] {
+  cursor: default;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--surface-strong));
+}
+
+/* Under Clerk's own sign-in form: there before anything is typed. */
+.auth-forgot > a {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding-inline: 1rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  border-radius: var(--radius);
+}
+.auth-forgot > a:hover {
+  text-decoration-thickness: 2px;
+}
