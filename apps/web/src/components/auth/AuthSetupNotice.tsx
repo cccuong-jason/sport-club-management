@@ -3,7 +3,8 @@ import { Link } from '@/i18n/routing'
 /** Development only: the forms need Clerk's keys. */
 export function AuthSetupNotice({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   return (
-    <div className="w-full max-w-md">
+    // On a phone as far from the picture as the title of Clerk's card.
+    <div className="w-full max-w-md max-lg:pt-9">
       <h1 className="page-title">
         {mode === 'sign-in' ? 'Sign in' : 'Sign up'} requires Clerk configuration
       </h1>

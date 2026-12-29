@@ -121,8 +121,7 @@ export function futsal(): Play {
     goes: 1,
     ball: 'football',
     size: 1.1,
-    wide: { at: [18, -140], on: [0.52, 0.55], w: 330, h: 180 },
-    tall: { at: [10, -106], on: [0.45, 0.56], w: 352, h: 400 },
+    cam: { at: [10, -106], on: [0.45, 0.56], w: 352, h: 400 },
     wall: '--court-tennis',
     floor: '--court-kitchen',
     court:

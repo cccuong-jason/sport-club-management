@@ -94,16 +94,7 @@ export function badminton(): Play {
     goes: -1,
     ball: 'shuttle',
     size: 1.15,
-    wide: { at: [4, -278], on: [0.58, 0.5], w: 230, h: 176, from: 239 },
-    tall: { at: [-14, -176], on: [0.5, 0.54], w: 262, h: 410 },
-    rise: [
-      [0.8, 86],
-      [1.16, 66],
-      [1.5, 6],
-      [CONTACT, 0],
-      [CONTACT + HOLD, 0],
-      [CONTACT + 0.5, 80],
-    ],
+    cam: { at: [-14, -176], on: [0.5, 0.54], w: 262, h: 410 },
     wall: '--court-tennis',
     floor: '--court-tennis',
     court:

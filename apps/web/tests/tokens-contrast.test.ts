@@ -61,6 +61,15 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     }
   })
 
+  test("the button of a phone's sign-in banner on every wall, and its sign on it", () => {
+    for (let i = 0; i < PLAYS; i++) {
+      const { sport, wall } = playAt(i, 'strip')
+      const lit = over(WHITE, over(c(wall.slice(2)), c('brand-ink'), 0.82), 0.06)
+      expect(contrast(c('brand-cream'), lit), sport).toBeGreaterThanOrEqual(3)
+    }
+    expect(contrast(c('brand-ink'), c('brand-cream'))).toBeGreaterThanOrEqual(4.5)
+  })
+
   test.each(['foreground', 'muted-foreground'])('%s on every surface', (text) => {
     for (const s of surfaces) expect(contrast(c(text), c(s)), s).toBeGreaterThanOrEqual(4.5)
   })

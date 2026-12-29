@@ -91,8 +91,7 @@ export function football(): Play {
     goes: 1,
     ball: 'football',
     size: 1.15,
-    wide: { at: [38, -170], on: [0.62, 0.5], w: 274, h: 200 },
-    tall: { at: [24, -108], on: [0.5, 0.56], w: 268, h: 330 },
+    cam: { at: [24, -108], on: [0.5, 0.56], w: 268, h: 330 },
     wall: '--brand-pitch',
     floor: '--court-football',
     court:

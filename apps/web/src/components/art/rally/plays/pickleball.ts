@@ -89,8 +89,7 @@ export function pickleball(): Play {
     goes: -1,
     ball: 'pickle',
     size: 1.3,
-    wide: { at: [10, -122], on: [0.6, 0.52], w: 220, h: 148 },
-    tall: { at: [-4, -98], on: [0.48, 0.54], w: 236, h: 300 },
+    cam: { at: [-4, -98], on: [0.48, 0.54], w: 236, h: 300 },
     wall: '--deep-pickleball',
     floor: '--court-pickleball',
     court:

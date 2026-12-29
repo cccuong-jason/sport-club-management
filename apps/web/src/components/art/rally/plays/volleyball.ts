@@ -119,13 +119,7 @@ export function volleyball(): Play {
     goes: -1,
     ball: 'volleyball',
     size: 1.2,
-    wide: { at: [6, -252], on: [0.63, 0.5], w: 340, h: 196, from: 257 },
-    tall: { at: [-6, -170], on: [0.42, 0.52], w: 330, h: 430 },
-    rise: [
-      [0.6, 46],
-      [ARRIVE, 8],
-      [CONTACT, 0],
-    ],
+    cam: { at: [-6, -170], on: [0.42, 0.52], w: 330, h: 430 },
     wall: '--court-volleyball',
     floor: '--brand-sun',
     court:

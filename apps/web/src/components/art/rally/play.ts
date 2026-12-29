@@ -1,6 +1,5 @@
 import { figure, type Joints, type Person } from '../body'
 import { actor, type Actor, type Layer } from '../draw'
-import { ease, mix } from '../pose'
 import type { Ball } from '../things/balls'
 
 /*
@@ -13,10 +12,25 @@ import type { Ball } from '../things/balls'
 
 export type Point = readonly [x: number, y: number]
 
-/** What is seen: the world's point `at` stands at `on` (0 to 1 across and down); the picture is at
- * least `w` by `h` units. On a narrow phone `at` stands no less than `from` pixels across, right of
- * the logo. */
-export type Cam = { at: Point; on: Point; w: number; h: number; from?: number }
+/** A desktop's tall panel or a phone's low strip: each has plays of its own. */
+export type Shape = 'panel' | 'strip'
+
+/** What a panel shows: the world's point `at` stands at `on` (0 to 1 across and down); the picture is
+ * at least `w` by `h` units. */
+export type Cam = { at: Point; on: Point; w: number; h: number }
+
+/** What a strip shows. Its ground always lies just over the slanted edge, so the edge cuts floor and
+ * nobody's legs. `x` stands `on` across (0 to 1), and no less than `from` pixels; at least `w` units
+ * are seen across. `h` units fit between the ground and the logo; or, when what is higher is only ever
+ * in the gap between the logo and the button, between the ground and the top (`tall`). */
+export type Low = {
+  x: number
+  on: number
+  from?: number
+  w: number
+  h: number
+  tall?: boolean
+}
 
 /** How far a ball reaches from its middle, as drawn: a shuttle's feathers are long. */
 export const reachOf = (ball: Ball) => (ball === 'shuttle' ? 22 : BALL_R)
@@ -30,11 +44,7 @@ export type Play = {
   ball: Ball
   /** How big the ball is drawn. */
   size: number
-  /** A low strip on a phone, a tall panel on a desktop. */
-  wide: Cam
-  tall: Cam
-  /** How much lower the low strip's camera looks, by the second: it goes up with a jump and down again. */
-  rise?: readonly (readonly [at: number, by: number])[]
+  cam: Cam | Low
   /** Colour tokens of the wall and the floor. */
   wall: string
   floor: string
@@ -52,6 +62,8 @@ export type Play = {
 
 /** The struck ball and who struck it stand still for this long: the weight of the hit. */
 export const HOLD = 0.09
+/** People come in a little after their court; on a strip from nearer, so that nobody is cut. */
+export const DRIFT: Record<Shape, number> = { panel: 30, strip: 8 }
 /** Half of what a ball of size 1 takes, about. */
 export const BALL_R = 13
 
@@ -123,13 +135,3 @@ export const speed = (from: Point, to: Point, high: number, seconds: number): Po
   (to[0] - from[0]) / seconds,
   (to[1] - from[1] - 4 * high) / seconds,
 ]
-
-/** How much lower the camera looks at a moment; nothing at the contact, which the server draws. */
-export function riseAt({ rise }: Pick<Play, 'rise'>, c: number): number {
-  if (!rise) return 0
-  const i = rise.findIndex(([at]) => at > c)
-  if (i < 0) return rise.at(-1)![1]
-  if (i === 0) return rise[0]![1]
-  const [[t0, a], [t1, b]] = [rise[i - 1]!, rise[i]!]
-  return mix(a, b, ease((c - t0) / (t1 - t0)))
-}
