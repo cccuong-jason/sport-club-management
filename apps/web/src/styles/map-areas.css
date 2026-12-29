@@ -1,0 +1,622 @@
+/*
+ * Areas by their real shape and the way to a pitch (ADR 0067): the sheet over a chosen area, the
+ * picker and the directions. Loaded with the Games page. Colours are tokens: the shapes take the
+ * football green, the dark cards keep it in both themes.
+ */
+
+.area-mark {
+  display: block;
+  flex: none;
+  overflow: visible;
+  fill: currentColor;
+}
+:is(.area-title h2, .area-province b, .trip-km, .area-games b) {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+:is(.area-beside, .area-none, .area-picker, .trip) :is(h2, h3) {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.125rem;
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* ---- the sheet's head --------------------------------------------------------------------- */
+
+.games-sheet-head:has(> .area-head) {
+  height: auto;
+}
+.area-head {
+  display: grid;
+  gap: 0.75rem;
+}
+.area-title {
+  display: flex;
+  min-height: 5.5rem;
+  align-items: center;
+  gap: 1rem;
+}
+.area-title .area-mark {
+  width: 4.75rem;
+  height: 4rem;
+  color: hsl(var(--tone-football));
+}
+.area-title > div {
+  min-width: 0;
+  flex: 1;
+}
+.area-title h2 {
+  font-size: clamp(1.5rem, 7.6vw, 2rem);
+  line-height: 1.05;
+  text-wrap: balance;
+  outline: none;
+}
+.area-title[data-long] h2 {
+  font-size: clamp(1.25rem, 6vw, 1.5rem);
+}
+.area-title p:not(.sr-only) {
+  margin-top: 0.25rem;
+  line-height: 1.3;
+}
+.area-filters {
+  position: relative;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  background: hsl(var(--surface-strong));
+  border-radius: var(--radius);
+}
+/* A filter is on: the button is filled. */
+.area-filters[data-on] {
+  background: hsl(var(--action));
+  color: hsl(var(--action-foreground));
+}
+@media (max-width: 359.98px) {
+  .area-title {
+    gap: 0.75rem;
+  }
+  .area-title .area-mark {
+    width: 3.25rem;
+  }
+}
+
+/* ---- its games ----------------------------------------------------------------------------- */
+
+.area-games {
+  display: grid;
+  gap: 0.625rem;
+  padding-top: 0.25rem;
+}
+.area-games :is(a, button) {
+  display: grid;
+  width: 100%;
+  min-height: 4.625rem;
+  grid-template-columns: 54px 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem 0.625rem 0.75rem;
+  text-align: left;
+  background: hsl(var(--surface));
+  border-radius: var(--radius);
+}
+.area-games :is(a, button):hover {
+  background: hsl(var(--surface-raised));
+}
+.area-games img {
+  object-fit: contain;
+}
+.area-games span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.area-games b {
+  margin-right: 0.375rem;
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+.area-games strong {
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.area-games small {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.area-games em {
+  max-width: 6rem;
+  font-size: 0.9375rem;
+  font-style: normal;
+  font-weight: 700;
+  text-align: right;
+}
+
+.area-none {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+.area-none .scene {
+  width: min(100%, 17rem);
+}
+.area-none h3 {
+  font-size: 1.375rem;
+}
+.area-none > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+
+/* ---- tiles: an area, or a thing at the pitch ------------------------------------------------- */
+
+.area-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.area-tiles li > * {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 7rem;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.375rem 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: hsl(var(--surface));
+  border-radius: var(--radius);
+}
+.area-tiles li > :is(a, button):hover {
+  background: hsl(var(--surface-raised));
+}
+.area-tiles .area-mark {
+  width: 4.625rem;
+  max-width: 100%;
+  height: 3.375rem;
+  color: hsl(var(--tone-football));
+}
+.area-tiles li > :is([aria-current], [aria-pressed='true']) {
+  background: hsl(var(--deep-football));
+  color: hsl(var(--on-art));
+}
+.area-tiles :is([aria-current], [aria-pressed='true']) .area-mark {
+  color: hsl(var(--brand-sun));
+}
+.area-tiles .art {
+  width: 100%;
+  height: 100%;
+}
+
+.area-beside {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1.75rem;
+}
+.area-change {
+  width: 100%;
+  background: hsl(var(--brand-sun));
+  color: hsl(var(--brand-ink));
+}
+@media (hover: hover) {
+  .area-change:hover {
+    background: color-mix(in srgb, hsl(var(--brand-sun)) 88%, hsl(var(--brand-ink)));
+  }
+}
+:is(.area-games, .area-tiles) :is(a, button):focus-visible,
+:is(.area-filters, .area-province, .trip-back, .area-picker-top button):focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* ---- the picker ---------------------------------------------------------------------------- */
+
+.area-picker {
+  width: 100%;
+  max-width: 100%;
+  height: calc(100dvh - 5.75rem);
+  max-height: none;
+  margin: auto 0 0;
+  padding: 0;
+  overflow: hidden;
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  border-radius: 1.75rem 1.75rem 0 0;
+}
+.area-picker[open] {
+  display: flex;
+  flex-direction: column;
+}
+.area-picker::backdrop {
+  background: hsl(var(--board) / 0.6);
+}
+.area-picker-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.125rem 1.125rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.area-picker-body > * {
+  flex: none;
+}
+.area-picker section {
+  margin-top: 0.75rem;
+}
+.area-picker-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.area-picker .area-picker-top h2 {
+  font-size: 1.625rem;
+}
+.area-picker-top button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.625rem;
+  place-items: center;
+  border-radius: var(--radius);
+}
+.area-province {
+  display: grid;
+  grid-template-columns: 3.75rem 1fr;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem 1.125rem;
+  text-align: left;
+  color: hsl(var(--on-art));
+  background: hsl(var(--deep-football));
+  border-radius: 1.375rem;
+}
+.area-province .area-mark {
+  width: 3.75rem;
+  height: 4rem;
+  color: hsl(var(--brand-sun));
+}
+.area-province small {
+  display: block;
+  font-size: 0.875rem;
+}
+.area-province b {
+  font-size: 1.5625rem;
+  line-height: 1.1;
+}
+.area-search {
+  display: flex;
+  height: 3.25rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 1rem;
+  background: hsl(var(--surface));
+  border-radius: var(--radius);
+}
+.area-search:focus-within {
+  outline: 3px solid hsl(var(--ring));
+}
+.area-search input {
+  min-width: 0;
+  flex: 1;
+  font-size: 1rem;
+  background: transparent;
+  outline: none;
+}
+.area-search input::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+.area-whole {
+  width: auto;
+  flex: none;
+  position: relative;
+  margin: 0.75rem 1.125rem max(1.125rem, env(safe-area-inset-bottom));
+}
+/* The list above scrolls on: it fades out instead of being cut. */
+.area-whole::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(100% + 0.75rem);
+  height: 2.5rem;
+  background: linear-gradient(transparent, hsl(var(--background)) 85%);
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .area-picker {
+    width: 30rem;
+    height: min(48rem, calc(100dvh - 4rem));
+    margin: auto;
+    border-radius: 1.75rem;
+  }
+  .area-picker-body {
+    padding: 1.5rem;
+  }
+  .area-whole {
+    margin: 0.75rem 1.5rem 1.5rem;
+  }
+}
+
+/* ---- the way to a pitch --------------------------------------------------------------------- */
+
+.games-map-main[data-trip] .games-sheet,
+.games-map-main[data-trip] [data-map-search] {
+  display: none;
+}
+.trip {
+  position: absolute;
+  inset: 0;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.trip > * {
+  pointer-events: auto;
+}
+.trip-back {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  background: hsl(var(--surface));
+  border-radius: var(--radius);
+  box-shadow: 0 6px 20px hsl(var(--shadow) / 0.18);
+}
+.trip-card {
+  display: flex;
+  max-height: 62%;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem 1.125rem max(1.25rem, env(safe-area-inset-bottom));
+  background: hsl(var(--background));
+  border-radius: 1.75rem 1.75rem 0 0;
+  box-shadow: 0 -8px 30px hsl(var(--shadow) / 0.2);
+}
+.trip-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.trip-go {
+  padding: 0.875rem 1.25rem 1rem;
+  color: hsl(var(--on-art));
+  background: hsl(var(--deep-football));
+  border-radius: 1.5rem;
+}
+.trip .trip-go h2 {
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  outline: none;
+}
+.trip-go p:not(.trip-km) {
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.trip-km {
+  font-size: clamp(3.75rem, 17vw, 4.75rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.trip-km small {
+  font-size: 1.875rem;
+}
+.trip-words {
+  margin-top: 1rem;
+  line-height: 1.5;
+}
+.trip-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1rem;
+}
+.trip-roads {
+  margin-top: 0.75rem;
+}
+.trip-roads li {
+  display: grid;
+  min-height: 2.75rem;
+  grid-template-columns: 2.125rem 1fr auto;
+  align-items: center;
+  font-weight: 600;
+}
+.trip-roads svg {
+  width: 1.375rem;
+  height: 1.375rem;
+  stroke-width: 2.75;
+}
+.trip-roads small {
+  padding-left: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+.trip-there {
+  margin-top: 1.375rem;
+}
+.trip-there p {
+  margin-top: 0.125rem;
+  font-size: 0.9375rem;
+}
+.trip-acts {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: stretch;
+  gap: 0.625rem;
+}
+.trip-acts > .btn {
+  padding-inline: 0.75rem;
+}
+/* One quiet button like its neighbour; a rule to know before joining stays under the words. */
+.trip-acts .game-action {
+  height: auto;
+  min-height: 3.5rem;
+  justify-content: center;
+  padding: 0.375rem 0.75rem;
+  text-align: center;
+  border-radius: var(--radius);
+}
+.trip-acts .game-action:not([data-joined]) {
+  color: hsl(var(--action-foreground));
+  background: hsl(var(--action));
+}
+.trip-acts .game-action-words {
+  min-height: 0;
+  flex: none;
+  justify-content: center;
+}
+.trip-acts .game-action-words > .shrink-0,
+.trip-acts .shirt-row,
+/* Nothing to press: a full or closed game has no way in to offer. */
+.trip-acts > p.game-action {
+  display: none;
+}
+
+.games-map-main[data-trip] .map-controls {
+  display: none;
+}
+@media (max-width: 1023.98px) {
+  /* The sports wait: a phone needs the room for the map. */
+  .games-map:has(> [data-trip]) .games-map-top {
+    display: none;
+  }
+  /* The way's card takes the lower edge. */
+  .games-map-main[data-trip] .map-credit {
+    top: 0.75rem;
+    right: 0.75rem;
+    bottom: auto;
+    left: auto;
+  }
+}
+
+/* ---- a desktop: the list floats over the map ------------------------------------------------- */
+
+@media (min-width: 1024px) {
+  .games-map-main[data-float] {
+    --panel: 25rem;
+  }
+  .games-map-main[data-float] .games-sheet,
+  .trip-card {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    width: var(--panel);
+    height: auto;
+    padding: 1.625rem 1.5rem;
+    border-radius: 1.75rem;
+    box-shadow: 0 8px 40px hsl(var(--shadow) / 0.2);
+  }
+  .trip-card {
+    max-height: none;
+  }
+  .games-map-main[data-float] .deck-scroll {
+    display: flex;
+    padding-bottom: 0;
+    flex-direction: column;
+  }
+  .games-map-main[data-float] .deck-scroll > * {
+    flex: none;
+  }
+  /* A card taller than the panel makes the map taller, as the column does (games-deck.css). */
+  .games-map-main[data-float]:not([data-trip]):has(.browser) {
+    min-height: 51.5rem;
+  }
+  /* The panel is narrower than the column: the pitch's name keeps the room of the buttons' words. */
+  .games-map-main[data-float] .games-sheet-head .btn > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* The way to another area stays at the panel's foot while the rest scrolls. */
+  .games-map-main[data-float] .area-beside {
+    display: contents;
+  }
+  .games-map-main[data-float] .area-beside > section {
+    margin: 1.25rem 0 2rem;
+  }
+  .games-map-main[data-float] .area-change {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    order: 1;
+    margin-top: auto;
+    box-shadow: 0 0 0 0.5rem hsl(var(--background));
+  }
+  /* What is below scrolls on: it fades out over the button instead of being cut. */
+  .games-map-main[data-float] .area-change::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 calc(100% + 0.5rem);
+    height: 1.5rem;
+    background: linear-gradient(transparent, hsl(var(--background)));
+    pointer-events: none;
+  }
+  /* The drawing beside its words: the neighbours below are whole. */
+  .games-map-main[data-float] .area-none {
+    grid-template-columns: 8.5rem 1fr;
+    column-gap: 1rem;
+    margin-bottom: -0.375rem;
+  }
+  .games-map-main[data-float] .area-none .scene {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .games-map-main[data-float] .area-none h3 {
+    align-self: end;
+    font-size: 1.25rem;
+  }
+  .games-map-main[data-float] .area-none > div {
+    grid-column: 1 / -1;
+    margin-top: 0.25rem;
+  }
+  /* Three games and a whole row of neighbours fit on a 900 px high screen. */
+  .games-map-main[data-float] .area-title {
+    min-height: 4.5rem;
+  }
+  .games-map-main[data-float] .area-games :is(a, button) {
+    min-height: 4.25rem;
+    padding-block: 0.4375rem;
+  }
+  .games-map-main[data-float] .area-tiles li > * {
+    min-height: 6.5rem;
+  }
+  .games-map-main[data-float] :is(.map-controls, .btn-light.absolute) {
+    right: calc(var(--panel) + 2.75rem);
+  }
+  .games-map-main[data-trip] .map-credit {
+    bottom: 1.25rem;
+  }
+  .trip-back {
+    top: 1.5rem;
+    left: 1.5rem;
+  }
+}

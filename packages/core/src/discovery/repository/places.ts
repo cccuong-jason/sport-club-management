@@ -51,10 +51,44 @@ async function wardPlaces(tx: Tx): Promise<WardPlace[]> {
   ).map((w) => ({
     kind: 'ward',
     id: `${w.province_id}/${w.ward_slug}`,
+    code: null,
     provinceId: w.province_id,
     name: w.ward_name,
     location: { lat: toNum(w.lat), lng: toNum(w.lng) },
     venueCount: toNum(w.venue_count),
+  }))
+}
+
+type AreaRow = {
+  code: string
+  province_id: string
+  name: string
+  lat: number | string
+  lng: number | string
+}
+
+/**
+ * Every unit with an outline (ADR 0067), with the venues the area pages count there. Before the
+ * outlines are loaded: only the wards with placed venues.
+ */
+async function namedWards(tx: Tx): Promise<WardPlace[]> {
+  const units = rowsOf<AreaRow>(
+    await tx.execute(sql`
+      select code, province_id, name, (min_lat + max_lat) / 2 as lat, (min_lng + max_lng) / 2 as lng
+      from map_areas where kind <> 'province' and min_lat is not null`),
+  )
+  const wards = await wardPlaces(tx)
+  if (units.length === 0) return wards
+  const key = (provinceId: string, name: string) => `${provinceId}/${simplifyText(name)}`
+  const venues = new Map(wards.map((w) => [key(w.provinceId, w.name), w.venueCount]))
+  return units.map((u) => ({
+    kind: 'ward',
+    id: `${u.province_id}/${u.code}`,
+    code: u.code,
+    provinceId: u.province_id,
+    name: u.name,
+    location: { lat: toNum(u.lat), lng: toNum(u.lng) },
+    venueCount: venues.get(key(u.province_id, u.name)) ?? 0,
   }))
 }
 
@@ -66,8 +100,8 @@ export const listMapWards = (db: Database): Promise<WardPlace[]> =>
   withDiscoveryReader(db, wardPlaces)
 
 /**
- * The Games map's search field (ADR 0055): wards (the ADR 0046 ward list, from the SEO area
- * projection: only wards with placed venues have a centroid) and directory venues whose name
+ * The Games map's search field (ADR 0055): wards, communes and special zones (ADR 0067)
+ * and directory venues whose name
  * contains the text, accent-insensitive. Wards first, nearest the map centre first when one is
  * given; venues only near a centre (within 30 km). Public read models only, no club data.
  */
@@ -82,7 +116,7 @@ export async function searchMapPlaces(db: Database, q: MapPlaceQueryParsed): Pro
 
   return withDiscoveryReader(db, async (tx) => {
     // Names are folded in code like every other search (simplifyText), so the filter runs here.
-    const wards = (await wardPlaces(tx))
+    const wards = (await namedWards(tx))
       .filter((w) => simplifyText(w.name).includes(text))
       .sort((a, b) =>
         centre

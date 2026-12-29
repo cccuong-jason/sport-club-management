@@ -14,24 +14,24 @@ import {
   type ReactNode,
 } from 'react'
 import {
-  boxAround,
   boxCentre,
   boxContains,
   inBox,
-  MAP_ZOOM,
   tooWide,
   type LatLng,
   type MapBox,
+  type PlacePick,
 } from '@/lib/map-box'
 import { useLookAgain } from '@/hooks/use-look-again'
 import type { MapPin } from '@/lib/games-map'
 import type { DeckGame, SportCount } from '@/lib/games-deck'
 import { clsx as cn } from 'clsx'
-import type { Located } from '@/components/location/LocationSheet'
-import { BottomSheet, PEEK_PX, type Snap } from './BottomSheet'
+import { BottomSheet, PEEK_PX, peekHeight, type Snap } from './BottomSheet'
 import type { Browse } from './Deck'
 import type { MapCanvasProps, MapHandle, MapMove } from './MapCanvas'
-import type { MapSearchHandle, PlacePick } from './MapSearch'
+import type { ChosenArea } from './AreaPicker'
+import type { MapSearchHandle } from './MapSearch'
+import type { Way } from './TripPanel'
 
 /*
  * The map-first Games page (ADR 0055), client side. The URL holds the state (box, sport, day);
@@ -55,6 +55,9 @@ const MapCanvas = lazy(() =>
 // The phone's peek card, its own chunk for the same reason.
 const PeekCard = lazy(() => import('./PeekCard'))
 const FiltersSheet = lazy(() => import('./FiltersSheet'))
+// Choosing an area, and the way to a pitch (ADR 0067): each loads when it is asked for.
+const AreaPicker = lazy(() => import('./AreaPicker'))
+const TripPanel = lazy(() => import('./TripPanel'))
 const MapLocationNote = lazy(() => import('./MapStatus'))
 const MapStatusLine = lazy(() => import('./MapStatus').then((m) => ({ default: m.MapStatusLine })))
 // The search box rides on the map: its own chunk, like the map, so the first load holds only
@@ -89,6 +92,8 @@ type Filters = {
   for: GamesFor | null
   /** From the landing; only a link of the server's drops it. */
   level?: number | null
+  /** The chosen area's GSO code (ADR 0067); a box takes its place. */
+  area?: string | null
 }
 
 const NO_PINS: MapPin[] = []
@@ -104,6 +109,13 @@ export function GamesMapShell({
   games,
   until,
   apart,
+  trip: asked,
+  shareToken,
+  area,
+  areaHead,
+  areaGames,
+  areaRows,
+  areaAfter,
   loadedBox,
   viewBox,
   filters,
@@ -131,6 +143,16 @@ export function GamesMapShell({
   until: string | null
   /** Games with no position, listed apart (never filtered by the map). */
   apart: DeckGame[]
+  /** The game a link asks the way to, and its token when it is not listed. */
+  trip: DeckGame | null
+  shareToken?: string
+  /** The chosen area, or null while the map shows a box. */
+  area: ChosenArea | null
+  /** Its shape and name; its games as rows (`areaRows`: they stand for the stack); its neighbours. */
+  areaHead: ReactNode
+  areaGames: ReactNode
+  areaRows: boolean
+  areaAfter: ReactNode
   /** The box the server searched (the view and a margin). */
   loadedBox: MapBox
   /** The box the map opens on (the URL's). */
@@ -166,6 +188,11 @@ export function GamesMapShell({
   const search = useRef<MapSearchHandle>(null)
   const filtersRef = useRef<HTMLDialogElement>(null)
   const [filtersUsed, setFiltersUsed] = useState(false)
+  const [picking, setPicking] = useState(false)
+  // The way to a pitch, over everything else; the game the cards show is what it leads to.
+  const [trip, setTrip] = useState(asked)
+  const [way, setWay] = useState<Way | null>(null)
+  const shown = useRef<DeckGame | null>(null)
   const frame = useRef<HTMLDivElement>(null)
   // The page's chrome above the map (top bar, sub-tabs), measured: the map fills the rest of
   // the screen, so the sheet's peek is never below the fold.
@@ -177,7 +204,7 @@ export function GamesMapShell({
   const viewRef = useRef<MapBox | null>(null)
   // Browsing one game at a time: at a place, or a sport in the view it was opened from.
   const [open, setOpen] = useState<
-    | { kind: 'place'; key: string }
+    | { kind: 'place'; key: string; game?: string }
     | { kind: 'sport'; sport: string; apart: boolean; view: MapBox | null }
     | null
   >(null)
@@ -202,7 +229,7 @@ export function GamesMapShell({
    * After a search or "near me" the next map stop searches by itself. So does the first one:
    * the map fits the URL's box to its own shape, which can show more than the server loaded.
    */
-  const autoSearch = useRef(true)
+  const autoSearch = useRef(!area)
   /** A place picked before the map was ready. */
   const pendingPick = useRef<PlacePick | null>(null)
 
@@ -229,25 +256,40 @@ export function GamesMapShell({
 
   // The filters the player last asked for. While a navigation is pending the props still hold
   // the previous ones, so a second change (say, the map's own search) builds on these instead.
-  const wanted = useRef<Filters>(filters)
+  const code = area?.code
+  const wanted = useRef<Filters>({ ...filters, area: code })
   useEffect(() => {
-    wanted.current = { sport: filters.sport, day: filters.day, for: filters.for }
-  }, [filters.sport, filters.day, filters.for])
+    wanted.current = { sport: filters.sport, day: filters.day, for: filters.for, area: code }
+  }, [filters.sport, filters.day, filters.for, code])
+
+  // Another area: a city shows itself first, a ward its games too; the keyboard goes to its name.
+  const city = area?.kind === 'province'
+  const last = useRef(code)
+  useEffect(() => {
+    setSnap(code && !city ? 'half' : 'peek')
+    if (code && last.current !== code)
+      document.getElementById('area-name')?.focus({ preventScroll: true })
+    last.current = code
+  }, [code, city])
 
   const go = useCallback(
-    (next: Partial<Filters> & { box?: MapBox }) => {
-      const f: Filters = { ...wanted.current }
-      if (next.sport !== undefined) f.sport = next.sport
-      if (next.day !== undefined) f.day = next.day
-      if (next.for !== undefined) f.for = next.for
+    ({ box, ...next }: Partial<Filters> & { box?: MapBox }) => {
+      const f: Filters = { ...wanted.current, ...next }
+      // Another view leaves the area.
+      if (box) f.area = undefined
       wanted.current = f
+      // The map's own first search never replaces an area the player chose meanwhile.
+      if (next.area) autoSearch.current = false
       const q = new URLSearchParams(filters.level ? { level: `${filters.level}` } : {})
-      q.set('box', boxParam(next.box ?? viewBefore.current ?? viewRef.current ?? viewBox))
+      if (f.area) q.set('area', f.area)
+      else q.set('box', boxParam(box ?? viewBefore.current ?? viewRef.current ?? viewBox))
       if (f.sport) q.set('sport', f.sport)
       if (f.day) q.set('day', f.day)
       if (f.for === 'me' || f.for === 'team') q.set('for', f.for)
       stopBrowsing()
-      startTransition(() => router.replace(`${pathname}?${q.toString()}`, { scroll: false }))
+      // Another area is another page: Back undoes it. A filter or a moved map is not.
+      const to = `${pathname}?${q}`
+      startTransition(() => router[next.area ? 'push' : 'replace'](to, { scroll: false }))
     },
     [viewBox, pathname, router, stopBrowsing, filters.level],
   )
@@ -262,6 +304,13 @@ export function GamesMapShell({
       mapApi.current?.zoomBy(-2)
       return
     }
+    if (target.closest('[data-picker]')) return setPicking(true)
+    if (target.closest('[data-filters]')) return openFilters()
+    const row = target.closest<HTMLElement>('[data-place]')?.dataset
+    if (row) {
+      e.preventDefault()
+      return startBrowsing({ kind: 'place', key: row.place!, game: row.game })
+    }
     const a = target.closest<HTMLAnchorElement>('a[data-nav]')
     if (!a) return
     e.preventDefault()
@@ -271,7 +320,7 @@ export function GamesMapShell({
       const view = params.get('for')
       go({ for: view === 'me' || view === 'team' ? view : 'all' })
     } else {
-      const field = a.dataset.nav === 'day' ? 'day' : 'sport'
+      const field = a.dataset.nav as 'day' | 'sport' | 'area'
       go({ [field]: params.get(field) })
     }
   }
@@ -289,11 +338,17 @@ export function GamesMapShell({
       }
       const auto = autoSearch.current
       autoSearch.current = false
-      if (auto && !m.byUser && !tooWide(m.view, maxBoxDeg) && !boxContains(loadedBox, m.view)) {
+      if (
+        auto &&
+        !m.byUser &&
+        !trip &&
+        !tooWide(m.view, maxBoxDeg) &&
+        (code || !boxContains(loadedBox, m.view))
+      ) {
         go({ box: m.view })
       }
     },
-    [go, loadedBox, maxBoxDeg],
+    [go, loadedBox, maxBoxDeg, code, trip],
   )
 
   const fly = (p: PlacePick) => {
@@ -305,45 +360,39 @@ export function GamesMapShell({
       // The map is still loading (or unavailable): search there now, and move the map there
       // once it is up (it was created on the old box).
       pendingPick.current = p
-      go({ box: boxAround(p.centre, 0.04 * 2 ** (MAP_ZOOM.area - p.zoom)) })
+      go({ box: p.box })
     }
   }
 
-  // Location: only when the player asks, rounded on the client, never sent as such.
+  // Location: only when the player asks, rounded on the client (MapStatus, locate).
+  const onLocated = (at: LatLng | null, pick: PlacePick) => {
+    if (at) setMe(at)
+    setLoc('idle')
+    fly(pick)
+  }
   const locate = () => {
     setLoc('locating')
-    void import('./locate')
-      .then((m) => m.locate())
-      .catch(() => 'unavailable' as const)
-      .then((r) => {
-        if (typeof r === 'string') {
-          setLoc(r)
+    void import('./locate').then(
+      (m) =>
+        m.locate(onLocated, (why) => {
+          setLoc(why)
           search.current?.openPicker()
-          return
-        }
-        setMe(r.me)
-        setLoc('idle')
-        fly(r.pick)
-      })
+        }),
+      () => setLoc('unavailable'),
+    )
   }
 
-  // The location sheet (ADR 0062) got a position or an area: look there, as after "near me".
-  useEffect(() => {
-    const look = (e: Event) => {
-      const { at, mine } = (e as CustomEvent<Located>).detail
-      if (mine) setMe(at)
-      void import('./locate').then((m) => fly(m.nearPick(at)))
-    }
-    addEventListener('scm:located', look)
-    return () => removeEventListener('scm:located', look)
-  })
-
   // What is in view: the list shows only that while the view is inside the loaded box.
-  const filterView = view && boxContains(loadedBox, view) ? view : null
+  // An area's list is whole wherever the map looks.
+  const filterView = !area && view && boxContains(loadedBox, view) ? view : null
   const pinsInView = filterView ? pins.filter((p) => inBox(filterView, p.location)) : pins
   const inView = pinsInView.reduce((n, p) => n + p.count, 0)
-  const wide = view !== null && tooWide(view, maxBoxDeg)
-  const stale = view !== null && !wide && !boxContains(loadedBox, view)
+  const wide = !area && view !== null && tooWide(view, maxBoxDeg)
+  // Away from the area altogether, the way on is to search here.
+  const stale =
+    view !== null &&
+    !tooWide(view, maxBoxDeg) &&
+    (area ? !inBox(loadedBox, boxCentre(view)) : !boxContains(loadedBox, view))
 
   const place = (open?.kind === 'place' && pins.find((p) => p.key === open.key)) || null
   const browse: Browse | null = place
@@ -361,12 +410,6 @@ export function GamesMapShell({
             p.sports.some((s) => s.sport === open.sport),
         )
       : []
-  const counts = new Map<string, number>()
-  // While games are browsed the map is at street level: count the view they were opened from.
-  const countView = browse ? viewBefore.current : filterView
-  for (const p of tally)
-    if (!countView || inBox(countView, p.at))
-      for (const c of p.sports) counts.set(c.sport, (counts.get(c.sport) ?? 0) + c.count)
 
   // Nothing here after a search: on a phone, show the empty state's way out, not just a count.
   const emptyResult = layout === 'phone' && pins.length === 0
@@ -395,6 +438,10 @@ export function GamesMapShell({
     setTimeout(() => document.querySelector<HTMLElement>(from)?.focus({ preventScroll: true }))
   }
 
+  const openFilters = () => {
+    if (filtersUsed) filtersRef.current?.showModal()
+    else setFiltersUsed(true)
+  }
   const activeFilters = (filters.sport ? 1 : 0) + (filters.day ? 1 : 0)
 
   // The status: in the list header on a desktop, under the chips on a phone (kept clear).
@@ -420,24 +467,21 @@ export function GamesMapShell({
       <h1 className="sr-only">{title}</h1>
       <PlaceHeader
         title={browseTitle}
-        count={
-          place
-            ? place.count
-            : open?.kind === 'sport' && open.apart
-              ? apart.filter((g) => g.sport === open.sport).length
-              : sportPins.reduce(
-                  (n, p) =>
-                    n +
-                    (p.sports.find((s) => open?.kind === 'sport' && s.sport === open.sport)
-                      ?.count ?? 0),
-                  0,
-                )
-        }
+        sport={open?.kind === 'sport' ? open.sport : null}
+        pins={sportPins}
+        apart={open?.kind === 'sport' && open.apart ? apart : null}
         atLeast={capped && !place}
         pin={place}
         onBack={onBack}
+        onTrip={open?.kind === 'sport' && open.apart ? null : () => setTrip(shown.current)}
       />
     </Suspense>
+  ) : area ? (
+    <>
+      <h1 className="sr-only">{title}</h1>
+      {areaHead}
+      <Hydrated then={hydrated} />
+    </>
   ) : (
     <Suspense fallback={<h1 className="deck-title">{title}</h1>}>
       <h1 className="sr-only">{title}</h1>
@@ -447,10 +491,7 @@ export function GamesMapShell({
         activeFilters={activeFilters}
         status={desktop && <Suspense fallback={null}>{statusLine('inline')}</Suspense>}
         create={create}
-        onFilters={() => {
-          if (filtersUsed) filtersRef.current?.showModal()
-          else setFiltersUsed(true)
-        }}
+        onFilters={openFilters}
       />
       <Hydrated then={hydrated} />
     </Suspense>
@@ -474,11 +515,15 @@ export function GamesMapShell({
 
   const query = {
     box: boxParam(loadedBox),
+    area: code,
+    sport: filters.sport,
     day: filters.day,
     for: filters.for,
     level: filters.level,
   }
 
+  const headPx = !area || browse ? undefined : city ? 160 : 96
+  const peekPx = peekHeight(headPx, !city || !!browse)
   const chromeBottom = desktop ? 16 : Math.min(sheetPx, 420) + 12
 
   return (
@@ -487,7 +532,7 @@ export function GamesMapShell({
       onClickCapture={onNavClick}
       className="bleed games-map"
       style={{
-        ['--map-attrib-bottom' as string]: `${desktop ? 84 : chromeBottom}px`,
+        ['--map-attrib-bottom' as string]: `${desktop ? (trip ? 16 : 84) : chromeBottom}px`,
         ...(chromeTop !== null && { height: `calc(100dvh - ${chromeTop}px)` }),
       }}
     >
@@ -496,14 +541,20 @@ export function GamesMapShell({
           <SportRow
             sports={sports}
             current={filters.sport}
-            counts={[...counts].map(([sport, count]) => ({ sport, count }))}
+            tally={tally}
+            // While games are browsed the map is at street level: count the view they were opened from.
+            view={browse && !area ? viewBefore.current : filterView}
             atLeast={capped}
           />
           <Hydrated then={hydrated} />
         </Suspense>
         <span className="hidden shrink-0 lg:block">{create}</span>
       </div>
-      <div className="games-map-main">
+      <div
+        className="games-map-main"
+        data-float={area || trip ? '' : undefined}
+        data-trip={trip ? '' : undefined}
+      >
         <div className="games-map-frame" aria-label={t('mapLabel')} role="region">
           {layout === null ? null : mapFailed ? (
             <p className="absolute inset-x-4 top-24 rounded-lg bg-surface p-4 text-sm">
@@ -514,15 +565,18 @@ export function GamesMapShell({
               <MapCanvas
                 handleRef={mapApi}
                 initialBox={viewBox}
-                pins={pins}
+                area={area}
+                trip={trip}
+                way={way}
+                pins={trip ? NO_PINS : pins}
                 me={me}
                 selectedKey={chosen?.key ?? null}
                 lookAt={open && chosen ? [chosen] : sportPins}
                 phone={!desktop}
                 // The date strip and half a marker over it, or the peeking sheet.
-                paddingBottom={desktop ? 128 : PEEK_PX + 56}
+                paddingBottom={desktop ? 144 : peekPx + 68}
                 // Half a marker is above its place; phones keep a strip for the status.
-                paddingTop={bandPx + (desktop ? 64 : 88)}
+                paddingTop={bandPx + (desktop || (area && !trip) ? 64 : 88)}
                 covered={desktop ? 0 : sheetPx}
                 now={now}
                 onMove={onMove}
@@ -532,20 +586,27 @@ export function GamesMapShell({
                 onLocate={locate}
                 onWhole={() => {
                   stopBrowsing()
-                  autoSearch.current = true
+                  autoSearch.current = !area
                   mapApi.current?.fitHome()
                 }}
               />
             </Suspense>
           )}
 
-          <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col gap-2 lg:inset-x-4 lg:top-4">
+          <div
+            data-map-search
+            className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col gap-2 lg:inset-x-4 lg:top-4"
+          >
             <div ref={band}>
               <div className="pointer-events-auto flex lg:max-w-[26rem]">
                 <Suspense fallback={searchFrame}>
                   <MapSearch
                     handleRef={search}
-                    mapCentre={() => (viewRef.current ? boxCentre(viewRef.current) : null)}
+                    mapView={() => viewRef.current ?? viewBox}
+                    area={area}
+                    onArea={(area) => go({ area })}
+                    onBox={(box) => go({ box })}
+                    onPicker={() => setPicking(true)}
                     onPick={fly}
                     onNearMe={locate}
                     locating={loc === 'locating'}
@@ -557,11 +618,11 @@ export function GamesMapShell({
               {layout === 'phone' && !browse && (
                 <div className="flex justify-center">{statusLine('pill')}</div>
               )}
-              <MapLocationNote loc={loc} located={me !== null} />
+              <MapLocationNote loc={loc} located={me !== null} onLocated={onLocated} />
             </Suspense>
           </div>
 
-          {desktop && (
+          {desktop && !trip && (
             <div className="absolute bottom-4 left-4 z-10 max-w-[calc(100%-6.5rem)]">
               {dayFilter}
             </div>
@@ -574,11 +635,14 @@ export function GamesMapShell({
           onSnap={setSnap}
           desktop={layout !== 'phone'}
           tall={browse !== null}
+          headPx={headPx}
+          peekPx={peekPx}
           label={t('listLabel')}
           header={header}
           peek={
             layout === 'phone' &&
-            !browse && (
+            !browse &&
+            !city && (
               <Suspense fallback={null}>
                 <PeekCard
                   pins={pinsInView}
@@ -595,13 +659,16 @@ export function GamesMapShell({
             <>
               {who}
               {inView === 0 && !pending ? empty : null}
-              {inView > 0 && games.length > 0 && <p className="deck-hint">{t('deck.hint')}</p>}
+              {areaGames}
+              {inView > 0 && games.length > 0 && !areaRows && (
+                <p className="deck-hint">{t('deck.hint')}</p>
+              )}
             </>
           )}
           <div className={cn('transition-opacity duration-fast', pending && 'opacity-60')}>
             {/* An empty stack still keeps its room: the balls rise above their cards. */}
             <Suspense fallback={null}>
-              {!(open?.kind === 'sport' && open.apart) && (
+              {!(open?.kind === 'sport' && open.apart) && (browse || !areaRows) && (
                 <Deck
                   games={games}
                   until={until}
@@ -612,6 +679,8 @@ export function GamesMapShell({
                   atLeast={capped}
                   onSport={(sport) => openSport(sport, false)}
                   onChoose={setChosen}
+                  first={open?.kind === 'place' ? open.game : undefined}
+                  onShow={(g) => (shown.current = g)}
                 />
               )}
               {apart.length > 0 && (!browse || (open?.kind === 'sport' && open.apart)) && (
@@ -638,15 +707,36 @@ export function GamesMapShell({
               <p className="deck-hint">{t('deck.capped', { count: pins.length })}</p>
             )}
           </div>
+          {!browse && areaAfter}
           {layout !== null && (
             <Suspense>
-              <Here />
+              <Here ask={!area && !trip} />
             </Suspense>
           )}
           {plainList}
         </BottomSheet>
+        {trip && layout && (
+          <Suspense fallback={null}>
+            <TripPanel
+              game={trip}
+              shareToken={shareToken}
+              area={area}
+              onWay={setWay}
+              onPicker={() => setPicking(true)}
+              onBack={() => {
+                setTrip(null)
+                setWay(null)
+              }}
+            />
+          </Suspense>
+        )}
       </div>
       {filtersSheet}
+      {picking && (
+        <Suspense fallback={null}>
+          <AreaPicker area={area} query={query} onClose={() => setPicking(false)} />
+        </Suspense>
+      )}
     </div>
   )
 }

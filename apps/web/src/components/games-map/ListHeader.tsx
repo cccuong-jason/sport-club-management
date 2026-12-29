@@ -5,24 +5,38 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Distance } from '@/components/match/Distance'
 import { TrustMark, trustKeyOf } from '@/components/match/parts'
+import type { DeckGame } from '@/lib/games-deck'
 import type { MapPin } from '@/lib/games-map'
 
 /** The list's header while games are browsed one by one: the place or the sport, and "Back". */
 export function PlaceHeader({
   title,
-  count,
+  sport,
+  pins,
+  apart,
   atLeast,
   pin,
   onBack,
+  onTrip,
 }: {
   title: string
-  count: number
+  /** The sport browsed, the places that have it, or its games with no position. */
+  sport: string | null
+  pins: MapPin[]
+  apart: DeckGame[] | null
   atLeast: boolean
   /** The open place, for its trust mark and distance; null for a sport. */
   pin: MapPin | null
   onBack: () => void
+  /** Shows the way there; null for games with no position. */
+  onTrip: (() => void) | null
 }) {
   const t = useTranslations('GamesMap')
+  const count = pin
+    ? pin.count
+    : apart
+      ? apart.filter((g) => g.sport === sport).length
+      : pins.reduce((n, p) => n + (p.sports.find((s) => s.sport === sport)?.count ?? 0), 0)
   const tMatch = useTranslations('Match')
   const trust = pin && trustKeyOf(pin.venueStatus)
   const name = useRef<HTMLHeadingElement>(null)
@@ -46,6 +60,16 @@ export function PlaceHeader({
           {pin && <Distance {...pin.location} separator=", " long />}
         </p>
       </div>
+      {onTrip && (
+        <button
+          type="button"
+          onClick={onTrip}
+          className="btn btn-secondary min-h-11 shrink-0 px-3.5"
+        >
+          <Icon name="directions" className="size-4" />
+          <span className="max-xl:sr-only">{t('trip.open')}</span>
+        </button>
+      )}
       <button type="button" onClick={onBack} className="btn btn-secondary min-h-11 shrink-0 px-4">
         <Icon name="back" className="size-4" />
         {t('place.back')}

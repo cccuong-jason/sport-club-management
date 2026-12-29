@@ -342,11 +342,13 @@ export type MapPlaceQueryParsed = z.output<typeof MapPlaceQuery>
 export const MapPlace = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('ward'),
-    /** `<provinceId>/<wardSlug>` (ADR 0046 ward list). */
+    /** `<provinceId>/<wardSlug>` (ADR 0046 ward list), or `<provinceId>/<code>` with a code. */
     id: z.string().min(3).max(160),
+    /** Its GSO code (ADR 0067), for the area's outline and games; null while there is no map of it. */
+    code: AreaCode.nullable(),
     provinceId: z.string(),
     name: z.string(),
-    /** Centroid of the ward's placed venues. */
+    /** The middle of the ward, or of its placed venues without a code. */
     location: LatLng,
     venueCount: z.number().int().nonnegative(),
   }),

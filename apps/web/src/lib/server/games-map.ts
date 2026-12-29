@@ -19,6 +19,7 @@ import {
   getTeamReputation,
   getDiscoveryProfile,
   listSports,
+  pointsInArea,
   searchOpenGamePins,
   searchOpenGames,
   searchOpenMatchPins,
@@ -93,11 +94,29 @@ const bandsFilter = (level: LevelId | null | undefined) => {
   return { bandMin, bandMax }
 }
 
+/** Which games: those in a box of the map, or inside an area's real outline (ADR 0067). */
+export type Where = { box: MapBox; area?: undefined } | { area: string; box?: undefined }
+
+const whereQuery = (w: Where) => (w.area === undefined ? w.box : { area: w.area })
+
+/** The games of a list that stand there; the open searches ask the same of the database. */
+async function gamesThere(where: Where, games: readonly GamePublic[]): Promise<GamePublic[]> {
+  const placed = games.flatMap((g) => (g.venue.location ? [{ g, at: g.venue.location }] : []))
+  if (where.area === undefined)
+    return placed.filter(({ at }) => inBox(where.box, at)).map(({ g }) => g)
+  if (placed.length === 0) return []
+  const inside = await pointsInArea(
+    await getDb(),
+    where.area,
+    placed.map(({ at }) => at),
+  )
+  return placed.filter((_, i) => inside[i]).map(({ g }) => g)
+}
+
 /** A place and its games per sport. */
 export type PlaceTally = { at: LatLng; sports: { sport: string; count: number }[] }
 
 export type GamesMapData = {
-  box: MapBox
   pins: MapPin[]
   /** Games per sport at each place whatever the sport filter, for the filter row's counts. */
   tally: PlaceTally[]
@@ -149,7 +168,7 @@ export function parseFilters(
 
 export async function loadGamesMap(
   session: Session,
-  box: MapBox,
+  where: Where,
   filters: GamesMapFilters,
 ): Promise<GamesMapData> {
   const db = await getDb()
@@ -158,13 +177,13 @@ export async function loadGamesMap(
     ...(filters.day ? dayWindow(filters.day) : {}),
     level: 'any' as const,
   }
-  const common = { ...box, ...filtered }
+  const common = { ...whereQuery(where), ...filtered }
   const captain = captainOf(session)
-  const club = filters.for === 'team' || filters.for === 'all' ? captain : null
+  const club = teamOf(filters, captain)
   const [games, matches, tally] = await Promise.all([
-    filters.for === 'team' ? null : loadGames(session, box, filters, common, filtered),
+    filters.for === 'team' ? null : loadGames(session, where, filters, common, filtered),
     club ? loadMatches(session, club, common, filtered) : null,
-    filters.sport ? loadTally(session, box, filters, club) : null,
+    filters.sport ? loadTally(session, where, { ...filters, sport: null }, club) : null,
   ])
 
   const empty = { items: [], more: false }
@@ -187,7 +206,6 @@ export async function loadGamesMap(
       : p,
   )
   return {
-    box,
     pins,
     tally: tally?.places ?? pins.map((p) => ({ at: p.location, sports: p.sports })),
     capped:
@@ -208,19 +226,35 @@ export async function loadGamesMap(
 
 type Window = Record<string, unknown>
 
+/** The team whose match posts show under these filters. */
+const teamOf = (filters: GamesMapFilters, captain: ReturnType<typeof captainOf>) =>
+  filters.for === 'team' || filters.for === 'all' ? captain : null
+
+/** Places with games in an area, for a page or picker that counts them. */
+export const loadPlaces = (session: Session, where: Where, filters: GamesMapFilters) =>
+  loadTally(session, where, filters, teamOf(filters, captainOf(session)))
+
 /** Whether a pin read stopped at its limit (core cuts there without a flag). */
 const isCapped = (games: number, matches: number) =>
   games >= GAME_DISCOVERY_LIMITS.pinPageMax || matches >= DISCOVERY_LIMITS.pinPageMax
 
-/** The pins again without the sport filter, only while one is set: what the filter row counts. */
+/**
+ * Games per sport at each place: what the filter row counts (the pins again without the sport
+ * filter, only while one is set), and the areas with games.
+ */
 async function loadTally(
   session: Session,
-  box: MapBox,
+  where: Where,
   filters: GamesMapFilters,
   club: ReturnType<typeof captainOf>,
 ): Promise<{ places: PlaceTally[]; capped: boolean }> {
   const db = await getDb()
-  const window = { ...box, ...(filters.day ? dayWindow(filters.day) : {}), level: 'any' as const }
+  const window = {
+    ...whereQuery(where),
+    ...(filters.sport ? { sport: filters.sport } : {}),
+    ...(filters.day ? dayWindow(filters.day) : {}),
+    level: 'any' as const,
+  }
   const [games, matches, mine] = await Promise.all([
     filters.for === 'team'
       ? null
@@ -242,8 +276,9 @@ async function loadTally(
     filters.for === 'team' ? [] : loadMyGames(session),
   ])
   // Held games the open search no longer lists (locked) count too, as they do on the map.
-  const held = heldGames(mine, { sport: null, day: filters.day }, Date.now()).filter(
-    (g) => g.slotState === 'locked' && g.venue.location && inBox(box, g.venue.location),
+  const held = await gamesThere(
+    where,
+    heldGames(mine, filters, Date.now()).filter((g) => g.slotState === 'locked'),
   )
   const pins = mergePins(matches?.pins ?? [], withHeld(games?.pins ?? [], held))
   return {
@@ -258,7 +293,7 @@ async function loadTally(
  */
 export async function loadMoreItems(
   session: Session,
-  box: MapBox,
+  where: Where,
   filters: GamesMapFilters,
   from: Date,
 ): Promise<
@@ -268,7 +303,7 @@ export async function loadMoreItems(
   const day = filters.day ? dayWindow(filters.day) : null
   const last = Date.now() + STRIP_DAYS * 86_400_000
   const window = {
-    ...box,
+    ...whereQuery(where),
     ...(filters.sport ? { sport: filters.sport } : {}),
     from: from.toISOString(),
     to: new Date(day ? Date.parse(day.to) : last).toISOString(),
@@ -287,7 +322,7 @@ export async function loadMoreItems(
       level: await viewerLevel(session),
       captain,
     }
-  const club = filters.for === 'team' || filters.for === 'all' ? captain : null
+  const club = teamOf(filters, captain)
   const [games, matches, own, mine, level] = await Promise.all([
     filters.for === 'team'
       ? null
@@ -301,12 +336,11 @@ export async function loadMoreItems(
   const held =
     filters.for === 'team'
       ? []
-      : heldGames(mine, filters, Date.now()).filter(
-          (g) =>
-            !listed.has(g.id) &&
-            Date.parse(g.startsAt) >= from.getTime() &&
-            g.venue.location &&
-            inBox(box, g.venue.location),
+      : await gamesThere(
+          where,
+          heldGames(mine, filters, Date.now()).filter(
+            (g) => !listed.has(g.id) && Date.parse(g.startsAt) >= from.getTime(),
+          ),
         )
   const settled = own !== null && !own.level.provisional
   const merged = mergeList(
@@ -346,7 +380,7 @@ const ownReputation = async (session: Session, club: NonNullable<ReturnType<type
  */
 async function loadGames(
   session: Session,
-  box: MapBox,
+  where: Where,
   filters: GamesMapFilters,
   common: Window,
   filtered: Window,
@@ -382,7 +416,7 @@ async function loadGames(
 
   const listed = new Set([...list.items, ...elsewhere.items].map((i) => i.game.id))
   const held = heldGames(mine, filters, Date.now()).filter((g) => !listed.has(g.id))
-  const placed = held.filter((g) => g.venue.location && inBox(box, g.venue.location))
+  const placed = await gamesThere(where, held)
   const item = (game: GamePublic): OpenGameItem => ({ game, distanceM: null })
   return {
     pins: { ...pins, pins: withHeld(pins.pins, placed) },

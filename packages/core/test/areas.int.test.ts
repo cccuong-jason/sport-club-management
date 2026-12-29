@@ -2,7 +2,13 @@
  * Areas of the map and the way to a pitch (ADR 0067): outlines by code, games inside an outline
  * (not its box), and a route whose starting point is kept nowhere.
  */
-import { GamePinQuery, OpenGameQuery, OpenMatchPinQuery, OpenMatchQuery } from '@scm/contract'
+import {
+  GamePinQuery,
+  MapPlaceQuery,
+  OpenGameQuery,
+  OpenMatchPinQuery,
+  OpenMatchQuery,
+} from '@scm/contract'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import {
@@ -10,11 +16,12 @@ import {
   getAreaOutline,
   listAreas,
   mapAreasVersion,
+  pointsInArea,
   replaceMapAreas,
   unitsAt,
   type MapAreaInput,
 } from '../src/areas'
-import { searchOpenMatchPins, searchOpenMatches } from '../src/discovery'
+import { searchMapPlaces, searchOpenMatchPins, searchOpenMatches } from '../src/discovery'
 import { createGame, searchOpenGamePins, searchOpenGames } from '../src/games'
 import { createMatchPost, openMatchPost } from '../src/matches/repository'
 import { findRoute, RouteError, type RouteAnswer, type Router } from '../src/routing'
@@ -116,6 +123,21 @@ describe('areas', () => {
   test('which unit a point stands in, by its outline', async () => {
     expect(await unitsAt(t.db, [beside, notch, inside])).toEqual(['27001', null, '27000'])
     expect(await unitsAt(t.db, [])).toEqual([])
+  })
+
+  test('whether points lie in one area, a province or a unit', async () => {
+    expect(await pointsInArea(t.db, '27000', [beside, notch, inside])).toEqual([false, false, true])
+    expect(await pointsInArea(t.db, '79', [beside, notch, inside])).toEqual([true, true, true])
+    expect(await pointsInArea(t.db, '99999', [inside])).toEqual([false])
+    expect(await pointsInArea(t.db, '79', [])).toEqual([])
+  })
+
+  test('the search field finds every unit with an outline, by name, with its code', async () => {
+    const { items } = await searchMapPlaces(t.db, MapPlaceQuery.parse({ q: 'ward 27000' }))
+    expect(items).toContainEqual(
+      expect.objectContaining({ kind: 'ward', code: '27000', provinceId: 'ho-chi-minh-city' }),
+    )
+    expect((await searchMapPlaces(t.db, MapPlaceQuery.parse({ q: 'Not Drawn' }))).items).toEqual([])
   })
 
   test('a new version replaces every row; a broken one leaves the old', async () => {

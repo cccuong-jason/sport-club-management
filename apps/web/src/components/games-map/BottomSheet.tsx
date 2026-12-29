@@ -24,11 +24,18 @@ const HEAD_PX = 72
 const PEEK_CARD_PX = 88
 /** Visible height of the peeking sheet: handle, header and the peek card. */
 export const PEEK_PX = HEAD_PX + PEEK_CARD_PX
+/** The peeking sheet over a header of its own height, with or without a peek card. */
+export const peekHeight = (headPx = 48, card = true) => 24 + headPx + (card ? PEEK_CARD_PX : 12)
 /** Space kept above the full sheet so the search field stays in view. */
 const FULL_GAP_PX = 72
 
-export function visibleHeight(snap: Snap, containerPx: number, tall = false): number {
-  if (snap === 'peek') return PEEK_PX
+export function visibleHeight(
+  snap: Snap,
+  containerPx: number,
+  tall = false,
+  peekPx = PEEK_PX,
+): number {
+  if (snap === 'peek') return peekPx
   if (snap === 'half') return Math.round(containerPx * (tall ? 0.62 : 0.5))
   return Math.max(PEEK_PX, containerPx - FULL_GAP_PX)
 }
@@ -43,6 +50,8 @@ export function BottomSheet({
   children,
   desktop,
   tall = false,
+  headPx = 48,
+  peekPx = PEEK_PX,
   onVisibleChange,
 }: {
   id: string
@@ -56,6 +65,9 @@ export function BottomSheet({
   desktop: boolean
   /** A higher half stop: the rail and the top of a card, under the map's chosen place. */
   tall?: boolean
+  /** The header's own height and the peeking sheet's (phones), when they are not the usual. */
+  headPx?: number
+  peekPx?: number
   /** Visible height of the sheet, for the map's padding and floating controls. */
   onVisibleChange?: (px: number) => void
 }) {
@@ -73,11 +85,11 @@ export function BottomSheet({
   }, [])
 
   const sheetPx = Math.max(PEEK_PX, containerPx - FULL_GAP_PX)
-  const visible = drag ?? visibleHeight(snap, containerPx, tall)
+  const visible = drag ?? visibleHeight(snap, containerPx, tall, peekPx)
 
   useEffect(() => {
-    if (!desktop && containerPx) onVisibleChange?.(visibleHeight(snap, containerPx, tall))
-  }, [snap, containerPx, tall, desktop, onVisibleChange])
+    if (!desktop && containerPx) onVisibleChange?.(visibleHeight(snap, containerPx, tall, peekPx))
+  }, [snap, containerPx, tall, peekPx, desktop, onVisibleChange])
 
   return (
     <section
@@ -118,15 +130,17 @@ export function BottomSheet({
       {/* Below 1024px handle + header (+ the peek card while peeking) are exactly the space
           above the list, so the list gets the rest of the visible sheet and every game can
           scroll into view. */}
-      <div className="games-sheet-head">{header}</div>
-      {!desktop && snap === 'peek' && <div data-sheet-peek>{peek}</div>}
+      <div className="games-sheet-head" style={{ minHeight: headPx }}>
+        {header}
+      </div>
+      {!desktop && snap === 'peek' && peek && <div data-sheet-peek>{peek}</div>}
       <div
         id={`${id}-list`}
         className="deck-scroll"
         style={
           desktop
             ? undefined
-            : { maxHeight: Math.max(0, visible - (snap === 'peek' ? PEEK_PX : HEAD_PX)) }
+            : { maxHeight: Math.max(0, visible - (snap === 'peek' ? peekPx : 24 + headPx)) }
         }
       >
         {children}

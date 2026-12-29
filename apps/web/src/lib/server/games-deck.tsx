@@ -42,6 +42,7 @@ export async function toDeck(
     const team = item.kind === 'match' || item.game.game.club !== null
     return {
       id: d.id,
+      kind: item.kind,
       sport: d.sport,
       venueId: venue.venueId,
       at: venue.location && { lat: venue.location.lat, lng: venue.location.lng },
@@ -53,6 +54,7 @@ export async function toDeck(
       hostShort: team ? d.hostName : givenName(d.hostName),
       capacity: isTeamMatch(d) ? null : d.capacity,
       taken: d.slotsFilled,
+      amenities: (item.kind === 'match' ? item.match.post : item.game.game).amenities,
       plain: {
         name: `${title}, ${date} ${time}`,
         venue: d.venue.name || t('venueTbc'),

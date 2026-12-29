@@ -85,7 +85,8 @@ profile decided it: most players come by motorbike, and Vietnam keeps motorbikes
 
 ADR 0055 kept the position on the device. Directions need it, so it may now go to **our own server**, under all of these:
 
-- only when the player taps "Directions"; nothing is sent before that;
+- only when the player taps "Directions"; nothing is sent before that. A page opened on a link to the way
+  (`/games?to=`) waits for a tap too;
 - rounded in the browser to 3 decimals (about 110 m). The server **refuses** finer positions instead of rounding them,
   so a client that forgets is noticed at once;
 - in a request body, never in an address, because access logs and Valhalla's own log hold addresses;
@@ -94,6 +95,23 @@ ADR 0055 kept the position on the device. Directions need it, so it may now go t
 - without a position the way starts at the middle of the picked area, and the screen says so.
 
 Google Maps gets the destination only.
+
+### On the Games page
+
+- **The chosen area is in the address**, by its GSO code: `/games?area=27043`. It replaces the box, can be shared, and
+  says nothing about the player. Old `?box=` links work as before; an unknown code opens the usual map. Choosing an
+  area is a step the browser's Back undoes; a filter or a moved map is not.
+- **The map** dims everything outside, draws the border in the brand's red on white and the neighbours' borders
+  faintly, and frames the area clear of the search field and the sheet. The border is said in words too, with the
+  neighbours' names. Numbered quarters ("khu pho") are off the map: there are thousands and nobody searches by them.
+- **The list** is the games inside the outline, wherever the map is moved. A ward shows them as rows, a city keeps the
+  sport cards. An area without games says so and leads to its city.
+- **The picker** draws every ward by its own shape, those with games first. All 34 provinces can be chosen.
+- **Credits**: one line of our own names OpenFreeMap, OpenMapTiles and OpenStreetMap with links, always open, under
+  the markers. It replaces MapLibre's folding button on this map (ADR 0055).
+- **Directions** open over the list, from the place or from the game's page (`/games?to=<game>`, only with a router).
+  The browser's Back closes them. The ball stands beside the end of the line, on the side that hides least of it. "At the venue" shows what the organiser picked for the game and nothing else.
+- All of it is in the map's lazy chunks or drawn on the server; `/games` stays inside its 240 KB.
 
 ### OpenStreetMap's licence
 

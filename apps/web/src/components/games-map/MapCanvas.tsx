@@ -18,14 +18,21 @@ import {
 import {
   clusterPins,
   expansionZoom,
+  markerBox,
   zoomStep as stepOf,
   type MapNode,
   type MarkerLook,
 } from '@/lib/map-clusters'
-import { buildMapStyle, readMapColors } from '@/lib/map-style'
+import { buildMapStyle, readMapColors, type MapOverlay } from '@/lib/map-style'
+import type { DeckGame } from '@/lib/games-deck'
+import { outlineOf } from '@/lib/area-outline'
+import { besideEnd } from '@/lib/way-end'
 import { trustKeyOf } from '@/components/match/parts'
 import { ClusterMarker, FanChip, type FanPlace } from './ClusterMarker'
-import { MeDot, VenuePin } from './Pins'
+import type { ChosenArea } from './AreaPicker'
+import { MapCredits } from './MapCredits'
+import { MeDot, Pile, StartDot, VenuePin } from './Pins'
+import type { Way } from './TripPanel'
 import { kickoffTime, weekdayDate, whenKey } from './time'
 
 /*
@@ -45,26 +52,39 @@ const PHONE_STATUS_PX = 88
 const FRAME_ZOOM = 15.5
 /** Kept clear at the sides: half a marker, and on the right the zoom buttons too. */
 const SIDES = { phone: { left: 40, right: 72 }, desktop: { left: 56, right: 100 } } as const
+/** The side panel floating over a desktop's map (styles/map-areas.css). */
+const PANEL_PX = 440
+/** The line of credits, which the phone's fan chip sits above. */
+const CREDITS_PX = 20
 /** Zoomed in this much past the first view, the way back to it shows. */
 const WHOLE_AFTER = 0.75
 
 /** Where the map should look: one place, or a frame around several. */
 type Camera = { key: string } & ({ at: LatLng } | { box: MapBox })
 
+const around = (at: LatLng[]): MapBox => ({
+  minLat: Math.min(...at.map((p) => p.lat)),
+  minLng: Math.min(...at.map((p) => p.lng)),
+  maxLat: Math.max(...at.map((p) => p.lat)),
+  maxLng: Math.max(...at.map((p) => p.lng)),
+})
+
 /** One place at street level, several in one frame, nothing: the view stays (or comes back). */
 function cameraFor(at: MapPin[]): Camera | null {
   const [first, ...rest] = at
   if (!first) return null
   if (rest.length === 0) return { key: first.key, at: first.location }
-  const lats = at.map((p) => p.location.lat)
-  const lngs = at.map((p) => p.location.lng)
-  const box = {
-    minLat: Math.min(...lats),
-    minLng: Math.min(...lngs),
-    maxLat: Math.max(...lats),
-    maxLng: Math.max(...lngs),
-  }
+  const box = around(at.map((p) => p.location))
   return { key: Object.values(box).join(), box }
+}
+
+/** The whole way in one frame; its two ends while there is no line, or the pitch alone. */
+function cameraOnTrip({ id, at }: DeckGame, way: Way | null): Camera | null {
+  if (!at) return null
+  if (!way?.answered) return { key: `to:${id}`, at }
+  const line = way.line?.map(([lng, lat]) => ({ lat, lng })) ?? []
+  const from = `${way.from.lat},${way.from.lng}`
+  return { key: `way:${id}:${from}:${line.length}`, box: around([at, way.from, ...line]) }
 }
 
 export type MapHandle = {
@@ -80,6 +100,11 @@ export type MapCanvasProps = {
   handleRef: Ref<MapHandle>
   /** The box the map opens on. */
   initialBox: MapBox
+  /** The chosen area: framed, with its border drawn and the rest dimmed (ADR 0067). */
+  area: ChosenArea | null
+  /** The game the map shows the way to, and the way once it is known. */
+  trip: DeckGame | null
+  way: Way | null
   pins: MapPin[]
   me: LatLng | null
   selectedKey: string | null
@@ -169,10 +194,20 @@ export default function MapCanvas(props: MapCanvasProps) {
   // The cluster fanned out (one block of places), and on phones the place its chip shows.
   const [fan, setFan] = useState<string | null>(null)
   const [chip, setChip] = useState<FanPlace | null>(null)
-  const { phone } = props
-  // The attribution's height (it wraps to two lines on a phone while open): the phone's fan
-  // chip sits above it, never over it.
-  const [attribPx, setAttribPx] = useState(0)
+  const { phone, area, trip, way } = props
+  // On a desktop the panel floats over the map's right side; the camera looks beside it.
+  const floats = !phone && (area !== null || trip !== null)
+  const sides = SIDES[phone ? 'phone' : 'desktop']
+  const right = sides.right + (floats ? PANEL_PX : 0)
+  // What is drawn on the base map; the style is built again from it, and MapLibre applies the change.
+  const overlay = useRef<MapOverlay>({})
+  const restyle = () => {
+    const el = container.current
+    if (el)
+      mapRef.current?.setStyle(
+        buildMapStyle(readMapColors(el), { locale: localeRef.current, ...overlay.current }),
+      )
+  }
 
   // Create the map once; props reach handlers through `live`.
   useEffect(() => {
@@ -192,7 +227,8 @@ export default function MapCanvas(props: MapCanvasProps) {
         maxZoom: MAP_ZOOM.max,
         dragRotate: false,
         pitchWithRotate: false,
-        attributionControl: { compact: true },
+        // Our own line of credits (MapCredits) instead of a button over the map.
+        attributionControl: false,
         // The canvas is a keyboard target (arrows pan, +/- zoom); its label says what it is.
         keyboard: true,
       })
@@ -206,7 +242,8 @@ export default function MapCanvas(props: MapCanvasProps) {
     const start = live.current.initialBox
     map.setPadding({
       top: live.current.paddingTop,
-      ...SIDES[live.current.phone ? 'phone' : 'desktop'],
+      left: sides.left,
+      right,
       bottom: live.current.paddingBottom,
     })
     map.fitBounds(
@@ -216,9 +253,6 @@ export default function MapCanvas(props: MapCanvasProps) {
       ],
       { padding: 0, duration: 0 },
     )
-    const attrib = el.querySelector<HTMLElement>('.maplibregl-ctrl-bottom-right')
-    const attribObserver = new ResizeObserver(() => setAttribPx(attrib?.offsetHeight ?? 0))
-    if (attrib) attribObserver.observe(attrib)
     map.getCanvas().setAttribute('aria-label', labelRef.current)
     map.getCanvas().setAttribute('role', 'region')
     mapRef.current = map
@@ -230,7 +264,10 @@ export default function MapCanvas(props: MapCanvasProps) {
       setHomeZoom(map.getZoom())
       emit(false)
     })
-    map.on('moveend', (e: { originalEvent?: unknown }) => emit(Boolean(e.originalEvent)))
+    map.on('moveend', (e: { originalEvent?: unknown }) => {
+      if (e.originalEvent) moved.current = true
+      emit(Boolean(e.originalEvent))
+    })
     map.on('zoomend', () => setZoom(map.getZoom()))
     // A fan belongs to one view: any move or zoom folds it back.
     map.on('movestart', () => setFan(null))
@@ -240,30 +277,110 @@ export default function MapCanvas(props: MapCanvasProps) {
     })
 
     // Follow the theme: rebuild the style from the tokens when <html class> changes.
-    const observer = new MutationObserver(() =>
-      map.setStyle(buildMapStyle(readMapColors(el), { locale: localeRef.current })),
-    )
+    const observer = new MutationObserver(restyle)
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
     const placed = slots.current
     return () => {
       observer.disconnect()
-      attribObserver.disconnect()
       for (const s of placed.values()) s.marker.remove()
       placed.clear()
       map.remove()
       mapRef.current = null
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once; later props come through refs
   }, [])
 
   useEffect(() => {
     // A number, not an object: setPadding fires a move, and a move re-renders the shell.
     mapRef.current?.setPadding({
       top: props.paddingTop,
-      ...SIDES[phone ? 'phone' : 'desktop'],
+      left: sides.left,
+      right,
       bottom: props.paddingBottom,
     })
-  }, [props.paddingTop, props.paddingBottom, phone, ready])
+  }, [props.paddingTop, props.paddingBottom, sides.left, right, ready])
+
+  // The chosen area's border, once it has come; until then, and without one, the plain map.
+  // The way has the map to itself.
+  const outlined = area?.frame && !trip ? area.code : null
+  const version = area?.version
+  useEffect(() => {
+    if (!ready) return
+    let here = true
+    overlay.current.area = null
+    if (outlined)
+      void outlineOf(outlined, version!).then((shape) => {
+        if (!here || !shape) return
+        overlay.current.area = shape
+        restyle()
+      })
+    restyle()
+    return () => {
+      here = false
+    }
+  }, [outlined, version, ready])
+  const line = way?.line ?? null
+  useEffect(() => {
+    if (!ready) return
+    overlay.current.line = line
+    restyle()
+  }, [line, ready])
+
+  // Frame the area, and again when the sheet moves, unless the player has moved the map since.
+  const framed = useRef<string | null>(null)
+  const moved = useRef(false)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready || !area?.frame) {
+      framed.current = null
+      return
+    }
+    const first = framed.current !== area.code
+    if (props.trip || props.lookAt.length > 0 || (!first && moved.current)) return
+    framed.current = area.code
+    moved.current = false
+    before.current = null
+    fit(map, area.frame, props.covered, first ? 900 : 500)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the area and the sheet only
+  }, [area?.code, ready, props.covered, right])
+
+  const fitRef = useRef<typeof fit>(undefined!)
+  useEffect(() => {
+    fitRef.current = fit
+  })
+
+  /** A box in the room left by the search field, the sheet and the side panel. */
+  const fit = (map: MapLibre, b: MapBox, covered: number, duration: number, maxZoom?: number) => {
+    // The panel's coming and going changes the map's width; know it before looking.
+    map.resize()
+    const { clientHeight } = map.getContainer()
+    map.fitBounds(
+      [
+        [b.minLng, b.minLat],
+        [b.maxLng, b.maxLat],
+      ],
+      {
+        padding: {
+          top: 0,
+          right: 0,
+          left: 0,
+          // Over the sheet and the credits (a way has them on top), with room for a ball's words.
+          bottom: props.phone
+            ? Math.max(
+                0,
+                Math.min(covered, clientHeight * 0.62) +
+                  (props.trip ? 44 : 68) -
+                  props.paddingBottom,
+              )
+            : 0,
+        },
+        // Left out, not undefined: that would hide MapLibre's own limit and give no zoom at all.
+        ...(maxZoom !== undefined && { maxZoom }),
+        duration,
+      },
+    )
+  }
 
   useImperativeHandle(
     props.handleRef,
@@ -279,6 +396,9 @@ export default function MapCanvas(props: MapCanvasProps) {
       fitHome: () => {
         before.current = null
         const b = live.current.initialBox
+        const { area: whole, covered } = live.current
+        if (whole?.frame && mapRef.current)
+          return fitRef.current(mapRef.current, whole.frame, covered, 900)
         mapRef.current?.fitBounds(
           [
             [b.minLng, b.minLat],
@@ -354,30 +474,71 @@ export default function MapCanvas(props: MapCanvasProps) {
   }, [mounted, hoverKey, props.selectedKey, fan])
 
   // The player's approximate position.
+  const start = way?.from ?? props.me
+  const startLat = start?.lat
+  const startLng = start?.lng
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !ready || !props.me) return
+    if (!map || !ready || startLat === undefined || startLng === undefined) return
     const el = document.createElement('div')
-    const marker = new Marker({ element: el }).setLngLat([props.me.lng, props.me.lat]).addTo(map)
+    const marker = new Marker({ element: el }).setLngLat([startLng, startLat]).addTo(map)
     setMeEl(el)
     return () => {
       marker.remove()
       setMeEl(null)
     }
-  }, [props.me, ready])
+  }, [startLat, startLng, ready])
 
-  // The credits fold behind their button once a place is chosen or a phone's sheet is up (they ride
-  // on top of it), so they never lie over a marker.
-  const fold = props.lookAt.length > 0 || (phone && props.covered > props.paddingBottom)
+  // Where the way leads: the sport's ball on the pitch, over the line's end.
+  const [endEl, setEndEl] = useState<HTMLElement | null>(null)
+  const endMarker = useRef<Marker | null>(null)
+  const end = trip?.at
+  const endLat = end?.lat
+  const endLng = end?.lng
   useEffect(() => {
-    if (ready && fold)
-      container.current
-        ?.querySelector('.maplibregl-ctrl-attrib')
-        ?.classList.remove('maplibregl-compact-show')
-  }, [ready, fold])
+    const map = mapRef.current
+    if (!map || !ready || endLat === undefined || endLng === undefined) return
+    const el = document.createElement('div')
+    el.style.zIndex = '3'
+    const marker = new Marker({ element: el, anchor: 'center' })
+      .setLngLat([endLng, endLat])
+      .addTo(map)
+    endMarker.current = marker
+    setEndEl(el)
+    return () => {
+      endMarker.current = null
+      marker.remove()
+      setEndEl(null)
+    }
+  }, [endLat, endLng, ready])
+  // Beside the way's end, so the last stretch can be seen; again whenever the view has settled.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !line || endLat === undefined || endLng === undefined) return
+    const place = () => {
+      const { w, h } = markerBox(1, 1, { phone, unit: 0 })
+      const root = map.getContainer().getBoundingClientRect()
+      const boxOn = (e: Element) => {
+        const b = e.getBoundingClientRect()
+        const [left, top] = [b.left - root.left, b.top - root.top]
+        return { left, top, right: left + b.width, bottom: top + b.height }
+      }
+      const over = [...document.querySelectorAll('.trip-back, .trip-card, .map-credit')].map(boxOn)
+      const room = { left: 0, top: 0, right: root.width, bottom: root.height }
+      const points = line.map((p) => map.project(p))
+      endMarker.current?.setOffset(
+        besideEnd(points, map.project([endLng, endLat]), { w, h }, room, over),
+      )
+    }
+    place()
+    map.on('moveend', place)
+    return () => {
+      map.off('moveend', place)
+    }
+  }, [line, endLat, endLng, endEl, phone])
 
   // Look where the list looks: fly to the chosen place, and back when the list goes back.
-  const camera = cameraFor(props.lookAt)
+  const camera = trip ? cameraOnTrip(trip, way) : cameraFor(props.lookAt)
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
@@ -390,7 +551,9 @@ export default function MapCanvas(props: MapCanvasProps) {
     before.current ??= { center: map.getCenter().toArray(), zoom: map.getZoom() }
     // A phone's sheet is up: the middle of what is left between the search field and the sheet.
     const { clientHeight } = map.getContainer()
-    const covered = Math.min(props.covered, clientHeight * 0.62)
+    // The way's own panel stands in for the sheet; it is there before its line is.
+    const panel = phone && trip ? document.querySelector<HTMLElement>('.trip-card') : null
+    const covered = Math.min(panel?.offsetHeight ?? props.covered, clientHeight * 0.62)
     const under = phone ? covered - props.paddingBottom + PHONE_STATUS_PX : 0
     if ('at' in camera) {
       map.flyTo({
@@ -400,23 +563,7 @@ export default function MapCanvas(props: MapCanvasProps) {
         duration: 1300,
       })
     } else {
-      const { box } = camera
-      map.fitBounds(
-        [
-          [box.minLng, box.minLat],
-          [box.maxLng, box.maxLat],
-        ],
-        {
-          padding: {
-            top: 0,
-            right: 0,
-            left: 0,
-            bottom: Math.max(0, covered - props.paddingBottom),
-          },
-          maxZoom: FRAME_ZOOM,
-          duration: 1300,
-        },
-      )
+      fit(map, camera.box, covered, 1300, FRAME_ZOOM)
     }
     // Only when another place is chosen or the sheet moves, not on every pins refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -459,7 +606,7 @@ export default function MapCanvas(props: MapCanvasProps) {
         ))}
       </div>
       {/* On a phone the list's "Back" is the way out while a place is chosen. */}
-      {zoomedIn && !(phone && camera) && (
+      {zoomedIn && !trip && !(phone && camera) && (
         <button
           type="button"
           onClick={props.onWhole}
@@ -534,14 +681,37 @@ export default function MapCanvas(props: MapCanvasProps) {
           s.id,
         )
       })}
-      {meEl && createPortal(<MeDot label={t('location.you')} />, meEl)}
+      {meEl &&
+        createPortal(
+          way?.area ? (
+            <StartDot label={t('trip.start', { area: way.area })} />
+          ) : (
+            <MeDot label={t('location.you')} />
+          ),
+          meEl,
+        )}
+      {endEl &&
+        trip &&
+        createPortal(
+          <span role="img" aria-label={`${trip.plain.venue}, ${trip.time}`} className="map-marker">
+            <Pile
+              sports={[{ sport: trip.sport, count: 1 }]}
+              total={1}
+              label={trip.time}
+              look={look}
+            />
+          </span>,
+          endEl,
+        )}
+      {/* Under the markers, in the map's own layer: nothing lies over a pin or its words. */}
+      {ready && mapRef.current && createPortal(<MapCredits />, mapRef.current.getCanvasContainer())}
       {phone && fanOpen && chip && (
         // Phones: the chip sits above the list sheet and the attribution, where a finger does
         // not cover it, inside the safe area.
         <div
           data-fan-chip
           style={{
-            bottom: `calc(${props.controlsBottom + attribPx + 8}px + env(safe-area-inset-bottom, 0px))`,
+            bottom: `calc(${props.controlsBottom + CREDITS_PX + 8}px + env(safe-area-inset-bottom, 0px))`,
           }}
           className="pointer-events-none absolute inset-x-0 z-10 flex justify-center pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(4.25rem,env(safe-area-inset-right))]"
         >

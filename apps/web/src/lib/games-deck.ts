@@ -1,3 +1,4 @@
+import type { GameAmenity } from '@scm/contract'
 import type { ReactNode } from 'react'
 
 /*
@@ -7,6 +8,8 @@ import type { ReactNode } from 'react'
 
 export type DeckGame = {
   id: string
+  /** A game individual players join, or a match post between teams. */
+  kind: 'game' | 'match'
   sport: string
   venueId: string | null
   /** Null for a game with no position: it is listed apart. */
@@ -24,6 +27,8 @@ export type DeckGame = {
   /** Places; null for a match between teams, or when nobody said how many. */
   capacity: number | null
   taken: number
+  /** What the organiser said is there. */
+  amenities: readonly GameAmenity[]
   /** The game in words, for a browser without JavaScript. */
   plain: { name: string; venue: string; href: string | null }
   /** The shared game card, drawn by the server with its action. */

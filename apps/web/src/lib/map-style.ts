@@ -1,4 +1,9 @@
-import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl'
+import type { AreaOutline, RouteView } from '@scm/contract'
+import type {
+  ExpressionSpecification,
+  GeoJSONSourceSpecification,
+  StyleSpecification,
+} from 'maplibre-gl'
 
 /*
  * The Games map's base style (ADR 0055): OpenFreeMap vector tiles (OpenMapTiles schema, no
@@ -26,6 +31,9 @@ export const MAP_COLOR_TOKENS = [
   'label',
   'label-halo',
   'me',
+  'veil',
+  'area',
+  'area-casing',
 ] as const
 export type MapColorToken = (typeof MAP_COLOR_TOKENS)[number]
 export type MapColors = Record<MapColorToken, string>
@@ -45,6 +53,91 @@ export function readMapColors(el: Element): MapColors {
   ) as MapColors
 }
 
+/** What lies on the base map (ADR 0067): a chosen area's outline, and the way to a pitch. */
+export type MapOverlay = {
+  area?: Pick<AreaOutline, 'polygons' | 'around'> | null
+  /** [lng, lat], along the roads. */
+  line?: RouteView['line'] | null
+}
+
+type Geo = Extract<GeoJSONSourceSpecification['data'], { type: 'Feature' }>
+const geojson = (geometry: Geo['geometry']): GeoJSONSourceSpecification => ({
+  type: 'geojson',
+  data: { type: 'Feature', properties: {}, geometry },
+  // Borders are drawn as they are: a simplified one would part from its neighbour's.
+  tolerance: 0.1,
+})
+/** Well past Vietnam and its islands on every side: the dim has no edge in view. */
+const EVERYWHERE = [
+  [60, -40],
+  [150, -40],
+  [150, 60],
+  [60, 60],
+  [60, -40],
+]
+
+/** The overlay's sources and layers: everything but the area dimmed, its neighbours' faint lines, its border. */
+function overlayOf(
+  c: MapColors,
+  { area, line }: MapOverlay,
+): Pick<StyleSpecification, 'sources' | 'layers'> {
+  const sources: StyleSpecification['sources'] = {}
+  const layers: StyleSpecification['layers'] = []
+  const round = { 'line-cap': 'round', 'line-join': 'round' } as const
+  const stroke = (id: string, source: string, color: string, width: number, opacity = 1) =>
+    layers.push({
+      id,
+      type: 'line',
+      source,
+      layout: round,
+      paint: { 'line-color': color, 'line-width': width, 'line-opacity': opacity },
+    })
+  if (area?.polygons) {
+    const { polygons } = area
+    sources['area'] = geojson({ type: 'MultiPolygon', coordinates: polygons })
+    sources['area-around'] = geojson({ type: 'MultiLineString', coordinates: area.around })
+    sources['area-veil'] = geojson({
+      type: 'MultiPolygon',
+      // The area is a hole in the dim; a hole in the area is dimmed like the rest.
+      coordinates: [
+        [EVERYWHERE, ...polygons.flatMap(([outer]) => (outer ? [outer] : []))],
+        ...polygons.flatMap(([, ...holes]) => holes.map((h) => [h])),
+      ],
+    })
+    layers.push({
+      id: 'area-veil',
+      type: 'fill',
+      source: 'area-veil',
+      paint: { 'fill-color': c.veil, 'fill-opacity': 0.42, 'fill-antialias': false },
+    })
+    stroke('area-around', 'area-around', c['area-casing'], 1.2, 0.55)
+    stroke('area-casing', 'area', c['area-casing'], 9)
+    stroke('area-line', 'area', c.area, 4.5)
+  }
+  if (line) {
+    sources['way'] = geojson({ type: 'LineString', coordinates: line })
+    stroke('way-casing', 'way', c['area-casing'], 13)
+    stroke('way-line', 'way', c.area, 7)
+    // The pitch itself: the ball stands beside it (lib/way-end).
+    sources['way-end'] = geojson({ type: 'Point', coordinates: line.at(-1)! })
+    layers.push({
+      id: 'way-end',
+      type: 'circle',
+      source: 'way-end',
+      paint: {
+        'circle-radius': 7,
+        'circle-color': c['area-casing'],
+        'circle-stroke-color': c.area,
+        'circle-stroke-width': 5,
+      },
+    })
+  }
+  return { sources, layers }
+}
+
+/** Numbered quarters ("Khu pho 3") name nothing a player looks for, and there are thousands. */
+const NUMBERED_QUARTER = 'Khu ph\u1ed1'
+
 const REGULAR = ['Noto Sans Regular']
 const BOLD = ['Noto Sans Bold']
 
@@ -60,9 +153,10 @@ const zoomed = (pairs: [number, number][]): ExpressionSpecification =>
 
 export function buildMapStyle(
   colors: MapColors,
-  opts: { locale: string; tilesUrl?: string; glyphsUrl?: string },
+  opts: { locale: string; tilesUrl?: string; glyphsUrl?: string } & MapOverlay,
 ): StyleSpecification {
   const c = colors
+  const over = overlayOf(c, opts)
   const text = labelField(opts.locale)
   const minor = ['minor', 'service', 'track']
   const major = ['motorway', 'trunk', 'primary']
@@ -87,6 +181,7 @@ export function buildMapStyle(
           '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> ' +
           'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
       },
+      ...over.sources,
     },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': c.land } },
@@ -241,7 +336,11 @@ export function buildMapStyle(
         source: 'omt',
         'source-layer': 'place',
         minzoom: 11,
-        filter: ['match', ['get', 'class'], ['suburb', 'quarter', 'neighbourhood'], true, false],
+        filter: [
+          'all',
+          ['match', ['get', 'class'], ['suburb', 'quarter', 'neighbourhood'], true, false],
+          ['!', ['in', NUMBERED_QUARTER, ['coalesce', ['get', 'name'], '']]],
+        ],
         layout: {
           'text-field': text,
           'text-font': BOLD,
@@ -277,6 +376,7 @@ export function buildMapStyle(
           'text-halo-width': 1.5,
         },
       },
+      ...over.layers,
     ],
   }
 }

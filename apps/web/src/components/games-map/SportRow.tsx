@@ -1,7 +1,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import type { SportCount } from '@/lib/games-deck'
+import { addCounts, type SportCount } from '@/lib/games-deck'
+import { inBox, type LatLng, type MapBox } from '@/lib/map-box'
 import { MapBall } from './MapBall'
 
 /*
@@ -12,17 +13,21 @@ import { MapBall } from './MapBall'
 export function SportRow({
   sports,
   current,
-  counts,
+  tally,
+  view,
   atLeast,
 }: {
   /** The links from the server: a sport id (null for all) and where it leads. */
   sports: { id: string | null; href: string; label: string }[]
   current: string | null
-  counts: SportCount[]
+  /** Games per sport at every place, and the box to count in (null: all of them). */
+  tally: { at: LatLng; sports: SportCount[] }[]
+  view: MapBox | null
   /** The counts stopped at the map's limit. */
   atLeast: boolean
 }) {
   const t = useTranslations('GamesMap')
+  const counts = addCounts(tally.filter((p) => !view || inBox(view, p.at)).map((p) => p.sports))
   const of = new Map(counts.map((c) => [c.sport, c.count]))
   const all = counts.reduce((n, c) => n + c.count, 0)
   return (

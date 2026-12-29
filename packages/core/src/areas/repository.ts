@@ -153,6 +153,25 @@ export async function unitsAt(
   return out
 }
 
+/** Whether each point lies in the outline of `code`, in order: the same rule as `insideArea`. */
+export async function pointsInArea(
+  db: Database,
+  code: string,
+  points: readonly { lat: number; lng: number }[],
+): Promise<boolean[]> {
+  if (points.length === 0) return []
+  const list = JSON.stringify(points.map((p, i) => ({ i, lat: p.lat, lng: p.lng })))
+  const rows = await withDiscoveryReader(db, async (tx) =>
+    rowsOf<{ i: number | string }>(
+      await tx.execute(sql`
+        select p.i from jsonb_to_recordset(${list}::jsonb) as p(i int, lat float8, lng float8)
+        where ${insideArea(code, sql`p.lat`, sql`p.lng`)}`),
+    ),
+  )
+  const inside = new Set(rows.map((r) => Number(r.i)))
+  return points.map((_, i) => inside.has(i))
+}
+
 /** SQL: the point lies in the outline of `code`. An area without an outline holds nothing. */
 export const insideArea = (code: string, lat: SQL, lng: SQL): SQL =>
   sql`exists (select 1 from map_areas ma where ma.code = ${code}

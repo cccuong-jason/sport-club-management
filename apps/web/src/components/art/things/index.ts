@@ -16,6 +16,9 @@ import { tea } from './tea'
 import { rackets } from './rackets'
 import { motorbike } from './motorbike'
 import { board } from './board'
+import { roof } from './roof'
+import { shower } from './shower'
+import { bibs } from './bibs'
 
 /** What can stand alone and tell a small story; on y = 0. `w` is how much room it takes, `m` its markup. */
 export const THINGS = {
@@ -37,5 +40,8 @@ export const THINGS = {
   rackets,
   motorbike,
   board,
+  roof,
+  shower,
+  bibs,
 }
 export type Thing = keyof typeof THINGS

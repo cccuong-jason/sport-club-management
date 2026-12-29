@@ -231,8 +231,9 @@
   z-index: 2;
   display: block;
   width: 100%;
-  height: 6.75rem;
-  padding: 0.875rem 1.375rem;
+  /* The words are clear of their own ball above them and of the next card and its ball below. */
+  min-height: 8.375rem;
+  padding: 1.125rem 1.375rem 3rem;
   text-align: left;
   border-radius: 2rem;
 }
@@ -260,9 +261,9 @@
   inset: 0;
   background: linear-gradient(
     90deg,
-    var(--deep) 22%,
-    color-mix(in srgb, var(--deep) 62%, transparent) 56%,
-    transparent 82%
+    var(--deep) 58%,
+    color-mix(in srgb, var(--deep) 82%, transparent) 82%,
+    transparent
   );
 }
 /* Over the court's picture. */
@@ -270,8 +271,14 @@
 .deck-band-line {
   position: relative;
 }
+.deck-band-line {
+  display: block;
+  margin-top: 0.75rem;
+  line-height: 1.35;
+}
 .deck-band strong {
   display: block;
+  padding-right: 6.5rem;
   font-family: var(--font-num), var(--font-body), sans-serif;
   font-size: 1.6875rem;
   font-weight: 900;
@@ -280,17 +287,17 @@
 }
 .deck-ball {
   position: absolute;
-  top: -14px;
+  top: -16px;
   right: 18px;
-  width: 88px;
-  height: 88px;
+  width: 72px;
+  height: 72px;
   filter: drop-shadow(0 12px 8px hsl(var(--board) / 0.32));
   transition:
     translate 0.55s var(--ease-spring),
     rotate 0.9s var(--ease-out);
 }
 .deck-card:nth-child(even) .deck-ball {
-  right: 58px;
+  right: 44px;
 }
 .deck-band:hover .deck-ball {
   translate: -6px -7px;
@@ -298,13 +305,12 @@
 }
 @media (min-width: 1024px) {
   .deck-ball {
-    top: -24px;
     right: 26px;
-    width: 112px;
-    height: 112px;
+    width: 76px;
+    height: 76px;
   }
   .deck-card:nth-child(even) .deck-ball {
-    right: 90px;
+    right: 62px;
   }
 }
 
