@@ -36,23 +36,24 @@ function open(signIn = new FakeSignIn(async () => undefined), signedIn = false) 
   return { signIn, ...view }
 }
 const title = (key: string) => screen.findByRole('heading', { level: 1, name: `${R}.${key}` })
+/** In one event, not one for every letter: these tests fill many fields. */
+async function fill(label: string, value: string) {
+  const field = screen.getByLabelText(`Account.fields.${label}`)
+  await userEvent.clear(field)
+  await userEvent.click(field)
+  if (value) await userEvent.paste(value)
+}
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 async function ask(email: string) {
-  const field = screen.getByLabelText('Account.fields.email')
-  await userEvent.clear(field)
-  await userEvent.type(field, email)
+  await fill('email', email)
   await press(`${R}.email.send`)
 }
 async function enter(code: string) {
-  const field = screen.getByLabelText('Account.fields.code')
-  await userEvent.clear(field)
-  if (code) await userEvent.type(field, code)
+  await fill('code', code)
   await press(`${R}.code.check`)
 }
 async function save(password: string) {
-  const field = screen.getByLabelText('Account.fields.newPassword')
-  await userEvent.clear(field)
-  await userEvent.type(field, password)
+  await fill('newPassword', password)
   await press(`${R}.password.save`)
 }
 const problem = async (key: string) =>
@@ -68,13 +69,30 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** All the words of the step for the code. They name the address typed, never what is known of it. */
+const CODE_SCREEN = [
+  'reset.code.title',
+  'reset.code.body',
+  'fields.code',
+  'reset.code.check',
+  'reset.code.missing',
+  'reset.code.missingBody',
+  'reset.google',
+  'fields.resendIn',
+  'reset.code.another',
+  'reset.toSignIn',
+]
+  .map((key) => `Account.${key}`)
+  .join('')
+
 describe('a forgotten password', () => {
   test('email, code, new password, signed in and on to the page they came for', async () => {
     const { signIn } = open()
     await title('email.title')
     await ask('player@e2e.test')
     expect(await title('code.title')).toHaveFocus()
-    await enter(FAKE_CODE)
+    await userEvent.type(screen.getByLabelText('Account.fields.code'), FAKE_CODE)
+    await press(`${R}.code.check`)
     expect(await title('password.title')).toHaveFocus()
     expect(screen.getByLabelText('Account.fields.newPassword')).toHaveAttribute(
       'autocomplete',
@@ -87,31 +105,28 @@ describe('a forgotten password', () => {
     expect(readAsked()).toBeNull()
   })
 
-  test('an address without an account sees the same screens and words', async () => {
-    const seen: string[][] = []
-    for (const email of ['player@e2e.test', 'google-only@e2e.test', 'nobody@e2e.test']) {
-      sessionStorage.clear()
-      const { container, unmount } = open()
+  // Three tests, each held to the same words: with an account, without a password, without an account.
+  test.each(['player@e2e.test', 'google-only@e2e.test', 'nobody@e2e.test'])(
+    'the same screens and words for every address: %s',
+    async (email) => {
+      const { container } = open()
       await title('email.title')
       await ask(email)
       await title('code.title')
-      const said = [container.textContent!]
+      expect(container.textContent).toBe(CODE_SCREEN)
+      const said = []
       for (const _ of [1, 2, 3, 4]) {
         await enter('000000')
         said.push((await screen.findByRole('alert')).textContent!)
       }
-      seen.push(said)
-      unmount()
-    }
-    expect(seen[0]!.slice(1)).toEqual([
-      'Account.errors.codeWrong',
-      'Account.errors.codeWrong',
-      'Account.errors.codeSpent',
-      'Account.errors.codeSpent',
-    ])
-    expect(seen[1]).toEqual(seen[0])
-    expect(seen[2]).toEqual(seen[0])
-  })
+      expect(said).toEqual([
+        'Account.errors.codeWrong',
+        'Account.errors.codeWrong',
+        'Account.errors.codeSpent',
+        'Account.errors.codeSpent',
+      ])
+    },
+  )
 
   test('an account made with Google is signed in by the code, where Clerk sends one', async () => {
     const { signIn } = open()
