@@ -19,7 +19,8 @@ export const CLERK_LOOK = {
   elements: {
     rootBox: { width: '100%', maxWidth: '26rem' },
     cardBox: { width: '100%', maxWidth: '100%', border: 'none', boxShadow: 'none' },
-    card: { border: 'none', boxShadow: 'none' },
+    // No ground of its own: its corner would cut into the picture above it on a phone.
+    card: { border: 'none', boxShadow: 'none', background: 'none' },
     headerTitle: {
       fontFamily: 'var(--font-num), var(--font-body), sans-serif',
       fontSize: '1.75rem',

@@ -64,6 +64,19 @@ test('a reset asks Clerk for exactly this', async () => {
   expect(clerk.setActive).toHaveBeenCalledWith({ session: 'sess_1', navigate })
 })
 
+test('the attempt that ends is read from the answer: the client has dropped it by then', async () => {
+  const a = attempt()
+  signIn.resetPassword.mockImplementationOnce(async () => {
+    clerk.client = { signIn: { ...signIn, status: null, createdSessionId: null } as never }
+    return { ...signIn, status: 'complete', createdSessionId: 'sess_2' } as never
+  })
+  await a.resetPasswordEmailCode.submitPassword({ password: 'x', signOutOfOtherSessions: true })
+  expect(a.status).toBe('complete')
+  const navigate = vi.fn()
+  await a.finalize({ navigate })
+  expect(clerk.setActive).toHaveBeenCalledWith({ session: 'sess_2', navigate })
+})
+
 test('refusals are answers, also without the factor or without Clerk', async () => {
   const refusal = { status: 422, errors: [{ code: 'form_code_incorrect' }] }
   signIn.attemptFirstFactor.mockRejectedValueOnce(refusal)

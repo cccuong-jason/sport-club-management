@@ -8,33 +8,38 @@ import type { SignInAttempt, SignInHooks } from './ports'
  */
 
 type Clerk = ReturnType<typeof useClerk>
+type Resource = NonNullable<Clerk['client']>['signIn']
 
-/** Clerk's resources throw; the ports answer. */
-async function answered(call: () => Promise<unknown>): Promise<{ error: unknown }> {
-  try {
-    await call()
-    return { error: null }
-  } catch (error) {
-    return { error: error ?? new Error('unknown') }
-  }
-}
 const missing = () => {
   throw Object.assign(new Error('no such way to verify'), { code: 'factor_not_found' })
 }
 
 function attemptOf(clerk: Clerk): SignInAttempt {
-  // Read each time: Clerk replaces the attempt when a new one starts.
+  // A finished attempt is gone from Clerk's client in the very answer that finishes it, so its end is
+  // read from that answer. Before that, from the client: it has the attempt after a reload too.
+  let finished: Resource | null = null
+  const peek = () => finished ?? clerk.client?.signIn
   const now = () => {
-    const signIn = clerk.client?.signIn
+    const signIn = peek()
     if (!signIn) throw Object.assign(new Error('Clerk is not loaded'), { code: 'network_error' })
     return signIn
+  }
+  /** Clerk's resources throw; the ports answer. */
+  async function answered(call: () => Promise<Resource | void>): Promise<{ error: unknown }> {
+    try {
+      const signIn = await call()
+      if (signIn) finished = signIn.status === 'complete' ? signIn : null
+      return { error: null }
+    } catch (error) {
+      return { error: error ?? new Error('unknown') }
+    }
   }
   const first = (strategy: 'email_code' | 'reset_password_email_code') => ({
     sendCode: () =>
       answered(async () => {
         const factor = now().supportedFirstFactors?.find((f) => f.strategy === strategy)
         if (!factor || !('emailAddressId' in factor)) return missing()
-        await now().prepareFirstFactor({ strategy, emailAddressId: factor.emailAddressId })
+        return now().prepareFirstFactor({ strategy, emailAddressId: factor.emailAddressId })
       }),
     verifyCode: ({ code }: { code: string }) =>
       answered(() => now().attemptFirstFactor({ strategy, code })),
@@ -46,22 +51,25 @@ function attemptOf(clerk: Clerk): SignInAttempt {
 
   return {
     get status() {
-      return clerk.client?.signIn.status ?? null
+      return peek()?.status ?? null
     },
     get identifier() {
-      return clerk.client?.signIn.identifier ?? null
+      return peek()?.identifier ?? null
     },
     get supportedFirstFactors() {
-      return clerk.client?.signIn.supportedFirstFactors ?? []
+      return peek()?.supportedFirstFactors ?? []
     },
     get supportedSecondFactors() {
-      return clerk.client?.signIn.supportedSecondFactors ?? []
+      return peek()?.supportedSecondFactors ?? []
     },
     get firstFactorVerification() {
-      const v = clerk.client?.signIn.firstFactorVerification
+      const v = peek()?.firstFactorVerification
       return { strategy: v?.strategy ?? null, status: v?.status ?? null }
     },
-    create: ({ identifier }) => answered(() => now().create({ identifier })),
+    create: ({ identifier }) => {
+      finished = null
+      return answered(() => now().create({ identifier }))
+    },
     resetPasswordEmailCode: {
       ...first('reset_password_email_code'),
       submitPassword: (p) => answered(() => now().resetPassword(p)),
@@ -72,7 +80,7 @@ function attemptOf(clerk: Clerk): SignInAttempt {
         answered(async () => {
           const factor = now().supportedSecondFactors?.find((f) => f.strategy === 'email_code')
           if (!factor || !('emailAddressId' in factor)) return missing()
-          await now().prepareSecondFactor({
+          return now().prepareSecondFactor({
             strategy: 'email_code',
             emailAddressId: factor.emailAddressId,
           })
@@ -81,7 +89,7 @@ function attemptOf(clerk: Clerk): SignInAttempt {
         answered(async () => {
           const factor = now().supportedSecondFactors?.find((f) => f.strategy === 'phone_code')
           if (!factor || !('phoneNumberId' in factor)) return missing()
-          await now().prepareSecondFactor({
+          return now().prepareSecondFactor({
             strategy: 'phone_code',
             phoneNumberId: factor.phoneNumberId,
           })
