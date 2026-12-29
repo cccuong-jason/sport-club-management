@@ -12,6 +12,8 @@ import { RETURNER } from './people'
 const ARRIVE = 0.9
 const RETURN = 1.5
 const CONTACT = 2.14
+/** Half way between them. */
+const NET = 20
 
 const READY = s({
   lean: 30,
@@ -32,7 +34,7 @@ const TURN = s({
   kn: 52,
   tf: 48,
   kf: 68,
-  sn: -40,
+  sn: -24,
   en: -6,
   wn: 122,
   sf: 86,
@@ -40,22 +42,22 @@ const TURN = s({
   hd: -6,
 })
 const DRIVE = s({
-  lean: 20,
-  tn: -34,
+  lean: 16,
+  tn: -30,
   kn: 26,
   an: 34,
-  tf: 56,
-  kf: 60,
-  sn: 48,
-  en: 14,
-  wn: 6,
+  tf: 50,
+  kf: 54,
+  sn: -6,
+  en: 62,
+  wn: 14,
   sf: -30,
   ef: 70,
   hd: -8,
 })
 const PAST = s({
   lean: 24,
-  tn: -38,
+  tn: -32,
   kn: 34,
   an: 44,
   tf: 56,
@@ -69,25 +71,25 @@ const PAST = s({
 })
 /** Far down and forward, the back leg long behind. */
 const LUNGE = s({
-  lean: 38,
-  tn: -46,
+  lean: 28,
+  tn: -42,
   kn: 18,
   an: 50,
   tf: 74,
   kf: 78,
-  sn: 48,
-  en: 8,
-  wn: 8,
+  sn: 0,
+  en: 34,
+  wn: 16,
   sf: -66,
   ef: 16,
-  hd: -26,
+  hd: -20,
 })
 const LUNGED = s({ sn: 86, en: 24, lean: 30, sf: -50 }, LUNGE)
 
 export function tennis(): Play {
   const right = player({
     who: person('runner'),
-    x: 140,
+    x: 186,
     flip: true,
     held: { near: HELD.round },
     pose: keys(
@@ -122,15 +124,15 @@ export function tennis(): Play {
     ),
   })
   const [first, back, met] = [right.tip(ARRIVE, 50), left.tip(RETURN, 50), right.tip(CONTACT, 50)]
-  const out = arc(first, back, 26, ARRIVE + 0.04, RETURN)
-  const home = arc(back, met, 40, RETURN + 0.04, CONTACT)
+  const out = arc(first, back, 58, ARRIVE + 0.04, RETURN)
+  const home = arc(back, met, 74, RETURN + 0.04, CONTACT)
   const g = ground(-74, -130)
   return {
     sport: 'tennis',
     goes: -1,
     ball: 'tennis',
     size: 1.25,
-    cam: { x: 0, on: 0.5, w: 458, h: 196 },
+    cam: { x: 23, on: 0.5, w: 504, h: 200 },
     wall: '--deep-badminton',
     floor: '--court-badminton',
     court:
@@ -138,7 +140,9 @@ export function tennis(): Play {
       boards(-74, 26) +
       p('r-paint', g.line([-3000, 0.4], [3000, 0.4]) + g.line([-3000, 0.56], [3000, 0.56])),
     layers: [
-      still(post(g, 0, 0.4, 84) + net(g, 0, [0.4, 1.14], [0, 78], 8) + post(g, 0, 1.14, 84, 6)),
+      still(
+        post(g, NET, 0.4, 84) + net(g, NET, [0.4, 1.14], [0, 78], 8) + post(g, NET, 1.14, 84, 6),
+      ),
       swoosh(left.tip, [30, 66], RETURN - 0.11, RETURN + 0.2),
       left.layer,
       swoosh(right.tip, [30, 66], ARRIVE - 0.11, ARRIVE + 0.2),

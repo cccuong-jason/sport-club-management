@@ -34,15 +34,15 @@ that odd. So a phone has eight plays composed for its shape (`strip/*`):
 
 - **Nobody is cut.** Everybody is whole, head to shoes, at every moment, on ground that is seen. The camera stands on the
   ground, which lies just over the slanted edge: the edge cuts floor only. Courts, nets and floors may run out of the sides.
-- **Two sides across the width**, the ball between them: a shot and the keeper's dive, a spike past the block to a dig far
-  behind it, a chip over a slide tackle, a stretched return, a crossover and a pass over the defender, a lift out of a
+- **Two sides across the width**, the ball between them: a shot and the keeper's dive, a jump and a spike over the block, a
+  chip over a slide tackle, a stretched return, a crossover and a pass over the defender, a lift out of a
   lunge and the smash, a long table from its side, fast hands at the kitchen line. No dunk and no tennis serve: they are
   too tall. The smash and the spike stand in the gap between the logo and the button, and may use its full height.
 - The corners belong to the logo and the button. The button is cream on a phone, so it shows on the ink wall too.
 - **The strip takes what the form leaves**: `100svh - 36.5rem`, from 10rem to 17.5rem (21rem on a tablet). At 390 by 844
   it is 260 px, was 240, and the form starts 20 px higher, so Clerk's sign-up ends above the bottom edge. A phone on its
   side has room between the corners, so everybody stands there at the strip's full height.
-- Somebody takes 65 to 79 % of the strip's height at the hit on a usual phone, 51 to 74 % on a short one, where the logo's
+- Somebody takes 60 to 79 % of the strip's height at the hit on a usual phone, 51 to 74 % on a short one, where the logo's
   row leaves less.
 - The second sides are people of the strip only (`strip/people.ts`): the cast has too few for a round where nobody comes twice.
 - The page holds both stills and CSS shows one; the browser drops the other and makes plays of one shape only.

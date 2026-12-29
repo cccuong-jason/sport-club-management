@@ -76,10 +76,10 @@ export const PARTNER: Person = {
   below: 'cream',
   shoe: 'sun',
 }
-/** Volleyball: the one who digs, on the knee pads. */
-export const LIBERO: Person = {
+/** Volleyball: the block, quick and not tall. */
+export const BLOCKER: Person = {
   ...person('winger'),
-  id: 'libero',
+  id: 'blocker',
   tall: 0.94,
   head: 1,
   skin: 0,

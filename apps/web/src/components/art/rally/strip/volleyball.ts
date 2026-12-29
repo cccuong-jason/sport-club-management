@@ -5,154 +5,125 @@ import { ground, hall, net, post } from '../court'
 import { arc, HOLD, player, swoosh, type Play } from '../play'
 import { p } from '../../things/markup'
 import { still } from '../../draw'
-import { LIBERO } from './people'
+import { BLOCKER } from './people'
 
-/* A spike past the block, and the dig on one knee far behind it: high on the right, low on the left. */
+/* A spike over the block: a high set, a run up and a jump on one side, two hands on the other. */
 
 const ARRIVE = 0.95
-const SPIKE_AT = 1.46
-const CONTACT = 1.88
+const CONTACT = 1.72
+/** They come down from here on. */
+const HIT = CONTACT + HOLD
 
 const COCKED = s({
-  lean: -16,
-  tn: -26,
-  kn: 78,
-  tf: 8,
-  kf: 66,
-  an: 50,
+  lean: -14,
+  tn: -20,
+  kn: 62,
+  tf: 4,
+  kf: 34,
+  an: 55,
   af: 50,
-  h: 22,
-  sn: 186,
-  en: 140,
-  sf: 138,
-  ef: 14,
-  hd: -16,
-})
-const SPIKE = s({
-  lean: 14,
-  tn: -2,
-  kn: 50,
-  tf: 26,
-  kf: 52,
-  an: 44,
-  af: 40,
-  h: 24,
-  sn: 150,
-  en: 4,
-  sf: 34,
-  ef: 92,
+  h: 52,
+  sn: 184,
+  en: 122,
+  sf: 118,
+  ef: 8,
   hd: -14,
 })
+const SPIKE = s({
+  lean: 4,
+  tn: -10,
+  kn: 30,
+  tf: 12,
+  kf: 14,
+  an: 55,
+  af: 50,
+  h: 60,
+  sn: 122,
+  en: 0,
+  sf: 30,
+  ef: 84,
+  hd: 2,
+})
 const SPIKED = s({
-  lean: 16,
+  lean: 18,
   tn: 6,
-  kn: 34,
-  tf: 26,
-  kf: 44,
-  an: 16,
-  af: 10,
-  h: 14,
-  sn: 24,
-  en: 30,
-  sf: -24,
+  kn: 22,
+  tf: 22,
+  kf: 22,
+  an: 40,
+  af: 36,
+  h: 32,
+  sn: 40,
+  en: 16,
+  sf: -20,
   ef: 50,
   hd: -12,
 })
-const LOW = s({ lean: 14, tn: 40, kn: 74, tf: 34, kf: 70, sn: 44, en: 92, sf: 54, ef: 92, hd: -22 })
+const LOW = s({
+  lean: 10,
+  tn: 34,
+  kn: 58,
+  tf: 22,
+  kf: 52,
+  sn: 8,
+  en: 112,
+  sf: 14,
+  ef: 108,
+  hd: -18,
+})
+/** Straight up, the hands before the face and over it. */
 const WALL = s({
-  lean: 6,
-  tn: -10,
-  kn: 30,
-  tf: 10,
-  kf: 24,
-  an: 50,
-  af: 50,
-  h: 20,
-  sn: 164,
-  en: 5,
-  sf: 170,
-  ef: 2,
-  hd: -8,
+  lean: 5,
+  tn: -4,
+  kn: 10,
+  tf: 8,
+  kf: 6,
+  an: 55,
+  af: 55,
+  h: 16,
+  sn: 107,
+  en: 42,
+  sf: 125,
+  ef: 36,
+  hd: -2,
 })
-const READY = s({
-  lean: 38,
-  tn: 58,
-  kn: 86,
-  tf: 20,
-  kf: 74,
-  sn: 40,
-  en: 34,
-  sf: 52,
-  ef: 30,
-  hd: -26,
-})
-/** One knee on the floor, both forearms under the ball. */
-const DIG = s({
-  lean: 30,
-  tn: 88,
-  kn: 92,
-  tf: -14,
-  kf: 76,
-  af: 70,
-  sn: 60,
-  en: 6,
-  sf: 64,
-  ef: 4,
-  hd: -24,
-})
-const DUG = s({ lean: 20, sn: 84, sf: 88, hd: -30 }, DIG)
 
 export function volleyball(): Play {
   const hitter = player({
     who: person('setter'),
-    x: 40,
+    x: 76,
     flip: true,
     open: 'spread',
-    // Up to the net, and a step back from it.
-    go: (c) =>
-      -10 * (1 - Math.min(1, c / 1.3)) - 22 * Math.max(0, Math.min(1, (c - SPIKE_AT - 0.08) / 0.3)),
+    // A run up, and a jump that comes down on its own side.
+    go: (c) => -20 * (1 - Math.max(0, Math.min(1, (c - 0.8) / 0.5))),
     pose: keys(
       [0, s({ lean: 12 }, STAND)],
-      [0.7, STAND],
-      [1.06, CROUCH],
-      [1.3, COCKED],
-      [SPIKE_AT - 0.1, COCKED],
-      [SPIKE_AT, SPIKE, 'line'],
-      [SPIKE_AT + 0.06, SPIKE],
-      [SPIKE_AT + 0.24, SPIKED],
-      [2.2, s({ h: 0 }, CROUCH)],
+      [0.8, STAND],
+      [1.3, CROUCH],
+      [1.54, COCKED],
+      [CONTACT - 0.1, COCKED],
+      [CONTACT, SPIKE, 'line'],
+      [HIT, SPIKE],
+      [HIT + 0.14, SPIKED],
+      [HIT + 0.34, s({ h: 0 }, CROUCH)],
+      [HIT + 0.8, STAND],
     ),
   })
   const blocker = player({
-    who: person('friend'),
-    x: -68,
+    who: BLOCKER,
+    x: -77,
     open: 'spread',
-    pose: keys([0, LOW], [1.08, LOW], [1.4, WALL], [SPIKE_AT + 0.1, WALL], [SPIKE_AT + 0.5, LOW]),
+    pose: keys([0, LOW], [1.36, LOW], [1.64, WALL], [HIT, WALL], [HIT + 0.36, LOW]),
   })
-  const digger = player({
-    who: LIBERO,
-    x: -236,
-    go: (c) => 14 * Math.max(0, Math.min(1, (c - SPIKE_AT) / 0.3)),
-    pose: keys(
-      [0, READY],
-      [SPIKE_AT, READY],
-      [CONTACT - 0.1, DIG],
-      [CONTACT + HOLD, DIG],
-      [CONTACT + HOLD + 0.2, DUG],
-    ),
-  })
-  const spiked = hitter.tip(SPIKE_AT, 24)
-  const met = digger.joints(CONTACT, (j) => [j.hand[0] - 6, j.hand[1] - 19])
-  const set = [spiked[0] - 14, spiked[1] + 4] as const
-  const up = arc(set, spiked, 4, ARRIVE, SPIKE_AT)
-  const down = arc(spiked, met, -16, SPIKE_AT + 0.06, CONTACT)
+  const met = hitter.tip(CONTACT, 24)
+  const set = arc([met[0] - 34, met[1] + 34], met, 26, ARRIVE, CONTACT)
   const g = ground(-74, -110)
   return {
     sport: 'volleyball',
     goes: -1,
     ball: 'volleyball',
     size: 1.15,
-    cam: { x: 0, on: 0.65, from: 219, w: 440, h: 286, tall: true },
+    cam: { x: 0, on: 0.605, from: 209, w: 440, h: 324, tall: true },
     wall: '--court-volleyball',
     floor: '--brand-sun',
     court:
@@ -165,17 +136,16 @@ export function volleyball(): Play {
           g.line([0, 0.5], [0, 2]),
       ),
     layers: [
-      still(post(g, 0, 0.62, 222)),
+      still(post(g, 0, 0.62, 198)),
       blocker.layer,
-      still(net(g, 0, [0.62, 1.12], [132, 212]) + post(g, 0, 1.12, 216, 5)),
-      swoosh(hitter.tip, [4, 22], SPIKE_AT - 0.1, SPIKE_AT + 0.16),
+      still(net(g, 0, [0.62, 1.12], [118, 190]) + post(g, 0, 1.12, 194, 5)),
+      swoosh(hitter.tip, [4, 22], CONTACT - 0.1, HIT + 0.12),
       hitter.layer,
-      digger.layer,
     ],
     arrive: ARRIVE,
     contact: CONTACT,
-    fly: (c) => ({ at: c < SPIKE_AT + 0.06 ? up(c) : down(c), turn: c * 160 }),
+    fly: (c) => ({ at: set(c), turn: c * 160 }),
     enter: [0, -160],
-    leave: [-160, -620],
+    leave: [-800, 90],
   }
 }
