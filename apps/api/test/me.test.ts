@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { MeView, PhoneStatusView, Problem } from '@scm/contract'
 import {
+  deleteOwnAccount,
   createConfigReader,
   DEFAULT_PHONE_VERIFICATION_CONFIG,
   fakeSmsProvider,
@@ -195,6 +196,16 @@ describe('sign-up on the first call', () => {
     }
     // Recovers once the provider is back.
     await ok(await call(app, 'GET', '/v1/me', 'tok:user_later'), MeView)
+  })
+
+  test('a deleted account is not made again by a session that still works', async () => {
+    person('user_gone')
+    const me = await ok(await call(app, 'GET', '/v1/me', 'tok:user_gone'), MeView)
+    await deleteOwnAccount(db, { userId: me.id })
+    await problem(await call(app, 'GET', '/v1/me', 'tok:user_gone'), 403, 'account_deleted')
+    // The same address signs up again under a new identity.
+    person('user_back', { email: me.email! })
+    expect((await ok(await call(app, 'GET', '/v1/me', 'tok:user_back'), MeView)).id).not.toBe(me.id)
   })
 
   test('without a directory, unknown identities stay unauthenticated', async () => {

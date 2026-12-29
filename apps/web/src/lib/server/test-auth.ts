@@ -1,5 +1,6 @@
 import 'server-only'
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { cookies } from 'next/headers'
 import { isClerkConfigured } from '@/lib/clerk-env'
 
 /**
@@ -35,4 +36,23 @@ export function verifyTestSession(token: string | undefined): string | null {
   const given = Buffer.from(token.slice(i + 1))
   const expected = Buffer.from(mac(id))
   return given.length === expected.length && timingSafeEqual(given, expected) ? id : null
+}
+
+/** What the fake identity provider of the tests answers about the signed-in person. */
+export const TEST_VALUES = ['email', 'new_email', 'verified', 'remove'] as const
+export type TestValue = (typeof TEST_VALUES)[number]
+export const testValueCookie = (name: TestValue) => `scm_test_${name}`
+
+/** Signed for one name and one person, so that a value cannot stand for another. */
+export const signTestValue = (name: TestValue, as: string, value: string) =>
+  `${encodeURIComponent(value)}.${mac(`${name}:${as}:${value}`)}`
+
+export async function readTestValue(name: TestValue): Promise<string | null> {
+  if (!testAuthEnabled()) return null
+  const jar = await cookies()
+  const as = verifyTestSession(jar.get(TEST_AUTH_COOKIE)?.value)
+  const token = jar.get(testValueCookie(name))?.value
+  if (!as || !token) return null
+  const value = decodeURIComponent(token.slice(0, token.lastIndexOf('.')))
+  return token === signTestValue(name, as, value) ? value : null
 }

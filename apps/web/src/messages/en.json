@@ -294,7 +294,15 @@
     "matchPhoneRequired": "This match has a deposit: verify your phone number first.",
     "playerRated": "Rating saved.",
     "playerRatingClosed": "Ratings for this match are closed, or you have none left.",
-    "figureSaved": "Figure changed"
+    "figureSaved": "Figure changed",
+    "accountEmailUnverified": "This email is not confirmed yet. Enter the code sent to it.",
+    "accountEmailTaken": "This email cannot be used here. Choose another one.",
+    "accountEmailFree": "This email can be used.",
+    "accountEmailSaved": "The email has been changed.",
+    "accountVerifyAgain": "Confirm that it is you, then try again.",
+    "accountDeletionBlocked": "Something still depends on this account. Load the page again to see what.",
+    "accountDeleted": "The account has been deleted.",
+    "accountDeletionUnfinished": "Your data here is deleted, but the sign-in is not yet. Try again in a minute."
   },
   "Notifications": {
     "title": "Notifications",
@@ -720,6 +728,7 @@
       "gamesMine": "My games",
       "profileCard": "Player card",
       "profileEdit": "Personal details",
+      "profileAccount": "Account",
       "teamsMine": "My teams",
       "teamsOverview": "Overview",
       "teamsMembers": "Members",
@@ -1966,7 +1975,8 @@
     },
     "timeLabel": "Time",
     "timeValue": "{start} to {end}, {day}",
-    "levelLabel": "Level"
+    "levelLabel": "Level",
+    "formerPlayer": "Former player"
   },
   "GameForm": {
     "title": "Open a game",
@@ -2419,7 +2429,9 @@
       "showPassword": "Show password",
       "hidePassword": "Hide password",
       "resend": "Send the code again",
-      "resendIn": "Send the code again in {seconds} s"
+      "resendIn": "Send the code again in {seconds} s",
+      "newEmail": "New email",
+      "currentPassword": "Current password"
     },
     "errors": {
       "emailInvalid": "This email is not complete. Enter the whole address, for example name@example.com.",
@@ -2432,10 +2444,163 @@
       "passwordWeak": "This password is easy to guess. Add a few words or digits.",
       "passwordLeaked": "This password is in data leaked on the internet. Choose another one.",
       "passwordSame": "This is the password in use now. Choose another one.",
+      "passwordWrong": "This is not the current password. Enter it again, or set a new one with a code by email.",
+      "emailTaken": "This email cannot be used here. Choose another one.",
+      "emailOwn": "This is your email already. Enter another one.",
+      "googleTaken": "This Google account belongs to another account here. Choose another Google account.",
+      "googleRefused": "Google was not connected. Try again, and allow access on the Google page.",
       "startAgain": "This check has ended. Start again with your email.",
       "tooMany": "There were too many tries. Wait a minute, then try again.",
       "offline": "There is no connection. Check your network, then try again.",
       "unexpected": "That did not work. Try again in a few minutes."
+    },
+    "proof": {
+      "title": "Confirm that it is you",
+      "loading": "One moment...",
+      "ways": {
+        "password": "Changes to the account need your password.",
+        "email_code": "Changes to the account need the code just sent to your email.",
+        "totp": "Enter the code from your authenticator app.",
+        "phone_code": "Enter the code just sent to your phone.",
+        "backup_code": "Enter one of the backup codes you saved."
+      },
+      "use": {
+        "password": "Use the password",
+        "email_code": "Send a code to my email",
+        "totp": "Use the authenticator app",
+        "phone_code": "Send a code to my phone",
+        "backup_code": "Use a backup code"
+      },
+      "none": "This change needs a recent sign-in. Sign in again, then come back to this page and continue.",
+      "signInAgain": "Sign in again",
+      "go": "Confirm",
+      "checking": "Checking...",
+      "cancel": "Cancel"
+    },
+    "page": {
+      "title": "Account",
+      "subtitle": "Email, password and devices of your sign-in.",
+      "loading": "Loading...",
+      "outOfStep": "The email you sign in with is used by another account here, so notices still go to the earlier one. Choose another email below.",
+      "email": {
+        "title": "Email",
+        "none": "No email",
+        "change": "Change email",
+        "hint": "A 6-digit code will be sent there. The email changes once the code is confirmed.",
+        "send": "Send the code",
+        "sent": "The code was sent to {email}. It works for 10 minutes.",
+        "confirm": "Confirm the new email",
+        "cancel": "Cancel",
+        "changed": "The email has been changed. The earlier one no longer opens this account.",
+        "changedKept": "The email has been changed. The earlier one still belongs to this account.",
+        "waiting": "{email} is waiting for its code.",
+        "continue": "Send a new code",
+        "remove": "Remove",
+        "extra": "{email} also opens this account.",
+        "fromGoogle": "{email} comes from your Google account, and stays while Google is connected.",
+        "use": "Use as the main email"
+      },
+      "password": {
+        "title": "Password",
+        "has": "A password is set for this account.",
+        "hasNot": "This account has no password yet. With one, you can also sign in by email.",
+        "change": "Change password",
+        "add": "Set a password",
+        "hint": "At least {min} characters. Saving it signs out your other devices.",
+        "save": "Save the password",
+        "forgot": "Sign out and reset it by email",
+        "cancel": "Cancel",
+        "changed": "The password has been changed. Other devices are signed out.",
+        "added": "The password has been set. Other devices are signed out."
+      },
+      "google": {
+        "title": "Google",
+        "off": "Not connected. Once connected, you can sign in with Google.",
+        "connect": "Connect Google",
+        "disconnect": "Disconnect Google",
+        "gone": "Google has been disconnected. Sign in with your email and password from now on.",
+        "only": "Google is the only way into this account. Set a password first to disconnect it."
+      },
+      "devices": {
+        "title": "Signed-in devices",
+        "loading": "Loading the devices...",
+        "this": "This device",
+        "seen": "Last used {when}",
+        "phone": "Phone",
+        "computer": "Computer",
+        "end": "Sign out",
+        "endOne": "Sign out {device}",
+        "endAll": "Sign out all other devices",
+        "ended": "The device has been signed out. It can take a minute.",
+        "endedAll": "All other devices have been signed out. It can take a minute.",
+        "retry": "Load the devices again"
+      },
+      "delete": {
+        "title": "Delete the account",
+        "body": "The next page says what goes and what stays. Nothing is deleted before you confirm there.",
+        "open": "See what is deleted"
+      }
+    },
+    "delete": {
+      "title": "Delete the account",
+      "subtitle": "A deleted account cannot be brought back.",
+      "back": "Back to the account",
+      "firstTitle": "Before the account can be deleted",
+      "firstBody": "Other people still depend on it. Settle the following, then come back to this page.",
+      "blockers": {
+        "only_admin": "You are the only admin of {club}. Make another member an admin.",
+        "club_match": "{club} has a match at {when}, and you are its only member. Cancel the match, or wait until it is over.",
+        "hosted_game": "{venue, select, none {You host a game} other {You host a game at {venue}}}, {when}. Cancel it, or wait until it is over.",
+        "openGame": "Open the game",
+        "openTeam": "Open the members",
+        "openMatches": "Open my games"
+      },
+      "goesTitle": "What is deleted",
+      "goes": {
+        "account": "Your email, name, phone number and photo, and every way to sign in.",
+        "profile": "Your player profile, ratings of you, notifications and settings.",
+        "clubs": "Your membership of teams, with your attendance, votes and payment records there.",
+        "places": "{count, plural, one {Your place in # upcoming game.} other {Your places in # upcoming games.}} Whoever waits is offered it.",
+        "club": "{club}: nobody else is in it, so it is hidden and its invitation stops working."
+      },
+      "staysTitle": "What stays",
+      "stays": {
+        "games": "Games that are over stay for the others, without your name.",
+        "hosted": "{count, plural, one {# game you hosted stays for its players.} other {# games you hosted stay for their players.}} Your name and bank details are removed from it, and shares not yet paid are no longer owed.",
+        "ratings": "Ratings you gave count in the averages of others, without your name.",
+        "venues": "Venues you confirmed or claimed stay, without your name.",
+        "sent": "Messages already sent to others can still contain your name."
+      },
+      "owedTitle": "Money owed to teams",
+      "owed": "Teams still have {amount} recorded as owed by you. Deleting the account does not settle it: please pay the team directly.",
+      "sure": "I understand that my account and data are deleted for good.",
+      "sureFirst": "Tick the box above first, to confirm.",
+      "go": "Delete the account",
+      "deleting": "Deleting...",
+      "noAnswer": "There was no answer. Check your network, then load the page again: it shows whether the account is still there."
+    },
+    "problem": {
+      "title": "Account",
+      "emailTaken": {
+        "title": "Email of another account",
+        "body": "The email you signed in with already belongs to another account here. Sign in the way you did the first time. To use this sign-in instead, change the email of the other account first."
+      },
+      "emailUnverified": {
+        "title": "Email not confirmed",
+        "body": "This sign-in has no confirmed email yet. Sign in again and enter the code sent to your email."
+      },
+      "deletionUnfinished": {
+        "title": "One step left to delete the account",
+        "body": "Your data here is deleted, but the sign-in itself is not yet. Finish it below. Until then this email cannot be used for a new account."
+      },
+      "deleted": {
+        "title": "Account deleted",
+        "body": "This account and its data are deleted. The same email can be used for a new account."
+      },
+      "finish": "Finish deleting",
+      "finishing": "Deleting...",
+      "signOut": "Sign out",
+      "signInOther": "Sign out and sign in again"
     }
   },
   "Clerk": {

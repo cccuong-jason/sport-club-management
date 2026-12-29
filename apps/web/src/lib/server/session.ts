@@ -3,22 +3,28 @@ import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import {
+  getAccountDeletion,
+  getEmailHolder,
   getOwnProfile,
   getUserIdByClerkId,
+  IdentityConflictError,
   resolveClubContext,
+  syncUserEmail,
   upsertUserFromIdentity,
   type ClubContext,
+  type Database,
   type MembershipSummary,
 } from '@scm/core'
-import { isClerkConfigured } from '@/lib/clerk-env'
 import { getDb } from './db'
+import { identityProvider } from './identity'
 import { fileUrl } from './storage'
-import { TEST_AUTH_COOKIE, verifyTestSession } from './test-auth'
 
 export const ACTIVE_CLUB_COOKIE = 'active_club_context'
 
 export type Session = {
   userId: string
+  /** The identity provider's id of the same person. */
+  clerkId: string
   name: string
   email: string
   photoUrl: string | null
@@ -28,42 +34,62 @@ export type Session = {
   activeClub: MembershipSummary | null
 }
 
-type Identity = {
-  clerkId: string
-  /** Profile from the identity provider, fetched only on first sign-in. */
-  load: () => Promise<{ email: string; name: string } | null>
-}
+/**
+ * Why somebody the identity provider knows has no account here (ADR 0069): `/account-problem` says so.
+ */
+export type SessionProblem =
+  /** The primary address is not verified, or there is none. */
+  | 'emailUnverified'
+  /** The address belongs to another account here. */
+  | 'emailTaken'
+  /** Deleted here; at the identity provider it is not (yet). */
+  | 'deletionUnfinished'
+  /** Deleted; only this session is still there. */
+  | 'deleted'
 
-async function currentIdentity(): Promise<Identity | null> {
-  if (isClerkConfigured()) {
-    const { auth, currentUser } = await import('@clerk/nextjs/server')
-    const { userId } = await auth()
-    if (!userId) return null
-    return {
-      clerkId: userId,
-      load: async () => {
-        const u = await currentUser()
-        const email = u?.emailAddresses[0]?.emailAddress
-        if (!u || !email) return null
-        const name = `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || email.split('@')[0]!
-        return { email, name }
-      },
+/** The account for a person who signs in here for the first time. */
+async function firstSignIn(
+  db: Database,
+  clerkId: string,
+): Promise<{ userId: string } | { problem: SessionProblem } | null> {
+  const deletion = await getAccountDeletion(db, clerkId)
+  if (deletion) return { problem: deletion.finished ? 'deleted' : 'deletionUnfinished' }
+  const provider = identityProvider()
+  const person = await provider.load(clerkId)
+  if (!person) return null
+  const { email, name } = person
+  if (!email) return { problem: 'emailUnverified' }
+  const signUp = async () => ({
+    userId: (await upsertUserFromIdentity(db, { clerkId, email, name })).id,
+  })
+  try {
+    return await signUp()
+  } catch (e) {
+    if (!(e instanceof IdentityConflictError)) throw e
+    try {
+      // Whoever has the address here may have moved to another one since: then it is free.
+      const holder = await getEmailHolder(db, email)
+      const now = holder && (await provider.load(holder))
+      if (now && now.email && now.email.toLowerCase() !== email.toLowerCase()) {
+        await syncUserEmail(db, { clerkId: holder, email: now.email })
+        return await signUp()
+      }
+    } catch (again) {
+      if (!(again instanceof IdentityConflictError)) throw again
     }
+    return { problem: 'emailTaken' }
   }
-  const clerkId = verifyTestSession((await cookies()).get(TEST_AUTH_COOKIE)?.value)
-  return clerkId ? { clerkId, load: async () => null } : null
 }
 
-/** The signed-in user, their memberships and the active club context. Cached per request. */
-export const getSession = cache(async (): Promise<Session | null> => {
-  const identity = await currentIdentity()
-  if (!identity) return null
+const loadSession = cache(async (): Promise<Session | { problem: SessionProblem } | null> => {
+  const clerkId = await identityProvider().currentId()
+  if (!clerkId) return null
   const db = await getDb()
-  let userId = await getUserIdByClerkId(db, identity.clerkId)
+  let userId = await getUserIdByClerkId(db, clerkId)
   if (!userId) {
-    const profile = await identity.load()
-    if (!profile) return null
-    userId = (await upsertUserFromIdentity(db, { clerkId: identity.clerkId, ...profile })).id
+    const first = await firstSignIn(db, clerkId)
+    if (!first || 'problem' in first) return first
+    userId = first.userId
   }
   const [profile, cookieStore] = await Promise.all([getOwnProfile(db, { userId }), cookies()])
   const { ctx, memberships } = await resolveClubContext(
@@ -73,6 +99,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   )
   return {
     userId,
+    clerkId,
     name: profile.name,
     email: profile.email,
     photoUrl: fileUrl(profile.photoKey),
@@ -82,9 +109,22 @@ export const getSession = cache(async (): Promise<Session | null> => {
   }
 })
 
+/** The signed-in user, their memberships and the active club context. Cached per request. */
+export async function getSession(): Promise<Session | null> {
+  const session = await loadSession()
+  return session && 'problem' in session ? null : session
+}
+
+/** Why a signed-in person has no session here; null when nothing is wrong. */
+export async function getSessionProblem(): Promise<SessionProblem | null> {
+  const session = await loadSession()
+  return session && 'problem' in session ? session.problem : null
+}
+
 export async function requireSession(): Promise<Session> {
-  const session = await getSession()
+  const session = await loadSession()
   if (!session) redirect('/')
+  if ('problem' in session) redirect('/account-problem')
   return session
 }
 

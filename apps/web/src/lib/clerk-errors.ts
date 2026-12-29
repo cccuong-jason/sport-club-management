@@ -13,6 +13,11 @@ export type AccountProblem =
   | 'passwordWeak'
   | 'passwordLeaked'
   | 'passwordSame'
+  | 'passwordWrong'
+  | 'emailTaken'
+  | 'emailOwn'
+  | 'googleTaken'
+  | 'googleRefused'
   | 'startAgain'
   | 'tooMany'
   | 'offline'
@@ -21,6 +26,9 @@ export type AccountProblem =
 const CODES: Record<string, AccountProblem> = {
   form_param_format_invalid: 'emailInvalid',
   form_code_incorrect: 'codeWrong',
+  // Ours, before anything is asked of Clerk.
+  code_short: 'codeShort',
+  email_own: 'emailOwn',
   verification_expired: 'codeExpired',
   verification_failed: 'codeSpent',
   user_locked: 'codeSpent',
@@ -36,6 +44,12 @@ const CODES: Record<string, AccountProblem> = {
   form_password_matches_identifier: 'passwordWeak',
   form_password_pwned: 'passwordLeaked',
   form_password_compromised: 'passwordLeaked',
+  form_password_incorrect: 'passwordWrong',
+  form_password_or_identifier_incorrect: 'passwordWrong',
+  form_identifier_exists: 'emailTaken',
+  external_account_exists: 'googleTaken',
+  oauth_account_already_connected: 'googleTaken',
+  oauth_access_denied: 'googleRefused',
   form_new_password_matches_current: 'passwordSame',
   too_many_requests: 'tooMany',
   // The attempt is over at Clerk (an hour old, or used up in another tab).
@@ -82,3 +96,9 @@ export function addressProblem(e: unknown): AccountProblem | null {
   const status = clerkStatus(e)
   return status === null || status >= 500 ? 'unexpected' : null
 }
+
+/** Clerk wants a fresh proof of who is asking before it does this. */
+export const needsProof = (e: unknown) => clerkCode(e) === 'session_reverification_required'
+
+/** The person closed the question for that proof: nothing happened, and nothing went wrong. */
+export const PROOF_CLOSED = { code: 'proof_closed' }

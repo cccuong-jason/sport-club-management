@@ -41,3 +41,54 @@ export type SignInHooks = {
   useSignIn: () => { signIn: SignInAttempt }
   useAuth: () => { isLoaded: boolean; isSignedIn: boolean | undefined }
 }
+
+export type EmailAddress = { id: string; address: string; verified: boolean; fromGoogle: boolean }
+/** The person as their own account page needs them. */
+export type Account = {
+  primary: EmailAddress | null
+  /** Verified ones first asked for here, and ones still waiting for their code. */
+  others: EmailAddress[]
+  hasPassword: boolean
+  google: { id: string; address: string } | null
+  /** The last try to connect Google ended with this code. */
+  googleProblem: string | null
+}
+export type Device = {
+  id: string
+  current: boolean
+  browser: string | null
+  system: string | null
+  mobile: boolean
+  place: string | null
+  seenAt: Date
+}
+/** A way to prove who one is, again. */
+export type ProofWay = 'password' | 'email_code' | 'totp' | 'phone_code' | 'backup_code'
+/** `ways` empty and not `done`: nothing this app can ask for. */
+export type Proof = { done: boolean; ways: ProofWay[]; second: boolean }
+type Told<T> = Promise<{ error: unknown } & Partial<T>>
+
+export type AccountPort = {
+  addEmail: (address: string) => Told<{ id: string }>
+  sendEmailCode: (id: string) => Answer
+  verifyEmail: (id: string, code: string) => Answer
+  makePrimary: (id: string) => Answer
+  removeEmail: (id: string) => Answer
+  setPassword: (p: { current?: string; next: string }) => Answer
+  /** Leaves for Google and comes back to `path`. */
+  connectGoogle: (path: string) => Answer
+  disconnectGoogle: () => Answer
+  devices: () => Told<{ devices: Device[] }>
+  endDevice: (id: string) => Answer
+  proof: {
+    start: () => Told<{ proof: Proof }>
+    send: (way: ProofWay) => Answer
+    give: (way: ProofWay, value: string) => Told<{ proof: Proof }>
+  }
+  signOut: (path: string) => Promise<void>
+}
+
+export type AccountHooks = {
+  /** `account` is null while the provider loads. */
+  useAccount: () => { account: Account | null; port: AccountPort }
+}

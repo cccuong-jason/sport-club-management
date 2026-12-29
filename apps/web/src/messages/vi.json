@@ -294,7 +294,15 @@
     "matchPhoneRequired": "Kèo này có đặt cọc: bạn cần xác minh số điện thoại trước.",
     "playerRated": "Đã lưu điểm.",
     "playerRatingClosed": "Trận này đã đóng chấm điểm, hoặc bạn đã hết lượt chấm.",
-    "figureSaved": "Đã đổi hình"
+    "figureSaved": "Đã đổi hình",
+    "accountEmailUnverified": "Email này chưa được xác nhận. Hãy nhập mã đã gửi đến email.",
+    "accountEmailTaken": "Email này không dùng được ở đây. Hãy chọn email khác.",
+    "accountEmailFree": "Email này dùng được.",
+    "accountEmailSaved": "Email đã được đổi.",
+    "accountVerifyAgain": "Hãy xác nhận đó là bạn rồi thử lại.",
+    "accountDeletionBlocked": "Vẫn còn việc phụ thuộc vào tài khoản này. Hãy tải lại trang để xem.",
+    "accountDeleted": "Tài khoản đã được xóa.",
+    "accountDeletionUnfinished": "Dữ liệu của bạn ở đây đã được xóa, nhưng phần đăng nhập thì chưa. Hãy thử lại sau một phút."
   },
   "Notifications": {
     "title": "Thông báo",
@@ -720,6 +728,7 @@
       "gamesMine": "Lịch của tôi",
       "profileCard": "Thẻ người chơi",
       "profileEdit": "Thông tin cá nhân",
+      "profileAccount": "Tài khoản",
       "teamsMine": "Đội của tôi",
       "teamsOverview": "Tổng quan",
       "teamsMembers": "Thành viên",
@@ -1966,7 +1975,8 @@
     },
     "timeLabel": "Giờ chơi",
     "timeValue": "{start} đến {end}, {day}",
-    "levelLabel": "Trình độ"
+    "levelLabel": "Trình độ",
+    "formerPlayer": "Người chơi cũ"
   },
   "GameForm": {
     "title": "Mở kèo",
@@ -2419,7 +2429,9 @@
       "showPassword": "Hiện mật khẩu",
       "hidePassword": "Ẩn mật khẩu",
       "resend": "Gửi lại mã",
-      "resendIn": "Gửi lại mã sau {seconds} giây"
+      "resendIn": "Gửi lại mã sau {seconds} giây",
+      "newEmail": "Email mới",
+      "currentPassword": "Mật khẩu hiện tại"
     },
     "errors": {
       "emailInvalid": "Email chưa đúng. Hãy nhập đủ địa chỉ, ví dụ ten@example.com.",
@@ -2432,10 +2444,163 @@
       "passwordWeak": "Mật khẩu dễ đoán. Hãy thêm vài từ hoặc chữ số.",
       "passwordLeaked": "Mật khẩu này có trong dữ liệu đã bị lộ trên mạng. Hãy chọn mật khẩu khác.",
       "passwordSame": "Đây là mật khẩu đang dùng. Hãy chọn mật khẩu khác.",
+      "passwordWrong": "Đây không phải mật khẩu hiện tại. Hãy nhập lại, hoặc đặt mật khẩu mới bằng mã gửi qua email.",
+      "emailTaken": "Email này không dùng được ở đây. Hãy chọn email khác.",
+      "emailOwn": "Đây đang là email của bạn. Hãy nhập email khác.",
+      "googleTaken": "Tài khoản Google này thuộc về một tài khoản khác ở đây. Hãy chọn tài khoản Google khác.",
+      "googleRefused": "Chưa kết nối được Google. Hãy thử lại và cho phép truy cập ở trang của Google.",
       "startAgain": "Lần xác minh này đã kết thúc. Hãy bắt đầu lại từ email.",
       "tooMany": "Có quá nhiều lần thử. Hãy đợi một phút rồi thử lại.",
       "offline": "Không có kết nối mạng. Hãy kiểm tra mạng rồi thử lại.",
       "unexpected": "Chưa thực hiện được. Hãy thử lại sau ít phút."
+    },
+    "proof": {
+      "title": "Xác nhận đó là bạn",
+      "loading": "Đang chuẩn bị...",
+      "ways": {
+        "password": "Thay đổi tài khoản cần mật khẩu của bạn.",
+        "email_code": "Thay đổi tài khoản cần mã vừa gửi đến email của bạn.",
+        "totp": "Nhập mã trong ứng dụng xác thực của bạn.",
+        "phone_code": "Nhập mã vừa gửi đến điện thoại của bạn.",
+        "backup_code": "Nhập một mã dự phòng bạn đã lưu."
+      },
+      "use": {
+        "password": "Dùng mật khẩu",
+        "email_code": "Gửi mã qua email",
+        "totp": "Dùng ứng dụng xác thực",
+        "phone_code": "Gửi mã qua điện thoại",
+        "backup_code": "Dùng mã dự phòng"
+      },
+      "none": "Thay đổi này cần một lần đăng nhập gần đây. Hãy đăng nhập lại, rồi quay về trang này và tiếp tục.",
+      "signInAgain": "Đăng nhập lại",
+      "go": "Xác nhận",
+      "checking": "Đang kiểm tra...",
+      "cancel": "Hủy"
+    },
+    "page": {
+      "title": "Tài khoản",
+      "subtitle": "Email, mật khẩu và các thiết bị đăng nhập của bạn.",
+      "loading": "Đang tải...",
+      "outOfStep": "Email đăng nhập của bạn đang được một tài khoản khác ở đây sử dụng, nên thông báo vẫn gửi đến email trước. Hãy chọn email khác bên dưới.",
+      "email": {
+        "title": "Email",
+        "none": "Chưa có email",
+        "change": "Đổi email",
+        "hint": "Một mã 6 số sẽ được gửi đến email này. Email được đổi sau khi mã được xác nhận.",
+        "send": "Gửi mã",
+        "sent": "Mã đã được gửi đến {email}. Mã dùng được trong 10 phút.",
+        "confirm": "Xác nhận email mới",
+        "cancel": "Hủy",
+        "changed": "Email đã được đổi. Email trước không còn mở được tài khoản này.",
+        "changedKept": "Email đã được đổi. Email trước vẫn thuộc về tài khoản này.",
+        "waiting": "{email} đang chờ mã xác nhận.",
+        "continue": "Gửi mã mới",
+        "remove": "Xóa",
+        "extra": "{email} cũng mở được tài khoản này.",
+        "fromGoogle": "{email} đến từ tài khoản Google của bạn và được giữ lại khi Google còn kết nối.",
+        "use": "Dùng làm email chính"
+      },
+      "password": {
+        "title": "Mật khẩu",
+        "has": "Tài khoản đã có mật khẩu.",
+        "hasNot": "Tài khoản chưa có mật khẩu. Khi có mật khẩu, bạn đăng nhập được bằng cả email.",
+        "change": "Đổi mật khẩu",
+        "add": "Đặt mật khẩu",
+        "hint": "Ít nhất {min} ký tự. Khi lưu, các thiết bị khác sẽ được đăng xuất.",
+        "save": "Lưu mật khẩu",
+        "forgot": "Đăng xuất và đặt lại qua email",
+        "cancel": "Hủy",
+        "changed": "Mật khẩu đã được đổi. Các thiết bị khác đã được đăng xuất.",
+        "added": "Mật khẩu đã được đặt. Các thiết bị khác đã được đăng xuất."
+      },
+      "google": {
+        "title": "Google",
+        "off": "Chưa kết nối. Sau khi kết nối, bạn đăng nhập được bằng Google.",
+        "connect": "Kết nối Google",
+        "disconnect": "Ngắt kết nối Google",
+        "gone": "Đã ngắt kết nối Google. Từ giờ hãy đăng nhập bằng email và mật khẩu.",
+        "only": "Google là cách duy nhất để vào tài khoản này. Hãy đặt mật khẩu trước khi ngắt kết nối."
+      },
+      "devices": {
+        "title": "Thiết bị đang đăng nhập",
+        "loading": "Đang tải danh sách thiết bị...",
+        "this": "Thiết bị này",
+        "seen": "Dùng lần cuối {when}",
+        "phone": "Điện thoại",
+        "computer": "Máy tính",
+        "end": "Đăng xuất",
+        "endOne": "Đăng xuất {device}",
+        "endAll": "Đăng xuất mọi thiết bị khác",
+        "ended": "Thiết bị đã được đăng xuất. Có thể mất một phút.",
+        "endedAll": "Mọi thiết bị khác đã được đăng xuất. Có thể mất một phút.",
+        "retry": "Tải lại danh sách thiết bị"
+      },
+      "delete": {
+        "title": "Xóa tài khoản",
+        "body": "Trang tiếp theo cho biết những gì bị xóa và những gì được giữ lại. Chưa có gì bị xóa trước khi bạn xác nhận ở đó.",
+        "open": "Xem những gì bị xóa"
+      }
+    },
+    "delete": {
+      "title": "Xóa tài khoản",
+      "subtitle": "Tài khoản đã xóa không khôi phục được.",
+      "back": "Về trang tài khoản",
+      "firstTitle": "Việc cần làm trước khi xóa",
+      "firstBody": "Vẫn còn người khác phụ thuộc vào tài khoản này. Hãy giải quyết các việc sau rồi quay lại trang này.",
+      "blockers": {
+        "only_admin": "Bạn là quản trị viên duy nhất của {club}. Hãy cho một thành viên khác làm quản trị viên.",
+        "club_match": "{club} có trận lúc {when} và bạn là thành viên duy nhất. Hãy hủy trận, hoặc đợi đến khi trận kết thúc.",
+        "hosted_game": "{venue, select, none {Bạn tổ chức một buổi chơi} other {Bạn tổ chức một buổi chơi tại {venue}}}, {when}. Hãy hủy, hoặc đợi đến khi kết thúc.",
+        "openGame": "Mở buổi chơi",
+        "openTeam": "Mở danh sách thành viên",
+        "openMatches": "Mở trận của tôi"
+      },
+      "goesTitle": "Những gì bị xóa",
+      "goes": {
+        "account": "Email, tên, số điện thoại, ảnh và mọi cách đăng nhập của bạn.",
+        "profile": "Hồ sơ người chơi, đánh giá về bạn, thông báo và cài đặt.",
+        "clubs": "Tư cách thành viên trong các đội, cùng điểm danh, phiếu bầu và khoản thu của bạn ở đó.",
+        "places": "{count, plural, other {Chỗ của bạn trong # buổi chơi sắp tới.}} Người đang chờ sẽ được mời vào chỗ đó.",
+        "club": "{club}: không còn ai khác trong đội, nên đội được ẩn đi và lời mời vào đội hết hiệu lực."
+      },
+      "staysTitle": "Những gì được giữ lại",
+      "stays": {
+        "games": "Các buổi chơi đã kết thúc được giữ cho người khác, không còn tên bạn.",
+        "hosted": "{count, plural, other {# buổi chơi bạn từng tổ chức được giữ cho người đã chơi.}} Tên và thông tin ngân hàng của bạn bị xóa khỏi đó, phần tiền chưa trả không còn phải trả nữa.",
+        "ratings": "Đánh giá bạn đã gửi vẫn được tính vào điểm trung bình của người khác, không còn tên bạn.",
+        "venues": "Các sân bạn đã xác nhận hoặc nhận quản lý được giữ lại, không còn tên bạn.",
+        "sent": "Tin nhắn đã gửi cho người khác có thể vẫn còn tên bạn."
+      },
+      "owedTitle": "Khoản còn nợ các đội",
+      "owed": "Các đội đang ghi nhận bạn còn nợ {amount}. Xóa tài khoản không thanh toán khoản này: hãy trả trực tiếp cho đội.",
+      "sure": "Tôi hiểu rằng tài khoản và dữ liệu của tôi sẽ bị xóa vĩnh viễn.",
+      "sureFirst": "Hãy đánh dấu vào ô ở trên để xác nhận trước.",
+      "go": "Xóa tài khoản",
+      "deleting": "Đang xóa...",
+      "noAnswer": "Không nhận được trả lời. Hãy kiểm tra mạng rồi tải lại trang: trang sẽ cho biết tài khoản còn hay không."
+    },
+    "problem": {
+      "title": "Tài khoản",
+      "emailTaken": {
+        "title": "Email của một tài khoản khác",
+        "body": "Email bạn vừa đăng nhập đã thuộc về một tài khoản khác ở đây. Hãy đăng nhập theo cách bạn đã dùng lần đầu. Để dùng cách đăng nhập này, trước hết hãy đổi email của tài khoản kia."
+      },
+      "emailUnverified": {
+        "title": "Email chưa được xác nhận",
+        "body": "Lần đăng nhập này chưa có email được xác nhận. Hãy đăng nhập lại và nhập mã gửi đến email của bạn."
+      },
+      "deletionUnfinished": {
+        "title": "Còn một bước để xóa tài khoản",
+        "body": "Dữ liệu của bạn ở đây đã được xóa, nhưng phần đăng nhập thì chưa. Hãy hoàn tất bên dưới. Trước đó email này chưa dùng được cho tài khoản mới."
+      },
+      "deleted": {
+        "title": "Tài khoản đã được xóa",
+        "body": "Tài khoản và dữ liệu đã được xóa. Email này dùng được cho một tài khoản mới."
+      },
+      "finish": "Hoàn tất việc xóa",
+      "finishing": "Đang xóa...",
+      "signOut": "Đăng xuất",
+      "signInOther": "Đăng xuất và đăng nhập lại"
     }
   },
   "Clerk": {

@@ -57,6 +57,12 @@ export function AvatarMenuItems({
         </Link>
       </DropdownMenuItem>
       <DropdownMenuItem asChild>
+        <Link href="/profile/account" className="cursor-pointer">
+          <Icon name="settings" className="size-4" />
+          {t('tabs.profileAccount')}
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuItem asChild>
         <Link href="/teams" className="cursor-pointer">
           <Icon name="people" className="size-4" />
           {t('tabs.teamsMine')}

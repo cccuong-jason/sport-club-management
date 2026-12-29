@@ -36,6 +36,47 @@ passkey, no second factor.
 - A reload stays at its step: Clerk keeps the attempt, the tab keeps the address, the time and the number of tries
   (`sessionStorage`, one hour). Never the code or the password.
 
+### The account page (`/[locale]/profile/account`)
+
+- Reached from the avatar menu and as a page of the Profile section: email, password, Google, signed-in devices, deleting it all.
+- **A new email** is proved by a code first. Then our server reads it from Clerk by its id and says whether another account
+  here has it; only then it becomes the primary one, our row follows, and the old address is removed. Left in place, the old mailbox
+  could still reset the password. An address that comes from a connected Google account cannot be removed; that is said.
+- **Google** can be disconnected only once there is a password: never the last way in.
+- **A fresh proof.** Where Clerk demands one (ten minutes), our dialog asks for the password or a code and repeats the call. Who has nothing to
+  show signs in again.
+- `AccountTexts` names Clerk's provider a second time, for the shared chunk (see above); the inner one only hands its children on.
+
+### Our data follows Clerk
+
+- The server takes the **primary, verified** address from Clerk; it took the first in the list. An unverified one makes no account and links to none.
+- `users.email` is written again after a change and on each visit of the account page. The browser never names an address.
+- `/account-problem` replaces the error page: the address belongs to another account, it is not verified, or the account was deleted.
+  When the other account has moved to another address at Clerk since, its row is corrected and the sign-in goes through.
+
+### Deleting the account (`/profile/account/delete`)
+
+| What a person has | What happens |
+| --- | --- |
+| Hosted game that is not over | **Blocks.** Cancel it, or wait |
+| The only admin of a club with others in it | **Blocks.** Make somebody else admin |
+| A club of one with a match ahead | **Blocks.** Cancel it, or wait |
+| A club of one | Hidden, its invitation stops working; the record of its matches stays for the opponents |
+| Places in games ahead | Given up; the next in line gets the offer |
+| Hosted games that are over, places in them | Stay for the others, without name, bank details and note. Shares not yet paid become 0: nobody can receive them |
+| Ratings given | Count in others' averages, without a name |
+| Card, ratings received, notifications, push subscriptions, memberships, attendance, votes, payment records | Deleted |
+| Debts to clubs | Said before the button; not a block |
+| Venue claims and confirmations | The venue stays, without the person |
+| Photo | Deleted from storage |
+
+- Order: our database in one transaction, the photo, the person at Clerk. The transaction leaves a note (`account_deletions`: Clerk's id and the
+  photo's key, no personal data). While it is there no session can make the account again, and `/account-problem` offers to finish what failed.
+  Every step can be repeated. The note goes a day after the end, when no session can be alive.
+- The same email can sign up again: it is a new person at Clerk and here.
+- Locks (the user, their club members, their games by id) keep two last admins from leaving at the same moment.
+- `games_guard` lets the organiser of a game change only here: no signed-in user, and `app.forget_user` names the old organiser.
+
 ## Security notes
 
 - **Open redirect.** `redirect_url` is reduced to a path of this app on the server (`returnPath`); anything else is
@@ -46,7 +87,13 @@ passkey, no second factor.
 - **Rate limits** are Clerk's: 5 new attempts and 3 codes per 10 seconds from one address, and a lock after repeated failures. The three
   tries and the 30 seconds between codes on our page are for people, not a protection.
 - **Sessions.** The way out is a full page load, so nothing of an earlier session stays in memory.
-- **Logs.** Nothing of this flow is logged. The address is not in a URL.
+- **Logs.** The address is in no URL. Of a deletion that fails only the name of the error is logged; Clerk's errors can carry data.
+- **Taking over an account.** Changing the email, the password or Google needs a proof at Clerk not older than ten minutes, so an open
+  session alone is not enough. A row here is linked by email only to an address Clerk has verified, and never when another Clerk user
+  has it. If Clerk no longer knows that other user, the address is not given away either.
+- **Deleting somebody else.** The actions take no id: whose account it is comes from the session. The server checks the age of the proof itself.
+- **Email of another account.** The check answers only for an address the person has just proved to control.
+- **The tests' stand-in** answers only with test sign-in on, which is off as soon as Clerk is configured. Its cookies are signed.
 
 ## Not now
 
@@ -60,4 +107,7 @@ passkey, no second factor.
 - Clerk's changes to its resources can break this page. The compiler checks the types; the behaviour was tried with the real
   clerk-js 6.50.6 against a faked API, and is not part of CI. That trial found what the stand-in could not: a finished attempt is gone
   from Clerk's client in the answer that finishes it.
+- The account page was tried the same way, with the real `@clerk/nextjs` on the server too. That trial found two buttons that worked before Clerk's
+  script had loaded.
+- A person deleted in Clerk's dashboard keeps their row here; signing up again with that email ends at `/account-problem`. Webhooks would close this.
 - Not tried on the live instance: the real emails, Clerk's limits, and which factors a Google-only account gets.
