@@ -87,6 +87,15 @@ function pointsOf(d: string): Point[] {
   return out
 }
 
+/** What somebody holds never changes: read once. */
+const things = new Map<string, Point[]>()
+function thingOf(g: string): Point[] {
+  let points = things.get(g)
+  if (!points)
+    things.set(g, (points = [...g.matchAll(/ d="([^"]*)"/g)].flatMap((s) => pointsOf(s[1]!))))
+  return points
+}
+
 export type Shape = { c: string; points: Point[] }
 /** Everything of a person at a second, but for the shadow, in the play's units. */
 export function shapesOf(layer: Layer, c: number): Shape[] {
@@ -94,10 +103,9 @@ export function shapesOf(layer: Layer, c: number): Shape[] {
   return layer.draw(c, c).parts.flatMap(({ c: name = 'held', d, g, t }) => {
     if (name === 'a-shadow') return []
     const m = times(at, matrixOf(t))
-    const outlines = d ? [d] : [...g!.matchAll(/ d="([^"]*)"/g)].map((s) => s[1]!)
-    const points = outlines
-      .flatMap(pointsOf)
-      .map(([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]] as const)
+    const points = (d ? pointsOf(d) : thingOf(g!)).map(
+      ([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]] as const,
+    )
     return [{ c: name, points }]
   })
 }

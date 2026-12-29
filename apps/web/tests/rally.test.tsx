@@ -239,32 +239,43 @@ describe.each([...STRIPS, ...PANELS])('the ball in %s', (_, shape, box) => {
   })
 })
 
-describe.each(STRIPS)('the people in %s', (_, shape, box) => {
-  const plays = playsOf(shape)
-  const { w, h, logo, button } = box
-  /** Until the next court has covered them. */
-  const seen = (i: number) => lasts(plays[i]!) + playAt(i + 1, shape).arrive * OPENS[1]
+describe('the people of the strip', () => {
+  const plays = playsOf('strip')
 
-  it('are whole at every moment, and clear of the logo and the button', () => {
-    plays.forEach((p, i) => {
-      const v = viewOf(p, box)
-      const from = playAt(i + PLAYS - 1, shape).goes
-      for (let c = 0; c < seen(i); c += 0.005) {
+  // The outlines are the same at every size: worked out once, then put on every screen.
+  it.each(plays.map((p, i) => [p.sport, i] as const))(
+    '%s: whole at every moment at every size, and clear of the logo and the button',
+    (_, i) => {
+      const p = plays[i]!
+      const from = playAt(i + PLAYS - 1, 'strip').goes
+      /** Until the next court has covered them. */
+      const seen = lasts(p) + playAt(i + 1, 'strip').arrive * OPENS[1]
+      const screens = STRIPS.map(([name, , box]) => ({ name, box, v: viewOf(p, box) }))
+      for (let c = 0; c < seen; c += 0.005) {
         const drift = -from * DRIFT.strip * Math.max(0, 1 - c / p.arrive) ** 2
         for (const who of people(p))
           for (const part of shapesOf(who, c))
-            for (const [x0, y0] of part.points) {
-              const [x, y] = [v.x + (x0 + drift) * v.u, v.y + y0 * v.u]
-              const whole = x >= 0 && x <= w && y >= 0 && y <= h - (cutOf(w) * x) / w
-              const clear = (x > logo![0] || y > logo![1]) && (x < button![0] || y > button![1])
-              if (!whole || !clear)
-                expect.fail(
-                  `${p.sport} at ${c.toFixed(2)}: ${who.c} ${part.c} at ${x.toFixed(0)}, ${y.toFixed(0)}`,
-                )
+            for (const { name, box, v } of screens) {
+              const { w, h, logo, button } = box
+              for (const [x0, y0] of part.points) {
+                const [x, y] = [v.x + (x0 + drift) * v.u, v.y + y0 * v.u]
+                const whole = x >= 0 && x <= w && y >= 0 && y <= h - (cutOf(w) * x) / w
+                const clear = (x > logo![0] || y > logo![1]) && (x < button![0] || y > button![1])
+                if (!whole || !clear)
+                  expect.fail(
+                    `${name}, at ${c.toFixed(3)}: ${who.c} ${part.c} at ${x.toFixed(0)}, ${y.toFixed(0)}`,
+                  )
+              }
             }
       }
-    })
-  })
+    },
+    20_000,
+  )
+})
+
+describe.each(STRIPS)('the people in %s', (_, shape, box) => {
+  const plays = playsOf(shape)
+  const { w, h } = box
 
   it('are large, and stand on ground that is seen', () => {
     for (const p of plays) {
