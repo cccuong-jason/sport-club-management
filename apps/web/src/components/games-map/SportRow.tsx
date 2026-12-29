@@ -10,7 +10,7 @@ import { MapBall } from './MapBall'
  * it works without JavaScript, and the shell turns a click into a soft navigation that keeps the
  * map's view. The numbers count the games in view, whatever sport is chosen.
  */
-export function SportRow({
+export default function SportRow({
   sports,
   current,
   tally,
