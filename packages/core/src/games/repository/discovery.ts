@@ -19,6 +19,7 @@ import {
 import { sql, type SQL } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import type { ClubContext } from '../../domain/context'
+import { gameForVisitor, type Audience } from '../../domain/visitor'
 import { decodeCursor, encodeCursor, fingerprint } from '../../discovery/domain/cursor'
 import { DiscoveryError } from '../../discovery/domain/errors'
 import {
@@ -200,7 +201,7 @@ async function openGamesPage(
   now: Date,
   limit: number,
   after: { kStart: number; id: string } | null,
-  opts: { unplaced?: boolean } = {},
+  opts: { unplaced?: boolean; audience?: Audience } = {},
 ): Promise<GameHit[]> {
   const where = gameConditions(plan, now, opts)
   if (after) {
@@ -222,9 +223,10 @@ async function openGamesPage(
   )
   const found = rows.map(rowOf)
   const extras = await gameExtras(tx, found)
+  const shown = opts.audience === 'signed_in' ? (g: GamePublic) => g : gameForVisitor<GamePublic>
   return rows.map((r, i) => ({
     item: {
-      game: gamePublicView(found[i]!, extras[i]!),
+      game: shown(gamePublicView(found[i]!, extras[i]!)),
       distanceM: r.dist === null || r.dist === undefined ? null : Math.round(toNum(r.dist)),
     },
     kStart: toNum(r.k_start),
@@ -236,14 +238,16 @@ async function openGamesPage(
  * The open feed (ADR 0053): open match posts (searchOpenMatches, with its own rules for a
  * viewer club) and open public games, soonest kick-off first. Ties at the same minute put games
  * before posts, then go by id. The cursor carries the last item's key; each source is asked
- * for the items after it, so pages never repeat or skip.
+ * for the items after it, so pages never repeat or skip. Without a viewer club it is a visitor's feed
+ * (domain/visitor.ts) unless the caller says somebody is signed in.
  */
 export async function searchOpenFeed(
   db: Database,
   viewer: ClubContext | null,
   q: OpenFeedQueryParsed,
-  opts: { now?: Date } = {},
+  opts: { now?: Date; audience?: Audience } = {},
 ): Promise<OpenFeedResponse> {
+  const audience = viewer ? 'signed_in' : (opts.audience ?? 'visitor')
   const fp = fingerprint({
     feed: 1,
     ...q,
@@ -282,6 +286,7 @@ export async function searchOpenFeed(
           now,
           limit + 1,
           last ? { kStart: last.kStart, id: last.match ? MAX_ID : last.id } : null,
+          { audience },
         ),
       )
     : []
@@ -323,7 +328,7 @@ export async function searchOpenFeed(
           k: [last.kStart, last.match ? last.id : NIL_ID],
         })
       : undefined
-    const res = await searchOpenMatches(db, viewer, { ...mq, cursor: after }, { now })
+    const res = await searchOpenMatches(db, viewer, { ...mq, cursor: after }, { now, audience })
     viewerLevel = res.viewerLevel
     // Posts outside the box still advance the cursor, so no page skips a post.
     matchHits = res.items.map((m) => {
@@ -374,7 +379,7 @@ export async function searchOpenFeed(
 export async function searchOpenGames(
   db: Database,
   q: OpenGameQueryParsed,
-  opts: { now?: Date } = {},
+  opts: { now?: Date; audience?: Audience } = {},
 ): Promise<OpenGameList> {
   const now = opts.now ?? new Date()
   const unplaced = q.placement === 'unplaced'
@@ -393,7 +398,7 @@ export async function searchOpenGames(
     bands: { min: q.bandMin, max: q.bandMax },
   }
   const hits = await withDiscoveryReader(db, (tx) =>
-    openGamesPage(tx, plan, now, limit + 1, null, { unplaced }),
+    openGamesPage(tx, plan, now, limit + 1, null, { unplaced, audience: opts.audience }),
   )
   return {
     items: hits.slice(0, limit).map((h) => h.item),
@@ -403,7 +408,7 @@ export async function searchOpenGames(
 }
 
 /**
- * One public game in any status, as the feed shows it. Nobody is acting, so an unlisted game is as unknown as
+ * One public game in any status, as the feed shows it to a visitor. Nobody is acting, so an unlisted game is as unknown as
  * one that does not exist, also to its own organiser.
  */
 export async function getPublicGame(db: Database, gameId: string): Promise<GamePublic> {
@@ -416,7 +421,7 @@ export async function getPublicGame(db: Database, gameId: string): Promise<GameP
     if (!row) throw notFound('Game')
     const game = rowOf(row)
     const [extras] = await gameExtras(tx, [game])
-    return gamePublicView(game, extras!)
+    return gameForVisitor(gamePublicView(game, extras!))
   })
 }
 

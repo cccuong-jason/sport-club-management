@@ -335,6 +335,46 @@ describe('games API', () => {
       expect(await text()).not.toContain('Secret Host')
     })
 
+    test('the given name of the host and no note with a contact, the same for everybody', async () => {
+      const host = await seedUser('Tran Van Minhhost')
+      const g = await make(host, { note: 'Ring 0912 345 678', capacity: 4 })
+      const clean = await make(host, { note: 'Bring water' })
+      await call('POST', `/v1/games/${g.id}/join`, player)
+      const feed = '/v1/discovery/feed?limit=50'
+      const box = 'minLat=10.7&minLng=106.7&maxLat=10.8&maxLng=106.8'
+      const routes = [path(g.id), feed, `/v1/discovery/game-pins?${box}`]
+      for (const route of routes) {
+        const anonymous = await call('GET', route)
+        expect(anonymous.headers.get('cache-control')).toMatch(/^public, /)
+        const text = await anonymous.text()
+        expect(text).not.toContain('Tran Van')
+        expect(text).not.toContain('345 678')
+        // A public address has one answer, so the cache cannot hold anybody else's: not the host's either.
+        for (const who of [host, player, other]) {
+          const signedIn = await call('GET', route, who)
+          expect(await signedIn.text(), route).toBe(text)
+          expect(signedIn.headers.get('etag')).toBe(anonymous.headers.get('etag'))
+        }
+      }
+      expect(await read(g.id)).toMatchObject({ organiserName: 'Minhhost', note: null })
+      expect(await read(clean.id)).toMatchObject({ organiserName: 'Minhhost', note: 'Bring water' })
+
+      // Signed in, through their own addresses, people see what they saw, and no shared cache keeps it.
+      const full = { organiserName: 'Tran Van Minhhost', note: 'Ring 0912 345 678' }
+      for (const who of [host, player, other]) {
+        const res = await call('GET', `/v1/games/${g.id}`, who)
+        expect(res.headers.get('cache-control')).toBe('no-store')
+        expect(GameView.parse(await res.json())).toMatchObject(full)
+      }
+      const club = await call('GET', `/v1/clubs/${clubId}/discovery/feed?limit=50`, clubAdmin)
+      expect(club.headers.get('cache-control')).toMatch(/^private, /)
+      expect(club.headers.get('vary')).toBe('authorization')
+      const seen = OpenFeedResponse.parse(await club.json()).items.flatMap((i) =>
+        i.kind === 'game' && i.game.game.id === g.id ? [i.game.game] : [],
+      )
+      expect(seen).toMatchObject([full])
+    })
+
     test('it draws on the budget of the feed', async () => {
       const prev = app
       const one = fixedWindowLimiter({ limit: 1, windowMs: 60_000 })
@@ -385,9 +425,23 @@ describe('games API', () => {
         feeSplit: 'split_even',
         depositAmount: 0,
         visibility: 'public',
+        note: 'zalo.me/hostfc',
       }
       const m = await createMatchPost(fresh, ctx, post, NOW)
       await openMatchPost(fresh, ctx, m.id, NOW)
+      // A match post between teams keeps the same rule: in the feed, the match list and behind its link.
+      for (const route of [
+        'feed',
+        'matches',
+        'match-pins?minLat=10.7&minLng=106.7&maxLat=10.8&maxLng=106.8',
+      ]) {
+        const text = await (await call('GET', `/v1/discovery/${route}`)).text()
+        expect(text, route).toContain(m.id)
+        expect(text, route).not.toContain('hostfc')
+      }
+      const link = await (await call('GET', `/v1/match-posts/${m.shareToken}`)).text()
+      expect(link).toContain(m.id)
+      expect(link).not.toContain('hostfc')
       const g1 = GameView.parse(await (await call('POST', '/v1/games', o!.id, game())).json())
       const g0 = GameView.parse(
         await (

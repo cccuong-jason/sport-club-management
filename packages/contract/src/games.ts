@@ -299,6 +299,7 @@ export const GamePublic = z.object({
   id: Id,
   status: GameStatus,
   slotState: GameSlotState,
+  /** In an anonymous answer the given name only (ADR 0053); empty when the host deleted their account. */
   organiserName: z.string(),
   /** Whether the organiser keeps the games they open (ADR 0057). */
   hostReliability: HostReliability,
@@ -328,6 +329,7 @@ export const GamePublic = z.object({
   /** Leaving after this instant is a late leave. */
   leaveFreeUntil: TimestampOut,
   visibility: MatchVisibility,
+  /** Null in an anonymous answer when it holds a way to contact somebody (ADR 0053). */
   note: z.string().nullable(),
   postedAt: TimestampOut,
 })

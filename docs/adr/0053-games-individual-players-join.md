@@ -176,6 +176,12 @@ Option B, approved by the owner on 21 Dec 2026 with these decisions:
   the card picks its variant). `GET /v1/discovery/game-pins` aggregates open games per place for
   the map (ADR 0054), with the same pin fields and keys as the match-post pins (ADR 0055), so the
   map can add both counts.
+- **What a visitor reads of the host** (owner, 31 Dec 2026): the given name only, and no note at all when it holds a phone number, a link, an
+  email address or another way to contact somebody. One rule, `packages/core/src/domain/visitor.ts`, applied in core to every
+  read without a session: the feed, one public game, the open match posts, a match post behind its share link, and so the landing page.
+  Whoever reads must say `audience: 'signed_in'` to get the rest; forgetting it shows less. Signed-in people see what they saw before. A public
+  address answers a token holder as it answers anybody, so its cache holds nothing else; signed-in answers have their own
+  addresses, `private` or `no-store`. A number written in words gets through, and so does one typed as the venue's name or address.
 - **One public game** (added 31 Dec 2026, for the mobile app): `GET /v1/discovery/games/{gameId}` answers
   `{ game }` in the feed's shape without signing in, for a public game in any status. An unknown and an unlisted
   game get the same 404, also when the caller is its organiser: a token only gives its own request budget. It shares
