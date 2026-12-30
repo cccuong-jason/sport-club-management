@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { stubMapTiles } from './map-tiles'
 
 /*
- * The type of facts (ADR 0073): labels, values and table cells are in the information face and
+ * The type of facts (ADR 0075): labels, values and table cells are in the information face and
  * upright, and a page slants at most one text, its biggest number or its title. The logo is drawn,
  * not text. The gallery shows many cards and is left out.
  */

@@ -461,7 +461,7 @@ test('text is the largest paint, no large picture is waited for; no spare fonts'
   expect(largest.picture).toBe('')
   expect(['landing-title', 'landing-lead', 'pick-any']).toContain(largest.name)
 
-  // One file per weight, two of them the facts' face (ADR 0073); the extra Latin letters are not on
+  // One file per weight, two of them the facts' face (ADR 0075); the extra Latin letters are not on
   // this page.
   await page.evaluate(() => document.fonts.ready)
   expect(fonts.length).toBeLessThanOrEqual(7)

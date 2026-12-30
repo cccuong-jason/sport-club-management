@@ -321,7 +321,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   deletion pages in the colour of the sport, a position for each of eight sports from one source (migrations 0073 and 0074,
   additive), matches counted for each sport, and a page for the public card. Skills and level stay football's; ADR 0071 proposes them for
   each sport and waits for the owner's yes on the skills.
-- **Facts stand upright** (`cccuong-jason/info-font`, ADR 0073; owner reviews). Labels, values, table cells and notes about data use
+- **Facts stand upright** (`cccuong-jason/info-font`, ADR 0075; owner reviews). Labels, values, table cells and notes about data use
   Info Condensed, a face of their own, always upright. A page or a card slants one text at most: its biggest number or its title.
   Next: the player card, its strengths and its editor.
 - **Session tokens from the native app** (`cccuong-jason/native-session-tokens`, ADR 0072). The API takes a bearer token without an
