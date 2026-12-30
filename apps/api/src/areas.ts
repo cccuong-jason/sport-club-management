@@ -26,7 +26,7 @@ import { enforce, fixedWindowLimiter, rateKey, sharedLimiter, type RateLimiter }
 import { reply } from './respond'
 
 /*
- * Areas and the way to a pitch (ADR 0067), and a fair meeting point (ADR 0075). Areas are public and
+ * Areas and the way to a pitch (ADR 0067), and a fair meeting point (ADR 0077). Areas are public and
  * change with the extract, about once a month. A route or a meeting point answers one caller: no
  * cache keeps it, and no log or error names a position or an area.
  */

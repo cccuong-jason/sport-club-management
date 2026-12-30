@@ -1,5 +1,5 @@
 /**
- * A fair meeting point (ADR 0075): the longest trip decides, venues the public may not see never
+ * A fair meeting point (ADR 0077): the longest trip decides, venues the public may not see never
  * appear, the router's work is bounded, and the areas are left nowhere.
  */
 import {

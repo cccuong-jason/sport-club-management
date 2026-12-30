@@ -1,4 +1,4 @@
-# 0075. My map, and a fair meeting point
+# 0077. My map, and a fair meeting point
 
 - Status: Accepted (owner approved both, 31 Dec 2026)
 - Date: 2026-12-31
@@ -27,7 +27,7 @@ sets out from.
 - **Counted when read.** Nothing new is stored, so there is nothing to export, erase or go stale.
 - **One function**, `loadPlayedWards(tx, userId)`, for the map and for the card design that needs ten wards. It runs as
   `scm_player_stats`, the role that already reads one person's matches across clubs, including clubs they left.
-  Migration 0075 adds column grants only: positions and venue names of games and matches, positions of venues, outlines.
+  Migration 0077 adds column grants only: positions and venue names of games and matches, positions of venues, outlines.
 - **Private.** `GET /v1/me/wards` and `GET /v1/me/played-games?ward=` answer the caller about the caller, with
   `private, no-store`. No route, link or parameter names another person. There is nothing to share yet.
 
@@ -69,4 +69,6 @@ sets out from.
   take it away when the count falls.
 - Mobile clients have both features from the API as they are.
 - The router on the owner's machine must be on (ADR 0067) for minutes. Its graph already answers this request.
+- Migrations 0075 and 0076 belong to a branch that was open at the same time. Drizzle applies by timestamp, not by number: an
+  earlier one merged after this one must get a new timestamp, or a database that has this one skips it.
 - Changing `CITY_SPEED_KMH` changes minutes everywhere at once; hardly the order.

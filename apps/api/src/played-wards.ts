@@ -6,7 +6,7 @@ import { HttpProblem } from './problem'
 import { reply } from './respond'
 
 /*
- * Where the caller really played (ADR 0075). Wards say where a person lives: the caller's own
+ * Where the caller really played (ADR 0077). Wards say where a person lives: the caller's own
  * only, by their token, and no cache keeps it. There is no route that names somebody else.
  */
 

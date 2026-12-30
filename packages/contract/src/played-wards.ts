@@ -5,7 +5,7 @@ import { SportId } from './matches'
 import type { RouteDef } from './routes'
 
 /*
- * Where the caller really played (ADR 0075): wards by games and club matches that took place with
+ * Where the caller really played (ADR 0077): wards by games and club matches that took place with
  * them present. Wards say where a person lives, so only the caller reads it: no address, share
  * link or cache holds it for anybody else.
  */

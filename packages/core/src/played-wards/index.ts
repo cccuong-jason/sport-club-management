@@ -1,4 +1,4 @@
-/** Where a player really played (ADR 0075), counted by ward. */
+/** Where a player really played (ADR 0077), counted by ward. */
 export {
   getPlayedWards,
   listPlayedGames,

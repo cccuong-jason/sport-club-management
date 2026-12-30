@@ -1,5 +1,5 @@
 /**
- * Wards played (ADR 0075): only games that took place with the person there count, in the ward the
+ * Wards played (ADR 0077): only games that took place with the person there count, in the ward the
  * venue stands in, and nobody reads anybody else's.
  */
 import { sql } from 'drizzle-orm'

@@ -1,4 +1,4 @@
--- Wards played (ADR 0075): what scm_player_stats reads to say where a player really played. No new
+-- Wards played (ADR 0077): what scm_player_stats reads to say where a player really played. No new
 -- table and no new role; column grants on what the count needs, always filtered by one user id.
 GRANT SELECT (venue_id, venue_name, venue_lat, venue_lng) ON games, match_posts TO scm_player_stats;
 --> statement-breakpoint

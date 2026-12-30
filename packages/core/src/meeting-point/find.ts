@@ -32,7 +32,7 @@ import {
 } from './domain'
 
 /*
- * A fair meeting point (ADR 0075). The areas people set out from are used for this one answer: a
+ * A fair meeting point (ADR 0077). The areas people set out from are used for this one answer: a
  * place picked on the map is in no query, log or error, and venues are read by wide cells. Only
  * our own router is asked.
  */

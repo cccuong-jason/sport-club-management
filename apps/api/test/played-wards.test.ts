@@ -13,7 +13,7 @@ import { createPgliteDatabase } from '@scm/core/pglite'
 import { createApp } from '../src/app'
 import type { Authenticator } from '../src/auth'
 
-/* The caller's own wards (ADR 0075), end to end on PGlite: theirs only, and kept by no cache. */
+/* The caller's own wards (ADR 0077), end to end on PGlite: theirs only, and kept by no cache. */
 
 const NOW = new Date('2027-06-01T03:00:00Z')
 const H = 3_600_000

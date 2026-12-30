@@ -13,7 +13,7 @@ import { withPlayerStats } from '../player-card/repository/tx'
 import { rowsOf } from '../venue-truth/repository/tx'
 
 /*
- * Wards played (ADR 0075). A game counts when it took place with the person there, by the facts
+ * Wards played (ADR 0077). A game counts when it took place with the person there, by the facts
  * the player card counts (ADR 0039, 0053): a confirmed place in a played game, or `played` on a
  * confirmed roster of a played match. Signing up, a no-show and a cancelled game are not playing.
  *

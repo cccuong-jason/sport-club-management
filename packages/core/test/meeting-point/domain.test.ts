@@ -11,7 +11,7 @@ import {
   straightM,
 } from '../../src/meeting-point/domain'
 
-/* Which venue is fair (ADR 0075): pure rules. */
+/* Which venue is fair (ADR 0077): pure rules. */
 
 const fair = (id: string, ...costs: number[]) => ({ item: { id }, costs })
 const order = (...list: ReturnType<typeof fair>[]) => list.sort(byFairness).map((f) => f.item.id)

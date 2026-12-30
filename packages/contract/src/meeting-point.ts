@@ -6,7 +6,7 @@ import { GeneratedNameLabel, venueSport } from './venue-ingest'
 import { LatLng, VenueSlug, VenueStatus } from './venues'
 
 /*
- * A fair meeting point (ADR 0075): two to four people, each an area, and the venues where the one
+ * A fair meeting point (ADR 0077): two to four people, each an area, and the venues where the one
  * who travels longest travels least. Areas come in a request body and are kept nowhere.
  */
 

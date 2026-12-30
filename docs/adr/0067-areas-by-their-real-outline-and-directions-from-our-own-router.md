@@ -76,7 +76,7 @@ profile decided it: most players come by motorbike, and Vietnam keeps motorbikes
 
 - An answer holds metres, the line, and up to six main roads in order. Pieces under 4% of the way (at least 100 m) and
   unnamed ones count with the road before them, so the metres still add up. **No minutes**: we cannot stand behind them
-  (amended by ADR 0075 for the meeting point, which says "about").
+  (amended by ADR 0077 for the meeting point, which says "about").
 - The caller names a game or a venue; the server looks its position up, by the caller's own right to see it. So this is
   no open router for other people's trips.
 - Without a router, or when it takes longer than 3 s, the answer is 503 `router_unavailable`. The app then has no line

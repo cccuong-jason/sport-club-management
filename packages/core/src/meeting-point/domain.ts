@@ -1,7 +1,7 @@
 import { MEETING_LIMITS } from '@scm/contract'
 
 /*
- * Which venue is fair (ADR 0075): the one where the person who travels longest travels least, then
+ * Which venue is fair (ADR 0077): the one where the person who travels longest travels least, then
  * the lowest total. Pure functions; the caller brings the venues and the trips.
  */
 
