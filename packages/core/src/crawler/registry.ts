@@ -33,6 +33,7 @@ export type CrawlSourceDefinition = {
     | 'directory'
     | 'osm_extract'
     | 'commoncrawl'
+    | 'overture'
     | 'exa'
     | 'stub'
   candidateSource: string

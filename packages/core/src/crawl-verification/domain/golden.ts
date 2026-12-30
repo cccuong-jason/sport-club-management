@@ -1,5 +1,6 @@
 import type { FieldVerdictKind, ObservationField, SourceKind } from '@scm/contract'
 import { valuesAgree } from '../../venue-truth/domain/agreement'
+import { withoutFillOnlyRivals } from '../../venue-truth/domain/venue'
 import { DEFAULT_VENUE_TRUTH_CONFIG, type VenueTruthConfig } from '../../venue-truth/domain/config'
 import {
   corroborateVenue,
@@ -194,7 +195,7 @@ export function goldenReport(
       if (venue.isVenue === false) report.unpublished.notVenues++
       continue
     }
-    const obs: CorroborationObservation[] = trusted
+    const obs: CorroborationObservation[] = withoutFillOnlyRivals(trusted, now, cfg)
     const originOf = new Map(trusted.map((o) => [o.id, o.origin ?? '-']))
     const verdicts = corroborateVenue(
       obs,

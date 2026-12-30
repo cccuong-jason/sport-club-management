@@ -241,13 +241,14 @@ A migration that removes or rewrites data needs its own plan before it ships; no
 | Exa: paid run, Ho Chi Minh City and Ha Noi, within the caps | `docker compose run --rm worker crawl --source exa` |
 | Grant roles to per-service logins | `docker compose run --rm worker db-bootstrap --web-login ... --api-login ... --worker-login ...` |
 | Chromium works | `docker compose run --rm worker browser-check` |
+| Try Overture without writing (ADR 0073) | `docker compose run --rm worker crawl --area provinces --sources osm_extract,overture --dry-run` |
 | LLM judge now (section 11.6) | `docker compose run --rm worker judge --limit 50` (`--top 20`, `--golden`) |
 | Restart the worker | `docker compose restart worker` (graceful: 60 s to finish jobs) |
 
 - **Health:** `https://<API_DOMAIN>/health` (API up) and `https://<API_DOMAIN>/health/jobs`
   (scheduler: 503 when a job is late or failing). Point the uptime monitor at `/health/jobs`.
   The worker container's own health check reads the same endpoint.
-- **Volumes:** `scm_crawl_cache` (`CRAWL_CACHE_DIR`: the OSM extract and Common Crawl scans,
+- **Volumes:** `scm_crawl_cache` (`CRAWL_CACHE_DIR`: the OSM extract, Common Crawl scans and Overture's venues,
   about 1 GB, safe to delete: it is downloaded again), `scm_worker_data` (fs blob store and
   retention archive when those are used; production uses S3), `scm_caddy_data` (certificates:
   keep it, Let's Encrypt rate-limits re-issues).

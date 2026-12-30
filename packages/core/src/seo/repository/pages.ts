@@ -24,6 +24,7 @@ import {
 } from '../domain/trust'
 import { valuesAgree } from '../../venue-truth/domain/agreement'
 import { isVerifyingSource, type VenueTruthConfig } from '../../venue-truth/domain/config'
+import { groupIndependent } from '../../venue-truth/domain/independence'
 import { syncVenueSlug } from './slugs'
 
 /*
@@ -88,16 +89,29 @@ export async function loadFacts(tx: Tx, venueId: string): Promise<FactRow[]> {
     .where(eq(venueFacts.venueId, venueId))
 }
 
-/** References of a venue and of the venues merged into it. */
+/**
+ * References of a venue and of the venues merged into it. A kind of source that is on probation
+ * altogether (Overture, ADR 0073) adds nothing to the page, so it is neither credited nor counted.
+ */
 export async function loadReferences(tx: Tx, venueId: string) {
   return rowsOf<{ source: SourceKind; source_ref: string; source_family: string }>(
     await tx.execute(sql`
       select s.source::text as source, s.source_ref, s.source_family
       from venue_sources s join venues v on v.id = s.venue_id
-      where v.id = ${venueId} or v.merged_into_id = ${venueId}
+      where (v.id = ${venueId} or v.merged_into_id = ${venueId})
+        and not (
+          exists (select 1 from crawl_sources c
+            where c.candidate_source = s.source::text and c.trust = 'probation')
+          and not exists (select 1 from crawl_sources c
+            where c.candidate_source = s.source::text and c.trust <> 'probation'))
       order by s.source, s.source_ref`),
   )
 }
+
+/** How many references are independent of each other (an Overture record of a Facebook page is not). */
+export const independentReferences = (
+  refs: readonly { source: SourceKind; source_ref: string }[],
+) => groupIndependent(refs.map((r) => ({ source: r.source, sourceRef: r.source_ref }))).length
 
 export async function syncVenuePage(
   tx: Tx,
@@ -162,7 +176,7 @@ export async function syncVenuePage(
     sources: sources.map((s) => ({ source: s.source, count: s.count })),
     alternativeNames: alt,
   })
-  const independentSources = new Set(refs.map((r) => r.source_family)).size
+  const independentSources = independentReferences(refs)
   const address = facts.find((f) => f.field === 'address')?.value
   const location = facts.find((f) => f.field === 'location')?.value
   const noindex = venueNoindexReasons(

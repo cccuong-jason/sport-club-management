@@ -16,6 +16,7 @@ import {
 import type { OrganisationIndex } from './organisations'
 import { venueConfidence } from './priority'
 import { scoreField } from './scoring'
+import { valuesAgree } from './agreement'
 import { deriveVenueStatus, type VenueStatusReason } from './status'
 import type { FieldScore, ScoredObservation } from './types'
 
@@ -76,6 +77,37 @@ const maxDate = (dates: Date[]) =>
   dates.length ? new Date(Math.max(...dates.map((d) => d.getTime()))) : null
 
 /**
+ * Leaves out what a fill-only source (Overture, ADR 0073) says against another source: where
+ * any other observation states a fact, its own stays only when it agrees with the value the
+ * others settle on, and then it speaks for that value: a similar name or a pin next to theirs
+ * never replaces it. What nobody else states is untouched. Pure.
+ */
+export function withoutFillOnlyRivals<T extends VenueObservation>(
+  observations: readonly T[],
+  now: Date,
+  cfg: VenueTruthConfig = DEFAULT_VENUE_TRUTH_CONFIG,
+  orgOf?: (family: string) => string | null,
+): T[] {
+  const fillOnly = (o: T) => cfg.fillOnlySources.includes(o.source)
+  if (!observations.some(fillOnly)) return [...observations]
+  const settled = new Map<string, unknown>()
+  const keyOf = (o: T) => `${o.field}\u0000${o.factKey}`
+  const others = new Map<string, T[]>()
+  for (const o of observations) {
+    if (fillOnly(o) || !scoresInTruth(o)) continue
+    const g = others.get(keyOf(o))
+    if (g) g.push(o)
+    else others.set(keyOf(o), [o])
+  }
+  for (const [key, group] of others) settled.set(key, scoreField(group, now, cfg, orgOf)!.value)
+  return observations.flatMap((o) => {
+    if (!fillOnly(o) || !settled.has(keyOf(o))) return [o]
+    const value = settled.get(keyOf(o))
+    return valuesAgree(o.field, o.value, value, cfg) ? [{ ...o, value }] : []
+  })
+}
+
+/**
  * Everything derived about one venue from all of its observations: one fact per field
  * and fact key, the venue's trust status and overall confidence, and the cached name and
  * location. Pure; the repository persists the result.
@@ -96,12 +128,13 @@ export function computeVenueTruth(
   const probation = state.sources?.probationOrigins
   const onProbation = (o: VenueObservation) =>
     probation !== undefined && o.origin != null && probation.has(o.origin)
-  const trusted = observations
+  const allTrusted = observations
     .map((o, i) => ({ ...o, id: o.id ?? `#${i}` }))
     .filter((o) => !onProbation(o))
-  const publishable = trusted.some((o) => !cfg.nonWitnessSources.includes(o.source))
-  const used = publishable ? trusted : observations
-  const orgs = venueOrganisations(used, state.sources?.organisations)
+  const publishable = allTrusted.some((o) => !cfg.nonWitnessSources.includes(o.source))
+  const candidates = publishable ? allTrusted : observations
+  const orgs = venueOrganisations(candidates, state.sources?.organisations)
+  const used = withoutFillOnlyRivals(candidates, now, cfg, orgs.orgOf)
 
   const groups = new Map<string, VenueObservation[]>()
   for (const o of used) {
@@ -131,12 +164,15 @@ export function computeVenueTruth(
     used.filter((o) => isVerifyingSource(cfg, o.source)).map((o) => o.observedAt),
   )
   // The judge reading old snapshots is not activity at the venue.
+  const active = used.filter((o) => !cfg.nonWitnessSources.includes(o.source))
+  // Nor is a dataset that lists it again every month, next to sources that went silent.
+  const firstHand = active.filter((o) => !cfg.fillOnlySources.includes(o.source))
   const lastActivityAt = maxDate(
-    used.filter((o) => !cfg.nonWitnessSources.includes(o.source)).map((o) => o.observedAt),
+    (firstHand.length > 0 ? firstHand : active).map((o) => o.observedAt),
   )
   const verdicts = publishable
     ? corroborateVenue(
-        trusted,
+        used.map((o, i) => ({ ...o, id: o.id ?? `#${i}` })),
         now,
         {
           closureFlagged: state.closureHints ?? false,

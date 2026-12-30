@@ -23,6 +23,7 @@ export const JobName = z.enum([
   'venue_geocode',
   'venue_dedupe',
   'osm_extract_refresh',
+  'overture_refresh',
   'player_stats_refresh',
   'seo_pages_refresh',
   'seo_revalidate',

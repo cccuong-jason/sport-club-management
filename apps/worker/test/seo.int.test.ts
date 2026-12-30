@@ -135,6 +135,7 @@ describe('seo jobs', () => {
     const boundaries: WardBoundaries = {
       size: 1,
       md5: 'd'.repeat(32),
+      touches: () => true,
       unitAt: (p) => (p.lat > 21 && p.lat < 21.1 ? hoanKiem : null),
     }
     const now = new Date(Date.now() + 120_000)

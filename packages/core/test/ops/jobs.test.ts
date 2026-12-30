@@ -37,6 +37,8 @@ describe('job definitions', () => {
   test('a job is late only after more than one missed occurrence', () => {
     // The stale window must exceed the cron period, or a healthy job flaps to late.
     const period: Record<string, number> = {
+      // The longest month between two runs.
+      '0 3 25 * *': 31 * 24 * 3600,
       '* * * * *': 60,
       '*/5 * * * *': 300,
       '*/10 * * * *': 600,
@@ -65,6 +67,7 @@ describe('job definitions', () => {
     expect(OPS_JOBS.crawl_retention).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.notify_dispatch).toMatchObject({ catchUp: false, logNoop: false })
     expect(OPS_JOBS.social_retention).toMatchObject({ catchUp: true, logNoop: true })
+    expect(OPS_JOBS.overture_refresh).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.osm_extract_refresh).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.crawl_verification_judge).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.source_accuracy_refresh).toMatchObject({ catchUp: true, logNoop: true })

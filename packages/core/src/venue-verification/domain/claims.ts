@@ -45,7 +45,7 @@ export const CLAIM_TRANSITIONS: Record<VenueClaimStatus, readonly VenueClaimStat
  * addendum). Whoever holds the code becomes the owner, so a kind that is not listed is refused,
  * new kinds included. Left out on purpose:
  * - `player_report`, `player_checkin`, `owner`: written by users;
- * - `osm`, `web_page`, `facebook_page`, `tiktok`, `directory_site`: anyone can edit or publish
+ * - `osm`, `web_page`, `facebook_page`, `tiktok`, `directory_site`, `overture`: anyone can edit or publish
  *   one, or we cannot tell who wrote the entry;
  * - `operator_inquiry`, `zalo_inquiry`, `operator`: the answer may come from the very number
  *   that was asked, and the observation does not say who first named that number;
