@@ -45,6 +45,10 @@ export const POSES = {
   handBack: pose(8, -84, 28, 56, 44, -32, 22, 44, 50, 12, 0, 0, 0),
   handHit: pose(12, 72, 18, -20, 84, -38, 16, 38, 44, 30, 0, 0, 0),
   handUp: pose(4, 134, 74, -30, 70, -34, 20, 26, 26, 34, 0, 0, 0),
+  // The table tennis topspin: low beside the table, a short brush up past the ear.
+  loopBack: pose(15, -98, 26, 60, 62, -30, 40, 46, 58, 10, 0, 0, -10),
+  loopHit: pose(12, 48, 62, 18, 96, -38, 46, 46, 60, 22, 0, 0, -8),
+  loopUp: pose(8, 112, 96, -14, 92, -34, 32, 38, 46, 28, 0, 0, -2),
 } satisfies Record<string, Pose>
 export type PoseName = keyof typeof POSES
 

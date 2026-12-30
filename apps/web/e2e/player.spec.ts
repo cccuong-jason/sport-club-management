@@ -375,7 +375,7 @@ test('a player without a team: games to join, no team matches; team pages send t
   await expect(page.locator('main')).not.toContainText('Cau Giay Futsal')
   await expect(page.getByRole('navigation', { name: vi('Games.filters.who') })).toHaveCount(0)
   await page.goto('/vi/profile')
-  await expect(h1(page, viRe('Profile.cardTitle'))).toBeVisible()
+  await expect(page.getByRole('heading', { name: vi('Profile.create.title') })).toBeVisible()
   await expectSoft(page)
 
   await page.goto('/vi/funds')
@@ -416,24 +416,30 @@ test('a player creates a player card from the consent screen', async ({ page }, 
   await signIn(page, `e2e_card_${info.project.name}`, '/vi/profile')
   await expect(page.locator('main')).toContainText(vi('PlayerCard.consent.legalBasis'))
   await page.getByLabel(vi('Profile.create.displayName')).fill('Kim New Card')
-  await page.getByRole('checkbox', { name: vi('PlayerCard.positions.DEF') }).check()
   await page.getByRole('button', { name: vi('Profile.create.accept') }).click()
   await expect(page.getByText(vi('Actions.playerCardCreated'))).toBeVisible()
   await expect(h1(page, /Kim New Card/)).toBeVisible()
-  await expect(page.getByRole('region', { name: vi('Profile.level') })).toContainText(
-    vi('Profile.levelNone'),
+  // Nothing is made up for somebody new: no matches, no score, no level.
+  await expect(page.getByRole('region', { name: /^0 / })).toContainText(
+    vi('Profile.card.attendanceNone'),
   )
+  await expect(page.getByRole('region', { name: vi('Profile.card.skills') })).toContainText(
+    vi('Profile.card.noScores'),
+  )
+  await expect(page.locator('main')).toContainText(vi('Profile.levelNone'))
 })
 
 test('profile shows the player and every number about them', async ({ page }) => {
   await signIn(page, 'e2e_admin', '/vi/profile')
   await expect(h1(page, /Tran Manager/)).toBeVisible()
-  const reliability = page.getByRole('definition').filter({ hasText: /^100%$/ })
-  await expect(reliability.first()).toBeVisible()
+  await expect(page.locator('.card-matches')).toContainText(
+    vi('Profile.card.attendanceAll', { count: 1 }),
+  )
   // Three opponents rated passing: the owner sees the average, nothing is public yet.
-  const attributes = page.getByRole('region', { name: vi('Profile.attributes') })
+  const attributes = page.getByRole('region', { name: vi('Profile.card.skills') })
   await expect(attributes).toContainText(vi('PlayerCard.attributes.passing'))
-  await expect(attributes).not.toContainText(vi('Profile.publicStrength'))
+  await expect(page.locator('main')).toContainText(vi('Profile.visibilityPrivate'))
+  await expect(page.locator('main')).toContainText(vi('Profile.card.onlyYou'))
   await noHorizontalScroll(page)
   await expectNoLines(page)
   await expectSoft(page)

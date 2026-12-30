@@ -302,7 +302,10 @@
     "accountVerifyAgain": "Hãy xác nhận đó là bạn rồi thử lại.",
     "accountDeletionBlocked": "Vẫn còn việc phụ thuộc vào tài khoản này. Hãy tải lại trang để xem.",
     "accountDeleted": "Tài khoản đã được xóa.",
-    "accountDeletionUnfinished": "Dữ liệu của bạn ở đây đã được xóa, nhưng phần đăng nhập thì chưa. Hãy thử lại sau một phút."
+    "accountDeletionUnfinished": "Dữ liệu của bạn ở đây đã được xóa, nhưng phần đăng nhập thì chưa. Hãy thử lại sau một phút.",
+    "profileBirthdayInvalid": "Ngày sinh chưa đúng.",
+    "sportAdded": "Đã thêm môn vào thẻ.",
+    "sportRemoved": "Đã bỏ môn khỏi thẻ."
   },
   "Notifications": {
     "title": "Thông báo",
@@ -639,7 +642,8 @@
       "positionPlaceholder": "VD: Tiền đạo",
       "save": "Lưu",
       "removeLabel": "Xoá {name} khỏi CLB",
-      "confirmRemove": "Xoá {name} khỏi CLB?"
+      "confirmRemove": "Xoá {name} khỏi CLB?",
+      "positionOwn": "Vị trí do thành viên tự chọn: {position}"
     },
     "list": {
       "title": "Thành viên",
@@ -727,7 +731,7 @@
       "gamesOpen": "Kèo đang mở",
       "gamesMine": "Lịch của tôi",
       "profileCard": "Thẻ người chơi",
-      "profileEdit": "Thông tin cá nhân",
+      "profileEdit": "Thông tin",
       "profileAccount": "Tài khoản",
       "teamsMine": "Đội của tôi",
       "teamsOverview": "Tổng quan",
@@ -761,70 +765,99 @@
   },
   "Profile": {
     "title": "Thông tin cá nhân",
-    "form": {
-      "title": "Thông tin cá nhân",
-      "avatar": "Ảnh đại diện",
-      "avatarHint": "JPEG, PNG hoặc WebP, tối đa 2 MB.",
-      "name": "Họ và tên",
-      "email": "Email (quản lý bởi tài khoản đăng nhập)",
-      "position": "Vị trí",
-      "phone": "Số điện thoại (chỉ quản trị viên CLB thấy)",
-      "dateOfBirth": "Ngày sinh",
-      "saving": "Đang lưu...",
-      "save": "Lưu thay đổi"
-    },
-    "editSubtitle": "Tên, ảnh và thông tin liên lạc. Chỉ quản trị CLB thấy số điện thoại của bạn.",
     "cardTitle": "Thẻ người chơi",
     "noCardSubtitle": "Tạo thẻ để lưu độ tin cậy, trình độ và điểm mạnh của bạn ở một chỗ.",
     "visibilityPrivate": "Thẻ của bạn đang ở chế độ riêng tư: chỉ bạn xem được.",
     "visibilityPublic": "Thẻ của bạn đang công khai: ai có đường link đều thấy điểm mạnh, không bao giờ thấy điểm yếu.",
-    "reliability": "Độ tin cậy",
-    "reliabilityNote": "Chỉ tính các trận đội trưởng hai bên đã xác nhận.",
-    "level": "Trình độ",
     "levelNone": "Chưa có trình độ: sẽ hiện sau trận đầu tiên có kết quả được xác nhận.",
-    "levelPublic": "Hiện trên thẻ công khai",
-    "attributes": "Người chơi khác chấm bạn",
-    "attributesNote": "Điểm trung bình do người chơi khác chấm, trên thang 5. Chỉ điểm mạnh mới được công khai.",
-    "publicStrength": "Điểm mạnh công khai",
-    "badges": "Huy hiệu",
-    "badgesEmpty": "Huy hiệu đến từ các trận đã được xác nhận.",
-    "teams": "Môn bạn chơi",
-    "teamsEmpty": "Chưa ở đội nào.",
-    "stats": {
-      "lateCancels": "Huỷ muộn",
-      "bestStreak": "Chuỗi dài nhất",
-      "punctual": "Đúng giờ liên tiếp",
-      "bestPunctual": "Đúng giờ dài nhất",
-      "ratedMatches": "Trận được tính",
-      "levelVisibility": "Ai xem được"
-    },
     "create": {
       "title": "Tạo thẻ của bạn",
-      "sportNote": "Hiện vị trí trên thẻ là vị trí bóng đá; vị trí cho các môn khác sẽ có sau.",
       "displayName": "Tên trên thẻ",
-      "positions": "Vị trí",
-      "positionsHint": "Chọn từ một đến bốn vị trí.",
       "province": "Tỉnh/thành (không bắt buộc)",
       "provinceNone": "Không chọn",
       "accept": "Tôi đồng ý, tạo thẻ",
       "creating": "Đang tạo..."
     },
-    "big": {
-      "matches": "{count, plural, other {trận đã chơi}}",
-      "showUp": "có mặt",
-      "streak": "{count, plural, other {trận liên tiếp}}",
-      "noShows": "{count, plural, other {lần vắng không báo}}"
-    },
-    "moreRatings": "Cần thêm lượt chấm",
-    "outOfFive": "{value, number} trên 5",
-    "since": "Chơi từ",
     "figure": {
       "title": "Hình của bạn",
       "hint": "Chọn hình bạn thích, đổi lúc nào cũng được. Chỉ bạn thấy hình này.",
-      "change": "Đổi hình",
       "done": "Về hồ sơ",
       "neutral": "Hình mặc định, áo cam",
       "label": "Hình {number}, {kit, select, tomato {áo cam} cream {áo kem} sun {áo vàng} lime {áo xanh nõn chuối} sky {áo xanh da trời} pitch {áo xanh lá} plum {áo tím} other {áo đen}}{thing, select, ball {, có bóng} racket {, cầm vợt} paddle {, cầm vợt pickleball} tea {, cầm ly trà đá} other {}}"
+    },
+    "card": {
+      "sports": "Môn của bạn",
+      "add": "Thêm môn",
+      "addHint": "Môn được chọn sẽ có trên thẻ của bạn.",
+      "back": "Về thẻ",
+      "remove": "Bỏ {sport} khỏi thẻ",
+      "matches": "{sport, select, football {Trận bóng đá} futsal {Trận futsal} basketball {Trận bóng rổ} volleyball {Trận bóng chuyền} badminton {Trận cầu lông} tennis {Trận quần vợt} pickleball {Trận pickleball} table_tennis {Trận bóng bàn} other {Trận đã chơi}}{count, plural, other {}}",
+      "attendance": "Có mặt {percent}% số trận đã nhận.",
+      "attendanceStreak": "Có mặt {percent}% số trận đã nhận, {streak} trận gần nhất không vắng trận nào.",
+      "attendanceAll": "Có mặt đủ cả {count} trận đã nhận.",
+      "attendanceNone": "Chưa có trận nào được xác nhận.",
+      "counting": "Số trận theo từng môn đang được tính.",
+      "medals": "Huy chương",
+      "medalAll": "tính mọi môn",
+      "medal": {
+        "matches100": "100 trận",
+        "matches50": "50 trận",
+        "matches10": "10 trận",
+        "neverMissed": "Đủ mặt",
+        "punctual20": "Đúng giờ",
+        "punctual5": "Đúng giờ",
+        "reliable25": "Bền bỉ",
+        "fairPlay20": "Fair-play"
+      },
+      "skills": "Kỹ năng",
+      "best": "Kỹ năng nổi bật",
+      "score": "{value} trên 5",
+      "missing": "{skills}: cần thêm lượt chấm.",
+      "othersMissing": "Các kỹ năng khác cần thêm lượt chấm.",
+      "noScores": "Chưa đủ lượt chấm để có điểm. Người chơi cùng trận chấm sau khi trận được xác nhận.",
+      "closed": "Điểm kỹ năng và trình độ chưa mở cho môn này.",
+      "closedFutsal": "Điểm kỹ năng và trình độ chưa mở riêng cho futsal. Lượt chấm ở trận futsal nằm trong thẻ bóng đá.",
+      "levelIs": "Trình độ {band} trên 5",
+      "levelProvisional": "Trình độ {band} trên 5, tạm tính",
+      "onlyYou": "Chỉ bạn xem được",
+      "levelShared": "Dữ liệu thẻ công khai của bạn có trình độ này",
+      "openPublic": "Mở thẻ công khai"
+    },
+    "public": {
+      "title": "Thẻ người chơi {name}",
+      "matches": "{count, plural, other {Trận đã chơi}}",
+      "strength": "Điểm mạnh",
+      "noStrengths": "Điểm mạnh có trên thẻ khi đủ lượt chấm."
+    },
+    "info": {
+      "photo": "Đổi ảnh",
+      "photoAdd": "Thêm ảnh",
+      "photoHint": "JPEG, PNG hoặc WebP, tối đa 2 MB.",
+      "photoReady": "Ảnh mới được lưu cùng các thay đổi.",
+      "about": "Về bạn",
+      "name": "Họ và tên",
+      "birthday": "Ngày sinh",
+      "day": "Ngày",
+      "month": "Tháng",
+      "year": "Năm",
+      "monthName": "Tháng {month}",
+      "phone": "Số điện thoại",
+      "phoneNote": "Bạn và quản trị viên của các đội bạn đã vào hoặc xin vào xem được số này.",
+      "position": "Vị trí",
+      "positionNote": "Vị trí có trên thẻ. Đồng đội ở đội cùng môn cũng xem được.",
+      "noPosition": "Không ghi vị trí",
+      "several": "Đang lưu: {positions}. Một lựa chọn mới sẽ thay tất cả.",
+      "oldNote": "Ghi chú vị trí trước đây: {text}",
+      "oldNoteRemove": "Xóa ghi chú này",
+      "figure": "Hình của bạn",
+      "figureBody": "Hình trên thẻ và các trang của bạn. Chỉ bạn xem được.",
+      "figureOpen": "Đổi hình",
+      "save": "Lưu thay đổi",
+      "saving": "Đang lưu...",
+      "email": "Email: {email}",
+      "positionPrivate": "Vị trí này hiện chỉ bạn xem được.",
+      "positionShare": "Cho đồng đội xem vị trí này",
+      "sports": "Môn"
     }
   },
   "Dashboard": {
@@ -924,7 +957,18 @@
       "GK": "Thủ môn",
       "DEF": "Hậu vệ",
       "MID": "Tiền vệ",
-      "FWD": "Tiền đạo"
+      "FWD": "Tiền đạo",
+      "guard": "Hậu vệ",
+      "forward": "Tiền phong",
+      "center": "Trung phong",
+      "outside_hitter": "Chủ công",
+      "middle_blocker": "Phụ công",
+      "opposite": "Đối chuyền",
+      "setter": "Chuyền hai",
+      "libero": "Libero",
+      "singles": "Đánh đơn",
+      "doubles": "Đánh đôi",
+      "mixed_doubles": "Đôi nam nữ"
     },
     "foot": {
       "left": "Chân trái",
@@ -2490,7 +2534,7 @@
         "send": "Gửi mã",
         "sent": "Mã đã được gửi đến {email}. Mã dùng được trong 10 phút.",
         "confirm": "Xác nhận email mới",
-        "cancel": "Hủy",
+        "cancel": "Giữ email hiện tại",
         "changed": "Email đã được đổi. Email trước không còn mở được tài khoản này.",
         "changedKept": "Email đã được đổi. Email trước vẫn thuộc về tài khoản này.",
         "waiting": "{email} đang chờ mã xác nhận.",
@@ -2498,11 +2542,12 @@
         "remove": "Xóa",
         "extra": "{email} cũng mở được tài khoản này.",
         "fromGoogle": "{email} đến từ tài khoản Google của bạn và được giữ lại khi Google còn kết nối.",
-        "use": "Dùng làm email chính"
+        "use": "Dùng làm email chính",
+        "codeTitle": "Mã trong email mới"
       },
       "password": {
         "title": "Mật khẩu",
-        "has": "Tài khoản đã có mật khẩu.",
+        "has": "Đã đặt",
         "hasNot": "Tài khoản chưa có mật khẩu. Khi có mật khẩu, bạn đăng nhập được bằng cả email.",
         "change": "Đổi mật khẩu",
         "add": "Đặt mật khẩu",
@@ -2511,20 +2556,24 @@
         "forgot": "Đăng xuất và đặt lại qua email",
         "cancel": "Hủy",
         "changed": "Mật khẩu đã được đổi. Các thiết bị khác đã được đăng xuất.",
-        "added": "Mật khẩu đã được đặt. Các thiết bị khác đã được đăng xuất."
+        "added": "Mật khẩu đã được đặt. Các thiết bị khác đã được đăng xuất.",
+        "changeShort": "Đổi",
+        "addShort": "Đặt"
       },
       "google": {
         "title": "Google",
-        "off": "Chưa kết nối. Sau khi kết nối, bạn đăng nhập được bằng Google.",
+        "off": "Chưa kết nối",
         "connect": "Kết nối Google",
         "disconnect": "Ngắt kết nối Google",
         "gone": "Đã ngắt kết nối Google. Từ giờ hãy đăng nhập bằng email và mật khẩu.",
-        "only": "Google là cách duy nhất để vào tài khoản này. Hãy đặt mật khẩu trước khi ngắt kết nối."
+        "only": "Google là cách duy nhất để vào tài khoản này. Hãy đặt mật khẩu trước khi ngắt kết nối.",
+        "connectShort": "Kết nối",
+        "disconnectShort": "Ngắt kết nối"
       },
       "devices": {
-        "title": "Thiết bị đang đăng nhập",
+        "title": "Thiết bị khác",
         "loading": "Đang tải danh sách thiết bị...",
-        "this": "Thiết bị này",
+        "this": "Thiết bị đang dùng",
         "seen": "Dùng lần cuối {when}",
         "phone": "Điện thoại",
         "computer": "Máy tính",
@@ -2533,13 +2582,15 @@
         "endAll": "Đăng xuất mọi thiết bị khác",
         "ended": "Thiết bị đã được đăng xuất. Có thể mất một phút.",
         "endedAll": "Mọi thiết bị khác đã được đăng xuất. Có thể mất một phút.",
-        "retry": "Tải lại danh sách thiết bị"
+        "retry": "Tải lại danh sách thiết bị",
+        "none": "Không có thiết bị nào khác đang đăng nhập."
       },
       "delete": {
         "title": "Xóa tài khoản",
-        "body": "Trang tiếp theo cho biết những gì bị xóa và những gì được giữ lại. Chưa có gì bị xóa trước khi bạn xác nhận ở đó.",
-        "open": "Xem những gì bị xóa"
-      }
+        "body": "Trang tiếp theo cho biết những gì bị xóa và những gì được giữ lại.",
+        "open": "Xem trước"
+      },
+      "signIn": "Cách đăng nhập"
     },
     "delete": {
       "title": "Xóa tài khoản",

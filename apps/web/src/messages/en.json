@@ -302,7 +302,10 @@
     "accountVerifyAgain": "Confirm that it is you, then try again.",
     "accountDeletionBlocked": "Something still depends on this account. Load the page again to see what.",
     "accountDeleted": "The account has been deleted.",
-    "accountDeletionUnfinished": "Your data here is deleted, but the sign-in is not yet. Try again in a minute."
+    "accountDeletionUnfinished": "Your data here is deleted, but the sign-in is not yet. Try again in a minute.",
+    "profileBirthdayInvalid": "The date of birth is not valid.",
+    "sportAdded": "The sport is on your card.",
+    "sportRemoved": "The sport is off your card."
   },
   "Notifications": {
     "title": "Notifications",
@@ -639,7 +642,8 @@
       "positionPlaceholder": "E.g. Striker",
       "save": "Save",
       "removeLabel": "Remove {name} from the club",
-      "confirmRemove": "Remove {name} from the club?"
+      "confirmRemove": "Remove {name} from the club?",
+      "positionOwn": "Position chosen by the member: {position}"
     },
     "list": {
       "title": "Members",
@@ -727,7 +731,7 @@
       "gamesOpen": "Open games",
       "gamesMine": "My games",
       "profileCard": "Player card",
-      "profileEdit": "Personal details",
+      "profileEdit": "Details",
       "profileAccount": "Account",
       "teamsMine": "My teams",
       "teamsOverview": "Overview",
@@ -761,70 +765,99 @@
   },
   "Profile": {
     "title": "Personal details",
-    "form": {
-      "title": "Personal details",
-      "avatar": "Profile photo",
-      "avatarHint": "JPEG, PNG or WebP, at most 2 MB.",
-      "name": "Full name",
-      "email": "Email (managed by your sign-in account)",
-      "position": "Position",
-      "phone": "Phone number (only club admins can see it)",
-      "dateOfBirth": "Date of birth",
-      "saving": "Saving...",
-      "save": "Save changes"
-    },
-    "editSubtitle": "Your name, photo and contact details. Only club admins see your phone number.",
     "cardTitle": "Player card",
     "noCardSubtitle": "Create your card to keep your reliability, level and strengths in one place.",
     "visibilityPrivate": "Your card is private: only you can see it.",
     "visibilityPublic": "Your card is public: anyone with its link sees your strengths, never your weak points.",
-    "reliability": "Reliability",
-    "reliabilityNote": "Counted only from matches both captains confirmed.",
-    "level": "Level",
     "levelNone": "No level yet: it appears after your first confirmed result.",
-    "levelPublic": "Shown on your public card",
-    "attributes": "How others rate you",
-    "attributesNote": "Averages from other players' ratings, out of 5. Only your strengths are ever public.",
-    "publicStrength": "Public strength",
-    "badges": "Badges",
-    "badgesEmpty": "Badges come with confirmed matches.",
-    "teams": "Sports you play",
-    "teamsEmpty": "Not on a team yet.",
-    "stats": {
-      "lateCancels": "Late cancels",
-      "bestStreak": "Best streak",
-      "punctual": "On time in a row",
-      "bestPunctual": "Best on-time run",
-      "ratedMatches": "Rated matches",
-      "levelVisibility": "Who sees it"
-    },
     "create": {
       "title": "Create your card",
-      "sportNote": "Card positions are football positions for now; positions for other sports will follow.",
       "displayName": "Name on the card",
-      "positions": "Positions",
-      "positionsHint": "Pick one to four.",
       "province": "Home province or city (optional)",
       "provinceNone": "Not set",
       "accept": "I agree, create my card",
       "creating": "Creating..."
     },
-    "big": {
-      "matches": "{count, plural, one {match played} other {matches played}}",
-      "showUp": "showed up",
-      "streak": "{count, plural, one {match in a row} other {matches in a row}}",
-      "noShows": "{count, plural, one {no-show} other {no-shows}}"
-    },
-    "moreRatings": "Needs more ratings",
-    "outOfFive": "{value, number} out of 5",
-    "since": "Player since",
     "figure": {
       "title": "Your figure",
       "hint": "Pick the one you like and change it any time. Only you see it.",
-      "change": "Change figure",
       "done": "Back to profile",
       "neutral": "The default figure, orange shirt",
       "label": "Figure {number}, {kit, select, tomato {orange shirt} cream {cream shirt} sun {yellow shirt} lime {lime shirt} sky {blue shirt} pitch {green shirt} plum {purple shirt} other {black shirt}}{thing, select, ball {, ball} racket {, racket} paddle {, paddle} tea {, iced tea} other {}}"
+    },
+    "card": {
+      "sports": "Your sports",
+      "add": "Add a sport",
+      "addHint": "The sport you choose is added to your card.",
+      "back": "Back to the card",
+      "remove": "Take {sport} off the card",
+      "matches": "{sport, select, football {Football} futsal {Futsal} basketball {Basketball} volleyball {Volleyball} badminton {Badminton} tennis {Tennis} pickleball {Pickleball} table_tennis {Table tennis} other {Confirmed}} {count, plural, one {match} other {matches}}",
+      "attendance": "Present at {percent}% of accepted matches.",
+      "attendanceStreak": "Present at {percent}% of accepted matches, and at each of the last {streak}.",
+      "attendanceAll": "Present at all {count} accepted matches.",
+      "attendanceNone": "No confirmed match yet.",
+      "counting": "Matches are being counted by sport.",
+      "medals": "Medals",
+      "medalAll": "all sports",
+      "medal": {
+        "matches100": "100 matches",
+        "matches50": "50 matches",
+        "matches10": "10 matches",
+        "neverMissed": "Always there",
+        "punctual20": "On time",
+        "punctual5": "On time",
+        "reliable25": "Reliable",
+        "fairPlay20": "Fair play"
+      },
+      "skills": "Skills",
+      "best": "Best skill",
+      "score": "{value} out of 5",
+      "missing": "{skills}: more ratings needed.",
+      "othersMissing": "The other skills need more ratings.",
+      "noScores": "Not enough ratings for a score yet. Players of the same match rate once it is confirmed.",
+      "closed": "Skill ratings and levels are not open for this sport yet.",
+      "closedFutsal": "Futsal has no skill ratings or level of its own yet. Ratings from futsal matches are part of the football card.",
+      "levelIs": "Level {band} out of 5",
+      "levelProvisional": "Level {band} out of 5, provisional",
+      "onlyYou": "Only you see it",
+      "levelShared": "The data of your public card includes this level",
+      "openPublic": "Open the public card"
+    },
+    "public": {
+      "title": "Player card of {name}",
+      "matches": "{count, plural, one {Match played} other {Matches played}}",
+      "strength": "Strength",
+      "noStrengths": "Strengths are added once there are enough ratings."
+    },
+    "info": {
+      "photo": "Change photo",
+      "photoAdd": "Add a photo",
+      "photoHint": "JPEG, PNG or WebP, up to 2 MB.",
+      "photoReady": "The new photo is saved with your changes.",
+      "about": "About you",
+      "name": "Full name",
+      "birthday": "Date of birth",
+      "day": "Day",
+      "month": "Month",
+      "year": "Year",
+      "monthName": "{month, select, 1 {January} 2 {February} 3 {March} 4 {April} 5 {May} 6 {June} 7 {July} 8 {August} 9 {September} 10 {October} 11 {November} other {December}}",
+      "phone": "Phone number",
+      "phoneNote": "You and the admins of teams you joined or asked to join can see this number.",
+      "position": "Position",
+      "positionNote": "The position is on your card. Teammates in a team of that sport see it too.",
+      "noPosition": "No position",
+      "several": "Saved: {positions}. A new choice replaces them all.",
+      "oldNote": "Earlier position note: {text}",
+      "oldNoteRemove": "Delete this note",
+      "figure": "Your figure",
+      "figureBody": "The figure on your card and your own pages. Only you see it.",
+      "figureOpen": "Change figure",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "email": "Email: {email}",
+      "positionPrivate": "Only you see this position now.",
+      "positionShare": "Let teammates see this position",
+      "sports": "Sports"
     }
   },
   "Dashboard": {
@@ -924,7 +957,18 @@
       "GK": "Goalkeeper",
       "DEF": "Defender",
       "MID": "Midfielder",
-      "FWD": "Forward"
+      "FWD": "Forward",
+      "guard": "Guard",
+      "forward": "Forward",
+      "center": "Center",
+      "outside_hitter": "Outside hitter",
+      "middle_blocker": "Middle blocker",
+      "opposite": "Opposite",
+      "setter": "Setter",
+      "libero": "Libero",
+      "singles": "Singles",
+      "doubles": "Doubles",
+      "mixed_doubles": "Mixed doubles"
     },
     "foot": {
       "left": "Left foot",
@@ -2490,7 +2534,7 @@
         "send": "Send the code",
         "sent": "The code was sent to {email}. It works for 10 minutes.",
         "confirm": "Confirm the new email",
-        "cancel": "Cancel",
+        "cancel": "Keep the current email",
         "changed": "The email has been changed. The earlier one no longer opens this account.",
         "changedKept": "The email has been changed. The earlier one still belongs to this account.",
         "waiting": "{email} is waiting for its code.",
@@ -2498,11 +2542,12 @@
         "remove": "Remove",
         "extra": "{email} also opens this account.",
         "fromGoogle": "{email} comes from your Google account, and stays while Google is connected.",
-        "use": "Use as the main email"
+        "use": "Use as the main email",
+        "codeTitle": "Code in the new email"
       },
       "password": {
         "title": "Password",
-        "has": "A password is set for this account.",
+        "has": "Set",
         "hasNot": "This account has no password yet. With one, you can also sign in by email.",
         "change": "Change password",
         "add": "Set a password",
@@ -2511,18 +2556,22 @@
         "forgot": "Sign out and reset it by email",
         "cancel": "Cancel",
         "changed": "The password has been changed. Other devices are signed out.",
-        "added": "The password has been set. Other devices are signed out."
+        "added": "The password has been set. Other devices are signed out.",
+        "changeShort": "Change",
+        "addShort": "Set"
       },
       "google": {
         "title": "Google",
-        "off": "Not connected. Once connected, you can sign in with Google.",
+        "off": "Not connected",
         "connect": "Connect Google",
         "disconnect": "Disconnect Google",
         "gone": "Google has been disconnected. Sign in with your email and password from now on.",
-        "only": "Google is the only way into this account. Set a password first to disconnect it."
+        "only": "Google is the only way into this account. Set a password first to disconnect it.",
+        "connectShort": "Connect",
+        "disconnectShort": "Disconnect"
       },
       "devices": {
-        "title": "Signed-in devices",
+        "title": "Other devices",
         "loading": "Loading the devices...",
         "this": "This device",
         "seen": "Last used {when}",
@@ -2533,13 +2582,15 @@
         "endAll": "Sign out all other devices",
         "ended": "The device has been signed out. It can take a minute.",
         "endedAll": "All other devices have been signed out. It can take a minute.",
-        "retry": "Load the devices again"
+        "retry": "Load the devices again",
+        "none": "No other device is signed in."
       },
       "delete": {
         "title": "Delete the account",
-        "body": "The next page says what goes and what stays. Nothing is deleted before you confirm there.",
-        "open": "See what is deleted"
-      }
+        "body": "The next page says what goes and what stays.",
+        "open": "Preview"
+      },
+      "signIn": "Ways to sign in"
     },
     "delete": {
       "title": "Delete the account",

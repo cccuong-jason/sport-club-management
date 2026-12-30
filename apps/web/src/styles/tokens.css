@@ -16,6 +16,7 @@
  *            the deep colour
  *   court-*  the drawn court of a line-up
  *   sport-*  a sport's mark on the map and in lists
+ *   ground-*, floor-*, number-*  the top of a profile page and its numbers, by sport (ADR 0070)
  *   board    a kick-off time as a block
  *   crest-*  the team crest's plate
  *   stadium  the top bar on a plain page (it follows the theme)
@@ -189,6 +190,41 @@
   --ball-red: 7.9 69.7% 50.8%;
   --ball-line: 141.8 8.5% 74.7%;
 
+  /* a profile page (ADR 0070): the ground and the floor of its top in the colour of the sport, the same in
+     both themes, and that colour as a number on the page. */
+  --ground-football: 122.2 47.4% 22.4%;
+  --ground-badminton: 172.9 71.7% 20.8%;
+  --ground-basketball: 24.8 66.7% 30.6%;
+  --ground-volleyball: 35.9 78.1% 26.9%;
+  --ground-tennis: 9.6 69.4% 28.2%;
+  --ground-pickleball: 219.5 78.6% 32.9%;
+  --ground-table-tennis: 139.2 35.2% 13.9%;
+  --ground-futsal: 202.2 65.9% 73.5%;
+  --floor-football: 126.2 46.1% 32.7%;
+  --floor-badminton: 173 82.2% 28.6%;
+  --floor-basketball: 30.2 54% 53.9%;
+  --floor-volleyball: 36.2 73.6% 41.6%;
+  --floor-tennis: 9 70.2% 44.7%;
+  --floor-pickleball: 218.2 80.3% 43.7%;
+  --floor-table-tennis: 9.7 75.6% 43.3%;
+  --floor-futsal: 201.3 54.4% 55.3%;
+  --number-football: var(--ground-football);
+  --number-badminton: var(--ground-badminton);
+  --number-basketball: var(--ground-basketball);
+  --number-volleyball: var(--ground-volleyball);
+  --number-tennis: var(--ground-tennis);
+  --number-pickleball: var(--ground-pickleball);
+  --number-table-tennis: var(--ground-table-tennis);
+  --number-futsal: 202 65.2% 30.4%;
+  --field-football: 126.6 47.8% 26.3%;
+  --medal-gold: 43.4 100% 61.8%;
+  --medal-gold-shade: 42.3 78.8% 48%;
+  --medal-silver: 198.5 15.7% 83.7%;
+  --medal-silver-shade: 198.9 12.1% 69.2%;
+  --medal-green: 98.2 52% 61.6%;
+  --medal-green-shade: 101 43% 46.1%;
+  --medal-ribbon-shade: 12.1 80.3% 43.7%;
+
   /* state plates: an answer given or a place held, something to do, cancelled */
   --plate-on: 101.8 65.1% 83.1%;
   --plate-todo: 40.5 100% 77.1%;
@@ -325,6 +361,14 @@
   --tone-tennis: 150 40.6% 87.5%;
   --tone-table-tennis: 219.3 61.7% 90.8%;
   --tone-other: 77.1 23.3% 88.2%;
+  --number-football: 122.2 47.4% 76%;
+  --number-badminton: 172.9 60% 76%;
+  --number-basketball: 25.1 60% 76%;
+  --number-volleyball: 35.9 60% 76%;
+  --number-tennis: 9.6 60% 76%;
+  --number-pickleball: 219.5 60% 76%;
+  --number-table-tennis: 139.2 35.2% 76%;
+  --number-futsal: 202 60% 76%;
   --tone-foreground: 143.1 22% 11.6%;
 
   --border: 145 12.8% 18.4%;

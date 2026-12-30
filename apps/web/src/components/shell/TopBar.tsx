@@ -48,8 +48,8 @@ export type TopBarProps = {
 }
 
 /**
- * The top bar (DESIGN.md section 5): the brand on the left; the sections as plain words, the bell
- * and the avatar (whose menu switches teams) on the right; the menu button on phones. On a page
+ * The top bar (DESIGN.md section 5): the brand on the left; the sections as plain words, the bell,
+ * the menu button on phones and, always last, the avatar (whose menu switches teams). On a page
  * with a hero it lies over the picture and scrolls away with it (styles/sport-art.css); on a
  * plain page it takes the page's colour and stays. A second row of pages appears only for a
  * section with more than one.
@@ -104,13 +104,6 @@ export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: T
           </nav>
 
           <NotificationCenter triggerClassName="topbar-icon" />
-          <AvatarMenu
-            player={player}
-            clubs={clubs}
-            activeClubId={club?.clubId ?? null}
-            authMode={authMode}
-            buttonClassName="topbar-icon"
-          />
           <button
             ref={menuButton}
             type="button"
@@ -125,6 +118,13 @@ export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: T
             <Icon name="menu" className="size-5" />
             <span className="sr-only">{t('openMenu')}</span>
           </button>
+          <AvatarMenu
+            player={player}
+            clubs={clubs}
+            activeClubId={club?.clubId ?? null}
+            authMode={authMode}
+            buttonClassName="topbar-icon"
+          />
           {navLoaded && (
             <MobileNav
               open={sheetOpen}
