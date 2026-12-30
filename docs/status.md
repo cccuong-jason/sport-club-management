@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-30_
+_Last updated: 2026-12-31_
 
 ## Where we are
 
@@ -322,6 +322,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   deletion pages in the colour of the sport, a position for each of eight sports from one source (migrations 0073 and 0074,
   additive), matches counted for each sport, and a page for the public card. Skills and level stay football's; ADR 0071 proposes them for
   each sport and waits for the owner's yes on the skills.
+- **Open games from other sites** (`cccuong-jason/partner-games`, ADR 0074, proposed). A dry-run command reads the public list of open games on
+  vmito.com: sport, time, venue, area, level, price and free places, never a title or a person. The source is off, nothing is stored and no
+  screen shows it. The public page holds the 12 soonest games only. Next is the owner's call: ask the site for permission or a feed first.
 - **Session tokens from the native app** (`cccuong-jason/native-session-tokens`, ADR 0072). The API takes a bearer token without an
   `azp` claim; one that names an origin off the list is still refused. Not tried with a token of a real app.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`

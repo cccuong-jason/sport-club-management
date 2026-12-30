@@ -47,6 +47,7 @@ export default defineConfig({
         'src/crawler/politeness.ts',
         'src/crawl-retention/config-schema.ts',
         'src/crawl-verification/domain/**',
+        'src/external-games/domain.ts',
       ],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
     },
