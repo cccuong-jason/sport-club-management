@@ -205,6 +205,11 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Overture Places as a venue source** (`cccuong-jason/overture-places`, ADR 0073, migrations 0075-0076; the owner judges a
+  sample first). A monthly import of names, phones and websites for seven sports, off and on
+  probation: nothing of it is published. It only fills what no other source states, and it is one
+  origin, never a second witness next to a Facebook page. Next: the owner's verdict on the sample.
+
 - **Crawler for every sport, Exa discovery, Opus 5.6 extraction** (`cccuong-jason/crawl-multisport`,
   ADR 0058, migrations 0061-0062).
   - Per-sport venue facts (courts, surface, roof, hours, prices) as observations of the field
@@ -329,6 +334,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 - **My map and a fair meeting point, server side** (`cccuong-jason/my-map-core`, ADR 0077). Wards really played in, for the player
   alone (`GET /v1/me/wards`), and the venue that is fair to two to four people with minutes from our router
   (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens are a PR of their own.
+- **Open games from other sites** (`cccuong-jason/partner-games`, ADR 0074, proposed). A dry-run command reads the public list of open games on
+  vmito.com: sport, time, venue, area, level, price and free places, never a title or a person. The source is off, nothing is stored and no
+  screen shows it. The public page holds the 12 soonest games only. Next is the owner's call: ask the site for permission or a feed first.
 - **Session tokens from the native app** (`cccuong-jason/native-session-tokens`, ADR 0072). The API takes a bearer token without an
   `azp` claim; one that names an origin off the list is still refused. Not tried with a token of a real app.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`

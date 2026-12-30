@@ -1,0 +1,17 @@
+ALTER TYPE "public"."venue_source_kind" ADD VALUE 'overture' BEFORE 'zalo_inquiry';--> statement-breakpoint
+ALTER TABLE "crawl_runs" DROP CONSTRAINT "crawl_runs_source_chk";--> statement-breakpoint
+ALTER TABLE "crawl_snapshots" DROP CONSTRAINT "crawl_snapshots_source_chk";--> statement-breakpoint
+ALTER TABLE "job_runs" DROP CONSTRAINT "job_runs_job_ck";--> statement-breakpoint
+ALTER TABLE "scheduled_jobs" DROP CONSTRAINT "scheduled_jobs_job_ck";--> statement-breakpoint
+ALTER TABLE "crawl_sources" DROP CONSTRAINT "crawl_sources_adapter_chk";--> statement-breakpoint
+ALTER TABLE "crawl_sources" DROP CONSTRAINT "crawl_sources_candidate_source_chk";--> statement-breakpoint
+ALTER TABLE "crawl_change_events" DROP CONSTRAINT "crawl_change_events_source_ck";--> statement-breakpoint
+ALTER TABLE "crawl_ref_state" DROP CONSTRAINT "crawl_ref_state_source_ck";--> statement-breakpoint
+ALTER TABLE "crawl_runs" ADD CONSTRAINT "crawl_runs_source_chk" CHECK (source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site','overture'));--> statement-breakpoint
+ALTER TABLE "crawl_snapshots" ADD CONSTRAINT "crawl_snapshots_source_chk" CHECK (source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site','overture'));--> statement-breakpoint
+ALTER TABLE "job_runs" ADD CONSTRAINT "job_runs_job_ck" CHECK (job in ('venue_truth_recompute', 'discovery_refresh', 'match_sweep', 'verification_tick', 'notify_dispatch', 'notify_deliver', 'notify_sweep', 'retention', 'rate_limit_cleanup', 'inquiry_agent_tick', 'social_crawl_tick', 'social_retention', 'crawl_retention', 'crawl_coverage_refresh', 'venue_geocode', 'venue_dedupe', 'osm_extract_refresh', 'overture_refresh', 'player_stats_refresh', 'seo_pages_refresh', 'seo_revalidate', 'area_outlines_refresh', 'crawl_run_requests', 'crawl_verification_judge', 'source_accuracy_refresh', 'game_sweep'));--> statement-breakpoint
+ALTER TABLE "scheduled_jobs" ADD CONSTRAINT "scheduled_jobs_job_ck" CHECK (job in ('venue_truth_recompute', 'discovery_refresh', 'match_sweep', 'verification_tick', 'notify_dispatch', 'notify_deliver', 'notify_sweep', 'retention', 'rate_limit_cleanup', 'inquiry_agent_tick', 'social_crawl_tick', 'social_retention', 'crawl_retention', 'crawl_coverage_refresh', 'venue_geocode', 'venue_dedupe', 'osm_extract_refresh', 'overture_refresh', 'player_stats_refresh', 'seo_pages_refresh', 'seo_revalidate', 'area_outlines_refresh', 'crawl_run_requests', 'crawl_verification_judge', 'source_accuracy_refresh', 'game_sweep'));--> statement-breakpoint
+ALTER TABLE "crawl_sources" ADD CONSTRAINT "crawl_sources_adapter_chk" CHECK (adapter in ('osm','google_places','web_page','web_search','directory','osm_extract','commoncrawl','overture','exa','stub'));--> statement-breakpoint
+ALTER TABLE "crawl_sources" ADD CONSTRAINT "crawl_sources_candidate_source_chk" CHECK (candidate_source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site','overture'));--> statement-breakpoint
+ALTER TABLE "crawl_change_events" ADD CONSTRAINT "crawl_change_events_source_ck" CHECK (source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site','overture'));--> statement-breakpoint
+ALTER TABLE "crawl_ref_state" ADD CONSTRAINT "crawl_ref_state_source_ck" CHECK (source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site','overture'));

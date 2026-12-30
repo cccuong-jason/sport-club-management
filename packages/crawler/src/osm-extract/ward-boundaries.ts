@@ -390,6 +390,8 @@ export type WardBoundaries = {
    * every edge (a pin's accuracy) and no other outline holds it. Null otherwise.
    */
   unitAt(p: Point, marginM: number): WardUnit | null
+  /** True when the box of any outline meets this box: false means no unit has a point in it. */
+  touches(b: Box): boolean
   readonly size: number
   /** The extract's md5: a new extract may move outlines. */
   readonly md5: string
@@ -412,6 +414,14 @@ export function wardBoundaries(file: WardShapesFile, units: readonly WardUnit[])
   return {
     size: shapes.length,
     md5: file.md5,
+    touches: (b) =>
+      shapes.some(
+        ({ bbox }) =>
+          bbox.south <= b.north &&
+          bbox.north >= b.south &&
+          bbox.west <= b.east &&
+          bbox.east >= b.west,
+      ),
     unitAt(p, marginM) {
       let hit: Indexed | null = null
       for (const s of shapes) {

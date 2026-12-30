@@ -65,6 +65,12 @@ export type VenueTruthConfig = {
    * snapshots, so it is not a witness of its own (ADR 0045).
    */
   nonWitnessSources: readonly SourceKind[]
+  /**
+   * Sources that only fill gaps (ADR 0073): where any other source states a fact, their value
+   * counts when it says the same and is left out when it does not. They never replace a value
+   * and never turn one into a conflict.
+   */
+  fillOnlySources: readonly SourceKind[]
   /** Cross-source corroboration per field (ADR 0045). */
   corroboration: CorroborationConfig
 }
@@ -77,6 +83,8 @@ export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
     facebook_page: 0.55,
     tiktok: 0.35,
     directory_site: 0.4,
+    // Mostly Facebook pages at second hand (ADR 0073); the owner's sample may move it.
+    overture: 0.4,
     zalo_inquiry: 0.85,
     player_checkin: 0.75,
     owner: 0.9,
@@ -145,6 +153,7 @@ export const DEFAULT_VENUE_TRUTH_CONFIG: VenueTruthConfig = {
     ruleVersion: 'closure-v1',
   },
   nonWitnessSources: ['llm_assessment'],
+  fillOnlySources: ['overture'],
   corroboration: DEFAULT_CORROBORATION_CONFIG,
 }
 

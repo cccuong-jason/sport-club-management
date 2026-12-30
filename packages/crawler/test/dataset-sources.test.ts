@@ -11,6 +11,7 @@ import { dryRunSink, memoryIngestSink } from '../src/sink'
 import {
   buildSources,
   osmExtractProviderFor,
+  overtureProviderFor,
   type DatasetsConfig,
   type SourceAdapter,
   type SourcesConfig,
@@ -178,6 +179,29 @@ describe('buildSources: dataset rows', () => {
     expect(osmExtractProviderFor(def, datasets())).not.toBe(p)
     expect(osmExtractProviderFor(def, datasets({ cacheDir: null }))).toBeNull()
     expect(osmExtractProviderFor({ ...def, baseUrl: null }, ds)).toBeNull()
+  })
+
+  test('overture needs its own row and the outlines of the extract row', () => {
+    const def = rows.find((r) => r.id === 'overture')!
+    const ds = datasets()
+    const p = overtureProviderFor(def, ds, rows)
+    expect(p).not.toBeNull()
+    expect(overtureProviderFor(def, ds, rows)).toBe(p)
+    expect(overtureProviderFor(def, datasets({ cacheDir: null }), rows)).toBeNull()
+    expect(
+      overtureProviderFor(
+        def,
+        datasets(),
+        rows.filter((r) => r.adapter !== 'osm_extract'),
+      ),
+    ).toBeNull()
+    const s = buildSources({
+      googlePlacesApiKey: undefined,
+      webPage,
+      registry: rows,
+      datasets: datasets(),
+    })
+    expect(s.overture!.availability()).toEqual({ enabled: false, code: 'source_disabled' })
   })
 
   test('an archived page of a directory site is read by that site parser', () => {
