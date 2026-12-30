@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { formatDate, formatDayMonth, formatRelative, formatVnd } from '@/lib/format'
+import enMessages from '@/messages/en.json'
+import viMessages from '@/messages/vi.json'
+import { formatDate, formatDateTime, formatDayMonth, formatRelative, formatVnd } from '@/lib/format'
 
 test('formats VND without decimals or dollar signs', () => {
   const s = formatVnd(150000)
@@ -27,4 +29,16 @@ test('day and month use a slash in both locales', () => {
   const d = new Date('2026-11-28T10:00:00Z')
   expect(formatDayMonth(d, 'vi')).toBe('28/11')
   expect(formatDayMonth(d, 'en')).toBe('28/11')
+})
+
+test('a time with its day is the words of the messages file, in Vietnam time', () => {
+  const words = { vi: viMessages.Dates.dateTime, en: enMessages.Dates.dateTime }
+  for (const locale of ['vi', 'en'] as const) {
+    const say = (time: string, date: string) =>
+      words[locale].replace('{time}', time).replace('{date}', date)
+    expect(formatDateTime('2027-01-02T02:24:00Z', locale)).toBe(say('09:24', '02/01'))
+    // Past midnight here, still the day before in UTC.
+    expect(formatDateTime(new Date('2026-12-31T17:05:00Z'), locale)).toBe(say('00:05', '01/01'))
+  }
+  expect(formatDateTime('2027-01-02T02:24:00Z', 'en')).toBe('09:24\u00a0on\u00a002/01')
 })

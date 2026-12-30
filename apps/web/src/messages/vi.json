@@ -156,6 +156,9 @@
     },
     "copyright": "© {brand}. Bảo lưu mọi quyền."
   },
+  "Dates": {
+    "dateTime": "{time}\u00a0ngày\u00a0{date}"
+  },
   "Common": {
     "save": "Lưu",
     "cancel": "Hủy"
@@ -1296,7 +1299,7 @@
       "noFailures": "Không có lượt chạy thất bại trong 7 ngày qua.",
       "recent": "Lượt chạy mới nhất",
       "coverage": "Độ phủ theo tỉnh",
-      "coverageAsOf": "Cập nhật {at}: {venues} sân.",
+      "coverageAsOf": "Cập nhật lúc {at}: {venues} sân.",
       "coverageNever": "Báo cáo độ phủ chưa được tạo.",
       "sports": "Độ phủ theo môn",
       "sportsByProvince": "Số sân theo tỉnh và môn",
@@ -1342,7 +1345,7 @@
     },
     "run": {
       "title": "{source} tại {area}",
-      "started": "Bắt đầu {at} ({trigger})",
+      "started": "Bắt đầu lúc {at} ({trigger})",
       "mode": "Chế độ",
       "stopReason": "Lý do dừng",
       "finished": "Kết thúc",
@@ -2583,7 +2586,7 @@
         "title": "Thiết bị khác",
         "loading": "Đang tải danh sách thiết bị...",
         "this": "Thiết bị đang dùng",
-        "seen": "Dùng lần cuối {when}",
+        "seen": "Dùng lần cuối lúc {when}",
         "phone": "Điện thoại",
         "computer": "Máy tính",
         "end": "Đăng xuất",
