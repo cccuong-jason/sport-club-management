@@ -185,6 +185,136 @@ describe('membership', () => {
     await repos.setMemberRole(t.db, adminCtx(), m[0]!, 'member')
   })
 
+  test('removing a member does what an approved leave request does', async () => {
+    const own = await seedUser(t, 'Captain')
+    const c = await seedClub(t, 'Can Tho FC', own)
+    const boss = ctxOf(c, own, 'admin')
+    const mates = await Promise.all(['Mate 1', 'Mate 2'].map((n) => seedUser(t, n)))
+    for (const id of mates) await seedMember(t, c, id)
+    const [removed, left] = (await Promise.all(['Removed', 'Left'].map((n) => seedUser(t, n)))) as [
+      string,
+      string,
+    ]
+    const match = await repos.createEvent(t.db, boss, {
+      title: 'Ahead',
+      type: 'match',
+      date: '2030-05-10',
+      startTime: '19:00',
+      endTime: '21:00',
+      location: 'Pitch 7',
+    })
+    for (const id of [removed, left]) {
+      await seedMember(t, c, id)
+      const self = ctxOf(c, id)
+      const first = id === removed ? own : removed
+      const paid = await repos.assignPenalty(t.db, boss, {
+        userId: id,
+        amount: 50_000,
+        reason: 'Late',
+      })
+      await repos.markRecordPaid(t.db, boss, paid.recordId)
+      await repos.assignPenalty(t.db, boss, { userId: id, amount: 20_000, reason: 'Card' })
+      await repos.setRsvp(t.db, self, match.id, 'yes')
+      await repos.markAttendance(t.db, boss, match.id, id, 'present')
+      await repos.submitVote(t.db, self, match.id, { first, second: mates[0]!, third: mates[1]! })
+      // The role goes with the membership.
+      await repos.setMemberRole(t.db, boss, id, 'admin')
+    }
+
+    const kept = async (id: string) => {
+      const rows = async (table: string, column: string) =>
+        (
+          await t.raw.execute(
+            sql`select to_jsonb(x) as row from ${sql.identifier(table)} x where club_id = ${c} and ${sql.identifier(column)} = ${id} order by id`,
+          )
+        ).rows
+      return {
+        ledger: await rows('fund_transactions', 'member_id'),
+        dues: await rows('payment_records', 'user_id'),
+        fines: await rows('payment_requests', 'target_user_id'),
+        answers: await rows('rsvps', 'user_id'),
+        attendance: await rows('attendance', 'user_id'),
+        votes: await rows('votes', 'voter_id'),
+      }
+    }
+    const before = [await kept(removed), await kept(left)]
+    expect(Object.values(before[0]!).map((r) => r.length)).toEqual([1, 2, 2, 1, 1, 1])
+
+    await repos.removeMember(t.db, boss, removed)
+    await repos.requestLeave(t.db, ctxOf(c, left, 'admin'))
+    await repos.approveLeave(t.db, boss, left)
+    expect([await kept(removed), await kept(left)]).toEqual(before)
+
+    for (const id of [removed, left]) {
+      const r = await repos.resolveClubContext(t.db, { userId: id }, c)
+      expect(r).toMatchObject({ ctx: null, memberships: [] })
+      await expect(repos.getMember(t.db, boss, id)).rejects.toMatchObject({ code: 'not_found' })
+    }
+    await expect(repos.removeMember(t.db, boss, removed)).rejects.toMatchObject({
+      code: 'not_found',
+    })
+    // What they paid stays, with their name; the open fine can still be settled.
+    const ledger = await repos.listTransactions(t.db, boss)
+    expect(ledger.map((x) => [x.memberName, x.amount]).sort()).toEqual([
+      ['Left', 50_000],
+      ['Removed', 50_000],
+    ])
+    const fines = (await repos.listPaymentRequests(t.db, boss, 'penalty')).flatMap((r) => r.records)
+    const open = fines.find((r) => r.userId === removed && r.status === 'unpaid')!
+    expect(open.name).toBe('Removed')
+    await repos.markRecordPaid(t.db, boss, open.id)
+    // Lists of the people in the club no longer have them.
+    const sheet = await repos.getAttendanceSheet(t.db, boss, match.id)
+    expect(sheet.map((r) => r.name)).toEqual(['Captain', 'Mate 1', 'Mate 2'])
+
+    // Invited again, they are a plain member and find their own past.
+    await seedMember(t, c, removed)
+    expect((await repos.getMember(t.db, boss, removed)).role).toBe('member')
+  })
+
+  test('removing: the last admin stays, and an admin of another team cannot', async () => {
+    const [first, second, stranger] = (await Promise.all(
+      ['First', 'Second', 'Stranger'].map((n) => seedUser(t, n)),
+    )) as [string, string, string]
+    const c = await seedClub(t, 'Hue FC', first)
+    const other = await seedClub(t, 'Vinh FC', stranger)
+    await seedMember(t, c, second)
+    await repos.setMemberRole(t.db, ctxOf(c, first, 'admin'), second, 'admin')
+    await expect(
+      repos.removeMember(t.db, ctxOf(other, stranger, 'admin'), second),
+    ).rejects.toMatchObject({ code: 'not_found' })
+    await expect(repos.removeMember(t.db, ctxOf(c, second), first)).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+    // Two admins who remove each other at once: one of them stays.
+    const both = await Promise.allSettled([
+      repos.removeMember(t.db, ctxOf(c, first, 'admin'), second),
+      repos.removeMember(t.db, ctxOf(c, second, 'admin'), first),
+    ])
+    expect(both.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected'])
+    const admins = await t.raw.execute(
+      sql`select count(*)::int as n from club_members where club_id = ${c} and role = 'admin' and status = 'active'`,
+    )
+    expect(admins.rows).toEqual([{ n: 1 }])
+  })
+
+  test('saving nothing new is no error', async () => {
+    const profile = await repos.getOwnProfile(t.db, { userId: m[0]! })
+    expect(await repos.updateOwnProfile(t.db, { userId: m[0]! }, {})).toEqual(profile)
+    expect(await repos.updateOwnProfile(t.db, { userId: m[0]! }, { name: undefined })).toEqual(
+      profile,
+    )
+    await repos.updateMemberProfile(t.db, adminCtx(), m[0]!, { name: ' ' })
+    expect(await repos.getOwnProfile(t.db, { userId: m[0]! })).toEqual(profile)
+    await repos.updateClub(t.db, adminCtx(), {})
+    await repos.updateClub(t.db, adminCtx(), { name: undefined })
+    // Still not anybody's to call.
+    await expect(repos.updateClub(t.db, member(0), {})).rejects.toMatchObject({ code: 'forbidden' })
+    await expect(
+      repos.updateMemberProfile(t.db, adminCtx(), await seedUser(t, 'Nobody'), {}),
+    ).rejects.toMatchObject({ code: 'not_found' })
+  })
+
   test('members cannot do admin things', async () => {
     await expect(repos.setMemberRole(t.db, member(0), m[0]!, 'admin')).rejects.toMatchObject({
       code: 'forbidden',

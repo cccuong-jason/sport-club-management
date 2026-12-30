@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, sql } from 'drizzle-orm'
 import { withClub, type Database, type Tx } from '../db/client'
 import { playerSportPositions } from '../db/player-sports-schema'
 import { clubMembers, clubs, users } from '../db/schema'
@@ -162,36 +162,37 @@ export async function updateMemberProfile(
       .where(and(eq(clubMembers.clubId, ctx.clubId), eq(clubMembers.userId, id)))
     if (!m) throw notFound('Member')
     const name = patch.name?.trim()
-    await tx
-      .update(users)
-      .set({
-        ...(name ? { name } : {}),
-        ...(patch.position !== undefined ? { position: patch.position?.trim() || null } : {}),
-      })
-      .where(eq(users.id, id))
+    const set = {
+      ...(name ? { name } : {}),
+      ...(patch.position !== undefined ? { position: patch.position?.trim() || null } : {}),
+    }
+    // An update without values is an error in drizzle; here it means nothing changed.
+    if (Object.keys(set).length > 0) await tx.update(users).set(set).where(eq(users.id, id))
   })
 }
 
+/** Locks the club's active admins: of two who act on each other at once, one waits and sees the result. */
 async function otherActiveAdmins(tx: Tx, clubId: string, exceptUserId: string) {
-  const [row] = await tx
-    .select({ n: count() })
+  const rows = await tx
+    .select({ userId: clubMembers.userId })
     .from(clubMembers)
     .where(
       and(
         eq(clubMembers.clubId, clubId),
         eq(clubMembers.role, 'admin'),
         eq(clubMembers.status, 'active'),
-        ne(clubMembers.userId, exceptUserId),
       ),
     )
-  return row?.n ?? 0
+    .orderBy(asc(clubMembers.id))
+    .for('update')
+  return rows.filter((r) => r.userId !== exceptUserId).length
 }
 
-async function updateMembership(
+/** The member is in this club and, unless they stay an active admin, somebody else is one. */
+async function assertMayChange(
   tx: Tx,
   ctx: ClubContext,
   userId: string,
-  set: Partial<typeof clubMembers.$inferInsert>,
   opts: { keepsAdmin: boolean },
 ) {
   const [current] = await tx
@@ -207,6 +208,16 @@ async function updateMembership(
   ) {
     throw new DomainError('conflict', 'A club needs at least one active admin')
   }
+}
+
+async function updateMembership(
+  tx: Tx,
+  ctx: ClubContext,
+  userId: string,
+  set: Partial<typeof clubMembers.$inferInsert>,
+  opts: { keepsAdmin: boolean },
+) {
+  await assertMayChange(tx, ctx, userId, opts)
   await tx
     .update(clubMembers)
     .set(set)
@@ -245,11 +256,15 @@ export async function setMemberStatus(
   )
 }
 
+/**
+ * Ends a membership at once. Like an approved leave request it takes the membership and the role with it and
+ * nothing else: dues, payments, answers, attendance and votes stay, with the person's name.
+ */
 export async function removeMember(db: Database, ctx: ClubContext, userId: string) {
   requireAdmin(ctx)
   const id = assertId(userId, 'Member')
   await withClub(db, ctx, async (tx) => {
-    await updateMembership(tx, ctx, id, {}, { keepsAdmin: false })
+    await assertMayChange(tx, ctx, id, { keepsAdmin: false })
     await tx
       .delete(clubMembers)
       .where(and(eq(clubMembers.clubId, ctx.clubId), eq(clubMembers.userId, id)))

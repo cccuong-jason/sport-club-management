@@ -114,10 +114,13 @@ export async function updateOwnProfile(
   const phone = patch.phoneNumber?.trim()
   const normalized =
     phone === undefined ? {} : { phoneNumber: phone ? (vnMobileOrNull(phone) ?? phone) : null }
+  const set = { ...patch, ...normalized }
+  // An update without values is an error in drizzle; here it means nothing changed.
+  if (Object.values(set).every((v) => v === undefined)) return getOwnProfile(db, ctx)
   return withUser(db, ctx, async (tx) => {
     const [row] = await tx
       .update(users)
-      .set({ ...patch, ...normalized })
+      .set(set)
       .where(eq(users.id, ctx.userId))
       .returning(ownColumns)
     if (!row) throw notFound('User')
