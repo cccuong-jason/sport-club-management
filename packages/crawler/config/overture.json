@@ -24,7 +24,7 @@
     "trade": ["food_and_drink", "shopping"]
   },
   "names": {
-    "$comment": "spelling: the accented spelling of phrases whose unaccented letters also spell something else (a bridge, a hotel, a cake); accented text must match it exactly. place: words for a place to play. placeForAll: sports whose names mean a team, a class or a shop as often as a pitch, so the name must also say it is a place. drop: words that make a record something else, by reason; dropUnlessPlace: the same, unless the name also says it is a place; placeCategoryWins: those of them a court, field or facility category outweighs (courts with a coffee bar).",
+    "$comment": "spelling: the accented spelling of phrases whose unaccented letters also spell something else (a bridge, a hotel, a cake); accented text must match it exactly. place: words for a place to play. placeForAll: sports whose names mean a team, a class or a shop as often as a pitch, so the name must also say it is a place. drop: words that make a record something else, by reason; dropUnlessPlace: the same, unless the name also says it is a place; placeCategoryWins: those of them a court, field or facility category outweighs (courts with a coffee bar). dropAtStart: words that make it something else when the name starts with them (a seller of grass, a firm by the pitch).",
     "spelling": {
       "cau long": ["c\u1ea7u l\u00f4ng"],
       "san bong": ["s\u00e2n b\u00f3ng"],
@@ -51,7 +51,9 @@
       "quan ao": ["qu\u1ea7n \u00e1o"],
       "gia re": ["gi\u00e1 r\u1ebb"],
       "gia si": ["gi\u00e1 s\u1ec9"],
-      "bia": ["bia"]
+      "bia": ["bia"],
+      "luoi": ["l\u01b0\u1edbi"],
+      "tham": ["th\u1ea3m"]
     },
     "football": ["san phui", "san co", "san da bong"],
     "place": [
@@ -250,6 +252,124 @@
       "food": ["cafe", "ca phe", "coffee", "caphe", "tra sua", "bia", "beer", "pub", "bar"],
       "school": ["thpt", "thcs", "tieu hoc", "mam non", "dai hoc", "university", "school"],
       "goods": ["sport", "sports", "the thao", "wear"]
+    },
+    "dropAtStart": {
+      "builder": [
+        "cty",
+        "chdt",
+        "dntn",
+        "doanh nghiep",
+        "chu dau tu",
+        "xdtm",
+        "vlxd",
+        "hop tac xa"
+      ],
+      "shop": ["co nhan tao", "co san", "luoi", "tham", "mat san", "hang rao"]
     }
+  },
+  "text": {
+    "$comment": "What a name, an address or a link may not hold (ADR 0073, section 5). An address with any of it is dropped whole; a name with it holds the record back. contact: words before a number or an account. person: titles before somebody's name. advert: offers of lessons. map + wrong: together they say that the pin is wrong. spelling: as in names.",
+    "spelling": {
+      "lien he": ["li\u00ean h\u1ec7"],
+      "goi": ["g\u1ecdi"],
+      "thay giao": ["th\u1ea7y gi\u00e1o"],
+      "co giao": ["c\u00f4 gi\u00e1o"],
+      "huan luyen vien": ["hu\u1ea5n luy\u1ec7n vi\u00ean"],
+      "giao vien": ["gi\u00e1o vi\u00ean"],
+      "gap anh": ["g\u1eb7p anh"],
+      "gap chi": ["g\u1eb7p ch\u1ecb"],
+      "chu san": ["ch\u1ee7 s\u00e2n"],
+      "nhan day": ["nh\u1eadn d\u1ea1y"],
+      "day kem": ["d\u1ea1y k\u00e8m"],
+      "tuyen sinh": ["tuy\u1ec3n sinh"],
+      "khai giang": ["khai gi\u1ea3ng"],
+      "ban do": ["b\u1ea3n \u0111\u1ed3"],
+      "vi tri": ["v\u1ecb tr\u00ed"],
+      "dinh vi": ["\u0111\u1ecbnh v\u1ecb"],
+      "sai": ["sai"],
+      "nham": ["nh\u1ea7m"],
+      "khong dung": ["kh\u00f4ng \u0111\u00fang"],
+      "chua dung": ["ch\u01b0a \u0111\u00fang"]
+    },
+    "linkEndings": [
+      "com",
+      "vn",
+      "net",
+      "org",
+      "info",
+      "me",
+      "ly",
+      "page",
+      "link",
+      "site",
+      "online",
+      "asia",
+      "io",
+      "app"
+    ],
+    "contact": [
+      "link",
+      "zalo",
+      "facebook",
+      "fb",
+      "messenger",
+      "viber",
+      "whatsapp",
+      "telegram",
+      "gmail",
+      "email",
+      "e mail",
+      "hotline",
+      "hot line",
+      "lien he",
+      "goi",
+      "alo",
+      "sdt",
+      "so dt",
+      "so dien thoai",
+      "phone",
+      "tel",
+      "inbox",
+      "contact"
+    ],
+    "person": [
+      "hlv",
+      "huan luyen vien",
+      "coach",
+      "trainer",
+      "giao vien",
+      "gv",
+      "thay giao",
+      "co giao",
+      "mr",
+      "mrs",
+      "ms",
+      "gap anh",
+      "gap chi",
+      "chu san"
+    ],
+    "advert": [
+      "nhan day",
+      "day kem",
+      "day tennis",
+      "day cau long",
+      "day pickleball",
+      "day bong",
+      "day da bong",
+      "tuyen sinh",
+      "khai giang",
+      "khuyen mai"
+    ],
+    "map": ["map", "maps", "google map", "ban do", "vi tri", "dinh vi", "location", "pin"],
+    "wrong": [
+      "sai",
+      "nham",
+      "khong dung",
+      "chua dung",
+      "khong chinh xac",
+      "wrong",
+      "incorrect",
+      "not correct"
+    ]
   }
 }

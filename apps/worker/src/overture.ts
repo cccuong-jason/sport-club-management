@@ -17,6 +17,8 @@ export type OvertureReport = {
   withPhone: number
   withWebsite: number
   withSocialPage: number
+  /** Kept places whose address was dropped, by what it held. */
+  addressDropped: Counts
   byReason: Counts
   bySport: Counts
   /** Who the kept records come from. */
@@ -53,6 +55,7 @@ export async function overtureReport(
     withPhone: 0,
     withWebsite: 0,
     withSocialPage: 0,
+    addressDropped: {},
     byReason: {},
     bySport: {},
     byDataset: {},
@@ -73,6 +76,7 @@ export async function overtureReport(
     if (p.phones.length) r.withPhone++
     if (p.website) r.withWebsite++
     if (p.socialPage) r.withSocialPage++
+    if (p.addressDropped) bump(r.addressDropped, p.addressDropped)
     bump(r.byReason, p.reason)
     for (const s of p.sports) {
       bump(r.bySport, s)
@@ -118,6 +122,7 @@ export function overtureTable(r: OvertureReport): string {
     `  origin    ${list(r.byDataset)}`,
     `  matcher   ${list(r.outcomes)}`,
     `  dropped   ${list(r.dropped)}`,
+    `  addresses dropped for what they held: ${list(r.addressDropped)}`,
     `  fills     ${list(r.fills)} (${r.sharedPlaces} places joined ${r.shared} venues another source knows)`,
   ]
   for (const [id, p] of Object.entries(r.provinces).sort((a, b) => b[1].kept - a[1].kept)) {

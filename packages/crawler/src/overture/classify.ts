@@ -4,7 +4,8 @@ import { venueSport, type VenueSport } from '@scm/contract'
 import overtureJson from '../../config/overture.json'
 import vocabulary from '../../config/vocabulary.vi.json'
 import { detectSports } from '../normalize/sport'
-import { escapeRegExp, foldAligned } from '../text'
+import { TextRules } from './contact'
+import { accentReader, bounded, has, startsWith } from './words'
 
 /*
  * Is an Overture place a sports venue, and for which sports (ADR 0073)? Pure. The words and
@@ -41,7 +42,9 @@ export const OvertureConfig = z.object({
     placeCategoryWins: z.array(z.string()),
     drop: Groups,
     dropUnlessPlace: Groups,
+    dropAtStart: Groups,
   }),
+  text: TextRules,
 })
 export type OvertureConfig = z.infer<typeof OvertureConfig>
 
@@ -52,7 +55,7 @@ export const loadOvertureConfig = (json: unknown = overtureJson): OvertureConfig
  * Raise when this file, the sport vocabulary or the reader's decisions change what is kept or how
  * it is written: a cached release was read under the old rules.
  */
-export const OVERTURE_RULES_VERSION = 2
+export const OVERTURE_RULES_VERSION = 4
 
 /** Changes when the rules do: places read under other rules are read again. */
 export const overtureRulesHash = (cfg: OvertureConfig): string =>
@@ -66,48 +69,20 @@ export type Verdict =
   | { venue: true; sports: VenueSport[]; reason: KeepReason }
   | { venue: false; reason: string; sportRelated: boolean }
 
-/** A phone number inside a name ("Court X - 09xx.xxx.xxx") is contact data, not a name. */
-const PHONE_IN_NAME = /(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/g
-const URL_IN_NAME = /\b(?:https?:\/\/|www\.)\S+/gi
-
-export function cleanName(raw: string): string {
-  return raw
+/** One line, without what is left hanging at its ends. */
+export const cleanName = (raw: string): string =>
+  raw
     .normalize('NFC')
-    .replace(URL_IN_NAME, ' ')
-    .replace(PHONE_IN_NAME, ' ')
     .replace(/\(\s*\)/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/(?:\s*[-|:,/(]\s*)+$/, '')
     .replace(/^[\s\-|:,/)]+/, '')
     .trim()
-}
-
-const bounded = (words: readonly string[]) =>
-  new RegExp(
-    `(?<![a-z0-9])(?:${[...words]
-      .sort((a, b) => b.length - a.length)
-      .map(escapeRegExp)
-      .join('|')})(?![a-z0-9])`,
-    'g',
-  )
-
-const has = (re: RegExp, s: string) => {
-  re.lastIndex = 0
-  return re.test(s)
-}
 
 const NUMBERED_COURT = /(?<![a-z0-9])san \d+(?: nguoi)?(?![a-z0-9])/g
 
-const isAscii = (s: string) => /^[\x20-\x7e]*$/.test(s)
-
 export function overtureClassifier(cfg: OvertureConfig = loadOvertureConfig()) {
-  const spelling = new Map(
-    Object.entries(cfg.names.spelling).map(([k, v]) => [
-      k,
-      v.map((w) => w.normalize('NFC').toLowerCase()),
-    ]),
-  )
-  const spelled = bounded([...spelling.keys()])
+  const read = accentReader(cfg.names.spelling)
   const sportWords = bounded(Object.values(vocabulary.sports.words).flat())
   const place = bounded(cfg.names.place)
   const football = bounded(cfg.names.football)
@@ -115,27 +90,11 @@ export function overtureClassifier(cfg: OvertureConfig = loadOvertureConfig()) {
     Object.entries(g).map(([reason, words]) => ({ reason, re: bounded(words) }))
   const drop = groups(cfg.names.drop)
   const dropUnlessPlace = groups(cfg.names.dropUnlessPlace)
-
-  /** The folded name, with words blanked out that only look right without their accents. */
-  function read(name: string): string {
-    const { chars, folded } = foldAligned(name.replace(/\s+/g, ' '))
-    // Somebody who types no accents at all may mean any spelling; a name with accents means it.
-    if (isAscii(name)) return folded
-    return folded.replace(spelled, (m, at: number) => {
-      const written = chars
-        .slice(at, at + m.length)
-        .join('')
-        .toLowerCase()
-      return spelling.get(m)?.includes(written) ? m : '#'.repeat(m.length)
-    })
-  }
+  const dropAtStart = groups(cfg.names.dropAtStart)
 
   /** The first word is a place to play or a sport ("Court ...", "Tennis ..."). */
   const startsAsVenue = (text: string) =>
-    [place, football, sportWords].some((re) => {
-      re.lastIndex = 0
-      return re.exec(text)?.index === 0
-    })
+    [place, football, sportWords].some((re) => startsWith(re, text))
 
   function sportsIn(text: string): VenueSport[] {
     // "Court 7" is football's 7-a-side only when the name is about no other sport.
@@ -158,6 +117,9 @@ export function overtureClassifier(cfg: OvertureConfig = loadOvertureConfig()) {
     const rest = text.replace(sportWords, '#')
     const other = drop.find((g) => has(g.re, rest))
     if (other) return no(other.reason)
+    // "Artificial grass for pitches", "Works Co. X, by the pitch": the name starts with a trade.
+    const trader = dropAtStart.find((g) => startsWith(g.re, text))
+    if (trader) return no(trader.reason)
     const isPlace = has(place, text)
     const weak = dropUnlessPlace.find((g) => has(g.re, rest))
     if (weak && cfg.categories.trade.some((c) => hierarchy.includes(c))) return no(weak.reason)
