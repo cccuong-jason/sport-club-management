@@ -312,9 +312,8 @@ export const matchPayments = pgTable(
     id: id(),
     clubId: clubId(),
     matchId: uuid('match_id').notNull(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Null once that person has deleted their account: the payment stays, nameless (ADR 0069). */
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     amount: vnd('amount').notNull(),
     status: matchPaymentStatusEnum('status').notNull().default('pending'),
     reference: text('reference'),
@@ -374,9 +373,8 @@ export const paymentRecords = pgTable(
     id: id(),
     clubId: clubId(),
     requestId: uuid('request_id').notNull(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Null once that person has deleted their account: the payment stays, nameless (ADR 0069). */
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     amount: vnd('amount').notNull(),
     status: paymentRecordStatusEnum('status').notNull().default('unpaid'),
     paidAt: timestamp('paid_at', { withTimezone: true }),

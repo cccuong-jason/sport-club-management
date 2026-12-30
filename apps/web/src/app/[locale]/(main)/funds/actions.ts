@@ -115,7 +115,9 @@ export async function sendReminders(requestId: string) {
       ]
       const req = all.find((x) => x.id === requestId)
       if (!req) throw new DomainError('not_found', 'request')
-      const unpaid = req.records.filter((r) => r.status === 'unpaid').map((r) => r.userId)
+      const unpaid = req.records.flatMap((r) =>
+        r.status === 'unpaid' && r.userId ? [r.userId] : [],
+      )
       if (unpaid.length === 0) throw new DomainError('conflict', 'nobody to remind')
       await notify(db, ctx, {
         to: unpaid,

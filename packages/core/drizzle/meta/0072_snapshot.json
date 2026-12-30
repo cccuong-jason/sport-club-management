@@ -1,6 +1,6 @@
 {
-  "id": "88cb42cf-84d3-40f0-a524-866b21b48e50",
-  "prevId": "78a5e2b1-aeaf-4514-a009-0cac9ff10c74",
+  "id": "1dc1015b-996f-4844-86f7-0fc1703a755a",
+  "prevId": "07fadbac-d59f-462a-8968-4d84cfc00ec7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -774,7 +774,7 @@
           "name": "user_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "amount": {
           "name": "amount",
@@ -870,7 +870,7 @@
             "id"
           ],
           "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "set null"
         },
         "match_payments_confirmed_by_users_id_fk": {
           "name": "match_payments_confirmed_by_users_id_fk",
@@ -1182,7 +1182,7 @@
           "name": "user_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "amount": {
           "name": "amount",
@@ -1260,7 +1260,7 @@
             "id"
           ],
           "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "set null"
         },
         "payment_records_request_fk": {
           "name": "payment_records_request_fk",
@@ -15711,7 +15711,7 @@
         },
         "player_profiles_positions_ck": {
           "name": "player_profiles_positions_ck",
-          "value": "cardinality(positions) between 0 and 4 and positions <@ array['GK', 'DEF', 'MID', 'FWD']::text[]"
+          "value": "cardinality(positions) between 1 and 4 and positions <@ array['GK', 'DEF', 'MID', 'FWD']::text[]"
         },
         "player_profiles_foot_ck": {
           "name": "player_profiles_foot_ck",
@@ -16510,207 +16510,6 @@
         "player_preferences_onboarded_at_ck": {
           "name": "player_preferences_onboarded_at_ck",
           "value": "(\"player_preferences\".\"onboarding\" is null) = (\"player_preferences\".\"onboarded_at\" is null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.player_sport_positions": {
-      "name": "player_sport_positions",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sport": {
-          "name": "sport",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "positions": {
-          "name": "positions",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "shared": {
-          "name": "shared",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "player_sport_positions_user_id_users_id_fk": {
-          "name": "player_sport_positions_user_id_users_id_fk",
-          "tableFrom": "player_sport_positions",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {
-        "player_sport_positions_user_id_sport_pk": {
-          "name": "player_sport_positions_user_id_sport_pk",
-          "columns": [
-            "user_id",
-            "sport"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "player_sport_positions_count_ck": {
-          "name": "player_sport_positions_count_ck",
-          "value": "cardinality(\"player_sport_positions\".\"positions\") between 1 and 5"
-        },
-        "player_sport_positions_codes_ck": {
-          "name": "player_sport_positions_codes_ck",
-          "value": "(sport = 'football' and positions <@ array['GK', 'DEF', 'MID', 'FWD']::text[]) or (sport = 'futsal' and positions <@ array['GK', 'DEF', 'MID', 'FWD']::text[]) or (sport = 'basketball' and positions <@ array['guard', 'forward', 'center']::text[]) or (sport = 'volleyball' and positions <@ array['outside_hitter', 'middle_blocker', 'opposite', 'setter', 'libero']::text[]) or (sport = 'badminton' and positions <@ array['singles', 'doubles', 'mixed_doubles']::text[]) or (sport = 'tennis' and positions <@ array['singles', 'doubles', 'mixed_doubles']::text[]) or (sport = 'pickleball' and positions <@ array['singles', 'doubles', 'mixed_doubles']::text[]) or (sport = 'table_tennis' and positions <@ array['singles', 'doubles', 'mixed_doubles']::text[])"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.player_sport_reputations": {
-      "name": "player_sport_reputations",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sport": {
-          "name": "sport",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "matches_played": {
-          "name": "matches_played",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "no_shows": {
-          "name": "no_shows",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "late_cancels": {
-          "name": "late_cancels",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "fair_play_upheld": {
-          "name": "fair_play_upheld",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "show_up_streak": {
-          "name": "show_up_streak",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "best_show_up_streak": {
-          "name": "best_show_up_streak",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "punctual_streak": {
-          "name": "punctual_streak",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "best_punctual_streak": {
-          "name": "best_punctual_streak",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "last_match_at": {
-          "name": "last_match_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "player_sport_reputations_user_id_users_id_fk": {
-          "name": "player_sport_reputations_user_id_users_id_fk",
-          "tableFrom": "player_sport_reputations",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {
-        "player_sport_reputations_user_id_sport_pk": {
-          "name": "player_sport_reputations_user_id_sport_pk",
-          "columns": [
-            "user_id",
-            "sport"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "player_sport_reputations_counts_ck": {
-          "name": "player_sport_reputations_counts_ck",
-          "value": "\"player_sport_reputations\".\"matches_played\" >= 0 and \"player_sport_reputations\".\"no_shows\" >= 0 and \"player_sport_reputations\".\"late_cancels\" >= 0 and \"player_sport_reputations\".\"fair_play_upheld\" >= 0"
-        },
-        "player_sport_reputations_streaks_ck": {
-          "name": "player_sport_reputations_streaks_ck",
-          "value": "\"player_sport_reputations\".\"show_up_streak\" between 0 and \"player_sport_reputations\".\"best_show_up_streak\"\n        and \"player_sport_reputations\".\"punctual_streak\" between 0 and \"player_sport_reputations\".\"best_punctual_streak\"\n        and \"player_sport_reputations\".\"best_show_up_streak\" <= \"player_sport_reputations\".\"matches_played\"\n        and \"player_sport_reputations\".\"best_punctual_streak\" <= \"player_sport_reputations\".\"matches_played\""
         }
       },
       "isRLSEnabled": false

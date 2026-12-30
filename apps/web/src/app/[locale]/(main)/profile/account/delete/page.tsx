@@ -89,6 +89,7 @@ export default async function DeleteAccountPage() {
   const stays = [
     t('stays.games'),
     ...(p.pastHostedGames > 0 ? [t('stays.hosted', { count: p.pastHostedGames })] : []),
+    t('stays.payments'),
     t('stays.ratings'),
     ...(p.venueClaims > 0 ? [t('stays.venues')] : []),
     t('stays.sent'),

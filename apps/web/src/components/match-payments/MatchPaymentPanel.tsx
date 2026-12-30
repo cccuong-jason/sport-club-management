@@ -17,8 +17,9 @@ import { cn } from '@/lib/utils'
 
 export type PaymentItem = {
   id: string
-  userId: string
-  name: string
+  /** Null, like the name, for a former member who deleted their account. */
+  userId: string | null
+  name: string | null
   amount: number
   status: 'pending' | 'paid' | 'overdue' | 'rejected'
   reference: string | null
@@ -90,7 +91,7 @@ export function MatchPaymentPanel({
           {payments.map((p) => (
             <li key={p.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{p.name}</p>
+                <p className="font-medium">{p.name ?? t('formerMember')}</p>
                 <p className="text-xs text-muted-foreground">
                   {formatVnd(p.amount)}
                   {p.reference ? ` · ${p.reference}` : ''}

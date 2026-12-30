@@ -63,7 +63,7 @@ const rowsOf = (userId: string) =>
 
 describe('moving what was there', () => {
   test('football lists are copied whole and private; free text and the old column stay', async () => {
-    // Everything up to 0070, then people as the running version left them, then the rest.
+    // Everything up to 0072, then people as the running version left them, then the rest.
     const folder = mkdtempSync(join(tmpdir(), 'scm-migrations-'))
     const client = new PGlite({ extensions: await pgliteExtensions() })
     try {
@@ -72,7 +72,7 @@ describe('moving what was there', () => {
       cpSync(MIGRATIONS_FOLDER, folder, { recursive: true })
       const journal = join(folder, 'meta/_journal.json')
       const all = JSON.parse(readFileSync(journal, 'utf8')) as { entries: { idx: number }[] }
-      const before = { ...all, entries: all.entries.filter((e) => e.idx <= 70) }
+      const before = { ...all, entries: all.entries.filter((e) => e.idx <= 72) }
       writeFileSync(journal, JSON.stringify(before))
       const db = raw as unknown as Database
       const opts = { extensionsSchema: 'extensions' }
@@ -118,7 +118,7 @@ describe('moving what was there', () => {
       expect(cards.map((c) => c.positions)).toEqual([['FWD', 'MID'], ['GK']])
 
       // The copy itself, once more, as that login.
-      const text = readFileSync(join(MIGRATIONS_FOLDER, '0072_player_sports_rls.sql'), 'utf8')
+      const text = readFileSync(join(MIGRATIONS_FOLDER, '0074_player_sports_rls.sql'), 'utf8')
       const copy = text
         .split('--> statement-breakpoint')
         .find((s) => s.includes('INSERT INTO player_sport_positions'))!

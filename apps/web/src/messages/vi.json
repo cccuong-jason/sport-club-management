@@ -499,6 +499,13 @@
     "noContributors": "Chưa có khoản thu nào gắn thành viên.",
     "noMonthly": "Chưa có đợt thu quỹ nào.",
     "noPenalties": "Chưa có khoản phạt nào.",
+    "formerMember": "Thành viên cũ",
+    "categories": {
+      "monthly": "Quỹ hàng tháng",
+      "penalty": "Tiền phạt",
+      "custom": "Khoản thu khác",
+      "match_fee": "Phí trận"
+    },
     "tabs": {
       "overview": "Tổng quan",
       "monthly": "Quỹ hàng tháng",
@@ -563,6 +570,7 @@
     "iPaid": "Tôi đã chuyển tiền",
     "rejectedWithNote": "Bị từ chối: {note}",
     "empty": "Chưa ai báo đã nộp.",
+    "formerMember": "Thành viên cũ",
     "confirm": "Xác nhận",
     "reject": "Từ chối",
     "rejectPrompt": "Lý do từ chối?"
@@ -2610,7 +2618,7 @@
       "goes": {
         "account": "Email, tên, số điện thoại, ảnh và mọi cách đăng nhập của bạn.",
         "profile": "Hồ sơ người chơi, đánh giá về bạn, thông báo và cài đặt.",
-        "clubs": "Tư cách thành viên trong các đội, cùng điểm danh, phiếu bầu và khoản thu của bạn ở đó.",
+        "clubs": "Tư cách thành viên trong các đội, cùng điểm danh, phiếu bầu và khoản chưa nộp của bạn ở đó.",
         "places": "{count, plural, other {Chỗ của bạn trong # buổi chơi sắp tới.}} Người đang chờ sẽ được mời vào chỗ đó.",
         "club": "{club}: không còn ai khác trong đội, nên đội được ẩn đi và lời mời vào đội hết hiệu lực."
       },
@@ -2618,12 +2626,13 @@
       "stays": {
         "games": "Các buổi chơi đã kết thúc được giữ cho người khác, không còn tên bạn.",
         "hosted": "{count, plural, other {# buổi chơi bạn từng tổ chức được giữ cho người đã chơi.}} Tên và thông tin ngân hàng của bạn bị xóa khỏi đó, phần tiền chưa trả không còn phải trả nữa.",
+        "payments": "Các khoản bạn đã đóng vẫn nằm trong quỹ đội với số tiền, ngày và mục đích, không còn tên hay ghi chú về bạn.",
         "ratings": "Đánh giá bạn đã gửi vẫn được tính vào điểm trung bình của người khác, không còn tên bạn.",
         "venues": "Các sân bạn đã xác nhận hoặc nhận quản lý được giữ lại, không còn tên bạn.",
         "sent": "Tin nhắn đã gửi cho người khác có thể vẫn còn tên bạn."
       },
       "owedTitle": "Khoản còn nợ các đội",
-      "owed": "Các đội đang ghi nhận bạn còn nợ {amount}. Xóa tài khoản không thanh toán khoản này: hãy trả trực tiếp cho đội.",
+      "owed": "Các đội đang ghi nhận bạn còn nợ {amount}. Khoản ghi nợ này bị xóa cùng tài khoản, nhưng như vậy chưa phải là đã trả. Hãy trả trực tiếp cho đội.",
       "sure": "Tôi hiểu rằng tài khoản và dữ liệu của tôi sẽ bị xóa vĩnh viễn.",
       "sureFirst": "Hãy đánh dấu vào ô ở trên để xác nhận trước.",
       "go": "Xóa tài khoản",

@@ -4,6 +4,7 @@ import { users } from '../../db/schema'
 import { venueClaims } from '../../db/venue-verification-schema'
 import { venues } from '../../db/venue-schema'
 import { assertId, notFound } from '../../repositories/guards'
+import { forgetPayer } from '../../repositories/forget-payer'
 import type { VenueTruthConfig } from '../../venue-truth/domain'
 import { recompute } from './shared'
 import { actorLabel, type VerificationActor } from './tx'
@@ -51,7 +52,8 @@ async function syncVenues(
  * Deletes a user account (privileged: runs as the service login, which owns the tables;
  * no application role may delete users). Their verified claims go with them, and every
  * venue they had claimed gets `owner_claimed` and its truth recomputed in the same
- * transaction. Returns the venues that were repaired. A foreign key that refuses the
+ * transaction. What they paid to clubs stays there without them (`forgetPayer`). Returns
+ * the venues that were repaired. A foreign key that refuses the
  * deletion rolls everything back.
  */
 export async function deleteUserAccount(
@@ -77,6 +79,7 @@ export async function deleteUserInTx(
     .from(venueClaims)
     .where(and(eq(venueClaims.userId, id), eq(venueClaims.status, 'verified')))
   await tx.execute(sql`reset role`)
+  await forgetPayer(tx, id)
   const deleted = await tx.delete(users).where(eq(users.id, id)).returning({ id: users.id })
   if (deleted.length === 0) throw notFound('User')
   await asVenueWriter(tx, actor)

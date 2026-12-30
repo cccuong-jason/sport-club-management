@@ -65,10 +65,31 @@ passkey, no second factor.
 | Places in games ahead | Given up; the next in line gets the offer |
 | Hosted games that are over, places in them | Stay for the others, without name, bank details and note. Shares not yet paid become 0: nobody can receive them |
 | Ratings given | Count in others' averages, without a name |
-| Card, ratings received, notifications, push subscriptions, memberships, attendance, votes, payment records | Deleted |
-| Debts to clubs | Said before the button; not a block |
+| Card, ratings received, notifications, push subscriptions, memberships, attendance, votes | Deleted |
+| What they paid to a club | Stays without them, see below. The fund's totals do not change |
+| Debts to clubs, and match fees reported but not yet confirmed | Said before the button; not a block. The record of them is deleted |
 | Venue claims and confirmations | The venue stays, without the person |
 | Photo | Deleted from storage |
+
+#### Payments (owner's rule, 30 Dec 2026)
+
+The money belongs to the club, so the record of it outlives the person. In every club, also ones they have left:
+
+| Stays | Goes |
+| --- | --- |
+| Amount, dates, status, category, and the name of a collection of dues or of a match, which belong to the whole team | The link to the person, the reason of a fine, an admin's note on an entry in their name, the transfer reference, the note of a refusal |
+
+- Settled rows stay: paid, waived, refused. **Open ones are deleted with the person**, as they were before this rule: unpaid dues
+  and fines, match fees that wait for confirmation. No money of theirs is in the ledger, so no total moves. The fine itself stays as a request nobody is in.
+- `payment_records.user_id` and `match_payments.user_id` can be null (migration 0071) and let go instead of cascading. `forgetPayer` clears the
+  rest in the same transaction, also when an operator deletes a person. It finds the clubs through policies that read only with no user acting
+  and `app.forget_user` naming the person (migration 0072); it writes inside one club at a time.
+- The team sees "former member" among those who paid. The ledger shows no name. "Top contributors" lists members only.
+- Two former members of one team are two rows that cannot be told apart by name; nothing links the rows of one of them to each other.
+- **Not found by this:** a name that an admin typed where no member was chosen, in a category, or in the title of a collection or a match. The bank feed of
+  a club's match deposits (`bank_transactions`) is between clubs and has no link to a person; its transfer text stays.
+
+#### How
 
 - Order: our database in one transaction, the photo, the person at Clerk. The transaction leaves a note (`account_deletions`: Clerk's id and the
   photo's key, no personal data). While it is there no session can make the account again, and `/account-problem` offers to finish what failed.

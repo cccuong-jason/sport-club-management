@@ -58,6 +58,6 @@ request included. The page now says that.
 
 ## Consequences
 
-- Two tables, two migrations (0071, 0072), both additive.
+- Two tables, two migrations (0073, 0074), both additive.
 - Deleting the card deletes the counts and the positions nobody else could see; shared ones belong to the profile and go with the account.
 - The card no longer lists the teams, the late cancels and the best streaks; teams have their own page, the rest is in the data export.
