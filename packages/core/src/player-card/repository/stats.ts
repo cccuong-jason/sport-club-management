@@ -1,5 +1,5 @@
 import { PLAYER_ATTRIBUTES, type PlayerAttribute } from '@scm/contract'
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, notExists, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import {
   matchRosterEntries,
@@ -15,6 +15,7 @@ import {
   playerStatsQueue,
   type STATS_QUEUE_KINDS,
 } from '../../db/player-card-schema'
+import { playerSportReputations } from '../../db/player-sports-schema'
 import { users } from '../../db/schema'
 import { gamePlaces, games } from '../../db/games-schema'
 import { checkins, matchPosts, matchResults } from '../../db/schema-matches'
@@ -53,11 +54,15 @@ export const enqueueRatingsRefresh = (tx: Tx) => enqueueStats(tx, 'ratings', [RA
 // ---------------------------------------------------------------------------
 // Layer 1: reputation
 
+/** A fact and the sport it is about (ADR 0070). */
+type SportFact = ReputationFact & { sport: string }
+
 /** Confirmed roster facts of one player (played matches, confirmed rosters only). */
-export async function loadReputationFacts(tx: Tx, userId: string): Promise<ReputationFact[]> {
+export async function loadReputationFacts(tx: Tx, userId: string): Promise<SportFact[]> {
   const rows = await tx
     .select({
       matchId: matchRosterEntries.matchId,
+      sport: matchPosts.sport,
       startsAt: matchPosts.startsAt,
       attendance: matchRosterEntries.attendance,
       checkedInAt: checkins.checkedInAt,
@@ -94,10 +99,11 @@ export async function loadReputationFacts(tx: Tx, userId: string): Promise<Reput
  * played, a marked no-show is a no-show, a late leave (after the leave cut-off) of a game that
  * was not cancelled is a late cancel. Games have no check-in, so they never count as punctual.
  */
-async function loadGameFacts(tx: Tx, userId: string): Promise<ReputationFact[]> {
+async function loadGameFacts(tx: Tx, userId: string): Promise<SportFact[]> {
   const rows = await tx
     .select({
       gameId: games.id,
+      sport: games.sport,
       startsAt: games.startsAt,
       status: games.status,
       state: gamePlaces.state,
@@ -106,7 +112,7 @@ async function loadGameFacts(tx: Tx, userId: string): Promise<ReputationFact[]> 
     .from(gamePlaces)
     .innerJoin(games, eq(games.id, gamePlaces.gameId))
     .where(eq(gamePlaces.userId, userId))
-  const facts: ReputationFact[] = []
+  const facts: SportFact[] = []
   for (const r of rows) {
     const attendance =
       r.state === 'confirmed' && r.status === 'played'
@@ -119,6 +125,7 @@ async function loadGameFacts(tx: Tx, userId: string): Promise<ReputationFact[]> 
     if (attendance) {
       facts.push({
         matchId: r.gameId,
+        sport: r.sport,
         startsAt: r.startsAt,
         attendance,
         checkedInAt: null,
@@ -144,29 +151,72 @@ export async function recomputePlayerReputation(
     .where(eq(playerProfiles.userId, userId))
   if (!profile) {
     await tx.delete(playerReputations).where(eq(playerReputations.userId, userId))
+    await tx.delete(playerSportReputations).where(eq(playerSportReputations.userId, userId))
     return false
   }
   const facts = await loadReputationFacts(tx, userId)
-  const [upheld] = await tx
-    .select({ n: sql<number>`count(*)::int` })
+  const upheld = await tx
+    .select({ sport: matchPosts.sport, n: sql<number>`count(*)::int` })
     .from(playerConductReports)
+    .innerJoin(matchPosts, eq(matchPosts.id, playerConductReports.matchId))
     .where(
       and(
         eq(playerConductReports.reportedUserId, userId),
         eq(playerConductReports.status, 'upheld'),
       ),
     )
+    .groupBy(matchPosts.sport)
+  const upheldIn = (sport?: string) =>
+    upheld.reduce((n, u) => n + (sport === undefined || u.sport === sport ? u.n : 0), 0)
   const [user] = await tx
     .select({ createdAt: users.createdAt })
     .from(users)
     .where(eq(users.id, userId))
-  const rep = computeReputation(facts, upheld?.n ?? 0, rules.reputation.punctualGraceMinutes)
-  const values = { ...rep, memberSince: user!.createdAt, updatedAt: new Date() }
+  const rep = computeReputation(facts, upheldIn(), rules.reputation.punctualGraceMinutes)
+  const updatedAt = new Date()
+  const values = { ...rep, memberSince: user!.createdAt, updatedAt }
   await tx
     .insert(playerReputations)
     .values({ userId, ...values })
     .onConflictDoUpdate({ target: playerReputations.userId, set: values })
+  // The same count for each sport (ADR 0070), written anew: a corrected match may change sport.
+  const sports = [...new Set(facts.map((f) => f.sport))].sort()
+  await tx.delete(playerSportReputations).where(eq(playerSportReputations.userId, userId))
+  if (sports.length > 0) {
+    await tx.insert(playerSportReputations).values(
+      sports.map((sport) => ({
+        userId,
+        sport,
+        ...computeReputation(
+          facts.filter((f) => f.sport === sport),
+          upheldIn(sport),
+          rules.reputation.punctualGraceMinutes,
+        ),
+        updatedAt,
+      })),
+    )
+  }
   return true
+}
+
+/** Card holders counted before the count by sport existed; the job fills them in as it goes. */
+async function withoutSportCounts(tx: Tx, limit: number): Promise<string[]> {
+  const rows = await tx
+    .select({ userId: playerReputations.userId })
+    .from(playerReputations)
+    .where(
+      and(
+        sql`${playerReputations.matchesPlayed} + ${playerReputations.noShows} + ${playerReputations.lateCancels} > 0`,
+        notExists(
+          tx
+            .select({ one: sql`1` })
+            .from(playerSportReputations)
+            .where(eq(playerSportReputations.userId, playerReputations.userId)),
+        ),
+      ),
+    )
+    .limit(limit)
+  return rows.map((r) => r.userId)
 }
 
 // ---------------------------------------------------------------------------
@@ -459,7 +509,12 @@ export async function drainPlayerStatsQueue(
       if (r === 'applied') out.matchesApplied++
       else if (r === 'not_eligible') out.matchesNotEligible++
     }
-    const players = [...new Set(claimed.filter((c) => c.kind === 'player').map((c) => c.subjectId))]
+    const players = [
+      ...new Set([
+        ...claimed.filter((c) => c.kind === 'player').map((c) => c.subjectId),
+        ...(await withoutSportCounts(tx, opts.limit ?? 200)),
+      ]),
+    ]
     for (const userId of players.sort()) {
       // Counts reputations written; queued users without a card only lose a stale row.
       if (await recomputePlayerReputation(tx, userId, rules)) out.players++

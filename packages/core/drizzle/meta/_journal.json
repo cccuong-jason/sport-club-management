@@ -498,6 +498,20 @@
       "when": 1798568205253,
       "tag": "0070_account_deletions_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798628584696,
+      "tag": "0071_player_sports",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798628585771,
+      "tag": "0072_player_sports_rls",
+      "breakpoints": true
     }
   ]
 }
