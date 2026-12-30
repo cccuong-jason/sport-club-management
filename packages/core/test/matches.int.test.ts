@@ -168,6 +168,20 @@ describe('posting and sharing', () => {
       depositAmount: 200_000,
     })
     expect(JSON.stringify(preview)).not.toContain(ACCOUNT_H.accountNumber)
+    // A way to contact the host is for the clubs that sign in, not for whoever has the link.
+    const typed = await m.createMatchPost(
+      t.db,
+      admin(host),
+      post({ note: 'Zalo 0912 345 678', visibility: 'public' }),
+      at(0),
+    )
+    expect((await m.openMatchPost(t.db, admin(host), typed.id, at(0))).note).toBe(
+      'Zalo 0912 345 678',
+    )
+    expect((await m.getMatchPostByShareToken(t.db, typed.shareToken, at(0))).note).toBeNull()
+    const others = await m.listOpenMatchPosts(t.db, admin(guest), at(0))
+    expect(others.find((p) => p.id === typed.id)?.note).toBe('Zalo 0912 345 678')
+    await m.cancelMatch(t.db, admin(host), typed.id, at(0))
     // After the accept cut-off the link shows it as expired.
     expect(
       (await m.getMatchPostByShareToken(t.db, draft.shareToken, at(KICKOFF_H - 3))).status,

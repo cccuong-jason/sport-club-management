@@ -10,7 +10,6 @@ import { unstable_cache } from 'next/cache'
 import type { FinderSport } from '@/lib/finder'
 import { finderDays } from '@/lib/finder-days'
 import { dayWindow } from '@/lib/games-map'
-import { forVisitor } from '@/lib/landing'
 import { getDb } from './db'
 
 /** The most games a page carries: a list this long is read in one go, never scrolled through. */
@@ -47,7 +46,7 @@ async function readOpen(
   )
   return joinPages(
     pages.map((p) => ({
-      games: p.items.flatMap((i) => (i.kind === 'game' ? [forVisitor(i.game.game)] : [])),
+      games: p.items.flatMap((i) => (i.kind === 'game' ? [i.game.game] : [])),
       more: p.nextCursor !== null,
     })),
     CARRIED,
@@ -55,7 +54,7 @@ async function readOpen(
 }
 
 /**
- * The soonest games of the days a visitor can pick, as anyone may read them
+ * The soonest games of the days a visitor can pick, as a visitor may read them
  * (`GET /v1/discovery/feed`); of one sport when they picked one. `days` is part of the cache's key, so
  * no answer outlives its day.
  */
