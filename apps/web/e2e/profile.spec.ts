@@ -204,17 +204,14 @@ test('from five sports on: equal cells in fours, which the chosen ball does not 
       expect(new Set(seen.map(([, top]) => top)).size).toBe(Math.ceil(n / 4))
       await page.goto('/vi/profile?sport=football')
       expect(await look(), `${n} at ${width}px`).toEqual(seen)
-      // The city: its short name, on one line, beside the player.
+      // The city: its short name, on one line, inside the page.
       const city = page.locator('.profile-place p > span')
       await expect(city).toHaveText(vi('GamesMap.area.short.ho-chi-minh-city'))
       const [lines, room] = await city.evaluate((e) => {
         const range = document.createRange()
         range.selectNodeContents(e)
         const own = range.getBoundingClientRect()
-        const near = [...document.querySelectorAll('.profile-figure svg path')]
-          .map((p) => p.getBoundingClientRect())
-          .filter((r) => r.width > 0 && r.top < own.bottom && r.bottom > own.top)
-        return [range.getClientRects().length, Math.min(...near.map((r) => r.left)) - own.right]
+        return [range.getClientRects().length, innerWidth - own.right]
       })
       expect(lines).toBe(1)
       expect(room).toBeGreaterThanOrEqual(12)
@@ -243,17 +240,27 @@ for (const locale of ['vi', 'en'] as const) {
       await page.goto('/vi/profile?add=1')
       await page.getByRole('button', { name: vi(`Sports.${sport}`), exact: true }).click()
       await expect(page).toHaveURL(new RegExp(`sport=${sport}`))
-      // Nor does the page's edge cut the player, the racket or the ball.
+      // On the card every word stays inside the shirt, and the card inside the page.
       for (const width of [320, 360, 390]) {
         await page.setViewportSize({ width, height: 800 })
-        const [left, right] = await page.locator('.profile-figure').evaluate((figure) => {
-          const parts = [...figure.querySelectorAll('svg path, svg circle, svg ellipse')]
-            .map((e) => e.getBoundingClientRect())
-            .filter((r) => r.width > 0)
-          return [Math.min(...parts.map((r) => r.left)), Math.max(...parts.map((r) => r.right))]
+        const seen = await page.locator('.pcard').evaluate((card) => {
+          const own = card.getBoundingClientRect()
+          const words = [...card.querySelectorAll('.pcard-front text')].map((e) =>
+            e.getBoundingClientRect(),
+          )
+          return {
+            card: own.left >= 0 && own.right <= innerWidth,
+            words: words.length > 1,
+            inside: words.every((r) => r.left >= own.left + 4 && r.right <= own.right - 4),
+            page: document.documentElement.scrollWidth <= innerWidth,
+          }
         })
-        expect(left, `${sport} at ${width}px`).toBeGreaterThan(0)
-        expect(right, `${sport} at ${width}px`).toBeLessThanOrEqual(width)
+        expect(seen, `${sport} at ${width}px`).toEqual({
+          card: true,
+          words: true,
+          inside: true,
+          page: true,
+        })
       }
     }
     await page.goto(`/${locale}/profile/edit`)
