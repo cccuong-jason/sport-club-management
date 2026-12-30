@@ -78,6 +78,7 @@ supersedes the old one and update the old one's status line.
 | 0072 | [Session tokens from the native app](0072-session-tokens-from-the-native-app.md) | Accepted |
 | 0073 | [Facts stand upright, in a face of their own](0073-facts-stand-upright-in-a-face-of-their-own.md) | Proposed |
 | 0074 | [Strengths, designs and the look of a player card](0074-strengths-designs-and-the-look-of-a-player-card.md) | Accepted |
+| 0076 | [The drawn card, its picture and its editor](0076-the-drawn-card-its-picture-and-its-editor.md) | Proposed |
 
 Template:
 

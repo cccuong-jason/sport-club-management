@@ -11,84 +11,13 @@ import { FlatBall } from '@/components/profile/FlatBall'
 import { positionIcon } from '@/components/profile/positions'
 import { ProfileForm } from '@/components/profile/ProfileForm'
 import { matchSign } from '@/components/profile/signs'
-import { SkillsPanel } from '@/components/profile/SkillsPanel'
 import { SportThing } from '@/components/profile/SportThing'
 import { ICONS } from '@/components/icons/icons'
 import { birthdayOf } from '@/lib/birthday'
-import { cornersOf, outline, scoredSkills } from '@/lib/skill-shape'
 import en from '@/messages/en.json'
 
 const updateProfile = vi.hoisted(() => vi.fn())
 vi.mock('@/app/[locale]/(main)/profile/actions', () => ({ updateProfile }))
-
-describe('the shape of the skills', () => {
-  const rows = [
-    { attribute: 'pace', value: 3 },
-    { attribute: 'shooting', value: 4.6 },
-    { attribute: 'passing', value: null },
-    { attribute: 'dribbling', value: 4.6 },
-    { attribute: 'stamina', value: 1 },
-  ]
-
-  test('only what has a score is a corner; the best is first, a tie keeps the order', () => {
-    expect(scoredSkills(rows).map((s) => s.attribute)).toEqual([
-      'shooting',
-      'pace',
-      'dribbling',
-      'stamina',
-    ])
-    expect(scoredSkills([{ attribute: 'pace', value: null }])).toEqual([])
-  })
-
-  test.each([3, 4, 5, 6])('%i corners: the best at the top, all as far from the middle', (n) => {
-    const corners = cornersOf(
-      Array.from({ length: n }, (_, i) => ({ attribute: `a${i}`, value: 5 - i / 2 })),
-    )
-    expect(corners[0]).toMatchObject({ x: 0, y: -1, best: true, side: 'above' })
-    expect(corners.filter((c) => c.best)).toHaveLength(1)
-    for (const c of corners) expect(Math.hypot(c.x, c.y)).toBeCloseTo(1, 2)
-    expect(outline(corners, () => 1).split(' ')).toHaveLength(n)
-  })
-
-  const panel = (skills: { attribute: string; value: number }[]) =>
-    render(
-      <SkillsPanel
-        sport="football"
-        title="Skills"
-        lead="Best"
-        skills={skills}
-        nameOf={(a) => `the ${a}`}
-        valueOf={(v) => v.toFixed(1)}
-        sayValue={(v) => `${v.toFixed(1)} out of 5`}
-      >
-        <p>words</p>
-      </SkillsPanel>,
-    )
-
-  test('three scores are a list with a name and a score each; the drawing is not read', () => {
-    const { container } = panel(scoredSkills(rows.slice(0, 4)))
-    const items = within(screen.getByRole('list', { name: 'Skills' })).getAllByRole('listitem')
-    expect(items).toHaveLength(3)
-    expect(items[0]).toHaveTextContent('the shooting')
-    expect(items[0]).toHaveTextContent('4.6 out of 5')
-    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
-  })
-
-  test('two scores make no shape: both are said in words', () => {
-    const { container } = panel([
-      { attribute: 'passing', value: 4.2 },
-      { attribute: 'pace', value: 3 },
-    ])
-    expect(screen.queryByRole('list')).toBeNull()
-    expect(container.querySelector('.skills-rest')).toHaveTextContent('the pace 3.0')
-    expect(container.querySelector('.skills-picture svg')).not.toBeNull()
-  })
-
-  test('none: no number at all', () => {
-    const { container } = panel([])
-    expect(container.textContent).toBe('Skillswords')
-  })
-})
 
 test('a medal earned over all sports says so', () => {
   render(

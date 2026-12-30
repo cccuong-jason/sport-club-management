@@ -36,7 +36,7 @@ async function makeCard(page: Page, city?: string) {
   // Nothing is made up for somebody new: no matches, no score, no level.
   await expect(page.locator('[data-hero="football"]')).toBeVisible()
   await expect(page.locator('main')).toContainText(vi('Profile.card.attendanceNone'))
-  await expect(page.locator('main')).toContainText(vi('Profile.card.noScores'))
+  await expect(page.locator('main')).toContainText(vi('Card.sayNew'))
   await expect(page.locator('main')).toContainText(vi('Profile.levelNone'))
 }
 
@@ -51,9 +51,9 @@ test('a sport is added, gets a position on its court, and has a card of its own'
   await page.getByRole('button', { name: vi('Sports.volleyball') }).click()
   await expect(page).toHaveURL(/sport=volleyball/)
   await expect(page.locator('[data-hero="volleyball"]')).toBeVisible()
-  // The card they had stays, with football's ratings, which are not volleyball's.
+  // The card they had stays; volleyball's has no number yet.
   await expect(page.getByRole('link', { name: vi('Sports.football') })).toBeVisible()
-  await expect(page.locator('main')).toContainText(vi('Profile.card.closed'))
+  await expect(page.locator('.pcard-front .card-num')).toHaveText('?')
   await expect(page.locator('main')).not.toContainText(vi('Profile.levelNone'))
   await expectGood(page)
 

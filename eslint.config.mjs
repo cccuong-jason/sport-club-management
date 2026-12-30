@@ -78,6 +78,19 @@ export default tseslint.config(
     },
   },
   {
+    // The card's drawing and colours: the web, the shared picture and the app use the same.
+    files: ['packages/card/src/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: ':matches(ImportDeclaration, ExportAllDeclaration)[source.value!=/^\\.\\//]',
+          message: '@scm/card has no dependencies.',
+        },
+      ],
+    },
+  },
+  {
     files: ['packages/core/**'],
     rules: {
       'no-restricted-imports': restrict([

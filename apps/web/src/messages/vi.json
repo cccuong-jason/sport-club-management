@@ -292,8 +292,6 @@
     "matchOwn": "Đây là kèo của đội bạn.",
     "matchPaymentAccountRequired": "Kèo này có đặt cọc: đội bạn cần thêm tài khoản ngân hàng trước.",
     "matchPhoneRequired": "Kèo này có đặt cọc: bạn cần xác minh số điện thoại trước.",
-    "playerRated": "Đã lưu điểm.",
-    "playerRatingClosed": "Trận này đã đóng chấm điểm, hoặc bạn đã hết lượt chấm.",
     "figureSaved": "Đã đổi hình",
     "accountEmailUnverified": "Email này chưa được xác nhận. Hãy nhập mã đã gửi đến email.",
     "accountEmailTaken": "Email này không dùng được ở đây. Hãy chọn email khác.",
@@ -305,7 +303,15 @@
     "accountDeletionUnfinished": "Dữ liệu của bạn ở đây đã được xóa, nhưng phần đăng nhập thì chưa. Hãy thử lại sau một phút.",
     "profileBirthdayInvalid": "Ngày sinh chưa đúng.",
     "sportAdded": "Đã thêm môn vào thẻ.",
-    "sportRemoved": "Đã bỏ môn khỏi thẻ."
+    "sportRemoved": "Đã bỏ môn khỏi thẻ.",
+    "cardSaved": "Đã lưu thẻ.",
+    "cardPhotoRemoved": "Đã xóa ảnh.",
+    "cardPhotoInvalid": "Không dùng được ảnh này. Hãy thử ảnh khác.",
+    "cardPhotoOff": "Chưa lưu được ảnh lúc này. Hãy thử lại sau.",
+    "cardPhotoReported": "Đã gửi báo cáo.",
+    "cardDesignLocked": "Mẫu này chưa mở.",
+    "strengthsSaved": "Đã ghi nhận.",
+    "strengthsClosed": "Phần chọn điểm mạnh đã đóng, hoặc bạn đã chọn đủ ba người."
   },
   "Notifications": {
     "title": "Thông báo",
@@ -337,7 +343,7 @@
       "settlementOverdueDebtor": "Đội của bạn còn nợ {club} khoản {amount} đã quá hạn",
       "settlementOverdueCreditor": "{club} còn nợ đội của bạn khoản {amount} đã quá hạn",
       "digest": "{count, plural, other {# cập nhật mới}}{category, select, matches { về trận đấu} payments { về thanh toán} reminders { (nhắc nhở)} venues { về sân bóng} club { từ đội} other {}}",
-      "playerRatingInvite": "Hãy chấm điểm tối đa 3 cầu thủ đối phương trong trận gặp {opponent} tại {venue} trước khi hết hạn chấm điểm",
+      "playerRatingInvite": "Bạn chọn được điểm mạnh cho tối đa 3 người trong trận gặp {opponent} tại {venue}",
       "matchResultDisputeDecided": "{final, select, 1 {Quyết định cuối cùng} other {Quyết định}} về kết quả tranh chấp với {opponent}: {absentSide, select, us {đội bạn bị ghi vắng mặt} them {{opponent} bị ghi vắng mặt} other {{scored, select, 1 {{ourScore} - {theirScore}} other {trận đã diễn ra}}}}{final, select, 1 {} other {. Hai đội có thể kháng nghị đến {appealClosesAt}}}",
       "matchResultDisputeVoidDecided": "{final, select, 1 {Quyết định cuối cùng} other {Quyết định}} về kết quả tranh chấp với {opponent}: trận đấu bị huỷ kết quả{final, select, 1 {} other {. Hai đội có thể kháng nghị đến {appealClosesAt}}}",
       "matchResultDisputeAppealed": "{byUs, select, 1 {Đội bạn đã kháng nghị} other {{opponent} đã kháng nghị}} quyết định về kết quả trận tại {venue}",
@@ -776,7 +782,7 @@
     "cardTitle": "Thẻ người chơi",
     "noCardSubtitle": "Tạo thẻ để lưu độ tin cậy, trình độ và điểm mạnh của bạn ở một chỗ.",
     "visibilityPrivate": "Thẻ của bạn đang ở chế độ riêng tư: chỉ bạn xem được.",
-    "visibilityPublic": "Thẻ của bạn đang công khai: ai có đường link đều thấy điểm mạnh, không bao giờ thấy điểm yếu.",
+    "visibilityPublic": "Thẻ của bạn đang công khai: ai có đường link đều xem được.",
     "levelNone": "Chưa có trình độ: sẽ hiện sau trận đầu tiên có kết quả được xác nhận.",
     "create": {
       "title": "Tạo thẻ của bạn",
@@ -817,14 +823,6 @@
         "reliable25": "Bền bỉ",
         "fairPlay20": "Fair-play"
       },
-      "skills": "Kỹ năng",
-      "best": "Kỹ năng nổi bật",
-      "score": "{value} trên 5",
-      "missing": "{skills}: cần thêm lượt chấm.",
-      "othersMissing": "Các kỹ năng khác cần thêm lượt chấm.",
-      "noScores": "Chưa đủ lượt chấm để có điểm. Người chơi cùng trận chấm sau khi trận được xác nhận.",
-      "closed": "Điểm kỹ năng và trình độ chưa mở cho môn này.",
-      "closedFutsal": "Điểm kỹ năng và trình độ chưa mở riêng cho futsal. Lượt chấm ở trận futsal nằm trong thẻ bóng đá.",
       "levelIs": "Trình độ {band} trên 5",
       "levelProvisional": "Trình độ {band} trên 5, tạm tính",
       "onlyYou": "Chỉ bạn xem được",
@@ -833,9 +831,7 @@
     },
     "public": {
       "title": "Thẻ người chơi {name}",
-      "matches": "{count, plural, other {Trận đã chơi}}",
-      "strength": "Điểm mạnh",
-      "noStrengths": "Điểm mạnh có trên thẻ khi đủ lượt chấm."
+      "matches": "{count, plural, other {Trận đã chơi}}"
     },
     "info": {
       "photo": "Đổi ảnh",
@@ -945,11 +941,11 @@
     "title": "Thẻ người chơi",
     "consent": {
       "title": "Thẻ người chơi của bạn",
-      "intro": "Thẻ cho thấy bạn đáng tin cậy đến đâu và, khi đó là điểm mạnh, lối chơi của bạn. Vui lòng đọc cách chúng tôi xử lý dữ liệu của bạn trước khi tạo thẻ.",
-      "dataCollected": "Chúng tôi ghi nhận các trận đội trưởng xác nhận bạn đã đá, vắng mặt hoặc báo hủy muộn, các báo cáo fair-play đã được chấp nhận, kết quả thi đấu và điểm từ 1 đến 5 mà người chơi khác chấm cho bạn sau trận.",
-      "ratings": "Điểm chấm là dữ liệu cá nhân. Người chấm điểm luôn được ẩn danh: bạn chỉ thấy điểm trung bình khi có ít nhất 3 người đã chấm, và các chỉ số yếu không bao giờ được hiển thị công khai.",
+      "intro": "Thẻ cho thấy bạn đáng tin cậy đến đâu và điểm mạnh nào người chơi cùng nhìn thấy ở bạn. Vui lòng đọc cách chúng tôi xử lý dữ liệu của bạn trước khi tạo thẻ.",
+      "dataCollected": "Chúng tôi ghi nhận các trận bạn đã chơi, vắng mặt hoặc báo hủy muộn, các báo cáo fair-play đã được chấp nhận, kết quả thi đấu, điểm mạnh mà người chơi cùng chọn cho bạn sau trận, và ảnh thẻ nếu bạn thêm ảnh.",
+      "ratings": "Điểm mạnh được chọn là dữ liệu cá nhân. Người chọn luôn được ẩn danh: thẻ chỉ có điểm khi có ít nhất 3 người đã chọn, và không ai chọn được điểm yếu.",
       "visibility": "Thẻ của bạn ở chế độ riêng tư. Chỉ bạn quyết định có chia sẻ hay không, và bạn có thể ẩn lại bất cứ lúc nào.",
-      "rights": "Bạn có thể tải dữ liệu của mình hoặc xóa thẻ bất cứ lúc nào. Khi xóa thẻ, điểm bạn đã chấm cho người khác chỉ còn lại dưới dạng tổng ẩn danh.",
+      "rights": "Bạn có thể tải dữ liệu của mình hoặc xóa thẻ bất cứ lúc nào. Khi xóa thẻ, ảnh thẻ được xóa và điểm mạnh bạn đã chọn cho người khác chỉ còn lại dưới dạng tổng ẩn danh.",
       "legalBasis": "Chúng tôi xử lý dữ liệu này khi có sự đồng ý của bạn, theo Luật Bảo vệ dữ liệu cá nhân và Nghị định 13/2023/NĐ-CP.",
       "accept": "Tôi đồng ý, tạo thẻ của tôi",
       "version": "Phiên bản điều khoản {version}"
@@ -1048,19 +1044,6 @@
       "dispute": "Phản đối danh sách đội bạn",
       "autoConfirm": "Tự động xác nhận vào {date} nếu không bị phản đối"
     },
-    "ratings": {
-      "title": "Chấm điểm cầu thủ",
-      "closesAt": "Mở đến {date}",
-      "opponentsLeft": "{count, plural, =0 {Đã hết lượt chấm đối thủ} other {Còn # lượt chấm đối thủ}}",
-      "anonymous": "Cầu thủ được chấm sẽ không biết bạn là người chấm.",
-      "teammates": "Chấm đồng đội",
-      "scale": "Từ 1 đến 5, 5 là tốt nhất. Bỏ trống mục bạn không rõ.",
-      "teammatesLeft": "{count, plural, =0 {Đã hết lượt chấm đồng đội} other {Còn # lượt chấm đồng đội}}",
-      "skip": "Bỏ qua",
-      "save": "Lưu điểm",
-      "saveFor": "Lưu điểm cho {name}",
-      "closed": "Trận này không còn mở chấm điểm."
-    },
     "conduct": {
       "reasons": {
         "violent_conduct": "Hành vi bạo lực",
@@ -1079,7 +1062,7 @@
     "data": {
       "export": "Tải dữ liệu của tôi",
       "deleteTitle": "Xóa thẻ của tôi",
-      "deleteBody": "Thẻ, các chỉ số và điểm bạn nhận được sẽ bị xóa. Điểm bạn đã chấm cho người khác chỉ còn lại dưới dạng tổng ẩn danh. Không thể hoàn tác.",
+      "deleteBody": "Thẻ, ảnh thẻ và điểm mạnh bạn nhận được sẽ bị xóa. Điểm mạnh bạn đã chọn cho người khác chỉ còn lại dưới dạng tổng ẩn danh. Không thể hoàn tác.",
       "deleteConfirm": "Xóa thẻ của tôi"
     }
   },
@@ -1598,9 +1581,9 @@
       "absent": "Vắng",
       "requests": "{count, plural, other {# người xin vào chơi}}",
       "review": "Xem và duyệt",
-      "rateTitle": "Đồng đội chơi thế nào?",
-      "against": "Trận gặp {opponent}, {date}",
-      "rate": "Chấm đồng đội"
+      "rateTitle": "Điểm mạnh của đồng đội",
+      "rate": "Chọn điểm mạnh",
+      "played": "{sport}, {date}"
     },
     "me": {
       "label": "Về bạn",
@@ -3083,6 +3066,147 @@
           "wordByItself": "Một từ đơn rất dễ đoán."
         }
       }
+    }
+  },
+  "Card": {
+    "title": "Thẻ của bạn",
+    "skill": {
+      "finishing": "Dứt điểm",
+      "pace": "Tốc độ",
+      "passing": "Chuyền",
+      "dribbling": "Rê bóng",
+      "stamina": "Thể lực",
+      "defending": "Phòng thủ",
+      "ball_control": "Kiểm soát",
+      "tight_space": "Xử lý hẹp",
+      "long_shot": "Ném xa",
+      "ball_handling": "Dẫn bóng",
+      "jumping": "Bật nhảy",
+      "attack": "Đập bóng",
+      "block": "{sport, select, table_tennis {Chặn đẩy} other {Chắn bóng}}",
+      "reception": "Đỡ bóng",
+      "serve": "{sport, select, badminton {Giao cầu} volleyball {Phát bóng} other {Giao bóng}}",
+      "smash": "{sport, select, badminton {Đập cầu} other {Đập bóng}}",
+      "movement": "Di chuyển",
+      "net_drop": "Bỏ nhỏ",
+      "reflexes": "Phản xạ",
+      "forehand": "Thuận tay",
+      "backhand": "Trái tay",
+      "net_play": "Lên lưới",
+      "volley": "Vô lê",
+      "dink": "Dink",
+      "topspin": "Giật bóng",
+      "spin": "Độ xoáy"
+    },
+    "design": {
+      "home_ground": "Sân nhà",
+      "floodlights": "Lên đèn",
+      "afternoon_sun": "Nắng chiều",
+      "rainy_season": "Mùa mưa",
+      "around_town": "Khắp phố",
+      "hundred": "Trăm trận"
+    },
+    "how": {
+      "home_ground": "Có ngay từ đầu",
+      "floodlights": "{need} trận buổi tối",
+      "afternoon_sun": "{need} trận trước 18 giờ",
+      "rainy_season": "{need} trận từ tháng 5 đến tháng 11",
+      "around_town": "{need} phường khác nhau",
+      "hundred": "{need} trận đã chơi"
+    },
+    "progress": "Đã có {have} trên {need}",
+    "say": "Thẻ {sport} của {name}, mẫu {design}.",
+    "sayScore": "Điểm {score}.",
+    "sayNew": "Chưa có điểm.",
+    "flip": "Mặt sau của thẻ",
+    "played": "{count, plural, other {trận đã chơi}}",
+    "present": "có mặt đúng hẹn",
+    "newNote": "Ba đồng đội đầu tiên chọn điểm mạnh cho bạn là thẻ có điểm.",
+    "edit": "Sửa thẻ",
+    "share": {
+      "open": "Ảnh để chia sẻ",
+      "title": "Ảnh thẻ",
+      "shape": "Khổ ảnh",
+      "tall": "Dọc 9:16",
+      "square": "Vuông 1:1",
+      "name": "Tên trên ảnh",
+      "note": "Ảnh không có sân, khu vực hay giờ chơi.",
+      "send": "Chia sẻ",
+      "save": "Tải ảnh",
+      "making": "Đang tạo ảnh",
+      "failed": "Chưa tạo được ảnh. Hãy thử lại.",
+      "alt": "Ảnh thẻ để chia sẻ",
+      "close": "Đóng"
+    },
+    "report": {
+      "open": "Báo cáo ảnh",
+      "title": "Lý do báo cáo",
+      "not_the_player": "Không phải ảnh của người này",
+      "offensive": "Ảnh phản cảm",
+      "against_my_will": "Ảnh của tôi, tôi không cho phép",
+      "other": "Lý do khác",
+      "note": "Ảnh được ẩn cho đến khi có người xem lại.",
+      "send": "Gửi báo cáo"
+    },
+    "edits": {
+      "photo": "Ảnh",
+      "photoNote": "Ảnh được cắt ngay trên máy của bạn. Ảnh gốc không gửi đi.",
+      "choose": "Chọn ảnh",
+      "take": "Chụp ảnh",
+      "remove": "Bỏ ảnh",
+      "hidden": "Ảnh đang được xem lại nên người khác chưa thấy.",
+      "working": "Đang tìm mặt và tách nền",
+      "ready": "Mặt đã về đúng chỗ.",
+      "noFace": "Chưa thấy khuôn mặt nào. Hãy kéo và phóng ảnh cho vừa khung.",
+      "poorCut": "Nền ảnh này khó tách. Thẻ dùng nền gốc.",
+      "noTool": "Máy này chưa tách được nền. Hãy kéo và phóng ảnh cho vừa khung.",
+      "small": "Ảnh hơi nhỏ, thẻ có thể bị mờ.",
+      "unreadable": "Không mở được ảnh này. Hãy thử ảnh JPG hoặc PNG.",
+      "cut": "Tách nền",
+      "zoom": "Cỡ ảnh",
+      "drag": "Kéo ảnh trên thẻ, hoặc dùng phím mũi tên.",
+      "place": "Vị trí ảnh trên thẻ",
+      "again": "Đặt lại",
+      "design": "Mẫu thẻ",
+      "colour": "Màu",
+      "ready_colour": "Màu có sẵn {number}",
+      "hue": "Sắc màu",
+      "depth": "Độ đậm nhạt",
+      "ownColour": "Màu của mẫu",
+      "save": "Lưu thẻ",
+      "saving": "Đang lưu",
+      "back": "Về thẻ"
+    },
+    "camera": {
+      "title": "Chụp ảnh thẻ",
+      "aim": "Đặt mặt vào vòng tròn",
+      "fits": "Mặt đã vừa khung",
+      "shoot": "Chụp",
+      "refused": "Không mở được máy ảnh. Bạn vẫn chọn được ảnh có sẵn.",
+      "close": "Đóng"
+    },
+    "strengths": {
+      "title": "Điểm mạnh bạn thấy",
+      "mate": "Đồng đội {number} trong {count}",
+      "rival": "Đối thủ {number} trong {count}",
+      "person": "Người chơi {number} trong {count}",
+      "max": "Chọn tối đa hai.",
+      "secret": "Không ai biết bạn chọn gì cho ai.",
+      "skip": "Bỏ qua",
+      "next": "Tiếp theo",
+      "send": "Gửi",
+      "sent": "Đã gửi",
+      "sentNote": "Bạn đã chọn điểm mạnh cho {count, plural, other {# người}}.",
+      "skipped": "Đã bỏ qua",
+      "skippedNote": "Bạn quay lại được đến {date}.",
+      "done": "Về trang của tôi",
+      "again": "Xem lại lựa chọn",
+      "closed": "Phần chọn điểm mạnh của trận này đã đóng.",
+      "waiting": "Danh sách người chơi của trận này chưa được xác nhận.",
+      "nobody": "Trận này không còn ai để chọn.",
+      "needCard": "Bạn cần có thẻ để chọn điểm mạnh cho người khác.",
+      "create": "Tạo thẻ",
+      "open": "Chọn điểm mạnh"
     }
   }
 }

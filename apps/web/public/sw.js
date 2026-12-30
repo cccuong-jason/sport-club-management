@@ -65,7 +65,8 @@ async function onClick(event) {
   event.notification.close()
   const link = event.notification.data && event.notification.data.link
   // Only same-origin paths: a payload never sends the reader elsewhere.
-  const target = typeof link === 'string' && link.startsWith('/') && !link.startsWith('//') ? link : '/'
+  const target =
+    typeof link === 'string' && link.startsWith('/') && !link.startsWith('//') ? link : '/'
   const url = new URL(target, self.location.origin).href
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
   for (const w of windows) {

@@ -11,7 +11,7 @@ import type { ClerkTexts } from '@/lib/server/clerk-texts'
  * Client providers for signed-in and auth screens only. Public pages do not
  * load the auth SDK, the toaster or the translations' client runtime (DESIGN.md performance budgets).
  * `clerkTexts` is for a page with a Clerk form; the `Clerk` messages stay out of every page's own messages,
- * and so do the account screens' (`AccountTexts` hands those to the pages that show them).
+ * and so do the account screens' and the card's (`AccountTexts` and `CardTexts` hand those to the pages that show them).
  */
 export async function AppProviders({
   children,
@@ -20,7 +20,12 @@ export async function AppProviders({
   children: ReactNode
   clerkTexts?: ClerkTexts
 }) {
-  const messages = { ...(await getMessages()), Clerk: undefined, Account: undefined }
+  const messages = {
+    ...(await getMessages()),
+    Clerk: undefined,
+    Account: undefined,
+    Card: undefined,
+  }
   const content = (
     <NextIntlClientProvider messages={messages}>
       {children}

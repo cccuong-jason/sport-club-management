@@ -227,3 +227,16 @@ Runtime dependencies it brings in (versions as resolved in the lockfile when it 
 | `zustand`                           | 5.1.0     | MIT               |
 
 All are permissive. None is copyleft.
+
+## Card pictures on the device (ADR 0076)
+
+| What                                              | Version | Licence    |
+| ------------------------------------------------- | ------- | ---------- |
+| `@mediapipe/tasks-vision` (code and WebAssembly)  | 0.10.35 | Apache-2.0 |
+| BlazeFace (short range) model, `vision/face`      | 1       | Apache-2.0 |
+| Selfie Segmentation model, `vision/people`        | 1       | Apache-2.0 |
+
+Copyright The MediaPipe Authors / Google. The models are unchanged files from `storage.googleapis.com/mediapipe-models`; their model
+cards name the licence. Version 0.10.35 is fixed: later ones send usage data to Google.
+
+The ward outlines in `apps/web/public/card/city.svg` are simplified from OpenStreetMap, (c) OpenStreetMap contributors, ODbL 1.0.

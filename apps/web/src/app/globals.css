@@ -16,6 +16,7 @@
 @import '../styles/home.css';
 @import '../styles/people.css';
 @import '../styles/profile.css';
+@import '../styles/card.css';
 
 @tailwind base;
 @tailwind components;

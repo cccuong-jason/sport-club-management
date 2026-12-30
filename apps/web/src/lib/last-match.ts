@@ -17,20 +17,3 @@ export function latestResult<R extends { startsAt: Date }>(results: (R | null)[]
     null,
   )
 }
-
-type Ratings = {
-  open: boolean
-  teammatesLeft: number
-  rateable: { relation: 'teammate' | 'opponent' }[]
-}
-
-/** There is a teammate the player can still rate: open, with a rating left and somebody to give it. */
-export function canRateTeammates(r: Ratings | null, hasCard: boolean): boolean {
-  return (
-    hasCard &&
-    r !== null &&
-    r.open &&
-    r.teammatesLeft > 0 &&
-    r.rateable.some((x) => x.relation === 'teammate')
-  )
-}

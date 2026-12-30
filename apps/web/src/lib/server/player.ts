@@ -6,7 +6,6 @@ import {
   getClubMatch,
   getEvent,
   getLatestClubResult,
-  getMatchPlayerRatings,
   getMySchedule,
   getOwnPlayerCard,
   getTeamReputation,
@@ -31,7 +30,7 @@ import type {
   SportInfo,
   VenueStatus,
 } from '@scm/contract'
-import { canRateTeammates, latestResult } from '@/lib/last-match'
+import { latestResult } from '@/lib/last-match'
 import type { Attendance } from '@/components/match/AnswerPanel'
 import { getDb } from './db'
 import { loadMyGames } from './games'
@@ -343,10 +342,7 @@ export const loadOwnCard = cache(async (session: Session): Promise<OwnPlayerCard
   }
 })
 
-/**
- * The latest confirmed result of the player's clubs, and whether they can still rate a teammate
- * of that match (ADR 0039: they played, within the window, with a card of their own).
- */
+/** The latest confirmed result of the player's clubs. */
 export const loadLastMatch = cache(async (session: Session) => {
   const db = await getDb()
   const results = await Promise.all(
@@ -355,30 +351,8 @@ export const loadLastMatch = cache(async (session: Session) => {
       return r && { ...r, ctx }
     }),
   )
-  const last = latestResult(results)
-  if (!last) return null
-  const [card, ratings] = await Promise.all([
-    loadOwnCard(session),
-    loadMatchRatings(last.ctx, last.matchId),
-  ])
-  return { ...last, canRate: canRateTeammates(ratings, card !== null) }
+  return latestResult(results)
 })
-
-/** Who the player may rate in a match of this club; null when the club did not play it. */
-export async function loadMatchRatings(ctx: ClubContext, matchId: string) {
-  try {
-    return await getMatchPlayerRatings(
-      await getDb(),
-      ctx,
-      matchId,
-      new Date(),
-      await playerCardRules(),
-    )
-  } catch (e) {
-    if (e instanceof DomainError) return null
-    throw e
-  }
-}
 
 /** The sports a game can be for, in display order (core reference data, ADR 0052). */
 export const loadSports = cache(async (): Promise<SportInfo[]> => listSports(await getDb()))

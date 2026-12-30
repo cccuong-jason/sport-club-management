@@ -1,0 +1,464 @@
+/*
+ * The player card (ADR 0076). Its drawing and colours come from packages/card; here are its faces of
+ * type, its two sides and the screens around it.
+ */
+
+.pcard {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 20rem;
+  flex-direction: column;
+  gap: 1rem;
+  perspective: 70rem;
+}
+.pcard svg {
+  display: block;
+}
+.pcard-turn {
+  position: relative;
+  transform-style: preserve-3d;
+}
+.pcard-front,
+.pcard-back {
+  width: 100%;
+  height: auto;
+  backface-visibility: hidden;
+}
+.pcard-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+.pcard:has(.pcard-flip input:checked) .pcard-turn {
+  transform: rotateY(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pcard-turn {
+    transition: transform 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+  }
+  @media (hover: hover) {
+    .pcard-turn:hover {
+      transform: rotateX(3deg) rotateY(-7deg);
+    }
+    .pcard:has(.pcard-flip input:checked) .pcard-turn:hover {
+      transform: rotateX(3deg) rotateY(173deg);
+    }
+  }
+}
+
+.card-num,
+.card-big,
+.card-name {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-weight: 900;
+}
+.card-num {
+  font-style: italic;
+}
+.card-info {
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-weight: 600;
+}
+/* Who stands on a card without a picture, at the size the card gives them. */
+.pcard svg.pcard-figure {
+  width: 202px;
+  height: 236px;
+  overflow: visible;
+}
+
+/* The switch under the card reads as a button with two states. */
+.pcard-flip {
+  position: relative;
+  order: 2;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-self: center;
+  align-items: center;
+  gap: 0.625rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.pcard-flip input,
+.card-switch input {
+  position: relative;
+  width: 2.75rem;
+  height: 1.625rem;
+  flex: none;
+  appearance: none;
+  cursor: pointer;
+  background: hsl(var(--foreground) / 0.45);
+  border-radius: 1rem;
+}
+.pcard-flip input::after,
+.card-switch input::after {
+  content: '';
+  position: absolute;
+  inset: 0.1875rem auto auto 0.1875rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: hsl(var(--background));
+  border-radius: 50%;
+}
+.pcard-flip input:checked,
+.card-switch input:checked {
+  background: hsl(var(--action));
+}
+.pcard-flip input:checked::after,
+.card-switch input:checked::after {
+  translate: 1.125rem;
+}
+.card-switch {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  cursor: pointer;
+}
+
+/* ---- the page of a card --------------------------------------------------------------------- */
+
+.card-page {
+  display: grid;
+  gap: 2.5rem;
+}
+.card-page-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+.card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+@media (min-width: 64rem) {
+  .card-page {
+    grid-template-columns: 22rem minmax(0, 1fr);
+    column-gap: 5rem;
+    align-items: start;
+  }
+  .card-page-card {
+    grid-row: 1 / span 4;
+  }
+}
+
+.card-report {
+  width: 100%;
+  max-width: 20rem;
+}
+.card-report summary {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.card-report form {
+  display: grid;
+  gap: 0.75rem;
+}
+.card-report label {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ---- the editor ----------------------------------------------------------------------------- */
+
+.card-editor-room {
+  min-height: 60rem;
+}
+.card-editor {
+  display: grid;
+  gap: 2.5rem;
+}
+.card-editor-view {
+  display: grid;
+  justify-items: center;
+}
+.card-editor-view .pcard {
+  max-width: min(20rem, 78vw);
+}
+.card-editor-view .pcard[data-moves] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.card-editor-view .pcard:focus-visible {
+  outline: 3px solid hsl(var(--foreground));
+  outline-offset: 0.5rem;
+  border-radius: 1.5rem;
+}
+.card-editor-parts {
+  display: grid;
+  min-width: 0;
+  gap: 2.5rem;
+}
+.card-editor-parts > * {
+  min-width: 0;
+}
+@media (min-width: 64rem) {
+  .card-editor {
+    grid-template-columns: 22rem minmax(0, 1fr);
+    column-gap: 5rem;
+  }
+  .card-editor-view {
+    position: sticky;
+    top: 6rem;
+    align-self: start;
+  }
+}
+.card-note {
+  min-height: 1.5rem;
+  margin-top: 0.75rem;
+}
+.card-place {
+  display: flex;
+  max-width: 26rem;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.card-designs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr));
+  gap: 1.5rem 1.25rem;
+  margin-top: 1rem;
+}
+.card-designs label {
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+.card-designs svg:not(svg svg) {
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.625rem;
+}
+.card-designs input,
+.card-colours input {
+  position: absolute;
+  opacity: 0;
+}
+.card-designs label,
+.card-colours label {
+  position: relative;
+}
+.card-designs label[data-locked] {
+  cursor: default;
+}
+.card-designs label[data-locked] > svg {
+  opacity: 0.45;
+}
+/* The chosen one stands on a patch of its own: no outline. */
+.card-designs label:has(:checked) b {
+  align-self: flex-start;
+  padding: 0.125rem 0.625rem;
+  margin-inline-start: -0.625rem;
+  color: hsl(var(--action-foreground));
+  background: hsl(var(--action));
+  border-radius: 0.625rem;
+}
+.card-designs label:has(:focus-visible),
+.card-colours label:has(:focus-visible) {
+  outline: 3px solid hsl(var(--foreground));
+  outline-offset: 0.25rem;
+  border-radius: 0.75rem;
+}
+.card-colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0 1.25rem;
+}
+.card-colours label {
+  width: 3rem;
+  height: 3rem;
+  cursor: pointer;
+  background: linear-gradient(172deg, var(--one) 58%, var(--two) 59%);
+  border-radius: 0.875rem;
+}
+.card-colours label:has(:checked)::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -0.625rem;
+  width: 1.25rem;
+  height: 0.3125rem;
+  margin-inline: auto;
+  background: hsl(var(--foreground));
+  border-radius: 0.25rem;
+}
+.card-range {
+  display: flex;
+  max-width: 26rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+.card-range input {
+  width: 100%;
+  height: 2.75rem;
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+}
+.card-range input::-webkit-slider-runnable-track {
+  height: 0.875rem;
+  background: var(--track, hsl(var(--foreground) / 0.25));
+  border-radius: 0.5rem;
+}
+.card-range input::-moz-range-track {
+  height: 0.875rem;
+  background: var(--track, hsl(var(--foreground) / 0.25));
+  border-radius: 0.5rem;
+}
+.card-range input::-webkit-slider-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: -0.4375rem;
+  appearance: none;
+  background: hsl(var(--foreground));
+  border-radius: 50%;
+}
+.card-range input::-moz-range-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  background: hsl(var(--foreground));
+  border: 0;
+  border-radius: 50%;
+}
+
+/* ---- dialogs: the camera and the picture to share --------------------------------------------- */
+
+.card-camera,
+.card-share {
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  margin: auto;
+  overflow-y: auto;
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  border-radius: 1.5rem;
+}
+.card-camera::backdrop,
+.card-share::backdrop {
+  background: hsl(var(--brand-ink) / 0.7);
+}
+.card-camera-view {
+  position: relative;
+  overflow: hidden;
+  max-height: 62dvh;
+  margin-inline: auto;
+  aspect-ratio: 340 / 500;
+  background: hsl(var(--brand-ink));
+  border-radius: 1rem;
+}
+.card-camera-view video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.card-camera-view svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.card-camera-view .shade {
+  fill: hsl(var(--brand-ink) / 0.8);
+}
+.card-camera-view .floor {
+  fill: hsl(var(--brand-pitch));
+}
+.card-camera-view .edge,
+.card-camera-view .ring {
+  fill: none;
+  stroke: hsl(var(--brand-cream));
+  stroke-width: 5;
+}
+.card-camera-view [data-fits] .ring {
+  stroke: hsl(var(--brand-sun));
+}
+.card-camera-say {
+  margin-top: 1rem;
+  font-weight: 600;
+  text-align: center;
+}
+.card-camera-refused {
+  display: grid;
+  gap: 0.75rem;
+}
+.card-share {
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.card-share[open] {
+  display: flex;
+}
+.card-share-view {
+  display: grid;
+  height: min(24rem, 48dvh);
+  place-items: center;
+}
+.card-share-view img {
+  width: auto;
+  height: min(24rem, 48dvh);
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 0.75rem;
+}
+.card-shapes {
+  display: flex;
+  gap: 1.5rem;
+}
+.card-shapes label {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+/* ---- strengths after a game ------------------------------------------------------------------- */
+
+.strengths-page {
+  max-width: 34rem;
+  margin-inline: auto;
+  padding-block: 1rem 3rem;
+}
+.strengths fieldset {
+  margin-top: 1.5rem;
+}
+.strengths-skills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-block: 1.25rem 0.5rem;
+}
+.strengths-skills button {
+  min-height: 4rem;
+  padding: 0.75rem 1rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  text-align: start;
+  background: hsl(var(--surface));
+  border-radius: 1rem;
+}
+.strengths-skills button[aria-pressed='true'] {
+  color: hsl(var(--on-ground));
+  background: var(--g);
+}
+.strengths-done p {
+  margin-top: 0.75rem;
+}
+.strengths-page .page-title:focus {
+  outline: none;
+}

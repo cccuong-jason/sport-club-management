@@ -54,8 +54,9 @@
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
-/* One slanted text on a page: the big number of a card, or the name where there is none. */
-body:has(.card-matches .big-number) .profile-name {
+/* One slanted text on a page: the number on the card, else the big number, else the name. */
+body:has(.pcard) .big-number,
+body:has(.pcard, .card-matches .big-number) .profile-name {
   font-style: normal;
 }
 .profile-name:focus {
@@ -460,104 +461,6 @@ body:has([data-profile]) .topbar-tab[aria-current='page']::after {
   stroke: hsl(var(--brand-ink));
   stroke-width: 2;
 }
-.card-skills {
-  display: grid;
-  align-content: start;
-  gap: 1.75rem;
-}
-.skills-panel {
-  display: grid;
-  gap: 1.125rem;
-  padding: 1.375rem 0.875rem 0.875rem;
-  background: hsl(var(--surface));
-  border-radius: 1.625rem;
-}
-.skills-words {
-  display: grid;
-  align-items: center;
-  column-gap: 0.875rem;
-  padding: 0 0.5rem;
-}
-.skills-words:has(.skill-score) {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.skills-words > :where(p) {
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: hsl(var(--muted-foreground));
-}
-.skills-words > h2,
-.skills-words > .skill-best {
-  color: hsl(var(--foreground));
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.6875rem;
-  font-weight: 900;
-  line-height: 1.2;
-}
-.skills-words > .skill-score {
-  grid-area: 1 / 2 / span 2;
-  margin: 0;
-  color: var(--n);
-  font-size: 4.125rem;
-  font-style: normal;
-  line-height: 1;
-}
-.skills-words > .skills-rest {
-  grid-column: 1 / -1;
-  margin-top: 0.75rem;
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.5;
-}
-.skills-rest b {
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: hsl(var(--foreground));
-}
-.skills-picture {
-  display: grid;
-  height: 12.5rem;
-  place-items: center;
-  overflow: hidden;
-  background: var(--g);
-  border-radius: 1.25rem;
-}
-.skills-picture > .player {
-  height: 9.5rem;
-}
-/* The shape: corners in the middle (`--r` from it), each name and score outside its own corner. */
-.skill-shape {
-  position: relative;
-  height: 16.5rem;
-  overflow: hidden;
-  container-type: inline-size;
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  color: hsl(var(--on-ground));
-  background: var(--g);
-  border-radius: 1.25rem;
-}
-.skill-shape > svg,
-.skill-shape > ul {
-  --r: clamp(3.5rem, calc(50cqw - 5.25rem), var(--r-max, 5.5rem));
-  position: absolute;
-  top: calc(50% + var(--drop, 0rem));
-  left: 50%;
-}
-.skill-shape > svg {
-  width: calc(2 * var(--r));
-  height: calc(2 * var(--r));
-  overflow: visible;
-  translate: -50% -50%;
-}
-.skill-shape[data-corners='3'] {
-  --drop: 1rem;
-}
-.skill-shape[data-corners='5'] {
-  --drop: 0.25rem;
-}
 .shape-all {
   fill: var(--f);
 }
@@ -566,58 +469,6 @@ body:has([data-profile]) .topbar-tab[aria-current='page']::after {
 }
 .shape-best {
   fill: hsl(var(--best, var(--brand-sun)));
-}
-.skill-corner {
-  --out: calc(var(--r) + 0.5rem);
-  position: absolute;
-  top: calc(var(--y) * var(--r));
-  left: calc(var(--x) * var(--out));
-  display: flex;
-  width: max-content;
-  max-width: calc(50cqw - var(--r) - 0.75rem);
-  flex-direction: column;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.15;
-  translate: 0 -50%;
-}
-.skill-corner[data-half='left'] {
-  right: calc(var(--x) * var(--out) * -1);
-  left: auto;
-  text-align: right;
-}
-.skill-corner[data-side='below'] {
-  max-width: 6.5rem;
-  margin-top: 0.4375rem;
-  translate: 0 0;
-}
-.skill-corner[data-side='below'][data-half='right'] {
-  left: calc(var(--x) * var(--r) - 0.75rem);
-}
-.skill-corner[data-side='below'][data-half='left'] {
-  right: calc(var(--x) * var(--r) * -1 - 0.75rem);
-}
-.skill-corner[data-half='middle'] {
-  left: 0;
-  align-items: center;
-  text-align: center;
-  translate: -50% 0;
-}
-.skill-corner > b {
-  font-size: 1.3125rem;
-  font-weight: 600;
-}
-.skill-corner[data-best] {
-  max-width: none;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 0.375rem;
-  margin-top: -0.75rem;
-  font-size: 1.1875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  color: hsl(var(--mark));
-  translate: -50% -100%;
 }
 .quiet-line {
   display: flex;
@@ -723,40 +574,6 @@ body:has([data-profile]) .topbar-tab[aria-current='page']::after {
   }
   .medals svg {
     width: 4.875rem;
-  }
-  .skills-panel {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr);
-    align-items: center;
-    gap: 1.625rem;
-    padding: 1.25rem 1.25rem 1.25rem 2.375rem;
-  }
-  .skills-words,
-  .skills-words:has(.skill-score) {
-    display: block;
-    padding: 0;
-  }
-  .skills-words > :where(p) {
-    font-size: 1.0625rem;
-  }
-  .skills-words > h2,
-  .skills-words > .skill-best {
-    font-size: 2.375rem;
-  }
-  .skills-words > .skill-score {
-    margin-top: 0.75rem;
-    font-size: 6.5rem;
-  }
-  .skills-picture {
-    height: 20rem;
-  }
-  .skills-picture > .player {
-    height: 14rem;
-  }
-  .skill-shape {
-    height: 20rem;
-  }
-  .skill-shape {
-    --r-max: 6.5rem;
   }
   .quiet-line {
     padding-inline: 2rem;

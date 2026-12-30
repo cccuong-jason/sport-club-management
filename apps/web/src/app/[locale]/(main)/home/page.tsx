@@ -33,6 +33,7 @@ import {
   loadVenueStatus,
   type AgendaItem,
 } from '@/lib/server/player'
+import { loadOpenStrengths } from '@/lib/server/strengths'
 import { loadPreferences, suitLevelOf } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 import { sportArt } from '@/lib/sport-art'
@@ -97,6 +98,7 @@ export default async function HomePage() {
     last,
     own,
     prefs,
+    openStrengths,
   ] = await Promise.all([
     getTranslations('Home'),
     getTranslations('Games'),
@@ -113,6 +115,7 @@ export default async function HomePage() {
     loadLastMatch(session),
     loadOwnCard(session),
     loadPreferences(session),
+    loadOpenStrengths(session),
   ])
   const next = agenda.find(isAgreed) ?? null
   const nextStatus = next ? await loadVenueStatus(next.venueId) : null
@@ -192,7 +195,8 @@ export default async function HomePage() {
   const needs = needsOf({
     agenda,
     mine,
-    rate: last?.canRate ? last.matchId : null,
+    // Only with a card of their own can somebody choose for others.
+    rate: own ? openStrengths.filter((s) => !s.started) : [],
     // The hero asks for an answer only where there is one to give.
     hero: next?.kind === 'match' ? next.key : null,
     now,
@@ -207,10 +211,17 @@ export default async function HomePage() {
       return {
         key: n.key,
         kind: n.kind,
-        sport: last!.sport,
+        sport: n.played.sport,
         title: t('needs.rateTitle'),
-        note: t('needs.against', { opponent: last!.theirName, date: dateOf(last!.startsAt) }),
-        action: link(`/games/rate/${n.matchId}`, t('needs.rate'), last!.theirName),
+        note: t('needs.played', {
+          sport: sportName(n.played.sport),
+          date: dateOf(new Date(n.played.startsAt)),
+        }),
+        action: link(
+          `/games/strengths/${n.played.source}/${n.played.id}`,
+          t('needs.rate'),
+          dateOf(new Date(n.played.startsAt)),
+        ),
       }
     if ('mine' in n) {
       const { game, myPlace, pendingRequests } = n.mine

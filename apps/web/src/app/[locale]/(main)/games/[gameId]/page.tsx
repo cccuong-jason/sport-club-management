@@ -50,6 +50,7 @@ import { loadGame, viewerLevel } from '@/lib/server/games'
 import { getRouter } from '@/lib/server/map-api'
 import { STRIP_DAYS } from '@/lib/server/games-map'
 import { loadPreferences } from '@/lib/server/preferences'
+import { loadOpenStrengths } from '@/lib/server/strengths'
 import { requireSession } from '@/lib/server/session'
 import { venueStatusesById } from '@scm/core'
 import { getDb } from '@/lib/server/db'
@@ -135,6 +136,12 @@ export default async function GamePage({
   const sportKey = game.sport as Parameters<typeof tSports>[0]
   const { location } = game.venue
   const place = game.myPlace
+  const strengths =
+    session &&
+    start <= now &&
+    (await loadOpenStrengths(session)).some((o) => o.source === 'game' && o.id === game.id)
+      ? (await getTranslations('Card.strengths'))('open')
+      : null
   const started = start.getTime() <= now.getTime()
   const mayJoin =
     game.status === 'open' &&
@@ -258,7 +265,14 @@ export default async function GamePage({
       </SportHero>
       <div className="game-page" style={sportStyle(game.sport)}>
         <div>
-          <MyPlace game={game} now={now} locale={locale} t={t} tMatch={tMatch} />
+          <MyPlace
+            game={game}
+            now={now}
+            locale={locale}
+            t={t}
+            tMatch={tMatch}
+            strengths={strengths}
+          />
           {organiser && <OrganiserControls game={game} now={now} t={t} />}
           <LineUp
             game={game}
@@ -459,12 +473,15 @@ async function MyPlace({
   locale,
   t,
   tMatch,
+  strengths,
 }: {
   game: GameView
   now: Date
   locale: string
   t: T
   tMatch: TMatch
+  /** Words of the way to the strengths page, while it is open. */
+  strengths: string | null
 }) {
   const place = game.myPlace
   const started = new Date(game.startsAt).getTime() <= now.getTime()
@@ -555,6 +572,11 @@ async function MyPlace({
   return (
     <Section id="my-place" title={t('myPlace')}>
       {body}
+      {strengths && (
+        <Link href={`/games/strengths/game/${game.id}`} className="btn btn-primary mt-4">
+          {strengths}
+        </Link>
+      )}
     </Section>
   )
 }
