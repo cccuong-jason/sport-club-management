@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
-import { formatVnd } from '../src/lib/format'
+import { formatVnd } from '../src/lib/money'
 import { msg, msgRe } from './messages'
 
 // Copy comes from the messages files (vi is the default locale), never hardcoded here.
