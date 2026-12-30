@@ -91,7 +91,7 @@ The count of wards is written by the branch of the player's own map; until that 
 
 ### Moving over
 
-Everything is additive (migrations 0077 and 0078). The 1 to 5 ratings keep working until the web uses strengths; then their code goes,
+Everything is additive (migrations 0078 and 0079). The 1 to 5 ratings keep working until the web uses strengths; then their code goes,
 and their tables in a later release, once it is confirmed that production holds none.
 
 ## Consequences
