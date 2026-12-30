@@ -205,6 +205,11 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Overture Places as a venue source** (`cccuong-jason/overture-places`, ADR 0073, migrations 0075-0076; the owner judges a
+  sample first). A monthly import of names, phones and websites for seven sports, off and on
+  probation: nothing of it is published. It only fills what no other source states, and it is one
+  origin, never a second witness next to a Facebook page. Next: the owner's verdict on the sample.
+
 - **Crawler for every sport, Exa discovery, Opus 5.6 extraction** (`cccuong-jason/crawl-multisport`,
   ADR 0058, migrations 0061-0062).
   - Per-sport venue facts (courts, surface, roof, hours, prices) as observations of the field

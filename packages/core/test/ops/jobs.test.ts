@@ -65,6 +65,7 @@ describe('job definitions', () => {
     expect(OPS_JOBS.crawl_retention).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.notify_dispatch).toMatchObject({ catchUp: false, logNoop: false })
     expect(OPS_JOBS.social_retention).toMatchObject({ catchUp: true, logNoop: true })
+    expect(OPS_JOBS.overture_refresh).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.osm_extract_refresh).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.crawl_verification_judge).toMatchObject({ catchUp: true, logNoop: true })
     expect(OPS_JOBS.source_accuracy_refresh).toMatchObject({ catchUp: true, logNoop: true })

@@ -173,8 +173,8 @@ export const WorkerEnv = z.object({
   CRAWL_SCHEDULES: flag(true),
   /**
    * Where dataset sources keep their downloads and scans (ADR 0038): the OSM extract (about
-   * 350 MB) and Common Crawl index scans. A persistent volume; unset turns osm_extract and
-   * commoncrawl off (`source_not_configured`) and the osm_extract_refresh job with them.
+   * 350 MB), Common Crawl index scans and Overture's venues. A persistent volume; unset turns osm_extract,
+   * commoncrawl and overture off (`source_not_configured`), and their refresh jobs with them.
    */
   CRAWL_CACHE_DIR: optionalString,
   CRAWL_STORAGE_DIR: optionalString,
@@ -369,7 +369,7 @@ export function jobSwitches(e: WorkerEnv): JobSwitches {
   if (!e.INQUIRY_AGENT) disabled.add('inquiry_agent_tick')
   if (!e.SOCIAL_CRAWL) disabled.add('social_crawl_tick')
   if (e.GEOCODER === 'off') disabled.add('venue_geocode')
-  if (!e.CRAWL_CACHE_DIR) disabled.add('osm_extract_refresh')
+  if (!e.CRAWL_CACHE_DIR) disabled.add('osm_extract_refresh').add('overture_refresh')
   if (!e.NOTIFICATIONS) {
     disabled.add('notify_dispatch').add('notify_deliver').add('notify_sweep')
   }

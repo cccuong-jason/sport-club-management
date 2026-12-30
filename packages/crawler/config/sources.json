@@ -65,6 +65,25 @@
       }
     },
     {
+      "id": "overture",
+      "adapter": "overture",
+      "candidateSource": "overture",
+      "description": "Overture Places, monthly release (ADR 0073): sports venues of Vietnam by name and category. Off until the owner turns it on; on probation until a sample is judged. Needs the ward outlines of osm_extract.",
+      "trust": "probation",
+      "enabled": false,
+      "baseUrl": "https://stac.overturemaps.org/catalog.json",
+      "rateLimitMs": 1000,
+      "robotsPolicy": "dataset_download",
+      "granularity": "area",
+      "recrawlDays": 25,
+      "priority": 45,
+      "settings": {
+        "attribution": "Overture Maps Foundation",
+        "licenceUrl": "https://docs.overturemaps.org/attribution/",
+        "minCheckHours": 20
+      }
+    },
+    {
       "id": "google_places",
       "adapter": "google_places",
       "candidateSource": "google_places",

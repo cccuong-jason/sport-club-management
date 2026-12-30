@@ -24,7 +24,7 @@ import { jsonb } from './json'
  * venue tables can own their own enum without a name clash.
  */
 
-const SOURCES = `'google_places','osm','web_page','facebook_page','tiktok','directory_site'`
+const SOURCES = `'google_places','osm','web_page','facebook_page','tiktok','directory_site','overture'`
 
 /** One crawl of one area from one source. Counters are updated atomically by job handlers. */
 export const crawlRuns = pgTable(

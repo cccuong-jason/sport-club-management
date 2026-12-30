@@ -52,6 +52,7 @@ describe('worker env', () => {
         'social_crawl_tick',
         'venue_geocode',
         'osm_extract_refresh',
+        'overture_refresh',
       ],
       jobCrons: {},
       retention: {
@@ -219,6 +220,7 @@ describe('worker env', () => {
           'social_crawl_tick',
           'venue_geocode',
           'osm_extract_refresh',
+          'overture_refresh',
         ],
         crons: { match_sweep: '* * * * *' },
       })
@@ -227,7 +229,13 @@ describe('worker env', () => {
           .filter((j) => !j.enabled)
           .map((j) => j.name)
           .sort(),
-      ).toEqual(['inquiry_agent_tick', 'osm_extract_refresh', 'social_crawl_tick', 'venue_geocode'])
+      ).toEqual([
+        'inquiry_agent_tick',
+        'osm_extract_refresh',
+        'overture_refresh',
+        'social_crawl_tick',
+        'venue_geocode',
+      ])
       const on = jobSwitches(
         loadEnv({
           ...base,
@@ -257,6 +265,7 @@ describe('worker env', () => {
         'notify_dispatch',
         'notify_sweep',
         'osm_extract_refresh',
+        'overture_refresh',
         'retention',
         'social_crawl_tick',
         'venue_geocode',
