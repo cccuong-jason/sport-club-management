@@ -1,7 +1,7 @@
 import { readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { normalizeVnPhone, venueSport } from '@scm/contract'
+import { findVnPhones, normalizeVnPhone, venueSport } from '@scm/contract'
 import { readJson, statusError, tryLock, writeJson } from '../datasets/files'
 import { CrawlError } from '../errors'
 import type { FetchLike } from '../http'
@@ -15,6 +15,8 @@ import {
   type KeepReason,
   type OvertureConfig,
 } from './classify'
+import { textGuard, type TextGuard } from './contact'
+import { withoutAddress, withoutDuplicates } from './duplicates'
 import { openPlaces, readGroup, type RangeReader } from './parquet'
 
 /*
@@ -84,6 +86,8 @@ export const OverturePlace = z.object({
   lat: z.number(),
   lng: z.number(),
   address: z.string().nullable(),
+  /** Why the record's address was not kept: it held a contact or a person. Never the text. */
+  addressDropped: z.enum(['phone', 'email', 'link', 'contact', 'person', 'advert']).nullable(),
   phones: z.array(z.string()),
   /** The venue's own site. */
   website: z.string().nullable(),
@@ -209,27 +213,41 @@ export function socialPageOf(raw: string): string | null {
   return `https://www.facebook.com/${first}`
 }
 
-function websiteOf(urls: readonly string[], blocked: readonly string[]): string | null {
+function websiteOf(
+  urls: readonly string[],
+  blocked: readonly string[],
+  guard: TextGuard,
+): string | null {
   for (const raw of urls) {
     const u = httpUrl(raw)
-    if (u && !under(hostOf(u.href), blocked) && u.href.length <= 2048) return u.href
+    if (!u || under(hostOf(u.href), blocked) || u.href.length > 2048) continue
+    if (!guard.contactInUrl(u.href)) return u.href
   }
   return null
 }
 
-function addressOf(row: Row): string | null {
+/** The parts of the address as written, on one line each. */
+const addressParts = (row: Row): string[] => {
   const a = row.addresses[0]
-  if (!a?.freeform?.trim()) return null
-  const parts = [a.freeform, a.locality, a.region]
-    // Some records hold line breaks, also as the two characters of an escape.
-    .map((p) => p?.replace(/(?:\\n|\s)+/g, ' ').trim() ?? '')
-    .filter(Boolean)
+  if (!a?.freeform?.trim()) return []
+  return (
+    [a.freeform, a.locality, a.region]
+      // Some records hold line breaks, also as the two characters of an escape.
+      .map((p) => p?.replace(/(?:\\n|\s)+/g, ' ').trim() ?? '')
+      .filter(Boolean)
+  )
+}
+
+function joinAddress(parts: readonly string[]): string | null {
   const out: string[] = []
   for (const p of parts) {
     if (!out.some((o) => o.toLowerCase().includes(p.toLowerCase()))) out.push(p)
   }
-  return out.join(', ').slice(0, 500)
+  return out.length ? out.join(', ').slice(0, 500) : null
 }
+
+/** Ids as Overture writes them: anything else in these fields is somebody's text. */
+const idOrNull = (v: string | null | undefined) => (v && /^[\w:./-]{1,200}$/.test(v) ? v : null)
 
 export type PlaceDecision =
   | { place: Omit<OverturePlace, 'provinceId' | 'wardCode'> }
@@ -239,6 +257,7 @@ export type PlaceDecision =
 /** One record of the release: a venue, or why not. Pure. */
 export function placeReader(cfg: OvertureConfig, blockedHosts: readonly string[] = []) {
   const classify = overtureClassifier(cfg)
+  const guard = textGuard(cfg.text)
   const licences = new Set(cfg.licences.allowed)
   return (row: Row): PlaceDecision => {
     const raw = row.names?.primary?.trim()
@@ -260,6 +279,13 @@ export function placeReader(cfg: OvertureConfig, blockedHosts: readonly string[]
     if (!verdict.venue) return no(verdict.reason)
     const name = cleanName(raw).slice(0, 300)
     if (!name) return no('no_name')
+    if (guard.contactIn(raw)) return no('contact_in_name')
+    const parts = addressParts(row)
+    // The place is somewhere else, and nothing says where.
+    if (parts.some(guard.saysPinIsWrong)) return no('pin_wrong')
+    const inAddress = guard.contactIn(parts.join(', '))
+    const address = inAddress ? null : joinAddress(parts)
+    const short = withoutAddress(name, address)
     const phones = new Set<string>()
     for (const p of row.phones) {
       const e164 = normalizeVnPhone(p)
@@ -269,28 +295,45 @@ export function placeReader(cfg: OvertureConfig, blockedHosts: readonly string[]
     return {
       place: {
         id: row.id,
-        name,
+        // What is left must still say that it is this kind of place.
+        name: classify(short, row.taxonomy?.hierarchy ?? []).venue ? short : name,
         sports: verdict.sports,
         reason: verdict.reason satisfies KeepReason,
-        category: row.taxonomy?.primary ?? null,
+        category: idOrNull(row.taxonomy?.primary),
         confidence: Math.round((row.confidence ?? 0) * 1000) / 1000,
         lat: round((row.bbox.ymin + row.bbox.ymax) / 2),
         lng: round((row.bbox.xmin + row.bbox.xmax) / 2),
-        address: addressOf(row),
+        address,
+        addressDropped: inAddress,
         phones: [...phones],
-        website: websiteOf(row.websites, blockedHosts),
+        website: websiteOf(row.websites, blockedHosts, guard),
         socialPage:
-          [...row.socials, ...row.websites].map(socialPageOf).find((p) => p !== null) ?? null,
+          [...row.socials, ...row.websites]
+            .map(socialPageOf)
+            .find((p) => p !== null && !guard.contactInUrl(p)) ?? null,
         sources: row.sources
           // Overture's own signals (a confidence, a status) are not where the place comes from.
           .filter((s) => !s.property)
           .map((s) => ({
-            dataset: s.dataset ?? 'unknown',
+            dataset: idOrNull(s.dataset) ?? 'unknown',
             licence: s.license!,
-            recordId: s.record_id ?? null,
+            recordId: idOrNull(s.record_id),
           })),
       },
     }
+  }
+}
+
+/**
+ * The numbers of a record whose name or address is about a person (a coach's advert). The same
+ * advert is often put on several courts, so these numbers are taken off every other place too.
+ */
+export function personalPhones(cfg: OvertureConfig) {
+  const guard = textGuard(cfg.text)
+  return (row: Row): string[] => {
+    const text = [row.names?.primary ?? '', ...addressParts(row)].join(', ')
+    if (!guard.aboutPerson(text)) return []
+    return [...row.phones.map(normalizeVnPhone), ...findVnPhones(text)].filter((p) => p !== null)
   }
 }
 
@@ -405,6 +448,9 @@ export function overtureProvider(cfg: OvertureProviderConfig) {
       if (read.bytes > limits.maxBytes) throw new CrawlError('too_large', false)
     }
     const decide = placeReader(config, cfg.blockedHosts)
+    const personalOf = personalPhones(config)
+    /** In memory only, until the release is read. */
+    const personal = new Set<string>()
     const places: OverturePlace[] = []
     const dropped: Record<string, Record<string, number>> = {}
     const droppedIds: Record<string, string[]> = {}
@@ -417,6 +463,7 @@ export function overtureProvider(cfg: OvertureProviderConfig) {
       const row = parsed.data
       const d = decide(row)
       if ('reason' in d && !d.related) return
+      for (const p of personalOf(row)) personal.add(p)
       const at = {
         lat: (row.bbox.ymin + row.bbox.ymax) / 2,
         lng: (row.bbox.xmin + row.bbox.xmax) / 2,
@@ -462,7 +509,14 @@ export function overtureProvider(cfg: OvertureProviderConfig) {
       await Promise.all(Array.from({ length: limits.concurrency }, work))
     }
     if (read.rows === 0) throw new CrawlError('upstream_invalid', true)
-    places.sort((a, b) => (a.id < b.id ? -1 : 1))
+    for (const p of places) p.phones = p.phones.filter((n) => !personal.has(n))
+    const unique = withoutDuplicates(places)
+    for (const p of unique.duplicates) {
+      count(p.provinceId, 'duplicate')
+      // Still in the release: a venue it already led to is not gone.
+      ;(droppedIds[p.provinceId] ??= []).push(p.id)
+    }
+    unique.places.sort((a, b) => (a.id < b.id ? -1 : 1))
     for (const ids of Object.values(droppedIds)) ids.sort()
     return {
       format: PLACES_FORMAT as typeof PLACES_FORMAT,
@@ -472,7 +526,7 @@ export function overtureProvider(cfg: OvertureProviderConfig) {
       sourceUrl: collectionUrl,
       outlinesMd5: boundaries.md5,
       read,
-      places,
+      places: unique.places,
       dropped,
       droppedIds,
     }
