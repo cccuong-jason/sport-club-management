@@ -3,6 +3,7 @@
  * the public card and the player's data rights. Pure rules live in ./domain.
  */
 export * from './repository'
+export { CARD_PHOTO_BUDGET, PHOTO_REPORT_BUDGET } from './domain/budgets'
 export { noCardImageRenderer, type CardImage, type PlayerCardImageRenderer } from './renderer'
 export {
   aggregateAttributes,
