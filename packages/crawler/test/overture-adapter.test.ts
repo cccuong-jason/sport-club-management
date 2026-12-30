@@ -32,6 +32,7 @@ const place = (n: number, over: Partial<OverturePlace> = {}): OverturePlace => (
   lat: 10.75,
   lng: 106.75,
   address: '1 Lotus Street',
+  addressDropped: null,
   phones: ['+84900000001'],
   website: null,
   socialPage: 'https://www.facebook.com/lotuscourts',

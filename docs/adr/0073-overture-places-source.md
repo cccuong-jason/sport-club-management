@@ -60,6 +60,12 @@ with `zstd_unsupported`.
 4. The name says a place only: a venue when the category is the court or field of one sport.
 5. Anything else is `unsure`, and unsure is not a venue.
 
+A name that starts with a trade (a seller of artificial grass, a firm that says which pitch it is
+next to) is dropped with that reason. A record whose address says that its own map is wrong is held
+back (`pin_wrong`): the pin decides ward and matching. Comparing the district of the address with
+the ward of the pin was looked at and not built: the resolutions behind our ward mapping name the
+former district for only 968 of 10,565 units.
+
 Records under 0.6 confidence, marked permanently closed, or outside every ward outline are dropped. The
 province and ward come from the outlines (ADR 0047), never from a box. Without the outlines the
 source does not run (`outlines_missing`), so `osm_extract` has to run once first.
@@ -96,12 +102,25 @@ Overture states the licence of each record source, and every record carries its 
 
 ### 5. Personal data
 
-A phone number is kept only as the published contact of a venue we keep. We store no names of people
-and no e-mail addresses. A phone number or web address inside a name is cut out of it. A social
-link is kept only when it is a page, reduced to the page's address: profiles, groups, events and
-posts are dropped. A number may still belong to a private person who runs the venue, as with every
-directory. Retention and removal are the same as for the other sources (ADR 0034), and Overture is not a
-contact source for claim codes (ADR 0030).
+A phone number is kept only as the published contact of a venue we keep. We ask for no e-mail
+addresses. People also write their own name, number and adverts into the texts of a place, so
+(`overture/contact.ts`, words in `config/overture.json` under `text`):
+
+- An address that holds a phone number, an e-mail address, a link, a contact word, a person's title
+  (coach, teacher, Mr) or an offer of lessons is dropped whole, never trimmed: what is left could
+  still name the person. Only the kind of thing it held is kept.
+- A name that holds any of these holds the record back (`contact_in_name`).
+- A phone number that any record's name or address ties to a person is taken off every place.
+- A website or social page with a phone number, an e-mail address or a person's title in it is
+  dropped. A social link is kept only when it is a page: profiles, groups, events and posts are not.
+- Ids and categories are kept only when they look like one.
+
+All of it happens when the release is read, before anything is stored, so the cached file, the stored
+documents, the observations and the sample never hold such a text. The rules know titles and
+contact words, not names: a person's name without either stays unseen. A venue's number may still
+belong to a private person who runs it, as with every directory. Retention and removal are the
+same as for the other sources (ADR 0034), and Overture is not a contact source for claim codes
+(ADR 0030).
 
 ### 6. One origin, and only a filler
 
@@ -142,8 +161,8 @@ CRAWL_CACHE_DIR=... pnpm --filter @scm/worker crawl --area provinces \
 
 A dry run uses an in-memory database, so nothing is written to ours. It prints counts per province
 and sport, what the matcher answered, drops by reason, and which gaps would be filled. "Matched" means matched
-against the sources in the same dry run, not against the production database. The sample has no phone
-numbers and an empty verdict column.
+against the sources in the same dry run, not against the production database. The sample has no
+phone column and an empty verdict column.
 
 ## Consequences
 

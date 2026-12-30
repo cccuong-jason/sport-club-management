@@ -114,6 +114,7 @@ function statsOf(prepared: PreparedPlaces, area: Area, places: readonly Overture
     for (const d of new Set(p.sources.map((s) => s.dataset))) {
       add(`overture_from_${d.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`)
     }
+    if (p.addressDropped) add(`overture_address_dropped_${p.addressDropped}`)
     if (p.phones.length) add('overture_with_phone')
     if (p.website) add('overture_with_website')
     if (p.socialPage) add('overture_with_social_page')

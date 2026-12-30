@@ -25,6 +25,7 @@ describe('which Overture places are sports venues', () => {
     ['S{e2}n B{f3}ng {110}{e1} Mini Lotus', ['sport_league'], 'football:name_place'],
     ['Lotus Tennis Court', [], 'tennis:name_place'],
     ['S{e2}n Ph{1ee7}i Lotus', [], 'football:name_place'],
+    ['S{e2}n c{1ecf} nh{e2}n t{1ea1}o Lotus', [], 'football:name_place'],
     ['Lotus Phones - S{e2}n b{f3}ng Lotus', ['shopping', 'mobile_phone_store'], 'unsure'],
     ['B{e1}nh M{ec} S{e2}n Banh', ['food_and_drink', 'restaurant'], 'unsure'],
     ['S{e2}n Banh Lotus', ['food_and_drink', 'restaurant'], 'football:name_place'],
@@ -35,6 +36,8 @@ describe('which Overture places are sports venues', () => {
     ['Lotus Pickleball', ['sport_league'], 'unsure'],
     ['Lotus Pickleball & Coffee', FACILITY, 'pickleball:name_and_category'],
     ['Lotus Pickleball & Coffee', CAFE, 'food'],
+    // The ball is no trade.
+    ['B{f3}ng B{e0}n Lotus', FACILITY, 'table_tennis:name_and_category'],
     // Football by name alone is a team or a class as often as a pitch.
     ['Lotus Football', FIELD, 'unsure'],
     // The category says a sport: the name must say it is a place.
@@ -56,6 +59,10 @@ describe('which Overture places are sports venues', () => {
     ['Cafe B{f3}ng {110}{e1} Lotus', CAFE, 'food'],
     ['Lotus Billiards & Pickleball', ['pool_billiards'], 'other_place'],
     ['Lotus Bakery', ['food_and_drink', 'bakery'], 'not_sport'],
+    // A seller of artificial grass, and a firm that says where it is: the name starts with a trade.
+    ['C{1ecf} nh{e2}n t{1ea1}o s{e2}n b{f3}ng {111}{e1}, s{e2}n v{1b0}{1edd}n', [], 'shop'],
+    ['Ch{111}t Lotus. S{e2}n C{1ecf}, Lane 1', ['professional_service'], 'builder'],
+    ['Cty Lotus - S{e2}n b{f3}ng Lotus', [], 'builder'],
   ])('%s is not one: %s', (name, hierarchy, reason) => {
     expect(read(name, hierarchy)).toBe(reason)
   })
@@ -71,10 +78,8 @@ describe('which Overture places are sports venues', () => {
     expect(classify(vi('S{e2}n C{1ea7}u L{f4}ng Lotus').normalize('NFD'), []).venue).toBe(true)
   })
 
-  test('phone numbers and addresses of sites are cut from names', () => {
-    expect(cleanName('Lotus Pickleball - 0900 000 001')).toBe('Lotus Pickleball')
-    expect(cleanName('Lotus Pickleball (+84 900 000 001) East')).toBe('Lotus Pickleball East')
-    expect(cleanName('Lotus Pickleball | www.lotus.example')).toBe('Lotus Pickleball')
+  test('a name is one line without loose ends', () => {
+    expect(cleanName('Lotus  Pickleball () East - ')).toBe('Lotus Pickleball East')
     expect(cleanName('Court 79 Lotus 2')).toBe('Court 79 Lotus 2')
   })
 

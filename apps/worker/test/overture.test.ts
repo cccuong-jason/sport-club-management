@@ -12,6 +12,7 @@ const place = (n: number, over: Partial<OverturePlace> = {}): OverturePlace => (
   lat: 10.75,
   lng: 106.75,
   address: '1 Lotus Street',
+  addressDropped: null,
   phones: ['+84900000001'],
   website: null,
   socialPage: null,
@@ -58,6 +59,7 @@ test('the table lists provinces by size, with drops by reason', () => {
     withPhone: 2,
     withWebsite: 1,
     withSocialPage: 0,
+    addressDropped: { phone: 1 },
     byReason: { name_place: 3 },
     bySport: { tennis: 3 },
     byDataset: { meta: 3 },
@@ -76,4 +78,5 @@ test('the table lists provinces by size, with drops by reason', () => {
   expect(out).toContain('phone=1 (1 places joined 1 venues another source knows)')
   expect(out.indexOf('ha-noi')).toBeLessThan(out.indexOf('hue'))
   expect(out).toContain('matched=2; dropped shop=4')
+  expect(out).toContain('addresses dropped for what they held: phone=1')
 })

@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
@@ -116,6 +116,7 @@ describe('reading a release', () => {
       confidence: 0.9,
       ...HANOI,
       address: vi('1 Lotus Street, H{e0} N{1ed9}i'),
+      addressDropped: null,
       phones: ['+84900000001'],
       website: 'https://lotus.example/',
       socialPage: 'https://www.facebook.com/lotuscourts',
@@ -140,6 +141,44 @@ describe('reading a release', () => {
     for (const c of s.fetch.calls) {
       expect(new Headers(c.init?.headers).get('user-agent')).toBe('test-crawler/1.0')
     }
+  })
+
+  test('texts about people are nowhere: not in the result, not in the cached file', async () => {
+    const coach = 'HLV Sen Lotus 0900 000 009 teaches here'
+    const file = placesFile([
+      [
+        // A person's advert: no address, and the number of the record is that person's.
+        venue(1, { address: coach, phones: ['0900000009'] }),
+        // The same in another part of the address.
+        venue(2, { address: '2 Lotus Street', locality: 'Zalo 0900 000 009' }),
+        // A number alone does not make the venue's own number somebody else's.
+        venue(3, { address: '3 Lotus Street 0900 000 009', phones: ['0900000003'] }),
+        venue(4, { name: 'Lotus Tennis Court - 0900 000 009' }),
+        venue(5, { name: 'Lotus Tennis Court HLV Sen' }),
+        venue(6, { address: vi('6 Lotus Street ( map tr{ea}n b{1ecb} sai )') }),
+        venue(7, {
+          websites: ['https://lotus.example/?tel=0900000009'],
+          socials: ['https://www.facebook.com/hlv.sen'],
+          sources: [{ ...META, record_id: 'call 0900 000 009' }],
+        }),
+        // The same coach's number on a court whose own texts are clean.
+        venue(8, { phones: ['0900000009', '0900000008'] }),
+      ],
+    ])
+    const r = await make(overtureServer([{ bbox: [100, 8, 110, 24], file }])).prepare()
+    expect(r.places.map((p) => [p.id, p.address, p.addressDropped, p.phones])).toEqual([
+      [uuid(1), null, 'phone', []],
+      [uuid(2), null, 'phone', []],
+      [uuid(3), null, 'phone', ['+84900000003']],
+      [uuid(7), null, null, []],
+      [uuid(8), null, null, ['+84900000008']],
+    ])
+    expect(r.places[3]).toMatchObject({ website: null, socialPage: null })
+    expect(r.places[3]!.sources[0]!.recordId).toBeNull()
+    expect(r.dropped).toEqual({ 'ha-noi': { contact_in_name: 2, pin_wrong: 1 } })
+    const stored =
+      JSON.stringify(r) + (await readFile(join(dir, 'places-2026-12-16.0.json'), 'utf8'))
+    expect(stored).not.toMatch(/0?900 ?000 ?009|Sen|HLV|hlv/)
   })
 
   test('a release is read once; a new one replaces its file', async () => {
