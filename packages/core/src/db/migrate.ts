@@ -25,6 +25,8 @@ export type MigrateOptions = {
   extensionsSchema?: string
   /** DATABASE_POOL_MODE override for the URL classification. */
   poolMode?: string | null
+  /** Tests of a data migration: the migrations up to the one before it. */
+  migrationsFolder?: string
 }
 
 /** The extensions schema from options, then DB_EXTENSIONS_SCHEMA, then `extensions`. */
@@ -77,7 +79,7 @@ export async function migratePglite(db: Database, opts: MigrateOptions = {}) {
   const schema = extensionsSchemaOf(opts)
   await bootstrapAndUse(run, schema)
   await migrateLite(db as unknown as Parameters<typeof migrateLite>[0], {
-    migrationsFolder: MIGRATIONS_FOLDER,
+    migrationsFolder: opts.migrationsFolder ?? MIGRATIONS_FOLDER,
   })
   await bootstrapAndUse(run, schema)
 }

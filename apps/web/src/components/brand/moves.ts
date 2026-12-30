@@ -191,6 +191,47 @@ const forehand = (ball: BallKind, prop: PropKind, tip: number): Action => {
   }
 }
 
+const SPUN = meets(POSES.loopHit, 22)
+/** Table tennis: the small ball comes flat over the table and leaves dipping. */
+const topspin: Action = {
+  seconds: 2,
+  poster: 0.68,
+  impact: 0.8,
+  pose: (c) =>
+    c < 0.55
+      ? step('stand', 'loopBack', c / 0.55)
+      : c < 0.66
+        ? POSES.loopBack
+        : c < 0.8
+          ? line('loopBack', 'loopHit', (c - 0.66) / 0.14)
+          : c < 0.96
+            ? line('loopHit', 'loopUp', (c - 0.8) / 0.16)
+            : step('loopUp', 'stand', (c - 1.15) / 0.55),
+  ball: 'small',
+  ballAt: (c) => {
+    const k = c / 0.8
+    if (k < 1)
+      return {
+        // It bounces once on its way.
+        at: [
+          mix(SPUN[0] + 130, SPUN[0], k),
+          SPUN[1] + (k < 0.6 ? mix(-34, 30, (k / 0.6) ** 2) : mix(30, 0, (k - 0.6) / 0.4)),
+        ],
+        turn: 0,
+        show: clamp(c * 4),
+      }
+    const f = (c - 0.8) / 0.38
+    return {
+      at: [SPUN[0] + f * 190, SPUN[1] - 50 * f + 84 * f * f],
+      turn: f * 500,
+      show: away(f),
+    }
+  },
+  prop: 'bat',
+  tip: 22,
+  trail: { from: 0.64, to: 0.98, width: 16 },
+}
+
 /** By the sport's id in core. A sport without one stands and looks for the game. */
 const ACTIONS: Partial<Record<string, Action>> = {
   football: kick,
@@ -200,7 +241,7 @@ const ACTIONS: Partial<Record<string, Action>> = {
   volleyball: block,
   pickleball: forehand('pickle', 'paddle', 33),
   tennis: forehand('tennis', 'round', 52),
-  table_tennis: forehand('small', 'bat', 22),
+  table_tennis: topspin,
 }
 export const actionOf = (sport: string | null): Action | null =>
   (sport !== null && ACTIONS[sport]) || null

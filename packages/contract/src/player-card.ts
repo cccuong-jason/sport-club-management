@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { Id } from './common'
 import { PlayerPreferencesView } from './player-preferences'
+import { PlayerSportExport } from './player-sports'
 
 /*
  * Player card (ADR 0039): a minimal player profile, rosters that prove who took part in a
@@ -163,7 +164,9 @@ export const PlayerProfileInput = z
       .array(PlayerPosition)
       .min(1)
       .max(4)
-      .refine((p) => new Set(p).size === p.length, 'Positions must be distinct'),
+      .refine((p) => new Set(p).size === p.length, 'Positions must be distinct')
+      /** Left out: what is saved for football stays, and a new card has none (ADR 0070). */
+      .optional(),
     preferredFoot: PreferredFoot.nullable().default(null),
     homeProvince: ProvinceId.nullable().default(null),
     /** The terms version the player accepted; required, must be the current one. */
@@ -439,5 +442,7 @@ export const PlayerDataExport = z.object({
   conductReportsUpheld: z.number().int().nonnegative(),
   /** What they said suits them (ADR 0064); null when they never said. */
   preferences: PlayerPreferencesView.nullable(),
+  /** Position and match record of each sport (ADR 0070). */
+  sports: z.array(PlayerSportExport),
 })
 export type PlayerDataExport = z.infer<typeof PlayerDataExport>

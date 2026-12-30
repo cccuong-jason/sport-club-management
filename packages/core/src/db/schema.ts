@@ -107,6 +107,19 @@ export const users = pgTable(
   ],
 )
 
+/**
+ * Accounts that were deleted here (ADR 0069), by their Clerk id: no person, only what is left to do. While a
+ * row stands, a session of that Clerk user that is still valid cannot create the account again.
+ */
+export const accountDeletions = pgTable('account_deletions', {
+  clerkId: text('clerk_id').primaryKey(),
+  /** The profile photo, until it is removed from storage. */
+  photoKey: text('photo_key'),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }).notNull(),
+  /** The Clerk user is gone too. */
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+})
+
 /** The tenant. club_id elsewhere points here. */
 export const clubs = pgTable(
   'clubs',
@@ -118,9 +131,8 @@ export const clubs = pgTable(
     logoKey: text('logo_key'),
     inviteCode: text('invite_code').notNull().unique(),
     isPublic: boolean('is_public').notNull().default(true),
-    createdBy: uuid('created_by')
-      .notNull()
-      .references(() => users.id),
+    /** Null once that person has deleted their account (ADR 0069). */
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -300,9 +312,8 @@ export const matchPayments = pgTable(
     id: id(),
     clubId: clubId(),
     matchId: uuid('match_id').notNull(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Null once that person has deleted their account: the payment stays, nameless (ADR 0069). */
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     amount: vnd('amount').notNull(),
     status: matchPaymentStatusEnum('status').notNull().default('pending'),
     reference: text('reference'),
@@ -362,9 +373,8 @@ export const paymentRecords = pgTable(
     id: id(),
     clubId: clubId(),
     requestId: uuid('request_id').notNull(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Null once that person has deleted their account: the payment stays, nameless (ADR 0069). */
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     amount: vnd('amount').notNull(),
     status: paymentRecordStatusEnum('status').notNull().default('unpaid'),
     paidAt: timestamp('paid_at', { withTimezone: true }),

@@ -28,6 +28,8 @@ const SIGNED_IN = [
   '/profile',
   '/profile/edit',
   '/profile/figure',
+  '/profile/account',
+  '/profile/account/delete',
 ]
 
 /** How far the page can be moved sideways at each width, by address. */

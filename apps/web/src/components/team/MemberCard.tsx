@@ -56,7 +56,7 @@ export function MemberCard({
   }
   const facts = [
     member.role === 'admin' && tRole('admin'),
-    member.position,
+    member.ownPosition ?? member.position,
     member.status !== 'active' && t(`status.${member.status}`),
   ].filter(Boolean)
 

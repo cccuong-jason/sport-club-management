@@ -6,7 +6,7 @@ import {
   type PlayerProfileView,
   type PublicPlayerCard,
 } from '@scm/contract'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { withUser, type Database, type Tx } from '../../db/client'
 import {
   playerAttributeStats,
@@ -16,6 +16,7 @@ import {
   playerReputations,
   playerSkillRatings,
 } from '../../db/player-card-schema'
+import { playerSportPositions } from '../../db/player-sports-schema'
 import type { UserContext } from '../../domain/context'
 import { notFound } from '../../repositories/guards'
 import { isUniqueViolation } from '../../matches/repository/tx'
@@ -32,6 +33,7 @@ import { PlayerCardError } from '../domain/errors'
 import { PLAYER_CARD_RULES, type PlayerCardRules } from '../domain/rules'
 import { newShareSlug, SHARE_SLUG } from '../domain/slug'
 import { noCardImageRenderer, type PlayerCardImageRenderer } from '../renderer'
+import { writeSportPositions } from '../../player-sports/repository'
 import { enqueueStats } from './stats'
 import { withCardSlug } from './tx'
 
@@ -64,6 +66,15 @@ async function loadCardRows(tx: Tx, userId: string) {
     skill: (skill ?? null) as SkillRow | null,
     attributes: attributes as AttributeRow[],
   }
+}
+
+async function savedFootball(tx: Tx, userId: string): Promise<string[] | null> {
+  const t = playerSportPositions
+  const [row] = await tx
+    .select({ positions: t.positions })
+    .from(t)
+    .where(and(eq(t.userId, userId), eq(t.sport, 'football')))
+  return row?.positions ?? null
 }
 
 /** The caller's card with every number (visible to them only). */
@@ -99,7 +110,6 @@ export async function upsertPlayerProfile(
     const existing = await loadProfile(tx, user.userId, true)
     const fields = {
       displayName: input.displayName,
-      positions: [...input.positions],
       preferredFoot: input.preferredFoot,
       homeProvince: input.homeProvince,
     }
@@ -108,6 +118,7 @@ export async function upsertPlayerProfile(
       await tx.insert(playerProfiles).values({
         userId: user.userId,
         ...fields,
+        positions: [],
         termsVersion: input.acceptedTermsVersion,
         consentedAt: now,
         createdAt: now,
@@ -122,6 +133,9 @@ export async function upsertPlayerProfile(
         })
         .where(eq(playerProfiles.userId, user.userId))
     }
+    // Football's position has one home (ADR 0070); a new card takes over what is there.
+    const football = input.positions ?? (existing ? null : await savedFootball(tx, user.userId))
+    if (football) await writeSportPositions(tx, user.userId, 'football', football, now)
     if (newConsent) {
       await tx.insert(playerConsentEvents).values({
         userId: user.userId,

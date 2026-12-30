@@ -1,126 +1,184 @@
 'use client'
+/* eslint-disable @next/next/no-img-element -- the person's own photo, or the file they just picked */
 
-import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
-import { useActionToast } from '@/hooks/use-action'
+import { useEffect, useId, useState, useTransition, type FormEvent, type ReactNode } from 'react'
 import { updateProfile } from '@/app/[locale]/(main)/profile/actions'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { fieldClass } from '@/components/team/field'
+import { Icon } from '@/components/icons/Icon'
+import { useActionToast } from '@/hooks/use-action'
+import { Link } from '@/i18n/routing'
+import { CourtPicker, type CourtSport } from './CourtPicker'
+import { groundStyle } from './ground'
+import { ProfileTop } from './ProfileTop'
 
 export interface ProfileFormProps {
   user: {
     name: string
     email: string
+    /** What they once wrote as a position in their own words. */
     position: string | null
     phoneNumber: string | null
+    /** `YYYY-MM-DD` */
     dateOfBirth: string | null
     photoUrl: string | null
   }
+  /** The sport whose colour the page has. */
+  sport: string
+  sports: CourtSport[]
+  /** Their figure, for somebody without a photo. */
+  figure: ReactNode
 }
 
-export function ProfileForm({ user }: ProfileFormProps) {
-  const [preview, setPreview] = useState<string | null>(user.photoUrl)
+const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1))
+const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1))
+
+/** The information page (ADR 0070): photo, name, birthday, phone and position behind one button. */
+export function ProfileForm({ user, sport, sports, figure }: ProfileFormProps) {
+  const [picked, setPicked] = useState<string | null>(null)
   const [pending, start] = useTransition()
-  const t = useTranslations('Profile.form')
+  const t = useTranslations('Profile.info')
   const show = useActionToast()
+  const id = useId()
+  const [year = '', month = '', day = ''] = user.dateOfBirth?.split('-') ?? []
+  const photo = picked ?? user.photoUrl
+  useEffect(() => () => void (picked && URL.revokeObjectURL(picked)), [picked])
+
+  // Not `action`: React would empty the form after a refusal.
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const data = new FormData(e.currentTarget)
+    if (!pending) start(async () => show(await updateProfile(data)))
+  }
 
   return (
-    <section aria-labelledby="pf-title" className="rounded-card bg-surface p-5 sm:p-7">
-      <h2 id="pf-title" className="section-title mb-5">
-        {t('title')}
-      </h2>
-      <form
-        action={(fd) =>
-          start(async () => {
-            show(await updateProfile(fd))
-          })
+    <form onSubmit={submit} className="profile-page">
+      <ProfileTop
+        sport={sport}
+        title={user.name}
+        portrait={
+          <div className="profile-portrait">{photo ? <img src={photo} alt="" /> : figure}</div>
         }
-        className="space-y-6"
       >
-        <div className="flex items-center gap-4">
-          <Avatar className="h-20 w-20">
-            {preview && <AvatarImage src={preview} alt="" />}
-            <AvatarFallback className="bg-pitch text-2xl text-pitch-foreground">
-              {user.name.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          <div className="space-y-1.5">
-            <label className="font-medium" htmlFor="avatar">
-              {t('avatar')}
-            </label>
-            <input
-              id="avatar"
-              className="block min-h-11 w-full text-sm file:mr-3 file:h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-surface-strong file:px-4 file:font-medium file:text-foreground"
-              name="avatar"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) setPreview(URL.createObjectURL(f))
-              }}
-            />
-            <p className="text-sm text-muted-foreground">{t('avatarHint')}</p>
+        <label className="btn btn-light photo-pick">
+          <input
+            type="file"
+            name="avatar"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            aria-describedby={`${id}-photo`}
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              setPicked(file ? URL.createObjectURL(file) : null)
+            }}
+          />
+          <Icon name="edit" className="size-5" />
+          {t(user.photoUrl ? 'photo' : 'photoAdd')}
+        </label>
+        <p id={`${id}-photo`} className="photo-hint" role="status">
+          {t(picked ? 'photoReady' : 'photoHint')}
+        </p>
+      </ProfileTop>
+
+      <div className="profile-form profile-body" style={groundStyle(sport)}>
+        <section aria-labelledby={`${id}-about`}>
+          <h2 id={`${id}-about`}>{t('about')}</h2>
+          <label className="form-label" htmlFor={`${id}-name`}>
+            {t('name')}
+          </label>
+          <input
+            className="form-field"
+            id={`${id}-name`}
+            name="name"
+            autoComplete="name"
+            defaultValue={user.name}
+            required
+          />
+          <p className="form-note">{t('email', { email: user.email })}</p>
+          <fieldset>
+            <legend className="form-label">{t('birthday')}</legend>
+            <div className="form-date">
+              <select
+                className="form-field"
+                name="day"
+                aria-label={t('day')}
+                defaultValue={String(Number(day) || '')}
+              >
+                <option value="">{t('day')}</option>
+                {DAYS.map((d) => (
+                  <option key={d}>{d}</option>
+                ))}
+              </select>
+              <select
+                className="form-field"
+                name="month"
+                aria-label={t('month')}
+                defaultValue={String(Number(month) || '')}
+              >
+                <option value="">{t('month')}</option>
+                {MONTHS.map((m) => (
+                  <option key={m} value={m}>
+                    {t('monthName', { month: m })}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="form-field"
+                name="year"
+                aria-label={t('year')}
+                placeholder={t('year')}
+                inputMode="numeric"
+                maxLength={4}
+                autoComplete="bday-year"
+                defaultValue={year}
+              />
+            </div>
+          </fieldset>
+          <label className="form-label" htmlFor={`${id}-phone`}>
+            {t('phone')}
+          </label>
+          <input
+            className="form-field"
+            id={`${id}-phone`}
+            name="phoneNumber"
+            type="tel"
+            autoComplete="tel"
+            aria-describedby={`${id}-who`}
+            defaultValue={user.phoneNumber ?? ''}
+          />
+          <p id={`${id}-who`} className="form-note">
+            <Icon name="lock" />
+            {t('phoneNote')}
+          </p>
+        </section>
+
+        <section aria-labelledby={`${id}-position`}>
+          <h2 id={`${id}-position`}>{t('position')}</h2>
+          <CourtPicker sports={sports} />
+          {user.position && (
+            <div className="mt-4">
+              <p className="form-note">{t('oldNote', { text: user.position })}</p>
+              <label className="form-check">
+                <input type="checkbox" name="removeNote" value="1" />
+                {t('oldNoteRemove')}
+              </label>
+            </div>
+          )}
+          <div className="form-row">
+            <p>
+              <b>{t('figure')}</b>
+              {t('figureBody')}
+            </p>
+            <Link href="/profile/figure" className="btn btn-secondary">
+              {t('figureOpen')}
+            </Link>
           </div>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-1.5">
-            <label className="font-medium" htmlFor="pf-name">
-              {t('name')}
-            </label>
-            <input
-              className={fieldClass}
-              id="pf-name"
-              name="name"
-              defaultValue={user.name}
-              required
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="font-medium" htmlFor="pf-email">
-              {t('email')}
-            </label>
-            <input className={fieldClass} id="pf-email" value={user.email} disabled readOnly />
-          </div>
-          <div className="space-y-1.5">
-            <label className="font-medium" htmlFor="pf-position">
-              {t('position')}
-            </label>
-            <input
-              className={fieldClass}
-              id="pf-position"
-              name="position"
-              defaultValue={user.position ?? ''}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="font-medium" htmlFor="pf-phone">
-              {t('phone')}
-            </label>
-            <input
-              className={fieldClass}
-              id="pf-phone"
-              name="phoneNumber"
-              type="tel"
-              defaultValue={user.phoneNumber ?? ''}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="font-medium" htmlFor="pf-dob">
-              {t('dateOfBirth')}
-            </label>
-            <input
-              className={fieldClass}
-              id="pf-dob"
-              name="dateOfBirth"
-              type="date"
-              defaultValue={user.dateOfBirth ?? ''}
-            />
-          </div>
-        </div>
-        <button type="submit" disabled={pending} className="btn btn-primary">
+        </section>
+
+        <button type="submit" aria-disabled={pending} className="btn btn-ink form-save">
+          <Icon name="check" className="size-5" />
           {pending ? t('saving') : t('save')}
         </button>
-      </form>
-    </section>
+      </div>
+    </form>
   )
 }

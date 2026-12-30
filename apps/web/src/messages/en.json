@@ -294,7 +294,18 @@
     "matchPhoneRequired": "This match has a deposit: verify your phone number first.",
     "playerRated": "Rating saved.",
     "playerRatingClosed": "Ratings for this match are closed, or you have none left.",
-    "figureSaved": "Figure changed"
+    "figureSaved": "Figure changed",
+    "accountEmailUnverified": "This email is not confirmed yet. Enter the code sent to it.",
+    "accountEmailTaken": "This email cannot be used here. Choose another one.",
+    "accountEmailFree": "This email can be used.",
+    "accountEmailSaved": "The email has been changed.",
+    "accountVerifyAgain": "Confirm that it is you, then try again.",
+    "accountDeletionBlocked": "Something still depends on this account. Load the page again to see what.",
+    "accountDeleted": "The account has been deleted.",
+    "accountDeletionUnfinished": "Your data here is deleted, but the sign-in is not yet. Try again in a minute.",
+    "profileBirthdayInvalid": "The date of birth is not valid.",
+    "sportAdded": "The sport is on your card.",
+    "sportRemoved": "The sport is off your card."
   },
   "Notifications": {
     "title": "Notifications",
@@ -488,6 +499,13 @@
     "noContributors": "No income linked to a member yet.",
     "noMonthly": "No dues collections yet.",
     "noPenalties": "No fines yet.",
+    "formerMember": "Former member",
+    "categories": {
+      "monthly": "Monthly dues",
+      "penalty": "Fine",
+      "custom": "Other income",
+      "match_fee": "Match fee"
+    },
     "tabs": {
       "overview": "Overview",
       "monthly": "Monthly dues",
@@ -552,6 +570,7 @@
     "iPaid": "I have paid",
     "rejectedWithNote": "Rejected: {note}",
     "empty": "Nobody has reported a payment yet.",
+    "formerMember": "Former member",
     "confirm": "Confirm",
     "reject": "Reject",
     "rejectPrompt": "Reason for rejecting?"
@@ -631,7 +650,8 @@
       "positionPlaceholder": "E.g. Striker",
       "save": "Save",
       "removeLabel": "Remove {name} from the club",
-      "confirmRemove": "Remove {name} from the club?"
+      "confirmRemove": "Remove {name} from the club?",
+      "positionOwn": "Position chosen by the member: {position}"
     },
     "list": {
       "title": "Members",
@@ -719,7 +739,8 @@
       "gamesOpen": "Open games",
       "gamesMine": "My games",
       "profileCard": "Player card",
-      "profileEdit": "Personal details",
+      "profileEdit": "Details",
+      "profileAccount": "Account",
       "teamsMine": "My teams",
       "teamsOverview": "Overview",
       "teamsMembers": "Members",
@@ -752,70 +773,99 @@
   },
   "Profile": {
     "title": "Personal details",
-    "form": {
-      "title": "Personal details",
-      "avatar": "Profile photo",
-      "avatarHint": "JPEG, PNG or WebP, at most 2 MB.",
-      "name": "Full name",
-      "email": "Email (managed by your sign-in account)",
-      "position": "Position",
-      "phone": "Phone number (only club admins can see it)",
-      "dateOfBirth": "Date of birth",
-      "saving": "Saving...",
-      "save": "Save changes"
-    },
-    "editSubtitle": "Your name, photo and contact details. Only club admins see your phone number.",
     "cardTitle": "Player card",
     "noCardSubtitle": "Create your card to keep your reliability, level and strengths in one place.",
     "visibilityPrivate": "Your card is private: only you can see it.",
     "visibilityPublic": "Your card is public: anyone with its link sees your strengths, never your weak points.",
-    "reliability": "Reliability",
-    "reliabilityNote": "Counted only from matches both captains confirmed.",
-    "level": "Level",
     "levelNone": "No level yet: it appears after your first confirmed result.",
-    "levelPublic": "Shown on your public card",
-    "attributes": "How others rate you",
-    "attributesNote": "Averages from other players' ratings, out of 5. Only your strengths are ever public.",
-    "publicStrength": "Public strength",
-    "badges": "Badges",
-    "badgesEmpty": "Badges come with confirmed matches.",
-    "teams": "Sports you play",
-    "teamsEmpty": "Not on a team yet.",
-    "stats": {
-      "lateCancels": "Late cancels",
-      "bestStreak": "Best streak",
-      "punctual": "On time in a row",
-      "bestPunctual": "Best on-time run",
-      "ratedMatches": "Rated matches",
-      "levelVisibility": "Who sees it"
-    },
     "create": {
       "title": "Create your card",
-      "sportNote": "Card positions are football positions for now; positions for other sports will follow.",
       "displayName": "Name on the card",
-      "positions": "Positions",
-      "positionsHint": "Pick one to four.",
       "province": "Home province or city (optional)",
       "provinceNone": "Not set",
       "accept": "I agree, create my card",
       "creating": "Creating..."
     },
-    "big": {
-      "matches": "{count, plural, one {match played} other {matches played}}",
-      "showUp": "showed up",
-      "streak": "{count, plural, one {match in a row} other {matches in a row}}",
-      "noShows": "{count, plural, one {no-show} other {no-shows}}"
-    },
-    "moreRatings": "Needs more ratings",
-    "outOfFive": "{value, number} out of 5",
-    "since": "Player since",
     "figure": {
       "title": "Your figure",
       "hint": "Pick the one you like and change it any time. Only you see it.",
-      "change": "Change figure",
       "done": "Back to profile",
       "neutral": "The default figure, orange shirt",
       "label": "Figure {number}, {kit, select, tomato {orange shirt} cream {cream shirt} sun {yellow shirt} lime {lime shirt} sky {blue shirt} pitch {green shirt} plum {purple shirt} other {black shirt}}{thing, select, ball {, ball} racket {, racket} paddle {, paddle} tea {, iced tea} other {}}"
+    },
+    "card": {
+      "sports": "Your sports",
+      "add": "Add a sport",
+      "addHint": "The sport you choose is added to your card.",
+      "back": "Back to the card",
+      "remove": "Take {sport} off the card",
+      "matches": "{sport, select, football {Football} futsal {Futsal} basketball {Basketball} volleyball {Volleyball} badminton {Badminton} tennis {Tennis} pickleball {Pickleball} table_tennis {Table tennis} other {Confirmed}} {count, plural, one {match} other {matches}}",
+      "attendance": "Present at {percent}% of accepted matches.",
+      "attendanceStreak": "Present at {percent}% of accepted matches, and at each of the last {streak}.",
+      "attendanceAll": "Present at all {count} accepted matches.",
+      "attendanceNone": "No confirmed match yet.",
+      "counting": "Matches are being counted by sport.",
+      "medals": "Medals",
+      "medalAll": "all sports",
+      "medal": {
+        "matches100": "100 matches",
+        "matches50": "50 matches",
+        "matches10": "10 matches",
+        "neverMissed": "Always there",
+        "punctual20": "On time",
+        "punctual5": "On time",
+        "reliable25": "Reliable",
+        "fairPlay20": "Fair play"
+      },
+      "skills": "Skills",
+      "best": "Best skill",
+      "score": "{value} out of 5",
+      "missing": "{skills}: more ratings needed.",
+      "othersMissing": "The other skills need more ratings.",
+      "noScores": "Not enough ratings for a score yet. Players of the same match rate once it is confirmed.",
+      "closed": "Skill ratings and levels are not open for this sport yet.",
+      "closedFutsal": "Futsal has no skill ratings or level of its own yet. Ratings from futsal matches are part of the football card.",
+      "levelIs": "Level {band} out of 5",
+      "levelProvisional": "Level {band} out of 5, provisional",
+      "onlyYou": "Only you see it",
+      "levelShared": "The data of your public card includes this level",
+      "openPublic": "Open the public card"
+    },
+    "public": {
+      "title": "Player card of {name}",
+      "matches": "{count, plural, one {Match played} other {Matches played}}",
+      "strength": "Strength",
+      "noStrengths": "Strengths are added once there are enough ratings."
+    },
+    "info": {
+      "photo": "Change photo",
+      "photoAdd": "Add a photo",
+      "photoHint": "JPEG, PNG or WebP, up to 2 MB.",
+      "photoReady": "The new photo is saved with your changes.",
+      "about": "About you",
+      "name": "Full name",
+      "birthday": "Date of birth",
+      "day": "Day",
+      "month": "Month",
+      "year": "Year",
+      "monthName": "{month, select, 1 {January} 2 {February} 3 {March} 4 {April} 5 {May} 6 {June} 7 {July} 8 {August} 9 {September} 10 {October} 11 {November} other {December}}",
+      "phone": "Phone number",
+      "phoneNote": "You and the admins of teams you joined or asked to join can see this number.",
+      "position": "Position",
+      "positionNote": "The position is on your card. Teammates in a team of that sport see it too.",
+      "noPosition": "No position",
+      "several": "Saved: {positions}. A new choice replaces them all.",
+      "oldNote": "Earlier position note: {text}",
+      "oldNoteRemove": "Delete this note",
+      "figure": "Your figure",
+      "figureBody": "The figure on your card and your own pages. Only you see it.",
+      "figureOpen": "Change figure",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "email": "Email: {email}",
+      "positionPrivate": "Only you see this position now.",
+      "positionShare": "Let teammates see this position",
+      "sports": "Sports"
     }
   },
   "Dashboard": {
@@ -915,7 +965,18 @@
       "GK": "Goalkeeper",
       "DEF": "Defender",
       "MID": "Midfielder",
-      "FWD": "Forward"
+      "FWD": "Forward",
+      "guard": "Guard",
+      "forward": "Forward",
+      "center": "Center",
+      "outside_hitter": "Outside hitter",
+      "middle_blocker": "Middle blocker",
+      "opposite": "Opposite",
+      "setter": "Setter",
+      "libero": "Libero",
+      "singles": "Singles",
+      "doubles": "Doubles",
+      "mixed_doubles": "Mixed doubles"
     },
     "foot": {
       "left": "Left foot",
@@ -1966,7 +2027,8 @@
     },
     "timeLabel": "Time",
     "timeValue": "{start} to {end}, {day}",
-    "levelLabel": "Level"
+    "levelLabel": "Level",
+    "formerPlayer": "Former player"
   },
   "GameForm": {
     "title": "Open a game",
@@ -2419,7 +2481,9 @@
       "showPassword": "Show password",
       "hidePassword": "Hide password",
       "resend": "Send the code again",
-      "resendIn": "Send the code again in {seconds} s"
+      "resendIn": "Send the code again in {seconds} s",
+      "newEmail": "New email",
+      "currentPassword": "Current password"
     },
     "errors": {
       "emailInvalid": "This email is not complete. Enter the whole address, for example name@example.com.",
@@ -2432,10 +2496,171 @@
       "passwordWeak": "This password is easy to guess. Add a few words or digits.",
       "passwordLeaked": "This password is in data leaked on the internet. Choose another one.",
       "passwordSame": "This is the password in use now. Choose another one.",
+      "passwordWrong": "This is not the current password. Enter it again, or set a new one with a code by email.",
+      "emailTaken": "This email cannot be used here. Choose another one.",
+      "emailOwn": "This is your email already. Enter another one.",
+      "googleTaken": "This Google account belongs to another account here. Choose another Google account.",
+      "googleRefused": "Google was not connected. Try again, and allow access on the Google page.",
       "startAgain": "This check has ended. Start again with your email.",
       "tooMany": "There were too many tries. Wait a minute, then try again.",
       "offline": "There is no connection. Check your network, then try again.",
       "unexpected": "That did not work. Try again in a few minutes."
+    },
+    "proof": {
+      "title": "Confirm that it is you",
+      "loading": "One moment...",
+      "ways": {
+        "password": "Changes to the account need your password.",
+        "email_code": "Changes to the account need the code just sent to your email.",
+        "totp": "Enter the code from your authenticator app.",
+        "phone_code": "Enter the code just sent to your phone.",
+        "backup_code": "Enter one of the backup codes you saved."
+      },
+      "use": {
+        "password": "Use the password",
+        "email_code": "Send a code to my email",
+        "totp": "Use the authenticator app",
+        "phone_code": "Send a code to my phone",
+        "backup_code": "Use a backup code"
+      },
+      "none": "This change needs a recent sign-in. Sign in again, then come back to this page and continue.",
+      "signInAgain": "Sign in again",
+      "go": "Confirm",
+      "checking": "Checking...",
+      "cancel": "Cancel"
+    },
+    "page": {
+      "title": "Account",
+      "subtitle": "Email, password and devices of your sign-in.",
+      "loading": "Loading...",
+      "outOfStep": "The email you sign in with is used by another account here, so notices still go to the earlier one. Choose another email below.",
+      "email": {
+        "title": "Email",
+        "none": "No email",
+        "change": "Change email",
+        "hint": "A 6-digit code will be sent there. The email changes once the code is confirmed.",
+        "send": "Send the code",
+        "sent": "The code was sent to {email}. It works for 10 minutes.",
+        "confirm": "Confirm the new email",
+        "cancel": "Keep the current email",
+        "changed": "The email has been changed. The earlier one no longer opens this account.",
+        "changedKept": "The email has been changed. The earlier one still belongs to this account.",
+        "waiting": "{email} is waiting for its code.",
+        "continue": "Send a new code",
+        "remove": "Remove",
+        "extra": "{email} also opens this account.",
+        "fromGoogle": "{email} comes from your Google account, and stays while Google is connected.",
+        "use": "Use as the main email",
+        "codeTitle": "Code in the new email"
+      },
+      "password": {
+        "title": "Password",
+        "has": "Set",
+        "hasNot": "This account has no password yet. With one, you can also sign in by email.",
+        "change": "Change password",
+        "add": "Set a password",
+        "hint": "At least {min} characters. Saving it signs out your other devices.",
+        "save": "Save the password",
+        "forgot": "Sign out and reset it by email",
+        "cancel": "Cancel",
+        "changed": "The password has been changed. Other devices are signed out.",
+        "added": "The password has been set. Other devices are signed out.",
+        "changeShort": "Change",
+        "addShort": "Set"
+      },
+      "google": {
+        "title": "Google",
+        "off": "Not connected",
+        "connect": "Connect Google",
+        "disconnect": "Disconnect Google",
+        "gone": "Google has been disconnected. Sign in with your email and password from now on.",
+        "only": "Google is the only way into this account. Set a password first to disconnect it.",
+        "connectShort": "Connect",
+        "disconnectShort": "Disconnect"
+      },
+      "devices": {
+        "title": "Other devices",
+        "loading": "Loading the devices...",
+        "this": "This device",
+        "seen": "Last used {when}",
+        "phone": "Phone",
+        "computer": "Computer",
+        "end": "Sign out",
+        "endOne": "Sign out {device}",
+        "endAll": "Sign out all other devices",
+        "ended": "The device has been signed out. It can take a minute.",
+        "endedAll": "All other devices have been signed out. It can take a minute.",
+        "retry": "Load the devices again",
+        "none": "No other device is signed in."
+      },
+      "delete": {
+        "title": "Delete the account",
+        "body": "The next page says what goes and what stays.",
+        "open": "Preview"
+      },
+      "signIn": "Ways to sign in"
+    },
+    "delete": {
+      "title": "Delete the account",
+      "subtitle": "A deleted account cannot be brought back.",
+      "back": "Back to the account",
+      "firstTitle": "Before the account can be deleted",
+      "firstBody": "Other people still depend on it. Settle the following, then come back to this page.",
+      "blockers": {
+        "only_admin": "You are the only admin of {club}. Make another member an admin.",
+        "club_match": "{club} has a match at {when}, and you are its only member. Cancel the match, or wait until it is over.",
+        "hosted_game": "{venue, select, none {You host a game} other {You host a game at {venue}}}, {when}. Cancel it, or wait until it is over.",
+        "openGame": "Open the game",
+        "openTeam": "Open the members",
+        "openMatches": "Open my games"
+      },
+      "goesTitle": "What is deleted",
+      "goes": {
+        "account": "Your email, name, phone number and photo, and every way to sign in.",
+        "profile": "Your player profile, ratings of you, notifications and settings.",
+        "clubs": "Your membership of teams, with your attendance, votes and unpaid dues there.",
+        "places": "{count, plural, one {Your place in # upcoming game.} other {Your places in # upcoming games.}} Whoever waits is offered it.",
+        "club": "{club}: nobody else is in it, so it is hidden and its invitation stops working."
+      },
+      "staysTitle": "What stays",
+      "stays": {
+        "games": "Games that are over stay for the others, without your name.",
+        "hosted": "{count, plural, one {# game you hosted stays for its players.} other {# games you hosted stay for their players.}} Your name and bank details are removed from it, and shares not yet paid are no longer owed.",
+        "payments": "What you paid stays in the team fund with its amount, date and purpose, without your name or any note about you.",
+        "ratings": "Ratings you gave count in the averages of others, without your name.",
+        "venues": "Venues you confirmed or claimed stay, without your name.",
+        "sent": "Messages already sent to others can still contain your name."
+      },
+      "owedTitle": "Money owed to teams",
+      "owed": "Teams still have {amount} recorded as owed by you. This record is deleted with the account, but that does not settle it. Please pay the team directly.",
+      "sure": "I understand that my account and data are deleted for good.",
+      "sureFirst": "Tick the box above first, to confirm.",
+      "go": "Delete the account",
+      "deleting": "Deleting...",
+      "noAnswer": "There was no answer. Check your network, then load the page again: it shows whether the account is still there."
+    },
+    "problem": {
+      "title": "Account",
+      "emailTaken": {
+        "title": "Email of another account",
+        "body": "The email you signed in with already belongs to another account here. Sign in the way you did the first time. To use this sign-in instead, change the email of the other account first."
+      },
+      "emailUnverified": {
+        "title": "Email not confirmed",
+        "body": "This sign-in has no confirmed email yet. Sign in again and enter the code sent to your email."
+      },
+      "deletionUnfinished": {
+        "title": "One step left to delete the account",
+        "body": "Your data here is deleted, but the sign-in itself is not yet. Finish it below. Until then this email cannot be used for a new account."
+      },
+      "deleted": {
+        "title": "Account deleted",
+        "body": "This account and its data are deleted. The same email can be used for a new account."
+      },
+      "finish": "Finish deleting",
+      "finishing": "Deleting...",
+      "signOut": "Sign out",
+      "signInOther": "Sign out and sign in again"
     }
   },
   "Clerk": {

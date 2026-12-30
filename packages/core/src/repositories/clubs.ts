@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { and, asc, eq, ilike, lt } from 'drizzle-orm'
 import { enterClub, withClub, withUser, type Database } from '../db/client'
 import { clubMembers, clubs } from '../db/schema'
@@ -9,6 +9,7 @@ import {
   type MembershipStatus,
 } from '../domain/members'
 import { assertId, notFound, requireAdmin } from './guards'
+import { newInviteCode } from './invite-code'
 
 export type Sport = (typeof clubs.$inferSelect)['sport']
 
@@ -36,12 +37,6 @@ const summaryColumns = {
   sport: clubs.sport,
   description: clubs.description,
   logoKey: clubs.logoKey,
-}
-
-/** Short, unambiguous, cryptographically random invite code. */
-function newInviteCode() {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  return Array.from(randomBytes(8), (b) => alphabet[b % alphabet.length]).join('')
 }
 
 async function memberships(db: Database, user: UserContext): Promise<MembershipSummary[]> {

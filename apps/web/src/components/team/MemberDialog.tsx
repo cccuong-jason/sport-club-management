@@ -52,15 +52,24 @@ export default function MemberDialog({
           <span>{t('name')}</span>
           <input name="name" defaultValue={member.name} required className={fieldClass} />
         </label>
-        <label className="block space-y-1.5 font-medium">
-          <span>{t('position')}</span>
-          <input
-            name="position"
-            defaultValue={member.position ?? ''}
-            placeholder={t('positionPlaceholder')}
-            className={fieldClass}
-          />
-        </label>
+        {member.ownPosition ? (
+          <>
+            <input type="hidden" name="position" value={member.position ?? ''} />
+            <p className="text-muted-foreground">
+              {t('positionOwn', { position: member.ownPosition })}
+            </p>
+          </>
+        ) : (
+          <label className="block space-y-1.5 font-medium">
+            <span>{t('position')}</span>
+            <input
+              name="position"
+              defaultValue={member.position ?? ''}
+              placeholder={t('positionPlaceholder')}
+              className={fieldClass}
+            />
+          </label>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <button type="submit" disabled={pending} className="btn btn-primary">
             {t('save')}

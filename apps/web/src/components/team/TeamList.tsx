@@ -24,7 +24,10 @@ export function TeamList({
   const [search, setSearch] = useState('')
   const q = search.trim().toLowerCase()
   const found = members.filter(
-    (m) => !q || m.name.toLowerCase().includes(q) || m.position?.toLowerCase().includes(q),
+    (m) =>
+      !q ||
+      m.name.toLowerCase().includes(q) ||
+      (m.ownPosition ?? m.position)?.toLowerCase().includes(q),
   )
   const waiting = isAdmin ? found.filter((m) => m.status === 'pending_approval') : []
   const people = found

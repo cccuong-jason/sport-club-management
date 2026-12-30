@@ -215,7 +215,9 @@ export const gamePlaces = pgTable(
       name: 'game_places_game_fk',
       columns: [t.gameId, t.organiserId],
       foreignColumns: [games.id, games.organiserId],
-    }).onDelete('cascade'),
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
     // One live place per player and game.
     uniqueIndex('game_places_live_key')
       .on(t.gameId, t.userId)
@@ -261,7 +263,9 @@ export const gameEvents = pgTable(
       name: 'game_events_game_fk',
       columns: [t.gameId, t.organiserId],
       foreignColumns: [games.id, games.organiserId],
-    }).onDelete('cascade'),
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
     index('game_events_game_idx').on(t.gameId, t.at),
     check('game_events_kind_ck', sql.raw(`kind in (${list(GAME_EVENT_KINDS)})`)),
     check('game_events_actor_ck', sql.raw(`actor in (${list(GAME_EVENT_ACTORS)})`)),

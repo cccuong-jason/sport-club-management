@@ -16,6 +16,8 @@ import {
   playerStatsQueue,
 } from '../../db/player-card-schema'
 import { playerPreferences } from '../../db/player-preferences-schema'
+import { playerSportPositions, playerSportReputations } from '../../db/player-sports-schema'
+import { sportView } from '../../player-sports/domain'
 import { preferencesView } from '../../player-preferences/repository'
 import { matchPosts } from '../../db/schema-matches'
 import type { UserContext } from '../../domain/context'
@@ -120,6 +122,15 @@ export async function exportPlayerData(
       .select()
       .from(playerPreferences)
       .where(eq(playerPreferences.userId, user.userId))
+    const positions = await tx
+      .select()
+      .from(playerSportPositions)
+      .where(eq(playerSportPositions.userId, user.userId))
+    const bySport = await tx
+      .select()
+      .from(playerSportReputations)
+      .where(eq(playerSportReputations.userId, user.userId))
+    const sports = [...new Set([...positions, ...bySport].map((r) => r.sport))].sort()
     return {
       exportedAt: now.toISOString(),
       profile: profileView(profile),
@@ -146,6 +157,13 @@ export async function exportPlayerData(
       ratingsReceived: ownAttributes(attributes, rules),
       conductReportsUpheld: upheld?.n ?? 0,
       preferences: preferences ? preferencesView(preferences) : null,
+      sports: sports.map((sport) =>
+        sportView(
+          sport,
+          positions.find((p) => p.sport === sport),
+          bySport.find((r) => r.sport === sport),
+        ),
+      ),
     }
   })
 }
@@ -166,97 +184,110 @@ export async function deletePlayerProfile(
   now: Date = new Date(),
   rules: PlayerCardRules = PLAYER_CARD_RULES,
 ): Promise<void> {
-  await withPlayerStats(db, async (tx) => {
-    const profile = await loadProfile(tx, user.userId, true)
-    const agg = await aggregateAll(tx, rules)
-    const given = await tx
-      .select()
-      .from(playerRatings)
-      .where(eq(playerRatings.raterUserId, user.userId))
-      .orderBy(asc(playerRatings.rateeUserId), asc(playerRatings.matchId))
+  await withPlayerStats(db, (tx) => deletePlayerProfileInTx(tx, user, now, rules))
+}
 
-    // Per (ratee, attribute): the same combination as the aggregator (mean weight * sqrt(n)).
-    const folds = new Map<string, Fold>()
-    for (const g of given) {
-      const w = agg.weights.get(
-        ratingKey({ matchId: g.matchId, raterId: g.raterUserId, rateeId: g.rateeUserId }),
-      )!
-      for (const a of PLAYER_ATTRIBUTES) {
-        const v = g[a]
-        if (v === null) continue
-        const key = `${g.rateeUserId}|${a}`
-        const f = folds.get(key) ?? { n: 0, sumW: 0, sumWs: 0, teams: new Set<string>() }
-        f.n += 1
-        f.sumW += w
-        f.sumWs += w * v
-        if (g.relation === 'opponent') f.teams.add(g.raterClubId)
-        folds.set(key, f)
-      }
+/** `deletePlayerProfile` inside a transaction that already runs as scm_player_stats. */
+export async function deletePlayerProfileInTx(
+  tx: Tx,
+  user: UserContext,
+  now: Date,
+  rules: PlayerCardRules = PLAYER_CARD_RULES,
+): Promise<void> {
+  const profile = await loadProfile(tx, user.userId, true)
+  const agg = await aggregateAll(tx, rules)
+  const given = await tx
+    .select()
+    .from(playerRatings)
+    .where(eq(playerRatings.raterUserId, user.userId))
+    .orderBy(asc(playerRatings.rateeUserId), asc(playerRatings.matchId))
+
+  // Per (ratee, attribute): the same combination as the aggregator (mean weight * sqrt(n)).
+  const folds = new Map<string, Fold>()
+  for (const g of given) {
+    const w = agg.weights.get(
+      ratingKey({ matchId: g.matchId, raterId: g.raterUserId, rateeId: g.rateeUserId }),
+    )!
+    for (const a of PLAYER_ATTRIBUTES) {
+      const v = g[a]
+      if (v === null) continue
+      const key = `${g.rateeUserId}|${a}`
+      const f = folds.get(key) ?? { n: 0, sumW: 0, sumWs: 0, teams: new Set<string>() }
+      f.n += 1
+      f.sumW += w
+      f.sumWs += w * v
+      if (g.relation === 'opponent') f.teams.add(g.raterClubId)
+      folds.set(key, f)
     }
-    for (const key of [...folds.keys()].sort()) {
-      const f = folds.get(key)!
-      const [ratee, attribute] = key.split('|') as [string, PlayerAttribute]
-      const weight = f.sumW / Math.sqrt(f.n)
-      const weightedSum = f.sumW > 0 ? (weight * f.sumWs) / f.sumW : 0
-      const [prev] = await tx
-        .select()
-        .from(playerRatingResiduals)
+  }
+  for (const key of [...folds.keys()].sort()) {
+    const f = folds.get(key)!
+    const [ratee, attribute] = key.split('|') as [string, PlayerAttribute]
+    const weight = f.sumW / Math.sqrt(f.n)
+    const weightedSum = f.sumW > 0 ? (weight * f.sumWs) / f.sumW : 0
+    const [prev] = await tx
+      .select()
+      .from(playerRatingResiduals)
+      .where(
+        and(
+          eq(playerRatingResiduals.rateeUserId, ratee),
+          eq(playerRatingResiduals.attribute, attribute),
+        ),
+      )
+      .for('update')
+    const values = {
+      weight: (prev?.weight ?? 0) + weight,
+      weightedSum: (prev?.weightedSum ?? 0) + weightedSum,
+      ratings: (prev?.ratings ?? 0) + f.n,
+      raters: (prev?.raters ?? 0) + 1,
+      raterClubIds: [...new Set([...(prev?.raterClubIds ?? []), ...f.teams])].sort(),
+      updatedAt: now,
+    }
+    if (prev) {
+      await tx
+        .update(playerRatingResiduals)
+        .set(values)
         .where(
           and(
             eq(playerRatingResiduals.rateeUserId, ratee),
             eq(playerRatingResiduals.attribute, attribute),
           ),
         )
-        .for('update')
-      const values = {
-        weight: (prev?.weight ?? 0) + weight,
-        weightedSum: (prev?.weightedSum ?? 0) + weightedSum,
-        ratings: (prev?.ratings ?? 0) + f.n,
-        raters: (prev?.raters ?? 0) + 1,
-        raterClubIds: [...new Set([...(prev?.raterClubIds ?? []), ...f.teams])].sort(),
-        updatedAt: now,
-      }
-      if (prev) {
-        await tx
-          .update(playerRatingResiduals)
-          .set(values)
-          .where(
-            and(
-              eq(playerRatingResiduals.rateeUserId, ratee),
-              eq(playerRatingResiduals.attribute, attribute),
-            ),
-          )
-      } else {
-        await tx.insert(playerRatingResiduals).values({ rateeUserId: ratee, attribute, ...values })
-      }
+    } else {
+      await tx.insert(playerRatingResiduals).values({ rateeUserId: ratee, attribute, ...values })
     }
+  }
 
-    const me = user.userId
-    await tx
-      .delete(playerRatings)
-      .where(or(eq(playerRatings.raterUserId, me), eq(playerRatings.rateeUserId, me)))
-    await tx.delete(playerRatingResiduals).where(eq(playerRatingResiduals.rateeUserId, me))
-    await tx.delete(playerReputations).where(eq(playerReputations.userId, me))
-    await tx.delete(playerSkillRatings).where(eq(playerSkillRatings.userId, me))
-    await tx.delete(playerAttributeStats).where(eq(playerAttributeStats.userId, me))
-    await tx
-      .update(matchRosterEntries)
-      .set({ userId: null, displayName: null })
-      .where(eq(matchRosterEntries.userId, me))
-    await tx
-      .update(playerConductReports)
-      .set({ reportedUserId: null })
-      .where(eq(playerConductReports.reportedUserId, me))
-    await tx.delete(playerStatsQueue).where(eq(playerStatsQueue.subjectId, me))
-    await tx.delete(playerDirectory).where(eq(playerDirectory.userId, me))
-    await tx.delete(playerProfiles).where(eq(playerProfiles.userId, me))
-    await tx.insert(playerConsentEvents).values({
-      userId: me,
-      purpose: 'player_card',
-      action: 'withdrawn',
-      termsVersion: profile.termsVersion,
-      at: now,
-    })
-    await refreshAttributeStats(tx, now, rules)
+  const me = user.userId
+  await tx
+    .delete(playerRatings)
+    .where(or(eq(playerRatings.raterUserId, me), eq(playerRatings.rateeUserId, me)))
+  await tx.delete(playerRatingResiduals).where(eq(playerRatingResiduals.rateeUserId, me))
+  await tx.delete(playerReputations).where(eq(playerReputations.userId, me))
+  await tx.delete(playerSportReputations).where(eq(playerSportReputations.userId, me))
+  // What came from the card goes with it; what the player saved for their teams is not the card's.
+  await tx
+    .delete(playerSportPositions)
+    .where(and(eq(playerSportPositions.userId, me), eq(playerSportPositions.shared, false)))
+  await tx.delete(playerSkillRatings).where(eq(playerSkillRatings.userId, me))
+  await tx.delete(playerAttributeStats).where(eq(playerAttributeStats.userId, me))
+  await tx
+    .update(matchRosterEntries)
+    .set({ userId: null, displayName: null })
+    .where(eq(matchRosterEntries.userId, me))
+  await tx
+    .update(playerConductReports)
+    .set({ reportedUserId: null })
+    .where(eq(playerConductReports.reportedUserId, me))
+  await tx.delete(playerStatsQueue).where(eq(playerStatsQueue.subjectId, me))
+  await tx.delete(playerDirectory).where(eq(playerDirectory.userId, me))
+  await tx.delete(playerProfiles).where(eq(playerProfiles.userId, me))
+  await tx.insert(playerConsentEvents).values({
+    userId: me,
+    purpose: 'player_card',
+    action: 'withdrawn',
+    termsVersion: profile.termsVersion,
+    at: now,
   })
+  await refreshAttributeStats(tx, now, rules)
 }

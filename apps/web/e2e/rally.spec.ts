@@ -74,6 +74,34 @@ const PHONES = [
   [844, 390],
 ] as const
 
+/* On a short phone the form has its own gaps (SHORT_PHONE in components/auth/look.ts): this much from its top to
+   under the button of Clerk's sign-up, or of its sign-in with a password, whichever is more. Measured with Clerk's own
+   script; the notice stands in for it here. */
+const SHORT_FORM = 481
+
+for (const path of ['/vi/sign-up', '/en/sign-in'])
+  test(`${path}: on a short phone the button of the form is seen without scrolling`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'mobile-390', 'the sizes are its own')
+    const top = async (width: number, height: number) => {
+      await page.setViewportSize({ width, height })
+      return (await page.locator('.auth-form').boundingBox())!.y
+    }
+    await page.goto(path)
+    for (const [width, height] of [
+      [360, 640],
+      [375, 667],
+      [390, 664],
+    ] as const)
+      expect((await top(width, height)) + SHORT_FORM, `${width} by ${height}`).toBeLessThanOrEqual(
+        height - 8,
+      )
+    // A taller one keeps the picture it had.
+    await top(390, 844)
+    expect((await page.locator('.auth-court').boundingBox())!.height).toBe(260)
+  })
+
 test('at every size everybody in the strip is whole, and the form is not lower than it was', async ({
   browser,
 }, info) => {

@@ -29,8 +29,9 @@ export type FundSummary = {
 
 export type PaymentRecordView = {
   id: string
-  userId: string
-  name: string
+  /** Null, like the name, for a former member who deleted their account (ADR 0069). */
+  userId: string | null
+  name: string | null
   amount: number
   status: PaymentRecordStatus
   paidAt: Date | null
@@ -39,6 +40,7 @@ export type PaymentRecordView = {
 export type PaymentRequestView = {
   id: string
   type: PaymentRequestType
+  /** Empty for a fine of somebody who deleted their account: the reason was about them. */
   title: string
   amount: number
   dueDate: string | null
@@ -326,7 +328,7 @@ export async function listPaymentRequests(
         paidAt: paymentRecords.paidAt,
       })
       .from(paymentRecords)
-      .innerJoin(users, eq(users.id, paymentRecords.userId))
+      .leftJoin(users, eq(users.id, paymentRecords.userId))
       .where(
         and(
           eq(paymentRecords.clubId, ctx.clubId),
@@ -336,7 +338,7 @@ export async function listPaymentRequests(
           ),
         ),
       )
-      .orderBy(asc(users.name))
+      .orderBy(asc(users.name), asc(paymentRecords.id))
     const byReq = new Map<string, PaymentRecordView[]>()
     for (const { requestId, ...r } of recs) {
       byReq.set(requestId, [...(byReq.get(requestId) ?? []), r])

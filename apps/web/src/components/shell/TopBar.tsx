@@ -3,7 +3,7 @@
 import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, usePathname } from '@/i18n/routing'
 import { NotificationCenter } from '@/components/notifications/NotificationCenter'
 import {
@@ -48,8 +48,8 @@ export type TopBarProps = {
 }
 
 /**
- * The top bar (DESIGN.md section 5): the brand on the left; the sections as plain words, the bell
- * and the avatar (whose menu switches teams) on the right; the menu button on phones. On a page
+ * The top bar (DESIGN.md section 5): the brand on the left; the sections as plain words, the bell,
+ * the menu button on phones and, always last, the avatar (whose menu switches teams). On a page
  * with a hero it lies over the picture and scrolls away with it (styles/sport-art.css); on a
  * plain page it takes the page's colour and stays. A second row of pages appears only for a
  * section with more than one.
@@ -66,6 +66,13 @@ export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: T
   const tabs = visibleTabs(section, viewer)
   const tabLabel = (tab: NavTab) => t(`tabs.${tab.id}`)
   const isCurrent = (tab: NavTab) => current?.tab.id === tab.id
+  const row = useRef<HTMLUListElement>(null)
+  const here = current?.tab.id
+  // On a narrow phone the row is longer than the screen: the current page's tab is always in sight.
+  useEffect(() => {
+    const tab = row.current?.querySelector<HTMLElement>('[aria-current]')
+    if (tab) row.current!.scrollLeft = tab.offsetLeft - row.current!.clientWidth / 2
+  }, [here])
 
   return (
     <header className="topbar">
@@ -97,13 +104,6 @@ export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: T
           </nav>
 
           <NotificationCenter triggerClassName="topbar-icon" />
-          <AvatarMenu
-            player={player}
-            clubs={clubs}
-            activeClubId={club?.clubId ?? null}
-            authMode={authMode}
-            buttonClassName="topbar-icon"
-          />
           <button
             ref={menuButton}
             type="button"
@@ -118,6 +118,13 @@ export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: T
             <Icon name="menu" className="size-5" />
             <span className="sr-only">{t('openMenu')}</span>
           </button>
+          <AvatarMenu
+            player={player}
+            clubs={clubs}
+            activeClubId={club?.clubId ?? null}
+            authMode={authMode}
+            buttonClassName="topbar-icon"
+          />
           {navLoaded && (
             <MobileNav
               open={sheetOpen}
@@ -136,7 +143,7 @@ export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: T
           aria-label={t('tabsLabel', { section: t(`sections.${section.id}`) })}
           className="topbar-tabs"
         >
-          <ul>
+          <ul ref={row}>
             {tabs.map((tab) => (
               <li key={tab.id} className="flex">
                 <Link
