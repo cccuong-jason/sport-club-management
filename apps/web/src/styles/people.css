@@ -69,6 +69,9 @@
   color: var(--tone);
 }
 .big-stats dt {
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 500;
   color: hsl(var(--muted-foreground));
 }
 @media (max-width: 760px) {
@@ -235,10 +238,15 @@
   gap: 1rem;
 }
 .fact-list :is(dt, b) {
-  font-weight: 600;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
 }
 .fact-list dd {
   text-align: right;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 600;
 }
 
 /* ---- the sports to pick -------------------------------------------------------------------- */

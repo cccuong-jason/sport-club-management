@@ -53,7 +53,7 @@ const RSVP_ICON = { yes: 'confirmed', no: 'cancelled', maybe: 'help' } as const
 function RowState({ label, icon }: State) {
   return (
     <span className="agenda-state">
-      <Icon name={icon} />
+      <Icon upright name={icon} />
       {label}
     </span>
   )

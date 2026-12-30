@@ -62,7 +62,7 @@ export function Section({
 }
 
 /** Small label (stat labels, column heads). */
-export const labelClass = 'caps text-[0.8125rem] leading-tight text-muted-foreground'
+export const labelClass = 'info-label text-muted-foreground'
 
 /** A filled tile: the way to group things (no border). */
 export function Surface({
@@ -107,8 +107,8 @@ export function Stat({
   return (
     <div className="flex min-w-0 flex-col gap-1.5 bg-surface px-3 py-3">
       <dt className={labelClass}>{label}</dt>
-      <dd className="numerals text-3xl">{value}</dd>
-      {hint && <dd className="text-xs text-muted-foreground">{hint}</dd>}
+      <dd className="info-value text-2xl leading-none">{value}</dd>
+      {hint && <dd className="info-label text-muted-foreground">{hint}</dd>}
     </div>
   )
 }
@@ -146,7 +146,7 @@ export function EmptyState({
 export function DateBlock({ weekday, dayMonth }: { weekday: string; dayMonth: string }) {
   return (
     <div className="flex size-14 shrink-0 flex-col items-center justify-center bg-surface-raised text-center">
-      <span className="caps whitespace-nowrap text-xs leading-none text-muted-foreground">
+      <span className="info-label whitespace-nowrap leading-none text-muted-foreground">
         {weekday}
       </span>
       <span className="numerals mt-1 text-lg">{dayMonth}</span>

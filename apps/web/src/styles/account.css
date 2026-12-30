@@ -153,7 +153,8 @@
   margin-top: 0.5rem;
 }
 .account-value {
-  font-size: 1.125rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.1875rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }

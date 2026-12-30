@@ -19,7 +19,7 @@ export async function NextMatchPanel({ m }: { m: TeamNextMatch }) {
       <SportBall sport={m.sport} size={148} />
       <p className="next-panel-when">
         <span>
-          <span className="block text-sm font-medium">{tDay(weekdayKey(m.startsAt))}</span>
+          <span className="info-label block">{tDay(weekdayKey(m.startsAt))}</span>
           <span className="next-panel-num">{formatDayMonth(m.startsAt, locale)}</span>
         </span>
         <span className="next-panel-num">{formatTime(m.startsAt, locale)}</span>
@@ -28,11 +28,13 @@ export async function NextMatchPanel({ m }: { m: TeamNextMatch }) {
         <h3 className="break-words text-lg font-semibold leading-snug">
           {m.opponent ? t('against', { opponent: m.opponent }) : t('noOpponent')}
         </h3>
-        <p>{m.venue ?? tMatch('venueTbc')}</p>
-        {m.going !== null && (
-          <p className="mt-1.5 font-semibold">{t('going', { count: m.going })}</p>
+        <p className="info-value">{m.venue ?? tMatch('venueTbc')}</p>
+        {m.going !== null && <p className="info-value mt-1.5">{t('going', { count: m.going })}</p>}
+        {m.mine && (
+          <p className="info-label" data-mine={m.mine}>
+            {t(`mine.${m.mine}`)}
+          </p>
         )}
-        {m.mine && <p data-mine={m.mine}>{t(`mine.${m.mine}`)}</p>}
         <p className="mt-2.5">
           <AsideLink href="/games/mine">{t('schedule')}</AsideLink>
         </p>

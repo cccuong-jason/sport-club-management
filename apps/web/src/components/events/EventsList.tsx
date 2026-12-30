@@ -116,33 +116,33 @@ export function EventsList({ events, isAdmin = false }: EventsListProps) {
                 <div className="flex items-start justify-between">
                   <div className="space-y-1">
                     <CardTitle className="text-xl">{e.title}</CardTitle>
-                    <CardDescription className="capitalize flex items-center gap-1">
+                    <CardDescription className="info-label flex items-center gap-1 capitalize">
                       {e.type === 'match' ? (
                         <>
-                          <Icon name="trophy" className="h-4 w-4" /> {t('type.match')}
+                          <Icon upright name="trophy" className="h-4 w-4" /> {t('type.match')}
                         </>
                       ) : (
                         <>
-                          <Icon name="training" className="h-4 w-4" /> {t('type.training')}
+                          <Icon upright name="training" className="h-4 w-4" /> {t('type.training')}
                         </>
                       )}
                     </CardDescription>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="flex-1 space-y-2 text-sm">
+              <CardContent className="info-label flex-1 space-y-2">
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Icon name="day" className="h-4 w-4" />
+                  <Icon upright name="day" className="h-4 w-4" />
                   <span>{formatDate(e.date, locale, { weekday: true })}</span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Icon name="time" className="h-4 w-4" />
+                  <Icon upright name="time" className="h-4 w-4" />
                   <span>
                     {e.startTime} - {e.endTime}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Icon name="place" className="h-4 w-4" />
+                  <Icon upright name="place" className="h-4 w-4" />
                   <span>{e.location || t('locationUnknown')}</span>
                 </div>
               </CardContent>

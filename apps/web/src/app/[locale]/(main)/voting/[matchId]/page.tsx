@@ -74,7 +74,7 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
                   <li key={r.playerId} className="flex items-center gap-3 py-2">
                     <span className="w-6 text-center font-heading text-xl">{i + 1}</span>
                     <span className="flex-1 font-medium">{r.name}</span>
-                    <span className="text-sm tabular-nums text-muted-foreground">
+                    <span className="info-label text-muted-foreground">
                       {t('points', { total: r.total })} · {r.firsts}/{r.seconds}/{r.thirds}
                     </span>
                   </li>

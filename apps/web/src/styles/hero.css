@@ -201,10 +201,12 @@
   align-items: center;
   gap: 0.375rem 0.625rem;
   margin-top: 0.625rem;
-  font-size: 1rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 500;
 }
 .hero-shirts > b {
-  font-weight: 700;
+  font-weight: 600;
 }
 .hero-state {
   display: flex;

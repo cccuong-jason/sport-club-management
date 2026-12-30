@@ -133,7 +133,7 @@ export async function NextMatchHero({
               />
               <b>{t('goingOf', { count: m.taken, size: m.capacity })}</b>
               <span className="hero-state">
-                <Icon name="confirmed" />
+                <Icon upright name="confirmed" />
                 {m.statusLabel}
               </span>
             </p>
@@ -144,19 +144,19 @@ export async function NextMatchHero({
                 states={{
                   pending: (
                     <span className="hero-state">
-                      <Icon name="wait" />
+                      <Icon upright name="wait" />
                       {tHome('next.pending')}
                     </span>
                   ),
                   going: (
                     <span className="hero-state">
-                      <Icon name="confirmed" />
+                      <Icon upright name="confirmed" />
                       {tHome('next.youGo')}
                     </span>
                   ),
                   absent: (
                     <span className="hero-state">
-                      <Icon name="cancelled" />
+                      <Icon upright name="cancelled" />
                       {tHome('next.absent')}
                     </span>
                   ),

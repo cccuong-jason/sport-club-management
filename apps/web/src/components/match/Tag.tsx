@@ -36,7 +36,7 @@ export function Tag({
     <span
       data-tone={tone}
       className={cn(
-        'caps inline-flex h-6 max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 text-[0.8125rem] leading-none',
+        'info-label inline-flex h-6 max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 leading-none',
         TONE[tone],
         className,
       )}

@@ -144,11 +144,11 @@ export function VenueFinder({
                         <TrustMark trust={v.trust.key} label={v.trust.label} className="size-4" />
                       )}
                     </span>
-                    <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+                    <span className="info-label mt-0.5 block truncate text-muted-foreground">
                       {v.meta}
                     </span>
                   </span>
-                  <span className="shrink-0 numerals text-lg">
+                  <span className="info-value shrink-0">
                     {t('distance', { km: v.km.toFixed(1) })}
                   </span>
                 </li>

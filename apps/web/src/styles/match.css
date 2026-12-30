@@ -14,6 +14,30 @@
   letter-spacing: -0.01em;
 }
 
+/* A fact and its name: condensed, upright, and one width per digit. */
+.info-label,
+.info-value {
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.info-value {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+/* Table cells. */
+.info-table {
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.info-table th {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
 /* Times and big numerals: round and heavy, and one width per digit, so a column of times lines up. */
 .numerals {
   font-family: var(--font-num), var(--font-body), sans-serif;

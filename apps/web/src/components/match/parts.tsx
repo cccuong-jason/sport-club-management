@@ -44,7 +44,7 @@ export function TrustMark({
       title={label}
       className={cn('inline-flex shrink-0', colour, className)}
     >
-      <Icon name={icon} className="size-full" />
+      <Icon upright name={icon} className="size-full" />
     </span>
   )
 }

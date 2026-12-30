@@ -74,14 +74,14 @@ export function MemberCard({
       <div className="min-w-0 flex-1">
         <h3 className="truncate font-semibold">{member.name}</h3>
         {facts.length > 0 && (
-          <p className="truncate text-sm text-muted-foreground">{facts.join(', ')}</p>
+          <p className="info-label truncate text-muted-foreground">{facts.join(', ')}</p>
         )}
         {member.attendance && (
           <p
             className={
               member.attendance === 'going'
-                ? 'text-sm font-medium text-success'
-                : 'text-sm text-muted-foreground'
+                ? 'info-label text-success'
+                : 'info-label text-muted-foreground'
             }
             data-attendance={member.attendance}
           >

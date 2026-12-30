@@ -90,7 +90,7 @@ export default function LocationSheet({ onClose }: { onClose: () => void }) {
             </h2>
             <p>{t('why')}</p>
             <p className="location-private">
-              <Icon name="safe" />
+              <Icon upright name="safe" />
               {t('private')}
             </p>
             <div className="location-actions">

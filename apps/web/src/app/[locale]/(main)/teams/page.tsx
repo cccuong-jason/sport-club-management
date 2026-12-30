@@ -69,8 +69,8 @@ export default async function TeamsPage() {
                     </ClubLink>
                   }
                 >
-                  <p className="mt-1">{tShell(`roles.${team.role}`)}</p>
-                  <p className="mt-auto pt-4 font-medium">
+                  <p className="info-label mt-1 text-base">{tShell(`roles.${team.role}`)}</p>
+                  <p className="info-value mt-auto pt-4">
                     {t('members', { count: team.activeMembers })}
                     {team.matches !== null && team.matches > 0 && (
                       <>, {t('matches', { count: team.matches })}</>
@@ -87,12 +87,14 @@ export default async function TeamsPage() {
           <ul className="people">
             {waiting.map((m) => (
               <li key={m.clubId} className="person">
-                <Icon name="time" className="size-5 shrink-0 text-warning" />
+                <Icon upright name="time" className="size-5 shrink-0 text-warning" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{m.clubName}</span>
-                  <span className="block text-sm text-muted-foreground">{sportName(m.sport)}</span>
+                  <span className="info-label block text-muted-foreground">
+                    {sportName(m.sport)}
+                  </span>
                 </span>
-                <span className="shrink-0 text-sm text-muted-foreground">
+                <span className="info-label shrink-0 text-muted-foreground">
                   {m.status === 'leaving' ? t('leaving') : t('pending')}
                 </span>
               </li>

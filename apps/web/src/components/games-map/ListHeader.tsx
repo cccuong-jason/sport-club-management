@@ -117,7 +117,7 @@ export function AreaHeader({
           <>
             <span
               aria-hidden
-              className="numerals grid size-5 place-items-center rounded-md bg-foreground text-xs text-background"
+              className="info-value grid size-5 place-items-center rounded-md bg-foreground text-sm leading-none text-background"
             >
               {activeFilters}
             </span>

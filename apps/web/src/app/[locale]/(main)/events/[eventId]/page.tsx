@@ -35,22 +35,22 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
           </p>
           <CardTitle className="text-2xl">{event.title}</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2 text-sm">
+        <CardContent className="info-value space-y-2">
           <p className="flex items-center gap-2">
-            <Icon name="day" className="h-4 w-4 text-muted-foreground" />
+            <Icon upright name="day" className="h-4 w-4 text-muted-foreground" />
             {formatDate(event.startsAt, locale, { weekday: true })}
           </p>
           <p className="flex items-center gap-2">
-            <Icon name="time" className="h-4 w-4 text-muted-foreground" />
+            <Icon upright name="time" className="h-4 w-4 text-muted-foreground" />
             {event.startTime} – {event.endTime}
           </p>
           <p className="flex items-center gap-2">
-            <Icon name="place" className="h-4 w-4 text-muted-foreground" />
+            <Icon upright name="place" className="h-4 w-4 text-muted-foreground" />
             {event.location ?? t('locationUnknown')}
           </p>
           {event.matchFee !== null && (
             <p className="flex items-center gap-2">
-              <Icon name="wallet" className="h-4 w-4 text-muted-foreground" />
+              <Icon upright name="wallet" className="h-4 w-4 text-muted-foreground" />
               {t('matchFee', { amount: formatVnd(event.matchFee) })}
             </p>
           )}
@@ -64,7 +64,7 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
         <CardContent className="space-y-3">
           <RsvpButtons eventId={event.id} current={event.myRsvp} open={event.rsvpOpen} />
           {!event.rsvpOpen && <p className="text-sm text-muted-foreground">{t('rsvpClosed')}</p>}
-          <p className="text-sm text-muted-foreground">{t('rsvpCounts', event.rsvpCounts)}</p>
+          <p className="info-label text-muted-foreground">{t('rsvpCounts', event.rsvpCounts)}</p>
         </CardContent>
       </Card>
 

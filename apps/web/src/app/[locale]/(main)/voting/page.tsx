@@ -30,7 +30,7 @@ export default async function VotingPage() {
               <Link href={`/voting/${m.id}`} className="block">
                 <Card className="transition-colors duration-fast hover:bg-muted/50">
                   <CardContent className="flex items-center gap-3 p-4">
-                    <Icon name="medal" className="h-6 w-6 shrink-0 text-pitch-ink" />
+                    <Icon upright name="medal" className="h-6 w-6 shrink-0 text-pitch-ink" />
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{m.title}</p>
                       <p className="text-sm text-muted-foreground">

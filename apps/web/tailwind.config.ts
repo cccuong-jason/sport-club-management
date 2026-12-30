@@ -84,6 +84,8 @@ export default {
         sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
         // Nunito, extra bold: headings, times and big numerals.
         heading: ['var(--font-num)', 'var(--font-body)', 'sans-serif'],
+        // Facts: labels, values, counts, table cells. Never slanted.
+        info: ['var(--font-info)', 'var(--font-body)', 'sans-serif'],
       },
       // One switch (--radius, tokens.css): 18px in the app; the landing page still sets its own.
       borderRadius: {
