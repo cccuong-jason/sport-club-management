@@ -134,7 +134,8 @@
 }
 .game-card-head p {
   overflow: hidden;
-  font-size: 0.875rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.9375rem;
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -307,7 +308,8 @@
 .game-card-venue b {
   display: block;
   overflow: hidden;
-  font-size: 0.96875rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
@@ -316,7 +318,9 @@
 .game-card-venue small {
   display: block;
   overflow: hidden;
-  font-size: 0.8125rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
   line-height: 1.3;
   color: hsl(var(--muted-foreground));
   white-space: nowrap;
@@ -328,11 +332,10 @@
 }
 .game-card-side strong {
   display: block;
-  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-family: var(--font-info), var(--font-body), sans-serif;
   font-size: 1.3125rem;
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.03em;
   color: var(--tone);
 }
 .game-card-facts {
@@ -354,13 +357,16 @@
   white-space: nowrap;
 }
 .game-card-facts dt {
-  font-size: 0.78125rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.875rem;
+  font-weight: 500;
   line-height: 1.3;
   color: hsl(var(--muted-foreground));
 }
 .game-card-facts dd {
   overflow: hidden;
-  font-size: 0.84375rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.3;
   text-overflow: ellipsis;
@@ -443,13 +449,14 @@
   line-height: 1.2;
 }
 .game-action strong {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.25rem;
-  font-weight: 900;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.375rem;
+  font-weight: 600;
   line-height: 1;
 }
 .game-action small {
-  font-size: 0.875rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1rem;
   font-weight: 500;
 }
 /* A rule to know before joining is never cut short. */

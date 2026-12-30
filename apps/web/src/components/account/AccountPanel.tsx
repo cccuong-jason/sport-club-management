@@ -181,7 +181,7 @@ function EmailPart({ account, port, guard, name, sport }: PartProps & Who) {
       <section aria-label={t('title')}>
         {step.kind !== 'code' && (
           <p className="profile-mail">
-            <Icon name="mail" />
+            <Icon upright name="mail" />
             {account.primary?.address ?? t('none')}
           </p>
         )}
@@ -492,7 +492,7 @@ function DevicesPart({ port, guard }: PartProps) {
               <p className="device-name">{nameOf(here)}</p>
               {here.place && (
                 <p className="device-place">
-                  <Icon name="place" className="size-5" />
+                  <Icon upright name="place" className="size-5" />
                   {here.place}
                 </p>
               )}

@@ -41,7 +41,7 @@ export function AttendanceSheet({ eventId, rows }: { eventId: string; rows: Shee
         <Button size="sm" disabled={pending} onClick={() => set('present')}>
           {t('allPresent')}
         </Button>
-        <p className="ml-auto text-sm text-muted-foreground" aria-live="polite">
+        <p className="info-label ml-auto text-muted-foreground" aria-live="polite">
           {t('counts', {
             ...counts,
             unmarked: optimistic.length - counts.present - counts.absent - counts.unexpected,

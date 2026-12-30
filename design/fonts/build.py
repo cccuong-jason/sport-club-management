@@ -1,12 +1,17 @@
 """Builds apps/web/src/styles/fonts/*.woff2 (DESIGN.md section 3). Nothing in the app's build runs it.
 
   pip install fonttools brotli
-  python design/fonts/build.py <folder with the TTF files> apps/web/src/styles/fonts
+  python design/fonts/build.py <folder with the TTF files> apps/web/src/styles/fonts [face ...]
 
-The TTF files are Nunito[wght].ttf and BeVietnamPro-{Regular,Medium,SemiBold,Bold}.ttf from
-https://github.com/google/fonts (ofl/nunito, ofl/bevietnampro). Each weight becomes two files:
-Latin with Vietnamese, and `-ext` with the other Latin letters. `fonts.css` declares the same
-ranges. The files are cached for a year: a new build gets a new VERSION, here and in fonts.css.
+The TTF files are Nunito[wght].ttf, BeVietnamPro-{Regular,Medium,SemiBold,Bold}.ttf and
+IBMPlexSansCondensed-{Medium,SemiBold}.ttf from https://github.com/google/fonts (ofl/nunito,
+ofl/bevietnampro, ofl/ibmplexsanscondensed). Each weight becomes two files: Latin with Vietnamese,
+and `-ext` with the other Latin letters. `fonts.css` declares the same ranges. The files are cached
+for a year: a new build gets a new VERSION, here and in fonts.css.
+
+"Plex" is a reserved font name (OFL, section 3): a cut file is a changed one and may not carry it.
+So ours is called Info Condensed, inside the file and in fonts.css; its licence text says where it
+comes from.
 """
 
 import sys
@@ -48,11 +53,34 @@ FACES = {
     "be-vietnam-pro-500": "BeVietnamPro-Medium.ttf",
     "be-vietnam-pro-600": "BeVietnamPro-SemiBold.ttf",
     "be-vietnam-pro-700": "BeVietnamPro-Bold.ttf",
+    "info-condensed-500": "IBMPlexSansCondensed-Medium.ttf",
+    "info-condensed-600": "IBMPlexSansCondensed-SemiBold.ttf",
 }
+RENAMED = {"info-condensed-500": "Medium", "info-condensed-600": "SemiBold"}
 
 
-def cut(source: Path, letters: set[int], target: Path) -> None:
+def rename(font: TTFont, style: str) -> None:
+    """Every name but the copyright (0) and the licence (13, 14) becomes ours."""
+    names = font["name"]
+    names.names = [n for n in names.names if n.nameID in (0, 13, 14)]
+    ours = {
+        1: f"Info Condensed {style}",
+        2: "Regular",
+        3: f"InfoCondensed-{style}-{VERSION}",
+        4: f"Info Condensed {style}",
+        5: "Version 1.0",
+        6: f"InfoCondensed-{style}",
+        16: "Info Condensed",
+        17: style,
+    }
+    for number, text in ours.items():
+        names.setName(text, number, 3, 1, 0x409)
+
+
+def cut(source: Path, letters: set[int], target: Path, style: str | None = None) -> None:
     font = TTFont(source)
+    if style:
+        rename(font, style)
     if "fvar" in font:
         # Only the two weights the design uses. Saved and read again: the subsetter needs whole tables.
         instancer.instantiateVariableFont(font, {"wght": (800, 900)}, inplace=True)
@@ -62,6 +90,8 @@ def cut(source: Path, letters: set[int], target: Path) -> None:
         font = TTFont(buffer)
     options = subset.Options()
     options.hinting = False  # as Google Fonts serves them
+    if style:
+        options.name_IDs = ["*"]
     cutter = subset.Subsetter(options)
     cutter.populate(unicodes=letters)
     cutter.subset(font)
@@ -71,6 +101,8 @@ def cut(source: Path, letters: set[int], target: Path) -> None:
 
 
 source, target = Path(sys.argv[1]), Path(sys.argv[2])
-for name, ttf in FACES.items():
-    cut(source / ttf, MAIN, target / f"{name}.{VERSION}.woff2")
-    cut(source / ttf, EXT, target / f"{name}-ext.{VERSION}.woff2")
+wanted = sys.argv[3:] or list(FACES)  # name faces to build only those
+for name in wanted:
+    ttf = FACES[name]
+    cut(source / ttf, MAIN, target / f"{name}.{VERSION}.woff2", RENAMED.get(name))
+    cut(source / ttf, EXT, target / f"{name}-ext.{VERSION}.woff2", RENAMED.get(name))

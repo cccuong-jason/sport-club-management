@@ -55,29 +55,35 @@ export default async function FundsPage() {
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="bg-pitch text-pitch-foreground">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">{t('balance')}</CardTitle>
-            <Icon name="wallet" className="h-4 w-4" />
+            <CardTitle className="info-label text-[0.9375rem] tracking-normal">
+              {t('balance')}
+            </CardTitle>
+            <Icon upright name="wallet" className="h-4 w-4" />
           </CardHeader>
           <CardContent>
-            <p className="font-heading text-3xl tabular-nums">{formatVnd(summary.balance)}</p>
+            <p className="info-value text-3xl">{formatVnd(summary.balance)}</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">{t('totalIn')}</CardTitle>
-            <Icon name="in" className="h-4 w-4 text-success" />
+            <CardTitle className="info-label text-[0.9375rem] tracking-normal">
+              {t('totalIn')}
+            </CardTitle>
+            <Icon upright name="in" className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold tabular-nums">{formatVnd(summary.totalIn)}</p>
+            <p className="info-value text-2xl">{formatVnd(summary.totalIn)}</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">{t('totalOut')}</CardTitle>
-            <Icon name="out" className="h-4 w-4 text-danger" />
+            <CardTitle className="info-label text-[0.9375rem] tracking-normal">
+              {t('totalOut')}
+            </CardTitle>
+            <Icon upright name="out" className="h-4 w-4 text-danger" />
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold tabular-nums">{formatVnd(summary.totalOut)}</p>
+            <p className="info-value text-2xl">{formatVnd(summary.totalOut)}</p>
           </CardContent>
         </Card>
       </div>
@@ -88,7 +94,7 @@ export default async function FundsPage() {
             <CardTitle className="text-lg">{t('myDues')}</CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="divide-y text-sm">
+            <ul className="info-label divide-y">
               {myDues.map((d) => (
                 <li key={d.recordId} className="flex justify-between py-2">
                   <span>
@@ -100,7 +106,7 @@ export default async function FundsPage() {
                       </span>
                     )}
                   </span>
-                  <span className="font-semibold tabular-nums">{formatVnd(d.amount)}</span>
+                  <span className="info-value">{formatVnd(d.amount)}</span>
                 </li>
               ))}
             </ul>
@@ -128,7 +134,7 @@ export default async function FundsPage() {
             {transactions.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('noTransactions')}</p>
             ) : (
-              <ul className="divide-y text-sm">
+              <ul className="info-label divide-y">
                 {transactions.map((tx) => (
                   <li key={tx.id} className="flex items-center justify-between gap-2 py-2">
                     <div className="min-w-0">
@@ -137,14 +143,14 @@ export default async function FundsPage() {
                           categoryLabel(tx.category, t) ??
                           (tx.type === 'expense' ? t('expense') : t('income'))}
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-muted-foreground">
                         {formatDate(tx.occurredOn, locale)}
                         {tx.memberName ? ` · ${tx.memberName}` : ''}
                       </p>
                     </div>
                     <span
                       className={cn(
-                        'shrink-0 font-semibold tabular-nums',
+                        'info-value shrink-0',
                         tx.type === 'expense' ? 'text-danger' : 'text-success',
                       )}
                     >
@@ -169,7 +175,7 @@ export default async function FundsPage() {
                 {summary.topContributors.map((c) => (
                   <li key={c.userId} className="flex justify-between">
                     <span>{c.name}</span>
-                    <span className="tabular-nums">{formatVnd(c.total)}</span>
+                    <span className="info-value">{formatVnd(c.total)}</span>
                   </li>
                 ))}
               </ol>

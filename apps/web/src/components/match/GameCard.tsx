@@ -96,7 +96,7 @@ export function GameCard({
         <div className="game-card-body">
           <div className="game-card-venue">
             <span className="game-card-mark" aria-hidden>
-              <Icon name="place" />
+              <Icon upright name="place" />
             </span>
             <div className="min-w-0">
               <b>{venue.name}</b>

@@ -140,7 +140,7 @@ The worker image also contains the Chromium headless shell that `playwright-core
 (BSD-3-Clause with third-party notices, see playwright-core above) and the Debian libraries it
 needs. Bump a base by changing its tag and digest together; CI builds and smoke-tests the result.
 
-## Fonts (Nunito, Be Vietnam Pro), `apps/web`
+## Fonts (Nunito, Be Vietnam Pro, Info Condensed), `apps/web`
 
 |         | Nunito                                                                                  | Be Vietnam Pro                                                                                                         |
 | ------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -152,6 +152,11 @@ The files in `apps/web/src/styles/fonts` are cut from the originals by `design/f
 letters, no hinting, and Nunito's weight axis limited to 800-900. The OFL allows this; each licence
 text is next to the files. We serve them ourselves, so there is no request to a font service, at
 build time or at runtime.
+
+**Info Condensed** (`--font-info`) is IBM Plex Sans Condensed 1.3, weights 500 and 600, from
+[`google/fonts`](https://github.com/google/fonts/tree/main/ofl/ibmplexsanscondensed), SIL Open Font License 1.1 with the reserved
+font name "Plex". Cut files are a modified version, so ours carry another name inside and out; the licence with IBM's
+copyright is `InfoCondensed-OFL.txt`.
 
 ## qrcode-generator (QR encoder), `apps/web` server components only
 

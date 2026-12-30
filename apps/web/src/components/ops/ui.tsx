@@ -67,7 +67,7 @@ export function OpsTable({ children }: { children: ReactNode }) {
       tabIndex={0}
       className="relative w-full overflow-auto rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <table className="w-full caption-bottom text-sm">{children}</table>
+      <table className="info-table w-full caption-bottom">{children}</table>
     </div>
   )
 }

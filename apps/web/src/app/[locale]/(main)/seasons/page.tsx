@@ -63,7 +63,7 @@ export default async function SeasonsPage(props: { searchParams: Promise<{ seaso
         ))}
       </nav>
       {selected && (
-        <p className="text-sm text-muted-foreground">
+        <p className="info-label text-muted-foreground">
           {formatDate(selected.startDate, locale)} – {formatDate(selected.endDate, locale)}
         </p>
       )}
@@ -73,7 +73,7 @@ export default async function SeasonsPage(props: { searchParams: Promise<{ seaso
           {rows.length === 0 ? (
             <p className="p-6 text-muted-foreground">{t('noMembers')}</p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="info-table w-full">
               <thead className="border-b bg-muted/50 text-left">
                 <tr>
                   <th className="px-3 py-2 font-semibold">#</th>
@@ -87,7 +87,7 @@ export default async function SeasonsPage(props: { searchParams: Promise<{ seaso
               <tbody className="divide-y">
                 {rows.map((r, i) => (
                   <tr key={r.userId}>
-                    <td className="px-3 py-2 font-heading text-lg">{i + 1}</td>
+                    <td className="px-3 py-2 font-semibold">{i + 1}</td>
                     <td className="px-3 py-2 font-medium">{r.name}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{r.mvpPoints}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{r.present}</td>

@@ -218,7 +218,9 @@
   line-height: 1.3;
 }
 .needs-words small {
-  font-size: 0.9375rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
 }
 .needs-answer {
   display: flex;
@@ -311,7 +313,9 @@
   filter: grayscale(1);
 }
 .week-name {
-  font-size: 0.90625rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
   color: hsl(var(--muted-foreground));
 }
 .week-day b {
@@ -324,7 +328,9 @@
 .week-day small {
   overflow: hidden;
   padding-inline: 0.25rem;
-  font-size: 0.875rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -409,6 +415,11 @@
 .me-card > :is(b, span:not(.sport-ball)) {
   max-width: calc(100% - 5.5rem);
 }
+.me-card > span:not(.sport-ball, .me-any),
+.me-last > p:not(.me-score) {
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.0625rem;
+}
 .me-card em {
   display: inline-flex;
   align-items: center;
@@ -452,8 +463,6 @@
   line-height: 0.84;
   letter-spacing: -0.055em;
   color: hsl(var(--brand-cream));
-  transform: skewX(-8deg);
-  transform-origin: 0 100%;
 }
 .me-streak {
   display: flex;

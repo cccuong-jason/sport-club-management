@@ -183,7 +183,7 @@ async function describe(
   // How long is left stands on the button it is about.
   const closing = left && (
     <span data-closing>
-      <Icon name="wait" />
+      <Icon upright name="wait" />
       {t(team ? 'status.closingMatch' : 'status.closingGame', { time: left })}
     </span>
   )

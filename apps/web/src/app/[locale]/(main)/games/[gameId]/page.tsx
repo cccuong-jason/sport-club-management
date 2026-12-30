@@ -578,12 +578,12 @@ function Payment({ game, locale, t }: { game: GameView; locale: string; t: T }) 
         <dl className="space-y-2">
           <div>
             <dt className={labelClass}>{t('pay.amount')}</dt>
-            <dd className="font-heading text-2xl tabular-nums">{formatVnd(p.amountDue)}</dd>
+            <dd className="info-value text-2xl">{formatVnd(p.amountDue)}</dd>
           </div>
           {p.payee && (
             <div>
               <dt className={labelClass}>{t('pay.to')}</dt>
-              <dd className="font-medium">
+              <dd className="info-value">
                 {p.payee.accountName} ·{' '}
                 <span className="tabular-nums">{p.payee.accountNumber}</span>
               </dd>
@@ -779,7 +779,7 @@ function LineUp({
                 <p className="truncate font-medium">
                   {p.displayName}
                   {(p.isOrganiser || p.id === mine?.id) && (
-                    <span className="ml-2 text-xs text-muted-foreground">
+                    <span className="info-label ml-2 text-muted-foreground">
                       {[p.id === mine?.id && t('youTag'), p.isOrganiser && t('organiserTag')]
                         .filter(Boolean)
                         .join(' · ')}
@@ -840,10 +840,10 @@ function LineUp({
 function Log({ game, locale, t }: { game: GameView; locale: string; t: T }) {
   return (
     <Section id="log" title={t('log')}>
-      <ol className="space-y-1.5 rounded-[1.75rem] bg-surface p-4 text-sm">
+      <ol className="space-y-1.5 info-label rounded-[1.75rem] bg-surface p-4">
         {game.events.slice(0, 20).map((e) => (
           <li key={e.id} className="flex gap-3">
-            <span className="w-32 shrink-0 tabular-nums text-muted-foreground">
+            <span className="w-32 shrink-0 text-muted-foreground">
               {formatDateTime(e.at, locale)}
             </span>
             <span>

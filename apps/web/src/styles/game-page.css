@@ -134,10 +134,15 @@
   gap: 1rem;
 }
 .before dt {
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
   color: hsl(var(--muted-foreground));
 }
 .before dd {
-  font-weight: 500;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 600;
   overflow-wrap: break-word;
 }
 .before .level-mark svg {
@@ -164,12 +169,15 @@
 }
 .before-host b {
   display: block;
-  font-size: 1.0625rem;
-  font-weight: 700;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.1875rem;
+  font-weight: 600;
 }
 .before-host small {
   display: block;
+  font-family: var(--font-info), var(--font-body), sans-serif;
   font-size: 0.9375rem;
+  font-weight: 500;
 }
 .venue-map {
   position: relative;

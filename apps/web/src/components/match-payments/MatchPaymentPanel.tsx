@@ -92,7 +92,7 @@ export function MatchPaymentPanel({
             <li key={p.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{p.name ?? t('formerMember')}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="info-label text-muted-foreground">
                   {formatVnd(p.amount)}
                   {p.reference ? ` · ${p.reference}` : ''}
                   {p.requestedAt ? ` · ${formatDateTime(p.requestedAt, locale)}` : ''}
@@ -100,7 +100,7 @@ export function MatchPaymentPanel({
               </div>
               <span
                 className={cn(
-                  'text-xs font-medium',
+                  'info-label',
                   p.status === 'paid' && 'text-success',
                   p.status === 'rejected' && 'text-danger',
                 )}
