@@ -171,18 +171,24 @@
 /* ---- the editor ----------------------------------------------------------------------------- */
 
 .card-editor-room {
-  min-height: 60rem;
+  min-height: 48rem;
 }
 .card-editor {
   display: grid;
-  gap: 2.5rem;
+  gap: 0.5rem;
 }
+/* On a phone the card stays in sight under the top bar while a part of it is changed. */
 .card-editor-view {
+  position: sticky;
+  top: 3.75rem;
+  z-index: 2;
   display: grid;
   justify-items: center;
+  padding-block: 0.5rem 0.25rem;
+  background: hsl(var(--background));
 }
 .card-editor-view .pcard {
-  max-width: min(20rem, 78vw);
+  max-width: clamp(8.5rem, 25dvh, 14rem);
 }
 .card-editor-view .pcard[data-moves] {
   cursor: grab;
@@ -197,23 +203,79 @@
 .card-editor-parts {
   display: grid;
   min-width: 0;
-  gap: 2.5rem;
+  gap: 1.25rem;
+  margin-top: 0.75rem;
 }
 .card-editor-parts > * {
   min-width: 0;
 }
+.card-steps {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+}
+.card-steps label {
+  position: relative;
+  display: inline-flex;
+  min-width: 3.5rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+}
+.card-steps input,
+.card-shapes input {
+  position: absolute;
+  opacity: 0;
+}
+.card-steps label:has(:checked) {
+  color: hsl(var(--foreground));
+}
+/* The chosen one: the short curve of the tabs. */
+.card-steps label:has(:checked)::after,
+.card-designs label:has(:checked) b::after,
+.card-colours label:has(:checked)::after {
+  content: '';
+  position: absolute;
+  bottom: -0.0625rem;
+  left: 50%;
+  width: 30px;
+  height: 8px;
+  margin-left: -15px;
+  border-bottom: 3.5px solid hsl(var(--foreground));
+  border-radius: 50%;
+}
 @media (min-width: 64rem) {
   .card-editor {
     grid-template-columns: 22rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     column-gap: 5rem;
   }
+  .card-editor .card-designs label {
+    width: auto;
+  }
   .card-editor .card-designs {
+    display: grid;
     grid-template-columns: repeat(3, minmax(0, 11rem));
+    gap: 2rem 1.25rem;
+    padding: 0;
+    margin-inline: 0;
+    overflow: visible;
   }
   .card-editor-view {
-    position: sticky;
     top: 6rem;
+    grid-row: 1 / span 2;
     align-self: start;
+    padding-block: 0;
+  }
+  .card-editor-view .pcard {
+    max-width: 20rem;
+  }
+  .card-steps {
+    justify-content: flex-start;
   }
 }
 .card-note {
@@ -226,13 +288,23 @@
   flex-direction: column;
   gap: 0.75rem;
 }
+/* One row to push sideways; the next design always shows a little. */
 .card-designs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr));
-  gap: 1.5rem 1.25rem;
-  margin-top: 1rem;
+  display: flex;
+  gap: 1rem;
+  padding: 0.25rem 1rem 0.75rem;
+  margin-inline: -1rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1rem;
+  scrollbar-width: none;
 }
 .card-designs label {
+  width: 7.25rem;
+  flex: none;
+  scroll-snap-align: start;
+  font-size: 0.9375rem;
+  line-height: 1.35;
   display: flex;
   flex-direction: column;
   cursor: pointer;
@@ -257,14 +329,10 @@
 .card-designs label[data-locked] > svg {
   opacity: 0.45;
 }
-/* The chosen one stands on a patch of its own: no outline. */
-.card-designs label:has(:checked) b {
+.card-designs b {
+  position: relative;
   align-self: flex-start;
-  padding: 0.125rem 0.625rem;
-  margin-inline-start: -0.625rem;
-  color: hsl(var(--action-foreground));
-  background: hsl(var(--action));
-  border-radius: 0.625rem;
+  padding-bottom: 0.625rem;
 }
 .card-designs label:has(:focus-visible),
 .card-colours label:has(:focus-visible) {
@@ -275,8 +343,8 @@
 .card-colours {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin: 1rem 0 1.25rem;
+  gap: 1rem 0.75rem;
+  margin: 0.25rem 0 1.25rem;
 }
 .card-colours label {
   width: 3rem;
@@ -286,14 +354,7 @@
   border-radius: 0.875rem;
 }
 .card-colours label:has(:checked)::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -0.625rem;
-  width: 1.25rem;
-  height: 0.3125rem;
-  margin-inline: auto;
-  background: hsl(var(--foreground));
-  border-radius: 0.25rem;
+  bottom: -0.625rem;
 }
 .card-range {
   display: flex;
@@ -418,18 +479,41 @@
   border-radius: 0.75rem;
 }
 .card-shapes {
-  display: flex;
-  gap: 1.5rem;
-}
-.card-shapes input {
-  accent-color: hsl(var(--action));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
 }
 .card-shapes label {
-  display: inline-flex;
-  min-height: 2.75rem;
+  position: relative;
+  display: flex;
+  min-height: 3.5rem;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: center;
+  gap: 0.75rem;
   cursor: pointer;
+  font-weight: 600;
+  background: hsl(var(--foreground) / 0.08);
+  border-radius: 1rem;
+}
+.card-shapes span {
+  width: 1.75rem;
+  height: 1.75rem;
+  background: currentColor;
+  border-radius: 0.3125rem;
+}
+.card-shapes span[data-shape='tall'] {
+  width: 1.125rem;
+  height: 2rem;
+}
+.card-shapes label:has(:checked) {
+  color: hsl(var(--action-foreground));
+  background: hsl(var(--action));
+}
+.card-steps label:has(:focus-visible),
+.card-shapes label:has(:focus-visible) {
+  outline: 3px solid hsl(var(--foreground));
+  outline-offset: 0.1875rem;
+  border-radius: 1rem;
 }
 
 /* ---- strengths after a game ------------------------------------------------------------------- */
@@ -449,10 +533,14 @@
   margin-block: 1.25rem 0.5rem;
 }
 .strengths-skills button {
-  min-height: 4rem;
-  padding: 0.75rem 1rem;
+  display: flex;
+  min-height: 5.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
   font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1.1875rem;
+  font-size: 1.125rem;
+  line-height: 1.2;
   font-weight: 600;
   text-align: start;
   background: hsl(var(--surface));
@@ -461,6 +549,26 @@
 .strengths-skills button[aria-pressed='true'] {
   color: hsl(var(--on-ground));
   background: var(--g);
+}
+.strengths-skills svg {
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: none;
+}
+@media (max-width: 379px) {
+  .strengths-skills button {
+    gap: 0.5rem;
+    padding-inline: 0.625rem;
+    font-size: 1.0625rem;
+  }
+  .strengths-skills svg {
+    width: 2.875rem;
+    height: 2.875rem;
+  }
+}
+.strengths-art {
+  max-height: 15rem;
+  margin-block: 1rem 1.75rem;
 }
 .strengths-done p {
   margin-top: 0.75rem;

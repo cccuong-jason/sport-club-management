@@ -79,7 +79,7 @@ test('a sport is added, gets a position on its court, and has a card of its own'
     .click()
   await expect(setter).toBeChecked()
   await page.goto('/vi/profile?sport=volleyball')
-  await expect(page.locator('.profile-place')).toContainText(P('setter'))
+  await expect(page.locator('.pcard-front')).toContainText(P('setter'))
   // It is on the card for its position now; the button that takes an empty sport off is gone.
   await expect(
     page.getByRole('button', {
@@ -204,17 +204,13 @@ test('from five sports on: equal cells in fours, which the chosen ball does not 
       expect(new Set(seen.map(([, top]) => top)).size).toBe(Math.ceil(n / 4))
       await page.goto('/vi/profile?sport=football')
       expect(await look(), `${n} at ${width}px`).toEqual(seen)
-      // The city: its short name, on one line, inside the page.
-      const city = page.locator('.profile-place p > span')
-      await expect(city).toHaveText(vi('GamesMap.area.short.ho-chi-minh-city'))
-      const [lines, room] = await city.evaluate((e) => {
-        const range = document.createRange()
-        range.selectNodeContents(e)
-        const own = range.getBoundingClientRect()
-        return [range.getClientRects().length, innerWidth - own.right]
-      })
-      expect(lines).toBe(1)
-      expect(room).toBeGreaterThanOrEqual(12)
+      // The city: its short name, on the back of the card and inside it (300 units wide).
+      const city = page
+        .locator('.pcard-back text')
+        .filter({ hasText: vi('GamesMap.area.short.ho-chi-minh-city') })
+      await expect(city).toHaveCount(1)
+      const right = await city.evaluate((e: SVGTextElement) => e.getBBox().x + e.getBBox().width)
+      expect(right).toBeLessThanOrEqual(284)
     }
     await expectGood(page)
   }

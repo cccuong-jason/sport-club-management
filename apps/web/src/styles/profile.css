@@ -74,6 +74,15 @@ body:has(.pcard, .card-matches .big-number) .profile-name {
   outline-color: hsl(var(--on-ground));
 }
 
+/* Its page begins with the card, which is seen whole on a phone. */
+.profile-top[data-short] {
+  --size: 1.875rem;
+  --room: calc(100vw - 2.5rem);
+}
+.profile-top[data-short] .profile-top-in {
+  padding-block: calc(var(--under-bar) + 0.25rem) 2rem;
+}
+
 /* With somebody at play: they stand on the floor, the words end above it. */
 .profile-top[data-figure] {
   --room: min(11rem, 100vw - 12rem);

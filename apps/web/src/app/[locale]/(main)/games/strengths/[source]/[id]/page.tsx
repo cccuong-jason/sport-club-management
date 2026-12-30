@@ -1,6 +1,7 @@
 import { StrengthSource } from '@scm/contract'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
+import { Art } from '@/components/art/Art'
 import { CardTexts } from '@/components/card/CardTexts'
 import { PickStrengths } from '@/components/card/PickStrengths'
 import { groundStyle } from '@/components/profile/ground'
@@ -45,6 +46,7 @@ export default async function StrengthsPage({
     <div className="strengths-page" style={groundStyle(view.sport)}>
       {closed ? (
         <>
+          <Art scene="bench" className="strengths-art" />
           <h1 className="page-title">{t('title')}</h1>
           <p className="mt-3">{t(closed)}</p>
           <div className="card-buttons">
@@ -58,6 +60,8 @@ export default async function StrengthsPage({
           <PickStrengths
             view={view}
             clubId={clubId}
+            sent={<Art act="highFive" className="strengths-art" />}
+            skipped={<Art scene="bench" className="strengths-art" />}
             until={view.closesAt ? formatDateTime(new Date(view.closesAt), locale) : ''}
           />
         </CardTexts>

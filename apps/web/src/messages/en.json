@@ -3122,8 +3122,9 @@
     "sayScore": "Score {score}.",
     "sayNew": "No score yet.",
     "flip": "Back of the card",
-    "played": "{count, plural, one {match played} other {matches played}}",
-    "present": "showed up",
+    "present": "Showed up",
+    "joined": "Joined",
+    "hint": "Fellow players choose the scores.",
     "newNote": "The card has a score once three people you played with chose your strengths.",
     "edit": "Edit card",
     "share": {

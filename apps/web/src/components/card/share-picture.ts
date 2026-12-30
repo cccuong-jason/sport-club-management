@@ -1,4 +1,4 @@
-import { CARD, CARD_VIEW, cardFront, coloursOf } from '@scm/card'
+import { CARD, CARD_VIEW, cardFront, coloursOf, contrast, CREAM, INK, logoStyle } from '@scm/card'
 import type { CardView } from './art'
 
 /*
@@ -8,8 +8,8 @@ import type { CardView } from './art'
  */
 
 export const SHAPES = {
-  tall: { width: 1080, height: 1920, card: 800, top: 260 },
-  square: { width: 1080, height: 1080, card: 620, top: 60 },
+  tall: { width: 1080, height: 1920, card: 800, top: 190 },
+  square: { width: 1080, height: 1080, card: 570, top: 36 },
 } as const
 export type Shape = keyof typeof SHAPES
 
@@ -119,11 +119,16 @@ export async function sharePicture(card: CardView, shape: Shape, withName: boole
     name: withName ? card.name : null,
     figure: card.figure && paint(card.figure),
     photo: card.photo && photo ? { ...card.photo, href: photo } : null,
-    art: { mark: symbol(marks, card.sport), city: city && symbol(city, 'city'), logo },
+    art: { mark: (sport) => symbol(marks, sport), city: city && symbol(city, 'city'), logo },
   })
   const c = coloursOf(card.design, card.sport, card.colour)
   const tall = (size * CARD.height) / CARD.width
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><style>${fonts}${STYLE}</style><rect width="${width}" height="${height}" fill="${c.tint}"/><path d="M0 0H${width}V${height * 0.6}L0 ${height * 0.68}Z" fill="${c.field}"/><svg x="${(width - size) / 2}" y="${top}" width="${size}" height="${tall}" viewBox="${CARD_VIEW}">${front}</svg><svg x="${width / 2 - 170}" y="${top + tall + (shape === 'tall' ? 110 : 24)}" width="340" height="66" viewBox="-24 -54 706 136" color="${c.ink}">${logo}</svg></svg>`
+  // A plain ground the whole card stands out from, and the logo on a band of the card's own colour.
+  const ground = contrast(c.base, CREAM) >= 1.6 ? CREAM : INK
+  const foot = top + tall + 14
+  const band = `<path d="M0 ${foot + 26}L${width} ${foot - 26}V${height}H0Z" fill="${c.field}"/>`
+  const sign = `<svg x="${width / 2 - 170}" y="${foot + (shape === 'tall' ? 130 : 20)}" width="340" height="66" viewBox="-24 -54 706 136" color="${c.fieldInk}"${logoStyle(c.field, c.fieldInk)}>${logo}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><style>${fonts}${STYLE}</style><rect width="${width}" height="${height}" fill="${ground}"/>${band}<svg x="${(width - size) / 2}" y="${top}" width="${size}" height="${tall}" viewBox="${CARD_VIEW}">${front}</svg>${sign}</svg>`
   const href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
   try {
     const image = new Image()

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { existsSync, readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { CARD_DESIGNS, CARD_SPORTS, SPORT_SKILLS, type StrengthsToPick } from '@scm/contract'
-import { artOf, type CardView } from '@/components/card/art'
+import { ART, backOf, frontOf, skillArt, type CardView } from '@/components/card/art'
 import { PickStrengths, toggle } from '@/components/card/PickStrengths'
 import { PlayerCard } from '@/components/card/PlayerCard'
 import { alphaOf, goodCut, headOf } from '@/lib/card-photo/prepare'
@@ -22,8 +22,11 @@ const card = (over: Partial<CardView> = {}): CardView => ({
   score: 82,
   skills: SPORT_SKILLS.football.map((label, i) => ({ label, score: i ? 70 - i : 88 })),
   photo: null,
-  figure: '<g data-figure/>',
+  figure: '<g data-figure=""/>',
+  hint: 'How the scores come.',
   facts: [{ value: '24', label: 'played' }],
+  others: [],
+  lines: [],
   note: null,
   ...over,
 })
@@ -53,6 +56,9 @@ describe('the card', () => {
     rerender(<PlayerCard card={card({ score: null, skills: fresh })} say="" />)
     expect(container.querySelector('.card-num')).toHaveTextContent('?')
     expect(container.querySelector('.pcard-front')!.textContent).not.toMatch(/\d/)
+    // No label hangs there without its number.
+    expect(container.querySelector('.pcard-front')!.textContent).not.toContain('finishing')
+    expect(container.querySelector('.pcard-front')).toHaveTextContent('How the scores come.')
   })
 
   test('a name cannot put markup on the card', () => {
@@ -63,7 +69,37 @@ describe('the card', () => {
   test.each(CARD_SPORTS)('%s has its drawing in a file', (sport) => {
     const marks = readFileSync('public/card/marks.svg', 'utf8')
     expect(marks).toContain(`id="${sport}"`)
-    expect(artOf(sport).mark).toContain(`#${sport}"`)
+    expect(ART.mark(sport)).toContain(`#${sport}"`)
+    // And so has each of its six skills.
+    const skills = readFileSync(`public/card/skills/${sport}.svg`, 'utf8')
+    for (const skill of SPORT_SKILLS[sport]) {
+      expect(skills).toContain(`<symbol id="${skill}"`)
+      expect(skillArt(sport, skill)).toBe(`/card/skills/${sport}.svg#${skill}`)
+    }
+  })
+
+  test('both sides are a file of their own too, with a picture and without, in every design', () => {
+    const photo = {
+      href: '/api/card-photo?v=1&w=2',
+      width: 666,
+      height: 900,
+      cutout: true,
+      position: { x: 0.5, y: 0.5, zoom: 1 },
+    }
+    for (const design of CARD_DESIGNS)
+      for (const over of [{}, { photo }, { photo: { ...photo, cutout: false } }]) {
+        const view = card({
+          design,
+          name: 'A & <B>',
+          others: [{ sport: 'tennis', count: '3' }],
+          ...over,
+        })
+        for (const side of [frontOf(view), backOf(view)]) {
+          const file = `<svg xmlns="http://www.w3.org/2000/svg">${side}</svg>`
+          const read = new DOMParser().parseFromString(file, 'image/svg+xml')
+          expect(read.querySelector('parsererror')?.textContent, design).toBeUndefined()
+        }
+      }
   })
 
   test('the ward map names its source, on the card and in the file', () => {

@@ -137,10 +137,17 @@ player's own and a picture of them. The same card has to be on the web, in a pic
    neither has the picture. The small picture a chat shows for a link stays missing: it needs a renderer on the server.
 7. **Marks from 1 to 5 leave the web.** `/games/strengths/{game|match}/{id}` takes their place, one person at a time, each can be
    skipped, reached from Home and from the game. Old links to `/games/rate/…` lead there.
+8. **Room before size.** The card is 300 by 480. At least half a name's height is free under the name, and a number is much closer to
+   its label than to the next row; tests hold both. Only skills somebody chose are on the card, laid out evenly. While there is no
+   number, one sentence says how the numbers come.
+9. **The back holds facts we have:** games of this sport, the share of games they came to, the month they joined, games of other
+   sports beside each sport's drawing, positions and city. The city is on the back alone, so on no shared picture. The public card
+   has only the total of all sports, as before.
+10. **On a phone the card stays in sight while it is edited.** Picture, design and colour are three parts under it, one shown at a time.
 
 ### Consequences
 
-- `apps/web/public/card` holds the sport marks and the ward map as files, so they are in no page's JavaScript. The wards are
+- `apps/web/public/card` holds the sport marks, a small drawing for each skill of each sport and the ward map as files, so they are in no page's JavaScript. The wards are
   OpenStreetMap's (ODbL): the design that uses them says so on the card, wherever the card goes.
 - The vision program is 11 MB (about 3.3 MB compressed) and is copied from the package before each build; it is not committed.
 - A finished crop cannot be widened later: another place in the original means choosing the picture again.

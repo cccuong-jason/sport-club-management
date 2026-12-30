@@ -136,3 +136,12 @@ export function districtNumber(label: string): string | null {
   const plain = label.normalize('NFD').replace(/\p{M}/gu, '')
   return /^quan (\d+)$/i.exec(plain)?.[1] ?? null
 }
+
+/** "12/2026" in every locale (vi-VN alone would give "12-2026"). */
+export function formatMonthYear(d: Date | string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: TZ,
+  }).format(new Date(d))
+}

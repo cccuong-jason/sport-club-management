@@ -16,6 +16,7 @@ export function ProfileTop({
   title,
   titleRef,
   tabs = true,
+  short = false,
   figure,
   portrait,
   children,
@@ -26,6 +27,8 @@ export function ProfileTop({
   titleRef?: Ref<HTMLHeadingElement>
   /** The section's row of pages lies on it too. */
   tabs?: boolean
+  /** One line of title: what follows is the thing to look at. */
+  short?: boolean
   figure?: ReactNode
   portrait?: ReactNode
   /** Under the title. */
@@ -36,6 +39,7 @@ export function ProfileTop({
       data-hero={groundOf(sport)}
       data-profile={tabs ? 'tabs' : 'bar'}
       data-figure={figure ? '' : undefined}
+      data-short={short || undefined}
       data-stage
       style={groundStyle(sport)}
       className="profile-top bleed"

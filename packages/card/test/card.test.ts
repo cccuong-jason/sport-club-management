@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
+  cardBack,
+  cardFront,
   clampPlace,
   coloursOf,
   contrast,
@@ -18,6 +20,7 @@ import {
   WORDS,
   zoomPlace,
   type CardColours,
+  type CardInput,
   type Design,
   type Place,
   type Size,
@@ -182,5 +185,96 @@ describe('names', () => {
     expect(fitName('Minh Khoa', ROOM)).toEqual({ lines: ['Minh Khoa'], size: 31 })
     const long = 'Nguy\u1ec5n Ho\u00e0ng Ph\u01b0\u01a1ng Uy\u00ean'
     expect(fitName(long, ROOM).lines.join(' ')).toBe(long)
+  })
+})
+
+describe('the room between the lines of a card', () => {
+  const LONG = 'Nguy\u1ec5n Ho\u00e0ng Ph\u01b0\u01a1ng Uy\u00ean'
+  const input = (name: string, scores: (number | null)[]): CardInput => ({
+    id: 'c',
+    design: 'home_ground',
+    sport: 'football',
+    colour: null,
+    name,
+    position: 'Midfielder',
+    score: scores.some((s) => s !== null) ? 80 : null,
+    skills: scores.map((score, i) => ({ label: `Skill ${i}`, score })),
+    photo: null,
+    figure: '',
+    hint: 'Fellow players choose the scores after a game.',
+    facts: [
+      { value: '24', label: 'Football matches' },
+      { value: '96%', label: 'Showed up' },
+      { value: '12/2026', label: 'Joined' },
+    ],
+    others: [{ sport: 'tennis', count: '3' }],
+    lines: ['Midfielder', 'Hanoi'],
+    note: null,
+    art: { mark: (sport) => `<i>${sport}</i>`, city: '', logo: '<b/>' },
+  })
+  type Line = { y: number; x: number; size: number; text: string }
+  const linesOf = (svg: string): Line[] =>
+    [...svg.matchAll(/<text ([^>]*)>([^<]*)</g)].map(([, attrs, text]) => {
+      const at = (key: string) => Number(new RegExp(` ${key}="([^"]+)"`).exec(` ${attrs}`)![1])
+      return { y: at('y'), x: at('x'), size: at('font-size'), text: text! }
+    })
+  /** Capitals and figures are about 0.72 of the size tall. */
+  const top = (l: Line) => l.y - l.size * 0.72
+  const six = [88, 84, 81, 79, 76, 72]
+
+  test.each(['An', 'Minh Khoa', LONG])(
+    'half a name is free under %s; the rows are apart',
+    (name) => {
+      const all = linesOf(cardFront(input(name, six)))
+      const names = all.filter((l) => l.y > 300 && l.y < 346)
+      const last = names.at(-1)!
+      const numbers = all.filter((l) => six.includes(Number(l.text)))
+      const labels = all.filter((l) => l.text.startsWith('Skill'))
+      expect(numbers).toHaveLength(6)
+      expect(top(numbers[0]!) - last.y).toBeGreaterThanOrEqual((last.size * 0.72) / 2)
+      const inside = top(labels[0]!) - numbers[0]!.y
+      const between = top(numbers[3]!) - labels[0]!.y
+      expect(inside).toBeLessThan(8)
+      expect(between).toBeGreaterThan(inside * 2)
+    },
+  )
+
+  test.each([1, 2, 3, 4, 5])('%i known skills stand evenly, and no other is named', (count) => {
+    const all = linesOf(
+      cardFront(
+        input(
+          'An',
+          six.map((s, i) => (i < count ? s : null)),
+        ),
+      ),
+    )
+    const labels = all.filter((l) => l.text.startsWith('Skill'))
+    expect(labels).toHaveLength(count)
+    const row = labels.filter((l) => l.y === labels[0]!.y).map((l) => l.x)
+    const steps = row.slice(1).map((x, i) => Math.round(x - row[i]!))
+    expect(new Set(steps).size).toBeLessThanOrEqual(1)
+  })
+
+  test('without a number there is one calm sentence instead', () => {
+    const svg = cardFront(
+      input(
+        'An',
+        six.map(() => null),
+      ),
+    )
+    expect(svg).not.toContain('Skill')
+    expect(svg).toContain('Fellow players')
+  })
+
+  test('the back has the facts, the other sports and no box under the logo', () => {
+    const svg = cardBack(input('An', six))
+    for (const word of ['24', '96%', '12/2026', 'Hanoi', '<i>tennis</i>'])
+      expect(svg).toContain(word)
+    expect(svg).not.toContain('#fbf6e6"/><svg')
+    // The orange shirt of the logo takes the colour of the words on an orange card.
+    const sun = cardBack({ ...input('An', six), design: 'afternoon_sun' })
+    expect(sun).toContain('--shirt:')
+    const night = cardBack({ ...input('An', six), design: 'floodlights' })
+    expect(night).not.toContain('--shirt:')
   })
 })

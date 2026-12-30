@@ -3,15 +3,15 @@
  * the picture; a face goes to the same place on every card, right of the number and above the name.
  */
 
-export const CARD = { width: 300, height: 436 } as const
+export const CARD = { width: 300, height: 480 } as const
 /** A shirt: two shoulders and the neck between them; the lower edge leans. */
 export const SHAPE =
-  'M14 66L90 20Q97 15 106 15H112Q150 62 188 15H194Q203 15 210 20L286 66Q300 74 300 90V398Q300 412 286 414L16 434Q0 435 0 420V90Q0 74 14 66Z'
+  'M14 66L90 20Q97 15 106 15H112Q150 62 188 15H194Q203 15 210 20L286 66Q300 74 300 90V442Q300 456 286 458L16 478Q0 479 0 464V90Q0 74 14 66Z'
 /** The part of the card the picture may be seen in. */
 export const WINDOW = 'M0 0H300V276L0 302Z'
 /** The number, the sport and the position lie on this, so no picture ever runs under them. */
 export const COLUMN = 'M0 0H136L100 302H0Z'
-export const FIELD = 'M0 300L300 274V436H0Z'
+export const FIELD = 'M0 300L300 274V480H0Z'
 export const COLLAR = 'M99 8Q150 82 201 8'
 
 /** The picture's frame, in units of the card. */

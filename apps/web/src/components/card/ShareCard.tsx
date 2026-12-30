@@ -60,6 +60,7 @@ export function ShareCard({ card, onClose }: { card: CardView; onClose: () => vo
         {(Object.keys(SHAPES) as Shape[]).map((s) => (
           <label key={s}>
             <input type="radio" name="shape" checked={shape === s} onChange={() => setShape(s)} />
+            <span aria-hidden data-shape={s} />
             {t(s)}
           </label>
         ))}

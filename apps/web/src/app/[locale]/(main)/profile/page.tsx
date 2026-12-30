@@ -89,16 +89,19 @@ export default async function ProfilePage({
     <ProfileTop
       sport={sport}
       title={card ? tk('title') : session.name}
+      short={card !== null}
       figure={card ? undefined : <OwnFigure sport={sport} figure={prefs?.figure} move="play" />}
     >
-      <PlaceLine
-        sport={sport}
-        positions={view.positions.map((id) => ({
-          id,
-          label: tCard(`positions.${id as Position}`),
-        }))}
-        place={province ? areas.province(province) : null}
-      />
+      {!card && (
+        <PlaceLine
+          sport={sport}
+          positions={view.positions.map((id) => ({
+            id,
+            label: tCard(`positions.${id as Position}`),
+          }))}
+          place={null}
+        />
+      )}
     </ProfileTop>
   )
 
@@ -146,12 +149,16 @@ export default async function ProfilePage({
     id: 'own',
     name: card.profile.displayName,
     sport,
-    position: view.positions[0] ?? null,
+    positions: view.positions,
+    city: province ? areas.province(province) : null,
     face,
     photoHref: photoAddress(face),
     figure: ownFigure(sport, prefs?.figure),
     matches: view.matchesPlayed,
+    what: tc('matches', { sport, count: view.matchesPlayed }),
     rate: percent(view.showUpRate),
+    since: card.reputation.memberSince,
+    others: sports.map((s) => ({ sport: s.sport, matches: s.matchesPlayed })),
     own: true,
   })
   return (

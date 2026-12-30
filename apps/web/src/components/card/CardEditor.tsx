@@ -46,6 +46,7 @@ type Draft = {
   /** What to show, for each of the two. */
   hrefs: { original: string; cut: string | null }
 }
+const PARTS = ['photo', 'design', 'colour'] as const
 type Note = 'working' | 'ready' | 'noFace' | 'poorCut' | 'noTool' | 'small' | 'unreadable'
 
 const hrefOf = (canvas: HTMLCanvasElement, type: string) =>
@@ -82,6 +83,7 @@ export function CardEditor({
   const [cut, setCut] = useState(true)
   const [place, setPlace] = useState<Place | null>(null)
   const [note, setNote] = useState<Note | null>(null)
+  const [part, setPart] = useState<(typeof PARTS)[number]>('photo')
   const [camera, setCamera] = useState(false)
   const [pending, start] = useTransition()
   const file = useRef<HTMLInputElement>(null)
@@ -241,12 +243,19 @@ export function CardEditor({
         </div>
       </div>
 
+      <fieldset className="card-steps">
+        <legend className="sr-only">{t('edit')}</legend>
+        {PARTS.map((id) => (
+          <label key={id}>
+            <input type="radio" name="part" checked={part === id} onChange={() => setPart(id)} />
+            {tx(id)}
+          </label>
+        ))}
+      </fieldset>
+
       <div className="card-editor-parts">
-        <section aria-labelledby="card-photo">
-          <h2 id="card-photo" className="section-title">
-            {tx('photo')}
-          </h2>
-          <p className="mt-1 text-muted-foreground">{tx('photoNote')}</p>
+        <section aria-label={tx('photo')} hidden={part !== 'photo'}>
+          <p className="text-muted-foreground">{tx('photoNote')}</p>
           <input
             ref={file}
             type="file"
@@ -321,8 +330,8 @@ export function CardEditor({
           )}
         </section>
 
-        <fieldset>
-          <legend className="section-title">{tx('design')}</legend>
+        <fieldset hidden={part !== 'design'}>
+          <legend className="sr-only">{tx('design')}</legend>
           <div className="card-designs">
             {face.designs.map((d) => (
               <label key={d.id} data-locked={d.earned ? undefined : ''}>
@@ -354,8 +363,8 @@ export function CardEditor({
           </div>
         </fieldset>
 
-        <fieldset>
-          <legend className="section-title">{tx('colour')}</legend>
+        <fieldset hidden={part !== 'colour'}>
+          <legend className="sr-only">{tx('colour')}</legend>
           <div className="card-colours">
             <label style={swatch(own)}>
               <input

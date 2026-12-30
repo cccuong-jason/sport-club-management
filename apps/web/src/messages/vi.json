@@ -3122,8 +3122,9 @@
     "sayScore": "Điểm {score}.",
     "sayNew": "Chưa có điểm.",
     "flip": "Mặt sau của thẻ",
-    "played": "{count, plural, other {trận đã chơi}}",
-    "present": "có mặt đúng hẹn",
+    "present": "Có mặt đúng hẹn",
+    "joined": "Tháng tham gia",
+    "hint": "Điểm do người chơi cùng chọn.",
     "newNote": "Ba đồng đội đầu tiên chọn điểm mạnh cho bạn là thẻ có điểm.",
     "edit": "Sửa thẻ",
     "share": {

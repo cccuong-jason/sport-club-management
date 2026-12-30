@@ -3,7 +3,7 @@ import type { CardFace, CardSport, OwnCardFace } from '@scm/contract'
 import { SPORT_SKILLS } from '@scm/contract'
 import { DomainError, getOwnCardFace } from '@scm/core'
 import type { Messages } from 'next-intl'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { cache } from 'react'
 import { markup } from '@/components/art/draw'
 import { figureOf } from '@/components/art/figures'
@@ -11,6 +11,7 @@ import { pictureOf } from '@/components/art/picture'
 import { figureMarkup } from '@/components/brand/figure-markup'
 import { VIEWER_LOOK, kitOf } from '@/components/brand/look'
 import type { CardView } from '@/components/card/art'
+import { formatMonthYear, intlLocale } from '@/lib/format'
 import { getDb } from './db'
 import { playerCardRules } from './player'
 import type { Session } from './session'
@@ -50,44 +51,60 @@ export async function cardWords({
   id,
   name,
   sport,
-  position,
+  positions,
+  city = null,
   face,
   photoHref,
   figure,
   matches,
+  what,
   rate,
+  since,
+  others = [],
   own = false,
 }: {
   id: string
   name: string
   sport: CardSport
-  /** A position's id. */
-  position: string | null
+  /** Positions' ids, the first on the front, all on the back. */
+  positions: readonly string[]
+  /** By name; on the back alone, so on no shared picture. */
+  city?: string | null
   face: CardFace
   photoHref: string | null
   figure: string
   matches: number
+  /** What `matches` counts, in words. */
+  what: string
   /** In percent; null before a first match. */
   rate: number | null
+  /** When they joined. */
+  since: string
+  others?: { sport: string; matches: number }[]
   /** The reader's own card: it tells them how it gets a score. */
   own?: boolean
 }): Promise<CardWords> {
-  const [t, tSports, tCard] = await Promise.all([
+  const [t, tSports, tCard, locale] = await Promise.all([
     getTranslations('Card'),
     getTranslations('Sports'),
     getTranslations('PlayerCard.positions'),
+    getLocale(),
   ])
+  const number = (n: number) => n.toLocaleString(intlLocale(locale))
   const numbers = face.strengths.find((s) => s.sport === sport)
   const skills = SPORT_SKILLS[sport].map((skill) => {
     const own = numbers?.skills.find((s) => s.id === skill)
     return { label: t(`skill.${skill}`, { sport }), score: own?.chosen ? own.score : null }
   })
   const facts = [
-    { value: String(matches), label: t('played', { count: matches }) },
+    { value: number(matches), label: what },
     ...(rate === null ? [] : [{ value: `${rate}%`, label: t('present') }]),
+    { value: formatMonthYear(since), label: t('joined') },
   ]
   const { photo } = face
-  const place = position && tCard(position as keyof Messages['PlayerCard']['positions'])
+  const places = positions.map((p) => tCard(p as keyof Messages['PlayerCard']['positions']))
+  const lines = [places.join(', '), city ?? ''].filter(Boolean)
+  const more = others.filter((o) => o.sport !== sport && o.matches > 0)
   const note = own && !numbers ? t('newNote') : null
   return {
     card: {
@@ -96,7 +113,7 @@ export async function cardWords({
       sport,
       colour: face.colour,
       name,
-      position: place,
+      position: places[0] ?? null,
       score: numbers?.score ?? null,
       skills,
       photo:
@@ -110,15 +127,19 @@ export async function cardWords({
             }
           : null,
       figure: photo && photoHref ? null : figure,
+      hint: t('hint'),
       facts,
+      others: more.map((o) => ({ sport: o.sport, count: number(o.matches) })),
+      lines,
       note,
     },
     say: [
       t('say', { sport: tSports(sport), name, design: t(`design.${face.design}`) }),
-      place && `${place}.`,
+      ...lines.map((l) => `${l}.`),
       numbers ? t('sayScore', { score: numbers.score }) : t('sayNew'),
       ...skills.flatMap((s) => (s.score === null ? [] : [`${s.label} ${s.score}.`])),
       ...facts.map((f) => `${f.value} ${f.label}.`),
+      ...more.map((o) => `${tSports(o.sport as CardSport)} ${number(o.matches)}.`),
       note,
     ]
       .filter(Boolean)

@@ -2,10 +2,11 @@
 
 import type { StrengthsToPick } from '@scm/contract'
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { pickStrengths } from '@/app/[locale]/(main)/games/strengths/actions'
 import { useActionMessage } from '@/hooks/use-action'
 import { Link } from '@/i18n/routing'
+import { skillArt } from './art'
 
 type Skill = StrengthsToPick['skills'][number]
 
@@ -21,11 +22,16 @@ export function PickStrengths({
   view,
   clubId,
   until,
+  sent,
+  skipped,
 }: {
   view: StrengthsToPick
   clubId: string | null
   /** The last moment, in words. */
   until: string
+  /** Drawings for the end: something was chosen, or everybody skipped. */
+  sent?: ReactNode
+  skipped?: ReactNode
 }) {
   const t = useTranslations('Card')
   const ts = useTranslations('Card.strengths')
@@ -58,6 +64,7 @@ export function PickStrengths({
     const count = people.filter((p) => p.skills.length > 0).length
     return (
       <div className="strengths-done">
+        {count ? sent : skipped}
         <h1 ref={title} tabIndex={-1} className="page-title">
           {ts(count ? 'sent' : 'skipped')}
         </h1>
@@ -122,6 +129,9 @@ export function PickStrengths({
               aria-pressed={on.includes(s)}
               onClick={() => setOn(toggle(on, s))}
             >
+              <svg aria-hidden viewBox="0 0 216 216">
+                <use href={skillArt(view.sport, s)} width="216" height="216" />
+              </svg>
               {t(`skill.${s}`, { sport: view.sport })}
             </button>
           ))}

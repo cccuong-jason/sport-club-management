@@ -10,7 +10,6 @@ import { PlayerCard } from '@/components/card/PlayerCard'
 import { ReportPhoto } from '@/components/card/ReportPhoto'
 import { groundStyle } from '@/components/profile/ground'
 import { MatchCount } from '@/components/profile/MatchCount'
-import { PlaceLine } from '@/components/profile/PlaceLine'
 import { ProfileTop } from '@/components/profile/ProfileTop'
 import Link from 'next/link'
 import { intlLocale, percent } from '@/lib/format'
@@ -51,11 +50,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function PublicCardPage({ params }: Props) {
   const card = await loadCard((await params).slug)
-  const [t, tc, tk, tCard, areas, tBrand, locale] = await Promise.all([
+  const [t, tc, tk, areas, tBrand, locale] = await Promise.all([
     getTranslations('Profile.public'),
     getTranslations('Profile.card'),
     getTranslations('Card'),
-    getTranslations('PlayerCard'),
     areaNames(),
     getTranslations('Brand'),
     getLocale(),
@@ -69,24 +67,21 @@ export default async function PublicCardPage({ params }: Props) {
     id: 'public',
     name: card.displayName,
     sport,
-    position: positions[0] ?? null,
+    positions,
+    city: province ? areas.province(province) : null,
     face,
     photoHref: photoAddress(face, card.slug),
     figure: neutralFigure(sport),
     matches: r.matchesPlayed,
+    what: t('matches', { count: r.matchesPlayed }),
     rate,
+    since: r.memberSince,
   })
   const session = face.photo ? await getSession() : null
   type MedalId = keyof Messages['Profile']['card']['medal']
   return (
     <main id="main" className="page" style={groundStyle(sport)}>
-      <ProfileTop sport={sport} title={card.displayName} tabs={false}>
-        <PlaceLine
-          sport={sport}
-          positions={positions.map((id) => ({ id, label: tCard(`positions.${id}`) }))}
-          place={province ? areas.province(province) : null}
-        />
-      </ProfileTop>
+      <ProfileTop sport={sport} title={card.displayName} tabs={false} short />
       <Link href={`/${locale}`} className="public-brand">
         <Logo name={tBrand('name')} />
       </Link>

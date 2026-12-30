@@ -34,12 +34,14 @@ export default async function EditCardPage() {
     id: 'card',
     name: own.profile.displayName,
     sport,
-    position: sports.find((s) => s.sport === sport)?.positions[0] ?? null,
+    positions: sports.find((s) => s.sport === sport)?.positions ?? [],
     face,
     photoHref: photoAddress(face),
     figure: ownFigure(sport, prefs?.figure),
     matches: 0,
+    what: '',
     rate: null,
+    since: own.reputation.memberSince,
   })
   return (
     <>
