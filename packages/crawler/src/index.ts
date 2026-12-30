@@ -53,6 +53,7 @@ export * from './frontier'
 export * from './cells'
 export * from './schedule'
 export * from './sites'
+export * from './games'
 export { SEARCH_TEMPLATES, placeFor, searchQueries } from './search/queries'
 export {
   searxngUrl,

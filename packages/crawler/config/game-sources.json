@@ -1,0 +1,45 @@
+{
+  "$comment": "Sites whose public pages list open games (ADR 0074). Not in config/sources.json: those rows are copied into the crawl_sources table and feed venues. A source stays off until the owner turns it on, and for now only the dry-run command reads it. deniedPaths repeats what robots.txt refuses, as a second wall next to the live check. settings hold the site's fixed codes; level names are the site's own words, from the lowest level to the highest.",
+  "sources": [
+    {
+      "id": "vmito",
+      "name": "Vmito",
+      "parser": "vmito",
+      "enabled": false,
+      "description": "vmito.com open games (badminton first). The public listing page holds only the soonest games in its HTML; the rest loads through an undocumented API, which we do not call.",
+      "baseUrl": "https://vmito.com",
+      "termsUrl": "https://vmito.com/vi/terms",
+      "termsCheckedOn": "2026-12-31",
+      "listingPaths": ["/vi/sessions"],
+      "allowedPaths": ["/vi/sessions$", "/vi/sessions/*"],
+      "deniedPaths": ["/*/guest", "/*/player-status", "/*/join-by-code", "/*/auth/"],
+      "rateLimitMs": 3000,
+      "maxRequestsPerRun": 60,
+      "settings": {
+        "gamePath": "/vi/sessions/",
+        "sports": {
+          "BADMINTON": "badminton",
+          "PICKLEBALL": "pickleball",
+          "TENNIS": "tennis",
+          "TABLE_TENNIS": "table_tennis",
+          "FOOTBALL": "football",
+          "FUTSAL": "futsal",
+          "BASKETBALL": "basketball",
+          "VOLLEYBALL": "volleyball"
+        },
+        "levels": [
+          [9, "Y\u1ebfu-"],
+          [1, "Y\u1ebfu"],
+          [10, "Y\u1ebfu+"],
+          [2, "Trung b\u00ecnh y\u1ebfu"],
+          [3, "Trung b\u00ecnh-"],
+          [4, "Trung b\u00ecnh"],
+          [5, "Trung b\u00ecnh+"],
+          [6, "Kh\u00e1"],
+          [7, "B\u00e1n chuy\u00ean"],
+          [8, "Chuy\u00ean nghi\u1ec7p"]
+        ]
+      }
+    }
+  ]
+}

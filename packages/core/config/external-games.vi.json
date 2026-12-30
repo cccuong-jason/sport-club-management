@@ -1,0 +1,34 @@
+{
+  "$comment": "Matching data for games listed on other sites (packages/core/src/external-games/domain.ts, ADR 0074). Accent-folded, lowercase ASCII; not user-facing copy. sportPhrases: words for the sport in a venue's name, which say what is played there and not which venue it is. unitWords: administrative words dropped when two area names are compared.",
+  "sportPhrases": [
+    "cau long",
+    "badminton",
+    "pickleball",
+    "pickle ball",
+    "pickle",
+    "quan vot",
+    "tennis",
+    "bong ban",
+    "bong chuyen",
+    "bong ro",
+    "nha thi dau",
+    "clb",
+    "cau lac bo",
+    "courts",
+    "court",
+    "center",
+    "centre"
+  ],
+  "unitWords": [
+    "thanh pho",
+    "thi xa",
+    "thi tran",
+    "quan",
+    "huyen",
+    "phuong",
+    "xa",
+    "tinh",
+    "tp",
+    "tx"
+  ]
+}
