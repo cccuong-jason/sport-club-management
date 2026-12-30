@@ -496,6 +496,13 @@
     "noContributors": "No income linked to a member yet.",
     "noMonthly": "No dues collections yet.",
     "noPenalties": "No fines yet.",
+    "formerMember": "Former member",
+    "categories": {
+      "monthly": "Monthly dues",
+      "penalty": "Fine",
+      "custom": "Other income",
+      "match_fee": "Match fee"
+    },
     "tabs": {
       "overview": "Overview",
       "monthly": "Monthly dues",
@@ -560,6 +567,7 @@
     "iPaid": "I have paid",
     "rejectedWithNote": "Rejected: {note}",
     "empty": "Nobody has reported a payment yet.",
+    "formerMember": "Former member",
     "confirm": "Confirm",
     "reject": "Reject",
     "rejectPrompt": "Reason for rejecting?"
@@ -2559,7 +2567,7 @@
       "goes": {
         "account": "Your email, name, phone number and photo, and every way to sign in.",
         "profile": "Your player profile, ratings of you, notifications and settings.",
-        "clubs": "Your membership of teams, with your attendance, votes and payment records there.",
+        "clubs": "Your membership of teams, with your attendance, votes and unpaid dues there.",
         "places": "{count, plural, one {Your place in # upcoming game.} other {Your places in # upcoming games.}} Whoever waits is offered it.",
         "club": "{club}: nobody else is in it, so it is hidden and its invitation stops working."
       },
@@ -2567,12 +2575,13 @@
       "stays": {
         "games": "Games that are over stay for the others, without your name.",
         "hosted": "{count, plural, one {# game you hosted stays for its players.} other {# games you hosted stay for their players.}} Your name and bank details are removed from it, and shares not yet paid are no longer owed.",
+        "payments": "What you paid stays in the team fund with its amount, date and purpose, without your name or any note about you.",
         "ratings": "Ratings you gave count in the averages of others, without your name.",
         "venues": "Venues you confirmed or claimed stay, without your name.",
         "sent": "Messages already sent to others can still contain your name."
       },
       "owedTitle": "Money owed to teams",
-      "owed": "Teams still have {amount} recorded as owed by you. Deleting the account does not settle it: please pay the team directly.",
+      "owed": "Teams still have {amount} recorded as owed by you. This record is deleted with the account, but that does not settle it. Please pay the team directly.",
       "sure": "I understand that my account and data are deleted for good.",
       "sureFirst": "Tick the box above first, to confirm.",
       "go": "Delete the account",

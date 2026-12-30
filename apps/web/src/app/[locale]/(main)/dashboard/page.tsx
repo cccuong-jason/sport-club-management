@@ -8,6 +8,7 @@ import {
   myOpenDues,
   recentEventAttendance,
 } from '@scm/core'
+import { categoryLabel } from '@/components/funds/category'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Link } from '@/i18n/routing'
 import { formatDate, formatDayMonth, formatVnd } from '@/lib/format'
@@ -51,6 +52,7 @@ export default async function DashboardPage() {
   const { session, ctx } = await requireClub()
   const db = await getDb()
   const t = await getTranslations('Dashboard')
+  const tf = await getTranslations('Funds')
   const locale = await getLocale()
   const now = new Date()
   const [summary, members, upcoming, recent, transactions, dues] = await Promise.all([
@@ -177,7 +179,7 @@ export default async function DashboardPage() {
                 <li key={tx.id} className="flex items-center justify-between gap-2 py-2">
                   <span className="min-w-0 truncate">
                     {tx.reason ??
-                      tx.category ??
+                      categoryLabel(tx.category, tf) ??
                       (tx.type === 'expense' ? t('expense') : t('income'))}
                     {tx.memberName ? (
                       <span className="text-muted-foreground"> · {tx.memberName}</span>

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { expectNoLines, expectSoft, expectTouchTargets } from './calm'
+import { formatVnd } from '../src/lib/format'
 import { msg, type Locale } from './messages'
 
 /*
@@ -134,6 +135,58 @@ for (const locale of ['vi', 'en'] as const) {
     await expect(part(page, 'email', t)).toBeVisible()
   })
 }
+
+test('what a deleted member paid stays in the team fund, without them', async ({
+  page,
+  browser,
+}) => {
+  const who = someone('payer')
+  const [name, email] = [`Payer ${who}`, `${who}@example.com`]
+  const reason = `${name} came late`
+  const admin = await browser.newPage({ viewport: page.viewportSize() ?? undefined })
+  await admin.goto('/api/test-auth?as=e2e_admin&next=/vi/team')
+  await admin.getByLabel(msg('vi', 'Team.add.name')).fill(name)
+  await admin.getByLabel(msg('vi', 'Team.add.email')).fill(email)
+  await admin.getByRole('button', { name: msg('vi', 'Team.add.submit') }).click()
+  await expect(admin.getByRole('heading', { name })).toBeVisible()
+  const fines = async () => {
+    await admin.goto('/vi/funds')
+    const balance = await admin.locator('main').getByText('\u20ab').first().innerText()
+    await admin.getByRole('tab', { name: msg('vi', 'Funds.tabs.penalties') }).click()
+    return balance
+  }
+  await fines()
+  await admin.getByLabel(msg('vi', 'Funds.penaltyForm.member')).selectOption({ label: name })
+  await admin.getByLabel(msg('vi', 'Funds.penaltyForm.reason')).fill(reason)
+  await admin.getByLabel(msg('vi', 'Funds.money.amount')).fill('43000')
+  await admin.getByRole('button', { name: msg('vi', 'Funds.penaltyForm.submit') }).click()
+  const fine = admin.getByRole('region', { name: reason })
+  await fine.getByRole('button', { name: msg('vi', 'Funds.requests.markPaid') }).click()
+  await expect(fine.getByRole('button')).toHaveCount(0)
+  const before = await fines()
+
+  await arrive(page, who, email)
+  await page.goto('/vi/profile/account/delete')
+  await expect(page.getByText(vi('delete.stays.payments'))).toBeVisible()
+  await expectGood(page)
+  await page.request.post('/api/test-auth/account?verified=yes')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: vi('delete.go'), exact: true }).click()
+  await expect(page).toHaveURL(/\/vi\/?$/)
+
+  expect(await fines()).toBe(before)
+  const kept = admin
+    .getByRole('region', { name: msg('vi', 'Funds.categories.penalty'), exact: true })
+    .filter({ hasText: formatVnd(43_000) })
+    .first()
+  await expect(kept).toContainText(msg('vi', 'Funds.formerMember'))
+  await expect(admin.locator('main')).not.toContainText(name)
+  await expectNoSeriousA11yViolations(admin)
+  await admin.getByRole('tab', { name: msg('vi', 'Funds.tabs.overview') }).click()
+  await expect(admin.locator('main')).toContainText(formatVnd(43_000))
+  await expect(admin.locator('main')).not.toContainText(name)
+  await admin.close()
+})
 
 test('the provider fails half-way: the next page finishes it', async ({ page }) => {
   await arrive(page, someone('half'))

@@ -18,7 +18,7 @@ export type AccountDeletionPreview = {
   upcomingPlaces: number
   /** Games they hosted that are over: they stay for the others, without a name. */
   pastHostedGames: number
-  /** What clubs still expect from them, in VND. The record of it goes. */
+  /** What clubs still expect from them, in VND, also clubs they have left. The record of it goes. */
   owed: number
   venueClaims: number
 }

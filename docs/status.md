@@ -316,7 +316,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   Google, devices, deletion) follows in its own PR.
 - **The account page** (`cccuong-jason/account-page`, on the one before, ADR 0069; owner reviews). Email, password, Google, devices and
   deleting the account, with a fresh proof where Clerk demands one. `users.email` follows Clerk's primary verified address. An address of
-  another account has a screen instead of an error. Migrations 0069 and 0070. Tried with Clerk's own code against a faked API, not live.
+  another account has a screen instead of an error. What a deleted person paid stays in the team fund without them. Migrations 0069 to 0072. Tried with Clerk's own code against a faked API, not live.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
   dresses the invisible player answer by answer, then shows real games that suit; `/onboarding` is only about teams.
   Answers are saved per account (`player_preferences`, migrations 0064-0065, additive); position and area stay on

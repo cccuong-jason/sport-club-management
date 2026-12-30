@@ -4,14 +4,7 @@ import { and, asc, eq, gt, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../db/client'
 import { gameEvents, gamePlaces, games } from '../db/games-schema'
 import { matchRosterEntries, playerProfiles } from '../db/player-card-schema'
-import {
-  accountDeletions,
-  clubMembers,
-  clubs,
-  matchPayments,
-  paymentRecords,
-  users,
-} from '../db/schema'
+import { accountDeletions, clubMembers, clubs, users } from '../db/schema'
 import { matchPosts } from '../db/schema-matches'
 import { venueClaims } from '../db/venue-verification-schema'
 import type { UserContext } from '../domain/context'
@@ -20,6 +13,7 @@ import { lockGame, moveCounters, moveUpWaitlist } from '../games/repository/game
 import { isUniqueViolation } from '../matches/repository/tx'
 import { deletePlayerProfileInTx } from '../player-card/repository/privacy'
 import { newInviteCode } from '../repositories/invite-code'
+import { openDebts } from '../repositories/forget-payer'
 import { assertId, notFound } from '../repositories/guards'
 import { deleteUserInTx } from '../venue-verification/repository/user-deletion'
 import { AccountDeletionBlockedError, type AccountDeletionPreview } from './domain'
@@ -78,17 +72,6 @@ async function inspect(
   for (const { clubId, clubName, role, status } of mine) {
     if (status === 'pending_approval') continue
     await become(tx, 'scm_app', { userId, clubId })
-    for (const table of [paymentRecords, matchPayments]) {
-      const open =
-        table === paymentRecords
-          ? eq(paymentRecords.status, 'unpaid')
-          : inArray(matchPayments.status, ['pending', 'overdue'])
-      const [row] = await tx
-        .select({ sum: sql<string>`coalesce(sum(${table.amount}), 0)` })
-        .from(table)
-        .where(and(eq(table.clubId, clubId), eq(table.userId, userId), open))
-      out.owed += Number(row!.sum)
-    }
     const members = tx
       .select({ userId: clubMembers.userId, role: clubMembers.role, status: clubMembers.status })
       .from(clubMembers)
@@ -117,6 +100,9 @@ async function inspect(
     } else if (role === 'admin' && !others.some((m) => m.role === 'admin' && m.status === 'active'))
       out.blockers.push({ kind: 'only_admin', clubId, clubName })
   }
+
+  await asLogin(tx)
+  out.owed = await openDebts(tx, userId)
 
   await become(tx, 'scm_game_system')
   const hosted = await tx

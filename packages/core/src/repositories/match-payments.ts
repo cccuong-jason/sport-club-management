@@ -8,8 +8,9 @@ export type MatchPaymentStatus = (typeof matchPayments.$inferSelect)['status']
 
 export type MatchPaymentView = {
   id: string
-  userId: string
-  name: string
+  /** Null, like the name, for a former member who deleted their account (ADR 0069). */
+  userId: string | null
+  name: string | null
   amount: number
   status: MatchPaymentStatus
   reference: string | null
@@ -160,9 +161,9 @@ export async function listMatchPayments(
         confirmedAt: matchPayments.confirmedAt,
       })
       .from(matchPayments)
-      .innerJoin(users, eq(users.id, matchPayments.userId))
+      .leftJoin(users, eq(users.id, matchPayments.userId))
       .where(and(eq(matchPayments.clubId, ctx.clubId), eq(matchPayments.matchId, id)))
-      .orderBy(asc(users.name))
+      .orderBy(asc(users.name), asc(matchPayments.id))
     return { match: { title: m.title, matchFee: m.matchFee }, payments }
   })
 }
