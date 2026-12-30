@@ -132,3 +132,39 @@ test('decodeLine: [lng, lat] at five decimals; a broken line is empty', () => {
   ])
   expect(decodeLine('_p~iF~')).toEqual([])
 })
+
+describe('times', () => {
+  const cell = (distance: number | null, time: number | null) => ({ distance, time })
+  const times = (f: typeof fetch, timeoutMs?: number) =>
+    valhallaRouter({ url: 'http://router.test:8002', fetch: f, timeoutMs }).times([from], [to, to])
+
+  test('every start to every end in one request, positions in the body', async () => {
+    const f = responds({ sources_to_targets: [[cell(5.21, 731), cell(null, null)]] })
+    expect(await times(f)).toEqual([[{ metres: 5210, seconds: 731 }, null]])
+    expect(f).toHaveBeenCalledTimes(1)
+    const [url, init] = f.mock.calls[0]!
+    expect(url).toBe('http://router.test:8002/sources_to_targets')
+    expect(JSON.parse(init!.body as string)).toMatchObject({
+      costing: 'motor_scooter',
+      sources: [{ lat: from.lat, lon: from.lng }],
+      targets: [{ lat: to.lat }, { lat: to.lat }],
+      costing_options: { motor_scooter: { top_speed: 25 } },
+    })
+  })
+
+  test('anything but a whole answer is unavailable, in time', async () => {
+    const answers: unknown[] = [
+      {},
+      { sources_to_targets: [] },
+      { sources_to_targets: [[cell(1, 1)]] },
+      { sources_to_targets: [[cell(1, 1), { distance: 'x', time: 1 }]] },
+    ]
+    for (const a of answers) expect(await times(responds(a))).toBe('unavailable')
+    expect(await times(responds({ error_code: 154 }, 400))).toBe('unavailable')
+    const hangs: typeof fetch = (_, init) =>
+      new Promise((_resolve, reject) => {
+        init!.signal!.addEventListener('abort', () => reject(new Error('aborted')))
+      })
+    expect(await times(hangs, 20)).toBe('unavailable')
+  })
+})

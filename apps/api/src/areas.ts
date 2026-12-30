@@ -1,12 +1,22 @@
 import type { Context, Hono } from 'hono'
-import { AreaList, AreaOutline, RouteView, areaRoutes } from '@scm/contract'
 import {
+  AreaList,
+  AreaOutline,
+  MeetingView,
+  RouteView,
+  areaRoutes,
+  meetingPointRoutes,
+} from '@scm/contract'
+import {
+  findMeetingPoint,
   findRoute,
   getAreaOutline,
   listAreas,
+  MEETING_LIMIT,
   ROUTE_LIMIT,
   type Database,
   type Router,
+  type TravelTimes,
 } from '@scm/core'
 import type { Authenticator } from './auth'
 import { sendCached } from './cache'
@@ -16,8 +26,9 @@ import { enforce, fixedWindowLimiter, rateKey, sharedLimiter, type RateLimiter }
 import { reply } from './respond'
 
 /*
- * Areas and the way to a pitch (ADR 0067). Areas are public and change with the extract, about once
- * a month. A route answers one caller: no cache keeps it, and no log or error names the position.
+ * Areas and the way to a pitch (ADR 0067), and a fair meeting point (ADR 0075). Areas are public and
+ * change with the extract, about once a month. A route or a meeting point answers one caller: no
+ * cache keeps it, and no log or error names a position or an area.
  */
 
 export type AreaDeps = {
@@ -26,7 +37,8 @@ export type AreaDeps = {
   now: () => Date
   limiters?: DiscoveryDeps['limiters']
   routeLimiter?: RateLimiter
-  router?: Router | null
+  meetingLimiter?: RateLimiter
+  router?: (Router & Partial<TravelTimes>) | null
 }
 
 /** Asked with the version it has: that content never changes. */
@@ -42,6 +54,11 @@ export function mountAreaRoutes(app: Hono, deps: AreaDeps) {
     (deps.db
       ? sharedLimiter(deps.db, { scope: 'map:route', ...ROUTE_LIMIT })
       : fixedWindowLimiter(ROUTE_LIMIT))
+  const meetingLimiter =
+    deps.meetingLimiter ??
+    (deps.db
+      ? sharedLimiter(deps.db, { scope: 'map:meeting', ...MEETING_LIMIT })
+      : fixedWindowLimiter(MEETING_LIMIT))
   const db = (): Database => {
     if (!deps.db) throw new HttpProblem('internal', 'Database is not configured')
     return deps.db
@@ -55,6 +72,11 @@ export function mountAreaRoutes(app: Hono, deps: AreaDeps) {
     enforce(c, await limiter.take(rateKey(c, who?.userId ?? null), deps.now().getTime()))
     return who
   }
+
+  const body = (c: Context): Promise<unknown> =>
+    c.req.json().catch(() => {
+      throw new HttpProblem('bad_request', 'Body must be JSON')
+    })
 
   const r = areaRoutes
   app.get(honoPath(r.listAreas.path), async (c) => {
@@ -72,10 +94,24 @@ export function mountAreaRoutes(app: Hono, deps: AreaDeps) {
   app.post(honoPath(r.findRoute.path), async (c) => {
     c.header('cache-control', 'no-store')
     const who = await limited(c, routeLimiter)
-    const body: unknown = await c.req.json().catch(() => {
-      throw new HttpProblem('bad_request', 'Body must be JSON')
-    })
-    const input = r.findRoute.body.parse(body)
+    const input = r.findRoute.body.parse(await body(c))
     return reply(c, RouteView, await findRoute(db(), who, input, deps.router ?? null))
+  })
+  const m = meetingPointRoutes.findMeetingPoint
+  app.post(m.path, async (c) => {
+    c.header('cache-control', 'no-store')
+    await limited(c, meetingLimiter)
+    const input = m.body.parse(await body(c))
+    const { router } = deps
+    return reply(
+      c,
+      MeetingView,
+      await findMeetingPoint(
+        db(),
+        input,
+        router?.times ? { times: router.times } : null,
+        deps.now(),
+      ),
+    )
   })
 }

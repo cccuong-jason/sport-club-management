@@ -76,6 +76,7 @@ supersedes the old one and update the old one's status line.
 | 0070 | [Profile pages in the colour of the sport, and positions for each sport](0070-profile-pages-and-positions-for-each-sport.md) | Proposed |
 | 0071 | [Ratings and levels for each sport](0071-ratings-and-levels-for-each-sport.md) | Proposed, not built |
 | 0072 | [Session tokens from the native app](0072-session-tokens-from-the-native-app.md) | Accepted |
+| 0075 | [My map, and a fair meeting point](0075-my-map-and-a-fair-meeting-point.md) | Accepted |
 
 Template:
 

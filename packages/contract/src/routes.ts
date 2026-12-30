@@ -8,6 +8,8 @@ import { matchRoutes } from './matches-routes'
 import { settlementRoutes } from './settlement-routes'
 import { resultDisputeRoutes } from './result-dispute-routes'
 import { areaRoutes } from './areas-routes'
+import { meetingPointRoutes } from './meeting-point'
+import { playedWardsRoutes } from './played-wards'
 import { discoveryRoutes } from './discovery-routes'
 import { gameRoutes } from './games-routes'
 import { notificationRoutes } from './notification-routes'
@@ -75,6 +77,8 @@ export const routes = {
   ...resultDisputeRoutes,
   ...discoveryRoutes,
   ...areaRoutes,
+  ...meetingPointRoutes,
+  ...playedWardsRoutes,
   ...gameRoutes,
   ...notificationRoutes,
   ...opsRoutes,

@@ -23,6 +23,37 @@ export interface Router {
   route(from: RoadPoint, to: RoadPoint): Promise<RouteAnswer>
 }
 
+/** One person's way to one venue by motorbike, at a city's pace; no traffic is known. */
+export type TravelTime = { metres: number; seconds: number }
+
+/**
+ * Travel times from every start to every end in one request, `null` where there is no way;
+ * `unavailable` when the router cannot say.
+ */
+export interface TravelTimes {
+  times(
+    from: readonly RoadPoint[],
+    to: readonly RoadPoint[],
+  ): Promise<(TravelTime | null)[][] | 'unavailable'>
+}
+
+/**
+ * The speed a motorbike keeps up, km/h (Valhalla's `top_speed`), for minutes only. With its own
+ * 45 a trip through Ho Chi Minh City averages 40, which nobody rides there; with 25 it averages 24.
+ */
+export const CITY_SPEED_KMH = 25
+
+const Matrix = z.object({
+  sources_to_targets: z.array(
+    z.array(
+      z.object({
+        distance: z.number().nonnegative().nullable(),
+        time: z.number().nonnegative().nullable(),
+      }),
+    ),
+  ),
+})
+
 const Maneuver = z.object({
   type: z.number().int(),
   street_names: z.array(z.string()).optional(),
@@ -46,26 +77,49 @@ export function valhallaRouter(opts: {
   url: string
   fetch?: typeof fetch
   timeoutMs?: number
-}): Router {
-  const url = new URL('/route', opts.url).href
+}): Router & TravelTimes {
   const call = opts.fetch ?? fetch
+  // A pitch in a park sits on paths nothing leads to: snap to a road that goes somewhere.
+  const at = (p: RoadPoint) => ({ lat: p.lat, lon: p.lng, minimum_reachability: 100 })
+  const ask = (path: string, body: object) =>
+    call(new URL(path, opts.url).href, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...body, costing: 'motor_scooter', units: 'kilometers' }),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? ROUTER_TIMEOUT_MS),
+      redirect: 'error',
+    })
   return {
-    async route(from, to) {
-      // A pitch in a park sits on paths nothing leads to: snap to a road that goes somewhere.
-      const at = (p: RoadPoint) => ({ lat: p.lat, lon: p.lng, minimum_reachability: 100 })
+    async times(from, to) {
       try {
-        const res = await call(url, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            locations: [at(from), at(to)],
-            costing: 'motor_scooter',
-            units: 'kilometers',
-            language: 'vi-VN',
-            directions_type: 'maneuvers',
-          }),
-          signal: AbortSignal.timeout(opts.timeoutMs ?? ROUTER_TIMEOUT_MS),
-          redirect: 'error',
+        const res = await ask('/sources_to_targets', {
+          sources: from.map(at),
+          targets: to.map(at),
+          costing_options: { motor_scooter: { top_speed: CITY_SPEED_KMH } },
+        })
+        if (!res.ok) return 'unavailable'
+        const m = Matrix.safeParse(await res.json())
+        if (!m.success) return 'unavailable'
+        const rows = m.data.sources_to_targets
+        if (rows.length !== from.length || rows.some((r) => r.length !== to.length))
+          return 'unavailable'
+        return rows.map((r) =>
+          r.map((c) =>
+            c.distance === null || c.time === null
+              ? null
+              : { metres: Math.round(c.distance * 1000), seconds: Math.round(c.time) },
+          ),
+        )
+      } catch {
+        return 'unavailable'
+      }
+    },
+    async route(from, to) {
+      try {
+        const res = await ask('/route', {
+          locations: [at(from), at(to)],
+          language: 'vi-VN',
+          directions_type: 'maneuvers',
         })
         const body: unknown = await res.json()
         if (!res.ok) {
