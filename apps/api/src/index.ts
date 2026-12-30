@@ -18,7 +18,7 @@ import {
   type Database,
 } from '@scm/core'
 import { createApp } from './app'
-import { clerkAuthenticator, disabledAuthenticator } from './auth'
+import { clerkAuthenticator, disabledAuthenticator, parseAuthorizedParties } from './auth'
 import { internalAuthFromEnv } from './internal-auth'
 import { initObservability } from './observability'
 
@@ -58,7 +58,7 @@ const auth =
   db && process.env.CLERK_SECRET_KEY
     ? clerkAuthenticator(db, {
         secretKey: process.env.CLERK_SECRET_KEY,
-        authorizedParties: process.env.CLERK_AUTHORIZED_PARTIES?.split(',').filter(Boolean),
+        authorizedParties: parseAuthorizedParties(process.env.CLERK_AUTHORIZED_PARTIES),
       })
     : disabledAuthenticator
 if (!db) console.warn('api: DATABASE_URL is not set; data routes answer 500')

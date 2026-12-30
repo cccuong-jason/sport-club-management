@@ -321,6 +321,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   deletion pages in the colour of the sport, a position for each of eight sports from one source (migrations 0073 and 0074,
   additive), matches counted for each sport, and a page for the public card. Skills and level stay football's; ADR 0071 proposes them for
   each sport and waits for the owner's yes on the skills.
+- **Session tokens from the native app** (`cccuong-jason/native-session-tokens`, ADR 0072). The API takes a bearer token without an
+  `azp` claim; one that names an origin off the list is still refused. Not tried with a token of a real app.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
   dresses the invisible player answer by answer, then shows real games that suit; `/onboarding` is only about teams.
   Answers are saved per account (`player_preferences`, migrations 0064-0065, additive); position and area stay on

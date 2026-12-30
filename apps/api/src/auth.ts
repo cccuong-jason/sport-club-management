@@ -72,6 +72,32 @@ function bearer(authorization: string | undefined): string | null {
 /** Verifies a session token and returns its subject (the Clerk user id), or null. */
 export type TokenVerifier = (token: string) => Promise<string | null>
 
+/** The origins of CLERK_AUTHORIZED_PARTIES: comma-separated, spaces around them ignored. */
+export function parseAuthorizedParties(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+/**
+ * Whether a verified token may be used, by its `azp` claim: the web origin it was made for (ADR 0072). A native
+ * app has no origin, so its tokens have no such claim and pass; a claim that is there must be on the list, whatever
+ * it holds. Without a list nothing is checked.
+ *
+ * Only for a token from an Authorization header, which a page has to add itself. A session cookie is sent by
+ * the browser on its own, and needs the strict rule of `verifyToken({ authorizedParties })`.
+ */
+export function bearerPartyAllowed(
+  payload: object,
+  authorizedParties: readonly string[] | undefined,
+): boolean {
+  if (!authorizedParties?.length) return true
+  if (!('azp' in payload)) return true
+  return typeof payload.azp === 'string' && authorizedParties.includes(payload.azp)
+}
+
+/** For bearer tokens only: see bearerPartyAllowed. */
 export function clerkTokenVerifier(opts: {
   secretKey: string
   authorizedParties?: string[]
@@ -79,10 +105,9 @@ export function clerkTokenVerifier(opts: {
   return async (token) => {
     try {
       const { verifyToken } = await import('@clerk/backend')
-      const payload = await verifyToken(token, {
-        secretKey: opts.secretKey,
-        authorizedParties: opts.authorizedParties,
-      })
+      // Not `authorizedParties`: with a list, Clerk refuses every token without the claim.
+      const payload = await verifyToken(token, { secretKey: opts.secretKey })
+      if (!bearerPartyAllowed(payload, opts.authorizedParties)) return null
       return payload.sub || null
     } catch {
       return null
