@@ -169,7 +169,7 @@ export async function ratePlayer(
   const input = PlayerRatingInput.parse(raw)
   return withMatchClub(db, ctx, async (tx) => {
     const rc = await ratingContext(tx, ctx, id, now, true, rules)
-    // The six columns are football's words (ADR 0074).
+    // The six columns are football's words (ADR 0076).
     if (!rc.rated) throw new PlayerCardError('roster_not_supported')
     if (!rc.closesAt) throw new PlayerCardError('rosters_not_confirmed')
     if (!rc.me || rc.me.attendance !== 'played')

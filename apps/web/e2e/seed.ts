@@ -556,7 +556,7 @@ await submitMatchRoster(db, ctx, played.id, roster([admin.id, ...ids]), after(3)
 await submitMatchRoster(db, rivalCtx, played.id, roster(rivalIds), after(3))
 await answerOpponentRoster(db, rivalCtx, played.id, { action: 'confirm', version: 1 }, after(3))
 await answerOpponentRoster(db, ctx, played.id, { action: 'confirm', version: 1 }, after(3))
-// Three opponents choose strengths of the admin: enough for numbers on the card (ADR 0074).
+// Three opponents choose strengths of the admin: enough for numbers on the card (ADR 0076).
 for (const [i, skills] of [
   [1, ['passing', 'stamina']],
   [2, ['passing', 'pace']],

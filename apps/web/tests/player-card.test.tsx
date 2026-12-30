@@ -83,7 +83,8 @@ describe('a picture on the device', () => {
   })
   test('an edge is soft, the rest is clear or full', () => {
     expect([alphaOf(0), alphaOf(0.35), alphaOf(0.8), alphaOf(1)]).toEqual([0, 0, 255, 255])
-    expect(alphaOf(0.575)).toBe(128)
+    // The middle is 127.5, and either side of it is right.
+    expect([127, 128]).toContain(alphaOf(0.575))
   })
 
   const size = { width: 100, height: 100 }

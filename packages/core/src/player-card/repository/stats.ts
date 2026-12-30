@@ -26,6 +26,7 @@ import {
   type RatingRecord,
   type ResidualRecord,
 } from '../domain/aggregate'
+import { loadPlayedWards } from '../../played-wards'
 import { countDesigns, earnedDesigns } from '../domain/designs'
 import { computeReputation, type ReputationFact } from '../domain/reputation'
 import { PLAYER_CARD_RULES, type MatchFormat, type PlayerCardRules } from '../domain/rules'
@@ -202,13 +203,7 @@ export async function recomputePlayerReputation(
   return true
 }
 
-/**
- * Different wards the player played in, for one design. The count comes with the player's own map
- * (branch my-map); until then nobody has any.
- */
-const countWards = async (_tx: Tx, _userId: string): Promise<number> => 0
-
-/** What was played towards each card design, all sports together (ADR 0074). Nothing is taken back. */
+/** What was played towards each card design, all sports together (ADR 0076). Nothing is taken back. */
 async function refreshDesigns(
   tx: Tx,
   userId: string,
@@ -219,7 +214,7 @@ async function refreshDesigns(
   const [before] = await tx.select({ earned: p.earned }).from(p).where(eq(p.userId, userId))
   const counts = countDesigns({
     playedAt: facts.filter((f) => f.attendance === 'played').map((f) => f.startsAt),
-    wards: await countWards(tx, userId),
+    wards: (await loadPlayedWards(tx, userId)).wards.length,
   })
   const set = { counts, earned: earnedDesigns(counts, before?.earned), updatedAt }
   await tx

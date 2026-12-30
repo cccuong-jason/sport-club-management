@@ -6,7 +6,7 @@ import { getDb } from './db'
 import { activeClubs, playerCardRules } from './player'
 import type { Session } from './session'
 
-/** Games and matches the viewer can still choose strengths for now, `started` where they already did (ADR 0074). */
+/** Games and matches the viewer can still choose strengths for now, `started` where they already did (ADR 0076). */
 export const loadOpenStrengths = cache(
   async (session: Session): Promise<OpenStrengthsList['items']> => {
     const { items } = await listOpenStrengths(

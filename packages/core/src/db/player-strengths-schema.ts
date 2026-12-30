@@ -30,7 +30,7 @@ import { matchPosts } from './schema-matches'
 import { uuidv7 } from './uuidv7'
 
 /*
- * Strengths, designs and the look of a player card (ADR 0074). Access rules are in the RLS migration:
+ * Strengths, designs and the look of a player card (ADR 0076). Access rules are in the RLS migration:
  *
  *   player_strength_picks      rater-owned: who chose what for whom. Nobody else ever reads a row.
  *   player_strengths           projection: how many different people chose each skill. Written by

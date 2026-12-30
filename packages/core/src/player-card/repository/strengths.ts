@@ -39,7 +39,7 @@ import {
 import { directoryNames, loadClubMatch } from './rosters'
 
 /*
- * Strengths (ADR 0074). A choice is written and read by the person who made it and by nobody else
+ * Strengths (ADR 0076). A choice is written and read by the person who made it and by nobody else
  * (RLS). What others see are counts of different people, and those move only in batches
  * (`revealStrengths`), so nobody can tell from the moment of a change whose choice it was.
  */

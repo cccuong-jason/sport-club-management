@@ -14,7 +14,7 @@ export const toggle = (on: readonly Skill[], skill: Skill): Skill[] =>
   on.includes(skill) ? on.filter((s) => s !== skill) : [...on, skill].slice(-2)
 
 /**
- * One person at a time, two strengths at most, and always a way past (ADR 0074). Every choice is
+ * One person at a time, two strengths at most, and always a way past (ADR 0076). Every choice is
  * saved as it is made, so leaving half-way loses nothing.
  */
 export function PickStrengths({

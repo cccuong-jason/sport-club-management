@@ -16,7 +16,7 @@ export async function generateMetadata() {
   return { title: t('open') }
 }
 
-/** After a game or a match: the strengths of the people the viewer played with (ADR 0074). */
+/** After a game or a match: the strengths of the people the viewer played with (ADR 0076). */
 export default async function StrengthsPage({
   params,
 }: {

@@ -2,7 +2,7 @@ import { SPORT_SKILLS, type CardSport, type SportSkill, type SportStrengths } fr
 import { DAY_MS, HOUR_MS, PLAYER_CARD_RULES, type PlayerCardRules } from './rules'
 
 /*
- * Strengths (ADR 0074), pure: how many different people it takes to reach which number, and which
+ * Strengths (ADR 0076), pure: how many different people it takes to reach which number, and which
  * choices may be counted now without telling whose they are.
  */
 

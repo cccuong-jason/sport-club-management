@@ -19,6 +19,7 @@ import { mountOpsPortalRoutes, type OpsPortalDeps } from './ops-portal'
 import { mountPlayerCardRoutes, type PlayerCardDeps } from './player-card'
 import { HttpProblem, toProblem } from './problem'
 import { mountResultDisputeRoutes, type ResultDisputeDeps } from './result-disputes'
+import { mountPlayedWardsRoutes } from './played-wards'
 import { mountScheduleRoutes } from './schedule'
 import { mountSeoPageRoutes, type SeoPageDeps } from './seo-pages'
 import { mountSettlementRoutes } from './settlement'
@@ -37,7 +38,7 @@ export const API_VERSION = '0.1.0'
 export type AppDeps = MatchDeps &
   Pick<VenueDeps, 'internalAuth'> &
   Pick<DiscoveryDeps, 'limiters'> &
-  Pick<AreaDeps, 'router' | 'routeLimiter'> &
+  Pick<AreaDeps, 'router' | 'routeLimiter' | 'meetingLimiter'> &
   Pick<VerificationDeps, 'messenger' | 'otp' | 'claimCodeSecret'> &
   Pick<NotificationDeps, 'vapidPublicKey' | 'webPush' | 'sms' | 'testPushLimiter'> &
   Pick<InquiryAgentDeps, 'killSwitch'> &
@@ -95,6 +96,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
   })
   mountMeRoutes(app, { ...resolved, phone: deps.phone, config })
   mountScheduleRoutes(app, resolved)
+  mountPlayedWardsRoutes(app, resolved)
   mountPlayerCardRoutes(app, {
     ...resolved,
     internalAuth: deps.internalAuth,
@@ -107,6 +109,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     ...resolved,
     limiters: deps.limiters,
     routeLimiter: deps.routeLimiter,
+    meetingLimiter: deps.meetingLimiter,
     router: deps.router,
   })
   mountVerificationRoutes(app, {

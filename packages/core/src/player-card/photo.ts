@@ -3,7 +3,7 @@ import { DomainError } from '../domain/context'
 import { MAX_IMAGE_BYTES, sniffImageType } from '../storage'
 
 /*
- * The picture of a player card (ADR 0074). Whatever a client sends is decoded to pixels and written
+ * The picture of a player card (ADR 0076). Whatever a client sends is decoded to pixels and written
  * as a new WebP file, so no EXIF, place or time of the original can survive, and nothing that only
  * pretends to be a picture is ever stored.
  */
