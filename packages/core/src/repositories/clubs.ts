@@ -198,5 +198,7 @@ export async function updateClub(
   },
 ) {
   requireAdmin(ctx)
+  // An update without values is an error in drizzle; here it means nothing changed.
+  if (Object.values(patch).every((v) => v === undefined)) return
   await withClub(db, ctx, (tx) => tx.update(clubs).set(patch).where(eq(clubs.id, ctx.clubId)))
 }
