@@ -20,7 +20,8 @@ test-results
 blob-report
 
 # copied from the package by scripts/vision-files.mjs
-apps/web/public/vision/vision.*
+apps/web/public/vision/*.js
+apps/web/public/vision/*.wasm
 
 # user uploads (local storage adapter)
 apps/web/public/uploads

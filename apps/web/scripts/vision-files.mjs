@@ -1,5 +1,5 @@
 /*
- * Puts the vision library's program beside its models in public/vision (ADR 0076), so that a card
+ * Puts the vision library and its program beside its models in public/vision (ADR 0076), so that a card
  * picture is worked on with files of our own. Runs before `dev` and `build`; the copies are not
  * committed.
  */
@@ -21,5 +21,6 @@ if (/odml|\/v1\/log|x-goog-api/.test(loader + bundle))
   throw new Error('This version of @mediapipe/tasks-vision sends usage data. Keep 0.10.35.')
 
 mkdirSync(to, { recursive: true })
+copyFileSync(join(from, '..', 'vision_bundle.mjs'), join(to, 'tasks.js'))
 copyFileSync(join(from, 'vision_wasm_internal.js'), join(to, 'vision.js'))
 copyFileSync(join(from, 'vision_wasm_internal.wasm'), join(to, 'vision.wasm'))

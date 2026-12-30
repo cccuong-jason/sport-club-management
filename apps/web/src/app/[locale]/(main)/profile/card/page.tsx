@@ -1,6 +1,7 @@
 import type { CardSport } from '@scm/contract'
 import { getTranslations } from 'next-intl/server'
 import { CardTexts } from '@/components/card/CardTexts'
+import { CARD_DEPTH } from '@scm/contract'
 import { LazyEditor } from '@/components/card/LazyEditor'
 import { PageHeader } from '@/components/layout/page'
 import { redirect } from '@/i18n/routing'
@@ -47,6 +48,7 @@ export default async function EditCardPage() {
         <LazyEditor
           card={{ ...card, figure: ownFigure(sport, prefs?.figure) }}
           face={face}
+          depth={CARD_DEPTH}
           say={say}
         />
       </CardTexts>

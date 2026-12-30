@@ -9,13 +9,17 @@ import { headOf } from './prepare'
  * purpose: from 1.0 it reports its use to Google.
  */
 
+const LIBRARY = '/vision/tasks.js'
 const FILES = { wasmLoaderPath: '/vision/vision.js', wasmBinaryPath: '/vision/vision.wasm' }
 
 type Tools = { faces: FaceDetector; people: ImageSegmenter }
 let tools: Promise<Tools> | undefined
 
 async function load(): Promise<Tools> {
-  const vision = await import('@mediapipe/tasks-vision')
+  // As the package ships it, not through the bundler: no page's code knows of it.
+  const vision = (await import(
+    /* webpackIgnore: true */ LIBRARY
+  )) as typeof import('@mediapipe/tasks-vision')
   const model = (file: string) => ({
     baseOptions: { modelAssetPath: `/vision/${file}.tflite`, delegate: 'CPU' as const },
     runningMode: 'IMAGE' as const,

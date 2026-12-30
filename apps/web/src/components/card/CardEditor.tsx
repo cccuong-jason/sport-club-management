@@ -17,7 +17,7 @@ import {
   type Face,
   type Place,
 } from '@scm/card'
-import { CARD_DEPTH, type CardColour, type CardDesign, type OwnCardFace } from '@scm/contract'
+import type { CardColour, CardDesign, OwnCardFace } from '@scm/contract'
 import { useTranslations } from 'next-intl'
 import {
   useEffect,
@@ -62,10 +62,13 @@ const STEPS: Partial<Record<string, readonly [number, number]>> = {
 export function CardEditor({
   card,
   face,
+  depth,
   say,
 }: {
   card: CardView
   face: OwnCardFace
+  /** The depths a colour can have (CARD_DEPTH), handed over: the contract's code stays on the server. */
+  depth: { min: number; max: number }
   say: string
 }) {
   const t = useTranslations('Card')
@@ -384,8 +387,8 @@ export function CardEditor({
             {tx('depth')}
             <input
               type="range"
-              min={CARD_DEPTH.min}
-              max={CARD_DEPTH.max}
+              min={depth.min}
+              max={depth.max}
               value={depth}
               style={track([0.26, 0.42, 0.57, 0.72, 0.88].map((l) => hexOf(l, hue)))}
               onChange={(e) => setColour({ hue, depth: Number(e.target.value) })}
