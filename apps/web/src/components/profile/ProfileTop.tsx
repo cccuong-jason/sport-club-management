@@ -1,10 +1,10 @@
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import { groundOf, groundStyle } from './ground'
 
-/** Letters of the longest line: its longest word, or a third of a name of many words. */
+/** Letters of the longest line: its longest word, or a third of a name of many words. A hyphen ends a line too. */
 function longest(title: string) {
   const letters = (w: string) => [...w.normalize('NFC')].length
-  return Math.max(4, ...title.split(/\s+/).map(letters), letters(title) / 2.6)
+  return Math.max(4, ...title.split(/\s+|(?<=-)/).map(letters), letters(title) / 2.6)
 }
 
 /**

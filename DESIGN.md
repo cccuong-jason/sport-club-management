@@ -41,6 +41,7 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 | `--kit-*`, `--shorts-*`, `--skin-*`, `--hair`, `--ball-*`    | same                               | same                 | The drawn player only (section 9.1).                                                        |
 | `--map-veil`, `--map-area`, `--map-area-casing` | dim outside, border, its white edge | the same, for dark | A chosen area and the way to a pitch (ADR 0067). |
 | `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water         | near-black greys     | The Games map style only (`lib/map-style.ts`): muted so pins carry the status.              |
+| `--ground-*`, `--floor-*`, `--number-*` | one set per sport | same; numbers darker | The top of the profile pages, the floor under it, a coloured number on the page (ADR 0070). Futsal's ground is light: dark words. |
 | `--chart-1..5`                                               | pitch, action, teal, amber, danger | same                 | Charts, in that order.                                                                      |
 
 Rules:
@@ -317,9 +318,17 @@ with nobody in it.
   fund page. It says how many are going and who; it never says "out of", picks no
   squad, and shows "not answered" or "not coming" only to the person it is about (ADR 0056). Edits
   open in a native dialog, loaded when first opened.
-- **Profile**: the given name beside the viewer's own kit, positions as the headline, big numbers, then what
-  other players rated ("4.3 out of 5", no bars), the sports played, reliability, level and badges.
-  The visibility rules are ADR 0039's.
+- **Profile pages** (`components/profile`, `styles/profile.css`, ADR 0070): the card, information, account, deletion and the
+  public card. One large colour area, the top in the sport's colour (`ProfileTop`), and one accent below; the rest is cream,
+  white panels and type. Sections differ by their structure, never by another background. Somebody at play stands on the
+  card only, a portrait on information only; position drawings only on the court picker and beside the position's name.
+  - **The card** is one sport at a time. Left: the matches, huge, one sentence, the medals. Right: the best skill, then the
+    shape with name and score at every corner. Fewer than three scores make no shape; what has no score is named, never 0. Never
+    two numbers of the same weight. A sport without ratings says so and shows only what is real.
+  - **The court picker** is a radio group on a drawn court, 44px targets at 320px; the words stand on the court's plain parts.
+  - **Account**: a row for each way in, this device as the accent, deletion last. A new email turns the top into six code boxes
+    (one real field).
+  - The visibility rules are ADR 0039's.
 - **The first questions** (`/welcome`, `components/welcome`, `styles/welcome.css`, ADR 0064): one question per
   screen on the floor of one dark court; the figure above it (beside it from 900px) is the progress, never a bar.
   Its court and pose change with every step, and each answer puts something on it. Choices are quiet blocks,

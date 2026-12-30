@@ -317,6 +317,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 - **The account page** (`cccuong-jason/account-page`, on the one before, ADR 0069; owner reviews). Email, password, Google, devices and
   deleting the account, with a fresh proof where Clerk demands one. `users.email` follows Clerk's primary verified address. An address of
   another account has a screen instead of an error. Migrations 0069 and 0070. Tried with Clerk's own code against a faked API, not live.
+- **Profile pages** (`cccuong-jason/profile-pages`, on the one before, ADR 0070; owner reviews). The card, information, account and
+  deletion pages in the colour of the sport, a position for each of eight sports from one source (migrations 0071 and 0072,
+  additive), matches counted for each sport, and a page for the public card. Skills and level stay football's; ADR 0071 proposes them for
+  each sport and waits for the owner's yes on the skills.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
   dresses the invisible player answer by answer, then shows real games that suit; `/onboarding` is only about teams.
   Answers are saved per account (`player_preferences`, migrations 0064-0065, additive); position and area stay on

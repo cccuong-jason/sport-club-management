@@ -10,9 +10,13 @@ const P = (key: string) => vi(`PlayerCard.positions.${key}`)
 const I = (key: string, values?: Record<string, string | number>) =>
   vi(`Profile.info.${key}`, values)
 let count = 0
+// A worker that starts again after a failure must not meet the same people.
+const run = Date.now().toString(36)
 async function arrive(page: Page, path: string, locale: Locale = 'vi') {
-  const who = `prof_${test.info().project.name}_${++count}`.toLowerCase()
-  await page.goto(`/api/test-auth?as=${who}&next=${encodeURIComponent(`/${locale}${path}`)}`)
+  const who = `prof_${test.info().project.name}_${run}_${++count}`.toLowerCase()
+  await page.request.get(`/api/test-auth?as=${who}`, { maxRedirects: 0 })
+  await page.request.post(`/api/test-auth/account?email=${who}%40example.com`)
+  await page.goto(`/${locale}${path}`)
 }
 async function expectGood(page: Page) {
   expect(
@@ -28,6 +32,11 @@ async function makeCard(page: Page) {
   await expectGood(page)
   await page.getByRole('button', { name: vi('Profile.create.accept') }).click()
   await expect(page.getByRole('heading', { name: vi('Profile.create.title') })).toHaveCount(0)
+  // Nothing is made up for somebody new: no matches, no score, no level.
+  await expect(page.locator('[data-hero="football"]')).toBeVisible()
+  await expect(page.locator('main')).toContainText(vi('Profile.card.attendanceNone'))
+  await expect(page.locator('main')).toContainText(vi('Profile.card.noScores'))
+  await expect(page.locator('main')).toContainText(vi('Profile.levelNone'))
 }
 
 test('a sport is added, gets a position on its court, and has a card of its own', async ({
@@ -41,13 +50,18 @@ test('a sport is added, gets a position on its court, and has a card of its own'
   await page.getByRole('button', { name: vi('Sports.volleyball') }).click()
   await expect(page).toHaveURL(/sport=volleyball/)
   await expect(page.locator('[data-hero="volleyball"]')).toBeVisible()
-  // Football's ratings are not volleyball's.
+  // The card they had stays, with football's ratings, which are not volleyball's.
+  await expect(page.getByRole('link', { name: vi('Sports.football') })).toBeVisible()
   await expect(page.locator('main')).toContainText(vi('Profile.card.closed'))
   await expect(page.locator('main')).not.toContainText(vi('Profile.levelNone'))
   await expectGood(page)
 
   await page.goto('/vi/profile/edit')
   await expectGood(page)
+  await page
+    .locator('.court-sports')
+    .getByRole('button', { name: vi('Sports.volleyball') })
+    .click()
   const setter = page.getByRole('radio', { name: P('setter') })
   // Without a click: the arrows go through the group.
   await page.getByRole('radio', { name: I('noPosition') }).focus()
@@ -58,6 +72,10 @@ test('a sport is added, gets a position on its court, and has a card of its own'
   await page.getByRole('button', { name: I('save') }).click()
   await expect(page.getByText(vi('Actions.profileSaved')).first()).toBeVisible()
   await page.reload()
+  await page
+    .locator('.court-sports')
+    .getByRole('button', { name: vi('Sports.volleyball') })
+    .click()
   await expect(setter).toBeChecked()
   await page.goto('/vi/profile?sport=volleyball')
   await expect(page.locator('.profile-place')).toContainText(P('setter'))
@@ -126,6 +144,10 @@ for (const width of [320, 360, 768]) {
     await page.getByRole('button', { name: vi('Sports.volleyball') }).click()
     await expect(page).toHaveURL(/sport=volleyball/)
     await page.goto('/vi/profile/edit')
+    await page
+      .locator('.court-sports')
+      .getByRole('button', { name: vi('Sports.volleyball') })
+      .click()
     const boxes = await page.locator('.court-place:visible').evaluateAll((all) =>
       all.map((e) => {
         const words = e.querySelector('span')!.getBoundingClientRect()
@@ -144,5 +166,72 @@ for (const width of [320, 360, 768]) {
         )
     }
     await expectGood(page)
+  })
+}
+
+for (const locale of ['vi', 'en'] as const) {
+  test(`no line of a court runs through a name, in all eight sports (${locale})`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'mobile-390', 'one run is enough')
+    test.slow()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await makeCard(page)
+    for (const sport of [
+      'futsal',
+      'basketball',
+      'volleyball',
+      'badminton',
+      'tennis',
+      'pickleball',
+      'table_tennis',
+    ]) {
+      await page.goto('/vi/profile?add=1')
+      await page.getByRole('button', { name: vi(`Sports.${sport}`), exact: true }).click()
+      await expect(page).toHaveURL(new RegExp(`sport=${sport}`))
+      // Nor does the page's edge cut the player, the racket or the ball.
+      for (const width of [320, 360, 390]) {
+        await page.setViewportSize({ width, height: 800 })
+        const [left, right] = await page.locator('.profile-figure').evaluate((figure) => {
+          const parts = [...figure.querySelectorAll('svg path, svg circle, svg ellipse')]
+            .map((e) => e.getBoundingClientRect())
+            .filter((r) => r.width > 0)
+          return [Math.min(...parts.map((r) => r.left)), Math.max(...parts.map((r) => r.right))]
+        })
+        expect(left, `${sport} at ${width}px`).toBeGreaterThan(0)
+        expect(right, `${sport} at ${width}px`).toBeLessThanOrEqual(width)
+      }
+    }
+    await page.goto(`/${locale}/profile/edit`)
+    const sports = page.locator('.court-sports button')
+    await expect(sports).toHaveCount(8)
+    for (const width of [320, 360, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 800 })
+      for (let i = 0; i < 8; i++) {
+        await sports.nth(i).click()
+        const touched = await page.evaluate(() => {
+          const seen = (e: Element) => e.getBoundingClientRect().width > 0
+          const path = [...document.querySelectorAll<SVGPathElement>('.court-lines')].find(seen)!
+          const matrix = path.getScreenCTM()!
+          const points: DOMPoint[] = []
+          for (let d = 0; d <= path.getTotalLength(); d += 0.25)
+            points.push(path.getPointAtLength(d).matrixTransform(matrix))
+          return [...document.querySelectorAll('.court-place span')]
+            .filter(seen)
+            .flatMap((name) => {
+              const range = document.createRange()
+              range.selectNodeContents(name)
+              return [...range.getClientRects()].some((r) =>
+                points.some(
+                  (p) => p.x > r.left - 1 && p.x < r.right + 1 && p.y > r.top && p.y < r.bottom,
+                ),
+              )
+                ? [name.textContent]
+                : []
+            })
+        })
+        expect(touched, `${width}px, sport ${i}`).toEqual([])
+      }
+    }
   })
 }

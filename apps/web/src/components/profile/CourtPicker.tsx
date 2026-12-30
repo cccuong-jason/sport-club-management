@@ -55,7 +55,7 @@ export function CourtPicker({ sports }: { sports: CourtSport[] }) {
             </legend>
             <div className="court-pick" data-rows={s.rows}>
               <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden>
-                <path className="court-field" d="M3 3H97V57H3Z" />
+                <path className="court-field" d="M1.500 2.500H98.500V57.500H1.500Z" />
                 <path className="court-lines" d={s.lines} />
               </svg>
               {s.places.map((p) => (

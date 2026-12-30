@@ -6,12 +6,20 @@ import { redirect } from 'next/navigation'
 import { isCardSport } from '@scm/contract'
 import { setPlayerSport } from '@scm/core'
 import { getDb } from '@/lib/server/db'
+import { loadPlayerSports } from '@/lib/server/player-sports'
 import { requireSession } from '@/lib/server/session'
 
 async function setSport(sport: string, listed: boolean) {
-  const { userId } = await requireSession()
+  const session = await requireSession()
   if (!isCardSport(sport)) return false
-  await setPlayerSport(await getDb(), { userId }, sport, listed)
+  const db = await getDb()
+  const { userId } = session
+  if (listed) {
+    // The only sport on the card may be there for want of another (football): one more keeps it.
+    const { sports } = await loadPlayerSports(session)
+    if (sports.length === 1) await setPlayerSport(db, { userId }, sports[0]!.sport, true)
+  }
+  await setPlayerSport(db, { userId }, sport, listed)
   revalidatePath('/', 'layout')
   return true
 }

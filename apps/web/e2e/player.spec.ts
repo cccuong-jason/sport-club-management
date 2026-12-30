@@ -419,14 +419,15 @@ test('a player creates a player card from the consent screen', async ({ page }, 
   await page.getByRole('button', { name: vi('Profile.create.accept') }).click()
   await expect(page.getByText(vi('Actions.playerCardCreated'))).toBeVisible()
   await expect(h1(page, /Kim New Card/)).toBeVisible()
-  // Nothing is made up for somebody new: no matches, no score, no level.
+  // Their sport is badminton (see "someone new"): no matches, and nothing of football's.
+  await expect(page.locator('[data-hero="badminton"]')).toBeVisible()
   await expect(page.getByRole('region', { name: /^0 / })).toContainText(
     vi('Profile.card.attendanceNone'),
   )
   await expect(page.getByRole('region', { name: vi('Profile.card.skills') })).toContainText(
-    vi('Profile.card.noScores'),
+    vi('Profile.card.closed'),
   )
-  await expect(page.locator('main')).toContainText(vi('Profile.levelNone'))
+  await expect(page.locator('main')).not.toContainText(vi('Profile.levelNone'))
 })
 
 test('profile shows the player and every number about them', async ({ page }) => {
