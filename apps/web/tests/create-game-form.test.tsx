@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { CreateGameForm } from '@/components/games/CreateGameForm'
 import { readDraft } from '@/components/games/game-draft'
 
@@ -77,19 +77,32 @@ const show = (over: Partial<Parameters<typeof CreateGameForm>[0]> = {}) =>
 const preview = () => within(screen.getByRole('region', { name: 'GameForm.preview' }))
 
 describe('CreateGameForm', () => {
+  // The first form and the first query by role load and compile a lot. Done here, so that no test
+  // pays for it on a slow machine.
+  beforeAll(() => {
+    show()
+    preview()
+    cleanup()
+  })
   beforeEach(() => createGameAction.mockReset())
 
-  test('the preview follows the sport, the time, the venue and the note', async () => {
+  test('the preview follows the sport and the time', async () => {
     show()
-    expect(preview().getByText('18:00')).toBeInTheDocument()
+    const card = preview()
+    expect(card.getByText('18:00')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'Tennis' }))
-    expect(preview().getByText(/, tennis$/)).toBeInTheDocument()
+    expect(card.getByText(/, tennis$/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('GameForm.startTime'), { target: { value: '07:15' } })
-    expect(preview().getByText('07:15')).toBeInTheDocument()
+    expect(card.getByText('07:15')).toBeInTheDocument()
+  })
+
+  test('the preview follows the venue and the note', () => {
+    show()
+    const card = preview()
     fireEvent.change(screen.getByLabelText('GameForm.venueName'), { target: { value: 'Court 9' } })
-    expect(preview().getByText('Court 9')).toBeInTheDocument()
+    expect(card.getByText('Court 9')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('GameForm.note'), { target: { value: 'Easy game' } })
-    expect(preview().getByRole('heading', { name: 'Easy game' })).toBeInTheDocument()
+    expect(card.getByRole('heading', { name: 'Easy game' })).toBeInTheDocument()
   })
 
   test('the preview has a shirt per place, one of them the organiser when they play', async () => {

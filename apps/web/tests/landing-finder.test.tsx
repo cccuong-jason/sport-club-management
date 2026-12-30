@@ -182,13 +182,23 @@ test('on a Saturday the weekend is one answer beside today and tomorrow', async 
   ).toHaveTextContent('26\u201327')
 })
 
-test('the card says what was chosen, and its three parts open their sheets', async () => {
-  const days = daysOf(...DAYS, '2026-12-27', '2026-12-28', '2026-12-29')
-  const { container } = render(<Finder {...props({ days })} />)
-  const part = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}: `) })
-  const force = () => container.querySelector<HTMLElement>('.pick .force')!
-  expect(part(ui.partSport)).toHaveAccessibleName(`${ui.partSport}: ${ui.allSports}`)
-  expect(part(ui.partLevel)).toHaveAccessibleName(`${ui.partLevel}: ${ui.allLevels}`)
+/** The parts of the card by name; looked for in the card only, which a slow machine feels. */
+const cardOf = (container: HTMLElement) => {
+  const card = container.querySelector<HTMLElement>('.pick')!
+  return {
+    part: (name: string) => within(card).getByRole('button', { name: new RegExp(`^${name}: `) }),
+    force: () => card.querySelector<HTMLElement>('.force')!,
+  }
+}
+const WEEKEND_DAYS = daysOf(...DAYS, '2026-12-27', '2026-12-28', '2026-12-29')
+
+test('the card says what was chosen: its sport and its level open their sheets', async () => {
+  const { container } = render(<Finder {...props({ days: WEEKEND_DAYS })} />)
+  const { part, force } = cardOf(container)
+  const sport = part(ui.partSport)
+  const level = part(ui.partLevel)
+  expect(sport).toHaveAccessibleName(`${ui.partSport}: ${ui.allSports}`)
+  expect(level).toHaveAccessibleName(`${ui.partLevel}: ${ui.allLevels}`)
   expect(part(ui.partDay)).toHaveAccessibleName(`${ui.partDay}: ${ui.allDays}`)
   // Three balls when any sport will do, and no level drawn.
   expect(force().querySelectorAll('.force-pic')).toHaveLength(3)
@@ -198,36 +208,42 @@ test('the card says what was chosen, and its three parts open their sheets', asy
   expect(within(sheet).getAllByRole('link')).toHaveLength(9)
   await act(async () => void fireEvent.click(within(sheet).getByRole('link', { name: 'Tennis' })))
   expect(sheet).not.toHaveAttribute('open')
-  expect(part(ui.partSport)).toHaveAccessibleName(`${ui.partSport}: Tennis`)
+  expect(sport).toHaveAccessibleName(`${ui.partSport}: Tennis`)
   expect(force().querySelectorAll('.force-pic')).toHaveLength(1)
 
   await pick(ui.partLevel, new RegExp(`^${levels[4]}.*${levelHints[4]}$`))
-  expect(part(ui.partLevel)).toHaveAccessibleName(`${ui.partLevel}: ${levels[4]}`)
+  expect(level).toHaveAccessibleName(`${ui.partLevel}: ${levels[4]}`)
   expect(force()).toHaveAttribute('data-level', '4')
+  expect(location.search).toBe('?sport=tennis&level=4')
+})
 
+test('the day on the card: the weekend, then several days in a sheet that stays open', async () => {
+  const choices = { ...NO_CHOICES, sport: 'tennis' as const, level: 4 as const }
+  const { container } = render(<Finder {...props({ days: WEEKEND_DAYS, choices })} />)
+  const chosen = cardOf(container).part(ui.partDay)
   await pick(ui.partDay, new RegExp(`^${ui.weekend}`))
   expect(location.search).toBe('?sport=tennis&days=2026-12-26,2026-12-27&level=4')
-  expect(part(ui.partDay)).toHaveTextContent('26\u201327')
-  expect(part(ui.partDay)).toHaveAccessibleName(
+  expect(chosen).toHaveTextContent('26\u201327')
+  expect(chosen).toHaveAccessibleName(
     `${ui.partDay}: ${ui.weekend} , Full 2026-12-26, Full 2026-12-27`,
   )
   // In the calendar days can be several: a press adds one or takes it off, and the sheet stays.
   const daySheet = open(ui.partDay)
   const day = (key: string) =>
     within(daySheet).getByRole('link', { name: new RegExp(`Full ${key}`) })
-  const press = (key: string) => act(async () => void fireEvent.click(day(key)))
-  expect(day('2026-12-26')).toHaveAttribute('aria-current', 'true')
+  const press = (link: HTMLElement) => act(async () => void fireEvent.click(link))
+  const saturday = day('2026-12-26')
+  const tuesday = day('2026-12-29')
+  expect(saturday).toHaveAttribute('aria-current', 'true')
   // No tennis game is of this level; a day without says so, but not on screen.
-  expect(day('2026-12-26')).toHaveAccessibleName(`Full 2026-12-26, ${ui.dayFree} (${ui.chosen})`)
-  expect(day('2026-12-29')).toHaveAccessibleName(`Full 2026-12-29, ${ui.dayFree}`)
-  await press('2026-12-29')
-  await press('2026-12-26')
+  expect(saturday).toHaveAccessibleName(`Full 2026-12-26, ${ui.dayFree} (${ui.chosen})`)
+  expect(tuesday).toHaveAccessibleName(`Full 2026-12-29, ${ui.dayFree}`)
+  await press(tuesday)
+  await press(saturday)
   expect(daySheet).toHaveAttribute('open')
   expect(location.search).toBe('?sport=tennis&days=2026-12-27,2026-12-29&level=4')
-  expect(part(ui.partDay)).toHaveTextContent('27, 29')
-  await act(
-    async () => void fireEvent.click(within(daySheet).getByRole('link', { name: ui.allDays })),
-  )
+  expect(chosen).toHaveTextContent('27, 29')
+  await press(within(daySheet).getByRole('link', { name: ui.allDays }))
   expect(daySheet).not.toHaveAttribute('open')
   expect(location.search).toBe('?sport=tennis&level=4')
 })
