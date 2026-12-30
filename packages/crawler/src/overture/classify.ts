@@ -75,10 +75,10 @@ export function cleanName(raw: string): string {
     .normalize('NFC')
     .replace(URL_IN_NAME, ' ')
     .replace(PHONE_IN_NAME, ' ')
+    .replace(/\(\s*\)/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/(?:\s*[-|:,/(]\s*)+$/, '')
     .replace(/^[\s\-|:,/)]+/, '')
-    .replace(/\(\s*\)/g, '')
     .trim()
 }
 

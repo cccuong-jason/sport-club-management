@@ -37,6 +37,8 @@ describe('job definitions', () => {
   test('a job is late only after more than one missed occurrence', () => {
     // The stale window must exceed the cron period, or a healthy job flaps to late.
     const period: Record<string, number> = {
+      // The longest month between two runs.
+      '0 3 25 * *': 31 * 24 * 3600,
       '* * * * *': 60,
       '*/5 * * * *': 300,
       '*/10 * * * *': 600,

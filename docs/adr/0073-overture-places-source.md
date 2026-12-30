@@ -155,6 +155,8 @@ numbers and an empty verdict column.
   words, and a version to raise when the code changes (`OVERTURE_RULES_VERSION`).
 - Overture ids are meant to be stable but change when records are matched again. Such a venue is
   `not_seen` under the old id, and the matcher joins the new one by name, place or phone.
+- Going back from `trusted` to `probation` hides the venues only Overture knows, but values it filled on
+  other venues stay: `venue_facts` rows are replaced, never deleted (as for every source, ADR 0048).
 - Observations are append-only and carry the release date, so each month adds the kept facts
   again.
 - With `venue_dedupe` on, duplicates inside Overture meet the same matcher as all others; doubtful pairs go

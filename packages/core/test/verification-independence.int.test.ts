@@ -205,16 +205,32 @@ describe('Overture on a venue page (ADR 0073)', () => {
   test('on probation nothing of it is on the page; once trusted it fills and is credited', async () => {
     const id = await pageVenue('San Lotus', 'web_page')
     const ref = '00000000-0000-4000-8000-000000000077'
-    await recordVenueObservations(
-      t.db,
-      service,
-      id,
-      [
-        { ...meta('overture', ref, 'overture'), field: 'name', value: 'Lotus Courts By The Lake' },
-        { ...meta('overture', ref, 'overture'), field: 'address', value: '77 Lakeside Road' },
-      ],
-      { now: daysAgo(2) },
-    )
+    const phone = `+8490${1000000 + place}`
+    const at = { lat: 21 + place * 0.03, lng: 105.8, accuracyM: 20 }
+    // As the crawler writes it: matched on name, pin and phone, then linked by its own id.
+    const ingest = async (observations: { field: string; value: unknown }[]) => {
+      const r = await ingestCandidate(
+        t.db,
+        service,
+        {
+          source: 'overture',
+          sourceRef: ref,
+          fetchedAt: daysAgo(3).toISOString(),
+          observations: observations.map((o) => ({ ...meta('overture', ref, 'overture'), ...o })),
+        },
+        { now: daysAgo(2) },
+      )
+      expect(r.venueId).toBe(id)
+    }
+    await ingest([
+      { field: 'name', value: 'San Lotus' },
+      { field: 'location', value: at },
+      { field: 'phone', value: phone },
+    ])
+    await ingest([
+      { field: 'name', value: 'Lotus Courts By The Lake' },
+      { field: 'address', value: '77 Lakeside Road' },
+    ])
     const read = async () => {
       const { slug } = await venueRow(id)
       const p = await getVenuePage(t.db, slug, {
