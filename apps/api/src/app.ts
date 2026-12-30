@@ -43,7 +43,7 @@ export type AppDeps = MatchDeps &
   Pick<NotificationDeps, 'vapidPublicKey' | 'webPush' | 'sms' | 'testPushLimiter'> &
   Pick<InquiryAgentDeps, 'killSwitch'> &
   Pick<MeDeps, 'phone'> &
-  Pick<PlayerCardDeps, 'storage'> &
+  Pick<PlayerCardDeps, 'storage' | 'cardLimiters'> &
   Pick<ResultDisputeDeps, 'resultDisputeConfig'> & {
     /** Site origin for SEO page URLs (NEXT_PUBLIC_APP_URL); a placeholder without one. */
     siteUrl?: string
@@ -101,6 +101,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     ...resolved,
     internalAuth: deps.internalAuth,
     storage: deps.storage,
+    cardLimiters: deps.cardLimiters,
     config,
   })
   mountDiscoveryRoutes(app, { ...resolved, limiters: deps.limiters })

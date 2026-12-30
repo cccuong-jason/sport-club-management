@@ -19,6 +19,7 @@ import {
 import {
   acceptConductReport,
   answerOpponentRoster,
+  CARD_PHOTO_BUDGET,
   decideReportedPhoto,
   deleteCardPhoto,
   deletePlayerProfile,
@@ -40,6 +41,7 @@ import {
   operatorResolveConductReport,
   pickGameStrengths,
   pickMatchStrengths,
+  PHOTO_REPORT_BUDGET,
   PLAYER_CARD_RULES,
   purgeCardPhotos,
   ratePlayer,
@@ -60,6 +62,7 @@ import {
 import type { Authenticator, Caller } from './auth'
 import { authorize, type InternalAuth } from './internal-auth'
 import { HttpProblem } from './problem'
+import { enforce, fixedWindowLimiter, rateKey, sharedLimiter, type RateLimiter } from './rate-limit'
 import { reply } from './respond'
 
 /*
@@ -79,6 +82,8 @@ export type PlayerCardDeps = {
   storage?: Storage | null
   /** The config store (ADR 0044): rules are read per request; without it, the code's defaults. */
   config?: ConfigReader
+  /** Pictures sent and reports of pictures, for each person; by default shared by all instances. */
+  cardLimiters?: { photo: RateLimiter; report: RateLimiter }
   /** Tests only: fixed rules instead of the store. */
   playerCardRules?: PlayerCardRules
 }
@@ -110,6 +115,15 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
       'cache-control': cache,
       'x-content-type-options': 'nosniff',
     })
+  const budget = (b: { scope: string; limit: number; windowMs: number }) =>
+    deps.db ? sharedLimiter(deps.db, b) : fixedWindowLimiter(b)
+  const limiters = deps.cardLimiters ?? {
+    photo: budget(CARD_PHOTO_BUDGET),
+    report: budget(PHOTO_REPORT_BUDGET),
+  }
+  /** Before the body is read: a picture is large, and decoding it is the expensive part. */
+  const within = async (c: Context, limiter: RateLimiter, who: Caller) =>
+    enforce(c, await limiter.take(rateKey(c, who.userId), deps.now().getTime()))
   const renderer = deps.cardRenderer ?? noCardImageRenderer
 
   async function caller(c: Context): Promise<Caller> {
@@ -196,6 +210,7 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
     },
     putCardPhoto: async (c) => {
       const who = await caller(c)
+      await within(c, limiters.photo, who)
       const input = r.putCardPhoto.body.parse(await body(c))
       return send(
         c,
@@ -218,6 +233,7 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
     },
     reportCardPhoto: async (c) => {
       const who = await caller(c)
+      await within(c, limiters.report, who)
       const { slug } = r.reportCardPhoto.params.parse(c.req.param())
       await reportCardPhoto(
         db(),

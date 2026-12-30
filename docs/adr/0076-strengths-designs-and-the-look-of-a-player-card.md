@@ -99,6 +99,8 @@ and their tables in a later release, once it is confirmed that production holds 
 - `sharp` (Apache-2.0, with libvips under LGPL) is a dependency of our own now; it came with Next before. The API image gets it beside
   its bundle.
 - The API and the worker need the web app's `R2_*` values. Without them the API answers 503 for pictures, and only the web app deletes files.
+- One person may send ten pictures an hour and twenty reports a day, counted before the request's body is read and for the API and
+  the web app together (`CARD_PHOTO_BUDGET`, `PHOTO_REPORT_BUDGET`).
 - A reporter can hide a picture for as long as nobody looks. There is a list for operators in the API, not yet a screen.
 - ADR 0071's level for each sport is not decided here: levels stay football's and futsal's.
 

@@ -40,6 +40,7 @@ import { createPgliteDatabase } from '@scm/core/pglite'
 import { createApp } from '../src/app'
 import type { Authenticator } from '../src/auth'
 import { internalAuthFromTokens } from '../src/internal-auth'
+import { fixedWindowLimiter } from '../src/rate-limit'
 
 /*
  * Player card API end to end on PGlite (real migrations and RLS): every route, its success,
@@ -837,6 +838,77 @@ describe('the look of a card', () => {
     } finally {
       app = plain
     }
+  })
+
+  /** A picture that never arrives: whoever asks for its first byte is caught. */
+  const unread = (a: typeof app, method: string, path: string, user: string) => {
+    let read = false
+    const body = new ReadableStream(
+      {
+        pull: (c) => {
+          read = true
+          c.enqueue(new TextEncoder().encode('{'))
+          c.close()
+        },
+      },
+      { highWaterMark: 0 },
+    )
+    const headers = { authorization: `Bearer user:${user}`, 'content-type': 'application/json' }
+    const init: RequestInit & { duplex: 'half' } = { method, headers, body, duplex: 'half' }
+    return { res: a.request(path, init), wasRead: () => read }
+  }
+  const report = `/v1/player-cards/${'a'.repeat(13)}/photo/report`
+
+  test('ten pictures an hour and twenty reports a day for each person, shared by all instances', async () => {
+    const [u, other] = [B.players[3]!, B.players[4]!]
+    const second = createApp({ db, auth, now: () => clock })
+    for (const [method, path, limit, hours] of [
+      ['PUT', photo, 10, 1],
+      ['POST', report, 20, 24],
+    ] as const) {
+      const before = clock
+      // What is refused for another reason counts as well.
+      for (let i = 0; i < limit; i++) {
+        const res = await call(method, path, u, {})
+        expect(res.status).toBe(400)
+        expect(res.headers.get('ratelimit-remaining')).toBe(String(limit - 1 - i))
+      }
+      for (const instance of [app, second]) {
+        const { res, wasRead } = unread(instance, method, path, u)
+        const refused = await res
+        expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0)
+        await problem(refused, 429, 'rate_limited')
+        expect(wasRead()).toBe(false)
+      }
+      expect((await call(method, path, other, {})).status).toBe(400)
+      // Not signed in is said first, and spends nobody's budget.
+      await problem(await call(method, path, undefined, {}), 401, 'unauthenticated')
+      clock = new Date(clock.getTime() + 2 * hours * H)
+      expect((await call(method, path, u, {})).status).toBe(400)
+      clock = before
+    }
+  })
+
+  test('pictures and reports are counted apart; taking a picture off is always possible', async () => {
+    const u = B.players[2]!
+    const none = () => fixedWindowLimiter({ limit: 0, windowMs: H })
+    const some = () => fixedWindowLimiter({ limit: 5, windowMs: H })
+    const a = createApp({
+      db,
+      auth,
+      now: () => clock,
+      cardLimiters: { photo: none(), report: some() },
+    })
+    const headers = { authorization: `Bearer user:${u}` }
+    const send = (method: string, path: string) => a.request(path, { method, headers, body: '{}' })
+    await problem(await send('PUT', photo), 429, 'rate_limited')
+    expect((await send('POST', report)).status).toBe(400)
+    expect((await a.request(photo, { method: 'DELETE', headers })).status).not.toBe(429)
+  })
+
+  test('the contract names the 429 of both', () => {
+    expect(playerCardRoutes.putCardPhoto.responses).toHaveProperty('429')
+    expect(playerCardRoutes.reportCardPhoto.responses).toHaveProperty('429')
   })
 })
 
