@@ -74,9 +74,9 @@ supersedes the old one and update the old one's status line.
 | 0068 | [One ball through every sport: the sign-in banner](0068-one-ball-through-every-sport.md) | Proposed |
 | 0069 | [The account: a forgotten password, our screens over Clerk](0069-account-features.md) | Proposed |
 | 0070 | [Profile pages in the colour of the sport, and positions for each sport](0070-profile-pages-and-positions-for-each-sport.md) | Proposed |
-| 0071 | [Ratings and levels for each sport](0071-ratings-and-levels-for-each-sport.md) | Superseded by 0074 |
+| 0071 | [Ratings and levels for each sport](0071-ratings-and-levels-for-each-sport.md) | Superseded by 0076 |
 | 0072 | [Session tokens from the native app](0072-session-tokens-from-the-native-app.md) | Accepted |
-| 0074 | [Strengths, designs and the look of a player card](0074-strengths-designs-and-the-look-of-a-player-card.md) | Accepted |
+| 0076 | [Strengths, designs and the look of a player card](0076-strengths-designs-and-the-look-of-a-player-card.md) | Accepted |
 
 Template:
 

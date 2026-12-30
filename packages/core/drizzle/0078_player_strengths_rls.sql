@@ -1,4 +1,4 @@
--- Strengths, designs and the look of a player card (ADR 0074): access rules.
+-- Strengths, designs and the look of a player card (ADR 0076): access rules.
 --
 -- scm_app           a rater writes and reads their own choices while they can be changed; an owner reads
 --                   their own numbers and progress and keeps their own look; a reader with the slug of

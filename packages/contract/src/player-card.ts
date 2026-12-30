@@ -130,7 +130,7 @@ export const PlayerCardProblemCode = z.enum([
   'roster_player_not_member',
   'roster_player_duplicate',
   'roster_player_on_other_side',
-  /** The 1 to 5 ratings are football's and futsal's; other sports have strengths (ADR 0074). */
+  /** The 1 to 5 ratings are football's and futsal's; other sports have strengths (ADR 0076). */
   'roster_not_supported',
   'rosters_not_confirmed',
   'not_a_confirmed_participant',
@@ -337,7 +337,7 @@ export const PublicPlayerCard = z.object({
   level: z.object({ band: PlayerLevelBand }).nullable(),
   /** At most three, strongest first; never weak attributes, never raw ratings. */
   strengths: z.array(PublicStrength).max(3),
-  /** Design, colour, picture and the numbers of each sport (ADR 0074). */
+  /** Design, colour, picture and the numbers of each sport (ADR 0076). */
   face: CardFace,
   og: OpenGraphMeta,
   generatedAt: IsoInstant,
@@ -456,7 +456,7 @@ export const PlayerDataExport = z.object({
   preferences: PlayerPreferencesView.nullable(),
   /** Position and match record of each sport (ADR 0070). */
   sports: z.array(PlayerSportExport),
-  /** Whom they chose for what (ADR 0074). */
+  /** Whom they chose for what (ADR 0076). */
   strengthsGiven: z.array(
     z.object({
       source: StrengthSource,

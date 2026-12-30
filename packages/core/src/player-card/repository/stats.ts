@@ -208,7 +208,7 @@ export async function recomputePlayerReputation(
  */
 const countWards = async (_tx: Tx, _userId: string): Promise<number> => 0
 
-/** What was played towards each card design, all sports together (ADR 0074). Nothing is taken back. */
+/** What was played towards each card design, all sports together (ADR 0076). Nothing is taken back. */
 async function refreshDesigns(
   tx: Tx,
   userId: string,

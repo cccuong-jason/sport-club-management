@@ -143,7 +143,7 @@ const admin = (c: Club) => ({ clubId: c.id, userId: c.admin, role: 'admin' as co
 
 /**
  * A match A hosts against B at `kickoff` hours, both results in (A wins). Football unless
- * `sport` says otherwise (a sport without pitch sizes has strengths, no ratings, ADR 0074).
+ * `sport` says otherwise (a sport without pitch sizes has strengths, no ratings, ADR 0076).
  */
 async function match(kickoff: number, report = true, sport?: 'volleyball') {
   const d = await createMatchPost(

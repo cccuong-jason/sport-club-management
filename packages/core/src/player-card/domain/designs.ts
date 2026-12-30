@@ -2,7 +2,7 @@ import { CARD_DESIGNS, type CardDesign, type CardDesignProgress } from '@scm/con
 import { HOUR_MS } from './rules'
 
 /*
- * Card designs (ADR 0074), pure: earned by playing, counted from the same confirmed facts as the
+ * Card designs (ADR 0076), pure: earned by playing, counted from the same confirmed facts as the
  * reputation. Fixed rules, the same for everybody: nothing random and nothing for sale.
  */
 

@@ -3,7 +3,7 @@ import { Id } from './common'
 import { CARD_SPORTS, CardSport } from './player-sports'
 
 /*
- * Strengths (ADR 0074). After a game or a match, a person who played names up to two strengths of up
+ * Strengths (ADR 0076). After a game or a match, a person who played names up to two strengths of up
  * to three people they played with. Nothing low can be said, and nobody learns who said what. The six
  * skills of each sport are listed here once, in their order on the card; the ids are message keys and
  * are never reused for something else.

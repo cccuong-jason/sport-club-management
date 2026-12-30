@@ -1,5 +1,5 @@
 /**
- * Strengths, designs and the look of a card on a real Postgres with RLS (ADR 0074): who may choose
+ * Strengths, designs and the look of a card on a real Postgres with RLS (ADR 0076): who may choose
  * for whom and when, that nobody can read who chose what, the daily batch, what deleting a card
  * leaves, designs earned from real play, and pictures (written anew, replaced, reported, deleted).
  */

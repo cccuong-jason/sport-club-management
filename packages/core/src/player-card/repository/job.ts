@@ -20,7 +20,7 @@ export type PlayerStatsRefreshResult = {
 /**
  * The `player_stats_refresh` job (ADR 0039): confirms rosters whose auto-confirmation is due,
  * drains the stats queue, refreshes percentiles (activity windows move with time), and takes the
- * day's batch of strengths into the numbers (ADR 0074).
+ * day's batch of strengths into the numbers (ADR 0076).
  * Idempotent; returns counters only.
  */
 export async function runPlayerStatsRefresh(

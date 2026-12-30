@@ -29,7 +29,7 @@ import { loadStrengths } from './strengths'
 import { withCardSlug, withPlayerStats } from './tx'
 
 /*
- * How a card looks (ADR 0074): the owner's own row (RLS), the same row through the slug of a public
+ * How a card looks (ADR 0076): the owner's own row (RLS), the same row through the slug of a public
  * card, and the picture. A picture has no address of its own: it is read through the card, so it is
  * seen exactly by those who may see the card. Its key never leaves the server.
  */

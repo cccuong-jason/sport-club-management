@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { SportStrengths } from './player-strengths'
 
 /*
- * How a player card looks (ADR 0074): one of six designs earned by playing, a colour of the player's
+ * How a player card looks (ADR 0076): one of six designs earned by playing, a colour of the player's
  * own, and a picture. The colour is a hue and a depth and nothing else, so it can never carry CSS;
  * whatever is picked, the card works out colours that can be read.
  */

@@ -72,7 +72,7 @@ Both are permissive. None is copyleft.
 | ------------ | --- |
 | Package      | [`sharp`](https://github.com/lovell/sharp), exact pin `0.35.6`, the version Next already brings |
 | License      | Apache-2.0. Its prebuilt `libvips` is LGPL-3.0-or-later, a separate shared library that is loaded, not linked into our code. |
-| Used by      | `packages/core/src/player-card/photo.ts`: writes the picture of a player card anew, without metadata (ADR 0074) |
+| Used by      | `packages/core/src/player-card/photo.ts`: writes the picture of a player card anew, without metadata (ADR 0076) |
 | Why          | Re-encoding on the server is what makes sure that no place or time of a photo is kept. |
 | Isolation    | Imported only when somebody sends a picture. The API bundle leaves it outside; the image copies it beside the bundle. |
 | Upgrade rule | Keep the exact pin, in step with Next's. Then run `packages/core/test/player-strengths.int.test.ts` and build the API image. |

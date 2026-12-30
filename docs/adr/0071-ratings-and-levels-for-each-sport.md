@@ -1,6 +1,6 @@
 # 0071. Ratings and levels for each sport
 
-- Status: Superseded by ADR 0074 (strengths instead of ratings). Nothing of it was built.
+- Status: Superseded by ADR 0076 (strengths instead of ratings). Nothing of it was built.
 - Date: 2026-12-30
 - Would change: ADR 0039 (the player card); builds on ADR 0070 (positions and counts for each sport)
 

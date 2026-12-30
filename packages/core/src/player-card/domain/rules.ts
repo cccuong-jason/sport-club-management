@@ -98,7 +98,7 @@ export const PLAYER_CARD_RULES = {
     /** The player sees an attribute's value once this many distinct people rated it. */
     ownViewMinRaters: 3,
   },
-  /** Strengths (ADR 0074). */
+  /** Strengths (ADR 0076). */
   strengths: {
     /** Choices are open this long after a game, or after both rosters are confirmed. */
     windowHours: 72,

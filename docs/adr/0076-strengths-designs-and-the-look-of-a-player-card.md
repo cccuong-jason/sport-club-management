@@ -1,4 +1,4 @@
-# 0074. Strengths, designs and the look of a player card
+# 0076. Strengths, designs and the look of a player card
 
 - Status: Accepted (owner's brief, December 2026); the skill lists wait for the owner's last word
 - Date: 2026-12-31
@@ -91,7 +91,7 @@ The count of wards is written by the branch of the player's own map; until that 
 
 ### Moving over
 
-Everything is additive (migrations 0075 and 0076). The 1 to 5 ratings keep working until the web uses strengths; then their code goes,
+Everything is additive (migrations 0077 and 0078). The 1 to 5 ratings keep working until the web uses strengths; then their code goes,
 and their tables in a later release, once it is confirmed that production holds none.
 
 ## Consequences

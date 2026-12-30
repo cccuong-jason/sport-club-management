@@ -1,5 +1,5 @@
 /*
- * Simulation of the strengths numbers (ADR 0074): what a new, a normal and a very active player see,
+ * Simulation of the strengths numbers (ADR 0076): what a new, a normal and a very active player see,
  * and what a ring of friends who only choose each other gets. Deterministic (seeded).
  *
  *   pnpm --filter @scm/core exec tsx scripts/player-strengths-sim.ts

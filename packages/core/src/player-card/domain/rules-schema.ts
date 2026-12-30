@@ -19,7 +19,7 @@ export const PlayerCardRulesSchema = z.strictObject({
     formatSize: formats(z.int().min(1).max(30)),
     minPlayed: formats(z.int().min(1).max(30)),
     maxPlayed: formats(z.int().min(1).max(60)),
-    // Defaults: rules stored before ADR 0074 do not have these.
+    // Defaults: rules stored before ADR 0076 do not have these.
     otherSports: z
       .strictObject({ minPlayed: z.int().min(1).max(30), maxPlayed: z.int().min(1).max(60) })
       .default({ ...PLAYER_CARD_RULES.roster.otherSports }),
