@@ -2359,6 +2359,85 @@
       "cardCta": "See and create the card"
     }
   },
+  "Account": {
+    "reset": {
+      "link": "Forgotten password",
+      "loading": "Loading...",
+      "leaving": "Signed in. Taking you there...",
+      "slow": "This is taking longer than usual. Check your network, then load the page again.",
+      "reload": "Load the page again",
+      "checking": "Checking...",
+      "toSignIn": "Back to sign in",
+      "google": "An account made with Google needs no password: choose Google on the sign-in page.",
+      "email": {
+        "title": "Forgotten password",
+        "body": "Enter the email of your account. A code to reset the password will be sent there.",
+        "send": "Send the code",
+        "sending": "Sending..."
+      },
+      "code": {
+        "title": "Code in your email",
+        "body": "If <b>{email}</b> has an account, a 6-digit code is on its way. It works for 10 minutes.",
+        "check": "Continue",
+        "missing": "No email yet",
+        "missingBody": "Look in spam too, and check the address. After many wrong tries an account is locked for an hour and gets no code.",
+        "another": "Use another email"
+      },
+      "password": {
+        "title": "New password",
+        "body": "Saving it signs out your other devices.",
+        "save": "Save and sign in",
+        "saving": "Saving..."
+      },
+      "second": {
+        "title": "One more check",
+        "ways": {
+          "totp": "Enter the code from your authenticator app.",
+          "phone_code": "Enter the code just sent to your phone.",
+          "email_code": "This device is new. Enter the code just sent to your email.",
+          "backup_code": "Enter one of the backup codes you saved."
+        },
+        "use": {
+          "totp": "Use the authenticator app",
+          "phone_code": "Send a code to my phone",
+          "email_code": "Send a code to my email",
+          "backup_code": "Use a backup code"
+        }
+      },
+      "elsewhere": {
+        "title": "One step left on the sign-in page",
+        "body": "The account needs one more check. Sign in to finish; if you have just set a new password, use that one."
+      }
+    },
+    "fields": {
+      "email": "Email",
+      "code": "6-digit code",
+      "newPassword": "New password",
+      "passwordHint": "At least {min} characters.",
+      "show": "Show",
+      "hide": "Hide",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "resend": "Send the code again",
+      "resendIn": "Send the code again in {seconds} s"
+    },
+    "errors": {
+      "emailInvalid": "This email is not complete. Enter the whole address, for example name@example.com.",
+      "codeShort": "The code is not complete. Enter all of it.",
+      "codeWrong": "This code is not right. Check the latest email and enter it again.",
+      "codeExpired": "This code has expired. Send a new one.",
+      "codeSpent": "There were too many wrong codes. Send a new one, or wait an hour and try again.",
+      "passwordShort": "This password is too short. Use at least 8 characters.",
+      "passwordLong": "This password is too long. Use a shorter one.",
+      "passwordWeak": "This password is easy to guess. Add a few words or digits.",
+      "passwordLeaked": "This password is in data leaked on the internet. Choose another one.",
+      "passwordSame": "This is the password in use now. Choose another one.",
+      "startAgain": "This check has ended. Start again with your email.",
+      "tooMany": "There were too many tries. Wait a minute, then try again.",
+      "offline": "There is no connection. Check your network, then try again.",
+      "unexpected": "That did not work. Try again in a few minutes."
+    }
+  },
   "Clerk": {
     "footerActionLink__alternativePhoneCodeProvider": "Send code via SMS instead",
     "footerActionLink__useAnotherMethod": "Use another method",

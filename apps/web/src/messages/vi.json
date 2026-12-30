@@ -2359,6 +2359,85 @@
       "cardCta": "Xem và tạo thẻ"
     }
   },
+  "Account": {
+    "reset": {
+      "link": "Quên mật khẩu",
+      "loading": "Đang tải...",
+      "leaving": "Đã đăng nhập. Đang chuyển trang...",
+      "slow": "Trang tải lâu hơn bình thường. Hãy kiểm tra mạng rồi tải lại trang.",
+      "reload": "Tải lại trang",
+      "checking": "Đang kiểm tra...",
+      "toSignIn": "Về trang đăng nhập",
+      "google": "Tài khoản tạo bằng Google không cần mật khẩu: hãy chọn Google ở trang đăng nhập.",
+      "email": {
+        "title": "Quên mật khẩu",
+        "body": "Nhập email của tài khoản. Mã đặt lại mật khẩu sẽ được gửi đến email đó.",
+        "send": "Gửi mã",
+        "sending": "Đang gửi..."
+      },
+      "code": {
+        "title": "Mã trong email",
+        "body": "Nếu <b>{email}</b> có tài khoản, một mã 6 số đang được gửi đến. Mã dùng được trong 10 phút.",
+        "check": "Tiếp tục",
+        "missing": "Chưa thấy email",
+        "missingBody": "Hãy xem cả thư rác và kiểm tra lại địa chỉ. Sau nhiều lần nhập sai, tài khoản tạm khóa một giờ và không nhận mã.",
+        "another": "Dùng email khác"
+      },
+      "password": {
+        "title": "Mật khẩu mới",
+        "body": "Khi lưu, các thiết bị khác sẽ được đăng xuất.",
+        "save": "Lưu và đăng nhập",
+        "saving": "Đang lưu..."
+      },
+      "second": {
+        "title": "Thêm một bước xác minh",
+        "ways": {
+          "totp": "Nhập mã trong ứng dụng xác thực của bạn.",
+          "phone_code": "Nhập mã vừa gửi đến điện thoại của bạn.",
+          "email_code": "Bạn đang dùng thiết bị mới. Nhập mã vừa gửi đến email của bạn.",
+          "backup_code": "Nhập một mã dự phòng bạn đã lưu."
+        },
+        "use": {
+          "totp": "Dùng ứng dụng xác thực",
+          "phone_code": "Gửi mã qua điện thoại",
+          "email_code": "Gửi mã qua email",
+          "backup_code": "Dùng mã dự phòng"
+        }
+      },
+      "elsewhere": {
+        "title": "Còn một bước ở trang đăng nhập",
+        "body": "Tài khoản cần thêm một bước kiểm tra. Hãy đăng nhập để hoàn tất; nếu bạn vừa đặt mật khẩu mới, hãy dùng mật khẩu đó."
+      }
+    },
+    "fields": {
+      "email": "Email",
+      "code": "Mã 6 số",
+      "newPassword": "Mật khẩu mới",
+      "passwordHint": "Ít nhất {min} ký tự.",
+      "show": "Hiện",
+      "hide": "Ẩn",
+      "showPassword": "Hiện mật khẩu",
+      "hidePassword": "Ẩn mật khẩu",
+      "resend": "Gửi lại mã",
+      "resendIn": "Gửi lại mã sau {seconds} giây"
+    },
+    "errors": {
+      "emailInvalid": "Email chưa đúng. Hãy nhập đủ địa chỉ, ví dụ ten@example.com.",
+      "codeShort": "Mã chưa đủ. Hãy nhập đủ mã đã nhận.",
+      "codeWrong": "Mã chưa đúng. Hãy xem lại email mới nhất và nhập lại.",
+      "codeExpired": "Mã đã hết hạn. Hãy gửi lại mã.",
+      "codeSpent": "Mã đã bị nhập sai nhiều lần. Hãy gửi lại mã, hoặc đợi một giờ rồi thử lại.",
+      "passwordShort": "Mật khẩu quá ngắn. Hãy dùng ít nhất 8 ký tự.",
+      "passwordLong": "Mật khẩu quá dài. Hãy dùng mật khẩu ngắn hơn.",
+      "passwordWeak": "Mật khẩu dễ đoán. Hãy thêm vài từ hoặc chữ số.",
+      "passwordLeaked": "Mật khẩu này có trong dữ liệu đã bị lộ trên mạng. Hãy chọn mật khẩu khác.",
+      "passwordSame": "Đây là mật khẩu đang dùng. Hãy chọn mật khẩu khác.",
+      "startAgain": "Lần xác minh này đã kết thúc. Hãy bắt đầu lại từ email.",
+      "tooMany": "Có quá nhiều lần thử. Hãy đợi một phút rồi thử lại.",
+      "offline": "Không có kết nối mạng. Hãy kiểm tra mạng rồi thử lại.",
+      "unexpected": "Chưa thực hiện được. Hãy thử lại sau ít phút."
+    }
+  },
   "Clerk": {
     "footerActionLink__alternativePhoneCodeProvider": "Gửi mã qua SMS",
     "footerActionLink__useAnotherMethod": "Cách khác",
