@@ -26,6 +26,8 @@ export const SignUpProblemCode = z.enum([
   'identity_email_conflict',
   /** The identity provider could not be reached (503). */
   'identity_provider_unavailable',
+  /** The person has deleted this account; its session ends within a minute (403, ADR 0069). */
+  'account_deleted',
 ])
 export type SignUpProblemCode = z.infer<typeof SignUpProblemCode>
 
@@ -42,7 +44,9 @@ export const meRoutes = {
     responses: {
       200: { description: 'The caller', schema: MeView },
       401: problem('Not signed in (`unauthenticated`)'),
-      403: problem('No verified email on the identity (`identity_email_unverified`)'),
+      403: problem(
+        'No verified email on the identity (`identity_email_unverified`), or an account that was deleted (`account_deleted`)',
+      ),
       409: problem('Email linked to another account (`identity_email_conflict`)'),
       503: problem('Identity provider unreachable (`identity_provider_unavailable`)'),
       500: problem('Unexpected error'),

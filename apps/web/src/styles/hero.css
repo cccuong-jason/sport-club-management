@@ -331,11 +331,12 @@ body:has([data-hero]) .topbar :focus-visible {
    whose slant leaves room there. What is left of the screen is the picture's. */
 .auth-court {
   --cut: min(4.4vw, 1.5rem);
+  --least: 10rem;
   --most: 17.5rem;
   position: relative;
   isolation: isolate;
-  height: clamp(10rem, 100vh - 36.5rem, var(--most));
-  height: clamp(10rem, 100svh - 36.5rem, var(--most));
+  height: clamp(var(--least), 100vh - 36.5rem, var(--most));
+  height: clamp(var(--least), 100svh - 36.5rem, var(--most));
   flex: none;
   overflow: hidden;
   padding: 0.5rem 1rem;
@@ -352,6 +353,13 @@ body:has([data-hero]) .topbar :focus-visible {
   align-items: center;
   margin-top: -1rem;
   padding: 0 1.5rem 1.5rem;
+}
+/* A short phone: Clerk's form is tighter too (SHORT_PHONE in components/auth/look.ts).
+   Any lower and the people in the strip take less than half of it. */
+@media (max-width: 639.98px) and (max-height: 700px) {
+  .auth-court {
+    --least: 9.75rem;
+  }
 }
 @media (min-width: 640px) {
   .auth-court {

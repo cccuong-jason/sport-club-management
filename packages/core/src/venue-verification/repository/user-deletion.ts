@@ -4,6 +4,7 @@ import { users } from '../../db/schema'
 import { venueClaims } from '../../db/venue-verification-schema'
 import { venues } from '../../db/venue-schema'
 import { assertId, notFound } from '../../repositories/guards'
+import { forgetPayer } from '../../repositories/forget-payer'
 import type { VenueTruthConfig } from '../../venue-truth/domain'
 import { recompute } from './shared'
 import { actorLabel, type VerificationActor } from './tx'
@@ -51,7 +52,8 @@ async function syncVenues(
  * Deletes a user account (privileged: runs as the service login, which owns the tables;
  * no application role may delete users). Their verified claims go with them, and every
  * venue they had claimed gets `owner_claimed` and its truth recomputed in the same
- * transaction. Returns the venues that were repaired. A foreign key that refuses the
+ * transaction. What they paid to clubs stays there without them (`forgetPayer`). Returns
+ * the venues that were repaired. A foreign key that refuses the
  * deletion rolls everything back.
  */
 export async function deleteUserAccount(
@@ -61,19 +63,27 @@ export async function deleteUserAccount(
   opts: { now?: Date; truthConfig?: VenueTruthConfig } = {},
 ): Promise<{ venueIds: string[] }> {
   const id = assertId(userId, 'User')
-  const now = opts.now ?? new Date()
-  return db.transaction(async (tx) => {
-    await asVenueWriter(tx, actor)
-    const claimed = await tx
-      .selectDistinct({ venueId: venueClaims.venueId })
-      .from(venueClaims)
-      .where(and(eq(venueClaims.userId, id), eq(venueClaims.status, 'verified')))
-    await tx.execute(sql`reset role`)
-    const deleted = await tx.delete(users).where(eq(users.id, id)).returning({ id: users.id })
-    if (deleted.length === 0) throw notFound('User')
-    await asVenueWriter(tx, actor)
-    const venueIds = claimed.map((c) => c.venueId).sort()
-    await syncVenues(tx, venueIds, now, opts.truthConfig)
-    return { venueIds }
-  })
+  return db.transaction((tx) => deleteUserInTx(tx, actor, id, opts))
+}
+
+/** `deleteUserAccount` inside a transaction that has more to do (`account/repository.ts`). */
+export async function deleteUserInTx(
+  tx: Tx,
+  actor: VerificationActor,
+  id: string,
+  opts: { now?: Date; truthConfig?: VenueTruthConfig } = {},
+): Promise<{ venueIds: string[] }> {
+  await asVenueWriter(tx, actor)
+  const claimed = await tx
+    .selectDistinct({ venueId: venueClaims.venueId })
+    .from(venueClaims)
+    .where(and(eq(venueClaims.userId, id), eq(venueClaims.status, 'verified')))
+  await tx.execute(sql`reset role`)
+  await forgetPayer(tx, id)
+  const deleted = await tx.delete(users).where(eq(users.id, id)).returning({ id: users.id })
+  if (deleted.length === 0) throw notFound('User')
+  await asVenueWriter(tx, actor)
+  const venueIds = claimed.map((c) => c.venueId).sort()
+  await syncVenues(tx, venueIds, opts.now ?? new Date(), opts.truthConfig)
+  return { venueIds }
 }

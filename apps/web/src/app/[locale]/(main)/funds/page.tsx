@@ -12,6 +12,7 @@ import { AddTransactionForm } from '@/components/funds/AddTransactionForm'
 import { AssignPenaltyForm } from '@/components/funds/AssignPenaltyForm'
 import { CreateMonthlyFundForm } from '@/components/funds/CreateMonthlyFundForm'
 import { FundsTabs } from '@/components/funds/FundsTabs'
+import { categoryLabel } from '@/components/funds/category'
 import { RequestList } from '@/components/funds/RequestList'
 import type { FundRequest } from '@/components/funds/types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -27,7 +28,6 @@ const toView = (r: PaymentRequestView): FundRequest => ({
   dueDate: r.dueDate,
   records: r.records.map((x) => ({
     id: x.id,
-    userId: x.userId,
     name: x.name,
     amount: x.amount,
     status: x.status,
@@ -134,7 +134,7 @@ export default async function FundsPage() {
                     <div className="min-w-0">
                       <p className="truncate font-medium">
                         {tx.reason ??
-                          tx.category ??
+                          categoryLabel(tx.category, t) ??
                           (tx.type === 'expense' ? t('expense') : t('income'))}
                       </p>
                       <p className="text-xs text-muted-foreground">

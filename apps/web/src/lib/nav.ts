@@ -13,6 +13,7 @@ export const TAB_IDS = [
   'gamesMine',
   'profileCard',
   'profileEdit',
+  'profileAccount',
   'teamsMine',
   'teamsOverview',
   'teamsMembers',
@@ -53,6 +54,7 @@ export const NAV: readonly NavSection[] = [
     tabs: [
       { id: 'profileCard', href: '/profile' },
       { id: 'profileEdit', href: '/profile/edit' },
+      { id: 'profileAccount', href: '/profile/account' },
     ],
   },
   {

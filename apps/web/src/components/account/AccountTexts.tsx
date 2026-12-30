@@ -1,9 +1,20 @@
+import { ClerkProvider } from '@clerk/nextjs'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from 'next-intl/server'
 import type { ReactNode } from 'react'
+import { isClerkConfigured } from '@/lib/clerk-env'
 
-/** The words of the account screens, for their pages only: `AppProviders` leaves them out of all others. */
+/**
+ * Around the account screens, on their pages only: their words, which `AppProviders` leaves out of all other pages.
+ *
+ * Clerk's provider is named here a second time on purpose. The inner one only hands its children on, but a page
+ * with Clerk's hooks and without its provider would split the chunk all pages share, and make each of them
+ * heavier (0.6 KB, `pnpm size`).
+ */
 export async function AccountTexts({ children }: { children: ReactNode }) {
   const { Account, Actions } = await getMessages()
-  return <NextIntlClientProvider messages={{ Account, Actions }}>{children}</NextIntlClientProvider>
+  const content = (
+    <NextIntlClientProvider messages={{ Account, Actions }}>{children}</NextIntlClientProvider>
+  )
+  return isClerkConfigured() ? <ClerkProvider>{content}</ClerkProvider> : content
 }

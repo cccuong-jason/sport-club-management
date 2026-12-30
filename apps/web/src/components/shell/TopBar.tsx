@@ -3,7 +3,7 @@
 import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, usePathname } from '@/i18n/routing'
 import { NotificationCenter } from '@/components/notifications/NotificationCenter'
 import {
@@ -66,6 +66,13 @@ export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: T
   const tabs = visibleTabs(section, viewer)
   const tabLabel = (tab: NavTab) => t(`tabs.${tab.id}`)
   const isCurrent = (tab: NavTab) => current?.tab.id === tab.id
+  const row = useRef<HTMLUListElement>(null)
+  const here = current?.tab.id
+  // On a narrow phone the row is longer than the screen: the current page's tab is always in sight.
+  useEffect(() => {
+    const tab = row.current?.querySelector<HTMLElement>('[aria-current]')
+    if (tab) row.current!.scrollLeft = tab.offsetLeft - row.current!.clientWidth / 2
+  }, [here])
 
   return (
     <header className="topbar">
@@ -136,7 +143,7 @@ export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: T
           aria-label={t('tabsLabel', { section: t(`sections.${section.id}`) })}
           className="topbar-tabs"
         >
-          <ul>
+          <ul ref={row}>
             {tabs.map((tab) => (
               <li key={tab.id} className="flex">
                 <Link

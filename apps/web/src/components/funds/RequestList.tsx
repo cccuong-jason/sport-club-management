@@ -30,12 +30,14 @@ export function RequestList({
       {requests.map((req) => {
         const paid = req.records.filter((r) => r.status === 'paid').length
         const open = req.records.filter((r) => r.status === 'unpaid').length
+        // A former member's fine keeps no words of its own.
+        const title = req.title || tf('categories.penalty')
         const pct = req.records.length ? Math.round((paid / req.records.length) * 100) : 0
         return (
-          <section key={req.id} className="rounded-lg border bg-card p-4" aria-label={req.title}>
+          <section key={req.id} className="rounded-lg border bg-card p-4" aria-label={title}>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h3 className="font-semibold">{req.title}</h3>
+                <h3 className="font-semibold">{title}</h3>
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span className="tabular-nums">{formatVnd(req.amount)}</span>
                   {req.dueDate && (
@@ -54,7 +56,7 @@ export function RequestList({
                   aria-valuenow={pct}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  aria-label={t('progress', { title: req.title })}
+                  aria-label={t('progress', { title })}
                 >
                   <div className="h-full bg-success" style={{ width: `${pct}%` }} />
                 </div>
@@ -78,7 +80,7 @@ export function RequestList({
                   className="flex items-center justify-between gap-2 rounded-md border bg-background p-2 text-sm"
                 >
                   <span className={cn(rec.status !== 'unpaid' && 'text-muted-foreground')}>
-                    {rec.name}
+                    {rec.name ?? tf('formerMember')}
                   </span>
                   {isAdmin && rec.status === 'unpaid' ? (
                     <span className="flex gap-1">

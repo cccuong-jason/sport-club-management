@@ -96,8 +96,8 @@ export default async function GamePage({
   const { t: shareToken, ...asked } = await searchParams
   if (!UUID.test(gameId)) notFound()
   const session = await requireSession()
-  const game = await loadGame(session, gameId, shareToken)
-  if (!game) notFound()
+  const found = await loadGame(session, gameId, shareToken)
+  if (!found) notFound()
 
   const [t, tMatch, tSports, tDeck, locale, venueStatus, level, prefs] = await Promise.all([
     getTranslations('GameDetail'),
@@ -105,12 +105,19 @@ export default async function GamePage({
     getTranslations('Sports'),
     getTranslations('GamesMap.deck'),
     getLocale(),
-    game.venue.venueId
-      ? venueStatusesById(await getDb(), [game.venue.venueId]).then((v) => v[0]?.status ?? null)
+    found.venue.venueId
+      ? venueStatusesById(await getDb(), [found.venue.venueId]).then((v) => v[0]?.status ?? null)
       : null,
     viewerLevel(session),
     loadPreferences(session),
   ])
+  // Somebody who has deleted their account left their place without a name (ADR 0069).
+  const former = t('formerPlayer')
+  const game = {
+    ...found,
+    organiserName: found.organiserName || former,
+    places: found.places.map((p) => ({ ...p, displayName: p.displayName || former })),
+  }
   const now = new Date()
   // Somebody sent here by the landing goes back to what they chose there (ADR 0063).
   const back = gamesQuery(parseChoices(asked, finderDays(now), AREAS), dateStrip(now, STRIP_DAYS))

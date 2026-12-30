@@ -46,7 +46,15 @@ type FieldProps = {
   inputRef?: Ref<HTMLInputElement>
 }
 
-export function EmailField({ label, problem, hint, value, onChange, inputRef }: FieldProps) {
+export function EmailField({
+  label,
+  problem,
+  hint,
+  value,
+  onChange,
+  inputRef,
+  autoComplete = 'username',
+}: FieldProps & { autoComplete?: 'username' | 'email' }) {
   const id = useId()
   const { note, aria } = useNote(problem, hint)
   return (
@@ -59,7 +67,7 @@ export function EmailField({ label, problem, hint, value, onChange, inputRef }: 
         name="email"
         type="email"
         inputMode="email"
-        autoComplete="username"
+        autoComplete={autoComplete}
         autoCapitalize="none"
         spellCheck={false}
         className={fieldClass}

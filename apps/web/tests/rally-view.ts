@@ -15,7 +15,11 @@ export const cutOf = (w: number) => Math.min(0.044 * w, 1.5 * REM)
 /** The strip on a screen. */
 export const stripOf = (w: number, screen: number): Box => ({
   w,
-  h: clamp(10 * REM, screen - 36.5 * REM, (w >= 640 ? 21 : 17.5) * REM),
+  h: clamp(
+    (w < 640 && screen <= 700 ? 9.75 : 10) * REM,
+    screen - 36.5 * REM,
+    (w >= 640 ? 21 : 17.5) * REM,
+  ),
   // The logo grows with the screen, as the page has it.
   logo: w >= 640 ? [224, 50] : LOGO,
   button: [w - 48, 48],

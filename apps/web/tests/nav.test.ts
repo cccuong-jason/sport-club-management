@@ -13,6 +13,7 @@ test.each([
   ['/games/mine', 'games', 'gamesMine'],
   ['/profile', 'profile', 'profileCard'],
   ['/profile/edit', 'profile', 'profileEdit'],
+  ['/profile/account/delete', 'profile', 'profileAccount'],
   ['/teams', 'teams', 'teamsMine'],
   ['/onboarding', 'teams', 'teamsMine'],
   ['/dashboard', 'teams', 'teamsOverview'],

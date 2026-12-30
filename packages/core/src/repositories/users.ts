@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm'
 import { withUser, type Database } from '../db/client'
-import { users } from '../db/schema'
+import { AccountDeletedError } from '../account/domain'
+import { accountDeletions, users } from '../db/schema'
 import { type UserContext } from '../domain/context'
 import { IdentityConflictError } from '../domain/identity'
 import { vnMobileOrNull } from '@scm/contract'
@@ -35,7 +36,8 @@ const ownColumns = {
 /**
  * Finds or creates the user for a Clerk identity. Links a pre-created user
  * (added by an admin by email) on first sign-in. Runs before any club context
- * exists, so it uses the connection role; users is not a club-owned table.
+ * exists, so it uses the connection role; users is not a club-owned table. The address must be
+ * verified at the identity provider: whoever has it gets the row that waits for it.
  *
  * Idempotent and safe under concurrency (ADR 0041): any number of simultaneous first
  * calls for one identity end with one row and the same id. The upsert on email links a
@@ -56,6 +58,12 @@ export async function upsertUserFromIdentity(
   }
   const existing = await byClerkId()
   if (existing) return existing
+  // A session can outlive the account by a minute; it must not bring it back (ADR 0069).
+  const [deleted] = await db
+    .select({ clerkId: accountDeletions.clerkId })
+    .from(accountDeletions)
+    .where(eq(accountDeletions.clerkId, identity.clerkId))
+  if (deleted) throw new AccountDeletedError()
   try {
     const [row] = await db
       .insert(users)
