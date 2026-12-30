@@ -3330,7 +3330,7 @@
         },
         "crawl_runs_source_chk": {
           "name": "crawl_runs_source_chk",
-          "value": "source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site')"
+          "value": "source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site','overture')"
         },
         "crawl_runs_trigger_chk": {
           "name": "crawl_runs_trigger_chk",
@@ -3497,7 +3497,7 @@
       "checkConstraints": {
         "crawl_snapshots_source_chk": {
           "name": "crawl_snapshots_source_chk",
-          "value": "source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site')"
+          "value": "source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site','overture')"
         }
       },
       "isRLSEnabled": false
@@ -10105,7 +10105,7 @@
       "checkConstraints": {
         "job_runs_job_ck": {
           "name": "job_runs_job_ck",
-          "value": "job in ('venue_truth_recompute', 'discovery_refresh', 'match_sweep', 'verification_tick', 'notify_dispatch', 'notify_deliver', 'notify_sweep', 'retention', 'rate_limit_cleanup', 'inquiry_agent_tick', 'social_crawl_tick', 'social_retention', 'crawl_retention', 'crawl_coverage_refresh', 'venue_geocode', 'venue_dedupe', 'osm_extract_refresh', 'player_stats_refresh', 'seo_pages_refresh', 'seo_revalidate', 'area_outlines_refresh', 'crawl_run_requests', 'crawl_verification_judge', 'source_accuracy_refresh', 'game_sweep')"
+          "value": "job in ('venue_truth_recompute', 'discovery_refresh', 'match_sweep', 'verification_tick', 'notify_dispatch', 'notify_deliver', 'notify_sweep', 'retention', 'rate_limit_cleanup', 'inquiry_agent_tick', 'social_crawl_tick', 'social_retention', 'crawl_retention', 'crawl_coverage_refresh', 'venue_geocode', 'venue_dedupe', 'osm_extract_refresh', 'overture_refresh', 'player_stats_refresh', 'seo_pages_refresh', 'seo_revalidate', 'area_outlines_refresh', 'crawl_run_requests', 'crawl_verification_judge', 'source_accuracy_refresh', 'game_sweep')"
         },
         "job_runs_status_ck": {
           "name": "job_runs_status_ck",
@@ -10358,7 +10358,7 @@
       "checkConstraints": {
         "scheduled_jobs_job_ck": {
           "name": "scheduled_jobs_job_ck",
-          "value": "job in ('venue_truth_recompute', 'discovery_refresh', 'match_sweep', 'verification_tick', 'notify_dispatch', 'notify_deliver', 'notify_sweep', 'retention', 'rate_limit_cleanup', 'inquiry_agent_tick', 'social_crawl_tick', 'social_retention', 'crawl_retention', 'crawl_coverage_refresh', 'venue_geocode', 'venue_dedupe', 'osm_extract_refresh', 'player_stats_refresh', 'seo_pages_refresh', 'seo_revalidate', 'area_outlines_refresh', 'crawl_run_requests', 'crawl_verification_judge', 'source_accuracy_refresh', 'game_sweep')"
+          "value": "job in ('venue_truth_recompute', 'discovery_refresh', 'match_sweep', 'verification_tick', 'notify_dispatch', 'notify_deliver', 'notify_sweep', 'retention', 'rate_limit_cleanup', 'inquiry_agent_tick', 'social_crawl_tick', 'social_retention', 'crawl_retention', 'crawl_coverage_refresh', 'venue_geocode', 'venue_dedupe', 'osm_extract_refresh', 'overture_refresh', 'player_stats_refresh', 'seo_pages_refresh', 'seo_revalidate', 'area_outlines_refresh', 'crawl_run_requests', 'crawl_verification_judge', 'source_accuracy_refresh', 'game_sweep')"
         },
         "scheduled_jobs_cron_ck": {
           "name": "scheduled_jobs_cron_ck",
@@ -12905,11 +12905,11 @@
         },
         "crawl_sources_adapter_chk": {
           "name": "crawl_sources_adapter_chk",
-          "value": "adapter in ('osm','google_places','web_page','web_search','directory','osm_extract','commoncrawl','exa','stub')"
+          "value": "adapter in ('osm','google_places','web_page','web_search','directory','osm_extract','commoncrawl','overture','exa','stub')"
         },
         "crawl_sources_candidate_source_chk": {
           "name": "crawl_sources_candidate_source_chk",
-          "value": "candidate_source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site')"
+          "value": "candidate_source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site','overture')"
         },
         "crawl_sources_robots_chk": {
           "name": "crawl_sources_robots_chk",
@@ -13439,7 +13439,7 @@
         },
         "crawl_change_events_source_ck": {
           "name": "crawl_change_events_source_ck",
-          "value": "source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site')"
+          "value": "source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site','overture')"
         },
         "crawl_change_events_source_id_ck": {
           "name": "crawl_change_events_source_id_ck",
@@ -13542,7 +13542,7 @@
       "checkConstraints": {
         "crawl_ref_state_source_ck": {
           "name": "crawl_ref_state_source_ck",
-          "value": "source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site')"
+          "value": "source in ('google_places','osm','web_page','facebook_page','tiktok','directory_site','overture')"
         },
         "crawl_ref_state_source_id_ck": {
           "name": "crawl_ref_state_source_id_ck",
@@ -21831,6 +21831,7 @@
         "facebook_page",
         "tiktok",
         "directory_site",
+        "overture",
         "zalo_inquiry",
         "player_checkin",
         "owner",

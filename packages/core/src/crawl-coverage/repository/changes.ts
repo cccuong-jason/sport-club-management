@@ -60,6 +60,7 @@ const CRAWL_SOURCES = new Set([
   'facebook_page',
   'tiktok',
   'directory_site',
+  'overture',
 ])
 
 export class ChangeInputError extends Error {

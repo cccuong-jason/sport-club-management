@@ -11,6 +11,7 @@ export type RawDocument = {
   kind:
     | 'osm-overpass'
     | 'osm-extract'
+    | 'overture-places'
     | 'places-details'
     | 'html'
     | 'image'

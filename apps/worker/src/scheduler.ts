@@ -47,6 +47,7 @@ export const JOB_QUEUES: Record<JobName, string> = {
   venue_geocode: 'venue-geocode',
   venue_dedupe: 'venue-dedupe',
   osm_extract_refresh: 'osm-extract-refresh',
+  overture_refresh: 'overture-refresh',
   player_stats_refresh: 'player-stats-refresh',
   seo_pages_refresh: 'seo-pages-refresh',
   seo_revalidate: 'seo-revalidate',

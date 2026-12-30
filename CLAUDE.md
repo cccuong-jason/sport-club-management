@@ -67,6 +67,7 @@ All from the repo root. Node >= 22.12, pnpm 10 (`corepack enable` or `npm i -g p
 | `pnpm db:export` / `pnpm db:import`        | Move the data to another Postgres + PostGIS (`docs/engineering/deployment.md`).                       |
 | `POSTGRES_PASSWORD=… docker compose up db` | Local Postgres (PostGIS image) on 127.0.0.1:5432.                                                     |
 | `pnpm --filter @scm/worker crawl --area <id> --source osm --dry-run` | One crawl run in-process on an in-memory database; prints the run's counts. |
+| `pnpm --filter @scm/worker games --source vmito --dry-run` | Reads another site's public list of open games and prints the cleaned facts (ADR 0074). No database. |
 | `pnpm e2e`                                 | Playwright + axe against a production build of web (`pnpm build` first).                              |
 | `pnpm --filter @scm/ci env-docs`           | Check that `deploy/*.env.example` documents every env var the code reads (also part of `pnpm verify`). |
 | `docker build --target api\|worker .`      | Production images (CI builds them; `docs/engineering/deployment.md` section 6 for the VPS).           |

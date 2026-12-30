@@ -9,7 +9,7 @@ import type { SourceKind, VenueCandidate } from '@scm/contract'
 
 export type CrawlSourceKind = Extract<
   SourceKind,
-  'google_places' | 'osm' | 'web_page' | 'facebook_page' | 'tiktok' | 'directory_site'
+  'google_places' | 'osm' | 'web_page' | 'facebook_page' | 'tiktok' | 'directory_site' | 'overture'
 >
 
 export type RunInfo = {
