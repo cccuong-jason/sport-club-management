@@ -1,6 +1,6 @@
 /*
- * The three typefaces (DESIGN.md section 3), one file per weight: Latin and Vietnamese together, so a
- * page loads seven small files. `next/font/google` splits each weight in three and declares the
+ * The four typefaces (DESIGN.md section 3), one file per weight: Latin and Vietnamese together, so a
+ * page loads nine small files at most. `next/font/google` splits each weight in three and declares the
  * ranges so that Vietnamese text loads all of them. The `-ext` files hold the other Latin letters
  * and load only when a name needs one. Built by design/fonts/build.py; a new build gets a new version
  * in its name. Not preloaded: they would hold the hero picture back on a phone.

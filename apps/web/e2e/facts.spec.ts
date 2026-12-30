@@ -59,6 +59,8 @@ const otherFaces = (page: Page) =>
         'main :is(td, th, .game-card-facts dd, .before dd, .agenda-place)',
       ),
     ]
+      // The days of the landing's calendar are buttons, not facts.
+      .filter((el) => !el.closest('[aria-labelledby^="cal-"]'))
       .filter((el) => !getComputedStyle(el).fontFamily.includes('Info Condensed'))
       .map((el) => `${el.tagName} ${el.textContent?.slice(0, 30)}`),
   )
