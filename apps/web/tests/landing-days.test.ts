@@ -4,7 +4,6 @@ import { loadLandingDays, loadLandingGames } from '@/lib/server/landing'
 vi.mock('server-only', () => ({}))
 vi.mock('next/cache', () => ({ unstable_cache: (read: unknown) => read }))
 vi.mock('@/lib/server/db', () => ({ getDb: async () => ({}) }))
-vi.mock('@/lib/landing', () => ({ forVisitor: (g: unknown) => g }))
 type Query = { from: string; to: string; format: string; sport?: string; limit: number }
 const feed = vi.hoisted(() => vi.fn())
 vi.mock('@scm/core', () => ({ searchOpenFeed: feed }))
