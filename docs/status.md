@@ -327,6 +327,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   deletion pages in the colour of the sport, a position for each of eight sports from one source (migrations 0073 and 0074,
   additive), matches counted for each sport, and a page for the public card. Skills and level stay football's; ADR 0071 proposes them for
   each sport and waits for the owner's yes on the skills.
+- **My map and a fair meeting point, server side** (`cccuong-jason/my-map-core`, ADR 0077). Wards really played in, for the player
+  alone (`GET /v1/me/wards`), and the venue that is fair to two to four people with minutes from our router
+  (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens are a PR of their own.
 - **Open games from other sites** (`cccuong-jason/partner-games`, ADR 0074, proposed). A dry-run command reads the public list of open games on
   vmito.com: sport, time, venue, area, level, price and free places, never a title or a person. The source is off, nothing is stored and no
   screen shows it. The public page holds the 12 soonest games only. Next is the owner's call: ask the site for permission or a feed first.

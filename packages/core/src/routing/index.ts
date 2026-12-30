@@ -8,4 +8,6 @@ export {
   type FoundRoute,
   type RouteAnswer,
   type Router,
+  type TravelTime,
+  type TravelTimes,
 } from './valhalla'
