@@ -4,6 +4,9 @@ import '@/styles/account.css'
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { checkNewEmailAction, syncEmailAction } from '@/app/[locale]/(main)/profile/account/actions'
+import { Icon } from '@/components/icons/Icon'
+import { groundStyle } from '@/components/profile/ground'
+import { ProfileTop } from '@/components/profile/ProfileTop'
 import { Link } from '@/i18n/routing'
 import { accountProblem, PROOF_CLOSED, type AccountProblem } from '@/lib/clerk-errors'
 import { formatDateTime } from '@/lib/format'
@@ -12,6 +15,8 @@ import { AccountName, CodeField, EmailField, PasswordField, Resend, useRefused }
 import type { Account, AccountHooks, AccountPort, Device, EmailAddress } from './ports'
 import { useProof } from './use-proof'
 
+/** Whose page this is, and the sport whose colour it has. */
+type Who = { name: string; sport: string }
 type Guard = ReturnType<typeof useProof>['guard']
 type PartProps = { account: Account; port: AccountPort; guard: Guard }
 
@@ -58,13 +63,35 @@ function useTask() {
   return { ...state, run, refuse, words }
 }
 
-function Part({ title, children }: { title: string; children: ReactNode }) {
+/** One way in: its drawing, its name and state in a row with its button, and what is open below. */
+function Row({
+  title,
+  sign,
+  state,
+  action,
+  children,
+}: {
+  title: string
+  /** A file in public/sport. */
+  sign: string
+  state: ReactNode
+  action?: ReactNode
+  children?: ReactNode
+}) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="account-part">
-      <h2 id={id} className="section-title">
-        {title}
-      </h2>
+    <section aria-labelledby={id}>
+      <div className="panel-row">
+        <span className="panel-sign">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small versioned SVG */}
+          <img src={`/sport/${sign}.v1.svg`} alt="" width={44} height={44} />
+        </span>
+        <div>
+          <h3 id={id}>{title}</h3>
+          <p>{state}</p>
+        </div>
+        {action}
+      </div>
       {children}
     </section>
   )
@@ -74,7 +101,7 @@ const again = (code: string) => ({ error: { code } })
 
 /* ---- email ------------------------------------------------------------------------------- */
 
-function EmailPart({ account, port, guard }: PartProps) {
+function EmailPart({ account, port, guard, name, sport }: PartProps & Who) {
   const t = useTranslations('Account.page.email')
   const tf = useTranslations('Account.fields')
   const waiting = account.others.find((e) => !e.verified) ?? null
@@ -143,98 +170,110 @@ function EmailPart({ account, port, guard }: PartProps) {
     body()
   }
   const cancel = (
-    <button type="button" className="btn btn-secondary" onClick={() => setStep({ kind: 'closed' })}>
+    <button type="button" className="btn btn-quiet" onClick={() => setStep({ kind: 'closed' })}>
       {t('cancel')}
     </button>
   )
   const problem = task.problem
 
   return (
-    <Part title={t('title')}>
-      <p className="account-value">{account.primary?.address ?? t('none')}</p>
-      {step.kind === 'closed' && (
-        <>
-          {task.words}
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setStep({ kind: 'address' })}
-          >
-            {t('change')}
-          </button>
-          {waiting && (
-            <Other
-              text={t('waiting', { email: waiting.address })}
-              busy={task.busy}
-              actions={[
-                [t('continue'), () => void task.run(() => sendTo(waiting.id))],
-                [t('remove'), () => void task.run(() => guard(() => port.removeEmail(waiting.id)))],
-              ]}
-            />
-          )}
-          {extra.map((e: EmailAddress) => (
-            <Other
-              key={e.id}
-              text={t(e.fromGoogle ? 'fromGoogle' : 'extra', { email: e.address })}
-              busy={task.busy}
-              actions={[
-                [t('use'), () => void task.run(() => use(e.id))],
-                ...(e.fromGoogle
-                  ? []
-                  : [
-                      [
-                        t('remove'),
-                        () => void task.run(() => guard(() => port.removeEmail(e.id))),
-                      ] as Action,
-                    ]),
-              ]}
-            />
-          ))}
-        </>
-      )}
-      {step.kind === 'address' && (
-        <form noValidate className="account-step" onSubmit={submit(add)}>
-          <EmailField
-            label={tf('newEmail')}
-            hint={t('hint')}
-            autoComplete="email"
-            problem={problem}
-            value={address}
-            onChange={setAddress}
-            inputRef={field}
-          />
-          <div className="account-actions">
-            <button type="submit" className="btn btn-primary" aria-disabled={task.busy}>
-              {t('send')}
+    <ProfileTop sport={sport} title={step.kind === 'code' ? t('codeTitle') : name}>
+      <section aria-label={t('title')}>
+        {step.kind !== 'code' && (
+          <p className="profile-mail">
+            <Icon name="mail" />
+            {account.primary?.address ?? t('none')}
+          </p>
+        )}
+        {step.kind === 'closed' && (
+          <>
+            <button
+              type="button"
+              className="btn btn-light"
+              onClick={() => setStep({ kind: 'address' })}
+            >
+              <Icon name="edit" className="size-5" />
+              {t('change')}
             </button>
-            {cancel}
-          </div>
-        </form>
-      )}
-      {step.kind === 'code' && (
-        <form noValidate className="account-step" onSubmit={submit(verify)}>
-          <CodeField
-            label={tf('code')}
-            hint={t('sent', { email: target?.address ?? address.trim() })}
-            problem={problem}
-            value={code}
-            onChange={setCode}
-            inputRef={field}
-          />
-          <div className="account-actions">
-            <button type="submit" className="btn btn-primary" aria-disabled={task.busy}>
-              {t('confirm')}
-            </button>
-            <Resend
-              readyAt={sentAt + RESEND_WAIT_MS}
-              busy={task.busy}
-              onSend={() => void task.run(() => sendTo(step.id))}
+            {task.words}
+            {waiting && (
+              <Other
+                text={t('waiting', { email: waiting.address })}
+                busy={task.busy}
+                actions={[
+                  [t('continue'), () => void task.run(() => sendTo(waiting.id))],
+                  [
+                    t('remove'),
+                    () => void task.run(() => guard(() => port.removeEmail(waiting.id))),
+                  ],
+                ]}
+              />
+            )}
+            {extra.map((e: EmailAddress) => (
+              <Other
+                key={e.id}
+                text={t(e.fromGoogle ? 'fromGoogle' : 'extra', { email: e.address })}
+                busy={task.busy}
+                actions={[
+                  [t('use'), () => void task.run(() => use(e.id))],
+                  ...(e.fromGoogle
+                    ? []
+                    : [
+                        [
+                          t('remove'),
+                          () => void task.run(() => guard(() => port.removeEmail(e.id))),
+                        ] as Action,
+                      ]),
+                ]}
+              />
+            ))}
+          </>
+        )}
+        {step.kind === 'address' && (
+          <form noValidate className="account-step" onSubmit={submit(add)}>
+            <EmailField
+              label={tf('newEmail')}
+              hint={t('hint')}
+              autoComplete="email"
+              problem={problem}
+              value={address}
+              onChange={setAddress}
+              inputRef={field}
             />
-            {cancel}
-          </div>
-        </form>
-      )}
-    </Part>
+            <div className="account-actions">
+              <button type="submit" className="btn btn-primary" aria-disabled={task.busy}>
+                {t('send')}
+              </button>
+              {cancel}
+            </div>
+          </form>
+        )}
+        {step.kind === 'code' && (
+          <form noValidate className="account-step" onSubmit={submit(verify)}>
+            <CodeField
+              boxes
+              label={tf('code')}
+              hint={t('sent', { email: target?.address ?? address.trim() })}
+              problem={problem}
+              value={code}
+              onChange={setCode}
+              inputRef={field}
+            />
+            <div className="account-actions">
+              <button type="submit" className="btn btn-primary" aria-disabled={task.busy}>
+                {t('confirm')}
+              </button>
+              <Resend
+                readyAt={sentAt + RESEND_WAIT_MS}
+                busy={task.busy}
+                onSend={() => void task.run(() => sendTo(step.id))}
+              />
+              {cancel}
+            </div>
+          </form>
+        )}
+      </section>
+    </ProfileTop>
   )
 }
 
@@ -293,15 +332,25 @@ function PasswordPart({ account, port, guard, forgotHref }: PartProps & { forgot
     })
   }
   return (
-    <Part title={t('title')}>
-      {!open ? (
-        <>
-          <p className="account-lead">{t(had ? 'has' : 'hasNot')}</p>
-          {task.words}
-          <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>
-            {t(had ? 'change' : 'add')}
+    <Row
+      title={t('title')}
+      sign="account-lock"
+      state={t(had ? 'has' : 'hasNot')}
+      action={
+        !open && (
+          <button
+            type="button"
+            className="btn btn-ink"
+            aria-label={t(had ? 'change' : 'add')}
+            onClick={() => setOpen(true)}
+          >
+            {t(had ? 'changeShort' : 'addShort')}
           </button>
-        </>
+        )
+      }
+    >
+      {!open ? (
+        task.words
       ) : (
         <form noValidate className="account-step" onSubmit={save}>
           <AccountName email={account.primary?.address ?? ''} />
@@ -342,7 +391,7 @@ function PasswordPart({ account, port, guard, forgotHref }: PartProps & { forgot
           </div>
         </form>
       )}
-    </Part>
+    </Row>
   )
 }
 
@@ -356,38 +405,39 @@ function GooglePart({ account, port, guard, path }: PartProps & { path: string }
   // What the last trip to Google ended with, until something else happens here.
   const failed = !google && account.googleProblem && !task.problem && !task.busy
   return (
-    <Part title={t('title')}>
-      {google ? (
-        <p className="account-value">{google.address}</p>
-      ) : (
-        <p className="account-lead">{t('off')}</p>
-      )}
+    <Row
+      title={t('title')}
+      sign="account-google"
+      state={google ? google.address : t('off')}
+      action={
+        (!google || account.hasPassword) && (
+          <button
+            type="button"
+            className="btn btn-ink"
+            aria-label={t(google ? 'disconnect' : 'connect')}
+            aria-disabled={task.busy}
+            onClick={() =>
+              void task.run(async () => {
+                const { error } = await guard(() =>
+                  google ? port.disconnectGoogle() : port.connectGoogle(path),
+                )
+                return error ? { error } : google ? { done: t('gone') } : undefined
+              })
+            }
+          >
+            {t(google ? 'disconnectShort' : 'connectShort')}
+          </button>
+        )
+      }
+    >
       {failed && (
         <p role="alert" className="account-problem">
           {te(accountProblem({ code: account.googleProblem }))}
         </p>
       )}
       {task.words}
-      {google && !account.hasPassword ? (
-        <p className="account-lead">{t('only')}</p>
-      ) : (
-        <button
-          type="button"
-          className="btn btn-secondary"
-          aria-disabled={task.busy}
-          onClick={() =>
-            void task.run(async () => {
-              const { error } = await guard(() =>
-                google ? port.disconnectGoogle() : port.connectGoogle(path),
-              )
-              return error ? { error } : google ? { done: t('gone') } : undefined
-            })
-          }
-        >
-          {t(google ? 'disconnect' : 'connect')}
-        </button>
-      )}
-    </Part>
+      {google && !account.hasPassword && <p className="panel-note">{t('only')}</p>}
+    </Row>
   )
 }
 
@@ -422,30 +472,52 @@ function DevicesPart({ port, guard }: PartProps) {
   const others = (list ?? []).filter((d) => !d.current)
   const nameOf = (d: Device) =>
     [d.browser, d.system].filter(Boolean).join(', ') || t(d.mobile ? 'phone' : 'computer')
+  const here = list?.find((d) => d.current)
+  const [hereId, othersId] = [useId(), useId()]
   return (
-    <Part title={t('title')}>
-      {list === null ? (
-        !task.problem && <p className="account-lead">{t('loading')}</p>
-      ) : (
-        <ul className="account-devices">
-          {list.map((d) => (
-            <li key={d.id}>
-              <div>
-                <p className="font-semibold">{nameOf(d)}</p>
-                <p className="account-hint">
-                  {[
-                    d.current
-                      ? t('this')
-                      : t('seen', {
-                          when: formatDateTime(d.seenAt, locale),
-                        }),
-                    d.place,
-                  ]
-                    .filter(Boolean)
-                    .join('. ')}
+    <>
+      {here && (
+        <section aria-labelledby={hereId} className="profile-panel" data-kind="accent">
+          <div className="this-device">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a small versioned SVG */}
+            <img
+              src={`/sport/account-${here.mobile ? 'phone' : 'computer'}.v1.svg`}
+              alt=""
+              width={here.mobile ? 104 : 176}
+              height={here.mobile ? 182 : 128}
+              data-wide={here.mobile ? undefined : ''}
+            />
+            <div>
+              <h2 id={hereId}>{t('this')}</h2>
+              <p className="device-name">{nameOf(here)}</p>
+              {here.place && (
+                <p className="device-place">
+                  <Icon name="place" className="size-5" />
+                  {here.place}
                 </p>
-              </div>
-              {!d.current && (
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+      <section aria-labelledby={othersId} className="profile-panel" data-kind="plain">
+        <h2 id={othersId}>{t('title')}</h2>
+        {list === null ? (
+          !task.problem && <p className="panel-note">{t('loading')}</p>
+        ) : others.length === 0 ? (
+          <p className="panel-note">{t('none')}</p>
+        ) : (
+          <ul>
+            {others.map((d) => (
+              <li key={d.id} className="panel-row">
+                <div>
+                  <b>{nameOf(d)}</b>
+                  <p>
+                    {[t('seen', { when: formatDateTime(d.seenAt, locale) }), d.place]
+                      .filter(Boolean)
+                      .join('. ')}
+                  </p>
+                </div>
                 <button
                   type="button"
                   className="btn btn-secondary"
@@ -455,33 +527,34 @@ function DevicesPart({ port, guard }: PartProps) {
                 >
                   {t('end')}
                 </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {task.words}
-      {list === null && task.problem && (
-        <button type="button" className="btn btn-secondary" onClick={() => void load()}>
-          {t('retry')}
-        </button>
-      )}
-      {others.length > 1 && (
-        <button
-          type="button"
-          className="btn btn-secondary"
-          aria-disabled={task.busy}
-          onClick={() =>
-            void end(
-              others.map((d) => d.id),
-              t('endedAll'),
-            )
-          }
-        >
-          {t('endAll')}
-        </button>
-      )}
-    </Part>
+              </li>
+            ))}
+          </ul>
+        )}
+        {task.words}
+        {list === null && task.problem && (
+          <button type="button" className="btn btn-secondary" onClick={() => void load()}>
+            {t('retry')}
+          </button>
+        )}
+        {others.length > 1 && (
+          <button
+            type="button"
+            className="btn btn-ink panel-all"
+            aria-disabled={task.busy}
+            onClick={() =>
+              void end(
+                others.map((d) => d.id),
+                t('endedAll'),
+              )
+            }
+          >
+            <Icon name="leave" className="size-5" />
+            {t('endAll')}
+          </button>
+        )}
+      </section>
+    </>
   )
 }
 
@@ -491,36 +564,60 @@ export function AccountPanel({
   path,
   signInHref,
   forgotHref,
-}: {
+  notice,
+  name,
+  sport,
+}: Who & {
   hooks: AccountHooks
   /** This page, to come back to. */
   path: string
   signInHref: string
   forgotHref: string
+  /** Something to know before anything else on the page. */
+  notice?: ReactNode
 }) {
   const t = useTranslations('Account.page')
+  const deleteId = useId()
   const { account, port } = hooks.useAccount()
   const { guard, dialog } = useProof(port, signInHref)
+  const style = groundStyle(sport)
   if (!account)
     return (
-      <p role="status" className="account-lead">
-        {t('loading')}
-      </p>
+      <>
+        <ProfileTop sport={sport} title={name} />
+        <div className="account-page profile-body">
+          {notice}
+          <p role="status">{t('loading')}</p>
+        </div>
+      </>
     )
   const part = { account, port, guard }
   return (
-    <div className="account-page">
-      <EmailPart {...part} />
-      <PasswordPart {...part} forgotHref={forgotHref} />
-      <GooglePart {...part} path={path} />
-      <DevicesPart {...part} />
-      <Part title={t('delete.title')}>
-        <p className="account-lead">{t('delete.body')}</p>
-        <Link href="/profile/account/delete" className="btn btn-secondary">
-          {t('delete.open')}
-        </Link>
-      </Part>
+    <>
+      <EmailPart {...part} name={name} sport={sport} />
+      <div className="account-page profile-body" style={style}>
+        {notice}
+        <section className="profile-panel" data-kind="white">
+          <h2>{t('signIn')}</h2>
+          <PasswordPart {...part} forgotHref={forgotHref} />
+          <GooglePart {...part} path={path} />
+        </section>
+        <DevicesPart {...part} />
+        <section aria-labelledby={deleteId} className="profile-panel" data-kind="plain">
+          <div className="panel-row">
+            <div>
+              <h2 id={deleteId} className="panel-small">
+                {t('delete.title')}
+              </h2>
+              <p>{t('delete.body')}</p>
+            </div>
+            <Link href="/profile/account/delete" className="btn btn-secondary">
+              {t('delete.open')}
+            </Link>
+          </div>
+        </section>
+      </div>
       {dialog}
-    </div>
+    </>
   )
 }

@@ -52,7 +52,8 @@ test('from the avatar menu; a new email is proved, saved here, and there after a
   await page.getByRole('menuitem', { name: msg('vi', 'Shell.tabs.profileAccount') }).click()
   await expect(page).toHaveURL('/vi/profile/account')
   const email = part(page, 'email')
-  await expect(part(page, 'devices').getByRole('listitem')).toHaveCount(3)
+  await expect(part(page, 'devices').getByRole('listitem')).toHaveCount(2)
+  await expect(page.getByRole('region', { name: vi('page.devices.this') })).toBeVisible()
   await expectGood(page)
 
   const next = `${someone('new')}@example.com`

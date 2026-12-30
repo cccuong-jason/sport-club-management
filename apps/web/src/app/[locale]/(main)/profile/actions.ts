@@ -1,24 +1,56 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { PlayerFigure } from '@scm/contract'
+import { CARD_SPORTS, PlayerFigure, SportPositionInput } from '@scm/contract'
 import {
   DomainError,
   getOwnProfile,
+  getPlayerSports,
   prepareImageUpload,
+  savePlayerPositions,
   savePlayerPreferences,
   updateOwnProfile,
   upsertPlayerProfile,
 } from '@scm/core'
+import { birthdayOf } from '@/lib/birthday'
 import { fail, str, type ActionResult } from '@/lib/server/action'
 import { getDb } from '@/lib/server/db'
 import { requireSession } from '@/lib/server/session'
 import { getStorage } from '@/lib/server/storage'
 
+/**
+ * The positions the form changes. One that is as it was is left alone, so saving a phone number does
+ * not show teammates a position that was the player's own to see; `share.<sport>` does.
+ */
+async function changedPositions(formData: FormData, userId: string) {
+  const { sports } = await getPlayerSports(await getDb(), { userId })
+  return CARD_SPORTS.flatMap((sport) => {
+    const value = formData.get(`position.${sport}`)
+    const saved = sports.find((s) => s.sport === sport)
+    const before = saved?.positions ?? []
+    const share = formData.has(`share.${sport}`) && before.length > 0
+    // Several saved ones choose none in the form: without a new choice they stay.
+    if (typeof value !== 'string') return share ? [{ sport, positions: before }] : []
+    const positions = value ? [value] : []
+    const same = positions.length === before.length && positions[0] === before[0]
+    return same && !share ? [] : [{ sport, positions }]
+  })
+}
+
+/** The information page: everything on it with one button. */
 export async function updateProfile(formData: FormData): Promise<ActionResult> {
   const session = await requireSession()
   const db = await getDb()
+  const dateOfBirth = birthdayOf(
+    str(formData, 'day'),
+    str(formData, 'month'),
+    str(formData, 'year'),
+  )
+  if (dateOfBirth === undefined) return fail('profileBirthdayInvalid')
   try {
+    const positions = await changedPositions(formData, session.userId)
+    if (!positions.every((p) => SportPositionInput.safeParse(p).success))
+      return fail('validationFailed')
     let photoKey: string | undefined
     const file = formData.get('avatar')
     if (file instanceof File && file.size > 0) {
@@ -28,18 +60,19 @@ export async function updateProfile(formData: FormData): Promise<ActionResult> {
       photoKey = key
     }
     const previous = (await getOwnProfile(db, { userId: session.userId })).photoKey
-    const dob = str(formData, 'dateOfBirth')
     await updateOwnProfile(
       db,
       { userId: session.userId },
       {
         name: str(formData, 'name') || undefined,
-        position: str(formData, 'position') || null,
+        // Their own earlier words: kept as they are until they take them back.
+        ...(formData.has('removeNote') ? { position: null } : {}),
         phoneNumber: str(formData, 'phoneNumber') || null,
-        dateOfBirth: /^\d{4}-\d{2}-\d{2}$/.test(dob) ? dob : null,
+        dateOfBirth,
         ...(photoKey ? { photoKey } : {}),
       },
     )
+    if (positions.length > 0) await savePlayerPositions(db, { userId: session.userId }, positions)
     if (photoKey && previous)
       await getStorage()
         .delete(previous)
@@ -68,7 +101,6 @@ export async function createPlayerCard(formData: FormData): Promise<ActionResult
       { userId: session.userId },
       {
         displayName: str(formData, 'displayName'),
-        positions: formData.getAll('positions').filter((p) => typeof p === 'string'),
         homeProvince: province || null,
         acceptedTermsVersion: str(formData, 'termsVersion'),
       },

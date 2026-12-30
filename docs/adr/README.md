@@ -73,6 +73,8 @@ supersedes the old one and update the old one's status line.
 | 0067 | [Areas by their real outline, and directions from our own router](0067-areas-by-their-real-outline-and-directions-from-our-own-router.md) | Proposed |
 | 0068 | [One ball through every sport: the sign-in banner](0068-one-ball-through-every-sport.md) | Proposed |
 | 0069 | [The account: a forgotten password, our screens over Clerk](0069-account-features.md) | Proposed |
+| 0070 | [Profile pages in the colour of the sport, and positions for each sport](0070-profile-pages-and-positions-for-each-sport.md) | Proposed |
+| 0071 | [Ratings and levels for each sport](0071-ratings-and-levels-for-each-sport.md) | Proposed, not built |
 
 Template:
 

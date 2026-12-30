@@ -15,6 +15,7 @@ import * as crawlCoverage from '../src/db/crawl-coverage-schema'
 import * as venueResolution from '../src/db/venue-resolution-schema'
 import * as playerCard from '../src/db/player-card-schema'
 import * as playerPreferences from '../src/db/player-preferences-schema'
+import * as playerSports from '../src/db/player-sports-schema'
 import * as gamesSchema from '../src/db/games-schema'
 import * as areasSchema from '../src/db/areas-schema'
 import * as venueClosure from '../src/db/venue-closure-schema'
@@ -60,6 +61,7 @@ const modules = {
   ...venueResolution,
   ...playerCard,
   ...playerPreferences,
+  ...playerSports,
   ...gamesSchema,
   ...areasSchema,
   ...venueClosure,

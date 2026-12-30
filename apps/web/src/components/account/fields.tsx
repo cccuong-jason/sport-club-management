@@ -88,27 +88,46 @@ export function CodeField({
   onChange,
   inputRef,
   free = false,
-}: FieldProps & { free?: boolean }) {
+  boxes = false,
+}: FieldProps & {
+  free?: boolean
+  /** A box for each digit. It stays one real field, so typing, pasting and the phone's own fill work. */
+  boxes?: boolean
+}) {
   const id = useId()
   const { note, aria } = useNote(problem, hint)
+  const field = (
+    <input
+      {...aria}
+      ref={inputRef}
+      id={id}
+      name="code"
+      type="text"
+      inputMode={free ? 'text' : 'numeric'}
+      autoComplete="one-time-code"
+      autoCapitalize="none"
+      spellCheck={false}
+      placeholder={free || boxes ? undefined : '0'.repeat(CODE_LENGTH)}
+      className={boxes ? undefined : free ? fieldClass : `${fieldClass} account-code`}
+      value={value}
+      onChange={(e) => onChange(free ? e.target.value : tidyCode(e.target.value))}
+    />
+  )
   return (
     <div className="account-field">
       <label htmlFor={id}>{label}</label>
-      <input
-        {...aria}
-        ref={inputRef}
-        id={id}
-        name="code"
-        type="text"
-        inputMode={free ? 'text' : 'numeric'}
-        autoComplete="one-time-code"
-        autoCapitalize="none"
-        spellCheck={false}
-        placeholder={free ? undefined : '0'.repeat(CODE_LENGTH)}
-        className={free ? fieldClass : `${fieldClass} account-code`}
-        value={value}
-        onChange={(e) => onChange(free ? e.target.value : tidyCode(e.target.value))}
-      />
+      {boxes ? (
+        <div className="code-boxes">
+          {field}
+          {Array.from({ length: CODE_LENGTH }, (_, i) => (
+            <span key={i} aria-hidden data-next={i === value.length || undefined}>
+              {value[i]}
+            </span>
+          ))}
+        </div>
+      ) : (
+        field
+      )}
       {note}
     </div>
   )

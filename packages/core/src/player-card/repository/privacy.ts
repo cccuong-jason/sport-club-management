@@ -16,6 +16,8 @@ import {
   playerStatsQueue,
 } from '../../db/player-card-schema'
 import { playerPreferences } from '../../db/player-preferences-schema'
+import { playerSportPositions, playerSportReputations } from '../../db/player-sports-schema'
+import { sportView } from '../../player-sports/domain'
 import { preferencesView } from '../../player-preferences/repository'
 import { matchPosts } from '../../db/schema-matches'
 import type { UserContext } from '../../domain/context'
@@ -120,6 +122,15 @@ export async function exportPlayerData(
       .select()
       .from(playerPreferences)
       .where(eq(playerPreferences.userId, user.userId))
+    const positions = await tx
+      .select()
+      .from(playerSportPositions)
+      .where(eq(playerSportPositions.userId, user.userId))
+    const bySport = await tx
+      .select()
+      .from(playerSportReputations)
+      .where(eq(playerSportReputations.userId, user.userId))
+    const sports = [...new Set([...positions, ...bySport].map((r) => r.sport))].sort()
     return {
       exportedAt: now.toISOString(),
       profile: profileView(profile),
@@ -146,6 +157,13 @@ export async function exportPlayerData(
       ratingsReceived: ownAttributes(attributes, rules),
       conductReportsUpheld: upheld?.n ?? 0,
       preferences: preferences ? preferencesView(preferences) : null,
+      sports: sports.map((sport) =>
+        sportView(
+          sport,
+          positions.find((p) => p.sport === sport),
+          bySport.find((r) => r.sport === sport),
+        ),
+      ),
     }
   })
 }
@@ -246,6 +264,11 @@ export async function deletePlayerProfileInTx(
     .where(or(eq(playerRatings.raterUserId, me), eq(playerRatings.rateeUserId, me)))
   await tx.delete(playerRatingResiduals).where(eq(playerRatingResiduals.rateeUserId, me))
   await tx.delete(playerReputations).where(eq(playerReputations.userId, me))
+  await tx.delete(playerSportReputations).where(eq(playerSportReputations.userId, me))
+  // What came from the card goes with it; what the player saved for their teams is not the card's.
+  await tx
+    .delete(playerSportPositions)
+    .where(and(eq(playerSportPositions.userId, me), eq(playerSportPositions.shared, false)))
   await tx.delete(playerSkillRatings).where(eq(playerSkillRatings.userId, me))
   await tx.delete(playerAttributeStats).where(eq(playerAttributeStats.userId, me))
   await tx

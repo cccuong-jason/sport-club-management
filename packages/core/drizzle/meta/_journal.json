@@ -512,6 +512,20 @@
       "when": 1798648931240,
       "tag": "0072_payments_without_payer_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798649496693,
+      "tag": "0073_player_sports",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798649497823,
+      "tag": "0074_player_sports_rls",
+      "breakpoints": true
     }
   ]
 }

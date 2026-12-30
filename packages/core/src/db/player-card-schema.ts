@@ -82,6 +82,7 @@ export const playerProfiles = pgTable(
       .primaryKey()
       .references(() => users.id, { onDelete: 'cascade' }),
     displayName: text('display_name').notNull(),
+    /** A copy of football's row in player_sport_positions (ADR 0070), written with it. */
     positions: text('positions').array().notNull(),
     preferredFoot: text('preferred_foot', { enum: tuple(PreferredFoot.options) }),
     homeProvince: text('home_province'),
@@ -99,7 +100,7 @@ export const playerProfiles = pgTable(
     check(
       'player_profiles_positions_ck',
       sql.raw(
-        `cardinality(positions) between 1 and 4 and positions <@ array[${quoted(PlayerPosition.options)}]::text[]`,
+        `cardinality(positions) between 0 and 4 and positions <@ array[${quoted(PlayerPosition.options)}]::text[]`,
       ),
     ),
     check('player_profiles_foot_ck', inList('preferred_foot', PreferredFoot.options, true)),

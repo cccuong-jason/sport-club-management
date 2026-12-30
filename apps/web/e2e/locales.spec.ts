@@ -15,7 +15,7 @@ const PAGES: Array<[path: string, heading: string | RegExp, values?: Record<stri
   ['/games', 'Games.title'],
   ['/games/mine', 'Games.mineHeadline', { days: '7' }],
   ['/games/new', 'GameForm.pickSport'],
-  ['/profile/edit', 'Profile.title'],
+  ['/profile/edit', /Tran Manager/],
   ['/teams', 'Teams.title'],
   ['/onboarding', 'Onboarding.title'],
   ['/venues', 'Venues.title'],

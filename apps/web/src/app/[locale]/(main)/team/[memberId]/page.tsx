@@ -5,6 +5,7 @@ import { AsideLink } from '@/components/layout/page'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { formatDate } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
+import { ownPositionLabel } from '@/lib/server/position-label'
 import { requireClub } from '@/lib/server/session'
 import { fileUrl } from '@/lib/server/storage'
 
@@ -21,7 +22,7 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
 
   // Contact details reach admins only (core returns null for everyone else).
   const facts = [
-    { label: t('position'), value: member.position },
+    { label: t('position'), value: (await ownPositionLabel())(member) ?? member.position },
     ...(member.email === null
       ? []
       : [

@@ -9,6 +9,7 @@ import {
 } from '@scm/core'
 import type { TeamMember } from '@/components/team/types'
 import { getDb } from './db'
+import { ownPositionLabel } from './position-label'
 import { fileUrl } from './storage'
 
 export type TeamNextMatch = {
@@ -49,12 +50,14 @@ export async function loadTeamPage(ctx: ClubContext) {
   const sheet = first?.attendance ? await getMatchAttendance(db, ctx, first.id, now) : null
   const answers = new Map(sheet?.members.map((m) => [m.userId, m.state]))
 
+  const ownPosition = await ownPositionLabel()
   const members = rows.map((m): TeamMember => {
     const state = answers.get(m.userId)
     return {
       userId: m.userId,
       name: m.name,
       position: m.position,
+      ownPosition: ownPosition(m),
       photoUrl: fileUrl(m.photoKey),
       role: m.role,
       status: m.status,

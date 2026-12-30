@@ -102,6 +102,29 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     expect(contrast(WHITE, over(deep, WHITE, 0.82)), 'top of the court').toBeGreaterThanOrEqual(4.5)
   })
 
+  const grounds = Object.keys(tokens)
+    .filter((k) => k.startsWith('ground-'))
+    .map((k) => k.slice('ground-'.length))
+  test('eight sports have a ground', () => expect(grounds).toHaveLength(8))
+  test.each(grounds)('a profile page in the colours of %s', (sport) => {
+    const ground = c(`ground-${sport}`)
+    // As in components/profile/ground.ts: futsal's ground is light.
+    const light = sport === 'futsal'
+    expect(contrast(c(light ? 'brand-ink' : 'brand-cream'), ground)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c(light ? 'brand-ink' : 'brand-sun'), ground)).toBeGreaterThanOrEqual(4.5)
+    // The page is cream in the light theme.
+    const page = c(_name === 'light' ? 'brand-cream' : 'background')
+    for (const on of [page, c('surface')])
+      expect(contrast(c(`number-${sport}`), on), 'number').toBeGreaterThanOrEqual(4.5)
+  })
+  test('words on the page of a profile, its accent, and the picker', () => {
+    const page = c(_name === 'light' ? 'brand-cream' : 'background')
+    for (const text of ['foreground', 'muted-foreground', 'danger'])
+      expect(contrast(c(text), page), text).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c('brand-ink'), c('brand-sun'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c('brand-sun'), c('field-football'))).toBeGreaterThanOrEqual(4.5)
+  })
+
   test('buttons, the top bar and the kick-off block', () => {
     for (const [text, on] of [
       ['action-foreground', 'action'],

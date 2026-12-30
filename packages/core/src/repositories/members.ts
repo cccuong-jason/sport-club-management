@@ -1,6 +1,7 @@
-import { and, asc, count, eq, inArray, ne } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm'
 import { withClub, type Database, type Tx } from '../db/client'
-import { clubMembers, users } from '../db/schema'
+import { playerSportPositions } from '../db/player-sports-schema'
+import { clubMembers, clubs, users } from '../db/schema'
 import { DomainError, type ClubContext } from '../domain/context'
 import type { MembershipRole, MembershipStatus } from '../domain/members'
 import { assertId, notFound, requireAdmin } from './guards'
@@ -8,7 +9,10 @@ import { assertId, notFound, requireAdmin } from './guards'
 export type Member = {
   userId: string
   name: string
+  /** Free text from before positions were kept by sport (ADR 0070). */
   position: string | null
+  /** Position codes for the club's sport, once the player shared them. */
+  sportPositions: { sport: string; positions: string[] } | null
   photoKey: string | null
   role: MembershipRole
   status: MembershipStatus
@@ -25,11 +29,20 @@ const memberColumns = {
   userId: clubMembers.userId,
   name: users.name,
   position: users.position,
+  sportPositions: { sport: playerSportPositions.sport, positions: playerSportPositions.positions },
   photoKey: users.photoKey,
   role: clubMembers.role,
   status: clubMembers.status,
   joinedAt: clubMembers.createdAt,
 }
+
+/** The shared position for the club's own sport; row security keeps to the same. */
+const forClubSport = (clubId: string) =>
+  and(
+    eq(playerSportPositions.userId, clubMembers.userId),
+    eq(playerSportPositions.shared, true),
+    sql`${playerSportPositions.sport} = (select ${clubs.sport}::text from ${clubs} where ${clubs.id} = ${clubId})`,
+  )
 
 export async function listMembers(
   db: Database,
@@ -41,6 +54,7 @@ export async function listMembers(
       .select(memberColumns)
       .from(clubMembers)
       .innerJoin(users, eq(users.id, clubMembers.userId))
+      .leftJoin(playerSportPositions, forClubSport(ctx.clubId))
       .where(
         and(
           eq(clubMembers.clubId, ctx.clubId),
@@ -88,6 +102,7 @@ export async function getMember(
       .select({ ...memberColumns, email: users.email, phoneNumber: users.phoneNumber })
       .from(clubMembers)
       .innerJoin(users, eq(users.id, clubMembers.userId))
+      .leftJoin(playerSportPositions, forClubSport(ctx.clubId))
       .where(and(eq(clubMembers.clubId, ctx.clubId), eq(clubMembers.userId, id)))
     if (!row) throw notFound('Member')
     const canSeeContact = ctx.role === 'admin' || ctx.userId === id
