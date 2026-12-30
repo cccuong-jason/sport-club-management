@@ -143,7 +143,8 @@ test('what a deleted member paid stays in the team fund, without them', async ({
   const who = someone('payer')
   const [name, email] = [`Payer ${who}`, `${who}@example.com`]
   const reason = `${name} came late`
-  const admin = await browser.newPage({ viewport: page.viewportSize() ?? undefined })
+  const context = await browser.newContext({ viewport: page.viewportSize() ?? undefined })
+  const admin = await context.newPage()
   await admin.goto('/api/test-auth?as=e2e_admin&next=/vi/team')
   await admin.getByLabel(msg('vi', 'Team.add.name')).fill(name)
   await admin.getByLabel(msg('vi', 'Team.add.email')).fill(email)
@@ -185,7 +186,7 @@ test('what a deleted member paid stays in the team fund, without them', async ({
   await admin.getByRole('tab', { name: msg('vi', 'Funds.tabs.overview') }).click()
   await expect(admin.locator('main')).toContainText(formatVnd(43_000))
   await expect(admin.locator('main')).not.toContainText(name)
-  await admin.close()
+  await context.close()
 })
 
 test('the provider fails half-way: the next page finishes it', async ({ page }) => {
