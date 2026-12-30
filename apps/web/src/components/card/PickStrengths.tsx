@@ -27,8 +27,8 @@ export function PickStrengths({
 }: {
   view: StrengthsToPick
   clubId: string | null
-  /** The last moment, in words. */
-  until: string
+  /** The last moment: "09:24" and "02/01". */
+  until: { time: string; date: string }
   /** Drawings for the end: something was chosen, or everybody skipped. */
   sent?: ReactNode
   skipped?: ReactNode
@@ -68,7 +68,7 @@ export function PickStrengths({
         <h1 ref={title} tabIndex={-1} className="page-title">
           {ts(count ? 'sent' : 'skipped')}
         </h1>
-        <p>{count ? ts('sentNote', { count }) : ts('skippedNote', { date: until })}</p>
+        <p>{count ? ts('sentNote', { count }) : ts('skippedNote', until)}</p>
         <div className="card-buttons">
           <Link href="/home" className="btn btn-primary">
             {ts('done')}

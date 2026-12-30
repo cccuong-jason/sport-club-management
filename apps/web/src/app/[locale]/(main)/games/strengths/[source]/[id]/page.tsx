@@ -6,7 +6,7 @@ import { CardTexts } from '@/components/card/CardTexts'
 import { PickStrengths } from '@/components/card/PickStrengths'
 import { groundStyle } from '@/components/profile/ground'
 import { Link } from '@/i18n/routing'
-import { formatDateTime } from '@/lib/format'
+import { formatDayMonth, formatTime } from '@/lib/format'
 import { loadStrengths } from '@/lib/server/strengths'
 import { requireSession } from '@/lib/server/session'
 
@@ -62,7 +62,10 @@ export default async function StrengthsPage({
             clubId={clubId}
             sent={<Art act="highFive" className="strengths-art" />}
             skipped={<Art scene="bench" className="strengths-art" />}
-            until={view.closesAt ? formatDateTime(new Date(view.closesAt), locale) : ''}
+            until={{
+              time: view.closesAt ? formatTime(view.closesAt, locale) : '',
+              date: view.closesAt ? formatDayMonth(view.closesAt, locale) : '',
+            }}
           />
         </CardTexts>
       )}

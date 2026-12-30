@@ -3202,7 +3202,7 @@
       "sent": "Đã gửi",
       "sentNote": "Bạn đã chọn điểm mạnh cho {count, plural, other {# người}}.",
       "skipped": "Đã bỏ qua",
-      "skippedNote": "Bạn quay lại được đến {date}.",
+      "skippedNote": "Bạn quay lại được đến {time} ngày {date}.",
       "done": "Về trang của tôi",
       "again": "Xem lại lựa chọn",
       "closed": "Phần chọn điểm mạnh của trận này đã đóng.",

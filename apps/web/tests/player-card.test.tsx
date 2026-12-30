@@ -170,6 +170,7 @@ describe('a picture on the device', () => {
 })
 
 describe('strengths after a game', () => {
+  const UNTIL = { time: '09:24', date: '02/01' }
   const person = (id: string, skills: string[] = []) =>
     ({ id, displayName: id, relation: 'teammate', skills }) as StrengthsToPick['people'][number]
   const view = (people: StrengthsToPick['people'], peopleLeft = 3): StrengthsToPick => ({
@@ -192,7 +193,9 @@ describe('strengths after a game', () => {
   })
 
   test('one person after another; the last is sent, then it is done', async () => {
-    render(<PickStrengths view={view([person('An'), person('Binh')])} clubId={null} until="" />)
+    render(
+      <PickStrengths view={view([person('An'), person('Binh')])} clubId={null} until={UNTIL} />,
+    )
     expect(next()).toBeDisabled()
     await userEvent.click(screen.getAllByRole('button', { pressed: false })[0]!)
     await userEvent.click(next())
@@ -205,14 +208,16 @@ describe('strengths after a game', () => {
   })
 
   test('everybody can be skipped, and nothing is sent', async () => {
-    render(<PickStrengths view={view([person('An')])} clubId={null} until="" />)
+    render(<PickStrengths view={view([person('An')])} clubId={null} until={UNTIL} />)
     await userEvent.click(screen.getByRole('button', { name: /strengths\.skip$/ }))
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Card.strengths.skipped')
     expect(pickStrengths).not.toHaveBeenCalled()
   })
 
   test('after the third person the rest are left out', async () => {
-    render(<PickStrengths view={view([person('An'), person('Binh')], 1)} clubId={null} until="" />)
+    render(
+      <PickStrengths view={view([person('An'), person('Binh')], 1)} clubId={null} until={UNTIL} />,
+    )
     await userEvent.click(screen.getAllByRole('button', { pressed: false })[0]!)
     expect(next()).toHaveAccessibleName(/send$/)
     await userEvent.click(next())
@@ -221,7 +226,7 @@ describe('strengths after a game', () => {
 
   test('a refusal stays on the person and says why', async () => {
     pickStrengths.mockResolvedValue({ success: false, code: 'strengthsClosed' })
-    render(<PickStrengths view={view([person('An')])} clubId="club" until="" />)
+    render(<PickStrengths view={view([person('An')])} clubId="club" until={UNTIL} />)
     await userEvent.click(screen.getAllByRole('button', { pressed: false })[0]!)
     await userEvent.click(next())
     expect(screen.getByRole('alert')).toHaveTextContent('strengthsClosed')

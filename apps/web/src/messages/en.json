@@ -3202,7 +3202,7 @@
       "sent": "Sent",
       "sentNote": "You chose strengths for {count, plural, one {# person} other {# people}}.",
       "skipped": "Skipped",
-      "skippedNote": "You can come back until {date}.",
+      "skippedNote": "You can come back until {time} on {date}.",
       "done": "To my page",
       "again": "Look at the choices again",
       "closed": "Choosing strengths is closed for this match.",
