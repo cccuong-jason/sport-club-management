@@ -38,6 +38,7 @@ import {
   sports,
 } from '../../db/schema-matches'
 import type { ClubContext } from '../../domain/context'
+import { noteForVisitor } from '../../domain/visitor'
 import { clubHostReliability } from '../../host-reliability/repository'
 import { assertId, notFound, requireAdmin } from '../../repositories/guards'
 import { placeDistricts } from '../../venue-truth/repository/districts'
@@ -816,7 +817,7 @@ export async function listOpenMatchPosts(
 
 /**
  * The share-link preview. Needs no sign-in: it shows the post, never bank
- * details or people. Unknown tokens and posts no longer open are not found.
+ * details or people, nor a note with a way to contact somebody (domain/visitor.ts). Unknown tokens and posts no longer open are not found.
  */
 export async function getMatchPostByShareToken(
   db: Database,
@@ -829,7 +830,8 @@ export async function getMatchPostByShareToken(
   return withShareToken(db, shareToken, async (tx) => {
     const [row] = await tx.select().from(matchPosts).where(eq(matchPosts.shareToken, shareToken))
     if (!row) throw notFound('Match')
-    const view = toPublic(row, (await postExtras(tx, [row]))[0]!)
+    const post = toPublic(row, (await postExtras(tx, [row]))[0]!)
+    const view = { ...post, note: noteForVisitor(post.note) }
     return view.acceptBy <= now ? { ...view, status: 'expired' } : view
   })
 }

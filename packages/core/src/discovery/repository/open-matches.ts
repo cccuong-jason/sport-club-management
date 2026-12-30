@@ -14,6 +14,7 @@ import { sql, type SQL } from 'drizzle-orm'
 import { insideArea } from '../../areas/repository'
 import { withClub, type Database, type Tx } from '../../db/client'
 import type { ClubContext } from '../../domain/context'
+import { noteForVisitor, type Audience } from '../../domain/visitor'
 import { REPUTATION, reliabilityRates } from '../../matches/domain/reputation'
 import { MATCH_RULES } from '../../matches/domain/rules'
 import { postState } from '../../matches/domain/post-state'
@@ -273,15 +274,17 @@ export function levelFitSql(
  * type. With a viewer club: never its own posts nor posts of clubs it blocked or that
  * blocked it, and with level=compatible only posts whose declared bands and host rating
  * interval overlap the viewer's rating interval (Glicko-2, +-2 deviations). Keyset
- * pagination by kick-off or distance. Filters: `openPostConditions`.
+ * pagination by kick-off or distance. Filters: `openPostConditions`. Without a viewer club a
+ * post is shown as a visitor may read it (domain/visitor.ts) unless `audience` says otherwise.
  */
 export async function searchOpenMatches(
   db: Database,
   viewer: ClubContext | null,
   q: OpenMatchQueryParsed,
-  opts: { now?: Date; config?: DiscoveryConfig } = {},
+  opts: { now?: Date; config?: DiscoveryConfig; audience?: Audience } = {},
 ): Promise<OpenMatchResponse> {
   const config = opts.config ?? DEFAULT_DISCOVERY_CONFIG
+  const full = viewer !== null || opts.audience === 'signed_in'
   const firstNow = opts.now ?? new Date()
   // The fingerprint covers the query as sent (not the derived window), so later pages
   // re-plan against the first page's clock.
@@ -327,7 +330,14 @@ export async function searchOpenMatches(
       page.map((r) => ({ venueId: r.venue_id, address: r.venue_address })),
     )
     const items: OpenMatchItem[] = page.map((r, i) =>
-      toItem(r, me, now, config, hosts.get(r.club_id)!, districts[i] ?? null),
+      toItem(
+        full ? r : { ...r, note: noteForVisitor(r.note) },
+        me,
+        now,
+        config,
+        hosts.get(r.club_id)!,
+        districts[i] ?? null,
+      ),
     )
     const last = page[page.length - 1]
     const nextCursor =

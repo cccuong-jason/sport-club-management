@@ -105,7 +105,7 @@ export function formatWeekdayName(d: Date | string, locale: string): string {
 }
 
 /** The name to greet: Vietnamese names end with the given name ("Nguyen Van Nam" is Nam). */
-export const givenName = (name: string) => name.trim().split(/\s+/).at(-1) || name
+export { givenName } from '@scm/core/visitor'
 
 /** "Saturday, 26 December 2026", for screen readers. */
 export function formatFullDate(d: Date | string, locale: string): string {
