@@ -6,6 +6,7 @@ import {
   clampPlace,
   coloursOf,
   fillScale,
+  HEADROOM,
   firstPlace,
   hexOf,
   MAX_ZOOM,
@@ -91,6 +92,7 @@ export function CardEditor({
 
   const cutting = Boolean(draft?.cut) && cut
   const size = draft?.opened.canvas
+  const room = cutting ? HEADROOM : 0
   const at = useMemo(
     () => place ?? (card.photo && !draft ? placeOf(card.photo, card.photo.position) : null),
     [place, card.photo, draft],
@@ -156,12 +158,13 @@ export function CardEditor({
     if (mine !== turn.current) return drop(next)
     setDraft(next)
     setCut(true)
-    setPlace(firstPlace(canvas, found))
+    setPlace(firstPlace(canvas, found, without ? HEADROOM : 0))
     setNote(result)
   }
 
   const move = (dx: number, dy: number) => {
-    if (size && place) setPlace(clampPlace(size, { ...place, x: place.x + dx, y: place.y + dy }))
+    if (size && place)
+      setPlace(clampPlace(size, { ...place, x: place.x + dx, y: place.y + dy }, room))
   }
   const pointer = {
     onPointerDown: (e: PointerEvent) => {
@@ -285,7 +288,10 @@ export function CardEditor({
                     type="checkbox"
                     role="switch"
                     checked={cut}
-                    onChange={(e) => setCut(e.target.checked)}
+                    onChange={(e) => {
+                      setCut(e.target.checked)
+                      setPlace(firstPlace(size, draft.face, e.target.checked ? HEADROOM : 0))
+                    }}
                   />
                   {tx('cut')}
                 </label>
@@ -299,7 +305,7 @@ export function CardEditor({
                   step={0.02}
                   value={positionOf(size, place).zoom}
                   onChange={(e) =>
-                    setPlace(zoomPlace(size, place, fillScale(size) * Number(e.target.value)))
+                    setPlace(zoomPlace(size, place, fillScale(size) * Number(e.target.value), room))
                   }
                 />
               </label>
@@ -307,7 +313,7 @@ export function CardEditor({
               <button
                 type="button"
                 className="btn btn-ghost self-start"
-                onClick={() => setPlace(firstPlace(size, draft.face))}
+                onClick={() => setPlace(firstPlace(size, draft.face, room))}
               >
                 {tx('again')}
               </button>

@@ -7,6 +7,7 @@ import {
   firstPlace,
   fitName,
   FRAME,
+  HEADROOM,
   LARGE,
   makeColours,
   MAX_ZOOM,
@@ -131,6 +132,23 @@ describe('the frame', () => {
       expect(face.x * at.scale + at.x).toBeCloseTo(FACE.x, 0)
       expect(face.y * at.scale + at.y).toBeCloseTo(FACE.y, 0)
     }
+  })
+
+  test('a head at the very top comes down when its background is gone, and only then', () => {
+    const p = { width: 820, height: 1024 }
+    const face = { x: 410, y: 200, height: 260 }
+    const y = (at: Place) => face.y * at.scale + at.y
+    expect(y(firstPlace(p, face))).toBeLessThan(FACE.y - 40)
+    const at = firstPlace(p, face, HEADROOM)
+    expect(y(at)).toBeCloseTo(FACE.y, 0)
+    // The sides and the lower edge stay filled.
+    for (const place of [at, clampPlace(p, { scale: 0, x: 999, y: 999 }, HEADROOM)]) {
+      expect(place.x).toBeLessThanOrEqual(FRAME.x)
+      expect(place.y).toBeLessThanOrEqual(FRAME.y + HEADROOM)
+      expect(place.x + p.width * place.scale).toBeGreaterThanOrEqual(FRAME.x + FRAME.width - 1e-6)
+      expect(place.y + p.height * place.scale).toBeGreaterThanOrEqual(FRAME.y + FRAME.height - 1e-6)
+    }
+    filled(p, clampPlace(p, at))
   })
 
   test('a position without units gives the place back', () => {

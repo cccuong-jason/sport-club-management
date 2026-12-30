@@ -19,6 +19,8 @@ export const FRAME = { x: 78, y: 0, width: 222, height: 300 } as const
 /** Where the middle of a face goes, and how tall it is. */
 export const FACE = { x: 204, y: 142, height: 88 } as const
 export const MAX_ZOOM = 6
+/** How far a cut-out may come down: above a head it has nothing, so nothing is missing there. */
+export const HEADROOM = 130
 
 export type Size = { width: number; height: number }
 export type Face = { x: number; y: number; height: number }
@@ -32,8 +34,8 @@ const between = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo,
 /** The smallest scale that leaves no gap. */
 export const fillScale = (p: Size) => Math.max(FRAME.width / p.width, FRAME.height / p.height)
 
-/** The nearest place without a gap. */
-export function clampPlace(p: Size, at: Place): Place {
+/** The nearest place without a gap; `room` is what may stay free above a cut-out. */
+export function clampPlace(p: Size, at: Place, room = 0): Place {
   const least = fillScale(p)
   const scale = between(at.scale, least, least * MAX_ZOOM)
   const right = FRAME.x + FRAME.width - p.width * scale
@@ -41,12 +43,12 @@ export function clampPlace(p: Size, at: Place): Place {
   return {
     scale,
     x: between(at.x, Math.min(right, FRAME.x), FRAME.x),
-    y: between(at.y, Math.min(bottom, FRAME.y), FRAME.y),
+    y: between(at.y, Math.min(bottom, FRAME.y), FRAME.y + room),
   }
 }
 
 /** The first place of a picture: its face where every face is, or its upper middle without one. */
-export function firstPlace(p: Size, face: Face | null): Place {
+export function firstPlace(p: Size, face: Face | null, room = 0): Place {
   const least = fillScale(p)
   if (!face)
     return clampPlace(p, {
@@ -55,17 +57,21 @@ export function firstPlace(p: Size, face: Face | null): Place {
       y: FRAME.y + (FRAME.height - p.height * least) / 4,
     })
   const scale = Math.max(least, FACE.height / face.height)
-  return clampPlace(p, { scale, x: FACE.x - face.x * scale, y: FACE.y - face.y * scale })
+  return clampPlace(p, { scale, x: FACE.x - face.x * scale, y: FACE.y - face.y * scale }, room)
 }
 
 /** Larger or smaller around the place of the face. */
-export function zoomPlace(p: Size, at: Place, scale: number): Place {
-  const r = clampPlace(p, { ...at, scale }).scale / at.scale
-  return clampPlace(p, {
-    scale: at.scale * r,
-    x: FACE.x - (FACE.x - at.x) * r,
-    y: FACE.y - (FACE.y - at.y) * r,
-  })
+export function zoomPlace(p: Size, at: Place, scale: number, room = 0): Place {
+  const r = clampPlace(p, { ...at, scale }, room).scale / at.scale
+  return clampPlace(
+    p,
+    {
+      scale: at.scale * r,
+      x: FACE.x - (FACE.x - at.x) * r,
+      y: FACE.y - (FACE.y - at.y) * r,
+    },
+    room,
+  )
 }
 
 export function placeOf(p: Size, at: Position): Place {
