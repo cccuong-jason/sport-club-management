@@ -30,6 +30,8 @@ export default tseslint.config(
       '**/test-results/**',
       '**/next-env.d.ts',
       '**/drizzle/**',
+      // The vision library as its package ships it, copied by scripts/vision-files.mjs.
+      'apps/web/public/vision/**',
     ],
   },
   js.configs.recommended,
