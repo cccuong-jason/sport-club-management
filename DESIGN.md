@@ -325,6 +325,8 @@ with nobody in it.
   - **The card** is one sport at a time. Left: the matches, huge, one sentence, the medals. Right: the best skill, then the
     shape with name and score at every corner. Fewer than three scores make no shape; what has no score is named, never 0. Never
     two numbers of the same weight. A sport without ratings says so and shows only what is real.
+  - **The sports of a card** are equal cells in fours on a phone from five entries on; every ball has the room of the chosen one, so
+    choosing moves nothing. A medal for matches carries that sport's ball, the cup when all sports count. The city is its short name.
   - **The court picker** is a radio group on a drawn court, 44px targets at 320px; the words stand on the court's plain parts.
   - **Account**: a row for each way in, this device as the accent, deletion last. A new email turns the top into six code boxes
     (one real field).

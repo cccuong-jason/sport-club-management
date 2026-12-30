@@ -7,9 +7,13 @@ import { courtOf } from '@/components/profile/court'
 import { CourtPicker, type CourtSport } from '@/components/profile/CourtPicker'
 import { groundStyle } from '@/components/profile/ground'
 import { Medals } from '@/components/profile/Medals'
+import { FlatBall } from '@/components/profile/FlatBall'
 import { positionIcon } from '@/components/profile/positions'
 import { ProfileForm } from '@/components/profile/ProfileForm'
+import { matchSign } from '@/components/profile/signs'
 import { SkillsPanel } from '@/components/profile/SkillsPanel'
+import { SportThing } from '@/components/profile/SportThing'
+import { ICONS } from '@/components/icons/icons'
 import { birthdayOf } from '@/lib/birthday'
 import { cornersOf, outline, scoredSkills } from '@/lib/skill-shape'
 import en from '@/messages/en.json'
@@ -99,6 +103,36 @@ test('a medal earned over all sports says so', () => {
   const [first, second] = screen.getAllByRole('listitem')
   expect(first).toHaveTextContent('10all')
   expect(second).toHaveTextContent('new')
+})
+
+test('match medals carry the ball of their sport; those of all sports carry none', () => {
+  const { container } = render(
+    <Medals
+      label="Medals"
+      medals={[
+        { id: 'matches10', label: '10', sport: 'badminton' },
+        { id: 'matches100', label: '100', note: 'all' },
+        { id: 'punctual', label: 'on time', sport: 'badminton' },
+      ]}
+    />,
+  )
+  const signs = [...container.querySelectorAll('.medal-sign')].map((e) => e.getAttribute('d'))
+  expect(signs).toEqual([matchSign('badminton'), ICONS.trophy, ICONS.time])
+  // Football and futsal share a ball; nobody else has it.
+  const own = CARD_SPORTS.map(matchSign)
+  expect(new Set(own).size).toBe(CARD_SPORTS.length - 1)
+  expect(own).not.toContain(ICONS.trophy)
+})
+
+test('the volleyball has curved panels, beside its name and over the net', () => {
+  for (const drawn of [
+    <FlatBall key="b" sport="volleyball" />,
+    <SportThing key="t" sport="volleyball" />,
+  ]) {
+    const { container, unmount } = render(drawn)
+    expect(container.querySelectorAll('.seam-thin')).toHaveLength(3)
+    unmount()
+  }
 })
 
 describe('every sport of a card', () => {

@@ -1,4 +1,5 @@
 import { BALLS, type Ball } from '@/components/art/things/balls'
+import { VOLLEYBALL } from './volleyball'
 
 const BALL: Partial<Record<string, Ball>> = {
   basketball: 'basketball',
@@ -12,8 +13,10 @@ const BALL: Partial<Record<string, Ball>> = {
 const ROOM: Partial<Record<Ball, number>> = { shuttle: 18, small: 11, pickle: 14, tennis: 14 }
 
 /** A white ball would be lost on the page: table tennis has its orange one here. */
-const drawing = (ball: Ball) =>
-  ball === 'small' ? BALLS.small.replace('f-white', 'f-orange') : BALLS[ball]
+const OWN: Partial<Record<Ball, string>> = {
+  small: BALLS.small.replace('f-white', 'f-orange'),
+  volleyball: VOLLEYBALL,
+}
 
 /** The drawn ball of a sport, flat, beside its name in words. Drawn by the server. */
 export function FlatBall({ sport }: { sport: string }) {
@@ -26,7 +29,7 @@ export function FlatBall({ sport }: { sport: string }) {
       height={34}
       aria-hidden
       className="art flat-ball"
-      dangerouslySetInnerHTML={{ __html: drawing(ball) }}
+      dangerouslySetInnerHTML={{ __html: OWN[ball] ?? BALLS[ball] }}
     />
   )
 }

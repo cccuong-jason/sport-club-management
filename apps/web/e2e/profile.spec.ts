@@ -27,9 +27,10 @@ async function expectGood(page: Page) {
   await expectTouchTargets(page)
   await expectNoSeriousA11yViolations(page)
 }
-async function makeCard(page: Page) {
+async function makeCard(page: Page, city?: string) {
   await arrive(page, '/profile')
   await expectGood(page)
+  if (city) await page.getByLabel(vi('Profile.create.province')).selectOption(city)
   await page.getByRole('button', { name: vi('Profile.create.accept') }).click()
   await expect(page.getByRole('heading', { name: vi('Profile.create.title') })).toHaveCount(0)
   // Nothing is made up for somebody new: no matches, no score, no level.
@@ -168,6 +169,59 @@ for (const width of [320, 360, 768]) {
     await expectGood(page)
   })
 }
+
+test('from five sports on: equal cells in fours, which the chosen ball does not move', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'mobile-390', 'one run is enough')
+  test.slow()
+  await makeCard(page, 'ho-chi-minh-city')
+  const cells = page.locator('.sport-switch > li')
+  const look = () =>
+    cells.evaluateAll((all) => {
+      const { top } = all[0]!.parentElement!.getBoundingClientRect()
+      return all.map((e) => {
+        const cell = e.getBoundingClientRect()
+        const range = document.createRange()
+        range.selectNodeContents(e.querySelector('span')!)
+        const name = range.getBoundingClientRect()
+        const inside = name.left >= cell.left - 0.5 && name.right <= cell.right + 0.5
+        return [cell.left, cell.top - top, cell.width, cell.height, inside ? 1 : 0].map(Math.round)
+      })
+    })
+  for (const sport of ['volleyball', 'badminton', 'tennis', 'basketball', 'pickleball', 'futsal']) {
+    await page.goto('/vi/profile?add=1')
+    await page.getByRole('button', { name: vi(`Sports.${sport}`), exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`sport=${sport}`))
+    const n = await cells.count()
+    if (n < 5) continue
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(`/vi/profile?sport=${sport}`)
+      const seen = await look()
+      expect(new Set(seen.map(([, , w, h, inside]) => `${w} ${h} ${inside}`)).size).toBe(1)
+      expect(seen[0]![4]).toBe(1)
+      expect(new Set(seen.map(([, top]) => top)).size).toBe(Math.ceil(n / 4))
+      await page.goto('/vi/profile?sport=football')
+      expect(await look(), `${n} at ${width}px`).toEqual(seen)
+      // The city: its short name, on one line, beside the player.
+      const city = page.locator('.profile-place p > span')
+      await expect(city).toHaveText(vi('GamesMap.area.short.ho-chi-minh-city'))
+      const [lines, room] = await city.evaluate((e) => {
+        const range = document.createRange()
+        range.selectNodeContents(e)
+        const own = range.getBoundingClientRect()
+        const near = [...document.querySelectorAll('.profile-figure svg path')]
+          .map((p) => p.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.top < own.bottom && r.bottom > own.top)
+        return [range.getClientRects().length, Math.min(...near.map((r) => r.left)) - own.right]
+      })
+      expect(lines).toBe(1)
+      expect(room).toBeGreaterThanOrEqual(12)
+    }
+    await expectGood(page)
+  }
+})
 
 for (const locale of ['vi', 'en'] as const) {
   test(`no line of a court runs through a name, in all eight sports (${locale})`, async ({

@@ -16,9 +16,10 @@ export function SportSwitch({
   /** The way to another sport; null when there is none left. */
   add: string | null
 }) {
+  const many = sports.length + (add ? 1 : 0) > 4
   return (
     <nav aria-label={label}>
-      <ul className="sport-switch">
+      <ul className="sport-switch" data-many={many || undefined}>
         {sports.map((s) => (
           <li key={s.id}>
             <Link
@@ -27,7 +28,7 @@ export function SportSwitch({
               aria-current={s.id === current ? 'true' : undefined}
             >
               <FlatBall sport={s.id} />
-              {s.name}
+              <span>{s.name}</span>
             </Link>
           </li>
         ))}
@@ -39,7 +40,7 @@ export function SportSwitch({
               aria-current={current === null ? 'true' : undefined}
             >
               <Icon name="plus" className="icon-add" />
-              {add}
+              <span>{add}</span>
             </Link>
           </li>
         )}

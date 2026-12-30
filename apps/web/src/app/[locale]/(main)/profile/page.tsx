@@ -20,6 +20,7 @@ import { SkillsPanel } from '@/components/profile/SkillsPanel'
 import { SportSwitch } from '@/components/profile/SportSwitch'
 import { Link } from '@/i18n/routing'
 import { intlLocale, percent } from '@/lib/format'
+import { areaNames } from '@/lib/server/map-area'
 import { loadOwnCard } from '@/lib/server/player'
 import { loadPlayerSports } from '@/lib/server/player-sports'
 import { loadPreferences } from '@/lib/server/preferences'
@@ -49,7 +50,7 @@ export default async function ProfilePage({
   searchParams: Promise<{ sport?: string | string[]; add?: string | string[] }>
 }) {
   const session = await requireSession()
-  const [query, t, tc, tCard, tProvince, tSports, locale, card, prefs, { main, sports }] =
+  const [query, t, tc, tCard, tProvince, tSports, areas, locale, card, prefs, { main, sports }] =
     await Promise.all([
       searchParams,
       getTranslations('Profile'),
@@ -57,6 +58,7 @@ export default async function ProfilePage({
       getTranslations('PlayerCard'),
       getTranslations('SeoPages.provinces'),
       getTranslations('Sports'),
+      areaNames(),
       getLocale(),
       loadOwnCard(session),
       loadPreferences(session),
@@ -79,7 +81,7 @@ export default async function ProfilePage({
           id,
           label: tCard(`positions.${id as Position}`),
         }))}
-        place={province && tProvince.has(province) ? tProvince(province) : null}
+        place={province ? areas.province(province) : null}
       />
     </ProfileTop>
   )
@@ -220,7 +222,7 @@ async function Matches({
       count={count.toLocaleString(intlLocale(locale))}
       what={tc('matches', { sport: counting ? 'other' : view.sport, count })}
       medals={[
-        ...view.badges.map(medal),
+        ...view.badges.map((id) => ({ ...medal(id), sport: view.sport })),
         ...overall.map((b) => ({ ...medal(b.id), note: tc('medalAll') })),
       ]}
       medalsLabel={tc('medals')}

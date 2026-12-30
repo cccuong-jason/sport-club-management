@@ -14,6 +14,7 @@ import { SkillsPanel } from '@/components/profile/SkillsPanel'
 import Link from 'next/link'
 import { intlLocale, percent } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
+import { areaNames } from '@/lib/server/map-area'
 import { playerCardRules } from '@/lib/server/player'
 import { scoredSkills } from '@/lib/skill-shape'
 
@@ -51,11 +52,11 @@ const SPORT = 'football'
  */
 export default async function PublicCardPage({ params }: Props) {
   const card = await loadCard((await params).slug)
-  const [t, tc, tCard, tProvince, tBrand, locale] = await Promise.all([
+  const [t, tc, tCard, areas, tBrand, locale] = await Promise.all([
     getTranslations('Profile.public'),
     getTranslations('Profile.card'),
     getTranslations('PlayerCard'),
-    getTranslations('SeoPages.provinces'),
+    areaNames(),
     getTranslations('Brand'),
     getLocale(),
   ])
@@ -76,7 +77,7 @@ export default async function PublicCardPage({ params }: Props) {
         <PlaceLine
           sport={SPORT}
           positions={card.positions.map((id) => ({ id, label: tCard(`positions.${id}`) }))}
-          place={province && tProvince.has(province) ? tProvince(province) : null}
+          place={province ? areas.province(province) : null}
         />
       </ProfileTop>
       <Link href={`/${locale}`} className="public-brand">

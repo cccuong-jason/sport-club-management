@@ -18,7 +18,7 @@ export function PlaceLine({
       {first && <img src={positionIcon(sport, first.id)} alt="" width={70} height={70} />}
       <p>
         {first && <b>{positions.map((p) => p.label).join(', ')}</b>}
-        {place}
+        {place && <span>{place}</span>}
       </p>
     </div>
   )

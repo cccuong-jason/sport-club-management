@@ -1,13 +1,14 @@
-import { ICONS, type IconId } from '@/components/icons/icons'
+import { ICONS } from '@/components/icons/icons'
+import { matchSign } from './signs'
 
-export type Medal = { id: string; label: string; note?: string }
+/** `sport`: whose matches were counted; without it, those of all sports. */
+export type Medal = { id: string; label: string; sport?: string; note?: string }
 
-const LOOK: { of: RegExp; metal: 'gold' | 'silver' | 'green'; sign: IconId }[] = [
-  { of: /^matches/, metal: 'gold', sign: 'ball' },
-  { of: /^punctual/, metal: 'silver', sign: 'time' },
-]
-const lookOf = (id: string) =>
-  LOOK.find((l) => l.of.test(id)) ?? { metal: 'green', sign: 'safe' as const }
+function lookOf({ id, sport }: Medal) {
+  if (id.startsWith('matches')) return { metal: 'gold', sign: matchSign(sport) }
+  if (id.startsWith('punctual')) return { metal: 'silver', sign: ICONS.time }
+  return { metal: 'green', sign: ICONS.safe }
+}
 
 /** Medals earned in confirmed matches (core config/player-badges.json). */
 export function Medals({ medals, label }: { medals: Medal[]; label: string }) {
@@ -15,7 +16,7 @@ export function Medals({ medals, label }: { medals: Medal[]; label: string }) {
   return (
     <ul className="medals" aria-label={label}>
       {medals.map((m) => {
-        const { metal, sign } = lookOf(m.id)
+        const { metal, sign } = lookOf(m)
         return (
           <li key={`${m.id}:${m.note ?? ''}`}>
             <svg viewBox="0 0 120 146" aria-hidden>
@@ -29,11 +30,7 @@ export function Medals({ medals, label }: { medals: Medal[]; label: string }) {
                 style={{ fill: `hsl(var(--medal-${metal}-shade))` }}
                 d="M60 48L28 62L16 94L30 128L60 142Z"
               />
-              <path
-                className="medal-sign"
-                transform="translate(33 68) scale(2.25)"
-                d={ICONS[sign]}
-              />
+              <path className="medal-sign" transform="translate(33 68) scale(2.25)" d={sign} />
             </svg>
             {m.label}
             {m.note && <small>{m.note}</small>}
