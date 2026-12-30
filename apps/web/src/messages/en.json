@@ -308,6 +308,8 @@
     "cardPhotoRemoved": "Picture deleted.",
     "cardPhotoInvalid": "This picture cannot be used. Try another one.",
     "cardPhotoOff": "Pictures cannot be saved right now. Please try later.",
+    "cardPhotoTooMany": "You changed the picture many times. Try again in an hour.",
+    "cardReportTooMany": "You sent many reports today. Try again tomorrow.",
     "cardPhotoReported": "Report sent.",
     "cardDesignLocked": "This design is not yours yet.",
     "strengthsSaved": "Saved.",

@@ -2,14 +2,30 @@
 
 import { revalidatePath } from 'next/cache'
 import type { CardLookInput, CardPhotoInput, PhotoReportReason } from '@scm/contract'
-import { deleteCardPhoto, reportCardPhoto, setCardLook, setCardPhoto } from '@scm/core'
+import {
+  CARD_PHOTO_BUDGET,
+  deleteCardPhoto,
+  pgRateLimiter,
+  PHOTO_REPORT_BUDGET,
+  reportCardPhoto,
+  setCardLook,
+  setCardPhoto,
+} from '@scm/core'
 import { playerCardRules } from '@/lib/server/player'
-import { personAction, type ActionResult } from '@/lib/server/action'
+import { fail, personAction, type ActionResult } from '@/lib/server/action'
+import { getDb } from '@/lib/server/db'
+import { requireSession } from '@/lib/server/session'
 import { getStorage } from '@/lib/server/storage'
 
 const shown = (r: ActionResult): ActionResult => {
   revalidatePath('/', 'layout')
   return { success: r.success, code: r.code }
+}
+
+/** Counted with what the same person sends through the API. */
+async function within(budget: typeof CARD_PHOTO_BUDGET | typeof PHOTO_REPORT_BUDGET) {
+  const { userId } = await requireSession()
+  return (await pgRateLimiter(await getDb(), budget).take(`user:${userId}`, Date.now())).allowed
 }
 
 /**
@@ -22,6 +38,8 @@ export async function saveCard(
 ): Promise<ActionResult> {
   const rules = await playerCardRules()
   if (photo) {
+    // Before it is decoded.
+    if (!(await within(CARD_PHOTO_BUDGET))) return fail('cardPhotoTooMany')
     const r = await personAction(
       (db, user) => setCardPhoto(db, getStorage(), user, photo, new Date(), rules),
       { success: 'cardSaved' },
@@ -47,6 +65,7 @@ export async function removeCardPhoto(): Promise<ActionResult> {
 
 /** Hides somebody's picture until it has been looked at. */
 export async function reportPhoto(slug: string, reason: PhotoReportReason): Promise<ActionResult> {
+  if (!(await within(PHOTO_REPORT_BUDGET))) return fail('cardReportTooMany')
   return shown(
     await personAction((db, user) => reportCardPhoto(db, user, slug, { reason }), {
       success: 'cardPhotoReported',

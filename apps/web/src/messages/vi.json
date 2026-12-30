@@ -308,6 +308,8 @@
     "cardPhotoRemoved": "Đã xóa ảnh.",
     "cardPhotoInvalid": "Không dùng được ảnh này. Hãy thử ảnh khác.",
     "cardPhotoOff": "Chưa lưu được ảnh lúc này. Hãy thử lại sau.",
+    "cardPhotoTooMany": "Bạn đã đổi ảnh nhiều lần. Hãy thử lại sau một giờ.",
+    "cardReportTooMany": "Bạn đã gửi nhiều báo cáo hôm nay. Hãy thử lại vào ngày mai.",
     "cardPhotoReported": "Đã gửi báo cáo.",
     "cardDesignLocked": "Mẫu này chưa mở.",
     "strengthsSaved": "Đã ghi nhận.",
