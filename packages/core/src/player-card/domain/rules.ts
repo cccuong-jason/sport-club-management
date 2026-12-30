@@ -27,6 +27,8 @@ export const PLAYER_CARD_RULES = {
       MatchFormat,
       number
     >,
+    /** The same for a match of any other sport, which has no pitch size: a pair to a squad. */
+    otherSports: { minPlayed: 1, maxPlayed: 25 },
     /** Extra entries for no-shows and late cancels. */
     maxAbsent: 10,
     /** A roster may be submitted until this long after the match ends. */
@@ -95,6 +97,23 @@ export const PLAYER_CARD_RULES = {
     maxPublicStrengths: 3,
     /** The player sees an attribute's value once this many distinct people rated it. */
     ownViewMinRaters: 3,
+  },
+  /** Strengths (ADR 0076). */
+  strengths: {
+    /** Choices are open this long after a game, or after both rosters are confirmed. */
+    windowHours: 72,
+    /** People one player may choose strengths for after one game. */
+    maxPeople: 3,
+    /** Different people it takes to show a number, and to reveal waiting choices. */
+    minRaters: 3,
+    /** Choices count once their author has played this often: a throwaway account has not. */
+    raterMinPlayed: 2,
+    /** Waiting choices are taken in once a day, at this hour in Vietnam. */
+    batchHour: 6,
+    /** This many different people are half the way from 50 to 99. */
+    half: 8,
+    /** The big number is the mean of this many best skills. */
+    bigFrom: 3,
   },
   conduct: {
     reportWindowDays: 7,

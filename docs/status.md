@@ -327,6 +327,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   deletion pages in the colour of the sport, a position for each of eight sports from one source (migrations 0073 and 0074,
   additive), matches counted for each sport, and a page for the public card. Skills and level stay football's; ADR 0071 proposes them for
   each sport and waits for the owner's yes on the skills.
+- **Strengths, designs and the look of a card** (`cccuong-jason/card-core`, ADR 0076). Core and API only: up to two strengths for up to
+  three people after a game or a match, numbers from different people and in daily batches, designs earned by playing, a colour, and a
+  picture that is written anew, reported and really deleted. Migrations 0078 and 0079, additive. The 1 to 5 ratings stay until the web
+  has moved; wards for one design are counted by `loadPlayedWards` (ADR 0077).
 - **My map and a fair meeting point, server side** (`cccuong-jason/my-map-core`, ADR 0077). Wards really played in, for the player
   alone (`GET /v1/me/wards`), and the venue that is fair to two to four people with minutes from our router
   (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens are a PR of their own.

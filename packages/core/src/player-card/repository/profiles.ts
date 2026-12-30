@@ -34,6 +34,7 @@ import { PLAYER_CARD_RULES, type PlayerCardRules } from '../domain/rules'
 import { newShareSlug, SHARE_SLUG } from '../domain/slug'
 import { noCardImageRenderer, type PlayerCardImageRenderer } from '../renderer'
 import { writeSportPositions } from '../../player-sports/repository'
+import { publicFace } from './looks'
 import { enqueueStats } from './stats'
 import { withCardSlug } from './tx'
 
@@ -210,7 +211,7 @@ export async function getPublicPlayerCard(
     if (!profile || profile.visibility !== 'public') throw notFound('Player card')
     const rows = await loadCardRows(tx, profile.userId)
     const imageUrl = renderer.imageUrl({ slug, generatedAt: now.toISOString() })
-    return buildPublicCard(
+    const card = buildPublicCard(
       profile,
       rows.reputation,
       rows.skill,
@@ -219,5 +220,6 @@ export async function getPublicPlayerCard(
       imageUrl,
       rules,
     )
+    return { ...card, face: await publicFace(tx, profile.userId, slug, rules) }
   })
 }

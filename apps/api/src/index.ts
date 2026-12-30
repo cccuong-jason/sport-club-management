@@ -8,6 +8,7 @@ import {
   formatProblems,
   messengerFromEnv,
   reportServiceEnv,
+  sharedStorageFromEnv,
   snapshotBytesFromEnv,
   smsFromEnv,
   smsOtpSender,
@@ -124,6 +125,8 @@ serve(
       },
       sms: { provider: sms.provider, webhookToken },
       claimCodeSecret: process.env.VENUE_CLAIM_CODE_SECRET,
+      // Pictures of player cards (ADR 0076), in the same bucket as the web app's uploads.
+      storage: sharedStorageFromEnv(process.env),
       // Public by design: browsers need it to subscribe.
       vapidPublicKey: process.env.VAPID_PUBLIC_KEY || null,
       // The test push signs with the private key too (ADR 0030); without it the test answers 503.

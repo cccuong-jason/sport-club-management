@@ -10,6 +10,7 @@ const core = vi.hoisted(() => ({
   getAccountDeletion: vi.fn(),
   isEmailTaken: vi.fn(),
   markPhotoDeleted: vi.fn(),
+  purgeCardPhotos: vi.fn(),
   syncUserEmail: vi.fn(),
 }))
 const provider = vi.hoisted(() => ({
@@ -48,6 +49,7 @@ beforeEach(() => {
   drop.mockImplementation(note('photo'))
   core.deleteOwnAccount.mockImplementation(note('ours'))
   core.markPhotoDeleted.mockImplementation(note('photo noted'))
+  core.purgeCardPhotos.mockImplementation(note('card photos'))
   core.finishAccountDeletion.mockImplementation(note('finished'))
   core.getAccountDeletion.mockResolvedValue({ photoKey: 'avatars/u1/a.jpg', finished: false })
 })
@@ -59,7 +61,7 @@ afterEach(() => {
 describe('deleting', () => {
   test('ours, the photo, the identity; whose account it is comes from the session', async () => {
     expect(await a.deleteAccountAction()).toEqual({ success: true, code: 'accountDeleted' })
-    expect(log).toEqual(['ours', 'photo', 'photo noted', 'identity', 'finished'])
+    expect(log).toEqual(['ours', 'photo', 'photo noted', 'card photos', 'identity', 'finished'])
     expect(core.deleteOwnAccount).toHaveBeenCalledWith('db', { userId: 'u1' })
     expect(provider.remove).toHaveBeenCalledWith('user_1')
     expect(a.deleteAccountAction).toHaveLength(0)
@@ -83,12 +85,12 @@ describe('deleting', () => {
   test('the provider fails: said so, and a second try does only what is left', async () => {
     provider.remove.mockRejectedValueOnce(new Error('someone@example.com'))
     expect((await a.deleteAccountAction()).code).toBe('accountDeletionUnfinished')
-    expect(log).toEqual(['ours', 'photo', 'photo noted'])
+    expect(log).toEqual(['ours', 'photo', 'photo noted', 'card photos'])
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('example.com')
     log.length = 0
     core.getAccountDeletion.mockResolvedValue({ photoKey: null, finished: false })
     expect(await a.finishDeletionAction()).toEqual({ success: true, code: 'accountDeleted' })
-    expect(log).toEqual(['identity', 'finished'])
+    expect(log).toEqual(['card photos', 'identity', 'finished'])
   })
 
   test('finishing is only for who has deleted their account here', async () => {

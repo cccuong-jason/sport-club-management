@@ -547,6 +547,20 @@
       "when": 1798661368690,
       "tag": "0077_played_wards_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798663842012,
+      "tag": "0078_player_strengths",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1798663843012,
+      "tag": "0079_player_strengths_rls",
+      "breakpoints": true
     }
   ]
 }

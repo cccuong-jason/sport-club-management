@@ -21,11 +21,14 @@ import { sportView } from '../../player-sports/domain'
 import { preferencesView } from '../../player-preferences/repository'
 import { matchPosts } from '../../db/schema-matches'
 import type { UserContext } from '../../domain/context'
+import type { Storage } from '../../storage'
 import { ratingKey } from '../domain/aggregate'
 import { buildOwnCard, ownAttributes, profileView, type AttributeRow } from '../domain/card'
 import { PlayerCardError } from '../domain/errors'
 import { PLAYER_CARD_RULES, type PlayerCardRules } from '../domain/rules'
+import { exportLook, forgetLook } from './looks'
 import { aggregateAll, refreshAttributeStats } from './stats'
+import { exportGivenStrengths, forgetStrengths, loadStrengths } from './strengths'
 import { withPlayerStats } from './tx'
 
 /*
@@ -47,6 +50,7 @@ export async function exportPlayerData(
   user: UserContext,
   now: Date = new Date(),
   rules: PlayerCardRules = PLAYER_CARD_RULES,
+  storage: Pick<Storage, 'get'> | null = null,
 ): Promise<PlayerDataExport> {
   return withPlayerStats(db, async (tx) => {
     const profile = await loadProfile(tx, user.userId, false)
@@ -164,6 +168,9 @@ export async function exportPlayerData(
           bySport.find((r) => r.sport === sport),
         ),
       ),
+      strengthsGiven: await exportGivenStrengths(tx, user.userId),
+      strengthsReceived: await loadStrengths(tx, user.userId, rules),
+      look: await exportLook(tx, storage, user.userId),
     }
   })
 }
@@ -176,7 +183,8 @@ type Fold = { n: number; sumW: number; sumWs: number; teams: Set<string> }
  * aggregates (their effective weights at deletion time, combined per ratee like the
  * aggregator does) and are deleted; ratings they received, projections and the profile are
  * deleted; roster entries and reports keep the club's record without the person; the
- * withdrawal of consent is logged. One transaction.
+ * withdrawal of consent is logged. One transaction. The picture's file goes with the next
+ * `purgeCardPhotos`, which the caller runs right after.
  */
 export async function deletePlayerProfile(
   db: Database,
@@ -269,6 +277,8 @@ export async function deletePlayerProfileInTx(
   await tx
     .delete(playerSportPositions)
     .where(and(eq(playerSportPositions.userId, me), eq(playerSportPositions.shared, false)))
+  await forgetStrengths(tx, me, now)
+  await forgetLook(tx, me, now)
   await tx.delete(playerSkillRatings).where(eq(playerSkillRatings.userId, me))
   await tx.delete(playerAttributeStats).where(eq(playerAttributeStats.userId, me))
   await tx

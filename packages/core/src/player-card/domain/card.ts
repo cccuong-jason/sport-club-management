@@ -181,7 +181,7 @@ export function buildPublicCard(
   now: Date,
   imageUrl: string | null,
   rules: PlayerCardRules = PLAYER_CARD_RULES,
-): PublicPlayerCard {
+): Omit<PublicPlayerCard, 'face'> {
   const slug = profile.shareSlug!
   const rep = reputationView(reputation, profile.createdAt, rules)
   const level =

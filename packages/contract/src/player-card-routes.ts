@@ -18,6 +18,15 @@ import {
   RosterAnswerInput,
   RosterInput,
 } from './player-card'
+import {
+  CardLookInput,
+  CardPhotoInput,
+  OwnCardFace,
+  PhotoDecisionInput,
+  PhotoReportInput,
+  ReportedPhotoList,
+} from './player-card-look'
+import { OpenStrengthsList, StrengthPickInput, StrengthsToPick } from './player-strengths'
 import type { RouteDef } from './routes'
 
 const problem = (description: string) => ({ description, schema: Problem })
@@ -41,7 +50,211 @@ const clubProblems = {
   404: problem('Club or match not found, or not yours (`not_found`)'),
 }
 
+const SlugParams = z.object({ slug: z.string().regex(/^[a-z2-7]{13}$/) })
+const GameParams = z.object({ gameId: Id })
+
+const pickProblems = {
+  400: problem('Validation failed (`validation_failed`, `skill_not_of_sport`)'),
+  403: problem('Not allowed (`not_a_confirmed_participant`, `player_not_rateable`)'),
+  404: problem('Not found, or the caller has no card (`not_found`, `profile_required`)'),
+  409: problem(
+    'Not now (`match_not_played`, `rosters_not_confirmed`, `rating_window_closed`, `rating_cap_reached`)',
+  ),
+}
+const noStorage = { 503: problem('Pictures are not configured (`unavailable`)') }
+
 export const playerCardRoutes = {
+  getOwnCardFace: {
+    method: 'get',
+    path: '/v1/me/player-card/look',
+    operationId: 'getOwnCardFace',
+    summary: 'Design, colour, picture, numbers, and what each design still needs',
+    tags: ['player-card'],
+    auth: 'user',
+    responses: { 200: { description: 'The look', schema: OwnCardFace }, ...ownCardProblems },
+  },
+  setCardLook: {
+    method: 'put',
+    path: '/v1/me/player-card/look',
+    operationId: 'setCardLook',
+    summary: 'Choose an earned design, a colour, and where the picture lies',
+    tags: ['player-card'],
+    auth: 'user',
+    body: CardLookInput,
+    responses: {
+      200: { description: 'Saved', schema: OwnCardFace },
+      ...ownCardProblems,
+      403: problem('The design is not earned yet (`design_not_earned`)'),
+    },
+  },
+  getOwnCardPhoto: {
+    method: 'get',
+    path: '/v1/me/player-card/photo',
+    operationId: 'getOwnCardPhoto',
+    summary: "The caller's own picture (image/webp)",
+    tags: ['player-card'],
+    auth: 'user',
+    responses: { 200: { description: 'The picture' }, ...ownCardProblems, ...noStorage },
+  },
+  putCardPhoto: {
+    method: 'put',
+    path: '/v1/me/player-card/photo',
+    operationId: 'putCardPhoto',
+    summary: 'Replace the picture with a finished one; it is written anew without any metadata',
+    tags: ['player-card'],
+    auth: 'user',
+    body: CardPhotoInput,
+    responses: {
+      200: { description: 'Saved', schema: OwnCardFace },
+      ...ownCardProblems,
+      ...noStorage,
+    },
+  },
+  deleteCardPhoto: {
+    method: 'delete',
+    path: '/v1/me/player-card/photo',
+    operationId: 'deleteCardPhoto',
+    summary: 'Take the picture off the card and delete it',
+    tags: ['player-card'],
+    auth: 'user',
+    responses: {
+      200: { description: 'Deleted', schema: OwnCardFace },
+      ...ownCardProblems,
+      ...noStorage,
+    },
+  },
+  getPublicCardPhoto: {
+    method: 'get',
+    path: '/v1/player-cards/{slug}/photo',
+    operationId: 'getPublicCardPhoto',
+    summary: 'The picture of a public card (image/webp)',
+    tags: ['player-card'],
+    auth: 'none',
+    params: SlugParams,
+    responses: {
+      200: { description: 'The picture' },
+      400: problem('Malformed slug (`validation_failed`)'),
+      404: problem('No such card, no picture, or it is being looked at (`not_found`)'),
+      500: problem('Unexpected error'),
+      ...noStorage,
+    },
+  },
+  reportCardPhoto: {
+    method: 'post',
+    path: '/v1/player-cards/{slug}/photo/report',
+    operationId: 'reportCardPhoto',
+    summary: 'Report the picture of a public card; it is hidden until somebody has looked at it',
+    tags: ['player-card'],
+    auth: 'user',
+    params: SlugParams,
+    body: PhotoReportInput,
+    responses: {
+      204: { description: 'Reported' },
+      ...userProblems,
+      404: problem('No such card or no picture (`not_found`)'),
+    },
+  },
+  listOpenStrengths: {
+    method: 'get',
+    path: '/v1/me/strengths',
+    operationId: 'listOpenStrengths',
+    summary: 'Games and matches the caller can choose strengths for now',
+    tags: ['player-card'],
+    auth: 'user',
+    responses: { 200: { description: 'The list', schema: OpenStrengthsList }, ...userProblems },
+  },
+  getGameStrengths: {
+    method: 'get',
+    path: '/v1/games/{gameId}/strengths',
+    operationId: 'getGameStrengths',
+    summary: 'Whom the caller played with in a game, and what they chose for them',
+    tags: ['player-card'],
+    auth: 'user',
+    params: GameParams,
+    responses: {
+      200: { description: 'People and choices', schema: StrengthsToPick },
+      ...userProblems,
+      404: problem('No such game, or the caller had no place in it (`not_found`)'),
+    },
+  },
+  pickGameStrengths: {
+    method: 'put',
+    path: '/v1/games/{gameId}/strengths/{personId}',
+    operationId: 'pickGameStrengths',
+    summary: 'Up to two strengths of one person of the game; none takes the choice back',
+    tags: ['player-card'],
+    auth: 'user',
+    params: GameParams.extend({ personId: Id }),
+    body: StrengthPickInput,
+    responses: {
+      200: { description: 'Saved', schema: StrengthsToPick },
+      ...userProblems,
+      ...pickProblems,
+    },
+  },
+  getMatchStrengths: {
+    method: 'get',
+    path: '/v1/clubs/{clubId}/matches/{matchId}/strengths',
+    operationId: 'getMatchStrengths',
+    summary: 'Whom the caller played with in a match, and what they chose for them',
+    tags: ['player-card'],
+    auth: 'user',
+    params: MatchParams,
+    responses: {
+      200: { description: 'People and choices', schema: StrengthsToPick },
+      ...clubProblems,
+    },
+  },
+  pickMatchStrengths: {
+    method: 'put',
+    path: '/v1/clubs/{clubId}/matches/{matchId}/strengths/{personId}',
+    operationId: 'pickMatchStrengths',
+    summary: 'Up to two strengths of one participant of the match; none takes the choice back',
+    tags: ['player-card'],
+    auth: 'user',
+    params: MatchParams.extend({ personId: Id }),
+    body: StrengthPickInput,
+    responses: {
+      200: { description: 'Saved', schema: StrengthsToPick },
+      ...userProblems,
+      ...pickProblems,
+    },
+  },
+  listReportedCardPhotos: {
+    method: 'get',
+    path: '/internal/card-photos/reported',
+    operationId: 'listReportedCardPhotos',
+    summary: 'Reported pictures that wait for a decision (internal operator token)',
+    tags: ['player-card', 'internal'],
+    auth: 'operator',
+    responses: {
+      200: { description: 'Pictures', schema: ReportedPhotoList },
+      401: problem('No valid internal token (`unauthenticated`)'),
+      403: problem('Not an operator token (`forbidden`)'),
+      500: problem('Unexpected error'),
+      ...noStorage,
+    },
+  },
+  decideReportedCardPhoto: {
+    method: 'post',
+    path: '/internal/card-photos/{reportId}/decide',
+    operationId: 'decideReportedCardPhoto',
+    summary: 'An operator keeps a reported picture or removes it (internal operator token)',
+    tags: ['player-card', 'internal'],
+    auth: 'operator',
+    params: z.object({ reportId: Id }),
+    body: PhotoDecisionInput,
+    responses: {
+      204: { description: 'Decided' },
+      400: problem('Validation failed (`validation_failed`)'),
+      401: problem('No valid internal token (`unauthenticated`)'),
+      403: problem('Not an operator token (`forbidden`)'),
+      404: problem('Unknown report (`not_found`)'),
+      409: problem('Decided already (`report_not_open`)'),
+      500: problem('Unexpected error'),
+      ...noStorage,
+    },
+  },
   getOwnPlayerCard: {
     method: 'get',
     path: '/v1/me/player-card',
@@ -101,7 +314,7 @@ export const playerCardRoutes = {
     summary: 'A public player card by its share slug (no sign-in needed)',
     tags: ['player-card'],
     auth: 'none',
-    params: z.object({ slug: z.string().regex(/^[a-z2-7]{13}$/) }),
+    params: SlugParams,
     responses: {
       200: { description: 'Public card', schema: PublicPlayerCard },
       400: problem('Malformed slug (`validation_failed`)'),
@@ -132,7 +345,7 @@ export const playerCardRoutes = {
       200: { description: 'Submitted', schema: MatchRostersView },
       ...clubProblems,
       409: problem(
-        'Refused by the roster rules (`match_not_played`, `roster_window_closed`, `roster_already_confirmed`, `roster_too_small`, `roster_too_large`, `roster_player_not_member`, `roster_player_duplicate`, `roster_player_on_other_side`, `roster_not_supported`)',
+        'Refused by the roster rules (`match_not_played`, `roster_window_closed`, `roster_already_confirmed`, `roster_too_small`, `roster_too_large`, `roster_player_not_member`, `roster_player_duplicate`, `roster_player_on_other_side`)',
       ),
     },
   },
@@ -182,7 +395,7 @@ export const playerCardRoutes = {
         'Club or match not found, or the caller has no card (`not_found`, `profile_required`)',
       ),
       409: problem(
-        'Refused by the rating rules (`rosters_not_confirmed`, `rating_window_closed`, `rating_cap_reached`)',
+        'Refused by the rating rules (`roster_not_supported`, `rosters_not_confirmed`, `rating_window_closed`, `rating_cap_reached`)',
       ),
     },
   },

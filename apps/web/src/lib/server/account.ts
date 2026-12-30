@@ -4,6 +4,7 @@ import {
   getAccountDeletion,
   IdentityConflictError,
   markPhotoDeleted,
+  purgeCardPhotos,
   syncUserEmail,
   type Database,
 } from '@scm/core'
@@ -40,6 +41,8 @@ export async function finishDeletion(db: Database, clerkId: string): Promise<voi
     await getStorage().delete(deletion.photoKey)
     await markPhotoDeleted(db, clerkId)
   }
+  // The picture of the player card is on a list of its own; what fails stays there for the next run.
+  await purgeCardPhotos(db, getStorage())
   await identityProvider().remove(clerkId)
   await finishAccountDeletion(db, clerkId)
 }
