@@ -146,3 +146,31 @@ test('a shirt is dragged, and moved by arrow keys, about a kilometre at a time',
   await shirts.first().press('ArrowUp')
   await expect.poll(() => bodies.at(-1)!.from[0]!.lat!).toBeCloseTo(dragged.lat! + 0.01, 6)
 })
+
+test('both pages in the dark, without motion: axe clean, four people and the list open', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => localStorage.setItem('theme', 'dark'))
+  await open(page, 'e2e_walker', '/vi/games/mine/map')
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await expect(page.locator('.flat-map canvas')).toBeVisible()
+  await page.getByRole('button', { name: new RegExp(`^${ward(PHU_NHUAN.name)}`) }).click()
+  await expect(page.locator('#ward-games').getByRole('link')).toHaveCount(5)
+  await expectNoSeriousA11yViolations(page)
+
+  await page.goto('/vi/venues/meet')
+  await expect(page.locator('.flat-map canvas')).toBeVisible()
+  const dialog = page.getByRole('dialog', { name: vi('Meeting.picker.title') })
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: vi('Meeting.add') }).click()
+    await expect(dialog.getByRole('button', { name: ward(QUIET.name) })).toBeVisible()
+    if (i === 1) await expectNoSeriousA11yViolations(page)
+    await dialog.getByRole('button', { name: ward(i ? QUIET.name : PHU_NHUAN.name) }).click()
+    await expect(dialog).toHaveCount(0)
+  }
+  await expect(page.locator('.meet-card')).toBeVisible()
+  await expect(page.locator('.meet-people').getByRole('listitem')).toHaveCount(4)
+  await expectNoSeriousA11yViolations(page)
+  expect(await sideScroll(page)).toBeLessThanOrEqual(0)
+})
