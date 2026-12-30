@@ -107,6 +107,7 @@ export const playerCardRoutes = {
     responses: {
       200: { description: 'Saved', schema: OwnCardFace },
       ...ownCardProblems,
+      429: problem('Too many pictures this hour (`rate_limited`); see Retry-After'),
       ...noStorage,
     },
   },
@@ -152,6 +153,7 @@ export const playerCardRoutes = {
       204: { description: 'Reported' },
       ...userProblems,
       404: problem('No such card or no picture (`not_found`)'),
+      429: problem('Too many reports today (`rate_limited`); see Retry-After'),
     },
   },
   listOpenStrengths: {
