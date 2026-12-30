@@ -1,4 +1,4 @@
-# 0073. Facts stand upright, in a face of their own
+# 0075. Facts stand upright, in a face of their own
 
 - Status: Proposed (owner approved the comparison, 31 Dec 2026)
 - Date: 2026-12-31

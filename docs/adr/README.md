@@ -76,9 +76,8 @@ supersedes the old one and update the old one's status line.
 | 0070 | [Profile pages in the colour of the sport, and positions for each sport](0070-profile-pages-and-positions-for-each-sport.md) | Proposed |
 | 0071 | [Ratings and levels for each sport](0071-ratings-and-levels-for-each-sport.md) | Superseded by 0074 |
 | 0072 | [Session tokens from the native app](0072-session-tokens-from-the-native-app.md) | Accepted |
-| 0073 | [Facts stand upright, in a face of their own](0073-facts-stand-upright-in-a-face-of-their-own.md) | Proposed |
 | 0074 | [Strengths, designs and the look of a player card](0074-strengths-designs-and-the-look-of-a-player-card.md) | Accepted |
-| 0076 | [The drawn card, its picture and its editor](0076-the-drawn-card-its-picture-and-its-editor.md) | Proposed |
+| 0075 | [Facts stand upright, in a face of their own](0075-facts-stand-upright-in-a-face-of-their-own.md) | Proposed |
 
 Template:
 

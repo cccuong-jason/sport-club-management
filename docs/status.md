@@ -329,7 +329,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   three people after a game or a match, numbers from different people and in daily batches, designs earned by playing, a colour, and a
   picture that is written anew, reported and really deleted. Migrations 0075 and 0076, additive. The 1 to 5 ratings stay until the web
   has moved; wards for one design come with the player's map.
-- **Facts stand upright** (`cccuong-jason/info-font`, ADR 0073; owner reviews). Labels, values, table cells and notes about data use
+- **Facts stand upright** (`cccuong-jason/info-font`, ADR 0075; owner reviews). Labels, values, table cells and notes about data use
   Info Condensed, a face of their own, always upright. A page or a card slants one text at most: its biggest number or its title.
   Next: the player card, its strengths and its editor.
 - **Session tokens from the native app** (`cccuong-jason/native-session-tokens`, ADR 0072). The API takes a bearer token without an
