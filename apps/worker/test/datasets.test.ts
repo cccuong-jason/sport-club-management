@@ -1,15 +1,24 @@
-import { rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
 import {
   CrawlError,
   loadAreas,
+  loadOvertureConfig,
   loadRegistryConfig,
   memoryItemLedger,
+  overtureRulesHash,
   type DatasetsConfig,
   type SourceDefinition,
 } from '@scm/crawler'
 import type { Database } from '@scm/core'
-import { datasetsConfig, osmExtractRefreshHandler, refreshAreas } from '../src/datasets'
+import {
+  datasetsConfig,
+  osmExtractRefreshHandler,
+  overtureRefreshHandler,
+  refreshAreas,
+} from '../src/datasets'
 import { EXTRACT_VENUES, EXTRACT_VERSION, seedExtractCache } from './extract-cache'
 
 const areas = loadAreas()
@@ -36,7 +45,7 @@ const ds = (cacheDir: string | null): DatasetsConfig => ({
   areas,
 })
 
-function fakePipeline(fail: (areaId: string) => Error | null = () => null) {
+function fakePipeline(fail: (areaId: string) => Error | null = () => null, source = 'osm_extract') {
   const started: string[] = []
   return {
     started,
@@ -44,7 +53,7 @@ function fakePipeline(fail: (areaId: string) => Error | null = () => null) {
       async startRun(input: { areaId: string; source: string; trigger: string; dryRun: boolean }) {
         const e = fail(input.areaId)
         if (e) throw e
-        expect(input).toMatchObject({ source: 'osm_extract', trigger: 'schedule', dryRun: false })
+        expect(input).toMatchObject({ source, trigger: 'schedule', dryRun: false })
         started.push(input.areaId)
         return { id: `run-${input.areaId}` } as never
       },
@@ -135,6 +144,69 @@ describe('datasets in the worker', () => {
       pipeline: f.pipeline,
     })(ctx())
     expect(none).toEqual({ sources: 0, downloaded: 0, venues: 0, started: 0, notStarted: 0 })
+  })
+})
+
+/** A cache holding this month's release, read under today's rules. */
+async function seedOvertureCache(): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), 'scm-overture-'))
+  dirs.push(root)
+  const dir = join(root, 'overture')
+  await mkdir(dir, { recursive: true })
+  await writeFile(
+    join(dir, 'release.json'),
+    JSON.stringify({ release: '2026-12-16.0', checkedAt: new Date().toISOString() }),
+  )
+  await writeFile(
+    join(dir, 'places-2026-12-16.0.json'),
+    JSON.stringify({
+      format: 'overture-places-v1',
+      release: '2026-12-16.0',
+      rules: overtureRulesHash(loadOvertureConfig()),
+      version: '2026-12-16T00:00:00.000Z',
+      sourceUrl: 'https://stac.overturemaps.org/x',
+      outlinesMd5: 'b'.repeat(32),
+      read: { bytes: 1, rows: 1, groups: 1, files: 1 },
+      places: [],
+      dropped: {},
+      droppedIds: {},
+    }),
+  )
+  return root
+}
+
+describe('overture_refresh (ADR 0073)', () => {
+  test('does nothing while the source is off, which is how it ships', async () => {
+    const f = fakePipeline(undefined, 'overture')
+    const rows = loadRegistryConfig().sources
+    const run = overtureRefreshHandler({
+      rows,
+      datasets: ds(await seedOvertureCache()),
+      areas,
+      pipeline: f.pipeline,
+    })
+    expect(await run(ctx())).toMatchObject({ sources: 0, started: 0 })
+    expect(f.started).toEqual([])
+  })
+
+  test('switched on, it starts one run per province from the cached release', async () => {
+    const f = fakePipeline(undefined, 'overture')
+    const rows = loadRegistryConfig().sources.map((r) =>
+      r.id === 'overture' ? { ...r, enabled: true } : r,
+    )
+    const run = overtureRefreshHandler({
+      rows,
+      datasets: ds(await seedOvertureCache()),
+      areas,
+      pipeline: f.pipeline,
+    })
+    expect(await run(ctx())).toEqual({
+      sources: 1,
+      downloaded: 0,
+      venues: 0,
+      started: 34,
+      notStarted: 0,
+    })
   })
 })
 

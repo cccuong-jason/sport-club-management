@@ -50,7 +50,7 @@ const LABEL = `'^[a-z][a-z0-9_]{1,40}$'`
 /** Province key: an area id, 'unknown' (not placed) or '*' (all provinces). */
 const PROVINCE = `'^([a-z0-9][a-z0-9-]{0,63}|\\*)$'`
 
-const CRAWL_SOURCES = `'google_places','osm','web_page','facebook_page','tiktok','directory_site'`
+const CRAWL_SOURCES = `'google_places','osm','web_page','facebook_page','tiktok','directory_site','overture'`
 
 export const crawlSocialTargets = pgTable(
   'crawl_social_targets',

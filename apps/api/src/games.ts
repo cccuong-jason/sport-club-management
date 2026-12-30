@@ -14,6 +14,7 @@ import {
   OpenFeedQuery,
   OpenFeedResponse,
   OrganiserPaymentAccountView,
+  PublicGameResponse,
   SetPlacePaidInput,
   WebhookAck,
   WebhookKeyIssued,
@@ -26,6 +27,7 @@ import {
   createGame,
   getGame,
   getOrganiserPaymentAccount,
+  getPublicGame,
   issueOrganiserSepayKey,
   joinGame,
   leaveGame,
@@ -266,6 +268,13 @@ export function mountGameRoutes(app: Hono, deps: GameDeps) {
       const q = OpenFeedQuery.parse(c.req.query())
       const res = await searchOpenFeed(db(), ctx, q, { now: deps.now() })
       return sendCached(c, OpenFeedResponse, res, PRIVATE_SEARCH_CACHE)
+    },
+    getPublicGame: async (c) => {
+      await limitPublic(c)
+      // Kept by the problem answers: a cache must not remember that a game was not there.
+      c.header('cache-control', 'no-store')
+      const res = { game: await getPublicGame(db(), game(c)) }
+      return sendCached(c, PublicGameResponse, res, PUBLIC_SEARCH_CACHE)
     },
     searchGamePins: async (c) => {
       await limitPublic(c)

@@ -144,6 +144,7 @@ describe('seoAreaClassifier with OSM outlines', () => {
   const boundaries: WardBoundaries = {
     size: 1,
     md5: 'c'.repeat(32),
+    touches: () => true,
     unitAt(p, margin) {
       calls.push({ lat: p.lat, lng: p.lng, margin })
       return p.lat > 21 && p.lat < 21.1 ? unit : null

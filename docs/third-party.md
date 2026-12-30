@@ -66,6 +66,17 @@ Both are permissive. None is copyleft.
 | Isolation    | Only `parse.ts` imports it. Tests build PBF files with its own writer, so a changed format or API fails them.                                                                                                                               |
 | Upgrade rule | Keep the exact pin. After a bump, rerun the crawler's `osm-extract-*` tests and one real parse (`pnpm --filter @scm/worker crawl --area provinces --source osm_extract --dry-run` with `CRAWL_CACHE_DIR` set) and compare the venue counts. |
 
+## hyparquet (Parquet reader), `packages/crawler`
+
+| | |
+| --- | --- |
+| Package | [`hyparquet`](https://github.com/hyparam/hyparquet), exact pin `1.35.3`, no dependencies |
+| License | MIT |
+| Used by | The `overture` source (ADR 0073): `packages/crawler/src/overture/parquet.ts` reads chosen columns of chosen row groups by byte range |
+| Why | Pure JavaScript, about 320 KB unpacked. A native reader (DuckDB, Arrow) would add tens of MB to the worker image. Zstandard comes from Node |
+| Isolation | Only `parquet.ts` imports it. Tests write real files with `hyparquet-writer` 0.18.12 (MIT, same authors, dev only) |
+| Upgrade rule | Keep the exact pin. After a bump, rerun the crawler's `overture-*` tests and one dry run, and compare the counts |
+
 ## @clerk/localizations (Clerk's language pack), `apps/web`
 
 |              |     |
@@ -95,6 +106,7 @@ row in `crawl_sources` and can be switched off without a deploy.
 | thegioithethao.vn, toplist.vn, datsan247.com                                                                                                                           | Copyright notices; datsan247.com forbids unlawful copying of its content                               | Facts and at most 5 photo URLs per venue as observations; descriptions are never stored; snapshots are private. Legal review open (ADR 0035)                                                                                                                                                                                                                                                                                                                                |
 | sanbong.vn, datsan.vn, sannhanh.vn, bongdafutsal.com                                                                                                                   | robots.txt blocks AI crawlers                                                                          | Not read                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | OpenStreetMap via Geofabrik (`download.geofabrik.de/asia/vietnam-latest.osm.pbf`)                                                                                      | ODbL 1.0, "© OpenStreetMap contributors"; Geofabrik asks for at most daily downloads of the dated file | `osm_extract` (ADR 0038): md5 checked at most every 20 h, the file downloaded only when it changed, parsed once. Every area document records the licence, attribution and extract version. Public pages showing OSM facts must credit OpenStreetMap. Ward outlines (`admin_level=6`) are built from the cached extract into `CRAWL_CACHE_DIR` only (never committed) and place venues by pin; ward pages placed that way carry the notice (`AreaPage.boundaries`, ADR 0047) |
+| Overture Maps Places (`stac.overturemaps.org`, public S3 bucket) | By record source: CDLA-Permissive-2.0 (Meta, Microsoft and others), Apache-2.0 with NOTICE (Foursquare: Copyright 2024 Foursquare Labs, Inc.; transformed by Overture, filtered and changed by us), CC0-1.0 (AllThePlaces) | `overture` (ADR 0073): one release a month, read by byte range, off until the owner turns it on. Records with any other licence are dropped. Every stored document keeps each record's sources and licences; pages that use it credit "Overture Maps Foundation" with a link to docs.overturemaps.org/attribution/ |
 | Common Crawl (`data.commoncrawl.org`)                                                                                                                                  | Common Crawl terms of use; robots.txt welcomes downloads over https                                    | `commoncrawl` (ADR 0038): index files and archived pages by byte range, one request per second, polite 503 retries, results cached. Pages that yield a venue are re-fetched live under robots.txt. Hosts that block AI crawlers are not read from the archive either                                                                                                                                                                                                        |
 
 ## Lighthouse CI (`@lhci/cli`), CI only, `tooling/lighthouse`

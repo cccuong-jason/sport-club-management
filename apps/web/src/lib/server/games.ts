@@ -134,6 +134,7 @@ export const loadJoinableGames = cache(
         db,
         null,
         OpenFeedQuery.parse({ format, to, level: 'any', limit: DISCOVERY_LIMITS.pageMax }),
+        { audience: 'signed_in' },
       )
     const [pages, mine, level] = await Promise.all([
       Promise.all(GAME_PLAYER_FORMATS.map(page)),

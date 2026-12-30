@@ -27,6 +27,8 @@ export const VenueTruthTunablesSchema = z.strictObject({
   verifyingSources: z.array(sourceKind).max(sourceKind.options.length),
   // Sources that never count as a witness (ADR 0045): the LLM judge's assessments.
   nonWitnessSources: z.array(sourceKind).max(sourceKind.options.length),
+  // Sources that only fill what no other source states (ADR 0073).
+  fillOnlySources: z.array(sourceKind).max(sourceKind.options.length),
   verifiedWithinDays: z.int().min(1).max(3650),
   inactiveAfterDays: z.int().min(1).max(3650),
   unreachableLimit: z.int().min(1).max(100),

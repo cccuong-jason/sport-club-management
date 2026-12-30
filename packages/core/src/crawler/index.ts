@@ -27,6 +27,7 @@ export const CRAWL_SOURCES = [
   'facebook_page',
   'tiktok',
   'directory_site',
+  'overture',
 ] as const
 export type CrawlSource = (typeof CRAWL_SOURCES)[number]
 export type CrawlTrigger = 'cli' | 'schedule' | 'api'

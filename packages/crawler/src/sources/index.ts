@@ -6,6 +6,10 @@ import type { ApiMeter } from '../meter'
 import { memoryItemLedger, type SourceItemLedger } from '../items'
 import { osmExtractAdapter, OsmExtractSettings } from '../osm-extract/adapter'
 import { extractProvider, type ExtractProvider } from '../osm-extract/extract'
+import { wardBoundaries, wardShapesFor } from '../osm-extract/ward-boundaries'
+import { overtureAdapter, OvertureSettings } from '../overture/adapter'
+import { overtureProvider, type OvertureProvider } from '../overture/provider'
+import { loadWards } from '../wards'
 import { hostOf, loadRegistryConfig, urlRouter, type SourceDefinition } from '../registry'
 import { exaAdapter } from '../search/exa'
 import { webSearchAdapter } from '../search/web-search'
@@ -27,7 +31,7 @@ export type SourcesConfig = {
   registry?: SourceDefinition[]
   /** Environment for endpoints a row names by variable (SEARXNG_URL). */
   env?: Record<string, string | undefined>
-  /** Dataset sources (osm_extract, commoncrawl): without it they are not configured. */
+  /** Dataset sources (osm_extract, commoncrawl, overture): without it they are not configured. */
   datasets?: DatasetsConfig
   /** Exa (ADR 0058): without a key and a meter it is not configured. */
   exa?: { apiKey: string | undefined; meter: ApiMeter | null }
@@ -70,6 +74,41 @@ export function osmExtractProviderFor(
     userAgent: ds.userAgent,
     minCheckHours: settings.minCheckHours,
     cluster: { joinDistanceM: settings.joinDistanceM, centreMarginM: 10 },
+  })
+  byId.set(def.id, provider)
+  return provider
+}
+
+const overtureProviders = new WeakMap<DatasetsConfig, Map<string, OvertureProvider>>()
+
+/**
+ * The provider of an overture row, shared by the adapter and the monthly job. The ward outlines
+ * come from the osm_extract row's folder: without that download the source cannot run.
+ */
+export function overtureProviderFor(
+  def: SourceDefinition,
+  ds: DatasetsConfig,
+  rows: readonly SourceDefinition[],
+): OvertureProvider | null {
+  const osm = rows.find((r) => r.adapter === 'osm_extract')
+  if (!ds.cacheDir || !def.baseUrl || !osm) return null
+  const byId = overtureProviders.get(ds) ?? new Map<string, OvertureProvider>()
+  overtureProviders.set(ds, byId)
+  const known = byId.get(def.id)
+  if (known) return known
+  const extractDir = join(ds.cacheDir, osm.id)
+  const provider = overtureProvider({
+    catalogUrl: def.baseUrl,
+    cacheDir: join(ds.cacheDir, def.id),
+    fetch: ds.fetch,
+    userAgent: ds.userAgent,
+    minCheckHours: OvertureSettings.parse(def.settings).minCheckHours,
+    blockedHosts: ds.blockedHosts,
+    boundaries: async () => {
+      const { units } = loadWards()
+      const shapes = await wardShapesFor(extractDir, { units, areas: ds.areas })
+      return shapes ? wardBoundaries(shapes, units) : null
+    },
   })
   byId.set(def.id, provider)
   return provider
@@ -159,6 +198,9 @@ export function buildSources(cfg: SourcesConfig): Record<string, SourceAdapter> 
           ledger,
           areas: ds.areas,
         })
+        break
+      case 'overture':
+        out[def.id] = overtureAdapter(def, { provider: overtureProviderFor(def, ds, rows), ledger })
         break
       case 'commoncrawl':
         out[def.id] = commonCrawlAdapter(def, {

@@ -16,6 +16,7 @@ import {
   ingestCandidate,
   recomputeVenueTruth,
   recordVenueObservations,
+  withVenueReader,
   withVenueWriter,
   type VenueActor,
 } from '../src/venue-truth'
@@ -56,6 +57,7 @@ beforeAll(async () => {
   await syncCrawlSources(t.db, [
     def('web_page'),
     def('commoncrawl', { adapter: 'commoncrawl', trust: 'probation' }),
+    def('overture', { adapter: 'overture', candidateSource: 'overture', trust: 'probation' }),
     def('thegioithethao', {
       adapter: 'directory',
       candidateSource: 'directory_site',
@@ -67,7 +69,11 @@ afterAll(async () => {
   await t?.close()
 })
 
-const meta = (source: 'web_page' | 'directory_site', sourceRef: string, origin: string | null) => ({
+const meta = (
+  source: 'web_page' | 'directory_site' | 'overture',
+  sourceRef: string,
+  origin: string | null,
+) => ({
   source,
   sourceRef,
   observedAt: daysAgo(3).toISOString(),
@@ -192,6 +198,79 @@ describe('a source on probation', () => {
     }
     await recomputeVenueTruth(t.db, service, { now: NOW })
     expect((await venueRow(id)).publishable).toBe(true)
+  })
+})
+
+describe('Overture on a venue page (ADR 0073)', () => {
+  test('on probation nothing of it is on the page; once trusted it fills and is credited', async () => {
+    const id = await pageVenue('San Lotus', 'web_page')
+    const ref = '00000000-0000-4000-8000-000000000077'
+    const phone = `+8490${1000000 + place}`
+    const at = { lat: 21 + place * 0.03, lng: 105.8, accuracyM: 20 }
+    // As the crawler writes it: matched on name, pin and phone, then linked by its own id.
+    const ingest = async (observations: { field: string; value: unknown }[]) => {
+      const r = await ingestCandidate(
+        t.db,
+        service,
+        {
+          source: 'overture',
+          sourceRef: ref,
+          fetchedAt: daysAgo(3).toISOString(),
+          observations: observations.map((o) => ({ ...meta('overture', ref, 'overture'), ...o })),
+        },
+        { now: daysAgo(2) },
+      )
+      expect(r.venueId).toBe(id)
+    }
+    await ingest([
+      { field: 'name', value: 'San Lotus' },
+      { field: 'location', value: at },
+      { field: 'phone', value: phone },
+    ])
+    await ingest([
+      { field: 'name', value: 'Lotus Courts By The Lake' },
+      { field: 'address', value: '77 Lakeside Road' },
+    ])
+    const read = async () => {
+      const { slug } = await venueRow(id)
+      const p = await getVenuePage(t.db, slug, {
+        locale: 'vi',
+        siteUrl: 'https://example.test',
+        now: NOW,
+      })
+      if (p.kind !== 'page') throw new Error('no page')
+      return JSON.stringify(p.page)
+    }
+    const before = await read()
+    expect(before).toContain('San Lotus')
+    expect(before).not.toMatch(/overture|Overture|Lakeside|By The Lake/)
+
+    await t.db.execute(sql`update crawl_sources set trust = 'trusted' where id = 'overture'`)
+    try {
+      await recomputeVenueTruth(t.db, service, { now: NOW })
+      const after = await read()
+      expect(after).toContain('77 Lakeside Road')
+      expect(after).toContain('Overture Maps Foundation')
+    } finally {
+      await t.db.execute(sql`update crawl_sources set trust = 'probation' where id = 'overture'`)
+      await recomputeVenueTruth(t.db, service, { now: NOW })
+    }
+  })
+
+  test('the public role reads which kinds are on probation, and nothing else of a source', async () => {
+    const seen = await withVenueReader(t.db, (tx) =>
+      tx.execute(sql`select candidate_source, trust from crawl_sources where trust = 'probation'`),
+    )
+    expect(rows(seen).length).toBeGreaterThan(0)
+    for (const column of ['settings', 'enabled', 'base_url']) {
+      const err = await withVenueReader(t.db, (tx) =>
+        tx.execute(sql`select ${sql.raw(column)} from crawl_sources`),
+      ).then(
+        () => null,
+        (e: unknown) => e as Error & { cause?: Error },
+      )
+      expect(String(err?.cause?.message ?? err?.message)).toMatch(/permission denied/)
+    }
   })
 })
 

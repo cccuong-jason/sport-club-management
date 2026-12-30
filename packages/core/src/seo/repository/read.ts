@@ -36,7 +36,7 @@ import {
   robotsFor,
   venueNoindexReasons,
 } from '../domain/trust'
-import { loadFacts, loadReferences } from './pages'
+import { independentReferences, loadFacts, loadReferences } from './pages'
 import { resolveVenueSlug } from './slugs'
 
 /*
@@ -203,7 +203,7 @@ async function venuePage(
           {
             status: v.status,
             nameSource: names.nameSource,
-            independentSources: new Set(refs.map((r) => r.source_family)).size,
+            independentSources: independentReferences(refs),
             hasLocation: location !== null || facts.some((f) => f.field === 'location'),
             hasAddress: facts.some((f) => f.field === 'address'),
           },

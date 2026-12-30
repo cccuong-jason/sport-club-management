@@ -174,6 +174,16 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: true,
     catchUp: true,
   },
+  // Overture Places (ADR 0073): releases come out in the third week of a month. Does nothing
+  // while the source is switched off, which it is until the owner turns it on.
+  overture_refresh: {
+    name: 'overture_refresh',
+    cron: '0 3 25 * *',
+    staleAfterSeconds: 33 * 24 * HOUR,
+    leaseTtlSeconds: 30 * MINUTE,
+    logNoop: true,
+    catchUp: true,
+  },
   // Player card (ADR 0039): auto-confirm due rosters, drain the stats queue (reputations,
   // skills, peer-rating aggregation), refresh province percentiles.
   player_stats_refresh: {

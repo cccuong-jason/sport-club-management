@@ -17,8 +17,15 @@ import {
 } from '@scm/core'
 import type { CrawlRun } from '@scm/core/crawler'
 import type { VenueCandidate } from '@scm/contract'
-import { isCrawlError, loadRegistryConfig, planSource, type SourcePlan } from '@scm/crawler'
+import {
+  isCrawlError,
+  loadRegistryConfig,
+  overtureProviderFor,
+  planSource,
+  type SourcePlan,
+} from '@scm/crawler'
 import { createWriteStream } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
 import { coverageTable } from './coverage'
 import { seoDryRun, seoTable } from './seo'
 import {
@@ -30,6 +37,13 @@ import {
   storeSnapshotText,
 } from './crawl-verification'
 import { describeConfig, loadEnv } from './env'
+import {
+  overtureReport,
+  overtureSample,
+  overtureTable,
+  sampleCsv,
+  type OvertureReport,
+} from './overture'
 import { DEDUPE_ACTOR, runGeocodeTick, type GeocodeTickResult } from './geocode'
 import { runUntilFinished } from './run'
 import { createRuntime, memoryContentStore } from './runtime'
@@ -77,6 +91,9 @@ const HELP = `Usage: crawl --area <id> --sources <id,id,...> [options]
   --judge                 Dry run: run the LLM judge once (needs a key; logs not_configured
                           otherwise, and the daily budget applies). For a real run on the
                           live database use the judge command: judge --limit <n> [--area <id>]
+  --sample <file>         Dry run with the overture source: write 100 of the places it kept,
+                          picked with a fixed seed, as CSV without phone numbers, for a
+                          person to judge (ADR 0073)
   --list-areas            Print the configured areas and exit
 `
 
@@ -98,6 +115,7 @@ type Args = {
   verify?: boolean
   'verify-dump'?: string
   judge?: boolean
+  sample?: string
   'list-areas'?: boolean
   help?: boolean
 }
@@ -162,6 +180,7 @@ export async function mergeLocally(
   db: Database,
   candidates: VenueCandidate[],
   now: Date = new Date(),
+  onOutcome: (c: VenueCandidate, outcome: string) => void = () => {},
 ): Promise<MergeCounts> {
   const m = emptyMerge()
   for (const c of candidates) {
@@ -172,6 +191,7 @@ export async function mergeLocally(
       const code = (e as { code?: unknown }).code
       outcome = `rejected:${typeof code === 'string' ? code : 'internal_error'}`
     }
+    onOutcome(c, outcome)
     m.outcomes[outcome] = (m.outcomes[outcome] ?? 0) + 1
     if (outcome === 'created') m.created++
     else if (outcome === 'ambiguous') m.ambiguous++
@@ -229,6 +249,8 @@ export type Report = {
   dumped?: number
   /** Paid sources (exa) in a dry run: what a run would ask and cost. Nothing was called. */
   plans?: Record<string, SourcePlan>
+  /** Overture dry runs: counts per province and sport, matches, drops (ADR 0073). */
+  overture?: OvertureReport
   /** Sources that could not start, with the code (source_not_configured...). */
   notStarted: Record<string, string>
   totals: {
@@ -408,6 +430,7 @@ export async function main(
         verify: { type: 'boolean' },
         'verify-dump': { type: 'string' },
         judge: { type: 'boolean' },
+        sample: { type: 'string' },
         'list-areas': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -460,6 +483,9 @@ export async function main(
     }
     if (!args['list-areas']) {
       sources = sourceList(args)
+      if (args.sample !== undefined && (!dryRun || !sources.includes('overture'))) {
+        throw new UsageError('--sample needs --dry-run and the overture source')
+      }
       if (!dryRun && !config.INGEST_URL) {
         throw new UsageError('ingest_not_configured: set INGEST_URL, or use --dry-run')
       }
@@ -480,6 +506,8 @@ export async function main(
     // The CLI works the queue itself: check for the end of the run often.
     limits: { finalizeEverySeconds: 1 },
     pollingIntervalSeconds: 1,
+    // Off until the owner turns it on; a dry run is how the owner decides.
+    enableSources: dryRun ? ['overture'] : [],
     log: (e) => io.err(`${JSON.stringify(e)}\n`),
     ...overrides,
   })
@@ -507,6 +535,7 @@ export async function main(
       notStarted: {},
       totals: totals([], dryRun),
     }
+    const overtureOutcomes = new Map<string, string>()
     // The daily cost cap is one for every run of the day, so the areas' plans share it.
     let plannedMicros = 0
     for (const [areaId, source] of areaIds.flatMap((a) => sources.map((s) => [a, s] as const))) {
@@ -546,7 +575,16 @@ export async function main(
       const before = rt.dryRunSink.received.length
       const run = await runUntilFinished(rt, started.id, { timeoutMs: timeoutMinutes * 60_000 })
       const r: RunReport = summary(run)
-      if (dryRun) r.merge = await mergeLocally(rt.db, rt.dryRunSink.received.slice(before))
+      if (dryRun) {
+        r.merge = await mergeLocally(
+          rt.db,
+          rt.dryRunSink.received.slice(before),
+          new Date(),
+          (c, outcome) => {
+            if (c.source === 'overture') overtureOutcomes.set(c.sourceRef, outcome)
+          },
+        )
+      }
       report.runs.push(r)
     }
     report.totals = totals(report.runs, dryRun)
@@ -573,12 +611,28 @@ export async function main(
       )
     }
     if (args.verify || args.judge) report.verdicts = await verdictDistribution(rt.db)
+    const overtureRow = rt.sources.find((s) => s.id === 'overture')
+    const provider = overtureRow && overtureProviderFor(overtureRow, rt.datasets, rt.sources)
+    if (dryRun && provider && report.runs.some((r) => r.source === 'overture')) {
+      const prepared = await provider.prepare()
+      const areas = new Set(areaIds)
+      report.overture = await overtureReport(rt.db, DRY_RUN_ACTOR, {
+        prepared,
+        areas,
+        outcomes: overtureOutcomes,
+      })
+      if (args.sample) {
+        const places = overtureSample(prepared.places.filter((p) => areas.has(p.provinceId)))
+        await writeFile(args.sample, sampleCsv(places), { mode: 0o600 })
+      }
+    }
     if (args['verify-dump']) {
       report.dumped = await dumpEvidence(rt, args['verify-dump'])
     }
     io.out(`${JSON.stringify(report, null, 2)}\n`)
     for (const c of rt.dryRunSink.received.slice(0, show)) io.out(`${JSON.stringify(brief(c))}\n`)
     io.err(`${table(report)}\n`)
+    if (report.overture) io.err(`${overtureTable(report.overture)}\n`)
     if (args.coverage && dryRun) {
       await refreshCoverage(rt.db, { classifier: rt.coverageClassifier, now: new Date() })
       const cov = await getCoverageReport(rt.db, { as: 'worker' })

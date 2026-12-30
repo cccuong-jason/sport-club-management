@@ -335,6 +335,7 @@ export const MatchPostPublic = z.object({
   depositAmount: MoneyVnd,
   lateCancelHours: z.number().int(),
   visibility: MatchVisibility,
+  /** Null in an anonymous answer when it holds a way to contact somebody (ADR 0053). */
   note: z.string().nullable(),
   /** Last moment another club can accept. */
   acceptBy: TimestampOut,
