@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
-import { AreaList, AreaOutline, Problem, RouteView } from '@scm/contract'
+import { AreaList, AreaOutline, MeetingView, Problem, RouteView } from '@scm/contract'
 import {
   createGame,
   replaceMapAreas,
@@ -219,6 +219,43 @@ describe('routes', () => {
     const a = app({ routeLimiter: fixedWindowLimiter({ limit: 1, windowMs: 60_000 }) })
     expect((await post({ from: FROM, to: to() }, a)).status).toBe(200)
     await problem(await post({ from: FROM, to: to() }, a), 429, 'rate_limited')
+  })
+})
+
+describe('meeting points', () => {
+  const from = [{ ward: '27000' }, { lat: 10.73, lng: 106.65 }]
+  const meet = (body: unknown, a = app({ meetingLimiter: big() })) =>
+    a.request('/v1/map/meeting-points', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+
+  test('an answer for one caller; without venues it is empty', async () => {
+    const res = await meet({ sport: 'badminton', from })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    const view = MeetingView.parse(await res.json())
+    expect(view.proposals).toEqual([])
+    expect(view.starts).toHaveLength(2)
+    expect(routerFetch).not.toHaveBeenCalled()
+  })
+
+  test('refusals name no area and are no fault', async () => {
+    const report = vi.spyOn(observability, 'reportError')
+    const fine = { sport: 'badminton', from: [{ lat: 10.7312, lng: 106.65 }, from[0]] }
+    expect(await problem(await meet(fine), 400, 'validation_failed')).not.toMatch(/10\.73/)
+    const far = { sport: 'badminton', from: [{ lat: 21.03, lng: 105.85 }, from[0]] }
+    expect(await problem(await meet(far), 400, 'too_far_apart')).not.toMatch(/21\.03|27000/)
+    const unknown = { sport: 'badminton', from: [{ ward: '27628' }, from[0]] }
+    expect(await problem(await meet(unknown), 404, 'ward_unplaced')).not.toMatch(/27628/)
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  test('has a budget of its own', async () => {
+    const a = app({ meetingLimiter: fixedWindowLimiter({ limit: 1, windowMs: 60_000 }) })
+    expect((await meet({ sport: 'badminton', from }, a)).status).toBe(200)
+    await problem(await meet({ sport: 'badminton', from }, a), 429, 'rate_limited')
   })
 })
 

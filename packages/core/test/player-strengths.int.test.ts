@@ -7,6 +7,7 @@ import { PLAYER_CARD_TERMS_VERSION, type CardPhotoInput } from '@scm/contract'
 import { eq, sql } from 'drizzle-orm'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { replaceMapAreas } from '../src/areas'
 import { withUser } from '../src/db/client'
 import {
   playerCardLooks,
@@ -21,6 +22,7 @@ import { createGame, joinGame, markGameNoShow, runGameSweep } from '../src/games
 import * as m from '../src/matches/repository'
 import * as card from '../src/player-card/repository'
 import type { Storage } from '../src/storage'
+import { squareArea } from './helpers/areas'
 import { createTestDb, ctxOf, seedClub, seedMember, seedUser, type TestDb } from './helpers/db'
 
 let t: TestDb
@@ -46,7 +48,12 @@ async function withCard(name: string) {
 }
 
 /** A game these people played, `kickoff` hours after T0; swept, so it counts as played. */
-async function playedGame(kickoff: number, who: string[], sport = 'badminton') {
+async function playedGame(
+  kickoff: number,
+  who: string[],
+  sport = 'badminton',
+  venueLocation = { lat: 10.78, lng: 106.7 },
+) {
   const g = await createGame(
     t.db,
     u(organiser),
@@ -54,7 +61,7 @@ async function playedGame(kickoff: number, who: string[], sport = 'badminton') {
       sport,
       format: 'open_session',
       venueName: 'Hall 3',
-      venueLocation: { lat: 10.78, lng: 106.7 },
+      venueLocation,
       startsAt: at(kickoff).toISOString(),
       endsAt: at(kickoff + 2).toISOString(),
       capacity: 12,
@@ -457,6 +464,28 @@ describe('designs and colour', () => {
     await refresh(1152)
     expect((await card.getOwnCardFace(t.db, u(me))).designs[1]!.earned).toBe(true)
     expect((await card.setCardLook(t.db, u(me), { colour: null }, at(1152))).colour).toBeNull()
+  })
+
+  test('wards really played in count towards one design, each once', async () => {
+    await replaceMapAreas(t.db, {
+      version: 'osm-a-f1',
+      areas: [
+        squareArea('79', { at: [10.7, 106.6], side: 0.3 }),
+        squareArea('27000', { at: [10.7, 106.6] }),
+        squareArea('27001', { at: [10.7, 106.7] }),
+      ],
+    })
+    const me = await withCard('Around Player')
+    const [one, two] = [
+      { lat: 10.72, lng: 106.62 },
+      { lat: 10.72, lng: 106.72 },
+    ]
+    for (const [i, where] of [one, two, two].entries())
+      await playedGame(1300 + i * 24, [me], 'badminton', where)
+    await sweep(1400)
+    await refresh(1401)
+    const { designs } = await card.getOwnCardFace(t.db, u(me))
+    expect(designs.find((d) => d.id === 'around_town')).toMatchObject({ earned: false, have: 2 })
   })
 
   test('only a hue and a depth, never CSS', async () => {

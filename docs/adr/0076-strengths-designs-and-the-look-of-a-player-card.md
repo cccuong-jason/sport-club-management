@@ -75,7 +75,7 @@ The prototype's lists are built as they are.
 Fixed rules, the same for all, nothing random and nothing for sale: `home_ground` at once, `floodlights` 10 games from 18:00,
 `afternoon_sun` 10 before 18:00, `rainy_season` 10 from May to November, `around_town` 10 different wards, `hundred` 100 games. Vietnam time, all
 sports together, games and matches the player really played. A design once earned stays when a record is corrected. The server checks it.
-The count of wards is written by the branch of the player's own map; until that is merged `around_town` cannot be earned.
+Wards are counted by `loadPlayedWards` (ADR 0077); while `map_areas` is empty nobody can earn `around_town`.
 
 ### Colour and picture
 

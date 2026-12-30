@@ -325,7 +325,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 - **Strengths, designs and the look of a card** (`cccuong-jason/card-core`, ADR 0076). Core and API only: up to two strengths for up to
   three people after a game or a match, numbers from different people and in daily batches, designs earned by playing, a colour, and a
   picture that is written anew, reported and really deleted. Migrations 0078 and 0079, additive. The 1 to 5 ratings stay until the web
-  has moved; wards for one design come with the player's map.
+  has moved; wards for one design are counted by `loadPlayedWards` (ADR 0077).
+- **My map and a fair meeting point, server side** (`cccuong-jason/my-map-core`, ADR 0077). Wards really played in, for the player
+  alone (`GET /v1/me/wards`), and the venue that is fair to two to four people with minutes from our router
+  (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens are a PR of their own.
 - **Session tokens from the native app** (`cccuong-jason/native-session-tokens`, ADR 0072). The API takes a bearer token without an
   `azp` claim; one that names an origin off the list is still refused. Not tried with a token of a real app.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
