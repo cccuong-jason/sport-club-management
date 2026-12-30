@@ -3084,5 +3084,73 @@
         }
       }
     }
+  },
+  "WardMap": {
+    "zoomIn": "Phóng to",
+    "zoomOut": "Thu nhỏ",
+    "twoFingers": "Dùng hai ngón tay để di chuyển bản đồ",
+    "scroll": "Giữ {key} và cuộn để phóng to bản đồ"
+  },
+  "MyMap": {
+    "title": "Bản đồ của tôi",
+    "link": "Bản đồ của tôi",
+    "wards": "{count} {kind, select, ward {phường} commune {xã} other {phường, xã}}",
+    "played": "{count, plural, other {# trận đã chơi}}",
+    "games": "{count, plural, other {# trận}}",
+    "emptyTitle": "Bản đồ còn trống",
+    "emptyBody": "Sau mỗi trận đã chơi, phường của sân được tô màu ở đây.",
+    "findGame": "Tìm kèo gần đây",
+    "mapLabel": "Bản đồ các phường, xã đã chơi. Danh sách bên dưới có cùng nội dung.",
+    "loading": "Đang tải...",
+    "failed": "Chưa tải được các trận. Bạn hãy thử lại sau.",
+    "more": "{count} trận gần nhất",
+    "without": "Chưa rõ phường",
+    "withoutBody": "Sân của các trận này chưa có vị trí trên bản đồ, nên không phường nào được tô.",
+    "withoutRow": "Sân chưa rõ phường",
+    "private": "Chỉ mình bạn xem được bản đồ này. Trận tính khi đã diễn ra và bạn có mặt."
+  },
+  "Meeting": {
+    "title": "Điểm hẹn giữa",
+    "link": "Điểm hẹn giữa",
+    "sport": "Môn",
+    "mapLabel": "Bản đồ nơi xuất phát và các sân được chọn. Danh sách có cùng nội dung.",
+    "start": "Nơi xuất phát của từng người",
+    "how": "Chạm vào bản đồ, hoặc chọn phường trong danh sách. Hai đến bốn người.",
+    "choose": "Chọn phường, xã",
+    "near": "Gần {area}",
+    "spot": "Nơi đã chọn trên bản đồ",
+    "add": "Thêm người",
+    "shirt": {
+      "1": "Áo đỏ",
+      "2": "Áo vàng",
+      "3": "Áo xanh",
+      "4": "Áo tím"
+    },
+    "move": "{name}, {area}. Phím mũi tên để di chuyển, Enter để chọn phường.",
+    "minutes": "{count, plural, other {khoảng # phút}}",
+    "about": "khoảng {what}",
+    "longest": "Xa nhất {far}",
+    "byRoute": "Thời gian đi xe máy, chưa tính kẹt xe.",
+    "byDistance": "Khoảng cách đường chim bay. Hiện chưa tính được thời gian đi.",
+    "working": "Đang tính đường đi...",
+    "none": "Chưa có sân {sport} nào gần mọi người.",
+    "problem": {
+      "ward_unplaced": "Khu vực này chưa có trên bản đồ. Một phường bên cạnh có thể dùng thay.",
+      "too_far_apart": "Hai người ở cách nhau hơn 80 km.",
+      "rate_limited": "Nhiều lượt tính trong một phút. Bạn hãy thử lại sau ít phút.",
+      "failed": "Chưa tính được điểm hẹn. Bạn hãy thử lại."
+    },
+    "retry": "Thử lại",
+    "create": "Mở kèo ở sân này",
+    "open": "{count, plural, other {# kèo đang mở}}",
+    "directions": "Chỉ đường",
+    "others": "Sân khác cũng hợp",
+    "private": "Khu vực và tên không được lưu lại.",
+    "picker": {
+      "title": "Nơi xuất phát",
+      "name": "Tên trên áo",
+      "noOutlines": "Tỉnh, thành phố này chưa có ranh giới phường, xã trên bản đồ.",
+      "remove": "Bỏ {name}"
+    }
   }
 }

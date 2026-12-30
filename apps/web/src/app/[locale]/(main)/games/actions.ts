@@ -22,6 +22,7 @@ import {
 import { GAME_POSITIONS, type GameInput, type GamePosition } from '@scm/contract'
 import { fail, personAction, str, type ActionResult } from '@/lib/server/action'
 import { getDb } from '@/lib/server/db'
+import { loadListedVenue } from '@/lib/server/listed-venue'
 import { requireSession } from '@/lib/server/session'
 import { opsConfig } from '@/lib/server/staff'
 
@@ -79,12 +80,15 @@ export async function createGameAction(
   const price = int(form, 'pricePerPerson', 0)
   const gender = str(form, 'genderMix')
   const forClub = str(form, 'forClub') === 'on' && session.ctx?.role === 'admin'
+  // The directory's own place, not one from the form: the map and the ward follow from it.
+  const venue = await loadListedVenue(str(form, 'venueId'))
   const input: GameInput = {
     clubId: forClub ? session.ctx!.clubId : null,
     sport: str(form, 'sport'),
     format,
     venueName: str(form, 'venueName'),
     venueAddress: str(form, 'venueAddress') || null,
+    ...(venue && { venueId: venue.id, venueLocation: venue.location }),
     startsAt: start.toISOString(),
     endsAt: end.toISOString(),
     levelMin: int(form, 'levelMin', 1),

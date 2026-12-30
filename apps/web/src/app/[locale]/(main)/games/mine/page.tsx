@@ -19,9 +19,10 @@ const DAYS = 30
  */
 export default async function MyGamesPage() {
   const session = await requireSession()
-  const [t, tShell, agenda] = await Promise.all([
+  const [t, tShell, tMap, agenda] = await Promise.all([
     getTranslations('Games'),
     getTranslations('Shell'),
+    getTranslations('MyMap'),
     loadAgenda(session, DAYS),
   ])
   const now = new Date()
@@ -39,7 +40,12 @@ export default async function MyGamesPage() {
             days: WEEK_DAYS,
           })}
           // The month is the active club's calendar with the player's own games on it.
-          aside={session.ctx && <AsideLink href="/calendar">{t('wholeMonth')}</AsideLink>}
+          aside={
+            <>
+              <AsideLink href="/games/mine/map">{tMap('link')}</AsideLink>
+              {session.ctx && <AsideLink href="/calendar">{t('wholeMonth')}</AsideLink>}
+            </>
+          }
         />
         <div className="mt-6">
           {agenda.length === 0 ? (

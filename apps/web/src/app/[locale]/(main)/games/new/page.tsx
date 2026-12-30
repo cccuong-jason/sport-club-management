@@ -12,6 +12,7 @@ import { loadHostRecord, loadPaymentAccount, viewerLevel } from '@/lib/server/ga
 import { loadSports } from '@/lib/server/player'
 import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
+import { loadListedVenue } from '@/lib/server/listed-venue'
 
 export async function generateMetadata() {
   const t = await getTranslations('GameForm')
@@ -44,20 +45,30 @@ export default async function NewGamePage({
   searchParams,
 }: {
   /** The day from Home's week; all of them from the landing (ADR 0063). */
-  searchParams: Promise<{ date?: string; sport?: string; area?: string; level?: string }>
+  searchParams: Promise<{
+    date?: string
+    sport?: string
+    area?: string
+    level?: string
+    /** A directory venue, from the meeting point (ADR 0077). */
+    venue?: string
+  }>
 }) {
-  const { date, sport, area: areaId, level: levelId } = await searchParams
+  const { date, sport, area: areaId, level: levelId, venue: venueId } = await searchParams
   const session = await requireSession()
-  const [t, tSports, tMatch, sports, account, reliability, level, saved] = await Promise.all([
-    getTranslations('GameForm'),
-    getTranslations('Sports'),
-    getTranslations('Match'),
-    loadSports(),
-    loadPaymentAccount(session),
-    loadHostRecord(session),
-    viewerLevel(session),
-    loadPreferences(session),
-  ])
+  const [t, tSports, tMatch, sports, account, reliability, level, saved, venue] = await Promise.all(
+    [
+      getTranslations('GameForm'),
+      getTranslations('Sports'),
+      getTranslations('Match'),
+      loadSports(),
+      loadPaymentAccount(session),
+      loadHostRecord(session),
+      viewerLevel(session),
+      loadPreferences(session),
+      loadListedVenue(venueId),
+    ],
+  )
   type SportKey = Parameters<typeof tSports>[0]
   const playable = sports.filter((s) =>
     s.formats.some((f) => f === 'open_session' || f === 'fill_in'),
@@ -113,10 +124,12 @@ export default async function NewGamePage({
         }}
         defaultDate={defaultDay(date, now)}
         defaultSport={playable.find((s) => s.id === (sport ?? saved?.sports[0]))?.id}
+        venue={venue && { id: venue.id, name: venue.name }}
         defaultAddress={
-          area && area.city !== 'elsewhere'
+          venue?.address ??
+          (area && area.city !== 'elsewhere'
             ? `${areaName}, ${tPlace(`cities.${area.city}`)}`
-            : areaName
+            : areaName)
         }
         defaultBands={asked ? bandsOf(asked) : undefined}
         hasAccount={account !== null}

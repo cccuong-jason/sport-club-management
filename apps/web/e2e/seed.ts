@@ -69,6 +69,7 @@ import {
   type MatchPostInput,
 } from '@scm/contract'
 import { AREAS } from './areas'
+import { seedWards } from './wards'
 import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
 
@@ -1554,6 +1555,7 @@ await lockGameLineup(db, { userId: organiserId }, heldLocked.id)
 
 // Areas of the map (ADR 0067): made-up squares, far simpler than the real outlines.
 await replaceMapAreas(db, { version: 'e2e-1', areas: AREAS })
+await seedWards(db)
 
 // The venue search read model (Venues page).
 await refreshVenueSearch(db, venueActor, { all: true })

@@ -1,6 +1,13 @@
 import 'server-only'
 import type { NextRequest } from 'next/server'
-import { pgRateLimiter, ROUTE_LIMIT, valhallaRouter, type Router } from '@scm/core'
+import {
+  MEETING_LIMIT,
+  pgRateLimiter,
+  ROUTE_LIMIT,
+  valhallaRouter,
+  type Router,
+  type TravelTimes,
+} from '@scm/core'
 import { getDb } from './db'
 import { problem } from './push-routes'
 import { getSession } from './session'
@@ -13,6 +20,7 @@ import { getSession } from './session'
 const BUDGETS = {
   areas: { scope: 'web:map-areas', limit: 120, windowMs: 60_000 },
   route: { scope: 'web:map-route', ...ROUTE_LIMIT },
+  meeting: { scope: 'web:map-meeting', ...MEETING_LIMIT },
 } as const
 
 /** Who asks, or the 429 to answer with. */
@@ -34,5 +42,5 @@ export async function publicCaller(req: NextRequest, budget: keyof typeof BUDGET
 }
 
 /** Our own router, or null on a server without one: the app then keeps its map links. */
-export const getRouter = (): Router | null =>
+export const getRouter = (): (Router & TravelTimes) | null =>
   process.env.ROUTER_URL ? valhallaRouter({ url: process.env.ROUTER_URL }) : null

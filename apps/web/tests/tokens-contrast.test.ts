@@ -182,6 +182,19 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     expect(contrast(c('brand-cream'), c('brand-tomato'))).toBeGreaterThanOrEqual(3)
   })
 
+  test('the maps of wards: a count on its ward, words on the ground, a name on every shirt', () => {
+    // A count is large and bold: AA asks for 3.
+    for (const n of [3, 4])
+      expect(contrast(c('wards-count'), c(`wards-${n}`))).toBeGreaterThanOrEqual(3)
+    for (const n of [1, 2])
+      expect(contrast(c('wards-count-pale'), c(`wards-${n}`))).toBeGreaterThanOrEqual(3)
+    for (const on of ['wards-ground', 'wards-land'])
+      expect(contrast(c('foreground'), c(on)), on).toBeGreaterThanOrEqual(4.5)
+    for (const n of [1, 2, 3, 4])
+      expect(contrast(c(`on-person-${n}`), c(`person-${n}`)), `${n}`).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c('brand-sun'), c('board'))).toBeGreaterThanOrEqual(4.5)
+  })
+
   test('marks and focus rings', () => {
     expect(contrast(c('faint'), c('surface'))).toBeGreaterThanOrEqual(3)
     expect(contrast(c('input'), c('surface'))).toBeGreaterThanOrEqual(3)

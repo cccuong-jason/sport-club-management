@@ -3084,5 +3084,73 @@
         }
       }
     }
+  },
+  "WardMap": {
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "twoFingers": "Two fingers move the map",
+    "scroll": "Hold {key} and scroll to zoom the map"
+  },
+  "MyMap": {
+    "title": "My map",
+    "link": "My map",
+    "wards": "{count} {kind, select, ward {{count, plural, one {ward} other {wards}}} commune {{count, plural, one {commune} other {communes}}} other {wards}}",
+    "played": "{count, plural, one {# game played} other {# games played}}",
+    "games": "{count, plural, one {# game} other {# games}}",
+    "emptyTitle": "An empty map",
+    "emptyBody": "After each game you play, the ward of its venue is filled here.",
+    "findGame": "Find a game nearby",
+    "mapLabel": "Map of the wards you played in. The list below says the same.",
+    "loading": "Loading...",
+    "failed": "The games did not load. Please try again later.",
+    "more": "The latest {count} games",
+    "without": "Ward not known",
+    "withoutBody": "The venues of these games have no place on the map yet, so no ward is filled for them.",
+    "withoutRow": "Venue without a known ward",
+    "private": "Only you can see this map. A game counts once it was played with you there."
+  },
+  "Meeting": {
+    "title": "Meet halfway",
+    "link": "Meet halfway",
+    "sport": "Sport",
+    "mapLabel": "Map of where people set out and the venues found. The list says the same.",
+    "start": "Where each person sets out",
+    "how": "Tap the map, or choose a ward from the list. Two to four people.",
+    "choose": "Choose a ward",
+    "near": "Near {area}",
+    "spot": "A place picked on the map",
+    "add": "Add a person",
+    "shirt": {
+      "1": "Red shirt",
+      "2": "Yellow shirt",
+      "3": "Blue shirt",
+      "4": "Purple shirt"
+    },
+    "move": "{name}, {area}. Arrow keys move it, Enter chooses a ward.",
+    "minutes": "{count, plural, one {about # minute} other {about # minutes}}",
+    "about": "about {what}",
+    "longest": "Longest {far}",
+    "byRoute": "Motorbike time, without traffic.",
+    "byDistance": "Straight-line distance. Travel time is not available right now.",
+    "working": "Working out the way...",
+    "none": "No {sport} venue near everybody yet.",
+    "problem": {
+      "ward_unplaced": "This area is not on the map yet. A ward beside it may do.",
+      "too_far_apart": "Two people are more than 80 km apart.",
+      "rate_limited": "Many requests within a minute. Please try again in a few minutes.",
+      "failed": "The meeting point could not be worked out. Please try again."
+    },
+    "retry": "Try again",
+    "create": "Open a game here",
+    "open": "{count, plural, one {# open game} other {# open games}}",
+    "directions": "Directions",
+    "others": "Other venues that suit",
+    "private": "Areas and names are not kept.",
+    "picker": {
+      "title": "Setting out from",
+      "name": "Name on the shirt",
+      "noOutlines": "The wards of this province have no outlines on the map yet.",
+      "remove": "Remove {name}"
+    }
   }
 }

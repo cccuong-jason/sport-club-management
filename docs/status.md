@@ -323,7 +323,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   each sport and waits for the owner's yes on the skills.
 - **My map and a fair meeting point, server side** (`cccuong-jason/my-map-core`, ADR 0077). Wards really played in, for the player
   alone (`GET /v1/me/wards`), and the venue that is fair to two to four people with minutes from our router
-  (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens are a PR of their own.
+  (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens (`cccuong-jason/my-map-ui`,
+  stacked on it; owner reviews) are `/games/mine/map` and `/venues/meet`, on a plain map of our own outlines without tiles.
 - **Session tokens from the native app** (`cccuong-jason/native-session-tokens`, ADR 0072). The API takes a bearer token without an
   `azp` claim; one that names an origin off the list is still refused. Not tried with a token of a real app.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`
