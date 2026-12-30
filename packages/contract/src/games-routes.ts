@@ -12,6 +12,7 @@ import {
   OpenFeedQuery,
   OpenFeedResponse,
   OrganiserPaymentAccountView,
+  PublicGameResponse,
   SetPlacePaidInput,
 } from './games'
 import { BankAccount } from './match-parties'
@@ -250,6 +251,26 @@ export const gameRoutes = {
       400: searchInvalid,
       401: base[401],
       404: problem('Club not found, or the caller is not an active member (`not_found`)'),
+      429: problem('Too many requests (`rate_limited`); see Retry-After'),
+      500: base[500],
+    },
+  },
+  getPublicGame: {
+    method: 'get',
+    path: '/v1/discovery/games/{gameId}',
+    operationId: 'getPublicGame',
+    summary: 'One public game in any status, as the open feed shows it (anonymous view)',
+    tags: ['discovery', 'games'],
+    auth: 'none',
+    params: GameParams,
+    responses: {
+      200: {
+        description:
+          'The game. May be a few minutes old (see Cache-Control): `/v1/games/{gameId}` and joining always answer from the current state',
+        schema: PublicGameResponse,
+      },
+      400: problem('The id is not a UUID (`validation_failed`)'),
+      404: problem('No such game, or it is not public: the same answer (`not_found`)'),
       429: problem('Too many requests (`rate_limited`); see Retry-After'),
       500: base[500],
     },

@@ -252,7 +252,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - Seven `game.*` notifications addressed to people (club-less notifications).
   - `game_sweep` job (every minute): lapsed offers, payment reminders, played games.
   - One open feed for match posts and games (`/v1/discovery/feed`) and game pins for the map
-    (`/v1/discovery/game-pins`, same pin shape as ADR 0055).
+    (`/v1/discovery/game-pins`, same pin shape as ADR 0055). One public game without signing in, for the mobile app:
+    `/v1/discovery/games/{gameId}` (`cccuong-jason/public-game-api`).
   - Web (`cccuong-jason/games-individual-web`, stacked on PR #51's card v5): create-game form
     (positions for a fill-in, join mode, cut-off, price with the organiser's bank account; Home's
     empty day opens it on that date); game page with join, leave (late-leave warning), confirm a

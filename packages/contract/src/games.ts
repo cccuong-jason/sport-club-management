@@ -333,6 +333,10 @@ export const GamePublic = z.object({
 })
 export type GamePublic = z.input<typeof GamePublic>
 
+/** One public game, as the open feed shows it. */
+export const PublicGameResponse = z.object({ game: GamePublic })
+export type PublicGameResponse = z.input<typeof PublicGameResponse>
+
 /** A place as others in the game see it (a lineup row). */
 export const GamePlaceView = z.object({
   id: Id,

@@ -7,6 +7,7 @@ import {
   type GamePinResponse,
   type GamePlacePin,
   type GamePlayerFormat,
+  type GamePublic,
   type OpenFeedItem,
   type OpenGameList,
   type OpenGameQueryParsed,
@@ -31,6 +32,7 @@ import { geoPoint, toDate, toNum, withDiscoveryReader } from '../../discovery/re
 import { rowsOf } from '../../venue-truth/repository/tx'
 import { placeDistricts } from '../../venue-truth/repository/districts'
 import { insideArea } from '../../areas/repository'
+import { assertId, notFound } from '../../repositories/guards'
 import { gameExtras, gamePublicView, type GameRow } from './games'
 
 /*
@@ -122,11 +124,8 @@ function gameConditions(
 }
 
 /** Columns of `games` as drizzle maps them, read back from raw SQL. */
-type RawGame = Record<string, unknown> & {
-  id: string
-  dist: number | string | null
-  k_start: number | string
-}
+type RawGame = Record<string, unknown> & { id: string }
+type RawHit = RawGame & { dist: number | string | null; k_start: number | string }
 
 function rowOf(r: RawGame): GameRow {
   const arr = <T>(v: unknown): T[] =>
@@ -213,7 +212,7 @@ async function openGamesPage(
     plan.area && !opts.unplaced
       ? sql`ST_Distance(${GAME_GEO}, ${geoPoint(plan.area.center)})`
       : sql`null::float8`
-  const rows = rowsOf<RawGame>(
+  const rows = rowsOf<RawHit>(
     await tx.execute(sql`
       select ${PUBLIC_COLUMNS}, ${dist} as dist, ${START_KEY} as k_start
       from games g
@@ -401,6 +400,24 @@ export async function searchOpenGames(
     more: hits.length > limit,
     asOf: now.toISOString(),
   }
+}
+
+/**
+ * One public game in any status, as the feed shows it. Nobody is acting, so an unlisted game is as unknown as
+ * one that does not exist, also to its own organiser.
+ */
+export async function getPublicGame(db: Database, gameId: string): Promise<GamePublic> {
+  const id = assertId(gameId, 'Game')
+  return withDiscoveryReader(db, async (tx) => {
+    const [row] = rowsOf<RawGame>(
+      await tx.execute(sql`
+        select ${PUBLIC_COLUMNS} from games g where g.id = ${id}::uuid and g.visibility = 'public'`),
+    )
+    if (!row) throw notFound('Game')
+    const game = rowOf(row)
+    const [extras] = await gameExtras(tx, [game])
+    return gamePublicView(game, extras!)
+  })
 }
 
 function halfDiagonalM(b: { minLat: number; minLng: number; maxLat: number; maxLng: number }) {

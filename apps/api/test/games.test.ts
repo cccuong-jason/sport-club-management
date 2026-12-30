@@ -6,12 +6,13 @@ import {
   OpenFeedResponse,
   OrganiserPaymentAccountView,
   Problem,
+  PublicGameResponse,
   WebhookKeyIssued,
   buildOpenApiDocument,
   gameRoutes,
   type MatchPostInput,
 } from '@scm/contract'
-import { createMatchPost, openMatchPost, schema, type Database } from '@scm/core'
+import { createMatchPost, deleteOwnAccount, openMatchPost, schema, type Database } from '@scm/core'
 import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
 import { createApp } from '../src/app'
@@ -236,6 +237,117 @@ describe('games API', () => {
       404,
       'not_found',
     )
+  })
+
+  describe('one public game without signing in', () => {
+    const path = (id: string) => `/v1/discovery/games/${id}`
+    const make = async (host: string, over: Record<string, unknown> = {}) =>
+      GameView.parse(await (await call('POST', '/v1/games', host, game(over))).json())
+    const read = async (id: string) => {
+      const res = await call('GET', path(id))
+      expect(res.status).toBe(200)
+      return PublicGameResponse.strict().parse(await res.json()).game
+    }
+
+    test('open, full, locked, over and cancelled; the same body and headers as the feed', async () => {
+      const host = await seedUser('PublicHost')
+      const g = await make(host, { note: 'Bring water', capacity: 2 })
+      const raw = await call('GET', path(g.id))
+      const feed = await call('GET', `/v1/discovery/feed?format=open_session&limit=50`)
+      for (const h of ['cache-control', 'vary', 'ratelimit-limit'])
+        expect(raw.headers.get(h), h).toBe(feed.headers.get(h))
+      const inFeed = OpenFeedResponse.parse(await feed.json()).items.find(
+        (i) => i.kind === 'game' && i.game.game.id === g.id,
+      )
+      const body = (await raw.json()) as unknown
+      expect(body).toEqual({ game: inFeed!.kind === 'game' && inFeed!.game.game })
+      expect(body).toMatchObject({ game: { status: 'open', organiserName: 'PublicHost' } })
+
+      const etag = raw.headers.get('etag')!
+      const again = await app.request(path(g.id), { headers: { 'if-none-match': etag } })
+      expect(again.status).toBe(304)
+
+      await call('POST', `/v1/games/${g.id}/join`, player)
+      await call('POST', `/v1/games/${g.id}/join`, other)
+      expect(await read(g.id)).toMatchObject({ slotState: 'full', taken: 2, placesLeft: 0 })
+      await call('POST', `/v1/games/${g.id}/lock`, host)
+      expect((await read(g.id)).status).toBe('locked')
+      await db.execute(`update games set status = 'played', played_at = now() where id = '${g.id}'`)
+      expect((await read(g.id)).status).toBe('played')
+
+      const off = await make(host)
+      const old = (await call('GET', path(off.id))).headers.get('etag')!
+      await call('POST', `/v1/games/${off.id}/cancel`, host, { note: 'My knee' })
+      // The old copy is not confirmed, and the reason stays with the people in the game.
+      const now = await app.request(path(off.id), { headers: { 'if-none-match': old } })
+      expect(now.status).toBe(200)
+      const text = await now.text()
+      expect(JSON.parse(text)).toMatchObject({ game: { status: 'cancelled' } })
+      expect(text).not.toContain('My knee')
+    })
+
+    test('unknown and link-only games answer the same, to anybody and with the link', async () => {
+      const host = await seedUser('HiddenHost')
+      const g = await make(host, { visibility: 'unlisted' })
+      expect(g.shareToken).toBeTruthy()
+      const answer = async (id: string, query = '', user?: string) => {
+        const res = await call('GET', path(id) + query, user)
+        const { instance, ...body } = Problem.parse(await res.json())
+        expect(instance).toBe(path(id))
+        const headers = Object.fromEntries(res.headers)
+        delete headers['ratelimit-remaining']
+        return { status: res.status, headers, body }
+      }
+      const unknown = await answer('0197f000-0000-7000-8000-000000000000')
+      expect(unknown).toMatchObject({ status: 404, body: { code: 'not_found' } })
+      expect(unknown.headers['cache-control']).toBe('no-store')
+      expect(await answer(g.id)).toEqual(unknown)
+      expect(await answer(g.id, `?shareToken=${g.shareToken}`)).toEqual(unknown)
+      expect(await answer(g.id, '', host)).toEqual(unknown)
+      await problem(await call('GET', path('nope')), 400, 'validation_failed')
+    })
+
+    test('no player, phone, bank detail or link in it; a host who is gone has no name', async () => {
+      const host = await seedUser('Secret Host')
+      await db.execute(`update users set phone_number = '+84901112223' where id = '${host}'`)
+      await call('PUT', '/v1/me/payment-account', host, {
+        bankBin: '970436',
+        accountNumber: '9988776655',
+        accountName: 'SECRET HOLDER',
+      })
+      const g = await make(host, { pricePerPerson: 50_000, capacity: 4 })
+      await call('POST', `/v1/games/${g.id}/join`, player)
+      const text = async () => (await call('GET', path(g.id))).text()
+      const before = await text()
+      for (const trace of [
+        host,
+        player,
+        '"Player"',
+        '1112223',
+        '9988776655',
+        'SECRET',
+        g.shareToken!,
+      ])
+        expect(before).not.toContain(trace)
+      await call('POST', `/v1/games/${g.id}/cancel`, host)
+      await deleteOwnAccount(db, { userId: host }, NOW)
+      expect(await read(g.id)).toMatchObject({ organiserName: '', status: 'cancelled', note: null })
+      expect(await text()).not.toContain('Secret Host')
+    })
+
+    test('it draws on the budget of the feed', async () => {
+      const prev = app
+      const one = fixedWindowLimiter({ limit: 1, windowMs: 60_000 })
+      app = createApp({ db, auth, now: () => NOW, limiters: { anonymous: one, user: big() } })
+      try {
+        expect((await call('GET', '/v1/discovery/feed')).status).toBe(200)
+        const res = await call('GET', path('0197f000-0000-7000-8000-000000000000'))
+        expect(res.headers.get('retry-after')).not.toBeNull()
+        await problem(res, 429, 'rate_limited')
+      } finally {
+        app = prev
+      }
+    })
   })
 
   test('the open feed merges match posts and games, soonest first; pins for games', async () => {
