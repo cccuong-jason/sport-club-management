@@ -6,28 +6,47 @@ import {
   GivenRatingView,
   MatchRatingsView,
   MatchRostersView,
+  OpenStrengthsList,
+  OwnCardFace,
   OwnPlayerCard,
   PlayerDataExport,
   PlayerProfileView,
   PublicPlayerCard,
+  ReportedPhotoList,
+  StrengthsToPick,
   playerCardRoutes,
 } from '@scm/contract'
 import {
   acceptConductReport,
   answerOpponentRoster,
+  decideReportedPhoto,
+  deleteCardPhoto,
   deletePlayerProfile,
   exportPlayerData,
   fileConductReport,
+  getGameStrengths,
   getMatchPlayerRatings,
   getMatchRosters,
+  getMatchStrengths,
+  getOwnCardFace,
+  getOwnCardPhoto,
   getOwnPlayerCard,
+  getPublicCardPhoto,
   getPublicPlayerCard,
   listConductReports,
+  listOpenStrengths,
+  listReportedPhotos,
   noCardImageRenderer,
   operatorResolveConductReport,
+  pickGameStrengths,
+  pickMatchStrengths,
   PLAYER_CARD_RULES,
+  purgeCardPhotos,
   ratePlayer,
+  reportCardPhoto,
   resolveClubContext,
+  setCardLook,
+  setCardPhoto,
   setCardVisibility,
   submitMatchRoster,
   upsertPlayerProfile,
@@ -36,6 +55,7 @@ import {
   type Database,
   type PlayerCardImageRenderer,
   type PlayerCardRules,
+  type Storage,
 } from '@scm/core'
 import type { Authenticator, Caller } from './auth'
 import { authorize, type InternalAuth } from './internal-auth'
@@ -55,6 +75,8 @@ export type PlayerCardDeps = {
   internalAuth?: InternalAuth
   now: () => Date
   cardRenderer?: PlayerCardImageRenderer
+  /** Where pictures live, shared with the web app; without it the picture routes answer 503. */
+  storage?: Storage | null
   /** The config store (ADR 0044): rules are read per request; without it, the code's defaults. */
   config?: ConfigReader
   /** Tests only: fixed rules instead of the store. */
@@ -78,6 +100,16 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
     return deps.db
   }
   const internalAuth: InternalAuth = deps.internalAuth ?? (() => null)
+  const storage = (): Storage => {
+    if (!deps.storage) throw new HttpProblem('unavailable', 'Picture storage is not configured')
+    return deps.storage
+  }
+  const picture = (c: Context, bytes: Uint8Array, cache: string) =>
+    c.body(bytes.slice().buffer, 200, {
+      'content-type': 'image/webp',
+      'cache-control': cache,
+      'x-content-type-options': 'nosniff',
+    })
   const renderer = deps.cardRenderer ?? noCardImageRenderer
 
   async function caller(c: Context): Promise<Caller> {
@@ -127,13 +159,21 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
     },
     exportPlayerData: async (c) => {
       const who = await caller(c)
-      const data = await exportPlayerData(db(), who, deps.now(), await rules())
+      const data = await exportPlayerData(
+        db(),
+        who,
+        deps.now(),
+        await rules(),
+        deps.storage ?? null,
+      )
       c.header('content-disposition', 'attachment; filename="player-card-export.json"')
       return send(c, PlayerDataExport, data)
     },
     deletePlayerProfile: async (c) => {
       const who = await caller(c)
       await deletePlayerProfile(db(), who, deps.now(), await rules())
+      // What fails here is on the list and goes with the next run of the stats job.
+      if (deps.storage) await purgeCardPhotos(db(), deps.storage, deps.now())
       return c.body(null, 204)
     },
     getPublicPlayerCard: async (c) => {
@@ -142,6 +182,121 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
       // Shared links are hit by preview bots; a short cache keeps them cheap.
       c.header('cache-control', 'public, max-age=300')
       return send(c, PublicPlayerCard, card)
+    },
+    getOwnCardFace: async (c) =>
+      send(c, OwnCardFace, await getOwnCardFace(db(), await caller(c), await rules())),
+    setCardLook: async (c) => {
+      const who = await caller(c)
+      const input = r.setCardLook.body.parse(await body(c))
+      return send(c, OwnCardFace, await setCardLook(db(), who, input, deps.now(), await rules()))
+    },
+    getOwnCardPhoto: async (c) => {
+      const who = await caller(c)
+      return picture(c, await getOwnCardPhoto(db(), storage(), who), 'private, no-store')
+    },
+    putCardPhoto: async (c) => {
+      const who = await caller(c)
+      const input = r.putCardPhoto.body.parse(await body(c))
+      return send(
+        c,
+        OwnCardFace,
+        await setCardPhoto(db(), storage(), who, input, deps.now(), await rules()),
+      )
+    },
+    deleteCardPhoto: async (c) => {
+      const who = await caller(c)
+      return send(
+        c,
+        OwnCardFace,
+        await deleteCardPhoto(db(), storage(), who, deps.now(), await rules()),
+      )
+    },
+    getPublicCardPhoto: async (c) => {
+      const { slug } = r.getPublicCardPhoto.params.parse(c.req.param())
+      // As short as the card's own: a picture that is hidden or deleted is gone minutes later.
+      return picture(c, await getPublicCardPhoto(db(), storage(), slug), 'public, max-age=300')
+    },
+    reportCardPhoto: async (c) => {
+      const who = await caller(c)
+      const { slug } = r.reportCardPhoto.params.parse(c.req.param())
+      await reportCardPhoto(
+        db(),
+        who,
+        slug,
+        r.reportCardPhoto.body.parse(await body(c)),
+        deps.now(),
+      )
+      return c.body(null, 204)
+    },
+    listOpenStrengths: async (c) =>
+      send(
+        c,
+        OpenStrengthsList,
+        await listOpenStrengths(db(), await caller(c), deps.now(), await rules()),
+      ),
+    getGameStrengths: async (c) => {
+      const who = await caller(c)
+      const p = r.getGameStrengths.params.parse(c.req.param())
+      return send(
+        c,
+        StrengthsToPick,
+        await getGameStrengths(db(), who, p.gameId, deps.now(), await rules()),
+      )
+    },
+    pickGameStrengths: async (c) => {
+      const who = await caller(c)
+      const p = r.pickGameStrengths.params.parse(c.req.param())
+      const input = r.pickGameStrengths.body.parse(await body(c))
+      return send(
+        c,
+        StrengthsToPick,
+        await pickGameStrengths(db(), who, p.gameId, p.personId, input, deps.now(), await rules()),
+      )
+    },
+    getMatchStrengths: async (c) => {
+      const { ctx, p } = await club(c, r.getMatchStrengths)
+      return send(
+        c,
+        StrengthsToPick,
+        await getMatchStrengths(db(), ctx, p.matchId!, deps.now(), await rules()),
+      )
+    },
+    pickMatchStrengths: async (c) => {
+      const { ctx, p } = await club(c, r.pickMatchStrengths)
+      const input = r.pickMatchStrengths.body.parse(await body(c))
+      return send(
+        c,
+        StrengthsToPick,
+        await pickMatchStrengths(
+          db(),
+          ctx,
+          p.matchId!,
+          p.personId!,
+          input,
+          deps.now(),
+          await rules(),
+        ),
+      )
+    },
+    listReportedCardPhotos: async (c) => {
+      authorize(c, internalAuth, 'operator')
+      const files = storage()
+      const rows = await listReportedPhotos(db())
+      const items = await Promise.all(
+        rows.map(async ({ photoKey, ...row }) => {
+          const file = await files.get(photoKey)
+          return { ...row, picture: file ? Buffer.from(file.bytes).toString('base64') : null }
+        }),
+      )
+      c.header('cache-control', 'private, no-store')
+      return send(c, ReportedPhotoList, { items })
+    },
+    decideReportedCardPhoto: async (c) => {
+      const who = authorize(c, internalAuth, 'operator')
+      const { reportId } = r.decideReportedCardPhoto.params.parse(c.req.param())
+      const input = r.decideReportedCardPhoto.body.parse(await body(c))
+      await decideReportedPhoto(db(), storage(), { id: who.id }, reportId, input, deps.now())
+      return c.body(null, 204)
     },
     getMatchRosters: async (c) => {
       const { ctx, p } = await club(c, r.getMatchRosters)

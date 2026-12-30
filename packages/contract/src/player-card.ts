@@ -1,7 +1,15 @@
 import { z } from 'zod'
 import { Id } from './common'
+import {
+  CardFace,
+  PhotoReportReason,
+  PhotoPosition,
+  CardColour,
+  CardDesign,
+} from './player-card-look'
 import { PlayerPreferencesView } from './player-preferences'
-import { PlayerSportExport } from './player-sports'
+import { CardSport, PlayerSportExport } from './player-sports'
+import { SkillId, SportStrengths, StrengthSource } from './player-strengths'
 
 /*
  * Player card (ADR 0039): a minimal player profile, rosters that prove who took part in a
@@ -122,7 +130,7 @@ export const PlayerCardProblemCode = z.enum([
   'roster_player_not_member',
   'roster_player_duplicate',
   'roster_player_on_other_side',
-  /** Player cards rate football and futsal; a match without a pitch size has none (ADR 0052). */
+  /** The 1 to 5 ratings are football's and futsal's; other sports have strengths (ADR 0076). */
   'roster_not_supported',
   'rosters_not_confirmed',
   'not_a_confirmed_participant',
@@ -134,6 +142,8 @@ export const PlayerCardProblemCode = z.enum([
   'report_not_open',
   'cannot_report_own_player',
   'not_reported_club',
+  'skill_not_of_sport',
+  'design_not_earned',
 ])
 export type PlayerCardProblemCode = z.infer<typeof PlayerCardProblemCode>
 
@@ -327,6 +337,8 @@ export const PublicPlayerCard = z.object({
   level: z.object({ band: PlayerLevelBand }).nullable(),
   /** At most three, strongest first; never weak attributes, never raw ratings. */
   strengths: z.array(PublicStrength).max(3),
+  /** Design, colour, picture and the numbers of each sport (ADR 0076). */
+  face: CardFace,
   og: OpenGraphMeta,
   generatedAt: IsoInstant,
 })
@@ -444,5 +456,29 @@ export const PlayerDataExport = z.object({
   preferences: PlayerPreferencesView.nullable(),
   /** Position and match record of each sport (ADR 0070). */
   sports: z.array(PlayerSportExport),
+  /** Whom they chose for what (ADR 0076). */
+  strengthsGiven: z.array(
+    z.object({
+      source: StrengthSource,
+      id: Id,
+      sport: CardSport,
+      displayName: z.string().nullable(),
+      skills: z.array(SkillId),
+      updatedAt: IsoInstant,
+    }),
+  ),
+  /** What others chose for them, only as the numbers the card shows: raters stay anonymous. */
+  strengthsReceived: z.array(SportStrengths),
+  look: z.object({
+    design: CardDesign,
+    colour: CardColour.nullable(),
+    designsEarned: z.array(CardDesign),
+    /** The picture itself, WebP as base64. */
+    photo: z
+      .object({ data: z.string().nullable(), cutout: z.boolean(), position: PhotoPosition })
+      .nullable(),
+    /** Reports about the picture, without who made them. */
+    photoReports: z.array(z.object({ reason: PhotoReportReason, reportedAt: IsoInstant })),
+  }),
 })
 export type PlayerDataExport = z.infer<typeof PlayerDataExport>

@@ -39,6 +39,15 @@ describe('checkRoster', () => {
     })
   })
 
+  test('other sports have no format: from one player to a squad', () => {
+    const { minPlayed, maxPlayed } = R.otherSports
+    const check = (n: number) => checkRoster(played(n), null, members(40), new Set())
+    expect(check(minPlayed)).toMatchObject({ ok: true, played: minPlayed })
+    expect(check(maxPlayed)).toMatchObject({ ok: true })
+    expect(check(maxPlayed + 1)).toEqual({ ok: false, code: 'roster_too_large' })
+    expect(check(0)).toEqual({ ok: false, code: 'roster_too_small' })
+  })
+
   test('absentees count separately, up to their own cap', () => {
     const base = played(7)
     const absent = (n: number): RosterEntryDraft[] =>

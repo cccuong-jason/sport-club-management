@@ -444,6 +444,10 @@ describe('core job handlers', () => {
       players: 0,
       attributes: 0,
       percentilesChanged: 0,
+      strengthsRevealed: 0,
+      strengthsDropped: 0,
+      photosDeleted: 0,
+      photosFailed: 0,
     })
   })
 

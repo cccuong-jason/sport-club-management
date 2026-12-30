@@ -22,11 +22,11 @@ export type RosterCheck =
 /**
  * Checks a submitted roster: every player an active member of the side's club, nobody twice,
  * nobody already on the other side's roster, `played` between the format's minimum and
- * maximum, and a bounded number of absentees.
+ * maximum, and a bounded number of absentees. Only football and futsal have a format.
  */
 export function checkRoster(
   entries: readonly RosterEntryDraft[],
-  format: MatchFormat,
+  format: MatchFormat | null,
   activeMembers: ReadonlySet<string>,
   otherSideUsers: ReadonlySet<string>,
   rules: Rules = PLAYER_CARD_RULES.roster,
@@ -41,9 +41,12 @@ export function checkRoster(
     if (otherSideUsers.has(e.userId)) return { ok: false, code: 'roster_player_on_other_side' }
   }
   const played = entries.filter((e) => e.attendance === 'played').length
-  if (played > rules.maxPlayed[format]) return { ok: false, code: 'roster_too_large' }
+  const { minPlayed, maxPlayed } = format
+    ? { minPlayed: rules.minPlayed[format], maxPlayed: rules.maxPlayed[format] }
+    : rules.otherSports
+  if (played > maxPlayed) return { ok: false, code: 'roster_too_large' }
   if (entries.length - played > rules.maxAbsent) return { ok: false, code: 'roster_too_large' }
-  if (played < rules.minPlayed[format]) return { ok: false, code: 'roster_too_small' }
+  if (played < minPlayed) return { ok: false, code: 'roster_too_small' }
   // Canonical order: the stored roster does not depend on the order the captain typed it in.
   const sorted = [...entries].sort((a, b) => (a.userId < b.userId ? -1 : 1))
   return { ok: true, entries: sorted, played }

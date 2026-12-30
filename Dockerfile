@@ -19,11 +19,12 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY patches ./patches
 RUN pnpm fetch --frozen-lockfile
 
-# ---- API: one self-contained bundle (tsup noExternal) --------------------------------------
+# ---- API: one self-contained bundle (tsup noExternal), and sharp beside it (native) -----------
 FROM fetch AS api-build
 COPY . .
 RUN pnpm install --frozen-lockfile --offline --filter '@scm/api...' \
- && pnpm --filter @scm/api build
+ && pnpm --filter @scm/api build \
+ && mkdir /sharp && cp -rL node_modules/.pnpm/sharp@*/node_modules /sharp/node_modules
 
 FROM ${NODE_IMAGE} AS api
 ENV NODE_ENV=production \
@@ -31,6 +32,7 @@ ENV NODE_ENV=production \
     PORT=4000
 WORKDIR /app
 COPY --from=api-build /repo/apps/api/dist ./dist
+COPY --from=api-build /sharp/node_modules ./node_modules
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \

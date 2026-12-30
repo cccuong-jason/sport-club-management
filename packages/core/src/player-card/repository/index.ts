@@ -8,6 +8,26 @@ export {
   listConductReports,
   operatorResolveConductReport,
 } from './conduct'
+export {
+  decideReportedPhoto,
+  deleteCardPhoto,
+  getOwnCardFace,
+  getOwnCardPhoto,
+  getPublicCardPhoto,
+  listReportedPhotos,
+  purgeCardPhotos,
+  reportCardPhoto,
+  setCardLook,
+  setCardPhoto,
+  type ReportedPhotoRow,
+} from './looks'
+export {
+  getGameStrengths,
+  getMatchStrengths,
+  listOpenStrengths,
+  pickGameStrengths,
+  pickMatchStrengths,
+} from './strengths'
 export { runPlayerStatsRefresh, type PlayerStatsRefreshResult } from './job'
 export { deletePlayerProfile, exportPlayerData } from './privacy'
 export {

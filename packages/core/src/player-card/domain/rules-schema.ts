@@ -19,6 +19,10 @@ export const PlayerCardRulesSchema = z.strictObject({
     formatSize: formats(z.int().min(1).max(30)),
     minPlayed: formats(z.int().min(1).max(30)),
     maxPlayed: formats(z.int().min(1).max(60)),
+    // Defaults: rules stored before ADR 0076 do not have these.
+    otherSports: z
+      .strictObject({ minPlayed: z.int().min(1).max(30), maxPlayed: z.int().min(1).max(60) })
+      .default({ ...PLAYER_CARD_RULES.roster.otherSports }),
     maxAbsent: count,
     submitWindowDays: z.int().min(1).max(365),
     autoConfirmHours: z.int().min(1).max(8760).nullable(),
@@ -73,6 +77,18 @@ export const PlayerCardRulesSchema = z.strictObject({
     maxPublicStrengths: z.int().min(0).max(6),
     ownViewMinRaters: count,
   }),
+  strengths: z
+    .strictObject({
+      windowHours: z.int().min(1).max(8760),
+      maxPeople: z.int().min(1).max(30),
+      // Never below three: with fewer people a number would tell whose choice it was.
+      minRaters: z.int().min(3).max(100),
+      raterMinPlayed: count,
+      batchHour: z.int().min(0).max(23),
+      half: positive,
+      bigFrom: z.int().min(1).max(6),
+    })
+    .default({ ...PLAYER_CARD_RULES.strengths }),
   conduct: z.strictObject({ reportWindowDays: z.int().min(1).max(365) }),
 })
 

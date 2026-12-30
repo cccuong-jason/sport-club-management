@@ -3,6 +3,7 @@ import type { JobName } from '@scm/contract'
 import {
   cleanupRateLimitBuckets,
   localStorage,
+  purgeCardPhotos,
   evaluateVenueClosures,
   recomputeVenueTruth,
   refreshVenueSearch,
@@ -19,6 +20,7 @@ import {
   type Database,
   type RetentionArchive,
   type RetentionConfig,
+  type Storage,
   type VenueActor,
 } from '@scm/core'
 import type { WorkerEnv } from './env'
@@ -45,6 +47,8 @@ export type CoreJobDeps = {
   config?: ConfigReader
   /** Where raw crawl documents live; null keeps unreferenced bytes (marks stay). */
   blobs: ContentStore | null
+  /** The web app's uploads; null leaves pictures that must go on their list (the web app deletes). */
+  uploads?: Storage | null
   /** Queues one run of another job (the recompute queues a discovery refresh). */
   kick: (job: JobName) => Promise<unknown>
 }
@@ -112,7 +116,15 @@ export function coreJobHandlers(
     async player_stats_refresh({ now }: JobContext) {
       const rules = deps.config ? await deps.config.get('player_card') : undefined
       const r = await runPlayerStatsRefresh(deps.db, now(), rules ? { rules } : {})
-      return { ...r, attributes: r.attributes ?? 0 }
+      const p = deps.uploads
+        ? await purgeCardPhotos(deps.db, deps.uploads, now())
+        : { deleted: 0, failed: 0 }
+      return {
+        ...r,
+        attributes: r.attributes ?? 0,
+        photosDeleted: p.deleted,
+        photosFailed: p.failed,
+      }
     },
     // Games individual players join (ADR 0053): lapsed move-up offers pass the place on,
     // payment reminders, finished games marked played. Idempotent on the rows it changes.

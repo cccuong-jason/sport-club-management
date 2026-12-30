@@ -27,6 +27,8 @@ const BASE: Record<PlayerCardProblemCode, DomainError['code']> = {
   report_not_open: 'conflict',
   cannot_report_own_player: 'forbidden',
   not_reported_club: 'forbidden',
+  skill_not_of_sport: 'validation_failed',
+  design_not_earned: 'forbidden',
 }
 
 /** The generic class (HTTP status) of each specific code. */
