@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
-import { PHU_NHUAN, QUIET } from './areas'
+import { MEET_SPORT, MEET_VENUES, PHU_NHUAN, QUIET } from './areas'
 import { expectNoLines, expectTouchTargets } from './calm'
 import { msg } from './messages'
-import { MEET_SPORT, MEET_VENUES } from './wards'
 
 // "My map" and a fair meeting point (ADR 0077), on the seed's squares. This server has no router, so
 // the meeting point answers in straight distances.

@@ -7,6 +7,7 @@ import {
   type Database,
   type VenueActor,
 } from '@scm/core'
+import { MEET_SPORT, MEET_VENUES } from './areas'
 
 /*
  * What "My map" and the meeting point show in e2e (ADR 0077): somebody who really played, a venue between
@@ -17,10 +18,6 @@ const HOUR = 3_600_000
 /** In the squares of e2e/areas.ts. */
 const PHU_NHUAN = { lat: 10.803, lng: 106.68 }
 const QUIET = { lat: 10.71, lng: 106.61 }
-/** Rarely offered, so that the other specs' venues stay out of the answer. */
-export const MEET_SPORT = 'table_tennis'
-export const MEET_VENUES = ['Halfway Table Tennis', 'North Table Tennis', 'South Table Tennis']
-
 const RUMOURED = 'Rumoured Table Tennis'
 type Client = { $client: { query(q: string, p: unknown[]): Promise<unknown> } }
 

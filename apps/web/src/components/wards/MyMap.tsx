@@ -11,6 +11,7 @@ import { Link } from '@/i18n/routing'
 import { around, drawn, insideOf, shapeAt, stepOf, type FlatLand } from '@/lib/flat-map'
 import { intlLocale } from '@/lib/format'
 import '@/styles/wards.css'
+import { OsmCredit } from './OsmCredit'
 import { provinceBox, useLand } from './use-land'
 
 const FlatMap = lazy(() => import('./FlatMap'))
@@ -224,15 +225,5 @@ export function MyMap({
         </div>
       )}
     </>
-  )
-}
-
-export function OsmCredit() {
-  return (
-    <p className="ward-credit">
-      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-        © OpenStreetMap
-      </a>
-    </p>
   )
 }

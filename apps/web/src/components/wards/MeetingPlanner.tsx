@@ -11,7 +11,7 @@ import { intlLocale } from '@/lib/format'
 import { boxAround, roundCoord, type LatLng } from '@/lib/map-box'
 import { directionsUrl } from '@/lib/week'
 import '@/styles/wards.css'
-import { OsmCredit } from './MyMap'
+import { OsmCredit } from './OsmCredit'
 import { Shirt } from './Shirt'
 import { provinceBox, useLand, type Land } from './use-land'
 

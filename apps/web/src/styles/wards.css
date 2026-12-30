@@ -49,7 +49,11 @@
   font-size: 0.6875rem;
 }
 .ward-credit a {
-  display: inline-block;
+  display: flex;
+  min-height: 2.75rem;
+  align-items: flex-end;
+}
+.ward-credit span {
   padding: 0.25rem 0.5rem;
   background: hsl(var(--wards-ground) / 0.85);
   border-radius: 0.5rem;
