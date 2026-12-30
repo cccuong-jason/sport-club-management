@@ -38,6 +38,14 @@ export const SOURCE_LICENCES: Record<SourceKind, Licence> = {
   },
   web_page: { notice: null, license: null, licenseUrl: null, hosts: true },
   directory_site: { notice: null, license: null, licenseUrl: null, hosts: true },
+  // Overture's Places come under CDLA-Permissive-2.0, Apache-2.0 and CC0-1.0 by record source; its
+  // attribution page names them all (ADR 0073).
+  overture: {
+    notice: 'Overture Maps Foundation',
+    license: 'CDLA-Permissive-2.0',
+    licenseUrl: 'https://docs.overturemaps.org/attribution/',
+    hosts: false,
+  },
   facebook_page: { notice: null, license: null, licenseUrl: null, hosts: false },
   tiktok: { notice: null, license: null, licenseUrl: null, hosts: false },
   zalo_inquiry: { notice: null, license: null, licenseUrl: null, hosts: false },

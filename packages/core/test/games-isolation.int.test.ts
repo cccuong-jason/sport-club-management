@@ -26,6 +26,7 @@ let A: string // outsider
 let clubA: string
 let clubB: string
 let adminB: string
+const NOBODY = '0197f000-0000-7000-8000-000000000000'
 let priv: { id: string; shareToken: string; p1: string; p2: string }
 let pub: { id: string; p1: string }
 let orgKey: string
@@ -264,6 +265,15 @@ const cases: Record<string, () => Promise<void>> = {
       reminded: 0,
       played: 0,
     })
+  },
+  async getPublicGame() {
+    // Nobody is acting: the unlisted game is as unknown as one that never was.
+    expect((await repos.getPublicGame(t.db, pub.id)).id).toBe(pub.id)
+    for (const id of [priv.id, NOBODY, 'not-a-uuid'])
+      await expect(repos.getPublicGame(t.db, id)).rejects.toMatchObject({
+        code: 'not_found',
+        message: 'Game not found',
+      })
   },
   async searchOpenFeed() {
     const f = await repos.searchOpenFeed(t.db, null, OpenFeedQuery.parse({ ...here }), { now: T0 })

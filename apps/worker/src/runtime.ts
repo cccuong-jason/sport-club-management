@@ -49,7 +49,7 @@ import {
   type PipelineLimits,
 } from '@scm/crawler'
 import { crawlBlobChoice, jobSwitches, retentionConfig, type WorkerEnv } from './env'
-import { datasetsConfig, osmExtractRefreshHandler } from './datasets'
+import { datasetsConfig, osmExtractRefreshHandler, overtureRefreshHandler } from './datasets'
 import { agentReader, startInquiryAgent } from './inquiry-agent'
 import { coverageClassifier, coverageRefreshHandler } from './coverage'
 import { areaOutlinesHandler, extractDir } from './areas'
@@ -109,6 +109,11 @@ export type RuntimeOptions = {
   channels?: ChannelRegistry
   /** Retention archive; default from env (RETENTION_ARCHIVE). */
   archive?: RetentionArchive | null
+  /**
+   * Registry rows switched on for this process only, whatever the database says: a dry run may
+   * try a dataset source that is still off (overture).
+   */
+  enableSources?: readonly string[]
   /** Opens the personal Zalo session (tests pass a recorded fake; default zca-js). */
   connectZalo?: (creds: ZaloCredentials) => Promise<ZcaSession>
   /** Typing pauses of the inquiry agent (tests pass a no-op). */
@@ -213,7 +218,9 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
   const registryConfig = loadRegistryConfig()
   const registry = pgSourceRegistry(db)
   await registry.sync(registryConfig.sources)
-  const rows = await registry.list()
+  const rows = (await registry.list()).map((r) =>
+    opts.enableSources?.includes(r.id) ? { ...r, enabled: true } : r,
+  )
   const fetchFn: FetchLike = opts.fetch ?? ((url, init) => fetch(url, init))
   const dry = dryRunSink()
   const limits: PipelineLimits = {
@@ -427,6 +434,7 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
               areas,
               pipeline,
             }),
+            overture_refresh: overtureRefreshHandler({ rows, datasets, areas, pipeline }),
           }
         : {}),
       social_retention: socialRetentionHandler({
@@ -474,6 +482,8 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
     areas,
     registry,
     sources: rows,
+    /** Dataset sources' cache and clients (ADR 0038). */
+    datasets,
     /** Adapters by registry id (the CLI's plans). */
     adapters: wiring.sources,
     /** Province and source labels for the coverage projection (ADR 0036). */

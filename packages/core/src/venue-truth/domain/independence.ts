@@ -91,7 +91,8 @@ export function socialTarget(ref: string): string | null {
  * The "family" of a source reference: references in one family are not independent
  * witnesses. Every page of one website or directory is one family; each Facebook Page or
  * group and each TikTok account is its own family (socialTarget); a player is one family
- * whatever they report; anything else (place ids, OSM ids, task ids) is its own family.
+ * whatever they report; Overture is one family; anything else (place ids, OSM ids, task ids)
+ * is its own family.
  */
 export function sourceFamily(
   source: SourceKind,
@@ -99,6 +100,8 @@ export function sourceFamily(
   reporterUserId?: string | null,
 ): string {
   if (reporterUserId) return `${source}:user:${reporterUserId}`
+  // Overture is one origin, whoever a record comes from (Meta, Foursquare...; ADR 0073).
+  if (source === 'overture') return 'overture'
   const ref = sourceRef.trim()
   if (/^https?:\/\//i.test(ref)) {
     const social = socialTarget(ref)
@@ -122,8 +125,10 @@ type Independent = {
 /**
  * Groups observations that are not independent of each other: same source family, the same
  * evidence/text hash (directories copying each other), or the same organisation (`orgOf`:
- * sister sites of one owner, ADR 0048). Transitive (union-find). Returns groups of indices
- * into the input, in first-seen order.
+ * sister sites of one owner, ADR 0048). An Overture record is mostly a Facebook page at second
+ * hand, so it joins the first Facebook family next to it instead of being one more witness
+ * (ADR 0073); it never ties two Facebook pages together. Transitive (union-find). Returns groups
+ * of indices into the input, in first-seen order.
  */
 export function groupIndependent(
   items: readonly Independent[],
@@ -138,8 +143,12 @@ export function groupIndependent(
     return i
   }
   const firstByKey = new Map<string, number>()
+  let firstFacebook: number | undefined
+  let firstOverture: number | undefined
   items.forEach((item, i) => {
     const family = sourceFamily(item.source, item.sourceRef, item.reporterUserId)
+    if (family === 'overture') firstOverture ??= i
+    else if (family.startsWith('facebook:')) firstFacebook ??= i
     const keys = [`f:${family}`]
     if (item.evidenceHash) keys.push(`h:${item.evidenceHash}`)
     const org = orgOf?.(family)
@@ -150,6 +159,9 @@ export function groupIndependent(
       else parent[find(i)] = find(seen)
     }
   })
+  if (firstOverture !== undefined && firstFacebook !== undefined) {
+    parent[find(firstOverture)] = find(firstFacebook)
+  }
   const groups = new Map<number, number[]>()
   items.forEach((_, i) => {
     const root = find(i)

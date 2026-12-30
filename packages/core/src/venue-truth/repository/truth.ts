@@ -176,7 +176,8 @@ export async function recomputeVenue(
       previousNameSource: venue.nameSource,
       status: truth.status,
       location: truth.location ? { lat: truth.location.lat, lng: truth.location.lng } : null,
-      observations: obs,
+      // What a source on probation says is not published, its spelling of the name included.
+      observations: obs.filter((o) => !(o.origin && sources.probationOrigins?.has(o.origin))),
       truthConfig: cfg,
     },
     now,

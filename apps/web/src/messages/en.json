@@ -1113,6 +1113,7 @@
       "facebook_page": "Facebook page",
       "tiktok": "TikTok",
       "directory_site": "Directory site",
+      "overture": "Overture Maps",
       "zalo_inquiry": "Zalo inquiry",
       "player_checkin": "Player check-in",
       "owner": "Venue owner",
@@ -3127,7 +3128,7 @@
       "4": "Purple shirt"
     },
     "move": "{name}, {area}. Arrow keys move it, Enter chooses a ward.",
-    "minutes": "{count, plural, one {about # minute} other {about # minutes}}",
+    "minutes": "{count, plural, other {about # min}}",
     "about": "about {what}",
     "longest": "Longest {far}",
     "byRoute": "Motorbike time, without traffic.",

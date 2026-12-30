@@ -108,12 +108,16 @@ async function expectDenied(p: Promise<unknown>, what: string) {
 }
 
 describe('roles and RLS', () => {
-  test('scm_app cannot read or write the registry tables', async () => {
+  test('scm_app reads only the kind and trust of a source, and writes nothing in the registry', async () => {
     const admin = await seedUser(t, 'Registry Role Admin')
     const club = await seedClub(t, 'Registry Role Club', admin)
     const asApp = (q: string) =>
       withClub(t.db, ctxOf(club, admin, 'admin'), (tx) => tx.execute(sql.raw(q)))
+    // A venue page asks which kinds of source are on probation (ADR 0073).
+    await asApp(`select candidate_source, trust from crawl_sources`)
     for (const table of CRAWL_REGISTRY_TABLES)
+      await expectDenied(asApp(`select * from ${table}`), table)
+    for (const table of CRAWL_REGISTRY_TABLES.filter((x) => x !== 'crawl_sources'))
       await expectDenied(asApp(`select count(*) from ${table}`), table)
     await expectDenied(asApp(`update crawl_sources set enabled = false`), 'update')
   })

@@ -13,6 +13,11 @@ export const sourceKind = z.enum([
   'facebook_page',
   'tiktok',
   'directory_site',
+  /**
+   * Overture's Places (ADR 0073). Every record is one origin, whoever is behind it (Meta,
+   * Foursquare...); its facts only fill what no other source states.
+   */
+  'overture',
   'zalo_inquiry',
   'player_checkin',
   'owner',

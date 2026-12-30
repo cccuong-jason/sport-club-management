@@ -326,7 +326,9 @@ export async function loadMoreItems(
   const [games, matches, own, mine, level] = await Promise.all([
     filters.for === 'team'
       ? null
-      : searchOpenGames(db, OpenGameQuery.parse({ ...window, ...bandsFilter(filters.level) })),
+      : searchOpenGames(db, OpenGameQuery.parse({ ...window, ...bandsFilter(filters.level) }), {
+          audience: 'signed_in',
+        }),
     club ? searchOpenMatches(db, club.ctx, OpenMatchQuery.parse(window)) : null,
     club ? ownReputation(session, club) : null,
     loadMyGames(session),
@@ -395,6 +397,7 @@ async function loadGames(
     searchOpenGames(
       db,
       OpenGameQuery.parse({ ...bands, ...common, limit: DISCOVERY_LIMITS.pageMax }),
+      { audience: 'signed_in' },
     ),
     // Games with no position (a free-text pitch): no map shows them, the list still does.
     searchOpenGames(
@@ -405,6 +408,7 @@ async function loadGames(
         placement: 'unplaced',
         limit: DISCOVERY_LIMITS.pageMax,
       }),
+      { audience: 'signed_in' },
     ),
     loadMyGames(session),
     viewerLevel(session),

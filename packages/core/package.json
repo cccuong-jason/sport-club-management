@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./domain": "./src/domain/index.ts",
+    "./visitor": "./src/domain/visitor.ts",
     "./venue-truth": "./src/venue-truth/domain/index.ts",
     "./migrate": "./src/db/migrate.ts",
     "./pglite": "./src/db/pglite.ts",
