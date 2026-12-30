@@ -178,5 +178,11 @@ phone column and an empty verdict column.
   other venues stay: `venue_facts` rows are replaced, never deleted (as for every source, ADR 0048).
 - Observations are append-only and carry the release date, so each month adds the kept facts
   again.
-- With `venue_dedupe` on, duplicates inside Overture meet the same matcher as all others; doubtful pairs go
+- One venue often has several records, with pins kilometres apart. The matcher joins pins within
+  400 m and never merges precise pins further apart, so 44 pairs of one release became two venues.
+  While the release is read, records with one name in one province are one place when they have the
+  same address, or share a number and have no second address or pins within 3 km
+  (`overture/duplicates.ts`). The one that says more is kept, and we cannot tell whose pin is right.
+  An address behind a name is cut when the record's own address repeats it.
+- With `venue_dedupe` on, the pairs that are left meet the same matcher as all others; doubtful pairs go
   to the review queue.

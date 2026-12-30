@@ -181,6 +181,15 @@ describe('reading a release', () => {
     expect(stored).not.toMatch(/0?900 ?000 ?009|Sen|HLV|hlv/)
   })
 
+  test('a second record of a venue is counted, not kept, and still in the release', async () => {
+    const same = { name: 'Lotus Tennis Court', address: '1 Lotus Street' }
+    const file = placesFile([[venue(1, same), venue(2, { ...same, lat: 21.08 })]])
+    const r = await make(overtureServer([{ bbox: [100, 8, 110, 24], file }])).prepare()
+    expect(r.places.map((p) => p.id)).toEqual([uuid(1)])
+    expect(r.dropped).toEqual({ 'ha-noi': { duplicate: 1 } })
+    expect(r.droppedIds).toEqual({ 'ha-noi': [uuid(2)] })
+  })
+
   test('a release is read once; a new one replaces its file', async () => {
     const s = overtureServer(parts())
     await make(s).prepare()

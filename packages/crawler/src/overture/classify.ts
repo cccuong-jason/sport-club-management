@@ -55,7 +55,7 @@ export const loadOvertureConfig = (json: unknown = overtureJson): OvertureConfig
  * Raise when this file, the sport vocabulary or the reader's decisions change what is kept or how
  * it is written: a cached release was read under the old rules.
  */
-export const OVERTURE_RULES_VERSION = 3
+export const OVERTURE_RULES_VERSION = 4
 
 /** Changes when the rules do: places read under other rules are read again. */
 export const overtureRulesHash = (cfg: OvertureConfig): string =>

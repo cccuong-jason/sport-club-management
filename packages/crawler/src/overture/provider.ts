@@ -16,6 +16,7 @@ import {
   type OvertureConfig,
 } from './classify'
 import { textGuard, type TextGuard } from './contact'
+import { withoutAddress, withoutDuplicates } from './duplicates'
 import { openPlaces, readGroup, type RangeReader } from './parquet'
 
 /*
@@ -283,6 +284,8 @@ export function placeReader(cfg: OvertureConfig, blockedHosts: readonly string[]
     // The place is somewhere else, and nothing says where.
     if (parts.some(guard.saysPinIsWrong)) return no('pin_wrong')
     const inAddress = guard.contactIn(parts.join(', '))
+    const address = inAddress ? null : joinAddress(parts)
+    const short = withoutAddress(name, address)
     const phones = new Set<string>()
     for (const p of row.phones) {
       const e164 = normalizeVnPhone(p)
@@ -292,14 +295,15 @@ export function placeReader(cfg: OvertureConfig, blockedHosts: readonly string[]
     return {
       place: {
         id: row.id,
-        name,
+        // What is left must still say that it is this kind of place.
+        name: classify(short, row.taxonomy?.hierarchy ?? []).venue ? short : name,
         sports: verdict.sports,
         reason: verdict.reason satisfies KeepReason,
         category: idOrNull(row.taxonomy?.primary),
         confidence: Math.round((row.confidence ?? 0) * 1000) / 1000,
         lat: round((row.bbox.ymin + row.bbox.ymax) / 2),
         lng: round((row.bbox.xmin + row.bbox.xmax) / 2),
-        address: inAddress ? null : joinAddress(parts),
+        address,
         addressDropped: inAddress,
         phones: [...phones],
         website: websiteOf(row.websites, blockedHosts, guard),
@@ -506,7 +510,13 @@ export function overtureProvider(cfg: OvertureProviderConfig) {
     }
     if (read.rows === 0) throw new CrawlError('upstream_invalid', true)
     for (const p of places) p.phones = p.phones.filter((n) => !personal.has(n))
-    places.sort((a, b) => (a.id < b.id ? -1 : 1))
+    const unique = withoutDuplicates(places)
+    for (const p of unique.duplicates) {
+      count(p.provinceId, 'duplicate')
+      // Still in the release: a venue it already led to is not gone.
+      ;(droppedIds[p.provinceId] ??= []).push(p.id)
+    }
+    unique.places.sort((a, b) => (a.id < b.id ? -1 : 1))
     for (const ids of Object.values(droppedIds)) ids.sort()
     return {
       format: PLACES_FORMAT as typeof PLACES_FORMAT,
@@ -516,7 +526,7 @@ export function overtureProvider(cfg: OvertureProviderConfig) {
       sourceUrl: collectionUrl,
       outlinesMd5: boundaries.md5,
       read,
-      places,
+      places: unique.places,
       dropped,
       droppedIds,
     }
