@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-30_
+_Last updated: 2026-12-31_
 
 ## Where we are
 
@@ -321,6 +321,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   deletion pages in the colour of the sport, a position for each of eight sports from one source (migrations 0073 and 0074,
   additive), matches counted for each sport, and a page for the public card. Skills and level stay football's; ADR 0071 proposes them for
   each sport and waits for the owner's yes on the skills.
+- **Strengths, designs and the look of a card** (`cccuong-jason/card-core`, ADR 0074). Core and API only: up to two strengths for up to
+  three people after a game or a match, numbers from different people and in daily batches, designs earned by playing, a colour, and a
+  picture that is written anew, reported and really deleted. Migrations 0075 and 0076, additive. The 1 to 5 ratings stay until the web
+  has moved; wards for one design come with the player's map.
 - **Session tokens from the native app** (`cccuong-jason/native-session-tokens`, ADR 0072). The API takes a bearer token without an
   `azp` claim; one that names an origin off the list is still refused. Not tried with a token of a real app.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`

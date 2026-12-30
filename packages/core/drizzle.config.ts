@@ -24,6 +24,7 @@ export default defineConfig({
     './src/db/player-card-schema.ts',
     './src/db/player-preferences-schema.ts',
     './src/db/player-sports-schema.ts',
+    './src/db/player-strengths-schema.ts',
     './src/db/venue-closure-schema.ts',
     './src/db/result-dispute-schema.ts',
     './src/db/phone-verification-schema.ts',

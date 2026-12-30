@@ -526,6 +526,20 @@
       "when": 1798649497823,
       "tag": "0074_player_sports_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798661701864,
+      "tag": "0075_player_strengths",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798661703274,
+      "tag": "0076_player_strengths_rls",
+      "breakpoints": true
     }
   ]
 }

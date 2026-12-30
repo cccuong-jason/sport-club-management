@@ -16,6 +16,7 @@ import {
   type STATS_QUEUE_KINDS,
 } from '../../db/player-card-schema'
 import { playerSportReputations } from '../../db/player-sports-schema'
+import { playerDesignProgress } from '../../db/player-strengths-schema'
 import { users } from '../../db/schema'
 import { gamePlaces, games } from '../../db/games-schema'
 import { checkins, matchPosts, matchResults } from '../../db/schema-matches'
@@ -25,6 +26,7 @@ import {
   type RatingRecord,
   type ResidualRecord,
 } from '../domain/aggregate'
+import { countDesigns, earnedDesigns } from '../domain/designs'
 import { computeReputation, type ReputationFact } from '../domain/reputation'
 import { PLAYER_CARD_RULES, type MatchFormat, type PlayerCardRules } from '../domain/rules'
 import { newSkill, provincePercentiles, rateTeams, type Skill } from '../domain/skill'
@@ -196,7 +198,51 @@ export async function recomputePlayerReputation(
       })),
     )
   }
+  await refreshDesigns(tx, userId, facts, updatedAt)
   return true
+}
+
+/**
+ * Different wards the player played in, for one design. The count comes with the player's own map
+ * (branch my-map); until then nobody has any.
+ */
+const countWards = async (_tx: Tx, _userId: string): Promise<number> => 0
+
+/** What was played towards each card design, all sports together (ADR 0074). Nothing is taken back. */
+async function refreshDesigns(
+  tx: Tx,
+  userId: string,
+  facts: readonly SportFact[],
+  updatedAt: Date,
+): Promise<void> {
+  const p = playerDesignProgress
+  const [before] = await tx.select({ earned: p.earned }).from(p).where(eq(p.userId, userId))
+  const counts = countDesigns({
+    playedAt: facts.filter((f) => f.attendance === 'played').map((f) => f.startsAt),
+    wards: await countWards(tx, userId),
+  })
+  const set = { counts, earned: earnedDesigns(counts, before?.earned), updatedAt }
+  await tx
+    .insert(p)
+    .values({ userId, ...set })
+    .onConflictDoUpdate({ target: p.userId, set })
+}
+
+/** Cards made before designs existed; the job counts them as it goes. */
+async function withoutDesigns(tx: Tx, limit: number): Promise<string[]> {
+  const rows = await tx
+    .select({ userId: playerProfiles.userId })
+    .from(playerProfiles)
+    .where(
+      notExists(
+        tx
+          .select({ one: sql`1` })
+          .from(playerDesignProgress)
+          .where(eq(playerDesignProgress.userId, playerProfiles.userId)),
+      ),
+    )
+    .limit(limit)
+  return rows.map((r) => r.userId)
 }
 
 /** Card holders counted before the count by sport existed; the job fills them in as it goes. */
@@ -513,6 +559,7 @@ export async function drainPlayerStatsQueue(
       ...new Set([
         ...claimed.filter((c) => c.kind === 'player').map((c) => c.subjectId),
         ...(await withoutSportCounts(tx, opts.limit ?? 200)),
+        ...(await withoutDesigns(tx, opts.limit ?? 200)),
       ]),
     ]
     for (const userId of players.sort()) {

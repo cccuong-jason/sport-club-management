@@ -26,6 +26,7 @@ import { base32, newShareSlug, SHARE_SLUG } from '../../src/player-card/domain/s
 import { noCardImageRenderer } from '../../src/player-card/renderer'
 
 const NOW = new Date('2027-03-01T00:00:00Z')
+const FACE = { design: 'home_ground' as const, colour: null, photo: null, strengths: [] }
 const profile: ProfileRow = {
   userId: '00000000-0000-4000-8000-000000000001',
   displayName: 'Striker Nine',
@@ -148,7 +149,7 @@ describe('public card', () => {
       NOW,
       null,
     )
-    expect(() => PublicPlayerCard.parse(card)).not.toThrow()
+    expect(() => PublicPlayerCard.parse({ ...card, face: FACE })).not.toThrow()
     expect(card.level).toEqual({ band: 4 })
     expect(card.strengths.map((s) => s.attribute)).toEqual(['pace', 'passing'])
     expect(card.strengths[0]).toEqual({ attribute: 'pace', value: 4.4, ratings: 12, teams: 5 })
@@ -239,7 +240,7 @@ describe('errors and contract', () => {
       const e = new PlayerCardError(code)
       expect(e.problemCode).toBe(code)
       expect(e.code).toBe(PLAYER_CARD_ERROR_CLASS[code])
-      expect(['conflict', 'forbidden', 'not_found']).toContain(e.code)
+      expect(['conflict', 'forbidden', 'not_found', 'validation_failed']).toContain(e.code)
     }
   })
 
@@ -280,7 +281,7 @@ describe('errors and contract', () => {
     expect(noCardImageRenderer.imageUrl({ slug: 'x', generatedAt: '' })).toBeNull()
     const card = buildPublicCard(profile, null, null, [], NOW, null)
     await expect(
-      noCardImageRenderer.render(card, { locale: 'vi', width: 1, height: 1 }),
+      noCardImageRenderer.render({ ...card, face: FACE }, { locale: 'vi', width: 1, height: 1 }),
     ).resolves.toBeNull()
   })
 })

@@ -47,6 +47,8 @@ function givenView(r: RatingRow, entryId: string): GivenRatingView {
 
 type RatingContext = {
   matchId: string
+  /** The match has a pitch size: football or futsal. */
+  rated: boolean
   closesAt: Date | null
   open: boolean
   me: EntryRow | null
@@ -87,8 +89,9 @@ async function ratingContext(
   const [me] = lockMe ? await q.for('update') : await q
   return {
     matchId: match.id,
+    rated: match.pitchType !== null,
     closesAt,
-    open: confirmedAt !== null && now.getTime() <= closesAt!.getTime(),
+    open: match.pitchType !== null && confirmedAt !== null && now.getTime() <= closesAt!.getTime(),
     me: me ?? null,
     entries,
   }
@@ -166,6 +169,8 @@ export async function ratePlayer(
   const input = PlayerRatingInput.parse(raw)
   return withMatchClub(db, ctx, async (tx) => {
     const rc = await ratingContext(tx, ctx, id, now, true, rules)
+    // The six columns are football's words (ADR 0074).
+    if (!rc.rated) throw new PlayerCardError('roster_not_supported')
     if (!rc.closesAt) throw new PlayerCardError('rosters_not_confirmed')
     if (!rc.me || rc.me.attendance !== 'played')
       throw new PlayerCardError('not_a_confirmed_participant')

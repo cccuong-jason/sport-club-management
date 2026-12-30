@@ -1,3 +1,4 @@
+import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import {
   ConductReportList,
@@ -5,6 +6,8 @@ import {
   GivenRatingView,
   MatchRatingsView,
   MatchRostersView,
+  OpenStrengthsList,
+  OwnCardFace,
   OwnPlayerCard,
   PLAYER_CARD_TERMS_VERSION,
   PlayerCardProblemCode,
@@ -12,17 +15,22 @@ import {
   PlayerProfileView,
   Problem,
   PublicPlayerCard,
+  ReportedPhotoList,
+  StrengthsToPick,
   buildOpenApiDocument,
   playerCardRoutes,
 } from '@scm/contract'
 import {
   acceptMatchPost,
   createConfigReader,
+  createGame,
   createMatchPost,
+  joinGame,
   openMatchPost,
   PLAYER_CARD_RULES_JSON,
   publishConfig,
   reportMatchResult,
+  runGameSweep,
   runPlayerStatsRefresh,
   schema,
   type Database,
@@ -135,7 +143,7 @@ const admin = (c: Club) => ({ clubId: c.id, userId: c.admin, role: 'admin' as co
 
 /**
  * A match A hosts against B at `kickoff` hours, both results in (A wins). Football unless
- * `sport` says otherwise (a sport without pitch sizes has no player card, ADR 0052).
+ * `sport` says otherwise (a sport without pitch sizes has strengths, no ratings, ADR 0074).
  */
 async function match(kickoff: number, report = true, sport?: 'volleyball') {
   const d = await createMatchPost(
@@ -331,13 +339,6 @@ describe('rosters', () => {
       await call('PUT', `${mbase(A, open)}/roster`, A.admin, roster(A)),
       409,
       'match_not_played',
-    )
-    const volleyball = await match(310, true, 'volleyball')
-    clock = at(313)
-    await problem(
-      await call('PUT', `${mbase(A, volleyball)}/roster`, A.admin, roster(A)),
-      409,
-      'roster_not_supported',
     )
     clock = at(103)
     await problem(
@@ -716,6 +717,187 @@ describe('data rights', () => {
     expect(del.status).toBe(204)
     await problem(await call('GET', '/v1/me/player-card', u), 404, 'profile_required')
     await problem(await call('DELETE', '/v1/me/player-profile', u), 404, 'profile_required')
+  })
+})
+
+describe('the look of a card', () => {
+  const look = '/v1/me/player-card/look'
+  const photo = '/v1/me/player-card/photo'
+  const files = new Map<string, Uint8Array>()
+  const png = async () =>
+    (
+      await sharp({ create: { width: 300, height: 400, channels: 3, background: '#a03010' } })
+        .png()
+        .toBuffer()
+    ).toString('base64')
+
+  test('design, colour and picture; the picture follows the card', async () => {
+    const u = A.players[2]!
+    const withFiles = createApp({
+      db,
+      auth,
+      now: () => clock,
+      internalAuth: internalAuthFromTokens([
+        { token: OPERATOR_TOKEN, principal: { kind: 'operator', id: 'ops-1' } },
+      ]),
+      storage: {
+        put: async (k, b) => void files.set(k, b),
+        get: async (k) =>
+          files.has(k) ? { bytes: files.get(k)!, contentType: 'image/webp' } : null,
+        delete: async (k) => void files.delete(k),
+        url: (k) => k,
+      },
+    })
+    await problem(await call('GET', look), 401, 'unauthenticated')
+    await problem(await call('GET', look, noCard), 404, 'profile_required')
+    await problem(
+      await call('PUT', look, u, { colour: { hue: 10, depth: 50, css: 'red' } }),
+      400,
+      'validation_failed',
+    )
+    await problem(await call('PUT', look, u, { design: 'hundred' }), 403, 'design_not_earned')
+    const saved = await ok(
+      await call('PUT', look, u, { colour: { hue: 10, depth: 50 } }),
+      OwnCardFace,
+    )
+    expect(saved.colour).toEqual({ hue: 10, depth: 50 })
+    // Without storage: said, not half done.
+    await problem(
+      await call('PUT', photo, u, { data: await png(), cutout: false }),
+      503,
+      'unavailable',
+    )
+
+    const plain = app
+    app = withFiles
+    try {
+      await problem(
+        await call('PUT', photo, u, { data: 'bm90IGEgcGljdHVyZQ==', cutout: false }),
+        400,
+        'validation_failed',
+      )
+      await problem(await call('GET', photo, u), 404, 'not_found')
+      const face = await ok(
+        await call('PUT', photo, u, { data: await png(), cutout: false }),
+        OwnCardFace,
+      )
+      expect(face.photo!.path).toMatch(/^\/v1\/me\/player-card\/photo\?v=/)
+      const own = await call('GET', face.photo!.path, u)
+      expect(own.headers.get('content-type')).toBe('image/webp')
+      expect(own.headers.get('cache-control')).toBe('private, no-store')
+
+      const { shareSlug } = await ok(
+        await call('POST', '/v1/me/player-profile/visibility', u, { visibility: 'public' }),
+        PlayerProfileView,
+      )
+      const card = await ok(await call('GET', `/v1/player-cards/${shareSlug}`), PublicPlayerCard)
+      const res = await call('GET', card.face.photo!.path)
+      expect(res.status).toBe(200)
+      expect(res.headers.get('x-content-type-options')).toBe('nosniff')
+
+      const report = `/v1/player-cards/${shareSlug}/photo/report`
+      await problem(
+        await call('POST', report, undefined, { reason: 'other' }),
+        401,
+        'unauthenticated',
+      )
+      await problem(
+        await call('POST', report, O.admin, { reason: 'ugly' }),
+        400,
+        'validation_failed',
+      )
+      expect((await call('POST', report, O.admin, { reason: 'offensive' })).status).toBe(204)
+      await problem(await call('GET', card.face.photo!.path), 404, 'not_found')
+
+      const list = '/internal/card-photos/reported'
+      await problem(await call('GET', list, O.admin), 401, 'unauthenticated')
+      const waiting = await ok(
+        await call('GET', list, undefined, undefined, OPERATOR_TOKEN),
+        ReportedPhotoList,
+      )
+      expect(waiting.items).toEqual([
+        expect.objectContaining({ displayName: 'A2', reasons: ['offensive'] }),
+      ])
+      const decide = `/internal/card-photos/${waiting.items[0]!.id}/decide`
+      const remove = { decision: 'remove' }
+      expect((await call('POST', decide, undefined, remove, OPERATOR_TOKEN)).status).toBe(204)
+      await problem(
+        await call('POST', decide, undefined, remove, OPERATOR_TOKEN),
+        409,
+        'report_not_open',
+      )
+      expect(files.size).toBe(0)
+      await ok(await call('PUT', photo, u, { data: await png(), cutout: true }), OwnCardFace)
+      expect((await ok(await call('DELETE', photo, u), OwnCardFace)).photo).toBeNull()
+      expect(files.size).toBe(0)
+      // Gone with the card as well.
+      await ok(await call('PUT', photo, u, { data: await png(), cutout: true }), OwnCardFace)
+      expect((await call('DELETE', '/v1/me/player-profile', u)).status).toBe(204)
+      expect(files.size).toBe(0)
+    } finally {
+      app = plain
+    }
+  })
+})
+
+describe('strengths', () => {
+  test('after a game of individual players', async () => {
+    const who = { userId: O.admin }
+    const [me, other] = [A.players[4]!, A.players[5]!]
+    const g = await createGame(
+      db,
+      who,
+      {
+        sport: 'tennis',
+        format: 'open_session',
+        venueName: 'Court 1',
+        venueLocation: { lat: 10.78, lng: 106.7 },
+        startsAt: at(1500).toISOString(),
+        endsAt: at(1502).toISOString(),
+        capacity: 4,
+        pricePerPerson: 0,
+      },
+      at(1450),
+    )
+    for (const userId of [me, other]) await joinGame(db, { userId }, g.id, {}, at(1451))
+    await runGameSweep(db, { now: at(1503) })
+    clock = at(1504)
+    const path = `/v1/games/${g.id}/strengths`
+    await problem(await call('GET', path), 401, 'unauthenticated')
+    await problem(await call('GET', path, B.players[2]!), 404, 'not_found')
+    const view = await ok(await call('GET', path, me), StrengthsToPick)
+    expect(view.people).toHaveLength(1)
+    expect(JSON.stringify(view)).not.toContain(other)
+    const person = `${path}/${view.people[0]!.id}`
+    await problem(await call('PUT', person, me, { skills: ['dink'] }), 400, 'skill_not_of_sport')
+    await problem(await call('PUT', person, me, { skills: ['x'] }), 400, 'validation_failed')
+    const saved = await ok(
+      await call('PUT', person, me, { skills: ['serve', 'forehand'] }),
+      StrengthsToPick,
+    )
+    expect(saved.people[0]!.skills).toEqual(['serve', 'forehand'])
+    const open = await ok(await call('GET', '/v1/me/strengths', me), OpenStrengthsList)
+    expect(open.items).toContainEqual(expect.objectContaining({ id: g.id, started: true }))
+  })
+
+  test('after a volleyball match: rosters and strengths, but no football ratings', async () => {
+    const m = await match(1600, true, 'volleyball')
+    await confirmed(m, 1603)
+    const path = `${mbase(A, m)}/strengths`
+    await problem(await call('GET', `${mbase(O, m)}/strengths`, O.admin), 404, 'not_found')
+    const view = await ok(await call('GET', path, A.admin), StrengthsToPick)
+    expect(view).toMatchObject({ sport: 'volleyball', open: true })
+    const person = view.people[0]!.id
+    const saved = await ok(
+      await call('PUT', `${path}/${person}`, A.admin, { skills: ['reception'] }),
+      StrengthsToPick,
+    )
+    expect(saved.people.find((p) => p.id === person)!.skills).toEqual(['reception'])
+    await problem(
+      await call('PUT', `${mbase(A, m)}/player-ratings/${person}`, A.admin, { pace: 4 }),
+      409,
+      'roster_not_supported',
+    )
   })
 })
 

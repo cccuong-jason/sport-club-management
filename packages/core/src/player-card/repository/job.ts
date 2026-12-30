@@ -2,6 +2,7 @@ import type { Database } from '../../db/client'
 import { PLAYER_CARD_RULES, type PlayerCardRules } from '../domain/rules'
 import { autoConfirmRosters, findDueRosters } from './rosters'
 import { drainPlayerStatsQueue, refreshPercentiles } from './stats'
+import { revealStrengths } from './strengths'
 import { withPlayerStats } from './tx'
 
 export type PlayerStatsRefreshResult = {
@@ -11,11 +12,15 @@ export type PlayerStatsRefreshResult = {
   players: number
   attributes: number | null
   percentilesChanged: number
+  /** Choices of strengths taken into the numbers, and those of people who had not played. */
+  strengthsRevealed: number
+  strengthsDropped: number
 }
 
 /**
  * The `player_stats_refresh` job (ADR 0039): confirms rosters whose auto-confirmation is due,
- * drains the stats queue, and refreshes percentiles (activity windows move with time).
+ * drains the stats queue, refreshes percentiles (activity windows move with time), and takes the
+ * day's batch of strengths into the numbers (ADR 0074).
  * Idempotent; returns counters only.
  */
 export async function runPlayerStatsRefresh(
@@ -35,6 +40,8 @@ export async function runPlayerStatsRefresh(
     players: 0,
     attributes: null,
     percentilesChanged: 0,
+    strengthsRevealed: 0,
+    strengthsDropped: 0,
   }
   for (let i = 0; i < (opts.maxBatches ?? 20); i++) {
     const r = await drainPlayerStatsQueue(db, { now, limit: opts.batch ?? 200, rules })
@@ -46,5 +53,9 @@ export async function runPlayerStatsRefresh(
     if (r.matchesApplied + r.matchesNotEligible + r.players === 0 && r.attributes === null) break
   }
   out.percentilesChanged += await withPlayerStats(db, (tx) => refreshPercentiles(tx, now, rules))
+  // After the queue: who has played often enough is known by then.
+  const s = await withPlayerStats(db, (tx) => revealStrengths(tx, now, rules))
+  out.strengthsRevealed = s.revealed
+  out.strengthsDropped = s.dropped
   return out
 }

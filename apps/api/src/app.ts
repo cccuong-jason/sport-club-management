@@ -16,7 +16,7 @@ import { mountMeRoutes, type MeDeps } from './me'
 import { mountNotificationRoutes, type NotificationDeps } from './notifications'
 import { mountOpsRoutes } from './ops'
 import { mountOpsPortalRoutes, type OpsPortalDeps } from './ops-portal'
-import { mountPlayerCardRoutes } from './player-card'
+import { mountPlayerCardRoutes, type PlayerCardDeps } from './player-card'
 import { HttpProblem, toProblem } from './problem'
 import { mountResultDisputeRoutes, type ResultDisputeDeps } from './result-disputes'
 import { mountScheduleRoutes } from './schedule'
@@ -42,6 +42,7 @@ export type AppDeps = MatchDeps &
   Pick<NotificationDeps, 'vapidPublicKey' | 'webPush' | 'sms' | 'testPushLimiter'> &
   Pick<InquiryAgentDeps, 'killSwitch'> &
   Pick<MeDeps, 'phone'> &
+  Pick<PlayerCardDeps, 'storage'> &
   Pick<ResultDisputeDeps, 'resultDisputeConfig'> & {
     /** Site origin for SEO page URLs (NEXT_PUBLIC_APP_URL); a placeholder without one. */
     siteUrl?: string
@@ -94,7 +95,12 @@ export function createApp(deps: Partial<AppDeps> = {}) {
   })
   mountMeRoutes(app, { ...resolved, phone: deps.phone, config })
   mountScheduleRoutes(app, resolved)
-  mountPlayerCardRoutes(app, { ...resolved, internalAuth: deps.internalAuth, config })
+  mountPlayerCardRoutes(app, {
+    ...resolved,
+    internalAuth: deps.internalAuth,
+    storage: deps.storage,
+    config,
+  })
   mountDiscoveryRoutes(app, { ...resolved, limiters: deps.limiters })
   mountGameRoutes(app, { ...resolved, limiters: deps.limiters })
   mountAreaRoutes(app, {

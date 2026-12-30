@@ -149,8 +149,21 @@ export function s3Storage(cfg: {
   }
 }
 
+/**
+ * The uploads for a service beside the web app: R2, or the directory named by LOCAL_UPLOADS_DIR.
+ * Null without either. A disk of its own would hide the pictures from the web app, and "deleting"
+ * there would leave the real file where it is.
+ */
+export function sharedStorageFromEnv(env: NodeJS.ProcessEnv): Storage | null {
+  return r2FromEnv(env) ?? (env.LOCAL_UPLOADS_DIR ? localStorage(env.LOCAL_UPLOADS_DIR) : null)
+}
+
 /** R2 when its env vars are set, otherwise local disk under `localRoot`. */
 export function storageFromEnv(env: NodeJS.ProcessEnv, localRoot: string): Storage {
+  return r2FromEnv(env) ?? localStorage(localRoot)
+}
+
+function r2FromEnv(env: NodeJS.ProcessEnv): Storage | null {
   const { R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_URL } = env
   if (R2_ENDPOINT && R2_BUCKET && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_PUBLIC_URL) {
     return s3Storage({
@@ -161,5 +174,5 @@ export function storageFromEnv(env: NodeJS.ProcessEnv, localRoot: string): Stora
       publicBaseUrl: R2_PUBLIC_URL,
     })
   }
-  return localStorage(localRoot)
+  return null
 }

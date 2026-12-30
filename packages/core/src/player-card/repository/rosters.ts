@@ -188,7 +188,6 @@ export async function submitMatchRoster(
   return withMatchClub(db, ctx, async (tx) => {
     const { match, side } = await loadClubMatch(tx, ctx.clubId, id, now, true)
     if (match.status !== 'played') throw new PlayerCardError('match_not_played')
-    if (match.pitchType === null) throw new PlayerCardError('roster_not_supported')
     await applyDueAutoConfirmations(tx, match, now, rules)
     if (!rosterWindowOpen(match.endsAt, now, rules.roster))
       throw new PlayerCardError('roster_window_closed')
@@ -214,7 +213,7 @@ export async function submitMatchRoster(
       .where(and(eq(matchRosterEntries.matchId, id), eq(matchRosterEntries.side, other(side))))
     const check = checkRoster(
       input.entries,
-      match.pitchType as MatchFormat,
+      match.pitchType as MatchFormat | null,
       new Set(members.map((m) => m.userId)),
       new Set(otherSide.map((e) => e.userId).filter((u): u is string => !!u)),
       rules.roster,
