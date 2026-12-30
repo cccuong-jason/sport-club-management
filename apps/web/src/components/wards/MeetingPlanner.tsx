@@ -12,11 +12,11 @@ import { boxAround, roundCoord, type LatLng } from '@/lib/map-box'
 import { directionsUrl } from '@/lib/week'
 import '@/styles/wards.css'
 import { OsmCredit } from './OsmCredit'
+import { WardPicker } from './WardPicker'
 import { Shirt } from './Shirt'
 import { provinceBox, useLand, type Land } from './use-land'
 
 const FlatMap = lazy(() => import('./FlatMap'))
-const WardPicker = lazy(() => import('./WardPicker'))
 
 /*
  * A fair meeting point (ADR 0077). Each person is a shirt with a ward or a place on the map, rounded to
@@ -377,28 +377,26 @@ export function MeetingPlanner({
         <p className="meet-small">{t('private')}</p>
       </div>
       {chosen && (
-        <Suspense fallback={null}>
-          <WardPicker
-            name={chosen.name}
-            fallback={t(`shirt.${chosen.who}`)}
-            province={province}
-            chosen={chosen.start?.ward ?? null}
-            onName={(name) =>
-              setPeople((all) => all.map((p) => (p.who === chosen.who ? { ...p, name } : p)))
-            }
-            onProvince={(id) => {
-              setProvince(id)
-              setProvinces((all) => (all.includes(id) ? all : [...all, id]))
-            }}
-            onPick={(ward, label) => place(chosen.who, inWard(ward, label))}
-            onRemove={
-              people.length > MIN
-                ? () => setPeople((all) => all.filter((p) => p.who !== chosen.who))
-                : null
-            }
-            onClose={() => setPicking(null)}
-          />
-        </Suspense>
+        <WardPicker
+          name={chosen.name}
+          fallback={t(`shirt.${chosen.who}`)}
+          province={province}
+          chosen={chosen.start?.ward ?? null}
+          onName={(name) =>
+            setPeople((all) => all.map((p) => (p.who === chosen.who ? { ...p, name } : p)))
+          }
+          onProvince={(id) => {
+            setProvince(id)
+            setProvinces((all) => (all.includes(id) ? all : [...all, id]))
+          }}
+          onPick={(ward, label) => place(chosen.who, inWard(ward, label))}
+          onRemove={
+            people.length > MIN
+              ? () => setPeople((all) => all.filter((p) => p.who !== chosen.who))
+              : null
+          }
+          onClose={() => setPicking(null)}
+        />
       )}
     </section>
   )

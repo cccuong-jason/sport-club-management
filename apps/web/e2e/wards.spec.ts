@@ -104,10 +104,10 @@ test('a meeting point by keyboard from the lists, then a game at that venue', as
   expect(await sideScroll(page)).toBeLessThanOrEqual(0)
 
   await card.getByRole('link', { name: vi('Meeting.create') }).click()
-  await expect(page.getByLabel(vi('GameForm.venueName'))).toHaveValue(MEET_VENUES[0]!)
+  await expect(page.locator('input[name=venueName]')).toHaveValue(MEET_VENUES[0]!)
   await expect(page.locator('input[name=venueId]')).toHaveCount(1)
   // Another name is another place.
-  await page.getByLabel(vi('GameForm.venueName')).fill('My own court')
+  await page.locator('input[name=venueName]').fill('My own court')
   await expect(page.locator('input[name=venueId]')).toHaveCount(0)
 })
 

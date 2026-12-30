@@ -18,7 +18,7 @@ import type { Land } from './use-land'
 const PAGE = 30
 export const NAME_MAX = 12
 
-export default function WardPicker({
+export function WardPicker({
   name,
   fallback,
   province,
