@@ -207,6 +207,9 @@
     grid-template-columns: 22rem minmax(0, 1fr);
     column-gap: 5rem;
   }
+  .card-editor .card-designs {
+    grid-template-columns: repeat(3, minmax(0, 11rem));
+  }
   .card-editor-view {
     position: sticky;
     top: 6rem;
@@ -417,6 +420,9 @@
 .card-shapes {
   display: flex;
   gap: 1.5rem;
+}
+.card-shapes input {
+  accent-color: hsl(var(--action));
 }
 .card-shapes label {
   display: inline-flex;
