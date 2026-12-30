@@ -48,7 +48,7 @@ export default async function EditCardPage() {
         <LazyEditor
           card={{ ...card, figure: ownFigure(sport, prefs?.figure) }}
           face={face}
-          depth={CARD_DEPTH}
+          depths={CARD_DEPTH}
           say={say}
         />
       </CardTexts>

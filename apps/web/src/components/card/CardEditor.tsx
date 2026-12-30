@@ -62,13 +62,13 @@ const STEPS: Partial<Record<string, readonly [number, number]>> = {
 export function CardEditor({
   card,
   face,
-  depth,
+  depths,
   say,
 }: {
   card: CardView
   face: OwnCardFace
   /** The depths a colour can have (CARD_DEPTH), handed over: the contract's code stays on the server. */
-  depth: { min: number; max: number }
+  depths: { min: number; max: number }
   say: string
 }) {
   const t = useTranslations('Card')
@@ -387,8 +387,8 @@ export function CardEditor({
             {tx('depth')}
             <input
               type="range"
-              min={depth.min}
-              max={depth.max}
+              min={depths.min}
+              max={depths.max}
               value={depth}
               style={track([0.26, 0.42, 0.57, 0.72, 0.88].map((l) => hexOf(l, hue)))}
               onChange={(e) => setColour({ hue, depth: Number(e.target.value) })}

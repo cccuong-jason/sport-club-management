@@ -1,4 +1,4 @@
-import type { FaceDetector, ImageSegmenter } from '@mediapipe/tasks-vision'
+import type * as Vision from '@mediapipe/tasks-vision'
 import type { Face } from '@scm/card'
 import { headOf } from './prepare'
 
@@ -12,14 +12,12 @@ import { headOf } from './prepare'
 const LIBRARY = '/vision/tasks.js'
 const FILES = { wasmLoaderPath: '/vision/vision.js', wasmBinaryPath: '/vision/vision.wasm' }
 
-type Tools = { faces: FaceDetector; people: ImageSegmenter }
+type Tools = { faces: Vision.FaceDetector; people: Vision.ImageSegmenter }
 let tools: Promise<Tools> | undefined
 
 async function load(): Promise<Tools> {
   // As the package ships it, not through the bundler: no page's code knows of it.
-  const vision = (await import(
-    /* webpackIgnore: true */ LIBRARY
-  )) as typeof import('@mediapipe/tasks-vision')
+  const vision = (await import(/* webpackIgnore: true */ LIBRARY)) as typeof Vision
   const model = (file: string) => ({
     baseOptions: { modelAssetPath: `/vision/${file}.tflite`, delegate: 'CPU' as const },
     runningMode: 'IMAGE' as const,
