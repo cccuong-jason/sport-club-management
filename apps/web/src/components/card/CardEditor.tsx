@@ -1,5 +1,6 @@
 'use client'
 
+import * as vision from '@/lib/card-photo/vision'
 import {
   CARD_VIEW,
   clampPlace,
@@ -136,7 +137,6 @@ export function CardEditor({
     let without: HTMLCanvasElement | null = null
     let result: Note
     try {
-      const vision = await import('@/lib/card-photo/vision')
       const tools = await vision.loadVision()
       found = vision.findFace(tools, canvas)
       const mask = found && vision.personMask(tools, canvas)

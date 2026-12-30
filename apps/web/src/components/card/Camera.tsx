@@ -1,5 +1,6 @@
 'use client'
 
+import * as vision from '@/lib/card-photo/vision'
 import { CARD, COLLAR, FACE, SHAPE } from '@scm/card'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
@@ -67,7 +68,6 @@ export function Camera({
     let over = false
     let timer: ReturnType<typeof setTimeout> | undefined
     async function watch() {
-      const vision = await import('@/lib/card-photo/vision')
       const tools = await vision.loadVision()
       const look = () => {
         const v = video.current

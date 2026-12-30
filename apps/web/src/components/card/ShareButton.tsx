@@ -4,7 +4,10 @@ import dynamic from 'next/dynamic'
 import { useState } from 'react'
 import type { CardView } from './art'
 
-const ShareCard = dynamic(() => import('./ShareCard').then((m) => m.ShareCard), { ssr: false })
+const ShareCard = dynamic(
+  () => import(/* webpackChunkName: "card" */ './ShareCard').then((m) => m.ShareCard),
+  { ssr: false },
+)
 
 export function ShareButton({ card, label }: { card: CardView; label: string }) {
   const [open, setOpen] = useState(false)

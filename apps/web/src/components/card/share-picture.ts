@@ -123,7 +123,7 @@ export async function sharePicture(card: CardView, shape: Shape, withName: boole
   })
   const c = coloursOf(card.design, card.sport, card.colour)
   const tall = (size * CARD.height) / CARD.width
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><style>${fonts}${STYLE}</style><rect width="${width}" height="${height}" fill="${c.field}"/><path d="M0 0H${width}V${height * 0.6}L0 ${height * 0.68}Z" fill="${c.tint}"/><svg x="${(width - size) / 2}" y="${top}" width="${size}" height="${tall}" viewBox="${CARD_VIEW}">${front}</svg><svg x="${width / 2 - 170}" y="${top + tall + (shape === 'tall' ? 110 : 24)}" width="340" height="66" viewBox="-24 -54 706 136" color="${c.fieldInk}">${logo}</svg></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><style>${fonts}${STYLE}</style><rect width="${width}" height="${height}" fill="${c.tint}"/><path d="M0 0H${width}V${height * 0.6}L0 ${height * 0.68}Z" fill="${c.field}"/><svg x="${(width - size) / 2}" y="${top}" width="${size}" height="${tall}" viewBox="${CARD_VIEW}">${front}</svg><svg x="${width / 2 - 170}" y="${top + tall + (shape === 'tall' ? 110 : 24)}" width="340" height="66" viewBox="-24 -54 706 136" color="${c.ink}">${logo}</svg></svg>`
   const href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
   try {
     const image = new Image()

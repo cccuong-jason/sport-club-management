@@ -152,6 +152,7 @@ export default async function ProfilePage({
     figure: ownFigure(sport, prefs?.figure),
     matches: view.matchesPlayed,
     rate: percent(view.showUpRate),
+    own: true,
   })
   return (
     <>

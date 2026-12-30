@@ -125,17 +125,17 @@ export function cardFront(card: CardInput): string {
   const names = lines
     .map(
       (line, i) =>
-        `<text class="card-name" x="18" y="${lines.length === 1 ? 326 : 312 + i * 20}" font-size="${name!.size}" letter-spacing="-.4" fill="${c.fieldInk}">${escape(line)}</text>`,
+        `<text class="card-name" x="18" y="${lines.length === 1 ? 326 : 309 + i * 19}" font-size="${name!.size}" letter-spacing="-.4" fill="${c.fieldInk}">${escape(line)}</text>`,
     )
     .join('')
   const skills = card.skills
     .map(({ label, score }, i) => {
       const x = 20 + (i % 3) * 92
-      const y = i < 3 ? 355 : 394
-      const text = `<text class="card-info" x="${x}" y="${card.score === null ? y + 6 : y + 14}" font-size="${sizeFor(label, 86, 13.5)}" fill="${c.fieldInk}">${escape(label)}</text>`
+      const y = i < 3 ? 351 : 391
+      const text = `<text class="card-info" x="${x}" y="${card.score === null ? y + 8 : y + 16}" font-size="${sizeFor(label, 86, 13.5)}" fill="${c.fieldInk}">${escape(label)}</text>`
       return score === null
         ? text
-        : `<text class="card-info" x="${x}" y="${y}" font-size="24" fill="${i === lead ? c.best : c.fieldInk}">${score}</text>${text}`
+        : `<text class="card-info" x="${x}" y="${y}" font-size="22" fill="${i === lead ? c.best : c.fieldInk}">${score}</text>${text}`
     })
     .join('')
   const dark = c.ink !== c.fieldInk || c.base === '#e6ecd2'

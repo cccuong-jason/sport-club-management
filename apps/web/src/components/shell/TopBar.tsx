@@ -24,7 +24,10 @@ import {
 import { cn } from '@/lib/utils'
 import { AvatarMenu } from './AvatarMenu'
 
-const MobileNav = dynamic(() => import('./MobileNav').then((m) => m.MobileNav), { ssr: false })
+const MobileNav = dynamic(
+  () => import(/* webpackChunkName: "menus" */ './MobileNav').then((m) => m.MobileNav),
+  { ssr: false },
+)
 
 export type ShellClub = {
   clubId: string

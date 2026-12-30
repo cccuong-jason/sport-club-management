@@ -56,6 +56,7 @@ export async function cardWords({
   figure,
   matches,
   rate,
+  own = false,
 }: {
   id: string
   name: string
@@ -68,6 +69,8 @@ export async function cardWords({
   matches: number
   /** In percent; null before a first match. */
   rate: number | null
+  /** The reader's own card: it tells them how it gets a score. */
+  own?: boolean
 }): Promise<CardWords> {
   const [t, tSports, tCard] = await Promise.all([
     getTranslations('Card'),
@@ -85,7 +88,7 @@ export async function cardWords({
   ]
   const { photo } = face
   const place = position && tCard(position as keyof Messages['PlayerCard']['positions'])
-  const note = numbers ? null : t('newNote')
+  const note = own && !numbers ? t('newNote') : null
   return {
     card: {
       id,
