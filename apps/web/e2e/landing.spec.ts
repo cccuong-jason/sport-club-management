@@ -205,6 +205,9 @@ test('several days, one of them far away, stay picked through sign-up to Games a
   await expect(page).toHaveURL(new RegExp(`/en/games\\?day=${far}$`))
 })
 
+/** On the first of a month of 31 days all days to pick are in that month, and no arrow leads on. */
+const oneMonth = () => dayKey(0).slice(0, 7) === dayKey(30).slice(0, 7)
+
 test('the calendar: Monday first, fingers fit, months of one height, days in Vietnam', async ({
   browser,
 }) => {
@@ -257,10 +260,15 @@ test('the calendar: Monday first, fingers fit, months of one height, days in Vie
   }
   await page.evaluate(() => document.documentElement.classList.remove('dark'))
   const before = (await sheet(page).boundingBox())!.height
-  const second = cal.locator('section').nth(1)
-  await cal.locator('.cal-right').first().click()
+  const single = oneMonth()
+  await expect(cal.locator('section')).toHaveCount(single ? 1 : 2)
+  const second = cal.locator('section').last()
+  if (single) await expect(cal.locator('.cal-right')).toHaveCount(0)
+  else {
+    await cal.locator('.cal-right').first().click()
+    await expect(second.locator('h3')).toBeFocused()
+  }
   await expect(second).toBeInViewport({ ratio: 0.99 })
-  await expect(second.locator('h3')).toBeFocused()
   expect((await sheet(page).boundingBox())!.height).toBe(before)
   await expectNoSeriousA11yViolations(page)
   expect(await cardTextContrast(page, 'dialog[open]')).toEqual([])
@@ -296,7 +304,7 @@ test('without JavaScript a choice is a link and the server answers it', async ({
   await expect(page.locator('[data-match-card]').first()).toBeVisible()
   // The calendar opens, its arrow leads to the next month, and a day there is a link as well.
   await part(page, 'day').click()
-  await sheet(page).locator('.cal-right').first().click()
+  if (!oneMonth()) await sheet(page).locator('.cal-right').first().click()
   const last = sheet(page).locator('.cal td a').last()
   await expect(last).toBeInViewport({ ratio: 1 })
   await last.click()
