@@ -1761,7 +1761,8 @@
         "settled": "The match is settled",
         "owed": "You have not paid {amount} yet",
         "cancelled": "Cancelled"
-      }
+      },
+      "more": "{count, plural, one {# more is waiting for you} other {# more are waiting for you}}"
     }
   },
   "Match": {

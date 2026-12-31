@@ -524,7 +524,15 @@ test('the five places navigate: a bar at the lower edge on phones, the header be
   await expect(
     waiting.getByRole('button', { name: viRe('Games.answer.yes') }).first(),
   ).toBeVisible()
-  // Everything that waits stands together on the sun, over the month: a match, a training, a match.
+  // The first that waits stands in full; the others are a line with their count, so the month is near.
+  await expect(waiting.getByRole('listitem')).toHaveCount(1)
+  const more = waiting.getByText(vi('Games.schedule.more', { count: 2 }), { exact: true })
+  await expect(more).toBeVisible()
+  if (page.viewportSize()!.width < 1024) {
+    const month = await page.locator('.month-sheet').boundingBox()
+    expect(month!.y).toBeLessThan(page.viewportSize()!.height * 0.7)
+  }
+  await more.click()
   await expect(waiting.getByRole('listitem')).toHaveCount(3)
   await expect(page.locator('main .btn-primary')).toHaveCount(1)
   await expectNoLines(page)
@@ -540,9 +548,9 @@ test('the five places navigate: a bar at the lower edge on phones, the header be
   await expectNoSeriousA11yViolations(page)
   // What was in the menus is one step further: the other pages of a section, at the end of each.
   await places.getByRole('link', { name: vi('Shell.sections.teams') }).click()
-  const more = page.getByRole('navigation', { name: vi('Shell.morePages') })
-  await expect(more.getByRole('link')).toHaveCount(8)
-  await more.getByRole('link', { name: vi('Shell.tabs.teamsFunds') }).click()
+  const others = page.getByRole('navigation', { name: vi('Shell.morePages') })
+  await expect(others.getByRole('link')).toHaveCount(8)
+  await others.getByRole('link', { name: vi('Shell.tabs.teamsFunds') }).click()
   await expect(page).toHaveURL(/\/funds$/)
   await expect(places.locator('[aria-current]')).toHaveText(vi('Shell.sections.teams'))
 })

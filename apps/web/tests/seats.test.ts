@@ -57,8 +57,8 @@ describe('the shirts on a court', () => {
   test('rows of plain shirts are as even as they go', () => {
     const rows = (capacity: number) =>
       seatsOf({ format: 'open_session', capacity, taken: 0 }).rows.map((r) => r.length)
-    expect(rows(8)).toEqual([4, 4])
-    expect(rows(15)).toEqual([5, 5, 5])
+    expect(rows(10)).toEqual([10])
+    expect(rows(15)).toEqual([8, 7])
     expect(rows(22)).toEqual([8, 8, 6])
     expect(rows(0)).toEqual([])
   })

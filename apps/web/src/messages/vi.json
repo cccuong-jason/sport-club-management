@@ -1761,7 +1761,8 @@
         "settled": "Trận đã chốt",
         "owed": "Bạn chưa trả {amount}",
         "cancelled": "Đã huỷ"
-      }
+      },
+      "more": "Còn {count} buổi khác đang chờ bạn"
     }
   },
   "Match": {

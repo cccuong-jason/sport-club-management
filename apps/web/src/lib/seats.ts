@@ -98,8 +98,8 @@ function seats({ format, capacity, taken, positions, sides }: Omit<SeatsOf, 'min
   }
   const size = Math.max(capacity ?? 0, taken)
   const all = [...each(taken, false), ...each(size - taken, true)]
-  // As even as they go: eight stand four and four, not seven and one.
-  const lines = Math.ceil(size / (size <= 5 ? 5 : size <= 21 ? 7 : 10))
+  // Ten in a row at most, and rows as even as they go: fourteen stand seven and seven.
+  const lines = Math.ceil(size / 10)
   return { kind: 'plain', rows: chunks(all, Math.ceil(size / Math.max(1, lines))) }
 }
 

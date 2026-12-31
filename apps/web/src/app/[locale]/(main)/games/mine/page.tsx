@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AgendaList } from '@/components/games/GameLists'
+import { Icon } from '@/components/icons/Icon'
 import { GroundHead, Panel } from '@/components/layout/parts'
 import { MonthSheet, type DayMark } from '@/components/play/MonthSheet'
 import { Link } from '@/i18n/routing'
@@ -113,7 +114,17 @@ export default async function SchedulePage({
           title={t('groups.answer')}
           text={tLead('waiting')}
         >
-          <AgendaList {...list} items={waiting} answer />
+          <AgendaList {...list} items={waiting.slice(0, 1)} answer />
+          {/* The month comes first on a phone: the others are one line that always says how many. */}
+          {waiting.length > 1 && (
+            <details className="schedule-more">
+              <summary>
+                {t('schedule.more', { count: waiting.length - 1 })}
+                <Icon name="down" upright />
+              </summary>
+              <AgendaList {...list} items={waiting.slice(1)} answer main={false} />
+            </details>
+          )}
         </Panel>
       )}
       <MonthSheet

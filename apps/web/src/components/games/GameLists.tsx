@@ -104,12 +104,15 @@ export function AgendaList({
   activeClubId,
   now,
   answer = false,
+  main = true,
 }: {
   items: AgendaItem[]
   activeClubId: string | null
   /** Server clock, for what is over. */
   now: Date
   answer?: boolean
+  /** The first row's buttons are the page's main ones. */
+  main?: boolean
 }) {
   const t = useTranslations('Games')
   const tRow = useTranslations('Games.schedule.row')
@@ -171,7 +174,13 @@ export function AgendaList({
             )}
           >
             {answer && (
-              <Answer item={item} title={title} activeClubId={activeClubId} main={at === 0} t={t} />
+              <Answer
+                item={item}
+                title={title}
+                activeClubId={activeClubId}
+                main={main && at === 0}
+                t={t}
+              />
             )}
           </GameRow>
         )
