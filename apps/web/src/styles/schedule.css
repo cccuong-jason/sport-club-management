@@ -10,7 +10,7 @@
   display: grid;
   gap: 1.125rem;
 }
-.panel-head + .agenda {
+:is(.panel-head, .panel-say) + .agenda {
   margin-top: 0.75rem;
 }
 .agenda-row {
@@ -48,20 +48,6 @@
 .agenda-state {
   font-weight: 600;
 }
-.agenda-row > .sport-ball {
-  width: 3rem;
-  height: 3rem;
-  flex: none;
-}
-/* The soonest that waits for an answer is the largest thing on the page. */
-[data-tone='attention'] .agenda-row > .sport-ball {
-  width: 4.25rem;
-  height: 4.25rem;
-}
-[data-tone='past'] .agenda-row > .sport-ball {
-  filter: grayscale(1);
-  opacity: 0.6;
-}
 :is(a, button).agenda-row:hover .agenda-title {
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -77,11 +63,6 @@
   grid-auto-flow: column;
   gap: 0.625rem;
   margin-top: 0.875rem;
-}
-@media (max-width: 1023.98px) {
-  .schedule .panel:not([data-tone='attention']) {
-    padding: 0.875rem;
-  }
 }
 @media (min-width: 1024px) {
   .schedule[data-waiting] {

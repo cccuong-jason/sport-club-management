@@ -859,11 +859,12 @@ test('nobody drawn stands on a game, and one called off has no colour left (ADR 
   await signIn(page, 'e2e_player', '/vi/games/mine')
   for (const venue of ['Phu Tho pitch 7', 'Ky Dong tennis courts']) {
     const stage = await openGame(page, venue)
-    await expect(stage.locator('.sport-ball')).toBeVisible()
+    await expect(stage.locator('.date-block')).toBeVisible()
     await expect(page.locator('main :is([data-player], .who)')).toHaveCount(0)
   }
   await expect(page.locator('main .stage[data-off]')).toHaveCount(1)
-  await expect(page.getByRole('region', { name: vi('GameDetail.over.cancelled') })).toBeVisible()
+  await expect(page.locator('main .stage [data-day="past"]')).toHaveCount(1)
+  await expect(page.locator('main')).toContainText(vi('Lead.game.leadCancelled'))
   await expect(page.locator('main .btn-primary')).toHaveText(vi('GameDetail.actions.findGame'))
 })
 

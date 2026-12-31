@@ -161,8 +161,11 @@ test('the organiser of a request-mode game sees requests and paid marks', async 
   await signIn(page, 'e2e_admin', '/vi/games/mine')
   await openFromMine(page, 'Le Van Tam pitch')
   const main = page.locator('main')
-  await expect(main).toContainText(vi('GameDetail.organiserSubtitle'))
-  await expect(main).toContainText(vi('GameDetail.requests', { count: 2 }))
+  await expect(main).toContainText(vi('Lead.game.tools'))
+  // How many wait is in the panel's sentence.
+  await expect(page.getByRole('region', { name: vi('GameDetail.requests') })).toContainText(
+    vi('Lead.game.organiser', { count: 2 }),
+  )
   await expect(
     main.getByRole('button', { name: vi('GameDetail.aria.accept', { name: 'Ngo Phuc' }) }),
   ).toBeVisible()
@@ -200,6 +203,14 @@ test('My games shows a move-up offer, a request and a place to pay', async ({ pa
     'An Phu pickleball courts',
   )
   await expect(main).toContainText(vi('Match.status.requested'))
+  // Days are sheets of a calendar, folded where the viewer said yes and torn where it was called off
+  // (the state is also the panel's name); no ball stands in a row.
+  await expect(main.getByRole('region', { name: vi('Games.groups.accepted') })).toContainText(
+    vi('Lead.schedule.accepted'),
+  )
+  await expect(main.locator('.sheet-fold').first()).toBeVisible()
+  await expect(main.locator('[data-tone="past"] [data-day="past"]').first()).toBeVisible()
+  await expect(main.locator('.sport-ball')).toHaveCount(0)
   await expectNoSeriousA11yViolations(page)
 
   await main.getByRole('link').filter({ hasText: 'An Phu pickleball courts' }).click()
@@ -245,7 +256,7 @@ test('a player opens a free game and lands on its organiser view', async ({ page
     .check({ force: true })
   await page.getByRole('button', { name: vi('GameForm.submit') }).click()
   await expect(page).toHaveURL(/\/vi\/games\/[0-9a-f-]{36}$/)
-  await expect(page.locator('main')).toContainText(vi('GameDetail.organiserSubtitle'))
+  await expect(page.getByRole('region', { name: vi('GameDetail.organiser') })).toBeVisible()
   await expect(page.getByText(vi('Actions.gamesCreated'))).toBeVisible()
   await expect(
     dock(page).getByRole('button', { name: vi('GameDetail.actions.share') }),
