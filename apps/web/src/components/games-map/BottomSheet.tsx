@@ -13,7 +13,7 @@ import '@/styles/games-sheet.css'
  * Fixed looks are in styles/games-sheet.css, which keeps them out of the page's JavaScript.
  */
 
-const SheetHandle = lazy(() => import('./SheetHandle'))
+const SheetHandle = lazy(() => import(/* webpackChunkName: "deck" */ './SheetHandle'))
 
 export const SNAPS = ['peek', 'half', 'full'] as const
 export type Snap = (typeof SNAPS)[number]

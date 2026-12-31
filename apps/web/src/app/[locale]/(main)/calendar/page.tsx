@@ -1,131 +1,122 @@
-import { Icon } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
+import { GroundHead, Panel } from '@/components/layout/parts'
+import { GameRow } from '@/components/play/GameRow'
+import { MonthSheet, type DayMark } from '@/components/play/MonthSheet'
+import { Status } from '@/components/play/Status'
 import { Link } from '@/i18n/routing'
-import { formatFullDate, intlLocale } from '@/lib/format'
-import { monthGrid, monthOf, shiftMonth } from '@/lib/month'
-import { loadMonth, type MonthItem } from '@/lib/server/month'
+import { dayOf } from '@/lib/agenda'
+import { formatWeekdayName } from '@/lib/format'
+import { monthOf, shiftMonth } from '@/lib/month'
+import { loadMonth } from '@/lib/server/month'
 import { requireClub } from '@/lib/server/session'
-import { dayStart, shiftDay, vnDayKey } from '@/lib/week'
-import { cn } from '@/lib/utils'
+import { dayStart, vnDayKey } from '@/lib/week'
 
 export async function generateMetadata() {
   const t = await getTranslations('Calendar')
   return { title: t('title') }
 }
 
-const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
-
-/** The active club's month (its events) with the player's own matches and games on it. */
-export default async function CalendarPage(props: { searchParams: Promise<{ m?: string }> }) {
-  const { m } = await props.searchParams
-  const { session, ctx } = await requireClub()
+/**
+ * The active club's month with the player's own matches and games on it, as one calendar sheet, and
+ * the rows of the chosen day beside it (ADR 0079): `?d=` is the day, `?m=` turns the month.
+ */
+export default async function CalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ d?: string; m?: string }>
+}) {
+  const [{ session, ctx }, { d, m }] = await Promise.all([requireClub(), searchParams])
   const today = vnDayKey(new Date())
-  const month = monthOf(m) ?? today.slice(0, 7)
-  const days = monthGrid(month)
-  const [t, tSports, locale, items] = await Promise.all([
+  const asked = dayOf(d)
+  const month = asked?.slice(0, 7) ?? monthOf(m) ?? today.slice(0, 7)
+  const [t, tLead, tGames, tSports, locale, items] = await Promise.all([
     getTranslations('Calendar'),
+    getTranslations('Lead.calendar'),
+    getTranslations('Games.schedule'),
     getTranslations('Sports'),
     getLocale(),
-    loadMonth(session, ctx, dayStart(days[0]!), dayStart(shiftDay(days.at(-1)!, 1))),
+    loadMonth(session, ctx, month),
   ])
-  const byDay = new Map<string, MonthItem[]>()
-  for (const i of items) {
-    const k = vnDayKey(i.startsAt)
-    byDay.set(k, [...(byDay.get(k) ?? []), i])
-  }
-  const sportName = (id: string) =>
-    tSports.has(id as Parameters<typeof tSports>[0])
-      ? tSports(id as Parameters<typeof tSports>[0])
-      : id
-  const name = new Intl.DateTimeFormat(intlLocale(locale), {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${month}-01T00:00:00Z`))
+  const sportName = (id: string) => (tSports.has(id as 'football') ? tSports(id as 'football') : id)
 
-  const words = (i: MonthItem) => (
-    <>
-      <SportBall sport={i.sport} size={44} />
-      <span className="month-item-text">
-        {i.time && <b>{i.time}</b>}
-        <span className="month-item-title">{i.title}</span>
-      </span>
-      <span className="sr-only">
-        {/* An event says what it is; a game says its sport. */}
-        {i.kind === 'event' ? t(i.eventType) : sportName(i.sport)}
-        {i.cancelled && `, ${t('cancelled')}`}
-      </span>
-    </>
+  const onDay = (day: string) => items.filter((i) => vnDayKey(i.startsAt) === day)
+  const days = [...new Set(items.map((i) => vnDayKey(i.startsAt)))]
+  const marks = new Map<string, DayMark>(
+    days.map((day) => {
+      const all = onDay(day)
+      return [
+        day,
+        {
+          sports: all.filter((i) => !i.cancelled).map((i) => i.sport),
+          label: t('count', { count: all.length }),
+        },
+      ]
+    }),
   )
+  // In this month today or the next day with something on, in another its first such day.
+  const chosen =
+    asked ??
+    (today.startsWith(month) ? (days.find((day) => day >= today) ?? today) : (days[0] ?? null))
+  const rows = chosen ? onDay(chosen) : []
+  const club = session.memberships.find((x) => x.clubId === ctx.clubId)?.clubName ?? ''
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h1 className="page-title">{t('title')}</h1>
-        <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
-          <Link
-            href={`/calendar?m=${shiftMonth(month, -1)}`}
-            aria-label={t('previousMonth')}
-            className="btn btn-secondary px-4"
-          >
-            <Icon name="left" className="size-5" />
-          </Link>
-          <h2 className="font-heading min-w-44 text-center text-xl first-letter:uppercase">
-            {name}
-          </h2>
-          <Link
-            href={`/calendar?m=${shiftMonth(month, 1)}`}
-            aria-label={t('nextMonth')}
-            className="btn btn-secondary px-4"
-          >
-            <Icon name="right" className="size-5" />
-          </Link>
-        </div>
-      </div>
-
-      <div className="month-week" aria-hidden>
-        {WEEKDAYS.map((w) => (
-          <span key={w}>{t(`weekdays.${w}`)}</span>
-        ))}
-      </div>
-      <ol className="month">
-        {days.map((day) => {
-          const own = byDay.get(day) ?? []
-          return (
-            <li
-              key={day}
-              data-outside={!day.startsWith(month) || undefined}
-              aria-current={day === today ? 'date' : undefined}
-              className={cn('month-day', own.length === 0 && 'month-day-free')}
-            >
-              <span aria-hidden className="month-number">
-                {Number(day.slice(8))}
-              </span>
-              <span className="sr-only">{formatFullDate(dayStart(day), locale)}</span>
-              {own.length > 0 && (
-                <ul>
-                  {own.map((i) => (
-                    <li
-                      key={i.key}
-                      style={sportStyle(i.sport)}
-                      data-cancelled={i.cancelled || undefined}
-                    >
-                      {i.href ? (
-                        <Link href={i.href} className="month-item">
-                          {words(i)}
-                        </Link>
-                      ) : (
-                        <span className="month-item">{words(i)}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          )
-        })}
-      </ol>
+    <div className="schedule">
+      <GroundHead title={t('title')} lead={tLead('lead', { club })} />
+      <MonthSheet
+        large
+        month={month}
+        today={today}
+        chosen={chosen}
+        marks={marks}
+        locale={locale}
+        prev={{ href: `/calendar?m=${shiftMonth(month, -1)}` }}
+        next={{ href: `/calendar?m=${shiftMonth(month, 1)}` }}
+        hrefOf={(day) => `/calendar?d=${day}`}
+      />
+      {chosen ? (
+        <Panel
+          id="day"
+          className="schedule-day"
+          title={tGames('dayTitle', {
+            weekday: formatWeekdayName(dayStart(chosen), locale),
+            day: Number(chosen.slice(8)),
+          })}
+          text={tLead('day', {
+            when: chosen === today ? 'today' : chosen < today ? 'past' : 'next',
+            count: rows.length,
+          })}
+        >
+          {rows.length > 0 && (
+            <ul className="game-rows">
+              {rows.map((i) => (
+                <GameRow
+                  key={i.key}
+                  sport={i.sport}
+                  sportName={sportName(i.sport)}
+                  time={i.time}
+                  title={i.title}
+                  kind={i.kind}
+                  place={i.place}
+                  status={i.status && <Status tone={i.status.tone}>{i.status.label}</Status>}
+                  off={i.cancelled}
+                  wrap={(row) =>
+                    i.href ? (
+                      <Link href={i.href} className="game-row">
+                        {row}
+                      </Link>
+                    ) : (
+                      <div className="game-row">{row}</div>
+                    )
+                  }
+                />
+              ))}
+            </ul>
+          )}
+        </Panel>
+      ) : (
+        <Panel className="schedule-day" text={tLead('empty')} />
+      )}
     </div>
   )
 }

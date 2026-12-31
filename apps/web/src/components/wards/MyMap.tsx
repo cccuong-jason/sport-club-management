@@ -2,8 +2,8 @@
 
 import type { AreaOutline } from '@scm/contract'
 import { useLocale, useTranslations } from 'next-intl'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { playedGamesAction, type PlayedRow } from '@/app/[locale]/(main)/games/mine/map/actions'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { playedGamesAction } from '@/app/[locale]/(main)/games/mine/map/actions'
 import { AreaMark } from '@/components/games-map/AreaMark'
 import { Icon } from '@/components/icons/Icon'
 import { GroundHead, Panel } from '@/components/layout/parts'
@@ -31,7 +31,7 @@ const NONE = 'none'
 /** From this many games on, a ward says how many on the map too. */
 const COUNTED = 4
 
-type Games = { rows: PlayedRow[]; more: boolean } | 'loading' | 'failed'
+type Games = { rows: ReactNode; count: number; more: boolean } | 'loading' | 'failed'
 
 export function MyMap({
   wards,
@@ -141,25 +141,8 @@ export function MyMap({
           </p>
           {typeof list !== 'string' && (
             <>
-              <ul>
-                {list.rows.map((g) => {
-                  const inside = (
-                    <>
-                      {g.sheet}
-                      <span>
-                        <b>{g.venue}</b>
-                        {g.facts}
-                      </span>
-                    </>
-                  )
-                  return (
-                    <li key={g.key}>
-                      {g.href ? <Link href={g.href}>{inside}</Link> : <div>{inside}</div>}
-                    </li>
-                  )
-                })}
-              </ul>
-              {list.more && <p>{t('more', { count: list.rows.length })}</p>}
+              <ul className="game-rows">{list.rows}</ul>
+              {list.more && <p>{t('more', { count: list.count })}</p>}
             </>
           )}
         </div>

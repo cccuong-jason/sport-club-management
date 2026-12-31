@@ -1,6 +1,11 @@
 'use server'
 
-import { DISCOVERY_LIMITS, VenueSearchQuery, type VenueSearchItem, type VenueStatus } from '@scm/contract'
+import {
+  DISCOVERY_LIMITS,
+  VenueSearchQuery,
+  type VenueSearchItem,
+  type VenueStatus,
+} from '@scm/contract'
 import { searchVenues } from '@scm/core'
 import { getTranslations } from 'next-intl/server'
 import { compactUnits } from '@/components/match/CompactVnd'

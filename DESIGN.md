@@ -191,8 +191,8 @@ CSS in `styles/schedule.css`.
   the rows of the chosen day with one sentence about it (`?d=`, `?m=` turns the month). What waits for an answer in the next
   thirty days stands on the pale sun on every day and month: above the sheet on a phone, under the day on the right from
   1024px. A day without games says so and leads to the open games of that day.
-- **Calendar**: the active club's events with the viewer's own matches and games. Days are Vietnam
-  calendar days (`lib/month.ts`). On a phone a day shows the ball and the time only.
+- **Calendar** (`/calendar`): the active club's events with the viewer's own matches and games, drawn as the schedule is: the
+  month sheet and the chosen day's rows (`?d=`, `?m=`). Days are Vietnam calendar days (`lib/month.ts`).
 - **Open a game**: the sport is picked by its ball; the card beside the form is the real card
   (`GameCard`), fed from the form's own fields (`game-draft.ts`). Rules with good defaults are
   folded at the end. The price is never on the card.
@@ -275,14 +275,14 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
     and 20 games (`markerBox`). No two ever overlap and nothing drawn over the map covers one when
     a view opens. The chosen place wears its name.
   - The sports, the map and the list are three panels (ADR 0078). Overview: the lead sentence, then a panel per sport on
-    one calm ground, whose small ball tells the sport; the count and the soonest kick-off in words. The rows of an area wear the
-    calendar sheet, no balls.
+    one calm ground, whose small ball tells the sport; the count and the soonest kick-off in words. The rows of an area are
+    `GameRow`s, with the day on the court tile.
   - One main action: "create game" until a game is open, then that game's own; with no games, the way on.
   - One by one: the rail (a stop per time, a ring per game with a segment per place, the host's
     initial and given name; the ball too when sports mix) over a carousel of cards. Rail, card and
-    map always show the same game. Arrow keys move along the rail. On 1440 by 900 the whole card
-    fits under the rail; in a phone's sheet the chosen game's action is a bar at the lower edge, as wide
-    as the sheet, and the card scrolls whole above it.
+    map always show the same game. Arrow keys move along the rail. The card is the
+    court card (ADR 0079), taller than the list shows, so the chosen game's action is a bar at the list's
+    lower edge at every width, the cards carry none, and the card scrolls whole above it.
   - No chips and no "+N" marks: a free place is drawn as a free place.
   - Phones: the list is a sheet (peek 160 px, half, full; half is 62% while games are browsed). The
     filters sheet holds the day picker and the notes. Captains get "All / Per person / Team" as
@@ -297,7 +297,7 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   point is a page about one thing: the map stands in for the stage, a panel names the venue and says how far the farthest
   person has it, the dock opens a game there. What lies on a map has the dock's colour, a step lighter in the dark.
 - Venues (`styles/venues.css`): the search is one panel, what it found another. The location is the main action until there is
-  one, then the search. What we know about a venue is a sentence about what it means for the player (`Venues.status`), never
+  one, then the search. What we know about a venue is a `Status` that says what it means for the player (`Venues.status`), never
   the name of a state.
 - Game page (`styles/game-page.css`): the stage says when, the first panel what and for whom; then a panel each for the viewer's place, requests
   (organiser, on the sun), the line-up on the sport's court (taken tomato, the viewer's sun, free sand with "?"), the venue with its map, "before you

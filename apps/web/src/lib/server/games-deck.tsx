@@ -18,7 +18,11 @@ export async function toDeck(
   data: Pick<GamesMapData, 'venues' | 'myPlaces' | 'hosting' | 'level' | 'captain'>,
   now: Date,
 ): Promise<DeckGame[]> {
-  const [t, locale] = await Promise.all([getTranslations('Match'), getLocale()])
+  const [t, tRow, locale] = await Promise.all([
+    getTranslations('Match'),
+    getTranslations('Games.schedule.row'),
+    getLocale(),
+  ])
   const hosting = new Set(data.hosting)
   return items.map((item): DeckGame => {
     const { venue } = listFacts(item)
@@ -60,6 +64,7 @@ export async function toDeck(
         venue: d.venue.name || t('venueTbc'),
         href: d.href ?? null,
       },
+      row: { kind: tRow(`kinds.${d.format}`), until: formatTime(d.endsAt, locale) },
       card: <MatchCourtCard {...shown} />,
       action: <MatchAction {...shown} />,
     }

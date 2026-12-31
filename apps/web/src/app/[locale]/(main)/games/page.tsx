@@ -243,7 +243,6 @@ export default async function OpenGamesPage({
           label={t('area.games', { name: a.label })}
           games={games}
           pins={data.pins}
-          now={now}
           myPlaces={data.myPlaces}
         />
       ),

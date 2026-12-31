@@ -826,7 +826,7 @@ test('the calendar shows the club month with the viewer own games, and moves by 
   page,
 }) => {
   // A fixed month: the seeded training of 9 January 2027.
-  await signIn(page, 'e2e_admin', '/vi/calendar?m=2027-01')
+  await signIn(page, 'e2e_admin', '/vi/calendar?d=2027-01-09')
   await expect(h1(page, viRe('Calendar.title'))).toBeVisible()
   const training = page.getByRole('link', { name: /Fitness training/ })
   await expect(training).toHaveAttribute('href', /\/vi\/events\/[0-9a-f-]{36}$/)
@@ -834,8 +834,8 @@ test('the calendar shows the club month with the viewer own games, and moves by 
   await expectNoLines(page)
   await expectTouchTargets(page)
   await expectNoSeriousA11yViolations(page)
-  expect(await cardTextContrast(page, '.month-item')).toEqual([])
-  await page.getByRole('link', { name: vi('Calendar.previousMonth') }).click()
+  expect(await cardTextContrast(page, '.month-sheet, .game-row')).toEqual([])
+  await page.getByRole('link', { name: vi('Calendar.previous') }).click()
   await expect(page).toHaveURL(/m=2026-12$/)
   await expect(page.getByRole('link', { name: /Fitness training/ })).toHaveCount(0)
 })

@@ -630,10 +630,6 @@
   },
   "Calendar": {
     "title": "Calendar",
-    "previousMonth": "Previous month",
-    "nextMonth": "Next month",
-    "match": "Match",
-    "training": "Training",
     "weekdays": {
       "mon": "Mon",
       "tue": "Tue",
@@ -643,7 +639,6 @@
       "sat": "Sat",
       "sun": "Sun"
     },
-    "cancelled": "Cancelled",
     "previous": "Previous month",
     "next": "Next month",
     "today": "today",
@@ -664,7 +659,8 @@
       "minutes": "{minutes} minutes",
       "typeError": "Please write the time like 18:30.",
       "lengthError": "A game lasts from 30 minutes to {hours} hours, so please choose another end."
-    }
+    },
+    "count": "{count, plural, one {# event} other {# events}}"
   },
   "Reports": {
     "attendance": {
@@ -1760,7 +1756,8 @@
         "opponent": "Waiting for a team to accept",
         "settled": "The match is settled",
         "owed": "You have not paid {amount} yet",
-        "cancelled": "Cancelled"
+        "cancelled": "Cancelled",
+        "pending": "Not settled yet, waiting for an answer"
       }
     }
   },
@@ -2365,7 +2362,7 @@
       "drawnAlone": "The border of {name} is drawn on the map.",
       "noOutline": "The border of {name} is not on the map yet.",
       "games": "Games in {name}",
-      "seeksTeam": "Team wanted",
+      "seeksTeam": "Looking for a team to play",
       "whole": "See all of {name}",
       "empty": {
         "title": "No games in {name} yet",
@@ -3343,7 +3340,8 @@
     "without": "Ward not known",
     "withoutBody": "The venues of these games have no place on the map yet, so no ward is filled for them.",
     "withoutRow": "Venue without a known ward",
-    "private": "Only you can see this map. A game is kept once it was played with you there."
+    "private": "Only you can see this map. A game is kept once it was played with you there.",
+    "game": "A game you joined"
   },
   "Meeting": {
     "title": "Meet halfway",
@@ -3528,6 +3526,11 @@
     },
     "venues": {
       "lead": "Type the name of a venue you remember, or use your location to see the ones closest to you."
+    },
+    "calendar": {
+      "lead": "Training and matches of {club} share one calendar with the games you joined, so you can easily see which days are still free.",
+      "day": "{when, select, past {{count, plural, =0 {There was nothing on that day.} one {There was one event that day.} other {There were {count} events that day.}}} today {{count, plural, =0 {There is nothing on today, so you still have time for a new game.} one {One event is waiting for you today.} other {{count} events are waiting for you today.}}} other {{count, plural, =0 {There is nothing on that day, so you still have time for a new game.} one {One event is waiting for you that day.} other {{count} events are waiting for you that day.}}}}",
+      "empty": "There is nothing on the calendar this month."
     }
   }
 }

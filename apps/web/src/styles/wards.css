@@ -178,22 +178,8 @@
 #ward-games > p {
   padding: 0.5rem 0.25rem;
 }
-#ward-games li > * {
-  display: grid;
-  min-height: 3.5rem;
-  grid-template-columns: 4rem 1fr;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.25rem;
-  font-size: 0.9375rem;
-  line-height: 1.35;
-  border-radius: 0.875rem;
-}
-#ward-games li > a:hover {
-  background: hsl(var(--surface-strong));
-}
-#ward-games li b {
-  display: block;
+#ward-games > .game-rows {
+  padding: 0.5rem 0 0.75rem;
 }
 #ward-games .ward-fact {
   font-weight: 600;

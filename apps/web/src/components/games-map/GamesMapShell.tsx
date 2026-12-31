@@ -53,7 +53,8 @@ const MapCanvas = lazy(() =>
 )
 
 // The phone's peek card, its own chunk for the same reason.
-const PeekCard = lazy(() => import('./PeekCard'))
+// One chunk for what the list needs on arrival: each more costs every page of the site a few bytes.
+const PeekCard = lazy(() => import(/* webpackChunkName: "deck" */ './PeekCard'))
 // Everything a tap opens is one chunk: each chunk is an entry in the runtime every page ships.
 const FiltersSheet = lazy(() => import(/* webpackChunkName: "asked" */ './FiltersSheet'))
 // Choosing an area, and the way to a pitch (ADR 0067): each loads when it is asked for.
@@ -78,9 +79,13 @@ function Hydrated({ then }: { then: () => void }) {
 const SportRow = lazy(() => import('./SportRow'))
 // Asking for the location, and where distances are measured from (ADR 0062).
 const Here = lazy(() => import('@/components/location/Here'))
-const Deck = lazy(() => import('./Deck'))
-const PlaceHeader = lazy(() => import('./ListHeader').then((m) => ({ default: m.PlaceHeader })))
-const AreaHeader = lazy(() => import('./ListHeader').then((m) => ({ default: m.AreaHeader })))
+const Deck = lazy(() => import(/* webpackChunkName: "deck" */ './Deck'))
+const PlaceHeader = lazy(() =>
+  import(/* webpackChunkName: "deck" */ './ListHeader').then((m) => ({ default: m.PlaceHeader })),
+)
+const AreaHeader = lazy(() =>
+  import(/* webpackChunkName: "deck" */ './ListHeader').then((m) => ({ default: m.AreaHeader })),
+)
 
 /**
  * `for`: a captain's view, both kinds, per person or their team's (lib/server/games-map);

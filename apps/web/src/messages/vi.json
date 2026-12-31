@@ -630,10 +630,6 @@
   },
   "Calendar": {
     "title": "Lịch",
-    "previousMonth": "Tháng trước",
-    "nextMonth": "Tháng sau",
-    "match": "Trận đấu",
-    "training": "Buổi tập",
     "weekdays": {
       "mon": "T2",
       "tue": "T3",
@@ -643,7 +639,6 @@
       "sat": "T7",
       "sun": "CN"
     },
-    "cancelled": "Đã huỷ",
     "previous": "Tháng trước",
     "next": "Tháng sau",
     "today": "hôm nay",
@@ -664,7 +659,8 @@
       "minutes": "{minutes} phút",
       "typeError": "Bạn viết giờ theo dạng 18:30 nhé.",
       "lengthError": "Kèo dài từ 30 phút đến {hours} giờ, bạn chọn lại giờ kết thúc nhé."
-    }
+    },
+    "count": "{count, plural, other {# buổi}}"
   },
   "Reports": {
     "attendance": {
@@ -1760,7 +1756,8 @@
         "opponent": "Đang chờ một đội nhận lời",
         "settled": "Trận đã chốt",
         "owed": "Bạn chưa trả {amount}",
-        "cancelled": "Đã huỷ"
+        "cancelled": "Đã huỷ",
+        "pending": "Chưa chốt, đang chờ trả lời"
       }
     }
   },
@@ -2365,7 +2362,7 @@
       "drawnAlone": "Ranh giới của {name} được tô trên bản đồ.",
       "noOutline": "Chưa có ranh giới của {name} trên bản đồ.",
       "games": "Kèo ở {name}",
-      "seeksTeam": "Tìm đối",
+      "seeksTeam": "Đang tìm một đội cùng chơi",
       "whole": "Xem cả {name}",
       "empty": {
         "title": "Chưa có kèo ở {name}",
@@ -3343,7 +3340,8 @@
     "without": "Chưa rõ phường",
     "withoutBody": "Sân của các trận này chưa có vị trí trên bản đồ, nên không phường nào được tô.",
     "withoutRow": "Sân chưa rõ phường",
-    "private": "Chỉ mình bạn xem được bản đồ này. Một trận được ghi lại khi đã diễn ra và bạn có mặt."
+    "private": "Chỉ mình bạn xem được bản đồ này. Một trận được ghi lại khi đã diễn ra và bạn có mặt.",
+    "game": "Kèo bạn đã tham gia"
   },
   "Meeting": {
     "title": "Điểm hẹn giữa",
@@ -3528,6 +3526,11 @@
     },
     "venues": {
       "lead": "Bạn nhập tên một sân mình nhớ, hoặc dùng vị trí hiện tại để xem những sân ở gần nhất."
+    },
+    "calendar": {
+      "lead": "Buổi tập và trận đấu của {club} nằm chung một tờ lịch với những kèo bạn đã nhận, nên bạn dễ thấy ngày nào còn trống.",
+      "day": "{when, select, past {{count, plural, =0 {Hôm đó không có buổi nào.} other {Hôm đó đã có {count} buổi.}}} today {{count, plural, =0 {Hôm nay chưa có buổi nào, nên bạn vẫn còn thời gian cho một kèo mới.} other {Hôm nay có {count} buổi đang chờ bạn.}}} other {{count, plural, =0 {Hôm đó chưa có buổi nào, nên bạn vẫn còn thời gian cho một kèo mới.} other {Hôm đó có {count} buổi đang chờ bạn.}}}}",
+      "empty": "Tháng này không có buổi nào trên lịch."
     }
   }
 }

@@ -85,21 +85,12 @@ describe('my map', () => {
   test('a ward shows its games from the list and from the map; the ward is in no address', async () => {
     played.mockResolvedValue({
       rows: [
-        {
-          key: 'game:1',
-          venue: 'Hall',
-          facts: 'F, d',
-          sheet: null,
-          href: '/games/1',
-        },
-        {
-          key: 'match:2',
-          venue: 'Pitch',
-          facts: 'F, d',
-          sheet: null,
-          href: null,
-        },
+        <li key="game:1">
+          <a href="/games/1">Hall</a>
+        </li>,
+        <li key="match:2">Pitch</li>,
       ],
+      count: 2,
       more: false,
     })
     page()
