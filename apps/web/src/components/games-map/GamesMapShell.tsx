@@ -54,10 +54,11 @@ const MapCanvas = lazy(() =>
 
 // The phone's peek card, its own chunk for the same reason.
 const PeekCard = lazy(() => import('./PeekCard'))
-const FiltersSheet = lazy(() => import('./FiltersSheet'))
+// Everything a tap opens is one chunk: each chunk is an entry in the runtime every page ships.
+const FiltersSheet = lazy(() => import(/* webpackChunkName: "asked" */ './FiltersSheet'))
 // Choosing an area, and the way to a pitch (ADR 0067): each loads when it is asked for.
-const AreaPicker = lazy(() => import('./AreaPicker'))
-const TripPanel = lazy(() => import('./TripPanel'))
+const AreaPicker = lazy(() => import(/* webpackChunkName: "asked" */ './AreaPicker'))
+const TripPanel = lazy(() => import(/* webpackChunkName: "asked" */ './TripPanel'))
 const MapLocationNote = lazy(() => import('./MapStatus'))
 const MapStatusLine = lazy(() => import('./MapStatus').then((m) => ({ default: m.MapStatusLine })))
 // The search box rides on the map: its own chunk, like the map, so the first load holds only
