@@ -5,7 +5,7 @@ import { factsOf, levelOf, levelPhrase, type MatchT } from '@/components/match/c
 import { GameAction } from '@/components/match/GameAction'
 import { GameCard } from '@/components/match/GameCard'
 import { LevelMark } from '@/components/match/LevelMark'
-import { rowLayout, ShirtLine, shirtsOf } from '@/components/match/Shirts'
+import { rowLayout, shirtsOf } from '@/components/match/Shirts'
 
 const count = (shirts: string[], kind: string) => shirts.filter((s) => s === kind).length
 const t = ((key: string, values?: Record<string, unknown>) =>
@@ -31,13 +31,6 @@ describe('a shirt per place', () => {
       // 214px is the button's inside on the narrowest card.
       expect(214 / cols, `${capacity} wide`).toBeGreaterThanOrEqual(15)
     }
-  })
-
-  test('on a hero the line is one picture with the numbers in words', () => {
-    render(<ShirtLine places={{ taken: 3, capacity: 5, mine: 'next' }} label="3 of 5" you="You" />)
-    const row = screen.getByRole('img', { name: '3 of 5' })
-    expect(row.querySelectorAll('[data-shirt]')).toHaveLength(5)
-    expect(row.querySelectorAll('[data-shirt=next]')).toHaveLength(1)
   })
 })
 

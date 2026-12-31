@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { NotificationCenter } from '@/components/notifications/NotificationCenter'
-import { Link } from '@/i18n/routing'
+import { Link, usePathname } from '@/i18n/routing'
 import { AvatarMenu } from './AvatarMenu'
 import { SectionLinks } from './SectionLinks'
 
@@ -27,12 +27,13 @@ export type TopBarProps = {
 
 /**
  * The top bar (DESIGN.md section 5): the brand, which is the way Home; from 1024px the five main
- * places; the bell and, always last, the avatar (whose menu switches teams). On a page with a hero it
+ * places and "Create a game"; the bell and, always last, the avatar (whose menu switches teams). On a page with a hero it
  * lies over the picture and scrolls away with it (styles/hero.css); a page about one thing has its
  * own back button instead on a phone (styles/layout.css).
  */
 export function TopBar({ player, club, clubs, authMode, logo }: TopBarProps) {
   const t = useTranslations('Shell')
+  const pathname = usePathname()
   return (
     <header className="topbar">
       <a
@@ -49,6 +50,11 @@ export function TopBar({ player, club, clubs, authMode, logo }: TopBarProps) {
           <nav aria-label={t('sectionsLabel')} className="topbar-nav">
             <SectionLinks className="topbar-link" />
           </nav>
+          {pathname !== '/games/new' && (
+            <Link href="/games/new" className="btn btn-primary btn-small topbar-create">
+              {t('actions.createGame')}
+            </Link>
+          )}
           <NotificationCenter triggerClassName="topbar-icon" />
           <AvatarMenu
             player={player}

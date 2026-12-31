@@ -4,10 +4,8 @@ import {
   DomainError,
   getGame,
   getOrganiserPaymentAccount,
-  getTeamReputation,
   listMyGames,
   searchOpenFeed,
-  searchOpenMatches,
   venueStatusesById,
   type ClubContext,
 } from '@scm/core'
@@ -15,7 +13,6 @@ import {
   DISCOVERY_LIMITS,
   GAME_PLAYER_FORMATS,
   OpenFeedQuery,
-  OpenMatchQuery,
   type GamePlayerFormat,
   type GameView,
   type MyGameItem,
@@ -23,12 +20,7 @@ import {
   type PlaceState,
   type VenueStatus,
 } from '@scm/contract'
-import {
-  fromGame,
-  fromOpenMatch,
-  type MatchCardData,
-  type ViewerLevel,
-} from '@/components/match/data'
+import { fromGame, type MatchCardData, type ViewerLevel } from '@/components/match/data'
 import type { Captain } from '@/components/match/MatchCard'
 import { getDb } from './db'
 import { loadOwnCard } from './player'
@@ -179,43 +171,3 @@ export function captainOf(session: Session): (Captain & { ctx: ClubContext }) | 
       }
     : null
 }
-
-/** Match posts the captain's team could take in the next `days` days, soonest first. */
-export const loadTeamMatches = cache(
-  async (
-    session: Session,
-    days: number,
-  ): Promise<{ cards: MatchCardData[]; complete: boolean }> => {
-    const captain = captainOf(session)
-    if (!captain) return { cards: [], complete: true }
-    const db = await getDb()
-    const [page, own] = await Promise.all([
-      searchOpenMatches(
-        db,
-        captain.ctx,
-        OpenMatchQuery.parse({
-          level: 'any',
-          to: new Date(Date.now() + days * DAY_MS).toISOString(),
-          limit: DISCOVERY_LIMITS.pageMax,
-        }),
-      ),
-      getTeamReputation(db, { userId: session.userId }, captain.clubId).catch((e: unknown) => {
-        if (e instanceof DomainError) return null
-        throw e
-      }),
-    ])
-    // A provisional level spans almost every band, so it "fits" everything: a card only claims a
-    // fit once the team has a settled level.
-    const settled = own !== null && !own.level.provisional
-    const statuses = await venueStatuses(page.items.map((i) => i.post.venue.venueId))
-    return {
-      cards: page.items.map((i) =>
-        fromOpenMatch(
-          settled ? i : { ...i, levelFit: null },
-          i.post.venue.venueId ? (statuses[i.post.venue.venueId] ?? null) : null,
-        ),
-      ),
-      complete: page.nextCursor === null,
-    }
-  },
-)

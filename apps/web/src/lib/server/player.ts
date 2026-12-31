@@ -5,7 +5,6 @@ import {
   PLAYER_CARD_RULES,
   getClubMatch,
   getEvent,
-  getLatestClubResult,
   getMySchedule,
   getOwnPlayerCard,
   getTeamReputation,
@@ -13,7 +12,6 @@ import {
   listEvents,
   listMembers,
   listSports,
-  venueStatusesById,
   type ClubContext,
   type EventType,
   type MatchViewDto,
@@ -29,9 +27,7 @@ import type {
   PlaceState,
   PostState,
   SportInfo,
-  VenueStatus,
 } from '@scm/contract'
-import { latestResult } from '@/lib/last-match'
 import type { Attendance } from '@/components/match/AnswerPanel'
 import { getDb } from './db'
 import { loadMyGames } from './games'
@@ -368,24 +364,5 @@ export const loadOwnCard = cache(async (session: Session): Promise<OwnPlayerCard
   }
 })
 
-/** The latest confirmed result of the player's clubs. */
-export const loadLastMatch = cache(async (session: Session) => {
-  const db = await getDb()
-  const results = await Promise.all(
-    activeClubs(session).map(async ({ ctx }) => {
-      const r = await getLatestClubResult(db, ctx)
-      return r && { ...r, ctx }
-    }),
-  )
-  return latestResult(results)
-})
-
 /** The sports a game can be for, in display order (core reference data, ADR 0052). */
 export const loadSports = cache(async (): Promise<SportInfo[]> => listSports(await getDb()))
-
-/** One directory venue's trust status (the next-match card); null when it has none. */
-export async function loadVenueStatus(venueId: string | null): Promise<VenueStatus | null> {
-  if (!venueId) return null
-  const [v] = await venueStatusesById(await getDb(), [venueId])
-  return v?.status ?? null
-}

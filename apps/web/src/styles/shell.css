@@ -97,7 +97,8 @@
   align-items: center;
   margin-right: auto;
 }
-.topbar-nav {
+.topbar-nav,
+.topbar .topbar-create {
   display: none;
 }
 .topbar-link {
@@ -148,6 +149,11 @@
   }
   .topbar-brand:has(+ .topbar-nav) {
     margin-right: 1.5rem;
+  }
+  .topbar .topbar-create {
+    display: inline-flex;
+    margin-right: 0.25rem;
+    white-space: nowrap;
   }
   .topbar .topbar-nav {
     display: flex;

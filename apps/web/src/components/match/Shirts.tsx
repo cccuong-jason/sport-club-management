@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react'
-import { cn } from '@/lib/utils'
 
 /*
  * One shirt per place (ADR 0059): filled when taken, dashed when open, and one that glows: the
@@ -38,14 +37,13 @@ export function rowLayout(count: number): { rows: number; cols: number } {
 
 const TEE = 'M14 4 4 11l5 9 4-2.5V42h20V17.5l4 2.5 5-9-10-7c-2 5-16 5-18 0Z'
 
-function Tee({ kind, you }: { kind: Shirt; you?: string }) {
+function Tee({ kind }: { kind: Shirt }) {
   return (
     <span className="shirt" data-shirt={kind}>
       <svg viewBox="0 0 46 46" aria-hidden>
         <path d={TEE} />
       </svg>
       {kind === 'next' && <b className="shirt-ask">?</b>}
-      {kind === 'in' && you && <b className="shirt-you">{you}</b>}
     </span>
   )
 }
@@ -64,35 +62,6 @@ export function ShirtRow({ places }: { places: Places }) {
     >
       {all.map((kind, i) => (
         <Tee key={i} kind={kind} />
-      ))}
-    </span>
-  )
-}
-
-/** The same shirts in one line (the heroes). `you` is "You" on the viewer's shirt. */
-export function ShirtLine({
-  places,
-  label,
-  you,
-  className,
-}: {
-  places: Places
-  label: string
-  you: string
-  className?: string
-}) {
-  const all = shirtsOf(places)
-  return (
-    <span
-      role="img"
-      aria-label={label}
-      data-shirts
-      data-many={all.length > 12 || undefined}
-      style={{ '--cols': rowLayout(all.length).cols } as CSSProperties}
-      className={cn('shirt-line', className)}
-    >
-      {all.map((kind, i) => (
-        <Tee key={i} kind={kind} you={you} />
       ))}
     </span>
   )

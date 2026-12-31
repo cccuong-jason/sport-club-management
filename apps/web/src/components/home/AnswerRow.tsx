@@ -1,45 +1,47 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { confirmPlaceAction } from '@/app/[locale]/(main)/games/actions'
 import { answerMatchAttendance } from '@/app/[locale]/(main)/matches/actions'
 import { useAction } from '@/hooks/use-action'
 import { useRouter } from '@/i18n/routing'
+import type { ActionResult } from '@/lib/action-result'
 
-/** Going or not, for a match that is not the hero's: the answer is the action. */
-export function AnswerRow({
-  clubId,
-  matchId,
-  title,
-}: {
-  clubId: string
-  matchId: string
-  /** The match in words, so the buttons are told apart by screen readers. */
+type Props = {
+  /** The game in words, so the buttons are told apart by screen readers. */
   title: string
-}) {
+} & (
+  | { kind: 'match'; clubId: string; matchId: string }
+  /** A place kept for the viewer: one button takes it. */
+  | { kind: 'place'; gameId: string }
+)
+
+/** The answer to what waits, right in its row: going or not for a match, yes to a kept place. */
+export function AnswerRow(props: Props) {
   const t = useTranslations('Home.needs')
+  const tParts = useTranslations('GameParts')
   const router = useRouter()
   const { run, pending } = useAction()
-  const button = (state: 'going' | 'absent', look: string) => (
+  const button = (label: string, act: () => Promise<ActionResult>) => (
     <button
       type="button"
       aria-disabled={pending || undefined}
       onClick={() => {
-        if (!pending)
-          run(
-            () => answerMatchAttendance(clubId, matchId, state),
-            () => router.refresh(),
-          )
+        if (!pending) run(act, () => router.refresh())
       }}
-      className={`btn btn-small ${look}`}
+      className="btn btn-small btn-secondary"
     >
-      {t(state)}
-      <span className="sr-only">: {title}</span>
+      {label}
+      <span className="sr-only">: {props.title}</span>
     </button>
   )
+  if (props.kind === 'place')
+    return button(tParts('confirm'), () => confirmPlaceAction(props.gameId))
+  const { clubId, matchId } = props
   return (
     <span className="needs-answer">
-      {button('going', 'btn-secondary')}
-      {button('absent', 'btn-secondary')}
+      {button(t('going'), () => answerMatchAttendance(clubId, matchId, 'going'))}
+      {button(t('absent'), () => answerMatchAttendance(clubId, matchId, 'absent'))}
     </span>
   )
 }
