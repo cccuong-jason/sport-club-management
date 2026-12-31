@@ -237,6 +237,10 @@
   .week-day b {
     font-size: 1.75rem;
   }
+  .week-day small {
+    width: 100%;
+    min-width: 0;
+  }
   .week-day small span {
     display: block;
     overflow: hidden;

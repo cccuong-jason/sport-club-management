@@ -308,6 +308,11 @@ fieldset.panel > .lead {
   background: hsl(var(--surface-raised));
   border-radius: var(--radius);
 }
+@media (max-width: 340px) {
+  .sport-pick {
+    font-size: 0.75rem;
+  }
+}
 .sport-pick > input,
 .option > input {
   position: absolute;

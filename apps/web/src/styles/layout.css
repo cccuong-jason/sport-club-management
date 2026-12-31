@@ -622,6 +622,7 @@
   .dock .btn {
     min-width: 0;
     flex: 1;
+    padding-inline: 0.75rem;
   }
   .dock-fact {
     display: flex;
