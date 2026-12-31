@@ -167,23 +167,22 @@ The parts (`components/layout/parts.tsx`, `styles/layout.css`; all on `/gallery/
 - **Cancelled:** the past's sand, the picture grey, a short word.
 - A field without data is left out; nothing stands in for it.
 
-### 5.2 Home (ADR 0062, 0078)
+### 5.2 Home (ADR 0062, 0080)
 
-The player's own page: "what about me?" and nothing that explains or sells the app. Every part is there only
-with real data. A stage, then a panel per job, the most urgent first. CSS in `styles/home.css`.
+The player's own page: "what about me?" and nothing that explains or sells the app. No greeting, no sentence under a
+heading, and every part is there only with real data. Each fact stands once. CSS in `styles/home.css`.
 
-- **The next match** (`NextMatchHero`): on the stage the giant time, the viewer's name with a countdown and the
-  match, on their sport's drawn court. The kit there is empty until the viewer says they are coming, and never
-  covers a digit of the time. The panel over the stage's edge has the place, shirts for who is going out of the
-  players this pitch needs, and the answer: on the sun while it waits, confirm the main action; once they are going, directions.
-  With nothing coming up: a greeting, the viewer in their own shirt (`OwnFigure`), and one button to Games.
-- **Waiting for you** (`Needs`): a `GameRow` (the day and hour on the sport's court) and one supporting action per thing to do. The first is on the sun, unless the next
-  match is already: one sun panel a page.
-- **The week** (`Week`): seven days side by side, today on pale green, with the ball of the viewer's own things (time
-  and place too from 761px). A free day is a dot and links to that day on Games.
-- **The player** (`Me`): the card in short, the last result, the streak as balls (five spots at most) and **their teams**, four at
-  most and each with its next match; a captain's open team matches there. Panels in one row that end together.
-- **Suggested**: three game cards at most on the ground, and the link to Games.
+- **The next game** (`NextMatchHero` in a `NextField`): a green field. One calendar page holds the day and date, the hour as
+  its figure and how long it still is; beside it the title, the pitch with its distance, a shirt per place and who
+  comes, then the answer or directions. The kit on the grass is empty until the viewer says they are coming. With nothing coming
+  up: the viewer in their own shirt (`OwnFigure`) and one button to Games.
+- **Waiting for you** (`Needs`): yellow `GameRow`s, what is due soonest first, one small button each. One or two stand beside the
+  next game from 1200px, more get a panel of their own; one alone on a phone is just its row. Nothing waits: no panel.
+- **The week** (`Week`): seven days from today by morning, afternoon and evening, in `GameCell`s: pale green, yellow when it
+  waits, struck through when called off. Several games in one part: the first and the count. A free part leads to that day
+  on Games.
+- **Games for you** (`Suggested`): the best fit large on its sport's photo (`MatchFeature`), three more as rows, and
+  the way to all of them with their number.
 - **The location** (`components/location`): our sheet once, then a quiet line under the games. Distances
   say "from you", or "from <area>" for an area picked by hand.
 
@@ -325,6 +324,13 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - The court shows places, not people: a tomato shirt is taken, a sand shirt with "?" is free. A crowd stands without a net. Without positions the count in words is the main fact and the shirts under it are small, without the "?".
 - Times are upright. Only the time on a single card (`alone`) may lean: at most one slanted text per screen.
 - Dragging is never the only way: tap, arrow keys and typing (24 hours, dd/mm/yyyy) do the same.
+
+### 8.2 Parts for games (`components/game`, `styles/game-parts.css`, ADR 0080)
+
+`GameRow` (ball, hour with its date, pitch, distance, places left or one small button), `GameCell` (one part of a day in
+a week), `DayStrip`, `NumberTiles`, `PhotoHead` and `SportPhoto` (the sport's photo behind white words), `PlayerShirts`
+(a shirt per place) and `OpenGame` (the chosen game). They take ready words, so server and client pages share them.
+Yellow always comes with its words for screen readers. All are on `/gallery/match-cards`.
 
 ## 9. Pictures and game cards (ADR 0059)
 

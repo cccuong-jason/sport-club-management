@@ -809,7 +809,8 @@
       "editProfile": "Edit profile",
       "joinTeam": "Create or join a team",
       "newEvent": "New event",
-      "teamEvents": "Team events"
+      "teamEvents": "Team events",
+      "createGame": "Create a game"
     },
     "skipToContent": "Skip to content",
     "sectionsLabel": "Sections",
@@ -1571,40 +1572,27 @@
       "decline": "Can't make it",
       "absent": "Marked absent",
       "undo": "Undo",
-      "youGo": "You're going"
+      "youGo": "You're going",
+      "none": "No game coming up"
     },
     "week": {
       "title": "This week",
-      "today": "Today",
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening",
+      "find": "Find a game: {when}",
       "organising": "You host",
       "unanswered": "Not answered",
-      "freeDay": "{date}: nothing scheduled. Find a game that day",
-      "several": "{count} plans",
       "allDay": "All day"
     },
     "hero": {
       "against": "Game vs {opponent}",
       "going": "{count} going",
       "goingOf": "{count}/{size} going",
-      "you": "You"
+      "youAnd": "{count, plural, =0 {Only you so far} one {You and # other} other {You and # others}}"
     },
-    "weekday": {
-      "mon": "Monday",
-      "tue": "Tuesday",
-      "wed": "Wednesday",
-      "thu": "Thursday",
-      "fri": "Friday",
-      "sat": "Saturday",
-      "sun": "Sunday"
-    },
-    "greeting": "Hi {name}",
     "needs": {
       "title": "Waiting for you",
-      "offer": "There is a place for you. Please confirm.",
-      "offerUntil": "A place is yours, kept until {time}",
-      "confirm": "Confirm",
-      "match": "Are you going to the match against {title}?",
-      "event": "Are you joining {title}?",
       "answer": "Answer",
       "going": "I'm going",
       "absent": "Can't",
@@ -1613,31 +1601,14 @@
       "rateTitle": "Your teammates’ strengths",
       "rate": "Choose strengths"
     },
-    "me": {
-      "label": "About you",
-      "card": "Player card",
-      "create": "Create your player card",
-      "noCard": "Choose your position. Your level comes from match results.",
-      "won": "Last match: won",
-      "drew": "Last match: a draw",
-      "lost": "Last match: not this time",
-      "streak": "{count, plural, =1 {You showed up for your last match} other {# matches in a row without missing}}"
-    },
-    "teams": {
-      "title": "My teams",
-      "against": "against {opponent}",
-      "noMatch": "No match coming up",
-      "posts": "{count, plural, one {# team is looking for an opponent this week} other {# teams are looking for an opponent this week}}",
-      "manyPosts": "More than {count} teams are looking for an opponent this week",
-      "all": "All {count} teams"
-    },
     "suggested": {
       "title": "Games for you",
-      "all": "All games",
+      "others": "Other games",
+      "all": "{count, plural, one {See the only game} other {See all # games}}",
+      "allOpen": "All games",
       "sport": "Favourite sport",
       "none": "No game has a place left this week.",
-      "invite": "Pick a sport and an area to get closer suggestions.",
-      "inviteCta": "Choose now",
+      "choose": "Choose sports and area",
       "change": "Change sports and how you play"
     },
     "until": {
@@ -3655,23 +3626,6 @@
       "lead": "Your answer stays private: after the match, pick up to two strengths of {name} that you saw on the pitch.",
       "sent": "You chose strengths for {count, plural, one {# person} other {# people}}, and nobody learns what you chose for whom.",
       "skipped": "If you change your mind, you can come back until {time} on {date}."
-    },
-    "home": {
-      "lead": "Hi {name}, your next game is {when}.",
-      "empty": "You have no match coming up, so this is a good time to find a new game.",
-      "match": "{team} plays this match at <venue></venue>.",
-      "game": "{host} organises this game at <venue></venue>.",
-      "gameOwn": "You organise this game at <venue></venue>.",
-      "needs": "An early answer makes it easier for everyone to plan the game.",
-      "needsRate": "Your teammates will be glad if you name what they did well last time.",
-      "week": "{count, plural, one {You have something on for one day this week, and the other days are free for a new game.} other {You have something on for # days this week, and the other days are free for a new game.}}",
-      "weekFree": "Your week is still free, so any day suits a new game.",
-      "weekFull": "You have something on every day this week.",
-      "last": "This was {ours} against {theirs} on {date}.",
-      "streakNext": "If you are there for the match {when}, this becomes {count} in a row.",
-      "streakKeep": "If you are there for the next match, this becomes {count} in a row.",
-      "teams": "Each team’s page has its schedule, members and fund.",
-      "suggested": "These games are on this week and still waiting for players."
     },
     "account": {
       "lead": "Here you can see how you sign in and which devices are in use.",

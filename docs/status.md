@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-31_
+_Last updated: 2027-01-01_
 
 ## Where we are
 
@@ -334,6 +334,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   three people after a game or a match, numbers from different people and in daily batches, designs earned by playing, a colour, and a
   picture that is written anew, reported and really deleted. Migrations 0078 and 0079, additive. The 1 to 5 ratings stay until the web
   has moved; wards for one design are counted by `loadPlayedWards` (ADR 0077).
+- **Few words** (`cccuong-jason/pages-4`, ADR 0080) replaces the stack below: the parts for games, Home as next game, what waits,
+  week and games for the player; the schedule and Find a game join it. The streak, the last result, the card in short and the
+  list of teams left Home. Do not merge before the owner looked.
 - **The new layout** (`cccuong-jason/new-layout`, parts in `cccuong-jason/new-layout-base`, ADR 0078). Holds the open web work
   of #94, #96, #101 and #102, which do not go live alone. Panels on a darker ground, one main action in a dock, five places
   instead of menus and tabs. First pages on it: one game and the schedule; then

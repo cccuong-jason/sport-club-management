@@ -78,7 +78,7 @@ export async function expectTouchTargets(page: Page) {
 /** Nothing of the stage's or the hero's player lies over the giant time, nor over the page tabs. */
 export async function expectClearOfPlayer(page: Page) {
   const covered = await page
-    .locator(':is([data-hero], .stage[data-drawn]):has([data-kick])')
+    .locator(':is([data-hero], .next-game, .stage[data-drawn]):has([data-kick])')
     .evaluateAll((heroes) =>
       heroes.flatMap((hero) => {
         const words = [
@@ -87,7 +87,7 @@ export async function expectClearOfPlayer(page: Page) {
         ]
         const parts = [
           ...hero.querySelectorAll(
-            ':is(.hero-figures, .stage-figure) :is([data-p=body], [data-p=ball])',
+            ':is(.hero-figures, .next-figure, .stage-figure) :is([data-p=body], [data-p=ball])',
           ),
         ]
         return words.flatMap((word) => {
