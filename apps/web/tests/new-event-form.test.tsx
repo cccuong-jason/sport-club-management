@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NewEventForm } from '@/components/events/NewEventForm'
 import { DateInput, SheetForm } from '@/components/layout/Sheet'
@@ -31,6 +31,8 @@ test('what is missing is said at its field and nothing is sent', async () => {
 })
 
 test('a typed day and the time of the dial reach the action; a taken day is told', async () => {
+  const push = vi.fn()
+  Object.assign(globalThis.__TEST_ROUTER__, { push })
   const user = userEvent.setup()
   show()
   await user.click(screen.getByRole('radio', { name: 'Events.type.match' }))
@@ -52,6 +54,7 @@ test('a typed day and the time of the dial reach the action; a taken day is told
     startTime: '18:00',
     endTime: '19:30',
   })
+  await waitFor(() => expect(push).toHaveBeenCalledWith('/events'))
 })
 
 test('a sheet sends its day as a key or empty, and never a day that cannot be read', async () => {
