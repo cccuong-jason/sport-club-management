@@ -348,7 +348,8 @@ a.month-item:hover .month-item-title {
   justify-items: center;
   gap: 0.25rem;
   padding: 0.5rem 0.125rem;
-  font-size: 0.875rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
@@ -386,9 +387,15 @@ a.month-item:hover .month-item-title {
   .sport-picks {
     gap: 0.25rem;
   }
+}
+@media (max-width: 339px) {
   .sport-pick {
     font-size: 0.75rem;
-    letter-spacing: -0.02em;
+  }
+}
+@media (min-width: 761px) {
+  .sport-pick {
+    font-size: 1rem;
   }
 }
 @media (min-width: 1024px) {

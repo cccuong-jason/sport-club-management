@@ -94,15 +94,12 @@ export function WelcomeGames({
         </section>
       )}
       <div className="welcome-foot">
-        <section aria-labelledby="open-own" className="panel">
-          <h2 id="open-own" className="panel-title">
-            {t('open')}
-          </h2>
-          <p className="panel-text">{t(some ? 'openBody' : 'noneBody')}</p>
+        <div className="panel">
+          <p className="font-semibold">{t(some ? 'openBody' : 'noneBody')}</p>
           <Link href={open} className={some ? 'btn btn-secondary btn-small' : 'btn btn-primary'}>
             {t('open')}
           </Link>
-        </section>
+        </div>
         {offer}
         <p className="welcome-on">
           <Link href="/home" className={some ? 'btn btn-primary' : 'btn btn-quiet'}>

@@ -260,6 +260,7 @@
   justify-content: flex-start;
   gap: 0.375rem;
   padding: 0.5rem 0.125rem 0.5rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
   font-size: 0.8125rem;
   line-height: 1.2;
 }
@@ -362,10 +363,6 @@
   .welcome-sports {
     gap: 0.25rem;
   }
-  .welcome-sports > button {
-    font-size: 0.75rem;
-    letter-spacing: -0.025em;
-  }
 }
 /* A short phone: a smaller figure and closer rows keep the way on in sight. */
 @media (max-height: 640px) and (max-width: 899px) {
@@ -396,6 +393,16 @@
   .welcome-sports .sport-ball {
     width: 2.5rem;
     height: 2.5rem;
+  }
+}
+@media (max-width: 339px) {
+  .welcome-sports > button {
+    font-size: 0.75rem;
+  }
+}
+@media (min-width: 761px) {
+  .welcome-sports > button {
+    font-size: 1rem;
   }
 }
 @media (max-width: 359px) {
