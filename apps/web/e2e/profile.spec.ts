@@ -36,7 +36,7 @@ async function makeCard(page: Page, city?: string) {
   // Nothing is made up for somebody new: no matches, no score, no level.
   await expect(page.locator('[data-hero="football"]')).toBeVisible()
   await expect(page.locator('main')).toContainText(vi('Profile.card.attendanceNone'))
-  await expect(page.locator('main')).toContainText(vi('Profile.card.noScores'))
+  await expect(page.locator('main')).toContainText(vi('Card.sayNew'))
   await expect(page.locator('main')).toContainText(vi('Profile.levelNone'))
 }
 
@@ -51,9 +51,9 @@ test('a sport is added, gets a position on its court, and has a card of its own'
   await page.getByRole('button', { name: vi('Sports.volleyball') }).click()
   await expect(page).toHaveURL(/sport=volleyball/)
   await expect(page.locator('[data-hero="volleyball"]')).toBeVisible()
-  // The card they had stays, with football's ratings, which are not volleyball's.
+  // The card they had stays; volleyball's has no number yet.
   await expect(page.getByRole('link', { name: vi('Sports.football') })).toBeVisible()
-  await expect(page.locator('main')).toContainText(vi('Profile.card.closed'))
+  await expect(page.locator('.pcard-front .card-num')).toHaveText('?')
   await expect(page.locator('main')).not.toContainText(vi('Profile.levelNone'))
   await expectGood(page)
 
@@ -79,7 +79,7 @@ test('a sport is added, gets a position on its court, and has a card of its own'
     .click()
   await expect(setter).toBeChecked()
   await page.goto('/vi/profile?sport=volleyball')
-  await expect(page.locator('.profile-place')).toContainText(P('setter'))
+  await expect(page.locator('.pcard-front')).toContainText(P('setter'))
   // It is on the card for its position now; the button that takes an empty sport off is gone.
   await expect(
     page.getByRole('button', {
@@ -204,20 +204,13 @@ test('from five sports on: equal cells in fours, which the chosen ball does not 
       expect(new Set(seen.map(([, top]) => top)).size).toBe(Math.ceil(n / 4))
       await page.goto('/vi/profile?sport=football')
       expect(await look(), `${n} at ${width}px`).toEqual(seen)
-      // The city: its short name, on one line, beside the player.
-      const city = page.locator('.profile-place p > span')
-      await expect(city).toHaveText(vi('GamesMap.area.short.ho-chi-minh-city'))
-      const [lines, room] = await city.evaluate((e) => {
-        const range = document.createRange()
-        range.selectNodeContents(e)
-        const own = range.getBoundingClientRect()
-        const near = [...document.querySelectorAll('.profile-figure svg path')]
-          .map((p) => p.getBoundingClientRect())
-          .filter((r) => r.width > 0 && r.top < own.bottom && r.bottom > own.top)
-        return [range.getClientRects().length, Math.min(...near.map((r) => r.left)) - own.right]
-      })
-      expect(lines).toBe(1)
-      expect(room).toBeGreaterThanOrEqual(12)
+      // The city: its short name, on the back of the card and inside it (300 units wide).
+      const city = page
+        .locator('.pcard-back text')
+        .filter({ hasText: vi('GamesMap.area.short.ho-chi-minh-city') })
+      await expect(city).toHaveCount(1)
+      const right = await city.evaluate((e: SVGTextElement) => e.getBBox().x + e.getBBox().width)
+      expect(right).toBeLessThanOrEqual(284)
     }
     await expectGood(page)
   }
@@ -243,17 +236,27 @@ for (const locale of ['vi', 'en'] as const) {
       await page.goto('/vi/profile?add=1')
       await page.getByRole('button', { name: vi(`Sports.${sport}`), exact: true }).click()
       await expect(page).toHaveURL(new RegExp(`sport=${sport}`))
-      // Nor does the page's edge cut the player, the racket or the ball.
+      // On the card every word stays inside the shirt, and the card inside the page.
       for (const width of [320, 360, 390]) {
         await page.setViewportSize({ width, height: 800 })
-        const [left, right] = await page.locator('.profile-figure').evaluate((figure) => {
-          const parts = [...figure.querySelectorAll('svg path, svg circle, svg ellipse')]
-            .map((e) => e.getBoundingClientRect())
-            .filter((r) => r.width > 0)
-          return [Math.min(...parts.map((r) => r.left)), Math.max(...parts.map((r) => r.right))]
+        const seen = await page.locator('.pcard').evaluate((card) => {
+          const own = card.getBoundingClientRect()
+          const words = [...card.querySelectorAll('.pcard-front text')].map((e) =>
+            e.getBoundingClientRect(),
+          )
+          return {
+            card: own.left >= 0 && own.right <= innerWidth,
+            words: words.length > 1,
+            inside: words.every((r) => r.left >= own.left + 4 && r.right <= own.right - 4),
+            page: document.documentElement.scrollWidth <= innerWidth,
+          }
         })
-        expect(left, `${sport} at ${width}px`).toBeGreaterThan(0)
-        expect(right, `${sport} at ${width}px`).toBeLessThanOrEqual(width)
+        expect(seen, `${sport} at ${width}px`).toEqual({
+          card: true,
+          words: true,
+          inside: true,
+          page: true,
+        })
       }
     }
     await page.goto(`/${locale}/profile/edit`)

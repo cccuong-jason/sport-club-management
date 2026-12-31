@@ -28,7 +28,7 @@ export default async function AttendanceReportPage() {
           {rows.length === 0 ? (
             <p className="p-6 text-muted-foreground">{t('empty')}</p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="info-table w-full">
               <thead className="border-b bg-muted/50 text-left">
                 <tr>
                   <th className="px-3 py-2 font-semibold">{t('columns.member')}</th>

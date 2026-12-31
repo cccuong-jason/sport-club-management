@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatDate, formatDayMonth, formatRelative, formatVnd } from '@/lib/format'
+import { formatDate, formatDayMonth, formatRelative, formatTime, formatVnd } from '@/lib/format'
 
 test('formats VND without decimals or dollar signs', () => {
   const s = formatVnd(150000)
@@ -27,4 +27,12 @@ test('day and month use a slash in both locales', () => {
   const d = new Date('2026-11-28T10:00:00Z')
   expect(formatDayMonth(d, 'vi')).toBe('28/11')
   expect(formatDayMonth(d, 'en')).toBe('28/11')
+})
+
+test('a last moment reads "09:24" and "02/01" in both languages, in Vietnam time', () => {
+  const at = '2027-01-02T02:24:00Z'
+  for (const locale of ['vi', 'en']) {
+    expect(formatTime(at, locale)).toBe('09:24')
+    expect(formatDayMonth(at, locale)).toBe('02/01')
+  }
 })

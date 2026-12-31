@@ -189,13 +189,23 @@ test('nothing coming up: one way to find a game, and the last match leads to rat
   await expectNoSeriousA11yViolations(page)
 
   await main.locator('[data-need=rate]').getByRole('link').click()
-  await expect(h1(page, viRe('PlayerCard.ratings.teammates'))).toBeVisible()
-  const form = page.locator('[data-rate]').filter({ hasText: 'Lions Captain' })
-  await form.getByLabel(vi('PlayerCard.attributes.passing')).selectOption('4')
-  await form.getByRole('button').click()
-  await expect(page.getByText(vi('Actions.playerRated')).first()).toBeVisible()
+  await expect(page).toHaveURL(/\/games\/strengths\/match\//)
+  await expect(page.locator('main')).toContainText(vi('Card.strengths.max'))
+  await expectNoSeriousA11yViolations(page)
+  await expectTouchTargets(page)
+  const first = await page.getByRole('heading', { level: 1 }).textContent()
+  const skill = page.getByRole('button', { name: vi('Card.skill.passing'), exact: true })
+  await skill.click()
+  await expect(skill).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.strengths .btn-primary').click()
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(first!)
+  // Everybody else can be skipped, and what was chosen is still there afterwards.
+  const skip = page.getByRole('button', { name: vi('Card.strengths.skip') })
+  while (await skip.isVisible()) await skip.click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(vi('Card.strengths.sent'))
   await page.reload()
-  await expect(form.getByLabel(vi('PlayerCard.attributes.passing'))).toHaveValue('4')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(first!)
+  await expect(skill).toHaveAttribute('aria-pressed', 'true')
   await expectNoSeriousA11yViolations(page)
   await expectTouchTargets(page)
 })
@@ -418,27 +428,26 @@ test('a player creates a player card from the consent screen', async ({ page }, 
   await page.getByLabel(vi('Profile.create.displayName')).fill('Kim New Card')
   await page.getByRole('button', { name: vi('Profile.create.accept') }).click()
   await expect(page.getByText(vi('Actions.playerCardCreated'))).toBeVisible()
-  await expect(h1(page, /Kim New Card/)).toBeVisible()
+  await expect(page.locator('.pcard')).toContainText('Kim New Card')
   // Their sport is badminton (see "someone new"): no matches, and nothing of football's.
   await expect(page.locator('[data-hero="badminton"]')).toBeVisible()
   await expect(page.getByRole('region', { name: /^0 / })).toContainText(
     vi('Profile.card.attendanceNone'),
   )
-  await expect(page.getByRole('region', { name: vi('Profile.card.skills') })).toContainText(
-    vi('Profile.card.closed'),
-  )
+  await expect(page.locator('.pcard-front .card-num')).toHaveText('?')
   await expect(page.locator('main')).not.toContainText(vi('Profile.levelNone'))
 })
 
 test('profile shows the player and every number about them', async ({ page }) => {
   await signIn(page, 'e2e_admin', '/vi/profile')
-  await expect(h1(page, /Tran Manager/)).toBeVisible()
+  await expect(page.locator('.pcard')).toContainText('Tran Manager')
   await expect(page.locator('.card-matches')).toContainText(
     vi('Profile.card.attendanceAll', { count: 1 }),
   )
-  // Three opponents rated passing: the owner sees the average, nothing is public yet.
-  const attributes = page.getByRole('region', { name: vi('Profile.card.skills') })
-  await expect(attributes).toContainText(vi('PlayerCard.attributes.passing'))
+  // Three opponents chose passing: the card has a number, and a screen reader hears it once.
+  await expect(page.locator('.pcard-front .card-num')).toHaveText(/^[5-9]\d$/)
+  await expect(page.locator('.pcard > .sr-only')).toContainText(vi('Card.skill.passing'))
+  await expect(page.locator('.pcard-turn')).toHaveAttribute('aria-hidden', 'true')
   await expect(page.locator('main')).toContainText(vi('Profile.visibilityPrivate'))
   await expect(page.locator('main')).toContainText(vi('Profile.card.onlyYou'))
   await noHorizontalScroll(page)

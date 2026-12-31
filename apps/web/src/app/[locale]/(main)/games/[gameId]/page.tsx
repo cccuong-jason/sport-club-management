@@ -50,6 +50,7 @@ import { loadGame, viewerLevel } from '@/lib/server/games'
 import { getRouter } from '@/lib/server/map-api'
 import { STRIP_DAYS } from '@/lib/server/games-map'
 import { loadPreferences } from '@/lib/server/preferences'
+import { loadOpenStrengths } from '@/lib/server/strengths'
 import { requireSession } from '@/lib/server/session'
 import { venueStatusesById } from '@scm/core'
 import { getDb } from '@/lib/server/db'
@@ -135,6 +136,12 @@ export default async function GamePage({
   const sportKey = game.sport as Parameters<typeof tSports>[0]
   const { location } = game.venue
   const place = game.myPlace
+  const strengths =
+    session &&
+    start <= now &&
+    (await loadOpenStrengths(session)).some((o) => o.source === 'game' && o.id === game.id)
+      ? (await getTranslations('Card.strengths'))('open')
+      : null
   const started = start.getTime() <= now.getTime()
   const mayJoin =
     game.status === 'open' &&
@@ -258,7 +265,14 @@ export default async function GamePage({
       </SportHero>
       <div className="game-page" style={sportStyle(game.sport)}>
         <div>
-          <MyPlace game={game} now={now} locale={locale} t={t} tMatch={tMatch} />
+          <MyPlace
+            game={game}
+            now={now}
+            locale={locale}
+            t={t}
+            tMatch={tMatch}
+            strengths={strengths}
+          />
           {organiser && <OrganiserControls game={game} now={now} t={t} />}
           <LineUp
             game={game}
@@ -459,12 +473,15 @@ async function MyPlace({
   locale,
   t,
   tMatch,
+  strengths,
 }: {
   game: GameView
   now: Date
   locale: string
   t: T
   tMatch: TMatch
+  /** Words of the way to the strengths page, while it is open. */
+  strengths: string | null
 }) {
   const place = game.myPlace
   const started = new Date(game.startsAt).getTime() <= now.getTime()
@@ -555,6 +572,11 @@ async function MyPlace({
   return (
     <Section id="my-place" title={t('myPlace')}>
       {body}
+      {strengths && (
+        <Link href={`/games/strengths/game/${game.id}`} className="btn btn-primary mt-4">
+          {strengths}
+        </Link>
+      )}
     </Section>
   )
 }
@@ -578,12 +600,12 @@ function Payment({ game, locale, t }: { game: GameView; locale: string; t: T }) 
         <dl className="space-y-2">
           <div>
             <dt className={labelClass}>{t('pay.amount')}</dt>
-            <dd className="font-heading text-2xl tabular-nums">{formatVnd(p.amountDue)}</dd>
+            <dd className="info-value text-2xl">{formatVnd(p.amountDue)}</dd>
           </div>
           {p.payee && (
             <div>
               <dt className={labelClass}>{t('pay.to')}</dt>
-              <dd className="font-medium">
+              <dd className="info-value">
                 {p.payee.accountName} ·{' '}
                 <span className="tabular-nums">{p.payee.accountNumber}</span>
               </dd>
@@ -779,7 +801,7 @@ function LineUp({
                 <p className="truncate font-medium">
                   {p.displayName}
                   {(p.isOrganiser || p.id === mine?.id) && (
-                    <span className="ml-2 text-xs text-muted-foreground">
+                    <span className="info-label ml-2 text-muted-foreground">
                       {[p.id === mine?.id && t('youTag'), p.isOrganiser && t('organiserTag')]
                         .filter(Boolean)
                         .join(' · ')}
@@ -840,10 +862,10 @@ function LineUp({
 function Log({ game, locale, t }: { game: GameView; locale: string; t: T }) {
   return (
     <Section id="log" title={t('log')}>
-      <ol className="space-y-1.5 rounded-[1.75rem] bg-surface p-4 text-sm">
+      <ol className="space-y-1.5 info-label rounded-[1.75rem] bg-surface p-4">
         {game.events.slice(0, 20).map((e) => (
           <li key={e.id} className="flex gap-3">
-            <span className="w-32 shrink-0 tabular-nums text-muted-foreground">
+            <span className="w-32 shrink-0 text-muted-foreground">
               {formatDateTime(e.at, locale)}
             </span>
             <span>

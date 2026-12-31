@@ -140,7 +140,8 @@
 }
 .welcome-place {
   position: absolute;
-  font-size: 0.8125rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
   pointer-events: none;
@@ -151,8 +152,9 @@
   position: absolute;
   top: 100%;
   padding-top: 0.125rem;
-  font-size: 1.0625rem;
-  font-weight: 700;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
   white-space: nowrap;
   translate: -50%;
 }
@@ -364,7 +366,9 @@
 }
 .welcome-credit {
   margin-top: 0.75rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
   font-size: 0.75rem;
+  font-weight: 500;
   text-align: center;
 }
 

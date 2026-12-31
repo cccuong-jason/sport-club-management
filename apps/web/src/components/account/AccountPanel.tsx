@@ -1,67 +1,26 @@
 'use client'
 
 import '@/styles/account.css'
-import { useLocale, useTranslations } from 'next-intl'
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { checkNewEmailAction, syncEmailAction } from '@/app/[locale]/(main)/profile/account/actions'
 import { Icon } from '@/components/icons/Icon'
 import { groundStyle } from '@/components/profile/ground'
 import { ProfileTop } from '@/components/profile/ProfileTop'
 import { Link } from '@/i18n/routing'
-import { accountProblem, PROOF_CLOSED, type AccountProblem } from '@/lib/clerk-errors'
-import { formatDateTime } from '@/lib/format'
+import { accountProblem } from '@/lib/clerk-errors'
 import { CODE_LENGTH, PASSWORD_MIN, RESEND_WAIT_MS } from '@/lib/reset-steps'
 import { AccountName, CodeField, EmailField, PasswordField, Resend, useRefused } from './fields'
-import type { Account, AccountHooks, AccountPort, Device, EmailAddress } from './ports'
+import type { Account, AccountHooks, AccountPort, EmailAddress } from './ports'
 import { useProof } from './use-proof'
+import { useTask } from './use-task'
+
+const Devices = lazy(() => import('./Devices'))
 
 /** Whose page this is, and the sport whose colour it has. */
 type Who = { name: string; sport: string }
 type Guard = ReturnType<typeof useProof>['guard']
 type PartProps = { account: Account; port: AccountPort; guard: Guard }
-
-/** One thing at a time, with the last problem and the last good news of its section. */
-function useTask() {
-  const t = useTranslations('Account.errors')
-  const [state, set] = useState<{
-    busy: boolean
-    problem: AccountProblem | null
-    seen: number
-    done: string | null
-  }>({ busy: false, problem: null, seen: 0, done: null })
-  const running = useRef(false)
-  const refuse = (problem: AccountProblem) =>
-    set((s) => ({ busy: false, problem, seen: s.seen + 1, done: null }))
-  /** `body` answers with a problem, a sentence to show, or nothing. */
-  async function run(body: () => Promise<{ error?: unknown; done?: string } | void>) {
-    if (running.current) return
-    running.current = true
-    set((s) => ({ ...s, busy: true, problem: null, done: null }))
-    try {
-      const r = await body()
-      if (r?.error && r.error !== PROOF_CLOSED) refuse(accountProblem(r.error))
-      else set((s) => ({ ...s, busy: false, done: r?.done ?? null }))
-    } catch (e) {
-      refuse(accountProblem(e))
-    } finally {
-      running.current = false
-    }
-  }
-  /** For a section without a field of its own to say it under. */
-  const words = (
-    <>
-      {state.problem && (
-        <p role="alert" className="account-problem">
-          {t(state.problem)}
-        </p>
-      )}
-      <p role="status" className="account-done">
-        {state.done}
-      </p>
-    </>
-  )
-  return { ...state, run, refuse, words }
-}
 
 /** One way in: its drawing, its name and state in a row with its button, and what is open below. */
 function Row({
@@ -181,7 +140,7 @@ function EmailPart({ account, port, guard, name, sport }: PartProps & Who) {
       <section aria-label={t('title')}>
         {step.kind !== 'code' && (
           <p className="profile-mail">
-            <Icon name="mail" />
+            <Icon upright name="mail" />
             {account.primary?.address ?? t('none')}
           </p>
         )}
@@ -441,123 +400,6 @@ function GooglePart({ account, port, guard, path }: PartProps & { path: string }
   )
 }
 
-/* ---- devices ----------------------------------------------------------------------------- */
-
-function DevicesPart({ port, guard }: PartProps) {
-  const t = useTranslations('Account.page.devices')
-  const locale = useLocale()
-  // Clerk answers this list from memory, so what was signed out is taken off here.
-  const [list, setList] = useState<Device[] | null>(null)
-  const task = useTask()
-  const load = () =>
-    task.run(async () => {
-      const { error, devices } = await port.devices()
-      if (devices) setList([...devices].sort((a, b) => Number(b.current) - Number(a.current)))
-      return { error }
-    })
-  useEffect(() => {
-    void load()
-    // Once.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  const end = (ids: string[], done: string) =>
-    task.run(async () => {
-      for (const id of ids) {
-        const { error } = await guard(() => port.endDevice(id))
-        if (error) return { error }
-        setList((l) => l!.filter((d) => d.id !== id))
-      }
-      return { done }
-    })
-  const others = (list ?? []).filter((d) => !d.current)
-  const nameOf = (d: Device) =>
-    [d.browser, d.system].filter(Boolean).join(', ') || t(d.mobile ? 'phone' : 'computer')
-  const here = list?.find((d) => d.current)
-  const [hereId, othersId] = [useId(), useId()]
-  return (
-    <>
-      {here && (
-        <section aria-labelledby={hereId} className="profile-panel" data-kind="accent">
-          <div className="this-device">
-            {/* eslint-disable-next-line @next/next/no-img-element -- a small versioned SVG */}
-            <img
-              src={`/sport/account-${here.mobile ? 'phone' : 'computer'}.v1.svg`}
-              alt=""
-              width={here.mobile ? 104 : 176}
-              height={here.mobile ? 182 : 128}
-              data-wide={here.mobile ? undefined : ''}
-            />
-            <div>
-              <h2 id={hereId}>{t('this')}</h2>
-              <p className="device-name">{nameOf(here)}</p>
-              {here.place && (
-                <p className="device-place">
-                  <Icon name="place" className="size-5" />
-                  {here.place}
-                </p>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-      <section aria-labelledby={othersId} className="profile-panel" data-kind="plain">
-        <h2 id={othersId}>{t('title')}</h2>
-        {list === null ? (
-          !task.problem && <p className="panel-note">{t('loading')}</p>
-        ) : others.length === 0 ? (
-          <p className="panel-note">{t('none')}</p>
-        ) : (
-          <ul>
-            {others.map((d) => (
-              <li key={d.id} className="panel-row">
-                <div>
-                  <b>{nameOf(d)}</b>
-                  <p>
-                    {[t('seen', { when: formatDateTime(d.seenAt, locale) }), d.place]
-                      .filter(Boolean)
-                      .join('. ')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  aria-disabled={task.busy}
-                  aria-label={t('endOne', { device: nameOf(d) })}
-                  onClick={() => void end([d.id], t('ended'))}
-                >
-                  {t('end')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {task.words}
-        {list === null && task.problem && (
-          <button type="button" className="btn btn-secondary" onClick={() => void load()}>
-            {t('retry')}
-          </button>
-        )}
-        {others.length > 1 && (
-          <button
-            type="button"
-            className="btn btn-ink panel-all"
-            aria-disabled={task.busy}
-            onClick={() =>
-              void end(
-                others.map((d) => d.id),
-                t('endedAll'),
-              )
-            }
-          >
-            <Icon name="leave" className="size-5" />
-            {t('endAll')}
-          </button>
-        )}
-      </section>
-    </>
-  )
-}
-
 /** The account page: email, password, Google, devices, and the way to deleting it all. */
 export function AccountPanel({
   hooks,
@@ -602,7 +444,16 @@ export function AccountPanel({
           <PasswordPart {...part} forgotHref={forgotHref} />
           <GooglePart {...part} path={path} />
         </section>
-        <DevicesPart {...part} />
+        <Suspense
+          fallback={
+            <section className="profile-panel" data-kind="plain">
+              <h2>{t('devices.title')}</h2>
+              <p className="panel-note">{t('devices.loading')}</p>
+            </section>
+          }
+        >
+          <Devices port={port} guard={guard} />
+        </Suspense>
         <section aria-labelledby={deleteId} className="profile-panel" data-kind="plain">
           <div className="panel-row">
             <div>

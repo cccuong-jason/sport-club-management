@@ -25,7 +25,7 @@ describe('what waits for the player', () => {
     pendingRequests: 0,
     ...over,
   })
-  const none = { agenda: [], mine: [], rate: null, hero: null, now }
+  const none = { agenda: [], mine: [], rate: [], hero: null, now }
   const keys = (input: Partial<Parameters<typeof needsOf>[0]>) =>
     needsOf({ ...none, ...input }).map((n) => `${n.kind} ${n.key}`)
 
@@ -38,7 +38,7 @@ describe('what waits for the player', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  test('an offered place first, then answers, requests and ratings', () => {
+  test('an offered place first, then answers, requests and strengths', () => {
     expect(
       keys({
         agenda: [match('m1'), event('e1', null)],
@@ -46,9 +46,15 @@ describe('what waits for the player', () => {
           mine('g1', { role: 'organiser', pendingRequests: 2 }),
           mine('g2', { myPlace: { state: 'offered' } }),
         ],
-        rate: 'r1',
+        rate: [{ source: 'game', id: 'r1' }],
       }),
-    ).toEqual(['offer offer:g2', 'match m1', 'event e1', 'requests requests:g1', 'rate rate:r1'])
+    ).toEqual([
+      'offer offer:g2',
+      'match m1',
+      'event e1',
+      'requests requests:g1',
+      'rate rate:game:r1',
+    ])
   })
 
   test('the match in the hero is answered there', () => {

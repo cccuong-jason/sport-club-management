@@ -140,7 +140,7 @@ export function VotingForm({ matchId, members }: Props) {
     return (
       <div className="border rounded-lg p-6 space-y-4 bg-card">
         <div className="flex items-center gap-2 mb-2">
-          <Icon name="medal" className={`h-5 w-5 ${colorClass}`} />
+          <Icon upright name="medal" className={`h-5 w-5 ${colorClass}`} />
           <h3 className="font-semibold text-lg">
             {title}{' '}
             <span className="text-sm font-normal text-muted-foreground">

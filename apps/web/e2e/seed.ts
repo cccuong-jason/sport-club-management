@@ -21,7 +21,7 @@ import {
   createSeason,
   DEFAULT_VENUE_TRUTH_CONFIG,
   getClubMatch,
-  getMatchPlayerRatings,
+  getMatchStrengths,
   getMySchedule,
   grantStaff,
   ingestCandidate,
@@ -32,7 +32,7 @@ import {
   openMatchPost,
   pgContentStore,
   priorOf,
-  ratePlayer,
+  pickMatchStrengths,
   recomputeVenueTruth,
   recordPriorProposals,
   recordVenueObservations,
@@ -43,6 +43,7 @@ import {
   resolveClubContext,
   runGameSweep,
   runPlayerStatsRefresh,
+  PLAYER_CARD_RULES,
   searchOpenFeed,
   setGamePlacePaid,
   setMyMatchAttendance,
@@ -555,15 +556,14 @@ await submitMatchRoster(db, ctx, played.id, roster([admin.id, ...ids]), after(3)
 await submitMatchRoster(db, rivalCtx, played.id, roster(rivalIds), after(3))
 await answerOpponentRoster(db, rivalCtx, played.id, { action: 'confirm', version: 1 }, after(3))
 await answerOpponentRoster(db, ctx, played.id, { action: 'confirm', version: 1 }, after(3))
-// Three opponents rate the admin (enough for the owner to see averages; one team is not
-// enough to make anything a public strength).
-for (const [i, scores] of [
-  [1, { passing: 4, stamina: 5 }],
-  [2, { passing: 4, stamina: 4, pace: 3 }],
-  [3, { passing: 5, stamina: 4 }],
+// Three opponents choose strengths of the admin: enough for numbers on the card (ADR 0076).
+for (const [i, skills] of [
+  [1, ['passing', 'stamina']],
+  [2, ['passing', 'pace']],
+  [3, ['passing']],
 ] as const) {
   const raterCtx = { clubId: rival.clubId, userId: rivalIds[i]!, role: 'member' as const }
-  // Only players with a card can rate.
+  // Only players with a card can choose.
   await upsertPlayerProfile(
     db,
     { userId: raterCtx.userId },
@@ -574,11 +574,18 @@ for (const [i, scores] of [
     },
     at(-400),
   )
-  const view = await getMatchPlayerRatings(db, raterCtx, played.id, after(4))
-  const target = view.rateable.find((p) => p.displayName === 'Tran Manager')
-  if (target) await ratePlayer(db, raterCtx, played.id, target.entryId, scores, after(4))
+  const view = await getMatchStrengths(db, raterCtx, played.id, after(4))
+  const target = view.people.find((p) => p.displayName === 'Tran Manager')
+  if (!target) throw new Error('Nobody to choose strengths for')
+  await pickMatchStrengths(db, raterCtx, played.id, target.id, { skills: [...skills] }, after(4))
 }
-await runPlayerStatsRefresh(db, new Date())
+// The seed's opponents have played once; choices count from the second match on.
+await runPlayerStatsRefresh(db, new Date(), {
+  rules: {
+    ...PLAYER_CARD_RULES,
+    strengths: { ...PLAYER_CARD_RULES.strengths, raterMinPlayed: 1 },
+  },
+})
 
 // Later: FC Thao Dien hosts FC Ben Nghe in 9 days (confirmed, no deposit), after the match with
 // attendance above.

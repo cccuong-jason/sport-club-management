@@ -17,12 +17,13 @@ Code knows only `BRAND.id` (`packages/contract/src/brand.ts`); the display name 
 
 | Path                | Package         | What it is                                                                               | May import                    |
 | ------------------- | --------------- | ---------------------------------------------------------------------------------------- | ----------------------------- |
-| `apps/web`          | `@scm/web`      | Next.js 15 App Router, React 19. Public pages and the club dashboard.                    | `@scm/core`, `@scm/contract`  |
+| `apps/web`          | `@scm/web`      | Next.js 15 App Router, React 19. Public pages and the club dashboard.                    | `@scm/core`, `@scm/contract`, `@scm/card` |
 | `apps/api`          | `@scm/api`      | Hono on Node. HTTP API for the Zalo Mini App and the Expo app (later phases).            | `@scm/core`, `@scm/contract`  |
 | `apps/worker`        | `@scm/worker`   | Crawl worker: pg-boss queues, run log, recrawl schedules, `crawl` CLI (ADR 0018).               | `@scm/core`, `@scm/crawler`, `@scm/contract` |
 | `apps/edge`          | `@scm/edge`     | Edge Workers on workers.dev in front of the self-hosted stack, via Workers VPC (ADR 0050).      | nothing (self-contained)      |
 | `packages/crawler`   | `@scm/crawler`  | Crawl pipeline, sources, normalizers, LLM extraction. No database: interfaces only.            | `@scm/contract`, its own deps      |
 | `packages/core`     | `@scm/core`     | Domain logic and repositories. Every repository is scoped to one club.                   | `@scm/contract`, its own deps |
+| `packages/card`     | `@scm/card`     | The player card as SVG markup, its colours and picture frame (ADR 0076). Web, shared picture, app. | nothing                       |
 | `packages/contract` | `@scm/contract` | Zod schemas = the API contract. Generates OpenAPI (`pnpm --filter @scm/contract build`). | `zod` only                    |
 | `tooling/eslint`    | (not a package) | Local lint rules (`no-color-literals`, `client-no-server-core`).                         |                               |
 | `tooling/ci`        | `@scm/ci`       | CI and deploy checks: Lighthouse ratchet, licence allowlist, env templates (ADR 0042).   | `zod` only; reads files       |

@@ -13,8 +13,9 @@ const SCENES: Partial<Record<string, () => Promise<Picture>>> = {
   teamIdle: () => import('./scenes/teamIdle').then((m) => m.teamIdle()),
   locating: () => import('./scenes/locating').then((m) => m.locating()),
   quiet: () => import('./scenes/quiet').then((m) => m.quiet()),
-  notFound: () => import('./scenes/notFound').then((m) => m.notFound()),
-  error: () => import('./scenes/error').then((m) => m.error()),
+  notFound: () =>
+    import(/* webpackChunkName: "lost" */ './scenes/notFound').then((m) => m.notFound()),
+  error: () => import(/* webpackChunkName: "lost" */ './scenes/error').then((m) => m.error()),
 }
 const ACTS: Partial<Record<string, () => Promise<Act>>> = {
   wave: () => import('./acts/wave').then((m) => m.wave),

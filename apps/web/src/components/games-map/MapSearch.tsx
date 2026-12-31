@@ -291,7 +291,7 @@ export default function MapSearch({
             )}
           >
             <span className="min-w-0 flex-1 truncate font-medium">{o.label}</span>
-            <span className="shrink-0 text-xs text-muted-foreground">{o.sub}</span>
+            <span className="info-label shrink-0 text-muted-foreground">{o.sub}</span>
           </li>
         ))}
       </ul>

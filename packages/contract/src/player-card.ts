@@ -148,7 +148,7 @@ export const PlayerCardProblemCode = z.enum([
 export type PlayerCardProblemCode = z.infer<typeof PlayerCardProblemCode>
 
 /** Version of the card terms (consent text keys `PlayerCard.consent.*`). */
-export const PLAYER_CARD_TERMS_VERSION = '2026-12-09'
+export const PLAYER_CARD_TERMS_VERSION = '2026-12-31'
 
 // ---------------------------------------------------------------------------
 // Inputs

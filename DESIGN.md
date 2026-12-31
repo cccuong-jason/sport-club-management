@@ -72,11 +72,16 @@ what is drawn.
 | Role    | Family                                                                          | Use                                                          |
 | ------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Display | **Nunito** 800/900 (`--font-num`, `.numerals`, `.page-title`, `.section-title`) | Headings, the brand, times and numbers.                      |
-| Body    | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`)                 | Everything else: titles of games, venues, forms, paragraphs. |
+| Body    | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`)                 | Paragraphs, buttons, fields, empty states, titles of games.  |
+| Facts   | **Info Condensed** 500/600 (`font-info`, `--font-info`, `.info-label`, `.info-value`, `.info-table`) | Labels and values, second lines, counts, table cells, notes about data. |
 
 - Self-hosted, `display: swap`, declared in `styles/fonts.css`: one file per weight with Latin and
-  Vietnamese together (five files, 92 KB). Other Latin letters are in `-ext` files that load only when
+  Vietnamese together (seven files, 125 KB). Other Latin letters are in `-ext` files that load only when
   a name needs one. `design/fonts/build.py` builds them.
+- Facts are always upright, labels 15px and values 17px (ADR 0075). Info Condensed is IBM Plex Sans Condensed, cut and renamed
+  because its name is reserved.
+- At most one slanted text on a screen or card: its biggest number or its title. The logo, court cuts and icons of navigation
+  and actions keep their lean; an icon beside a fact is upright (`<Icon upright>`).
 - 12px is the floor, on cards too. Body is 14-16px / 1.5 in the app, 16px / 1.6 on public pages.
 - App scale: a hero title 27-44px, a section title 27px, 34px from 761px, a card's time 46px.
 - Check headings with real Vietnamese copy from `messages/vi.json`: stacked marks must not clip,

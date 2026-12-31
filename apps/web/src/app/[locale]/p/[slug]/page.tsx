@@ -5,18 +5,19 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { DomainError, getPublicPlayerCard } from '@scm/core'
 import { Logo } from '@/components/brand/Logo'
-import { Player } from '@/components/brand/Player'
+import { CardTexts } from '@/components/card/CardTexts'
+import { PlayerCard } from '@/components/card/PlayerCard'
+import { ReportPhoto } from '@/components/card/ReportPhoto'
 import { groundStyle } from '@/components/profile/ground'
 import { MatchCount } from '@/components/profile/MatchCount'
-import { PlaceLine } from '@/components/profile/PlaceLine'
 import { ProfileTop } from '@/components/profile/ProfileTop'
-import { SkillsPanel } from '@/components/profile/SkillsPanel'
 import Link from 'next/link'
 import { intlLocale, percent } from '@/lib/format'
+import { cardWords, neutralFigure, photoAddress } from '@/lib/server/card'
 import { getDb } from '@/lib/server/db'
 import { areaNames } from '@/lib/server/map-area'
 import { playerCardRules } from '@/lib/server/player'
-import { scoredSkills } from '@/lib/skill-shape'
+import { getSession } from '@/lib/server/session'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -42,48 +43,57 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t('title', { name: displayName }), robots: { index: false, follow: false } }
 }
 
-/** What the public card counts are football's ratings and every sport's matches (ADR 0039). */
-const SPORT = 'football'
-
 /**
- * Somebody's card as anybody with its link sees it (ADR 0070): the look of their own, with only
- * what the public card holds. Nothing here says what they have not been rated for, no level, and
- * the figure is the neutral one: the one they chose is theirs alone (ADR 0065).
+ * Somebody's card as anybody with its link sees it (ADR 0070, 0076): the sport most people chose
+ * strengths in, with only what the public card holds. No level is on it, and the figure of a card
+ * without a picture is the neutral one: the one they chose is theirs alone (ADR 0065).
  */
 export default async function PublicCardPage({ params }: Props) {
   const card = await loadCard((await params).slug)
-  const [t, tc, tCard, areas, tBrand, locale] = await Promise.all([
+  const [t, tc, tk, areas, tBrand, locale] = await Promise.all([
     getTranslations('Profile.public'),
     getTranslations('Profile.card'),
-    getTranslations('PlayerCard'),
+    getTranslations('Card'),
     areaNames(),
     getTranslations('Brand'),
     getLocale(),
   ])
-  const { reputation: r, homeProvince: province } = card
+  const { reputation: r, homeProvince: province, face } = card
   const rate = percent(r.showUpRate)
-  const skills = scoredSkills(card.strengths)
-  const valueOf = (v: number) =>
-    v.toLocaleString(intlLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const sport = face.strengths[0]?.sport ?? 'football'
+  // The positions of the public card are football's.
+  const positions = sport === 'football' ? card.positions : []
+  const drawn = await cardWords({
+    id: 'public',
+    name: card.displayName,
+    sport,
+    positions,
+    city: province ? areas.province(province) : null,
+    face,
+    photoHref: photoAddress(face, card.slug),
+    figure: neutralFigure(sport),
+    matches: r.matchesPlayed,
+    what: t('matches', { count: r.matchesPlayed }),
+    rate,
+    since: r.memberSince,
+  })
+  const session = face.photo ? await getSession() : null
   type MedalId = keyof Messages['Profile']['card']['medal']
   return (
-    <main id="main" className="page" style={groundStyle(SPORT)}>
-      <ProfileTop
-        sport={SPORT}
-        title={card.displayName}
-        tabs={false}
-        figure={<Player sport={SPORT} worn />}
-      >
-        <PlaceLine
-          sport={SPORT}
-          positions={card.positions.map((id) => ({ id, label: tCard(`positions.${id}`) }))}
-          place={province ? areas.province(province) : null}
-        />
-      </ProfileTop>
+    <main id="main" className="page" style={groundStyle(sport)}>
+      <ProfileTop sport={sport} title={card.displayName} tabs={false} short />
       <Link href={`/${locale}`} className="public-brand">
         <Logo name={tBrand('name')} />
       </Link>
-      <div className="profile-body card-body">
+      <div className="profile-body card-page">
+        <div className="card-page-card">
+          <PlayerCard {...drawn} flip={tk('flip')} />
+          {session && (
+            <CardTexts>
+              <ReportPhoto slug={card.slug} label={tk('report.open')} />
+            </CardTexts>
+          )}
+        </div>
         <MatchCount
           count={r.matchesPlayed.toLocaleString(intlLocale(locale))}
           what={t('matches', { count: r.matchesPlayed })}
@@ -99,19 +109,6 @@ export default async function PublicCardPage({ params }: Props) {
               ? tc('attendanceStreak', { percent: rate, streak: r.showUpStreak })
               : tc('attendance', { percent: rate })}
         </MatchCount>
-        <div className="card-skills">
-          <SkillsPanel
-            sport={SPORT}
-            title={tc('skills')}
-            lead={t('strength')}
-            skills={skills}
-            nameOf={(a) => tCard(`attributes.${a as keyof Messages['PlayerCard']['attributes']}`)}
-            valueOf={valueOf}
-            sayValue={(v) => tc('score', { value: valueOf(v) })}
-          >
-            {skills.length === 0 && <p className="skills-rest">{t('noStrengths')}</p>}
-          </SkillsPanel>
-        </div>
       </div>
     </main>
   )

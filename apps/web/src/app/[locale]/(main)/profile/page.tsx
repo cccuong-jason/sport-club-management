@@ -8,6 +8,9 @@ import {
 import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { OwnFigure } from '@/components/brand/OwnFigure'
+import { CardTexts } from '@/components/card/CardTexts'
+import { PlayerCard } from '@/components/card/PlayerCard'
+import { ShareButton } from '@/components/card/ShareButton'
 import { Section, labelClass } from '@/components/layout/page'
 import { CreateCardForm } from '@/components/profile/CreateCardForm'
 import { FlatBall } from '@/components/profile/FlatBall'
@@ -16,16 +19,15 @@ import { MatchCount } from '@/components/profile/MatchCount'
 import type { Medal } from '@/components/profile/Medals'
 import { PlaceLine } from '@/components/profile/PlaceLine'
 import { ProfileTop } from '@/components/profile/ProfileTop'
-import { SkillsPanel } from '@/components/profile/SkillsPanel'
 import { SportSwitch } from '@/components/profile/SportSwitch'
 import { Link } from '@/i18n/routing'
 import { intlLocale, percent } from '@/lib/format'
+import { cardWords, loadOwnFace, ownFigure, photoAddress } from '@/lib/server/card'
 import { areaNames } from '@/lib/server/map-area'
 import { loadOwnCard } from '@/lib/server/player'
 import { loadPlayerSports } from '@/lib/server/player-sports'
 import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
-import { scoredSkills } from '@/lib/skill-shape'
 import { addSport, removeSport } from './sport-actions'
 
 export async function generateMetadata() {
@@ -33,16 +35,15 @@ export async function generateMetadata() {
   return { title: t('cardTitle') }
 }
 
-type Attribute = keyof Messages['PlayerCard']['attributes']
 type Position = keyof Messages['PlayerCard']['positions']
 type MedalId = keyof Messages['Profile']['card']['medal']
 
-/** Skills and a level come from football ratings alone (ADR 0039, 0070). */
-const RATED_SPORT = 'football'
+/** A level comes from football results alone (ADR 0039, 0070). */
+const LEVEL_SPORT = 'football'
 
 /**
- * The player's own card (ADR 0070): one sport at a time in that sport's colour. Whatever is not
- * known is said in words; no number is made up, and football's are never shown under another sport.
+ * The player's own card (ADR 0070, 0076): one sport at a time. Whatever is not known is said in
+ * words; no number is made up, and one sport's are never shown under another.
  */
 export default async function ProfilePage({
   searchParams,
@@ -50,20 +51,35 @@ export default async function ProfilePage({
   searchParams: Promise<{ sport?: string | string[]; add?: string | string[] }>
 }) {
   const session = await requireSession()
-  const [query, t, tc, tCard, tProvince, tSports, areas, locale, card, prefs, { main, sports }] =
-    await Promise.all([
-      searchParams,
-      getTranslations('Profile'),
-      getTranslations('Profile.card'),
-      getTranslations('PlayerCard'),
-      getTranslations('SeoPages.provinces'),
-      getTranslations('Sports'),
-      areaNames(),
-      getLocale(),
-      loadOwnCard(session),
-      loadPreferences(session),
-      loadPlayerSports(session),
-    ])
+  const [
+    query,
+    t,
+    tc,
+    tk,
+    tCard,
+    tProvince,
+    tSports,
+    areas,
+    locale,
+    card,
+    face,
+    prefs,
+    { main, sports },
+  ] = await Promise.all([
+    searchParams,
+    getTranslations('Profile'),
+    getTranslations('Profile.card'),
+    getTranslations('Card'),
+    getTranslations('PlayerCard'),
+    getTranslations('SeoPages.provinces'),
+    getTranslations('Sports'),
+    areaNames(),
+    getLocale(),
+    loadOwnCard(session),
+    loadOwnFace(session),
+    loadPreferences(session),
+    loadPlayerSports(session),
+  ])
   const view = sports.find((s) => s.sport === query.sport) ?? sports[0]!
   const { sport } = view
   const missing = CARD_SPORTS.filter((s) => !sports.some((v) => v.sport === s))
@@ -72,21 +88,24 @@ export default async function ProfilePage({
   const top = (
     <ProfileTop
       sport={sport}
-      title={card?.profile.displayName ?? session.name}
-      figure={<OwnFigure sport={sport} figure={prefs?.figure} move="play" />}
+      title={card ? tk('title') : session.name}
+      short={card !== null}
+      figure={card ? undefined : <OwnFigure sport={sport} figure={prefs?.figure} move="play" />}
     >
-      <PlaceLine
-        sport={sport}
-        positions={view.positions.map((id) => ({
-          id,
-          label: tCard(`positions.${id as Position}`),
-        }))}
-        place={province ? areas.province(province) : null}
-      />
+      {!card && (
+        <PlaceLine
+          sport={sport}
+          positions={view.positions.map((id) => ({
+            id,
+            label: tCard(`positions.${id as Position}`),
+          }))}
+          place={null}
+        />
+      )}
     </ProfileTop>
   )
 
-  if (!card)
+  if (!card || !face)
     return (
       <>
         {top}
@@ -126,6 +145,22 @@ export default async function ProfilePage({
   const canRemove =
     view.listed && view.matchesPlayed === 0 && view.positions.length === 0 && !inClub
   const { visibility, shareSlug } = card.profile
+  const drawn = await cardWords({
+    id: 'own',
+    name: card.profile.displayName,
+    sport,
+    positions: view.positions,
+    city: province ? areas.province(province) : null,
+    face,
+    photoHref: photoAddress(face),
+    figure: ownFigure(sport, prefs?.figure),
+    matches: view.matchesPlayed,
+    what: tc('matches', { sport, count: view.matchesPlayed }),
+    rate: percent(view.showUpRate),
+    since: card.reputation.memberSince,
+    others: sports.map((s) => ({ sport: s.sport, matches: s.matchesPlayed })),
+    own: true,
+  })
   return (
     <>
       {top}
@@ -159,9 +194,20 @@ export default async function ProfilePage({
             </Link>
           </section>
         ) : (
-          <div className="profile-body card-body">
+          <div className="profile-body card-page">
+            <div className="card-page-card">
+              <PlayerCard {...drawn} flip={tk('flip')} />
+              <div className="card-buttons justify-center">
+                <Link href="/profile/card" className="btn btn-secondary">
+                  {tk('edit')}
+                </Link>
+                <CardTexts>
+                  <ShareButton card={drawn.card} label={tk('share.open')} />
+                </CardTexts>
+              </div>
+            </div>
             <Matches card={card} view={view} sports={sports} main={main} />
-            <Skills card={card} sport={sport} />
+            {sport === LEVEL_SPORT && <Level card={card} />}
             <div className="card-foot">
               <p>{t(visibility === 'public' ? 'visibilityPublic' : 'visibilityPrivate')}</p>
               {visibility === 'public' && shareSlug && (
@@ -232,50 +278,20 @@ async function Matches({
   )
 }
 
-async function Skills({ card, sport }: { card: OwnPlayerCard; sport: string }) {
-  const [t, tc, tCard, locale] = await Promise.all([
-    getTranslations('Profile'),
-    getTranslations('Profile.card'),
-    getTranslations('PlayerCard.attributes'),
-    getLocale(),
-  ])
-  const nameOf = (a: string) => tCard(a as Attribute)
-  const valueOf = (v: number) =>
-    v.toLocaleString(intlLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-  const say = { nameOf, valueOf, sayValue: (v: number) => tc('score', { value: valueOf(v) }) }
-  if (sport !== RATED_SPORT)
-    return (
-      <div className="card-skills">
-        <SkillsPanel sport={sport} title={tc('skills')} lead="" skills={[]} {...say}>
-          <p className="skills-rest">{tc(sport === 'futsal' ? 'closedFutsal' : 'closed')}</p>
-        </SkillsPanel>
-      </div>
-    )
-  const skills = scoredSkills(card.attributes)
-  const without = card.attributes.filter((a) => a.value === null).map((a) => nameOf(a.attribute))
+async function Level({ card }: { card: OwnPlayerCard }) {
+  const [t, tc] = await Promise.all([getTranslations('Profile'), getTranslations('Profile.card')])
   const { level } = card
-  const rest = () => {
-    if (skills.length === 0) return tc('noScores')
-    if (without.length > 3) return tc('othersMissing')
-    const names = new Intl.ListFormat(intlLocale(locale)).format(without)
-    return tc('missing', { skills: names })
-  }
   return (
-    <div className="card-skills">
-      <SkillsPanel sport={sport} title={tc('skills')} lead={tc('best')} skills={skills} {...say}>
-        {without.length > 0 && <p className="skills-rest">{rest()}</p>}
-      </SkillsPanel>
-      <div className="quiet-line">
-        <FlatBall sport={sport} />
-        {level ? (
-          <p>
-            <b>{tc(level.provisional ? 'levelProvisional' : 'levelIs', { band: level.band })}</b>
-            {tc(level.public && card.profile.visibility === 'public' ? 'levelShared' : 'onlyYou')}
-          </p>
-        ) : (
-          <p>{t('levelNone')}</p>
-        )}
-      </div>
+    <div className="quiet-line">
+      <FlatBall sport={LEVEL_SPORT} />
+      {level ? (
+        <p>
+          <b>{tc(level.provisional ? 'levelProvisional' : 'levelIs', { band: level.band })}</b>
+          {tc(level.public && card.profile.visibility === 'public' ? 'levelShared' : 'onlyYou')}
+        </p>
+      ) : (
+        <p>{t('levelNone')}</p>
+      )}
     </div>
   )
 }

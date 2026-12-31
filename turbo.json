@@ -5,7 +5,13 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "dist/**",
+        "public/vision/*.js",
+        "public/vision/*.wasm"
+      ],
       "env": ["NEXT_PUBLIC_*", "CLERK_SECRET_KEY", "SENTRY_*", "DATABASE_URL"]
     },
     "typecheck": {

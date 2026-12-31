@@ -36,12 +36,12 @@ function Kpi({
     >
       <Card className="h-full transition-colors duration-fast hover:bg-muted/40">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">{title}</CardTitle>
-          <Icon name={icon} className="size-4 text-muted-foreground" />
+          <CardTitle className="info-label text-[0.9375rem] tracking-normal">{title}</CardTitle>
+          <Icon upright name={icon} className="size-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <p className="text-2xl font-bold tabular-nums">{value}</p>
-          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+          <p className="info-value text-2xl">{value}</p>
+          {hint && <p className="info-label text-muted-foreground">{hint}</p>}
         </CardContent>
       </Card>
     </Link>
@@ -113,7 +113,7 @@ export default async function DashboardPage() {
                 {recent.map((r) => (
                   <li
                     key={r.eventId}
-                    className="grid grid-cols-[6rem_1fr_2.5rem] items-center gap-2 text-sm"
+                    className="grid grid-cols-[6rem_1fr_2.5rem] info-label items-center gap-2"
                   >
                     <span className="truncate text-muted-foreground" title={r.title}>
                       {formatDayMonth(r.startsAt, locale)}
@@ -124,7 +124,7 @@ export default async function DashboardPage() {
                         style={{ width: `${(r.present / maxBar) * 100}%` }}
                       />
                     </span>
-                    <span className="text-right tabular-nums">{r.present}</span>
+                    <span className="text-right font-semibold">{r.present}</span>
                   </li>
                 ))}
               </ul>
@@ -154,7 +154,7 @@ export default async function DashboardPage() {
                       className="flex justify-between gap-2 py-2 hover:underline"
                     >
                       <span className="truncate font-medium">{e.title}</span>
-                      <span className="shrink-0 text-muted-foreground">
+                      <span className="info-label shrink-0 text-muted-foreground">
                         {formatDate(e.startsAt, locale, { weekday: true })}
                       </span>
                     </Link>

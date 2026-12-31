@@ -38,18 +38,18 @@ export function RequestList({
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h3 className="font-semibold">{title}</h3>
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span className="tabular-nums">{formatVnd(req.amount)}</span>
+                <p className="info-label flex items-center gap-2 text-muted-foreground">
+                  <span className="font-semibold">{formatVnd(req.amount)}</span>
                   {req.dueDate && (
                     <>
-                      <Icon name="day" className="h-3 w-3" />{' '}
+                      <Icon upright name="day" className="h-3 w-3" />{' '}
                       {tf('due', { date: formatDate(req.dueDate, locale) })}
                     </>
                   )}
                 </p>
               </div>
-              <div className="text-right text-sm">
-                <p className="font-medium">{t('paidCount', { paid, total: req.records.length })}</p>
+              <div className="info-label text-right">
+                <p>{t('paidCount', { paid, total: req.records.length })}</p>
                 <div
                   className="mt-1 h-2 w-32 overflow-hidden rounded-full bg-muted"
                   role="progressbar"
