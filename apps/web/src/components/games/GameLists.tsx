@@ -1,15 +1,16 @@
-import { Icon, type IconId } from '@/components/icons/Icon'
-import type { ReactNode } from 'react'
-import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
+import type { Messages } from 'next-intl'
+import type { ReactNode } from 'react'
+import { DateBlock } from '@/components/layout/parts'
 import { ClubLink } from '@/components/shell/ClubLink'
-import { SportBall, SportCourt, sportStyle } from '@/components/sport-art/SportArt'
+import { SportBall } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
+import { isCancelled } from '@/lib/agenda'
 import { SHOW_DEPOSIT } from '@/lib/features'
-import { formatDayMonth, formatTime } from '@/lib/format'
+import { formatTime } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
-import { isCancelled, type AgendaItem } from '@/lib/server/player'
-import { vnDayKey, weekdayKey } from '@/lib/week'
+import type { AgendaItem } from '@/lib/server/player'
+import { ScheduleAnswer } from './ScheduleAnswer'
 
 /** With deposits hidden (`SHOW_DEPOSIT`), a match waiting for its deposit reads as accepted. */
 export function matchStatusKey(status: string) {
@@ -45,34 +46,22 @@ function RowLink({
   )
 }
 
-type State = { label: string; icon: IconId }
-
-const RSVP_ICON = { yes: 'confirmed', no: 'cancelled', maybe: 'help' } as const
-
-/** The row's one status: an icon and its words, as in Home's hero. Never colour alone, no chip. */
-function RowState({ label, icon }: State) {
-  return (
-    <span className="agenda-state">
-      <Icon upright name={icon} />
-      {label}
-    </span>
-  )
-}
-
 /**
- * The player's upcoming events, matches and games, a card lying on its side for each: the day on
- * the sport's court, the ball over its curved edge, then the time, the title, the place and one
- * status (something to answer, the viewer's place, a cancellation).
+ * Rows of the schedule in a panel: the day, the time, the title, the place, and a state only where the
+ * group's name does not say it. With `answer` each row has its two buttons under it, the soonest
+ * one the page's main action.
  */
 export async function AgendaList({
   items,
   activeClubId,
   now,
+  answer = false,
 }: {
   items: AgendaItem[]
   activeClubId: string | null
   /** Server clock, for "today" and "tomorrow". */
   now: Date
+  answer?: boolean
 }) {
   const [t, tHome, tMatch, tSports, locale] = await Promise.all([
     getTranslations('Games'),
@@ -82,46 +71,26 @@ export async function AgendaList({
     getLocale(),
   ])
 
-  const stateOf = (item: AgendaItem): State | null => {
+  const stateOf = (item: AgendaItem): string | null => {
     if (isCancelled(item))
-      return {
-        icon: 'cancelled',
-        label:
-          item.kind === 'match' && t.has(matchStatusKey(item.status))
-            ? t(matchStatusKey(item.status))
-            : tMatch('status.cancelled'),
-      }
-    if (item.kind === 'event') {
-      if (item.myRsvp) return { icon: RSVP_ICON[item.myRsvp], label: t(`rsvp.${item.myRsvp}`) }
-      return item.rsvpOpen ? { icon: 'wait', label: t('rsvp.none') } : null
-    }
+      return item.kind === 'match' && t.has(matchStatusKey(item.status))
+        ? t(matchStatusKey(item.status))
+        : null
+    if (item.kind === 'event') return item.myRsvp === 'maybe' ? t('rsvp.maybe') : null
     if (item.kind === 'game') {
-      if (item.place === null) return { icon: 'flag', label: tHome('week.organising') }
-      if (item.place === 'confirmed') return { icon: 'confirmed', label: tMatch('status.joined') }
-      // A move-up offer lapses: the one game state with something to do (ADR 0053).
-      if (item.place === 'offered') return { icon: 'wait', label: tMatch('status.offered') }
-      return {
-        icon: 'time',
-        label: tMatch(item.place === 'requested' ? 'status.requested' : 'status.waitlisted'),
-      }
+      if (item.place === null) return tHome('week.organising')
+      return item.place === 'confirmed' ? null : tMatch(`status.${gameState(item.place)}`)
     }
-    if (item.needsAttendance) return { icon: 'wait', label: t('rsvp.none') }
-    if (item.attendance?.mine === 'absent')
-      return { icon: 'cancelled', label: tHome('next.absent') }
-    return {
-      icon: item.status === 'confirmed' ? 'confirmed' : 'time',
-      label: t(matchStatusKey(item.status)),
-    }
+    return item.status === 'confirmed' ? null : t(matchStatusKey(item.status))
   }
 
   return (
-    <ul className="grid gap-3">
-      {items.map((item) => {
+    <ul className="agenda">
+      {items.map((item, i) => {
         const sportId = item.kind === 'match' ? item.matchSport : item.sport
         const sport = tSports.has(sportId as Parameters<typeof tSports>[0])
           ? tSports(sportId as Parameters<typeof tSports>[0])
           : sportId
-        const cancelled = isCancelled(item)
         const title =
           item.kind === 'event'
             ? item.title
@@ -135,30 +104,92 @@ export async function AgendaList({
         const word = dayWord(item.startsAt, now)
         const state = stateOf(item)
         return (
-          <li key={item.key} style={sportStyle(sportId)} data-cancelled={cancelled || undefined}>
+          <li key={item.key}>
             <RowLink item={item} activeClubId={activeClubId}>
-              <SportCourt sport={sportId} />
-              <SportBall sport={sportId} size={112} />
-              <span className="agenda-day">
-                <span>
-                  {word ? tMatch(`day.${word}`) : tHome(`weekday.${weekdayKey(item.startsAt)}`)}
-                </span>
-                <b>{Number(vnDayKey(item.startsAt).slice(8))}</b>
-                <span className="sr-only">{formatDayMonth(item.startsAt, locale)}</span>
-              </span>
-              {time && <span className="agenda-time">{time}</span>}
+              <DateBlock
+                date={item.startsAt}
+                locale={locale}
+                label={word && tMatch(`day.${word}`)}
+              />
               <span className="agenda-text">
+                {time && <span className="agenda-time">{time}</span>}
                 <span className="agenda-title">{title}</span>
                 <span className="agenda-place">
                   <span className="sr-only">{sport}. </span>
                   {[where, item.clubName].filter(Boolean).join(', ')}
                 </span>
+                {state && <span className="agenda-state">{state}</span>}
               </span>
-              {state && <RowState {...state} />}
+              <SportBall sport={sportId} size={112} />
             </RowLink>
+            {answer && (
+              <Answer item={item} title={title} activeClubId={activeClubId} main={i === 0} t={t} />
+            )}
           </li>
         )
       })}
     </ul>
+  )
+}
+
+const gameState = (place: 'offered' | 'requested' | string) =>
+  place === 'offered' || place === 'requested' ? place : 'waitlisted'
+
+/** What the row can be answered with, here or where the answer is given. */
+function Answer({
+  item,
+  title,
+  activeClubId,
+  main,
+  t,
+}: {
+  item: AgendaItem
+  title: string
+  activeClubId: string | null
+  main: boolean
+  t: Awaited<ReturnType<typeof getTranslations<'Games'>>>
+}) {
+  if (item.kind === 'match')
+    return item.attendance ? (
+      <ScheduleAnswer
+        kind="match"
+        clubId={item.attendance.clubId}
+        id={item.attendance.matchId}
+        title={title}
+        main={main}
+      />
+    ) : null
+  if (item.kind === 'game')
+    // Its id is the end of its own page's path.
+    return (
+      <ScheduleAnswer
+        kind="place"
+        id={item.href.slice(item.href.lastIndexOf('/') + 1)}
+        title={title}
+        main={main}
+      />
+    )
+  if (item.clubId === activeClubId)
+    return (
+      <ScheduleAnswer
+        kind="event"
+        id={item.href.slice(item.href.lastIndexOf('/') + 1)}
+        title={title}
+        main={main}
+      />
+    )
+  // An event is answered inside its own club: go there, which makes it the active one.
+  return (
+    <div className="agenda-answer">
+      <ClubLink
+        clubId={item.clubId!}
+        activeClubId={activeClubId}
+        href={item.href}
+        className={main ? 'btn btn-primary' : 'btn btn-secondary'}
+      >
+        {t('answer.open')}
+        <span className="sr-only">: {title}</span>
+      </ClubLink>
+    </div>
   )
 }

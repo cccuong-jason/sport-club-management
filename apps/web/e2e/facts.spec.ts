@@ -56,7 +56,7 @@ const otherFaces = (page: Page) =>
   page.evaluate(() =>
     [
       ...document.querySelectorAll(
-        'main :is(td, th, .game-card-facts dd, .before dd, .agenda-place)',
+        'main :is(td, th, .game-card-facts dd, .facts dd, .agenda-place)',
       ),
     ]
       // The days of the landing's calendar are buttons, not facts.

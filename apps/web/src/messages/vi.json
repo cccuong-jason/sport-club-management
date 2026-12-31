@@ -1668,9 +1668,20 @@
     "emptyOpenOne": "Hãy mở một kèo, người chơi gần bạn sẽ thấy.",
     "subtitleTeam": "Kèo đang tìm đối thủ mà {team} có thể nhận.",
     "emptyBody": "Kèo mới sẽ hiển thị tại đây khi có người đăng.",
-    "mineHeadline": "{count, plural, =0 {Chưa có trận nào trong {days} ngày tới} other {# trận trong {days} ngày tới}}",
-    "mineLater": "Sau đó",
-    "wholeMonth": "Cả tháng"
+    "wholeMonth": "Cả tháng",
+    "groups": {
+      "answer": "Chờ bạn trả lời",
+      "accepted": "Đã nhận lời",
+      "open": "Chưa chốt",
+      "away": "Không tham gia",
+      "cancelled": "Đã huỷ"
+    },
+    "answer": {
+      "yes": "Tham gia",
+      "no": "Vắng mặt",
+      "confirm": "Xác nhận chỗ",
+      "open": "Trả lời"
+    }
   },
   "Match": {
     "formats": {
@@ -1873,9 +1884,7 @@
   "GameDetail": {
     "metaTitle": "Kèo",
     "back": "Tất cả kèo đang mở",
-    "subtitle": "Do {organiser} tổ chức.",
     "organiserSubtitle": "Bạn là người tổ chức kèo này.",
-    "note": "Lời nhắn của người tổ chức",
     "joinModeLabel": "Tham gia",
     "joinMode": {
       "instant": "Vào ngay: ai đến trước có chỗ trước",
@@ -1905,13 +1914,14 @@
       "instantMode": "Cho vào ngay",
       "cancel": "Huỷ kèo",
       "cancelConfirm": "Đồng ý huỷ",
-      "copyLink": "Sao chép link mời",
       "accept": "Nhận",
       "decline": "Từ chối",
       "markPaid": "Đã trả",
       "markUnpaid": "Chưa trả",
       "noShow": "Vắng mặt",
-      "remove": "Mời ra"
+      "remove": "Mời ra",
+      "share": "Chia sẻ kèo",
+      "findGame": "Tìm kèo khác"
     },
     "lateWarning": "Đã qua hạn rời kèo: rời bây giờ sẽ tính là rời sát giờ trong hồ sơ uy tín của bạn.",
     "ended": {
@@ -1924,7 +1934,8 @@
     "closed": {
       "cancelled": "Kèo này đã bị huỷ.",
       "started": "Trận này đã bắt đầu.",
-      "locked": "Người tổ chức đã chốt đội hình: không nhận thêm người."
+      "locked": "Người tổ chức đã chốt đội hình: không nhận thêm người.",
+      "over": "Kèo này đã diễn ra."
     },
     "requestHint": "Người tổ chức duyệt từng người. Bạn sẽ nhận kết quả ở đây và trong thông báo.",
     "fullHint": "{count, plural, =0 {Kèo đã đủ người. Vào danh sách chờ: khi có chỗ trống, bạn được mời trước.} other {Kèo đã đủ người và có # người đang chờ. Khi có chỗ trống, chỗ được mời theo thứ tự chờ.}}",
@@ -2002,21 +2013,12 @@
       "played": "Trận đã diễn ra"
     },
     "youTag": "Bạn",
-    "ticketLabel": "Vé của bạn",
     "boardLabel": "Bảng kèo",
     "boardRequests": "Yêu cầu",
-    "hero": {
-      "where": "{time} {day}, <venue></venue>.",
-      "what": "{sport}, {format}, {level}."
-    },
     "directions": "Chỉ đường",
     "before": "Trước khi vào sân",
-    "addressLabel": "Địa chỉ",
     "hostSays": "{host} nhắn",
     "mapLabel": "Bản đồ quanh {venue}",
-    "lineUpCount": "{count, plural, =0 {Chưa có ai, {capacity} chỗ} other {#/{capacity} người đã vào}}",
-    "freePlaces": "{count, plural, other {Còn # chỗ trống}}",
-    "couldBeYou": "Có thể là bạn",
     "hostLabel": "Chủ kèo",
     "hostRecord": {
       "rate": "Đúng hẹn {percent}% trong {hosted} kèo đã mở",
@@ -2024,9 +2026,17 @@
       "new": "Mới mở kèo, chưa đủ 3 kèo để có đánh giá"
     },
     "timeLabel": "Giờ chơi",
-    "timeValue": "{start} đến {end}, {day}",
-    "levelLabel": "Trình độ",
-    "formerPlayer": "Người chơi cũ"
+    "formerPlayer": "Người chơi cũ",
+    "kindLabel": "Loại kèo",
+    "inCount": "{count, plural, =0 {Chưa có ai vào} other {# người đã vào}}",
+    "stageLine": "{day}, {date}, {minutes} phút",
+    "hours": "{start} đến {end}",
+    "people": "Người trong kèo",
+    "dock": "Việc chính",
+    "over": {
+      "cancelled": "Đã huỷ",
+      "played": "Đã qua"
+    }
   },
   "GameForm": {
     "title": "Mở kèo",
@@ -3233,7 +3243,6 @@
   },
   "MyMap": {
     "title": "Bản đồ của tôi",
-    "link": "Bản đồ của tôi",
     "wards": "{count} {kind, select, ward {phường} commune {xã} other {phường, xã}}",
     "played": "{count, plural, other {# trận đã chơi}}",
     "games": "{count, plural, other {# trận}}",
@@ -3251,7 +3260,6 @@
   },
   "Meeting": {
     "title": "Điểm hẹn giữa",
-    "link": "Điểm hẹn giữa",
     "sport": "Môn",
     "mapLabel": "Bản đồ nơi xuất phát và các sân được chọn. Danh sách có cùng nội dung.",
     "start": "Nơi xuất phát của từng người",

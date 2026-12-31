@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { Court } from '@/components/brand/Court'
 import { OwnFigure } from '@/components/brand/OwnFigure'
 import { matchStatusKey } from '@/components/games/GameLists'
+import { isCancelled } from '@/lib/agenda'
 import { AnswerRow } from '@/components/home/AnswerRow'
 import { Countdown } from '@/components/home/Countdown'
 import { Me, Needs, Week, type NeedRow, type WeekDayView } from '@/components/home/HomeParts'
@@ -26,7 +27,6 @@ import { loadGamesFeed } from '@/lib/server/games-feed'
 import { loadSportIds } from '@/lib/server/games-map'
 import {
   activeClubs,
-  isCancelled,
   loadHomeAgenda,
   loadLastMatch,
   loadOwnCard,

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { stubMapTiles } from './map-tiles'
-import { msg, msgRe, msgCountRe } from './messages'
+import { msg, msgRe } from './messages'
 import { expectCardTextContrast, cardTextContrast } from './card-contrast'
 import { expectNoLines, expectSoft, expectTouchTargets, expectClearOfPlayer } from './calm'
 import { chooseGame, closeList, eachSport, listedCards, openList, openSport } from './map-list'
@@ -516,15 +516,19 @@ test('the five places navigate: a bar at the lower edge on phones, the header be
   await expect(places.locator('[aria-current]')).toHaveCount(0)
   await places.getByRole('link', { name: vi('Shell.sections.schedule') }).click()
   await expect(page).toHaveURL(/\/games\/mine$/)
-  await expect(h1(page, msgCountRe('vi', 'Games.mineHeadline', { days: 7 }))).toBeVisible()
+  await expect(h1(page, viRe('Games.mineTitle'))).toBeVisible()
   await expect(places.locator('[aria-current]')).toHaveText(vi('Shell.sections.schedule'))
-  // My games: what still needs an answer, and the match FC Thao Dien called off.
-  await expect(page.locator('main')).toContainText(vi('Games.rsvp.none'))
+  // The schedule: what still needs an answer, and the match FC Thao Dien called off.
+  const waiting = page.getByRole('region', { name: vi('Games.groups.answer') })
+  await expect(
+    waiting.getByRole('button', { name: viRe('Games.answer.yes') }).first(),
+  ).toBeVisible()
+  await expect(page.locator('main .btn-primary')).toHaveCount(1)
   await expect(page.locator('main')).toContainText(vi('Games.matchStatus.cancelled_by_host'))
   await expectNoLines(page)
   await noHorizontalScroll(page)
   await expectTouchTargets(page)
-  expect(await cardTextContrast(page, '.agenda-row')).toEqual([])
+  expect(await cardTextContrast(page, '.agenda')).toEqual([])
   await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
   await places.getByRole('link', { name: vi('Shell.sections.games') }).click()
@@ -835,8 +839,8 @@ test('the calendar shows the club month with the viewer own games, and moves by 
   await expect(page.getByRole('link', { name: /Fitness training/ })).toHaveCount(0)
 })
 
-/** The hero of a seeded game, by its venue. */
-async function gameHero(page: Page, venue: string) {
+/** A seeded game's page, by its venue. */
+async function openGame(page: Page, venue: string) {
   await page.goto('/vi/games/mine')
   await page
     .locator('main')
@@ -844,21 +848,21 @@ async function gameHero(page: Page, venue: string) {
     .first()
     .click()
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]{36}/)
-  return page.locator('main .hero-figures')
+  return page.locator('main .stage')
 }
 
-test('nobody drawn stands on a game that is off or in a kit that is not theirs (ADR 0065)', async ({
+test('nobody drawn stands on a game, and one called off has no colour left (ADR 0065, 0078)', async ({
   page,
 }) => {
   await signIn(page, 'e2e_player', '/vi/games/mine')
-  // In: the viewer themselves, worn, and nobody else.
-  const mine = await gameHero(page, 'Phu Tho pitch 7')
-  await expect(mine.locator('[data-player][data-wear="1"]')).toHaveCount(1)
-  await expect(mine.locator('.who')).toHaveCount(0)
-  // Called off: things, neither a kit nor a person.
-  const off = await gameHero(page, 'Ky Dong tennis courts')
-  await expect(off.locator('.court-thing svg')).toBeVisible()
-  await expect(off.locator('[data-player], .who')).toHaveCount(0)
+  for (const venue of ['Phu Tho pitch 7', 'Ky Dong tennis courts']) {
+    const stage = await openGame(page, venue)
+    await expect(stage.locator('.sport-ball')).toBeVisible()
+    await expect(page.locator('main :is([data-player], .who)')).toHaveCount(0)
+  }
+  await expect(page.locator('main .stage[data-off]')).toHaveCount(1)
+  await expect(page.getByRole('region', { name: vi('GameDetail.over.cancelled') })).toBeVisible()
+  await expect(page.locator('main .btn-primary')).toHaveText(vi('GameDetail.actions.findGame'))
 })
 
 test('three of the team do three things with one ball at most, all clear of the slanted edge', async ({

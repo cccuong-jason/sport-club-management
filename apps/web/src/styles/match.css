@@ -202,12 +202,20 @@
 .btn-quiet:hover {
   background: color-mix(in srgb, hsl(var(--surface-strong)) 90%, hsl(var(--foreground)));
 }
+[data-tone='attention'] .btn-quiet {
+  background: hsl(var(--attention-well));
+  color: hsl(var(--attention-foreground));
+}
+/* The tint and the icon carry the danger, the words stay in the ink. */
 .btn-danger {
-  background: hsl(var(--danger));
-  color: hsl(var(--danger-foreground));
+  background: color-mix(in srgb, hsl(var(--danger)) 20%, hsl(var(--surface)));
+  color: hsl(var(--foreground));
+}
+.btn-danger > svg {
+  color: hsl(var(--danger));
 }
 .btn-danger:hover {
-  background: color-mix(in srgb, hsl(var(--danger)) 88%, black);
+  background: color-mix(in srgb, hsl(var(--danger)) 28%, hsl(var(--surface)));
 }
 /* An answer given or a place held. */
 .btn[aria-pressed='true'] {

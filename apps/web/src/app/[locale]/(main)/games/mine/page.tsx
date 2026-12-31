@@ -1,10 +1,13 @@
 import { getTranslations } from 'next-intl/server'
 import { Art } from '@/components/art/Art'
 import { AgendaList } from '@/components/games/GameLists'
-import { AsideLink, EmptyState, PageHeader, Section } from '@/components/layout/page'
-import { isCancelled, loadAgenda } from '@/lib/server/player'
+import { Icon } from '@/components/icons/Icon'
+import { EmptyState } from '@/components/layout/page'
+import { Panel } from '@/components/layout/parts'
+import { Link } from '@/i18n/routing'
+import { AGENDA_GROUPS, agendaGroup } from '@/lib/agenda'
+import { loadAgenda } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
-import { WEEK_DAYS, dayStart, shiftDay, vnDayKey } from '@/lib/week'
 
 export async function generateMetadata() {
   const t = await getTranslations('Games')
@@ -14,55 +17,65 @@ export async function generateMetadata() {
 const DAYS = 30
 
 /**
- * The player's upcoming matches, sessions and games across every team, soonest first: the next
- * seven days, then the rest of the thirty. The headline counts what is on, not what was called off.
+ * The player's next thirty days across every team, soonest first, by where each stands for them: what
+ * waits for an answer first, then what they said yes to, what is not settled, declined, called off.
  */
-export default async function MyGamesPage() {
+export default async function SchedulePage() {
   const session = await requireSession()
-  const [t, tShell, tMap, agenda] = await Promise.all([
+  const [t, tShell, agenda] = await Promise.all([
     getTranslations('Games'),
     getTranslations('Shell'),
-    getTranslations('MyMap'),
     loadAgenda(session, DAYS),
   ])
-  const now = new Date()
-  const weekEnd = dayStart(shiftDay(vnDayKey(now), WEEK_DAYS))
-  const week = agenda.filter((i) => i.startsAt < weekEnd)
-  const later = agenda.filter((i) => i.startsAt >= weekEnd)
-  const activeClubId = session.ctx?.clubId ?? null
+  const list = { now: new Date(), activeClubId: session.ctx?.clubId ?? null }
+  const groups = AGENDA_GROUPS.map((id) => ({
+    id,
+    items: agenda.filter((i) => agendaGroup(i) === id),
+  })).filter((g) => g.items.length > 0)
+  const [first] = groups
 
   return (
-    <div className="space-y-10">
-      <div>
-        <PageHeader
-          title={t('mineHeadline', {
-            count: week.filter((i) => !isCancelled(i)).length,
-            days: WEEK_DAYS,
-          })}
-          // The month is the active club's calendar with the player's own games on it.
-          aside={
-            <>
-              <AsideLink href="/games/mine/map">{tMap('link')}</AsideLink>
-              {session.ctx && <AsideLink href="/calendar">{t('wholeMonth')}</AsideLink>}
-            </>
-          }
-        />
-        <div className="mt-6">
-          {agenda.length === 0 ? (
-            <EmptyState
-              picture={<Art scene="bench" />}
-              title={t('mineEmpty')}
-              action={{ href: '/games', label: tShell('actions.findGame') }}
-            />
-          ) : week.length === 0 ? null : (
-            <AgendaList items={week} activeClubId={activeClubId} now={now} />
+    <div className="panels">
+      <div className="ground-head">
+        <h1>{t('mineTitle')}</h1>
+        {/* The month is the active club's calendar with the player's own games on it. */}
+        {session.ctx && (
+          <Link href="/calendar" className="btn btn-secondary btn-small">
+            <Icon upright name="day" className="size-5" />
+            {t('wholeMonth')}
+          </Link>
+        )}
+      </div>
+      {!first ? (
+        <Panel>
+          <EmptyState
+            picture={<Art scene="bench" />}
+            title={t('mineEmpty')}
+            action={{ href: '/games', label: tShell('actions.findGame') }}
+          />
+        </Panel>
+      ) : (
+        <div
+          className="panels schedule"
+          data-waiting={(first.id === 'answer' && groups.length > 1) || undefined}
+        >
+          {groups.map(({ id, items }) =>
+            id === 'answer' ? (
+              <Panel key={id} id={id} tone="attention" title={t('groups.answer')}>
+                <AgendaList {...list} items={items} answer />
+              </Panel>
+            ) : (
+              <section key={id} aria-labelledby={id} className="panels">
+                <h2 id={id} className="panels-title">
+                  {t(`groups.${id}`)}
+                </h2>
+                <Panel tone={id === 'cancelled' ? 'past' : undefined}>
+                  <AgendaList {...list} items={items} />
+                </Panel>
+              </section>
+            ),
           )}
         </div>
-      </div>
-      {later.length > 0 && (
-        <Section id="later" title={t('mineLater')}>
-          <AgendaList items={later} activeClubId={activeClubId} now={now} />
-        </Section>
       )}
     </div>
   )
