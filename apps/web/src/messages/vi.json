@@ -1813,8 +1813,8 @@
       "placesLeft": "Còn {count} chỗ"
     },
     "cta": {
-      "join": "Vào chơi",
-      "request": "Xin vào chơi",
+      "join": "Vào kèo",
+      "request": "Xin vào kèo",
       "waitlist": "Vào hàng chờ",
       "accept": "Nhận kèo cho {team}"
     },
