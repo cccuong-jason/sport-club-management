@@ -6,10 +6,9 @@ import { CourtThing } from '@/components/art/CourtThing'
 import { OwnFigure } from '@/components/brand/OwnFigure'
 import { Player } from '@/components/brand/Player'
 import { Court } from '@/components/brand/Court'
-import { Stage } from '@/components/layout/parts'
-import { formatDayMonth, formatTime } from '@/lib/format'
-import { dayWord } from '@/lib/kickoff'
-import { directionsUrl, vnWeekday, weekdayKey } from '@/lib/week'
+import { DateBlock, Stage } from '@/components/layout/parts'
+import { formatTime } from '@/lib/format'
+import { directionsUrl } from '@/lib/week'
 import {
   AnswerActions,
   AnswerPanel,
@@ -50,43 +49,41 @@ export type NextMatch = {
       capacity: number
       /** The viewer has one of the places. */
       plays: boolean
+      /** The viewer runs it. */
+      hosts: boolean
     }
 )
 
 /**
- * Home's opener (ADR 0062, 0078): the viewer's next agreed match. The stage says when and what,
- * with the viewer on their sport's court; the panel under it says where, who is coming, and holds
- * the answer. A part without data stays out: directions need the pitch's coordinates.
+ * Home's opener (ADR 0062, 0078): the viewer's next agreed match. The stage says when: the time, the
+ * day's sheet and how long it still is, with the viewer on their sport's court. The panel under it greets
+ * them and says against whom and where, who is coming, and holds the answer. A part without data stays
+ * out: directions need the pitch's coordinates.
  */
 export async function NextMatchHero({
   m,
   now,
-  greeting,
+  until,
+  lead,
   figure = null,
 }: {
   m: NextMatch
   now: Date
-  /** The line over the title: the player's name and how long it still is. */
-  greeting?: ReactNode
+  /** The stage's one line: how long it still is. */
+  until: ReactNode
+  /** The greeting, under the panel's title. */
+  lead: ReactNode
   /** The figure the viewer chose for themselves; null for the neutral one. */
   figure?: number | null
 }) {
-  const [t, tHome, tMatch, locale] = await Promise.all([
+  const [t, tHome, tMatch, tLead, locale] = await Promise.all([
     getTranslations('Home.hero'),
     getTranslations('Home'),
     getTranslations('Match'),
+    getTranslations('Lead.home'),
     getLocale(),
   ])
   const time = formatTime(m.startsAt, locale)
-  const word = dayWord(m.startsAt, now)
-  const weekday = tHome(`weekday.${weekdayKey(m.startsAt)}`)
-  const days = (m.startsAt.getTime() - now.getTime()) / 86_400_000
-  // "This Saturday" only while it cannot be read as next week's.
-  const day = word
-    ? tMatch(`day.${word}`)
-    : days < 6 && vnWeekday(m.startsAt) >= vnWeekday(now)
-      ? t('thisWeekday', { weekday })
-      : t('onDate', { weekday, date: formatDayMonth(m.startsAt, locale) })
   const venue = m.venue.name ?? tMatch('venueTbc')
   const directions = m.venue.location && directionsUrl(m.venue.location)
 
@@ -134,20 +131,31 @@ export async function NextMatchHero({
               </>
             }
             kick={time}
-            line={greeting && <span data-hello>{greeting}</span>}
-            title={
-              m.kind === 'match'
-                ? t('against', { day, opponent: m.opponent })
-                : t('game', { day, title: m.title })
+            line={until}
+            day={
+              <DateBlock
+                date={m.startsAt}
+                locale={locale}
+                now={now}
+                large
+                state={plays ? 'accepted' : undefined}
+              />
             }
           />
           <AnswerPanel>
-            <div className="next-words">
-              <p className="font-semibold">
+            <div className="next-words" data-hello>
+              <h1 className="panel-title page-name">
+                {m.kind === 'match' ? t('against', { opponent: m.opponent }) : m.title}
+              </h1>
+              <p className="lead">{lead}</p>
+              <p className="panel-say">
                 {m.kind === 'match'
-                  ? t.rich('with', { time, team: m.ownTeam, venue: () => venue })
-                  : t.rich('hosted', { time, host: m.hostName, venue: () => venue })}
-                {m.venue.location && <Distance {...m.venue.location} separator=", " long />}
+                  ? tLead.rich('match', { team: m.ownTeam, venue: () => <b>{venue}</b> })
+                  : tLead.rich(m.hosts ? 'gameOwn' : 'game', {
+                      host: m.hostName,
+                      venue: () => <b>{venue}</b>,
+                    })}{' '}
+                {m.venue.location && <Distance {...m.venue.location} sentence />}
               </p>
               {m.kind === 'game' ? (
                 <p className="next-shirts" data-status>
@@ -167,7 +175,7 @@ export async function NextMatchHero({
                 m.attendance && <TeamShirts size={m.sideSize} states={states} />
               )}
               {m.organiserNote && (
-                <p className="panel-text break-words" data-organiser-note>
+                <p className="panel-say break-words" data-organiser-note>
                   {m.organiserNote}
                 </p>
               )}

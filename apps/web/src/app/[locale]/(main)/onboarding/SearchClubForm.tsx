@@ -4,7 +4,6 @@ import { useEffect, useState, useTransition } from 'react'
 import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/hooks/use-action'
-import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { SPORTS, isSport } from '@/lib/format'
 import { joinClubAction, searchClubsAction } from './actions'
 
@@ -63,10 +62,9 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
           ))}
         </select>
       </div>
-      <ul className="needs" aria-busy={searching}>
+      <ul className="needs join-rows" aria-busy={searching}>
         {results.map((c) => (
-          <li key={c.id} style={sportStyle(c.sport)}>
-            <SportBall sport={c.sport} size={52} />
+          <li key={c.id}>
             <span className="needs-words">
               <b>{c.name}</b>
               <small>{isSport(c.sport) ? tSport(c.sport) : c.sport}</small>

@@ -66,7 +66,7 @@ export function AnswerProvider({
   )
 }
 
-/** The panel under Home's stage: on the sun while the viewer has not answered. */
+/** The panel under Home's stage: on the pale sun while the viewer has not answered. */
 export function AnswerPanel({ children }: { children: ReactNode }) {
   const ctx = useContext(AnsweringContext)
   const waits = ctx?.mine === 'pending' && ctx.attendance.open

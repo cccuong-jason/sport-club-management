@@ -30,9 +30,10 @@ export function OnboardingOptions({
   if (mode)
     return (
       <section aria-labelledby="way" className="panel team-form">
-        <h2 id="way" ref={heading} tabIndex={-1} className="panel-title mb-4 focus:outline-none">
+        <h2 id="way" ref={heading} tabIndex={-1} className="panel-title focus:outline-none">
           {t(mode === 'join' ? 'player' : 'manager')}
         </h2>
+        <p className="panel-say mb-4">{t(mode === 'join' ? 'joinSay' : 'createSay')}</p>
         {mode === 'join' ? (
           <SearchClubForm onBack={() => setMode(null)} />
         ) : (

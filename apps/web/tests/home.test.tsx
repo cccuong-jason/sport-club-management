@@ -34,7 +34,9 @@ describe('what waits for the player', () => {
     expect(
       keys({ agenda: [match('m', false), event('e', 'going'), event('shut', null, false)] }),
     ).toEqual([])
-    const { container } = render(<Needs title="Waiting" rows={[]} />)
+    const { container } = render(
+      <Needs title="Waiting" text="Why" rows={[]} locale="en" now={now} />,
+    )
     expect(container).toBeEmptyDOMElement()
   })
 
@@ -88,8 +90,8 @@ test('a week day leads to its own page, a free one to Games', () => {
     today: false,
     day: 24,
     say: 'Free',
-    line: 'Free',
-    sport: null,
+    on: null,
+    place: null,
     cancelled: false,
     href: '/games?day=2026-12-24',
     clubId: null,
@@ -98,11 +100,9 @@ test('a week day leads to its own page, a free one to Games', () => {
   render(
     <Week
       title="My week"
+      text="One day"
       activeClubId={null}
-      days={[
-        day({}),
-        day({ key: '2026-12-25', say: 'A match', sport: 'football', href: '/games/1' }),
-      ]}
+      days={[day({}), day({ key: '2026-12-25', say: 'A match', on: '19:00', href: '/games/1' })]}
     />,
   )
   expect(screen.getByRole('link', { name: 'Free' })).toHaveAttribute(
@@ -115,7 +115,7 @@ test('a week day leads to its own page, a free one to Games', () => {
 })
 
 describe('the player', () => {
-  const nobody = { sport: null, name: 'Lan', hasCard: false, line: '', streak: null, last: null }
+  const nobody = { name: 'Lan', hasCard: false, line: '', streak: null, last: null }
   const show = async (over = {}) => {
     const { Me } = await import('@/components/home/HomeParts')
     return render(await Me({ ...nobody, ...over }))
@@ -127,9 +127,8 @@ describe('the player', () => {
     expect(container.querySelector('[data-last], [data-streak]')).toBeNull()
   })
 
-  test('the card, the last result and a ball for every match shown up for', async () => {
+  test('the card, the last result and a dot for every match shown up for', async () => {
     const { container } = await show({
-      sport: 'football',
       hasCard: true,
       line: 'Goalkeeper',
       streak: { count: 3, line: 'Next makes 4' },
@@ -137,8 +136,10 @@ describe('the player', () => {
     })
     expect(screen.getByRole('link')).toHaveTextContent('Goalkeeper')
     expect(container.querySelector('[data-last=won] [data-score]')).toHaveTextContent('3:1')
-    expect(container.querySelectorAll('[data-streak="3"] .sport-ball')).toHaveLength(3)
-    expect(container.querySelectorAll('[data-next-ball]')).toHaveLength(1)
+    expect(
+      container.querySelectorAll('[data-streak="3"] .me-streak-dots i:not([data-next])'),
+    ).toHaveLength(3)
+    expect(container.querySelectorAll('.me-streak-dots [data-next]')).toHaveLength(1)
   })
 })
 

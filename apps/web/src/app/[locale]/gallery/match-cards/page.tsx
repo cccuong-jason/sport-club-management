@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { Countdown } from '@/components/home/Countdown'
 import { Icon } from '@/components/icons/Icon'
 import {
   compactSamples,
@@ -19,6 +20,7 @@ import { SportHero } from '@/components/sport-art/SportHero'
 import { formatFullDate } from '@/lib/format'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
+import { whenPhrase } from '@/lib/when'
 
 /*
  * Component gallery for the owner's review (ADR 0051): every match card and state, the
@@ -150,13 +152,15 @@ async function Parts({ now }: { now: Date }) {
 }
 
 async function Theme({ dark, now }: { dark: boolean; now: Date }) {
-  const [t, tSports, tGames, tMatch, tHome, tDetail] = await Promise.all([
+  const [t, tSports, tGames, tMatch, tHome, tDetail, tLeadHome, locale] = await Promise.all([
     getTranslations('Gallery'),
     getTranslations('Sports'),
     getTranslations('Games'),
     getTranslations('Match'),
     getTranslations('Home'),
     getTranslations('GameDetail'),
+    getTranslations('Lead.home'),
+    getLocale(),
   ])
   return (
     <section
@@ -179,6 +183,8 @@ async function Theme({ dark, now }: { dark: boolean; now: Date }) {
             <NextMatchHero
               key={i}
               now={now}
+              until={<Countdown to={m.startsAt.toISOString()} now={now.toISOString()} />}
+              lead={tLeadHome('lead', { name: 'Lan', when: whenPhrase(m.startsAt, locale, now) })}
               m={{
                 ...m,
                 statusLabel:

@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl'
 import { useMemo, type ReactNode } from 'react'
 import { reasonsOf, type AreaView, type Copy, type Told } from '@/components/landing/view'
-import { CardRow } from '@/components/match/CardRow'
 import { Link } from '@/i18n/routing'
 import { findGames, newGameQuery, NO_CHOICES, type FinderSport, type LevelId } from '@/lib/finder'
 import { useOrigin } from '@/lib/viewer-position'
@@ -72,13 +71,15 @@ export function WelcomeGames({
     <>
       <header className="stage welcome-done" data-drawn data-stage>
         {figure}
-        <div className="stage-words">
-          <h1 className="stage-title">{title}</h1>
+        <div className="stage-row">
+          <div className="stage-words">
+            <h1 className="stage-title">{title}</h1>
+          </div>
         </div>
       </header>
       {some && (
         <section aria-label={t('list')} className="welcome-games">
-          <CardRow label={t('list')}>
+          <ul aria-label={t('list')} className="calm-row">
             {shown.map((j) => {
               const off = reasonsOf(j, words).filter((r) => !r.ok)
               return (
@@ -90,7 +91,7 @@ export function WelcomeGames({
                 </li>
               )
             })}
-          </CardRow>
+          </ul>
         </section>
       )}
       <div className="welcome-foot">

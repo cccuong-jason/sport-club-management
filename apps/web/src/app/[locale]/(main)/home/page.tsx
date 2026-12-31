@@ -12,7 +12,7 @@ import { Stage } from '@/components/layout/parts'
 import { LocationGate } from '@/components/location/LocationGate'
 import { LocationLine } from '@/components/location/LocationLine'
 import { hasPlaceToTake } from '@/components/match/data'
-import { MatchCard } from '@/components/match/MatchCard'
+import { CalmMatchCard } from '@/components/match/MatchCard'
 import { NextMatchHero, type NextMatch } from '@/components/match/NextMatchHero'
 import { Shield } from '@/components/match/parts'
 import { ClubLink } from '@/components/shell/ClubLink'
@@ -36,6 +36,7 @@ import { loadOpenStrengths } from '@/lib/server/strengths'
 import { loadPreferences, suitLevelOf } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 import { sportArt } from '@/lib/sport-art'
+import { whenPhrase } from '@/lib/when'
 import { misfit, suggest, type Candidate } from '@/lib/suggest'
 import { WEEK_DAYS, buildWeek, dayStart } from '@/lib/week'
 
@@ -83,6 +84,7 @@ export default async function HomePage() {
   const captain = captainOf(session)
   const [
     t,
+    tLead,
     tGames,
     tMatch,
     tSports,
@@ -100,6 +102,7 @@ export default async function HomePage() {
     openStrengths,
   ] = await Promise.all([
     getTranslations('Home'),
+    getTranslations('Lead.home'),
     getTranslations('Games'),
     getTranslations('Match'),
     getTranslations('Sports'),
@@ -186,6 +189,7 @@ export default async function HomePage() {
           taken: next.taken,
           capacity: next.capacity,
           plays: next.place === 'confirmed',
+          hosts: next.place === null,
         }),
   }
 
@@ -210,12 +214,10 @@ export default async function HomePage() {
       return {
         key: n.key,
         kind: n.kind,
-        sport: n.played.sport,
+        date: new Date(n.played.startsAt),
+        over: true,
         title: t('needs.rateTitle'),
-        note: t('needs.played', {
-          sport: sportName(n.played.sport),
-          date: dateOf(new Date(n.played.startsAt)),
-        }),
+        note: sportName(n.played.sport),
         action: link(
           `/games/strengths/${n.played.source}/${n.played.id}`,
           t('needs.rate'),
@@ -236,19 +238,19 @@ export default async function HomePage() {
         ? {
             key: n.key,
             kind: n.kind,
-            sport: game.sport,
+            date: start,
             title: until
               ? t('needs.offerUntil', { time: `${formatTime(until, locale)} ${dateOf(until)}` })
               : t('needs.offer'),
-            note: when,
+            note: joined(title, formatTime(start, locale)),
             action: link(`/games/${game.id}`, t('needs.confirm'), when),
           }
         : {
             key: n.key,
             kind: n.kind,
-            sport: game.sport,
+            date: start,
             title: t('needs.requests', { count: pendingRequests }),
-            note: when,
+            note: joined(title, formatTime(start, locale)),
             action: link(`/games/${game.id}`, t('needs.review'), when),
           }
     }
@@ -257,9 +259,9 @@ export default async function HomePage() {
     return {
       key: n.key,
       kind: n.kind,
-      sport: sportOf(item),
+      date: item.startsAt,
       title: t(item.kind === 'match' ? 'needs.match' : 'needs.event', { title }),
-      note: joined(whenOf(item), placeOf(item)),
+      note: joined(timeOf(item), placeOf(item)),
       action:
         item.kind === 'match' && item.attendance ? (
           <AnswerRow
@@ -298,17 +300,26 @@ export default async function HomePage() {
       say: first
         ? `${date}: ${items.map((x) => joined(timeOf(x), titleOf(x), placeOf(x), statusOf(x))).join('; ')}`
         : t('week.freeDay', { date }),
-      line: !first
-        ? t('week.free')
+      on: !first
+        ? null
         : several
           ? t('week.several', { count: items.length })
-          : joined(timeOf(first), placeOf(first)),
-      sport: first ? sportOf(first) : null,
+          : timeOf(first) || t('week.allDay'),
+      place: first && !several ? placeOf(first) : null,
       cancelled: first ? isCancelled(first) : false,
       href: !first ? `/games?day=${d.key}` : several ? '/games/mine' : first.href,
       clubId: first?.kind === 'event' && !several ? first.clubId : null,
     }
   })
+
+  // One that was called off leaves its day free.
+  const busy = days.filter((d) => d.on !== null && !d.cancelled).length
+  const weekSay =
+    busy === 0
+      ? tLead('weekFree')
+      : busy === days.length
+        ? tLead('weekFull')
+        : tLead('week', { count: busy })
 
   // ---- the player ----------------------------------------------------------------------------
 
@@ -353,7 +364,7 @@ export default async function HomePage() {
   const games = [...drawn, ...candidates.filter((c) => c.held)].map(
     ({ d, ...c }): Candidate & { card: React.ReactNode } => ({
       ...c,
-      card: <MatchCard d={d} now={now} />,
+      card: <CalmMatchCard d={d} now={now} />,
     }),
   )
   const anything = suggest(games, { sports, from: null, kept: [] }).length > 0
@@ -368,10 +379,8 @@ export default async function HomePage() {
           now={now}
           m={hero}
           figure={prefs?.figure}
-          greeting={t.rich('greetingNext', {
-            name,
-            time: () => <Countdown to={hero.startsAt.toISOString()} now={now.toISOString()} />,
-          })}
+          until={<Countdown to={hero.startsAt.toISOString()} now={now.toISOString()} />}
+          lead={tLead('lead', { name, when: whenPhrase(hero.startsAt, locale, now) })}
         />
       ) : (
         <div className="stage-group bleed" data-hello>
@@ -388,7 +397,7 @@ export default async function HomePage() {
             title={t('greeting', { name })}
           />
           <div className="panel next-match">
-            <p className="next-words font-semibold">{t('nextMatchEmpty')}</p>
+            <p className="next-words lead">{tLead('empty')}</p>
             <div className="next-actions">
               <Link href="/games" className="btn btn-primary">
                 {tShell('actions.findGame')}
@@ -398,10 +407,21 @@ export default async function HomePage() {
         </div>
       )}
       <div className="panels home">
-        <Needs title={t('needs.title')} rows={needs} calm={heroWaits} />
-        <Week title={t('week.title')} days={days} activeClubId={session.ctx?.clubId ?? null} />
+        <Needs
+          title={t('needs.title')}
+          text={tLead(needs.some((n) => !n.over) ? 'needs' : 'needsRate')}
+          rows={needs}
+          calm={heroWaits}
+          locale={locale}
+          now={now}
+        />
+        <Week
+          title={t('week.title')}
+          text={weekSay}
+          days={days}
+          activeClubId={session.ctx?.clubId ?? null}
+        />
         <Me
-          sport={ownSport}
           name={session.name}
           hasCard={own !== null}
           line={joined(
@@ -412,7 +432,7 @@ export default async function HomePage() {
             last && {
               outcome: outcomeOf(last.ourScore, last.theirScore),
               score: `${last.ourScore}:${last.theirScore}`,
-              teams: t('me.teams', {
+              teams: tLead('last', {
                 ours: last.ourName,
                 theirs: last.theirName,
                 date: formatDayMonth(last.startsAt, locale),
@@ -424,8 +444,11 @@ export default async function HomePage() {
               ? {
                   count: streak,
                   line: nextMatchAt
-                    ? t('me.next', { day: dateOf(nextMatchAt), count: streak + 1 })
-                    : t('me.keep', { count: streak + 1 }),
+                    ? tLead('streakNext', {
+                        when: whenPhrase(nextMatchAt, locale, now),
+                        count: streak + 1,
+                      })
+                    : tLead('streakKeep', { count: streak + 1 }),
                 }
               : null
           }
@@ -435,6 +458,7 @@ export default async function HomePage() {
               <h2 id="teams" className="panel-title">
                 {t('teams.title')}
               </h2>
+              <p className="panel-say">{tLead('teams')}</p>
               <ul className="home-teams">
                 {clubs.slice(0, TEAMS).map(({ ctx, clubName }) => {
                   const match = agenda.find(
@@ -485,15 +509,13 @@ export default async function HomePage() {
         </Me>
         <section aria-labelledby="suggested" className="home-more" data-suggested>
           <div className="ground-head">
-            <div>
-              <h2 id="suggested" className="panels-title">
-                {t('suggested.title')}
-              </h2>
-              {anything && <p className="home-lead">{t('suggested.lead')}</p>}
-            </div>
+            <h2 id="suggested" className="panels-title">
+              {t('suggested.title')}
+            </h2>
             <Link href="/games" className="btn btn-secondary btn-small">
               {t('suggested.all')}
             </Link>
+            {anything && <p className="lead">{tLead('suggested')}</p>}
           </div>
           <Suggested
             games={games}

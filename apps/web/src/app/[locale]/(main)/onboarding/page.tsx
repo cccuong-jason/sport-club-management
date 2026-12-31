@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { GroundHead } from '@/components/layout/parts'
 import { TeamPicture } from '@/components/teams/TeamPicture'
 import { requireSession } from '@/lib/server/session'
 import { OnboardingOptions } from './OnboardingOptions'
@@ -15,12 +16,7 @@ export default async function OnboardingPage() {
 
   return (
     <div className="panels">
-      <div className="ground-head">
-        <div>
-          <h1>{t('title')}</h1>
-          <p className="text-muted-foreground">{t('intro')}</p>
-        </div>
-      </div>
+      <GroundHead title={t('title')} lead={t('intro')} />
       <OnboardingOptions
         pictures={{
           join: <TeamPicture sport="volleyball" act="highFive" />,

@@ -61,7 +61,7 @@
 .next-actions > :last-child:nth-child(2) {
   grid-column: 1 / -1;
 }
-@media (min-width: 761px) {
+@media (min-width: 1024px) {
   .next-match {
     display: flex;
     align-items: center;
@@ -84,8 +84,8 @@
   display: grid;
   gap: 1.125rem;
 }
-.panel-title + .needs {
-  margin-top: 0.75rem;
+:is(.panel-title, .panel-say) + .needs {
+  margin-top: 0.875rem;
 }
 .needs > li {
   display: flex;
@@ -115,7 +115,7 @@
   gap: 0.625rem;
 }
 @media (max-width: 760px) {
-  /* The words keep the ball's line, the button takes its own. */
+  /* The words keep the sheet's line, the button takes its own. */
   .needs-words {
     flex-basis: calc(100% - 5rem);
   }
@@ -126,110 +126,125 @@
   }
 }
 
-/* ---- the week --------------------------------------------------------------------------- */
+/* ---- the week: one strip of the calendar (as `DateBlock`, styles/layout.css) ---------------- */
 
 .week {
   display: grid;
   grid-template-columns: repeat(7, minmax(2.75rem, 1fr));
-  margin-top: 0.5rem;
+  margin-top: 0.875rem;
   overflow-x: auto;
   scrollbar-width: none;
+  border-radius: 0.875rem;
 }
 .week > li {
+  display: grid;
   min-width: 0;
 }
 .week-day {
   display: grid;
   min-width: 0;
+  padding-bottom: 0.625rem;
+  align-content: start;
   justify-items: center;
-  padding: 0.5rem 0.125rem 0.625rem;
   text-align: center;
-  border-radius: var(--radius);
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  color: hsl(var(--muted-foreground));
 }
-.week-day:hover {
-  background: hsl(var(--surface-raised));
+.week-day > * {
+  max-width: 100%;
 }
-[data-today] .week-day {
-  color: hsl(var(--support-foreground));
-  background: hsl(var(--support));
+.week-band {
+  display: grid;
+  width: 100%;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0 0.3125rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: hsl(var(--date-foreground));
+  background: hsl(var(--date));
+}
+.week-band i {
+  display: grid;
+  height: 0.625rem;
+  place-items: center;
+}
+.week-band i::before {
+  content: '';
+  width: 0.3125rem;
+  height: 0.3125rem;
+  background: hsl(var(--date-foreground) / 0.5);
+  border-radius: 50%;
+}
+[data-own='mine'] .week-band i::before {
+  width: 0.625rem;
+  height: 0.625rem;
+  background: hsl(var(--brand-sun));
+}
+[data-today] .week-band {
+  background: hsl(var(--main));
+}
+.week-day b {
+  margin-top: 0.375rem;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.week-day small {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.week-day small span {
+  display: none;
+}
+/* A day with something on is a sheet of the calendar; a free one is only its number. */
+[data-own='mine'] .week-day {
+  color: hsl(var(--sheet-foreground));
+  background: hsl(var(--sheet));
+  border-radius: 0 0 0.5rem 0.5rem;
+  box-shadow: inset 0 -4px 0 hsl(var(--sheet-2));
+}
+[data-own='mine'] .week-day b {
+  font-weight: 900;
+}
+[data-own='cancelled'] .week-day small {
+  text-decoration: line-through;
+}
+.week-day:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 .week-day:focus-visible {
   outline: 3px solid hsl(var(--ring));
   outline-offset: -3px;
 }
-.week-day > * {
-  max-width: 100%;
-}
-.week-name,
-.week-day small {
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-:not([data-today]) > .week-day > .week-name {
-  color: hsl(var(--muted-foreground));
-}
-.week-day b {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.5rem;
-  font-weight: 900;
-  line-height: 1.15;
-}
-.week-spot {
-  display: grid;
-  height: 2.5rem;
-  place-items: center;
-}
-.week-spot i {
-  width: 0.5rem;
-  height: 0.5rem;
-  background: hsl(var(--faint));
-  border-radius: 50%;
-}
-.week-spot .sport-ball {
-  width: 2.25rem;
-  height: 2.25rem;
-}
-[data-own='cancelled'] .week-day .sport-ball {
-  opacity: 0.45;
-  filter: grayscale(1);
-}
-/* A phone has room for the ball; the schedule and a screen reader say the rest. */
-.week-day small {
-  display: none;
-}
 @media (max-width: 1023.98px) {
   .home-week {
-    padding-inline: 0.5rem;
-  }
-  .home-week > .panel-head {
     padding-inline: 0.75rem;
+  }
+  .home-week > :is(.panel-head, .panel-say) {
+    padding-inline: 0.5rem;
   }
 }
 @media (min-width: 761px) {
-  .week {
-    gap: 0.5rem;
+  .week-day {
+    padding-bottom: 0.75rem;
   }
-  .week-spot {
-    height: 3.5rem;
+  .week-day b {
+    font-size: 1.75rem;
   }
-  .week-spot .sport-ball {
-    width: 3rem;
-    height: 3rem;
-  }
-  .week-day small {
+  .week-day small span {
     display: block;
     overflow: hidden;
-    padding-inline: 0.25rem;
+    padding-inline: 0.5rem;
+    font-weight: 500;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-}
-[data-own='mine'] .week-day small {
-  font-weight: 600;
-}
-[data-own='cancelled'] .week-day small {
-  text-decoration: line-through;
 }
 
 /* ---- the player and their teams ------------------------------------------------------------- */
@@ -247,16 +262,8 @@
   justify-items: start;
   grid-template-rows: auto 1fr auto;
 }
-.me-card > .sport-ball {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  width: 4.5rem;
-  height: 4.5rem;
-}
-/* The words stay clear of the ball. */
-.me-card > :is(.panel-title, .panel-text) {
-  max-width: calc(100% - 5rem);
+.me-card > * {
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
 .me-card > .btn {
@@ -278,24 +285,23 @@
   display: flex;
   flex-direction: column;
 }
-.me-balls {
+.me-streak-dots {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: auto;
   padding-top: 0.875rem;
 }
-.me-balls > * {
-  width: 2.5rem;
-  height: 2.5rem;
+.me-streak-dots i {
+  width: 1.25rem;
+  height: 1.25rem;
+  background: hsl(var(--support-foreground));
+  border-radius: 50%;
 }
-.me-balls > svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.me-balls path {
-  stroke-width: 7;
+/* The next one, still to be played. */
+.me-streak-dots [data-next] {
+  background: none;
+  border: 2px dashed hsl(var(--faint));
 }
 .home-teams {
   display: grid;
@@ -330,20 +336,97 @@
   background: hsl(var(--surface-raised));
 }
 
+/* ---- one game as a calm panel (components/match/CalmCard) ------------------------------------ */
+
+.calm-row {
+  display: grid;
+  gap: 0.75rem;
+}
+.calm-row > li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.calm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.calm-row .calm-card {
+  flex: 1;
+}
+.calm-head {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+.calm-time {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.375rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.calm-head h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.calm-place {
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  overflow-wrap: anywhere;
+}
+.calm-card {
+  container-type: inline-size;
+}
+/* One row up to twelve, as wide as the card allows. */
+.calm-card.panel .game-shirts.shirt-line.shirt-line {
+  --shirt: min(32px, 100cqw / max(8, var(--cols)) - 1.5px);
+  margin: 0;
+}
+/* The card's action is a supporting one: a page with several cards has its main action elsewhere. */
+.calm-card .game-action {
+  height: auto;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  margin-top: auto;
+  padding: 0.5rem 1rem;
+  text-align: center;
+  color: hsl(var(--support-foreground));
+  background: hsl(var(--support));
+}
+.calm-card p.game-action {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+.calm-card :is(button, a).game-action:hover {
+  background: color-mix(in srgb, hsl(var(--support)) 88%, hsl(var(--support-foreground)));
+}
+.calm-card .game-action-words {
+  min-height: 0;
+  flex: none;
+}
+@media (min-width: 761px) {
+  .calm-row {
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: 1rem;
+  }
+  .calm-row > li {
+    max-width: 28rem;
+  }
+}
+
 /* ---- suggestions ---------------------------------------------------------------------------- */
 
 .home-more {
   min-width: 0;
 }
-.home-lead {
-  margin: 0 0.25rem;
-  color: hsl(var(--muted-foreground));
-}
 .home-more > .ground-head {
   margin-bottom: 0.75rem;
-}
-.home-more .card-row > * {
-  max-width: 26rem;
 }
 .home-ask {
   display: flex;

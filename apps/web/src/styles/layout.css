@@ -482,6 +482,7 @@
 /* A drawn court with the player on it, on the pages about themselves. */
 .stage[data-drawn] {
   --horizon: 70%;
+  min-height: 15.5rem;
   background: var(--deep);
 }
 .stage[data-drawn]::before {
@@ -491,24 +492,41 @@
   position: absolute;
   z-index: -1;
   right: 0.5rem;
-  bottom: 3rem;
+  bottom: 2.25rem;
   display: flex;
-  height: min(12.5rem, 51vw);
+  height: min(12rem, 49vw);
   pointer-events: none;
 }
 .stage-figure > * {
   width: auto;
   height: 100%;
 }
-.stage[data-drawn] .stage-words {
-  padding-top: 5.5rem;
-}
-/* The time and the words end before the player. */
-.stage[data-drawn] .stage-kick {
-  font-size: min(3.75rem, 15.4vw);
-}
-.stage[data-drawn] .stage-words > :not(.stage-kick) {
-  max-width: calc(100% - min(11.25rem, 46.5vw));
+/* The time, and under it the day's sheet with the one line beside it; all of it ends before the player. */
+@media (max-width: 1023.98px) {
+  .stage[data-drawn] .stage-row {
+    display: grid;
+    width: calc(100% - min(11.25rem, 46.5vw));
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-content: start;
+    gap: 0.375rem 0.875rem;
+    padding: 1.25rem 0 2.375rem 1.25rem;
+  }
+  .stage[data-drawn] .stage-words {
+    display: contents;
+  }
+  .stage[data-drawn] :is(.stage-kick, .stage-title) {
+    grid-column: 1 / -1;
+  }
+  .stage[data-drawn] .stage-kick {
+    font-size: min(3.75rem, 15.4vw);
+  }
+  .stage[data-drawn] .stage-line {
+    grid-column: 2;
+    text-wrap: balance;
+  }
+  .stage[data-drawn] .date-block {
+    grid-area: 2 / 1;
+  }
 }
 /* The stage with its first panel, as one region. */
 .stage-group > .panel {
@@ -711,8 +729,8 @@
   .stage-group > .panel {
     margin-block: -2.25rem 1rem;
   }
-  .stage[data-drawn] .stage-kick {
-    font-size: 6.5rem;
+  .stage[data-drawn] {
+    min-height: 18.5rem;
   }
   .stage-figure {
     right: auto;

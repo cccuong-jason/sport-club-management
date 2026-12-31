@@ -491,16 +491,11 @@
 .welcome-done > .stage-figure {
   bottom: 1rem;
 }
-.stage.welcome-done .stage-words {
+.stage.welcome-done .stage-row {
   padding-bottom: 1.25rem;
 }
 .welcome-games {
   padding: 1rem var(--page-x) 0;
-}
-.welcome-games .card-row > li {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
 }
 .welcome-off {
   margin-bottom: 0.5rem;
@@ -528,17 +523,6 @@
   outline-offset: 3px;
 }
 @media (min-width: 761px) {
-  .welcome-games .card-row {
-    display: flex;
-  }
-  .welcome-games .game-card {
-    max-width: none;
-  }
-  .welcome-games .card-row > li {
-    width: auto;
-    max-width: 41rem;
-    flex: 1 0 20rem;
-  }
   .welcome-foot {
     grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
     gap: 1rem;

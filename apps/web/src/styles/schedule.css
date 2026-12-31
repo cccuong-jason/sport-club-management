@@ -260,14 +260,8 @@ a.month-item:hover .month-item-title {
   margin-top: 0.75rem;
 }
 @media (max-width: 1023.98px) {
-  .sport-picks-group {
-    padding: 0.75rem;
-  }
   .page:has(> .game-new) {
     --page-x: 0.75rem;
-  }
-  .form-preview .game-card {
-    max-width: 24rem;
   }
 }
 @media (min-width: 1024px) {
@@ -287,13 +281,10 @@ a.month-item:hover .month-item-title {
   }
 }
 
-/* Nothing to press in the preview, but the button others will see. */
-.form-preview .game-action {
-  color: hsl(var(--tone-foreground));
-  background: var(--tone);
-}
-
 /* The sports, each with its ball; the chosen one is dark like every chosen answer. */
+fieldset.panel > .lead {
+  margin-bottom: 0.875rem;
+}
 .sport-picks {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

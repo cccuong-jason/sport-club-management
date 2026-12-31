@@ -140,6 +140,11 @@ The parts (`components/layout/parts.tsx`, `styles/layout.css`; all on `/gallery/
   sentence is `whenPhrase` (`lib/when.ts`). Facts people compare (time, price, places left) stay large and apart.
 - **A day** is a sheet of a tear-off calendar (`DateBlock`): the week's dots from Monday, the weekday, the number. Today is tomato, a
   folded corner is a yes, a torn sheet is over or called off; the state is always in words too.
+- **Home**: the stage holds the time, the day's sheet and how long it still is as people say it (`untilOf`), beside the player;
+  the greeting, the opponent and the place are the first panel. The week is one strip of the calendar: the band with its dots,
+  a sheet with the time for a day with something on, only the number for a free one.
+- **A few games** (Home, the end of the first questions, the preview of a new game) are calm panels (`CalmCard`) with a
+  supporting button. `GameCard` stays for the stack on the Games page.
 - **One picture a screen.** No balls or photographs in the rows of a list.
 
 - Full-width panel dashboards: use the viewport; add columns at 1600px and 1920px instead of

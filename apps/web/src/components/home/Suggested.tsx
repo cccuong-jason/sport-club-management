@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useState, type ReactNode } from 'react'
 import { saveSport } from '@/app/[locale]/welcome/actions'
-import { CardRow } from '@/components/match/CardRow'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { suggest, type Candidate } from '@/lib/suggest'
 import { useOrigin } from '@/lib/viewer-position'
@@ -79,11 +78,11 @@ export function Suggested({
         </div>
       )}
       {shown.length > 0 ? (
-        <CardRow label={t('title')}>
+        <ul aria-label={t('title')} className="calm-row">
           {shown.map((g) => (
             <li key={g.id}>{g.card}</li>
           ))}
-        </CardRow>
+        </ul>
       ) : (
         <p className="panel">{t('none')}</p>
       )}

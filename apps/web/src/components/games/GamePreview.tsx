@@ -1,11 +1,11 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import type { GamePosition, HostReliability } from '@scm/contract'
-import { factsOf, levelOf } from '@/components/match/card-text'
+import type { GamePosition } from '@scm/contract'
+import { DateBlock } from '@/components/layout/parts'
+import { CalmCard } from '@/components/match/CalmCard'
+import { sayOf } from '@/components/match/card-text'
 import type { CardFormat } from '@/components/match/data'
-import { GameAction } from '@/components/match/GameAction'
-import { GameCard } from '@/components/match/GameCard'
 import { formatDayMonth, formatWeekday } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
 import { dayStart } from '@/lib/week'
@@ -21,14 +21,15 @@ export function GamePreview({
   draft: GameDraft
   sportName: string
   /** Who opens it: the person, or the club it is posted for. */
-  host: { name: string; reliability: HostReliability | null }
+  host: string
   /** The server's clock, so both sides render the same day word. */
   now: number
 }) {
   const t = useTranslations('Match')
+  const tLead = useTranslations('Lead.game')
   const locale = useLocale()
   const format = draft.format as Extract<CardFormat, 'open_session' | 'fill_in'>
-  const title = draft.note || t(`titles.${format}`, { host: host.name })
+  const title = draft.note || t(`titles.${format}`, { host })
   const midnight = /^\d{4}-\d{2}-\d{2}$/.test(draft.date) ? dayStart(draft.date) : null
   const start =
     midnight && !Number.isNaN(midnight.getTime())
@@ -42,39 +43,28 @@ export function GamePreview({
     (word ? t(`day.${word}`) : `${formatWeekday(start, locale)} ${formatDayMonth(start, locale)}`)
   const { capacity, taken, placesLeft } = draft
   return (
-    <GameCard
+    <CalmCard
       aria-label={t('label', { title, when: [day, draft.time].filter(Boolean).join(' ') })}
-      sport={draft.sport}
-      sportName={sportName}
-      day={day}
+      day={start && <DateBlock date={start} locale={locale} now={new Date(now)} />}
       title={title}
       time={draft.time || '--:--'}
-      venue={{ name: draft.venue || t('venueTbc') }}
-      level={{ title: t('card.level.label'), ...levelOf({ ...draft, levelGap: null }, t) }}
-      facts={factsOf(
+      place={draft.venue || t('venueTbc')}
+      say={sayOf(
         {
-          kind: t(`formats.${format}`),
-          fillIn: format === 'fill_in',
-          openPositions: draft.positions as GamePosition[],
-          hostReliability: host.reliability,
+          ...draft,
+          levelGap: null,
+          sport: sportName.toLocaleLowerCase(),
+          wanted: (draft.positions as GamePosition[]).map((p) =>
+            t(`positions.${p}`).toLocaleLowerCase(),
+          ),
         },
-        t,
+        tLead,
+        locale,
       )}
-    >
-      <p className="game-action">
-        <GameAction
-          // Others see the open places; one of them is the reader's.
-          count={{ taken, capacity, mine: placesLeft > 0 ? 'next' : null, unit: t('card.people') }}
-        >
-          {t(
-            draft.joinMode === 'request'
-              ? 'cta.request'
-              : placesLeft === 1
-                ? 'card.last'
-                : 'cta.join',
-          )}
-        </GameAction>
-      </p>
-    </GameCard>
+      // Others see the open places; one of them is the reader's.
+      count={{ taken, capacity, mine: placesLeft > 0 ? 'next' : null, unit: t('card.people') }}
+      countLabel={t('card.places', { taken, capacity })}
+      you={t('card.you')}
+    />
   )
 }

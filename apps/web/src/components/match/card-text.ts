@@ -48,6 +48,36 @@ export function levelPhrase(d: Levelled, t: MatchT): string {
     : t(kind === 'any' ? 'card.level.say.any' : `card.level.${kind}`).toLocaleLowerCase()
 }
 
+/** For whom a game is, in one sentence, and how that compares with the viewer's own level. */
+export function sayOf(
+  d: Levelled & {
+    /** In words, as it stands in a sentence. */
+    sport: string
+    /** The positions still wanted, in words. */
+    wanted: readonly string[]
+  },
+  t: Awaited<ReturnType<typeof getTranslations<'Lead.game'>>>,
+  locale: string,
+): string {
+  const { levelMin: min, levelMax: max } = d
+  const kind = levelKind(d)
+  const level =
+    kind === 'any'
+      ? t('levelAny')
+      : min === max
+        ? t('levelOne', { min })
+        : t('levelRange', { min, max })
+  const say =
+    d.wanted.length > 0
+      ? t('cardWanted', {
+          sport: d.sport,
+          level,
+          wanted: new Intl.ListFormat(locale, { type: 'conjunction' }).format(d.wanted),
+        })
+      : t('cardSay', { sport: d.sport, level })
+  return kind === 'any' || kind === 'range' ? say : `${say} ${t(kind)}`
+}
+
 export type Fact = {
   label: string
   value: string

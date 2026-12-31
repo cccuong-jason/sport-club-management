@@ -7,7 +7,7 @@ import { CreateGameForm } from '@/components/games/CreateGameForm'
 import { Stage } from '@/components/layout/parts'
 import { AREAS } from '@/lib/cities'
 import { bandsOf, parseLevel } from '@/lib/finder'
-import { loadHostRecord, loadPaymentAccount, viewerLevel } from '@/lib/server/games'
+import { loadPaymentAccount, viewerLevel } from '@/lib/server/games'
 import { loadSports } from '@/lib/server/player'
 import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
@@ -55,19 +55,16 @@ export default async function NewGamePage({
 }) {
   const { date, sport, area: areaId, level: levelId, venue: venueId } = await searchParams
   const session = await requireSession()
-  const [t, tSports, tMatch, sports, account, reliability, level, saved, venue] = await Promise.all(
-    [
-      getTranslations('GameForm'),
-      getTranslations('Sports'),
-      getTranslations('Match'),
-      loadSports(),
-      loadPaymentAccount(session),
-      loadHostRecord(session),
-      viewerLevel(session),
-      loadPreferences(session),
-      loadListedVenue(venueId),
-    ],
-  )
+  const [t, tSports, tMatch, sports, account, level, saved, venue] = await Promise.all([
+    getTranslations('GameForm'),
+    getTranslations('Sports'),
+    getTranslations('Match'),
+    loadSports(),
+    loadPaymentAccount(session),
+    viewerLevel(session),
+    loadPreferences(session),
+    loadListedVenue(venueId),
+  ])
   type SportKey = Parameters<typeof tSports>[0]
   const playable = sports.filter((s) =>
     s.formats.some((f) => f === 'open_session' || f === 'fill_in'),
@@ -139,7 +136,7 @@ export default async function NewGamePage({
       }
       defaultBands={asked ? bandsOf(asked) : undefined}
       hasAccount={account !== null}
-      me={{ name: session.name, reliability }}
+      me={session.name}
       club={club}
       level={level}
       now={now.getTime()}

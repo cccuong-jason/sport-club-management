@@ -912,12 +912,14 @@
   },
   "Onboarding": {
     "title": "Your team",
-    "intro": "One team per sport; you can add more any time.",
+    "intro": "You can have a team for each sport, and add another whenever you like.",
     "options": {
       "player": "Find my team",
       "playerHint": "It is already here: look up its name and ask to join.",
       "manager": "Bring my team here",
-      "managerHint": "Set it up, then invite everyone. You will be its admin."
+      "managerHint": "Set it up, then invite everyone. You will be its admin.",
+      "joinSay": "When you ask to join, the team’s admin looks at it and replies.",
+      "createSay": "Your team gets its own page, and you can invite everyone right after."
     },
     "create": {
       "name": "Club name",
@@ -1552,7 +1554,6 @@
   },
   "Home": {
     "nextMatch": "Next match",
-    "nextMatchEmpty": "You have no match coming up.",
     "next": {
       "versus": "{home} vs {away}",
       "pending": "You have not answered yet",
@@ -1569,17 +1570,12 @@
       "today": "Today",
       "organising": "You host",
       "unanswered": "Not answered",
-      "free": "Free",
       "freeDay": "{date}: nothing scheduled. Find a game that day",
-      "several": "{count} plans"
+      "several": "{count} plans",
+      "allDay": "All day"
     },
     "hero": {
-      "against": "{day} against {opponent}",
-      "game": "{day}: {title}",
-      "thisWeekday": "This {weekday}",
-      "onDate": "{weekday} {date}",
-      "with": "{time} at <venue></venue>, with {team}",
-      "hosted": "{time} at <venue></venue>, hosted by {host}",
+      "against": "Game vs {opponent}",
       "going": "{count} going",
       "goingOf": "{count}/{size} going",
       "you": "You"
@@ -1594,7 +1590,6 @@
       "sun": "Sunday"
     },
     "greeting": "Hi {name}",
-    "greetingNext": "Hi {name}, <time></time> to kick-off",
     "needs": {
       "title": "Waiting for you",
       "offer": "There is a place for you. Please confirm.",
@@ -1608,8 +1603,7 @@
       "requests": "{count, plural, one {# player asks to join} other {# players ask to join}}",
       "review": "Review",
       "rateTitle": "Your teammates’ strengths",
-      "rate": "Choose strengths",
-      "played": "{sport}, {date}"
+      "rate": "Choose strengths"
     },
     "me": {
       "label": "About you",
@@ -1619,10 +1613,7 @@
       "won": "Last match: won",
       "drew": "Last match: a draw",
       "lost": "Last match: not this time",
-      "teams": "{ours} against {theirs}, {date}",
-      "streak": "{count, plural, =1 {You showed up for your last match} other {# matches in a row without missing}}",
-      "next": "{day} makes it {count}.",
-      "keep": "The next match makes it {count}."
+      "streak": "{count, plural, =1 {You showed up for your last match} other {# matches in a row without missing}}"
     },
     "teams": {
       "title": "My teams",
@@ -1634,13 +1625,20 @@
     },
     "suggested": {
       "title": "Games for you",
-      "lead": "Games with a place left this week.",
       "all": "All games",
       "sport": "Favourite sport",
       "none": "No game has a place left this week.",
       "invite": "Pick a sport and an area to get closer suggestions.",
       "inviteCta": "Choose now",
       "change": "Change sports and how you play"
+    },
+    "until": {
+      "days": "{count} days to go",
+      "tomorrow": "You play tomorrow",
+      "nearHours": "{count, plural, one {Almost an hour} other {Almost # hours}} to go",
+      "overHours": "{count, plural, one {Just over an hour} other {Just over # hours}} to go",
+      "hours": "{count, plural, one {One hour} other {# hours}} to go",
+      "minutes": "{count, plural, one {One minute} other {# minutes}} to go"
     }
   },
   "Games": {
@@ -2087,9 +2085,7 @@
     },
     "forClub": "Post it for {club}",
     "price": "Price per player (VND)",
-    "priceHint": "Each player pays you directly by bank transfer. 0 for a free game.",
     "account": "Your bank account",
-    "accountHint": "Players pay into this account by VietQR. We never hold the money.",
     "bankBin": "Bank code",
     "bankBinHint": "The 6-digit VietQR code of your bank, for example 970436.",
     "accountNumber": "Account number",
@@ -2109,8 +2105,6 @@
     "fewer": "Fewer: {what}",
     "more": "More: {what}",
     "hours": "hours",
-    "noteHint": "It becomes the title of your game.",
-    "rulesHint": "Who gets a place, until when a player may leave, who can find the game.",
     "preview": "What others will see"
   },
   "GamesMap": {
@@ -2408,11 +2402,11 @@
       "noneBody": "Be the first to open a game. Everyone looking for one sees yours.",
       "list": "Games that suit you",
       "open": "Open your own game",
-      "openBody": "Your sport and level are already filled in.",
+      "openBody": "Your sport and level are already filled in; only the time and place are missing.",
       "all": "See all games",
       "home": "Go to my page",
       "card": "Player card",
-      "cardBody": "Create a card to have your level worked out from match results. It is optional, and you can do it later.",
+      "cardBody": "The card shows your level after each match, and you can also create it later.",
       "cardCta": "See and create the card"
     }
   },
@@ -3362,7 +3356,9 @@
       "peopleOver": "These are the people who joined this game.",
       "peopleTools": "Here you can follow each person's place and payment.",
       "log": "Every change to the game is noted here, with the newest at the top.",
-      "stage": "{when}, {minutes} minutes"
+      "stage": "{when}, {minutes} minutes",
+      "cardSay": "This {sport} game suits players of {level}.",
+      "cardWanted": "This {sport} game suits players of {level} and is looking for {wanted}."
     },
     "games": {
       "lead": "{count, plural, one {There is one open game around {area}, waiting for more people to come and play.} other {There are # open games around {area}, waiting for more people to come and play.}}",
@@ -3396,10 +3392,31 @@
       "lead": "Your answer stays private: after the match, pick up to two strengths of {name} that you saw on the pitch."
     },
     "home": {
-      "lead": "Hi {name}, your next game is {when}."
+      "lead": "Hi {name}, your next game is {when}.",
+      "empty": "You have no match coming up, so this is a good time to find a new game.",
+      "match": "{team} plays this match at <venue></venue>.",
+      "game": "{host} organises this game at <venue></venue>.",
+      "gameOwn": "You organise this game at <venue></venue>.",
+      "needs": "An early answer makes it easier for everyone to plan the game.",
+      "needsRate": "Your teammates will be glad if you name what they did well last time.",
+      "week": "{count, plural, one {You have something on for one day this week, and the other days are free for a new game.} other {You have something on for # days this week, and the other days are free for a new game.}}",
+      "weekFree": "Your week is still free, so any day suits a new game.",
+      "weekFull": "You have something on every day this week.",
+      "last": "This was {ours} against {theirs} on {date}.",
+      "streakNext": "If you are there for the match {when}, this becomes {count} in a row.",
+      "streakKeep": "If you are there for the next match, this becomes {count} in a row.",
+      "teams": "Each team’s page has its schedule, members and fund.",
+      "suggested": "These games are on this week and still waiting for players."
     },
     "create": {
-      "lead": "Open a new game to find more people to play with."
+      "lead": "Open a new game to find more people to play with.",
+      "where": "When the time and place are clear, players can plan for it more easily.",
+      "places": "Once this many have joined, anyone after them goes on the waitlist.",
+      "who": "Players see this level before they join, so everyone knows whether it suits them.",
+      "money": "Each player pays you directly by bank transfer. A free game has the price 0.",
+      "bank": "This account is used to make a QR code for the players, and the money goes straight to you, never through us.",
+      "words": "This note becomes the title of your game, so one short line is enough.",
+      "rules": "This decides who gets a place, until when a player may leave, and who can find the game."
     },
     "account": {
       "lead": "Here you can see how you sign in and which devices are in use."

@@ -55,7 +55,7 @@ async function expectCardContentFits(page: Page, scope = page.locator('main')) {
 async function expectFullColumns(page: Page) {
   if ((page.viewportSize()?.width ?? 0) < 1400) return
   const { ends, gaps } = await page.locator('main .home').evaluate((home) => {
-    const cards = [...home.querySelectorAll('.home-more .card-row > li')].map((e) =>
+    const cards = [...home.querySelectorAll('.home-more .calm-row > li')].map((e) =>
       e.getBoundingClientRect(),
     )
     const ends = [...home.querySelectorAll('.home-me > *')].map(
@@ -113,8 +113,12 @@ test("signing in lands on the player's own page: next match, what waits, week, t
     vi('Home.hero.goingOf', { count: 6, size: 7 }),
   )
 
+  // The stage only says when: the time, the day's sheet and how long it still is.
+  const stage = next.locator('.stage')
+  await expect(stage.locator('.date-block')).toBeVisible()
+  await expect(stage.locator('.stage-words > *')).toHaveCount(2)
   await expectClearOfPlayer(page)
-  // While it waits, the match alone is on the sun, and its answer is the page's one main action.
+  // While it waits, the match alone is on the pale sun, and its answer is the page's one main action.
   await expect(main.locator('[data-tone=attention]')).toHaveCount(1)
   await expect(main.locator('.btn-primary')).toHaveCount(1)
   await expect(next.locator('[data-tone=attention] .btn-primary')).toHaveText(
@@ -145,10 +149,16 @@ test("signing in lands on the player's own page: next match, what waits, week, t
     new RegExp(`/games\\?day=${await free.getAttribute('data-day')}$`),
   )
 
+  // A day with something on is a sheet with its time; a free one has only its number.
+  await expect(week.locator('[data-own=mine] small').first()).toBeVisible()
+  await expect(free.locator('small')).toHaveCount(0)
+  // Lists have no pictures in their rows.
+  await expect(main.locator(':is(.needs, .week, .home-teams) .sport-ball')).toHaveCount(0)
+
   // The last confirmed match, 3-1 ten days ago, and the streak.
   const me = main.locator('[data-me]')
   await expect(me.locator('[data-last=won] [data-score]')).toHaveText('3:1')
-  await expect(me.locator('[data-next-ball]')).toHaveCount(1)
+  await expect(me.locator('.me-streak-dots [data-next]')).toHaveCount(1)
   // Their teams, and a captain's way to matches between teams.
   const teams = main.getByRole('region', { name: vi('Home.teams.title') })
   await expect(teams.getByRole('listitem')).toHaveCount(2)

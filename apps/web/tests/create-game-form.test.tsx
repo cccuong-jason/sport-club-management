@@ -67,7 +67,7 @@ const show = (over: Partial<Parameters<typeof CreateGameForm>[0]> = {}) =>
       }}
       defaultDate="2026-12-29"
       hasAccount={false}
-      me={{ name: 'Lan', reliability: { kind: 'new' } }}
+      me="Lan"
       club={null}
       level={null}
       now={Date.parse('2026-12-24T03:00:00Z')}
@@ -86,12 +86,11 @@ describe('CreateGameForm', () => {
   })
   beforeEach(() => createGameAction.mockReset())
 
-  test('the preview follows the sport and the time', async () => {
+  test('the preview says for whom it is and follows the time', async () => {
     show()
     const card = preview()
     expect(card.getByText('18:00')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('radio', { name: 'Tennis' }))
-    expect(card.getByText(/, tennis$/)).toBeInTheDocument()
+    expect(card.getByText('Lead.game.cardSay')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('GameForm.startTime'), { target: { value: '07:15' } })
     expect(card.getByText('07:15')).toBeInTheDocument()
   })
@@ -125,13 +124,9 @@ describe('CreateGameForm', () => {
     expect(preview().queryByText(/60/)).toBeNull()
   })
 
-  test('the host is on the card only by a record worth showing', () => {
-    show({ me: { name: 'Lan', reliability: { kind: 'never_cancelled', hosted: 4 } } })
-    expect(preview().getByText('Match.card.host.neverCancelled')).toBeInTheDocument()
-    expect(preview().queryByText(/Lan/)).toBeNull()
-    cleanup()
+  test('nothing about the host is on the card', () => {
     show()
-    expect(preview().queryByText(/card\.host/)).toBeNull()
+    expect(preview().queryByText(/Lan|card\.host/)).toBeNull()
   })
 
   test('"my level" shows only for a sport the level is about', async () => {

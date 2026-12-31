@@ -3,7 +3,6 @@
 import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { HostReliability } from '@scm/contract'
 import { createGameAction } from '@/app/[locale]/(main)/games/actions'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Dock } from '@/components/layout/parts'
@@ -54,12 +53,26 @@ function Field({
   )
 }
 
-function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+function Part({
+  id,
+  title,
+  say,
+  children,
+}: {
+  id: string
+  title: string
+  /** What these answers are for, in one sentence. */
+  say: string
+  children: ReactNode
+}) {
   return (
     <section aria-labelledby={id} className="panel space-y-4">
-      <h2 id={id} className="panel-title">
-        {title}
-      </h2>
+      <div>
+        <h2 id={id} className="panel-title">
+          {title}
+        </h2>
+        <p className="panel-say">{say}</p>
+      </div>
       {children}
     </section>
   )
@@ -129,8 +142,8 @@ export function CreateGameForm({
   /** The level somebody already asked for. */
   defaultBands?: readonly [number, number]
   hasAccount: boolean
-  /** The organiser, and their record as a host; null when it is not known. */
-  me: { name: string; reliability: HostReliability | null }
+  /** The organiser's name. */
+  me: string
   club: { name: string } | null
   /** The organiser's settled level and the sports it counts for. */
   level: { band: number; sports: readonly string[] } | null
@@ -138,6 +151,7 @@ export function CreateGameForm({
 }) {
   const t = useTranslations('GameForm')
   const tGame = useTranslations('GameDetail')
+  const tLead = useTranslations('Lead.create')
   const show = useActionToast()
   const router = useRouter()
   const form = useRef<HTMLFormElement>(null)
@@ -217,6 +231,7 @@ export function CreateGameForm({
         <div className="panels">
           <fieldset className="panel sport-picks-group">
             <legend className="sr-only">{t('sport')}</legend>
+            <p className="lead">{tLead('lead')}</p>
             <div className="sport-picks">
               {sports.map((s) => (
                 <label key={s.id} className="sport-pick" style={sportStyle(s.id)}>
@@ -233,7 +248,7 @@ export function CreateGameForm({
             </div>
           </fieldset>
 
-          <Part id="where" title={t('sections.where')}>
+          <Part id="where" title={t('sections.where')} say={tLead('where')}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1.4fr_1fr_1fr]">
               <Field id="date" label={t('date')} className="col-span-2 sm:col-span-1">
                 <input
@@ -291,7 +306,7 @@ export function CreateGameForm({
             </Field>
           </Part>
 
-          <Part id="places" title={t('sections.places')}>
+          <Part id="places" title={t('sections.places')} say={tLead('places')}>
             <Options legend={t('format')}>
               {allowed.map((f) => (
                 <Choice
@@ -359,7 +374,7 @@ export function CreateGameForm({
             </label>
           </Part>
 
-          <Part id="who" title={t('sections.who')}>
+          <Part id="who" title={t('sections.who')} say={tLead('who')}>
             <Options legend={t('level')}>
               {(['any', ...(mine ? (['mine'] as const) : []), 'strong', 'custom'] as const).map(
                 (p) => (
@@ -421,8 +436,8 @@ export function CreateGameForm({
             </Options>
           </Part>
 
-          <Part id="money" title={t('sections.money')}>
-            <Field id="pricePerPerson" label={t('price')} hint={t('priceHint')}>
+          <Part id="money" title={t('sections.money')} say={tLead('money')}>
+            <Field id="pricePerPerson" label={t('price')}>
               <input
                 id="pricePerPerson"
                 name="pricePerPerson"
@@ -433,18 +448,12 @@ export function CreateGameForm({
                 step={1000}
                 defaultValue={0}
                 className="field max-w-56"
-                aria-describedby="pricePerPerson-hint"
               />
             </Field>
             {price > 0 && !hasAccount && (
-              <fieldset className="space-y-4">
-                <legend className="sr-only">{t('account')}</legend>
-                <div>
-                  <p aria-hidden className="font-semibold">
-                    {t('account')}
-                  </p>
-                  <p className="form-hint">{t('accountHint')}</p>
-                </div>
+              <fieldset className="field-group">
+                <legend>{t('account')}</legend>
+                <p className="panel-say">{tLead('bank')}</p>
                 <Field id="bankBin" label={t('bankBin')} hint={t('bankBinHint')}>
                   <input
                     id="bankBin"
@@ -478,16 +487,9 @@ export function CreateGameForm({
             )}
           </Part>
 
-          <Part id="words" title={t('sections.words')}>
-            <Field id="note" label={t('note')} hint={t('noteHint')}>
-              <textarea
-                id="note"
-                name="note"
-                maxLength={500}
-                rows={3}
-                className="field"
-                aria-describedby="note-hint"
-              />
+          <Part id="words" title={t('sections.words')} say={tLead('words')}>
+            <Field id="note" label={t('note')}>
+              <textarea id="note" name="note" maxLength={500} rows={3} className="field" />
             </Field>
           </Part>
 
@@ -499,7 +501,7 @@ export function CreateGameForm({
             <summary>
               <span className="min-w-0">
                 <span className="panel-title block">{t('sections.rules')}</span>
-                <span className="form-hint block">{t('rulesHint')}</span>
+                <span className="panel-say block">{tLead('rules')}</span>
               </span>
               <Icon
                 name="down"
@@ -564,7 +566,7 @@ export function CreateGameForm({
             <GamePreview
               draft={draft}
               sportName={current?.label ?? sport}
-              host={forClub && club ? { ...me, name: club.name } : me}
+              host={forClub && club ? club.name : me}
               now={now}
             />
           </section>

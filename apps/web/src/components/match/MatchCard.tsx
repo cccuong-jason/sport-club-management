@@ -6,7 +6,9 @@ import { Link } from '@/i18n/routing'
 import { districtNumber, formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
 import { formatVnd } from '@/lib/money'
-import { factsOf, levelOf, type MatchT as T } from './card-text'
+import { DateBlock } from '@/components/layout/parts'
+import { CalmCard } from './CalmCard'
+import { factsOf, levelOf, sayOf, type MatchT as T } from './card-text'
 import { CardRow } from './CardRow'
 import { CLOSING_SOON_MS, isTeamMatch, placesLeft, timeLeft, type MatchCardData } from './data'
 import { Distance } from './Distance'
@@ -155,7 +157,15 @@ type CardProps = {
 async function describe(
   d: MatchCardData,
   now: Date,
-  { captain, withAction }: { captain: Captain | null; withAction: boolean },
+  {
+    captain,
+    withAction,
+    counted = true,
+  }: {
+    captain: Captain | null
+    withAction: boolean
+    /** The shirts are on the button. */ counted?: boolean
+  },
 ) {
   const [t, tGames, tSports, locale] = await Promise.all([
     getTranslations('Match'),
@@ -177,7 +187,8 @@ async function describe(
   const districtNo = d.venue.district && districtNumber(d.venue.district)
   const district = districtNo ? t('district', { number: districtNo }) : d.venue.district
   const action = withAction ? actionOf(d, { t, title, when, captain, now, locale }) : null
-  const count = countOf(d, action !== null, t)
+  const places = countOf(d, action !== null, t)
+  const count = counted ? places : undefined
   const closes = d.closesAt && d.closesAt.getTime() - now.getTime() <= CLOSING_SOON_MS
   const left = closes && action && leftText(d.closesAt!, now, t)
   // How long is left stands on the button it is about.
@@ -196,6 +207,8 @@ async function describe(
 
   return {
     t,
+    locale,
+    places,
     sport: tSports.has(sportKey) ? tSports(sportKey) : d.sport,
     format: d.pitchType ? tGames(`pitchTypes.${d.pitchType}`) : t(`formats.${d.format}`),
     time,
@@ -289,6 +302,57 @@ export async function MatchCard({
     >
       {c.action}
     </GameCard>
+  )
+}
+
+/** The same game as a calm panel, for the pages with a few of them (Home, the end of the first questions). */
+export async function CalmMatchCard({ d, now }: Pick<CardProps, 'd' | 'now'>) {
+  const [c, tLead] = await Promise.all([
+    describe(d, now, { captain: null, withAction: true, counted: false }),
+    getTranslations('Lead.game'),
+  ])
+  const { t, locale, places } = c
+  const wants = d.slotState === 'open' || d.slotState === 'almost_full'
+  const cancelled = d.slotState === 'cancelled'
+  return (
+    <CalmCard
+      aria-label={c.label}
+      cancelled={cancelled}
+      day={
+        <DateBlock
+          date={d.startsAt}
+          locale={locale}
+          now={now}
+          state={cancelled ? 'past' : d.myPlace === 'confirmed' ? 'accepted' : undefined}
+        />
+      }
+      time={c.time}
+      title={c.title}
+      place={
+        <>
+          {c.venue}
+          {c.district && <>, {c.district}</>}
+          {d.venue.location && <Distance {...d.venue.location} separator=", " long />}
+        </>
+      }
+      say={sayOf(
+        {
+          ...d,
+          sport: c.sport.toLocaleLowerCase(),
+          wanted: wants ? d.openPositions.map((p) => t(`positions.${p}`).toLocaleLowerCase()) : [],
+        },
+        tLead,
+        locale,
+      )}
+      count={places}
+      countLabel={t('card.places', {
+        taken: places.taken + (places.kept ? 1 : 0),
+        capacity: places.capacity ?? 0,
+      })}
+      you={t('card.you')}
+    >
+      {c.action}
+    </CalmCard>
   )
 }
 
