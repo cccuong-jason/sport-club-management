@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Icon } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { HELD_STATUS, HeldLink, type HeldState } from '@/components/games/JoinedAction'
@@ -16,7 +17,8 @@ import { GameRow } from '@/components/game/GameRow'
 import { SportPhoto } from '@/components/game/PhotoHead'
 import { PlayerShirts } from '@/components/game/PlayerShirts'
 import { CourtCard } from '@/components/play/CourtCard'
-import { factsOf, levelKind, levelOf, type MatchT as T } from './card-text'
+import { OpenGame } from '@/components/game/OpenGame'
+import { factsOf, levelKind, levelOf, levelWords, type MatchT as T } from './card-text'
 import { CardRow } from './CardRow'
 import { CLOSING_SOON_MS, isTeamMatch, placesLeft, timeLeft, type MatchCardData } from './data'
 import { Distance } from './Distance'
@@ -60,8 +62,8 @@ function countOf(d: MatchCardData, canJoin: boolean, t: T): GameCount {
   return { taken, capacity, mine: next ? 'next' : null, unit }
 }
 
-/** What stands at the bottom when there is nothing to press. */
-function stateText(d: MatchCardData, t: T): string {
+/** How a game stands, in one or two words: "7 places left", "Full", "Called off". */
+export function stateText(d: MatchCardData, t: T): string {
   if (d.slotState === 'cancelled') return t('status.cancelled')
   if (d.slotState === 'full' || d.slotState === 'locked') return t(`status.${d.slotState}`)
   const left = placesLeft(d)
@@ -248,6 +250,8 @@ async function describe(
         )}
       </>
     ),
+    /** There is something to press: a place to take, or the way to the one that is held. */
+    acts: action !== null || Boolean(held && d.href),
     action: action ? (
       <JoinButton
         {...action}
@@ -484,6 +488,58 @@ export async function MatchRow({ d, now }: { d: MatchCardData; now: Date }) {
 /** The card's action or state alone, where a screen keeps it in reach (the Games sheet). */
 export async function MatchAction({ d, now, captain = null, withAction = true }: CardProps) {
   return (await describe(d, now, { captain, withAction })).action
+}
+
+/**
+ * The game opened in place in a list (Find a game): each fact once, the places in words beside the shirts,
+ * so its button only says what it does. `way` is the button that shows the way there.
+ */
+export async function MatchOpenGame({
+  d,
+  now,
+  captain = null,
+  withAction = true,
+  way,
+}: Omit<CardProps, 'compact'> & { way?: ReactNode }) {
+  const c = await describe(d, now, { captain, withAction, counted: false })
+  const { t } = c
+  const places = countOf(d, c.acts, t)
+  return (
+    <OpenGame
+      sport={d.sport}
+      sportName={c.sport}
+      time={c.time}
+      date={c.date}
+      off={d.slotState === 'cancelled'}
+      title={c.title}
+      place={
+        <>
+          {c.venue}
+          {c.district && `, ${c.district}`}
+        </>
+      }
+      distance={d.venue.location && <Distance {...d.venue.location} separator=", " />}
+      shirts={
+        places.capacity !== null && (
+          <PlayerShirts
+            taken={places.taken}
+            capacity={places.capacity}
+            mine={places.mine}
+            label={t('card.places', { taken: places.taken, capacity: places.capacity })}
+          />
+        )
+      }
+      count={stateText(d, t)}
+      note={levelKind(d) === 'any' ? t('card.level.say.any') : levelWords(d, t)}
+    >
+      {(c.acts || way) && (
+        <>
+          {c.acts && <div>{c.action}</div>}
+          {way}
+        </>
+      )}
+    </OpenGame>
+  )
 }
 
 /** Match cards side by side: four on a desktop, a sideways scroll on a phone. */

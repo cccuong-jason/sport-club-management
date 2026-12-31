@@ -52,7 +52,6 @@ async function expectOneMainAction(page: Page, name: RegExp, dockName?: string) 
 
 test('the open games list shows games to join and offers to open one', async ({ page }) => {
   await signIn(page, 'e2e_player', '/vi/games')
-  const main = page.locator('main')
   let text = ''
   await eachSport(page, async () => {
     text += (await listedCards(page).allTextContents()).join()
@@ -68,10 +67,10 @@ test('the open games list shows games to join and offers to open one', async ({ 
     'Phu Lam beach volleyball',
   ])
     expect(text).not.toContain(venue)
-  await expect(main.getByRole('link', { name: vi('GamesMap.create') }).first()).toHaveAttribute(
-    'href',
-    '/vi/games/new',
-  )
+  // In the list's line on a phone, in the top bar on a desktop.
+  await expect(
+    page.getByRole('link', { name: vi('GamesMap.create') }).filter({ visible: true }),
+  ).toHaveAttribute('href', '/vi/games/new')
   await expectNoSeriousA11yViolations(page)
 })
 
@@ -192,8 +191,8 @@ test('the organiser of a request-mode game sees requests and paid marks', async 
   const own = listedCards(page).filter({ hasText: 'Le Van Tam pitch' })
   await expect(own).toHaveCount(1)
   const ownAction = await chooseGame(page, own)
-  await expect(ownAction.locator('.game-action')).toBeVisible()
-  await expect(ownAction.getByRole('button')).toHaveCount(0)
+  await expect(ownAction.getByRole('heading')).toBeVisible()
+  await expect(ownAction.locator('.game-action')).toHaveCount(0)
 })
 
 test('the schedule with large text: nothing scrolls sideways and no hour or button is cut', async ({
@@ -409,7 +408,7 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   const joined = card.locator('[data-joined="confirmed"]')
   await expect(joined).toContainText(vi('Match.status.joined'))
   await expect(joined).toHaveAccessibleName(viRe('Match.viewGame'))
-  await expect(card.getByRole('button')).toHaveCount(0)
+  await expect(card.locator('button.game-action')).toHaveCount(0)
   // After a reload too: the feed keeps the games the viewer holds a place in.
   await page.reload()
   await openSport(page, 'football')

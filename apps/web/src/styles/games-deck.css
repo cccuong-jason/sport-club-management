@@ -1,7 +1,7 @@
 /*
- * The Games page (ADR 0055, look ADR 0060): the row of balls, the map's frame, and the list as a
- * stack of sport bands that opens into a rail of kick-offs and a card per game. `--tint`, `--deep` and `--tone` are the sport's colours (sportColors).
- * Colours are tokens; motion is CSS and off under reduced motion.
+ * Find a game (owner, 1 Jan 2027): the map fills the page; the search, the dock of sports and the list lie
+ * on it. A phone's list is a sheet from below (games-sheet.css). The rows, the open game and the strip of
+ * days are the shared parts (game-parts.css). Colours are tokens.
  */
 
 /* ---- the page ---------------------------------------------------------------------------- */
@@ -10,19 +10,11 @@
   display: flex;
   flex-direction: column;
   height: calc(100dvh - 4rem - var(--lower-bar));
-  min-height: 34rem;
+  min-height: 25rem;
   overflow: hidden;
-}
-.games-map-top {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 1rem;
-  background: hsl(var(--stadium));
 }
 .games-map-main {
   position: relative;
-  display: flex;
   min-height: 0;
   flex: 1;
 }
@@ -30,30 +22,200 @@
 .games-map-frame {
   --surface: var(--dock);
   --surface-raised: var(--surface-strong);
-  position: relative;
-  min-width: 0;
-  flex: 1;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   background: hsl(var(--muted));
 }
+.map-search {
+  position: absolute;
+  inset: 0.75rem 0.75rem auto;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+/* Beside the dock on a phone, over the free map on a desktop. */
+.map-status {
+  display: flex;
+  justify-content: center;
+  margin-left: 5.5rem;
+}
+.map-controls {
+  position: absolute;
+  right: 0.75rem;
+  z-index: 10;
+}
+.map-whole {
+  position: absolute;
+  right: 4.25rem;
+  z-index: 10;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  font-size: 0.9375rem;
+  box-shadow: 0 8px 24px hsl(var(--shadow) / 0.15);
+}
 @media (min-width: 1024px) {
-  .games-map {
-    min-height: 44rem;
-    padding: 1rem 1.75rem 1.75rem;
-    gap: 1rem;
-  }
-  .games-map-top {
-    padding: 0 1.25rem 0 0.5rem;
-    background: hsl(var(--surface));
-    border-radius: var(--radius-panel);
-  }
   .games-map-main {
-    gap: 1.25rem;
+    --panel: 26.875rem;
   }
-  .games-map-frame {
-    border-radius: var(--radius-panel);
+  .map-search {
+    inset: 1rem calc(var(--panel) + 2rem) auto 1rem;
+    flex-flow: row wrap;
+    align-items: start;
+  }
+  .map-search > :first-child {
+    width: 23.75rem;
+    flex: none;
+  }
+  .map-status {
+    flex: 1;
+    margin-left: 0;
+  }
+  .map-controls {
+    right: calc(var(--panel) + 2rem);
+  }
+  .map-whole {
+    right: calc(var(--panel) + 5.5rem);
   }
 }
+
+/* ---- the sports ---------------------------------------------------------------------------- */
+
+/* It ends over the sheet and the credits, and scrolls inside itself where the window is low. */
+.sport-dock {
+  position: absolute;
+  top: 4.75rem;
+  left: 0.75rem;
+  z-index: 9;
+  width: 5rem;
+  max-height: calc(100% - 4.75rem - var(--sheet, 0px) - 2.625rem);
+  padding: 0.3125rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: hsl(var(--surface));
+  border-radius: 1.25rem;
+  box-shadow: 0 8px 24px hsl(var(--shadow) / 0.15);
+}
+.sport-dock:empty {
+  display: none;
+}
+.sport-dock ul {
+  display: grid;
+  gap: 0.125rem;
+}
+.sport-dock :is(a, button) {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 3.5rem;
+  align-content: center;
+  justify-items: center;
+  padding: 0.375rem 0;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  border-radius: 0.9375rem;
+}
+.sport-dock .map-ball {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+.sport-dock small {
+  position: absolute;
+  top: 0.125rem;
+  right: 0.375rem;
+  min-width: 1.125rem;
+  padding: 0 0.25rem;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.125rem;
+  text-align: center;
+  color: hsl(var(--support-foreground));
+  background: hsl(var(--support));
+  border-radius: 0.4375rem;
+}
+/* "All" has no ball: its number stands over its name. */
+.sport-dock li:first-child small {
+  position: static;
+  order: -1;
+  font-size: 1.1875rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: inherit;
+  background: none;
+}
+.sport-dock-more b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.1875rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.sport-dock :is(a, button):hover {
+  background: hsl(var(--foreground) / 0.06);
+}
+.sport-dock a[aria-current] {
+  color: hsl(var(--strong-foreground));
+  background: hsl(var(--strong));
+}
+.sport-dock :is(a, button):focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: -3px;
+}
+.sport-dock [data-none] a {
+  color: hsl(var(--muted-foreground));
+}
+.sport-dock [data-none] .map-ball {
+  opacity: 0.45;
+  filter: saturate(0.4);
+}
+@media (max-width: 1023.98px) {
+  .sport-dock:not([data-every]) [data-none] {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .sport-dock {
+    top: 5.25rem;
+    left: 1rem;
+    width: 7rem;
+    max-height: calc(100% - 5.25rem - 2.875rem);
+    padding: 0.5rem;
+    border-radius: 1.375rem;
+  }
+  .sport-dock :is(a, button) {
+    min-height: 3.375rem;
+    font-size: 0.8125rem;
+  }
+  .sport-dock small {
+    right: 1rem;
+  }
+  .sport-dock-more {
+    display: none;
+  }
+}
+/* A low window: the rows come closer before the dock has to scroll. */
+@media (min-width: 1024px) and (max-height: 760px) {
+  .sport-dock ul {
+    gap: 0;
+  }
+  .sport-dock :is(a, button) {
+    min-height: 2.875rem;
+    padding: 0.125rem 0;
+  }
+  .sport-dock .map-ball {
+    width: 1.625rem;
+    height: 1.625rem;
+  }
+}
+
+/* ---- the list -------------------------------------------------------------------------------- */
+
 .deck-title {
   overflow: hidden;
   font-family: var(--font-num), var(--font-body), sans-serif;
@@ -73,106 +235,162 @@
   }
 }
 
-/* ---- the balls: which sport --------------------------------------------------------------- */
-
-.sport-row {
-  min-width: 0;
-  min-height: 5.75rem;
-  flex: 1;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.sport-row ul {
+.list-header {
   display: flex;
-  gap: 0.375rem;
-  padding-inline: 0.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
 }
-.sport-row a {
-  position: relative;
+.list-header .deck-title {
+  min-width: 0;
+  flex: 1;
+  outline: none;
+}
+.list-header .btn {
+  flex: none;
+}
+.filters-button {
   display: grid;
-  min-width: 5.5rem;
-  height: 5.75rem;
-  align-content: end;
-  justify-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.5rem 0.9375rem;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  white-space: nowrap;
-  color: hsl(var(--muted-foreground));
-  border-radius: var(--radius);
-}
-.sport-row small {
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 0.9375rem;
-  font-weight: 500;
-}
-.sport-row .map-ball {
-  width: 3.25rem;
+  width: 2.75rem;
   height: 2.75rem;
-  object-fit: contain;
-  transition: translate 0.5s var(--ease-spring);
+  flex: none;
+  place-items: center;
+  border-radius: 0.875rem;
 }
-.sport-row a:hover .map-ball,
-.sport-row a[aria-current] .map-ball {
-  translate: 0 -4px;
+.filters-button:hover {
+  background: hsl(var(--surface-raised));
 }
-.sport-row a[aria-current] {
-  font-weight: 600;
-  color: hsl(var(--foreground));
+.filters-button:focus-visible {
+  outline: 3px solid hsl(var(--ring));
 }
-/* The chosen one: a short bar close under its name, clear of the strip's edge. */
-:is(.sport-row, .date-strip) a[aria-current]::after {
-  content: '';
-  position: absolute;
-  bottom: 0.4375rem;
-  left: 50%;
-  width: 24px;
-  height: 3px;
-  margin-left: -12px;
-  background: currentColor;
-  border-radius: 2px;
+.filters-button[data-on] {
+  color: hsl(var(--strong-foreground));
+  background: hsl(var(--strong));
 }
-:is(.sport-row, .date-strip) a:focus-visible {
+.deck-scroll > .day-strip-box {
+  margin-bottom: 0.625rem;
+}
+.game-opened {
+  scroll-margin: 0.25rem;
+  border-radius: 1.25rem;
+}
+.game-opened:focus-visible {
   outline: 3px solid hsl(var(--ring));
   outline-offset: -3px;
 }
-@media (min-width: 1024px) {
-  /* Low, so a whole game card fits under it on a 900px screen. */
-  .sport-row,
-  .sport-row a {
-    min-height: 4.875rem;
-    height: 4.875rem;
-  }
-  .sport-row a {
-    min-width: 6.25rem;
-    gap: 0.125rem;
-    padding-bottom: 0.625rem;
-  }
-  .sport-row .map-ball {
-    width: 3.25rem;
-    height: 2.625rem;
+/* Before the page knows how wide it is, it holds both looks of the first game. */
+@media (max-width: 1023.98px) {
+  .game-opened[data-wide] {
+    display: none;
   }
 }
-
-/* ---- the one main action (ADR 0078): opening a game, until a game or a way out of nothing is on show */
-
-.games-map:has(.browser, .trip, .area-none) .games-map-top .btn-primary {
+@media (min-width: 1024px) {
+  .game-item[data-narrow='true'] {
+    display: none;
+  }
+}
+/* A desktop has it in the bar at the top. */
+@media (min-width: 1024px) {
+  .list-header .btn {
+    display: none;
+  }
+}
+/* The open game's own button: what it does, in the shape of the button beside it. */
+.game-opened .open-game-actions .game-action {
+  --tone: hsl(var(--main));
+  --tone-foreground: var(--main-foreground);
+  width: 100%;
+  height: auto;
+  min-height: 3rem;
+  padding: 0.25rem 1rem;
+  border-radius: 0.875rem;
+}
+.game-opened .open-game-actions .game-action[data-joined] {
   color: hsl(var(--support-foreground));
   background: hsl(var(--support));
 }
-.games-map:has(.map-empty) :is(.games-map-top, .games-sheet-head) .btn-primary {
+.game-opened .open-game-actions .game-action-words {
+  justify-content: center;
+  text-align: center;
+}
+.game-opened .open-game-actions .btn {
+  min-height: 3rem;
+  padding-inline: 0.75rem;
+}
+
+/* ---- the filters ------------------------------------------------------------------------------ */
+
+.filters {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 85dvh;
+  padding: 1rem 1rem max(1.25rem, env(safe-area-inset-bottom));
+  margin: 0;
+  overflow-y: auto;
+  color: hsl(var(--foreground));
+  background: hsl(var(--popover));
+  border: 0;
+  border-radius: 1.625rem 1.625rem 0 0;
+}
+.filters::backdrop {
+  background: hsl(var(--board) / 0.7);
+}
+.filters-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.filters h3 {
+  margin: 0.75rem 0 0.5rem;
+  font-weight: 600;
+}
+.filters ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.filters [data-options='level'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.filters li a {
+  display: grid;
+  min-height: 2.75rem;
+  place-items: center;
+  padding: 0.25rem 0.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  background: hsl(var(--surface-raised));
+  border-radius: 0.875rem;
+}
+.filters li a:hover {
+  background: hsl(var(--surface-strong));
+}
+.filters li a[aria-current] {
+  color: hsl(var(--strong-foreground));
+  background: hsl(var(--strong));
+}
+.filters li a:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+}
+@media (min-width: 1024px) {
+  .filters {
+    inset: 0;
+    width: 26rem;
+    height: fit-content;
+    padding: 1.5rem;
+    margin: auto;
+    border-radius: 1.625rem;
+  }
+}
+
+/* ---- no games ---------------------------------------------------------------------------------- */
+
+/* One main button on a screen: the header's own steps back. */
+.games-map:has(.map-empty) .list-header .btn {
   display: none;
-}
-/* The chosen game's own action. */
-.join-dock .game-action {
-  --tone: hsl(var(--main));
-  --tone-foreground: var(--main-foreground);
-}
-/* A filter is on. */
-.games-sheet-head .btn[data-on] {
-  color: hsl(var(--action-foreground));
-  background: hsl(var(--action));
 }
 .map-empty {
   display: grid;
@@ -197,467 +415,5 @@
 @media (max-width: 1023.98px) {
   .map-empty > :first-child {
     order: 1;
-  }
-}
-
-/* ---- which day ---------------------------------------------------------------- */
-
-.who-switch {
-  margin-bottom: 0.75rem;
-}
-.date-strip {
-  display: flex;
-  overflow-x: auto;
-  scrollbar-width: none;
-  background: hsl(var(--surface));
-  border-radius: var(--radius);
-  box-shadow: 0 8px 24px hsl(var(--shadow) / 0.15);
-}
-.date-strip li:has([aria-current]) {
-  /* The chosen day stays in sight when the strip is longer than its room. */
-  position: sticky;
-  z-index: 1;
-  right: 0;
-  left: 0;
-  background: hsl(var(--surface));
-}
-.date-strip a {
-  position: relative;
-  display: flex;
-  height: 3.5rem;
-  min-width: 3rem;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 0 0.625rem 0.375rem;
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  line-height: 1.25;
-  white-space: nowrap;
-  color: hsl(var(--muted-foreground));
-  border-radius: var(--radius);
-}
-.date-strip b {
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1.1875rem;
-  font-weight: 600;
-}
-.date-strip li:first-child b {
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-.date-strip a:hover,
-.date-strip a[aria-current] {
-  color: hsl(var(--foreground));
-}
-
-/* ---- the stack ----------------------------------------------------------------------------- */
-
-.deck {
-  display: grid;
-  gap: 0.75rem;
-  padding: 0.5rem 0 1.25rem;
-}
-.deck-card {
-  background: hsl(var(--surface-raised));
-  border-radius: var(--radius-panel);
-}
-.deck-band {
-  position: relative;
-  display: block;
-  width: 100%;
-  min-height: 5rem;
-  padding: 0.875rem 5rem 0.875rem 1.125rem;
-  text-align: left;
-  border-radius: inherit;
-}
-.deck-card:hover {
-  background: hsl(var(--surface-strong));
-}
-.deck-band:focus-visible {
-  outline: 3px solid hsl(var(--ring));
-  outline-offset: -3px;
-}
-.deck-band strong {
-  display: block;
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-}
-.deck-band-line {
-  display: block;
-  margin-top: 0.25rem;
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.35;
-}
-.deck-ball {
-  position: absolute;
-  top: calc(50% - 24px);
-  right: 1rem;
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-  transition: translate 0.4s var(--ease-out);
-}
-.deck-band:hover .deck-ball {
-  translate: 0 -3px;
-}
-/* ---- one game at a time: the rail and the cards ------------------------------------------- */
-
-.browser {
-  margin-inline: -1rem;
-}
-.rail {
-  display: flex;
-  align-items: flex-start;
-  padding: 0.125rem 0.75rem 0;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  scrollbar-width: none;
-}
-.rail-stop {
-  position: relative;
-  display: grid;
-  min-width: 4.625rem;
-  flex: none;
-  justify-items: center;
-  padding: 0 0.5625rem;
-}
-.rail-games {
-  display: flex;
-  gap: 0.25rem;
-}
-.rail-games button {
-  display: grid;
-  width: 3.875rem;
-  min-height: 4.625rem;
-  align-content: start;
-  justify-items: center;
-  gap: 0.125rem;
-  padding-top: 0.25rem;
-  border-radius: 0.875rem;
-}
-.rail button:focus-visible {
-  outline: 3px solid hsl(var(--ring));
-  outline-offset: -2px;
-}
-.rail-games small {
-  max-width: 100%;
-  overflow: hidden;
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.35;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: hsl(var(--muted-foreground));
-}
-.rail-games button[aria-pressed='true'] small {
-  font-weight: 600;
-  color: hsl(var(--foreground));
-}
-/* The line through the stops, and each stop's dot. */
-.rail-stop > i {
-  position: relative;
-  width: 100%;
-  height: 0.8125rem;
-}
-.rail-stop > i::before {
-  content: '';
-  position: absolute;
-  top: 5px;
-  right: -0.5625rem;
-  left: -0.5625rem;
-  height: 3px;
-  background: hsl(var(--border));
-}
-.rail-stop:first-child > i::before {
-  left: 50%;
-}
-.rail-stop:last-child > i::before {
-  right: 50%;
-}
-.rail-stop > i::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 13px;
-  height: 13px;
-  margin-left: -6.5px;
-  background: hsl(var(--muted-foreground));
-  border: 3px solid hsl(var(--surface));
-  border-radius: 50%;
-}
-.rail-stop:has([aria-pressed='true']) > i::after {
-  background: hsl(var(--foreground));
-  scale: 1.25;
-}
-.rail-time {
-  white-space: nowrap;
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  color: hsl(var(--muted-foreground));
-}
-.rail-time small {
-  margin-left: 0.25rem;
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-.rail-stop:has([aria-pressed='true']) .rail-time {
-  color: hsl(var(--foreground));
-}
-.rail-more {
-  display: flex;
-  min-height: 3.5rem;
-  flex: none;
-  align-items: center;
-  gap: 0.25rem;
-  padding-inline: 0.75rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  border-radius: 0.875rem;
-}
-
-/* One place of the game per segment, around the host's initial. */
-.ring-places {
-  position: relative;
-  display: grid;
-  width: 50px;
-  height: 50px;
-  place-items: center;
-  transition: scale 0.45s var(--ease-spring);
-}
-.ring-places svg {
-  position: absolute;
-  inset: 0;
-}
-.ring-places path {
-  fill: none;
-  stroke: var(--tone);
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-.ring-places path[data-open] {
-  stroke: color-mix(in srgb, var(--tone) 26%, hsl(var(--surface)));
-}
-.ring-places b {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-weight: 900;
-  line-height: 1;
-  color: var(--tone);
-  background: var(--tint);
-  border-radius: 50%;
-}
-.ring-places .map-ball {
-  position: absolute;
-  right: -5px;
-  bottom: -4px;
-  width: 21px;
-  height: 21px;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 2px hsl(var(--board) / 0.3));
-}
-.rail-games button[aria-pressed='true'] .ring-places {
-  scale: 1.12;
-}
-.rail-games button[aria-pressed='true'] .ring-places b {
-  color: hsl(var(--on-art));
-  background: var(--deep);
-}
-
-/* The cards: one in the middle, its neighbours showing. */
-.browser {
-  --card: min(340px, 100vw - 54px);
-}
-.carousel {
-  position: relative;
-  display: flex;
-  gap: 1rem;
-  padding: 0.375rem max(1rem, calc((100% - var(--card)) / 2)) 1rem;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-.carousel:focus-visible {
-  outline: 3px solid hsl(var(--ring));
-  outline-offset: -3px;
-  border-radius: var(--radius);
-}
-.carousel > li {
-  width: var(--card);
-  flex: none;
-  scroll-snap-align: center;
-}
-
-/*
- * On a phone the whole game is seen at once in the full sheet: a small timeline without the hosts' names
- * (they are in the buttons' words), a low court and close lines.
- */
-@media (max-width: 1023.98px) {
-  .rail-games button {
-    min-height: 2.75rem;
-    padding-top: 0.125rem;
-  }
-  .rail-games small {
-    display: none;
-  }
-  .ring-places {
-    width: 40px;
-    height: 40px;
-  }
-  .ring-places b {
-    width: 27px;
-    height: 27px;
-    font-size: 0.875rem;
-  }
-  .rail-time {
-    font-size: 0.9375rem;
-  }
-  .carousel {
-    padding-bottom: 0.5rem;
-  }
-  .carousel .court-head {
-    padding: 0.625rem 1.125rem 0.375rem;
-  }
-  .carousel .court-head .sport-ball {
-    width: 3.25rem;
-    height: 3.25rem;
-  }
-  .carousel .court-kick {
-    font-size: 2.125rem;
-  }
-  .carousel .court-head span {
-    margin-top: 0.125rem;
-  }
-  .carousel :is(.court-floor, .court-rows) {
-    height: auto;
-  }
-  .carousel .court-rows {
-    padding: 0.25rem 1rem 0.375rem;
-  }
-  .carousel .court-shirt {
-    --size: 1.5rem;
-  }
-  .carousel .court-seat {
-    line-height: 1.2;
-  }
-  .carousel .court-body {
-    padding: 0.75rem 1.125rem 0.75rem;
-  }
-  .carousel .court-venue {
-    margin-top: 0.375rem;
-  }
-  .carousel .court-venue strong {
-    display: inline;
-    margin-right: 0.5rem;
-  }
-  .carousel .levels {
-    margin-top: 0.5rem;
-    padding-block: 0.375rem;
-  }
-  .carousel .level-picture {
-    width: 2.25rem;
-    height: 2.25rem;
-  }
-}
-
-/*
- * The chosen card may be taller than what the sheet or the screen shows, so its action is a bar at the
- * lower edge, as wide as the list: the words and the count. The card scrolls whole above it.
- */
-.join-dock {
-  --frame: var(--tint);
-  position: sticky;
-  z-index: 5;
-  bottom: 0;
-  padding: 0.625rem 1rem 0.75rem;
-  background: hsl(var(--dock));
-  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
-  box-shadow: 0 -8px 24px hsl(var(--shadow) / 0.16);
-}
-.join-dock .game-action {
-  height: auto;
-  min-height: 3.5rem;
-  padding-block: 0.25rem 0.375rem;
-}
-.join-dock .shirt-row {
-  display: none;
-}
-.join-dock [role='alert'] {
-  position: absolute;
-  inset: auto 1rem calc(100% + 0.5rem);
-  padding: 0.625rem 0.75rem;
-  background: hsl(var(--surface));
-  border-radius: 12px;
-}
-/* The bar stands on the list's very edge. */
-.games-sheet > .deck-scroll:has(.join-dock) {
-  padding-bottom: 0;
-}
-.deck-scroll:has(.join-dock) > .location-line {
-  margin: 0.5rem 0 1rem;
-}
-/* The bar holds the chosen game's action, so no card needs its own. */
-.carousel .court-foot {
-  display: none;
-}
-
-/* ---- the peeking sheet's card (phones) ------------------------------------------------------ */
-
-.peek-card {
-  display: flex;
-  width: 100%;
-  height: 4.5rem;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0 0.875rem 0 0.75rem;
-  text-align: left;
-  background: var(--tint);
-  border-radius: 1.5rem;
-}
-.peek-card b {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.5rem;
-  font-weight: 900;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  color: var(--tone);
-}
-.peek-card .map-ball {
-  width: 3rem;
-  height: 3rem;
-  flex: none;
-  object-fit: contain;
-}
-.peek-card:focus-visible {
-  outline: 3px solid var(--tone);
-  outline-offset: -4px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .deck-ball,
-  .ring-places,
-  .sport-row .map-ball {
-    transition: none;
-  }
-  .rail,
-  .carousel {
-    scroll-behavior: auto;
   }
 }

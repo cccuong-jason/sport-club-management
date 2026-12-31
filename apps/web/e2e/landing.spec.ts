@@ -186,15 +186,16 @@ test('several days, one of them far away, stay picked through sign-up to Games a
   expect(next).toBe(`/en/welcome?days=${far}&to=games`)
   await signIn(page, 'e2e_member', next)
   await expect(page).toHaveURL(new RegExp(`/en/games\\?day=${far}$`))
-  // The day stands at the end of the strip with its month; a phone has it among the filters.
-  if (page.viewportSize()!.width > 1000) {
-    const strip = page.locator('.date-strip a[aria-current]')
-    await expect(strip).toContainText(`${far.slice(8)}/${Number(far.slice(5, 7))}`)
-    await expect(strip).toBeInViewport({ ratio: 1 })
-  } else {
-    await page.getByRole('button', { name: msgRe('en', 'GamesMap.filters.title') }).click()
-    await expect(page.locator('#games-filters select')).toHaveValue(far)
-  }
+  // The day stands in the strip over the list, and among the filters with every other day.
+  const strip = page.locator('.day-strip a[aria-current]').filter({ visible: true })
+  await expect(strip).toContainText(far.slice(8))
+  await expect(strip).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: msgRe('en', 'GamesMap.filters.open') }).click()
+  await expect(page.locator('#games-filters a[data-nav="day"][aria-current]')).toHaveAttribute(
+    'href',
+    new RegExp(far),
+  )
+  await page.keyboard.press('Escape')
 
   // Through a game, "back" comes to that day too.
   const join = (await answerOf(page, `/en?days=${far}`))!
