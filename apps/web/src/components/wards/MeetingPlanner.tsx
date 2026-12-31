@@ -14,7 +14,7 @@ import {
 import { Icon } from '@/components/icons/Icon'
 import { Link } from '@/i18n/routing'
 import { Dock } from '@/components/layout/parts'
-import { formatKm, formatKmNumber } from '@/lib/distance'
+import { formatKm } from '@/lib/distance'
 import { around, curve, insideOf, shapeAt, type FlatToken, type FlatWay } from '@/lib/flat-map'
 import { intlLocale } from '@/lib/format'
 import { boxAround, roundCoord, type LatLng } from '@/lib/map-box'
@@ -47,6 +47,8 @@ const WAIT_MS = 450
 
 const PROBLEMS = ['ward_unplaced', 'too_far_apart', 'rate_limited'] as const
 type Problem = (typeof PROBLEMS)[number] | 'failed'
+/** What a group should know before it sets out; the rest is said on the venues page. */
+const DOUBTS = new Set<string>(['unverified', 'possibly_closed'])
 type Answer = { view: MeetingView; people: string } | Problem | null
 
 const coarse = ({ lat, lng }: LatLng): LatLng => ({
@@ -303,7 +305,7 @@ export function MeetingPlanner({
               ways={ways}
               markers={markers}
               view={{ key: viewKey, box: look }}
-              padding={{ top: 110, right: 60, bottom: 104, left: 60 }}
+              padding={{ top: 100, right: 52, bottom: 64, left: 44 }}
               onPick={(point) => {
                 const next = people.find((p) => !p.start)
                 if (next) place(next.who, at(point))
@@ -317,24 +319,22 @@ export function MeetingPlanner({
       <div className="meet-side">
         <section aria-labelledby="meet-result" className="panel meet-card">
           <div className="meet-head">
-            <div>
-              <h2 id="meet-result">{best ? venueName(best) : t('start')}</h2>
-              {best && (
-                <p className="panel-note">
-                  {[venueWard(best), tStatus(best.venue.status)].filter(Boolean).join(', ')}
-                </p>
-              )}
-              {!best && !words && <p className="panel-note">{t('how')}</p>}
-              <p role="status" className={words ? 'panel-note' : 'sr-only'}>
-                {words}
-              </p>
-            </div>
+            <h2 id="meet-result">{best ? venueName(best) : t('start')}</h2>
+            {best && venueWard(best) && <p className="panel-note">{venueWard(best)}</p>}
             {farthest && (
-              <p className="meet-far">
-                <b>{farthest.minutes ?? formatKmNumber(farthest.metres / 1000, intl)}</b>{' '}
-                <span>{t('farthest', { unit: farthest.minutes === null ? 'km' : 'minutes' })}</span>
+              <p className="lead">
+                {farthest.minutes === null
+                  ? t('resultKm', { far: far(farthest), venue: venueName(best) })
+                  : t('result', { minutes: farthest.minutes, venue: venueName(best) })}
               </p>
             )}
+            {best && DOUBTS.has(best.venue.status) && (
+              <p className="panel-note">{tStatus(best.venue.status)}</p>
+            )}
+            {!best && !words && <p className="lead">{t('lead')}</p>}
+            <p role="status" className={words ? 'lead' : 'sr-only'}>
+              {words}
+            </p>
           </div>
           <ul className="meet-people">
             {people.map((p) => {
@@ -369,6 +369,7 @@ export function MeetingPlanner({
           {others.length > 0 && (
             <>
               <h3 className="panel-title">{t('others', { count: String(others.length) })}</h3>
+              <p className="panel-note">{t('othersNote', { count: String(others.length) })}</p>
               <ul className="meet-others">
                 {others.map(({ p, i }) => (
                   <li key={p.venue.id}>
@@ -382,7 +383,11 @@ export function MeetingPlanner({
             </>
           )}
           <p className="meet-small">
-            {best && <span>{t(view!.by === 'route' ? 'byRoute' : 'byDistance')} </span>}
+            {best ? (
+              view!.by === 'route' && <span>{t('byRoute')} </span>
+            ) : (
+              <span>{t('tapMap')} </span>
+            )}
             <span>{t('private')}</span>
           </p>
         </section>

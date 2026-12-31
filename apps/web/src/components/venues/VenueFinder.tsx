@@ -6,9 +6,6 @@ import { venuesInAreaAction, type VenueRow } from '@/app/[locale]/(main)/venues/
 import { Icon } from '@/components/icons/Icon'
 import { Panel } from '@/components/layout/parts'
 import { LocationLine } from '@/components/location/LocationLine'
-import { TrustMark } from '@/components/match/parts'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import type { Point } from '@/lib/distance'
 import { areaBox, nearest, VENUES_NEAR } from '@/lib/venues-near'
 import { askPosition, useOrigin } from '@/lib/viewer-position'
@@ -79,14 +76,13 @@ export function VenueFinder({
     <div className="panels venue-page">
       <Panel>
         <form method="get" onSubmit={submit} className="venue-form">
-          <Label htmlFor="venue-q">{t('query')}</Label>
-          <Input
+          <label htmlFor="venue-q">{t('query')}</label>
+          <input
             ref={field}
             id="venue-q"
             name="q"
             defaultValue={initial}
             placeholder={t('queryPlaceholder')}
-            className="h-[3.25rem]"
           />
           {from && (
             <button type="submit" className="btn btn-primary">
@@ -134,13 +130,9 @@ export function VenueFinder({
               {venues.map((v) => (
                 <li key={v.slug} data-venue>
                   <span>
-                    <b>
-                      {v.name}
-                      {v.trust && (
-                        <TrustMark trust={v.trust.key} label={v.trust.label} className="size-4" />
-                      )}
-                    </b>
-                    <small>{v.meta}</small>
+                    <b>{v.name}</b>
+                    {v.facts && <small>{v.facts}</small>}
+                    <span className="venue-known">{v.known}</span>
                   </span>
                   <span className="info-value">{t('distance', { km: v.km.toFixed(1) })}</span>
                 </li>

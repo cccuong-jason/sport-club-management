@@ -267,83 +267,49 @@
   padding: 0.5rem 0 1.25rem;
 }
 .deck-card {
-  color: hsl(var(--on-art));
-  background: var(--deep);
+  background: var(--tint);
   border-radius: var(--radius-panel);
 }
 .deck-band {
   position: relative;
   display: block;
   width: 100%;
-  min-height: 6.75rem;
-  padding: 1.125rem 6.5rem 1.125rem 1.25rem;
+  min-height: 5rem;
+  padding: 0.875rem 5rem 0.875rem 1.125rem;
   text-align: left;
   border-radius: inherit;
 }
 .deck-band:focus-visible {
-  outline: 3px solid hsl(var(--on-art));
-  outline-offset: -6px;
-}
-.deck-court {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-}
-.deck-court img {
-  position: absolute;
-  top: -96px;
-  right: -24px;
-  width: 430px;
-  max-width: none;
-  height: auto;
-}
-.deck-court::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    var(--deep) 58%,
-    color-mix(in srgb, var(--deep) 82%, transparent) 82%,
-    transparent
-  );
-}
-/* Over the court's picture. */
-.deck-band strong,
-.deck-band-line {
-  position: relative;
-}
-.deck-band-line {
-  display: block;
-  margin-top: 0.5rem;
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1.0625rem;
-  font-weight: 500;
-  line-height: 1.35;
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: -3px;
 }
 .deck-band strong {
   display: block;
   font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.6875rem;
-  font-weight: 900;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.deck-band-line {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.35;
 }
 .deck-ball {
   position: absolute;
-  top: calc(50% - 36px);
-  right: 18px;
-  width: 72px;
-  height: 72px;
-  filter: drop-shadow(0 12px 8px hsl(var(--board) / 0.32));
-  transition:
-    translate 0.55s var(--ease-spring),
-    rotate 0.9s var(--ease-out);
+  top: calc(50% - 24px);
+  right: 1rem;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  transition: translate 0.4s var(--ease-out);
 }
 .deck-band:hover .deck-ball {
-  translate: -6px -7px;
-  rotate: -24deg;
+  translate: 0 -3px;
 }
 /* ---- one game at a time: the rail and the cards ------------------------------------------- */
 

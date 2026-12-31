@@ -1702,8 +1702,8 @@
     "label": "{title}, {when}",
     "venueTbc": "Chưa chốt sân",
     "venueTrust": {
-      "verified": "Sân đã xác minh",
-      "multiSource": "Sân khớp nhiều nguồn",
+      "verified": "Sân đã được kiểm tra",
+      "multiSource": "Nhiều nguồn cùng ghi vị trí sân này",
       "possiblyClosed": "Sân có thể đã đóng cửa"
     },
     "distance": "cách bạn {distance}",
@@ -1828,25 +1828,26 @@
     "results": "Gần bạn",
     "count": "{count, plural, =0 {Không có sân nào} other {# sân}} trong bán kính {km} km",
     "empty": "Không tìm thấy sân nào gần bạn.",
-    "emptyBody": "Hãy thử tên ngắn hơn, hoặc tìm không cần tên.",
+    "emptyBody": "Một tên ngắn hơn có thể giúp bạn tìm thấy sân, hoặc bạn để trống tên để xem mọi sân ở gần.",
     "distance": "{km} km",
     "priceFrom": "Từ {amount}",
     "perHour": "mỗi giờ",
     "perMatch": "mỗi trận",
     "lastVerified": "Kiểm tra ngày {date}",
     "status": {
-      "verified": "Đã xác minh",
-      "multi_source": "Nhiều nguồn khớp nhau",
-      "unverified": "Chưa xác minh",
-      "possibly_closed": "Có thể đã đóng cửa",
-      "owner_claimed": "Chủ sân quản lý"
+      "verified": "Sân này đã được kiểm tra, nên bạn có thể yên tâm hẹn mọi người ở đây.",
+      "multi_source": "Nhiều nguồn cùng ghi một vị trí cho sân này, nên bạn sẽ dễ tìm đúng nơi.",
+      "unverified": "Chưa ai kiểm tra sân này, nên bạn hãy hỏi lại trước khi hẹn cả nhóm.",
+      "possibly_closed": "Sân này có thể đã đóng cửa, nên bạn hãy hỏi lại trước khi đi.",
+      "owner_claimed": "Thông tin ở đây do chính chủ sân cập nhật."
     },
     "pitch": {
       "5": "Sân 5",
       "7": "Sân 7",
       "11": "Sân 11",
       "other": "Sân khác"
-    }
+    },
+    "lead": "Bạn nhập tên một sân mình nhớ, hoặc dùng vị trí hiện tại để xem những sân ở gần nhất."
   },
   "Gallery": {
     "title": "Bộ thẻ kèo",
@@ -2192,12 +2193,12 @@
       "collapse": "Thu gọn danh sách"
     },
     "empty": {
-      "title": "Chưa có kèo nào đang mở trong vùng này",
       "titleDay": "Chưa có kèo nào ở đây vào {day}",
       "zoomOut": "Thu nhỏ bản đồ",
       "allDays": "Xem cả 14 ngày",
       "allSports": "Xem mọi môn",
-      "body": "Kèo sẽ hiện ở đây ngay khi có đội đăng."
+      "body": "Khu vực này chưa có kèo nào. Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên.",
+      "bodyFilter": "Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên."
     },
     "when": {
       "today": "Hôm nay",
@@ -2214,8 +2215,7 @@
       "moreShort": "Thêm sân"
     },
     "header": {
-      "count": "{count, plural, =0 {Chưa có kèo ở đây} other {#{plus} kèo trong khung này}}",
-      "short": "{count, plural, =0 {Chưa có kèo} other {#{plus} kèo ở đây}}"
+      "title": "{count, plural, =0 {Chưa có kèo ở đây} other {Kèo ở đây}}"
     },
     "filters": {
       "open": "Lọc",
@@ -2230,7 +2230,6 @@
       "open": "Mở trong danh sách"
     },
     "deck": {
-      "hint": "Chọn một môn để lật từng thẻ kèo.",
       "games": "{count, plural, other {# kèo}}",
       "gamesAtLeast": "{count}+ kèo",
       "capped": "Bản đồ chỉ đếm {count} sân đầu tiên ở đây. Phóng to để xem đủ.",
@@ -2268,8 +2267,7 @@
         "commune": "Xã {name}",
         "special_zone": "Đặc khu {name}"
       },
-      "summary": "{count, plural, =0 {Chưa có kèo} other {#{plus} kèo}}, {province}",
-      "summaryCity": "{count, plural, =0 {Chưa có kèo} other {#{plus} kèo ở {units} {kind, select, ward {phường} commune {xã} other {phường, xã}}}}",
+      "summaryCity": "{units, plural, =0 {Chưa có kèo} other {Các kèo nằm ở {units} {kind, select, ward {phường} commune {xã} other {phường, xã}}.}}",
       "choose": "Chọn phường, xã",
       "change": "Đổi khu vực",
       "beside": "{kind, select, ward {Phường bên cạnh} commune {Xã bên cạnh} province {Tỉnh, thành phố bên cạnh} other {Phường, xã bên cạnh}}",
@@ -2282,7 +2280,7 @@
       "empty": {
         "title": "Chưa có kèo ở {name}",
         "titleDay": "Chưa có kèo ở {name} vào {day}",
-        "body": "Kèo sẽ hiện ở đây khi có người đăng."
+        "body": "Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên ở đây."
       },
       "picker": {
         "title": "Khu vực",
@@ -2334,7 +2332,9 @@
         "bibs": "Áo tập",
         "water": "Nước uống"
       }
-    }
+    },
+    "lead": "Có {count, plural, other {#{plus}}} kèo đang mở quanh {area}, chờ thêm người cùng ra sân.",
+    "here": "đây"
   },
   "Auth": {
     "pauseBanner": "Dừng hình động",
@@ -3247,11 +3247,7 @@
   },
   "MyMap": {
     "title": "Bản đồ của tôi",
-    "wards": "{count, plural, other {{kind, select, ward {phường} commune {xã} other {phường, xã}} đã đến}}",
-    "played": "{count, plural, other {trận đã chơi}}",
     "games": "{count, plural, other {# trận}}",
-    "emptyTitle": "Bản đồ còn trống",
-    "emptyBody": "Sau mỗi trận đã chơi, phường của sân được tô màu ở đây.",
     "findGame": "Tìm kèo gần đây",
     "mapLabel": "Bản đồ các phường, xã đã chơi. Danh sách bên dưới có cùng nội dung.",
     "loading": "Đang tải...",
@@ -3260,7 +3256,10 @@
     "without": "Chưa rõ phường",
     "withoutBody": "Sân của các trận này chưa có vị trí trên bản đồ, nên không phường nào được tô.",
     "withoutRow": "Sân chưa rõ phường",
-    "private": "Chỉ mình bạn xem được bản đồ này. Trận tính khi đã diễn ra và bạn có mặt."
+    "private": "Chỉ mình bạn xem được bản đồ này. Một trận được ghi lại khi đã diễn ra và bạn có mặt.",
+    "lead": "Bạn đã chơi {games} trận ở {wards} {kind, select, ward {phường} commune {xã} other {phường, xã}}, và mỗi nơi đều ghi dấu một buổi ra sân của bạn.",
+    "leadEmpty": "Bạn chưa chơi trận nào nên bản đồ chưa có phường nào để ghi lại.",
+    "openWard": "Khi bạn chọn một nơi trong danh sách, những trận đã chơi ở đó sẽ hiện ra."
   },
   "Meeting": {
     "title": "Điểm hẹn giữa",
@@ -3268,7 +3267,6 @@
     "sport": "Môn",
     "mapLabel": "Bản đồ nơi xuất phát và các sân được chọn. Danh sách có cùng nội dung.",
     "start": "Nơi xuất phát của từng người",
-    "how": "Chạm vào bản đồ, hoặc chọn phường trong danh sách. Hai đến bốn người.",
     "choose": "Chọn phường, xã",
     "near": "Gần {area}",
     "spot": "Nơi đã chọn trên bản đồ",
@@ -3281,15 +3279,13 @@
     },
     "move": "{name}, {area}. Phím mũi tên để di chuyển, Enter để chọn phường.",
     "minutes": "{count, plural, other {# phút}}",
-    "farthest": "{unit, select, minutes {phút, người xa nhất} other {km, người xa nhất}}",
     "longest": "Xa nhất {far}",
-    "byRoute": "Thời gian đi xe máy, chưa tính kẹt xe.",
-    "byDistance": "Khoảng cách đường chim bay. Hiện chưa tính được thời gian đi.",
+    "byRoute": "Thời gian được tính cho xe máy và chưa kể lúc kẹt xe.",
     "working": "Đang tính đường đi...",
-    "none": "Chưa có sân {sport} nào gần mọi người.",
+    "none": "Chưa có sân {sport} nào ở gần tất cả mọi người, nên một người trong nhóm hãy thử đổi nơi xuất phát.",
     "problem": {
       "ward_unplaced": "Khu vực này chưa có trên bản đồ. Một phường bên cạnh có thể dùng thay.",
-      "too_far_apart": "Hai người ở cách nhau hơn 80 km.",
+      "too_far_apart": "Hai người ở cách nhau hơn 80 km, nên khó có một sân ở giữa cho cả nhóm.",
       "rate_limited": "Nhiều lượt tính trong một phút. Bạn hãy thử lại sau ít phút.",
       "failed": "Chưa tính được điểm hẹn. Bạn hãy thử lại."
     },
@@ -3305,6 +3301,11 @@
       "name": "Tên trên áo",
       "noOutlines": "Tỉnh, thành phố này chưa có ranh giới phường, xã trên bản đồ.",
       "remove": "Bỏ {name}"
-    }
+    },
+    "lead": "Mỗi người chọn nơi xuất phát của mình, rồi cả nhóm tìm một sân ở giữa để quãng đường dễ thu xếp hơn.",
+    "result": "Người đi xa nhất trong nhóm sẽ mất {minutes} phút để tới {venue}.",
+    "resultKm": "Người đi xa nhất trong nhóm cách {venue} {far} theo đường chim bay, vì hiện chưa tính được thời gian đi.",
+    "tapMap": "Chạm vào bản đồ cũng chọn được nơi xuất phát.",
+    "othersNote": "{count, select, 1 {Sân này cũng ở gần cả nhóm, bạn chọn để xem quãng đường của từng người.} other {Những sân này cũng ở gần cả nhóm, bạn chọn để xem quãng đường của từng người.}}"
   }
 }

@@ -33,11 +33,8 @@ test('my map: the wards really played in, their games, and nobody else can keep 
     .getByRole('link', { name: vi('Shell.sections.map') })
     .click()
   await expect(page.getByRole('heading', { level: 1, name: vi('MyMap.title') })).toBeVisible()
-  const stats = page.locator('.stat-row > div')
-  await expect(stats).toHaveText([
-    `${vi('MyMap.wards', { count: 2, kind: 'ward' })}2`,
-    `${vi('MyMap.played', { count: 7 })}7`,
-  ])
+  // Seven played, one of them at a venue nobody can place.
+  await expect(page.getByText(vi('MyMap.lead', { games: 6, wards: 2, kind: 'ward' }))).toBeVisible()
   await expect(page.locator('.flat-map canvas')).toBeVisible()
   await expect(page.getByRole('region', { name: vi('MyMap.without') })).toBeVisible()
 
@@ -61,7 +58,8 @@ test('my map: the wards really played in, their games, and nobody else can keep 
 
 test('my map before the first game leads to one', async ({ page }) => {
   await open(page, 'e2e_stay_home', '/vi/games/mine/map')
-  await expect(page.getByRole('heading', { level: 1, name: vi('MyMap.emptyTitle') })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: vi('MyMap.title') })).toBeVisible()
+  await expect(page.getByText(vi('MyMap.leadEmpty'))).toBeVisible()
   await expectNoSeriousA11yViolations(page)
   await page.getByRole('link', { name: vi('MyMap.findGame') }).click()
   await expect(page).toHaveURL(/\/vi\/games(\?|$)/)
@@ -89,13 +87,13 @@ test('a meeting point by keyboard from the lists, then a game at that venue', as
     await expect(dialog).toHaveCount(0)
   }
   await choose(vi('Meeting.shirt.1'), 'Khoa', PHU_NHUAN.name)
-  await expect(page.getByText(vi('Meeting.how'))).toBeVisible()
+  await expect(page.getByText(vi('Meeting.lead'))).toBeVisible()
   await choose(vi('Meeting.shirt.2'), 'Linh', QUIET.name)
 
   const card = page.locator('.meet-card')
   await expect(card.getByRole('heading', { name: MEET_VENUES[0] })).toBeVisible()
-  await expect(card.getByText(vi('Meeting.byDistance'))).toBeVisible()
-  await expect(card.getByText(/ph\u00fat/)).toHaveCount(0)
+  await expect(card.locator('.lead')).toContainText(/\d km/)
+  await expect(card.getByText(/\d ph\u00fat/)).toHaveCount(0)
   await expect(card).toContainText(MEET_VENUES[1]!)
   await expect(card).toContainText(MEET_VENUES[2]!)
   await expect(card).not.toContainText('Rumoured')

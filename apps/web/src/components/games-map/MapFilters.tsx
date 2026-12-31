@@ -86,7 +86,8 @@ export function EmptyArea({
 }: {
   /** A drawing over the words. */
   figure: ReactNode
-  title: string
+  /** Only what the list's heading does not say: which day is empty. */
+  title: string | null
   body: string
   zoomOut: { href: string; label: string }
   allDays: { href: string; label: string } | null
@@ -97,8 +98,8 @@ export function EmptyArea({
   return (
     <div className="map-empty">
       {figure}
-      <p className="deck-title whitespace-normal">{title}</p>
-      <p className="text-[0.9375rem] text-muted-foreground">{body}</p>
+      {title && <p className="deck-title whitespace-normal">{title}</p>}
+      <p className="lead">{body}</p>
       <div>
         <Link href={create.href} className="btn btn-primary">
           {create.label}

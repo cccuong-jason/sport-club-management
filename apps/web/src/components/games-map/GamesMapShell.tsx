@@ -483,7 +483,6 @@ export function GamesMapShell({
       <h1 className="sr-only">{title}</h1>
       <AreaHeader
         inView={inView}
-        atLeast={capped}
         activeFilters={activeFilters}
         status={desktop && <Suspense fallback={null}>{statusLine('inline')}</Suspense>}
         create={create}
@@ -655,10 +654,16 @@ export function GamesMapShell({
             <>
               {who}
               {inView === 0 && !pending ? empty : null}
-              {areaGames}
-              {inView > 0 && games.length > 0 && !areaRows && (
-                <p className="deck-hint">{t('deck.hint')}</p>
+              {inView > 0 && (
+                <p className="lead">
+                  {t('lead', {
+                    count: inView,
+                    plus: capped ? '+' : '',
+                    area: area?.label ?? t('here'),
+                  })}
+                </p>
               )}
+              {areaGames}
             </>
           )}
           <div className={cn('transition-opacity duration-fast', pending && 'opacity-60')}>

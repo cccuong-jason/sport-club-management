@@ -208,6 +208,18 @@ export function flatStyle(
     layers: [
       { id: 'ground', type: 'background', paint: { 'background-color': c['wards-ground'] } },
       {
+        // A province around is a drawing of a hundred steps: up close its edge is a kilometre or two off.
+        id: 'far-edge',
+        type: 'line',
+        source: 'land',
+        filter: ['==', ['get', 'far'], true],
+        layout: round,
+        paint: {
+          'line-color': c['wards-land'],
+          'line-width': ['interpolate', ['exponential', 2], ['zoom'], 8, 6, 14, 384],
+        },
+      },
+      {
         id: 'land',
         type: 'fill',
         source: 'land',

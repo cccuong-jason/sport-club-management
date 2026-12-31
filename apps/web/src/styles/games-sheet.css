@@ -15,6 +15,11 @@
   border-radius: 1.625rem 1.625rem 0 0;
   box-shadow: 0 24px 48px hsl(var(--shadow) / 0.18);
 }
+/* From the keyboard only, around the bar itself: the button is as wide as the sheet. */
+[data-sheet-handle]:focus-visible > span {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 4px;
+}
 .games-sheet-head {
   flex: none;
   height: 3rem;

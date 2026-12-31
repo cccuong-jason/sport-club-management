@@ -6,7 +6,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { playedGamesAction, type PlayedRow } from '@/app/[locale]/(main)/games/mine/map/actions'
 import { AreaMark } from '@/components/games-map/AreaMark'
 import { Icon } from '@/components/icons/Icon'
-import { Panel, StatRow } from '@/components/layout/parts'
+import { Panel } from '@/components/layout/parts'
 import { SportBall } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { around, drawn, insideOf, shapeAt, stepOf, type FlatLand } from '@/lib/flat-map'
@@ -175,7 +175,15 @@ export function MyMap({
   return (
     <div className="panels">
       <div className="ground-head">
-        <h1>{t(games > 0 ? 'title' : 'emptyTitle')}</h1>
+        <h1>{t('title')}</h1>
+        {/* With no ward known, the panel about them says all there is. */}
+        {(games === 0 || wards.length > 0) && (
+          <p className="lead">
+            {games === 0
+              ? t('leadEmpty')
+              : t('lead', { games: games - withoutWard, wards: wards.length, kind })}
+          </p>
+        )}
       </div>
       <div className="panels ward-page">
         <Panel flush className="ward-panel">
@@ -197,37 +205,19 @@ export function MyMap({
           </div>
           <div className="panel-in">
             {games > 0 ? (
-              <>
-                <StatRow
-                  label={t('title')}
-                  stats={[
-                    ...(wards.length > 0
-                      ? [
-                          {
-                            label: t('wards', { count: wards.length, kind }),
-                            value: wards.length.toLocaleString(intl),
-                          },
-                        ]
-                      : []),
-                    { label: t('played', { count: games }), value: games.toLocaleString(intl) },
-                  ]}
-                />
-                <p className="ward-note">{t('private')}</p>
-              </>
+              <p className="panel-note">{t('private')}</p>
             ) : (
-              <>
-                <p>{t('emptyBody')}</p>
-                <Link href="/games" className="btn btn-primary">
-                  {t('findGame')}
-                </Link>
-              </>
+              <Link href="/games" className="btn btn-primary">
+                {t('findGame')}
+              </Link>
             )}
           </div>
         </Panel>
         {games > 0 && (
           <div className="panels">
-            {groups.map((g) => (
+            {groups.map((g, i) => (
               <Panel key={g.id} id={`in-${g.id}`} title={g.name}>
+                {i === 0 && <p className="panel-note">{t('openWard')}</p>}
                 <ul className="ward-list">{g.own.map((w) => row(w.code, w.label, w.games, w))}</ul>
               </Panel>
             ))}

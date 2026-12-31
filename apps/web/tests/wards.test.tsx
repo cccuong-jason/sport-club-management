@@ -118,11 +118,16 @@ describe('my map', () => {
     expect(fetched.mock.calls.flat().join()).not.toContain('27002')
   })
 
-  test("says how many wards and games, under the page's own title", () => {
+  test("says how much was played, under the page's own title", () => {
     page()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('MyMap.title')
-    expect(screen.getByText('MyMap.wards').nextSibling).toHaveTextContent('2')
-    expect(screen.getByText('MyMap.played').nextSibling).toHaveTextContent('7')
+    expect(screen.getByText('MyMap.lead')).toBeInTheDocument()
+  })
+
+  test('games in no known ward only: no sentence about wards', () => {
+    page({ wards: [], games: 2 })
+    expect(screen.queryByText('MyMap.lead')).toBeNull()
+    expect(screen.getByRole('region', { name: 'MyMap.without' })).toBeInTheDocument()
   })
 
   test('games that do not load say so', async () => {
@@ -134,7 +139,8 @@ describe('my map', () => {
 
   test('nothing played yet: an empty map and the way to a game', () => {
     page({ wards: [], games: 0, withoutWard: 0, kind: 'other' })
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('MyMap.emptyTitle')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('MyMap.title')
+    expect(screen.getByText('MyMap.leadEmpty')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'MyMap.findGame' })).toHaveAttribute('href', '/games')
     expect(screen.queryByRole('list')).toBeNull()
   })
@@ -213,10 +219,10 @@ describe('a fair meeting point', () => {
     page()
     await pick(1, 'East')
     await pick(2, 'West')
-    expect(await screen.findByText('Meeting.byDistance')).toBeInTheDocument()
+    expect(await screen.findByText('Meeting.resultKm')).toBeInTheDocument()
     expect(screen.queryByText('Meeting.minutes')).toBeNull()
     expect(screen.getAllByText(/^5[.,]4\s?km$/)).toHaveLength(2)
-    expect(screen.getByText(/^5[.,]4$/)).toBeInTheDocument()
+    expect(screen.queryByText('Meeting.result')).toBeNull()
   })
 
   test('places on the map: tapped, dragged and moved by arrows, always rounded', async () => {

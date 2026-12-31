@@ -216,16 +216,14 @@ export default async function OpenGamesPage({
   async function drawArea() {
     const a = area!
     const names = await areaNames()
-    const count = data.pins.reduce((n, p) => n + p.count, 0)
-    const plus = data.capped ? '+' : ''
     const day = filters.day && (strip.find((d) => d.key === filters.day)?.label ?? filters.day)
     const city = a.kind === 'province'
     const kinds = new Set(a.neighbours.map((n) => n.kind))
-    let summary = t('area.summary', { count, plus, province: a.province })
+    let summary = a.province
     if (city) {
       const units = await countPerUnit(data.pins.map((p) => ({ at: p.location, sports: p.sports })))
       const kindsWithGames = await unitKinds(units.map((u) => u.code))
-      summary = t('area.summaryCity', { count, plus, units: units.length, kind: kindsWithGames })
+      summary = t('area.summaryCity', { units: units.length, kind: kindsWithGames })
     }
     // A ward's games fit a short list; more than a page of them, or a city's, are browsed by sport.
     const rows = !city && !data.more && !data.capped
@@ -373,9 +371,10 @@ export default async function OpenGamesPage({
                 ? t('empty.titleDay', {
                     day: strip.find((d) => d.key === filters.day)?.label ?? filters.day,
                   })
-                : t('empty.title')
+                : null
             }
-            body={t('empty.body')}
+            // With a filter on, the area may have games all the same.
+            body={t(filters.day || filters.sport ? 'empty.bodyFilter' : 'empty.body')}
             zoomOut={{ href: href({ box: zoomedOut(view) }), label: t('empty.zoomOut') }}
             allDays={filters.day ? { href: href({ day: null }), label: t('empty.allDays') } : null}
             allSports={

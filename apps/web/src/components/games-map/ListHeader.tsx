@@ -78,17 +78,15 @@ export function PlaceHeader({
   )
 }
 
-/** The header over an area, one line: how many games are in view, the filters, and "create". */
+/** The header over an area, one line: whether there are games in view, the filters, and "create". */
 export function AreaHeader({
   inView,
-  atLeast,
   activeFilters,
   status,
   create,
   onFilters,
 }: {
   inView: number
-  atLeast: boolean
   activeFilters: number
   status: ReactNode
   /** The "create game" link; on a desktop it is beside the ball row instead. */
@@ -96,13 +94,11 @@ export function AreaHeader({
   onFilters: () => void
 }) {
   const t = useTranslations('GamesMap')
-  const count = { count: inView, plus: atLeast ? '+' : '' }
   return (
     <div className="flex h-full items-center gap-2">
       {/* The status line announces changes (role=status); this heading does not repeat them. */}
       <h2 tabIndex={-1} className="deck-title min-w-0 flex-1 outline-none">
-        <span className="lg:hidden">{t('header.short', count)}</span>
-        <span className="max-lg:hidden">{t('header.count', count)}</span>
+        {t('header.title', { count: inView })}
       </h2>
       {status}
       <button
