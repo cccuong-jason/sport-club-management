@@ -22,15 +22,15 @@ type Box = {
 export type ContrastFailure = { text: string; ratio: number; needed: number }
 
 /** Match cards, player and team cards. */
-const CARDS = '.game-card, .mc-card'
+const CARDS = '.game-card, .court-card, .mc-card'
 const MARK = 'data-contrast-card'
 
 export async function cardTextContrast(page: Page, scope = CARDS): Promise<ContrastFailure[]> {
-  // A phone's Games sheet docks the chosen card's action over the cards, and the camera chooses
-  // cards as it scrolls: measure every card with its own action instead (they look the same).
+  // The Games list docks the chosen card's action over the cards, and the camera chooses cards as it
+  // scrolls: measure every card with its own action instead (they look the same).
   const undock = await page.addStyleTag({
     content:
-      '.join-dock { visibility: hidden !important; } .carousel .game-action { visibility: visible !important; }',
+      '.join-dock { visibility: hidden !important; } .carousel .court-foot { display: block !important; }',
   })
   // Text is where it stays only once the fonts are in and the entrance has ended (some
   // animations never end: those move a shirt, not text).

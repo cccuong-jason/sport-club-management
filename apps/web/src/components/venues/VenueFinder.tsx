@@ -6,6 +6,8 @@ import { venuesInAreaAction, type VenueRow } from '@/app/[locale]/(main)/venues/
 import { Icon } from '@/components/icons/Icon'
 import { Panel } from '@/components/layout/parts'
 import { LocationLine } from '@/components/location/LocationLine'
+import { Field } from '@/components/play/Field'
+import { Status } from '@/components/play/Status'
 import { formatKm, type Point } from '@/lib/distance'
 import { intlLocale } from '@/lib/format'
 import { areaBox, nearest, VENUES_NEAR } from '@/lib/venues-near'
@@ -78,13 +80,11 @@ export function VenueFinder({
     <div className="panels venue-page">
       <Panel>
         <form method="get" onSubmit={submit} className="venue-form">
-          <label htmlFor="venue-q">{t('query')}</label>
-          <input
+          <Field
             ref={field}
-            id="venue-q"
+            label={t('query')}
             name="q"
             defaultValue={initial}
-            className="field"
             placeholder={t('queryPlaceholder')}
           />
           {from ? (
@@ -136,7 +136,7 @@ export function VenueFinder({
                   <span>
                     <b>{v.name}</b>
                     {v.facts && <small>{v.facts}</small>}
-                    <span className="venue-known">{v.known}</span>
+                    <Status tone={v.tone}>{v.known}</Status>
                   </span>
                   <span className="info-value">{formatKm(v.km, intl)}</span>
                 </li>

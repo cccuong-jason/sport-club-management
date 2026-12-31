@@ -1,7 +1,7 @@
 import 'server-only'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { fromGame, fromOpenMatch, isTeamMatch, type MatchCardData } from '@/components/match/data'
-import { MatchAction, MatchCard } from '@/components/match/MatchCard'
+import { MatchAction, MatchCourtCard } from '@/components/match/MatchCard'
 import { formatDayMonth, formatTime, formatWeekday, givenName } from '@/lib/format'
 import type { DeckGame } from '@/lib/games-deck'
 import { listFacts, type MapListItem } from '@/lib/games-map'
@@ -60,7 +60,7 @@ export async function toDeck(
         venue: d.venue.name || t('venueTbc'),
         href: d.href ?? null,
       },
-      card: <MatchCard {...shown} />,
+      card: <MatchCourtCard {...shown} />,
       action: <MatchAction {...shown} />,
     }
   })

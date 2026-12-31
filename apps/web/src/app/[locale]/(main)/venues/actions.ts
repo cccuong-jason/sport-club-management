@@ -1,15 +1,25 @@
 'use server'
 
-import { DISCOVERY_LIMITS, VenueSearchQuery, type VenueSearchItem } from '@scm/contract'
+import { DISCOVERY_LIMITS, VenueSearchQuery, type VenueSearchItem, type VenueStatus } from '@scm/contract'
 import { searchVenues } from '@scm/core'
 import { getTranslations } from 'next-intl/server'
 import { compactUnits } from '@/components/match/CompactVnd'
+import type { StatusTone } from '@/components/play/Status'
 import type { Point } from '@/lib/distance'
 import type { MapBox } from '@/lib/map-box'
 import { formatVndCompact } from '@/lib/money'
 import { getDb } from '@/lib/server/db'
 import { requireSession } from '@/lib/server/session'
 import { isAreaBox, readEnough } from '@/lib/venues-near'
+
+/** How sure we are of a place, as the colour and icon of its words. */
+const TONES: Record<VenueStatus, StatusTone> = {
+  verified: 'ok',
+  owner_claimed: 'ok',
+  multi_source: 'ok',
+  unverified: 'wait',
+  possibly_closed: 'todo',
+}
 
 export type VenueRow = {
   slug: string
@@ -19,6 +29,7 @@ export type VenueRow = {
   facts: string
   /** What we know about the place, as a sentence a player can use. */
   known: string
+  tone: StatusTone
 }
 
 /**
@@ -73,5 +84,6 @@ export async function venuesInAreaAction(box: MapBox, q: string): Promise<VenueR
       .filter(Boolean)
       .join(', '),
     known: t(`status.${v.status}`),
+    tone: TONES[v.status],
   }))
 }

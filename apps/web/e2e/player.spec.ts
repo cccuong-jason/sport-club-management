@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 async function expectCardContentFits(page: Page, scope = page.locator('main')) {
   // Text measured in the fallback font is a different size.
   await page.evaluate(() => document.fonts.ready)
-  const spill = await scope.locator('.game-card').evaluateAll((cards) =>
+  const spill = await scope.locator('.game-card, .court-card').evaluateAll((cards) =>
     cards.map((card) => {
       const box = card.getBoundingClientRect()
       let worst = 0
@@ -72,7 +72,7 @@ async function expectFullColumns(page: Page) {
 
 /** One action or state at the bottom, no other button, and no money in any form. */
 async function expectPlainCards(page: Page) {
-  const cards = page.locator('main .game-card')
+  const cards = page.locator('main :is(.game-card, .court-card)')
   const counts = await cards.evaluateAll((els) =>
     els.map((e) => [e.querySelectorAll('.game-action').length, e.querySelectorAll('.btn').length]),
   )
@@ -399,7 +399,6 @@ test('a player joins a game; the price is said before, not on the card', async (
   await openSport(page, 'football')
   // By its name: "the first card" is another one once the map has settled.
   const card = listedCards(page).filter({ hasText: 'Tao Dan pitch 3' })
-  const label = await card.getAttribute('aria-label')
   const action = await chooseGame(page, card)
   await action.getByRole('button', { name: viRe('Match.cta.join') }).click()
   const dialog = page.getByRole('dialog')
@@ -414,9 +413,9 @@ test('a player joins a game; the price is said before, not on the card', async (
   await expect(page.getByText(vi('Actions.gamesJoined')).first()).toBeVisible()
   // It stays in the feed in its place, now "You're in" with the way to its page (#55), and
   // shows on the player's own schedule.
-  await expect(
-    page.getByRole('article', { name: label!, exact: true }).locator('[data-joined="confirmed"]'),
-  ).toContainText(vi('Match.status.joined'))
+  await expect(page.locator('main .join-dock [data-joined="confirmed"]')).toContainText(
+    vi('Match.status.joined'),
+  )
   await page.goto('/vi/home')
   // In the week, not the hero: another test opens an earlier game for the same player.
   await expect(page.locator('main [data-week]')).toContainText('Tao Dan pitch 3')
@@ -686,12 +685,12 @@ test('games to join are match cards on the map: places, clock, host, level; spor
   const said: string[] = []
   await eachSport(page, async (sport) => {
     const total = await cards.count()
-    // Each card has its time, and a shirt per place.
+    // Each card has its time, its court with the places on it, and its levels by name.
     await expect(cards.locator('[data-kickoff]')).toHaveCount(total)
-    await expect(cards.locator('[data-shirts]')).toHaveCount(total)
-    // One mark for the level on each; no settled level here, so none claims a fit.
-    await expect(cards.locator('[data-level]')).toHaveCount(total)
-    await expect(main.locator('[data-level=fits]')).toHaveCount(0)
+    await expect(cards.locator('.court-rows')).toHaveCount(total)
+    await expect(cards.locator('.levels')).toHaveCount(total)
+    // No settled level here, so none claims a fit.
+    await expect(main.getByText(vi('Match.card.levelFits'))).toHaveCount(0)
     for (const card of await cards.all()) {
       const text = (await card.textContent())!
       expect(text.toLowerCase()).toContain(vi(`Sports.${sport}`).toLowerCase())
@@ -703,9 +702,9 @@ test('games to join are match cards on the map: places, clock, host, level; spor
     }
     await noHorizontalScroll(page)
   })
-  // From the games they really hosted (ADR 0057); where positions are wanted, those come first.
-  expect(said.some((x) => x.includes(vi('Match.card.host.neverCancelled')))).toBe(true)
-  expect(said.some((x) => x.includes(vi('Match.card.host.onTime', { percent: 75 })))).toBe(true)
+  // Levels are words, never "x of 5" (ADR 0079).
+  expect(said.join()).toContain(vi('Match.levels.2'))
+  expect(said.join()).not.toMatch(/\d\s*\/\s*5/)
 
   await openSport(page, 'football')
   await expectNoLines(page)
@@ -748,7 +747,7 @@ test('a captain sees matches between teams on the map, on their own switch, and 
   // The open team matches in the map's view (the club's home area).
   await expect(cards.first()).toBeVisible()
   // The team's level is provisional, so no card claims a fit.
-  await expect(main.locator('[data-level=fits]')).toHaveCount(0)
+  await expect(main.getByText(vi('Match.card.levelFits'))).toHaveCount(0)
   await noHorizontalScroll(page)
   await expectNoLines(page)
   await expectSoft(page)

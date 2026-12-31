@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { expectNoLines } from './calm'
 import { stubMapTiles } from './map-tiles'
@@ -639,29 +639,21 @@ test('the list the server drew stays on screen while the page starts', async ({ 
   expect(seen).toEqual({ shown: true, gaps: 0 })
 })
 
-test('the whole chosen card, or its action in the sheet, is on screen without scrolling', async ({
+test("the chosen game's action is on screen without scrolling, and its card scrolls whole above it", async ({
   page,
 }, info) => {
-  const { height } = page.viewportSize()!
   await signIn(page, '/vi/games')
   await openSport(page, 'badminton')
   // The last game is on a later day: the rail then names the day, its tallest state.
   await page.locator('.rail [data-game]').last().click()
   const item = page.locator('.carousel > [aria-current]')
-  const inside = async (what: Locator) => {
-    const b = (await what.boundingBox())!
-    expect(b.y).toBeGreaterThanOrEqual(0)
-    expect(b.y + b.height).toBeLessThanOrEqual(height)
-    return b
+  if (info.project.name !== 'desktop-1440') {
+    // The sheet as it opens, not pulled up.
+    await page.getByRole('button', { name: vi('GamesMap.sheet.handle') }).focus()
+    await page.keyboard.press('ArrowDown')
   }
-  if (info.project.name === 'desktop-1440') {
-    await inside(item.locator('.game-card'))
-    await expect(item.locator('.game-action')).toBeInViewport({ ratio: 1 })
-    return
-  }
-  // The sheet as it opens, not pulled up: the action is a bar at its lower edge.
-  await page.getByRole('button', { name: vi('GamesMap.sheet.handle') }).focus()
-  await page.keyboard.press('ArrowDown')
+  // One action for the chosen game, in the bar at the list's lower edge; none on the cards.
+  await expect(page.locator('.carousel .game-action').filter({ visible: true })).toHaveCount(0)
   const dock = page.locator('.join-dock .game-action')
   await expect(dock).toBeInViewport({ ratio: 1 })
   // The bar lies over nothing for good: at the end of the scroll the whole card is above it.
@@ -670,7 +662,7 @@ test('the whole chosen card, or its action in the sheet, is on screen without sc
     .evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }))
   const bar = page.locator('.join-dock')
   await expect(async () => {
-    const [a, b] = [(await bar.boundingBox())!, (await item.locator('.game-card').boundingBox())!]
+    const [a, b] = [(await bar.boundingBox())!, (await item.locator('.court-card').boundingBox())!]
     expect(b.y + b.height).toBeLessThanOrEqual(a.y + 1)
   }).toPass()
 })
