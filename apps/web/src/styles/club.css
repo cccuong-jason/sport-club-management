@@ -231,6 +231,10 @@ a.task-words:focus-visible {
     width: 100%;
   }
 }
+/* Rows keep their distance from the sentence over them. */
+.panel-say + .agenda {
+  margin-top: 0.75rem;
+}
 /* What cannot be taken back, after everything else. */
 .page-end {
   display: flex;

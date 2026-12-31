@@ -13,7 +13,9 @@ import { TransactionRows } from '@/components/funds/TransactionRows'
 import { GroundHead, Panel } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { formatDate, formatDayMonth, formatVnd } from '@/lib/format'
+import { eventStart } from '@/lib/event-start'
 import { whenPhrase } from '@/lib/when'
+import { dayStart, vnDayKey } from '@/lib/week'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
 
@@ -22,7 +24,7 @@ export default async function DashboardPage() {
   const { ctx } = await requireClub()
   const db = await getDb()
   const now = new Date()
-  const [t, tf, tShell, locale, summary, members, upcoming, recent, transactions, dues] =
+  const [t, tf, tShell, locale, summary, members, days, recent, transactions, dues] =
     await Promise.all([
       getTranslations('Dashboard'),
       getTranslations('Funds'),
@@ -30,12 +32,16 @@ export default async function DashboardPage() {
       getLocale(),
       fundSummary(db, ctx),
       listMembers(db, ctx, { statuses: ['active'] }),
-      listEvents(db, ctx, { from: now }),
+      listEvents(db, ctx, { from: dayStart(vnDayKey(now)) }),
       recentEventAttendance(db, ctx, { limit: 6, now }),
       listTransactions(db, ctx, { limit: 5 }),
       myOpenDues(db, ctx),
     ])
   const tl = await getTranslations('Lead.team')
+  const upcoming = days
+    .map((e) => ({ ...e, startsAt: eventStart(e) }))
+    .filter((e) => e.startsAt >= now)
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
   const next = upcoming[0]
   const owed = dues.reduce((n, d) => n + d.amount, 0)
   const maxBar = Math.max(1, members.length, ...recent.map((r) => r.present))
@@ -49,7 +55,9 @@ export default async function DashboardPage() {
             ? tl('overview', {
                 members: members.length,
                 count: upcoming.length,
-                when: whenPhrase(next.startsAt, locale, now),
+                when: next.startTime
+                  ? whenPhrase(next.startsAt, locale, now)
+                  : tl('onDay', { date: formatDate(next.startsAt, locale, { weekday: true }) }),
               })
             : tl('overviewQuiet', { members: members.length })
         }

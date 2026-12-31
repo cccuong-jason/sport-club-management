@@ -403,10 +403,6 @@
       "match": "Match",
       "training": "Training"
     },
-    "detailType": {
-      "match": "Match",
-      "training": "Training session"
-    },
     "locationUnknown": "Not set",
     "rsvpTitle": "Are you in?",
     "rsvpClosed": "RSVPs for this event are closed.",
@@ -430,7 +426,6 @@
       "upcoming": "Upcoming",
       "past": "Past",
       "empty": "No events found.",
-      "none": "No events yet.",
       "morePast": "{count, plural, one {Show # more past event} other {Show # more past events}}"
     },
     "form": {
@@ -449,7 +444,6 @@
       "feePlaceholder": "e.g. 100000",
       "submit": "Create event"
     },
-    "facts": "Details",
     "until": "until {time}"
   },
   "Attendance": {
@@ -468,7 +462,6 @@
   "Voting": {
     "title": "MVP vote",
     "subtitle": "Pick the 3 best players after each match. Ballots are encrypted; teammates cannot see who you voted for.",
-    "noMatches": "No matches have been played yet.",
     "results": "Results ({count, plural, one {# ballot} other {# ballots}})",
     "noVotes": "No votes yet.",
     "points": "{total, plural, one {# point} other {# points}}",
@@ -579,7 +572,6 @@
         "paid": "Paid",
         "waived": "Waived"
       },
-      "paidCount": "{paid}/{total} paid",
       "progress": "Collection progress for {title}",
       "remind": "Remind {count, plural, one {# member} other {# members}} who have not paid",
       "markPaid": "Paid",
@@ -655,7 +647,6 @@
   "Reports": {
     "attendance": {
       "title": "Attendance report",
-      "summary": "{events, plural, one {# event} other {# events}}, active club members",
       "empty": "No data yet.",
       "columns": {
         "member": "Member",
@@ -712,13 +703,9 @@
     },
     "profile": {
       "back": "Members",
-      "roleAdmin": "Admin",
-      "roleMember": "Member",
       "position": "Position",
       "email": "Email",
       "phone": "Phone",
-      "since": "Joined",
-      "details": "Details",
       "asking": "Wants to join the team.",
       "leaving": "Wants to leave the team.",
       "rights": "Role in the team"
@@ -731,17 +718,13 @@
     },
     "stats": {
       "label": "The team in numbers",
-      "members": "{count, plural, one {member} other {members}}",
       "upcoming": "{count, plural, one {match coming up} other {matches coming up}}",
-      "kept": "of matches kept",
-      "played": "{count, plural, one {match played} other {matches played}}"
+      "kept": "of matches kept"
     },
     "next": {
       "title": "Next match",
       "against": "Against {opponent}",
       "noOpponent": "Opponent to be confirmed",
-      "going": "{count, plural, =0 {Nobody has confirmed yet} other {# going}}",
-      "empty": "No match is agreed yet.",
       "mine": {
         "going": "You are going",
         "absent": "You are not coming"
@@ -907,10 +890,7 @@
   "Dashboard": {
     "title": "Overview",
     "balance": "Fund balance",
-    "activeMembers": "Members",
-    "upcomingEvents": "Upcoming events",
     "youOwe": "You owe",
-    "dueCount": "{count, plural, one {# item} other {# items}}",
     "recentAttendance": "Attendance at recent sessions",
     "noPastEvents": "No sessions have taken place yet.",
     "attendanceChartLabel": "Players present per session",
@@ -3430,7 +3410,8 @@
       "createSeason": "Everything that takes place between these dates counts towards the season's table.",
       "addTransaction": "This counts towards the team's balance right away.",
       "createMonthly": "Every active member gets one payment to make in this round.",
-      "penalty": "This person will see the fine among the payments they owe."
+      "penalty": "This person will see the fine among the payments they owe.",
+      "onDay": "on {date}"
     },
     "card": {
       "lead": "This is your card, where the best moments of the matches you played with your teammates are kept.",

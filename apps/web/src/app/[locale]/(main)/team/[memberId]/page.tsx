@@ -96,12 +96,11 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
         />
       )}
       {isAdmin && !isSelf && member.status === 'active' && (
-        <Panel
-          id="rights"
-          title={t('rights')}
-          aside={<ChangeRole member={{ ...who, role: member.role }} />}
-          text={tl('rights')}
-        />
+        <Panel id="rights" title={t('rights')} text={tl('rights')}>
+          <div className="panel-act">
+            <ChangeRole member={{ ...who, role: member.role }} />
+          </div>
+        </Panel>
       )}
       {isAdmin && !isSelf && (
         <div className="page-end">

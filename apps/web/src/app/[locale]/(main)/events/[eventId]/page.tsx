@@ -5,6 +5,7 @@ import { RsvpButtons } from '@/components/events/RsvpButtons'
 import { DateBlock, Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { formatDate, formatVnd } from '@/lib/format'
+import { eventStart } from '@/lib/event-start'
 import { whenPhrase } from '@/lib/when'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
@@ -31,7 +32,8 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
   const now = new Date()
   const isAdmin = ctx.role === 'admin'
   const isMatch = event.type === 'match'
-  const over = event.startsAt < now
+  const start = eventStart(event)
+  const over = start < now
   const canAnswer = event.rsvpOpen && !over
 
   const links = [
@@ -44,7 +46,9 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
 
   const words = {
     type: event.type,
-    when: whenPhrase(event.startsAt, locale, now),
+    when: event.startTime
+      ? whenPhrase(start, locale, now)
+      : tl('team.onDay', { date: formatDate(start, locale, { weekday: true }) }),
     place: event.location ?? '',
   }
   const lead = event.location

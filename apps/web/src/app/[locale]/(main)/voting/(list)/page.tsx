@@ -3,6 +3,7 @@ import { hasVoted, listEvents, type EventSummary } from '@scm/core'
 import { EventRow } from '@/components/events/EventRow'
 import { GroundHead, Panel } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
+import { eventStart } from '@/lib/event-start'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
 
@@ -10,7 +11,10 @@ import { requireClub } from '@/lib/server/session'
 export default async function VotingPage() {
   const { ctx } = await requireClub()
   const db = await getDb()
-  const matches = (await listEvents(db, ctx, { type: 'match', to: new Date() })).reverse()
+  const now = new Date()
+  const matches = (await listEvents(db, ctx, { type: 'match', to: now }))
+    .filter((m) => eventStart(m) < now)
+    .reverse()
   const [latest] = matches
   const [voted, t, locale] = await Promise.all([
     latest ? hasVoted(db, ctx, latest.id) : false,
@@ -18,13 +22,12 @@ export default async function VotingPage() {
     getLocale(),
   ])
   const tl = await getTranslations('Lead.team')
-  const now = new Date()
   const open = latest && !voted ? latest : null
   const rest = open ? matches.slice(1) : matches
   const row = (m: EventSummary) => (
     <EventRow
       href={`/voting/${m.id}`}
-      startsAt={m.startsAt}
+      startsAt={eventStart(m)}
       time={m.startTime}
       title={m.title}
       place={m.location}

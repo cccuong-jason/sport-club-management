@@ -4,6 +4,7 @@ import { DomainError, getAttendanceSheet, getEvent } from '@scm/core'
 import { AttendanceSheet } from '@/components/attendance/AttendanceSheet'
 import { DateBlock, Panel, Stage } from '@/components/layout/parts'
 import { formatDate } from '@/lib/format'
+import { eventStart } from '@/lib/event-start'
 import { getDb } from '@/lib/server/db'
 import { requireAdmin } from '@/lib/server/session'
 
@@ -35,7 +36,7 @@ export default async function AttendancePage(props: { params: Promise<{ eventId:
             date={event.startsAt}
             locale={locale}
             now={now}
-            state={event.startsAt < now ? 'past' : undefined}
+            state={eventStart(event) < now ? 'past' : undefined}
           />
         }
       />
