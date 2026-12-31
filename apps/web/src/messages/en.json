@@ -3533,9 +3533,7 @@
       "peopleOver": "These are the people who joined this game.",
       "peopleTools": "Here you can follow each person's place and payment.",
       "log": "Every change to the game is noted here, with the newest at the top.",
-      "stage": "{when}, {minutes} minutes",
-      "cardSay": "This {sport} game suits players of {level}.",
-      "cardWanted": "This {sport} game suits players of {level} and is looking for {wanted}."
+      "stage": "{when}, {minutes} minutes"
     },
     "games": {
       "lead": "{count, plural, one {There is one open game around {area}, waiting for more people to come and play.} other {There are # open games around {area}, waiting for more people to come and play.}}",

@@ -3533,9 +3533,7 @@
       "peopleOver": "Đây là những người đã vào kèo này.",
       "peopleTools": "Bạn theo dõi chỗ chơi và khoản tiền của từng người tại đây.",
       "log": "Mọi thay đổi của kèo được ghi lại tại đây, và thay đổi mới nhất nằm ở trên cùng.",
-      "stage": "{when}, chơi {minutes} phút",
-      "cardSay": "Kèo {sport} này hợp với những ai chơi {level}.",
-      "cardWanted": "Kèo {sport} này hợp với những ai chơi {level} và đang cần {wanted}."
+      "stage": "{when}, chơi {minutes} phút"
     },
     "games": {
       "lead": "Có {count} kèo đang mở quanh {area}, chờ thêm người cùng ra sân.",
