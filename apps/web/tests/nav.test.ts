@@ -11,6 +11,7 @@ test.each([
   ['/home', 'home', 'home'],
   ['/games', 'games', 'gamesOpen'],
   ['/games/mine', 'games', 'gamesMine'],
+  ['/games/mine/map', 'games', 'gamesMine'],
   ['/profile', 'profile', 'profileCard'],
   ['/profile/edit', 'profile', 'profileEdit'],
   ['/profile/account/delete', 'profile', 'profileAccount'],
@@ -25,6 +26,7 @@ test.each([
   ['/leaderboard', 'teams', 'teamsSeasons'],
   ['/reports/attendance', 'teams', 'teamsReports'],
   ['/venues', 'venues', 'venues'],
+  ['/venues/meet', 'venues', 'venues'],
 ])('%s belongs to %s / %s', (path, section, tab) => {
   expect(activeTab(path)).toMatchObject({ section: { id: section }, tab: { id: tab } })
 })

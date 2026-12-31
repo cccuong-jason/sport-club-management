@@ -336,7 +336,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   has moved; wards for one design are counted by `loadPlayedWards` (ADR 0077).
 - **My map and a fair meeting point, server side** (`cccuong-jason/my-map-core`, ADR 0077). Wards really played in, for the player
   alone (`GET /v1/me/wards`), and the venue that is fair to two to four people with minutes from our router
-  (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens are a PR of their own.
+  (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens (`cccuong-jason/my-map-ui`,
+  stacked on it; owner reviews) are `/games/mine/map` and `/venues/meet`, on a plain map of our own outlines without tiles.
 - **Facts stand upright** (`cccuong-jason/info-font`, ADR 0075; owner reviews). Labels, values, table cells and notes about data use
   Info Condensed, a face of their own, always upright. A page or a card slants one text at most: its biggest number or its title.
 - **Open games from other sites** (`cccuong-jason/partner-games`, ADR 0074, proposed). A dry-run command reads the public list of open games on

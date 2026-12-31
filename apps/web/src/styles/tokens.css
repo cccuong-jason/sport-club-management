@@ -24,6 +24,7 @@
  *   brand-*  the brand's own colours (ADR 0061), the same in both themes: tomato for bands and the
  *            logo tile only, never a page or an ordinary button; on it ink is text, cream only the
  *            giant score (3:1).
+ *   wards-*, person-*  the plain maps of wards and the shirts on them (ADR 0077)
  *   map-*    the Games map's base style (land, water, roads, labels) and the player's dot;
  *            read at runtime by lib/map-style.ts (ADR 0055)
  * tests/tokens-contrast.test.ts holds every text pair to WCAG AA in both themes.
@@ -308,6 +309,28 @@
   --map-veil: 130.8 56.5% 14.1%;
   --map-area: var(--brand-tomato);
   --map-area-casing: 0 0% 100%;
+
+  /* the plain maps of wards (ADR 0077): the ground, a ward, one played in once, twice, three times and
+     more, the chosen one's border, a number on it; a court; the shirts of up to four people. */
+  --wards-ground: 45.7 72.4% 94.3%;
+  --wards-land: 53.1 37.1% 86.3%;
+  --wards-1: 137.4 33.8% 66.9%;
+  --wards-2: 137.6 30.6% 51.4%;
+  --wards-3: 137.4 49.2% 36.3%;
+  --wards-4: 138.2 58.5% 26.5%;
+  --wards-chosen: var(--brand-tomato);
+  --wards-count: 45.7 72.4% 94.3%;
+  --wards-count-pale: 143.1 22% 11.6%;
+  --wards-court: 138.2 58.5% 26.5%;
+  --wards-court-line: 45.7 72.4% 94.3%;
+  --person-1: 11.7 96.3% 57.3%;
+  --on-person-1: 144 35.7% 11%;
+  --person-2: 43.4 100% 61.8%;
+  --on-person-2: 144 35.7% 11%;
+  --person-3: 219.8 79.1% 45.1%;
+  --on-person-3: 0 0% 100%;
+  --person-4: 276 48% 44%;
+  --on-person-4: 0 0% 100%;
 }
 
 .dark {
@@ -394,6 +417,19 @@
   --map-veil: 145.7 40% 3%;
   --map-area: var(--brand-tomato);
   --map-area-casing: 77.1 22.6% 93.9%;
+
+  --wards-ground: 145.7 18.9% 7.3%;
+  --wards-land: 145 12.8% 18.4%;
+  --wards-1: 138 30% 30%;
+  --wards-2: 138 34% 42%;
+  --wards-3: 138 42% 55%;
+  --wards-4: 110 55% 74%;
+  --wards-count: 143.1 22% 11.6%;
+  --wards-count-pale: 0 0% 100%;
+  --person-3: 217 90% 66%;
+  --on-person-3: 144 35.7% 11%;
+  --person-4: 276 60% 72%;
+  --on-person-4: 144 35.7% 11%;
 }
 
 @media (prefers-reduced-motion: reduce) {

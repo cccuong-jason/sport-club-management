@@ -8,6 +8,7 @@ vi.mock('@/lib/server/session', () => ({ getSession: session }))
 const core = vi.hoisted(() => ({
   take: vi.fn(),
   findRoute: vi.fn(),
+  findMeetingPoint: vi.fn(),
   getAreaOutline: vi.fn(),
   listAreas: vi.fn(),
 }))
@@ -15,13 +16,15 @@ vi.mock('@scm/core', async (original) => ({
   ...(await original<object>()),
   pgRateLimiter: () => ({ take: core.take }),
   findRoute: core.findRoute,
+  findMeetingPoint: core.findMeetingPoint,
   getAreaOutline: core.getAreaOutline,
   listAreas: core.listAreas,
 }))
 
-import { DomainError, RouteError } from '@scm/core'
+import { DomainError, MeetingError, RouteError } from '@scm/core'
 import { GET as getArea } from '@/app/api/map/areas/[code]/route'
 import { GET as getAreas } from '@/app/api/map/areas/route'
+import { POST as postMeeting } from '@/app/api/map/meeting-points/route'
 import { POST as postRoute } from '@/app/api/map/routes/route'
 
 /* The map's own endpoints of the web app (ADR 0067): open to everybody, with a budget. */
@@ -113,4 +116,43 @@ test('the server reports no request bodies to Sentry', async () => {
   await (await import('@/instrumentation')).register()
   expect(init.mock.calls[0]![0]).toMatchObject({ dataCollection: { httpBodies: [] } })
   vi.unstubAllEnvs()
+})
+
+describe('a fair meeting point', () => {
+  const meet = (body: unknown, origin = SITE) =>
+    postMeeting(
+      new NextRequest(`${SITE}/api/map/meeting-points`, {
+        method: 'POST',
+        headers: { origin, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    )
+  const two = { sport: 'football', from: [{ ward: '27001' }, { lat: 10.81, lng: 106.7 }] }
+
+  test('answers for this request only', async () => {
+    core.findMeetingPoint.mockResolvedValue({ by: 'distance', proposals: [] })
+    const res = await meet(two)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    // No router in this test: core is told so.
+    expect(core.findMeetingPoint).toHaveBeenCalledWith({}, two, null, expect.any(Date))
+  })
+  test('refuses another site, a precise place, one person and a spent budget', async () => {
+    expect((await meet(two, 'https://other.test')).status).toBe(403)
+    const from = [{ ward: '27001' }, { lat: 10.8123, lng: 106.7 }]
+    expect((await meet({ ...two, from })).status).toBe(400)
+    expect((await meet({ ...two, from: from.slice(0, 1) })).status).toBe(400)
+    core.take.mockResolvedValue({ allowed: false, limit: 1, remaining: 0, resetMs: 5000 })
+    expect((await meet(two)).status).toBe(429)
+    expect(core.findMeetingPoint).not.toHaveBeenCalled()
+  })
+  test.each([
+    ['too_far_apart', 400],
+    ['ward_unplaced', 404],
+  ] as const)('%s is a code without the areas', async (code, status) => {
+    core.findMeetingPoint.mockRejectedValue(new MeetingError(code))
+    const res = await meet(two)
+    expect(res.status).toBe(status)
+    expect(await res.json()).toEqual({ status, code })
+  })
 })

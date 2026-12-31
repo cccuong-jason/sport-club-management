@@ -98,6 +98,7 @@ export function CreateGameForm({
   limits,
   defaultDate,
   defaultSport = sports[0]?.id ?? '',
+  venue,
   defaultAddress,
   defaultBands,
   hasAccount,
@@ -121,6 +122,8 @@ export function CreateGameForm({
   }
   defaultDate: string
   defaultSport?: string
+  /** A venue of the directory, chosen before; writing another name lets go of it. */
+  venue?: { id: string; name: string } | null
   defaultAddress?: string
   /** The level somebody already asked for. */
   defaultBands?: readonly [number, number]
@@ -146,7 +149,7 @@ export function CreateGameForm({
     date: defaultDate,
     time: '18:00',
     endTime: '20:00',
-    venue: '',
+    venue: venue?.name ?? '',
     note: '',
     levelMin: defaultBands?.[0] ?? 1,
     levelMax: defaultBands?.[1] ?? 5,
@@ -275,8 +278,12 @@ export function CreateGameForm({
                 required
                 minLength={2}
                 maxLength={120}
+                defaultValue={venue?.name}
                 className="field"
               />
+              {venue && draft.venue === venue.name && (
+                <input type="hidden" name="venueId" value={venue.id} />
+              )}
             </Field>
             <Field id="venueAddress" label={t('venueAddress')}>
               <input
