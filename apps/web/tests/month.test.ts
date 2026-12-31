@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { monthGrid, monthOf, shiftMonth } from '@/lib/month'
+import { monthBounds, monthGrid, monthOf, shiftMonth } from '@/lib/month'
 
 describe('the calendar month', () => {
   test('only a real month key is taken from the address', () => {
@@ -22,4 +22,11 @@ describe('the calendar month', () => {
     expect(monthGrid('2027-02')).toHaveLength(28)
     expect(monthGrid('2026-08')).toHaveLength(42)
   })
+})
+
+test('a month runs from midnight in Vietnam to the next first day', () => {
+  expect(monthBounds('2026-12').map((d) => d.toISOString())).toEqual([
+    '2026-11-30T17:00:00.000Z',
+    '2026-12-31T17:00:00.000Z',
+  ])
 })

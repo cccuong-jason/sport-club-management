@@ -185,7 +185,17 @@ export default function MapSearch({
       input.current?.blur()
       return onArea(o.code)
     }
-    setQ(o.kind === 'city' ? '' : o.label)
+    if (o.kind === 'city') {
+      setQ('')
+      // Chosen before the list of areas has arrived: its code is waited for.
+      void areasOf().then((list) => {
+        const code = list?.find((p) => `city:${p.provinceId}` === o.id)?.code
+        if (code) onArea(code)
+        else if (o.pick) onPick(o.pick)
+      })
+      return
+    }
+    setQ(o.label)
     if (o.pick) onPick(o.pick)
   }
   const listId = `${id}-list`

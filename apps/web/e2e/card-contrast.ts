@@ -26,12 +26,6 @@ const CARDS = '.game-card, .court-card, .mc-card'
 const MARK = 'data-contrast-card'
 
 export async function cardTextContrast(page: Page, scope = CARDS): Promise<ContrastFailure[]> {
-  // A phone's Games sheet docks the chosen card's action over the cards, and the camera chooses
-  // cards as it scrolls: measure every card with its own action instead (they look the same).
-  const undock = await page.addStyleTag({
-    content:
-      '.join-dock { visibility: hidden !important; } .carousel .game-action { visibility: visible !important; }',
-  })
   // Text is where it stays only once the fonts are in and the entrance has ended (some
   // animations never end: those move a shirt, not text).
   await page.evaluate(async (scope) => {
@@ -199,7 +193,6 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
     )
   }
   await hide.evaluate((el) => el.parentNode?.removeChild(el))
-  await undock.evaluate((el) => el.parentNode?.removeChild(el))
   await page.evaluate((mark) => {
     for (const el of document.querySelectorAll<HTMLElement>('[data-contrast-hidden]')) {
       el.style.visibility = el.dataset.contrastHidden ?? ''
@@ -213,5 +206,12 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
 /** Every text box on the match cards meets AA against the pixels drawn behind it. */
 export async function expectCardTextContrast(page: Page) {
   await page.evaluate(() => document.fonts.ready)
+  // A court card is taller than a phone's list, which would cut its picture: a tall window shows it whole.
+  const usual = page.viewportSize()!
+  await page.setViewportSize({ width: usual.width, height: 2000 })
   expect(await cardTextContrast(page)).toEqual([])
+  await page.setViewportSize(usual)
+  // The action of the chosen card, where a list keeps it in a bar of its own. The camera has moved the
+  // cards, and the bar is another one until they rest.
+  await expect(async () => expect(await cardTextContrast(page, '.join-dock')).toEqual([])).toPass()
 }

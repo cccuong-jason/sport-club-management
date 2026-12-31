@@ -20,36 +20,36 @@ landing").
 HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `text-success`,
 `border-line/20`) or `hsl(var(--token))`. The hex values are the owner's palette for dark.
 
-| Token                                                        | Dark                                | Light                           | Use                                                                                                                               |
-| ------------------------------------------------------------ | ----------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `--background`                                               | `#0a120d`                           | sand `#e8e2cc`                  | The ground: darker than every panel.                                                                                              |
-| `--surface`, `-raised`, `-strong`                            | `#1b2820`, `#27362c`, `#304137`     | white, `#f3efe0`, `#efebdb`     | Panels; a well or a field in one; quiet buttons.                                                                                  |
-| `--foreground`, `--muted-foreground`                         | `#f3f2ee`, `#a3a7ad`                | ink, slate                      | Text.                                                                                                                             |
-| `--faint`                                                    | `#6b7077`                           | mid grey                        | **Marks only** (an empty seat): as text it fails AA.                                                                              |
-| `--main` / `-foreground`                                     | tomato `#d4380f` / white            | same                            | **The one main action of a screen.**                                                                                              |
-| `--support` / `-foreground`                                  | `#2f5233` / `#dcf0c8`               | `#dfeacb` / `#143f1d`           | An action that supports the panel it is in.                                                                                       |
-| `--attention` (+ `-well`, `-support`, `-foreground`) | deep warm `#3e3419` / light | pale sun `#ffeab0` / ink | A panel that waits for the player. Full sun (`--brand-sun`) only in small things: a dot, a fold, the current place. |
-| `--urgent`                                                   | `#ff9a7a`                           | `#c2330d`                       | One short urgent fact, as text on a panel or the dock only.                                                                       |
-| `--past` (+ `-foreground`, `-date`, `-sheet`, `-number`) | `#33332a` | `#ddd6bd`, `#435148`, `#666d5c` | Over or called off. |
-| `--sheet*`, `--lead`, `--field`, `--card-stage`, `--card-light` | per theme | per theme | The paper of a day; a lead or panel sentence; a form field; behind the player card. |
-| `--date`, `--stat`, `--dock`, `--nav*`, `--current`          | per theme                           | per theme                       | A day's block, a big number, the dock, the five places, the place one is in.                                                      |
-| `--action` / `-foreground`                                   | off-white / ink                     | ink / off-white                 | What is chosen or switched on (a filter).                                                                                         |
-| `--success`                                                  | `#3ecf8e`                           | deep green                      | Fits, confirmed, places left.                                                                                                     |
-| `--warning`                                                  | `#f0a83a`                           | deep amber                      | Closing soon, something to do.                                                                                                    |
-| `--danger` / `-foreground`                                   | `#ef5350`                           | deep red                        | Cancelled; errors and destructive buttons.                                                                                        |
-| `--sport-<id>`                                               | one muted hue per sport             | same                            | The 3px bar on top of a card. No text on it, no meaning beyond the sport named beside it.                                         |
-| `--board` (+ `-foreground`, `-muted`)                        | black / off-white                   | same                            | The kick-off block.                                                                                                               |
-| `--crest-*`                                                  | steel                               | same                            | A team's crest.                                                                                                                   |
-| `--stadium` (+ `-foreground`, `-muted`, `-raised`)           | surface                             | white                           | The top bar.                                                                                                                      |
-| `--court-<id>`                                               | the sport's hue, very deep          | its light tint                  | The playing surface behind a card's content; text sits on it.                                                                     |
-| `--court-band`, `--court-line`                               | white 2%, off-white 10%             | white 28%, white 85%            | A surface's second tone and its lines.                                                                                            |
-| `--pitch*`, `--line`                                         | green / white                       | same                            | The brand's green and white.                                                                                                      |
-| `--brand-*` (tomato, sun, pitch, ink, cream)                 | same                                | same                            | Bands, logo and kits (ADR 0061). On tomato text is ink; cream only for the giant score.                                           |
-| `--kit-*`, `--shorts-*`, `--skin-*`, `--hair`, `--ball-*`    | same                                | same                            | The drawn player only (section 9.1).                                                                                              |
-| `--map-veil`, `--map-area`, `--map-area-casing`              | dim outside, border, its white edge | the same, for dark              | A chosen area and the way to a pitch (ADR 0067).                                                                                  |
-| `--map-*` (land, water, park, building, road, label, me ...) | neutral greys, muted water          | near-black greys                | The Games map style only (`lib/map-style.ts`): muted so pins carry the status.                                                    |
-| `--ground-*`, `--floor-*`, `--number-*`                      | one set per sport                   | same; numbers darker            | The top of the profile pages, the floor under it, a coloured number on the page (ADR 0070). Futsal's ground is light: dark words. |
-| `--chart-1..5`                                               | pitch, action, teal, amber, danger  | same                            | Charts, in that order.                                                                                                            |
+| Token                                                           | Dark                                | Light                           | Use                                                                                                                               |
+| --------------------------------------------------------------- | ----------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `--background`                                                  | `#0a120d`                           | sand `#e8e2cc`                  | The ground: darker than every panel.                                                                                              |
+| `--surface`, `-raised`, `-strong`                               | `#1b2820`, `#27362c`, `#304137`     | white, `#f3efe0`, `#efebdb`     | Panels; a well or a field in one; quiet buttons.                                                                                  |
+| `--foreground`, `--muted-foreground`                            | `#f3f2ee`, `#a3a7ad`                | ink, slate                      | Text.                                                                                                                             |
+| `--faint`                                                       | `#6b7077`                           | mid grey                        | **Marks only** (an empty seat): as text it fails AA.                                                                              |
+| `--main` / `-foreground`                                        | tomato `#d4380f` / white            | same                            | **The one main action of a screen.**                                                                                              |
+| `--support` / `-foreground`                                     | `#2f5233` / `#dcf0c8`               | `#dfeacb` / `#143f1d`           | An action that supports the panel it is in.                                                                                       |
+| `--attention` (+ `-well`, `-support`, `-foreground`)            | deep warm `#3e3419` / light         | pale sun `#ffeab0` / ink        | A panel that waits for the player. Full sun (`--brand-sun`) only in small things: a dot, a fold, the current place.               |
+| `--urgent`                                                      | `#ff9a7a`                           | `#c2330d`                       | One short urgent fact, as text on a panel or the dock only.                                                                       |
+| `--past` (+ `-foreground`, `-date`, `-sheet`, `-number`)        | `#33332a`                           | `#ddd6bd`, `#435148`, `#666d5c` | Over or called off.                                                                                                               |
+| `--sheet*`, `--lead`, `--field`, `--card-stage`, `--card-light` | per theme                           | per theme                       | The paper of a day; a lead or panel sentence; a form field; behind the player card.                                               |
+| `--date`, `--stat`, `--dock`, `--nav*`, `--current`             | per theme                           | per theme                       | A day's block, a big number, the dock, the five places, the place one is in.                                                      |
+| `--action` / `-foreground`                                      | off-white / ink                     | ink / off-white                 | What is chosen or switched on (a filter).                                                                                         |
+| `--success`                                                     | `#3ecf8e`                           | deep green                      | Fits, confirmed, places left.                                                                                                     |
+| `--warning`                                                     | `#f0a83a`                           | deep amber                      | Closing soon, something to do.                                                                                                    |
+| `--danger` / `-foreground`                                      | `#ef5350`                           | deep red                        | Cancelled; errors and destructive buttons.                                                                                        |
+| `--sport-<id>`                                                  | one muted hue per sport             | same                            | The 3px bar on top of a card. No text on it, no meaning beyond the sport named beside it.                                         |
+| `--board` (+ `-foreground`, `-muted`)                           | black / off-white                   | same                            | The kick-off block.                                                                                                               |
+| `--crest-*`                                                     | steel                               | same                            | A team's crest.                                                                                                                   |
+| `--stadium` (+ `-foreground`, `-muted`, `-raised`)              | surface                             | white                           | The top bar.                                                                                                                      |
+| `--court-<id>`                                                  | the sport's hue, very deep          | its light tint                  | The playing surface behind a card's content; text sits on it.                                                                     |
+| `--court-band`, `--court-line`                                  | white 2%, off-white 10%             | white 28%, white 85%            | A surface's second tone and its lines.                                                                                            |
+| `--pitch*`, `--line`                                            | green / white                       | same                            | The brand's green and white.                                                                                                      |
+| `--brand-*` (tomato, sun, pitch, ink, cream)                    | same                                | same                            | Bands, logo and kits (ADR 0061). On tomato text is ink; cream only for the giant score.                                           |
+| `--kit-*`, `--shorts-*`, `--skin-*`, `--hair`, `--ball-*`       | same                                | same                            | The drawn player only (section 9.1).                                                                                              |
+| `--map-veil`, `--map-area`, `--map-area-casing`                 | dim outside, border, its white edge | the same, for dark              | A chosen area and the way to a pitch (ADR 0067).                                                                                  |
+| `--map-*` (land, water, park, building, road, label, me ...)    | neutral greys, muted water          | near-black greys                | The Games map style only (`lib/map-style.ts`): muted so pins carry the status.                                                    |
+| `--ground-*`, `--floor-*`, `--number-*`                         | one set per sport                   | same; numbers darker            | The top of the profile pages, the floor under it, a coloured number on the page (ADR 0070). Futsal's ground is light: dark words. |
+| `--chart-1..5`                                                  | pitch, action, teal, amber, danger  | same                            | Charts, in that order.                                                                                                            |
 
 Rules:
 
@@ -123,16 +123,16 @@ what is drawn.
 
 The parts (`components/layout/parts.tsx`, `styles/layout.css`; all on `/gallery/match-cards`):
 
-| Part                                                                 | Use                                                                                             |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `Stage` | What the page is about, low and dark: court, giant time, a line, the day's sheet; back and share. |
-| `GroundHead` | The page's title on the ground, its lead sentence, one supporting button. |
-| `Panel` | One job, with one sentence (`text`). `page`: the first panel, with the page's title and lead. `tone="attention"` or `"past"`, `flush` for a map or picture. In a `.panels` stack.    |
-| `Dock`                                                               | The one main action, last in a `.with-dock`: a bar on a phone, a sticky side panel from 1024px. |
-| `StatRow`, `DateBlock`, `Segmented` | Big numbers side by side; a day as a calendar sheet; one of two to four views. |
-| `.field`, `.field-group` | Every form field: filled, a line at its lower edge, a ring as focus. Fields that belong together, with why they are asked for. |
-| `.facts`, `.ground-head`, `.panels-title`, `.panel-key`              | Terms and answers; the page's title on the ground; a group's name; an urgent fact.              |
-| `.btn` + `-primary`, `-secondary`, `-quiet`, `-danger` (`btn-small`) | Main, supporting, aside, cannot be undone. The shadcn `Button` wears the same.                  |
+| Part                                                                 | Use                                                                                                                                                                               |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Stage`                                                              | What the page is about, low and dark: court, giant time, a line, the day's sheet; back and share.                                                                                 |
+| `GroundHead`                                                         | The page's title on the ground, its lead sentence, one supporting button.                                                                                                         |
+| `Panel`                                                              | One job, with one sentence (`text`). `page`: the first panel, with the page's title and lead. `tone="attention"` or `"past"`, `flush` for a map or picture. In a `.panels` stack. |
+| `Dock`                                                               | The one main action, last in a `.with-dock`: a bar on a phone, a sticky side panel from 1024px.                                                                                   |
+| `StatRow`, `DateBlock`, `Segmented`                                  | Big numbers side by side; a day as a calendar sheet; one of two to four views.                                                                                                    |
+| `.field`, `.field-group`                                             | Every form field: filled, a line at its lower edge, a ring as focus. Fields that belong together, with why they are asked for.                                                    |
+| `.facts`, `.ground-head`, `.panels-title`, `.panel-key`              | Terms and answers; the page's title on the ground; a group's name; an urgent fact.                                                                                                |
+| `.btn` + `-primary`, `-secondary`, `-quiet`, `-danger` (`btn-small`) | Main, supporting, aside, cannot be undone. The shadcn `Button` wears the same.                                                                                                    |
 
 - **Sentences** (`Lead` in the messages files): every page has one lead sentence under its title, the person's situation now;
   every panel with a heading one short sentence, what it is for or what comes next, unless it would repeat the content. Whole sentences with a subject,
@@ -191,8 +191,8 @@ CSS in `styles/schedule.css`.
   the rows of the chosen day with one sentence about it (`?d=`, `?m=` turns the month). What waits for an answer in the next
   thirty days stands on the pale sun on every day and month: above the sheet on a phone, under the day on the right from
   1024px. A day without games says so and leads to the open games of that day.
-- **Calendar**: the active club's events with the viewer's own matches and games. Days are Vietnam
-  calendar days (`lib/month.ts`). On a phone a day shows the ball and the time only.
+- **Calendar** (`/calendar`): the active club's events with the viewer's own matches and games, drawn as the schedule is: the
+  month sheet and the chosen day's rows (`?d=`, `?m=`). Days are Vietnam calendar days (`lib/month.ts`).
 - **Open a game**: the sport is picked by its ball; the card beside the form is the real card
   (`GameCard`), fed from the form's own fields (`game-draft.ts`). Rules with good defaults are
   folded at the end. The price is never on the card.
@@ -274,22 +274,31 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
     or the kick-off time of an only game), with a halo of the map's ground. Three sizes, from 1, 8
     and 20 games (`markerBox`). No two ever overlap and nothing drawn over the map covers one when
     a view opens. The chosen place wears its name.
-  - Overview: a stack of overlapping bands in the sports' deep colours, the court's picture to the
-    right and the ball rising over the edge; the count and the soonest kick-off in words.
+  - The sports, the map and the list are three panels (ADR 0078). Overview: the lead sentence, then a panel per sport on
+    one calm ground, whose small ball tells the sport; the count and the soonest kick-off in words. The rows of an area are
+    `GameRow`s, with the day on the court tile.
+  - One main action: "create game" until a game is open, then that game's own; with no games, the way on.
   - One by one: the rail (a stop per time, a ring per game with a segment per place, the host's
     initial and given name; the ball too when sports mix) over a carousel of cards. Rail, card and
-    map always show the same game. Arrow keys move along the rail. On 1440 by 900 the whole card
-    fits under the rail; in a phone's sheet the chosen game's action is docked at the lower edge, as
-    one line without its shirts.
+    map always show the same game. Arrow keys move along the rail. The card is the
+    court card (ADR 0079), taller than the list shows, so the chosen game's action is a bar at the list's
+    lower edge at every width, the cards carry none, and the card scrolls whole above it.
   - No chips and no "+N" marks: a free place is drawn as a free place.
   - Phones: the list is a sheet (peek 160 px, half, full; half is 62% while games are browsed). The
     filters sheet holds the day picker and the notes. Captains get "All / Per person / Team" as
-    plain links over the stack.
+    a segmented switch over the bands.
   - A chosen area (`styles/map-areas.css`, ADR 0067): its shape small and filled, its name big in the italic
     numeral face, how many games in words, then a row per game. Pickers draw areas by their real shape on
     filled tiles, the chosen one dark green with a yellow shape. From 1024px the panel floats over the map.
-  - The way to a pitch: a dark green card with the distance as the one huge number, the roads as a list, two
+  - The way to a pitch: a panel with the distance as the one huge number, the roads as a list, two
     filled buttons. The player is the blue dot; the middle of an area is a plain dark one.
+- The maps of wards (`components/wards/`, `styles/wards.css`; ADR 0077, 0078): pale green land with white borders
+  (`--wards-*`). My map: the lead sentence holds the two numbers; the map is one panel, each province another. The meeting
+  point is a page about one thing: the map stands in for the stage, a panel names the venue and says how far the farthest
+  person has it, the dock opens a game there. What lies on a map has the dock's colour, a step lighter in the dark.
+- Venues (`styles/venues.css`): the search is one panel, what it found another. The location is the main action until there is
+  one, then the search. What we know about a venue is a `Status` that says what it means for the player (`Venues.status`), never
+  the name of a state.
 - Game page (`styles/game-page.css`): the stage says when, the first panel what and for whom; then a panel each for the viewer's place, requests
   (organiser, on the sun), the line-up on the sport's court (taken tomato, the viewer's sun, free sand with "?"), the venue with its map, "before you
   go", the organiser's tools, the people and the log. Leaving and cancelling stand at the very end. The dock holds one action

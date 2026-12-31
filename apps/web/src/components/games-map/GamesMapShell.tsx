@@ -52,18 +52,20 @@ const MapCanvas = lazy(() =>
   })),
 )
 
-// The phone's peek card, its own chunk for the same reason.
-const PeekCard = lazy(() => import('./PeekCard'))
+// What the page needs on arrival is one chunk, "deck": each more is an entry in the runtime that every
+// page of the site ships.
+const PeekCard = lazy(() => import(/* webpackChunkName: "deck" */ './PeekCard'))
 // Everything a tap opens is one chunk: each chunk is an entry in the runtime every page ships.
 const FiltersSheet = lazy(() => import(/* webpackChunkName: "asked" */ './FiltersSheet'))
 // Choosing an area, and the way to a pitch (ADR 0067): each loads when it is asked for.
 const AreaPicker = lazy(() => import(/* webpackChunkName: "asked" */ './AreaPicker'))
 const TripPanel = lazy(() => import(/* webpackChunkName: "asked" */ './TripPanel'))
-const MapLocationNote = lazy(() => import('./MapStatus'))
-const MapStatusLine = lazy(() => import('./MapStatus').then((m) => ({ default: m.MapStatusLine })))
-// The search box rides on the map: its own chunk, like the map, so the first load holds only
-// the list. Its frame is drawn at once (the same size), so nothing moves when it arrives.
-const MapSearch = lazy(() => import('./MapSearch'))
+const MapLocationNote = lazy(() => import(/* webpackChunkName: "deck" */ './MapStatus'))
+const MapStatusLine = lazy(() =>
+  import(/* webpackChunkName: "deck" */ './MapStatus').then((m) => ({ default: m.MapStatusLine })),
+)
+// The search box rides on the map and is not in the first load either. Its frame is drawn at once (the same size), so nothing moves when it arrives.
+const MapSearch = lazy(() => import(/* webpackChunkName: "deck" */ './MapSearch'))
 const searchFrame = (
   <div className="h-[3.25rem] min-w-0 flex-1 rounded-lg bg-surface shadow-float" />
 )
@@ -75,12 +77,16 @@ function Hydrated({ then }: { then: () => void }) {
 
 // The filter row and the list are rendered on the server, so the page is whole before these
 // chunks arrive; their code still stays out of the first load.
-const SportRow = lazy(() => import('./SportRow'))
+const SportRow = lazy(() => import(/* webpackChunkName: "deck" */ './SportRow'))
 // Asking for the location, and where distances are measured from (ADR 0062).
-const Here = lazy(() => import('@/components/location/Here'))
-const Deck = lazy(() => import('./Deck'))
-const PlaceHeader = lazy(() => import('./ListHeader').then((m) => ({ default: m.PlaceHeader })))
-const AreaHeader = lazy(() => import('./ListHeader').then((m) => ({ default: m.AreaHeader })))
+const Here = lazy(() => import(/* webpackChunkName: "deck" */ '@/components/location/Here'))
+const Deck = lazy(() => import(/* webpackChunkName: "deck" */ './Deck'))
+const PlaceHeader = lazy(() =>
+  import(/* webpackChunkName: "deck" */ './ListHeader').then((m) => ({ default: m.PlaceHeader })),
+)
+const AreaHeader = lazy(() =>
+  import(/* webpackChunkName: "deck" */ './ListHeader').then((m) => ({ default: m.AreaHeader })),
+)
 
 /**
  * `for`: a captain's view, both kinds, per person or their team's (lib/server/games-map);
@@ -179,6 +185,7 @@ export function GamesMapShell({
   plainList: ReactNode
 }) {
   const t = useTranslations('GamesMap')
+  const tLead = useTranslations('Lead.games')
   const router = useRouter()
   const pathname = usePathname()
   const now = useMemo(() => new Date(nowIso), [nowIso])
@@ -383,6 +390,7 @@ export function GamesMapShell({
   const filterView = !area && view && boxContains(loadedBox, view) ? view : null
   const pinsInView = filterView ? pins.filter((p) => inBox(filterView, p.location)) : pins
   const inView = pinsInView.reduce((n, p) => n + p.count, 0)
+  const free = pinsInView.reduce((n, p) => n + p.free, 0)
   const wide = !area && view !== null && tooWide(view, maxBoxDeg)
   // Away from the area altogether, the way on is to search here.
   const stale =
@@ -413,17 +421,17 @@ export function GamesMapShell({
     if (emptyResult) setSnap((s) => (s === 'peek' ? 'half' : s))
   }, [emptyResult, pins])
 
-  const startBrowsing = (next: NonNullable<typeof open>) => {
+  const startBrowsing = (next: NonNullable<typeof open>, to: Snap = 'half') => {
     if (!browse) viewBefore.current = viewRef.current
     setOpen(next)
     setChosen(null)
-    // On a phone the sheet comes up to the rail; the map keeps the place over it.
-    if (!desktop) setSnap((snap) => (snap === 'peek' ? 'half' : snap))
+    // On a phone a place keeps the map over the sheet; a sport's games take the whole screen.
+    if (!desktop) setSnap((snap) => (snap === 'peek' || to === 'full' ? to : snap))
     document.getElementById('games-list-list')?.scrollTo({ top: 0 })
   }
   const openPlace = (key: string) => startBrowsing({ kind: 'place', key })
   const openSport = (sport: string, apart: boolean) =>
-    startBrowsing({ kind: 'sport', sport, apart, view: filterView })
+    startBrowsing({ kind: 'sport', sport, apart, view: filterView }, 'full')
   const onBack = () => {
     const from =
       open?.kind === 'sport'
@@ -483,7 +491,6 @@ export function GamesMapShell({
       <h1 className="sr-only">{title}</h1>
       <AreaHeader
         inView={inView}
-        atLeast={capped}
         activeFilters={activeFilters}
         status={desktop && <Suspense fallback={null}>{statusLine('inline')}</Suspense>}
         create={create}
@@ -520,6 +527,8 @@ export function GamesMapShell({
 
   const headPx = !area || browse ? undefined : city ? 160 : 96
   const peekPx = peekHeight(headPx, !city || !!browse)
+  // The full sheet of games lies over the sports and the search: neither can be reached under it.
+  const under = layout === 'phone' && browse !== null && snap === 'full'
   const chromeBottom = desktop ? 16 : Math.min(sheetPx, 420) + 12
 
   return (
@@ -532,7 +541,7 @@ export function GamesMapShell({
         ...(chromeTop !== null && { height: `calc(100dvh - ${chromeTop}px - var(--lower-bar))` }),
       }}
     >
-      <div className="games-map-top">
+      <div className="games-map-top" inert={under}>
         <Suspense fallback={<div className="sport-row" />}>
           <SportRow
             sports={sports}
@@ -591,6 +600,7 @@ export function GamesMapShell({
 
           <div
             data-map-search
+            inert={under}
             className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col gap-2 lg:inset-x-4 lg:top-4"
           >
             <div ref={band}>
@@ -631,6 +641,7 @@ export function GamesMapShell({
           onSnap={setSnap}
           desktop={layout !== 'phone'}
           tall={browse !== null}
+          cover={browse !== null}
           headPx={headPx}
           peekPx={peekPx}
           label={t('listLabel')}
@@ -655,10 +666,17 @@ export function GamesMapShell({
             <>
               {who}
               {inView === 0 && !pending ? empty : null}
-              {areaGames}
-              {inView > 0 && games.length > 0 && !areaRows && (
-                <p className="deck-hint">{t('deck.hint')}</p>
+              {/* It says people are waited for, so it counts the games with a free place. */}
+              {free > 0 && (
+                <p className="lead">
+                  {tLead('lead', {
+                    count: free,
+                    plus: capped ? '+' : '',
+                    area: area?.label ?? tLead('here'),
+                  })}
+                </p>
               )}
+              {areaGames}
             </>
           )}
           <div className={cn('transition-opacity duration-fast', pending && 'opacity-60')}>

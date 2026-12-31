@@ -13,7 +13,7 @@ import '@/styles/games-sheet.css'
  * Fixed looks are in styles/games-sheet.css, which keeps them out of the page's JavaScript.
  */
 
-const SheetHandle = lazy(() => import('./SheetHandle'))
+const SheetHandle = lazy(() => import(/* webpackChunkName: "deck" */ './SheetHandle'))
 
 export const SNAPS = ['peek', 'half', 'full'] as const
 export type Snap = (typeof SNAPS)[number]
@@ -34,10 +34,12 @@ export function visibleHeight(
   containerPx: number,
   tall = false,
   peekPx = PEEK_PX,
+  /** What the full sheet leaves free above it; negative where it reaches over the map's top. */
+  gapPx = FULL_GAP_PX,
 ): number {
   if (snap === 'peek') return peekPx
   if (snap === 'half') return Math.round(containerPx * (tall ? 0.62 : 0.5))
-  return Math.max(PEEK_PX, containerPx - FULL_GAP_PX)
+  return Math.max(PEEK_PX, containerPx - gapPx)
 }
 
 export function BottomSheet({
@@ -50,6 +52,7 @@ export function BottomSheet({
   children,
   desktop,
   tall = false,
+  cover = false,
   headPx = 48,
   peekPx = PEEK_PX,
   onVisibleChange,
@@ -65,6 +68,8 @@ export function BottomSheet({
   desktop: boolean
   /** A higher half stop: the rail and the top of a card, under the map's chosen place. */
   tall?: boolean
+  /** The full stop also covers what stands above the map, up to the top bar. */
+  cover?: boolean
   /** The header's own height and the peeking sheet's (phones), when they are not the usual. */
   headPx?: number
   peekPx?: number
@@ -73,21 +78,28 @@ export function BottomSheet({
 }) {
   const root = useRef<HTMLElement>(null)
   const [containerPx, setContainerPx] = useState(0)
+  const [abovePx, setAbovePx] = useState(0)
   const [drag, setDrag] = useState<number | null>(null)
 
   useEffect(() => {
     const parent = root.current?.parentElement
     if (!parent) return
-    const ro = new ResizeObserver(() => setContainerPx(parent.clientHeight))
+    const measure = () => {
+      setContainerPx(parent.clientHeight)
+      setAbovePx((parent.previousElementSibling as HTMLElement | null)?.offsetHeight ?? 0)
+    }
+    const ro = new ResizeObserver(measure)
     ro.observe(parent)
-    setContainerPx(parent.clientHeight)
+    measure()
     return () => ro.disconnect()
   }, [])
 
-  const sheetPx = Math.max(PEEK_PX, containerPx - FULL_GAP_PX)
-  const visible = drag ?? visibleHeight(snap, containerPx, tall, peekPx)
+  const gapPx = cover ? -abovePx : FULL_GAP_PX
+  const sheetPx = Math.max(PEEK_PX, containerPx - gapPx)
+  const visible = drag ?? visibleHeight(snap, containerPx, tall, peekPx, gapPx)
 
   useEffect(() => {
+    // The map's own part of it: what the sheet covers above the map is no business of the camera.
     if (!desktop && containerPx) onVisibleChange?.(visibleHeight(snap, containerPx, tall, peekPx))
   }, [snap, containerPx, tall, peekPx, desktop, onVisibleChange])
 
@@ -107,6 +119,7 @@ export function BottomSheet({
       }
       // The classes alone give the right layout before hydration (a peeking sheet below 1024px,
       // a column from 1024px); the inline style takes over on phones once measured.
+      data-cover={(cover && snap === 'full') || undefined}
       className={cn(
         'games-sheet',
         !desktop && drag === null && 'transition-transform duration-base ease-out',

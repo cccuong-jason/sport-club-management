@@ -485,6 +485,7 @@ export function withHeld(pins: readonly GamePlacePin[], held: readonly GamePubli
         district: g.venue.district,
         location: g.venue.location,
         count: 1,
+        free: g.placesLeft > 0 ? 1 : 0,
         sports: [{ sport: g.sport, count: 1 }],
         fitsLevel: null,
         next,
@@ -496,6 +497,7 @@ export function withHeld(pins: readonly GamePlacePin[], held: readonly GamePubli
     out.set(key, {
       ...p,
       count: p.count + 1,
+      free: p.free + (g.placesLeft > 0 ? 1 : 0),
       sports: [...sports]
         .map(([sport, count]) => ({ sport, count }))
         .sort((a, b) => b.count - a.count || (a.sport < b.sport ? -1 : 1)),

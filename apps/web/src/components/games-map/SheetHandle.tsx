@@ -101,9 +101,9 @@ export default function SheetHandle({
           step(-1)
         }
       }}
-      className="flex h-6 w-full shrink-0 touch-none items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:hidden"
+      className="flex h-6 w-full shrink-0 touch-none items-center justify-center outline-none lg:hidden"
     >
-      <span aria-hidden className="h-1 w-10 bg-faint" />
+      <span aria-hidden className="h-1 w-10 rounded-full bg-faint" />
     </button>
   )
 }

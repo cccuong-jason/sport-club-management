@@ -86,7 +86,8 @@ export function EmptyArea({
 }: {
   /** A drawing over the words. */
   figure: ReactNode
-  title: string
+  /** Only what the list's heading does not say: which day is empty. */
+  title: string | null
   body: string
   zoomOut: { href: string; label: string }
   allDays: { href: string; label: string } | null
@@ -95,11 +96,14 @@ export function EmptyArea({
 }) {
   const secondary = 'btn btn-secondary'
   return (
-    <div className="mt-2 flex flex-col items-start gap-3 rounded-[1.75rem] bg-surface px-5 py-6">
+    <div className="map-empty">
       {figure}
-      <p className="deck-title">{title}</p>
-      <p className="text-sm text-muted-foreground">{body}</p>
-      <div className="flex flex-wrap gap-2">
+      {title && <p className="deck-title whitespace-normal">{title}</p>}
+      <p className="lead">{body}</p>
+      <div>
+        <Link href={create.href} className="btn btn-primary">
+          {create.label}
+        </Link>
         <a href={zoomOut.href} data-map-zoom-out className={secondary}>
           {zoomOut.label}
         </a>
@@ -113,9 +117,6 @@ export function EmptyArea({
             {allSports.label}
           </a>
         )}
-        <Link href={create.href} className="btn btn-primary">
-          {create.label}
-        </Link>
       </div>
     </div>
   )

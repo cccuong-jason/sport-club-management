@@ -630,10 +630,6 @@
   },
   "Calendar": {
     "title": "Lịch",
-    "previousMonth": "Tháng trước",
-    "nextMonth": "Tháng sau",
-    "match": "Trận đấu",
-    "training": "Buổi tập",
     "weekdays": {
       "mon": "T2",
       "tue": "T3",
@@ -643,7 +639,6 @@
       "sat": "T7",
       "sun": "CN"
     },
-    "cancelled": "Đã huỷ",
     "previous": "Tháng trước",
     "next": "Tháng sau",
     "today": "hôm nay",
@@ -664,7 +659,8 @@
       "minutes": "{minutes} phút",
       "typeError": "Bạn viết giờ theo dạng 18:30 nhé.",
       "lengthError": "Kèo dài từ 30 phút đến {hours} giờ, bạn chọn lại giờ kết thúc nhé."
-    }
+    },
+    "count": "{count, plural, other {# buổi}}"
   },
   "Reports": {
     "attendance": {
@@ -1760,7 +1756,8 @@
         "opponent": "Đang chờ một đội nhận lời",
         "settled": "Trận đã chốt",
         "owed": "Bạn chưa trả {amount}",
-        "cancelled": "Đã huỷ"
+        "cancelled": "Đã huỷ",
+        "pending": "Chưa chốt, đang chờ trả lời"
       }
     }
   },
@@ -1782,8 +1779,8 @@
     "label": "{title}, {when}",
     "venueTbc": "Chưa chốt sân",
     "venueTrust": {
-      "verified": "Sân đã xác minh",
-      "multiSource": "Sân khớp nhiều nguồn",
+      "verified": "Sân đã được kiểm tra",
+      "multiSource": "Nhiều nguồn cùng ghi vị trí sân này",
       "possiblyClosed": "Sân có thể đã đóng cửa"
     },
     "distance": "cách bạn {distance}",
@@ -1814,8 +1811,8 @@
       "placesLeft": "Còn {count} chỗ"
     },
     "cta": {
-      "join": "Vào chơi",
-      "request": "Xin vào chơi",
+      "join": "Vào kèo",
+      "request": "Xin vào kèo",
       "waitlist": "Vào hàng chờ",
       "accept": "Nhận kèo cho {team}"
     },
@@ -1849,7 +1846,7 @@
       "places": "{taken} trên {capacity} chỗ đã có người",
       "people": "người",
       "teams": "đội",
-      "last": "Vào cho đủ đội",
+      "last": "Vào kèo",
       "accept": "Nhận kèo",
       "open": "Đang tìm đội",
       "level": {
@@ -1938,11 +1935,11 @@
   },
   "Venues": {
     "title": "Tìm sân",
-    "subtitle": "Sân gần bạn, kèm mức độ chắc chắn của thông tin từng sân.",
     "query": "Tên sân",
     "queryPlaceholder": "Ví dụ: Chảo Lửa",
     "useLocation": "Dùng vị trí của tôi",
     "locating": "Đang xác định vị trí...",
+    "loading": "Đang tìm sân...",
     "locationDenied": "Không lấy được vị trí. Hãy cho phép truy cập vị trí rồi thử lại.",
     "search": "Tìm",
     "needLocationTitle": "Chia sẻ vị trí để xem sân gần bạn",
@@ -1950,18 +1947,17 @@
     "results": "Gần bạn",
     "count": "{count, plural, =0 {Không có sân nào} other {# sân}} trong bán kính {km} km",
     "empty": "Không tìm thấy sân nào gần bạn.",
-    "emptyBody": "Hãy thử tên ngắn hơn, hoặc tìm không cần tên.",
-    "distance": "{km} km",
+    "emptyBody": "Một tên ngắn hơn có thể giúp bạn tìm thấy sân, hoặc bạn để trống tên để xem mọi sân ở gần.",
     "priceFrom": "Từ {amount}",
     "perHour": "mỗi giờ",
     "perMatch": "mỗi trận",
     "lastVerified": "Kiểm tra ngày {date}",
     "status": {
-      "verified": "Đã xác minh",
-      "multi_source": "Nhiều nguồn khớp nhau",
-      "unverified": "Chưa xác minh",
-      "possibly_closed": "Có thể đã đóng cửa",
-      "owner_claimed": "Chủ sân quản lý"
+      "verified": "Sân này đã được kiểm tra, nên bạn có thể yên tâm hẹn mọi người ở đây.",
+      "multi_source": "Nhiều nguồn cùng ghi một vị trí cho sân này, nên bạn sẽ dễ tìm đúng nơi.",
+      "unverified": "Chưa ai kiểm tra sân này, nên bạn hãy hỏi lại trước khi hẹn cả nhóm.",
+      "possibly_closed": "Sân này có thể đã đóng cửa, nên bạn hãy hỏi lại trước khi đi.",
+      "owner_claimed": "Thông tin ở đây do chính chủ sân cập nhật."
     },
     "pitch": {
       "5": "Sân 5",
@@ -2286,12 +2282,10 @@
       "collapse": "Thu gọn danh sách"
     },
     "empty": {
-      "title": "Chưa có kèo nào đang mở trong vùng này",
       "titleDay": "Chưa có kèo nào ở đây vào {day}",
       "zoomOut": "Thu nhỏ bản đồ",
       "allDays": "Xem cả 14 ngày",
-      "allSports": "Xem mọi môn",
-      "body": "Kèo sẽ hiện ở đây ngay khi có đội đăng."
+      "allSports": "Xem mọi môn"
     },
     "when": {
       "today": "Hôm nay",
@@ -2308,8 +2302,7 @@
       "moreShort": "Thêm sân"
     },
     "header": {
-      "count": "{count, plural, =0 {Chưa có kèo ở đây} other {#{plus} kèo trong khung này}}",
-      "short": "{count, plural, =0 {Chưa có kèo} other {#{plus} kèo ở đây}}"
+      "title": "{count, plural, =0 {Chưa có kèo ở đây} other {Kèo ở đây}}"
     },
     "filters": {
       "open": "Lọc",
@@ -2324,7 +2317,6 @@
       "open": "Mở trong danh sách"
     },
     "deck": {
-      "hint": "Chọn một môn để lật từng thẻ kèo.",
       "games": "{count, plural, other {# kèo}}",
       "gamesAtLeast": "{count}+ kèo",
       "capped": "Bản đồ chỉ đếm {count} sân đầu tiên ở đây. Phóng to để xem đủ.",
@@ -2342,7 +2334,7 @@
     },
     "place": {
       "back": "Quay lại",
-      "summary": "{count, plural, other {#{plus} kèo, mỗi kèo một chủ}}"
+      "summary": "{count, plural, other {#{plus} kèo}}"
     },
     "whole": "Cả khu vực",
     "level": {
@@ -2362,8 +2354,7 @@
         "commune": "Xã {name}",
         "special_zone": "Đặc khu {name}"
       },
-      "summary": "{count, plural, =0 {Chưa có kèo} other {#{plus} kèo}}, {province}",
-      "summaryCity": "{count, plural, =0 {Chưa có kèo} other {#{plus} kèo ở {units} {kind, select, ward {phường} commune {xã} other {phường, xã}}}}",
+      "summaryCity": "{units, plural, =0 {Chưa có kèo} other {Các kèo nằm ở {units} {kind, select, ward {phường} commune {xã} other {phường, xã}}.}}",
       "choose": "Chọn phường, xã",
       "change": "Đổi khu vực",
       "beside": "{kind, select, ward {Phường bên cạnh} commune {Xã bên cạnh} province {Tỉnh, thành phố bên cạnh} other {Phường, xã bên cạnh}}",
@@ -2371,12 +2362,11 @@
       "drawnAlone": "Ranh giới của {name} được tô trên bản đồ.",
       "noOutline": "Chưa có ranh giới của {name} trên bản đồ.",
       "games": "Kèo ở {name}",
-      "seeksTeam": "Tìm đối",
+      "seeksTeam": "Đang tìm một đội cùng chơi",
       "whole": "Xem cả {name}",
       "empty": {
         "title": "Chưa có kèo ở {name}",
-        "titleDay": "Chưa có kèo ở {name} vào {day}",
-        "body": "Kèo sẽ hiện ở đây khi có người đăng."
+        "titleDay": "Chưa có kèo ở {name} vào {day}"
       },
       "picker": {
         "title": "Khu vực",
@@ -3341,11 +3331,7 @@
   },
   "MyMap": {
     "title": "Bản đồ của tôi",
-    "wards": "{count} {kind, select, ward {phường} commune {xã} other {phường, xã}}",
-    "played": "{count, plural, other {# trận đã chơi}}",
     "games": "{count, plural, other {# trận}}",
-    "emptyTitle": "Bản đồ còn trống",
-    "emptyBody": "Sau mỗi trận đã chơi, phường của sân được tô màu ở đây.",
     "findGame": "Tìm kèo gần đây",
     "mapLabel": "Bản đồ các phường, xã đã chơi. Danh sách bên dưới có cùng nội dung.",
     "loading": "Đang tải...",
@@ -3354,14 +3340,16 @@
     "without": "Chưa rõ phường",
     "withoutBody": "Sân của các trận này chưa có vị trí trên bản đồ, nên không phường nào được tô.",
     "withoutRow": "Sân chưa rõ phường",
-    "private": "Chỉ mình bạn xem được bản đồ này. Trận tính khi đã diễn ra và bạn có mặt."
+    "private": "Chỉ mình bạn xem được bản đồ này. Một trận được ghi lại khi đã diễn ra và bạn có mặt.",
+    "game": "Kèo bạn đã tham gia",
+    "playedFor": "Bạn chơi cho {club}"
   },
   "Meeting": {
     "title": "Điểm hẹn giữa",
+    "back": "Về bản đồ của tôi",
     "sport": "Môn",
     "mapLabel": "Bản đồ nơi xuất phát và các sân được chọn. Danh sách có cùng nội dung.",
     "start": "Nơi xuất phát của từng người",
-    "how": "Chạm vào bản đồ, hoặc chọn phường trong danh sách. Hai đến bốn người.",
     "choose": "Chọn phường, xã",
     "near": "Gần {area}",
     "spot": "Nơi đã chọn trên bản đồ",
@@ -3373,24 +3361,23 @@
       "4": "Áo tím"
     },
     "move": "{name}, {area}. Phím mũi tên để di chuyển, Enter để chọn phường.",
-    "minutes": "{count, plural, other {khoảng # phút}}",
-    "about": "khoảng {what}",
+    "minutes": "{count, plural, other {# phút}}",
     "longest": "Xa nhất {far}",
-    "byRoute": "Thời gian đi xe máy, chưa tính kẹt xe.",
-    "byDistance": "Khoảng cách đường chim bay. Hiện chưa tính được thời gian đi.",
+    "byRoute": "Thời gian được tính cho xe máy và chưa kể lúc kẹt xe.",
     "working": "Đang tính đường đi...",
-    "none": "Chưa có sân {sport} nào gần mọi người.",
+    "none": "Chưa có sân {sport} nào ở gần tất cả mọi người, nên một người trong nhóm hãy thử đổi nơi xuất phát.",
     "problem": {
       "ward_unplaced": "Khu vực này chưa có trên bản đồ. Một phường bên cạnh có thể dùng thay.",
-      "too_far_apart": "Hai người ở cách nhau hơn 80 km.",
+      "too_far_apart": "Hai người ở cách nhau hơn 80 km, nên khó có một sân ở giữa cho cả nhóm.",
       "rate_limited": "Nhiều lượt tính trong một phút. Bạn hãy thử lại sau ít phút.",
       "failed": "Chưa tính được điểm hẹn. Bạn hãy thử lại."
     },
     "retry": "Thử lại",
+    "next": "Bước tiếp theo",
     "create": "Mở kèo ở sân này",
     "open": "{count, plural, other {# kèo đang mở}}",
     "directions": "Chỉ đường",
-    "others": "Sân khác cũng hợp",
+    "others": "{count, select, 1 {Một sân khác} 2 {Hai sân khác} other {Sân khác}}",
     "private": "Khu vực và tên không được lưu lại.",
     "picker": {
       "title": "Nơi xuất phát",
@@ -3492,16 +3479,23 @@
       "stage": "{when}, chơi {minutes} phút"
     },
     "games": {
-      "lead": "Có {count} kèo đang mở quanh {area}, chờ thêm người cùng ra sân.",
-      "empty": "Khu vực này chưa có kèo nào. Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên."
+      "lead": "Có {count}{plus} kèo đang mở quanh {area}, chờ thêm người cùng ra sân.",
+      "empty": "Khu vực này chưa có kèo nào. Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên.",
+      "here": "đây",
+      "emptyFilter": "Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên.",
+      "emptyArea": "Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên ở đây."
     },
     "map": {
-      "lead": "Bạn đã chơi {games} trận ở {wards} phường, và mỗi nơi đều ghi dấu một buổi ra sân của bạn.",
-      "empty": "Bạn chưa chơi trận nào nên bản đồ chưa có phường nào để ghi lại."
+      "lead": "Bạn đã chơi {games} trận ở {wards} {kind, select, ward {phường} commune {xã} other {phường, xã}}, và mỗi nơi đều ghi dấu một buổi ra sân của bạn.",
+      "empty": "Bạn chưa chơi trận nào nên bản đồ chưa có phường nào để ghi lại.",
+      "openWard": "Khi bạn chọn một nơi trong danh sách, những trận đã chơi ở đó sẽ hiện ra."
     },
     "meet": {
       "lead": "Mỗi người chọn nơi xuất phát của mình, rồi cả nhóm tìm một sân ở giữa để quãng đường dễ thu xếp hơn.",
-      "result": "Người đi xa nhất trong nhóm sẽ mất {minutes} phút để tới {venue}."
+      "result": "Người đi xa nhất trong nhóm sẽ mất {minutes} phút để tới {venue}.",
+      "resultKm": "Người đi xa nhất trong nhóm cách {venue} {far} theo đường chim bay, vì hiện chưa tính được thời gian đi.",
+      "tapMap": "Chạm vào bản đồ cũng chọn được nơi xuất phát.",
+      "othersNote": "{count, select, 1 {Sân này cũng ở gần cả nhóm, bạn chọn để xem quãng đường của từng người.} other {Những sân này cũng ở gần cả nhóm, bạn chọn để xem quãng đường của từng người.}}"
     },
     "team": {
       "lead": "Đội của bạn có {members} thành viên và đã chơi {played} trận, cùng chờ những buổi ra sân tiếp theo.",
@@ -3530,6 +3524,14 @@
     },
     "account": {
       "lead": "Tại đây, bạn xem cách đăng nhập và những thiết bị đang dùng."
+    },
+    "venues": {
+      "lead": "Bạn nhập tên một sân mình nhớ, hoặc dùng vị trí hiện tại để xem những sân ở gần nhất."
+    },
+    "calendar": {
+      "lead": "Buổi tập và trận đấu của {club} nằm chung một tờ lịch với những kèo bạn đã nhận, nên bạn dễ thấy ngày nào còn trống.",
+      "day": "{when, select, past {{count, plural, =0 {Hôm đó bạn không có buổi nào.} other {Hôm đó bạn đã có {count} buổi.}}} today {{count, plural, =0 {Hôm nay bạn chưa có buổi nào, nên vẫn còn thời gian cho một kèo mới.} other {Hôm nay bạn có {count} buổi.}}} other {{count, plural, =0 {Hôm đó bạn chưa có buổi nào, nên vẫn còn thời gian cho một kèo mới.} other {Hôm đó bạn có {count} buổi.}}}}",
+      "empty": "Tháng này không có buổi nào trên lịch."
     }
   }
 }

@@ -461,8 +461,23 @@ describe('open feed and pins', () => {
         { now: T0 },
       )
       expect(pins.pins).toHaveLength(1)
-      expect(pins.pins[0]).toMatchObject({ count: 1, next: { gameId: pub.id, placesLeft: 4 } })
+      expect(pins.pins[0]).toMatchObject({
+        count: 1,
+        free: 1,
+        next: { gameId: pub.id, placesLeft: 4 },
+      })
       expect(pins.unplaced).toBe(1)
+      // A full game at the same place still counts, but not among those with a free place.
+      const full = await createGame(fresh.db, { userId: o }, game({ capacity: 2 }), T0)
+      for (const name of ['Full1', 'Full2'])
+        await joinGame(fresh.db, { userId: await seedUser(fresh, name) }, full.id, {}, T0)
+      const both = await searchOpenGamePins(
+        fresh.db,
+        GamePinQuery.parse({ minLat: 10.7, minLng: 106.6, maxLat: 10.9, maxLng: 106.8 }),
+        { now: T0 },
+      )
+      expect(both.pins).toHaveLength(1)
+      expect(both.pins[0]).toMatchObject({ count: 2, free: 1 })
     } finally {
       await fresh.close()
     }

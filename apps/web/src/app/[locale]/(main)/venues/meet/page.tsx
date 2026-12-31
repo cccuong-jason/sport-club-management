@@ -1,6 +1,7 @@
 import { venueSport } from '@scm/contract'
 import { unitsAt, areasByCode } from '@scm/core'
 import { getTranslations } from 'next-intl/server'
+import { SportBall } from '@/components/sport-art/SportArt'
 import { MeetingPlanner } from '@/components/wards/MeetingPlanner'
 import { getDb } from '@/lib/server/db'
 import { initialMapView, loadSportIds } from '@/lib/server/games-map'
@@ -29,7 +30,9 @@ export default async function MeetPage() {
   ])
   const sports = ids.flatMap((id) => {
     const s = venueSport.safeParse(id)
-    return s.success ? [{ id: s.data, label: t(s.data) }] : []
+    return s.success
+      ? [{ id: s.data, label: t(s.data), ball: <SportBall sport={s.data} size={56} /> }]
+      : []
   })
   const [unit] = view.origin === 'club' ? await unitsAt(db, [view.centre]) : []
   const province = unit && (await areasByCode(db, [unit])).get(unit)?.provinceId

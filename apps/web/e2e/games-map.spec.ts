@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { expectNoLines } from './calm'
 import { stubMapTiles } from './map-tiles'
@@ -37,10 +37,12 @@ const RIVERSIDE = box(10.75605, 106.73005, 0.002)
 const PHU_NHUAN = box(10.821, 106.7)
 
 const list = (page: Page) => page.getByRole('region', { name: vi('GamesMap.listLabel') })
-/** The list's header says how many games the map shows (a desktop and a phone wording). */
+/** The list's lead sentence says how many games the map shows; its heading, that there are none. */
 const expectInView = (page: Page, count: number) =>
-  expect(list(page).getByRole('heading', { level: 2 }).first()).toContainText(
-    vi('GamesMap.header.count', { count, plus: '' }),
+  expect(list(page)).toContainText(
+    count === 0
+      ? vi('GamesMap.header.title', { count })
+      : vi('Lead.games.lead', { count, plus: '', area: vi('Lead.games.here') }),
   )
 /** The list opened at one place: its name in the header. */
 const placeHeader = (page: Page, venue: string) =>
@@ -428,9 +430,11 @@ test('phone: the fan chip sits above the map attribution and the sheet', async (
 test('an empty area offers to zoom out, other filters or creating a game', async ({ page }) => {
   await signIn(page, `/vi/games?box=${DA_NANG}`)
   const empty = list(page)
-  await expect(empty).toContainText(vi('GamesMap.empty.title'))
+  await expect(empty).toContainText(vi('Lead.games.empty'))
   await expect(empty.getByRole('link', { name: vi('GamesMap.empty.zoomOut') })).toBeVisible()
-  // The list header (phones) has the same link; the empty state's is the last one.
+  // The header's own (phones) steps back: one main button on a screen.
+  await expect(list(page).locator('.btn-primary:visible')).toHaveCount(1)
+  await expect(list(page).locator('.btn-primary:visible')).toBeInViewport({ ratio: 1 })
   await expect(empty.getByRole('link', { name: vi('GamesMap.create') }).last()).toHaveAttribute(
     'href',
     '/vi/games/new',
@@ -448,6 +452,22 @@ test('the search field finds a city and moves the map there', async ({ page }) =
   // The city is the chosen area (ADR 0067): its code is in the address, and the map frames it.
   await expect(page).toHaveURL(/area=79/)
   await expect(page.locator('.map-marker').first()).toBeVisible()
+})
+
+test('a city chosen before the list of areas has arrived is still chosen', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await page.route('**/api/map/areas', async (route) => {
+    await held
+    await route.fallback()
+  })
+  await signIn(page, `/vi/games?box=${DA_NANG}`)
+  await page.getByRole('combobox', { name: vi('GamesMap.search.label') }).click()
+  await page
+    .getByRole('option', { name: new RegExp(vi('SeoPages.provinces.ho-chi-minh-city')) })
+    .click()
+  release()
+  await expect(page).toHaveURL(/area=79/)
 })
 
 test('a city chosen while the map still loads stays chosen', async ({ page }) => {
@@ -619,40 +639,63 @@ test('the list the server drew stays on screen while the page starts', async ({ 
   expect(seen).toEqual({ shown: true, gaps: 0 })
 })
 
-test('the whole chosen card, or its action in the sheet, is on screen without scrolling', async ({
+test('a phone shows a whole game at once: time, free places, venue and levels over the bar', async ({
   page,
 }, info) => {
-  const { height } = page.viewportSize()!
+  test.skip(info.project.name !== 'mobile-390', 'a phone')
+  // Every game of two sports, one press each: more than the usual time, and no scroll to wait for.
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await signIn(page, '/vi/games')
+  for (const sport of ['football', 'badminton']) {
+    await openSport(page, sport)
+    // The sports and the search lie under the sheet, out of reach for everybody.
+    await expect(page.locator('.games-map-top')).toHaveAttribute('inert', '')
+    const games = page.locator('.rail [data-game]')
+    for (let i = 0; i < (await games.count()); i++) {
+      const id = await games.nth(i).getAttribute('data-game')
+      await games.nth(i).click()
+      const card = page.locator(`.carousel > [data-card="${id}"][aria-current]`)
+      const bar = page.locator('.join-dock')
+      await expect(async () => {
+        const over = (await bar.boundingBox())!.y
+        const top = (await page.locator('#games-list-list').boundingBox())!.y
+        for (const part of ['.court-kick', '.court-title', '.court-venue', '.levels']) {
+          const b = (await card.locator(part).boundingBox())!
+          expect(b.y, part).toBeGreaterThanOrEqual(top)
+          expect(b.y + b.height, `${part} of ${id}`).toBeLessThanOrEqual(over + 1)
+        }
+      }).toPass({ timeout: 8000 })
+    }
+    await expectNoSeriousA11yViolations(page)
+    await page.getByRole('button', { name: vi('GamesMap.place.back') }).click()
+  }
+})
+
+test("the chosen game's action is on screen without scrolling, and its card scrolls whole above it", async ({
+  page,
+}, info) => {
   await signIn(page, '/vi/games')
   await openSport(page, 'badminton')
   // The last game is on a later day: the rail then names the day, its tallest state.
   await page.locator('.rail [data-game]').last().click()
   const item = page.locator('.carousel > [aria-current]')
-  const inside = async (what: Locator) => {
-    const b = (await what.boundingBox())!
-    expect(b.y).toBeGreaterThanOrEqual(0)
-    expect(b.y + b.height).toBeLessThanOrEqual(height)
-    return b
+  if (info.project.name !== 'desktop-1440') {
+    // The sheet as it opens, not pulled up.
+    await page.getByRole('button', { name: vi('GamesMap.sheet.handle') }).focus()
+    await page.keyboard.press('ArrowDown')
   }
-  if (info.project.name === 'desktop-1440') {
-    await inside(item.locator('.game-card'))
-    await expect(item.locator('.game-action')).toBeInViewport({ ratio: 1 })
-    return
-  }
-  // The sheet as it opens, not pulled up: the action is docked at its lower edge.
-  await page.getByRole('button', { name: vi('GamesMap.sheet.handle') }).focus()
-  await page.keyboard.press('ArrowDown')
+  // One action for the chosen game, in the bar at the list's lower edge; none on the cards.
+  await expect(page.locator('.carousel .game-action').filter({ visible: true })).toHaveCount(0)
   const dock = page.locator('.join-dock .game-action')
   await expect(dock).toBeInViewport({ ratio: 1 })
-  // One line, so the card stays in sight. At the end of the scroll it lies on the lower line of
-  // the card's own button, whose shirts stand above it.
+  // The bar lies over nothing for good: at the end of the scroll the whole card is above it.
   await page
     .locator('#games-list-list')
     .evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }))
-  const own = item.locator('.game-action')
+  const bar = page.locator('.join-dock')
   await expect(async () => {
-    const [a, b] = [(await dock.boundingBox())!, (await own.boundingBox())!]
-    expect(Math.abs(a.y + a.height - (b.y + b.height))).toBeLessThan(1.5)
-    expect(Math.abs(a.x - b.x)).toBeLessThan(1.5)
+    const [a, b] = [(await bar.boundingBox())!, (await item.locator('.court-card').boundingBox())!]
+    expect(b.y + b.height).toBeLessThanOrEqual(a.y + 1)
   }).toPass()
 })

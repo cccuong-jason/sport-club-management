@@ -2,11 +2,11 @@
 
 import type { AreaOutline } from '@scm/contract'
 import { useLocale, useTranslations } from 'next-intl'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { playedGamesAction, type PlayedRow } from '@/app/[locale]/(main)/games/mine/map/actions'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { playedGamesAction } from '@/app/[locale]/(main)/games/mine/map/actions'
 import { AreaMark } from '@/components/games-map/AreaMark'
 import { Icon } from '@/components/icons/Icon'
-import { SportBall } from '@/components/sport-art/SportArt'
+import { GroundHead, Panel } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { around, drawn, insideOf, shapeAt, stepOf, type FlatLand } from '@/lib/flat-map'
 import { intlLocale } from '@/lib/format'
@@ -31,7 +31,7 @@ const NONE = 'none'
 /** From this many games on, a ward says how many on the map too. */
 const COUNTED = 4
 
-type Games = { rows: PlayedRow[]; more: boolean } | 'loading' | 'failed'
+type Games = { rows: ReactNode; count: number; more: boolean } | 'loading' | 'failed'
 
 export function MyMap({
   wards,
@@ -47,6 +47,7 @@ export function MyMap({
   kind: 'ward' | 'commune' | 'other'
 }) {
   const t = useTranslations('MyMap')
+  const tLead = useTranslations('Lead.map')
   const intl = intlLocale(useLocale())
   const [open, setOpen] = useState<string | null>(null)
   const [list, setList] = useState<Games>('loading')
@@ -140,26 +141,8 @@ export function MyMap({
           </p>
           {typeof list !== 'string' && (
             <>
-              <ul>
-                {list.rows.map((g) => {
-                  const inside = (
-                    <>
-                      <SportBall sport={g.sport} size={36} />
-                      <span>
-                        <b>{g.venue}</b>
-                        {g.sportName}
-                      </span>
-                      <span className="ward-fact">{g.date}</span>
-                    </>
-                  )
-                  return (
-                    <li key={g.key}>
-                      {g.href ? <Link href={g.href}>{inside}</Link> : <div>{inside}</div>}
-                    </li>
-                  )
-                })}
-              </ul>
-              {list.more && <p>{t('more', { count: list.rows.length })}</p>}
+              <ul className="game-rows">{list.rows}</ul>
+              {list.more && <p>{t('more', { count: list.count })}</p>}
             </>
           )}
         </div>
@@ -172,58 +155,65 @@ export function MyMap({
     return own.length ? [{ id, name: own[0]!.province, own }] : []
   })
   return (
-    <>
-      <section className="ward-stage bleed" aria-label={t('title')}>
-        <div className="ward-title">
-          <h1>
-            {wards.length > 0
-              ? t('wards', { count: wards.length, kind })
-              : t(games > 0 ? 'title' : 'emptyTitle')}
-          </h1>
-          <p>{games > 0 ? t('played', { count: games }) : t('emptyBody')}</p>
-          {games === 0 && (
-            <Link href="/games" className="btn btn-primary">
-              {t('findGame')}
-            </Link>
-          )}
-        </div>
-        {mounted && !failed && view && (
-          <Suspense fallback={null}>
-            <FlatMap
-              label={t('mapLabel')}
-              land={shown}
-              markers={markers}
-              view={view}
-              padding={{ top: 150, right: 60, bottom: 40, left: 40 }}
-              onPick={pick}
-              onFailed={() => setFailed(true)}
-            />
-          </Suspense>
+    <div className="panels">
+      <GroundHead
+        title={t('title')}
+        // With no ward known, the panel about them says all there is.
+        lead={
+          games === 0
+            ? tLead('empty')
+            : wards.length > 0 &&
+              tLead('lead', { games: games - withoutWard, wards: wards.length, kind })
+        }
+      />
+      <div className="panels ward-page">
+        <Panel flush className="ward-panel">
+          <div className="ward-map">
+            {mounted && !failed && view && (
+              <Suspense fallback={null}>
+                <FlatMap
+                  label={t('mapLabel')}
+                  land={shown}
+                  markers={markers}
+                  view={view}
+                  padding={{ top: 40, right: 60, bottom: 40, left: 40 }}
+                  onPick={pick}
+                  onFailed={() => setFailed(true)}
+                />
+              </Suspense>
+            )}
+            <OsmCredit />
+          </div>
+          <div className="panel-in">
+            {games > 0 ? (
+              <p className="panel-say">{t('private')}</p>
+            ) : (
+              <Link href="/games" className="btn btn-primary">
+                {t('findGame')}
+              </Link>
+            )}
+          </div>
+        </Panel>
+        {games > 0 && (
+          <div className="panels">
+            {groups.map((g, i) => (
+              <Panel
+                key={g.id}
+                id={`in-${g.id}`}
+                title={g.name}
+                text={i === 0 && tLead('openWard')}
+              >
+                <ul className="ward-list">{g.own.map((w) => row(w.code, w.label, w.games, w))}</ul>
+              </Panel>
+            ))}
+            {withoutWard > 0 && (
+              <Panel id="without-ward" title={t('without')} text={t('withoutBody')}>
+                <ul className="ward-list">{row(NONE, t('withoutRow'), withoutWard)}</ul>
+              </Panel>
+            )}
+          </div>
         )}
-        <OsmCredit />
-      </section>
-      {games > 0 && (
-        <div className="ward-lists">
-          {groups.map((g) => (
-            <section key={g.id} aria-labelledby={`in-${g.id}`}>
-              <h2 id={`in-${g.id}`} className="section-title">
-                {g.name}
-              </h2>
-              <ul className="ward-list">{g.own.map((w) => row(w.code, w.label, w.games, w))}</ul>
-            </section>
-          ))}
-          {withoutWard > 0 && (
-            <section aria-labelledby="without-ward">
-              <h2 id="without-ward" className="section-title">
-                {t('without')}
-              </h2>
-              <p>{t('withoutBody')}</p>
-              <ul className="ward-list">{row(NONE, t('withoutRow'), withoutWard)}</ul>
-            </section>
-          )}
-          <p className="ward-note">{t('private')}</p>
-        </div>
-      )}
-    </>
+      </div>
+    </div>
   )
 }

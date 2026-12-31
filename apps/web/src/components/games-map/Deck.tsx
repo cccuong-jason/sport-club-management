@@ -7,7 +7,6 @@ import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { addCounts, deckStacks, mergeGames, type DeckGame, type DeckStack } from '@/lib/games-deck'
 import { pinFor, type MapPin } from '@/lib/games-map'
 import { boxAround, inBox, type MapBox } from '@/lib/map-box'
-import { sportArt } from '@/lib/sport-art'
 import { GameCarousel } from './GameCarousel'
 import { KickoffRail } from './KickoffRail'
 
@@ -157,7 +156,7 @@ export default function Deck({
   )
 }
 
-/** One sport of the area: its court, its ball, how many games and the soonest. */
+/** One sport of the area: its ball on its pale colour, how many games and the soonest. */
 function Band({
   stack: { sport, games, count },
   atLeast,
@@ -170,19 +169,12 @@ function Band({
   const t = useTranslations('GamesMap.deck')
   const tSports = useTranslations('Sports')
   const key = sport as Parameters<typeof tSports>[0]
-  const { court } = sportArt(sport)
   const next = games[0]
   const plus = atLeast ? '+' : ''
   return (
     <li className="deck-card" style={sportStyle(sport)}>
       <button type="button" data-sport={sport} onClick={onOpen} className="deck-band">
-        <span aria-hidden className="deck-court">
-          {court && (
-            // eslint-disable-next-line @next/next/no-img-element -- sized, versioned, immutable
-            <img src={court.small} alt="" width={court.width} height={court.height} />
-          )}
-        </span>
-        <SportBall sport={sport} size={112} className="deck-ball" />
+        <SportBall sport={sport} size={48} className="deck-ball" />
         <strong>{tSports.has(key) ? tSports(key) : sport}</strong>
         <span className="deck-band-line">
           {next
