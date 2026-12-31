@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { CARD_DESIGNS, CARD_SPORTS, SPORT_SKILLS, type StrengthsToPick } from '@scm/contract'
 import { ART, backOf, frontOf, skillArt, type CardView } from '@/components/card/art'
 import { PickStrengths, toggle } from '@/components/card/PickStrengths'
-import { PlayerCard } from '@/components/card/PlayerCard'
+import { CardFlip, PlayerCard } from '@/components/card/PlayerCard'
 import { alphaOf, goodCut, headOf } from '@/lib/card-photo/prepare'
 
 const pickStrengths = vi.hoisted(() => vi.fn())
@@ -33,14 +33,19 @@ const card = (over: Partial<CardView> = {}): CardView => ({
 
 describe('the card', () => {
   test('is read once, in words; both drawings are decoration', () => {
-    const { container } = render(<PlayerCard card={card()} say="All of it." flip="Back" />)
+    const { container } = render(<PlayerCard card={card()} say="All of it." back />)
     expect(screen.getByText('All of it.')).toBeInTheDocument()
     expect(container.querySelector('.pcard-turn')).toHaveAttribute('aria-hidden', 'true')
     expect(container.querySelectorAll('.pcard-turn > svg')).toHaveLength(2)
   })
 
   test('the back is reached with the keyboard', async () => {
-    render(<PlayerCard card={card()} say="" flip="Back" />)
+    render(
+      <div className="card-side">
+        <PlayerCard card={card()} say="" back />
+        <CardFlip label="Back" />
+      </div>,
+    )
     await userEvent.tab()
     const flip = screen.getByRole('switch', { name: 'Back' })
     expect(flip).toHaveFocus()

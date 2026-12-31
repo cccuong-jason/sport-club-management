@@ -6,11 +6,11 @@ import { cache } from 'react'
 import { DomainError, getPublicPlayerCard } from '@scm/core'
 import { Logo } from '@/components/brand/Logo'
 import { CardTexts } from '@/components/card/CardTexts'
-import { PlayerCard } from '@/components/card/PlayerCard'
+import { CardFlip, PlayerCard } from '@/components/card/PlayerCard'
 import { ReportPhoto } from '@/components/card/ReportPhoto'
-import { groundStyle } from '@/components/profile/ground'
-import { MatchCount } from '@/components/profile/MatchCount'
-import { ProfileTop } from '@/components/profile/ProfileTop'
+import { Panel, StatRow } from '@/components/layout/parts'
+import { Medals } from '@/components/profile/Medals'
+import { PageBar } from '@/components/profile/PageBar'
 import Link from 'next/link'
 import { intlLocale, percent } from '@/lib/format'
 import { cardWords, neutralFigure, photoAddress } from '@/lib/server/card'
@@ -80,35 +80,55 @@ export default async function PublicCardPage({ params }: Props) {
   const session = face.photo ? await getSession() : null
   type MedalId = keyof Messages['Profile']['card']['medal']
   return (
-    <main id="main" className="page" style={groundStyle(sport)}>
-      <ProfileTop sport={sport} title={card.displayName} short />
-      <Link href={`/${locale}`} className="public-brand">
-        <Logo name={tBrand('name')} />
-      </Link>
-      <div className="profile-body card-page">
-        <div className="card-page-card">
-          <PlayerCard {...drawn} flip={tk('flip')} />
+    <main id="main" className="page">
+      <div className="card-page" data-alone="">
+        <div className="card-side">
+          <section className="card-stage bleed" data-sport={sport}>
+            <Link href={`/${locale}`} className="public-brand">
+              <Logo name={tBrand('name')} />
+            </Link>
+            <PageBar title={card.displayName} />
+            <PlayerCard {...drawn} back />
+          </section>
+          <Panel className="card-actions">
+            <CardFlip label={tk('flip')} />
+          </Panel>
+        </div>
+        <div className="panels">
+          <Panel>
+            <StatRow
+              label={tc('numbers')}
+              stats={[
+                {
+                  label: t('matches', { count: r.matchesPlayed }),
+                  value: r.matchesPlayed.toLocaleString(intlLocale(locale)),
+                },
+                ...(rate === null ? [] : [{ label: tc('present'), value: `${rate}%` }]),
+              ]}
+            />
+            {(rate === null || r.showUpStreak > 1) && (
+              <p className="panel-text stat-note">
+                {rate === null ? tc('attendanceNone') : tc('streak', { streak: r.showUpStreak })}
+              </p>
+            )}
+          </Panel>
+          {r.badges.length > 0 && (
+            <Panel id="medals" title={tc('medals')}>
+              <Medals
+                medals={r.badges.map(({ id }) => ({
+                  id,
+                  label: tc.has(`medal.${id as MedalId}`) ? tc(`medal.${id as MedalId}`) : id,
+                }))}
+                label={tc('medals')}
+              />
+            </Panel>
+          )}
           {session && (
             <CardTexts>
               <ReportPhoto slug={card.slug} label={tk('report.open')} />
             </CardTexts>
           )}
         </div>
-        <MatchCount
-          count={r.matchesPlayed.toLocaleString(intlLocale(locale))}
-          what={t('matches', { count: r.matchesPlayed })}
-          medals={r.badges.map(({ id }) => ({
-            id,
-            label: tc.has(`medal.${id as MedalId}`) ? tc(`medal.${id as MedalId}`) : id,
-          }))}
-          medalsLabel={tc('medals')}
-        >
-          {rate === null
-            ? tc('attendanceNone')
-            : r.showUpStreak > 1
-              ? tc('attendanceStreak', { percent: rate, streak: r.showUpStreak })
-              : tc('attendance', { percent: rate })}
-        </MatchCount>
       </div>
     </main>
   )

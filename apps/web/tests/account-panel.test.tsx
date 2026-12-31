@@ -39,8 +39,6 @@ function open(patch: Partial<FakeState> = {}) {
   render(
     <AccountPanel
       hooks={hooks}
-      name="Minh Khoa"
-      sport="football"
       path="/vi/profile/account"
       signInHref="/vi/sign-in?redirect_url=x"
       forgotHref="/vi/forgot-password?redirect_url=x"
@@ -247,20 +245,30 @@ describe('password and Google', () => {
 
 test('the code has a box for each digit over one real field, and its own title', async () => {
   open()
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Minh Khoa')
+  const title = () => part('email').getByRole('heading', { level: 2 })
+  expect(title()).toHaveTextContent(`${P}.email.title`)
   await press(part('email'), `${P}.email.change`)
   await fill('newEmail', 'new@example.com')
   await press(part('email'), `${P}.email.send`)
   await fill('code', '12 34')
   const code = screen.getByLabelText('Account.fields.code')
   expect(code).toHaveValue('1234')
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`${P}.email.codeTitle`)
+  expect(title()).toHaveTextContent(`${P}.email.codeTitle`)
   const boxes = [...code.parentElement!.querySelectorAll('span')]
   expect(boxes.map((b) => b.textContent)).toEqual(['1', '2', '3', '4', '', ''])
   expect(boxes.findIndex((b) => b.dataset.next)).toBe(4)
   expect(boxes.every((b) => b.getAttribute('aria-hidden') === 'true')).toBe(true)
   await press(part('email'), `${P}.email.cancel`)
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Minh Khoa')
+  expect(title()).toHaveTextContent(`${P}.email.title`)
+})
+
+test('one form at a time: opening the password closes the email', async () => {
+  open()
+  await press(part('email'), `${P}.email.change`)
+  expect(screen.getByLabelText('Account.fields.newEmail')).toBeInTheDocument()
+  await press(part('password'), `${P}.password.change`)
+  expect(screen.queryByLabelText('Account.fields.newEmail')).toBeNull()
+  expect(document.querySelectorAll('.btn-primary')).toHaveLength(1)
 })
 
 test('devices: this one is marked and has no button; one, then all others', async () => {

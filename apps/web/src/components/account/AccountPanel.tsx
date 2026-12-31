@@ -5,8 +5,6 @@ import { useTranslations } from 'next-intl'
 import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { checkNewEmailAction, syncEmailAction } from '@/app/[locale]/(main)/profile/account/actions'
 import { Icon } from '@/components/icons/Icon'
-import { groundStyle } from '@/components/profile/ground'
-import { ProfileTop } from '@/components/profile/ProfileTop'
 import { Link } from '@/i18n/routing'
 import { accountProblem } from '@/lib/clerk-errors'
 import { CODE_LENGTH, PASSWORD_MIN, RESEND_WAIT_MS } from '@/lib/reset-steps'
@@ -17,8 +15,9 @@ import { useTask } from './use-task'
 
 const Devices = lazy(() => import('./Devices'))
 
-/** Whose page this is, and the sport whose colour it has. */
-type Who = { name: string; sport: string }
+/** One form is open at a time, so the page has one main button at most. */
+type Open = 'email' | 'password' | null
+type Form = { form: Open; setForm: (form: Open) => void }
 type Guard = ReturnType<typeof useProof>['guard']
 type PartProps = { account: Account; port: AccountPort; guard: Guard }
 
@@ -60,15 +59,22 @@ const again = (code: string) => ({ error: { code } })
 
 /* ---- email ------------------------------------------------------------------------------- */
 
-function EmailPart({ account, port, guard, name, sport }: PartProps & Who) {
+function EmailPart({ account, port, guard, form, setForm }: PartProps & Form) {
   const t = useTranslations('Account.page.email')
   const tf = useTranslations('Account.fields')
   const waiting = account.others.find((e) => !e.verified) ?? null
   const extra = account.others.filter((e) => e.verified)
   // Asked for in this visit; an address left waiting by an earlier one is offered below.
-  const [step, setStep] = useState<{ kind: 'closed' | 'address' } | { kind: 'code'; id: string }>({
-    kind: 'closed',
-  })
+  const [asked, setAsked] = useState<{ kind: 'closed' | 'address' } | { kind: 'code'; id: string }>(
+    {
+      kind: 'closed',
+    },
+  )
+  const step = form === 'email' ? asked : ({ kind: 'closed' } as const)
+  const setStep = (next: typeof asked) => {
+    setAsked(next)
+    setForm(next.kind === 'closed' ? null : 'email')
+  }
   const [address, setAddress] = useState('')
   const [code, setCode] = useState('')
   const [sentAt, setSentAt] = useState(0)
@@ -136,103 +142,102 @@ function EmailPart({ account, port, guard, name, sport }: PartProps & Who) {
   const problem = task.problem
 
   return (
-    <ProfileTop sport={sport} title={step.kind === 'code' ? t('codeTitle') : name}>
-      <section aria-label={t('title')}>
-        {step.kind !== 'code' && (
-          <p className="profile-mail">
-            <Icon upright name="mail" />
-            {account.primary?.address ?? t('none')}
-          </p>
-        )}
+    <section aria-label={t('title')} className="panel">
+      <div className="panel-head">
+        <h2 className="panel-title">{t(step.kind === 'code' ? 'codeTitle' : 'title')}</h2>
         {step.kind === 'closed' && (
-          <>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setStep({ kind: 'address' })}
-            >
-              <Icon name="edit" className="size-5" />
-              {t('change')}
+          <button
+            type="button"
+            className="btn btn-secondary btn-small"
+            onClick={() => setStep({ kind: 'address' })}
+          >
+            {t('change')}
+          </button>
+        )}
+      </div>
+      {step.kind !== 'code' && (
+        <p className="account-mail">
+          <Icon upright name="mail" />
+          {account.primary?.address ?? t('none')}
+        </p>
+      )}
+      {step.kind === 'closed' && (
+        <>
+          {task.words}
+          {waiting && (
+            <Other
+              text={t('waiting', { email: waiting.address })}
+              busy={task.busy}
+              actions={[
+                [t('continue'), () => void task.run(() => sendTo(waiting.id))],
+                [t('remove'), () => void task.run(() => guard(() => port.removeEmail(waiting.id)))],
+              ]}
+            />
+          )}
+          {extra.map((e: EmailAddress) => (
+            <Other
+              key={e.id}
+              text={t(e.fromGoogle ? 'fromGoogle' : 'extra', { email: e.address })}
+              busy={task.busy}
+              actions={[
+                [t('use'), () => void task.run(() => use(e.id))],
+                ...(e.fromGoogle
+                  ? []
+                  : [
+                      [
+                        t('remove'),
+                        () => void task.run(() => guard(() => port.removeEmail(e.id))),
+                      ] as Action,
+                    ]),
+              ]}
+            />
+          ))}
+        </>
+      )}
+      {step.kind === 'address' && (
+        <form noValidate className="account-step" onSubmit={submit(add)}>
+          <EmailField
+            label={tf('newEmail')}
+            hint={t('hint')}
+            autoComplete="email"
+            problem={problem}
+            value={address}
+            onChange={setAddress}
+            inputRef={field}
+          />
+          <div className="account-actions">
+            <button type="submit" className="btn btn-primary" aria-disabled={task.busy}>
+              {t('send')}
             </button>
-            {task.words}
-            {waiting && (
-              <Other
-                text={t('waiting', { email: waiting.address })}
-                busy={task.busy}
-                actions={[
-                  [t('continue'), () => void task.run(() => sendTo(waiting.id))],
-                  [
-                    t('remove'),
-                    () => void task.run(() => guard(() => port.removeEmail(waiting.id))),
-                  ],
-                ]}
-              />
-            )}
-            {extra.map((e: EmailAddress) => (
-              <Other
-                key={e.id}
-                text={t(e.fromGoogle ? 'fromGoogle' : 'extra', { email: e.address })}
-                busy={task.busy}
-                actions={[
-                  [t('use'), () => void task.run(() => use(e.id))],
-                  ...(e.fromGoogle
-                    ? []
-                    : [
-                        [
-                          t('remove'),
-                          () => void task.run(() => guard(() => port.removeEmail(e.id))),
-                        ] as Action,
-                      ]),
-                ]}
-              />
-            ))}
-          </>
-        )}
-        {step.kind === 'address' && (
-          <form noValidate className="account-step" onSubmit={submit(add)}>
-            <EmailField
-              label={tf('newEmail')}
-              hint={t('hint')}
-              autoComplete="email"
-              problem={problem}
-              value={address}
-              onChange={setAddress}
-              inputRef={field}
+            {cancel}
+          </div>
+        </form>
+      )}
+      {step.kind === 'code' && (
+        <form noValidate className="account-step" onSubmit={submit(verify)}>
+          <CodeField
+            boxes
+            label={tf('code')}
+            hint={t('sent', { email: target?.address ?? address.trim() })}
+            problem={problem}
+            value={code}
+            onChange={setCode}
+            inputRef={field}
+          />
+          <div className="account-actions">
+            <button type="submit" className="btn btn-primary" aria-disabled={task.busy}>
+              {t('confirm')}
+            </button>
+            <Resend
+              readyAt={sentAt + RESEND_WAIT_MS}
+              busy={task.busy}
+              onSend={() => void task.run(() => sendTo(step.id))}
             />
-            <div className="account-actions">
-              <button type="submit" className="btn btn-primary" aria-disabled={task.busy}>
-                {t('send')}
-              </button>
-              {cancel}
-            </div>
-          </form>
-        )}
-        {step.kind === 'code' && (
-          <form noValidate className="account-step" onSubmit={submit(verify)}>
-            <CodeField
-              boxes
-              label={tf('code')}
-              hint={t('sent', { email: target?.address ?? address.trim() })}
-              problem={problem}
-              value={code}
-              onChange={setCode}
-              inputRef={field}
-            />
-            <div className="account-actions">
-              <button type="submit" className="btn btn-primary" aria-disabled={task.busy}>
-                {t('confirm')}
-              </button>
-              <Resend
-                readyAt={sentAt + RESEND_WAIT_MS}
-                busy={task.busy}
-                onSend={() => void task.run(() => sendTo(step.id))}
-              />
-              {cancel}
-            </div>
-          </form>
-        )}
-      </section>
-    </ProfileTop>
+            {cancel}
+          </div>
+        </form>
+      )}
+    </section>
   )
 }
 
@@ -246,7 +251,7 @@ function Other({ text, busy, actions }: { text: string; busy: boolean; actions: 
           <button
             key={label}
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary btn-small"
             aria-disabled={busy}
             onClick={act}
           >
@@ -260,10 +265,17 @@ function Other({ text, busy, actions }: { text: string; busy: boolean; actions: 
 
 /* ---- password ---------------------------------------------------------------------------- */
 
-function PasswordPart({ account, port, guard, forgotHref }: PartProps & { forgotHref: string }) {
+function PasswordPart({
+  account,
+  port,
+  guard,
+  forgotHref,
+  form,
+  setForm,
+}: PartProps & Form & { forgotHref: string }) {
   const t = useTranslations('Account.page.password')
   const tf = useTranslations('Account.fields')
-  const [open, setOpen] = useState(false)
+  const open = form === 'password'
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const task = useTask()
@@ -272,7 +284,7 @@ function PasswordPart({ account, port, guard, forgotHref }: PartProps & { forgot
   const nextField = useRefused(wrong ? null : task.problem, task.seen)
   const had = account.hasPassword
   const close = () => {
-    setOpen(false)
+    setForm(null)
     setCurrent('')
     setNext('')
   }
@@ -299,9 +311,9 @@ function PasswordPart({ account, port, guard, forgotHref }: PartProps & { forgot
         !open && (
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary btn-small"
             aria-label={t(had ? 'change' : 'add')}
-            onClick={() => setOpen(true)}
+            onClick={() => setForm('password')}
           >
             {t(had ? 'changeShort' : 'addShort')}
           </button>
@@ -344,7 +356,7 @@ function PasswordPart({ account, port, guard, forgotHref }: PartProps & { forgot
                 {t('forgot')}
               </button>
             )}
-            <button type="button" className="btn btn-secondary" onClick={close}>
+            <button type="button" className="btn btn-quiet" onClick={close}>
               {t('cancel')}
             </button>
           </div>
@@ -372,7 +384,7 @@ function GooglePart({ account, port, guard, path }: PartProps & { path: string }
         (!google || account.hasPassword) && (
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary btn-small"
             aria-label={t(google ? 'disconnect' : 'connect')}
             aria-disabled={task.busy}
             onClick={() =>
@@ -395,7 +407,7 @@ function GooglePart({ account, port, guard, path }: PartProps & { path: string }
         </p>
       )}
       {task.words}
-      {google && !account.hasPassword && <p className="panel-note">{t('only')}</p>}
+      {google && !account.hasPassword && <p className="panel-text">{t('only')}</p>}
     </Row>
   )
 }
@@ -407,9 +419,7 @@ export function AccountPanel({
   signInHref,
   forgotHref,
   notice,
-  name,
-  sport,
-}: Who & {
+}: {
   hooks: AccountHooks
   /** This page, to come back to. */
   path: string
@@ -422,50 +432,47 @@ export function AccountPanel({
   const deleteId = useId()
   const { account, port } = hooks.useAccount()
   const { guard, dialog } = useProof(port, signInHref)
-  const style = groundStyle(sport)
+  const [form, setForm] = useState<Open>(null)
   if (!account)
     return (
-      <>
-        <ProfileTop sport={sport} title={name} />
-        <div className="account-page profile-body">
-          {notice}
-          <p role="status">{t('loading')}</p>
-        </div>
-      </>
+      <div className="panels account-page">
+        {notice}
+        <p role="status" className="panel">
+          {t('loading')}
+        </p>
+      </div>
     )
-  const part = { account, port, guard }
+  const part = { account, port, guard, form, setForm }
   return (
     <>
-      <EmailPart {...part} name={name} sport={sport} />
-      <div className="account-page profile-body" style={style}>
+      <div className="panels account-page">
         {notice}
-        <section className="profile-panel" data-kind="white">
-          <h2>{t('signIn')}</h2>
+        <EmailPart {...part} />
+        <section className="panel">
+          <h2 className="panel-title">{t('signIn')}</h2>
           <PasswordPart {...part} forgotHref={forgotHref} />
           <GooglePart {...part} path={path} />
         </section>
         <Suspense
           fallback={
-            <section className="profile-panel" data-kind="plain">
-              <h2>{t('devices.title')}</h2>
-              <p className="panel-note">{t('devices.loading')}</p>
+            <section className="panel">
+              <h2 className="panel-title">{t('devices.title')}</h2>
+              <p className="panel-text">{t('devices.loading')}</p>
             </section>
           }
         >
           <Devices port={port} guard={guard} />
         </Suspense>
-        <section aria-labelledby={deleteId} className="profile-panel" data-kind="plain">
-          <div className="panel-row">
-            <div>
-              <h2 id={deleteId} className="panel-small">
-                {t('delete.title')}
-              </h2>
-              <p>{t('delete.body')}</p>
-            </div>
-            <Link href="/profile/account/delete" className="btn btn-secondary">
+        <section aria-labelledby={deleteId} className="panel account-end">
+          <div className="panel-head">
+            <h2 id={deleteId} className="panel-title">
+              {t('delete.title')}
+            </h2>
+            <Link href="/profile/account/delete" className="btn btn-quiet btn-small">
               {t('delete.open')}
             </Link>
           </div>
+          <p className="panel-text mt-2">{t('delete.body')}</p>
         </section>
       </div>
       {dialog}

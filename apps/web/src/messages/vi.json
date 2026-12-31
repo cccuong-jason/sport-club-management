@@ -785,7 +785,6 @@
   "Profile": {
     "title": "Thông tin cá nhân",
     "cardTitle": "Thẻ người chơi",
-    "noCardSubtitle": "Tạo thẻ để lưu độ tin cậy, trình độ và điểm mạnh của bạn ở một chỗ.",
     "visibilityPrivate": "Thẻ của bạn đang ở chế độ riêng tư: chỉ bạn xem được.",
     "visibilityPublic": "Thẻ của bạn đang công khai: ai có đường link đều xem được.",
     "levelNone": "Chưa có trình độ: sẽ hiện sau trận đầu tiên có kết quả được xác nhận.",
@@ -800,9 +799,10 @@
     "figure": {
       "title": "Hình của bạn",
       "hint": "Chọn hình bạn thích, đổi lúc nào cũng được. Chỉ bạn thấy hình này.",
-      "done": "Về hồ sơ",
+      "done": "Về thẻ",
       "neutral": "Hình mặc định, áo cam",
-      "label": "Hình {number}, {kit, select, tomato {áo cam} cream {áo kem} sun {áo vàng} lime {áo xanh nõn chuối} sky {áo xanh da trời} pitch {áo xanh lá} plum {áo tím} other {áo đen}}{thing, select, ball {, có bóng} racket {, cầm vợt} paddle {, cầm vợt pickleball} tea {, cầm ly trà đá} other {}}"
+      "label": "Hình {number}, {kit, select, tomato {áo cam} cream {áo kem} sun {áo vàng} lime {áo xanh nõn chuối} sky {áo xanh da trời} pitch {áo xanh lá} plum {áo tím} other {áo đen}}{thing, select, ball {, có bóng} racket {, cầm vợt} paddle {, cầm vợt pickleball} tea {, cầm ly trà đá} other {}}",
+      "back": "Về thông tin"
     },
     "card": {
       "sports": "Môn của bạn",
@@ -811,9 +811,6 @@
       "back": "Về thẻ",
       "remove": "Bỏ {sport} khỏi thẻ",
       "matches": "{sport, select, football {Trận bóng đá} futsal {Trận futsal} basketball {Trận bóng rổ} volleyball {Trận bóng chuyền} badminton {Trận cầu lông} tennis {Trận quần vợt} pickleball {Trận pickleball} table_tennis {Trận bóng bàn} other {Trận đã chơi}}{count, plural, other {}}",
-      "attendance": "Có mặt {percent}% số trận đã nhận.",
-      "attendanceStreak": "Có mặt {percent}% số trận đã nhận, {streak} trận gần nhất không vắng trận nào.",
-      "attendanceAll": "Có mặt đủ cả {count} trận đã nhận.",
       "attendanceNone": "Chưa có trận nào được xác nhận.",
       "counting": "Số trận theo từng môn đang được tính.",
       "medals": "Huy chương",
@@ -832,7 +829,14 @@
       "levelProvisional": "Trình độ {band} trên 5, tạm tính",
       "onlyYou": "Chỉ bạn xem được",
       "levelShared": "Dữ liệu thẻ công khai của bạn có trình độ này",
-      "openPublic": "Mở thẻ công khai"
+      "openPublic": "Mở thẻ công khai",
+      "numbers": "Số liệu",
+      "wards": "Phường đã đến{count, plural, other {}}",
+      "wardsAll": "Phường, mọi môn{count, plural, other {}}",
+      "present": "Đúng hẹn",
+      "streak": "{streak} trận gần nhất không vắng trận nào.",
+      "level": "Trình độ",
+      "whoSees": "Ai xem được thẻ"
     },
     "public": {
       "title": "Thẻ người chơi {name}",
@@ -866,7 +870,9 @@
       "email": "Email: {email}",
       "positionPrivate": "Vị trí này hiện chỉ bạn xem được.",
       "positionShare": "Cho đồng đội xem vị trí này",
-      "sports": "Môn"
+      "sports": "Môn",
+      "picture": "Ảnh của bạn",
+      "changes": "Thay đổi"
     }
   },
   "Dashboard": {
@@ -3147,14 +3153,14 @@
     "say": "Thẻ {sport} của {name}, mẫu {design}.",
     "sayScore": "Điểm {score}.",
     "sayNew": "Chưa có điểm.",
-    "flip": "Mặt sau của thẻ",
+    "flip": "Mặt sau",
     "present": "Có mặt đúng hẹn",
     "joined": "Tháng tham gia",
     "hint": "Điểm do người chơi cùng chọn.",
     "newNote": "Ba đồng đội đầu tiên chọn điểm mạnh cho bạn là thẻ có điểm.",
     "edit": "Sửa thẻ",
     "share": {
-      "open": "Ảnh để chia sẻ",
+      "open": "Chia sẻ thẻ",
       "title": "Ảnh thẻ",
       "shape": "Khổ ảnh",
       "tall": "Dọc 9:16",
@@ -3205,7 +3211,10 @@
       "ownColour": "Màu của mẫu",
       "save": "Lưu thẻ",
       "saving": "Đang lưu",
-      "back": "Về thẻ"
+      "back": "Về thẻ",
+      "cardColour": "Màu thẻ",
+      "yourColour": "Màu riêng của bạn",
+      "undo": "Bỏ thay đổi"
     },
     "camera": {
       "title": "Chụp ảnh thẻ",

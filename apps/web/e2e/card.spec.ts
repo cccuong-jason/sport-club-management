@@ -54,7 +54,10 @@ test('a picture is placed on the device; only the finished crop is sent, to us a
     if (r.method() === 'POST') sent.push(r.postDataBuffer()?.length ?? 0)
   })
   await page.getByRole('link', { name: vi('Card.edit') }).click()
-  await expect(page.getByRole('radio', { name: E('photo'), exact: true })).toBeChecked()
+  await expect(page.getByRole('button', { name: E('photo'), exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await good(page)
   // Nothing heavy before somebody starts a picture.
   expect(asked.filter((u) => u.includes('/vision/'))).toEqual([])
@@ -111,7 +114,7 @@ test('a colour is picked, kept, and given back; a design has to be earned', asyn
   const base = () =>
     page.locator('.card-editor-view .pcard-front > g > rect').first().getAttribute('fill')
   const own = await base()
-  const part = (id: string) => page.getByRole('radio', { name: E(id), exact: true }).check()
+  const part = (id: string) => page.getByRole('button', { name: E(id), exact: true }).click()
   await part('colour')
   // The card is in sight while its colour is changed.
   await expect(page.locator('.card-editor-view .pcard')).toBeInViewport({ ratio: 1 })
@@ -120,8 +123,13 @@ test('a colour is picked, kept, and given back; a design has to be earned', asyn
     force: true,
   })
   expect(await base()).not.toBe(own)
+  // Taken back, the card is as it was saved.
+  await page.getByRole('button', { name: E('undo') }).click()
+  expect(await base()).toBe(own)
+  await expect(page.getByRole('button', { name: E('undo') })).toBeDisabled()
   await page.getByRole('slider', { name: E('hue') }).fill('300')
   const picked = await base()
+  expect(picked).not.toBe(own)
   await part('design')
   await expect(
     page.getByRole('radio', { name: new RegExp(vi('Card.design.hundred')) }),
@@ -132,7 +140,7 @@ test('a colour is picked, kept, and given back; a design has to be earned', asyn
   await expect(page.locator('.pcard-front > g > rect').first()).toHaveAttribute('fill', picked!)
   await page.goto('/vi/profile/card')
   await part('colour')
-  await page.getByRole('radio', { name: E('ownColour') }).check({ force: true })
+  await page.getByRole('button', { name: E('ownColour') }).click()
   expect(await base()).toBe(own)
 })
 
@@ -148,12 +156,23 @@ test('without a camera a picture can still be chosen', async ({ page }) => {
   await expect(dialog).toHaveCount(0)
 })
 
-test('the whole card is seen on a phone without scrolling', async ({ page }) => {
+test('the whole card and what to do with it are seen on a phone without scrolling', async ({
+  page,
+}) => {
   test.skip(test.info().project.name !== 'mobile-390')
   await page.setViewportSize({ width: 390, height: 844 })
   await newCard(page)
   await page.goto('/vi/profile')
   await expect(page.locator('.pcard-turn')).toBeInViewport({ ratio: 1 })
+  const share = page.getByRole('button', { name: vi('Card.share.open') })
+  await expect(share).toBeInViewport({ ratio: 1 })
+  // Clear of the five places at the lower edge, and the only main button.
+  const [b, nav] = await Promise.all([
+    share.boundingBox(),
+    page.locator('.bottom-nav').boundingBox(),
+  ])
+  expect(b!.y + b!.height).toBeLessThan(nav!.y)
+  await expect(page.locator('main .btn-primary')).toHaveCount(1)
 })
 
 test('the card turns with the keyboard, and becomes a picture in two shapes', async ({ page }) => {
@@ -174,6 +193,6 @@ test('the card turns with the keyboard, and becomes a picture in two shapes', as
   const named = await image.getAttribute('src')
   await dialog.getByRole('switch', { name: vi('Card.share.name') }).uncheck()
   await expect(image).not.toHaveAttribute('src', named!)
-  await dialog.getByRole('radio', { name: vi('Card.share.square') }).check()
+  await dialog.getByRole('button', { name: vi('Card.share.square') }).click()
   await expect.poll(size).toEqual([1080, 1080])
 })

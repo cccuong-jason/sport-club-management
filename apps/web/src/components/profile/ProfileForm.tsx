@@ -5,11 +5,10 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useId, useState, useTransition, type FormEvent, type ReactNode } from 'react'
 import { updateProfile } from '@/app/[locale]/(main)/profile/actions'
 import { Icon } from '@/components/icons/Icon'
+import { Dock } from '@/components/layout/parts'
 import { useActionToast } from '@/hooks/use-action'
 import { Link } from '@/i18n/routing'
 import { CourtPicker, type CourtSport } from './CourtPicker'
-import { groundStyle } from './ground'
-import { ProfileTop } from './ProfileTop'
 
 export interface ProfileFormProps {
   user: {
@@ -22,8 +21,6 @@ export interface ProfileFormProps {
     dateOfBirth: string | null
     photoUrl: string | null
   }
-  /** The sport whose colour the page has. */
-  sport: string
   sports: CourtSport[]
   /** Their figure, for somebody without a photo. */
   figure: ReactNode
@@ -32,8 +29,8 @@ export interface ProfileFormProps {
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1))
 const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1))
 
-/** The information page (ADR 0070): photo, name, birthday, phone and position behind one button. */
-export function ProfileForm({ user, sport, sports, figure }: ProfileFormProps) {
+/** The information page (ADR 0070): photo, name, birthday, phone and position, a panel each, behind one button. */
+export function ProfileForm({ user, sports, figure }: ProfileFormProps) {
   const [picked, setPicked] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const t = useTranslations('Profile.info')
@@ -51,37 +48,36 @@ export function ProfileForm({ user, sport, sports, figure }: ProfileFormProps) {
   }
 
   return (
-    <form onSubmit={submit} className="profile-page">
-      <ProfileTop
-        sport={sport}
-        title={user.name}
-        portrait={
+    <form onSubmit={submit} className="profile-form with-dock">
+      <div className="panels">
+        <section aria-label={t('picture')} className="panel form-photo">
           <div className="profile-portrait">{photo ? <img src={photo} alt="" /> : figure}</div>
-        }
-      >
-        <label className="btn btn-secondary photo-pick">
-          <input
-            type="file"
-            name="avatar"
-            accept="image/jpeg,image/png,image/webp"
-            className="sr-only"
-            aria-describedby={`${id}-photo`}
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              setPicked(file ? URL.createObjectURL(file) : null)
-            }}
-          />
-          <Icon name="edit" className="size-5" />
-          {t(user.photoUrl ? 'photo' : 'photoAdd')}
-        </label>
-        <p id={`${id}-photo`} className="photo-hint" role="status">
-          {t(picked ? 'photoReady' : 'photoHint')}
-        </p>
-      </ProfileTop>
+          <div>
+            <p className="form-who">{user.name}</p>
+            <label className="btn btn-secondary btn-small photo-pick">
+              <input
+                type="file"
+                name="avatar"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                aria-describedby={`${id}-photo`}
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  setPicked(file ? URL.createObjectURL(file) : null)
+                }}
+              />
+              {t(user.photoUrl ? 'photo' : 'photoAdd')}
+            </label>
+            <p id={`${id}-photo`} className="form-note" role="status">
+              {t(picked ? 'photoReady' : 'photoHint')}
+            </p>
+          </div>
+        </section>
 
-      <div className="profile-form profile-body" style={groundStyle(sport)}>
-        <section aria-labelledby={`${id}-about`}>
-          <h2 id={`${id}-about`}>{t('about')}</h2>
+        <section aria-labelledby={`${id}-about`} className="panel">
+          <h2 id={`${id}-about`} className="panel-title">
+            {t('about')}
+          </h2>
           <label className="form-label" htmlFor={`${id}-name`}>
             {t('name')}
           </label>
@@ -151,8 +147,10 @@ export function ProfileForm({ user, sport, sports, figure }: ProfileFormProps) {
           </p>
         </section>
 
-        <section aria-labelledby={`${id}-position`}>
-          <h2 id={`${id}-position`}>{t('position')}</h2>
+        <section aria-labelledby={`${id}-position`} className="panel">
+          <h2 id={`${id}-position`} className="panel-title">
+            {t('position')}
+          </h2>
           <CourtPicker sports={sports} />
           {user.position && (
             <div className="mt-4">
@@ -163,22 +161,25 @@ export function ProfileForm({ user, sport, sports, figure }: ProfileFormProps) {
               </label>
             </div>
           )}
-          <div className="form-row">
-            <p>
-              <b>{t('figure')}</b>
-              {t('figureBody')}
-            </p>
-            <Link href="/profile/figure" className="btn btn-secondary">
+        </section>
+
+        <section aria-labelledby={`${id}-figure`} className="panel">
+          <div className="panel-head">
+            <h2 id={`${id}-figure`} className="panel-title">
+              {t('figure')}
+            </h2>
+            <Link href="/profile/figure" className="btn btn-secondary btn-small">
               {t('figureOpen')}
             </Link>
           </div>
+          <p className="panel-text mt-2">{t('figureBody')}</p>
         </section>
-
-        <button type="submit" aria-disabled={pending} className="btn btn-primary form-save">
-          <Icon name="check" className="size-5" />
+      </div>
+      <Dock label={t('changes')}>
+        <button type="submit" aria-disabled={pending} className="btn btn-primary">
           {pending ? t('saving') : t('save')}
         </button>
-      </div>
+      </Dock>
     </form>
   )
 }

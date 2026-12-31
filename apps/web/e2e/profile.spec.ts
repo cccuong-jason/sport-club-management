@@ -34,7 +34,7 @@ async function makeCard(page: Page, city?: string) {
   await page.getByRole('button', { name: vi('Profile.create.accept') }).click()
   await expect(page.getByRole('heading', { name: vi('Profile.create.title') })).toHaveCount(0)
   // Nothing is made up for somebody new: no matches, no score, no level.
-  await expect(page.locator('[data-hero="football"]')).toBeVisible()
+  await expect(page.locator('.card-stage[data-sport="football"]')).toBeVisible()
   await expect(page.locator('main')).toContainText(vi('Profile.card.attendanceNone'))
   await expect(page.locator('main')).toContainText(vi('Card.sayNew'))
   await expect(page.locator('main')).toContainText(vi('Profile.levelNone'))
@@ -50,7 +50,7 @@ test('a sport is added, gets a position on its court, and has a card of its own'
   await expectGood(page)
   await page.getByRole('button', { name: vi('Sports.volleyball') }).click()
   await expect(page).toHaveURL(/sport=volleyball/)
-  await expect(page.locator('[data-hero="volleyball"]')).toBeVisible()
+  await expect(page.locator('.card-stage[data-sport="volleyball"]')).toBeVisible()
   // The card they had stays; volleyball's has no number yet.
   await expect(page.getByRole('link', { name: vi('Sports.football') })).toBeVisible()
   await expect(page.locator('.pcard-front .card-num')).toHaveText('?')
@@ -123,7 +123,7 @@ test('information: a photo, a birthday that never was, and what was typed stays'
 test('the avatar is the last thing in the bar, and a card that is not there is not found', async ({
   page,
 }) => {
-  await arrive(page, '/profile')
+  await arrive(page, '/profile/account')
   const right = await page.evaluate(
     () =>
       [...document.querySelectorAll('.topbar-inner :is(button, a)')]
@@ -176,16 +176,20 @@ test('from five sports on: equal cells in fours, which the chosen ball does not 
   test.skip(info.project.name !== 'mobile-390', 'one run is enough')
   test.slow()
   await makeCard(page, 'ho-chi-minh-city')
-  const cells = page.locator('.sport-switch > li')
+  const cells = page.locator('.sport-switch .segmented > a')
   const look = () =>
     cells.evaluateAll((all) => {
       const { top } = all[0]!.parentElement!.getBoundingClientRect()
       return all.map((e) => {
         const cell = e.getBoundingClientRect()
+        const span = e.querySelector('span')!
         const range = document.createRange()
-        range.selectNodeContents(e.querySelector('span')!)
+        range.selectNodeContents(span)
         const name = range.getBoundingClientRect()
-        const inside = name.left >= cell.left - 0.5 && name.right <= cell.right + 0.5
+        // The last cell adds a sport: a sign, and a name for a screen reader only.
+        const inside =
+          span.matches('.sr-only') ||
+          (name.left >= cell.left - 0.5 && name.right <= cell.right + 0.5)
         return [cell.left, cell.top - top, cell.width, cell.height, inside ? 1 : 0].map(Math.round)
       })
     })

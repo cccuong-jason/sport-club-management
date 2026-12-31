@@ -158,7 +158,6 @@ describe('the information form', () => {
     render(
       <ProfileForm
         user={user}
-        sport="football"
         figure={null}
         sports={[sport('football', { saved: ['MID'] }), sport('volleyball', { saved: ['libero'] })]}
       />,

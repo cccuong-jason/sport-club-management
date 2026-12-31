@@ -785,7 +785,6 @@
   "Profile": {
     "title": "Personal details",
     "cardTitle": "Player card",
-    "noCardSubtitle": "Create your card to keep your reliability, level and strengths in one place.",
     "visibilityPrivate": "Your card is private: only you can see it.",
     "visibilityPublic": "Your card is public: anyone with its link can see it.",
     "levelNone": "No level yet: it appears after your first confirmed result.",
@@ -800,9 +799,10 @@
     "figure": {
       "title": "Your figure",
       "hint": "Pick the one you like and change it any time. Only you see it.",
-      "done": "Back to profile",
+      "done": "Back to the card",
       "neutral": "The default figure, orange shirt",
-      "label": "Figure {number}, {kit, select, tomato {orange shirt} cream {cream shirt} sun {yellow shirt} lime {lime shirt} sky {blue shirt} pitch {green shirt} plum {purple shirt} other {black shirt}}{thing, select, ball {, ball} racket {, racket} paddle {, paddle} tea {, iced tea} other {}}"
+      "label": "Figure {number}, {kit, select, tomato {orange shirt} cream {cream shirt} sun {yellow shirt} lime {lime shirt} sky {blue shirt} pitch {green shirt} plum {purple shirt} other {black shirt}}{thing, select, ball {, ball} racket {, racket} paddle {, paddle} tea {, iced tea} other {}}",
+      "back": "Back to your details"
     },
     "card": {
       "sports": "Your sports",
@@ -811,9 +811,6 @@
       "back": "Back to the card",
       "remove": "Take {sport} off the card",
       "matches": "{sport, select, football {Football} futsal {Futsal} basketball {Basketball} volleyball {Volleyball} badminton {Badminton} tennis {Tennis} pickleball {Pickleball} table_tennis {Table tennis} other {Confirmed}} {count, plural, one {match} other {matches}}",
-      "attendance": "Present at {percent}% of accepted matches.",
-      "attendanceStreak": "Present at {percent}% of accepted matches, and at each of the last {streak}.",
-      "attendanceAll": "Present at all {count} accepted matches.",
       "attendanceNone": "No confirmed match yet.",
       "counting": "Matches are being counted by sport.",
       "medals": "Medals",
@@ -832,7 +829,14 @@
       "levelProvisional": "Level {band} out of 5, provisional",
       "onlyYou": "Only you see it",
       "levelShared": "The data of your public card includes this level",
-      "openPublic": "Open the public card"
+      "openPublic": "Open the public card",
+      "numbers": "Numbers",
+      "wards": "{count, plural, one {Ward} other {Wards}} visited",
+      "wardsAll": "{count, plural, one {Ward} other {Wards}}, all sports",
+      "present": "Showed up",
+      "streak": "Present at each of the last {streak} matches.",
+      "level": "Level",
+      "whoSees": "Who can see the card"
     },
     "public": {
       "title": "Player card of {name}",
@@ -866,7 +870,9 @@
       "email": "Email: {email}",
       "positionPrivate": "Only you see this position now.",
       "positionShare": "Let teammates see this position",
-      "sports": "Sports"
+      "sports": "Sports",
+      "picture": "Your photo",
+      "changes": "Changes"
     }
   },
   "Dashboard": {
@@ -3147,14 +3153,14 @@
     "say": "{sport} card of {name}, design {design}.",
     "sayScore": "Score {score}.",
     "sayNew": "No score yet.",
-    "flip": "Back of the card",
+    "flip": "Back",
     "present": "Showed up",
     "joined": "Joined",
     "hint": "Fellow players choose the scores.",
     "newNote": "The card has a score once three people you played with chose your strengths.",
     "edit": "Edit card",
     "share": {
-      "open": "Picture to share",
+      "open": "Share card",
       "title": "Card picture",
       "shape": "Shape",
       "tall": "Tall 9:16",
@@ -3205,7 +3211,10 @@
       "ownColour": "The design’s colour",
       "save": "Save card",
       "saving": "Saving",
-      "back": "Back to the card"
+      "back": "Back to the card",
+      "cardColour": "Card colour",
+      "yourColour": "Your own colour",
+      "undo": "Undo changes"
     },
     "camera": {
       "title": "Card picture",

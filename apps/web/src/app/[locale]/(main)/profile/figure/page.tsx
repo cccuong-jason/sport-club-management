@@ -1,8 +1,8 @@
 import { getTranslations } from 'next-intl/server'
 import { figurePictures } from '@/components/art/figure-pictures'
-import { Icon } from '@/components/icons/Icon'
-import { PageHeader } from '@/components/layout/page'
+import { Dock, Panel } from '@/components/layout/parts'
 import { FigurePicker } from '@/components/profile/FigurePicker'
+import { PageBar } from '@/components/profile/PageBar'
 import { Link } from '@/i18n/routing'
 import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
@@ -20,13 +20,25 @@ export default async function FigurePage() {
     loadPreferences(session),
   ])
   return (
-    <div className="space-y-6">
-      <PageHeader title={t('title')} subtitle={t('hint')} />
-      <FigurePicker figures={figurePictures()} chosen={prefs?.figure ?? null} legend={t('title')} />
-      <Link href="/profile" className="btn btn-primary">
-        {t('done')}
-        <Icon name="right" className="size-[1.125rem]" />
-      </Link>
-    </div>
+    <>
+      <PageBar title={t('title')} back={{ href: '/profile/edit', label: t('back') }} />
+      <div className="with-dock">
+        <div className="panels">
+          <Panel>
+            <p className="panel-text mb-4">{t('hint')}</p>
+            <FigurePicker
+              figures={figurePictures()}
+              chosen={prefs?.figure ?? null}
+              legend={t('title')}
+            />
+          </Panel>
+        </div>
+        <Dock label={t('title')}>
+          <Link href="/profile" className="btn btn-primary">
+            {t('done')}
+          </Link>
+        </Dock>
+      </div>
+    </>
   )
 }

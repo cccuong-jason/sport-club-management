@@ -197,7 +197,7 @@ test('nothing coming up: one way to find a game, and the last match leads to rat
   const skill = page.getByRole('button', { name: vi('Card.skill.passing'), exact: true })
   await skill.click()
   await expect(skill).toHaveAttribute('aria-pressed', 'true')
-  await page.locator('.strengths .btn-primary').click()
+  await page.locator('.dock .btn-primary').click()
   await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(first!)
   // Everybody else can be skipped, and what was chosen is still there afterwards.
   const skip = page.getByRole('button', { name: vi('Card.strengths.skip') })
@@ -430,10 +430,9 @@ test('a player creates a player card from the consent screen', async ({ page }, 
   await expect(page.getByText(vi('Actions.playerCardCreated'))).toBeVisible()
   await expect(page.locator('.pcard')).toContainText('Kim New Card')
   // Their sport is badminton (see "someone new"): no matches, and nothing of football's.
-  await expect(page.locator('[data-hero="badminton"]')).toBeVisible()
-  await expect(page.getByRole('region', { name: /^0 / })).toContainText(
-    vi('Profile.card.attendanceNone'),
-  )
+  await expect(page.locator('.card-stage[data-sport="badminton"]')).toBeVisible()
+  await expect(page.locator('main .stat-row dd')).toHaveText(['0'])
+  await expect(page.locator('main')).toContainText(vi('Profile.card.attendanceNone'))
   await expect(page.locator('.pcard-front .card-num')).toHaveText('?')
   await expect(page.locator('main')).not.toContainText(vi('Profile.levelNone'))
 })
@@ -441,9 +440,7 @@ test('a player creates a player card from the consent screen', async ({ page }, 
 test('profile shows the player and every number about them', async ({ page }) => {
   await signIn(page, 'e2e_admin', '/vi/profile')
   await expect(page.locator('.pcard')).toContainText('Tran Manager')
-  await expect(page.locator('.card-matches')).toContainText(
-    vi('Profile.card.attendanceAll', { count: 1 }),
-  )
+  await expect(page.locator('main .stat-row')).toContainText('100%')
   // Three opponents chose passing: the card has a number, and a screen reader hears it once.
   await expect(page.locator('.pcard-front .card-num')).toHaveText(/^[5-9]\d$/)
   await expect(page.locator('.pcard > .sr-only')).toContainText(vi('Card.skill.passing'))

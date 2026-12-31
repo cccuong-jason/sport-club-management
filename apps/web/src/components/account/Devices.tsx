@@ -47,7 +47,7 @@ export default function Devices({
   return (
     <>
       {here && (
-        <section aria-labelledby={hereId} className="profile-panel" data-kind="accent">
+        <section aria-labelledby={hereId} className="panel">
           <div className="this-device">
             {/* eslint-disable-next-line @next/next/no-img-element -- a small versioned SVG */}
             <img
@@ -58,7 +58,9 @@ export default function Devices({
               data-wide={here.mobile ? undefined : ''}
             />
             <div>
-              <h2 id={hereId}>{t('this')}</h2>
+              <h2 id={hereId} className="panel-title">
+                {t('this')}
+              </h2>
               <p className="device-name">{nameOf(here)}</p>
               {here.place && (
                 <p className="device-place">
@@ -70,12 +72,14 @@ export default function Devices({
           </div>
         </section>
       )}
-      <section aria-labelledby={othersId} className="profile-panel" data-kind="plain">
-        <h2 id={othersId}>{t('title')}</h2>
+      <section aria-labelledby={othersId} className="panel">
+        <h2 id={othersId} className="panel-title">
+          {t('title')}
+        </h2>
         {list === null ? (
-          !task.problem && <p className="panel-note">{t('loading')}</p>
+          !task.problem && <p className="panel-text">{t('loading')}</p>
         ) : others.length === 0 ? (
-          <p className="panel-note">{t('none')}</p>
+          <p className="panel-text">{t('none')}</p>
         ) : (
           <ul>
             {others.map((d) => (
@@ -90,7 +94,7 @@ export default function Devices({
                 </div>
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="btn btn-secondary btn-small"
                   aria-disabled={task.busy}
                   aria-label={t('endOne', { device: nameOf(d) })}
                   onClick={() => void end([d.id], t('ended'))}
