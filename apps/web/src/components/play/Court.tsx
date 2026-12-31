@@ -29,13 +29,22 @@ const LINES: Record<CourtLines, readonly string[]> = {
 
 const TEE = 'M8 4L2 8.5l3 4L7 11v10h10V11l2 1.5 3-4L16 4a4 4 0 01-8 0z'
 
-export function CourtShirt({ open, mine = false }: { open: boolean; mine?: boolean }) {
+export function CourtShirt({
+  open,
+  mine = false,
+  ask = true,
+}: {
+  open: boolean
+  mine?: boolean
+  /** A free place wears a question mark; not where the shirts are too small to read one. */
+  ask?: boolean
+}) {
   return (
     <span className="court-shirt" data-open={open || undefined} data-mine={mine || undefined}>
       <svg viewBox="0 0 24 24" aria-hidden>
         <path d={TEE} />
       </svg>
-      {open && <i>?</i>}
+      {ask && open && <i>?</i>}
     </span>
   )
 }
@@ -89,16 +98,7 @@ export function LineUp({
   return (
     <CourtFloor sport={sport} rows={rows.length} crowd={kind === 'plain'}>
       <div aria-hidden className="court-rows" data-kind={kind}>
-        {rows.map((row, i) => (
-          <div key={i}>
-            {row.map((s, j) => (
-              <span key={j} className="court-seat">
-                <CourtShirt open={s.open} mine={s.mine} />
-                {kind === 'named' && word(s, i)}
-              </span>
-            ))}
-          </div>
-        ))}
+        {/* Without positions the numbers are the fact, and the shirts only show them. */}
         {kind === 'plain' && (
           <p>
             {t('seat.count', {
@@ -107,6 +107,16 @@ export function LineUp({
             })}
           </p>
         )}
+        {rows.map((row, i) => (
+          <div key={i}>
+            {row.map((s, j) => (
+              <span key={j} className="court-seat">
+                <CourtShirt open={s.open} mine={s.mine} ask={kind === 'named'} />
+                {kind === 'named' && word(s, i)}
+              </span>
+            ))}
+          </div>
+        ))}
       </div>
     </CourtFloor>
   )

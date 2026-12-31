@@ -486,9 +486,19 @@
   justify-content: space-evenly;
 }
 .court-rows > p {
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.3;
   text-align: center;
+}
+.court-rows[data-kind='plain'] {
+  justify-content: center;
+  gap: 0.5rem;
+}
+.court-rows[data-kind='plain'] > div {
+  justify-content: center;
+  gap: 0.375rem;
 }
 .court-seat {
   display: grid;
@@ -508,9 +518,11 @@
   height: var(--size);
   place-items: center;
 }
-.court-floor[data-rows='4'] .court-shirt,
-.court-rows[data-kind='plain'] .court-shirt {
+.court-floor[data-rows='4'] .court-shirt {
   --size: min(1.75rem, 7vw);
+}
+.court-rows[data-kind='plain'] .court-shirt {
+  --size: 1.25rem;
 }
 .court-shirt > * {
   grid-area: 1 / 1;
@@ -1168,6 +1180,14 @@
   }
 }
 
+/* On a phone a level's two words stand one over the other, so that names never touch. */
+@media (max-width: 480px) {
+  .level-pick > span,
+  .levels[data-count='5'] > li {
+    align-content: start;
+    word-spacing: 100vw;
+  }
+}
 /* The smallest phones: five levels side by side give up some of their picture, not of their word. */
 @media (max-width: 345px) {
   .level-pick .level-picture,
