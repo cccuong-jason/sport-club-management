@@ -349,6 +349,14 @@
   display: grid;
   min-width: 0;
 }
+/* Several cards side by side: the page's main action is elsewhere, so theirs are supporting ones. */
+.calm-row .court-foot :is(button, a).game-action {
+  color: hsl(var(--support-foreground));
+  background: hsl(var(--support));
+}
+.calm-row .court-foot :is(button, a).game-action:hover {
+  background: color-mix(in srgb, hsl(var(--support)) 88%, hsl(var(--support-foreground)));
+}
 @media (min-width: 761px) {
   .calm-row {
     grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));

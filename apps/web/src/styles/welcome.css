@@ -280,11 +280,13 @@
   align-items: center;
   gap: 0.5rem;
   padding: 1rem 0.125rem 0.625rem;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1.2;
 }
 .welcome-level {
   display: flex;
+  height: min(3.5rem, 15vw);
+  align-items: center;
   justify-content: center;
 }
 .welcome-level > .level-picture {
