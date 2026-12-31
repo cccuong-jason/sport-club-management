@@ -432,6 +432,7 @@ test('an empty area offers to zoom out, other filters or creating a game', async
   await expect(empty.getByRole('link', { name: vi('GamesMap.empty.zoomOut') })).toBeVisible()
   // The header's own (phones) steps back: one main button on a screen.
   await expect(list(page).locator('.btn-primary:visible')).toHaveCount(1)
+  await expect(list(page).locator('.btn-primary:visible')).toBeInViewport({ ratio: 1 })
   await expect(empty.getByRole('link', { name: vi('GamesMap.create') }).last()).toHaveAttribute(
     'href',
     '/vi/games/new',

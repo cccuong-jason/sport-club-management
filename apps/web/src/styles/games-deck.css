@@ -186,7 +186,7 @@
   gap: 0.5rem;
   padding: 0.5rem 0 1rem;
 }
-.map-empty > div:last-child {
+.map-empty > :last-child {
   display: flex;
   width: 100%;
   flex-wrap: wrap;
@@ -198,6 +198,12 @@
 }
 .map-empty .btn-primary {
   flex-basis: 100%;
+}
+/* In a phone's half-open sheet the way on comes before the drawing. */
+@media (max-width: 1023.98px) {
+  .map-empty > :first-child {
+    order: 1;
+  }
 }
 
 /* ---- which day ---------------------------------------------------------------- */
