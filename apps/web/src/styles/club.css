@@ -443,10 +443,17 @@ a.task-words:focus-visible {
 
 /* ---- forms in a sheet ------------------------------------------------------------------------------------ */
 
+/* Also in the dock, whose own forms are plain. */
+.sheet-dialog .sheet-form,
 .sheet-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.875rem 0.625rem;
+}
+/* A whole date in half a phone's width. */
+.sheet-field[data-half] > input {
+  padding-inline: 0.625rem;
+  letter-spacing: -0.02em;
 }
 .sheet-form > * {
   grid-column: 1 / -1;
