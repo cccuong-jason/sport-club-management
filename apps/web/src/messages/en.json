@@ -3227,8 +3227,8 @@
       "never": "Your email, phone number and date of birth are not part of the card.",
       "back": "When you make it private again, the link stops working at once.",
       "backKnown": "A link you sent before works again. When you make the card private again, it stops working at once.",
-      "yes": "Make it public",
-      "no": "Keep it private"
+      "yes": "Go public",
+      "no": "Stay private"
     }
   },
   "WardMap": {
