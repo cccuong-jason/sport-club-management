@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { CreateGameForm } from '@/components/games/CreateGameForm'
 import {
   clashOf,
@@ -176,6 +176,8 @@ async function toReview() {
 }
 
 describe('CreateGameForm', () => {
+  // The later steps are a file of their own; how long it takes to load is create-game-late.test.tsx's.
+  beforeAll(() => import('@/components/games/later-steps').then(() => undefined))
   beforeEach(() => {
     vi.useFakeTimers({ now, toFake: ['Date'] })
     window.scrollTo = vi.fn()

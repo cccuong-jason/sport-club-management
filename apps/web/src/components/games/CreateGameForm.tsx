@@ -160,7 +160,13 @@ export function CreateGameForm({
   // The other steps come while the first is answered.
   const here = useRef(false)
   const fetchSteps = () => later().then(() => void (here.current = true))
-  useEffect(() => void fetchSteps().catch(() => undefined), [])
+  // Somebody who left meanwhile is on another page, whose address is not the form's.
+  const left = useRef(false)
+  useEffect(() => {
+    left.current = false
+    fetchSteps().catch(() => undefined)
+    return () => void (left.current = true)
+  }, [])
 
   // The new step is read out, and the keyboard starts from it.
   const shown = useRef(at)
@@ -225,8 +231,8 @@ export function CreateGameForm({
     setPending(true)
     fetchSteps()
       .then(
-        () => go(at + 1),
-        () => show({ success: false, code: 'unexpected' }),
+        () => left.current || go(at + 1),
+        () => left.current || show({ success: false, code: 'unexpected' }),
       )
       .finally(() => setPending(false))
   }
