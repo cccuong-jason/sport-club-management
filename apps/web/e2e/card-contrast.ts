@@ -22,7 +22,7 @@ type Box = {
 export type ContrastFailure = { text: string; ratio: number; needed: number }
 
 /** Match cards, player and team cards. */
-const CARDS = '.game-card, .mc-card'
+const CARDS = '.game-card, .court-card, .mc-card'
 const MARK = 'data-contrast-card'
 
 export async function cardTextContrast(page: Page, scope = CARDS): Promise<ContrastFailure[]> {
@@ -87,7 +87,7 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
           // Screen-reader-only text is clipped to a pixel: nothing to see.
           if (el.closest('.sr-only')) continue
           // The shirts are one picture with a label: the letters on them only repeat it.
-          if (el.closest('[data-shirts]')) continue
+          if (el.closest('[data-shirts], .court-shirt')) continue
           // A day that cannot be picked is faint on purpose (WCAG 1.4.3, inactive parts).
           if (el.closest('.cal td > [aria-disabled="true"]')) continue
           const style = getComputedStyle(el)
