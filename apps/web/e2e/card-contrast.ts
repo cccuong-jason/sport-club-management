@@ -26,12 +26,6 @@ const CARDS = '.game-card, .court-card, .mc-card'
 const MARK = 'data-contrast-card'
 
 export async function cardTextContrast(page: Page, scope = CARDS): Promise<ContrastFailure[]> {
-  // The Games list docks the chosen card's action over the cards, and the camera chooses cards as it
-  // scrolls: measure every card with its own action instead (they look the same).
-  const undock = await page.addStyleTag({
-    content:
-      '.join-dock { visibility: hidden !important; } .carousel .court-foot { display: block !important; }',
-  })
   // Text is where it stays only once the fonts are in and the entrance has ended (some
   // animations never end: those move a shirt, not text).
   await page.evaluate(async (scope) => {
@@ -87,7 +81,7 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
           // Screen-reader-only text is clipped to a pixel: nothing to see.
           if (el.closest('.sr-only')) continue
           // The shirts are one picture with a label: the letters on them only repeat it.
-          if (el.closest('[data-shirts]')) continue
+          if (el.closest('[data-shirts], .court-shirt')) continue
           // A day that cannot be picked is faint on purpose (WCAG 1.4.3, inactive parts).
           if (el.closest('.cal td > [aria-disabled="true"]')) continue
           const style = getComputedStyle(el)
@@ -199,7 +193,6 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
     )
   }
   await hide.evaluate((el) => el.parentNode?.removeChild(el))
-  await undock.evaluate((el) => el.parentNode?.removeChild(el))
   await page.evaluate((mark) => {
     for (const el of document.querySelectorAll<HTMLElement>('[data-contrast-hidden]')) {
       el.style.visibility = el.dataset.contrastHidden ?? ''
@@ -214,4 +207,6 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
 export async function expectCardTextContrast(page: Page) {
   await page.evaluate(() => document.fonts.ready)
   expect(await cardTextContrast(page)).toEqual([])
+  // The action of the chosen card, where a list keeps it in a bar of its own.
+  expect(await cardTextContrast(page, '.join-dock')).toEqual([])
 }

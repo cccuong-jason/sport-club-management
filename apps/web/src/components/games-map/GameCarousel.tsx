@@ -71,6 +71,8 @@ export function GameCarousel({
   return (
     <ul
       ref={strip}
+      // A card may hold nothing to press, so the strip itself can be scrolled from the keyboard.
+      tabIndex={0}
       aria-label={label}
       onScroll={settle}
       onPointerDown={byHand}

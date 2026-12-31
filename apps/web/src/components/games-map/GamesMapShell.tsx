@@ -52,19 +52,20 @@ const MapCanvas = lazy(() =>
   })),
 )
 
-// The phone's peek card, its own chunk for the same reason.
-// One chunk for what the list needs on arrival: each more costs every page of the site a few bytes.
+// What the page needs on arrival is one chunk, "deck": each more is an entry in the runtime that every
+// page of the site ships.
 const PeekCard = lazy(() => import(/* webpackChunkName: "deck" */ './PeekCard'))
 // Everything a tap opens is one chunk: each chunk is an entry in the runtime every page ships.
 const FiltersSheet = lazy(() => import(/* webpackChunkName: "asked" */ './FiltersSheet'))
 // Choosing an area, and the way to a pitch (ADR 0067): each loads when it is asked for.
 const AreaPicker = lazy(() => import(/* webpackChunkName: "asked" */ './AreaPicker'))
 const TripPanel = lazy(() => import(/* webpackChunkName: "asked" */ './TripPanel'))
-const MapLocationNote = lazy(() => import('./MapStatus'))
-const MapStatusLine = lazy(() => import('./MapStatus').then((m) => ({ default: m.MapStatusLine })))
-// The search box rides on the map: its own chunk, like the map, so the first load holds only
-// the list. Its frame is drawn at once (the same size), so nothing moves when it arrives.
-const MapSearch = lazy(() => import('./MapSearch'))
+const MapLocationNote = lazy(() => import(/* webpackChunkName: "deck" */ './MapStatus'))
+const MapStatusLine = lazy(() =>
+  import(/* webpackChunkName: "deck" */ './MapStatus').then((m) => ({ default: m.MapStatusLine })),
+)
+// The search box rides on the map and is not in the first load either. Its frame is drawn at once (the same size), so nothing moves when it arrives.
+const MapSearch = lazy(() => import(/* webpackChunkName: "deck" */ './MapSearch'))
 const searchFrame = (
   <div className="h-[3.25rem] min-w-0 flex-1 rounded-lg bg-surface shadow-float" />
 )
@@ -76,9 +77,9 @@ function Hydrated({ then }: { then: () => void }) {
 
 // The filter row and the list are rendered on the server, so the page is whole before these
 // chunks arrive; their code still stays out of the first load.
-const SportRow = lazy(() => import('./SportRow'))
+const SportRow = lazy(() => import(/* webpackChunkName: "deck" */ './SportRow'))
 // Asking for the location, and where distances are measured from (ADR 0062).
-const Here = lazy(() => import('@/components/location/Here'))
+const Here = lazy(() => import(/* webpackChunkName: "deck" */ '@/components/location/Here'))
 const Deck = lazy(() => import(/* webpackChunkName: "deck" */ './Deck'))
 const PlaceHeader = lazy(() =>
   import(/* webpackChunkName: "deck" */ './ListHeader').then((m) => ({ default: m.PlaceHeader })),

@@ -494,6 +494,11 @@
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
+.carousel:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: -3px;
+  border-radius: var(--radius);
+}
 .carousel > li {
   width: var(--card);
   flex: none;
