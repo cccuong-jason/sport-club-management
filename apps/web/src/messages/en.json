@@ -156,6 +156,9 @@
     },
     "copyright": "© {brand}. All rights reserved."
   },
+  "Dates": {
+    "dateTime": "{time}\u00a0on\u00a0{date}"
+  },
   "Common": {
     "save": "Save",
     "cancel": "Cancel"
@@ -1281,7 +1284,7 @@
       "noFailures": "No failed runs in the last 7 days.",
       "recent": "Latest runs",
       "coverage": "Coverage by province",
-      "coverageAsOf": "Refreshed {at}: {venues} venues.",
+      "coverageAsOf": "Refreshed at {at}: {venues} venues.",
       "coverageNever": "The coverage report has not been built yet.",
       "sports": "Coverage by sport",
       "sportsByProvince": "Venues by province and sport",
@@ -1327,7 +1330,7 @@
     },
     "run": {
       "title": "{source} in {area}",
-      "started": "Started {at} ({trigger})",
+      "started": "Started at {at} ({trigger})",
       "mode": "Mode",
       "stopReason": "Stop reason",
       "finished": "Finished",
@@ -1924,7 +1927,7 @@
       "requested": "Waiting for the organiser to accept you."
     },
     "myPlace": "Your place",
-    "paid": "Paid {amount} on {time}.",
+    "paid": "Paid {amount} at {time}.",
     "qrLabel": "VietQR code to pay {amount} to the organiser",
     "pay": {
       "amount": "To pay the organiser",
@@ -2568,7 +2571,7 @@
         "title": "Other devices",
         "loading": "Loading the devices...",
         "this": "This device",
-        "seen": "Last used {when}",
+        "seen": "Last used at {when}",
         "phone": "Phone",
         "computer": "Computer",
         "end": "Sign out",

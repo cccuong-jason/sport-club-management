@@ -1,5 +1,7 @@
 // Money lives in its own module so client code that only shows amounts stays small.
 export { formatVnd } from './money'
+import en from '../messages/en.json'
+import vi from '../messages/vi.json'
 
 const TZ = 'Asia/Ho_Chi_Minh'
 
@@ -34,15 +36,16 @@ export function formatDayMonth(d: Date | string, locale: string): string {
   return `${part('day')}/${part('month')}`
 }
 
+/**
+ * A time with its day, in words of the messages files: en "09:24 on 02/01". Read from the files
+ * and not through next-intl, because pages, client parts and values of other messages all call it.
+ * The spaces in it do not break, so it stays on one line in a narrow column.
+ * Name the one message only: the bundler then leaves the rest of the files out.
+ */
 export function formatDateTime(d: Date | string, locale: string): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), {
-    timeZone: TZ,
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date(d))
+  return (locale === 'en' ? en.Dates.dateTime : vi.Dates.dateTime)
+    .replace('{time}', formatTime(d, locale))
+    .replace('{date}', formatDayMonth(d, locale))
 }
 
 /** "2 hours ago" in the given locale. */

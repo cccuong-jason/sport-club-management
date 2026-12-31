@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { expectNoLines, expectSoft, expectTouchTargets } from './calm'
-import { formatVnd } from '../src/lib/format'
+import { formatVnd } from '../src/lib/money'
 import { msg, type Locale } from './messages'
 
 /*
