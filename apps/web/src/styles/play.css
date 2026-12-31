@@ -1197,6 +1197,10 @@
   .levels[data-count='5'] .level-picture {
     width: 2rem;
   }
+  .level-pick > span,
+  .levels[data-count='5'] > li {
+    font-size: 0.75rem;
+  }
 }
 /* The smallest phones: five levels side by side give up some of their picture, not of their word. */
 @media (max-width: 345px) {
