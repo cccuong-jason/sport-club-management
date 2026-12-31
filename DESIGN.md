@@ -176,7 +176,7 @@ with real data. A stage, then a panel per job, the most urgent first. CSS in `st
   covers a digit of the time. The panel over the stage's edge has the place, shirts for who is going out of the
   players this pitch needs, and the answer: on the sun while it waits, confirm the main action; once they are going, directions.
   With nothing coming up: a greeting, the viewer in their own shirt (`OwnFigure`), and one button to Games.
-- **Waiting for you** (`Needs`): a row and one supporting action per thing to do. The first is on the sun, unless the next
+- **Waiting for you** (`Needs`): a `GameRow` (the day and hour on the sport's court) and one supporting action per thing to do. The first is on the sun, unless the next
   match is already: one sun panel a page.
 - **The week** (`Week`): seven days side by side, today on pale green, with the ball of the viewer's own things (time
   and place too from 761px). A free day is a dot and links to that day on Games.
