@@ -61,14 +61,15 @@ test('four questions dress the figure, then real games; nothing says where they 
 
   await expect(question(page, 'play')).toBeFocused()
   // Nobody stands for a level: each answer is what the ball does, large at once and small on its button.
-  const force = page.locator('.welcome-force .force')
-  await expect(force).toHaveAttribute('data-level', '0')
+  const force = page.locator('.welcome-force .level-picture')
+  // Before an answer the ball rests.
+  await expect(force).toHaveAttribute('data-band', '1')
   await expect(page.locator('.welcome [data-p="body"]')).toHaveCount(0)
   for (const level of ['1', '3', '4', '2']) {
     const choice = page.getByRole('button', { name: vi(`Landing.levels.${level}`), exact: true })
-    await expect(choice.locator(`.force[data-level="${level}"]`)).toBeVisible()
+    await expect(choice.locator(`.level-picture[data-band="${level}"]`)).toBeVisible()
     await choice.click()
-    await expect(force).toHaveAttribute('data-level', level)
+    await expect(force).toHaveAttribute('data-band', level)
   }
   await expectGood(page)
   // Back is one question; a reload keeps every answer.

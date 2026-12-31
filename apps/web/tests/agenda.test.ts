@@ -1,4 +1,4 @@
-import { agendaGroup, agendaLead } from '@/lib/agenda'
+import { agendaGroup, dayOf, daySay, openingDay } from '@/lib/agenda'
 import type { AgendaItem } from '@/lib/server/player'
 
 const item = (x: Record<string, unknown>) => x as unknown as AgendaItem
@@ -33,42 +33,50 @@ test.each([
   ['a match called off', match({ postState: 'cancelled', needsAttendance: true }), 'cancelled'],
 ])('%s', (_what, i, group) => expect(agendaGroup(i)).toBe(group))
 
-describe('the lead sentence', () => {
-  const now = new Date('2026-12-31T10:00:00+07:00')
-  const at = (days: number, i: AgendaItem) =>
-    ({ ...i, startsAt: new Date(now.getTime() + days * 86_400_000) }) as AgendaItem
+const at = (day: string, i: AgendaItem) =>
+  ({ ...i, startsAt: new Date(`${day}T19:00:00+07:00`) }) as AgendaItem
+
+describe('the day the schedule opens on', () => {
+  const today = '2027-01-02'
+  const on = (...days: string[]) => days.map((d) => at(d, game('confirmed')))
   test.each([
-    ['nothing', [], 'leadEmpty', 0],
+    ['today when nothing is on', '2027-01', [], today],
+    [
+      'the next day with a game',
+      '2027-01',
+      on('2027-01-01', '2027-01-06', '2027-01-09'),
+      '2027-01-06',
+    ],
+    ['today when only earlier days had one', '2027-01', on('2027-01-01'), today],
+    ['the first day of another month with a game', '2027-02', on('2027-02-03'), '2027-02-03'],
+    ['no day in another month that is empty', '2027-02', [], null],
+    ['no day for what was called off', '2027-02', [at('2027-02-03', game('offered', true))], null],
+  ])('%s', (_what, month, items, day) => expect(openingDay(month, today, items)).toBe(day))
+})
+
+test.each([
+  ['2027-01-02', '2027-01-02'],
+  ['2027-02-30', null],
+  ['2027-13-01', null],
+  ['02/01/2027', null],
+  [undefined, null],
+])('a day from the address: %s', (raw, day) => expect(dayOf(raw)).toBe(day))
+
+describe('what is said about a day', () => {
+  const yes = event({ myRsvp: 'yes', startTime: '19:00' })
+  test.each([
+    ['nothing', [], 'free'],
     [
       'only what was called off or declined',
-      [at(1, game('offered', true)), at(2, event({ myRsvp: 'no' }))],
-      'leadEmpty',
-      0,
+      [game('offered', true), event({ myRsvp: 'no' })],
+      'off',
     ],
-    ['the soonest waits', [at(1, game('offered')), at(3, game('confirmed'))], 'lead', 2],
-    [
-      'the soonest is agreed, a later one waits',
-      [at(1, game('confirmed')), at(3, game('offered'))],
-      'leadReady',
-      2,
-    ],
-    ['the soonest is not settled', [at(1, game('requested'))], 'leadOpen', 1],
-    [
-      'the seventh day on is not the coming week',
-      [at(6, game('confirmed')), at(7, game('confirmed'))],
-      'leadReady',
-      1,
-    ],
-    ['a free week', [at(9, game('offered'))], 'leadLater', 0],
-  ])('%s', (_what, items, key, count) =>
-    expect(agendaLead(items, now)).toEqual({
-      key,
-      count,
-      first: count || key === 'leadLater' ? items[0] : null,
-    }),
-  )
-  test('a session that has begun is not ahead, one without a time still is', () => {
-    expect(agendaLead([at(-0.1, event({ startTime: '08:00' }))], now).key).toBe('leadEmpty')
-    expect(agendaLead([at(-0.3, event({ startTime: null }))], now).key).toBe('lead')
-  })
+    ['one agreed game', [game('confirmed')], 'playOne'],
+    ['one agreed beside one called off', [yes, game('confirmed', true)], 'playOne'],
+    ['two agreed', [yes, game('confirmed')], 'playTwo'],
+    ['three agreed', [yes, game('confirmed'), game('confirmed')], 'playMany'],
+    ['one still open', [yes, game('requested')], 'open'],
+    ['a game they organise and do not play', [game(null)], 'agreed'],
+    ['a session without a time', [event({ myRsvp: 'yes', startTime: null })], 'agreed'],
+  ])('%s', (_what, items, key) => expect(daySay(items)).toBe(key))
 })

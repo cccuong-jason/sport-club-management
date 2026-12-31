@@ -274,3 +274,21 @@ export async function venueStatusesById(
     ).map((r) => ({ venueId: r.venue_id, slug: r.slug, status: r.status })),
   )
 }
+
+/** The same for a venue known by its address on the site (a search result); null when it is not listed. */
+export async function venueStatusBySlug(
+  db: Database,
+  slug: string,
+): Promise<VenueStatusById | null> {
+  if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null
+  return withVenueReader(db, async (tx) => {
+    const [v] = rowsOf<{ venue_id: string; slug: string; status: VenueStatus }>(
+      await tx.execute(sql`
+        select v.id as venue_id, v.slug, v.status
+        from venues m
+        join venues v on v.id = coalesce(m.merged_into_id, m.id)
+        where m.slug = ${slug} and v.publishable`),
+    )
+    return v ? { venueId: v.venue_id, slug: v.slug, status: v.status } : null
+  })
+}

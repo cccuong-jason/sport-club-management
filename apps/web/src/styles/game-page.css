@@ -4,30 +4,21 @@
  */
 
 /* A shirt per place: taken on the brand's tomato, the viewer's on the sun, a free one on sand. */
-.panel .game-shirts.shirt-line {
-  /* One row on a phone, up to twelve; more stand in even rows. */
-  --shirt: min(32px, (100vw - 4.25rem) / max(10, var(--cols)) - 1px);
-  margin: 0.625rem 0 0.5rem;
+/* The line-up on the sport's own court, as on its card. */
+.game-court {
+  max-width: 38rem;
+  margin-top: 0.875rem;
+  overflow: hidden;
+  border-radius: 1.25rem;
 }
-.game-shirts .shirt {
-  --cloth: hsl(var(--brand-tomato));
-  filter: none;
-}
-.game-shirts .shirt[data-shirt='open'] {
-  --cloth: hsl(var(--past));
-}
-.game-shirts .shirt[data-shirt='open'] svg {
-  fill: var(--cloth);
-  stroke-dasharray: none;
-}
-/* The past's sand is nearly the panel's own colour in the dark. */
-.dark .game-shirts .shirt[data-shirt='open'] {
-  --cloth: hsl(var(--past-date));
+.game-levels {
+  margin-top: 0.875rem;
 }
 .game-position {
-  display: grid;
-  gap: 0.25rem;
-  margin-top: 0.75rem;
+  margin-top: 1rem;
+}
+.game-position > h3 {
+  margin-bottom: 0.5rem;
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -167,9 +158,6 @@
 }
 
 @media (min-width: 1024px) {
-  .panel .game-shirts.shirt-line:not([data-many]) {
-    --shirt: 58px;
-  }
   /* Beside a longer panel the map takes the room that is left. */
   .panels-pair > [data-flush] {
     display: flex;

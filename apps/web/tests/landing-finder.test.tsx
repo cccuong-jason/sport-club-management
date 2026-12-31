@@ -39,6 +39,7 @@ const game = (id: string, over: Partial<GameView> = {}): GameView => ({
   capacity: 10,
   asks: false,
   level: { kind: 'range', label: '2-3', say: 'Levels 2 to 3' },
+  levelWords: 'Casual to strong',
   facts: [],
   label: `Game ${id}`,
   ...over,

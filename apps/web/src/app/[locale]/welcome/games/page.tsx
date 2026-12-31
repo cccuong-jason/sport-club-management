@@ -5,7 +5,7 @@ import { Court } from '@/components/brand/Court'
 import { OwnFigure } from '@/components/brand/OwnFigure'
 import type { Copy, Told } from '@/components/landing/view'
 import { hasPlaceToTake, type MatchCardData } from '@/components/match/data'
-import { CalmMatchCard } from '@/components/match/MatchCard'
+import { MatchCourtCard } from '@/components/match/MatchCard'
 import { sportStyle } from '@/components/sport-art/SportArt'
 import { WelcomeGames } from '@/components/welcome/WelcomeGames'
 import { Link } from '@/i18n/routing'
@@ -103,7 +103,7 @@ export default async function WelcomeGamesPage() {
   return (
     <main className="welcome-end" style={sportStyle(sport)}>
       <WelcomeGames
-        games={drawn.map(({ d, ...g }) => ({ ...g, card: <CalmMatchCard d={d} now={now} /> }))}
+        games={drawn.map(({ d, ...g }) => ({ ...g, card: <MatchCourtCard d={d} now={now} /> }))}
         sports={sports}
         level={level}
         areas={areas}

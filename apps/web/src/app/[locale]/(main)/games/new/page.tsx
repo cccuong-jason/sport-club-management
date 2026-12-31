@@ -1,44 +1,32 @@
-import { GAME_LIMITS, GAME_POSITIONS } from '@scm/contract'
+import { GAME_LIMITS } from '@scm/contract'
 import { getTranslations } from 'next-intl/server'
-import { Court } from '@/components/brand/Court'
-import { Art } from '@/components/art/Art'
-import { castFor } from '@/components/art/pick'
 import { CreateGameForm } from '@/components/games/CreateGameForm'
-import { Stage } from '@/components/layout/parts'
+import { isLive } from '@/lib/agenda'
 import { AREAS } from '@/lib/cities'
 import { bandsOf, parseLevel } from '@/lib/finder'
-import { loadPaymentAccount, viewerLevel } from '@/lib/server/games'
-import { loadSports } from '@/lib/server/player'
+import { loadPaymentAccount } from '@/lib/server/games'
+import { loadAgendaBetween, loadSports } from '@/lib/server/player'
 import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 import { loadListedVenue } from '@/lib/server/listed-venue'
+import { dayStart, shiftDay, vnDayKey } from '@/lib/week'
 
 export async function generateMetadata() {
   const t = await getTranslations('GameForm')
-  return { title: t('title') }
-}
-
-const VN_OFFSET_MS = 7 * 3_600_000
-
-/** A day in Vietnam as yyyy-mm-dd, `days` after today. */
-function vnDay(now: Date, days: number): string {
-  return new Date(now.getTime() + VN_OFFSET_MS + days * 86_400_000).toISOString().slice(0, 10)
+  return { title: t('pageTitle') }
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
-/**
- * The form's date: the day Home's week asked for (`?date=`, today or later), else tomorrow. The
- * strings compare as dates because both are yyyy-mm-dd.
- */
-function defaultDay(asked: string | undefined, now: Date): string {
-  return asked && DAY.test(asked) && asked >= vnDay(now, 0) ? asked : vnDay(now, 1)
+/** The day Home's week asked for (`?date=`) while a game can be opened for it, else tomorrow. */
+function defaultDay(asked: string | undefined, today: string, last: string): string {
+  // Strings compare as dates: both are yyyy-mm-dd.
+  return asked && DAY.test(asked) && asked >= today && asked <= last ? asked : shiftDay(today, 1)
 }
 
 /**
- * Open a game individual players join (ADR 0053): sport, format, venue, time, places or
- * positions, price per person, join mode, leave cut-off, level and gender mix. Options come
- * from the server (sports table, contract limits), so the zod contract stays off the client.
+ * Open a game individual players join (ADR 0053), in five steps (ADR 0079). Options come from the server
+ * (sports table, contract limits), so the zod contract stays off the client.
  */
 export default async function NewGamePage({
   searchParams,
@@ -55,15 +43,18 @@ export default async function NewGamePage({
 }) {
   const { date, sport, area: areaId, level: levelId, venue: venueId } = await searchParams
   const session = await requireSession()
-  const [t, tSports, tMatch, sports, account, level, saved, venue] = await Promise.all([
-    getTranslations('GameForm'),
+  const now = new Date()
+  const today = vnDayKey(now)
+  const lastDay = shiftDay(today, GAME_LIMITS.maxDaysAhead - 1)
+  const [tSports, tBrand, sports, account, saved, venue, agenda] = await Promise.all([
     getTranslations('Sports'),
-    getTranslations('Match'),
+    getTranslations('Brand'),
     loadSports(),
     loadPaymentAccount(session),
-    viewerLevel(session),
     loadPreferences(session),
     loadListedVenue(venueId),
+    // Whole days: a game of this morning still marks its day.
+    loadAgendaBetween(session, dayStart(today), dayStart(shiftDay(lastDay, 1))),
   ])
   type SportKey = Parameters<typeof tSports>[0]
   const playable = sports.filter((s) =>
@@ -73,7 +64,6 @@ export default async function NewGamePage({
     session.ctx?.role === 'admin' && session.activeClub
       ? { name: session.activeClub.clubName }
       : null
-  const now = new Date()
   // Addresses are written in Vietnamese in either language, and core reads the district from them.
   const area = AREAS.find((a) => a.id === areaId)
   const tPlace = await getTranslations({ locale: 'vi', namespace: 'Landing' })
@@ -81,42 +71,14 @@ export default async function NewGamePage({
   const asked = parseLevel(levelId)
   return (
     <CreateGameForm
+      brand={tBrand('name')}
       sports={playable.map((s) => ({
         id: s.id,
         label: tSports.has(s.id as SportKey) ? tSports(s.id as SportKey) : s.id,
-        formats: s.formats.filter((f) => f === 'open_session' || f === 'fill_in'),
+        formats: ['fill_in', 'open_session'].filter((f) => (s.formats as string[]).includes(f)),
         // A pitch has positions; courts and nets do not.
         positions: s.id === 'football' || s.id === 'futsal',
       }))}
-      formats={[
-        {
-          id: 'open_session',
-          label: tMatch('formats.open_session'),
-          hint: t('formatHint.open_session'),
-        },
-        { id: 'fill_in', label: tMatch('formats.fill_in'), hint: t('formatHint.fill_in') },
-      ]}
-      positions={GAME_POSITIONS.map((p) => ({ id: p, label: t(`positionNames.${p}`) }))}
-      // Drawn by the server, so the drawing stays out of the form's bundle.
-      stages={Object.fromEntries(
-        playable.map((s) => [
-          s.id,
-          <Stage
-            key={s.id}
-            sport={s.id}
-            back={{ href: '/games', label: t('back') }}
-            picture={
-              <>
-                <Court sport={s.id} />
-                <div className="stage-figure">
-                  <Art sport={s.id} who={castFor(`new ${s.id}`)[0]!} />
-                </div>
-              </>
-            }
-            title={t('pickSport')}
-          />,
-        ]),
-      )}
       limits={{
         capacityMin: GAME_LIMITS.capacityMin,
         capacityMax: GAME_LIMITS.capacityMax,
@@ -125,20 +87,28 @@ export default async function NewGamePage({
         cutoffDefault: GAME_LIMITS.leaveCutoffDefaultHours,
         priceMax: GAME_LIMITS.pricePerPersonMax,
       }}
-      defaultDate={defaultDay(date, now)}
+      today={today}
+      lastDay={lastDay}
+      defaultDate={defaultDay(date, today, lastDay)}
       defaultSport={playable.find((s) => s.id === (sport ?? saved?.sports[0]))?.id}
-      venue={venue && { id: venue.id, name: venue.name }}
+      venue={venue && { slug: venue.slug, name: venue.name, at: venue.location }}
+      area={area ? { lat: area.lat, lng: area.lng } : null}
       defaultAddress={
-        venue?.address ??
-        (area && area.city !== 'elsewhere'
+        area && area.city !== 'elsewhere'
           ? `${areaName}, ${tPlace(`cities.${area.city}`)}`
-          : areaName)
+          : (areaName ?? undefined)
       }
       defaultBands={asked ? bandsOf(asked) : undefined}
-      hasAccount={account !== null}
+      // Only its end reaches the browser.
+      account={account && account.accountNumber.slice(-4)}
       me={session.name}
       club={club}
-      level={level}
+      busy={agenda.filter(isLive).map((i) => ({
+        day: vnDayKey(i.startsAt),
+        sport: i.kind === 'match' ? i.matchSport : i.sport,
+        from: i.startsAt.getTime(),
+        to: i.endsAt?.getTime() ?? null,
+      }))}
       now={now.getTime()}
     />
   )

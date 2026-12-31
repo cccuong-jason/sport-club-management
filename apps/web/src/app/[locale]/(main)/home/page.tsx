@@ -1,5 +1,6 @@
 import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { levelName } from '@/components/match/card-text'
 import { Court } from '@/components/brand/Court'
 import { OwnFigure } from '@/components/brand/OwnFigure'
 import { matchStatusKey } from '@/components/games/GameLists'
@@ -12,7 +13,7 @@ import { Stage } from '@/components/layout/parts'
 import { LocationGate } from '@/components/location/LocationGate'
 import { LocationLine } from '@/components/location/LocationLine'
 import { hasPlaceToTake } from '@/components/match/data'
-import { CalmMatchCard } from '@/components/match/MatchCard'
+import { MatchCourtCard } from '@/components/match/MatchCard'
 import { NextMatchHero, type NextMatch } from '@/components/match/NextMatchHero'
 import { Shield } from '@/components/match/parts'
 import { ClubLink } from '@/components/shell/ClubLink'
@@ -364,7 +365,7 @@ export default async function HomePage() {
   const games = [...drawn, ...candidates.filter((c) => c.held)].map(
     ({ d, ...c }): Candidate & { card: React.ReactNode } => ({
       ...c,
-      card: <CalmMatchCard d={d} now={now} />,
+      card: <MatchCourtCard d={d} now={now} />,
     }),
   )
   const anything = suggest(games, { sports, from: null, kept: [] }).length > 0
@@ -426,7 +427,9 @@ export default async function HomePage() {
           hasCard={own !== null}
           line={joined(
             ...(own?.profile.positions ?? []).map((p) => tCard(`positions.${p}`)),
-            level === null ? null : tCard('level.band', { band: level }),
+            level === null
+              ? null
+              : tCard('level.band', { band: levelName(level, tMatch).toLocaleLowerCase() }),
           )}
           last={
             last && {

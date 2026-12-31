@@ -19,7 +19,7 @@ import {
 import { putOffWelcome, saveWelcome } from '@/app/[locale]/welcome/actions'
 import { Court } from '@/components/brand/Court'
 import type { AreaView } from '@/components/landing/view'
-import { BallForce } from '@/components/sport-art/BallForce'
+import { LevelPicture } from '@/components/play/LevelPicture'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Link, useRouter } from '@/i18n/routing'
 import type { CityBox } from '@/lib/cities'
@@ -287,7 +287,7 @@ export function Welcome(props: WelcomeProps) {
         ) : step === 'play' ? (
           // The ball says how hard, nobody stands for it (ADR 0066).
           <span className="welcome-force">
-            <BallForce sport={sport ?? 'football'} level={draft.level} view="tile" moves />
+            <LevelPicture sport={sport ?? 'football'} band={draft.level ?? 1} />
           </span>
         ) : (
           <>
@@ -354,6 +354,7 @@ export function Welcome(props: WelcomeProps) {
                   key={s.id}
                   type="button"
                   aria-pressed={on}
+                  className={on ? 'folded' : undefined}
                   onClick={() =>
                     change({
                       sports: on
@@ -420,9 +421,15 @@ export function Welcome(props: WelcomeProps) {
                 key={l.id}
                 type="button"
                 aria-pressed={draft.level === l.id}
+                className={draft.level === l.id ? 'folded' : undefined}
                 onClick={() => change({ level: draft.level === l.id ? null : l.id })}
               >
-                <BallForce sport={sport ?? 'football'} level={l.id} view="tile" />
+                <span className="welcome-level">
+                  {/* The strongest answer stands for the two strongest levels (ADR 0079). */}
+                  {(l.id === 4 ? ([4, 5] as const) : [l.id]).map((band) => (
+                    <LevelPicture key={band} sport={sport ?? 'football'} band={band} />
+                  ))}
+                </span>
                 {l.label}
               </button>
             ))}

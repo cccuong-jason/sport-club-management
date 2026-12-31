@@ -4,58 +4,16 @@
  * (styles/sport-art.css). Motion is CSS and off under reduced motion.
  */
 
-/* ---- a row of the schedule, in its panel --------------------------------------------------- */
+/* ---- the schedule: the month's sheet, the chosen day beside it from 1024px ------------------ */
 
-.agenda {
+.schedule {
   display: grid;
-  gap: 1.125rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
 }
-:is(.panel-head, .panel-say) + .agenda {
-  margin-top: 0.75rem;
-}
-.agenda-row {
-  display: flex;
+.schedule-day > .btn {
   width: 100%;
-  min-width: 0;
-  align-items: center;
-  gap: 1rem;
-  text-align: left;
-}
-.agenda-text {
-  display: grid;
-  min-width: 0;
-  flex: 1;
-}
-.agenda-time {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.375rem;
-  font-weight: 900;
-  line-height: 1.2;
-}
-.agenda-title {
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.agenda-place,
-.agenda-state {
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.agenda-state {
-  font-weight: 600;
-}
-:is(a, button).agenda-row:hover .agenda-title {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.agenda-row:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 4px;
-  border-radius: var(--radius);
+  margin-top: 1rem;
 }
 .agenda-answer {
   display: grid;
@@ -65,17 +23,21 @@
   margin-top: 0.875rem;
 }
 @media (min-width: 1024px) {
-  .schedule[data-waiting] {
-    grid-template-columns: minmax(0, 1fr) 26rem;
+  .schedule {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    grid-template-rows: auto auto 1fr;
     align-items: start;
-    column-gap: 1.25rem;
+    column-gap: 1.75rem;
   }
-  .schedule[data-waiting] > * {
-    grid-column: 1;
+  .schedule > .month-sheet {
+    grid-area: 2 / 1 / span 2;
   }
-  .schedule[data-waiting] > .schedule-waiting {
-    grid-column: 2;
-    grid-row: 1 / span 4;
+  .schedule > .schedule-day {
+    grid-area: 1 / 2 / span 2;
+  }
+  /* Under the day on the right, first of all on a phone. */
+  .schedule > .schedule-waiting {
+    grid-area: 3 / 2;
   }
 }
 
@@ -230,11 +192,6 @@ a.month-item:hover .month-item-title {
 
 /* ---- the create-game form ------------------------------------------------------------------- */
 
-/* A fieldset is as wide as its content by default, which would push a phone's page wider. */
-.sport-picks-group,
-.game-new fieldset {
-  min-width: 0;
-}
 .form-label {
   display: block;
   margin-bottom: 0.375rem;
@@ -245,141 +202,259 @@ a.month-item:hover .month-item-title {
   font-size: 0.875rem;
   color: hsl(var(--muted-foreground));
 }
-/* The stage spans the page, the panels keep its column. */
-.game-new > .with-dock {
-  position: relative;
-  width: min(82.5rem, 100% - 2 * var(--page-x));
-  margin: -1.5rem auto 0;
+/* On a phone the form's own head stands in for the top bar. */
+.game-new {
+  display: grid;
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
 }
-.game-new .stage-words {
-  padding-top: 3.5rem;
+.form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.625rem;
+  font-weight: 600;
 }
-.form-preview {
+.form-head > button {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  background: hsl(var(--surface));
+  border-radius: var(--radius);
+}
+.form-head > button:hover {
+  background: hsl(var(--surface-raised));
+}
+.form-title {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.875rem 0.375rem 1rem;
+}
+.form-title > h1 {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.625rem;
+  font-weight: 900;
+  line-height: 1.2;
+  outline: none;
+}
+.form-panel {
+  display: grid;
+  gap: 1rem;
+}
+.form-panel > *,
+.game-new fieldset {
+  min-width: 0;
+}
+.form-panel > .game-court {
+  width: 100%;
+  margin-top: 0;
+}
+.form-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+.form-panel-head > b,
+.form-answers b {
+  font-weight: 700;
+}
+.form-note {
+  font-weight: 600;
+  line-height: 1.45;
+}
+.form-bank {
   display: grid;
   gap: 0.75rem;
-  margin-top: 0.75rem;
 }
+.form-bank > legend {
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+.form-preview {
+  width: 100%;
+  max-width: 30rem;
+}
+.form-after {
+  margin: 0.25rem 0.375rem 0;
+  color: hsl(var(--lead));
+}
+.form-refused {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  font-weight: 600;
+}
+.form-answers {
+  display: grid;
+  gap: 1rem;
+}
+.form-answers > li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+}
+.form-answers > li > svg {
+  justify-self: center;
+  color: hsl(var(--success));
+}
+.form-answers small {
+  display: block;
+  font-size: 0.9375rem;
+  color: hsl(var(--lead));
+}
+.form-answers b {
+  overflow-wrap: anywhere;
+}
+.form-answers button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  font-weight: 700;
+  color: hsl(var(--success));
+  border-radius: var(--radius);
+}
+.form-answers button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.game-new :is(.form-head, .form-answers, .venue-picks, .position-rows) button:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
+.leave-dialog[open] {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Venues to pick from: the chosen one is pale green with the fold, like every chosen answer. */
+.venue-step,
+.venue-picks {
+  display: grid;
+  gap: 0.75rem;
+}
+.venue-picks {
+  gap: 0.25rem;
+}
+.venue-picks button {
+  display: grid;
+  width: 100%;
+  min-height: 3.5rem;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.875rem;
+  text-align: left;
+  border-radius: var(--radius);
+}
+.venue-picks button:hover {
+  background: hsl(var(--field));
+}
+.venue-picks svg {
+  color: hsl(var(--success));
+}
+.venue-picks :is(b, small) {
+  display: block;
+}
+.venue-picks b {
+  font-weight: 700;
+}
+.venue-picks small {
+  font-size: 0.9375rem;
+  color: hsl(var(--lead));
+}
+.venue-chosen {
+  padding: 1rem 1.375rem 1.25rem;
+}
+
+/* The positions asked for, on their pitch. */
+.position-court .court-floor {
+  height: 17rem;
+}
+.position-rows {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding-block: 0.25rem;
+}
+.position-rows > div {
+  display: flex;
+  justify-content: space-evenly;
+}
+.position-rows [role='group'] {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.position-rows button {
+  display: grid;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  border-radius: 0.875rem;
+}
+.position-rows button:hover {
+  background: hsl(var(--on-art) / 0.14);
+}
+/* The minus is a light disc of 28px in its 44px. */
+.position-rows button:first-child > svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.375rem;
+  background: hsl(var(--on-art) / 0.2);
+  border-radius: 50%;
+}
+/* As wide as the minus on its other side, so the shirt stands in the middle. */
+.position-rows [role='group']::after {
+  content: '';
+  width: 2.75rem;
+}
+.position-rows [data-empty] .court-shirt {
+  opacity: 0.5;
+}
+.position-rows [data-empty] > button:first-child {
+  visibility: hidden;
+}
+
 @media (max-width: 1023.98px) {
   .page:has(> .game-new) {
     --page-x: 0.75rem;
+    --page-y: 0.75rem;
+  }
+  body:has(.game-new) .topbar-row {
+    display: none;
+  }
+  .game-new .dock > .btn-primary {
+    flex: 1;
+    padding-inline: 0.75rem;
+  }
+  .game-new .dock > .btn-secondary {
+    flex: none;
+    padding-inline: 1rem;
   }
 }
 @media (min-width: 1024px) {
-  .game-new > .with-dock {
-    margin-top: -2.25rem;
+  .game-new .dock > .btn-primary {
+    order: -1;
   }
-  /* The main action first, then the card it makes. */
-  .form-side {
-    position: sticky;
-    top: 5.5rem;
-    display: flex;
-    flex-direction: column-reverse;
-    margin-top: -5.625rem;
+  .form-title > h1 {
+    font-size: 2rem;
   }
-  .form-side > .dock {
-    position: static;
+  .game-new .panels > .month-sheet {
+    width: 100%;
+    max-width: 34rem;
   }
 }
 
-/* The sports, each with its ball; the chosen one is dark like every chosen answer. */
-fieldset.panel > .lead {
-  margin-bottom: 0.875rem;
-}
-.sport-picks {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-.sport-pick {
-  position: relative;
-  display: grid;
-  min-width: 0;
-  min-height: 5.5rem;
-  align-content: center;
-  justify-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem 0.125rem;
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  cursor: pointer;
-  background: hsl(var(--surface-raised));
-  border-radius: var(--radius);
-}
-@media (max-width: 340px) {
-  .sport-pick {
-    font-size: 0.75rem;
-  }
-}
-.sport-pick > input,
-.option > input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
-}
-.sport-pick > .sport-ball {
-  width: 3rem;
-  height: 3rem;
-}
-.sport-pick:has(:checked),
-.option:has(:checked) {
-  color: hsl(var(--date-foreground));
-  background: hsl(var(--nav));
-}
-.dark :is(.sport-pick, .option):has(:checked) {
-  color: hsl(var(--support));
-  background: hsl(var(--support-foreground));
-}
-.sport-pick:has(:focus-visible),
-.option:has(:focus-visible) {
-  outline: 3px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
-@media (max-width: 374px) {
-  .sport-picks {
-    gap: 0.25rem;
-  }
-}
-@media (max-width: 339px) {
-  .sport-pick {
-    font-size: 0.75rem;
-  }
-}
-@media (min-width: 761px) {
-  .sport-pick {
-    font-size: 1rem;
-  }
-}
-@media (min-width: 1024px) {
-  .sport-picks {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-  }
-}
-
-/* A choice in a group: a filled block. */
-.option {
-  position: relative;
-  display: inline-flex;
-  min-height: 3.25rem;
-  align-items: center;
-  padding: 0.5rem 1.125rem;
-  font-weight: 500;
-  cursor: pointer;
-  background: hsl(var(--surface-raised));
-  border-radius: var(--radius);
-}
-.option:hover {
-  background: hsl(var(--surface-strong));
-}
-.option small {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 400;
-}
 .check {
   display: flex;
   width: fit-content;
@@ -435,16 +510,6 @@ fieldset.panel > .lead {
   margin: 0;
   appearance: none;
 }
-.stepper[data-small] > button {
-  width: 3rem;
-  height: 3rem;
-}
-.stepper[data-small] > input {
-  width: 3.5rem;
-  height: 3rem;
-  font-size: 1.875rem;
-}
-
 .more-rules > summary {
   display: flex;
   min-height: 2.75rem;
