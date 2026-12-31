@@ -288,6 +288,7 @@ test('a player opens a free game and lands on its organiser view', async ({ page
   await expect(preview).toContainText('17:30')
   await expect(preview).toContainText(venue)
   await expect(preview).toContainText(vi('Match.status.placesLeft', { count: 9 }))
+  expect(await cardTextContrast(page, '.court-card')).toEqual([])
   // One shirt per place.
   await expect(preview.locator('.court-shirt')).toHaveCount(9)
   await page.getByLabel(vi('GameForm.note')).fill('Easy evening game')
