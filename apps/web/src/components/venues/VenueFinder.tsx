@@ -82,6 +82,7 @@ export function VenueFinder({
             id="venue-q"
             name="q"
             defaultValue={initial}
+            className="field"
             placeholder={t('queryPlaceholder')}
           />
           {from && (

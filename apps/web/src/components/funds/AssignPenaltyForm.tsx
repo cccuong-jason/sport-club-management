@@ -27,13 +27,7 @@ export function AssignPenaltyForm({ members }: { members: MemberOption[] }) {
     >
       <div className="space-y-1">
         <Label htmlFor="pen-user">{t('member')}</Label>
-        <select
-          id="pen-user"
-          name="userId"
-          required
-          defaultValue=""
-          className="flex h-10 w-full rounded-md border border-input bg-surface px-3 text-sm"
-        >
+        <select id="pen-user" name="userId" required defaultValue="" className="field">
           <option value="" disabled>
             {t('chooseMember')}
           </option>

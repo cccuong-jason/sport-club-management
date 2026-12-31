@@ -263,8 +263,9 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
     or the kick-off time of an only game), with a halo of the map's ground. Three sizes, from 1, 8
     and 20 games (`markerBox`). No two ever overlap and nothing drawn over the map covers one when
     a view opens. The chosen place wears its name.
-  - The sports, the map and the list are three panels (ADR 0078). Overview: a band per sport in its deep
-    colour, apart by 12px, the court's picture and the ball on the right; the count and the soonest kick-off in words.
+  - The sports, the map and the list are three panels (ADR 0078). Overview: the lead sentence, then a pale panel per sport
+    (`--tint`) with dark words and one small ball; the count and the soonest kick-off in words. The rows of an area wear the
+    calendar sheet, no balls.
   - One main action: "create game" until a game is open, then that game's own; with no games, the way on.
   - One by one: the rail (a stop per time, a ring per game with a segment per place, the host's
     initial and given name; the ball too when sports mix) over a carousel of cards. Rail, card and
@@ -281,11 +282,12 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   - The way to a pitch: a panel with the distance as the one huge number, the roads as a list, two
     filled buttons. The player is the blue dot; the middle of an area is a plain dark one.
 - The maps of wards (`components/wards/`, `styles/wards.css`; ADR 0077, 0078): pale green land with white borders
-  (`--wards-*`). My map: the map with its two numbers is one panel, each province another. The meeting point is a page about one
-  thing: the map stands in for the stage, a panel names the venue and how far the farthest person has it, the dock opens a
-  game there. What lies on a map (controls, names, the title) has the dock's colour.
+  (`--wards-*`). My map: the lead sentence holds the two numbers; the map is one panel, each province another. The meeting
+  point is a page about one thing: the map stands in for the stage, a panel names the venue and says how far the farthest
+  person has it, the dock opens a game there. What lies on a map has the dock's colour, a step lighter in the dark.
 - Venues (`styles/venues.css`): the search is one panel, what it found another. The location is the main action until there is
-  one, then the search.
+  one, then the search. What we know about a venue is a sentence about what it means for the player (`Venues.status`), never
+  the name of a state.
 - Game page (`styles/game-page.css`): the stage says when and what; then a panel each for the viewer's place, requests
   (organiser, on the sun), the line-up as shirts (taken tomato, the viewer's sun, free sand), the venue with its map, "before you
   go", the organiser's tools, the people and the log. Leaving and cancelling stand at the very end. The dock holds one action

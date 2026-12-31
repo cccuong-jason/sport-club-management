@@ -37,6 +37,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.deck-scroll > .lead {
+  margin-bottom: 0.625rem;
+}
 @media (min-width: 1024px) {
   .games-sheet {
     position: relative;

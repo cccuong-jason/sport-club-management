@@ -87,18 +87,16 @@ describe('my map', () => {
       rows: [
         {
           key: 'game:1',
-          sport: 'football',
-          sportName: 'F',
           venue: 'Hall',
-          date: 'd',
+          facts: 'F, d',
+          at: '2026-11-21T12:00:00.000Z',
           href: '/games/1',
         },
         {
           key: 'match:2',
-          sport: 'football',
-          sportName: 'F',
           venue: 'Pitch',
-          date: 'd',
+          facts: 'F, d',
+          at: '2026-11-21T12:00:00.000Z',
           href: null,
         },
       ],
@@ -121,12 +119,12 @@ describe('my map', () => {
   test("says how much was played, under the page's own title", () => {
     page()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('MyMap.title')
-    expect(screen.getByText('MyMap.lead')).toBeInTheDocument()
+    expect(screen.getByText('Lead.map.lead')).toBeInTheDocument()
   })
 
   test('games in no known ward only: no sentence about wards', () => {
     page({ wards: [], games: 2 })
-    expect(screen.queryByText('MyMap.lead')).toBeNull()
+    expect(screen.queryByText('Lead.map.lead')).toBeNull()
     expect(screen.getByRole('region', { name: 'MyMap.without' })).toBeInTheDocument()
   })
 
@@ -140,7 +138,7 @@ describe('my map', () => {
   test('nothing played yet: an empty map and the way to a game', () => {
     page({ wards: [], games: 0, withoutWard: 0, kind: 'other' })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('MyMap.title')
-    expect(screen.getByText('MyMap.leadEmpty')).toBeInTheDocument()
+    expect(screen.getByText('Lead.map.empty')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'MyMap.findGame' })).toHaveAttribute('href', '/games')
     expect(screen.queryByRole('list')).toBeNull()
   })
@@ -219,10 +217,10 @@ describe('a fair meeting point', () => {
     page()
     await pick(1, 'East')
     await pick(2, 'West')
-    expect(await screen.findByText('Meeting.resultKm')).toBeInTheDocument()
+    expect(await screen.findByText('Lead.meet.resultKm')).toBeInTheDocument()
     expect(screen.queryByText('Meeting.minutes')).toBeNull()
     expect(screen.getAllByText(/^5[.,]4\s?km$/)).toHaveLength(2)
-    expect(screen.queryByText('Meeting.result')).toBeNull()
+    expect(screen.queryByText('Lead.meet.result')).toBeNull()
   })
 
   test('places on the map: tapped, dragged and moved by arrows, always rounded', async () => {

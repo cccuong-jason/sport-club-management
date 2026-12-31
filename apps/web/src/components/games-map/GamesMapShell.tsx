@@ -179,6 +179,7 @@ export function GamesMapShell({
   plainList: ReactNode
 }) {
   const t = useTranslations('GamesMap')
+  const tLead = useTranslations('Lead.games')
   const router = useRouter()
   const pathname = usePathname()
   const now = useMemo(() => new Date(nowIso), [nowIso])
@@ -654,12 +655,13 @@ export function GamesMapShell({
             <>
               {who}
               {inView === 0 && !pending ? empty : null}
-              {inView > 0 && (
+              {/* It says people are waited for: not when every game listed is full. */}
+              {inView > 0 && games.some((g) => g.capacity === null || g.taken < g.capacity) && (
                 <p className="lead">
-                  {t('lead', {
+                  {tLead('lead', {
                     count: inView,
                     plus: capped ? '+' : '',
-                    area: area?.label ?? t('here'),
+                    area: area?.label ?? tLead('here'),
                   })}
                 </p>
               )}

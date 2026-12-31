@@ -46,7 +46,7 @@ export default function ConfirmDialog({
             <select
               value={position}
               onChange={(e) => setPosition(e.target.value)}
-              className="h-12 w-full rounded-lg border border-input bg-surface px-4 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="field"
             >
               {confirm.positions.map((p) => (
                 <option key={p.id} value={p.id}>

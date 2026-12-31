@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import type { PlaceState } from '@scm/contract'
 import { Icon } from '@/components/icons/Icon'
-import { SportBall } from '@/components/sport-art/SportArt'
+import { DateBlock } from '@/components/layout/parts'
 import type { DeckGame } from '@/lib/games-deck'
 import { pinFor, type MapPin } from '@/lib/games-map'
 import type { MapArea } from '@/lib/server/map-area'
@@ -89,14 +89,22 @@ export async function AreaGames({
   label,
   games,
   pins,
+  now,
   myPlaces,
 }: {
   label: string
   games: readonly DeckGame[]
   pins: readonly MapPin[]
+  now: Date
   myPlaces: Record<string, PlaceState | null>
 }) {
-  const [t, tMatch] = await Promise.all([getTranslations('GamesMap'), getTranslations('Match')])
+  const [t, tMatch, tSports, locale] = await Promise.all([
+    getTranslations('GamesMap'),
+    getTranslations('Match'),
+    getTranslations('Sports'),
+    getLocale(),
+  ])
+  const sportOf = (id: string) => (tSports.has(id as 'football') ? tSports(id as 'football') : id)
   const side = (g: DeckGame) => {
     const mine = myPlaces[g.id]
     if (mine && mine in HELD_WORDS)
@@ -111,9 +119,14 @@ export async function AreaGames({
         const pin = g.at && pinFor(pins, { venueId: g.venueId, location: g.at })
         const row = (
           <>
-            <SportBall sport={g.sport} size={54} />
+            <DateBlock
+              date={new Date(g.startsAt)}
+              locale={locale}
+              now={now}
+              state={myPlaces[g.id] === 'confirmed' ? 'accepted' : undefined}
+            />
             <span>
-              <b>{g.time}</b> <strong>{g.day}</strong>
+              <b>{g.time}</b> <strong>{sportOf(g.sport)}</strong>
               <small>{g.plain.venue}</small>
             </span>
             <em>{side(g)}</em>

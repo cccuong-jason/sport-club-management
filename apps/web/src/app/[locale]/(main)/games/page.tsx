@@ -125,12 +125,13 @@ export default async function OpenGamesPage({
       }
     : asked
   const now = new Date()
-  const [sports, locale, t, tSports, tGames] = await Promise.all([
+  const [sports, locale, t, tSports, tGames, tLead] = await Promise.all([
     loadSportIds(),
     getLocale(),
     getTranslations('GamesMap'),
     getTranslations('Sports'),
     getTranslations('Games'),
+    getTranslations('Lead.games'),
   ])
   const filters = parseFilters(params, sports, now, captainOf(session) !== null)
   const [area, target] = await Promise.all([
@@ -242,6 +243,7 @@ export default async function OpenGamesPage({
           label={t('area.games', { name: a.label })}
           games={games}
           pins={data.pins}
+          now={now}
           myPlaces={data.myPlaces}
         />
       ),
@@ -253,7 +255,7 @@ export default async function OpenGamesPage({
               ? t('area.empty.titleDay', { name: a.title, day })
               : t('area.empty.title', { name: a.title })
           }
-          body={t('area.empty.body')}
+          body={tLead('emptyArea')}
         >
           {!city && (
             <a
@@ -374,7 +376,7 @@ export default async function OpenGamesPage({
                 : null
             }
             // With a filter on, the area may have games all the same.
-            body={t(filters.day || filters.sport ? 'empty.bodyFilter' : 'empty.body')}
+            body={tLead(filters.day || filters.sport ? 'emptyFilter' : 'empty')}
             zoomOut={{ href: href({ box: zoomedOut(view) }), label: t('empty.zoomOut') }}
             allDays={filters.day ? { href: href({ day: null }), label: t('empty.allDays') } : null}
             allSports={

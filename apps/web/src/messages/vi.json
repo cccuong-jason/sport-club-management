@@ -157,7 +157,27 @@
     "copyright": "© {brand}. Bảo lưu mọi quyền."
   },
   "Dates": {
-    "dateTime": "{time} ngày {date}"
+    "dateTime": "{time} ngày {date}",
+    "today": "Hôm nay",
+    "this": {
+      "morning": "sáng nay",
+      "noon": "trưa nay",
+      "afternoon": "chiều nay",
+      "evening": "tối nay"
+    },
+    "next": {
+      "morning": "sáng mai",
+      "noon": "trưa mai",
+      "afternoon": "chiều mai",
+      "evening": "tối mai"
+    },
+    "on": {
+      "morning": "sáng {weekday}",
+      "noon": "trưa {weekday}",
+      "afternoon": "chiều {weekday}",
+      "evening": "tối {weekday}"
+    },
+    "dated": "{when} {date}"
   },
   "Common": {
     "save": "Lưu",
@@ -1846,8 +1866,7 @@
       "7": "Sân 7",
       "11": "Sân 11",
       "other": "Sân khác"
-    },
-    "lead": "Bạn nhập tên một sân mình nhớ, hoặc dùng vị trí hiện tại để xem những sân ở gần nhất."
+    }
   },
   "Gallery": {
     "title": "Bộ thẻ kèo",
@@ -1880,7 +1899,8 @@
       "attention": "Chờ trả lời",
       "past": "Đã qua hoặc đã huỷ",
       "switch": "Chuyển mục",
-      "dock": "Thanh chính"
+      "dock": "Thanh chính",
+      "field": "Ô nhập"
     }
   },
   "GameDetail": {
@@ -2196,9 +2216,7 @@
       "titleDay": "Chưa có kèo nào ở đây vào {day}",
       "zoomOut": "Thu nhỏ bản đồ",
       "allDays": "Xem cả 14 ngày",
-      "allSports": "Xem mọi môn",
-      "body": "Khu vực này chưa có kèo nào. Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên.",
-      "bodyFilter": "Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên."
+      "allSports": "Xem mọi môn"
     },
     "when": {
       "today": "Hôm nay",
@@ -2279,8 +2297,7 @@
       "whole": "Xem cả {name}",
       "empty": {
         "title": "Chưa có kèo ở {name}",
-        "titleDay": "Chưa có kèo ở {name} vào {day}",
-        "body": "Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên ở đây."
+        "titleDay": "Chưa có kèo ở {name} vào {day}"
       },
       "picker": {
         "title": "Khu vực",
@@ -2332,9 +2349,7 @@
         "bibs": "Áo tập",
         "water": "Nước uống"
       }
-    },
-    "lead": "Có {count, plural, other {#{plus}}} kèo đang mở quanh {area}, chờ thêm người cùng ra sân.",
-    "here": "đây"
+    }
   },
   "Auth": {
     "pauseBanner": "Dừng hình động",
@@ -3256,10 +3271,7 @@
     "without": "Chưa rõ phường",
     "withoutBody": "Sân của các trận này chưa có vị trí trên bản đồ, nên không phường nào được tô.",
     "withoutRow": "Sân chưa rõ phường",
-    "private": "Chỉ mình bạn xem được bản đồ này. Một trận được ghi lại khi đã diễn ra và bạn có mặt.",
-    "lead": "Bạn đã chơi {games} trận ở {wards} {kind, select, ward {phường} commune {xã} other {phường, xã}}, và mỗi nơi đều ghi dấu một buổi ra sân của bạn.",
-    "leadEmpty": "Bạn chưa chơi trận nào nên bản đồ chưa có phường nào để ghi lại.",
-    "openWard": "Khi bạn chọn một nơi trong danh sách, những trận đã chơi ở đó sẽ hiện ra."
+    "private": "Chỉ mình bạn xem được bản đồ này. Một trận được ghi lại khi đã diễn ra và bạn có mặt."
   },
   "Meeting": {
     "title": "Điểm hẹn giữa",
@@ -3301,11 +3313,77 @@
       "name": "Tên trên áo",
       "noOutlines": "Tỉnh, thành phố này chưa có ranh giới phường, xã trên bản đồ.",
       "remove": "Bỏ {name}"
+    }
+  },
+  "Lead": {
+    "schedule": {
+      "lead": "Tuần tới bạn có {count} trận, và trận gần nhất vào {when} vẫn đang chờ câu trả lời của bạn.",
+      "leadReady": "Tuần tới bạn có {count} trận, và đồng đội sẽ gặp bạn ở trận gần nhất vào {when}.",
+      "leadEmpty": "Trong 30 ngày tới, lịch của bạn chưa có trận nào. Mong sớm có một buổi ra sân để bạn trông đợi.",
+      "waiting": "Khi bạn trả lời sớm, đội sẽ biết còn thiếu bao nhiêu người và dễ xếp đội hình hơn.",
+      "accepted": "Bạn đã nhận lời cho các trận này, nên đội giữ chỗ cho bạn trong đội hình.",
+      "cancelled": "Lịch của bạn đã trống lại vào {when}, nên bạn vẫn kịp tìm một kèo khác cho mình."
     },
-    "lead": "Mỗi người chọn nơi xuất phát của mình, rồi cả nhóm tìm một sân ở giữa để quãng đường dễ thu xếp hơn.",
-    "result": "Người đi xa nhất trong nhóm sẽ mất {minutes} phút để tới {venue}.",
-    "resultKm": "Người đi xa nhất trong nhóm cách {venue} {far} theo đường chim bay, vì hiện chưa tính được thời gian đi.",
-    "tapMap": "Chạm vào bản đồ cũng chọn được nơi xuất phát.",
-    "othersNote": "{count, select, 1 {Sân này cũng ở gần cả nhóm, bạn chọn để xem quãng đường của từng người.} other {Những sân này cũng ở gần cả nhóm, bạn chọn để xem quãng đường của từng người.}}"
+    "game": {
+      "lead": "Kèo {sport} này diễn ra {when} ở {area}, hợp với những ai chơi {level} và đang mong có một buổi ra sân vui vẻ.",
+      "lineup": "Đã có {joined} người vào kèo, chỉ cần thêm {left} người nữa là đội hình đủ để bắt đầu.",
+      "lineupFull": "Kèo đã đủ người, nhưng bạn vẫn có thể vào danh sách chờ. Nếu có chỗ trống, chủ kèo sẽ mời người theo thứ tự.",
+      "venue": "Sân nằm cách chỗ bạn {distance}.",
+      "beforeApprove": "Chủ kèo sẽ xem yêu cầu của bạn rồi báo lại. Bạn vẫn rời kèo được cho đến hết {leaveBy} nếu lịch thay đổi.",
+      "beforeOpen": "Ai vào kèo trước sẽ có chỗ trước. Nếu lịch thay đổi, bạn vẫn rời kèo được cho đến hết {leaveBy}.",
+      "requested": "Yêu cầu vào kèo của bạn đang chờ người tổ chức duyệt, nên chỗ của bạn chưa được xác nhận.",
+      "unpaid": "Khoản tiền của bạn chưa được ghi nhận là đã trả. Hãy quét mã QR bằng ứng dụng ngân hàng; người tổ chức sẽ đánh dấu đã trả khi nhận được tiền.",
+      "organiser": "Có {count} yêu cầu đang chờ bạn trả lời, và mỗi phản hồi giúp người chơi biết mình có chỗ hay chưa."
+    },
+    "games": {
+      "lead": "Có {count}{plus} kèo đang mở quanh {area}, chờ thêm người cùng ra sân.",
+      "empty": "Khu vực này chưa có kèo nào. Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên.",
+      "here": "đây",
+      "emptyFilter": "Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên.",
+      "emptyArea": "Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên ở đây."
+    },
+    "map": {
+      "lead": "Bạn đã chơi {games} trận ở {wards} {kind, select, ward {phường} commune {xã} other {phường, xã}}, và mỗi nơi đều ghi dấu một buổi ra sân của bạn.",
+      "empty": "Bạn chưa chơi trận nào nên bản đồ chưa có phường nào để ghi lại.",
+      "openWard": "Khi bạn chọn một nơi trong danh sách, những trận đã chơi ở đó sẽ hiện ra."
+    },
+    "meet": {
+      "lead": "Mỗi người chọn nơi xuất phát của mình, rồi cả nhóm tìm một sân ở giữa để quãng đường dễ thu xếp hơn.",
+      "result": "Người đi xa nhất trong nhóm sẽ mất {minutes} phút để tới {venue}.",
+      "resultKm": "Người đi xa nhất trong nhóm cách {venue} {far} theo đường chim bay, vì hiện chưa tính được thời gian đi.",
+      "tapMap": "Chạm vào bản đồ cũng chọn được nơi xuất phát.",
+      "othersNote": "{count, select, 1 {Sân này cũng ở gần cả nhóm, bạn chọn để xem quãng đường của từng người.} other {Những sân này cũng ở gần cả nhóm, bạn chọn để xem quãng đường của từng người.}}"
+    },
+    "team": {
+      "lead": "Đội của bạn có {members} thành viên và đã chơi {played} trận, cùng chờ những buổi ra sân tiếp theo.",
+      "next": "Đã có {accepted} người nhận lời cho trận tới, còn những câu trả lời khác sẽ giúp đội hình rõ hơn.",
+      "members": "Bạn có thể mời thêm người chơi vào đội để cùng tham gia các trận."
+    },
+    "card": {
+      "lead": "Đây là thẻ của bạn, nơi ghi lại những điểm nổi bật sau các trận đã chơi cùng đồng đội.",
+      "score": "Con số này được tính từ những điểm mạnh mà đồng đội chọn cho bạn sau mỗi trận.",
+      "numbers": "Bạn đã chơi {games} trận và giữ đúng hẹn với đồng đội ở {rate} số trận.",
+      "new": "Thẻ của bạn chưa có điểm, nhưng sau vài buổi ra sân nữa đồng đội sẽ giúp bạn có những con số đầu tiên."
+    },
+    "edit": {
+      "photo": "Ảnh được cắt ngay trên thiết bị của bạn và ảnh gốc không được gửi đi, nên bạn có thể yên tâm chọn ảnh.",
+      "design": "Các mẫu thẻ sẽ mở dần khi bạn chơi đủ số trận, để bạn chọn kiểu mình thích.",
+      "colour": "Bạn chọn màu thẻ hợp với mình để mỗi lần mở thẻ đều thấy thân quen."
+    },
+    "strengths": {
+      "lead": "Câu trả lời của bạn được giữ kín: sau trận, hãy chọn tối đa hai điểm mạnh của {name} mà bạn đã thấy trên sân."
+    },
+    "home": {
+      "lead": "Chào {name}, {when} là buổi ra sân tiếp theo đang chờ bạn."
+    },
+    "create": {
+      "lead": "Mở một kèo mới để tìm thêm người chơi cùng bạn."
+    },
+    "account": {
+      "lead": "Tại đây, bạn xem cách đăng nhập và những thiết bị đang dùng."
+    },
+    "venues": {
+      "lead": "Bạn nhập tên một sân mình nhớ, hoặc dùng vị trí hiện tại để xem những sân ở gần nhất."
+    }
   }
 }

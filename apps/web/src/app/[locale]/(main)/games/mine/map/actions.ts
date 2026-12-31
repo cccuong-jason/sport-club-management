@@ -9,10 +9,10 @@ import { requireSession } from '@/lib/server/session'
 
 export type PlayedRow = {
   key: string
-  sport: string
-  sportName: string
   venue: string
-  date: string
+  /** The sport and the day in numbers: its sheet has no month. */
+  facts: string
+  at: string
   /** The page of a game people joined one by one; a club match has none here. */
   href: string | null
 }
@@ -35,10 +35,12 @@ export async function playedGamesAction(
   return {
     rows: list.items.map((g) => ({
       key: `${g.kind}:${g.id}`,
-      sport: g.sport,
-      sportName: t.has(g.sport as 'football') ? t(g.sport as 'football') : g.sport,
       venue: g.venueName,
-      date: formatDate(g.startsAt, locale, { weekday: true }),
+      facts: [
+        t.has(g.sport as 'football') ? t(g.sport as 'football') : g.sport,
+        formatDate(g.startsAt, locale),
+      ].join(', '),
+      at: new Date(g.startsAt).toISOString(),
       href: g.kind === 'game' ? `/games/${g.id}` : null,
     })),
     more: list.more,

@@ -42,7 +42,7 @@ const expectInView = (page: Page, count: number) =>
   expect(list(page)).toContainText(
     count === 0
       ? vi('GamesMap.header.title', { count })
-      : vi('GamesMap.lead', { count, plus: '', area: vi('GamesMap.here') }),
+      : vi('Lead.games.lead', { count, plus: '', area: vi('Lead.games.here') }),
   )
 /** The list opened at one place: its name in the header. */
 const placeHeader = (page: Page, venue: string) =>
@@ -430,7 +430,7 @@ test('phone: the fan chip sits above the map attribution and the sheet', async (
 test('an empty area offers to zoom out, other filters or creating a game', async ({ page }) => {
   await signIn(page, `/vi/games?box=${DA_NANG}`)
   const empty = list(page)
-  await expect(empty).toContainText(vi('GamesMap.empty.body'))
+  await expect(empty).toContainText(vi('Lead.games.empty'))
   await expect(empty.getByRole('link', { name: vi('GamesMap.empty.zoomOut') })).toBeVisible()
   // The header's own (phones) steps back: one main button on a screen.
   await expect(list(page).locator('.btn-primary:visible')).toHaveCount(1)

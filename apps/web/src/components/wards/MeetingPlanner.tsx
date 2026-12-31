@@ -79,6 +79,7 @@ export function MeetingPlanner({
   province: string
 }) {
   const t = useTranslations('Meeting')
+  const tLead = useTranslations('Lead.meet')
   const tArea = useTranslations('GamesMap.area')
   const tName = useTranslations('VenueName.generated')
   const tStatus = useTranslations('Venues.status')
@@ -324,14 +325,14 @@ export function MeetingPlanner({
             {farthest && (
               <p className="lead">
                 {farthest.minutes === null
-                  ? t('resultKm', { far: far(farthest), venue: venueName(best) })
-                  : t('result', { minutes: farthest.minutes, venue: venueName(best) })}
+                  ? tLead('resultKm', { far: far(farthest), venue: venueName(best) })
+                  : tLead('result', { minutes: farthest.minutes, venue: venueName(best) })}
               </p>
             )}
             {best && DOUBTS.has(best.venue.status) && (
-              <p className="panel-note">{tStatus(best.venue.status)}</p>
+              <p className="panel-say">{tStatus(best.venue.status)}</p>
             )}
-            {!best && !words && <p className="lead">{t('lead')}</p>}
+            {!best && !words && <p className="lead">{tLead('lead')}</p>}
             <p role="status" className={words ? 'lead' : 'sr-only'}>
               {words}
             </p>
@@ -369,7 +370,7 @@ export function MeetingPlanner({
           {others.length > 0 && (
             <>
               <h3 className="panel-title">{t('others', { count: String(others.length) })}</h3>
-              <p className="panel-note">{t('othersNote', { count: String(others.length) })}</p>
+              <p className="panel-say">{tLead('othersNote', { count: String(others.length) })}</p>
               <ul className="meet-others">
                 {others.map(({ p, i }) => (
                   <li key={p.venue.id}>
@@ -386,7 +387,7 @@ export function MeetingPlanner({
             {best ? (
               view!.by === 'route' && <span>{t('byRoute')} </span>
             ) : (
-              <span>{t('tapMap')} </span>
+              <span>{tLead('tapMap')} </span>
             )}
             <span>{t('private')}</span>
           </p>

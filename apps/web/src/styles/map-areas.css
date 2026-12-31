@@ -103,7 +103,7 @@
   display: grid;
   width: 100%;
   min-height: 4.625rem;
-  grid-template-columns: 54px 1fr auto;
+  grid-template-columns: 4rem 1fr auto;
   align-items: center;
   gap: 0.75rem;
   padding: 0.625rem 0.875rem 0.625rem 0.75rem;

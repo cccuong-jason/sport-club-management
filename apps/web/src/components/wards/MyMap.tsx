@@ -6,8 +6,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { playedGamesAction, type PlayedRow } from '@/app/[locale]/(main)/games/mine/map/actions'
 import { AreaMark } from '@/components/games-map/AreaMark'
 import { Icon } from '@/components/icons/Icon'
-import { Panel } from '@/components/layout/parts'
-import { SportBall } from '@/components/sport-art/SportArt'
+import { DateBlock, GroundHead, Panel } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { around, drawn, insideOf, shapeAt, stepOf, type FlatLand } from '@/lib/flat-map'
 import { intlLocale } from '@/lib/format'
@@ -48,7 +47,9 @@ export function MyMap({
   kind: 'ward' | 'commune' | 'other'
 }) {
   const t = useTranslations('MyMap')
-  const intl = intlLocale(useLocale())
+  const tLead = useTranslations('Lead.map')
+  const locale = useLocale()
+  const intl = intlLocale(locale)
   const [open, setOpen] = useState<string | null>(null)
   const [list, setList] = useState<Games>('loading')
   const [failed, setFailed] = useState(false)
@@ -145,12 +146,16 @@ export function MyMap({
                 {list.rows.map((g) => {
                   const inside = (
                     <>
-                      <SportBall sport={g.sport} size={36} />
+                      <DateBlock
+                        date={new Date(g.at)}
+                        locale={locale}
+                        now={new Date()}
+                        state="past"
+                      />
                       <span>
                         <b>{g.venue}</b>
-                        {g.sportName}
+                        {g.facts}
                       </span>
-                      <span className="ward-fact">{g.date}</span>
                     </>
                   )
                   return (
@@ -174,17 +179,16 @@ export function MyMap({
   })
   return (
     <div className="panels">
-      <div className="ground-head">
-        <h1>{t('title')}</h1>
-        {/* With no ward known, the panel about them says all there is. */}
-        {(games === 0 || wards.length > 0) && (
-          <p className="lead">
-            {games === 0
-              ? t('leadEmpty')
-              : t('lead', { games: games - withoutWard, wards: wards.length, kind })}
-          </p>
-        )}
-      </div>
+      <GroundHead
+        title={t('title')}
+        // With no ward known, the panel about them says all there is.
+        lead={
+          games === 0
+            ? tLead('empty')
+            : wards.length > 0 &&
+              tLead('lead', { games: games - withoutWard, wards: wards.length, kind })
+        }
+      />
       <div className="panels ward-page">
         <Panel flush className="ward-panel">
           <div className="ward-map">
@@ -205,7 +209,7 @@ export function MyMap({
           </div>
           <div className="panel-in">
             {games > 0 ? (
-              <p className="panel-note">{t('private')}</p>
+              <p className="panel-say">{t('private')}</p>
             ) : (
               <Link href="/games" className="btn btn-primary">
                 {t('findGame')}
@@ -216,14 +220,17 @@ export function MyMap({
         {games > 0 && (
           <div className="panels">
             {groups.map((g, i) => (
-              <Panel key={g.id} id={`in-${g.id}`} title={g.name}>
-                {i === 0 && <p className="panel-note">{t('openWard')}</p>}
+              <Panel
+                key={g.id}
+                id={`in-${g.id}`}
+                title={g.name}
+                text={i === 0 && tLead('openWard')}
+              >
                 <ul className="ward-list">{g.own.map((w) => row(w.code, w.label, w.games, w))}</ul>
               </Panel>
             ))}
             {withoutWard > 0 && (
-              <Panel id="without-ward" title={t('without')}>
-                <p className="panel-note">{t('withoutBody')}</p>
+              <Panel id="without-ward" title={t('without')} text={t('withoutBody')}>
                 <ul className="ward-list">{row(NONE, t('withoutRow'), withoutWard)}</ul>
               </Panel>
             )}

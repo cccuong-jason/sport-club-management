@@ -185,12 +185,19 @@
   background: color-mix(in srgb, hsl(var(--support)) 90%, hsl(var(--support-foreground)));
 }
 /* On a colour or a picture it is white, on the ground a panel's colour. */
-:is([data-tone='attention'], [data-stage]) .btn-secondary {
+[data-stage] .btn-secondary {
   background: hsl(var(--art-button));
   color: hsl(var(--art-button-foreground));
 }
-:is([data-tone='attention'], [data-stage]) .btn-secondary:hover {
+[data-stage] .btn-secondary:hover {
   background: hsl(var(--art-button-hover));
+}
+[data-tone='attention'] .btn-secondary {
+  background: hsl(var(--attention-support));
+  color: hsl(var(--attention-support-foreground));
+}
+[data-tone='attention'] .btn-secondary:hover {
+  background: color-mix(in srgb, hsl(var(--attention-support)) 80%, hsl(var(--attention-well)));
 }
 .ground-head .btn-secondary {
   background: hsl(var(--surface));

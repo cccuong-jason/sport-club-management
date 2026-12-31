@@ -299,6 +299,9 @@
   font-weight: 500;
   line-height: 1.35;
 }
+.dark .deck-card {
+  background: color-mix(in srgb, var(--tint) 45%, hsl(var(--surface-strong)));
+}
 .deck-ball {
   position: absolute;
   top: calc(50% - 24px);
