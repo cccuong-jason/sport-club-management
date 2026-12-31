@@ -664,6 +664,7 @@
   border-radius: 1.0625rem;
 }
 .court-tile > small {
+  text-align: center;
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.1;
