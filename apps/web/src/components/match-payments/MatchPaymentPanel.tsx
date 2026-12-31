@@ -54,7 +54,7 @@ export function MatchPaymentPanel({
     <>
       {mine?.status !== 'paid' && (
         <Panel id="report" title={t('reportTitle')}>
-          <form action={(fd) => run(() => markPaid(matchId, fd))} className="sheet-form mt-3">
+          <form action={(fd) => run(() => markPaid(matchId, fd))} className="sheet-form mt-3 max-w-xl">
             {mine?.status === 'rejected' && mine.adminNote && (
               <p className="font-medium text-danger">
                 {t('rejectedWithNote', { note: mine.adminNote })}
