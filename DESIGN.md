@@ -198,6 +198,7 @@ CSS in `styles/schedule.css`.
   the rows of the chosen day with one sentence about it (`?d=`, `?m=` turns the month). What waits for an answer in the next
   thirty days stands on the pale sun on every day and month: above the sheet on a phone, under the day on the right from
   1024px. A day without games says so and leads to the open games of that day.
+  Of what waits, the first stands in full; the others are one line with their count that opens them, so the month stays in sight.
 - **Calendar**: the active club's events with the viewer's own matches and games. Days are Vietnam
   calendar days (`lib/month.ts`). On a phone a day shows the ball and the time only.
 - **Open a game**: a page about one thing. The stage changes with the sport, each question is a panel, a chosen answer
@@ -311,7 +312,7 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - Level: a name and its ball picture, never "3 of 5" or a bare number, also not in `aria-label`s and on the card page.
 - Status: icon and words (`ok`, `wait`, `todo`, `off`). Choice: a track up to four short words, else tiles. Field: label inside.
 - One row for a game in every list (`GameRow` in `ul.game-rows`), one card for a game (`CourtCard`). A page draws no row of its own.
-- The court shows places, not people: a tomato shirt is taken, a sand shirt with "?" is free. A crowd stands without a net.
+- The court shows places, not people: a tomato shirt is taken, a sand shirt with "?" is free. A crowd stands without a net. Without positions the count in words is the main fact and the shirts under it are small, without the "?".
 - Times are upright. Only the time on a single card (`alone`) may lean: at most one slanted text per screen.
 - Dragging is never the only way: tap, arrow keys and typing (24 hours, dd/mm/yyyy) do the same.
 
