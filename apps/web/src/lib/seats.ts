@@ -13,10 +13,12 @@ export type SeatsOf = {
   taken: number
   positions?: readonly PositionPlaces[] | null
   sides?: readonly { taken: number; capacity: number }[] | null
+  /** The viewer's own place, when they hold one: its shirt is theirs. `side` counts from 1. */
+  mine?: { position?: GamePosition | null; side?: number | null } | null
 }
 
 /** One shirt; `count` above 1 is a group of the same kind, where single shirts would not fit. */
-export type Seat = { open: boolean; count: number; position?: GamePosition }
+export type Seat = { open: boolean; count: number; position?: GamePosition; mine?: true }
 
 export type Seats = {
   /** `named`: every shirt has its word under it. `plain`: too many or all alike, so one line says it. */
@@ -43,7 +45,34 @@ const chunks = <T>(list: T[], size: number): T[][] =>
     list.slice(i * size, (i + 1) * size),
   )
 
-export function seatsOf({ format, capacity, taken, positions, sides }: SeatsOf): Seats {
+const lastWhere = <T>(list: readonly T[], is: (x: T, i: number) => boolean) =>
+  list.reduce((found, x, i) => (is(x, i) ? i : found), -1)
+
+/** The viewer's shirt: a taken one in their own row, else the last one taken. */
+function withMine(seats: Seats, mine: SeatsOf['mine']): Seats {
+  if (!mine) return seats
+  const fits = (s: Seat, row: number) =>
+    !s.open &&
+    (!mine.position || s.position === mine.position) &&
+    (!mine.side || seats.rows.length !== 2 || row === mine.side - 1)
+  const row = lastWhere(seats.rows, (r, i) => r.some((s) => fits(s, i)))
+  if (row === -1) return seats
+  const at = lastWhere(seats.rows[row]!, (s) => fits(s, row))
+  const rows = seats.rows.map((r, i) =>
+    i !== row
+      ? r
+      : r.flatMap((s, j): Seat[] => {
+          if (j !== at) return [s]
+          const own: Seat = { ...s, count: 1, mine: true }
+          return s.count > 1 ? [{ ...s, count: s.count - 1 }, own] : [own]
+        }),
+  )
+  return { ...seats, rows }
+}
+
+export const seatsOf = ({ mine, ...places }: SeatsOf): Seats => withMine(seats(places), mine)
+
+function seats({ format, capacity, taken, positions, sides }: Omit<SeatsOf, 'mine'>): Seats {
   if (positions?.length) {
     const lines = LINES.flatMap((p) => positions.filter((x) => x.position === p))
     const grouped = lines.some((l) => l.capacity > 4)

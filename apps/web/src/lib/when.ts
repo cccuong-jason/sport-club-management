@@ -10,7 +10,7 @@ const HOUR = new Intl.DateTimeFormat('en-GB', {
 })
 
 /** Morning to 11:00, noon to 13:00, evening from 17:00 (as "tonight" in `kickoff.ts`), Vietnam time. */
-function partOfDay(d: Date): 'morning' | 'noon' | 'afternoon' | 'evening' {
+export function partOfDay(d: Date): 'morning' | 'noon' | 'afternoon' | 'evening' {
   const h = Number(HOUR.format(d))
   return h < 11 ? 'morning' : h < 13 ? 'noon' : h < 17 ? 'afternoon' : 'evening'
 }

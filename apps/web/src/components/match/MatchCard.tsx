@@ -352,6 +352,7 @@ export async function MatchCourtCard({
       alone={alone}
       cancelled={d.slotState === 'cancelled'}
       sport={d.sport}
+      sportName={c.sport}
       time={c.time}
       when={t('card.when', {
         day: c.day,

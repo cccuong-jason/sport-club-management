@@ -13,6 +13,7 @@ import { Levels } from './LevelPicture'
  */
 export function CourtCard({
   sport,
+  sportName,
   time,
   when,
   title,
@@ -30,6 +31,8 @@ export function CourtCard({
   ...rest
 }: {
   sport: string
+  /** The sport in words, for those who do not see its ball and court. */
+  sportName: string
   time: string
   /** "Tonight, 90 minutes". */
   when: string
@@ -66,6 +69,7 @@ export function CourtCard({
               {time}
             </b>
             <span>{when}</span>
+            <span className="sr-only">{sportName}</span>
           </p>
           <SportBall sport={sport} size={72} />
         </div>

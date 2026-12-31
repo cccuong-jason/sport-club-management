@@ -4,58 +4,16 @@
  * (styles/sport-art.css). Motion is CSS and off under reduced motion.
  */
 
-/* ---- a row of the schedule, in its panel --------------------------------------------------- */
+/* ---- the schedule: the month's sheet, the chosen day beside it from 1024px ------------------ */
 
-.agenda {
+.schedule {
   display: grid;
-  gap: 1.125rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
 }
-:is(.panel-head, .panel-say) + .agenda {
-  margin-top: 0.75rem;
-}
-.agenda-row {
-  display: flex;
+.schedule-day > .btn {
   width: 100%;
-  min-width: 0;
-  align-items: center;
-  gap: 1rem;
-  text-align: left;
-}
-.agenda-text {
-  display: grid;
-  min-width: 0;
-  flex: 1;
-}
-.agenda-time {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.375rem;
-  font-weight: 900;
-  line-height: 1.2;
-}
-.agenda-title {
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.agenda-place,
-.agenda-state {
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.agenda-state {
-  font-weight: 600;
-}
-:is(a, button).agenda-row:hover .agenda-title {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.agenda-row:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 4px;
-  border-radius: var(--radius);
+  margin-top: 1rem;
 }
 .agenda-answer {
   display: grid;
@@ -65,17 +23,21 @@
   margin-top: 0.875rem;
 }
 @media (min-width: 1024px) {
-  .schedule[data-waiting] {
-    grid-template-columns: minmax(0, 1fr) 26rem;
+  .schedule {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    grid-template-rows: auto auto 1fr;
     align-items: start;
-    column-gap: 1.25rem;
+    column-gap: 1.75rem;
   }
-  .schedule[data-waiting] > * {
-    grid-column: 1;
+  .schedule > .month-sheet {
+    grid-area: 2 / 1 / span 2;
   }
-  .schedule[data-waiting] > .schedule-waiting {
-    grid-column: 2;
-    grid-row: 1 / span 4;
+  .schedule > .schedule-day {
+    grid-area: 1 / 2 / span 2;
+  }
+  /* Under the day on the right, first of all on a phone. */
+  .schedule > .schedule-waiting {
+    grid-area: 3 / 2;
   }
 }
 
