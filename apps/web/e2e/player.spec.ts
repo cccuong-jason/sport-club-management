@@ -243,6 +243,30 @@ test('answering for the next match shows at once, and undo takes it back', async
   await expect(card.locator('[data-answer=pending]')).toContainText(vi('Home.next.pending'))
 })
 
+test('Home with large text: nothing scrolls sideways and no button or hour is cut', async ({
+  page,
+}) => {
+  // As the browser's own text size setting: 24px instead of 16.
+  const browser = await page.context().newCDPSession(page)
+  await browser.send('Page.setFontSizes', { fontSizes: { standard: 24, fixed: 20 } })
+  await signIn(page, 'e2e_admin', '/vi/home')
+  await expect(page.locator('main [data-focal]')).toBeVisible()
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+    '24px',
+  )
+  await noHorizontalScroll(page)
+  const cut = await page
+    .locator('main :is(.btn, .game-action-words, .next-hour, .game-cell strong, .game-item-left)')
+    .evaluateAll((all) =>
+      all
+        .filter(
+          (e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline',
+        )
+        .map((e) => e.textContent),
+    )
+  expect(cut).toEqual([])
+})
+
 test("the next game's player moves, and stands still under reduced motion", async ({ page }) => {
   const shirt = page.locator('main .next-figure [data-p=shirt]')
   await page.emulateMedia({ reducedMotion: 'reduce' })

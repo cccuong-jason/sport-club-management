@@ -104,6 +104,13 @@
 .game-shirts-line > :not(.player-shirts) {
   flex: none;
 }
+/* No room for both in one line (large text): the count goes under the shirts. */
+@media (max-width: 19rem) {
+  .game-shirts-line {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+  }
+}
 .game-shirts-line b {
   font-weight: 700;
 }
@@ -274,6 +281,26 @@
   filter: grayscale(0.6);
 }
 /* A small phone: the ball gives way first. */
+/* Large text on a small phone: what stood at the right goes under the words. */
+@container (max-width: 16rem) {
+  .game-item {
+    grid-template:
+      'ball when when' auto
+      'ball place place' auto
+      'ball note note' auto
+      'ball left far' auto / auto auto minmax(0, 1fr);
+  }
+  .game-item:has(.game-item-action) {
+    grid-template:
+      'ball when' auto
+      'ball place' auto
+      'ball note' auto
+      'action action' auto / auto minmax(0, 1fr);
+  }
+  .game-item > .game-item-action {
+    margin-top: 0.5rem;
+  }
+}
 @container (max-width: 20.5rem) {
   .game-item {
     column-gap: 0.5rem;
@@ -292,7 +319,7 @@
       'ball when title title left' auto
       'ball when place far left' auto
       'ball when . . left' minmax(0, 1fr) / 3.125rem minmax(7.625rem, auto) minmax(0, max-content)
-      minmax(auto, 1fr) auto;
+      minmax(min-content, 1fr) auto;
   }
   .game-item:has(.game-item-title):has(.game-item-action) {
     grid-template:
@@ -301,7 +328,7 @@
       'ball when place far action' auto
       'ball when note note action' auto
       'ball when . . action' minmax(0, 1fr) / 3.125rem minmax(7.625rem, auto) minmax(0, max-content)
-      minmax(auto, 1fr) auto;
+      minmax(min-content, 1fr) auto;
   }
   .game-item:has(.game-item-title) .game-item-ball {
     width: 3.125rem;
@@ -329,6 +356,7 @@
     align-self: center;
   }
   .game-item:has(.game-item-title) .game-item-far {
+    min-width: auto;
     margin-left: -1rem;
     text-align: left;
     white-space: nowrap;
@@ -346,6 +374,7 @@
 .game-cell {
   display: grid;
   min-width: 0;
+  container-type: inline-size;
   color: hsl(var(--foreground));
   background: hsl(var(--surface-raised));
   border-radius: 0.6875rem;
@@ -373,7 +402,7 @@
   max-width: 100%;
 }
 .game-cell-game img {
-  width: 1.625rem;
+  width: min(1.625rem, 80cqw);
   height: auto;
 }
 .game-cell-game:has(small) img {
@@ -381,7 +410,7 @@
 }
 .game-cell-game strong {
   font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 0.78125rem;
+  font-size: min(0.78125rem, 37cqw);
   font-weight: 800;
   line-height: 1.1;
 }
@@ -448,7 +477,7 @@
 .game-cell[data-today]:not([data-game='next'], [data-chosen]) .game-cell-day {
   color: hsl(var(--current));
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .game-cell {
     border-radius: 0.875rem;
   }
@@ -589,7 +618,7 @@
   font-weight: 900;
   line-height: 1.3;
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .number-tiles {
     gap: 0.625rem;
   }

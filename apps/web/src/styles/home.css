@@ -89,10 +89,13 @@
   color: hsl(var(--on-art));
   background: hsl(var(--next-band));
 }
+.next-page > div {
+  container-type: inline-size;
+}
 .next-hour {
   padding: 1.25rem 0 0.5rem;
   font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 3.75rem;
+  font-size: min(3.75rem, 33cqw);
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -154,12 +157,9 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-@media (max-width: 375px) {
+@media (max-width: 23.4375rem) {
   .next-page {
     max-width: 58%;
-  }
-  .next-hour {
-    font-size: 3.25rem;
   }
   .next-until {
     padding-inline: 0.75rem 1.5rem;
@@ -171,7 +171,7 @@
     top: 1.5rem;
   }
 }
-@media (min-width: 761px) {
+@media (min-width: 47.5625rem) {
   .next-game {
     min-height: 21.25rem;
     grid-template-columns: 15.625rem minmax(0, 1fr) 13.5rem;
@@ -256,7 +256,7 @@
   max-width: 9.5rem;
 }
 /* On a phone the one thing that waits is the yellow row itself. */
-@media (max-width: 760px) {
+@media (max-width: 47.5rem) {
   .needs {
     padding: 0.625rem;
   }
@@ -285,7 +285,7 @@
     border-radius: 1.5rem;
   }
 }
-@media (min-width: 761px) {
+@media (min-width: 47.5625rem) {
   .needs > .game-list {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
   }
@@ -294,7 +294,7 @@
   }
 }
 /* Beside the next game where both have room: one with its button across the panel, or two. */
-@media (min-width: 1200px) {
+@media (min-width: 75rem) {
   .home-top:is([data-waits='1'], [data-waits='2']) {
     grid-template-columns: minmax(0, 1fr) 21.25rem;
     gap: 1rem;
@@ -422,7 +422,7 @@
 [data-today] > .week-head b {
   color: hsl(var(--current));
 }
-@media (max-width: 760px) {
+@media (max-width: 47.5rem) {
   .home > .panel:has(> .week) {
     padding: 1rem 0.75rem;
   }
@@ -430,7 +430,7 @@
     margin-left: 0.25rem;
   }
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .home,
   .home-top {
     gap: 1rem;
@@ -593,6 +593,19 @@
 .feature-in > .feature-action:last-child:nth-child(5) {
   grid-column: 1 / -1;
 }
+/* Large text on a small phone: one thing a line. */
+@media (max-width: 19rem) {
+  .next-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feature-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feature-in > :is(.feature-left, .feature-action) {
+    grid-row: auto;
+    grid-column: 1;
+  }
+}
 /* The card's button in this page's look (as `.btn`): the words alone, in the main colour. */
 .feature .game-action {
   height: auto;
@@ -624,7 +637,7 @@
 .feature [role='alert'] {
   color: inherit;
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .suggested:not([data-alone]) {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     gap: 1.25rem;
@@ -706,18 +719,16 @@
   font-weight: 600;
 }
 .sport-choice > div {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
   gap: 0.25rem;
-  margin: 0.5rem calc(-1 * var(--page-x)) 0;
-  padding-inline: calc(var(--page-x) - 0.5rem);
-  overflow-x: auto;
-  scrollbar-width: none;
+  max-width: 46rem;
+  margin-top: 0.5rem;
 }
 .sport-choice button {
   display: grid;
-  min-width: 5rem;
-  flex: none;
   justify-items: center;
+  text-align: center;
   gap: 0.25rem;
   padding: 0.5rem;
   font-size: 0.9375rem;
@@ -750,7 +761,7 @@
 .calm-row .court-foot :is(button, a).game-action:hover {
   background: color-mix(in srgb, hsl(var(--support)) 88%, hsl(var(--support-foreground)));
 }
-@media (min-width: 761px) {
+@media (min-width: 47.5625rem) {
   .calm-row {
     grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
     gap: 1rem;
@@ -823,7 +834,7 @@
   justify-self: center;
 }
 /* On a phone it rises from the lower edge, near the thumb. */
-@media (max-width: 760px) {
+@media (max-width: 47.5rem) {
   .location-sheet {
     width: 100%;
     max-width: 100%;
