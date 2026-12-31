@@ -48,7 +48,7 @@ test('admin creates an event; a member RSVPs to it', async ({ page, browser }, i
   await expect(form.getByRole('radio', { name: vi('Events.type.match') })).toBeChecked()
   // The day can be typed as well as picked on the sheet.
   await form.getByLabel(vi('Calendar.typeLabel'), { exact: true }).fill('06/02/2027')
-  await form.getByLabel(vi('Events.form.location')).fill('Tao Dan pitch')
+  await form.getByRole('textbox', { name: vi('Events.form.location') }).fill('Tao Dan pitch')
   await form.getByLabel(vi('Events.form.fee')).fill('120.000')
   await form.getByRole('button', { name: vi('Events.form.submit') }).click()
   await expect(page.getByText(vi('Actions.eventsCreated'))).toBeVisible()
@@ -115,8 +115,12 @@ test('member opens a past match from voting and reports the match fee', async ({
 })
 
 test('a member cannot open admin-only screens', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
   await signIn(page, 'e2e_member', '/vi/reports/attendance')
   await expect(page).toHaveURL(/\/dashboard$/)
+  // Sent on before the page is drawn, not by a page that breaks first.
+  expect(errors).toEqual([])
 })
 
 test('no horizontal scroll on the dashboard', async ({ page }) => {
