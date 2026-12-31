@@ -107,11 +107,25 @@ test('a meeting point by keyboard from the lists, then a game at that venue', as
   expect(await sideScroll(page)).toBeLessThanOrEqual(0)
 
   await card.getByRole('link', { name: vi('Meeting.create') }).click()
-  await expect(page.locator('input[name=venueName]')).toHaveValue(MEET_VENUES[0]!)
-  await expect(page.locator('input[name=venueId]')).toHaveCount(1)
+  // The game's venue is its third step: the listed one, with its map and no address to write.
+  const next = async (step: string) => {
+    await page.locator('.dock').getByRole('button').last().click()
+    await expect(
+      page.getByRole('heading', { level: 1, name: vi(`GameForm.title.${step}`) }),
+    ).toBeVisible()
+  }
+  await next('when')
+  await next('where')
+  const venue = page.getByLabel(vi('GameForm.venueSearch'), { exact: true })
+  const address = page.getByLabel(vi('GameForm.venueAddress'))
+  const chosen = page.getByRole('region', { name: MEET_VENUES[0]! })
+  await expect(venue).toHaveValue(MEET_VENUES[0]!)
+  await expect(chosen).toBeVisible()
+  await expect(address).toHaveCount(0)
   // Another name is another place.
-  await page.locator('input[name=venueName]').fill('My own court')
-  await expect(page.locator('input[name=venueId]')).toHaveCount(0)
+  await venue.fill('My own court')
+  await expect(chosen).toHaveCount(0)
+  await expect(address).toBeVisible()
 })
 
 test('a shirt is dragged, and moved by arrow keys, about a kilometre at a time', async ({
