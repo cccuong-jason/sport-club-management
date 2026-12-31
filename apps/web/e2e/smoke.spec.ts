@@ -44,7 +44,7 @@ test('admin creates an event; a member RSVPs to it', async ({ page, browser }, i
   await page.getByRole('link', { name: vi('Events.form.title') }).click()
   const form = page.locator('main form')
   await form.getByLabel(vi('Events.form.eventTitle')).fill(title)
-  await form.getByText(vi('Events.type.match'), { exact: true }).click()
+  await form.locator('label', { hasText: vi('Events.type.match') }).click()
   await expect(form.getByRole('radio', { name: vi('Events.type.match') })).toBeChecked()
   // The day can be typed as well as picked on the sheet.
   await form.getByLabel(vi('Calendar.typeLabel'), { exact: true }).fill('06/02/2027')
