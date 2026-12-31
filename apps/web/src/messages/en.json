@@ -1655,7 +1655,6 @@
     "empty": "No open games in the next 14 days.",
     "emptyTeam": "New games appear here when a team posts one.",
     "mineTitle": "My schedule",
-    "mineEmpty": "Nothing on your schedule in the next 30 days.",
     "versus": "Game vs {opponent}",
     "awaitingOpponent": "Game, waiting for an opponent",
     "matchStatus": {
@@ -1896,18 +1895,7 @@
   "GameDetail": {
     "metaTitle": "Game",
     "back": "All open games",
-    "organiserSubtitle": "You organise this game.",
-    "joinModeLabel": "Getting in",
-    "joinMode": {
-      "instant": "Instant: first come, first served",
-      "request": "The organiser accepts each player"
-    },
-    "leaveLabel": "Leaving",
-    "leaveAnytime": "Free until kick-off",
-    "leaveBefore": "Free until {time}",
     "placesValue": "{taken} of {capacity} taken",
-    "waitlistLabel": "Waitlist",
-    "waitlistValue": "{count, plural, =0 {Nobody waiting} one {# waiting} other {# waiting}}",
     "priceLabel": "Price per player",
     "priceFree": "Free",
     "actions": {
@@ -1943,20 +1931,11 @@
       "lapsed": "Your place was not confirmed in time and went to the next in line.",
       "no_show": "The organiser marked you as a no-show."
     },
-    "closed": {
-      "cancelled": "This game was cancelled.",
-      "started": "This game has started.",
-      "locked": "The organiser locked the line-up: no new players.",
-      "over": "This game has been played."
-    },
-    "requestHint": "The organiser accepts each player. You will hear back here and in your notifications.",
-    "fullHint": "{count, plural, =0 {The game is full. Join the waitlist: if a place opens up, it is offered to you first.} other {The game is full and # are waiting. If a place opens up, it is offered in waitlist order.}}",
     "organiserNotPlaying": "You organise this game without a place in it.",
     "mine": {
       "offered": "A place opened up for you.",
       "offeredBy": "Confirm it by {time}, or it goes to the next in line.",
-      "waitlistedHint": "When a place opens up, you get a notification and a short time to confirm it.",
-      "requested": "Waiting for the organiser to accept you."
+      "waitlistedHint": "When a place opens up, you get a notification and a short time to confirm it."
     },
     "myPlace": "Your place",
     "paid": "Paid {amount} at {time}.",
@@ -1965,8 +1944,6 @@
       "amount": "To pay the organiser",
       "to": "Account",
       "reference": "Transfer content",
-      "auto": "Scan with your banking app. Your payment is matched automatically when the reference is in the transfer.",
-      "manual": "Scan with your banking app. The organiser marks your place paid when the money arrives.",
       "copy": "Copy",
       "copyLabel": "Copy the transfer note",
       "copied": "Copied"
@@ -1980,7 +1957,7 @@
     "position": "Position",
     "positionLeft": "{position}: {count, plural, one {# place left} other {# places left}}",
     "lineUp": "Line-up",
-    "requests": "{count, plural, one {# request to answer} other {# requests to answer}}",
+    "requests": "Requests to join",
     "aria": {
       "accept": "Accept {name}",
       "decline": "Decline {name}",
@@ -2034,24 +2011,9 @@
     "before": "Before you go",
     "hostSays": "{host} says",
     "mapLabel": "Map around {venue}",
-    "hostLabel": "Host",
-    "hostRecord": {
-      "rate": "{percent}% of {hosted} hosted games went ahead",
-      "never_cancelled": "Never cancelled one of {hosted} hosted games",
-      "new": "New host: a record shows after 3 hosted games"
-    },
-    "timeLabel": "Time",
     "formerPlayer": "Former player",
-    "kindLabel": "Kind of game",
-    "inCount": "{count, plural, =0 {Nobody in yet} other {# in}}",
-    "stageLine": "{day}, {date}, {minutes} minutes",
-    "hours": "{start} to {end}",
     "people": "People in the game",
-    "dock": "Main action",
-    "over": {
-      "cancelled": "Cancelled",
-      "played": "Over"
-    }
+    "dock": "Main action"
   },
   "GameForm": {
     "title": "Open a game",
@@ -3319,7 +3281,15 @@
       "leadEmpty": "There are no matches on your schedule for the next 30 days. We hope you soon have a game to look forward to.",
       "waiting": "When you answer early, the team knows how many players are still missing and can plan the line-up more easily.",
       "accepted": "You have said yes to these matches, so the team is keeping a place for you in the line-up.",
-      "cancelled": "You are free again {when}, so there is still time to find another game."
+      "cancelled": "You are free again {when}, so there is still time to find another game.",
+      "leadOpen": "{count, plural, one {You have one match in the coming week. It is {when} and is not settled yet.} other {You have # matches in the coming week, and the next one, {when}, is not settled yet.}}",
+      "leadLater": "The coming week is free for you, and your next game is {when}.",
+      "waitingMore": "These are later, but an early answer still makes it easier for everyone to plan.",
+      "acceptedOne": "You have said yes to this match, so the team is keeping a place for you in the line-up.",
+      "open": "These are not settled yet, so your schedule may still change a little.",
+      "away": "You have said you cannot come to these, so the team will plan the line-up without you.",
+      "cancelledMany": "These matches will not be played, so there is still time to find another game.",
+      "emptyNext": "Open games are looking for more players, and one of them may suit you."
     },
     "game": {
       "lead": "This {sport} game is {when} in {area}. It suits players of {level} who are looking forward to an enjoyable game.",
@@ -3330,7 +3300,55 @@
       "beforeOpen": "Places go to whoever joins first. If your plans change, you can still leave the game until {leaveBy}.",
       "requested": "Your request to join is waiting for the organiser, so your place is not confirmed yet.",
       "unpaid": "Your payment has not been marked as received yet. Please scan the QR code with your banking app; the organiser marks it as paid when the money arrives.",
-      "organiser": "{count, plural, one {One request is waiting for your answer, and your reply tells the player whether they have a place.} other {# requests are waiting for your answer, and each reply tells a player whether they have a place.}}"
+      "organiser": "{count, plural, one {One request is waiting for your answer, and your reply tells the player whether they have a place.} other {# requests are waiting for your answer, and each reply tells a player whether they have a place.}}",
+      "leadNoArea": "This {sport} game is {when}. It suits players of {level} who are looking forward to an enjoyable game.",
+      "leadStarted": "The game is being played right now, so nobody else can join.",
+      "leadOver": "This game has been played, and those who joined can still look back at it here.",
+      "leadCancelled": "This game was cancelled and will not be played, but you can still find another one.",
+      "sportOther": "sports",
+      "levelOne": "level {min}",
+      "levelRange": "levels {min} to {max}",
+      "levelAny": "any level",
+      "fits": "This is about your level.",
+      "stronger": "This is a little above your current level.",
+      "easier": "This is a little below your current level.",
+      "lineupEmpty": "The game is waiting for its first players and needs {left, plural, one {one player} other {# players}} for a full line-up.",
+      "lineupReady": "The game is full, so the line-up is ready to play.",
+      "lineupLocked": "The host has locked the line-up with {joined, plural, one {one player} other {# players}}, so nobody else can join.",
+      "lineupOver": "{joined, plural, one {One player} other {# players}} joined this game.",
+      "waitlist": "{count, plural, one {One player is} other {# players are}} on the waitlist.",
+      "venueFrom": "The pitch is {distance} from {area}.",
+      "how": {
+        "request": "The host will look at your request and get back to you.",
+        "instant": "Places go to whoever joins first."
+      },
+      "leaveUntil": "If your plans change, you can still leave the game until {leaveBy}.",
+      "leaveAnytime": "If your plans change, you can still leave the game until it starts.",
+      "leaveLate": "The time to leave freely has passed, so leaving now is noted as a late leave on a player's record.",
+      "leavePlayers": "Players can leave until {leaveBy} without it affecting their record.",
+      "host": {
+        "rate": "The host is {host}, who has opened {hosted, plural, one {one game} other {# games}} and kept {percent}% of them.",
+        "never_cancelled": "The host is {host}, who has opened {hosted, plural, one {one game} other {# games}} and never cancelled one.",
+        "new": "The host is {host}, who has only just started opening games, so there is no record yet."
+      },
+      "kind": {
+        "team_match": "This is a match between two teams.",
+        "singles": "This is a singles game.",
+        "doubles": "This is a doubles game.",
+        "open_session": "This is an open session that anyone can join.",
+        "fill_in": "This game is looking for players to complete a team."
+      },
+      "joined": "You are in this game, and everyone will see you there {when}.",
+      "joinedAt": "You are in this game as {position}, and everyone will see you there {when}.",
+      "joinedOver": "You were in this game, and its payment is noted here.",
+      "unpaidAuto": "Your payment has not been marked as received yet. Please scan the QR code with your banking app and keep the transfer note as it is, so the payment is matched by itself.",
+      "unpaidNoCode": "Your payment has not been marked as received yet. Please pay the organiser directly; they mark it as paid when they have the money.",
+      "tools": "You organise this game, so you decide when the line-up is locked and who gets in.",
+      "people": "These are the people who will play with you.",
+      "peopleOver": "These are the people who joined this game.",
+      "peopleTools": "Here you can follow each person's place and payment.",
+      "log": "Every change to the game is noted here, with the newest at the top.",
+      "stage": "{when}, {minutes} minutes"
     },
     "games": {
       "lead": "{count, plural, one {There is one open game around {area}, waiting for more people to come and play.} other {There are # open games around {area}, waiting for more people to come and play.}}",
