@@ -399,7 +399,8 @@
 /* ---- the court ---------------------------------------------------------------------------------------- */
 
 .court,
-.court-tile {
+.court-tile,
+.game-court {
   color: hsl(var(--on-art));
   background-color: var(--play);
   /* Football's grass under its own shade; the others are one plain colour, lit from below. */
@@ -520,6 +521,9 @@
 }
 .court-shirt[data-open] > svg {
   fill: hsl(var(--seat-open));
+}
+.court-shirt[data-mine] > svg {
+  fill: hsl(var(--brand-sun));
 }
 .court-shirt > i {
   font-family: var(--font-num), var(--font-body), sans-serif;

@@ -21,6 +21,7 @@ export function Choice<Id extends string>({
   value,
   initial,
   onPick,
+  form,
   look = options.length > 4 || options.some((o) => o.picture) ? 'tiles' : 'track',
   on,
 }: {
@@ -31,6 +32,8 @@ export function Choice<Id extends string>({
   value?: Id | null
   initial?: Id
   onPick?: (id: Id) => void
+  /** The id of a form elsewhere on the page that sends the answer. */
+  form?: string
   look?: 'track' | 'tiles'
   /** On the ground, where there is no panel behind it, the track is white. */
   on?: 'ground'
@@ -50,6 +53,7 @@ export function Choice<Id extends string>({
           <input
             type="radio"
             name={name}
+            form={form}
             value={o.id}
             {...(onPick
               ? { checked: value === o.id, onChange: () => onPick(o.id) }

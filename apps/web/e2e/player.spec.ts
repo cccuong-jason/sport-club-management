@@ -5,6 +5,7 @@ import { msg, msgRe } from './messages'
 import { expectCardTextContrast, cardTextContrast } from './card-contrast'
 import { expectNoLines, expectSoft, expectTouchTargets, expectClearOfPlayer } from './calm'
 import { chooseGame, closeList, eachSport, listedCards, openList, openSport } from './map-list'
+import { openDayWith } from './schedule'
 
 // The player-first shell (ADR 0051). Copy comes from the messages files; names from the seed.
 const vi = (key: string, values?: Record<string, string | number>) => msg('vi', key, values)
@@ -839,7 +840,7 @@ test('the calendar shows the club month with the viewer own games, and moves by 
 
 /** A seeded game's page, by its venue. */
 async function openGame(page: Page, venue: string) {
-  await page.goto('/vi/games/mine')
+  await openDayWith(page, venue)
   await page
     .locator('main')
     .getByRole('link', { name: new RegExp(venue) })

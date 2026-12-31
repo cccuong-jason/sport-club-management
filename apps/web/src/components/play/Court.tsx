@@ -29,9 +29,9 @@ const LINES: Record<CourtLines, readonly string[]> = {
 
 const TEE = 'M8 4L2 8.5l3 4L7 11v10h10V11l2 1.5 3-4L16 4a4 4 0 01-8 0z'
 
-export function CourtShirt({ open }: { open: boolean }) {
+export function CourtShirt({ open, mine = false }: { open: boolean; mine?: boolean }) {
   return (
-    <span className="court-shirt" data-open={open || undefined}>
+    <span className="court-shirt" data-open={open || undefined} data-mine={mine || undefined}>
       <svg viewBox="0 0 24 24" aria-hidden>
         <path d={TEE} />
       </svg>
@@ -80,6 +80,7 @@ export function LineUp({
   const { kind, rows } = seatsOf(places)
   const word = (s: Seat, row: number) => {
     if (teams) return teams[row]
+    if (s.mine) return t('card.you')
     if (!s.position) return t(s.open ? 'seat.open' : 'seat.taken')
     const name = t(`positions.${s.position}`)
     return s.count > 1 ? `${s.count} ${name.toLocaleLowerCase()}` : name
@@ -92,7 +93,7 @@ export function LineUp({
           <div key={i}>
             {row.map((s, j) => (
               <span key={j} className="court-seat">
-                <CourtShirt open={s.open} />
+                <CourtShirt open={s.open} mine={s.mine} />
                 {kind === 'named' && word(s, i)}
               </span>
             ))}

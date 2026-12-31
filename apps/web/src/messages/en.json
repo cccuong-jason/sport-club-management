@@ -1705,20 +1705,60 @@
     "emptyOpenOne": "Open a game, and players near you will see it.",
     "subtitleTeam": "Matches looking for an opponent that {team} can take.",
     "emptyBody": "New games appear here when someone posts one.",
-    "wholeMonth": "Whole month",
     "groups": {
-      "answer": "Waiting for your answer",
-      "answerMore": "Also waiting",
-      "accepted": "You are going",
-      "open": "Not settled yet",
-      "away": "Not going",
-      "cancelled": "Cancelled"
+      "answer": "Waiting for your answer"
     },
     "answer": {
       "yes": "Join",
       "no": "Not going",
       "confirm": "Confirm my place",
       "open": "Answer"
+    },
+    "schedule": {
+      "dayTitle": "{weekday} {day}",
+      "findOn": "Find a game on {date}",
+      "row": {
+        "gameOf": "{host}'s game",
+        "versus": "{club} v {opponent}",
+        "noOpponent": "{club} is looking for an opponent",
+        "kinds": {
+          "team_match": "Team against team",
+          "singles": "Singles",
+          "doubles": "Doubles",
+          "open_session": "Open session",
+          "fill_in": "A team short of players"
+        },
+        "you": "{kind}, you play {position}",
+        "positions": {
+          "gk": "in goal",
+          "df": "in defence",
+          "mf": "in midfield",
+          "fw": "up front"
+        },
+        "match": "A match between two teams",
+        "event": {
+          "training": "Training with {club}",
+          "match": "A match with {club}"
+        },
+        "until": "{place}, until {time}",
+        "noVenue": "Place not settled yet"
+      },
+      "state": {
+        "answer": "The team is waiting for your answer",
+        "offer": "A place is kept for you, please confirm",
+        "going": "You are going",
+        "place": "You have a place",
+        "own": "You opened this game",
+        "maybe": "You said maybe",
+        "late": "Answers are closed",
+        "away": "You said you cannot come",
+        "requested": "Waiting for the organiser to accept you",
+        "waitlisted": "You are on the waitlist",
+        "opponent": "Waiting for a team to accept",
+        "settled": "The match is settled",
+        "owed": "You have not paid {amount} yet",
+        "cancelled": "Cancelled"
+      }
     }
   },
   "Match": {
@@ -2034,7 +2074,6 @@
     "keepPlace": "Keep my place",
     "keepGame": "Keep the game",
     "position": "Position",
-    "positionLeft": "{position}: {count, plural, one {# place left} other {# places left}}",
     "lineUp": "Line-up",
     "requests": "Requests to join",
     "aria": {
@@ -3371,20 +3410,36 @@
   },
   "Lead": {
     "schedule": {
-      "lead": "{count, plural, one {You have one match in the coming week. It is {when} and is still waiting for your answer.} other {You have # matches in the coming week, and the next one, {when}, is still waiting for your answer.}}",
-      "leadReady": "{count, plural, one {You have one match in the coming week, and your teammates will meet you there {when}.} other {You have # matches in the coming week, and your teammates will meet you at the next one {when}.}}",
-      "leadEmpty": "There are no matches on your schedule for the next 30 days. We hope you soon have a game to look forward to.",
+      "month": "{when, select, past {In {month} you had {count, plural, one {one game or match} other {# games and matches}}.} this {You have {count, plural, one {one game or match} other {# games and matches}} this month. Pick a day to see what you play then.} other {In {month} you have {count, plural, one {one game or match} other {# games and matches}}. Pick a day to see what you play then.}}",
+      "monthEmpty": "{when, select, past {You had no games or matches in {month}.} this {You have no games or matches this month yet. We hope you soon have one to look forward to.} other {You have no games or matches in {month} yet.}}",
       "waiting": "When you answer early, the team knows how many players are still missing and can plan the line-up more easily.",
-      "accepted": "You have said yes to these matches, so the team is keeping a place for you in the line-up.",
-      "cancelled": "You are free again {when}, so there is still time to find another game.",
-      "leadOpen": "{count, plural, one {You have one match in the coming week. It is {when} and is not settled yet.} other {You have # matches in the coming week, and the next one, {when}, is not settled yet.}}",
-      "leadLater": "The coming week is free for you, and your next game is {when}.",
-      "waitingMore": "These are later, but an early answer still makes it easier for everyone to plan.",
-      "acceptedOne": "You have said yes to this match, so the team is keeping a place for you in the line-up.",
-      "open": "These are not settled yet, so your schedule may still change a little.",
-      "away": "You have said you cannot come to these, so the team will plan the line-up without you.",
-      "cancelledMany": "These matches will not be played, so there is still time to find another game.",
-      "emptyNext": "Open games are looking for more players, and one of them may suit you."
+      "emptyNext": "Open games are looking for more players, and one of them may suit you.",
+      "day": {
+        "free": "{when, select, past {You had no game or match that day.} today {You have no game or match today, so there is still room for one.} other {You have no game or match that day, so there is still room for one.}}",
+        "off": "{when, select, past {You did not play that day: it was called off, or you said you could not come.} today {You are not playing today: it was called off, or you said you cannot come.} other {You are not playing that day: it was called off, or you said you cannot come.}}",
+        "playOne": "{when, select, past {You played {play} that day, {part}.} today {You play {play} today, {part}.} other {You play {play} that day, {part}.}}",
+        "playTwo": "{when, select, past {You played twice that day: {play} {part} and {play2} {part2}.} today {You play twice today: {play} {part} and {play2} {part2}.} other {You play twice that day: {play} {part} and {play2} {part2}.}}",
+        "playMany": "{when, select, past {You played {count} times that day, and the first began at {time}.} today {You play {count} times today, and the first begins at {time}.} other {You play {count} times that day, and the first begins at {time}.}}",
+        "agreed": "{when, select, past {You had {count, plural, one {one thing} other {# things}} on that day.} today {You have {count, plural, one {one thing} other {# things}} on today, all of it settled.} other {You have {count, plural, one {one thing} other {# things}} on that day, all of it settled.}}",
+        "open": "{when, select, past {You had {count, plural, one {one thing} other {# things}} on that day.} today {You have {count, plural, one {one thing on today, and it is not settled yet} other {# things on today, and not all of them are settled yet}}.} other {You have {count, plural, one {one thing on that day, and it is not settled yet} other {# things on that day, and not all of them are settled yet}}.}}"
+      },
+      "part": {
+        "morning": "in the morning",
+        "noon": "around noon",
+        "afternoon": "in the afternoon",
+        "evening": "in the evening"
+      },
+      "play": {
+        "football": "football",
+        "futsal": "futsal",
+        "basketball": "basketball",
+        "volleyball": "volleyball",
+        "badminton": "badminton",
+        "tennis": "tennis",
+        "pickleball": "pickleball",
+        "table_tennis": "table tennis",
+        "other": "sport"
+      }
     },
     "game": {
       "lead": "This {sport} game is {when} in {area}. It suits players of {level} who are looking forward to an enjoyable game.",
