@@ -421,17 +421,17 @@ export function GamesMapShell({
     if (emptyResult) setSnap((s) => (s === 'peek' ? 'half' : s))
   }, [emptyResult, pins])
 
-  const startBrowsing = (next: NonNullable<typeof open>) => {
+  const startBrowsing = (next: NonNullable<typeof open>, to: Snap = 'half') => {
     if (!browse) viewBefore.current = viewRef.current
     setOpen(next)
     setChosen(null)
-    // On a phone the sheet comes up to the rail; the map keeps the place over it.
-    if (!desktop) setSnap((snap) => (snap === 'peek' ? 'half' : snap))
+    // On a phone a place keeps the map over the sheet; a sport's games take the whole screen.
+    if (!desktop) setSnap((snap) => (snap === 'peek' || to === 'full' ? to : snap))
     document.getElementById('games-list-list')?.scrollTo({ top: 0 })
   }
   const openPlace = (key: string) => startBrowsing({ kind: 'place', key })
   const openSport = (sport: string, apart: boolean) =>
-    startBrowsing({ kind: 'sport', sport, apart, view: filterView })
+    startBrowsing({ kind: 'sport', sport, apart, view: filterView }, 'full')
   const onBack = () => {
     const from =
       open?.kind === 'sport'
@@ -527,6 +527,8 @@ export function GamesMapShell({
 
   const headPx = !area || browse ? undefined : city ? 160 : 96
   const peekPx = peekHeight(headPx, !city || !!browse)
+  // The full sheet of games lies over the sports and the search: neither can be reached under it.
+  const under = layout === 'phone' && browse !== null && snap === 'full'
   const chromeBottom = desktop ? 16 : Math.min(sheetPx, 420) + 12
 
   return (
@@ -539,7 +541,7 @@ export function GamesMapShell({
         ...(chromeTop !== null && { height: `calc(100dvh - ${chromeTop}px - var(--lower-bar))` }),
       }}
     >
-      <div className="games-map-top">
+      <div className="games-map-top" inert={under}>
         <Suspense fallback={<div className="sport-row" />}>
           <SportRow
             sports={sports}
@@ -598,6 +600,7 @@ export function GamesMapShell({
 
           <div
             data-map-search
+            inert={under}
             className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col gap-2 lg:inset-x-4 lg:top-4"
           >
             <div ref={band}>
@@ -638,6 +641,7 @@ export function GamesMapShell({
           onSnap={setSnap}
           desktop={layout !== 'phone'}
           tall={browse !== null}
+          cover={browse !== null}
           headPx={headPx}
           peekPx={peekPx}
           label={t('listLabel')}

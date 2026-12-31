@@ -119,6 +119,8 @@ describe('bottom sheet stops', () => {
     expect(visibleHeight('peek', h)).toBe(PEEK_PX)
     expect(visibleHeight('half', h)).toBe(400)
     expect(visibleHeight('full', h)).toBe(728)
+    // Over the games' sports and search: as high as the map and what stands above it.
+    expect(visibleHeight('full', h, true, PEEK_PX, -92)).toBe(892)
   })
 
   test('a header of its own height moves the peek stop, with or without a card', () => {

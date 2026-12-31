@@ -506,6 +506,78 @@
 }
 
 /*
+ * On a phone the whole game is seen at once in the full sheet: a small timeline without the hosts' names
+ * (they are in the buttons' words), a low court and close lines.
+ */
+@media (max-width: 1023.98px) {
+  .rail-games button {
+    min-height: 2.75rem;
+    padding-top: 0.125rem;
+  }
+  .rail-games small {
+    display: none;
+  }
+  .ring-places {
+    width: 40px;
+    height: 40px;
+  }
+  .ring-places b {
+    width: 27px;
+    height: 27px;
+    font-size: 0.875rem;
+  }
+  .rail-time {
+    font-size: 0.9375rem;
+  }
+  .carousel {
+    padding-bottom: 0.5rem;
+  }
+  .carousel .court-head {
+    padding: 0.625rem 1.125rem 0.375rem;
+  }
+  .carousel .court-head .sport-ball {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .carousel .court-kick {
+    font-size: 2.125rem;
+  }
+  .carousel .court-head span {
+    margin-top: 0.125rem;
+  }
+  .carousel :is(.court-floor, .court-rows) {
+    height: auto;
+  }
+  .carousel .court-rows {
+    padding: 0.25rem 1rem 0.375rem;
+  }
+  .carousel .court-shirt {
+    --size: 1.5rem;
+  }
+  .carousel .court-seat {
+    line-height: 1.2;
+  }
+  .carousel .court-body {
+    padding: 0.75rem 1.125rem 0.75rem;
+  }
+  .carousel .court-venue {
+    margin-top: 0.375rem;
+  }
+  .carousel .court-venue strong {
+    display: inline;
+    margin-right: 0.5rem;
+  }
+  .carousel .levels {
+    margin-top: 0.5rem;
+    padding-block: 0.375rem;
+  }
+  .carousel .level-picture {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+/*
  * The chosen card may be taller than what the sheet or the screen shows, so its action is a bar at the
  * lower edge, as wide as the list: the words and the count. The card scrolls whole above it.
  */

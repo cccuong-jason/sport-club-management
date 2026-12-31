@@ -9,7 +9,7 @@ import { Link } from '@/i18n/routing'
 import { formatDate, formatDayMonth, formatTime } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
 import { requireSession } from '@/lib/server/session'
-import { weekdayKey } from '@/lib/week'
+import { vnDayKey, weekdayKey } from '@/lib/week'
 
 /**
  * The caller's own games in one ward (ADR 0077). A server action, so the ward is in no address, history
@@ -30,8 +30,10 @@ export async function playedGamesAction(
     getTranslations('Sports'),
   ])
   // Drawn here: the rows' code would cost the page more than the rows.
+  const year = vnDayKey(new Date()).slice(0, 4)
   const rows = list.items.map((g) => {
     const at = new Date(g.startsAt)
+    const club = session.memberships.find((m) => m.clubId === g.clubId)?.clubName
     const sport = tSports.has(g.sport as 'football') ? tSports(g.sport as 'football') : g.sport
     return (
       <GameRow
@@ -39,10 +41,16 @@ export async function playedGamesAction(
         sport={g.sport}
         sportName={sport}
         time={formatTime(at, locale)}
-        day={`${tDay(weekdayKey(at))} ${formatDayMonth(at, locale)}`}
+        // The year only where it is another one: a list can go back for years.
+        day={
+          vnDayKey(at).startsWith(year)
+            ? `${tDay(weekdayKey(at))} ${formatDayMonth(at, locale)}`
+            : formatDate(at, locale)
+        }
         title={g.venueName}
         kind={g.kind === 'match' ? tRow('match') : t('game')}
-        place={formatDate(at, locale)}
+        // Read out already as the row's sport.
+        place={club ? t('playedFor', { club }) : <span aria-hidden>{sport}</span>}
         // A game people joined one by one has a page; a club match has none here.
         wrap={(row) =>
           g.kind === 'game' ? (

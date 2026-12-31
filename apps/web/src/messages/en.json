@@ -660,7 +660,7 @@
       "typeError": "Please write the time like 18:30.",
       "lengthError": "A game lasts from 30 minutes to {hours} hours, so please choose another end."
     },
-    "count": "{count, plural, one {# event} other {# events}}"
+    "count": "{count, plural, one {# session} other {# sessions}}"
   },
   "Reports": {
     "attendance": {
@@ -1846,7 +1846,7 @@
       "places": "{taken} of {capacity} places taken",
       "people": "players",
       "teams": "teams",
-      "last": "Complete the team",
+      "last": "Join",
       "accept": "Take the match",
       "open": "Looking for a team",
       "level": {
@@ -3341,7 +3341,8 @@
     "withoutBody": "The venues of these games have no place on the map yet, so no ward is filled for them.",
     "withoutRow": "Venue without a known ward",
     "private": "Only you can see this map. A game is kept once it was played with you there.",
-    "game": "A game you joined"
+    "game": "A game you joined",
+    "playedFor": "You played for {club}"
   },
   "Meeting": {
     "title": "Meet halfway",
@@ -3529,7 +3530,7 @@
     },
     "calendar": {
       "lead": "Training and matches of {club} share one calendar with the games you joined, so you can easily see which days are still free.",
-      "day": "{when, select, past {{count, plural, =0 {There was nothing on that day.} one {There was one event that day.} other {There were {count} events that day.}}} today {{count, plural, =0 {There is nothing on today, so you still have time for a new game.} one {One event is waiting for you today.} other {{count} events are waiting for you today.}}} other {{count, plural, =0 {There is nothing on that day, so you still have time for a new game.} one {One event is waiting for you that day.} other {{count} events are waiting for you that day.}}}}",
+      "day": "{when, select, past {{count, plural, =0 {You had no sessions that day.} one {You had one session that day.} other {You had {count} sessions that day.}}} today {{count, plural, =0 {You have no sessions today, so you still have time for a new game.} one {You have one session today.} other {You have {count} sessions today.}}} other {{count, plural, =0 {You have no sessions that day, so you still have time for a new game.} one {You have one session that day.} other {You have {count} sessions that day.}}}}",
       "empty": "There is nothing on the calendar this month."
     }
   }

@@ -639,6 +639,36 @@ test('the list the server drew stays on screen while the page starts', async ({ 
   expect(seen).toEqual({ shown: true, gaps: 0 })
 })
 
+test('a phone shows a whole game at once: time, free places, venue and levels over the bar', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'mobile-390', 'a phone')
+  await signIn(page, '/vi/games')
+  for (const sport of ['football', 'badminton']) {
+    await openSport(page, sport)
+    // The sports and the search lie under the sheet, out of reach for everybody.
+    await expect(page.locator('.games-map-top')).toHaveAttribute('inert', '')
+    const games = page.locator('.rail [data-game]')
+    for (let i = 0; i < (await games.count()); i++) {
+      const id = await games.nth(i).getAttribute('data-game')
+      await games.nth(i).click()
+      const card = page.locator(`.carousel > [data-card="${id}"][aria-current]`)
+      const bar = page.locator('.join-dock')
+      await expect(async () => {
+        const over = (await bar.boundingBox())!.y
+        const top = (await page.locator('#games-list-list').boundingBox())!.y
+        for (const part of ['.court-kick', '.court-title', '.court-venue', '.levels']) {
+          const b = (await card.locator(part).boundingBox())!
+          expect(b.y, part).toBeGreaterThanOrEqual(top)
+          expect(b.y + b.height, `${part} of ${id}`).toBeLessThanOrEqual(over + 1)
+        }
+      }).toPass({ timeout: 8000 })
+    }
+    await expectNoSeriousA11yViolations(page)
+    await page.getByRole('button', { name: vi('GamesMap.place.back') }).click()
+  }
+})
+
 test("the chosen game's action is on screen without scrolling, and its card scrolls whole above it", async ({
   page,
 }, info) => {

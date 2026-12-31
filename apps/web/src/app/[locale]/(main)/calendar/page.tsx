@@ -84,7 +84,7 @@ export default async function CalendarPage({
           })}
           text={tLead('day', {
             when: chosen === today ? 'today' : chosen < today ? 'past' : 'next',
-            count: rows.length,
+            count: rows.filter((i) => !i.cancelled).length,
           })}
         >
           {rows.length > 0 && (

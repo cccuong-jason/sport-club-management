@@ -1811,8 +1811,8 @@
       "placesLeft": "Còn {count} chỗ"
     },
     "cta": {
-      "join": "Vào chơi",
-      "request": "Xin vào chơi",
+      "join": "Vào kèo",
+      "request": "Xin vào kèo",
       "waitlist": "Vào hàng chờ",
       "accept": "Nhận kèo cho {team}"
     },
@@ -1846,7 +1846,7 @@
       "places": "{taken} trên {capacity} chỗ đã có người",
       "people": "người",
       "teams": "đội",
-      "last": "Vào cho đủ đội",
+      "last": "Vào kèo",
       "accept": "Nhận kèo",
       "open": "Đang tìm đội",
       "level": {
@@ -3341,7 +3341,8 @@
     "withoutBody": "Sân của các trận này chưa có vị trí trên bản đồ, nên không phường nào được tô.",
     "withoutRow": "Sân chưa rõ phường",
     "private": "Chỉ mình bạn xem được bản đồ này. Một trận được ghi lại khi đã diễn ra và bạn có mặt.",
-    "game": "Kèo bạn đã tham gia"
+    "game": "Kèo bạn đã tham gia",
+    "playedFor": "Bạn chơi cho {club}"
   },
   "Meeting": {
     "title": "Điểm hẹn giữa",
@@ -3529,7 +3530,7 @@
     },
     "calendar": {
       "lead": "Buổi tập và trận đấu của {club} nằm chung một tờ lịch với những kèo bạn đã nhận, nên bạn dễ thấy ngày nào còn trống.",
-      "day": "{when, select, past {{count, plural, =0 {Hôm đó không có buổi nào.} other {Hôm đó đã có {count} buổi.}}} today {{count, plural, =0 {Hôm nay chưa có buổi nào, nên bạn vẫn còn thời gian cho một kèo mới.} other {Hôm nay có {count} buổi đang chờ bạn.}}} other {{count, plural, =0 {Hôm đó chưa có buổi nào, nên bạn vẫn còn thời gian cho một kèo mới.} other {Hôm đó có {count} buổi đang chờ bạn.}}}}",
+      "day": "{when, select, past {{count, plural, =0 {Hôm đó bạn không có buổi nào.} other {Hôm đó bạn đã có {count} buổi.}}} today {{count, plural, =0 {Hôm nay bạn chưa có buổi nào, nên vẫn còn thời gian cho một kèo mới.} other {Hôm nay bạn có {count} buổi.}}} other {{count, plural, =0 {Hôm đó bạn chưa có buổi nào, nên vẫn còn thời gian cho một kèo mới.} other {Hôm đó bạn có {count} buổi.}}}}",
       "empty": "Tháng này không có buổi nào trên lịch."
     }
   }

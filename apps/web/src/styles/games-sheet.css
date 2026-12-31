@@ -15,6 +15,10 @@
   border-radius: 1.625rem 1.625rem 0 0;
   box-shadow: 0 24px 48px hsl(var(--shadow) / 0.18);
 }
+/* It ends at the top bar: no corner of the sports under it shows. */
+.games-sheet[data-cover] {
+  border-radius: 0;
+}
 /* From the keyboard only, around the bar itself: the button is as wide as the sheet. */
 [data-sheet-handle]:focus-visible > span {
   outline: 3px solid hsl(var(--ring));
