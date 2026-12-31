@@ -300,8 +300,7 @@
 }
 /* The next one, still to be played. */
 .me-streak-dots [data-next] {
-  background: none;
-  border: 2px dashed hsl(var(--faint));
+  background: hsl(var(--past));
 }
 .home-teams {
   display: grid;

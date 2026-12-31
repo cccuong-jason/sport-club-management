@@ -1,7 +1,9 @@
 import { createTranslator } from 'next-intl'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { sayOf } from '@/components/match/card-text'
 import en from '@/messages/en.json'
+
+vi.unmock('next-intl')
 
 const t = createTranslator({ locale: 'en', messages: en, namespace: 'Lead.game' })
 const say = (over: object) =>
