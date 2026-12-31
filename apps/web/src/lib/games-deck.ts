@@ -23,6 +23,8 @@ export type DeckGame = {
   title: string
   /** How it stands, on the right of its row: "7 places left", "You're in". */
   left: string
+  /** Whether it still has a place (a match between teams: is still open). */
+  free: boolean
   /** It waits for the viewer's yes: the words that say so. */
   waiting?: string
   /** What the organiser said is there. */
@@ -40,6 +42,10 @@ export type SportCount = { sport: string; count: number }
 /** Soonest first; two at one hour keep one order. */
 export const byStart = (a: DeckGame, b: DeckGame) =>
   Date.parse(a.startsAt) - Date.parse(b.startsAt) || (a.id < b.id ? -1 : 1)
+
+/** The game open before one is asked for: the soonest with a place left; all full, the soonest. */
+export const openAtStart = <G extends Pick<DeckGame, 'free'>>(listed: readonly G[]) =>
+  listed.find((g) => g.free) ?? listed[0]
 
 /** Per-sport counts of several places added up, most first. */
 export function addCounts(lists: readonly (readonly SportCount[])[]): SportCount[] {

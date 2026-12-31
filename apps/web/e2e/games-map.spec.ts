@@ -442,6 +442,15 @@ test('an empty area offers to zoom out, other filters or creating a game', async
   await expect(async () =>
     expect(await uncovered(list(page).locator('.btn-primary:visible'))).toBe(true),
   ).toPass()
+  // A phone's sheet has no room for the drawing, and the last way on stands clear of the lower bar.
+  const phone = page.viewportSize()!.width < 1024
+  await expect(empty.locator('.map-empty .scene')).toBeVisible({ visible: !phone })
+  if (phone)
+    await expect(async () => {
+      const last = (await empty.locator('.map-empty .btn:visible').last().boundingBox())!
+      const bar = (await page.locator('.bottom-nav').boundingBox())!
+      expect(last.y + last.height).toBeLessThanOrEqual(bar.y)
+    }).toPass({ timeout: 5000 })
   await expect(empty.getByRole('link', { name: vi('GamesMap.create') }).last()).toHaveAttribute(
     'href',
     '/vi/games/new',
@@ -674,6 +683,46 @@ for (const [name, project, width, height] of [
     await action.scrollIntoViewIfNeeded()
     await expect(async () => expect(await uncovered(action)).toBe(true)).toPass({ timeout: 5000 })
   })
+
+test('the game open at the start is the first with a place left; the order stays', async ({
+  page,
+}) => {
+  await signIn(page, '/vi/games')
+  await openList(page)
+  await expect(openedGame(page)).toHaveCount(1)
+  const items = list(page).locator('.game-list').first().locator(':scope > li:visible')
+  const said = await items.allTextContents()
+  const at = await items.evaluateAll((all) => all.findIndex((li) => li.matches('.game-opened')))
+  const full = (text: string) =>
+    text.includes(vi('Match.status.full')) || text.includes(vi('Match.status.locked'))
+  expect(said.slice(0, at).filter((text) => !full(text))).toEqual([])
+  if (said.some((text) => !full(text))) expect(full(said[at]!)).toBe(false)
+})
+
+test('a row stands around the middle of its ball', async ({ page }) => {
+  await signIn(page, '/vi/games')
+  await openList(page)
+  await expect(openedGame(page)).toHaveCount(1)
+  const off = await list(page)
+    .locator('.game-item:visible')
+    .evaluateAll((rows) =>
+      rows.flatMap((row) => {
+        const middle = (css: string) => {
+          const boxes = [...row.querySelectorAll(css)]
+            .map((e) => e.getBoundingClientRect())
+            .filter((r) => r.height > 0)
+          return (
+            (Math.min(...boxes.map((r) => r.top)) + Math.max(...boxes.map((r) => r.bottom))) / 2
+          )
+        }
+        const ball = middle('.game-item-ball')
+        return [middle('.game-item-when, .game-item-place'), middle('.game-item-left')].filter(
+          (y) => !(Math.abs(y - ball) <= 1),
+        )
+      }),
+    )
+  expect(off).toEqual([])
+})
 
 test('large text: the page keeps its width, and the sheet still shows a game', async ({ page }) => {
   await page.addInitScript(() =>

@@ -234,7 +234,7 @@ export default async function OpenGamesPage({
               ? t('area.empty.titleDay', { name: a.title, day })
               : t('area.empty.title', { name: a.title })
           }
-          body={tLead('emptyArea')}
+          body={tLead('empty')}
         >
           {!city && (
             <a
@@ -400,8 +400,7 @@ export default async function OpenGamesPage({
                   })
                 : null
             }
-            // With a filter on, the area may have games all the same.
-            body={tLead(filters.day || filters.sport ? 'emptyFilter' : 'empty')}
+            body={tLead('empty')}
             zoomOut={{ href: href({ box: zoomedOut(view) }), label: t('empty.zoomOut') }}
             allDays={filters.day ? { href: href({ day: null }), label: t('empty.allDays') } : null}
             allSports={

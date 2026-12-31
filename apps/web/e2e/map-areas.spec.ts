@@ -77,6 +77,15 @@ test('an area without games says so and leads on', async ({ page }) => {
     name: vi('GamesMap.area.whole', { name: vi('GamesMap.area.short.ho-chi-minh-city') }),
   })
   await expect(whole).toHaveAttribute('href', new RegExp(`area=${CITY}`))
+  // A phone's sheet has no room for the drawing: the main way on is above the lower bar.
+  const phone = page.viewportSize()!.width < 1024
+  await expect(page.locator('.area-none .scene')).toBeVisible({ visible: !phone })
+  if (phone)
+    await expect(async () => {
+      const main = (await whole.boundingBox())!
+      const bar = (await page.locator('.bottom-nav').boundingBox())!
+      expect(main.y + main.height).toBeLessThanOrEqual(bar.y)
+    }).toPass({ timeout: 5000 })
   await expectNoSeriousA11yViolations(page)
 })
 

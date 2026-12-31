@@ -78,6 +78,11 @@
   font-weight: 600;
 }
 
+/* A pitch's name breaks evenly: never its number alone on the second line. */
+:is(.game-place > span, .game-item-place, .game-cell-game em) {
+  text-wrap: balance;
+}
+
 /* ---- a pitch, the players ------------------------------------------------------------------- */
 
 .game-place {
@@ -300,6 +305,22 @@
   }
   .game-item > .game-item-action {
     margin-top: 0.5rem;
+  }
+}
+/* The right side is centred on the ball by itself: alone, or as two lines around the middle. */
+@container (min-width: 16.01rem) and (max-width: 29.99rem) {
+  .game-item:not(:has(.game-item-note, .game-item-action)) > :is(.game-item-left, .game-item-far) {
+    grid-area: 1 / 3 / -1 / 4;
+    align-self: center;
+    line-height: 1.4;
+  }
+  .game-item:has(.game-item-far:not(:empty)):not(:has(.game-item-note, .game-item-action))
+    > .game-item-left {
+    margin-bottom: 1.4em;
+  }
+  .game-item:has(.game-item-left):not(:has(.game-item-note, .game-item-action))
+    > .game-item-far:not(:empty) {
+    margin-top: 1.4em;
   }
 }
 /* A small phone: the ball gives way first, and a date too long for its line breaks. */

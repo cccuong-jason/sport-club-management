@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { moreGamesAction } from '@/app/[locale]/(main)/games/deck-actions'
 import { GameRow } from '@/components/game/GameRow'
 import { Distance } from '@/components/match/Distance'
-import { byStart, mergeGames, type DeckGame } from '@/lib/games-deck'
+import { byStart, mergeGames, openAtStart, type DeckGame } from '@/lib/games-deck'
 import { pinFor, type MapPin } from '@/lib/games-map'
 import { boxAround, inBox, type MapBox } from '@/lib/map-box'
 
@@ -57,7 +57,7 @@ export default function Deck({
   /** The map's view; null shows everything loaded. */
   view: MapBox | null
   query: DeckQuery
-  /** Whether the first game is open while none is asked for; `wide`: only beside the map (before the
+  /** Whether a game is open while none is asked for (openAtStart); `wide`: only beside the map (before the
    * browser has said how wide it is). */
   first: boolean | 'wide'
   /** The player chose a game: itself and its place on the map (null when it has none). */
@@ -90,7 +90,7 @@ export default function Deck({
   )
   const count = pins.reduce((n, p) => n + (!view || inBox(view, p.location) ? p.count : 0), 0)
   const more = completeTo !== Infinity && count > listed.length
-  const current = asked ?? (first && !opened ? listed[0] : undefined)
+  const current = asked ?? (first && !opened ? openAtStart(listed) : undefined)
 
   const load = (place?: MapPin) => {
     setState('busy')

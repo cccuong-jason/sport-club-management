@@ -291,6 +291,7 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   - The list: how many games in one line, the next days, then every game soonest first (`components/game`): one open in its
     place, the others rows. A row or a pin opens its game and closes the other, and the map goes there; "Whole area" on the
     map, or moving it, lets go. No carousel.
+    The one open at the start is the first that still has a place (`openAtStart`); the order never changes for it.
   - One main action: the open game's own; with no games, the way on. The open game has two buttons: join, and the way there.
   - No chips and no "+N" marks.
   - The phone's sheet has three stops: low (its header), half (the days and a game; how it opens) and full (up to the search,

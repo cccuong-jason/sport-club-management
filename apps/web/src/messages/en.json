@@ -1613,9 +1613,9 @@
     },
     "until": {
       "days": "{count} days to go",
-      "tomorrow": "You play tomorrow",
-      "nearHours": "{count, plural, one {Almost an hour} other {Almost # hours}} to go",
-      "overHours": "{count, plural, one {Just over an hour} other {Just over # hours}} to go",
+      "tomorrow": "Tomorrow",
+      "nearHours": "{count, plural, one {Almost an hour} other {Almost # hours}}",
+      "overHours": "{count, plural, one {Just over an hour} other {Just over # hours}}",
       "hours": "{count, plural, one {One hour} other {# hours}} to go",
       "minutes": "{count, plural, one {One minute} other {# minutes}} to go"
     }
@@ -3450,9 +3450,7 @@
       "stage": "{when}, {minutes} minutes"
     },
     "games": {
-      "empty": "There are no games in this area yet. If you would like more people to play with, you can open the first one.",
-      "emptyFilter": "If you would like more people to play with, you can open the first one.",
-      "emptyArea": "If you would like more people to play with, you can open the first game here."
+      "empty": "You can open a game here."
     },
     "map": {
       "lead": "You have played {games, plural, one {one match} other {# matches}} in {wards, plural, one {one {kind, select, ward {ward} commune {commune} other {place}}} other {# {kind, select, ward {wards} commune {communes} other {wards and communes}}}}, and every place marks a day you spent playing.",

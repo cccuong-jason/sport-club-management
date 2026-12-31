@@ -1612,12 +1612,12 @@
       "change": "Đổi môn và sức chơi"
     },
     "until": {
-      "days": "Còn {count} ngày nữa",
-      "tomorrow": "Ngày mai ra sân",
-      "nearHours": "Còn gần {count} tiếng nữa",
-      "overHours": "Còn hơn {count} tiếng nữa",
-      "hours": "Còn {count} tiếng nữa",
-      "minutes": "Còn {count} phút nữa"
+      "days": "Còn {count} ngày",
+      "tomorrow": "Ngày mai",
+      "nearHours": "Gần {count} tiếng",
+      "overHours": "Hơn {count} tiếng",
+      "hours": "Còn {count} tiếng",
+      "minutes": "Còn {count} phút"
     }
   },
   "Games": {
@@ -3450,9 +3450,7 @@
       "stage": "{when}, chơi {minutes} phút"
     },
     "games": {
-      "empty": "Khu vực này chưa có kèo nào. Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên.",
-      "emptyFilter": "Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên.",
-      "emptyArea": "Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên ở đây."
+      "empty": "Bạn có thể mở một kèo ở đây."
     },
     "map": {
       "lead": "Bạn đã chơi {games} trận ở {wards} {kind, select, ward {phường} commune {xã} other {phường, xã}}, và mỗi nơi đều ghi dấu một buổi ra sân của bạn.",

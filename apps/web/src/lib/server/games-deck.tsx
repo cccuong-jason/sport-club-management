@@ -1,6 +1,12 @@
 import 'server-only'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { fromGame, fromOpenMatch, isTeamMatch, type MatchCardData } from '@/components/match/data'
+import {
+  fromGame,
+  fromOpenMatch,
+  hasPlace,
+  isTeamMatch,
+  type MatchCardData,
+} from '@/components/match/data'
 import { MatchAction, MatchOpenGame, stateText } from '@/components/match/MatchCard'
 import { formatDayMonth, formatTime, formatWeekdayName } from '@/lib/format'
 import type { DeckGame } from '@/lib/games-deck'
@@ -56,6 +62,7 @@ export async function toDeck(
       title,
       left:
         d.myPlace && d.myPlace in HELD ? t(`status.${HELD[d.myPlace as Held]}`) : stateText(d, t),
+      free: hasPlace(d),
       waiting: d.myPlace === 'offered' ? t('status.offered') : undefined,
       amenities: (item.kind === 'match' ? item.match.post : item.game.game).amenities,
       plain: {

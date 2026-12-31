@@ -522,6 +522,8 @@
   align-items: center;
   gap: 0 1rem;
   margin-top: 0.5rem;
+  /* The room around a link's words is not empty space above the lower bar. */
+  margin-bottom: -0.625rem;
   padding-inline: 0.25rem;
 }
 .home-none {

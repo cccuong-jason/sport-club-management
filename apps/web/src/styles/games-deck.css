@@ -411,9 +411,9 @@
 .map-empty .btn-primary {
   flex-basis: 100%;
 }
-/* In a phone's half-open sheet the way on comes before the drawing. */
+/* A phone's half-open sheet has no room for the drawing: the bar below would cut it. */
 @media (max-width: 1023.98px) {
   .map-empty > :first-child {
-    order: 1;
+    display: none;
   }
 }

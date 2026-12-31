@@ -274,6 +274,32 @@ test('Home with large text: nothing scrolls sideways and no button or hour is cu
   expect(cut).toEqual([])
 })
 
+test('Home on a phone: the time left is one line, and nothing empty stands above the bar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  const strip = async (css: string) => {
+    const last = page.locator(css).last()
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    const bar = (await page.locator('.bottom-nav').boundingBox())!
+    const bottom = await last.evaluate((e) => {
+      const words = document.createRange()
+      words.selectNodeContents(e)
+      return words.getBoundingClientRect().bottom
+    })
+    return bar.y - bottom
+  }
+  await signIn(page, 'e2e_player', '/vi/home')
+  const lines = await page.locator('main .next-until').evaluate((e) => {
+    const words = document.createRange()
+    words.selectNodeContents(e)
+    return words.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize)
+  })
+  expect(lines).toBeLessThan(2)
+  // The page's own 24px, and the leading of one line.
+  expect(await strip('main .home-foot a')).toBeLessThanOrEqual(30)
+})
+
 test("the next game's player moves, and stands still under reduced motion", async ({ page }) => {
   const shirt = page.locator('main .next-figure [data-p=shirt]')
   await page.emulateMedia({ reducedMotion: 'reduce' })
