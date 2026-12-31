@@ -98,7 +98,9 @@ function seats({ format, capacity, taken, positions, sides }: Omit<SeatsOf, 'min
   }
   const size = Math.max(capacity ?? 0, taken)
   const all = [...each(taken, false), ...each(size - taken, true)]
-  return { kind: 'plain', rows: chunks(all, size <= 5 ? 5 : size <= 21 ? 7 : 10) }
+  // As even as they go: eight stand four and four, not seven and one.
+  const lines = Math.ceil(size / (size <= 5 ? 5 : size <= 21 ? 7 : 10))
+  return { kind: 'plain', rows: chunks(all, Math.ceil(size / Math.max(1, lines))) }
 }
 
 export type CourtLines = 'pitch' | 'net' | 'hoop' | 'floor'
