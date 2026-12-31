@@ -54,6 +54,14 @@ describe('the shirts on a court', () => {
       capacity,
     ])
   })
+  test('rows of plain shirts are as even as they go', () => {
+    const rows = (capacity: number) =>
+      seatsOf({ format: 'open_session', capacity, taken: 0 }).rows.map((r) => r.length)
+    expect(rows(8)).toEqual([4, 4])
+    expect(rows(15)).toEqual([5, 5, 5])
+    expect(rows(22)).toEqual([8, 8, 6])
+    expect(rows(0)).toEqual([])
+  })
   test('the viewer has a shirt of their own, where they really play', () => {
     const own = (x: Parameters<typeof seatsOf>[0]) =>
       seatsOf(x).rows.map((r) => r.map((s) => (s.mine ? 'M' : s.open ? '?' : 'x')).join(''))

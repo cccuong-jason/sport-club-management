@@ -520,16 +520,17 @@ test('the five places navigate: a bar at the lower edge on phones, the header be
   await expect(
     waiting.getByRole('button', { name: viRe('Games.answer.yes') }).first(),
   ).toBeVisible()
-  // The soonest alone stands on the sun; the others wait in the panel under it.
-  await expect(waiting.getByRole('listitem')).toHaveCount(1)
+  // Everything that waits stands together on the sun, over the month: a match, a training, a match.
+  await expect(waiting.getByRole('listitem')).toHaveCount(3)
   await expect(page.locator('main .btn-primary')).toHaveCount(1)
-  await expect(page.locator('main')).toContainText(vi('Games.matchStatus.cancelled_by_host'))
   await expectNoLines(page)
   await noHorizontalScroll(page)
   await expectTouchTargets(page)
-  expect(await cardTextContrast(page, '.agenda')).toEqual([])
+  expect(await cardTextContrast(page, '.schedule .panel, .month-sheet')).toEqual([])
   await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
+  // The match FC Thao Dien called off stands on its own day.
+  await openDayWith(page, vi('Games.matchStatus.cancelled_by_host'))
   await places.getByRole('link', { name: vi('Shell.sections.games') }).click()
   await expect(h1(page, viRe('Games.title'))).toBeVisible()
   await expectNoSeriousA11yViolations(page)
