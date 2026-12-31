@@ -5,20 +5,26 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { Icon } from '@/components/icons/Icon'
 import {
   compactSamples,
+  courtSamples,
   galleryCaptain,
   gallerySections,
   nextMatchSamples,
 } from '@/components/match/fixtures'
 import { DateBlock, Dock, Panel, Segmented, Stage, StatRow } from '@/components/layout/parts'
-import { MatchGrid } from '@/components/match/MatchCard'
+import { MatchCourtCard, MatchGrid } from '@/components/match/MatchCard'
 import { NextMatchHero } from '@/components/match/NextMatchHero'
 import { Tag } from '@/components/match/Tag'
 import { Player } from '@/components/brand/Player'
 import { SportTile } from '@/components/sport-art/SportArt'
 import { SportHero } from '@/components/sport-art/SportHero'
-import { formatFullDate } from '@/lib/format'
+import { GameRow } from '@/components/play/GameRow'
+import { Status } from '@/components/play/Status'
+import { formatFullDate, formatTime } from '@/lib/format'
+import { vnDayKey } from '@/lib/week'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
+
+import { PlayParts } from './PlayParts'
 
 /*
  * Component gallery for the owner's review (ADR 0051): every match card and state, the
@@ -149,6 +155,66 @@ async function Parts({ now }: { now: Date }) {
   )
 }
 
+/** The game card on its court and the row of every list (components/play), then what answers to a hand. */
+async function Play({ dark, now }: { dark: boolean; now: Date }) {
+  const [t, tMatch, tSports, locale] = await Promise.all([
+    getTranslations('Gallery.parts'),
+    getTranslations('Match'),
+    getTranslations('Sports'),
+    getLocale(),
+  ])
+  const cards = courtSamples(now)
+  const rows = [
+    { d: cards[0]!, status: <Status tone="ok">{tMatch('status.joined')}</Status> },
+    {
+      d: cards[1]!,
+      status: (
+        <Status tone="todo" icon="wallet">
+          {tMatch('status.offered')}
+        </Status>
+      ),
+    },
+    { d: cards[2]!, status: <Status tone="wait">{tMatch('status.requested')}</Status> },
+    { d: cards[3]!, off: true, status: <Status tone="off">{tMatch('status.cancelled')}</Status> },
+  ]
+  return (
+    <>
+      <Block title={t('court')}>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-gallery="court">
+          {cards.map((d) => (
+            <MatchCourtCard key={d.id} d={d} now={now} captain={galleryCaptain} />
+          ))}
+        </div>
+      </Block>
+      <Block title={t('alone')}>
+        <div className="max-w-[24rem]">
+          <MatchCourtCard d={cards[0]!} now={now} alone />
+        </div>
+      </Block>
+      <Block title={t('row')}>
+        <Panel className="max-w-[26rem]">
+          <ul className="game-rows">
+            {rows.map(({ d, off, status }) => (
+              <GameRow
+                key={d.id}
+                sport={d.sport}
+                sportName={tSports(d.sport as Parameters<typeof tSports>[0])}
+                time={formatTime(d.startsAt, locale)}
+                title={d.hostName}
+                kind={tMatch(`formats.${d.format}`)}
+                place={d.venue.name}
+                off={off}
+                status={status}
+              />
+            ))}
+          </ul>
+        </Panel>
+      </Block>
+      <PlayParts id={dark ? 'dark' : 'light'} today={vnDayKey(now)} />
+    </>
+  )
+}
+
 async function Theme({ dark, now }: { dark: boolean; now: Date }) {
   const [t, tSports, tGames, tMatch, tHome, tDetail] = await Promise.all([
     getTranslations('Gallery'),
@@ -165,6 +231,7 @@ async function Theme({ dark, now }: { dark: boolean; now: Date }) {
     >
       <h2 className="page-title">{dark ? t('dark') : t('light')}</h2>
       <Parts now={now} />
+      <Play dark={dark} now={now} />
       {gallerySections(now).map((s) => (
         <Block key={s.key} title={t(`sections.${s.key}`)}>
           <MatchGrid cards={s.cards} now={now} captain={galleryCaptain} />
