@@ -90,22 +90,36 @@ async function venueStatuses(ids: (string | null)[]): Promise<Record<string, Ven
   return out
 }
 
-/** The viewer's games: upcoming ones, and those called off before their kick-off. */
-export const loadMyGames = cache(async (session: Session): Promise<MyGameItem[]> => {
+const loadListedGames = cache(async (session: Session) => {
   const db = await getDb()
   const user = { userId: session.userId }
-  const now = new Date()
   const [active, past] = await Promise.all([
     listMyGames(db, user, { scope: 'active' }),
-    listMyGames(db, user, { scope: 'past' }),
+    listMyGames(db, user, { scope: 'past', limit: 100 }),
   ])
-  const mine = (i: MyGameItem) =>
-    i.role === 'organiser' || (i.myPlace !== null && LIVE.includes(i.myPlace.state))
-  return [
-    ...active.items.filter(mine),
-    ...past.items.filter((i) => i.game.status === 'cancelled' && new Date(i.game.startsAt) > now),
-  ]
+  return { active: active.items, past: past.items }
 })
+
+/**
+ * The viewer's games: upcoming ones, and those called off before their kick-off. `all` holds those
+ * that are over too.
+ */
+export const loadMyGames = cache(
+  async (session: Session, scope: 'ahead' | 'all' = 'ahead'): Promise<MyGameItem[]> => {
+    const now = new Date()
+    const { active, past } = await loadListedGames(session)
+    const mine = (i: MyGameItem) =>
+      i.role === 'organiser' || (i.myPlace !== null && LIVE.includes(i.myPlace.state))
+    return [
+      ...active.filter(mine),
+      ...past.filter((i) =>
+        scope === 'all' && new Date(i.game.startsAt) <= now
+          ? mine(i) && i.game.status !== 'cancelled'
+          : i.game.status === 'cancelled' && new Date(i.game.startsAt) > now,
+      ),
+    ]
+  },
+)
 
 /**
  * The viewer's own level, once it is settled. Core rates skill from football and futsal matches
