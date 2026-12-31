@@ -23,9 +23,9 @@
     },
     "levelHints": {
       "1": "Vừa tập, còn làm quen với luật.",
-      "2": "Biết chơi, ra sân cho vui.",
-      "3": "Tuần nào cũng ra sân.",
-      "4": "Chơi chắc, thích trận căng."
+      "2": "Biết chơi và ra sân cho vui.",
+      "3": "Ra sân hằng tuần, chơi khá chắc.",
+      "4": "Chơi mạnh cả trận, và cả người hay dự giải."
     },
     "cities": {
       "ho-chi-minh-city": "TP.HCM",
@@ -101,7 +101,7 @@
       "knowTitle": "Thông tin rõ ràng trước khi tham gia",
       "knowLead": "Số chỗ trống, trình độ và chủ kèo đều hiển thị trên thẻ.",
       "knowLeft": "chỗ còn trống. Mỗi áo trên thẻ là một chỗ thật.",
-      "knowLevel": "là trình độ chủ kèo đang tìm, trên thang 5.",
+      "knowLevel": "là trình độ chủ kèo đang tìm.",
       "knowHostWord": "Lịch sử chủ kèo",
       "knowHost": "Bạn xem được chủ kèo có thường huỷ kèo hay không.",
       "openTitle": "Chưa có kèo phù hợp? Hãy mở kèo của bạn",
@@ -645,7 +645,28 @@
       "sat": "T7",
       "sun": "CN"
     },
-    "cancelled": "Đã huỷ"
+    "cancelled": "Đã huỷ",
+    "previous": "Tháng trước",
+    "next": "Tháng sau",
+    "today": "hôm nay",
+    "sheetTitle": "{month}, {year}",
+    "typeLabel": "Ngày",
+    "typePlaceholder": "dd/mm/yyyy",
+    "typeError": "Bạn viết ngày theo dạng 02/01/2027 nhé.",
+    "rangeError": "Bạn chọn một ngày từ {from} đến {to} nhé.",
+    "dial": {
+      "half": "Buổi",
+      "morning": "Sáng",
+      "afternoon": "Chiều tối",
+      "start": "Bắt đầu",
+      "end": "Kết thúc",
+      "until": "đến {time}",
+      "endValue": "{time}, chơi {minutes} phút",
+      "length": "Thời gian chơi",
+      "minutes": "{minutes} phút",
+      "typeError": "Bạn viết giờ theo dạng 18:30 nhé.",
+      "lengthError": "Kèo dài từ 30 phút đến {hours} giờ, bạn chọn lại giờ kết thúc nhé."
+    }
   },
   "Reports": {
     "attendance": {
@@ -840,8 +861,8 @@
         "reliable25": "Bền bỉ",
         "fairPlay20": "Fair-play"
       },
-      "levelIs": "Trình độ {band} trên 5",
-      "levelProvisional": "Trình độ {band} trên 5, tạm tính",
+      "levelIs": "Trình độ: {band}",
+      "levelProvisional": "Trình độ: {band} (tạm tính)",
       "openPublic": "Mở thẻ công khai",
       "level": "Trình độ",
       "whoSees": "Ai xem được thẻ"
@@ -1021,7 +1042,7 @@
       "punctualStreak": "Đúng giờ {count, plural, other {# trận}} liên tiếp"
     },
     "level": {
-      "band": "Trình độ {band}",
+      "band": "Mức {band}",
       "provisional": "Tạm tính: cần thêm vài kết quả đã xác nhận",
       "private": "Chỉ bạn thấy trình độ của mình"
     },
@@ -1794,17 +1815,19 @@
         "stronger": "Mạnh hơn",
         "easier": "Nhẹ hơn",
         "any": "Mọi người",
-        "range": "{min}–{max}",
-        "phrase": "trình độ {level}",
-        "one": "trình độ {min} (thang 5 bậc)",
-        "span": "trình độ {min} đến {max} (thang 5 bậc)",
+        "range": "{min} đến {max}",
+        "phrase": "mức {level}",
+        "one": "mức {min}",
+        "span": "từ mức {min} đến {max}",
         "say": {
           "fits": "Vừa sức bạn: {scale}",
-          "stronger": "Cao hơn bạn {gap} bậc: {scale}",
-          "easier": "Thấp hơn bạn {gap} bậc: {scale}",
+          "stronger": "Cao hơn mức của bạn: {scale}",
+          "easier": "Thấp hơn mức của bạn: {scale}",
           "any": "Ai cũng chơi được",
           "range": "{scale}"
-        }
+        },
+        "from": "Từ mức",
+        "to": "Đến mức"
       },
       "wanted": "Đang cần",
       "host": {
@@ -1812,9 +1835,49 @@
         "onTime": "Đúng hẹn {percent}%",
         "neverCancelled": "Chưa huỷ kèo"
       },
-      "awayFrom": "km từ {area}"
+      "awayFrom": "km từ {area}",
+      "when": "{day}, chơi {minutes} phút",
+      "levelFits": "Kèo vừa sức với bạn.",
+      "levelStronger": "Kèo mạnh hơn mức hiện tại của bạn.",
+      "levelEasier": "Kèo nhẹ hơn mức hiện tại của bạn.",
+      "say": {
+        "fill_in": "{joined, plural, =0 {Đội đang mong gặp thêm {wanted}.} other {Đội đã có # người và đang mong gặp thêm {wanted}.}}",
+        "open": "{joined, plural, =0 {Kèo đang chờ những người đầu tiên và còn {left} chỗ.} other {Đã có # người vào kèo, và kèo đang chờ thêm {left} người nữa.}}",
+        "full": "Kèo đã đủ người, nhưng bạn vẫn có thể vào danh sách chờ.",
+        "locked": "Chủ kèo đã chốt đội hình, nên kèo không nhận thêm người.",
+        "cancelled": "Kèo này đã được huỷ nên sẽ không diễn ra.",
+        "team": "{host} đang chờ một đội nhận lời đá trận này.",
+        "teamFull": "{host} đã có đối thủ cho trận này."
+      },
+      "positionCount": "{count} {position}"
     },
-    "distanceFrom": "{distance} từ {area}"
+    "distanceFrom": "{distance} từ {area}",
+    "levels": {
+      "1": "Mới chơi",
+      "2": "Chơi vui",
+      "3": "Chơi đều",
+      "4": "Chơi cứng",
+      "5": "Thi đấu"
+    },
+    "levelHints": {
+      "1": "Vừa tập, còn làm quen với luật.",
+      "2": "Biết chơi và ra sân cho vui.",
+      "3": "Ra sân hằng tuần, chơi khá chắc.",
+      "4": "Chơi mạnh, giữ nhịp cao cả trận.",
+      "5": "Thường xuyên dự giải."
+    },
+    "seat": {
+      "taken": "Đã vào",
+      "open": "Còn trống",
+      "count": "Đã vào {taken}, còn trống {left}",
+      "rival": "Đội đối thủ",
+      "rivalOpen": "Đang tìm đối"
+    },
+    "steps": {
+      "label": "Các bước",
+      "done": "{name}, đã xong, bấm để xem lại",
+      "of": "Bước {step} trên {total}"
+    }
   },
   "Teams": {
     "title": "Đội của tôi",
@@ -1896,7 +1959,16 @@
       "past": "Đã qua hoặc đã huỷ",
       "switch": "Chuyển mục",
       "dock": "Thanh chính",
-      "field": "Ô nhập"
+      "field": "Ô nhập",
+      "level": "Trình độ",
+      "status": "Trạng thái",
+      "choice": "Lựa chọn",
+      "court": "Thẻ kèo",
+      "row": "Hàng kèo",
+      "month": "Tờ lịch tháng",
+      "steps": "Các bước",
+      "dial": "Giờ chơi",
+      "alone": "Thẻ đứng một mình"
     }
   },
   "GameDetail": {
@@ -3329,8 +3401,8 @@
       "leadOver": "Trận này đã diễn ra xong, và những ai từng vào kèo vẫn xem lại được tại đây.",
       "leadCancelled": "Kèo này đã được huỷ nên sẽ không diễn ra, nhưng bạn vẫn có thể tìm một kèo khác.",
       "sportOther": "thể thao",
-      "levelOne": "trình độ {min}",
-      "levelRange": "trình độ {min} đến {max}",
+      "levelOne": "ở mức {min}",
+      "levelRange": "từ mức {min} đến {max}",
       "levelAny": "ở mọi trình độ",
       "fits": "Trình độ này vừa sức với bạn.",
       "stronger": "Trình độ này cao hơn mức hiện tại của bạn một chút.",

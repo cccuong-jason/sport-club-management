@@ -103,9 +103,6 @@
 .profile-form fieldset {
   min-width: 0;
 }
-.profile-form section > .form-note + fieldset {
-  margin-top: 1.125rem;
-}
 .court-picker > fieldset:first-child .court-pick {
   margin-top: 0.875rem;
 }
@@ -156,17 +153,11 @@
 .profile-portrait > .player svg {
   width: auto;
 }
-.profile-form :is(.form-label, legend.form-label) {
-  display: block;
-  margin: 1.125rem 0 0.5rem;
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-weight: 800;
-}
-.form-born {
-  max-width: 14rem;
-}
-.form-note[data-wrong] {
-  color: hsl(var(--danger));
+.form-fields {
+  display: grid;
+  max-width: 28rem;
+  gap: 0.875rem;
+  margin-top: 1rem;
 }
 .form-note {
   display: flex;

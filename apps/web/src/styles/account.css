@@ -48,10 +48,7 @@
 .account-field > label {
   font-weight: 600;
 }
-.account-field input {
-  height: 3.375rem;
-}
-.account-code {
+.field-value > .account-code {
   font-family: var(--font-num), var(--font-body), sans-serif;
   font-size: 1.5rem;
   font-weight: 700;
@@ -75,12 +72,14 @@
 .account-password {
   position: relative;
 }
-.account-password > input {
-  padding-right: 5.5rem;
+.account-password .field-value {
+  padding-right: 4.5rem;
 }
 .account-password > button {
   position: absolute;
-  inset: 0 0 0 auto;
+  top: 0;
+  right: 0;
+  height: 3.625rem;
   min-width: 4.5rem;
   padding-inline: 1rem;
   font-size: 0.9375rem;

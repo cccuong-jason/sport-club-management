@@ -1,7 +1,16 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+  type Ref,
+} from 'react'
+import { Field } from '@/components/play/Field'
 import type { AccountProblem } from '@/lib/clerk-errors'
 import { CODE_LENGTH, tidyCode } from '@/lib/reset-steps'
 
@@ -54,27 +63,22 @@ export function EmailField({
   inputRef,
   autoComplete = 'username',
 }: FieldProps & { autoComplete?: 'username' | 'email' }) {
-  const id = useId()
-  const { note, aria } = useNote(problem, hint)
+  const t = useTranslations('Account.errors')
   return (
-    <div className="account-field">
-      <label htmlFor={id}>{label}</label>
-      <input
-        {...aria}
-        ref={inputRef}
-        id={id}
-        name="email"
-        type="email"
-        inputMode="email"
-        autoComplete={autoComplete}
-        autoCapitalize="none"
-        spellCheck={false}
-        className="field"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      {note}
-    </div>
+    <Field
+      label={label}
+      hint={hint}
+      error={problem && t(problem)}
+      ref={inputRef}
+      name="email"
+      type="email"
+      inputMode="email"
+      autoComplete={autoComplete}
+      autoCapitalize="none"
+      spellCheck={false}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
   )
 }
 
@@ -94,39 +98,42 @@ export function CodeField({
   boxes?: boolean
 }) {
   const id = useId()
+  const t = useTranslations('Account.errors')
   const { note, aria } = useNote(problem, hint)
-  const field = (
-    <input
-      {...aria}
-      ref={inputRef}
-      id={id}
-      name="code"
-      type="text"
-      inputMode={free ? 'text' : 'numeric'}
-      autoComplete="one-time-code"
-      autoCapitalize="none"
-      spellCheck={false}
-      placeholder={free || boxes ? undefined : '0'.repeat(CODE_LENGTH)}
-      className={boxes ? undefined : free ? 'field' : 'field account-code'}
-      value={value}
-      onChange={(e) => onChange(free ? e.target.value : tidyCode(e.target.value))}
-    />
-  )
+  const input = {
+    ref: inputRef,
+    name: 'code',
+    type: 'text',
+    inputMode: free ? 'text' : 'numeric',
+    autoComplete: 'one-time-code',
+    autoCapitalize: 'none',
+    spellCheck: false,
+    value,
+    onChange: (e: ChangeEvent<HTMLInputElement>) =>
+      onChange(free ? e.target.value : tidyCode(e.target.value)),
+  } as const
+  if (!boxes)
+    return (
+      <Field
+        {...input}
+        label={label}
+        hint={hint}
+        error={problem && t(problem)}
+        placeholder={free ? undefined : '0'.repeat(CODE_LENGTH)}
+        className={free ? undefined : 'account-code'}
+      />
+    )
   return (
     <div className="account-field">
       <label htmlFor={id}>{label}</label>
-      {boxes ? (
-        <div className="code-boxes">
-          {field}
-          {Array.from({ length: CODE_LENGTH }, (_, i) => (
-            <span key={i} aria-hidden data-next={i === value.length || undefined}>
-              {value[i]}
-            </span>
-          ))}
-        </div>
-      ) : (
-        field
-      )}
+      <div className="code-boxes">
+        <input {...aria} {...input} id={id} />
+        {Array.from({ length: CODE_LENGTH }, (_, i) => (
+          <span key={i} aria-hidden data-next={i === value.length || undefined}>
+            {value[i]}
+          </span>
+        ))}
+      </div>
       {note}
     </div>
   )
@@ -142,35 +149,30 @@ export function PasswordField({
   autoComplete = 'new-password',
 }: FieldProps & { autoComplete?: 'new-password' | 'current-password' }) {
   const t = useTranslations('Account.fields')
-  const id = useId()
+  const tError = useTranslations('Account.errors')
   const [shown, setShown] = useState(false)
-  const { note, aria } = useNote(problem, hint)
   return (
-    <div className="account-field">
-      <label htmlFor={id}>{label}</label>
-      <div className="account-password">
-        <input
-          {...aria}
-          ref={inputRef}
-          id={id}
-          name={autoComplete}
-          type={shown ? 'text' : 'password'}
-          autoComplete={autoComplete}
-          autoCapitalize="none"
-          spellCheck={false}
-          className="field"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <button
-          type="button"
-          aria-label={t(shown ? 'hidePassword' : 'showPassword')}
-          onClick={() => setShown(!shown)}
-        >
-          {t(shown ? 'hide' : 'show')}
-        </button>
-      </div>
-      {note}
+    <div className="account-password">
+      <Field
+        label={label}
+        hint={hint}
+        error={problem && tError(problem)}
+        ref={inputRef}
+        name={autoComplete}
+        type={shown ? 'text' : 'password'}
+        autoComplete={autoComplete}
+        autoCapitalize="none"
+        spellCheck={false}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <button
+        type="button"
+        aria-label={t(shown ? 'hidePassword' : 'showPassword')}
+        onClick={() => setShown(!shown)}
+      >
+        {t(shown ? 'hide' : 'show')}
+      </button>
     </div>
   )
 }

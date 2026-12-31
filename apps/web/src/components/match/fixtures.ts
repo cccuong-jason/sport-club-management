@@ -298,3 +298,92 @@ export function nextMatchSamples(now: Date): NextMatch[] {
     },
   ]
 }
+
+/** Every kind of line-up on the court card (ADR 0079). */
+export function courtSamples(now: Date): MatchCardData[] {
+  const s = (o: Over) => sample(now, o)
+  return [
+    s({
+      id: 'court-positions',
+      sport: 'football',
+      format: 'fill_in',
+      capacity: 5,
+      slotsFilled: 3,
+      openPositions: ['mf', 'fw'],
+      positions: [
+        { position: 'gk', taken: 1, capacity: 1 },
+        { position: 'df', taken: 2, capacity: 2 },
+        { position: 'mf', taken: 0, capacity: 1 },
+        { position: 'fw', taken: 0, capacity: 1 },
+      ],
+      inHours: 9,
+    }),
+    s({
+      id: 'court-doubles',
+      sport: 'badminton',
+      format: 'doubles',
+      capacity: 4,
+      slotsFilled: 3,
+      sides: [
+        { taken: 2, capacity: 2 },
+        { taken: 1, capacity: 2 },
+      ],
+      levelMin: 3,
+      levelMax: 3,
+      levelGap: 0,
+    }),
+    s({
+      id: 'court-session',
+      sport: 'basketball',
+      capacity: 14,
+      slotsFilled: 9,
+      levelMin: 1,
+      levelMax: 5,
+    }),
+    s({
+      id: 'court-cancelled',
+      sport: 'pickleball',
+      capacity: 8,
+      slotsFilled: 5,
+      slotState: 'cancelled',
+    }),
+    s({
+      id: 'court-groups',
+      sport: 'futsal',
+      format: 'fill_in',
+      capacity: 12,
+      slotsFilled: 5,
+      openPositions: ['df', 'mf', 'fw'],
+      positions: [
+        { position: 'gk', taken: 1, capacity: 1 },
+        { position: 'df', taken: 2, capacity: 5 },
+        { position: 'mf', taken: 2, capacity: 4 },
+        { position: 'fw', taken: 0, capacity: 2 },
+      ],
+      levelMin: 4,
+      levelMax: 5,
+      levelGap: 1,
+    }),
+    s({
+      id: 'court-teams',
+      sport: 'football',
+      format: 'team_match',
+      pitchType: 'seven_a_side',
+    }),
+    s({
+      id: 'court-joined',
+      sport: 'tennis',
+      format: 'singles',
+      capacity: 2,
+      slotsFilled: 1,
+      myPlace: 'confirmed',
+    }),
+    s({
+      id: 'court-volleyball',
+      sport: 'volleyball',
+      capacity: 24,
+      slotsFilled: 24,
+      slotState: 'full',
+    }),
+  ]
+}

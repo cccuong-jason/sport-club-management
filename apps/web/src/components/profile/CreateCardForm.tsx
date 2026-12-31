@@ -3,6 +3,7 @@
 import { useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { createPlayerCard } from '@/app/[locale]/(main)/profile/actions'
+import { Field } from '@/components/play/Field'
 import { useAction } from '@/hooks/use-action'
 
 /**
@@ -33,32 +34,23 @@ export function CreateCardForm({
       className="profile-form"
     >
       <input type="hidden" name="termsVersion" value={termsVersion} />
-      <div className="max-w-md">
-        <label htmlFor="displayName" className="form-label">
-          {t('displayName')}
-        </label>
-        <input
-          id="displayName"
+      <div className="form-fields">
+        <Field
+          label={t('displayName')}
           name="displayName"
           defaultValue={defaultName}
           required
           minLength={2}
           maxLength={40}
-          className="field"
         />
-      </div>
-      <div className="max-w-md">
-        <label htmlFor="homeProvince" className="form-label">
-          {t('province')}
-        </label>
-        <select id="homeProvince" name="homeProvince" defaultValue="" className="field">
+        <Field as="select" label={t('province')} name="homeProvince" defaultValue="">
           <option value="">{t('provinceNone')}</option>
           {provinces.map((p) => (
             <option key={p.id} value={p.id}>
               {p.label}
             </option>
           ))}
-        </select>
+        </Field>
       </div>
       <button type="submit" disabled={pending} className="btn btn-primary mt-6 max-sm:w-full">
         {pending ? t('creating') : t('accept')}

@@ -1,5 +1,6 @@
 import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { levelName } from '@/components/match/card-text'
 import { Court } from '@/components/brand/Court'
 import { OwnFigure } from '@/components/brand/OwnFigure'
 import { matchStatusKey } from '@/components/games/GameLists'
@@ -402,7 +403,9 @@ export default async function HomePage() {
             hasCard={own !== null}
             line={joined(
               ...(own?.profile.positions ?? []).map((p) => tCard(`positions.${p}`)),
-              level === null ? null : tCard('level.band', { band: level }),
+              level === null
+                ? null
+                : tCard('level.band', { band: levelName(level, tMatch).toLocaleLowerCase() }),
             )}
             last={
               last && {

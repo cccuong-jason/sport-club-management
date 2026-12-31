@@ -16,6 +16,8 @@ import { ShareButton } from '@/components/card/ShareButton'
 import { WhoSees } from '@/components/card/WhoSees'
 import { Icon } from '@/components/icons/Icon'
 import { Panel } from '@/components/layout/parts'
+import { levelName } from '@/components/match/card-text'
+import { isBand, LevelPicture } from '@/components/play/LevelPicture'
 import { CreateCardForm } from '@/components/profile/CreateCardForm'
 import { FlatBall } from '@/components/profile/FlatBall'
 import { Medals, type Medal } from '@/components/profile/Medals'
@@ -332,9 +334,10 @@ async function Numbers({
 }
 
 async function Level({ card }: { card: OwnPlayerCard }) {
-  const [tl, tc] = await Promise.all([
+  const [tl, tc, tMatch] = await Promise.all([
     getTranslations('Lead.card'),
     getTranslations('Profile.card'),
+    getTranslations('Match'),
   ])
   const { level } = card
   return (
@@ -342,9 +345,12 @@ async function Level({ card }: { card: OwnPlayerCard }) {
       id="level"
       title={
         level
-          ? tc(level.provisional ? 'levelProvisional' : 'levelIs', { band: level.band })
+          ? tc(level.provisional ? 'levelProvisional' : 'levelIs', {
+              band: levelName(level.band, tMatch),
+            })
           : tc('level')
       }
+      aside={level && isBand(level.band) && <LevelPicture sport={LEVEL_SPORT} band={level.band} />}
       text={
         !level
           ? tl('levelNone')

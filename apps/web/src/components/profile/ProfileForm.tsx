@@ -12,8 +12,8 @@ import {
   type ReactNode,
 } from 'react'
 import { updateProfile } from '@/app/[locale]/(main)/profile/actions'
-import { Icon } from '@/components/icons/Icon'
 import { Dock } from '@/components/layout/parts'
+import { Field } from '@/components/play/Field'
 import { useActionToast } from '@/hooks/use-action'
 import { Link } from '@/i18n/routing'
 import { birthdayFrom, birthdayText, typedBirthday } from '@/lib/birthday'
@@ -94,62 +94,40 @@ export function ProfileForm({ user, sports, figure }: ProfileFormProps) {
             {t('about')}
           </h2>
           <p className="panel-say">{tl('about')}</p>
-          <label className="form-label" htmlFor={`${id}-name`}>
-            {t('name')}
-          </label>
-          <input
-            className="field"
-            id={`${id}-name`}
-            name="name"
-            autoComplete="name"
-            defaultValue={user.name}
-            required
-          />
-          <p className="form-note">{t('email', { email: user.email })}</p>
-          <label className="form-label" htmlFor={`${id}-born`}>
-            {t('birthday')}
-          </label>
-          <input
-            className="field form-born"
-            id={`${id}-born`}
-            ref={bornRef}
-            name="dateOfBirth"
-            inputMode="numeric"
-            autoComplete="bday"
-            maxLength={10}
-            placeholder={t('birthdayFormat')}
-            aria-invalid={bornWrong || undefined}
-            aria-describedby={`${id}-born-note`}
-            value={born}
-            onChange={(e) => {
-              setBorn(typedBirthday(e.target.value, born))
-              setBornWrong(false)
-            }}
-          />
-          <p
-            id={`${id}-born-note`}
-            className="form-note"
-            role={bornWrong ? 'alert' : undefined}
-            data-wrong={bornWrong || undefined}
-          >
-            {t(bornWrong ? 'birthdayWrong' : 'birthdayHint')}
-          </p>
-          <label className="form-label" htmlFor={`${id}-phone`}>
-            {t('phone')}
-          </label>
-          <input
-            className="field"
-            id={`${id}-phone`}
-            name="phoneNumber"
-            type="tel"
-            autoComplete="tel"
-            aria-describedby={`${id}-who`}
-            defaultValue={user.phoneNumber ?? ''}
-          />
-          <p id={`${id}-who`} className="form-note">
-            <Icon name="lock" />
-            {t('phoneNote')}
-          </p>
+          <div className="form-fields">
+            <Field
+              label={t('name')}
+              hint={t('email', { email: user.email })}
+              name="name"
+              autoComplete="name"
+              defaultValue={user.name}
+              required
+            />
+            <Field
+              label={t('birthday')}
+              hint={t('birthdayHint')}
+              error={bornWrong ? t('birthdayWrong') : undefined}
+              ref={bornRef}
+              name="dateOfBirth"
+              inputMode="numeric"
+              autoComplete="bday"
+              maxLength={10}
+              placeholder={t('birthdayFormat')}
+              value={born}
+              onChange={(e) => {
+                setBorn(typedBirthday(e.target.value, born))
+                setBornWrong(false)
+              }}
+            />
+            <Field
+              label={t('phone')}
+              hint={t('phoneNote')}
+              name="phoneNumber"
+              type="tel"
+              autoComplete="tel"
+              defaultValue={user.phoneNumber ?? ''}
+            />
+          </div>
         </section>
 
         <section aria-labelledby={`${id}-position`} className="panel">
