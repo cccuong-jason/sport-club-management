@@ -6,6 +6,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import {
   CancelGame,
   ConfirmButton,
+  CopyButton,
   GameControls,
   JoinButton,
   LeaveButton,
@@ -17,7 +18,6 @@ import { PaymentQr } from '@/components/games/PaymentQr'
 import { VenueMap } from '@/components/games/VenueMap'
 import { Icon } from '@/components/icons/Icon'
 import { SolidIcon } from '@/components/icons/SolidIcon'
-import { labelClass } from '@/components/layout/page'
 import { Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
 import { initialOf, levelOf } from '@/components/match/card-text'
 import { fromGame } from '@/components/match/data'
@@ -590,35 +590,41 @@ function Payment({ game, locale, t }: { game: GameView; locale: string; t: T }) 
       </p>
     )
   return (
-    <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
+    <div className="game-pay">
       {p.vietQr && (
         <PaymentQr payload={p.vietQr} label={t('qrLabel', { amount: formatVnd(p.amountDue) })} />
       )}
-      <div className="min-w-0 space-y-2 text-sm">
-        <dl className="space-y-2">
+      <div className="grid min-w-0 gap-3">
+        <dl className="facts">
           <div>
-            <dt className={labelClass}>{t('pay.amount')}</dt>
-            <dd className="info-value text-2xl">{formatVnd(p.amountDue)}</dd>
+            <dt>{t('pay.amount')}</dt>
+            <dd className="text-2xl">{formatVnd(p.amountDue)}</dd>
           </div>
           {p.payee && (
             <div>
-              <dt className={labelClass}>{t('pay.to')}</dt>
-              <dd className="info-value">
+              <dt>{t('pay.to')}</dt>
+              <dd>
                 <span className="block">{p.payee.accountName}</span>
                 <span className="tabular-nums">{p.payee.accountNumber}</span>
               </dd>
             </div>
           )}
           {p.paymentRef && (
-            <div>
-              <dt className={labelClass}>{t('pay.reference')}</dt>
-              <dd className="font-mono font-semibold tracking-wider">{p.paymentRef}</dd>
+            <div data-wide>
+              <dt>{t('pay.reference')}</dt>
+              <dd className="game-pay-ref">
+                <b>{p.paymentRef}</b>
+                <CopyButton
+                  text={p.paymentRef}
+                  label={t('pay.copy')}
+                  aria={t('pay.copyLabel')}
+                  copied={t('pay.copied')}
+                />
+              </dd>
             </div>
           )}
         </dl>
-        <p className="text-xs text-muted-foreground">
-          {game.autoPaymentMatching ? t('pay.auto') : t('pay.manual')}
-        </p>
+        <p className="panel-text">{game.autoPaymentMatching ? t('pay.auto') : t('pay.manual')}</p>
       </div>
     </div>
   )
@@ -746,7 +752,7 @@ function People({
               {initialOf(givenName(p.displayName))}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{p.displayName}</p>
+              <p className="font-semibold">{p.displayName}</p>
               {facts.length > 0 && <p className="panel-text">{facts.join(', ')}</p>}
             </div>
             {ops.length > 0 && <PlaceButtons gameId={game.id} placeId={p.id} ops={ops} />}

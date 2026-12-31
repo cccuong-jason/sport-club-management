@@ -61,9 +61,17 @@ export default async function SchedulePage() {
         >
           {groups.map(({ id, items }) =>
             id === 'answer' ? (
-              <Panel key={id} id={id} tone="attention" title={t('groups.answer')}>
-                <AgendaList {...list} items={items} answer />
-              </Panel>
+              // Only the soonest stands on the sun; the others wait in a panel of their own.
+              <div key={id} className="panels schedule-waiting">
+                <Panel id={id} tone="attention" title={t('groups.answer')}>
+                  <AgendaList {...list} items={items.slice(0, 1)} answer="main" />
+                </Panel>
+                {items.length > 1 && (
+                  <Panel id="answer-more" title={t('groups.answerMore')}>
+                    <AgendaList {...list} items={items.slice(1)} answer="small" />
+                  </Panel>
+                )}
+              </div>
             ) : (
               <section key={id} aria-labelledby={id} className="panels">
                 <h2 id={id} className="panels-title">

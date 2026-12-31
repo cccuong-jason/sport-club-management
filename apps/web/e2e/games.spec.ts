@@ -95,6 +95,19 @@ test('a player joins, pays by VietQR, leaves; then joins and leaves a waitlist',
   // A priced game: the organiser's VietQR for this player's share, with its reference.
   await expect(myPlace(page).getByRole('img')).toBeVisible()
   await expect(myPlace(page)).toContainText(vi('GameDetail.pay.reference'))
+  await expect(
+    myPlace(page).getByRole('button', { name: vi('GameDetail.pay.copyLabel') }),
+  ).toBeVisible()
+  // The map's credit is one line in sight, clear of the ball.
+  const credit = page.locator('.venue-map .map-credit')
+  await credit.scrollIntoViewIfNeeded()
+  await expect(credit).toBeVisible()
+  const [line, ball] = await Promise.all([
+    credit.boundingBox(),
+    page.locator('.venue-map .map-ball').boundingBox(),
+  ])
+  expect(line!.height).toBeLessThan(24)
+  expect(line!.y).toBeGreaterThanOrEqual(ball!.y + ball!.height)
   // The place in words, with the payment; the price is in the dock.
   await expect(myPlace(page)).toContainText(vi('GameDetail.state.unpaid'))
   await expect(dock(page)).toContainText(vi('GameDetail.priceLabel'))
@@ -112,7 +125,9 @@ test('a player joins, pays by VietQR, leaves; then joins and leaves a waitlist',
   await dock(page)
     .getByRole('button', { name: viRe('GameDetail.actions.joinWaitlist') })
     .click()
-  await expect(myPlace(page)).toContainText(vi('Match.status.waitlisted'))
+  // Their number in the line, whichever it is: other tests queue for this game too.
+  const inLine = vi('GameDetail.state.waitlistedAt', { position: 0 }).replace('0', '\\d+')
+  await expect(myPlace(page)).toContainText(new RegExp(inLine))
   await myPlace(page)
     .getByRole('button', { name: vi('GameDetail.actions.leaveWaitlist') })
     .click()
