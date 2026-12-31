@@ -54,8 +54,10 @@
   --main-foreground: 0 0% 100%;
   --support: 81.3 42.5% 85.7%;
   --support-foreground: 132.6 51.8% 16.3%;
-  --attention: 43.4 100% 61.8%;
-  --attention-well: 41.8 79.2% 49%;
+  --attention: 44.1 100% 84.5%;
+  --attention-well: 43.5 78% 71%;
+  --attention-support: 0 0% 100%;
+  --attention-support-foreground: 143.1 22% 11.6%;
   --attention-foreground: 139.2 35.2% 13.9%;
   --urgent: 12.6 87.4% 40.6%;
   --past: 46.9 32% 80.4%;
@@ -63,6 +65,16 @@
   --past-date: 84.7 8.5% 39.4%;
   --date: 122.2 47.4% 22.4%;
   --date-foreground: 0 0% 100%;
+  /* behind the player card, and the light there */
+  --card-stage: 44.1 100% 84.5%;
+  --card-light: 46 100% 94%;
+  /* the paper of a day's sheet, the two under it, its number, and a torn one */
+  --sheet: 46.3 84% 90.2%;
+  --sheet-2: 47.2 40.9% 77.5%;
+  --sheet-3: 48 24.3% 63.7%;
+  --sheet-foreground: 139.2 35.2% 13.9%;
+  --past-sheet: 47.6 25.4% 73.7%;
+  --past-number: 101.5 8.1% 30%;
   --stat: 138.2 58.5% 26.5%;
   --dock: 0 0% 100%;
   --nav: 132.6 51.8% 16.3%;
@@ -282,6 +294,8 @@
   --surface: 0 0% 100%;
   --surface-raised: 47.4 44.2% 91.6%;
   --surface-strong: 47 37.7% 87.8%;
+  --field: 47.4 44.2% 91.6%;
+  --lead: 136 11% 27%;
   --faint: 140 4.8% 49.4%; /* marks only, >= 3:1 */
 
   /* playing surfaces behind a card's content, their second tone and their lines */
@@ -366,11 +380,25 @@
   --pitch-ink: 150 45% 62%;
   --support: 126.9 27.1% 25.3%;
   --support-foreground: 90 57.1% 86.3%;
+  /* A pale panel would glare here: a deep, warm one with light text. */
+  --attention: 44 42% 17%;
+  --attention-well: 44 45% 11%;
+  --attention-foreground: 45 72% 92%;
+  --attention-support: 44 32% 28%;
+  --attention-support-foreground: 45 72% 92%;
   --urgent: 14.4 100% 73.9%;
   --past: 60 9.7% 18.2%;
   --past-foreground: 76.7 14.1% 74.9%;
   --past-date: 88 8.5% 34.7%;
   --date: 122.2 42% 30%;
+  --card-stage: 137.8 38% 12%;
+  --card-light: 120 26% 27%;
+  --sheet: 45 47% 82%;
+  --sheet-2: 47 26% 64%;
+  --sheet-3: 48 17% 47%;
+  --past-sheet: 52 10% 53%;
+  --past-number: 100 12% 13%;
+  --lead: 100 10% 80%;
   --stat: 134.4 46.4% 70%;
   --dock: 140 16.1% 18.2%;
   --nav: 137.8 30.3% 17.5%;
@@ -403,6 +431,7 @@
   --surface: 143.1 19.4% 13.1%;
   --surface-raised: 140 16.1% 18.2%;
   --surface-strong: 144.7 15% 22.2%;
+  --field: 144.7 15% 22.2%;
   --faint: 143.1 5.8% 44.1%;
 
   --tint-football: 123.3 20.4% 14%;
@@ -434,7 +463,7 @@
   --tone-foreground: 143.1 22% 11.6%;
 
   --border: 144.7 15% 22.2%;
-  --input: 143.1 5.8% 44.1%;
+  --input: 143.1 5.8% 56%;
   --ring: 77.1 22.6% 93.9%;
   --shadow: 0 0% 0%;
 

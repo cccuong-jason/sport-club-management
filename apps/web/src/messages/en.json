@@ -157,7 +157,27 @@
     "copyright": "© {brand}. All rights reserved."
   },
   "Dates": {
-    "dateTime": "{time} on {date}"
+    "dateTime": "{time} on {date}",
+    "today": "Today",
+    "this": {
+      "morning": "this morning",
+      "noon": "at midday today",
+      "afternoon": "this afternoon",
+      "evening": "this evening"
+    },
+    "next": {
+      "morning": "tomorrow morning",
+      "noon": "at midday tomorrow",
+      "afternoon": "tomorrow afternoon",
+      "evening": "tomorrow evening"
+    },
+    "on": {
+      "morning": "on {weekday} morning",
+      "noon": "at midday on {weekday}",
+      "afternoon": "on {weekday} afternoon",
+      "evening": "on {weekday} evening"
+    },
+    "dated": "{when}, {date}"
   },
   "Common": {
     "save": "Save",
@@ -1879,7 +1899,8 @@
       "attention": "Needs an answer",
       "past": "Over or called off",
       "switch": "Switch",
-      "dock": "Dock"
+      "dock": "Dock",
+      "field": "Field"
     }
   },
   "GameDetail": {
@@ -3303,6 +3324,67 @@
       "name": "Name on the shirt",
       "noOutlines": "The wards of this province have no outlines on the map yet.",
       "remove": "Remove {name}"
+    }
+  },
+  "Lead": {
+    "schedule": {
+      "lead": "{count, plural, one {You have one match in the coming week. It is {when} and is still waiting for your answer.} other {You have # matches in the coming week, and the next one, {when}, is still waiting for your answer.}}",
+      "leadReady": "{count, plural, one {You have one match in the coming week, and your teammates will meet you there {when}.} other {You have # matches in the coming week, and your teammates will meet you at the next one {when}.}}",
+      "leadEmpty": "There are no matches on your schedule for the next 30 days. We hope you soon have a game to look forward to.",
+      "waiting": "When you answer early, the team knows how many players are still missing and can plan the line-up more easily.",
+      "accepted": "You have said yes to these matches, so the team is keeping a place for you in the line-up.",
+      "cancelled": "You are free again {when}, so there is still time to find another game."
+    },
+    "game": {
+      "lead": "This {sport} game is {when} in {area}. It suits players of {level} who are looking forward to an enjoyable game.",
+      "lineup": "{joined, plural, one {One player has} other {# players have}} joined, and only {left, plural, one {one more is} other {# more are}} needed for a full line-up.",
+      "lineupFull": "The game is full, but you can still join the waitlist. If a place opens up, the host invites people in order.",
+      "venue": "The pitch is {distance} from you.",
+      "beforeApprove": "The host will look at your request and get back to you. If your plans change, you can still leave the game until {leaveBy}.",
+      "beforeOpen": "Places go to whoever joins first. If your plans change, you can still leave the game until {leaveBy}.",
+      "requested": "Your request to join is waiting for the organiser, so your place is not confirmed yet.",
+      "unpaid": "Your payment has not been marked as received yet. Please scan the QR code with your banking app; the organiser marks it as paid when the money arrives.",
+      "organiser": "{count, plural, one {One request is waiting for your answer, and your reply tells the player whether they have a place.} other {# requests are waiting for your answer, and each reply tells a player whether they have a place.}}"
+    },
+    "games": {
+      "lead": "{count, plural, one {There is one open game around {area}, waiting for more people to come and play.} other {There are # open games around {area}, waiting for more people to come and play.}}",
+      "empty": "There are no games in this area yet. If you would like more people to play with, you can open the first one."
+    },
+    "map": {
+      "lead": "You have played {games, plural, one {one match} other {# matches}} in {wards, plural, one {one ward} other {# wards}}, and every place marks a day you spent playing.",
+      "empty": "You have not played a match yet, so the map has no wards to show."
+    },
+    "meet": {
+      "lead": "Everyone picks where they set off from, then the group finds a pitch in the middle so the trip is easier for all.",
+      "result": "The person who travels furthest will need {minutes, plural, one {one minute} other {# minutes}} to reach {venue}."
+    },
+    "team": {
+      "lead": "Your team has {members, plural, one {one member} other {# members}} and has played {played, plural, one {one match} other {# matches}}, with more games together still to come.",
+      "next": "{accepted, plural, one {One player has} other {# players have}} said yes to the next match, and the remaining answers will make the line-up clearer.",
+      "members": "You can invite more players to the team so they can join its matches."
+    },
+    "card": {
+      "lead": "This is your card, where the best moments of the matches you played with your teammates are kept.",
+      "score": "This number comes from the strengths your teammates pick for you after each match.",
+      "numbers": "You have played {games, plural, one {one match} other {# matches}} and kept your word to your teammates in {rate} of them.",
+      "new": "Your card has no score yet, but after a few more matches your teammates will help you get your first numbers."
+    },
+    "edit": {
+      "photo": "The photo is cropped on your own device and the original is never sent, so you can pick one without worry.",
+      "design": "More card designs open up as you play enough matches, so you can choose the one you like.",
+      "colour": "Choose a card colour that suits you, so the card feels like yours every time you open it."
+    },
+    "strengths": {
+      "lead": "Your answer stays private: after the match, pick up to two strengths of {name} that you saw on the pitch."
+    },
+    "home": {
+      "lead": "Hi {name}, your next game is {when}."
+    },
+    "create": {
+      "lead": "Open a new game to find more people to play with."
+    },
+    "account": {
+      "lead": "Here you can see how you sign in and which devices are in use."
     }
   }
 }

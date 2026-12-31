@@ -312,27 +312,6 @@ a.month-item:hover .month-item-title {
   background: var(--tone);
 }
 
-.field {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  min-height: 3.375rem;
-  padding: 0.75rem 1rem;
-  font-size: 1.0625rem;
-  font-weight: 500;
-  color: hsl(var(--foreground));
-  background-color: hsl(var(--surface));
-  border: 1px solid hsl(var(--input));
-  border-radius: var(--radius);
-}
-.field:focus-visible {
-  outline: 3px solid hsl(var(--ring));
-  outline-offset: 1px;
-}
-.dark .field {
-  color-scheme: dark;
-}
-
 /* The sports, each with its ball; the chosen one is dark like every chosen answer. */
 .sport-picks {
   display: grid;
