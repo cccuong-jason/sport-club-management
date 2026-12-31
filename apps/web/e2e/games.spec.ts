@@ -35,21 +35,20 @@ async function openFromMine(page: Page, venue: string) {
 
 const myPlace = (page: Page) => page.getByRole('region', { name: vi('GameDetail.myPlace') })
 /** The game page's dock: the one main action (a bar on a phone, a side panel beside it). */
-const dock = (page: Page) => page.getByRole('complementary', { name: vi('GameDetail.dock') })
+const dock = (page: Page, name = vi('GameDetail.dock')) => page.getByRole('complementary', { name })
 /** The dock holds the only main action, and nothing of the page ends under it. */
-async function expectOneMainAction(page: Page, name: RegExp) {
+async function expectOneMainAction(page: Page, name: RegExp, dockName?: string) {
+  const bar = dock(page, dockName)
   await expect(page.locator('main .btn-primary')).toHaveCount(1)
-  await expect(
-    dock(page).getByRole('button', { name }).or(dock(page).getByRole('link', { name })),
-  ).toBeVisible()
+  await expect(bar.getByRole('button', { name }).or(bar.getByRole('link', { name }))).toBeVisible()
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
-  const [last, bar] = await Promise.all([
+  const [last, edge] = await Promise.all([
     page.locator('.panels > :last-child').first().boundingBox(),
-    dock(page).boundingBox(),
+    bar.boundingBox(),
   ])
   const phone = page.viewportSize()!.width < 1024
-  if (phone) expect(last!.y + last!.height).toBeLessThanOrEqual(bar!.y)
-  else expect(last!.x + last!.width).toBeLessThanOrEqual(bar!.x)
+  if (phone) expect(last!.y + last!.height).toBeLessThanOrEqual(edge!.y)
+  else expect(last!.x + last!.width).toBeLessThanOrEqual(edge!.x)
 }
 
 test('the open games list shows games to join and offers to open one', async ({ page }) => {
@@ -249,7 +248,7 @@ test('a player opens a free game and lands on its organiser view', async ({ page
     await expectTouchTargets(page)
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     expect(wide).toBeLessThanOrEqual(0)
-    await expectOneMainAction(page, main)
+    await expectOneMainAction(page, main, vi('GameForm.dock'))
   }
   const to = (step: string) => viRe('GameForm.next', { step: vi(`GameForm.steps.${step}`) })
 
