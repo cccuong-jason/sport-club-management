@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test'
 /*
  * Text contrast on the match cards (DESIGN.md section 9). axe skips text over a drawing, and
  * the cards have a picture behind their content, so this measures what is drawn. For each card it records every
- * text box with its colour, hides the text, screenshots the card at CSS scale and reads the
+ * text box with its colour, hides the text and its underline, screenshots the card at CSS scale and reads the
  * pixels behind each box. A box passes when 90% of the pixels behind it give WCAG AA against the
  * text colour (4.5:1, or 3:1 for large text). Fixed bars are hidden while it measures, so they
  * never sit between a card and the camera.
@@ -135,7 +135,7 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
   }
 
   const hide = await page.addStyleTag({
-    content: `:is(${scope}) *, :is(${scope}) *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; animation: none !important; transition: none !important; } :is(${scope}) svg text { fill: transparent !important; }`,
+    content: `:is(${scope}) *, :is(${scope}) *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important; animation: none !important; transition: none !important; } :is(${scope}) svg text { fill: transparent !important; }`,
   })
   const failures: ContrastFailure[] = []
   for (let i = 0; i < count; i++) {

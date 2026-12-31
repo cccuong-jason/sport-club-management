@@ -127,7 +127,7 @@
 .schedule .panel.game-list {
   padding: 0.625rem;
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .schedule {
     gap: 1rem 1.25rem;
   }

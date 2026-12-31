@@ -196,6 +196,35 @@ test('the organiser of a request-mode game sees requests and paid marks', async 
   await expect(ownAction.getByRole('button')).toHaveCount(0)
 })
 
+test('the schedule with large text: nothing scrolls sideways and no hour or button is cut', async ({
+  page,
+}) => {
+  // As the browser's own text size setting: 24px instead of 16.
+  const browser = await page.context().newCDPSession(page)
+  await browser.send('Page.setFontSizes', { fontSizes: { standard: 24, fixed: 20 } })
+  await signIn(page, 'e2e_player', '/vi/games/mine')
+  await page.locator('main .number-press').click()
+  await expect(page.locator('.schedule-day')).toContainText('An Phu pickleball courts')
+  const wrong = await page.evaluate(() => {
+    const doc = document.documentElement
+    const out = [
+      ...document.querySelectorAll('.schedule :is(.game-cell strong, .number-tiles b, .btn)'),
+    ]
+      .filter((e) => {
+        const r = e.getBoundingClientRect()
+        const box = e.closest('.game-cell, .number-tiles > li, .panel')!.getBoundingClientRect()
+        return r.width > 0 && (r.left < box.left - 1 || r.right > box.right + 1)
+      })
+      .map((e) => e.textContent)
+    return {
+      out,
+      sideways: doc.scrollWidth - doc.clientWidth,
+      size: getComputedStyle(doc).fontSize,
+    }
+  })
+  expect(wrong).toEqual({ out: [], sideways: 0, size: '24px' })
+})
+
 test('the schedule: the month holds its games, and a pressed day opens one of them', async ({
   page,
 }, info) => {

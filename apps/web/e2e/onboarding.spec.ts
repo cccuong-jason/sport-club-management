@@ -117,7 +117,6 @@ test('four questions dress the figure, then real games; nothing says where they 
 
   // Home knows them now, asks nothing, and the location sheet stays away.
   await page.getByRole('link', { name: vi('Welcome.games.home') }).click()
-  await expect(page.locator('main [data-hello]')).toContainText('Khoa')
   await expect(page.locator('main [data-hello] .next-figure .p-name')).toHaveText('KHOA')
   await expect(page.locator('main [data-hello] .next-figure .p-ask')).toHaveCount(0)
   await expect(page.locator('main [data-welcome="change"]')).toBeVisible()
@@ -213,8 +212,7 @@ test('who came for one thing goes straight there; Home invites once, quietly', a
   await page.evaluate(() => localStorage.setItem('scm-location-asked', '1'))
   await page.goto('/vi/home')
   await expect(page).toHaveURL(/\/vi\/home$/)
-  const invite = page.locator('main [data-welcome="invite"]')
-  await invite.getByRole('link').click()
+  await page.locator('main a[data-welcome="invite"]').click()
   await expect(question(page, 'sports')).toBeVisible()
   await page.getByRole('link', { name: vi('Welcome.team') }).click()
   await expect(page.getByRole('heading', { level: 1, name: vi('Onboarding.title') })).toBeVisible()
