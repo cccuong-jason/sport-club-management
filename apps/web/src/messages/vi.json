@@ -1804,11 +1804,11 @@
   },
   "Venues": {
     "title": "Tìm sân",
-    "subtitle": "Sân gần bạn, kèm mức độ chắc chắn của thông tin từng sân.",
     "query": "Tên sân",
     "queryPlaceholder": "Ví dụ: Chảo Lửa",
     "useLocation": "Dùng vị trí của tôi",
     "locating": "Đang xác định vị trí...",
+    "loading": "Đang tìm sân...",
     "locationDenied": "Không lấy được vị trí. Hãy cho phép truy cập vị trí rồi thử lại.",
     "search": "Tìm",
     "needLocationTitle": "Chia sẻ vị trí để xem sân gần bạn",
@@ -2234,7 +2234,7 @@
     },
     "place": {
       "back": "Quay lại",
-      "summary": "{count, plural, other {#{plus} kèo, mỗi kèo một chủ}}"
+      "summary": "{count, plural, other {#{plus} kèo}}"
     },
     "whole": "Cả khu vực",
     "level": {
@@ -3234,8 +3234,8 @@
   "MyMap": {
     "title": "Bản đồ của tôi",
     "link": "Bản đồ của tôi",
-    "wards": "{count} {kind, select, ward {phường} commune {xã} other {phường, xã}}",
-    "played": "{count, plural, other {# trận đã chơi}}",
+    "wards": "{kind, select, ward {phường đã đến} commune {xã đã đến} other {phường, xã đã đến}}",
+    "played": "{count, plural, other {trận đã chơi}}",
     "games": "{count, plural, other {# trận}}",
     "emptyTitle": "Bản đồ còn trống",
     "emptyBody": "Sau mỗi trận đã chơi, phường của sân được tô màu ở đây.",
@@ -3252,6 +3252,7 @@
   "Meeting": {
     "title": "Điểm hẹn giữa",
     "link": "Điểm hẹn giữa",
+    "back": "Về bản đồ của tôi",
     "sport": "Môn",
     "mapLabel": "Bản đồ nơi xuất phát và các sân được chọn. Danh sách có cùng nội dung.",
     "start": "Nơi xuất phát của từng người",
@@ -3267,8 +3268,8 @@
       "4": "Áo tím"
     },
     "move": "{name}, {area}. Phím mũi tên để di chuyển, Enter để chọn phường.",
-    "minutes": "{count, plural, other {khoảng # phút}}",
-    "about": "khoảng {what}",
+    "minutes": "{count, plural, other {# phút}}",
+    "farthest": "{unit, select, minutes {phút, người xa nhất} other {km, người xa nhất}}",
     "longest": "Xa nhất {far}",
     "byRoute": "Thời gian đi xe máy, chưa tính kẹt xe.",
     "byDistance": "Khoảng cách đường chim bay. Hiện chưa tính được thời gian đi.",
@@ -3281,10 +3282,11 @@
       "failed": "Chưa tính được điểm hẹn. Bạn hãy thử lại."
     },
     "retry": "Thử lại",
+    "next": "Bước tiếp theo",
     "create": "Mở kèo ở sân này",
     "open": "{count, plural, other {# kèo đang mở}}",
     "directions": "Chỉ đường",
-    "others": "Sân khác cũng hợp",
+    "others": "{count, select, 1 {Một sân khác} 2 {Hai sân khác} other {Sân khác}}",
     "private": "Khu vực và tên không được lưu lại.",
     "picker": {
       "title": "Nơi xuất phát",

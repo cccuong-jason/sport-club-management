@@ -67,7 +67,7 @@ export function PlaceHeader({
           className="btn btn-secondary min-h-11 shrink-0 px-3.5"
         >
           <Icon name="directions" className="size-4" />
-          <span className="max-xl:sr-only">{t('trip.open')}</span>
+          <span className="max-2xl:sr-only">{t('trip.open')}</span>
         </button>
       )}
       <button type="button" onClick={onBack} className="btn btn-secondary min-h-11 shrink-0 px-4">
@@ -109,20 +109,13 @@ export function AreaHeader({
         type="button"
         aria-haspopup="dialog"
         onClick={onFilters}
+        data-on={activeFilters > 0 || undefined}
         className="btn btn-secondary min-h-11 shrink-0 px-3.5"
       >
         <Icon name="settings" className="size-4" />
         <span className="max-lg:sr-only">{t('filters.open')}</span>
         {activeFilters > 0 && (
-          <>
-            <span
-              aria-hidden
-              className="info-value grid size-5 place-items-center rounded-md bg-foreground text-sm leading-none text-background"
-            >
-              {activeFilters}
-            </span>
-            <span className="sr-only">, {t('filters.active', { count: activeFilters })}</span>
-          </>
+          <span className="sr-only">, {t('filters.active', { count: activeFilters })}</span>
         )}
       </button>
       <span className="shrink-0 lg:hidden [&>a]:min-h-11">{create}</span>

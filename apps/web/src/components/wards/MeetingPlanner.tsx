@@ -5,7 +5,9 @@ import { useLocale, useTranslations } from 'next-intl'
 import { lazy, Suspense, useEffect, useMemo, useState, type KeyboardEvent as KeyPress } from 'react'
 import { Icon } from '@/components/icons/Icon'
 import { Link } from '@/i18n/routing'
-import { formatKm } from '@/lib/distance'
+import { Dock } from '@/components/layout/parts'
+import { SportBall } from '@/components/sport-art/SportArt'
+import { formatKm, formatKmNumber } from '@/lib/distance'
 import { around, curve, insideOf, shapeAt, type FlatToken, type FlatWay } from '@/lib/flat-map'
 import { intlLocale } from '@/lib/format'
 import { boxAround, roundCoord, type LatLng } from '@/lib/map-box'
@@ -168,7 +170,7 @@ export function MeetingPlanner({
     v.ward ? tArea(`kind.${v.ward.kind as 'ward'}`, { name: v.ward.name }) : null
   const far = (trip: MeetingProposal['trips'][number]) =>
     trip.minutes === null
-      ? t('about', { what: formatKm(trip.metres / 1000, intl) })
+      ? formatKm(trip.metres / 1000, intl)
       : t('minutes', { count: trip.minutes })
   const longest = (p: MeetingProposal) =>
     p.trips.reduce((a, b) => ((b.minutes ?? b.metres) > (a.minutes ?? a.metres) ? b : a))
@@ -196,9 +198,10 @@ export function MeetingPlanner({
           aria-label={venueName(p)}
           onClick={() => setWhich(i)}
         >
-          <svg viewBox="-34 -28 68 56" aria-hidden focusable="false">
-            <path d="M-30 -14L22 -24L30 14L-22 24Z" />
-            <path d="M-4 -19L4 19M-30 -14L22 -24L30 14L-22 24Z" />
+          <svg viewBox="0 0 58 40" aria-hidden focusable="false">
+            <rect width="58" height="40" rx="7" />
+            <rect x="4" y="4" width="50" height="32" rx="3" />
+            <path d="M29 4v32M35 20a6 6 0 1 1-12 0a6 6 0 1 1 12 0" />
           </svg>
         </button>
       ),
@@ -219,7 +222,8 @@ export function MeetingPlanner({
           onClick={() => setPicking(p.who)}
           onKeyDown={arrows(p)}
         >
-          <Shirt who={p.who} name={p.name.trim() || undefined} />
+          <Shirt who={p.who} />
+          <b>{nameOf(p)}</b>
         </button>
       ),
     })),
@@ -255,23 +259,34 @@ export function MeetingPlanner({
     return `/games?box=${box}&sport=${sport}`
   }
 
+  const farthest = best && longest(best)
+  // Who still has no place; with everybody placed and no venue, somebody has to choose again.
+  const next = people.find((p) => !p.start) ?? people.at(-1)!
+  const canRetry = problem === 'failed' || problem === 'rate_limited'
+  const others = (view?.proposals ?? []).flatMap((p, i) => (i === which ? [] : [{ p, i }]))
+
   return (
-    <section className="ward-stage meet bleed" aria-label={t('title')}>
-      <div className="ward-title">
-        <h1>{t('title')}</h1>
-        <label className="meet-sport">
-          <span className="sr-only">{t('sport')}</span>
-          <select value={sport} onChange={(e) => setSport(e.target.value as typeof sport)}>
-            {sports.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-          <Icon name="down" className="size-5" />
-        </label>
-      </div>
-      <div className="meet-map">
+    <div className="meet">
+      <section aria-label={t('mapLabel')} className="meet-map ward-map">
+        <div className="map-bar">
+          <Link href="/games/mine/map" className="map-back">
+            <Icon name="back" />
+            <span className="sr-only">{t('back')}</span>
+          </Link>
+          <h1>{t('title')}</h1>
+          <label className="meet-sport">
+            <span className="sr-only">{t('sport')}</span>
+            <SportBall sport={sport} size={56} />
+            <select value={sport} onChange={(e) => setSport(e.target.value as typeof sport)}>
+              {sports.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+            <Icon name="down" />
+          </label>
+        </div>
         {mounted && !failed && look && (
           <Suspense fallback={null}>
             <FlatMap
@@ -280,7 +295,7 @@ export function MeetingPlanner({
               ways={ways}
               markers={markers}
               view={{ key: viewKey, box: look }}
-              padding={{ top: 60, right: 60, bottom: 50, left: 60 }}
+              padding={{ top: 110, right: 60, bottom: 104, left: 60 }}
               onPick={(point) => {
                 const next = people.find((p) => !p.start)
                 if (next) place(next.who, at(point))
@@ -290,91 +305,117 @@ export function MeetingPlanner({
           </Suspense>
         )}
         <OsmCredit />
-      </div>
-      <div className="meet-card">
-        <h2>{best ? venueName(best) : t('start')}</h2>
-        {best && <p>{[venueWard(best), tStatus(best.venue.status)].filter(Boolean).join(', ')}</p>}
-        {!best && !words && <p>{t('how')}</p>}
-        <p role="status" className={words ? undefined : 'sr-only'}>
-          {words}
-        </p>
-        {problem && (problem === 'failed' || problem === 'rate_limited') && (
-          <button type="button" className="btn meet-second" onClick={() => setAgain((n) => n + 1)}>
-            {t('retry')}
-          </button>
-        )}
-        <ul className="meet-people">
-          {people.map((p) => {
-            const trip = tripOf(p)
-            return (
-              <li key={p.who}>
-                <button type="button" onClick={() => setPicking(p.who)}>
-                  <Shirt who={p.who} />
-                  <span>
-                    <b>{nameOf(p)}</b>
-                    {p.start?.label ?? t('choose')}
-                  </span>
-                  {trip && <span className="ward-fact">{far(trip)}</span>}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-        {people.length < MAX && (
-          <button type="button" className="btn meet-second" onClick={add}>
-            <Icon name="plus" className="size-5" />
-            {t('add')}
-          </button>
-        )}
-        {best && (
-          <>
-            <p className="meet-small">{t(view!.by === 'route' ? 'byRoute' : 'byDistance')}</p>
-            <div className="meet-actions">
-              <Link
-                href={`/games/new?venue=${best.venue.id}&sport=${sport}`}
-                className="btn meet-first"
-              >
-                {t('create')}
-              </Link>
-              {best.openGames > 0 && (
-                <Link href={games()} className="btn meet-second">
-                  {t('open', { count: best.openGames })}
-                </Link>
+      </section>
+      <div className="meet-side">
+        <section aria-labelledby="meet-result" className="panel meet-card">
+          <div className="meet-head">
+            <div>
+              <h2 id="meet-result">{best ? venueName(best) : t('start')}</h2>
+              {best && (
+                <p className="panel-note">
+                  {[venueWard(best), tStatus(best.venue.status)].filter(Boolean).join(', ')}
+                </p>
               )}
+              {!best && !words && <p className="panel-note">{t('how')}</p>}
+              <p role="status" className={words ? 'panel-note' : 'sr-only'}>
+                {words}
+              </p>
+            </div>
+            {farthest && (
+              <p className="meet-far">
+                <b>{farthest.minutes ?? formatKmNumber(farthest.metres / 1000, intl)}</b>{' '}
+                <span>{t('farthest', { unit: farthest.minutes === null ? 'km' : 'minutes' })}</span>
+              </p>
+            )}
+          </div>
+          <ul className="meet-people">
+            {people.map((p) => {
+              const trip = tripOf(p)
+              return (
+                <li key={p.who}>
+                  <button type="button" onClick={() => setPicking(p.who)}>
+                    <Shirt who={p.who} />
+                    <span>
+                      <b>{nameOf(p)}</b>
+                      {p.start?.label ?? t('choose')}
+                    </span>
+                    {trip && <span className="ward-fact">{far(trip)}</span>}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="meet-more">
+            {people.length < MAX && (
+              <button type="button" className="btn btn-small btn-secondary" onClick={add}>
+                <Icon name="plus" className="size-5" />
+                {t('add')}
+              </button>
+            )}
+            {best && best.openGames > 0 && (
+              <Link href={games()} className="btn btn-small btn-secondary">
+                {t('open', { count: best.openGames })}
+              </Link>
+            )}
+          </div>
+          {others.length > 0 && (
+            <>
+              <h3 className="panel-title">{t('others', { count: String(others.length) })}</h3>
+              <ul className="meet-others">
+                {others.map(({ p, i }) => (
+                  <li key={p.venue.id}>
+                    <button type="button" onClick={() => setWhich(i)}>
+                      <b>{venueName(p)}</b>
+                      <span>{t('longest', { far: far(longest(p)) })}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <p className="meet-small">
+            {best && <span>{t(view!.by === 'route' ? 'byRoute' : 'byDistance')} </span>}
+            <span>{t('private')}</span>
+          </p>
+        </section>
+        <Dock label={t('next')}>
+          {best ? (
+            <>
               <a
                 href={directionsUrl(best.venue.location)}
                 target="_blank"
                 rel="noreferrer"
-                className="btn meet-second"
+                className="btn btn-secondary meet-way"
               >
-                {t('directions')}
+                <Icon name="directions" className="size-5" />
+                <span className="max-lg:sr-only">{t('directions')}</span>
               </a>
-            </div>
-            {view!.proposals.length > 1 && (
-              <>
-                <h3>{t('others')}</h3>
-                <ul className="meet-people">
-                  {view!.proposals.map((p, i) =>
-                    i === which ? null : (
-                      <li key={p.venue.id}>
-                        <button type="button" onClick={() => setWhich(i)}>
-                          <span>
-                            <b>{venueName(p)}</b>
-                            {venueWard(p)}
-                          </span>
-                          <span className="ward-fact">
-                            {t('longest', { far: far(longest(p)) })}
-                          </span>
-                        </button>
-                      </li>
-                    ),
-                  )}
-                </ul>
-              </>
-            )}
-          </>
-        )}
-        <p className="meet-small">{t('private')}</p>
+              <Link
+                href={`/games/new?venue=${best.venue.id}&sport=${sport}`}
+                className="btn btn-primary"
+              >
+                {t('create')}
+              </Link>
+            </>
+          ) : canRetry ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setAgain((n) => n + 1)}
+            >
+              {t('retry')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={() => setPicking(next.who)}
+            >
+              {busy ? t('working') : t('choose')}
+            </button>
+          )}
+        </Dock>
       </div>
       {chosen && (
         <WardPicker
@@ -398,6 +439,6 @@ export function MeetingPlanner({
           onClose={() => setPicking(null)}
         />
       )}
-    </section>
+    </div>
   )
 }

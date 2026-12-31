@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { playedGamesAction, type PlayedRow } from '@/app/[locale]/(main)/games/mine/map/actions'
 import { AreaMark } from '@/components/games-map/AreaMark'
 import { Icon } from '@/components/icons/Icon'
+import { Panel, StatRow } from '@/components/layout/parts'
 import { SportBall } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { around, drawn, insideOf, shapeAt, stepOf, type FlatLand } from '@/lib/flat-map'
@@ -172,58 +173,73 @@ export function MyMap({
     return own.length ? [{ id, name: own[0]!.province, own }] : []
   })
   return (
-    <>
-      <section className="ward-stage bleed" aria-label={t('title')}>
-        <div className="ward-title">
-          <h1>
-            {wards.length > 0
-              ? t('wards', { count: wards.length, kind })
-              : t(games > 0 ? 'title' : 'emptyTitle')}
-          </h1>
-          <p>{games > 0 ? t('played', { count: games }) : t('emptyBody')}</p>
-          {games === 0 && (
-            <Link href="/games" className="btn btn-primary">
-              {t('findGame')}
-            </Link>
-          )}
-        </div>
-        {mounted && !failed && view && (
-          <Suspense fallback={null}>
-            <FlatMap
-              label={t('mapLabel')}
-              land={shown}
-              markers={markers}
-              view={view}
-              padding={{ top: 150, right: 60, bottom: 40, left: 40 }}
-              onPick={pick}
-              onFailed={() => setFailed(true)}
-            />
-          </Suspense>
+    <div className="panels">
+      <div className="ground-head">
+        <h1>{t(games > 0 ? 'title' : 'emptyTitle')}</h1>
+      </div>
+      <div className="panels ward-page">
+        <Panel flush className="ward-panel">
+          <div className="ward-map">
+            {mounted && !failed && view && (
+              <Suspense fallback={null}>
+                <FlatMap
+                  label={t('mapLabel')}
+                  land={shown}
+                  markers={markers}
+                  view={view}
+                  padding={{ top: 40, right: 60, bottom: 40, left: 40 }}
+                  onPick={pick}
+                  onFailed={() => setFailed(true)}
+                />
+              </Suspense>
+            )}
+            <OsmCredit />
+          </div>
+          <div className="panel-in">
+            {games > 0 ? (
+              <>
+                <StatRow
+                  label={t('title')}
+                  stats={[
+                    ...(wards.length > 0
+                      ? [
+                          {
+                            label: t('wards', { count: wards.length, kind }),
+                            value: wards.length.toLocaleString(intl),
+                          },
+                        ]
+                      : []),
+                    { label: t('played', { count: games }), value: games.toLocaleString(intl) },
+                  ]}
+                />
+                <p className="ward-note">{t('private')}</p>
+              </>
+            ) : (
+              <>
+                <p>{t('emptyBody')}</p>
+                <Link href="/games" className="btn btn-primary">
+                  {t('findGame')}
+                </Link>
+              </>
+            )}
+          </div>
+        </Panel>
+        {games > 0 && (
+          <div className="panels">
+            {groups.map((g) => (
+              <Panel key={g.id} id={`in-${g.id}`} title={g.name}>
+                <ul className="ward-list">{g.own.map((w) => row(w.code, w.label, w.games, w))}</ul>
+              </Panel>
+            ))}
+            {withoutWard > 0 && (
+              <Panel id="without-ward" title={t('without')}>
+                <p className="panel-note">{t('withoutBody')}</p>
+                <ul className="ward-list">{row(NONE, t('withoutRow'), withoutWard)}</ul>
+              </Panel>
+            )}
+          </div>
         )}
-        <OsmCredit />
-      </section>
-      {games > 0 && (
-        <div className="ward-lists">
-          {groups.map((g) => (
-            <section key={g.id} aria-labelledby={`in-${g.id}`}>
-              <h2 id={`in-${g.id}`} className="section-title">
-                {g.name}
-              </h2>
-              <ul className="ward-list">{g.own.map((w) => row(w.code, w.label, w.games, w))}</ul>
-            </section>
-          ))}
-          {withoutWard > 0 && (
-            <section aria-labelledby="without-ward">
-              <h2 id="without-ward" className="section-title">
-                {t('without')}
-              </h2>
-              <p>{t('withoutBody')}</p>
-              <ul className="ward-list">{row(NONE, t('withoutRow'), withoutWard)}</ul>
-            </section>
-          )}
-          <p className="ward-note">{t('private')}</p>
-        </div>
-      )}
-    </>
+      </div>
+    </div>
   )
 }

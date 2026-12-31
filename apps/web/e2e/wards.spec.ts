@@ -29,10 +29,12 @@ test('my map: the wards really played in, their games, and nobody else can keep 
   const seen = others(page)
   await open(page, 'e2e_walker', '/vi/games/mine')
   await page.getByRole('link', { name: vi('MyMap.link') }).click()
-  await expect(
-    page.getByRole('heading', { level: 1, name: vi('MyMap.wards', { count: 2, kind: 'ward' }) }),
-  ).toBeVisible()
-  await expect(page.getByText(vi('MyMap.played', { count: 7 }))).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: vi('MyMap.title') })).toBeVisible()
+  const stats = page.locator('.stat-row > div')
+  await expect(stats).toHaveText([
+    `${vi('MyMap.wards', { count: 2, kind: 'ward' })}2`,
+    `${vi('MyMap.played', { count: 7 })}7`,
+  ])
   await expect(page.locator('.flat-map canvas')).toBeVisible()
   await expect(page.getByRole('region', { name: vi('MyMap.without') })).toBeVisible()
 
@@ -103,7 +105,10 @@ test('a meeting point by keyboard from the lists, then a game at that venue', as
   await expectNoSeriousA11yViolations(page)
   expect(await sideScroll(page)).toBeLessThanOrEqual(0)
 
-  await card.getByRole('link', { name: vi('Meeting.create') }).click()
+  await page
+    .locator('.dock')
+    .getByRole('link', { name: vi('Meeting.create') })
+    .click()
   await expect(page.locator('input[name=venueName]')).toHaveValue(MEET_VENUES[0]!)
   await expect(page.locator('input[name=venueId]')).toHaveCount(1)
   // Another name is another place.

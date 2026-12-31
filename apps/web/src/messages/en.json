@@ -1804,11 +1804,11 @@
   },
   "Venues": {
     "title": "Find a venue",
-    "subtitle": "Venues near you, and how sure we are about each one.",
     "query": "Venue name",
     "queryPlaceholder": "For example: Chao Lua",
     "useLocation": "Use my location",
     "locating": "Finding you...",
+    "loading": "Looking for venues...",
     "locationDenied": "We could not get your location. Allow location access and try again.",
     "search": "Search",
     "needLocationTitle": "Share your location to see venues near you",
@@ -2234,7 +2234,7 @@
     },
     "place": {
       "back": "Back",
-      "summary": "{count, plural, one {#{plus} game here} other {#{plus} games, each with its own host}}"
+      "summary": "{count, plural, one {#{plus} game} other {#{plus} games}}"
     },
     "whole": "Whole area",
     "level": {
@@ -3234,8 +3234,8 @@
   "MyMap": {
     "title": "My map",
     "link": "My map",
-    "wards": "{count} {kind, select, ward {{count, plural, one {ward} other {wards}}} commune {{count, plural, one {commune} other {communes}}} other {wards}}",
-    "played": "{count, plural, one {# game played} other {# games played}}",
+    "wards": "{kind, select, ward {{count, plural, one {ward} other {wards}}} commune {{count, plural, one {commune} other {communes}}} other {wards}} visited",
+    "played": "{count, plural, one {game played} other {games played}}",
     "games": "{count, plural, one {# game} other {# games}}",
     "emptyTitle": "An empty map",
     "emptyBody": "After each game you play, the ward of its venue is filled here.",
@@ -3252,6 +3252,7 @@
   "Meeting": {
     "title": "Meet halfway",
     "link": "Meet halfway",
+    "back": "Back to my map",
     "sport": "Sport",
     "mapLabel": "Map of where people set out and the venues found. The list says the same.",
     "start": "Where each person sets out",
@@ -3267,8 +3268,8 @@
       "4": "Purple shirt"
     },
     "move": "{name}, {area}. Arrow keys move it, Enter chooses a ward.",
-    "minutes": "{count, plural, other {about # min}}",
-    "about": "about {what}",
+    "minutes": "{count, plural, other {# min}}",
+    "farthest": "{unit, select, minutes {min, the farthest} other {km, the farthest}}",
     "longest": "Longest {far}",
     "byRoute": "Motorbike time, without traffic.",
     "byDistance": "Straight-line distance. Travel time is not available right now.",
@@ -3281,10 +3282,11 @@
       "failed": "The meeting point could not be worked out. Please try again."
     },
     "retry": "Try again",
+    "next": "Next step",
     "create": "Open a game here",
     "open": "{count, plural, one {# open game} other {# open games}}",
     "directions": "Directions",
-    "others": "Other venues that suit",
+    "others": "{count, select, 1 {Another venue} 2 {Two other venues} other {Other venues}}",
     "private": "Areas and names are not kept.",
     "picker": {
       "title": "Setting out from",

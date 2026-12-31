@@ -66,16 +66,17 @@ function WhoSwitch({
   links: readonly (readonly [GamesFor, { href: string; label: string }])[]
 }) {
   return (
-    <nav aria-label={label} className="who-switch">
-      <ul>
-        {links.map(([key, link]) => (
-          <li key={key}>
-            <a href={link.href} data-nav="for" aria-current={current === key ? 'page' : undefined}>
-              {link.label}
-            </a>
-          </li>
-        ))}
-      </ul>
+    <nav aria-label={label} className="segmented who-switch">
+      {links.map(([key, link]) => (
+        <a
+          key={key}
+          href={link.href}
+          data-nav="for"
+          aria-current={current === key ? 'page' : undefined}
+        >
+          {link.label}
+        </a>
+      ))}
     </nav>
   )
 }
@@ -292,7 +293,12 @@ export default async function OpenGamesPage({
           }))}
         >
           {!city && (
-            <button type="button" data-picker aria-haspopup="dialog" className="btn area-change">
+            <button
+              type="button"
+              data-picker
+              aria-haspopup="dialog"
+              className="btn btn-secondary area-change"
+            >
               {t('area.change')}
             </button>
           )}

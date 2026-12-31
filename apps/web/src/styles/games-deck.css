@@ -18,6 +18,7 @@
   flex: none;
   align-items: center;
   gap: 1rem;
+  background: hsl(var(--stadium));
 }
 .games-map-main {
   position: relative;
@@ -25,24 +26,32 @@
   min-height: 0;
   flex: 1;
 }
+/* What lies on the map has the dock's colour: in the dark a panel's would sink into the streets. */
 .games-map-frame {
+  --surface: var(--dock);
+  --surface-raised: var(--surface-strong);
   position: relative;
   min-width: 0;
   flex: 1;
   overflow: hidden;
   background: hsl(var(--muted));
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
 }
 @media (min-width: 1024px) {
   .games-map {
     min-height: 44rem;
-    padding: 0 1.75rem 1.75rem;
+    padding: 1rem 1.75rem 1.75rem;
+    gap: 1rem;
+  }
+  .games-map-top {
+    padding: 0 1.25rem 0 0.5rem;
+    background: hsl(var(--surface));
+    border-radius: var(--radius-panel);
   }
   .games-map-main {
     gap: 1.25rem;
   }
   .games-map-frame {
-    border-radius: 2.75rem;
+    border-radius: var(--radius-panel);
   }
 }
 .deck-title {
@@ -108,13 +117,12 @@
 .sport-row a[aria-current] .map-ball {
   translate: 0 -4px;
 }
-.sport-row a[aria-current],
-.who-switch a[aria-current] {
+.sport-row a[aria-current] {
   font-weight: 600;
   color: hsl(var(--foreground));
 }
 /* The chosen one: a short curve under its name. */
-:is(.sport-row a[aria-current], .who-switch a[aria-current], .date-strip a[aria-current])::after {
+:is(.sport-row, .date-strip) a[aria-current]::after {
   content: '';
   position: absolute;
   bottom: 0.125rem;
@@ -125,7 +133,7 @@
   border-bottom: 3.5px solid currentColor;
   border-radius: 50%;
 }
-:is(.sport-row, .who-switch, .date-strip) a:focus-visible {
+:is(.sport-row, .date-strip) a:focus-visible {
   outline: 3px solid hsl(var(--ring));
   outline-offset: -3px;
 }
@@ -147,23 +155,55 @@
   }
 }
 
-/* ---- whose games, which day ---------------------------------------------------------------- */
+/* ---- the one main action (ADR 0078): opening a game, until a game or a way out of nothing is on show */
 
-.who-switch ul {
-  display: flex;
-  gap: 0.25rem;
-  margin: 0 -0.75rem 0.25rem;
+.games-map:has(.browser, .trip, .area-none) .games-map-top .btn-primary {
+  color: hsl(var(--support-foreground));
+  background: hsl(var(--support));
 }
-.who-switch a {
-  position: relative;
+.games-map:has(.map-empty) :is(.games-map-top, .games-sheet-head) .btn-primary {
+  display: none;
+}
+/* The chosen game's own action; the others, and a phone's card over its bar, keep their sport's colour. */
+.join-dock .game-action {
+  --tone: hsl(var(--main));
+  --tone-foreground: var(--main-foreground);
+}
+@media (min-width: 1024px) {
+  .carousel > [aria-current] .game-action {
+    --tone: hsl(var(--main));
+    --tone-foreground: var(--main-foreground);
+  }
+}
+/* A filter is on. */
+.games-sheet-head .btn[data-on] {
+  color: hsl(var(--action-foreground));
+  background: hsl(var(--action));
+}
+.map-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 0.5rem 0 1rem;
+}
+.map-empty > div:last-child {
   display: flex;
-  min-height: 2.75rem;
-  align-items: center;
-  padding: 0 0.75rem;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: hsl(var(--muted-foreground));
-  border-radius: var(--radius);
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 0.5rem;
+}
+.map-empty .btn {
+  flex: 1 1 auto;
+}
+.map-empty .btn-primary {
+  flex-basis: 100%;
+}
+
+/* ---- which day ---------------------------------------------------------------- */
+
+.who-switch {
+  margin-bottom: 0.75rem;
 }
 .date-strip {
   display: flex;
@@ -216,30 +256,23 @@
 /* ---- the stack ----------------------------------------------------------------------------- */
 
 .deck {
-  /* Room for the first ball, which rises above its card. */
-  padding: 2rem 0.25rem 1.5rem;
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.5rem 0 1.25rem;
 }
 .deck-card {
-  position: relative;
-  margin-top: -1.25rem;
   color: hsl(var(--on-art));
   background: var(--deep);
-  border-radius: 2rem;
-  box-shadow: 0 -7px 16px hsl(var(--board) / 0.18);
-}
-.deck-card:first-child {
-  margin-top: 0;
+  border-radius: var(--radius-panel);
 }
 .deck-band {
   position: relative;
-  z-index: 2;
   display: block;
   width: 100%;
-  /* The words are clear of their own ball above them and of the next card and its ball below. */
-  min-height: 8.375rem;
-  padding: 1.125rem 1.375rem 3rem;
+  min-height: 6.75rem;
+  padding: 1.125rem 6.5rem 1.125rem 1.25rem;
   text-align: left;
-  border-radius: 2rem;
+  border-radius: inherit;
 }
 .deck-band:focus-visible {
   outline: 3px solid hsl(var(--on-art));
@@ -249,7 +282,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 2rem;
+  border-radius: inherit;
 }
 .deck-court img {
   position: absolute;
@@ -277,7 +310,7 @@
 }
 .deck-band-line {
   display: block;
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
   font-family: var(--font-info), var(--font-body), sans-serif;
   font-size: 1.0625rem;
   font-weight: 500;
@@ -285,7 +318,6 @@
 }
 .deck-band strong {
   display: block;
-  padding-right: 6.5rem;
   font-family: var(--font-num), var(--font-body), sans-serif;
   font-size: 1.6875rem;
   font-weight: 900;
@@ -294,7 +326,7 @@
 }
 .deck-ball {
   position: absolute;
-  top: -16px;
+  top: calc(50% - 36px);
   right: 18px;
   width: 72px;
   height: 72px;
@@ -303,24 +335,10 @@
     translate 0.55s var(--ease-spring),
     rotate 0.9s var(--ease-out);
 }
-.deck-card:nth-child(even) .deck-ball {
-  right: 44px;
-}
 .deck-band:hover .deck-ball {
   translate: -6px -7px;
   rotate: -24deg;
 }
-@media (min-width: 1024px) {
-  .deck-ball {
-    right: 26px;
-    width: 76px;
-    height: 76px;
-  }
-  .deck-card:nth-child(even) .deck-ball {
-    right: 62px;
-  }
-}
-
 /* ---- one game at a time: the rail and the cards ------------------------------------------- */
 
 .browser {
@@ -405,7 +423,7 @@
   height: 13px;
   margin-left: -6.5px;
   background: hsl(var(--muted-foreground));
-  border: 3px solid hsl(var(--background));
+  border: 3px solid hsl(var(--surface));
   border-radius: 50%;
 }
 .rail-stop:has([aria-pressed='true']) > i::after {
@@ -462,7 +480,7 @@
   stroke-linecap: round;
 }
 .ring-places path[data-open] {
-  stroke: color-mix(in srgb, var(--tone) 26%, hsl(var(--background)));
+  stroke: color-mix(in srgb, var(--tone) 26%, hsl(var(--surface)));
 }
 .ring-places b {
   display: grid;
@@ -525,31 +543,30 @@
 }
 
 /*
- * On a phone the chosen card may be taller than what the sheet shows, so its action is docked at the
- * sheet's lower edge: the words and the count, on one line, for a tall bar would hide the card.
- * Scrolled to the end it lies exactly on the same line of the card's own button (12px and the
- * frame's 9px above the card's end), under that button's shirts.
+ * On a phone the chosen card may be taller than what the sheet shows, so its action is a bar at the
+ * sheet's lower edge, as wide as the sheet: the words and the count. The card scrolls whole above it.
  */
 .join-dock {
   --frame: var(--tint);
   position: sticky;
   z-index: 5;
-  bottom: 0.75rem;
-  width: calc(var(--card) - 46px);
-  --dock-h: 54px;
-  margin: calc(-1rem - 9px - 12px - var(--dock-h)) auto 0;
+  bottom: 0;
+  padding: 0.625rem 1rem 0.75rem;
+  background: hsl(var(--dock));
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  box-shadow: 0 -8px 24px hsl(var(--shadow) / 0.16);
 }
 .join-dock .game-action {
-  height: var(--dock-h);
-  padding-block: 4px 6px;
-  box-shadow: 0 10px 24px hsl(var(--shadow) / 0.35);
+  height: auto;
+  min-height: 3.5rem;
+  padding-block: 0.25rem 0.375rem;
 }
 .join-dock .shirt-row {
   display: none;
 }
 .join-dock [role='alert'] {
   position: absolute;
-  inset: auto 0 calc(100% + 0.5rem);
+  inset: auto 1rem calc(100% + 0.5rem);
   padding: 0.625rem 0.75rem;
   background: hsl(var(--surface));
   border-radius: 12px;
@@ -560,9 +577,20 @@
   }
 }
 @media (max-width: 1023.98px) {
-  /* Its own button keeps its place, colour and shirts; the docked one is the one to press. */
+  /* The bar stands on the sheet's very edge. */
+  .games-sheet > .deck-scroll:has(.join-dock) {
+    padding-bottom: 0;
+  }
+  .deck-scroll:has(.join-dock) > .location-line {
+    margin: 0.5rem 0 1rem;
+  }
+  /* Its own button keeps its place, colour and shirts; the one in the bar is the one to press. */
   .carousel > [aria-current] .game-action {
+    justify-content: center;
     visibility: hidden;
+  }
+  .carousel > [aria-current] .game-action-words {
+    display: none;
   }
   .carousel > [aria-current] .game-action::before {
     content: '';

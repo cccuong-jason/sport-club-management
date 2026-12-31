@@ -132,6 +132,7 @@ export function curve(from: LatLng, to: LatLng): Position[] {
 const TOKENS = [
   'wards-ground',
   'wards-land',
+  'wards-line',
   'wards-1',
   'wards-2',
   'wards-3',
@@ -227,7 +228,7 @@ export function flatStyle(
         filter: ['==', ['get', 'far'], false],
         layout: round,
         paint: {
-          'line-color': c['wards-ground'],
+          'line-color': c['wards-line'],
           'line-width': zoomed([6, 0.5], [10, 2], [13, 4]),
         },
       },

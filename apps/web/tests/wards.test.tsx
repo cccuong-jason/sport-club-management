@@ -118,6 +118,13 @@ describe('my map', () => {
     expect(fetched.mock.calls.flat().join()).not.toContain('27002')
   })
 
+  test("says how many wards and games, under the page's own title", () => {
+    page()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('MyMap.title')
+    expect(screen.getByText('MyMap.wards').nextSibling).toHaveTextContent('2')
+    expect(screen.getByText('MyMap.played').nextSibling).toHaveTextContent('7')
+  })
+
   test('games that do not load say so', async () => {
     played.mockRejectedValue(new Error('offline'))
     page()
@@ -193,6 +200,8 @@ describe('a fair meeting point', () => {
     expect(screen.getByRole('link', { name: 'Meeting.open' }).getAttribute('href')).toMatch(
       /^\/games\?box=[\d.,]+&sport=football$/,
     )
+    // One main action on the page, whatever is known.
+    expect(document.querySelectorAll('.btn-primary')).toHaveLength(1)
     // Another proposal takes over the card.
     await userEvent.click(screen.getByRole('button', { name: /^Venue b.+/ }))
     expect(screen.getByRole('heading', { name: 'Venue b' })).toBeInTheDocument()
@@ -206,7 +215,8 @@ describe('a fair meeting point', () => {
     await pick(2, 'West')
     expect(await screen.findByText('Meeting.byDistance')).toBeInTheDocument()
     expect(screen.queryByText('Meeting.minutes')).toBeNull()
-    expect(screen.getAllByText('Meeting.about')).toHaveLength(2)
+    expect(screen.getAllByText(/^5[.,]4\s?km$/)).toHaveLength(2)
+    expect(screen.getByText(/^5[.,]4$/)).toBeInTheDocument()
   })
 
   test('places on the map: tapped, dragged and moved by arrows, always rounded', async () => {

@@ -430,7 +430,8 @@ test('an empty area offers to zoom out, other filters or creating a game', async
   const empty = list(page)
   await expect(empty).toContainText(vi('GamesMap.empty.title'))
   await expect(empty.getByRole('link', { name: vi('GamesMap.empty.zoomOut') })).toBeVisible()
-  // The list header (phones) has the same link; the empty state's is the last one.
+  // The header's own (phones) steps back: one main button on a screen.
+  await expect(list(page).locator('.btn-primary:visible')).toHaveCount(1)
   await expect(empty.getByRole('link', { name: vi('GamesMap.create') }).last()).toHaveAttribute(
     'href',
     '/vi/games/new',
@@ -639,20 +640,18 @@ test('the whole chosen card, or its action in the sheet, is on screen without sc
     await expect(item.locator('.game-action')).toBeInViewport({ ratio: 1 })
     return
   }
-  // The sheet as it opens, not pulled up: the action is docked at its lower edge.
+  // The sheet as it opens, not pulled up: the action is a bar at its lower edge.
   await page.getByRole('button', { name: vi('GamesMap.sheet.handle') }).focus()
   await page.keyboard.press('ArrowDown')
   const dock = page.locator('.join-dock .game-action')
   await expect(dock).toBeInViewport({ ratio: 1 })
-  // One line, so the card stays in sight. At the end of the scroll it lies on the lower line of
-  // the card's own button, whose shirts stand above it.
+  // The bar lies over nothing for good: at the end of the scroll the whole card is above it.
   await page
     .locator('#games-list-list')
     .evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }))
-  const own = item.locator('.game-action')
+  const bar = page.locator('.join-dock')
   await expect(async () => {
-    const [a, b] = [(await dock.boundingBox())!, (await own.boundingBox())!]
-    expect(Math.abs(a.y + a.height - (b.y + b.height))).toBeLessThan(1.5)
-    expect(Math.abs(a.x - b.x)).toBeLessThan(1.5)
+    const [a, b] = [(await bar.boundingBox())!, (await item.locator('.game-card').boundingBox())!]
+    expect(b.y + b.height).toBeLessThanOrEqual(a.y + 1)
   }).toPass()
 })
