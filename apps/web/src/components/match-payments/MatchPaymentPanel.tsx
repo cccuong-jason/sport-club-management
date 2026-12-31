@@ -118,7 +118,7 @@ export function MatchPaymentPanel({
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     disabled={pending}
                     onClick={() => {
                       const note = prompt(t('rejectPrompt')) ?? ''

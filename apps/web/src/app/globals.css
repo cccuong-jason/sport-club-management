@@ -1,6 +1,8 @@
 @import '../styles/fonts.css';
 @import '../styles/tokens.css';
 @import '../styles/shell.css';
+@import '../styles/layout.css';
+@import '../styles/play.css';
 @import '../styles/match.css';
 @import '../styles/player.css';
 @import '../styles/art.css';
@@ -8,7 +10,6 @@
 @import '../styles/textures.css';
 @import '../styles/sport-art.css';
 @import '../styles/hero.css';
-@import '../styles/court-line-up.css';
 @import '../styles/games-deck.css';
 @import '../styles/game-page.css';
 @import '../styles/schedule.css';

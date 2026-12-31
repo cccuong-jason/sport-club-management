@@ -17,14 +17,18 @@ export function Distance({
   separator = '',
   figure = false,
   long = false,
+  sentence = false,
 }: Point & {
   separator?: string
   /** On a game card: the number large, its unit under it. */
   figure?: boolean
   /** In a sentence: "2,1 km from you", not only the number. An area is always named. */
   long?: boolean
+  /** The whole sentence of a venue's panel (`Lead.game.venue`). */
+  sentence?: boolean
 }) {
   const t = useTranslations('Match')
+  const tLead = useTranslations('Lead.game')
   const locale = useLocale()
   const from = useOrigin()
   if (!from) return null
@@ -38,6 +42,12 @@ export function Distance({
       </span>
     )
   const text = formatKm(km, intlLocale(locale))
+  if (sentence)
+    return (
+      <span data-distance>
+        {area ? tLead('venueFrom', { distance: text, area }) : tLead('venue', { distance: text })}
+      </span>
+    )
   const words = area
     ? t('distanceFrom', { distance: text, area })
     : t('distance', { distance: text })

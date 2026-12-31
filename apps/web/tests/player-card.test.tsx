@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { existsSync, readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
@@ -202,7 +202,10 @@ describe('strengths after a game', () => {
     expect(pickStrengths).toHaveBeenCalledWith('game', 'g', null, 'An', ['finishing'])
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Binh')
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
-    await userEvent.click(screen.getByRole('button', { name: /strengths\.skip$/ }))
+    // It cannot be pressed until what was sent has settled, a moment after the next name shows.
+    const skip = screen.getByRole('button', { name: /strengths\.skip$/ })
+    await waitFor(() => expect(skip).toBeEnabled())
+    await userEvent.click(skip)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Card.strengths.sent')
     expect(pickStrengths).toHaveBeenCalledTimes(1)
   })

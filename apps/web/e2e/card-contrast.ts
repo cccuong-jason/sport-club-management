@@ -22,7 +22,7 @@ type Box = {
 export type ContrastFailure = { text: string; ratio: number; needed: number }
 
 /** Match cards, player and team cards. */
-const CARDS = '.game-card, .mc-card'
+const CARDS = '.game-card, .court-card, .mc-card'
 const MARK = 'data-contrast-card'
 
 export async function cardTextContrast(page: Page, scope = CARDS): Promise<ContrastFailure[]> {
@@ -76,6 +76,7 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
           return [Number(r), Number(g), Number(b), Number(a)]
         }
         const origin = root.getBoundingClientRect()
+        const ruler = document.createElement('canvas').getContext('2d')!
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           const text = n.textContent?.trim()
@@ -86,7 +87,7 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
           // Screen-reader-only text is clipped to a pixel: nothing to see.
           if (el.closest('.sr-only')) continue
           // The shirts are one picture with a label: the letters on them only repeat it.
-          if (el.closest('[data-shirts]')) continue
+          if (el.closest('[data-shirts], .court-shirt')) continue
           // A day that cannot be picked is faint on purpose (WCAG 1.4.3, inactive parts).
           if (el.closest('.cal td > [aria-disabled="true"]')) continue
           const style = getComputedStyle(el)
@@ -105,11 +106,24 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
             width: drawn.width,
             height: bottom - drawn.top,
           }
+          // Text in a drawing is painted with its fill, and its size is in the drawing's own units. Its
+          // line box reaches over the shapes next to it, so only the height of its letters counts.
+          const letters: Element = el
+          const drawing =
+            letters instanceof SVGTextContentElement
+              ? { at: letters.getScreenCTM()!, line: letters.getStartPositionOfChar(0).y }
+              : null
+          if (drawing) {
+            ruler.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+            const ink = ruler.measureText(text)
+            r.top = drawing.at.f + drawing.at.d * (drawing.line - ink.actualBoundingBoxAscent)
+            r.height = drawing.at.d * (ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent)
+          }
           if (r.width < 2 || r.height < 2) continue
           if (style.webkitTextFillColor && parse(style.webkitTextFillColor)?.[3] === 0) continue
-          const rgba = parse(style.color)
+          const rgba = parse(drawing ? style.fill : style.color)
           if (!rgba || rgba[3] === 0) continue
-          const size = parseFloat(style.fontSize)
+          const size = parseFloat(style.fontSize) * (drawing?.at.a ?? 1)
           const bold = Number(style.fontWeight) >= 700
           out.push({
             x: r.left - origin.left,
@@ -127,7 +141,7 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
   }
 
   const hide = await page.addStyleTag({
-    content: `:is(${scope}) *, :is(${scope}) *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; animation: none !important; transition: none !important; }`,
+    content: `:is(${scope}) *, :is(${scope}) *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; animation: none !important; transition: none !important; } :is(${scope}) svg text { fill: transparent !important; }`,
   })
   const failures: ContrastFailure[] = []
   for (let i = 0; i < count; i++) {

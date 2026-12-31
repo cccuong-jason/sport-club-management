@@ -281,7 +281,7 @@ export function CardEditor({
               {tx('take')}
             </button>
             {(draft || card.photo) && (
-              <button type="button" className="btn btn-ghost" disabled={pending} onClick={remove}>
+              <button type="button" className="btn btn-quiet" disabled={pending} onClick={remove}>
                 {tx('remove')}
               </button>
             )}
@@ -321,7 +321,7 @@ export function CardEditor({
               <p className="text-muted-foreground">{tx('drag')}</p>
               <button
                 type="button"
-                className="btn btn-ghost self-start"
+                className="btn btn-quiet self-start"
                 onClick={() => setPlace(firstPlace(size, draft.face, room))}
               >
                 {tx('again')}
@@ -410,7 +410,7 @@ export function CardEditor({
             />
           </label>
           {colour && (
-            <button type="button" className="btn btn-ghost mt-3" onClick={() => setColour(null)}>
+            <button type="button" className="btn btn-quiet mt-3" onClick={() => setColour(null)}>
               {tx('ownColour')}
             </button>
           )}

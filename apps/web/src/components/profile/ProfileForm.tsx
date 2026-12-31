@@ -59,7 +59,7 @@ export function ProfileForm({ user, sport, sports, figure }: ProfileFormProps) {
           <div className="profile-portrait">{photo ? <img src={photo} alt="" /> : figure}</div>
         }
       >
-        <label className="btn btn-light photo-pick">
+        <label className="btn btn-secondary photo-pick">
           <input
             type="file"
             name="avatar"
@@ -174,7 +174,7 @@ export function ProfileForm({ user, sport, sports, figure }: ProfileFormProps) {
           </div>
         </section>
 
-        <button type="submit" aria-disabled={pending} className="btn btn-ink form-save">
+        <button type="submit" aria-disabled={pending} className="btn btn-primary form-save">
           <Icon name="check" className="size-5" />
           {pending ? t('saving') : t('save')}
         </button>

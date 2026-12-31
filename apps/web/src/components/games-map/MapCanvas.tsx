@@ -611,7 +611,7 @@ export default function MapCanvas(props: MapCanvasProps) {
           type="button"
           onClick={props.onWhole}
           style={phone ? { bottom: props.controlsBottom } : undefined}
-          className="btn btn-light absolute left-3 z-10 min-h-11 px-4 text-[0.9375rem] shadow-float lg:left-auto lg:right-5 lg:top-5"
+          className="btn btn-secondary map-whole absolute left-3 z-10 min-h-11 px-4 text-[0.9375rem] shadow-float lg:left-auto lg:right-5 lg:top-5"
         >
           <Icon name="expand" className="size-[1.125rem]" />
           {t('whole')}

@@ -240,7 +240,7 @@ export function VotingForm({ matchId, members }: Props) {
                 <DialogDescription>{t('confirmDescription')}</DialogDescription>
               </DialogHeader>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setIsConfirmOpen(false)}>
+                <Button variant="secondary" onClick={() => setIsConfirmOpen(false)}>
                   {t('cancel')}
                 </Button>
                 <Button onClick={() => handleSubmit()}>{t('confirm')}</Button>

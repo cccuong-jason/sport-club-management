@@ -4,15 +4,10 @@
  * the room between them. Colours are the sport's (`groundStyle`, components/profile/ground).
  */
 
-/* The mocks' paper: a little warmer than the other pages. */
-:root:not(.dark) body:has([data-profile]) {
-  --background: var(--brand-cream);
-}
-
 /* ---- the top ------------------------------------------------------------------------------ */
 
 .profile-top {
-  --under-bar: 3.75rem;
+  --under-bar: 4rem;
   --floor: 4.875rem;
   --size: 3.125rem;
   position: relative;
@@ -22,9 +17,6 @@
   color: hsl(var(--on-ground));
   background: var(--g);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.25rem), 0 100%);
-}
-.profile-top[data-profile='tabs'] {
-  --under-bar: 7rem;
 }
 .profile-top-in {
   display: flex;
@@ -219,9 +211,6 @@ body:has(.pcard, .card-matches .big-number) .profile-name {
     --room: 40rem;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.25rem), 0 100%);
   }
-  .profile-top[data-profile='tabs'] {
-    --under-bar: 7.5rem;
-  }
   .profile-top-in {
     max-width: calc(82.5rem + 3.5rem);
     padding: calc(var(--under-bar) + 2.5rem) 1.75rem 4.375rem;
@@ -274,36 +263,17 @@ body:has(.pcard, .card-matches .big-number) .profile-name {
   }
 }
 
-@media (max-width: 1023px) {
-  body:has([data-profile]) .topbar-tabs ul {
-    margin-left: -0.375rem;
-  }
-}
-
-/* The bar lies on that ground: its words, and the current page's straight mark. */
+/* The bar lies on that ground: its words and the page one is on. */
 body:has([data-profile]) .topbar {
   --on-art: var(--brand-cream);
 }
 body:has([data-hero='futsal'][data-profile]) .topbar {
   --on-art: var(--brand-ink);
 }
-body:has([data-profile]) .topbar-tab {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-weight: 800;
-}
-body:has([data-profile]) .topbar-tab[aria-current='page'] {
-  color: hsl(var(--brand-sun));
-}
-body:has([data-hero='futsal'][data-profile]) .topbar-tab[aria-current='page'] {
+body:has([data-hero='futsal'][data-profile]) .topbar .topbar-link[aria-current] {
   color: hsl(var(--brand-ink));
-}
-body:has([data-profile]) .topbar-tab[aria-current='page']::after {
-  inset: auto 0.625rem 0;
-  width: auto;
-  height: 5px;
-  background: currentColor;
-  border: 0;
-  border-radius: 0;
+  text-decoration: underline;
+  text-underline-offset: 6px;
 }
 
 /* ---- the card ----------------------------------------------------------------------------- */
@@ -986,14 +956,6 @@ body:has([data-profile]) .topbar-tab[aria-current='page']::after {
   }
 }
 
-/* The one dark button of a group. */
-.btn-ink {
-  color: hsl(var(--background));
-  background: hsl(var(--foreground));
-}
-.btn-ink:hover {
-  background: hsl(var(--foreground) / 0.88);
-}
 .panel-row h3,
 .profile-panel .panel-small {
   font-family: var(--font-num), var(--font-body), sans-serif;
@@ -1066,17 +1028,6 @@ body:has([data-profile]) .topbar-tab[aria-current='page']::after {
 .profile-top .account-other .btn {
   width: 100%;
   margin-top: 0;
-}
-.profile-top .account-step .btn-primary {
-  background: hsl(var(--brand-sun));
-}
-.profile-top .account-step .btn-primary[aria-disabled='true'] {
-  color: hsl(var(--brand-ink));
-  background: hsl(var(--brand-cream));
-}
-.profile-top .account-step .btn-quiet {
-  color: hsl(var(--brand-cream));
-  background: hsl(var(--brand-ink));
 }
 .profile-top input {
   color: hsl(var(--foreground));

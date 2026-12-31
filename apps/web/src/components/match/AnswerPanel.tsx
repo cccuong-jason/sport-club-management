@@ -128,7 +128,7 @@ export function AnswerActions({
       onClick={() => {
         if (ctx && !ctx.pending && mine !== state) ctx.answer(state, mine)
       }}
-      className={cn('btn', mine === state ? 'btn-on' : rest)}
+      className={cn('btn', mine !== state && rest)}
     >
       {state === 'going' && confirmIcon}
       {label}
@@ -136,14 +136,15 @@ export function AnswerActions({
   )
   return (
     <div className="hero-actions">
-      {canAnswer && button('going', mine === 'going' ? t('going') : t('confirm'), 'btn-light')}
+      {canAnswer && button('going', mine === 'going' ? t('going') : t('confirm'), 'btn-primary')}
       {directions && (
-        <a href={directions} target="_blank" rel="noreferrer" className="btn btn-scrim">
+        <a href={directions} target="_blank" rel="noreferrer" className="btn btn-secondary">
           {directionsIcon}
           {t('directions')}
         </a>
       )}
-      {canAnswer && button('absent', mine === 'absent' ? t('absent') : t('decline'), 'btn-scrim')}
+      {canAnswer &&
+        button('absent', mine === 'absent' ? t('absent') : t('decline'), 'btn-secondary')}
     </div>
   )
 }

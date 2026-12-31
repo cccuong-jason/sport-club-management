@@ -147,7 +147,7 @@ export default async function OpsRunsPage({ searchParams }: { searchParams: Sear
               ))}
             </select>
           </div>
-          <Button type="submit" variant="outline" size="sm">
+          <Button type="submit" variant="secondary" size="sm">
             {t('filters.apply')}
           </Button>
         </form>

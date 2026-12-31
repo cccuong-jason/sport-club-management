@@ -9,7 +9,7 @@
 .games-map {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 7.75rem);
+  height: calc(100dvh - 4rem - var(--lower-bar));
   min-height: 34rem;
   overflow: hidden;
 }

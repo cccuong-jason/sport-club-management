@@ -1,19 +1,19 @@
 /**
- * The signed-in app's information architecture (ADR 0051): five sections, each with sub-tabs.
- * Pure data: the top bar renders it, tests check it. Labels are `Shell.sections.<section>` and
- * `Shell.tabs.<tab>` in the messages files.
+ * The signed-in app's places (ADR 0051, 0078): five main ones, in the bar at a phone's lower edge
+ * and in the header from 1024px. A section's further pages are listed at the end of its own pages
+ * (`SectionPages`). Home is the logo. Pure data: the shell renders it, tests check it. Labels are
+ * `Shell.sections.<section>` and `Shell.tabs.<tab>` in the messages files.
  */
 
-export const SECTION_IDS = ['home', 'games', 'profile', 'teams', 'venues'] as const
+export const SECTION_IDS = ['games', 'schedule', 'map', 'teams', 'card'] as const
 export type SectionId = (typeof SECTION_IDS)[number]
 
 export const TAB_IDS = [
-  'home',
   'gamesOpen',
   'gamesMine',
-  'profileCard',
-  'profileEdit',
-  'profileAccount',
+  'mapMine',
+  'venues',
+  'mapMeet',
   'teamsMine',
   'teamsOverview',
   'teamsMembers',
@@ -23,7 +23,9 @@ export const TAB_IDS = [
   'teamsSeasons',
   'teamsFunds',
   'teamsReports',
-  'venues',
+  'profileCard',
+  'profileEdit',
+  'profileAccount',
 ] as const
 export type TabId = (typeof TAB_IDS)[number]
 
@@ -38,23 +40,18 @@ export type NavTab = {
   admin?: boolean
 }
 
-export type NavSection = { id: SectionId; tabs: readonly NavTab[] }
+/** A section opens at its first tab. */
+export type NavSection = { id: SectionId; tabs: readonly [NavTab, ...NavTab[]] }
 
 export const NAV: readonly NavSection[] = [
-  { id: 'home', tabs: [{ id: 'home', href: '/home' }] },
+  { id: 'games', tabs: [{ id: 'gamesOpen', href: '/games' }] },
+  { id: 'schedule', tabs: [{ id: 'gamesMine', href: '/games/mine' }] },
   {
-    id: 'games',
+    id: 'map',
     tabs: [
-      { id: 'gamesOpen', href: '/games' },
-      { id: 'gamesMine', href: '/games/mine' },
-    ],
-  },
-  {
-    id: 'profile',
-    tabs: [
-      { id: 'profileCard', href: '/profile' },
-      { id: 'profileEdit', href: '/profile/edit' },
-      { id: 'profileAccount', href: '/profile/account' },
+      { id: 'mapMine', href: '/games/mine/map' },
+      { id: 'venues', href: '/venues' },
+      { id: 'mapMeet', href: '/venues/meet' },
     ],
   },
   {
@@ -71,7 +68,14 @@ export const NAV: readonly NavSection[] = [
       { id: 'teamsReports', href: '/reports', club: true, admin: true },
     ],
   },
-  { id: 'venues', tabs: [{ id: 'venues', href: '/venues' }] },
+  {
+    id: 'card',
+    tabs: [
+      { id: 'profileCard', href: '/profile' },
+      { id: 'profileEdit', href: '/profile/edit' },
+      { id: 'profileAccount', href: '/profile/account' },
+    ],
+  },
 ]
 
 /** `/team` matches `/team` and `/team/x`, never `/teams`. */
@@ -89,7 +93,7 @@ export function visibleTabs(
 
 /**
  * The tab a path belongs to: the longest matching href or `also` prefix wins, so
- * `/games/mine` is "my games", not "open games".
+ * `/games/mine` is the schedule, not the open games. Null on Home and on pages of no section.
  */
 export function activeTab(pathname: string): { section: NavSection; tab: NavTab } | null {
   let best: { section: NavSection; tab: NavTab; len: number } | null = null
@@ -103,9 +107,4 @@ export function activeTab(pathname: string): { section: NavSection; tab: NavTab 
     }
   }
   return best && { section: best.section, tab: best.tab }
-}
-
-/** The section a path belongs to; unknown paths (notifications, settings) fall back to home. */
-export function activeSection(pathname: string): NavSection {
-  return activeTab(pathname)?.section ?? NAV[0]!
 }

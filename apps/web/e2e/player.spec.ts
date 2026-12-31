@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { stubMapTiles } from './map-tiles'
-import { msg, msgRe, msgCountRe } from './messages'
+import { msg, msgRe } from './messages'
 import { expectCardTextContrast, cardTextContrast } from './card-contrast'
 import { expectNoLines, expectSoft, expectTouchTargets, expectClearOfPlayer } from './calm'
 import { chooseGame, closeList, eachSport, listedCards, openList, openSport } from './map-list'
+import { openDayWith } from './schedule'
 
 // The player-first shell (ADR 0051). Copy comes from the messages files; names from the seed.
 const vi = (key: string, values?: Record<string, string | number>) => msg('vi', key, values)
@@ -504,40 +505,54 @@ test('an admin edits a member in a dialog; Escape closes it', async ({ page }) =
   await expect(dialog).toHaveCount(0)
 })
 
-test('top bar: sections and sub-tabs navigate (sheet on phones)', async ({ page }, info) => {
+test('the five places navigate: a bar at the lower edge on phones, the header beside it', async ({
+  page,
+}) => {
   await signIn(page, 'e2e_admin', '/vi/home')
-  if (info.project.name === 'mobile-390') {
-    await page.getByRole('button', { name: vi('Shell.openMenu') }).click()
-    const sheet = page.getByRole('dialog')
-    await sheet.getByRole('link', { name: vi('Shell.tabs.gamesMine') }).click()
-  } else {
-    await page
-      .getByRole('navigation', { name: vi('Shell.sectionsLabel') })
-      .getByRole('button', { name: vi('Shell.sections.games') })
-      .click()
-    await page.getByRole('menuitem', { name: vi('Shell.tabs.gamesMine') }).click()
-  }
-  await expect(page).toHaveURL(/\/games\/mine$/)
-  await expect(h1(page, msgCountRe('vi', 'Games.mineHeadline', { days: 7 }))).toBeVisible()
-  const tabs = page.getByRole('navigation', {
-    name: vi('Shell.tabsLabel', { section: vi('Shell.sections.games') }),
-  })
-  await expect(tabs.getByRole('link', { name: vi('Shell.tabs.gamesMine') })).toHaveAttribute(
-    'aria-current',
-    'page',
+  // One of the two is drawn; the other is out of reach for everybody.
+  const places = page.getByRole('navigation', { name: vi('Shell.sectionsLabel') })
+  await expect(places.getByRole('link')).toHaveText(
+    ['games', 'schedule', 'map', 'teams', 'card'].map((id) => vi(`Shell.sections.${id}`)),
   )
-  // My games: what still needs an answer, and the match FC Thao Dien called off.
-  await expect(page.locator('main')).toContainText(vi('Games.rsvp.none'))
-  await expect(page.locator('main')).toContainText(vi('Games.matchStatus.cancelled_by_host'))
+  await expect(places.locator('[aria-current]')).toHaveCount(0)
+  await places.getByRole('link', { name: vi('Shell.sections.schedule') }).click()
+  await expect(page).toHaveURL(/\/games\/mine$/)
+  await expect(h1(page, viRe('Games.mineTitle'))).toBeVisible()
+  await expect(places.locator('[aria-current]')).toHaveText(vi('Shell.sections.schedule'))
+  // The schedule: what still needs an answer, and the match FC Thao Dien called off.
+  const waiting = page.getByRole('region', { name: vi('Games.groups.answer') })
+  await expect(
+    waiting.getByRole('button', { name: viRe('Games.answer.yes') }).first(),
+  ).toBeVisible()
+  // The first that waits stands in full; the others are a line with their count, so the month is near.
+  await expect(waiting.getByRole('listitem')).toHaveCount(1)
+  const more = waiting.getByText(vi('Games.schedule.more', { count: 2 }), { exact: true })
+  await expect(more).toBeVisible()
+  if (page.viewportSize()!.width < 1024) {
+    const month = await page.locator('.month-sheet').boundingBox()
+    expect(month!.y).toBeLessThan(page.viewportSize()!.height * 0.7)
+  }
+  await more.click()
+  await expect(waiting.getByRole('listitem')).toHaveCount(3)
+  await expect(page.locator('main .btn-primary')).toHaveCount(1)
   await expectNoLines(page)
   await noHorizontalScroll(page)
   await expectTouchTargets(page)
-  expect(await cardTextContrast(page, '.agenda-row')).toEqual([])
+  expect(await cardTextContrast(page, '.schedule .panel, .month-sheet')).toEqual([])
   await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
-  await tabs.getByRole('link', { name: vi('Shell.tabs.gamesOpen') }).click()
+  // The match FC Thao Dien called off stands on its own day.
+  await openDayWith(page, 'Ky Hoa pitch', vi('Games.schedule.state.cancelled'))
+  await places.getByRole('link', { name: vi('Shell.sections.games') }).click()
   await expect(h1(page, viRe('Games.title'))).toBeVisible()
   await expectNoSeriousA11yViolations(page)
+  // What was in the menus is one step further: the other pages of a section, at the end of each.
+  await places.getByRole('link', { name: vi('Shell.sections.teams') }).click()
+  const others = page.getByRole('navigation', { name: vi('Shell.morePages') })
+  await expect(others.getByRole('link')).toHaveCount(8)
+  await others.getByRole('link', { name: vi('Shell.tabs.teamsFunds') }).click()
+  await expect(page).toHaveURL(/\/funds$/)
+  await expect(places.locator('[aria-current]')).toHaveText(vi('Shell.sections.teams'))
 })
 
 test('My teams opens another team and makes it the active club', async ({ page }) => {
@@ -836,30 +851,31 @@ test('the calendar shows the club month with the viewer own games, and moves by 
   await expect(page.getByRole('link', { name: /Fitness training/ })).toHaveCount(0)
 })
 
-/** The hero of a seeded game, by its venue. */
-async function gameHero(page: Page, venue: string) {
-  await page.goto('/vi/games/mine')
+/** A seeded game's page, by its venue. */
+async function openGame(page: Page, venue: string) {
+  await openDayWith(page, venue)
   await page
     .locator('main')
     .getByRole('link', { name: new RegExp(venue) })
     .first()
     .click()
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]{36}/)
-  return page.locator('main .hero-figures')
+  return page.locator('main .stage')
 }
 
-test('nobody drawn stands on a game that is off or in a kit that is not theirs (ADR 0065)', async ({
+test('nobody drawn stands on a game, and one called off has no colour left (ADR 0065, 0078)', async ({
   page,
 }) => {
   await signIn(page, 'e2e_player', '/vi/games/mine')
-  // In: the viewer themselves, worn, and nobody else.
-  const mine = await gameHero(page, 'Phu Tho pitch 7')
-  await expect(mine.locator('[data-player][data-wear="1"]')).toHaveCount(1)
-  await expect(mine.locator('.who')).toHaveCount(0)
-  // Called off: things, neither a kit nor a person.
-  const off = await gameHero(page, 'Ky Dong tennis courts')
-  await expect(off.locator('.court-thing svg')).toBeVisible()
-  await expect(off.locator('[data-player], .who')).toHaveCount(0)
+  for (const venue of ['Phu Tho pitch 7', 'Ky Dong tennis courts']) {
+    const stage = await openGame(page, venue)
+    await expect(stage.locator('.date-block')).toBeVisible()
+    await expect(page.locator('main :is([data-player], .who)')).toHaveCount(0)
+  }
+  await expect(page.locator('main .stage[data-off]')).toHaveCount(1)
+  await expect(page.locator('main .stage [data-day="past"]')).toHaveCount(1)
+  await expect(page.locator('main')).toContainText(vi('Lead.game.leadCancelled'))
+  await expect(page.locator('main .btn-primary')).toHaveText(vi('GameDetail.actions.findGame'))
 })
 
 test('three of the team do three things with one ball at most, all clear of the slanted edge', async ({

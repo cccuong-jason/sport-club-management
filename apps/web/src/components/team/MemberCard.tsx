@@ -94,7 +94,7 @@ export function MemberCard({
           type="button"
           aria-label={t('card.editLabel', { name: member.name })}
           aria-haspopup="dialog"
-          className="btn btn-ghost size-11 min-h-11 shrink-0 p-0"
+          className="btn btn-quiet size-11 min-h-11 shrink-0 p-0"
           onClick={() => setEditing(true)}
         >
           <Icon name="edit" className="size-[1.125rem]" />

@@ -88,6 +88,7 @@ export function ShirtLine({
       aria-label={label}
       data-shirts
       data-many={all.length > 12 || undefined}
+      style={{ '--cols': rowLayout(all.length).cols } as CSSProperties}
       className={cn('shirt-line', className)}
     >
       {all.map((kind, i) => (

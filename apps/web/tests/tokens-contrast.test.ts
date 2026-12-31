@@ -102,6 +102,27 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     expect(contrast(WHITE, over(deep, WHITE, 0.82)), 'top of the court').toBeGreaterThanOrEqual(4.5)
   })
 
+  test.each(Object.keys(tokens).filter((k) => k.startsWith('play-')))(
+    'white words on the court %s, over its grass or a line',
+    (court) => {
+      // As in styles/play.css: the court lies on at least 72% of its colour over the picture's mid green.
+      expect(contrast(WHITE, c(court))).toBeGreaterThanOrEqual(4.5)
+      if (court === 'play-football')
+        expect(contrast(WHITE, over(c(court), c('court-football'), 0.72))).toBeGreaterThanOrEqual(
+          4.5,
+        )
+    },
+  )
+  test('what is chosen, a focused field, a shirt that asks, a pale day of the month sheet', () => {
+    expect(contrast(c('chosen-foreground'), c('chosen'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c('support-foreground'), c('field-focus'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c('seat-ask'), c('seat-open'))).toBeGreaterThanOrEqual(3)
+    expect(contrast(c('sheet-muted'), c('sheet'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c('sheet-foreground'), c('sheet'))).toBeGreaterThanOrEqual(4.5)
+    for (const on of ['surface', 'surface-raised', 'background'])
+      expect(contrast(c('lead'), c(on)), on).toBeGreaterThanOrEqual(4.5)
+  })
+
   const grounds = Object.keys(tokens)
     .filter((k) => k.startsWith('ground-'))
     .map((k) => k.slice('ground-'.length))
@@ -112,17 +133,49 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     const light = sport === 'futsal'
     expect(contrast(c(light ? 'brand-ink' : 'brand-cream'), ground)).toBeGreaterThanOrEqual(4.5)
     expect(contrast(c(light ? 'brand-ink' : 'brand-sun'), ground)).toBeGreaterThanOrEqual(4.5)
-    // The page is cream in the light theme.
-    const page = c(_name === 'light' ? 'brand-cream' : 'background')
-    for (const on of [page, c('surface')])
+    for (const on of [c('background'), c('surface')])
       expect(contrast(c(`number-${sport}`), on), 'number').toBeGreaterThanOrEqual(4.5)
   })
   test('words on the page of a profile, its accent, and the picker', () => {
-    const page = c(_name === 'light' ? 'brand-cream' : 'background')
+    const page = c('background')
     for (const text of ['foreground', 'muted-foreground', 'danger'])
       expect(contrast(c(text), page), text).toBeGreaterThanOrEqual(4.5)
     expect(contrast(c('brand-ink'), c('brand-sun'))).toBeGreaterThanOrEqual(4.5)
     expect(contrast(c('brand-sun'), c('field-football'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  test('one meaning per colour: buttons, panels, the dock and the navigation', () => {
+    for (const [text, on] of [
+      ['main-foreground', 'main'],
+      ['support-foreground', 'support'],
+      ['attention-foreground', 'attention'],
+      ['attention-foreground', 'attention-well'],
+      ['art-button-foreground', 'art-button'],
+      ['past-foreground', 'past'],
+      ['date-foreground', 'past-date'],
+      ['date-foreground', 'date'],
+      ['date-foreground', 'nav'],
+      ['sheet-foreground', 'sheet'],
+      ['past-number', 'past-sheet'],
+      ['lead', 'surface'],
+      ['lead', 'background'],
+      ['foreground', 'field'],
+      ['muted-foreground', 'field'],
+      ['attention-support-foreground', 'attention-support'],
+      ['urgent', 'attention'],
+      ['attention-foreground', 'card-stage'],
+      ['attention-foreground', 'card-light'],
+      ['nav-foreground', 'nav'],
+      ['nav-current', 'nav'],
+      ['current', 'stadium'],
+      // The urgent fact and the big numbers stand on a panel or the dock only.
+      ['urgent', 'surface'],
+      ['urgent', 'dock'],
+      ['stat', 'surface'],
+      ['foreground', 'dock'],
+      ['muted-foreground', 'dock'],
+    ] as const)
+      expect(contrast(c(text), c(on)), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5)
   })
 
   test('buttons, the top bar and the kick-off block', () => {
@@ -197,7 +250,8 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
 
   test('marks and focus rings', () => {
     expect(contrast(c('faint'), c('surface'))).toBeGreaterThanOrEqual(3)
-    expect(contrast(c('input'), c('surface'))).toBeGreaterThanOrEqual(3)
+    for (const on of ['surface', 'field'])
+      expect(contrast(c('input'), c(on)), `a field's line on ${on}`).toBeGreaterThanOrEqual(3)
     expect(contrast(c('ring'), c('background'))).toBeGreaterThanOrEqual(3)
   })
 })

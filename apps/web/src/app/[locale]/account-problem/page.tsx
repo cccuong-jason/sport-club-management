@@ -33,7 +33,7 @@ export default async function AccountProblemPage({
   return (
     <AppProviders>
       <main id="main" className="page">
-        <ProfileTop sport="football" title={t(`${problem}.title`)} tabs={false} />
+        <ProfileTop sport="football" title={t(`${problem}.title`)} />
         <Link href="/" className="public-brand">
           <Logo name={tBrand('name')} />
         </Link>

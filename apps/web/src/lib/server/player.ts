@@ -22,6 +22,7 @@ import {
 } from '@scm/core'
 import type {
   GamePlayerFormat,
+  GamePosition,
   MatchPitchType,
   MyGameItem,
   OwnPlayerCard,
@@ -76,6 +77,8 @@ export type AgendaItem = {
   clubName: string | null
   sport: string
   startsAt: Date
+  /** Null for a club's event, which has no end. */
+  endsAt: Date | null
   /** Path inside the item's club. */
   href: string
 } & (
@@ -116,6 +119,9 @@ export type AgendaItem = {
       note: string | null
       /** The viewer's place; null when they organise without playing. */
       place: PlaceState | null
+      position: GamePosition | null
+      /** VND the viewer has not paid yet for a place they hold (a game's price never changes); 0 when nothing is owed. */
+      owed: number
       cancelled: boolean
       capacity: number
       taken: number
@@ -126,9 +132,6 @@ export type AgendaItem = {
       venueLocation: { lat: number; lng: number } | null
     }
 )
-
-export const isCancelled = (i: AgendaItem) =>
-  i.kind === 'match' ? i.postState === 'cancelled' : i.kind === 'game' && i.cancelled
 
 const EVENTS_PER_CLUB = 8
 
@@ -142,6 +145,7 @@ function matchItem(club: Club, m: MatchViewDto): AgendaItem {
     kind: 'match',
     href: '/games/mine',
     startsAt: m.startsAt,
+    endsAt: m.endsAt,
     matchSport: m.sport,
     opponent: m.viewerSide === 'host' ? m.guestClubName : m.hostClubName,
     status: m.status,
@@ -175,11 +179,14 @@ function gameItem({ game, myPlace }: MyGameItem): AgendaItem {
     sport: game.sport,
     href: `/games/${game.id}`,
     startsAt: new Date(game.startsAt),
+    endsAt: new Date(game.endsAt),
     kind: 'game',
     format: game.format,
     hostName: game.club?.name ?? game.organiserName,
     note: game.note?.trim() || null,
     place: myPlace?.state ?? null,
+    position: myPlace?.position ?? null,
+    owed: myPlace?.state === 'confirmed' && myPlace.paid === false ? game.pricePerPerson : 0,
     cancelled: game.status === 'cancelled',
     capacity: game.capacity,
     taken: game.taken,
@@ -191,9 +198,14 @@ function gameItem({ game, myPlace }: MyGameItem): AgendaItem {
   }
 }
 
-async function eventItems(club: PlayerClub, from: Date, to: Date): Promise<AgendaItem[]> {
+async function eventItems(
+  club: PlayerClub,
+  from: Date,
+  to: Date,
+  limit = EVENTS_PER_CLUB,
+): Promise<AgendaItem[]> {
   const db = await getDb()
-  const events = await listEvents(db, club.ctx, { from, to, limit: EVENTS_PER_CLUB })
+  const events = await listEvents(db, club.ctx, { from, to, limit })
   // The RSVP state is per event; a handful of events per club.
   const details = await Promise.all(events.map((e) => getEvent(db, club.ctx, e.id)))
   return details.map((e) => ({
@@ -204,6 +216,7 @@ async function eventItems(club: PlayerClub, from: Date, to: Date): Promise<Agend
     kind: 'event',
     href: `/events/${e.id}`,
     startsAt: e.startsAt,
+    endsAt: null,
     title: e.title,
     eventType: e.type,
     startTime: e.startTime,
@@ -215,36 +228,49 @@ async function eventItems(club: PlayerClub, from: Date, to: Date): Promise<Agend
 
 const byStart = (a: AgendaItem, b: AgendaItem) => a.startsAt.getTime() - b.startsAt.getTime()
 
-/**
- * My games: upcoming events and matches of every club and the player's own games, soonest first.
- * Unlike the schedule (`loadHomeAgenda`) it also holds a club's posts that wait for an opponent.
- */
-export const loadAgenda = cache(async (session: Session, days = 14): Promise<AgendaItem[]> => {
+/** A club plays or trains at most once or twice a day. */
+const EVENTS_PER_MONTH = 60
+
+/** Every match of the viewer's clubs, over ones too; read once however many ranges a page asks for. */
+const loadAllMatches = cache(async (session: Session): Promise<AgendaItem[]> => {
   const db = await getDb()
   const now = new Date()
-  const to = new Date(now.getTime() + days * DAY_MS)
   const perClub = await Promise.all(
     activeClubs(session).map(async (c) => {
-      const [events, active, past] = await Promise.all([
-        eventItems(c, startOfTodayVn(now), to),
+      const club = { clubId: c.ctx.clubId, clubName: c.clubName, sport: c.sport }
+      const lists = await Promise.all([
         listClubMatches(db, c.ctx, 'active', now),
         listClubMatches(db, c.ctx, 'past', now),
       ])
-      const club = { clubId: c.ctx.clubId, clubName: c.clubName, sport: c.sport }
-      // A game cancelled before its kick-off still belongs on the agenda, marked cancelled.
-      return [
-        ...events,
-        ...[...active, ...past.filter((m) => m.postState === 'cancelled')]
-          .map((m) => matchItem(club, m))
-          .filter((i) => i.startsAt >= now && i.startsAt <= to),
-      ]
+      return lists.flat().map((m) => matchItem(club, m))
     }),
   )
-  const games = (await loadMyGames(session))
-    .map(gameItem)
-    .filter((i) => i.startsAt >= now && i.startsAt <= to)
-  return [...perClub.flat(), ...games].sort(byStart)
+  return perClub.flat()
 })
+
+/**
+ * The schedule between two instants, soonest first: events and matches of every club of the viewer and
+ * their own games, what is over too. Unlike `loadHomeAgenda` it also holds a club's posts that wait
+ * for an opponent; one that nobody took is left out once its time has passed.
+ */
+export async function loadAgendaBetween(
+  session: Session,
+  from: Date,
+  to: Date,
+): Promise<AgendaItem[]> {
+  const now = new Date()
+  const [events, matches, games] = await Promise.all([
+    Promise.all(activeClubs(session).map((c) => eventItems(c, from, to, EVENTS_PER_MONTH))),
+    loadAllMatches(session),
+    loadMyGames(session, 'all'),
+  ])
+  const within = (i: AgendaItem) => i.startsAt >= from && i.startsAt <= to
+  return [
+    ...events.flat(),
+    ...matches.filter((i) => within(i) && !(i.startsAt < now && i.kind === 'match' && !i.opponent)),
+    ...games.map(gameItem).filter(within),
+  ].sort(byStart)
+}
 
 /**
  * Home: the viewer's own schedule (ADR 0057) from now for `days` days, at most 31, with the

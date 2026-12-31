@@ -81,6 +81,8 @@ supersedes the old one and update the old one's status line.
 | 0075 | [Facts stand upright, in a face of their own](0075-facts-stand-upright-in-a-face-of-their-own.md) | Proposed |
 | 0076 | [Strengths, designs and the look of a player card](0076-strengths-designs-and-the-look-of-a-player-card.md) | Accepted |
 | 0077 | [My map, and a fair meeting point](0077-my-map-and-a-fair-meeting-point.md) | Accepted |
+| 0078 | [Panels on a darker ground, one main action, five places](0078-panels-a-dock-and-five-places.md) | Accepted |
+| 0079 | [One set of parts for playing: level, time, day, place](0079-one-set-of-parts-for-playing.md) | Accepted |
 
 Template:
 

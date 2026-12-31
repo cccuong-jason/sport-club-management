@@ -7,6 +7,7 @@ import {
 } from '@scm/contract'
 import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { levelName } from '@/components/match/card-text'
 import { OwnFigure } from '@/components/brand/OwnFigure'
 import { CardTexts } from '@/components/card/CardTexts'
 import { PlayerCard } from '@/components/card/PlayerCard'
@@ -279,14 +280,22 @@ async function Matches({
 }
 
 async function Level({ card }: { card: OwnPlayerCard }) {
-  const [t, tc] = await Promise.all([getTranslations('Profile'), getTranslations('Profile.card')])
+  const [t, tc, tMatch] = await Promise.all([
+    getTranslations('Profile'),
+    getTranslations('Profile.card'),
+    getTranslations('Match'),
+  ])
   const { level } = card
   return (
     <div className="quiet-line">
       <FlatBall sport={LEVEL_SPORT} />
       {level ? (
         <p>
-          <b>{tc(level.provisional ? 'levelProvisional' : 'levelIs', { band: level.band })}</b>
+          <b>
+            {tc(level.provisional ? 'levelProvisional' : 'levelIs', {
+              band: levelName(level.band, tMatch),
+            })}
+          </b>
           {tc(level.public && card.profile.visibility === 'public' ? 'levelShared' : 'onlyYou')}
         </p>
       ) : (

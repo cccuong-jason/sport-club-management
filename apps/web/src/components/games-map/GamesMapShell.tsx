@@ -529,7 +529,7 @@ export function GamesMapShell({
       className="bleed games-map"
       style={{
         ['--map-attrib-bottom' as string]: `${desktop ? (trip ? 16 : 84) : chromeBottom}px`,
-        ...(chromeTop !== null && { height: `calc(100dvh - ${chromeTop}px)` }),
+        ...(chromeTop !== null && { height: `calc(100dvh - ${chromeTop}px - var(--lower-bar))` }),
       }}
     >
       <div className="games-map-top">
@@ -570,9 +570,9 @@ export function GamesMapShell({
                 lookAt={open && chosen ? [chosen] : sportPins}
                 phone={!desktop}
                 // The date strip and half a marker over it, or the peeking sheet.
-                paddingBottom={desktop ? 144 : peekPx + 68}
+                paddingBottom={desktop ? 144 : peekPx + 40}
                 // Half a marker is above its place; phones keep a strip for the status.
-                paddingTop={bandPx + (desktop || (area && !trip) ? 64 : 88)}
+                paddingTop={bandPx + (desktop || (area && !trip) ? 64 : 80)}
                 covered={desktop ? 0 : sheetPx}
                 now={now}
                 onMove={onMove}

@@ -44,6 +44,12 @@ export default {
           raised: token('surface-raised'),
           strong: token('surface-strong'),
         },
+        main: { DEFAULT: token('main'), foreground: token('main-foreground') },
+        support: { DEFAULT: token('support'), foreground: token('support-foreground') },
+        attention: { DEFAULT: token('attention'), foreground: token('attention-foreground') },
+        urgent: token('urgent'),
+        past: { DEFAULT: token('past'), foreground: token('past-foreground') },
+        stat: token('stat'),
         faint: token('faint'),
         board: {
           DEFAULT: token('board'),

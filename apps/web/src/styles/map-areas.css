@@ -626,7 +626,7 @@
   .games-map-main[data-float] .area-tiles li > * {
     min-height: 6.5rem;
   }
-  .games-map-main[data-float] :is(.map-controls, .btn-light.absolute) {
+  .games-map-main[data-float] :is(.map-controls, .map-whole) {
     right: calc(var(--panel) + 2.75rem);
   }
   .games-map-main[data-trip] .map-credit {

@@ -94,7 +94,7 @@ export function ShareCard({ card, onClose }: { card: CardView; onClose: () => vo
             {t('save')}
           </a>
         )}
-        <button type="button" className="btn btn-ghost" onClick={onClose}>
+        <button type="button" className="btn btn-quiet" onClick={onClose}>
           {t('close')}
         </button>
       </div>

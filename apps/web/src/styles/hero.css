@@ -231,8 +231,8 @@
     --h: 752px;
     --edge: 1.125rem;
     /* The player stands above the time, everything else is floor. */
-    --horizon: calc(var(--under-tabs, 0px) + 264px);
-    --feet: calc(var(--under-tabs, 0px) + 306px);
+    --horizon: 264px;
+    --feet: 306px;
     --figure: 236px;
     --middle: 54%;
   }
@@ -250,7 +250,7 @@
     mask-image: linear-gradient(black 30%, transparent);
   }
   .hero-kick {
-    margin-top: calc(318px + var(--under-tabs, 0px));
+    margin-top: 318px;
     margin-left: 1.375rem;
     font-size: min(118px, 30vw);
   }
@@ -288,20 +288,18 @@ body:has([data-hero]) .topbar {
   inset-inline: 0;
   color: hsl(var(--on-art));
 }
-body:has([data-hero]) .topbar-row,
-body:has([data-hero]) .topbar-tabs {
+body:has([data-hero]) .topbar-row {
   background: transparent;
   color: hsl(var(--on-art));
 }
-body:has([data-hero]) .topbar :is(.topbar-link, .topbar-icon) {
-  color: hsl(var(--on-art));
-}
-body:has([data-hero]) .topbar :is(.topbar-link, .topbar-icon):is(:hover, [data-state='open']) {
+body:has([data-hero]) .topbar .topbar-icon {
   background: hsl(var(--on-art) / 0.16);
 }
-body:has([data-hero]) .topbar .topbar-link[aria-current='page'],
-body:has([data-hero]) .topbar .topbar-link[data-current] {
-  background: hsl(var(--on-art) / 0.16);
+body:has([data-hero]) .topbar .topbar-icon:is(:hover, [data-state='open']) {
+  background: hsl(var(--on-art) / 0.24);
+}
+body:has([data-hero]) .topbar .topbar-link[aria-current] {
+  color: hsl(var(--you));
 }
 body:has([data-hero]) .topbar :focus-visible {
   outline-color: hsl(var(--on-art));

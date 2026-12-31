@@ -148,7 +148,7 @@ function EmailPart({ account, port, guard, name, sport }: PartProps & Who) {
           <>
             <button
               type="button"
-              className="btn btn-light"
+              className="btn btn-secondary"
               onClick={() => setStep({ kind: 'address' })}
             >
               <Icon name="edit" className="size-5" />
@@ -299,7 +299,7 @@ function PasswordPart({ account, port, guard, forgotHref }: PartProps & { forgot
         !open && (
           <button
             type="button"
-            className="btn btn-ink"
+            className="btn btn-secondary"
             aria-label={t(had ? 'change' : 'add')}
             onClick={() => setOpen(true)}
           >
@@ -372,7 +372,7 @@ function GooglePart({ account, port, guard, path }: PartProps & { path: string }
         (!google || account.hasPassword) && (
           <button
             type="button"
-            className="btn btn-ink"
+            className="btn btn-secondary"
             aria-label={t(google ? 'disconnect' : 'connect')}
             aria-disabled={task.busy}
             onClick={() =>

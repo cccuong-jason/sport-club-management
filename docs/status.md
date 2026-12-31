@@ -334,6 +334,13 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   three people after a game or a match, numbers from different people and in daily batches, designs earned by playing, a colour, and a
   picture that is written anew, reported and really deleted. Migrations 0078 and 0079, additive. The 1 to 5 ratings stay until the web
   has moved; wards for one design are counted by `loadPlayedWards` (ADR 0077).
+- **The new layout** (`cccuong-jason/new-layout`, parts in `cccuong-jason/new-layout-base`, ADR 0078). Holds the open web work
+  of #94, #96, #101 and #102, which do not go live alone. Panels on a darker ground, one main action in a dock, five places
+  instead of menus and tabs. First pages on it: one game and the schedule. Not to be merged to `main` before the owner has seen it.
+  Second round after the owner's look: a day as a calendar sheet, a lead sentence on every page, pale sun, one filled
+  field style (shared parts, the schedule and one game done).
+  Third round, the owner's choice of drawings (ADR 0079): nine shared parts in `components/play` for level, status, choice,
+  field, game card, row, month, steps and time. Done in the gallery, on the schedule and on one game; the other pages follow.
 - **My map and a fair meeting point, server side** (`cccuong-jason/my-map-core`, ADR 0077). Wards really played in, for the player
   alone (`GET /v1/me/wards`), and the venue that is fair to two to four people with minutes from our router
   (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens (`cccuong-jason/my-map-ui`,

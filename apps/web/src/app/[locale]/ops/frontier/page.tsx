@@ -53,7 +53,7 @@ export default async function OpsFrontierPage({ searchParams }: { searchParams: 
           </label>
           <Input id="frontier-host" name="host" defaultValue={host ?? ''} className="w-56" />
         </div>
-        <Button type="submit" variant="outline" size="sm">
+        <Button type="submit" variant="secondary" size="sm">
           {t('filters.apply')}
         </Button>
       </form>

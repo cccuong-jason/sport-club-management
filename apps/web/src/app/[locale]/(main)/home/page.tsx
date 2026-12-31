@@ -1,8 +1,10 @@
 import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { levelName } from '@/components/match/card-text'
 import { Court } from '@/components/brand/Court'
 import { OwnFigure } from '@/components/brand/OwnFigure'
 import { matchStatusKey } from '@/components/games/GameLists'
+import { isCancelled } from '@/lib/agenda'
 import { AnswerRow } from '@/components/home/AnswerRow'
 import { Countdown } from '@/components/home/Countdown'
 import { Me, Needs, Week, type NeedRow, type WeekDayView } from '@/components/home/HomeParts'
@@ -26,7 +28,6 @@ import { loadGamesFeed } from '@/lib/server/games-feed'
 import { loadSportIds } from '@/lib/server/games-map'
 import {
   activeClubs,
-  isCancelled,
   loadHomeAgenda,
   loadLastMatch,
   loadOwnCard,
@@ -202,7 +203,7 @@ export default async function HomePage() {
     now,
   }).map((n): NeedRow => {
     const link = (href: string, label: string, about: string) => (
-      <Link href={href} className="btn btn-primary">
+      <Link href={href} className="btn btn-secondary">
         {label}
         <span className="sr-only">: {about}</span>
       </Link>
@@ -273,7 +274,7 @@ export default async function HomePage() {
             clubId={item.clubId ?? ''}
             activeClubId={session.ctx?.clubId ?? null}
             href={item.href}
-            className="btn btn-primary"
+            className="btn btn-secondary"
           >
             {t('needs.answer')}
             <span className="sr-only">: {title}</span>
@@ -383,7 +384,7 @@ export default async function HomePage() {
               {t('greeting', { name })}
             </h1>
             <p>{t('nextMatchEmpty')}</p>
-            <Link href="/games" className="btn btn-light">
+            <Link href="/games" className="btn btn-primary">
               {tShell('actions.findGame')}
             </Link>
           </div>
@@ -402,7 +403,9 @@ export default async function HomePage() {
             hasCard={own !== null}
             line={joined(
               ...(own?.profile.positions ?? []).map((p) => tCard(`positions.${p}`)),
-              level === null ? null : tCard('level.band', { band: level }),
+              level === null
+                ? null
+                : tCard('level.band', { band: levelName(level, tMatch).toLocaleLowerCase() }),
             )}
             last={
               last && {

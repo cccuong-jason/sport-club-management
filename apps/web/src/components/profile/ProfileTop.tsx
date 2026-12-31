@@ -15,7 +15,6 @@ export function ProfileTop({
   sport,
   title,
   titleRef,
-  tabs = true,
   short = false,
   figure,
   portrait,
@@ -25,8 +24,6 @@ export function ProfileTop({
   title: string
   /** For a step that puts the focus on its title. */
   titleRef?: Ref<HTMLHeadingElement>
-  /** The section's row of pages lies on it too. */
-  tabs?: boolean
   /** One line of title: what follows is the thing to look at. */
   short?: boolean
   figure?: ReactNode
@@ -37,7 +34,7 @@ export function ProfileTop({
   return (
     <section
       data-hero={groundOf(sport)}
-      data-profile={tabs ? 'tabs' : 'bar'}
+      data-profile
       data-figure={figure ? '' : undefined}
       data-short={short || undefined}
       data-stage

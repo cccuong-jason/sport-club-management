@@ -1,203 +1,190 @@
 /*
- * A game's page (ADR 0060; app/[locale]/(main)/games/[gameId]): the hero, the viewer's place, the
- * line-up and what to know before going. `--tint`, `--deep`, `--tone` are the sport's colours.
+ * A game's page (ADR 0078; app/[locale]/(main)/games/[gameId]): what the shared parts
+ * (styles/layout.css) do not have. Loaded with every page, so it stays small.
  */
-.game-page {
-  display: grid;
-  gap: 2.5rem;
-  margin-top: 1.5rem;
-}
-@media (min-width: 1024px) {
-  .game-page {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 3rem;
-    align-items: start;
-    margin-top: 2.25rem;
-  }
-}
-.game-page > div {
-  display: grid;
-  min-width: 0;
-  gap: 2.5rem;
-}
-.hero-back {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-.hero-back:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.hero-back:focus-visible {
-  outline: 3px solid currentColor;
-}
 
-/* The join form: a position to pick, then the button. */
-.hero-join {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.625rem;
+/* A shirt per place: taken on the brand's tomato, the viewer's on the sun, a free one on sand. */
+.panel .game-shirts.shirt-line {
+  /* One row on a phone, up to twelve; more stand in even rows. */
+  --shirt: min(32px, (100vw - 4.25rem) / max(10, var(--cols)) - 1px);
+  margin: 0.625rem 0 0.5rem;
 }
-@media (max-width: 760px) {
-  .hero-join > * {
-    flex: 1 1 100%;
-  }
+.game-shirts .shirt {
+  --cloth: hsl(var(--brand-tomato));
+  filter: none;
 }
-/* A page with a second row of tabs: the player and the giant time start under it. */
-@media (max-width: 760px) {
-  body:has(.topbar-tabs) .hero[data-size='full'] {
-    --under-tabs: 3rem;
-  }
+.game-shirts .shirt[data-shirt='open'] {
+  --cloth: hsl(var(--past));
 }
-@media (min-width: 761px) {
-  body:has(.topbar-tabs) .hero[data-size='full'] .hero-kick {
-    margin-top: calc(var(--h) * 0.1 + 3.25rem);
-    --kick: 0.5;
-  }
+.game-shirts .shirt[data-shirt='open'] svg {
+  fill: var(--cloth);
+  stroke-dasharray: none;
 }
-
-/* The viewer's place, on the sport's tint. */
-.place-panel {
-  padding: 1.25rem 1.375rem;
-  background: var(--tint);
-  border-radius: var(--radius-panel);
+/* The past's sand is nearly the panel's own colour in the dark. */
+.dark .game-shirts .shirt[data-shirt='open'] {
+  --cloth: hsl(var(--past-date));
 }
-.place-panel-title {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.625rem;
-  font-weight: 900;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  color: var(--tone);
-}
-
-/* The court over the names. */
+/* The line-up on the sport's own court, as on its card. */
 .game-court {
+  max-width: 38rem;
+  margin-top: 0.875rem;
   overflow: hidden;
-  background: var(--deep);
-  border-radius: var(--radius-panel);
+  border-radius: 1.25rem;
 }
-.people {
-  display: grid;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
+.game-levels {
+  margin-top: 0.875rem;
 }
-.people[data-plain] {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+.game-position {
+  margin-top: 1rem;
 }
-.people > li {
+.game-position > h3 {
+  margin-bottom: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.game-venue {
   display: flex;
-  min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.625rem 0.875rem;
-  padding: 0.75rem 0.875rem;
-  background: hsl(var(--surface));
-  border-radius: 1.375rem;
-}
-.people .initial {
-  display: grid;
-  width: 3rem;
-  height: 3rem;
-  flex: none;
-  place-items: center;
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.25rem;
-  font-weight: 900;
-  color: hsl(var(--on-art));
-  background: var(--deep);
-  border-radius: 1rem;
-}
-.people .free {
-  background: var(--tint);
-}
-.people .free .initial {
-  color: hsl(var(--foreground));
-  background: transparent;
-  outline: 2px dashed hsl(var(--muted-foreground));
-  outline-offset: -2px;
-}
-
-/* What to know before going: a term and its answer, spaced apart. */
-.before {
-  display: grid;
-  gap: 1.125rem;
-}
-.before > div {
-  display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr);
-  gap: 1rem;
-}
-.before dt {
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: hsl(var(--muted-foreground));
-}
-.before dd {
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  overflow-wrap: break-word;
-}
-.before .level-mark svg {
-  color: var(--tone);
-}
-.before-host {
-  display: flex;
-  align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
 }
-.before-host i {
+.game-venue > div {
+  min-width: 0;
+  flex: 1 1 9rem;
+}
+
+/* What to know before, as a few short paragraphs. */
+.game-before {
   display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
+  gap: 0.625rem;
+  margin-top: 0.1875rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: hsl(var(--lead));
+  text-wrap: pretty;
+}
+.game-before b {
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+.panel-say + .stat-row {
+  margin-top: 0.875rem;
+}
+
+/* The last thing on a page, on the ground. */
+.page-last {
+  justify-self: center;
+  margin-top: 0.5rem;
+}
+
+.game-people {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  margin-top: 0.5rem;
+}
+.game-people[data-plain] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+}
+.game-people > li {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.375rem;
+}
+/* The answers stand beside a name that leaves them the room, and under a longer one. */
+.game-people > li > div:nth-child(2) {
+  max-width: calc(100% - 3rem);
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+.game-people .btn {
+  padding-inline: 0.75rem;
+}
+.game-people .initial {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
   flex: none;
   place-items: center;
   font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.25rem;
-  font-style: normal;
+  font-size: 1.125rem;
   font-weight: 900;
-  color: hsl(var(--on-art));
-  background: var(--deep);
-  border-radius: 50%;
+  color: hsl(var(--date-foreground));
+  background: hsl(var(--date));
+  border-radius: 0.875rem;
 }
-.before-host b {
-  display: block;
+
+/* What is owed: the code in the middle on a phone, beside the words from 640px. */
+.game-pay {
+  display: grid;
+  gap: 1rem 1.5rem;
+  margin-top: 0.75rem;
+}
+.game-pay > svg {
+  justify-self: center;
+  border-radius: var(--radius);
+}
+.game-pay .facts > :first-child dd {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+.game-pay-ref {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.game-pay-ref b {
   font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1.1875rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  user-select: all;
 }
-.before-host small {
-  display: block;
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 0.9375rem;
-  font-weight: 500;
+@media (min-width: 640px) {
+  .game-pay {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .game-pay-ref {
+    justify-content: flex-start;
+  }
 }
+
 .venue-map {
   position: relative;
-  height: 15rem;
-  margin-top: 1.5rem;
+  height: 8.5rem;
   overflow: hidden;
   background: hsl(var(--muted));
-  border-radius: var(--radius-panel);
 }
 .venue-map > .map-ball {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 72px;
-  height: 72px;
+  width: 52px;
+  height: 52px;
   object-fit: contain;
   translate: -50% -50%;
   filter: drop-shadow(0 6px 5px hsl(var(--board) / 0.32));
 }
-.venue-map .maplibregl-ctrl-bottom-right {
-  right: 0;
-  bottom: 0;
+/* One short line in the corner, in sight all the time and clear of the ball. */
+.venue-map .map-credit {
+  bottom: 0.375rem;
+  left: 0.5rem;
+}
+
+@media (min-width: 1024px) {
+  /* Beside a longer panel the map takes the room that is left. */
+  .panels-pair > [data-flush] {
+    display: flex;
+    flex-direction: column;
+  }
+  .venue-map {
+    min-height: 9rem;
+    flex: 1;
+  }
 }

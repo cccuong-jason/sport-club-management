@@ -29,62 +29,13 @@
 }
 @media (max-width: 760px) {
   .hero-team {
-    --horizon: calc(var(--under-tabs, 0px) + 264px);
-    --feet: calc(var(--under-tabs, 0px) + 306px);
+    --horizon: 264px;
+    --feet: 306px;
   }
   .hero-team .hero-figures {
     --figure: min(11.25rem, 45vw);
     --middle: 51%;
     --closer: -0.2;
-  }
-}
-
-/* ---- big numbers ------------------------------------------------------------------------- */
-
-/* As many columns as numbers. */
-.big-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.25rem;
-}
-.big-stats[data-count='2'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.big-stats[data-count='3'] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.big-stats > div {
-  display: flex;
-  min-width: 0;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-}
-.big-stats dd {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: clamp(2.75rem, 6vw, 5.375rem);
-  font-weight: 900;
-  line-height: 1.05;
-  letter-spacing: -0.05em;
-  white-space: nowrap;
-  color: var(--tone);
-}
-.big-stats dt {
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1.0625rem;
-  font-weight: 500;
-  color: hsl(var(--muted-foreground));
-}
-@media (max-width: 760px) {
-  .big-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  /* Three share one line: two and one would leave a hole. */
-  .big-stats[data-count='3'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-  .big-stats[data-count='3'] dd {
-    font-size: min(2.5rem, 10.25vw);
   }
 }
 
