@@ -354,7 +354,7 @@
   right: 0.5rem;
   bottom: 3rem;
   display: flex;
-  height: 13.75rem;
+  height: min(12.5rem, 51vw);
   pointer-events: none;
 }
 .stage-figure > * {
@@ -364,9 +364,12 @@
 .stage[data-drawn] .stage-words {
   padding-top: 5.5rem;
 }
-/* The words end before the player. */
+/* The time and the words end before the player. */
+.stage[data-drawn] .stage-kick {
+  font-size: min(3.75rem, 15.4vw);
+}
 .stage[data-drawn] .stage-words > :not(.stage-kick) {
-  max-width: calc(100% - 9.25rem);
+  max-width: calc(100% - min(11.25rem, 46.5vw));
 }
 /* The stage with its first panel, as one region. */
 .stage-group > .panel {
@@ -557,6 +560,9 @@
   }
   .stage-group > .panel {
     margin-block: -2.25rem 1rem;
+  }
+  .stage[data-drawn] .stage-kick {
+    font-size: 6.5rem;
   }
   .stage-figure {
     right: auto;
