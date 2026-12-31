@@ -107,9 +107,11 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
           }
           if (r.width < 2 || r.height < 2) continue
           if (style.webkitTextFillColor && parse(style.webkitTextFillColor)?.[3] === 0) continue
-          const rgba = parse(style.color)
+          // Text in a drawing is painted with its fill, and its size is in the drawing's own units.
+          const drawing = el instanceof SVGTextContentElement ? el.getScreenCTM() : null
+          const rgba = parse(drawing ? style.fill : style.color)
           if (!rgba || rgba[3] === 0) continue
-          const size = parseFloat(style.fontSize)
+          const size = parseFloat(style.fontSize) * (drawing?.a ?? 1)
           const bold = Number(style.fontWeight) >= 700
           out.push({
             x: r.left - origin.left,
@@ -127,7 +129,7 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
   }
 
   const hide = await page.addStyleTag({
-    content: `:is(${scope}) *, :is(${scope}) *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; animation: none !important; transition: none !important; }`,
+    content: `:is(${scope}) *, :is(${scope}) *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; animation: none !important; transition: none !important; } :is(${scope}) svg text { fill: transparent !important; }`,
   })
   const failures: ContrastFailure[] = []
   for (let i = 0; i < count; i++) {
