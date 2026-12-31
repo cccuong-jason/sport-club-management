@@ -43,6 +43,24 @@
   flex: 1 1 9rem;
 }
 
+/* What to know before, as a few short paragraphs. */
+.game-before {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 0.1875rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: hsl(var(--lead));
+  text-wrap: pretty;
+}
+.game-before b {
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+.panel-say + .stat-row {
+  margin-top: 0.875rem;
+}
+
 /* The last thing on a page, on the ground. */
 .page-last {
   justify-self: center;

@@ -3,7 +3,6 @@ import type { Messages } from 'next-intl'
 import type { ReactNode } from 'react'
 import { DateBlock } from '@/components/layout/parts'
 import { ClubLink } from '@/components/shell/ClubLink'
-import { SportBall } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { agendaGroup, isCancelled } from '@/lib/agenda'
 import { SHOW_DEPOSIT } from '@/lib/features'
@@ -46,7 +45,7 @@ function RowLink({
 }
 
 /**
- * Rows of the schedule in a panel: the day, the time, the title, the place, and a state only where the
+ * Rows of the schedule in a panel: the day, the time, the title, the sport and place, and a state only where the
  * group's name does not say it. With `answer` each row has its two buttons under it: `main` is the
  * page's main action, `small` the ones that can wait.
  */
@@ -117,12 +116,10 @@ export async function AgendaList({
                 {time && <span className="agenda-time">{time}</span>}
                 <span className="agenda-title">{title}</span>
                 <span className="agenda-place">
-                  <span className="sr-only">{sport}. </span>
-                  {[where, item.clubName].filter(Boolean).join(', ')}
+                  {[sport, where, item.clubName].filter(Boolean).join(', ')}
                 </span>
                 {state && <span className="agenda-state">{state}</span>}
               </span>
-              <SportBall sport={sportId} size={112} />
             </RowLink>
             {answer && (
               <Answer
