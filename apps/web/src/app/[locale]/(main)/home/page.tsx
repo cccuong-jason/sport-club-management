@@ -39,7 +39,7 @@ import { requireSession } from '@/lib/server/session'
 import { sportArt } from '@/lib/sport-art'
 import { whenPhrase } from '@/lib/when'
 import { misfit, suggest, type Candidate } from '@/lib/suggest'
-import { WEEK_DAYS, buildWeek, dayStart } from '@/lib/week'
+import { WEEK_DAYS, buildWeek, dayStart, weekdayKey } from '@/lib/week'
 
 export async function generateMetadata() {
   const t = await getTranslations('Shell.sections')
@@ -91,6 +91,7 @@ export default async function HomePage() {
     tSports,
     tShell,
     tCard,
+    tDays,
     locale,
     agenda,
     mine,
@@ -109,6 +110,7 @@ export default async function HomePage() {
     getTranslations('Sports'),
     getTranslations('Shell'),
     getTranslations('PlayerCard'),
+    getTranslations('Calendar.weekdays'),
     getLocale(),
     loadHomeAgenda(session, AGENDA_DAYS),
     loadMyGames(session),
@@ -142,6 +144,7 @@ export default async function HomePage() {
     i.kind === 'event' ? (i.startTime ?? '') : formatTime(i.startsAt, locale)
   const sportOf = (i: AgendaItem) => (i.kind === 'match' ? i.matchSport : i.sport)
   const dateOf = (d: Date) => `${formatWeekday(d, locale)} ${formatDayMonth(d, locale)}`
+  const shortDay = (d: Date) => `${tDays(weekdayKey(d))} ${formatDayMonth(d, locale)}`
   const whenOf = (i: AgendaItem) => [dateOf(i.startsAt), timeOf(i)].filter(Boolean).join(' ')
   const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(', ')
 
@@ -215,10 +218,14 @@ export default async function HomePage() {
       return {
         key: n.key,
         kind: n.kind,
-        date: new Date(n.played.startsAt),
+        day: shortDay(new Date(n.played.startsAt)),
         over: true,
+        sport: n.played.sport,
+        sportName: sportName(n.played.sport),
+        time: formatTime(new Date(n.played.startsAt), locale),
         title: t('needs.rateTitle'),
-        note: sportName(n.played.sport),
+        about: sportName(n.played.sport),
+        place: '',
         action: link(
           `/games/strengths/${n.played.source}/${n.played.id}`,
           t('needs.rate'),
@@ -235,23 +242,27 @@ export default async function HomePage() {
       const start = new Date(game.startsAt)
       const when = joined(title, `${dateOf(start)} ${formatTime(start, locale)}`)
       const until = myPlace?.offerExpiresAt && new Date(myPlace.offerExpiresAt)
+      const row = {
+        key: n.key,
+        kind: n.kind,
+        day: shortDay(start),
+        sport: game.sport,
+        sportName: sportName(game.sport),
+        time: formatTime(start, locale),
+        about: title,
+        place: game.venue.name,
+      }
       return n.kind === 'offer'
         ? {
-            key: n.key,
-            kind: n.kind,
-            date: start,
+            ...row,
             title: until
               ? t('needs.offerUntil', { time: `${formatTime(until, locale)} ${dateOf(until)}` })
               : t('needs.offer'),
-            note: joined(title, formatTime(start, locale)),
             action: link(`/games/${game.id}`, t('needs.confirm'), when),
           }
         : {
-            key: n.key,
-            kind: n.kind,
-            date: start,
+            ...row,
             title: t('needs.requests', { count: pendingRequests }),
-            note: joined(title, formatTime(start, locale)),
             action: link(`/games/${game.id}`, t('needs.review'), when),
           }
     }
@@ -260,9 +271,16 @@ export default async function HomePage() {
     return {
       key: n.key,
       kind: n.kind,
-      date: item.startsAt,
+      day: shortDay(item.startsAt),
+      sport: sportOf(item),
+      sportName: sportName(sportOf(item)),
+      time: timeOf(item),
       title: t(item.kind === 'match' ? 'needs.match' : 'needs.event', { title }),
-      note: joined(timeOf(item), placeOf(item)),
+      about:
+        item.kind === 'event'
+          ? tGames(`schedule.row.event.${item.eventType}`, { club: item.clubName ?? '' })
+          : tGames('schedule.row.match'),
+      place: placeOf(item) ?? tGames('schedule.row.noVenue'),
       action:
         item.kind === 'match' && item.attendance ? (
           <AnswerRow
@@ -413,8 +431,6 @@ export default async function HomePage() {
           text={tLead(needs.some((n) => !n.over) ? 'needs' : 'needsRate')}
           rows={needs}
           calm={heroWaits}
-          locale={locale}
-          now={now}
         />
         <Week
           title={t('week.title')}

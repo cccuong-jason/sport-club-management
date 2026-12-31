@@ -80,49 +80,31 @@
 
 /* ---- what waits for the player ------------------------------------------------------------ */
 
-.needs {
-  display: grid;
-  gap: 1.125rem;
-}
-:is(.panel-title, .panel-say) + .needs {
-  margin-top: 0.875rem;
-}
-.needs > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-.needs-words {
-  min-width: 0;
-  flex: 1 1 12rem;
-}
-.needs-words > * {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.needs-words b {
-  font-weight: 700;
-  line-height: 1.3;
-}
-.needs-words small {
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
-}
+.needs-action,
 .needs-answer {
   display: flex;
   gap: 0.625rem;
 }
+.needs-action {
+  margin-top: 0.75rem;
+}
 @media (max-width: 760px) {
-  /* The words keep the sheet's line, the button takes its own. */
-  .needs-words {
-    flex-basis: calc(100% - 5rem);
-  }
-  .needs > li > :is(.btn, form),
-  .needs-answer,
+  .needs-action > *,
   .needs-answer > .btn {
-    flex: 1 1 100%;
+    flex: 1 1 0;
+  }
+}
+@media (min-width: 761px) {
+  /* Beside the row where there is room. */
+  .needs > li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .needs-action {
+    flex: none;
+    margin-top: 0;
   }
 }
 

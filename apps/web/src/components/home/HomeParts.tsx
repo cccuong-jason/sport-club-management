@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
-import { DateBlock, Panel } from '@/components/layout/parts'
+import { Panel } from '@/components/layout/parts'
+import { GameRow } from '@/components/play/GameRow'
 import { ClubLink } from '@/components/shell/ClubLink'
 import { Link } from '@/i18n/routing'
 import { STREAK_SPOTS } from '@/lib/last-match'
@@ -10,15 +11,23 @@ import { STREAK_SPOTS } from '@/lib/last-match'
  * Each is only there when it has something real to say.
  */
 
-/** A line of "Needs you": its day, what it is about, and the one thing to do. */
+/** A row of "Needs you": its day and court, what it is about, and the one thing to do. */
 export type NeedRow = {
   key: string
   kind: string
-  date: Date
+  /** "Sat 09/01", as short as in the schedule. */
+  day: string
+  sport: string
+  sportName: string
+  /** Empty for an event without an hour. */
+  time: string
   /** It has been played: the strengths of who was there. */
   over?: boolean
+  /** What is asked. */
   title: string
-  note: string
+  /** What it is about: the game or the kind of match. Empty when the title says it all. */
+  about: string
+  place: string
   action: ReactNode
 }
 
@@ -28,28 +37,29 @@ export function Needs({
   text,
   rows,
   calm,
-  locale,
-  now,
 }: {
   title: string
   text: string
   rows: NeedRow[]
   calm?: boolean
-  locale: string
-  now: Date
 }) {
   if (rows.length === 0) return null
   const list = (some: NeedRow[]) => (
-    <ul className="needs">
+    <ul className="game-rows needs">
       {some.map((r) => (
-        <li key={r.key} data-need={r.kind}>
-          <DateBlock date={r.date} locale={locale} now={now} state={r.over ? 'past' : undefined} />
-          <span className="needs-words">
-            <b>{r.title}</b>
-            <small>{r.note}</small>
-          </span>
-          {r.action}
-        </li>
+        <GameRow
+          key={r.key}
+          need={r.kind}
+          sport={r.sport}
+          sportName={r.sportName}
+          time={r.time}
+          day={r.day}
+          title={r.title}
+          kind={r.about}
+          place={r.place}
+        >
+          <div className="needs-action">{r.action}</div>
+        </GameRow>
       ))}
     </ul>
   )

@@ -153,8 +153,11 @@ test("signing in lands on the player's own page: next match, what waits, week, t
   // A day with something on is a sheet with its time; a free one has only its number.
   await expect(week.locator('[data-own=mine] small').first()).toBeVisible()
   await expect(free.locator('small')).toHaveCount(0)
-  // Lists have no pictures in their rows.
-  await expect(main.locator(':is(.needs, .week, .home-teams) .sport-ball')).toHaveCount(0)
+  // What waits stands on its sport's court; the week and the teams have no pictures.
+  await expect(needs.locator('.court-tile .sport-ball')).toHaveCount(
+    await needs.getByRole('listitem').count(),
+  )
+  await expect(main.locator(':is(.week, .home-teams) .sport-ball')).toHaveCount(0)
 
   // The last confirmed match, 3-1 ten days ago, and the streak.
   const me = main.locator('[data-me]')

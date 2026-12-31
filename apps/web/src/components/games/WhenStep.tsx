@@ -74,27 +74,41 @@ export function WhenStep({
         onPick={pick}
         options={soon}
       />
-      <MonthSheet
-        month={month}
-        today={today}
-        chosen={draft.day}
-        marks={marks}
-        locale={locale}
-        min={today}
-        max={lastDay}
-        prev={
-          month > today.slice(0, 7) ? { onClick: () => onMonth(shiftMonth(month, -1)) } : undefined
-        }
-        next={
-          month < lastDay.slice(0, 7) ? { onClick: () => onMonth(shiftMonth(month, 1)) } : undefined
-        }
-        onPick={pick}
-      />
-      <FormPanel id="time" title={t('time')} say={t('timeHint')}>
-        <TimeDial sport={draft.sport} value={draft.time} onChange={(time) => onChange({ time })} />
-        <DayField value={draft.day} onChange={pick} min={today} max={lastDay} />
-        {children}
-      </FormPanel>
+      <div className="form-when">
+        <div className="form-day">
+          <MonthSheet
+            month={month}
+            today={today}
+            chosen={draft.day}
+            marks={marks}
+            locale={locale}
+            min={today}
+            max={lastDay}
+            prev={
+              month > today.slice(0, 7)
+                ? { onClick: () => onMonth(shiftMonth(month, -1)) }
+                : undefined
+            }
+            next={
+              month < lastDay.slice(0, 7)
+                ? { onClick: () => onMonth(shiftMonth(month, 1)) }
+                : undefined
+            }
+            onPick={pick}
+          />
+          <div className="panel">
+            <DayField value={draft.day} onChange={pick} min={today} max={lastDay} />
+          </div>
+        </div>
+        <FormPanel id="time" title={t('time')} say={t('timeHint')}>
+          <TimeDial
+            sport={draft.sport}
+            value={draft.time}
+            onChange={(time) => onChange({ time })}
+          />
+          {children}
+        </FormPanel>
+      </div>
     </>
   )
 }

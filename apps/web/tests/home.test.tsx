@@ -34,9 +34,7 @@ describe('what waits for the player', () => {
     expect(
       keys({ agenda: [match('m', false), event('e', 'going'), event('shut', null, false)] }),
     ).toEqual([])
-    const { container } = render(
-      <Needs title="Waiting" text="Why" rows={[]} locale="en" now={now} />,
-    )
+    const { container } = render(<Needs title="Waiting" text="Why" rows={[]} />)
     expect(container).toBeEmptyDOMElement()
   })
 
