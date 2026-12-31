@@ -41,6 +41,7 @@ test('admin creates an event; a member RSVPs to it', async ({ page, browser }, i
   const title = `Friendly ${info.project.name}`
   await signIn(page, 'e2e_admin')
   await open(page, '/events', viRe('Events.title'))
+  await expectNoSeriousA11yViolations(page)
   await page.getByRole('link', { name: vi('Events.form.title') }).click()
   const form = page.locator('main form')
   await form.getByLabel(vi('Events.form.eventTitle')).fill(title)
