@@ -300,9 +300,9 @@
     margin-top: 0.5rem;
   }
 }
-/* A small phone: the ball gives way first, and a long date beside a button breaks. */
+/* A small phone: the ball gives way first, and a date too long for its line breaks. */
 @container (max-width: 20.5rem) {
-  .game-item:has(.game-item-action) .game-item-when b + span {
+  .game-item-when b + span {
     white-space: normal;
   }
   .game-item {
@@ -409,7 +409,7 @@
   height: auto;
 }
 .game-cell-game:has(small) img {
-  width: 1.25rem;
+  width: min(1.25rem, 60cqw);
 }
 .game-cell-game strong {
   font-family: var(--font-num), var(--font-body), sans-serif;
@@ -418,7 +418,7 @@
   line-height: 1.1;
 }
 .game-cell-game :is(small, em) {
-  font-size: 0.75rem;
+  font-size: min(0.75rem, 36cqw);
   font-style: normal;
   line-height: 1.2;
 }
@@ -478,7 +478,7 @@
 }
 .game-cell-day {
   font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 0.875rem;
+  font-size: min(0.875rem, 60cqw);
   font-weight: 800;
   line-height: 1.1;
 }
