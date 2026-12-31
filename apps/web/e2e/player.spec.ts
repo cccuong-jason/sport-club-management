@@ -551,7 +551,7 @@ test('the five places navigate: a bar at the lower edge on phones, the header be
   await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
   // The match FC Thao Dien called off stands on its own day.
-  await openDayWith(page, vi('Games.matchStatus.cancelled_by_host'))
+  await openDayWith(page, 'Ky Hoa pitch', vi('Games.schedule.state.cancelled'))
   await places.getByRole('link', { name: vi('Shell.sections.games') }).click()
   await expect(h1(page, viRe('Games.title'))).toBeVisible()
   await expectNoSeriousA11yViolations(page)
