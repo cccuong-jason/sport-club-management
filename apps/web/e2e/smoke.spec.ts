@@ -56,9 +56,7 @@ test('admin creates an event; a member RSVPs to it', async ({ page, browser }, i
   await signIn(member, 'e2e_member', '/vi/events')
   await member.locator('main').getByRole('link', { name: title }).click()
   await expect(member.getByRole('heading', { level: 1, name: title })).toBeVisible()
-  await expect(member.getByRole('region', { name: title })).toContainText(
-    formatVnd(120_000),
-  )
+  await expect(member.getByRole('region', { name: title })).toContainText(formatVnd(120_000))
   await member.getByRole('button', { name: vi('Events.rsvp.yes') }).click()
   const answers = member.getByRole('region', { name: vi('Events.responses') })
   await expect(answers.locator('dd')).toHaveText(['1', '0', '0'])

@@ -340,8 +340,10 @@ with nobody in it.
 ### Teams, profile and landing (`styles/people.css`)
 
 - **Team and club pages** (`styles/club.css`): the team page has three people at play instead of a court picture (`Stage`
-  with `figures`), two or three big numbers (members, matches played, matches kept), the next match and the members, a
-  shirt each with an initial or their picture; a check mark says who is going. It never says "out of", picks no squad, and
+  with `figures` and no words); its first panel carries the name, one sentence with the members and matches played, and two
+  numbers (matches coming up, matches kept). Then the next match and the members, a shirt each with an initial or their
+  picture; a check mark says who is going. An event's day is a `DateBlock`; its hour counts, not the morning of its day
+  (`lib/event-start.ts`). It never says "out of", picks no squad, and
   shows "not answered" or "not coming" only to the person it is about (ADR 0056). A shirt opens the member's page, where an
   admin edits, approves and, at its end, removes. Whatever makes something new is a supporting button that opens a
   `SheetButton` with a `SheetForm` (`components/layout/Sheet.tsx`); its main button is the only one while it is open.
