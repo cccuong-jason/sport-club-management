@@ -102,6 +102,27 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     expect(contrast(WHITE, over(deep, WHITE, 0.82)), 'top of the court').toBeGreaterThanOrEqual(4.5)
   })
 
+  test.each(Object.keys(tokens).filter((k) => k.startsWith('play-')))(
+    'white words on the court %s, over its grass or a line',
+    (court) => {
+      // As in styles/play.css: the court lies on at least 72% of its colour over the picture's mid green.
+      expect(contrast(WHITE, c(court))).toBeGreaterThanOrEqual(4.5)
+      if (court === 'play-football')
+        expect(contrast(WHITE, over(c(court), c('court-football'), 0.72))).toBeGreaterThanOrEqual(
+          4.5,
+        )
+    },
+  )
+  test('what is chosen, a focused field, a shirt that asks, a pale day of the month sheet', () => {
+    expect(contrast(c('chosen-foreground'), c('chosen'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c('support-foreground'), c('field-focus'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c('seat-ask'), c('seat-open'))).toBeGreaterThanOrEqual(3)
+    expect(contrast(c('sheet-muted'), c('sheet'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c('sheet-foreground'), c('sheet'))).toBeGreaterThanOrEqual(4.5)
+    for (const on of ['surface', 'surface-raised', 'background'])
+      expect(contrast(c('lead'), c(on)), on).toBeGreaterThanOrEqual(4.5)
+  })
+
   const grounds = Object.keys(tokens)
     .filter((k) => k.startsWith('ground-'))
     .map((k) => k.slice('ground-'.length))

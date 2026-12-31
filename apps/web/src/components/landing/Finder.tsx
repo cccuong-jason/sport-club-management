@@ -617,8 +617,7 @@ export function Finder(props: FinderProps) {
               <b>{g.capacity - g.taken}</b> {ui.knowLeft}
             </li>
             <li>
-              <b>{g.levelMin === g.levelMax ? g.levelMin : `${g.levelMin}\u2013${g.levelMax}`}</b>{' '}
-              {ui.knowLevel}
+              <b data-word>{g.levelWords}</b> {ui.knowLevel}
             </li>
             <li>
               <b data-word>{ui.knowHostWord}</b> {ui.knowHost}

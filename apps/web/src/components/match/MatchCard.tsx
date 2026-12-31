@@ -6,7 +6,8 @@ import { Link } from '@/i18n/routing'
 import { districtNumber, formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
 import { formatVnd } from '@/lib/money'
-import { factsOf, levelOf, type MatchT as T } from './card-text'
+import { CourtCard } from '@/components/play/CourtCard'
+import { factsOf, levelKind, levelOf, type MatchT as T } from './card-text'
 import { CardRow } from './CardRow'
 import { CLOSING_SOON_MS, isTeamMatch, placesLeft, timeLeft, type MatchCardData } from './data'
 import { Distance } from './Distance'
@@ -155,7 +156,16 @@ type CardProps = {
 async function describe(
   d: MatchCardData,
   now: Date,
-  { captain, withAction }: { captain: Captain | null; withAction: boolean },
+  {
+    captain,
+    withAction,
+    counted = true,
+  }: {
+    captain: Captain | null
+    withAction: boolean
+    /** The shirts are on the button. */
+    counted?: boolean
+  },
 ) {
   const [t, tGames, tSports, locale] = await Promise.all([
     getTranslations('Match'),
@@ -177,7 +187,7 @@ async function describe(
   const districtNo = d.venue.district && districtNumber(d.venue.district)
   const district = districtNo ? t('district', { number: districtNo }) : d.venue.district
   const action = withAction ? actionOf(d, { t, title, when, captain, now, locale }) : null
-  const count = countOf(d, action !== null, t)
+  const count = counted ? countOf(d, action !== null, t) : undefined
   const closes = d.closesAt && d.closesAt.getTime() - now.getTime() <= CLOSING_SOON_MS
   const left = closes && action && leftText(d.closesAt!, now, t)
   // How long is left stands on the button it is about.
@@ -289,6 +299,101 @@ export async function MatchCard({
     >
       {c.action}
     </GameCard>
+  )
+}
+
+/** What a game or a post is waiting for, in one sentence. */
+function sayOf(d: MatchCardData, t: T, locale: string): string {
+  const open = d.slotState === 'open' || d.slotState === 'almost_full'
+  if (d.slotState === 'cancelled') return t('card.say.cancelled')
+  if (isTeamMatch(d)) return t(open ? 'card.say.team' : 'card.say.teamFull', { host: d.hostName })
+  if (d.slotState === 'locked') return t('card.say.locked')
+  const left = placesLeft(d) ?? 0
+  if (!open || left === 0) return t('card.say.full')
+  const wanted = (d.positions ?? [])
+    .filter((p) => p.taken < p.capacity)
+    .map((p) =>
+      t('card.positionCount', {
+        count: p.capacity - p.taken,
+        position: t(`positions.${p.position}`).toLocaleLowerCase(),
+      }),
+    )
+  return wanted.length > 0
+    ? t('card.say.fill_in', {
+        joined: d.slotsFilled,
+        wanted: new Intl.ListFormat(locale, { type: 'conjunction' }).format(wanted),
+      })
+    : t('card.say.open', { joined: d.slotsFilled, left })
+}
+
+/**
+ * The same game on its court (ADR 0079): time, day, ball and line-up, one sentence, the venue, the levels
+ * and one button. `alone` where it is the only card of its screen.
+ */
+export async function MatchCourtCard({
+  d,
+  now,
+  captain = null,
+  withAction = true,
+  alone,
+}: Omit<CardProps, 'compact'> & { alone?: boolean }) {
+  const [c, locale] = await Promise.all([
+    describe(d, now, { captain, withAction, counted: false }),
+    getLocale(),
+  ])
+  const { t } = c
+  const left = placesLeft(d)
+  const kind = levelKind(d)
+  const open = d.slotState === 'open' || d.slotState === 'almost_full'
+  const teamsMet = !open && d.slotState !== 'cancelled'
+  return (
+    <CourtCard
+      aria-label={c.label}
+      alone={alone}
+      cancelled={d.slotState === 'cancelled'}
+      sport={d.sport}
+      time={c.time}
+      when={t('card.when', {
+        day: c.day,
+        minutes: Math.round((d.endsAt.getTime() - d.startsAt.getTime()) / 60_000),
+      })}
+      title={c.title}
+      left={open && left ? t('status.placesLeft', { count: left }) : undefined}
+      say={sayOf(d, t, locale)}
+      venue={{
+        name: c.venue,
+        note: (
+          <>
+            {c.district}
+            {d.venue.location && (
+              <Distance {...d.venue.location} separator={c.district ? ', ' : ''} long />
+            )}
+          </>
+        ),
+      }}
+      levels={{ min: d.levelMin, max: d.levelMax }}
+      levelSay={
+        kind === 'fits'
+          ? t('card.levelFits')
+          : kind === 'stronger'
+            ? t('card.levelStronger')
+            : kind === 'easier'
+              ? t('card.levelEasier')
+              : undefined
+      }
+      places={{
+        format: d.format,
+        capacity: d.capacity,
+        taken: isTeamMatch(d) && teamsMet ? 2 : d.slotsFilled,
+        positions: d.positions,
+        sides: d.sides,
+      }}
+      teams={
+        isTeamMatch(d) ? [t(teamsMet ? 'seat.rival' : 'seat.rivalOpen'), d.hostName] : undefined
+      }
+    >
+      <div className="court-foot">{c.action}</div>
+    </CourtCard>
   )
 }
 

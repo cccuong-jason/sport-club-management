@@ -22,6 +22,8 @@ export type GameView = Findable & {
   /** The host answers every request. */
   asks: boolean
   level: { kind: LevelKind; label: string; say: string }
+  /** "Casual to strong". */
+  levelWords: string
   facts: Fact[]
   /** "Doubles, Sat 26/12 19:30". */
   label: string
