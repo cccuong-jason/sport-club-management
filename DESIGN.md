@@ -28,9 +28,10 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 | `--faint`                                                    | `#6b7077`                           | mid grey                        | **Marks only** (an empty seat): as text it fails AA.                                                                              |
 | `--main` / `-foreground`                                     | tomato `#d4380f` / white            | same                            | **The one main action of a screen.**                                                                                              |
 | `--support` / `-foreground`                                  | `#2f5233` / `#dcf0c8`               | `#dfeacb` / `#143f1d`           | An action that supports the panel it is in.                                                                                       |
-| `--attention` (+ `-well`, `-foreground`)                     | sun `#ffc93c` / ink                 | same                            | A panel that waits for the player; behind the player card.                                                                        |
+| `--attention` (+ `-well`, `-support`, `-foreground`) | deep warm `#3e3419` / light | pale sun `#ffeab0` / ink | A panel that waits for the player. Full sun (`--brand-sun`) only in small things: a dot, a fold, the current place. |
 | `--urgent`                                                   | `#ff9a7a`                           | `#c2330d`                       | One short urgent fact, as text on a panel or the dock only.                                                                       |
-| `--past` (+ `-foreground`, `-date`)                          | `#33332a`                           | `#ddd6bd`, `#435148`, `#666d5c` | Over or called off.                                                                                                               |
+| `--past` (+ `-foreground`, `-date`, `-sheet`, `-number`) | `#33332a` | `#ddd6bd`, `#435148`, `#666d5c` | Over or called off. |
+| `--sheet*`, `--lead`, `--field`, `--card-stage`, `--card-light` | per theme | per theme | The paper of a day; a lead or panel sentence; a form field; behind the player card. |
 | `--date`, `--stat`, `--dock`, `--nav*`, `--current`          | per theme                           | per theme                       | A day's block, a big number, the dock, the five places, the place one is in.                                                      |
 | `--action` / `-foreground`                                   | off-white / ink                     | ink / off-white                 | What is chosen or switched on (a filter).                                                                                         |
 | `--success`                                                  | `#3ecf8e`                           | deep green                      | Fits, confirmed, places left.                                                                                                     |
@@ -124,12 +125,22 @@ The parts (`components/layout/parts.tsx`, `styles/layout.css`; all on `/gallery/
 
 | Part                                                                 | Use                                                                                             |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `Stage`                                                              | What the page is about: court, ball, giant time, a line, the title; back and share.             |
-| `Panel`                                                              | One job. `tone="attention"` or `"past"`, `flush` for a map or picture. In a `.panels` stack.    |
+| `Stage` | What the page is about, low and dark: court, giant time, a line, the day's sheet; back and share. |
+| `GroundHead` | The page's title on the ground, its lead sentence, one supporting button. |
+| `Panel` | One job, with one sentence (`text`). `page`: the first panel, with the page's title and lead. `tone="attention"` or `"past"`, `flush` for a map or picture. In a `.panels` stack.    |
 | `Dock`                                                               | The one main action, last in a `.with-dock`: a bar on a phone, a sticky side panel from 1024px. |
-| `StatRow`, `DateBlock`, `Segmented`                                  | Big numbers side by side; a day; one of two to four views.                                      |
+| `StatRow`, `DateBlock`, `Segmented` | Big numbers side by side; a day as a calendar sheet; one of two to four views. |
+| `.field`, `.field-group` | Every form field: filled, a line at its lower edge, a ring as focus. Fields that belong together, with why they are asked for. |
 | `.facts`, `.ground-head`, `.panels-title`, `.panel-key`              | Terms and answers; the page's title on the ground; a group's name; an urgent fact.              |
 | `.btn` + `-primary`, `-secondary`, `-quiet`, `-danger` (`btn-small`) | Main, supporting, aside, cannot be undone. The shadcn `Button` wears the same.                  |
+
+- **Sentences** (`Lead` in the messages files): every page has one lead sentence under its title, the person's situation now;
+  every panel with a heading one short sentence, what it is for or what comes next, unless it would repeat the content. Whole sentences with a subject,
+  no slang, no exclamation marks. One that would be false or empty is left out (`agendaLead`, `lineUpSay`); a day in a
+  sentence is `whenPhrase` (`lib/when.ts`). Facts people compare (time, price, places left) stay large and apart.
+- **A day** is a sheet of a tear-off calendar (`DateBlock`): the week's dots from Monday, the weekday, the number. Today is tomato, a
+  folded corner is a yes, a torn sheet is over or called off; the state is always in words too.
+- **One picture a screen.** No balls or photographs in the rows of a list.
 
 - Full-width panel dashboards: use the viewport; add columns at 1600px and 1920px instead of
   stretching. Grids start from `grid-cols-1` (minmax 0) so long text truncates instead of
@@ -177,7 +188,7 @@ the player stands over both. One column on a phone, the most urgent first. CSS i
 CSS in `styles/schedule.css`.
 
 - **Schedule** (`/games/mine`, `AgendaList`, groups in `lib/agenda.ts`): the next thirty days by where each thing stands for
-  the player. First what waits for an answer: the soonest alone on the sun, its "Join" the page's main action, the
+  the player. First what waits for an answer: the soonest alone on the pale sun, its "Join" the page's main action, the
   others in a panel under it with small supporting answers; then going, not settled, not going, and on the past's sand what was called off. From 1024px the sun panel stands on
   the right. A row is the day's block, the time, the title, the place, and a state only where the group does not say it.
 - **Calendar**: the active club's events with the viewer's own matches and games. Days are Vietnam
@@ -288,7 +299,7 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - Venues (`styles/venues.css`): the search is one panel, what it found another. The location is the main action until there is
   one, then the search. What we know about a venue is a sentence about what it means for the player (`Venues.status`), never
   the name of a state.
-- Game page (`styles/game-page.css`): the stage says when and what; then a panel each for the viewer's place, requests
+- Game page (`styles/game-page.css`): the stage says when, the first panel what and for whom; then a panel each for the viewer's place, requests
   (organiser, on the sun), the line-up as shirts (taken tomato, the viewer's sun, free sand), the venue with its map, "before you
   go", the organiser's tools, the people and the log. Leaving and cancelling stand at the very end. The dock holds one action
   by where the viewer stands: join, confirm, directions, share (organiser), strengths, or another game when this one is over.

@@ -19,7 +19,7 @@ import { VenueMap } from '@/components/games/VenueMap'
 import { Icon } from '@/components/icons/Icon'
 import { SolidIcon } from '@/components/icons/SolidIcon'
 import { DateBlock, Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
-import { initialOf, levelOf } from '@/components/match/card-text'
+import { initialOf, levelKind } from '@/components/match/card-text'
 import { fromGame } from '@/components/match/data'
 import { Distance } from '@/components/match/Distance'
 import { ShirtLine } from '@/components/match/Shirts'
@@ -27,16 +27,8 @@ import { Link } from '@/i18n/routing'
 import { AREAS } from '@/lib/cities'
 import { gamesQuery, parseChoices } from '@/lib/finder'
 import { finderDays } from '@/lib/finder-days'
-import {
-  formatDateTime,
-  formatDayMonth,
-  formatTime,
-  formatVnd,
-  formatWeekdayName,
-  givenName,
-} from '@/lib/format'
+import { districtNumber, formatDateTime, formatTime, formatVnd, givenName } from '@/lib/format'
 import { dateStrip } from '@/lib/games-map'
-import { dayWord } from '@/lib/kickoff'
 import { getDb } from '@/lib/server/db'
 import { loadGame, viewerLevel } from '@/lib/server/games'
 import { STRIP_DAYS } from '@/lib/server/games-map'
@@ -44,6 +36,7 @@ import { getRouter } from '@/lib/server/map-api'
 import { requireSession } from '@/lib/server/session'
 import { loadOpenStrengths } from '@/lib/server/strengths'
 import { directionsUrl } from '@/lib/week'
+import { whenPhrase } from '@/lib/when'
 
 type Params = { gameId: string; locale: string }
 
@@ -55,9 +48,9 @@ export async function generateMetadata() {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
- * One game individual players join (ADR 0053, 0078): the stage says when and what, a panel each for the
- * viewer's place, the line-up, the venue, what to know before and the organiser's tools; the dock
- * holds the one thing to do next.
+ * One game individual players join (ADR 0053, 0078): the stage says when, the first panel what and for
+ * whom in one sentence, then a panel each for the viewer's place, the line-up, the venue, what to know
+ * before and the organiser's tools; the dock holds the one thing to do next.
  */
 export default async function GamePage({
   params,
@@ -79,8 +72,9 @@ export default async function GamePage({
   const found = await loadGame(session, gameId, shareToken)
   if (!found) notFound()
 
-  const [t, tMatch, tSports, tDeck, locale, venueStatus, level] = await Promise.all([
+  const [t, tLead, tMatch, tSports, tDeck, locale, venueStatus, level] = await Promise.all([
     getTranslations('GameDetail'),
+    getTranslations('Lead.game'),
     getTranslations('Match'),
     getTranslations('Sports'),
     getTranslations('GamesMap.deck'),
@@ -107,7 +101,6 @@ export default async function GamePage({
     ? card.note
     : tMatch(`titles.${game.format}`, { host: card.hostName })
   const start = new Date(game.startsAt)
-  const word = dayWord(start, now)
   const sportKey = game.sport as Parameters<typeof tSports>[0]
   const { location } = game.venue
   const place = game.myPlace
@@ -129,6 +122,39 @@ export default async function GamePage({
   const over = cancelled || end <= now
   const isIn = place?.state === 'confirmed'
   const live = !over && !started
+  const when = whenPhrase(start, locale, now)
+  const districtNo = game.venue.district && districtNumber(game.venue.district)
+  const area = districtNo
+    ? tMatch('district', { number: districtNo }).replace(' ', '\u00a0')
+    : game.venue.district
+  const { levelMin: min, levelMax: max } = game
+  const fit = levelKind(card)
+  const about = {
+    sport:
+      game.sport !== 'other' && tSports.has(sportKey)
+        ? tSports(sportKey).toLocaleLowerCase(locale)
+        : tLead('sportOther'),
+    when,
+    level:
+      min <= 1 && max >= 5
+        ? tLead('levelAny')
+        : min === max
+          ? tLead('levelOne', { min })
+          : tLead('levelRange', { min, max }),
+  }
+  const lead = cancelled
+    ? tLead('leadCancelled')
+    : over
+      ? tLead('leadOver')
+      : started
+        ? tLead('leadStarted')
+        : [
+            area ? tLead('lead', { ...about, area }) : tLead('leadNoArea', about),
+            // How it compares with the viewer's own level, when that is known.
+            !organiser && fit !== 'any' && fit !== 'range' && tLead(fit),
+          ]
+            .filter(Boolean)
+            .join(' ')
   const venue = card.venue.name || tMatch('venueTbc')
   // An unlisted game is reached through its link only: without the link's token there is nothing to share.
   const token = game.shareToken ?? shareToken
@@ -207,31 +233,32 @@ export default async function GamePage({
           />
         }
         kick={time}
-        line={t('stageLine', {
-          day: word ? tMatch(`day.${word}`) : formatWeekdayName(start, locale),
-          date: formatDayMonth(start, locale),
+        line={tLead('stage', {
+          when: when.charAt(0).toLocaleUpperCase(locale) + when.slice(1),
           minutes: Math.round((end.getTime() - start.getTime()) / 60_000),
         })}
-        title={title}
         titleId="game-title"
       />
       <div className="with-dock">
         <div className="panels">
-          {over && (
-            <Panel id="over" tone="past" title={t(cancelled ? 'over.cancelled' : 'over.played')}>
-              <p>{t(cancelled ? 'closed.cancelled' : 'closed.over')}</p>
-            </Panel>
-          )}
+          <Panel page id="game-title" tone={over ? 'past' : undefined} title={title} text={lead} />
           <MyPlace
             game={game}
             started={started}
             over={over}
             locale={locale}
+            when={when}
             t={t}
+            tLead={tLead}
             tMatch={tMatch}
           />
           {requests.length > 0 && (
-            <Panel id="requests" tone="attention" title={t('requests', { count: requests.length })}>
+            <Panel
+              id="requests"
+              tone="attention"
+              title={t('requests')}
+              text={tLead('organiser', { count: requests.length })}
+            >
               <People game={game} people={requests} started={started} t={t} tMatch={tMatch} />
             </Panel>
           )}
@@ -248,6 +275,7 @@ export default async function GamePage({
                 </b>
               )
             }
+            text={lineUpSay(game, { live, mayJoin }, tLead)}
           >
             <ShirtLine
               places={{ taken: game.taken, capacity: game.capacity, mine: isIn ? 'in' : null }}
@@ -255,9 +283,6 @@ export default async function GamePage({
               you={tDeck('you')}
               className="game-shirts"
             />
-            <p className="panel-text">
-              {t('inCount', { count: game.taken })}. {levelOf(card, tMatch).say}.
-            </p>
             {positions && positions.length > 0 && (
               // The dock's button sends it: they are one form.
               <label className="game-position">
@@ -270,17 +295,6 @@ export default async function GamePage({
                   ))}
                 </select>
               </label>
-            )}
-            {mayJoin && (game.joinMode === 'request' || game.placesLeft === 0) && (
-              <p className="panel-text mt-2">
-                {game.joinMode === 'request'
-                  ? t('requestHint')
-                  : t('fullHint', { count: game.waitlisted })}
-              </p>
-            )}
-            {!over && started && <p className="panel-text mt-2">{t('closed.started')}</p>}
-            {live && game.status === 'locked' && (
-              <p className="panel-text mt-2">{t('closed.locked')}</p>
             )}
           </Panel>
           <div className="panels panels-pair">
@@ -298,33 +312,38 @@ export default async function GamePage({
                   <h2 id="venue" className="panel-title">
                     {venue}
                   </h2>
-                  <p className="panel-text">
-                    {game.venue.address ?? game.venue.district}
-                    {location && (
-                      <Distance
-                        {...location}
-                        long
-                        separator={game.venue.address || game.venue.district ? ', ' : ''}
-                      />
-                    )}
-                  </p>
+                  {(game.venue.address ?? area) && (
+                    <p className="panel-text">{game.venue.address ?? area}</p>
+                  )}
+                  {location && (
+                    <p className="panel-say">
+                      <Distance {...location} sentence />
+                    </p>
+                  )}
                 </div>
                 {!over && !waysInDock && directions('btn btn-secondary btn-small')}
               </div>
             </Panel>
             <Before
               game={game}
+              titled={title === card.note}
               note={isTitle(card.note) ? null : card.note}
               host={card.hostName}
-              kind={`${tSports.has(sportKey) ? tSports(sportKey) : game.sport}, ${tMatch(`formats.${game.format}`).toLocaleLowerCase(locale)}`}
-              hours={t('hours', { start: time, end: formatTime(end, locale) })}
+              mayJoin={mayJoin}
+              live={live}
+              now={now}
               locale={locale}
               t={t}
+              tLead={tLead}
             />
           </div>
-          {organiser && <OrganiserTools game={game} live={live} t={t} />}
+          {organiser && <OrganiserTools game={game} live={live} t={t} tLead={tLead} />}
           {people.length > requests.length && (
-            <Panel id="people" title={t('people')}>
+            <Panel
+              id="people"
+              title={t('people')}
+              text={tLead(organiser ? 'peopleTools' : over ? 'peopleOver' : 'people')}
+            >
               <People
                 game={game}
                 people={people.filter((p) => !requests.includes(p))}
@@ -334,7 +353,9 @@ export default async function GamePage({
               />
             </Panel>
           )}
-          {organiser && game.events.length > 0 && <Log game={game} locale={locale} t={t} />}
+          {organiser && game.events.length > 0 && (
+            <Log game={game} locale={locale} t={t} tLead={tLead} />
+          )}
           {/* What cannot be taken back, at the very end. */}
           {live && isIn && !place.isOrganiser && (
             <LeaveButton
@@ -414,74 +435,93 @@ const isTitle = (note: string | null): note is string =>
   note !== null && note.length <= 60 && !note.includes('\n')
 
 type T = Awaited<ReturnType<typeof getTranslations<'GameDetail'>>>
+type TLead = Awaited<ReturnType<typeof getTranslations<'Lead.game'>>>
 type TMatch = Awaited<ReturnType<typeof getTranslations<'Match'>>>
 
-/** What a player agrees to: the leave rule, how one gets in, the hours, what kind of game, who hosts it. */
+/** The line-up in a sentence, true for whoever looks at it. */
+function lineUpSay(
+  game: GameView,
+  { live, mayJoin }: { live: boolean; mayJoin: boolean },
+  t: TLead,
+): string | null {
+  const joined = game.taken
+  if (!live) return joined > 0 ? t('lineupOver', { joined }) : null
+  if (game.status === 'locked') return t('lineupLocked', { joined })
+  const left = game.placesLeft
+  if (left > 0) return joined > 0 ? t('lineup', { joined, left }) : t('lineupEmpty', { left })
+  return [
+    // The waitlist is an offer to somebody who is not in the game yet.
+    t(mayJoin ? 'lineupFull' : 'lineupReady'),
+    game.waitlisted > 0 && t('waitlist', { count: game.waitlisted }),
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+/** What a player agrees to, in sentences: how one gets in, until when one may leave, and who hosts it. */
 function Before({
   game,
+  titled,
   note,
   host,
-  kind,
-  hours,
+  mayJoin,
+  live,
+  now,
   locale,
   t,
+  tLead,
 }: {
   game: GameView
+  /** The page's title is the host's own words, so the kind of game is said here. */
+  titled: boolean
   note: string | null
   host: string
-  kind: string
-  hours: string
+  mayJoin: boolean
+  live: boolean
+  now: Date
   locale: string
   t: T
+  tLead: TLead
 }) {
+  const leaveBy = formatDateTime(game.leaveFreeUntil, locale)
+  const late = now >= new Date(game.leaveFreeUntil)
+  const anytime = game.leaveCutoffHours === 0
+  const leave = anytime
+    ? tLead('leaveAnytime')
+    : late
+      ? tLead('leaveLate')
+      : game.viewerRole === 'organiser'
+        ? tLead('leavePlayers', { leaveBy })
+        : tLead('leaveUntil', { leaveBy })
+  const rules = !live
+    ? null
+    : !mayJoin
+      ? leave
+      : anytime || late
+        ? `${tLead(`how.${game.joinMode}`)} ${leave}`
+        : tLead(game.joinMode === 'request' ? 'beforeApprove' : 'beforeOpen', { leaveBy })
   const record = game.hostReliability
-  const rows: { term: string; value: ReactNode; wide?: boolean }[] = [
-    {
-      term: t('leaveLabel'),
-      value:
-        game.leaveCutoffHours === 0
-          ? t('leaveAnytime')
-          : t('leaveBefore', { time: formatDateTime(game.leaveFreeUntil, locale) }),
-    },
-    { term: t('joinModeLabel'), value: t(`joinMode.${game.joinMode}`) },
-    { term: t('timeLabel'), value: hours },
-    { term: t('kindLabel'), value: kind },
-  ]
-  if (game.waitlisted > 0)
-    rows.push({ term: t('waitlistLabel'), value: t('waitlistValue', { count: game.waitlisted }) })
-  rows.push({
-    term: t('hostLabel'),
-    wide: true,
-    value: (
-      <>
-        {host}
-        <small className="panel-text block" data-host-record>
+  return (
+    <Panel id="before" title={t('before')}>
+      <div className="game-before">
+        {titled && <p>{tLead(`kind.${game.format}`)}</p>}
+        {rules && <p>{rules}</p>}
+        <p data-host-record>
           {record.kind === 'new'
-            ? t('hostRecord.new')
-            : t(`hostRecord.${record.kind}`, {
+            ? tLead('host.new', { host })
+            : tLead(`host.${record.kind}`, {
+                host,
                 hosted: record.hosted,
                 percent: record.kind === 'rate' ? record.percent : 100,
               })}
-        </small>
-      </>
-    ),
-  })
-  if (note)
-    rows.push({
-      term: t('hostSays', { host }),
-      wide: true,
-      value: <span className="whitespace-pre-line">{note}</span>,
-    })
-  return (
-    <Panel id="before" title={t('before')}>
-      <dl className="facts">
-        {rows.map((r) => (
-          <div key={r.term} data-wide={r.wide}>
-            <dt>{r.term}</dt>
-            <dd>{r.value}</dd>
+        </p>
+        {note && (
+          <div>
+            <b>{t('hostSays', { host })}</b>
+            <p className="whitespace-pre-line">{note}</p>
           </div>
-        ))}
-      </dl>
+        )}
+      </div>
     </Panel>
   )
 }
@@ -514,14 +554,19 @@ function MyPlace({
   started,
   over,
   locale,
+  when,
   t,
+  tLead,
   tMatch,
 }: {
   game: GameView
   started: boolean
   over: boolean
   locale: string
+  /** The kick-off, as a sentence says it. */
+  when: string
   t: T
+  tLead: TLead
   tMatch: TMatch
 }) {
   const place = game.myPlace
@@ -537,41 +582,43 @@ function MyPlace({
         id="my-place"
         title={t('myPlace')}
         aside={owes && <b className="panel-key">{t('state.unpaid')}</b>}
+        text={
+          over
+            ? tLead('joinedOver')
+            : position
+              ? tLead('joinedAt', { position: position.toLocaleLowerCase(locale), when })
+              : tLead('joined', { when })
+        }
       >
-        <p className="panel-text">
-          {[tMatch('status.joined'), position].filter(Boolean).join(', ')}.
-        </p>
-        {place.amountDue > 0 && <Payment game={game} locale={locale} t={t} />}
+        {place.amountDue > 0 && <Payment game={game} locale={locale} t={t} tLead={tLead} />}
       </Panel>
     )
   }
   if (over) return null
   if (isEnded(state) || state === 'no_show')
-    return (
-      <Panel id="my-place" title={t('myPlace')}>
-        <p className="panel-text">{t(`ended.${state}`)}</p>
-      </Panel>
-    )
+    return <Panel id="my-place" title={t('myPlace')} text={t(`ended.${state}`)} />
   if (started) return null
   const offered = state === 'offered'
   return (
     <Panel id="my-place" title={t('myPlace')} tone={offered ? 'attention' : undefined}>
-      <p className="font-semibold">
-        {[
-          offered
-            ? t('mine.offered')
-            : state === 'waitlisted'
-              ? t('state.waitlistedAt', { position: place.waitlistPosition ?? 1 })
-              : tMatch('status.requested'),
-          position,
-        ]
-          .filter(Boolean)
-          .join(', ')}
-      </p>
-      <p className="panel-text mb-3">
+      {state !== 'requested' && (
+        <p className="mt-1 font-semibold">
+          {[
+            offered
+              ? t('mine.offered')
+              : t('state.waitlistedAt', { position: place.waitlistPosition ?? 1 }),
+            position,
+          ]
+            .filter(Boolean)
+            .join(', ')}
+        </p>
+      )}
+      <p className="panel-say mb-3">
         {offered
           ? t('mine.offeredBy', { time: formatTime(place.offerExpiresAt!, locale) })
-          : t(state === 'waitlisted' ? 'mine.waitlistedHint' : 'mine.requested')}
+          : state === 'waitlisted'
+            ? t('mine.waitlistedHint')
+            : tLead('requested')}
       </p>
       <LeaveButton
         gameId={game.id}
@@ -589,7 +636,17 @@ function MyPlace({
 }
 
 /** What the player owes the organiser, paid directly to the organiser's own account. */
-function Payment({ game, locale, t }: { game: GameView; locale: string; t: T }) {
+function Payment({
+  game,
+  locale,
+  t,
+  tLead,
+}: {
+  game: GameView
+  locale: string
+  t: T
+  tLead: TLead
+}) {
   const p = game.myPlace!
   if (p.paidAt)
     return (
@@ -599,48 +656,62 @@ function Payment({ game, locale, t }: { game: GameView; locale: string; t: T }) 
       </p>
     )
   return (
-    <div className="game-pay">
-      {p.vietQr && (
-        <PaymentQr payload={p.vietQr} label={t('qrLabel', { amount: formatVnd(p.amountDue) })} />
-      )}
-      <div className="grid min-w-0 gap-3">
-        <dl className="facts">
-          <div>
-            <dt>{t('pay.amount')}</dt>
-            <dd className="text-2xl">{formatVnd(p.amountDue)}</dd>
-          </div>
-          {p.payee && (
+    <>
+      <p className="panel-say mt-3">
+        {tLead(!p.vietQr ? 'unpaidNoCode' : game.autoPaymentMatching ? 'unpaidAuto' : 'unpaid')}
+      </p>
+      <div className="game-pay">
+        {p.vietQr && (
+          <PaymentQr payload={p.vietQr} label={t('qrLabel', { amount: formatVnd(p.amountDue) })} />
+        )}
+        <div className="grid min-w-0 gap-3">
+          <dl className="facts">
             <div>
-              <dt>{t('pay.to')}</dt>
-              <dd>
-                <span className="block">{p.payee.accountName}</span>
-                <span className="tabular-nums">{p.payee.accountNumber}</span>
-              </dd>
+              <dt>{t('pay.amount')}</dt>
+              <dd className="text-2xl">{formatVnd(p.amountDue)}</dd>
             </div>
-          )}
-          {p.paymentRef && (
-            <div data-wide>
-              <dt>{t('pay.reference')}</dt>
-              <dd className="game-pay-ref">
-                <b>{p.paymentRef}</b>
-                <CopyButton
-                  text={p.paymentRef}
-                  label={t('pay.copy')}
-                  aria={t('pay.copyLabel')}
-                  copied={t('pay.copied')}
-                />
-              </dd>
-            </div>
-          )}
-        </dl>
-        <p className="panel-text">{game.autoPaymentMatching ? t('pay.auto') : t('pay.manual')}</p>
+            {p.payee && (
+              <div>
+                <dt>{t('pay.to')}</dt>
+                <dd>
+                  <span className="block">{p.payee.accountName}</span>
+                  <span className="tabular-nums">{p.payee.accountNumber}</span>
+                </dd>
+              </div>
+            )}
+            {p.paymentRef && (
+              <div data-wide>
+                <dt>{t('pay.reference')}</dt>
+                <dd className="game-pay-ref">
+                  <b>{p.paymentRef}</b>
+                  <CopyButton
+                    text={p.paymentRef}
+                    label={t('pay.copy')}
+                    aria={t('pay.copyLabel')}
+                    copied={t('pay.copied')}
+                  />
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 
 /** The organiser's counts, and locking, reopening and the way players get in. */
-function OrganiserTools({ game, live, t }: { game: GameView; live: boolean; t: T }) {
+function OrganiserTools({
+  game,
+  live,
+  t,
+  tLead,
+}: {
+  game: GameView
+  live: boolean
+  t: T
+  tLead: TLead
+}) {
   const ops: { op: 'lock' | 'unlock' | 'requestMode' | 'instantMode'; label: string }[] = []
   if (live && (game.status === 'open' || game.status === 'locked')) {
     if (game.status === 'open') ops.push({ op: 'lock', label: t('actions.lock') })
@@ -654,12 +725,16 @@ function OrganiserTools({ game, live, t }: { game: GameView; live: boolean; t: T
   // Core lists the other players; the organiser's own place comes as myPlace.
   const all = [...game.places, ...(game.myPlace ? [game.myPlace] : [])]
   return (
-    <Panel id="organiser" title={t('organiser')}>
-      <p className="panel-text mb-3">
-        {t('organiserSubtitle')}
-        {!game.myPlace && ` ${t('organiserNotPlaying')}`}
-        {game.visibility === 'unlisted' && ` ${t('unlistedHint')}`}
-      </p>
+    <Panel
+      id="organiser"
+      title={t('organiser')}
+      text={
+        <>
+          {game.myPlace ? tLead('tools') : t('organiserNotPlaying')}
+          {game.visibility === 'unlisted' && ` ${t('unlistedHint')}`}
+        </>
+      }
+    >
       <StatRow
         label={t('boardLabel')}
         stats={[
@@ -749,7 +824,8 @@ function People({
           // "In" is what the list says already.
           p.state === 'waitlisted'
             ? t('state.waitlistedAt', { position: p.waitlistPosition ?? 1 })
-            : p.state !== 'confirmed' && t(`state.${p.state}`),
+            : // Requests have a panel of their own.
+              !['confirmed', organiser && 'requested'].includes(p.state) && t(`state.${p.state}`),
           p.position && tMatch(`positions.${p.position}`),
           p.late && t('state.late'),
           organiser && p.paid === true && t('state.paid'),
@@ -773,9 +849,9 @@ function People({
 }
 
 /** The organiser's log of the game, newest first. */
-function Log({ game, locale, t }: { game: GameView; locale: string; t: T }) {
+function Log({ game, locale, t, tLead }: { game: GameView; locale: string; t: T; tLead: TLead }) {
   return (
-    <Panel id="log" title={t('log')}>
+    <Panel id="log" title={t('log')} text={tLead('log')}>
       <ol className="info-label mt-2 space-y-1.5">
         {game.events.slice(0, 20).map((e) => (
           <li key={e.id} className="flex gap-3">
