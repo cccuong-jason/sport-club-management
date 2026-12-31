@@ -93,7 +93,7 @@ export function VotingForm({ matchId, members, children }: Props) {
               </select>
               {vote.playerId && (
                 <fieldset className="mt-4 min-w-0">
-                  <legend className="panel-note">{t('reasonQuestion')}</legend>
+                  <legend className="panel-note mt-0">{t('reasonQuestion')}</legend>
                   <div className="reasons">
                     {REASON_OPTIONS.map((reason) => (
                       <label key={reason}>
@@ -141,7 +141,7 @@ export function VotingForm({ matchId, members, children }: Props) {
         <ol className="tasks">
           {RANKS.map(([rank]) => (
             <li key={rank}>
-              <span className="panel-note">{t(`rank.${rank}`)}</span>
+              <span className="panel-note mt-0">{t(`rank.${rank}`)}</span>
               <span className="font-semibold">
                 {members.find((m) => m.userId === votes[rank].playerId)?.name}
               </span>

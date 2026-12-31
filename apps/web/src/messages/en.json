@@ -520,7 +520,7 @@
     },
     "tabs": {
       "overview": "Overview",
-      "monthly": "Monthly dues",
+      "monthly": "Monthly",
       "penalties": "Fines"
     },
     "money": {
@@ -663,7 +663,6 @@
       "approveLeave": "Approve leaving",
       "revokeAdmin": "Remove admin rights",
       "grantAdmin": "Make admin",
-      "editLabel": "Edit {name}",
       "editTitle": "Edit member details",
       "name": "Full name",
       "position": "Position",
@@ -671,7 +670,8 @@
       "save": "Save",
       "removeLabel": "Remove {name} from the club",
       "confirmRemove": "Remove {name} from the club?",
-      "positionOwn": "Position chosen by the member: {position}"
+      "positionOwn": "Position chosen by the member: {position}",
+      "edit": "Edit details"
     },
     "list": {
       "title": "Members",
@@ -700,7 +700,8 @@
       "since": "Joined",
       "details": "Details",
       "asking": "Wants to join the team.",
-      "leaving": "Wants to leave the team."
+      "leaving": "Wants to leave the team.",
+      "rights": "Role in the team"
     },
     "hero": {
       "findOpponent": "Find an opponent",

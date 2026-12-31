@@ -15,7 +15,7 @@ import { categoryLabel } from '@/components/funds/category'
 import { TransactionRows } from '@/components/funds/TransactionRows'
 import { RequestList } from '@/components/funds/RequestList'
 import type { FundRequest } from '@/components/funds/types'
-import { Panel, StatRow } from '@/components/layout/parts'
+import { Panel } from '@/components/layout/parts'
 import { SheetButton } from '@/components/layout/Sheet'
 import { formatDate, formatVnd } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
@@ -79,16 +79,17 @@ export default async function FundsPage() {
         </Panel>
       )}
       <Panel id="balance" title={t('balance')}>
-        <p className="big-number">{formatVnd(summary.balance)}</p>
-        <div className="mt-3" data-sums>
-          <StatRow
-            label={t('balance')}
-            stats={[
-              { label: t('totalIn'), value: formatVnd(summary.totalIn) },
-              { label: t('totalOut'), value: formatVnd(summary.totalOut) },
-            ]}
-          />
-        </div>
+        <p className="fund-sum">{formatVnd(summary.balance)}</p>
+        <dl className="facts">
+          <div>
+            <dt>{t('totalIn')}</dt>
+            <dd>{formatVnd(summary.totalIn)}</dd>
+          </div>
+          <div>
+            <dt>{t('totalOut')}</dt>
+            <dd>{formatVnd(summary.totalOut)}</dd>
+          </div>
+        </dl>
       </Panel>
       <div className="panels panels-pair">
         <Panel

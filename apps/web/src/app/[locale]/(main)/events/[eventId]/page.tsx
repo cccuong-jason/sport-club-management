@@ -45,7 +45,11 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
       label: t('links.matchFee'),
       value: tFee('perPerson', { fee: formatVnd(event.matchFee) }),
     },
-    { label: t('form.location'), value: event.location ?? t('locationUnknown'), wide: true },
+    {
+      label: t('form.location'),
+      value: event.location ?? t('locationUnknown'),
+      wide: event.matchFee !== null,
+    },
   ].filter((f) => f !== false)
 
   const panels = (

@@ -65,7 +65,7 @@ export default async function TeamsPage() {
                 <SportBall sport={team.sport} size={84} />
                 <div className="panel-in">
                   <h3>{team.clubName}</h3>
-                  <p className="panel-note">
+                  <p className="panel-note mt-0">
                     {[
                       sportName(team.sport),
                       tShell(`roles.${team.role}`),

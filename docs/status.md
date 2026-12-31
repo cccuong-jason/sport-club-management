@@ -336,7 +336,8 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   has moved; wards for one design are counted by `loadPlayedWards` (ADR 0077).
 - **The new layout** (`cccuong-jason/new-layout`, parts in `cccuong-jason/new-layout-base`, ADR 0078). Holds the open web work
   of #94, #96, #101 and #102, which do not go live alone. Panels on a darker ground, one main action in a dock, five places
-  instead of menus and tabs. First pages on it: one game and the schedule. Not to be merged to `main` before the owner has seen it.
+  instead of menus and tabs. First pages on it: one game and the schedule, then the team and
+  club pages (`cccuong-jason/layout-team`). Not to be merged to `main` before the owner has seen it.
 - **My map and a fair meeting point, server side** (`cccuong-jason/my-map-core`, ADR 0077). Wards really played in, for the player
   alone (`GET /v1/me/wards`), and the venue that is fair to two to four people with minutes from our router
   (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens (`cccuong-jason/my-map-ui`,

@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Icon } from '@/components/icons/Icon'
+import { groundStyle } from '@/components/profile/ground'
 import { Link } from '@/i18n/routing'
 import { formatFullDate, formatWeekday, formatWeekdayName } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -94,7 +95,7 @@ export function Stage({
       data-detail={back ? '' : undefined}
       data-off={off || undefined}
       data-figures={figures ? '' : undefined}
-      style={sportStyle(sport)}
+      style={figures ? { ...sportStyle(sport), ...groundStyle(sport) } : sportStyle(sport)}
       className="stage bleed"
     >
       {!figures && plate && (

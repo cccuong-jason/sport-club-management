@@ -43,12 +43,12 @@ export default async function SeasonsPage(props: { searchParams: Promise<{ seaso
           </div>
         )}
         {selected && (
-          <p className="panel-note">
+          <p className="panel-note mt-0">
             {formatDate(selected.startDate, locale)} – {formatDate(selected.endDate, locale)}
           </p>
         )}
         {rows.length === 0 ? (
-          <p className="panel-note">{t('noMembers')}</p>
+          <p className="panel-note mt-0">{t('noMembers')}</p>
         ) : (
           <table className="info-table club-table">
             <thead>

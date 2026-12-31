@@ -10,6 +10,11 @@ vi.mock('@/components/team/AddMemberForm', () => ({
   AddMemberForm: () => <div>Add member form</div>,
 }))
 
+// The test browser has no modal dialogs.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true
+}
+
 test('FundsTabs switches between content panes', async () => {
   const user = userEvent.setup()
   render(

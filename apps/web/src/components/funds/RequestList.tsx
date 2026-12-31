@@ -25,7 +25,7 @@ export function RequestList({
   if (requests.length === 0)
     return (
       <Panel>
-        <p className="panel-note">{empty}</p>
+        <p className="panel-note mt-0">{empty}</p>
       </Panel>
     )
   return requests.map((req) => {
@@ -41,7 +41,7 @@ export function RequestList({
         title={title}
         aside={<b className="info-value">{formatVnd(req.amount)}</b>}
       >
-        <p className="panel-note">
+        <p className="panel-note mt-0">
           {[
             t('paidCount', { paid, total: req.records.length }),
             req.dueDate && tf('due', { date: formatDate(req.dueDate, locale) }),

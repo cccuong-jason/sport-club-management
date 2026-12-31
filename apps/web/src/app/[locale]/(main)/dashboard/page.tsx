@@ -52,7 +52,7 @@ export default async function DashboardPage() {
           tone="attention"
           aside={<b className="panel-key">{t('dueCount', { count: dues.length })}</b>}
         >
-          <p className="big-number">{formatVnd(owed)}</p>
+          <p className="fund-sum">{formatVnd(owed)}</p>
           <div className="panel-act">
             <Link href="/funds" className="btn btn-primary">
               {t('openDues')}
@@ -125,9 +125,9 @@ export default async function DashboardPage() {
           </Link>
         }
       >
-        <p className="big-number">{formatVnd(summary.balance)}</p>
+        <p className="fund-sum">{formatVnd(summary.balance)}</p>
         {transactions.length === 0 ? (
-          <p className="panel-note">{t('noTransactions')}</p>
+          <p className="panel-note mt-0">{t('noTransactions')}</p>
         ) : (
           <TransactionRows
             rows={transactions.map((tx) => ({

@@ -339,11 +339,13 @@ with nobody in it.
 
 ### Teams, profile and landing (`styles/people.css`)
 
-- **Team**: a short hero (name, sport, the viewer's role), two or three big numbers (members, matches
-  coming up, matches kept), the next match and the members in one grid. No money: the fund is on the
-  fund page. It says how many are going and who; it never says "out of", picks no
-  squad, and shows "not answered" or "not coming" only to the person it is about (ADR 0056). Edits
-  open in a native dialog, loaded when first opened.
+- **Team and club pages** (`styles/club.css`): the team page has three people at play instead of a court picture (`Stage`
+  with `figures`), two or three big numbers (members, matches played, matches kept), the next match and the members, a
+  shirt each with an initial or their picture; a check mark says who is going. It never says "out of", picks no squad, and
+  shows "not answered" or "not coming" only to the person it is about (ADR 0056). A shirt opens the member's page, where an
+  admin edits, approves and, at its end, removes. Whatever makes something new is a supporting button that opens a
+  `SheetButton` with a `SheetForm` (`components/layout/Sheet.tsx`); its main button is the only one while it is open.
+  Money is on the fund page and the overview only.
 - **Profile pages** (`components/profile`, `styles/profile.css`, ADR 0070): the card, information, account, deletion and the
   public card. One large colour area, the top in the sport's colour (`ProfileTop`), and one accent below; the rest is cream,
   white panels and type. Sections differ by their structure, never by another background. Somebody at play stands on the

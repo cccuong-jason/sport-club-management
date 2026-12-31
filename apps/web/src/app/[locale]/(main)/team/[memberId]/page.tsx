@@ -42,7 +42,12 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
     <SheetButton
       title={tTeam('card.editTitle')}
       className={className}
-      label={tTeam('card.editLabel', { name: member.name })}
+      label={
+        <>
+          {tTeam('card.edit')}
+          <span className="sr-only">: {member.name}</span>
+        </>
+      }
     >
       <MemberForm
         member={{ ...who, position: member.position, ownPosition: ownPosition(member) }}
@@ -53,7 +58,7 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
     <div className="panels">
       {isAdmin && waits && (
         <Panel id="status" title={tTeam(`status.${member.status}`)} tone="attention">
-          <p className="panel-note">{t(member.status === 'leaving' ? 'leaving' : 'asking')}</p>
+          <p className="panel-note mt-0">{t(member.status === 'leaving' ? 'leaving' : 'asking')}</p>
         </Panel>
       )}
       <Panel id="details" title={t('details')}>
@@ -74,9 +79,13 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
       {isAdmin && !isSelf && member.status === 'active' && (
         <Panel
           id="rights"
-          title={t(member.role === 'admin' ? 'roleAdmin' : 'roleMember')}
+          title={t('rights')}
           aside={<ChangeRole member={{ ...who, role: member.role }} />}
-        />
+        >
+          <p className="panel-note mt-0">
+            {t(member.role === 'admin' ? 'roleAdmin' : 'roleMember')}
+          </p>
+        </Panel>
       )}
       {isAdmin && !isSelf && (
         <div className="page-end">

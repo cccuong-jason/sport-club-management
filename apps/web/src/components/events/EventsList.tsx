@@ -89,7 +89,7 @@ export function EventsList({
       </Panel>
       {found.length === 0 && (
         <Panel>
-          <p className="panel-note">{t(events.length === 0 ? 'list.none' : 'list.empty')}</p>
+          <p className="panel-note mt-0">{t(events.length === 0 ? 'list.none' : 'list.empty')}</p>
         </Panel>
       )}
       {upcoming.length > 0 && (

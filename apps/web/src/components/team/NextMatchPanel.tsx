@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server'
-import { AnswerRow } from '@/components/home/AnswerRow'
+import { ScheduleAnswer } from '@/components/games/ScheduleAnswer'
 import { DateBlock, Panel } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { formatTime } from '@/lib/format'
@@ -53,9 +53,8 @@ export async function NextMatchPanel({ m, clubId }: { m: TeamNextMatch; clubId: 
         </Link>
       </div>
       {m.mine === 'pending' && (
-        <div className="panel-answer">
-          <AnswerRow clubId={clubId} matchId={m.id} title={title} />
-        </div>
+        // The page's main action stands in the dock.
+        <ScheduleAnswer kind="match" clubId={clubId} id={m.id} title={title} main={false} />
       )}
     </Panel>
   )

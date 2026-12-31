@@ -520,7 +520,7 @@
     },
     "tabs": {
       "overview": "Tổng quan",
-      "monthly": "Quỹ hàng tháng",
+      "monthly": "Hàng tháng",
       "penalties": "Tiền phạt"
     },
     "money": {
@@ -663,7 +663,6 @@
       "approveLeave": "Duyệt rời đội",
       "revokeAdmin": "Bỏ quyền quản trị",
       "grantAdmin": "Cấp quyền quản trị",
-      "editLabel": "Sửa thông tin {name}",
       "editTitle": "Sửa thông tin thành viên",
       "name": "Họ và tên",
       "position": "Vị trí",
@@ -671,7 +670,8 @@
       "save": "Lưu",
       "removeLabel": "Xoá {name} khỏi CLB",
       "confirmRemove": "Xoá {name} khỏi CLB?",
-      "positionOwn": "Vị trí do thành viên tự chọn: {position}"
+      "positionOwn": "Vị trí do thành viên tự chọn: {position}",
+      "edit": "Sửa thông tin"
     },
     "list": {
       "title": "Thành viên",
@@ -700,7 +700,8 @@
       "since": "Tham gia từ",
       "details": "Thông tin",
       "asking": "Muốn vào đội.",
-      "leaving": "Muốn rời đội."
+      "leaving": "Muốn rời đội.",
+      "rights": "Quyền trong đội"
     },
     "hero": {
       "findOpponent": "Tìm đối thủ",

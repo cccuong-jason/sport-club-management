@@ -56,7 +56,7 @@ export default async function VotingPage() {
       )}
       {matches.length === 0 && (
         <Panel>
-          <p className="panel-note">{t('noMatches')}</p>
+          <p className="panel-note mt-0">{t('noMatches')}</p>
         </Panel>
       )}
       <Panel id="how" title={t('how')}>

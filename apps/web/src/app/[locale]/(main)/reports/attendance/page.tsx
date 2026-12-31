@@ -23,9 +23,9 @@ export default async function AttendanceReportPage() {
         <h1>{t('title')}</h1>
       </div>
       <Panel>
-        <p className="panel-note">{t('summary', { events: report.events })}</p>
+        <p className="panel-note mt-0">{t('summary', { events: report.events })}</p>
         {rows.length === 0 ? (
-          <p className="panel-note">{t('empty')}</p>
+          <p className="panel-note mt-0">{t('empty')}</p>
         ) : (
           <table className="info-table club-table">
             <thead>

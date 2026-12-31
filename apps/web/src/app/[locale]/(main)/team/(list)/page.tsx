@@ -94,7 +94,7 @@ export default async function TeamPage() {
           <TeamList members={team.members} isAdmin={isAdmin} />
         </div>
         <Dock label={t('dock')}>
-          <p className="dock-more panel-note">{t(`hero.${ctx.role}`)}</p>
+          <p className="dock-more panel-note mt-0">{t(`hero.${ctx.role}`)}</p>
           {isAdmin ? (
             <Link href="/games?for=team" className="btn btn-primary">
               {t('hero.findOpponent')}

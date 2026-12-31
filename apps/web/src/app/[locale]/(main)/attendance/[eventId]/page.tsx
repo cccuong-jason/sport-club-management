@@ -31,7 +31,7 @@ export default async function AttendancePage(props: { params: Promise<{ eventId:
       {rows.length === 0 ? (
         <div className="panels">
           <Panel>
-            <p className="panel-note">{t('noMembers')}</p>
+            <p className="panel-note mt-0">{t('noMembers')}</p>
           </Panel>
         </div>
       ) : (

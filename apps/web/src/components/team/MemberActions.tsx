@@ -139,7 +139,7 @@ export function MemberForm({
       {member.ownPosition ? (
         <>
           <input type="hidden" name="position" value={member.position ?? ''} />
-          <p className="panel-note">{t('positionOwn', { position: member.ownPosition })}</p>
+          <p className="panel-note mt-0">{t('positionOwn', { position: member.ownPosition })}</p>
         </>
       ) : (
         <Field label={t('position')}>
