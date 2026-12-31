@@ -1,11 +1,11 @@
 import { distanceKm, type Point } from './distance'
 
 /*
- * The three games Home suggests (ADR 0062). The server gives a short list of games with a place;
+ * The games Home suggests (ADR 0062): the best fit large, three more as rows. The server gives a short list of games with a place;
  * the choice is made on the device, because only the device knows where the player is. Pure.
  */
 
-export const SUGGESTED = 3
+export const SUGGESTED = 4
 
 export type Candidate = {
   id: string
@@ -32,7 +32,7 @@ export function misfit(g: Candidate, sports: readonly string[], from: Point | nu
 }
 
 /**
- * At most three, the best fit first. A game the player just joined here (`kept`) stays where it
+ * At most four, the best fit first. A game the player just joined here (`kept`) stays where it
  * was, so its last shirt is seen to fill; other games they hold a place in are not suggested.
  */
 export function suggest<G extends Candidate>(

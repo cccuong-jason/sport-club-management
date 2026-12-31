@@ -7,7 +7,7 @@ import type { MatchAttendanceState } from '@scm/contract'
 import { answerMatchAttendance } from '@/app/[locale]/(main)/matches/actions'
 import { useActionMessage } from '@/hooks/use-action'
 import { cn } from '@/lib/utils'
-import { ShirtLine } from './Shirts'
+import { PlayerShirts } from '@/components/game/PlayerShirts'
 
 /** The viewer's answer for a match and how many of their team are going (ADR 0056). */
 export type Attendance = {
@@ -66,52 +66,32 @@ export function AnswerProvider({
   )
 }
 
-/** The panel under Home's stage: on the pale sun while the viewer has not answered. */
-export function AnswerPanel({ children }: { children: ReactNode }) {
-  const ctx = useContext(AnsweringContext)
-  const waits = ctx?.mine === 'pending' && ctx.attendance.open
-  return (
-    <div className="panel next-match" data-tone={waits ? 'attention' : undefined}>
-      {children}
-    </div>
-  )
-}
-
 /**
- * The viewer's team as shirts: who is going, the places still open on this pitch, and the
- * viewer's own, which glows until they answer. The server draws a line per answer; this picks
- * the one to show. A pitch of unknown size shows only who is going, never "of the club's size".
+ * The viewer's team as shirts: who is going, the places still open on this pitch, and the viewer's own once
+ * they come. A pitch of unknown size shows only who is going, never "of the club's size". That the answer is
+ * still missing shows on the button; screen readers hear it here.
  */
-export function TeamShirts({
-  size,
-  states,
-}: {
-  size: number | null
-  states: Record<MatchAttendanceState, ReactNode>
-}) {
-  const t = useTranslations('Home.hero')
+export function TeamShirts({ size }: { size: number | null }) {
+  const t = useTranslations('Home')
   const ctx = useContext(AnsweringContext)
   if (!ctx) return null
   const { attendance: a, mine } = ctx
   const count = a.going + Number(mine === 'going') - Number(a.mine === 'going')
-  const words = size === null ? t('going', { count }) : t('goingOf', { count, size })
-  const waits = mine === 'pending' && a.open
+  const all = size === null ? t('hero.going', { count }) : t('hero.goingOf', { count, size })
   return (
-    <p className="next-shirts">
-      <ShirtLine
-        places={{
-          taken: count,
-          capacity: size,
-          mine: mine === 'going' ? 'in' : waits ? 'next' : null,
-        }}
-        label={words}
-        you={t('you')}
-        className="game-shirts"
+    <p className="game-shirts-line">
+      <PlayerShirts
+        taken={count}
+        capacity={size}
+        mine={mine === 'going' ? 'in' : null}
+        label={all}
       />
-      <b data-going aria-hidden>
-        {words}
-      </b>
-      {(mine !== 'pending' || waits) && <span data-answer={mine}>{states[mine]}</span>}
+      <span data-going aria-hidden>
+        {mine === 'going' ? t('hero.youAnd', { count: count - 1 }) : t('hero.going', { count })}
+      </span>
+      <span className="sr-only" data-answer={mine}>
+        {t(mine === 'going' ? 'next.youGo' : mine === 'absent' ? 'next.absent' : 'next.pending')}
+      </span>
     </p>
   )
 }

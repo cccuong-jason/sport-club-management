@@ -809,7 +809,8 @@
       "editProfile": "Sửa hồ sơ",
       "joinTeam": "Tạo hoặc vào đội",
       "newEvent": "Tạo sự kiện",
-      "teamEvents": "Sự kiện của đội"
+      "teamEvents": "Sự kiện của đội",
+      "createGame": "Tạo kèo"
     },
     "skipToContent": "Bỏ qua, đến nội dung chính",
     "sectionsLabel": "Các mục",
@@ -1571,73 +1572,43 @@
       "decline": "Báo vắng",
       "absent": "Đã báo vắng",
       "undo": "Hoàn tác",
-      "youGo": "Bạn đi trận này"
+      "youGo": "Bạn đi trận này",
+      "none": "Chưa có trận nào sắp tới"
     },
     "week": {
       "title": "Tuần này",
-      "today": "Hôm nay",
+      "morning": "Sáng",
+      "afternoon": "Chiều",
+      "evening": "Tối",
+      "find": "Tìm kèo: {when}",
       "organising": "Bạn tổ chức",
       "unanswered": "Chưa xác nhận",
-      "freeDay": "{date}: bạn chưa có lịch. Tìm kèo ngày này",
-      "several": "{count} lịch",
       "allDay": "Cả ngày"
     },
     "hero": {
       "against": "Kèo gặp {opponent}",
       "going": "{count} người đi",
       "goingOf": "{count}/{size} người đi",
-      "you": "Bạn"
+      "youAnd": "{count, plural, =0 {Mới có bạn} other {Bạn và # người nữa}}"
     },
-    "weekday": {
-      "mon": "Thứ 2",
-      "tue": "Thứ 3",
-      "wed": "Thứ 4",
-      "thu": "Thứ 5",
-      "fri": "Thứ 6",
-      "sat": "Thứ 7",
-      "sun": "Chủ nhật"
-    },
-    "greeting": "Chào {name}",
     "needs": {
       "title": "Đang chờ bạn",
-      "offer": "Đã có chỗ cho bạn. Hãy xác nhận.",
-      "offerUntil": "Có chỗ cho bạn, giữ đến {time}",
-      "confirm": "Xác nhận chỗ",
-      "match": "Bạn có đi trận gặp {title} không?",
-      "event": "Bạn có tham gia {title} không?",
       "answer": "Trả lời",
       "going": "Có đi",
       "absent": "Vắng",
       "requests": "{count, plural, other {# người xin vào kèo}}",
-      "review": "Xem và duyệt",
+      "review": "Duyệt",
       "rateTitle": "Điểm mạnh của đồng đội",
       "rate": "Chọn điểm mạnh"
     },
-    "me": {
-      "label": "Về bạn",
-      "card": "Thẻ người chơi",
-      "create": "Tạo thẻ người chơi",
-      "noCard": "Chọn vị trí của bạn. Trình độ sẽ tính từ kết quả các trận.",
-      "won": "Trận vừa rồi: thắng",
-      "drew": "Trận vừa rồi: hòa",
-      "lost": "Trận vừa rồi: chưa thắng",
-      "streak": "{count, plural, =1 {Bạn đã đi đủ trận gần nhất} other {Đi đủ # trận liền}}"
-    },
-    "teams": {
-      "title": "Đội của tôi",
-      "against": "gặp {opponent}",
-      "noMatch": "Chưa có trận sắp tới",
-      "posts": "{count, plural, other {# đội đang tìm đối tuần này}}",
-      "manyPosts": "Hơn {count} đội đang tìm đối tuần này",
-      "all": "Cả {count} đội"
-    },
     "suggested": {
       "title": "Kèo dành cho bạn",
-      "all": "Tất cả kèo",
+      "others": "Các kèo khác",
+      "all": "{count, plural, other {Xem tất cả # kèo}}",
+      "allOpen": "Tất cả kèo",
       "sport": "Môn thể thao yêu thích",
       "none": "Tuần này chưa có kèo nào còn chỗ.",
-      "invite": "Chọn môn và khu vực để nhận gợi ý sát hơn.",
-      "inviteCta": "Chọn ngay",
+      "choose": "Chọn môn và khu vực",
       "change": "Đổi môn và sức chơi"
     },
     "until": {
@@ -3621,23 +3592,6 @@
       "lead": "Câu trả lời của bạn được giữ kín: sau trận, hãy chọn tối đa hai điểm mạnh của {name} mà bạn đã thấy trên sân.",
       "sent": "Bạn đã chọn điểm mạnh cho {count, plural, other {# người}}, và không ai biết bạn chọn gì cho ai.",
       "skipped": "Nếu đổi ý, bạn vẫn quay lại chọn được cho đến {time} ngày {date}."
-    },
-    "home": {
-      "lead": "Chào {name}, {when} là buổi ra sân tiếp theo đang chờ bạn.",
-      "empty": "Bạn chưa có trận nào sắp tới, nên đây là lúc hợp để tìm một kèo mới.",
-      "match": "{team} sẽ chơi trận này tại <venue></venue>.",
-      "game": "Kèo này do {host} tổ chức tại <venue></venue>.",
-      "gameOwn": "Bạn tổ chức kèo này tại <venue></venue>.",
-      "needs": "Một câu trả lời sớm giúp mọi người dễ sắp xếp buổi chơi hơn.",
-      "needsRate": "Đồng đội sẽ vui khi được bạn ghi nhận sau trận vừa rồi.",
-      "week": "{count, plural, other {Tuần này bạn có lịch trong # ngày, và những ngày còn lại vẫn trống cho một kèo mới.}}",
-      "weekFree": "Tuần này lịch của bạn còn trống, nên ngày nào cũng hợp cho một kèo mới.",
-      "weekFull": "Tuần này ngày nào bạn cũng có lịch ra sân.",
-      "last": "Đây là trận {ours} gặp {theirs} ngày {date}.",
-      "streakNext": "Nếu bạn có mặt ở trận {when}, chuỗi này sẽ thành {count} trận.",
-      "streakKeep": "Nếu bạn có mặt ở trận tới, chuỗi này sẽ thành {count} trận.",
-      "teams": "Trang của mỗi đội có lịch, thành viên và quỹ của đội đó.",
-      "suggested": "Những kèo này diễn ra trong tuần và vẫn đang chờ thêm người."
     },
     "account": {
       "lead": "Tại đây, bạn xem cách đăng nhập và những thiết bị đang dùng.",

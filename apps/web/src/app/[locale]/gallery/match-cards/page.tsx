@@ -24,7 +24,6 @@ import { formatFullDate, formatTime } from '@/lib/format'
 import { vnDayKey } from '@/lib/week'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
-import { whenPhrase } from '@/lib/when'
 
 import { GameParts } from './GameParts'
 import { PlayParts } from './PlayParts'
@@ -135,7 +134,7 @@ async function Parts({ now }: { now: Date }) {
                 <p>{tMatch('status.cancelled')}</p>
               </div>
             </Panel>
-            <Panel title={t('parts.field')} text={tLead('home.lead')}>
+            <Panel title={t('parts.field')}>
               <label className="mt-3 grid gap-1.5 font-semibold">
                 {t('parts.field')}
                 <input className="field" placeholder={tSports('football')} />
@@ -220,15 +219,12 @@ async function Play({ dark, now }: { dark: boolean; now: Date }) {
 }
 
 async function Theme({ dark, now }: { dark: boolean; now: Date }) {
-  const [t, tSports, tGames, tMatch, tHome, tDetail, tLeadHome, locale] = await Promise.all([
+  const [t, tSports, tMatch, tHome, tDetail] = await Promise.all([
     getTranslations('Gallery'),
     getTranslations('Sports'),
-    getTranslations('Games'),
     getTranslations('Match'),
     getTranslations('Home'),
     getTranslations('GameDetail'),
-    getTranslations('Lead.home'),
-    getLocale(),
   ])
   return (
     <section
@@ -247,18 +243,12 @@ async function Theme({ dark, now }: { dark: boolean; now: Date }) {
         <MatchGrid cards={compactSamples(now)} now={now} compact />
       </Block>
       <Block title={t('sections.nextMatch')}>
-        <div className="-mx-4 grid gap-4 lg:-mx-6">
+        <div className="home grid gap-4">
           {nextMatchSamples(now).map((m, i) => (
             <NextMatchHero
               key={i}
-              now={now}
               until={<Countdown to={m.startsAt.toISOString()} now={now.toISOString()} />}
-              lead={tLeadHome('lead', { name: 'Lan', when: whenPhrase(m.startsAt, locale, now) })}
-              m={{
-                ...m,
-                statusLabel:
-                  m.kind === 'match' ? tGames('matchStatus.confirmed') : tMatch('status.joined'),
-              }}
+              m={m}
             />
           ))}
         </div>
@@ -317,7 +307,7 @@ async function Theme({ dark, now }: { dark: boolean; now: Date }) {
         </div>
       </Block>
       <Block title={t('sections.sports')}>
-        <div className="-mx-4 grid gap-4 lg:-mx-6">
+        <div className="home grid gap-4">
           {SPORTS.map((sport, i) => (
             <SportHero
               key={sport}

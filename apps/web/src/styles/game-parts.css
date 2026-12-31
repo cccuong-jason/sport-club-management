@@ -163,9 +163,16 @@
 }
 .game-item:has(.game-item-action) {
   grid-template:
+    'ball . action' minmax(0, 1fr)
     'ball when action' auto
     'ball place action' auto
-    'ball note action' auto / auto minmax(0, 1fr) auto;
+    'ball note action' auto
+    'ball . action' minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+}
+/* Beside a button there is less room: the lines keep together and a long pitch goes on. */
+.game-item:has(.game-item-action) > .game-item-place {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .game-item[data-tone='attention'] {
   color: hsl(var(--attention-foreground));
@@ -284,16 +291,19 @@
     padding: 1rem;
     column-gap: 1rem;
     grid-template:
+      'ball when . . left' minmax(0, 1fr)
       'ball when title title left' auto
       'ball when place far left' auto
-      'ball when note note left' auto / 3.125rem minmax(7.625rem, auto) minmax(0, max-content)
+      'ball when . . left' minmax(0, 1fr) / 3.125rem minmax(7.625rem, auto) minmax(0, max-content)
       minmax(auto, 1fr) auto;
   }
   .game-item:has(.game-item-title):has(.game-item-action) {
     grid-template:
+      'ball when . . action' minmax(0, 1fr)
       'ball when title title action' auto
       'ball when place far action' auto
-      'ball when note note action' auto / 3.125rem minmax(7.625rem, auto) minmax(0, max-content)
+      'ball when note note action' auto
+      'ball when . . action' minmax(0, 1fr) / 3.125rem minmax(7.625rem, auto) minmax(0, max-content)
       minmax(auto, 1fr) auto;
   }
   .game-item:has(.game-item-title) .game-item-ball {
@@ -317,6 +327,9 @@
     font-family: var(--font-num), var(--font-body), sans-serif;
     font-weight: 800;
     line-height: 1.3;
+  }
+  .game-item:has(.game-item-title) .game-item-when {
+    align-self: center;
   }
   .game-item:has(.game-item-title) .game-item-far {
     margin-left: -1rem;

@@ -3,27 +3,6 @@
  * (styles/layout.css) do not have. Loaded with every page, so it stays small.
  */
 
-/* A shirt per place: taken on the brand's tomato, the viewer's on the sun, a free one on sand. */
-.panel .game-shirts.shirt-line {
-  /* One row on a phone, up to twelve; more stand in even rows. */
-  --shirt: min(32px, (100vw - 4.25rem) / max(10, var(--cols)) - 1px);
-  margin: 0.625rem 0 0.5rem;
-}
-.game-shirts .shirt {
-  --cloth: hsl(var(--brand-tomato));
-  filter: none;
-}
-.game-shirts .shirt[data-shirt='open'] {
-  --cloth: hsl(var(--past));
-}
-.game-shirts .shirt[data-shirt='open'] svg {
-  fill: var(--cloth);
-  stroke-dasharray: none;
-}
-/* The past's sand is nearly the panel's own colour in the dark. */
-.dark .game-shirts .shirt[data-shirt='open'] {
-  --cloth: hsl(var(--past-date));
-}
 /* The line-up on the sport's own court, as on its card. */
 .game-court {
   max-width: 38rem;

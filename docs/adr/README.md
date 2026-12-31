@@ -83,6 +83,7 @@ supersedes the old one and update the old one's status line.
 | 0077 | [My map, and a fair meeting point](0077-my-map-and-a-fair-meeting-point.md) | Accepted |
 | 0078 | [Panels on a darker ground, one main action, five places](0078-panels-a-dock-and-five-places.md) | Accepted |
 | 0079 | [One set of parts for playing: level, time, day, place](0079-one-set-of-parts-for-playing.md) | Accepted |
+| 0080 | [Few words, each fact once, one calendar page per game](0080-few-words-and-each-fact-once.md) | Accepted |
 
 Template:
 

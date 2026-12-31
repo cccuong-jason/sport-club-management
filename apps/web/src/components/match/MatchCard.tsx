@@ -3,9 +3,18 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { HELD_STATUS, HeldLink, type HeldState } from '@/components/games/JoinedAction'
 import { expectedOutcome, undoIsFree } from '@/components/games/quick-join'
 import { Link } from '@/i18n/routing'
-import { districtNumber, formatDayMonth, formatTime, formatWeekday } from '@/lib/format'
+import {
+  districtNumber,
+  formatDayMonth,
+  formatTime,
+  formatWeekday,
+  formatWeekdayName,
+} from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
 import { formatVnd } from '@/lib/money'
+import { GameRow } from '@/components/game/GameRow'
+import { SportPhoto } from '@/components/game/PhotoHead'
+import { PlayerShirts } from '@/components/game/PlayerShirts'
 import { CourtCard } from '@/components/play/CourtCard'
 import { factsOf, levelKind, levelOf, type MatchT as T } from './card-text'
 import { CardRow } from './CardRow'
@@ -212,6 +221,9 @@ async function describe(
     day: word ? t(`day.${word}`) : date,
     district,
     label: t('label', { title, when }),
+    name: title,
+    // "Saturday 02/01", beside the hour.
+    date: `${formatWeekdayName(d.startsAt, locale)} ${formatDayMonth(d.startsAt, locale)}`,
     title: d.href ? (
       // The game's own page (ADR 0053). Not stretched: the card's button keeps its clicks.
       <Link
@@ -395,6 +407,77 @@ export async function MatchCourtCard({
     >
       <div className="court-foot">{c.action}</div>
     </CourtCard>
+  )
+}
+
+/** "7 places left", or how the game stands when there is none to take. */
+function leftOf(d: MatchCardData, t: T): string {
+  if (d.myPlace && d.myPlace in HELD_STATUS)
+    return t(`status.${HELD_STATUS[d.myPlace as HeldState]}`)
+  return stateText(d, t)
+}
+
+/** One game on a large photo of its sport (Home): hour and date, title, pitch, a shirt per place, its button. */
+export async function MatchFeature({ d, now }: { d: MatchCardData; now: Date }) {
+  const c = await describe(d, now, { captain: null, withAction: true, counted: false })
+  const { t } = c
+  const places = { taken: d.slotsFilled, capacity: d.capacity }
+  return (
+    <article aria-label={c.label} data-match-card className="photo feature">
+      <SportPhoto sport={d.sport} />
+      <div className="feature-in">
+        <p className="feature-when">
+          <b data-kickoff>{c.time}</b>
+          <span>{c.date}</span>
+          <span className="sr-only">{c.sport}</span>
+        </p>
+        <h3>{c.title}</h3>
+        <p className="game-place">
+          <Icon name="place" upright />
+          <span>
+            {c.venue}
+            {d.venue.location && <Distance {...d.venue.location} separator=", " />}
+          </span>
+        </p>
+        <PlayerShirts
+          {...places}
+          mine={d.myPlace === 'confirmed' ? 'in' : null}
+          label={t('card.places', {
+            taken: places.taken,
+            capacity: places.capacity ?? places.taken,
+          })}
+        />
+        {!d.myPlace && <b className="feature-left">{leftOf(d, t)}</b>}
+        <div className="feature-action">{c.action}</div>
+      </div>
+    </article>
+  )
+}
+
+/** The same game as a row that leads to its page. */
+export async function MatchRow({ d, now }: { d: MatchCardData; now: Date }) {
+  const c = await describe(d, now, { captain: null, withAction: false })
+  return (
+    <GameRow
+      data-match-row
+      sport={d.sport}
+      sportName={c.sport}
+      time={c.time}
+      date={c.date}
+      title={c.name}
+      place={d.venue.name || c.t('venueTbc')}
+      distance={d.venue.location && <Distance {...d.venue.location} />}
+      left={leftOf(d, c.t)}
+      press={(words) =>
+        d.href ? (
+          <Link href={d.href} className="game-press">
+            {words}
+          </Link>
+        ) : (
+          words
+        )
+      }
+    />
   )
 }
 

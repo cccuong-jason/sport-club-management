@@ -218,10 +218,6 @@
   font-size: 46cqw;
   color: var(--cloth);
 }
-.shirt-you {
-  font-size: 25cqw;
-  color: hsl(var(--shirt-dark));
-}
 
 /* On a card's button: as many rows as the places need, always as high together. */
 .shirt-row {
@@ -252,21 +248,6 @@
 .shirt-row .shirt-ask {
   font-size: 54cqw;
   color: hsl(var(--shirt-dark));
-}
-
-.shirt-line {
-  --shirt: 32px;
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 1px;
-}
-.shirt-line[data-many] {
-  --shirt: 22px;
-}
-@media (max-width: 760px) {
-  .shirt-line:not([data-many]) {
-    --shirt: 28px;
-  }
 }
 
 /* ---- the body ------------------------------------------------------------------------------ */

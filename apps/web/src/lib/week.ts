@@ -39,7 +39,7 @@ export function vnWeekday(d: Date): number {
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 
-/** The weekday's message key under `Home.weekday`. */
+/** The weekday's message key under `Calendar.weekdays`. */
 export const weekdayKey = (d: Date) => WEEKDAYS[vnWeekday(d) - 1]!
 
 /** Directions to a pitch in Google Maps, from its own coordinates; no player position in it. */

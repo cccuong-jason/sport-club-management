@@ -118,8 +118,8 @@ test('four questions dress the figure, then real games; nothing says where they 
   // Home knows them now, asks nothing, and the location sheet stays away.
   await page.getByRole('link', { name: vi('Welcome.games.home') }).click()
   await expect(page.locator('main [data-hello]')).toContainText('Khoa')
-  await expect(page.locator('main [data-hello] .stage-figure .p-name')).toHaveText('KHOA')
-  await expect(page.locator('main [data-hello] .stage-figure .p-ask')).toHaveCount(0)
+  await expect(page.locator('main [data-hello] .next-figure .p-name')).toHaveText('KHOA')
+  await expect(page.locator('main [data-hello] .next-figure .p-ask')).toHaveCount(0)
   await expect(page.locator('main [data-welcome="change"]')).toBeVisible()
   await expect(page.getByRole('group', { name: vi('Home.suggested.sport') })).toHaveCount(0)
   await page.waitForTimeout(500)
@@ -295,7 +295,7 @@ test('an old pick kept in the browser moves to the account, then is gone', async
   await signIn(page, `e2e_new_home_${info.project.name}`, '/vi/home')
   await expect.poll(() => page.evaluate(() => localStorage.getItem('scm-sport'))).toBeNull()
   await page.reload()
-  await expect(page.locator('main [data-me]')).toBeVisible()
+  await expect(page.locator('main [data-none]')).toBeVisible()
   await expect(page.getByRole('group', { name: vi('Home.suggested.sport') })).toHaveCount(0)
 })
 

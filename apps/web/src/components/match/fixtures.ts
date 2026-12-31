@@ -249,17 +249,14 @@ export function nextMatchSamples(now: Date): NextMatch[] {
   const venue: NextMatch['venue'] = {
     name: 'Hoa Lu pitch',
     location: { lat: 10.788, lng: 106.702 },
-    status: 'verified',
   }
   const match = {
     kind: 'match',
     startsAt: at(4),
     sport: 'football',
     venue,
-    statusLabel: '',
     attendance: null,
     organiserNote: null,
-    ownTeam: 'FC Ben Nghe',
     opponent: 'Tan Dinh United',
     sideSize: 7,
   } satisfies NextMatch
@@ -280,22 +277,19 @@ export function nextMatchSamples(now: Date): NextMatch[] {
     {
       ...match,
       attendance: { ...answers, mine: 'going', going: 7, open: false },
-      venue: { ...venue, location: null, status: null },
+      venue: { ...venue, location: null },
     },
     {
       kind: 'game',
       startsAt: at(0.3),
       sport: 'badminton',
       venue,
-      statusLabel: '',
       attendance: null,
       organiserNote: null,
       title: 'Mixed doubles, partners rotate',
-      hostName: 'Lan',
       taken: 5,
       capacity: 6,
       plays: true,
-      hosts: false,
     },
   ]
 }
