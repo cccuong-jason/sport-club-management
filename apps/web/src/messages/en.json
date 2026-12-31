@@ -379,8 +379,6 @@
   },
   "Events": {
     "title": "Events",
-    "subtitle": "The club's matches and training sessions.",
-    "back": "← Events",
     "type": {
       "match": "Match",
       "training": "Training"
@@ -390,34 +388,30 @@
       "training": "Training session"
     },
     "locationUnknown": "Not set",
-    "matchFee": "Match fee: {amount} per player",
     "rsvpTitle": "Are you in?",
     "rsvpClosed": "RSVPs for this event are closed.",
-    "rsvpCounts": "{yes} in · {maybe} maybe · {no} out",
     "rsvpGroup": "Your RSVP",
     "rsvp": {
       "yes": "In",
       "maybe": "Maybe",
       "no": "Out"
     },
-    "responses": "Responses ({count})",
+    "responses": "Answers",
     "noResponses": "No responses yet.",
     "links": {
-      "details": "Details",
       "attendance": "Attendance",
       "voting": "MVP vote",
-      "payments": "Payments",
       "matchFee": "Match fee"
     },
     "list": {
       "search": "Search events...",
       "typePlaceholder": "Event type",
-      "allTypes": "All types",
-      "statusPlaceholder": "Status",
-      "allTime": "Any time",
+      "allTypes": "All",
       "upcoming": "Upcoming",
       "past": "Past",
-      "empty": "No events found."
+      "empty": "No events found.",
+      "none": "No events yet.",
+      "morePast": "{count, plural, one {Show # more past event} other {Show # more past events}}"
     },
     "form": {
       "title": "Create event",
@@ -433,9 +427,10 @@
       "noSeason": "No season",
       "fee": "Match fee per player (VND, matches only)",
       "feePlaceholder": "e.g. 100000",
-      "submit": "Create event",
-      "submitting": "Creating..."
-    }
+      "submit": "Create event"
+    },
+    "facts": "Details",
+    "until": "until {time}"
   },
   "Attendance": {
     "title": "Attendance",
@@ -446,14 +441,14 @@
       "absent": "Absent",
       "unexpected": "No-show"
     },
-    "counts": "{present} present · {absent} absent · {unexpected} no-show · {unmarked} not marked",
-    "rowGroup": "Attendance for {name}"
+    "rowGroup": "Attendance for {name}",
+    "unmarked": "Not marked",
+    "people": "Members"
   },
   "Voting": {
     "title": "MVP vote",
     "subtitle": "Pick the 3 best players after each match. Ballots are encrypted; teammates cannot see who you voted for.",
     "noMatches": "No matches have been played yet.",
-    "back": "← MVP vote",
     "results": "Results ({count, plural, one {# ballot} other {# ballots}})",
     "noVotes": "No votes yet.",
     "points": "{total, plural, one {# point} other {# points}}",
@@ -463,18 +458,17 @@
     "announce": "Announce results",
     "form": {
       "title": "MVP vote",
-      "description": "Vote for the 3 best players of the match.",
-      "note": "Note: you cannot vote for yourself, and each player can be picked for one place only.",
+      "note": "You cannot pick yourself, and each player can take one place only.",
       "rank": {
         "first": "MVP 1st place",
         "second": "MVP 2nd place",
         "third": "MVP 3rd place"
       },
-      "rankPoints": "({points, plural, one {# point} other {# points}})",
-      "pickPlayer": "Pick a player *",
+      "rankPoints": "{points, plural, one {# point} other {# points}}",
+      "pickPlayer": "Pick a player",
       "pickPlaceholder": "Select player...",
       "alreadyPicked": "(already picked)",
-      "reasonQuestion": "Why did you pick this player for {rank}? *",
+      "reasonQuestion": "Why did you pick this player?",
       "reasons": {
         "defending": "Solid defending (blocks, interceptions, clearances, duels) | Defender",
         "saves": "Outstanding saves | Goalkeeper",
@@ -483,16 +477,23 @@
         "playmaking": "Playmaking (created many chances, assists)",
         "scoring": "Main goal threat (scored the goals that won the game)"
       },
-      "other": "Other:",
+      "other": "Another reason",
       "otherPlaceholder": "Enter another reason...",
       "submit": "Submit vote",
       "confirmTitle": "Confirm your vote",
-      "confirmDescription": "Are you sure you want to submit this vote? You cannot change it afterwards.",
+      "confirmDescription": "You cannot change it afterwards.",
       "cancel": "Cancel",
-      "confirm": "Confirm & submit",
+      "confirm": "Send",
       "pickThree": "Pick all 3 players",
-      "distinct": "Each place must be a different player"
-    }
+      "distinct": "Each place must be a different player",
+      "rules": "Please note"
+    },
+    "latest": "Latest match",
+    "open": "Vote",
+    "earlier": "Earlier matches",
+    "played": "Matches played",
+    "how": "How to vote",
+    "places": "1st: {first}, 2nd: {second}, 3rd: {third}"
   },
   "Funds": {
     "title": "Club funds",
@@ -549,7 +550,8 @@
       "titlePlaceholder": "e.g. Dues 12/2026",
       "perMember": "Per member (VND)",
       "dueDate": "Due date",
-      "submit": "Create a collection for the whole team"
+      "submit": "Create a collection for the whole team",
+      "open": "New collection"
     },
     "requests": {
       "status": {
@@ -567,7 +569,6 @@
   "MatchPayments": {
     "title": "Match fees",
     "perPerson": "{fee} / person",
-    "summary": "{count} confirmed · {collected} collected",
     "status": {
       "pending": "Awaiting confirmation",
       "paid": "Confirmed",
@@ -584,11 +585,15 @@
     "formerMember": "Former member",
     "confirm": "Confirm",
     "reject": "Reject",
-    "rejectPrompt": "Reason for rejecting?"
+    "rejectPrompt": "Reason for rejecting?",
+    "reportTitle": "Report your payment",
+    "listTitle": "Reported payments",
+    "fee": "per person",
+    "collected": "{count, plural, one {collected from # player} other {collected from # players}}"
   },
   "Seasons": {
-    "title": "Seasons & standings",
-    "scoring": "Points = MVP points (1st/2nd/3rd = {first}/{second}/{third}) + attendance points (present = {present} ÷ {divisor}).",
+    "title": "Seasons",
+    "scoring": "MVP points (1st, 2nd and 3rd place get {first}, {second} and {third}) plus attendance points ({present} for each time present, divided by {divisor}).",
     "createTitle": "Create a season",
     "chooseSeason": "Choose a season",
     "all": "All",
@@ -606,7 +611,9 @@
       "start": "Start",
       "end": "End",
       "submit": "Create season"
-    }
+    },
+    "scoringTitle": "How points are counted",
+    "parts": "MVP {mvp}, present {present}, attendance {attendance}"
   },
   "Calendar": {
     "title": "Calendar",
@@ -628,7 +635,7 @@
   "Reports": {
     "attendance": {
       "title": "Attendance report",
-      "summary": "{events, plural, one {# event} other {# events}} · active club members",
+      "summary": "{events, plural, one {# event} other {# events}}, active club members",
       "empty": "No data yet.",
       "columns": {
         "member": "Member",
@@ -636,7 +643,9 @@
         "absent": "Absent",
         "unexpected": "No-show",
         "rate": "Rate"
-      }
+      },
+      "parts": "Present {present}, absent {absent}, no-show {unexpected}",
+      "unmarked": "Never marked"
     }
   },
   "Team": {
@@ -668,8 +677,8 @@
       "title": "Members",
       "searchLabel": "Search members",
       "searchPlaceholder": "Search members...",
-      "pending": "Join requests",
-      "noMatch": "No member matches this search."
+      "noMatch": "No member matches this search.",
+      "waiting": "Waiting for you"
     },
     "add": {
       "title": "Add a new member",
@@ -685,14 +694,17 @@
       "back": "Members",
       "roleAdmin": "Admin",
       "roleMember": "Member",
-      "joined": "joined {date}",
       "position": "Position",
       "email": "Email",
-      "phone": "Phone"
+      "phone": "Phone",
+      "since": "Joined",
+      "details": "Details",
+      "asking": "Wants to join the team.",
+      "leaving": "Wants to leave the team."
     },
     "hero": {
       "findOpponent": "Find an opponent",
-      "addMember": "Add a member",
+      "addMember": "Add member",
       "admin": "You run this team.",
       "member": "You play for this team."
     },
@@ -700,26 +712,28 @@
       "label": "The team in numbers",
       "members": "{count, plural, one {member} other {members}}",
       "upcoming": "{count, plural, one {match coming up} other {matches coming up}}",
-      "kept": "of matches kept"
+      "kept": "of matches kept",
+      "played": "{count, plural, one {match played} other {matches played}}"
     },
     "next": {
       "title": "Next match",
       "against": "Against {opponent}",
       "noOpponent": "Opponent to be confirmed",
       "going": "{count, plural, =0 {Nobody has confirmed yet} other {# going}}",
-      "schedule": "Open my games",
       "empty": "No match is agreed yet.",
       "mine": {
         "going": "You are going",
-        "pending": "You have not answered",
         "absent": "You are not coming"
-      }
+      },
+      "days": "{count, plural, one {In # day} other {In # days}}",
+      "hours": "{count, plural, one {In # hour} other {In # hours}}"
     },
     "attendance": {
-      "going": "Going",
+      "going": "Going to the next match",
       "pending": "Not answered",
       "absent": "Not coming"
-    }
+    },
+    "dock": "Team actions"
   },
   "Shell": {
     "roles": {
@@ -871,24 +885,20 @@
   },
   "Dashboard": {
     "title": "Overview",
-    "greeting": "Hi {name}.",
     "balance": "Fund balance",
-    "activeMembers": "Active members",
+    "activeMembers": "Members",
     "upcomingEvents": "Upcoming events",
-    "nextEvent": "Next: {date}",
     "youOwe": "You owe",
     "dueCount": "{count, plural, one {# item} other {# items}}",
-    "noDues": "Nothing left to pay",
     "recentAttendance": "Attendance at recent sessions",
     "noPastEvents": "No sessions have taken place yet.",
     "attendanceChartLabel": "Players present per session",
     "upcoming": "Coming up",
     "noSchedule": "Nothing scheduled yet.",
-    "createEvent": "Create an event",
-    "recentTransactions": "Recent transactions",
     "noTransactions": "No transactions yet.",
     "expense": "Expense",
-    "income": "Income"
+    "income": "Income",
+    "openDues": "See what you owe"
   },
   "Onboarding": {
     "title": "Your team",
@@ -1790,7 +1800,6 @@
   },
   "Teams": {
     "title": "My teams",
-    "subtitle": "The teams you play for. Open one to manage its schedule, members and funds.",
     "listTitle": "Teams",
     "active": "Selected",
     "open": "Open {team}",

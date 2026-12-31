@@ -67,6 +67,7 @@ export function Stage({
   off = false,
   back,
   action,
+  figures,
   kick,
   line,
   title,
@@ -79,6 +80,8 @@ export function Stage({
   back?: { href: string; label: string }
   /** One `.stage-button` on the right (share). */
   action?: ReactNode
+  /** Drawn people (a team) on the sport's flat ground, instead of its court and ball. */
+  figures?: ReactNode
   kick?: ReactNode
   line?: ReactNode
   title: ReactNode
@@ -90,10 +93,11 @@ export function Stage({
       aria-labelledby={titleId}
       data-detail={back ? '' : undefined}
       data-off={off || undefined}
+      data-figures={figures ? '' : undefined}
       style={sportStyle(sport)}
       className="stage bleed"
     >
-      {plate && (
+      {!figures && plate && (
         <img
           src={plate.src}
           srcSet={plate.srcSet}
@@ -105,7 +109,13 @@ export function Stage({
           className="stage-picture"
         />
       )}
-      <SportBall sport={sport} size={220} />
+      {figures ? (
+        <div className="stage-figures" aria-hidden>
+          {figures}
+        </div>
+      ) : (
+        <SportBall sport={sport} size={220} />
+      )}
       {back && (
         <div className="stage-bar">
           <Link href={back.href} className="stage-button">

@@ -1,4 +1,3 @@
-import { Icon, type IconId } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
 import {
   fundSummary,
@@ -8,198 +7,142 @@ import {
   myOpenDues,
   recentEventAttendance,
 } from '@scm/core'
+import { EventRow } from '@/components/events/EventRow'
 import { categoryLabel } from '@/components/funds/category'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { TransactionRows } from '@/components/funds/TransactionRows'
+import { Panel, StatRow } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { formatDate, formatDayMonth, formatVnd } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
-import { cn } from '@/lib/utils'
 
-function Kpi({
-  title,
-  value,
-  hint,
-  icon,
-  href,
-}: {
-  title: string
-  value: string
-  hint?: string
-  icon: IconId
-  href: string
-}) {
-  return (
-    <Link
-      href={href}
-      className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <Card className="h-full transition-colors duration-fast hover:bg-muted/40">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="info-label text-[0.9375rem] tracking-normal">{title}</CardTitle>
-          <Icon upright name={icon} className="size-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <p className="info-value text-2xl">{value}</p>
-          {hint && <p className="info-label text-muted-foreground">{hint}</p>}
-        </CardContent>
-      </Card>
-    </Link>
-  )
-}
-
+/** The club at a glance: what the viewer owes, what is next, then the fund and who came. */
 export default async function DashboardPage() {
-  const { session, ctx } = await requireClub()
+  const { ctx } = await requireClub()
   const db = await getDb()
-  const t = await getTranslations('Dashboard')
-  const tf = await getTranslations('Funds')
-  const locale = await getLocale()
   const now = new Date()
-  const [summary, members, upcoming, recent, transactions, dues] = await Promise.all([
-    fundSummary(db, ctx),
-    listMembers(db, ctx, { statuses: ['active'] }),
-    listEvents(db, ctx, { from: now, limit: 5 }),
-    recentEventAttendance(db, ctx, { limit: 6, now }),
-    listTransactions(db, ctx, { limit: 5 }),
-    myOpenDues(db, ctx),
-  ])
+  const [t, tf, tShell, locale, summary, members, upcoming, recent, transactions, dues] =
+    await Promise.all([
+      getTranslations('Dashboard'),
+      getTranslations('Funds'),
+      getTranslations('Shell'),
+      getLocale(),
+      fundSummary(db, ctx),
+      listMembers(db, ctx, { statuses: ['active'] }),
+      listEvents(db, ctx, { from: now }),
+      recentEventAttendance(db, ctx, { limit: 6, now }),
+      listTransactions(db, ctx, { limit: 5 }),
+      myOpenDues(db, ctx),
+    ])
   const owed = dues.reduce((n, d) => n + d.amount, 0)
   const maxBar = Math.max(1, members.length, ...recent.map((r) => r.present))
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold leading-tight tracking-tight">{t('title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t('greeting', { name: session.name })}
-        </p>
+    <div className="panels">
+      <div className="ground-head">
+        <h1>{t('title')}</h1>
+        <Link href="/team" className="btn btn-secondary btn-small">
+          {tShell('tabs.teamsMembers')}
+        </Link>
       </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi title={t('balance')} value={formatVnd(summary.balance)} icon="wallet" href="/funds" />
-        <Kpi title={t('activeMembers')} value={String(members.length)} icon="people" href="/team" />
-        <Kpi
-          title={t('upcomingEvents')}
-          value={String(upcoming.length)}
-          hint={
-            upcoming[0]
-              ? t('nextEvent', {
-                  date: formatDate(upcoming[0].startsAt, locale, { weekday: true }),
-                })
-              : undefined
-          }
-          icon="day"
-          href="/events"
-        />
-        <Kpi
+      {dues.length > 0 && (
+        <Panel
+          id="owed"
           title={t('youOwe')}
-          value={formatVnd(owed)}
-          hint={dues.length ? t('dueCount', { count: dues.length }) : t('noDues')}
-          icon="receipt"
-          href="/funds"
+          tone="attention"
+          aside={<b className="panel-key">{t('dueCount', { count: dues.length })}</b>}
+        >
+          <p className="big-number">{formatVnd(owed)}</p>
+          <div className="panel-act">
+            <Link href="/funds" className="btn btn-primary">
+              {t('openDues')}
+            </Link>
+          </div>
+        </Panel>
+      )}
+      <Panel>
+        <StatRow
+          label={t('title')}
+          stats={[
+            { label: t('activeMembers'), value: members.length },
+            { label: t('upcomingEvents'), value: upcoming.length },
+          ]}
         />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-7">
-        <Card className="lg:col-span-4">
-          <CardHeader>
-            <CardTitle className="text-lg">{t('recentAttendance')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {recent.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('noPastEvents')}</p>
-            ) : (
-              <ul className="space-y-2" aria-label={t('attendanceChartLabel')}>
-                {recent.map((r) => (
-                  <li
-                    key={r.eventId}
-                    className="grid grid-cols-[6rem_1fr_2.5rem] info-label items-center gap-2"
-                  >
-                    <span className="truncate text-muted-foreground" title={r.title}>
-                      {formatDayMonth(r.startsAt, locale)}
-                    </span>
-                    <span className="h-3 overflow-hidden rounded-full bg-muted">
-                      <span
-                        className="block h-full rounded-full bg-pitch-ink"
-                        style={{ width: `${(r.present / maxBar) * 100}%` }}
-                      />
-                    </span>
-                    <span className="text-right font-semibold">{r.present}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle className="text-lg">{t('upcoming')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {upcoming.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {t('noSchedule')}{' '}
-                {ctx.role === 'admin' && (
-                  <Link href="/events" className="text-action-ink underline">
-                    {t('createEvent')}
-                  </Link>
-                )}
-              </p>
-            ) : (
-              <ul className="divide-y text-sm">
-                {upcoming.map((e) => (
-                  <li key={e.id}>
-                    <Link
-                      href={`/events/${e.id}`}
-                      className="flex justify-between gap-2 py-2 hover:underline"
-                    >
-                      <span className="truncate font-medium">{e.title}</span>
-                      <span className="info-label shrink-0 text-muted-foreground">
-                        {formatDate(e.startsAt, locale, { weekday: true })}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{t('recentTransactions')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {transactions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('noTransactions')}</p>
+      </Panel>
+      <div className="panels panels-pair">
+        <Panel
+          id="next"
+          title={t('upcoming')}
+          aside={
+            <Link href="/events" className="btn btn-secondary btn-small">
+              {tShell('tabs.teamsEvents')}
+            </Link>
+          }
+        >
+          {upcoming.length === 0 ? (
+            <p className="panel-note mt-1">{t('noSchedule')}</p>
           ) : (
-            <ul className="divide-y text-sm">
-              {transactions.map((tx) => (
-                <li key={tx.id} className="flex items-center justify-between gap-2 py-2">
-                  <span className="min-w-0 truncate">
-                    {tx.reason ??
-                      categoryLabel(tx.category, tf) ??
-                      (tx.type === 'expense' ? t('expense') : t('income'))}
-                    {tx.memberName ? (
-                      <span className="text-muted-foreground"> · {tx.memberName}</span>
-                    ) : null}
-                  </span>
-                  <span
-                    className={cn(
-                      'shrink-0 font-semibold tabular-nums',
-                      tx.type === 'expense' ? 'text-danger' : 'text-success',
-                    )}
-                  >
-                    {tx.type === 'expense' ? '−' : '+'}
-                    {formatVnd(tx.amount)}
-                  </span>
+            <ul className="agenda">
+              {upcoming.slice(0, 4).map((e) => (
+                <li key={e.id}>
+                  <EventRow
+                    href={`/events/${e.id}`}
+                    startsAt={e.startsAt}
+                    time={e.startTime}
+                    title={e.title}
+                    place={e.location}
+                    locale={locale}
+                  />
                 </li>
               ))}
             </ul>
           )}
-        </CardContent>
-      </Card>
+        </Panel>
+        <Panel id="came" title={t('recentAttendance')}>
+          {recent.length === 0 ? (
+            <p className="panel-note mt-1">{t('noPastEvents')}</p>
+          ) : (
+            <ul className="bars" aria-label={t('attendanceChartLabel')}>
+              {recent.map((r) => (
+                <li key={r.eventId} className="info-label">
+                  <span title={r.title}>{formatDayMonth(r.startsAt, locale)}</span>
+                  <span className="bar" aria-hidden>
+                    <span style={{ width: `${(r.present / maxBar) * 100}%` }} />
+                  </span>
+                  <span className="info-value text-right">{r.present}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+      <Panel
+        id="fund"
+        title={t('balance')}
+        aside={
+          <Link href="/funds" className="btn btn-secondary btn-small">
+            {tShell('tabs.teamsFunds')}
+          </Link>
+        }
+      >
+        <p className="big-number">{formatVnd(summary.balance)}</p>
+        {transactions.length === 0 ? (
+          <p className="panel-note">{t('noTransactions')}</p>
+        ) : (
+          <TransactionRows
+            rows={transactions.map((tx) => ({
+              id: tx.id,
+              title:
+                tx.reason ??
+                categoryLabel(tx.category, tf) ??
+                (tx.type === 'expense' ? t('expense') : t('income')),
+              note: [formatDate(tx.occurredOn, locale), tx.memberName].filter(Boolean).join(', '),
+              expense: tx.type === 'expense',
+              sum: formatVnd(tx.amount),
+            }))}
+          />
+        )}
+      </Panel>
     </div>
   )
 }

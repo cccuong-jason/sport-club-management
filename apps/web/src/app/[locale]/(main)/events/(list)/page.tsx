@@ -2,26 +2,31 @@ import { getTranslations } from 'next-intl/server'
 import { listEvents, listSeasons } from '@scm/core'
 import { CreateEventForm } from '@/components/events/CreateEventForm'
 import { EventsList } from '@/components/events/EventsList'
+import { SheetButton } from '@/components/layout/Sheet'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
 
 export default async function EventsPage() {
   const { ctx } = await requireClub()
   const db = await getDb()
-  const [events, seasons] = await Promise.all([listEvents(db, ctx), listSeasons(db, ctx)])
-  const isAdmin = ctx.role === 'admin'
-  const t = await getTranslations('Events')
-
+  const [events, seasons, t] = await Promise.all([
+    listEvents(db, ctx),
+    listSeasons(db, ctx),
+    getTranslations('Events'),
+  ])
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold leading-tight tracking-tight">{t('title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
+    <div className="panels">
+      <div className="ground-head">
+        <h1>{t('title')}</h1>
+        {ctx.role === 'admin' && (
+          <SheetButton label={t('form.title')} title={t('form.title')}>
+            <CreateEventForm seasons={seasons.map((s) => ({ id: s.id, name: s.name }))} />
+          </SheetButton>
+        )}
       </div>
-      {isAdmin && <CreateEventForm seasons={seasons.map((s) => ({ id: s.id, name: s.name }))} />}
       <EventsList
-        isAdmin={isAdmin}
-        events={[...events].reverse().map((e) => ({
+        now={new Date().toISOString()}
+        events={events.map((e) => ({
           id: e.id,
           title: e.title,
           type: e.type,

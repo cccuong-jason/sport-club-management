@@ -1,22 +1,21 @@
 import { useTranslations } from 'next-intl'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Field } from '@/components/layout/Sheet'
+import { fieldClass } from '@/components/team/field'
 
 /** Integer VND input. Accepts "150000", "150.000" or "150,000". */
-export function MoneyField({ id, label }: { id: string; label?: string }) {
+export function MoneyField({ label, half }: { label?: string; half?: boolean }) {
   const t = useTranslations('Funds.money')
   return (
-    <div className="space-y-1">
-      <Label htmlFor={id}>{label ?? t('amount')}</Label>
-      <Input
-        id={id}
+    <Field label={label ?? t('amount')} half={half}>
+      <input
         name="amount"
         inputMode="numeric"
         autoComplete="off"
         placeholder={t('placeholder')}
         pattern="[0-9.,\s]+"
         required
+        className={fieldClass}
       />
-    </div>
+    </Field>
   )
 }

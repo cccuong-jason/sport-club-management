@@ -2,57 +2,9 @@ import React from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FundsTabs } from '@/components/funds/FundsTabs'
-import { TeamList } from '@/components/team/TeamList'
-
-vi.mock('@/components/ui/tabs', async () => {
-  const ReactModule = await vi.importActual<typeof React>('react')
-  const TabsContext = ReactModule.createContext<{
-    value: string
-    setValue: (value: string) => void
-  }>({
-    value: 'overview',
-    setValue: () => undefined,
-  })
-
-  return {
-    Tabs: ({ defaultValue, children }: { defaultValue: string; children: React.ReactNode }) => {
-      const [value, setValue] = ReactModule.useState(defaultValue)
-      return (
-        <TabsContext.Provider value={{ value, setValue }}>
-          <div>{children}</div>
-        </TabsContext.Provider>
-      )
-    },
-    TabsList: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-    TabsTrigger: ({ value, children }: { value: string; children: React.ReactNode }) => {
-      const context = ReactModule.useContext(TabsContext)
-      return (
-        <button type="button" onClick={() => context.setValue(value)}>
-          {children}
-        </button>
-      )
-    },
-    TabsContent: ({ value, children }: { value: string; children: React.ReactNode }) => {
-      const context = ReactModule.useContext(TabsContext)
-      return context.value === value ? <div>{children}</div> : null
-    },
-  }
-})
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children }: { children: React.ReactNode }) => <section>{children}</section>,
-  CardHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  CardTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
-  CardContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}))
-
-vi.mock('@/components/ui/input', () => ({
-  Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
-}))
-
-vi.mock('@/components/team/MemberCard', () => ({
-  MemberCard: ({ member }: { member: { name: string } }) => <div>{member.name}</div>,
-}))
+import { SEARCH_FROM, TeamList } from '@/components/team/TeamList'
+import type { TeamMember } from '@/components/team/types'
+import { shortNames } from '@/lib/squad'
 
 vi.mock('@/components/team/AddMemberForm', () => ({
   AddMemberForm: () => <div>Add member form</div>,
@@ -75,68 +27,66 @@ test('FundsTabs switches between content panes', async () => {
   expect(screen.getByText('Penalty panel')).toBeInTheDocument()
 })
 
-test('TeamList lists members, filters by search, and shows the admin tools', async () => {
+const member = (n: number, more: Partial<TeamMember> = {}): TeamMember => ({
+  userId: String(n),
+  name: `Player Number${n}`,
+  position: 'Striker',
+  ownPosition: null,
+  photoUrl: null,
+  role: 'member',
+  status: 'active',
+  attendance: null,
+  ...more,
+})
+
+test('TeamList shows a shirt each that opens the person, and lets an admin add one', async () => {
   const user = userEvent.setup()
   render(
     <TeamList
       isAdmin
-      currentUserId="1"
       members={[
-        {
-          userId: '1',
-          name: 'Alice',
-          position: 'Goalkeeper',
-          ownPosition: null,
-          photoUrl: null,
-          role: 'admin',
-          status: 'active',
-          attendance: null,
-        },
-        {
-          userId: '2',
-          name: 'Bob',
-          position: 'Striker',
-          ownPosition: null,
-          photoUrl: null,
-          role: 'member',
-          status: 'active',
-          attendance: null,
-        },
+        member(1, { name: 'Tran Alice' }),
+        member(2, { name: 'Le Bob', attendance: 'going' }),
+        member(3, { name: 'Asks Tojoin', status: 'pending_approval' }),
       ]}
     />,
   )
-
+  expect(screen.getByRole('link', { name: /Tran Alice/ })).toHaveAttribute('href', '/team/1')
+  expect(screen.getByRole('link', { name: /Le Bob, Team.attendance.going/ })).toBeInTheDocument()
+  // Requests to join are a panel of their own on the page.
+  expect(screen.queryByText('Asks Tojoin')).not.toBeInTheDocument()
+  // A small team is seen at a glance.
+  expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  expect(screen.queryByText('Add member form')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Team.hero.addMember' }))
   expect(screen.getByText('Add member form')).toBeInTheDocument()
-  expect(screen.getByText('Alice')).toBeInTheDocument()
-  expect(screen.getByText('Bob')).toBeInTheDocument()
-
-  await user.type(screen.getByPlaceholderText('Team.list.searchPlaceholder'), 'goalkeeper')
-  expect(screen.getByText('Alice')).toBeInTheDocument()
-  expect(screen.queryByText('Bob')).not.toBeInTheDocument()
-
-  await user.type(screen.getByPlaceholderText('Team.list.searchPlaceholder'), 'x')
-  expect(screen.getByText('Team.list.noMatch')).toBeInTheDocument()
 })
 
-test('TeamList hides admin tools for regular members', () => {
+test('TeamList searches a big team by name and position', async () => {
+  const user = userEvent.setup()
   render(
     <TeamList
       isAdmin={false}
-      currentUserId="2"
       members={[
-        {
-          userId: '2',
-          name: 'Bob',
-          position: null,
-          ownPosition: null,
-          photoUrl: null,
-          role: 'member',
-          status: 'active',
-          attendance: null,
-        },
+        member(0, { name: 'Tran Alice', position: 'Goalkeeper' }),
+        ...Array.from({ length: SEARCH_FROM - 1 }, (_, i) => member(i + 1)),
       ]}
     />,
   )
+  const search = screen.getByPlaceholderText('Team.list.searchPlaceholder')
+  await user.type(search, 'goalkeeper')
+  expect(screen.getAllByRole('link')).toHaveLength(1)
+  expect(screen.getByRole('link', { name: /Tran Alice/ })).toBeInTheDocument()
+  await user.type(search, 'x')
+  expect(screen.getByText('Team.list.noMatch')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Team.hero.addMember' })).not.toBeInTheDocument()
+})
 
-  expect(screen.queryByText('Add member form')).not.toBeInTheDocument()
+test('two people with one given name keep the word before it', () => {
+  expect(shortNames(['Tran Van Nam', 'Le Hoang Nam', 'Pham Chi', 'Bo'])).toEqual([
+    'Van Nam',
+    'Hoang Nam',
+    'Chi',
+    'Bo',
+  ])
 })
