@@ -492,6 +492,10 @@
   line-height: 1.3;
   text-align: center;
 }
+/* On its own, outside a card beside others, it needs no more room than its words. */
+.game-court > .court-floor:has([data-kind='plain']) {
+  height: 8rem;
+}
 .court-rows[data-kind='plain'] {
   justify-content: center;
   gap: 0.5rem;
@@ -1186,6 +1190,12 @@
   .levels[data-count='5'] > li {
     align-content: start;
     word-spacing: 100vw;
+  }
+}
+@media (max-width: 374px) {
+  .level-pick .level-picture,
+  .levels[data-count='5'] .level-picture {
+    width: 2rem;
   }
 }
 /* The smallest phones: five levels side by side give up some of their picture, not of their word. */
