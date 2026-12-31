@@ -11,6 +11,12 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
+/* The smallest phones keep the month in sight: the row itself says that somebody waits. */
+@media (max-width: 374px) {
+  .schedule-waiting .panel-say {
+    display: none;
+  }
+}
 /* What else waits, in one line until it is opened. */
 .schedule-more {
   margin-top: 1rem;
