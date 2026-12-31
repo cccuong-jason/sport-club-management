@@ -120,6 +120,11 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+/* The count goes under the shirts before they get too small to count. */
+.next-words .game-shirts-line {
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
 .next-note {
   font-size: 0.9375rem;
   overflow-wrap: anywhere;
