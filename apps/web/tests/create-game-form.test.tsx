@@ -160,18 +160,19 @@ const show = (over: Partial<Parameters<typeof CreateGameForm>[0]> = {}) =>
 const title = (step: string) =>
   screen.findByRole('heading', { level: 1, name: `GameForm.title.${step}` })
 const main = () => userEvent.click(document.querySelector('.dock .btn-primary')!)
-const venue = () => screen.getByLabelText('GameForm.venueSearch')
+const venue = () => screen.findByLabelText('GameForm.venueSearch')
 /** On to the review, with only the venue written. */
 async function toReview() {
   await main()
   await title('when')
   await main()
   await title('where')
-  fireEvent.change(venue(), { target: { value: 'Court 9' } })
+  fireEvent.change(await venue(), { target: { value: 'Court 9' } })
   await main()
   await title('who')
   await main()
   await title('review')
+  await screen.findByRole('region', { name: 'GameForm.preview' })
 }
 
 describe('CreateGameForm', () => {
@@ -267,8 +268,8 @@ describe('CreateGameForm', () => {
     await title('where')
     await main()
     expect(screen.getByRole('alert')).toHaveTextContent('GameForm.errors.venue')
-    expect(venue()).toHaveFocus()
-    expect(venue()).toHaveAccessibleDescription('GameForm.errors.venue')
+    expect(await venue()).toHaveFocus()
+    expect(await venue()).toHaveAccessibleDescription('GameForm.errors.venue')
   })
 
   test('a changed answer leads back to the review', async () => {
@@ -276,7 +277,7 @@ describe('CreateGameForm', () => {
     await toReview()
     await userEvent.click(screen.getAllByRole('button', { name: 'GameForm.editWhat' })[2]!)
     await title('where')
-    fireEvent.change(venue(), { target: { value: 'Court 10' } })
+    fireEvent.change(await venue(), { target: { value: 'Court 10' } })
     expect(document.querySelector('.dock .btn-primary')).toHaveTextContent('GameForm.backToReview')
     await main()
     await title('review')
@@ -289,7 +290,7 @@ describe('CreateGameForm', () => {
     await title('when')
     await main()
     await title('where')
-    fireEvent.change(venue(), { target: { value: 'Court 9' } })
+    fireEvent.change(await venue(), { target: { value: 'Court 9' } })
     await main()
     await title('who')
     expect(screen.queryByLabelText('GameForm.bankBin')).toBeNull()

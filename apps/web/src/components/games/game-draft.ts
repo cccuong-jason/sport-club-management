@@ -188,3 +188,6 @@ export function formOf(d: GameDraft, o: { hasPositions: boolean; hasAccount: boo
     if (value !== false) form.set(key, String(value))
   return form
 }
+
+/** The hour of an instant in Vietnam. */
+export const hourOf = (at: number) => clock(at / 60_000 + 7 * 60)

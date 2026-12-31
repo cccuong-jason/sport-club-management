@@ -10,27 +10,23 @@ import type { IconId } from '@/components/icons/icons'
 import { Dock } from '@/components/layout/parts'
 import { Choice } from '@/components/play/Choice'
 import { Field } from '@/components/play/Field'
-import { LineUp, courtStyle } from '@/components/play/Court'
-import { LevelPick } from '@/components/play/LevelPick'
+import { courtStyle } from '@/components/play/Court'
 import type { LevelBand } from '@/components/play/LevelPicture'
-import { MonthSheet, type DayMark } from '@/components/play/MonthSheet'
-import { DayField } from '@/components/play/DayField'
 import { Steps } from '@/components/play/Steps'
-import { TimeDial } from '@/components/play/TimeDial'
 import { SportBall } from '@/components/sport-art/SportArt'
 import { useActionMessage, useActionToast } from '@/hooks/use-action'
 import { useRouter } from '@/i18n/routing'
 import type { ActionResult } from '@/lib/action-result'
 import type { Point } from '@/lib/distance'
 import { formatDayMonth, formatVnd, formatWeekdayName } from '@/lib/format'
-import { shiftMonth } from '@/lib/month'
 import { clock, endOf } from '@/lib/play-time'
-import { dayStart, shiftDay, vnWeekday } from '@/lib/week'
 import { Count } from './Count'
+import { FormPanel } from './FormPanel'
 import {
   clashOf,
   errorsOf,
   formOf,
+  hourOf,
   placesOf,
   priceOf,
   startDraft,
@@ -44,10 +40,7 @@ import {
   type Limits,
   type Step,
 } from './game-draft'
-import { GamePreview } from './GamePreview'
-import { PositionCourt } from './PositionCourt'
 import { useSteps } from './use-steps'
-import { VenueStep } from './VenueStep'
 
 /*
  * Opening a game (ADR 0053, 0079): five steps over one draft, so nothing is lost on the way back; the last
@@ -56,6 +49,14 @@ import { VenueStep } from './VenueStep'
 
 const LeaveDialog = lazy(() => import('./LeaveDialog'))
 
+const later = () => import('./later-steps')
+const LineUp = lazy(() => later().then((m) => ({ default: m.LineUp })))
+const LevelPick = lazy(() => later().then((m) => ({ default: m.LevelPick })))
+const GamePreview = lazy(() => later().then((m) => ({ default: m.GamePreview })))
+const PositionCourt = lazy(() => later().then((m) => ({ default: m.PositionCourt })))
+const VenueStep = lazy(() => later().then((m) => ({ default: m.VenueStep })))
+const WhenStep = lazy(() => later().then((m) => ({ default: m.WhenStep })))
+
 type Option = { id: string; label: string }
 
 /** The step where a refusal of the server can be put right. */
@@ -63,38 +64,6 @@ const REFUSED_AT: Record<string, Step> = {
   gamesTimeInvalid: 'when',
   gamesAccountInvalid: 'who',
   gamesPaymentAccountRequired: 'who',
-}
-
-/** The hour of an instant in Vietnam. */
-const hourOf = (at: number) => clock(at / 60_000 + 7 * 60)
-
-function Panel({
-  id,
-  title,
-  aside,
-  say,
-  children,
-}: {
-  id: string
-  title: string
-  aside?: ReactNode
-  say?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section aria-labelledby={id} className="panel form-panel">
-      <div>
-        <div className="form-panel-head">
-          <h2 id={id} className="panel-title">
-            {title}
-          </h2>
-          {aside && <b>{aside}</b>}
-        </div>
-        {say && <p className="panel-say">{say}</p>}
-      </div>
-      {children}
-    </section>
-  )
 }
 
 export function CreateGameForm({
@@ -188,6 +157,11 @@ export function CreateGameForm({
       amount: formatVnd(limits.priceMax),
     })
 
+  // The other steps come while the first is answered.
+  const here = useRef(false)
+  const fetchSteps = () => later().then(() => void (here.current = true))
+  useEffect(() => void fetchSteps().catch(() => undefined), [])
+
   // The new step is read out, and the keyboard starts from it.
   const shown = useRef(at)
   useEffect(() => {
@@ -246,7 +220,15 @@ export function CreateGameForm({
     if (first) return first.focus()
     if (step === 'review') return void open()
     if (editing) return history.back()
-    go(at + 1)
+    if (here.current) return go(at + 1)
+    // On a weak connection the first step stays, with its answers, until the next one can be shown.
+    setPending(true)
+    fetchSteps()
+      .then(
+        () => go(at + 1),
+        () => show({ success: false, code: 'unexpected' }),
+      )
+      .finally(() => setPending(false))
   }
 
   const clash = clashOf(draft, busy)
@@ -309,372 +291,378 @@ export function CreateGameForm({
       </div>
       <div className="with-dock">
         <div className="panels">
-          {step === 'sport' && (
-            <>
-              <section aria-label={t('sport')} className="panel">
-                <Choice
-                  name="sport"
-                  label={t('sport')}
-                  value={draft.sport}
-                  onPick={(id) => {
-                    const formats = sports.find((s) => s.id === id)?.formats ?? []
-                    change(withSport(draft, id, formats))
-                  }}
-                  options={sports.map((s) => ({
-                    id: s.id,
-                    label: s.label,
-                    picture: <SportBall sport={s.id} size={48} />,
-                  }))}
-                />
-              </section>
-              <Panel
-                id="format"
-                title={t('format')}
-                say={t(`formatHint.${draft.format as 'fill_in'}`)}
-              >
-                <Choice
-                  name="format"
-                  label={t('format')}
-                  value={draft.format}
-                  onPick={(f) => change(withFormat(draft, f))}
-                  options={(sport?.formats ?? []).map((f) => ({
-                    id: f,
-                    label: tMatch(`formats.${f as 'fill_in'}`),
-                  }))}
-                />
-              </Panel>
-            </>
-          )}
-
-          {step === 'when' && (
-            <When
-              draft={draft}
-              busy={busy}
-              month={month}
-              onMonth={setMonth}
-              today={today}
-              lastDay={lastDay}
-              nameOf={nameOf}
-              onChange={change}
-            >
-              {errors.time ? (
-                <p role="alert" data-wrong tabIndex={-1} className="field-error">
-                  {wrong(errors.time)}
-                </p>
-              ) : (
-                clash && (
-                  <p role="status" className="form-note">
-                    {t('clash', {
-                      sport: nameOf(clash.sport).toLocaleLowerCase(),
-                      time: hourOf(clash.from),
-                    })}
-                  </p>
-                )
-              )}
-            </When>
-          )}
-
-          {step === 'where' && (
-            <VenueStep
-              brand={brand}
-              draft={draft}
-              area={area}
-              error={wrong(errors.venue) || undefined}
-              onChange={change}
-            />
-          )}
-
-          {step === 'who' && (
-            <>
-              <Panel
-                id="places"
-                title={t(places.positioned ? 'positions' : 'capacity')}
-                aside={tMatch('status.placesLeft', { count: places.left })}
-                say={t(places.positioned ? 'positionsHint' : 'capacityHint')}
-              >
-                {places.positioned ? (
-                  <PositionCourt
-                    sport={draft.sport}
-                    value={draft.positions}
-                    max={limits.positionMax}
-                    onChange={(positions: Record<GamePosition, number>) => change({ positions })}
+          <Suspense>
+            {step === 'sport' && (
+              <>
+                <section aria-label={t('sport')} className="panel">
+                  <Choice
+                    name="sport"
+                    label={t('sport')}
+                    value={draft.sport}
+                    onPick={(id) => {
+                      const formats = sports.find((s) => s.id === id)?.formats ?? []
+                      change(withSport(draft, id, formats))
+                    }}
+                    options={sports.map((s) => ({
+                      id: s.id,
+                      label: s.label,
+                      picture: <SportBall sport={s.id} size={48} />,
+                    }))}
                   />
-                ) : (
-                  <>
-                    <label htmlFor="capacity" className="sr-only">
-                      {t('capacity')}
-                    </label>
-                    <Count
-                      id="capacity"
-                      value={draft.capacity}
-                      onChange={(capacity) => change({ capacity })}
-                      min={limits.capacityMin}
-                      max={limits.capacityMax}
-                      invalid={!!errors.places}
-                      less={t('fewer', { what: t('capacity') })}
-                      more={t('more', { what: t('capacity') })}
-                    />
-                    <div className="game-court" style={courtStyle(draft.sport)}>
-                      <LineUp
-                        sport={draft.sport}
-                        format={draft.format}
-                        capacity={places.capacity}
-                        taken={places.taken}
-                      />
-                    </div>
-                  </>
-                )}
-                {errors.places && (
+                </section>
+                <FormPanel
+                  id="format"
+                  title={t('format')}
+                  say={t(`formatHint.${draft.format as 'fill_in'}`)}
+                >
+                  <Choice
+                    name="format"
+                    label={t('format')}
+                    value={draft.format}
+                    onPick={(f) => change(withFormat(draft, f))}
+                    options={(sport?.formats ?? []).map((f) => ({
+                      id: f,
+                      label: tMatch(`formats.${f as 'fill_in'}`),
+                    }))}
+                  />
+                </FormPanel>
+              </>
+            )}
+
+            {step === 'when' && (
+              <WhenStep
+                draft={draft}
+                busy={busy}
+                month={month}
+                onMonth={setMonth}
+                today={today}
+                lastDay={lastDay}
+                nameOf={nameOf}
+                onChange={change}
+              >
+                {errors.time ? (
                   <p role="alert" data-wrong tabIndex={-1} className="field-error">
-                    {wrong(errors.places)}
+                    {wrong(errors.time)}
                   </p>
-                )}
-                {draft.format === 'fill_in' && hasPositions && (
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={draft.byPosition}
-                      onChange={(e) => change({ byPosition: e.target.checked })}
-                    />
-                    {t('byPosition')}
-                  </label>
-                )}
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={draft.organiserPlays}
-                    onChange={(e) => change({ organiserPlays: e.target.checked })}
-                  />
-                  {t('organiserPlays')}
-                </label>
-              </Panel>
-
-              <Panel id="level" title={t('level')} say={t('levelHint')}>
-                <LevelPick
-                  sport={draft.sport}
-                  value={draft.levels as { min: LevelBand; max: LevelBand }}
-                  onChange={(v) => change({ levels: v })}
-                />
-                <p aria-live="polite" className="form-note">
-                  {anyone ? t('levelAny') : t('levelSay', { levels })}
-                </p>
-              </Panel>
-
-              <Panel id="money" title={t('money')} say={t('moneyHint')}>
-                <Field
-                  label={t('price')}
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={limits.priceMax}
-                  step={1000}
-                  value={draft.price}
-                  placeholder="0"
-                  unit={t('currency')}
-                  hint={price > 0 ? t('priceSay', { amount: formatVnd(price) }) : t('priceNone')}
-                  error={wrong(errors.price)}
-                  onChange={(e) => change({ price: e.target.value })}
-                />
-                {price > 0 &&
-                  (hasAccount ? (
-                    <p className="form-note">{t('accountKnown', { last: account })}</p>
-                  ) : (
-                    <fieldset className="form-bank">
-                      <legend>{t('account')}</legend>
-                      <p className="panel-say">{t('bankHint', { brand })}</p>
-                      <Field
-                        label={t('bankBin')}
-                        hint={t('bankBinHint')}
-                        error={wrong(errors.bin)}
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={draft.bank.bin}
-                        onChange={(e) => change({ bank: { ...draft.bank, bin: e.target.value } })}
-                      />
-                      <Field
-                        label={t('accountNumber')}
-                        error={wrong(errors.number)}
-                        maxLength={19}
-                        autoComplete="off"
-                        value={draft.bank.number}
-                        onChange={(e) =>
-                          change({ bank: { ...draft.bank, number: e.target.value } })
-                        }
-                      />
-                      <Field
-                        label={t('accountName')}
-                        error={wrong(errors.name)}
-                        maxLength={50}
-                        autoComplete="off"
-                        className="uppercase"
-                        value={draft.bank.name}
-                        onChange={(e) => change({ bank: { ...draft.bank, name: e.target.value } })}
-                      />
-                    </fieldset>
-                  ))}
-              </Panel>
-
-              <details className="panel more-rules group">
-                <summary>
-                  <span className="min-w-0">
-                    <span className="panel-title block">{t('rules')}</span>
-                    <span className="panel-say block">{t('rulesHint')}</span>
-                  </span>
-                  <Icon
-                    name="down"
-                    className="size-6 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                  />
-                </summary>
-                <div className="form-panel mt-5">
-                  <h3 className="form-label">{t('genderMix')}</h3>
-                  <Choice
-                    name="genderMix"
-                    label={t('genderMix')}
-                    look="tiles"
-                    value={draft.gender || 'any'}
-                    onPick={(g) => change({ gender: g === 'any' ? '' : g })}
-                    options={(['any', 'mixed', 'men', 'women'] as const).map((g) => ({
-                      id: g,
-                      label: t(`gender.${g}`),
-                    }))}
-                  />
-                  <h3 className="form-label">{t('joinMode')}</h3>
-                  <Choice
-                    name="joinMode"
-                    label={t('joinMode')}
-                    look="tiles"
-                    value={draft.joinMode}
-                    onPick={(joinMode) => change({ joinMode })}
-                    options={(['instant', 'request'] as const).map((m) => ({
-                      id: m,
-                      label: t(`joinModes.${m}`),
-                      hint: t(`joinModeHints.${m}`),
-                    }))}
-                  />
-                  <h3 className="form-label">{t('visibility')}</h3>
-                  <Choice
-                    name="visibility"
-                    label={t('visibility')}
-                    look="tiles"
-                    value={draft.visibility}
-                    onPick={(visibility) => change({ visibility })}
-                    options={(['public', 'unlisted'] as const).map((v) => ({
-                      id: v,
-                      label: t(`visibilities.${v}`),
-                    }))}
-                  />
-                  <div>
-                    <label htmlFor="cutoff" className="form-label">
-                      {t('cutoff')}
-                    </label>
-                    <Count
-                      id="cutoff"
-                      value={draft.cutoff}
-                      onChange={(cutoff) => change({ cutoff })}
-                      min={0}
-                      max={limits.cutoffMax}
-                      less={t('fewer', { what: t('hours') })}
-                      more={t('more', { what: t('hours') })}
-                      describedBy="cutoff-hint"
-                    />
-                    <p id="cutoff-hint" className="field-hint">
-                      {t('cutoffHint')}
+                ) : (
+                  clash && (
+                    <p role="status" className="form-note">
+                      {t('clash', {
+                        sport: nameOf(clash.sport).toLocaleLowerCase(),
+                        time: hourOf(clash.from),
+                      })}
                     </p>
-                  </div>
-                  {club && (
+                  )
+                )}
+              </WhenStep>
+            )}
+
+            {step === 'where' && (
+              <VenueStep
+                brand={brand}
+                draft={draft}
+                area={area}
+                error={wrong(errors.venue) || undefined}
+                onChange={change}
+              />
+            )}
+
+            {step === 'who' && (
+              <>
+                <FormPanel
+                  id="places"
+                  title={t(places.positioned ? 'positions' : 'capacity')}
+                  aside={tMatch('status.placesLeft', { count: places.left })}
+                  say={t(places.positioned ? 'positionsHint' : 'capacityHint')}
+                >
+                  {places.positioned ? (
+                    <PositionCourt
+                      sport={draft.sport}
+                      value={draft.positions}
+                      max={limits.positionMax}
+                      onChange={(positions: Record<GamePosition, number>) => change({ positions })}
+                    />
+                  ) : (
+                    <>
+                      <label htmlFor="capacity" className="sr-only">
+                        {t('capacity')}
+                      </label>
+                      <Count
+                        id="capacity"
+                        value={draft.capacity}
+                        onChange={(capacity) => change({ capacity })}
+                        min={limits.capacityMin}
+                        max={limits.capacityMax}
+                        invalid={!!errors.places}
+                        less={t('fewer', { what: t('capacity') })}
+                        more={t('more', { what: t('capacity') })}
+                      />
+                      <div className="game-court" style={courtStyle(draft.sport)}>
+                        <LineUp
+                          sport={draft.sport}
+                          format={draft.format}
+                          capacity={places.capacity}
+                          taken={places.taken}
+                        />
+                      </div>
+                    </>
+                  )}
+                  {errors.places && (
+                    <p role="alert" data-wrong tabIndex={-1} className="field-error">
+                      {wrong(errors.places)}
+                    </p>
+                  )}
+                  {draft.format === 'fill_in' && hasPositions && (
                     <label className="check">
                       <input
                         type="checkbox"
-                        checked={draft.forClub}
-                        onChange={(e) => change({ forClub: e.target.checked })}
+                        checked={draft.byPosition}
+                        onChange={(e) => change({ byPosition: e.target.checked })}
                       />
-                      {t('forClub', { club: club.name })}
+                      {t('byPosition')}
                     </label>
                   )}
-                </div>
-              </details>
-            </>
-          )}
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={draft.organiserPlays}
+                      onChange={(e) => change({ organiserPlays: e.target.checked })}
+                    />
+                    {t('organiserPlays')}
+                  </label>
+                </FormPanel>
 
-          {step === 'review' && (
-            <>
-              {refused && (
-                <div role="alert" className="panel form-refused">
-                  <p>{message(refused)}</p>
-                  {REFUSED_AT[refused.code] && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-small"
-                      onClick={() => go(STEPS.indexOf(REFUSED_AT[refused.code]!), true)}
-                    >
-                      {t('putRight')}
-                    </button>
-                  )}
+                <FormPanel id="level" title={t('level')} say={t('levelHint')}>
+                  <LevelPick
+                    sport={draft.sport}
+                    value={draft.levels as { min: LevelBand; max: LevelBand }}
+                    onChange={(v) => change({ levels: v })}
+                  />
+                  <p aria-live="polite" className="form-note">
+                    {anyone ? t('levelAny') : t('levelSay', { levels })}
+                  </p>
+                </FormPanel>
+
+                <FormPanel id="money" title={t('money')} say={t('moneyHint')}>
+                  <Field
+                    label={t('price')}
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={limits.priceMax}
+                    step={1000}
+                    value={draft.price}
+                    placeholder="0"
+                    unit={t('currency')}
+                    hint={price > 0 ? t('priceSay', { amount: formatVnd(price) }) : t('priceNone')}
+                    error={wrong(errors.price)}
+                    onChange={(e) => change({ price: e.target.value })}
+                  />
+                  {price > 0 &&
+                    (hasAccount ? (
+                      <p className="form-note">{t('accountKnown', { last: account })}</p>
+                    ) : (
+                      <fieldset className="form-bank">
+                        <legend>{t('account')}</legend>
+                        <p className="panel-say">{t('bankHint', { brand })}</p>
+                        <Field
+                          label={t('bankBin')}
+                          hint={t('bankBinHint')}
+                          error={wrong(errors.bin)}
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={draft.bank.bin}
+                          onChange={(e) => change({ bank: { ...draft.bank, bin: e.target.value } })}
+                        />
+                        <Field
+                          label={t('accountNumber')}
+                          error={wrong(errors.number)}
+                          maxLength={19}
+                          autoComplete="off"
+                          value={draft.bank.number}
+                          onChange={(e) =>
+                            change({ bank: { ...draft.bank, number: e.target.value } })
+                          }
+                        />
+                        <Field
+                          label={t('accountName')}
+                          error={wrong(errors.name)}
+                          maxLength={50}
+                          autoComplete="off"
+                          className="uppercase"
+                          value={draft.bank.name}
+                          onChange={(e) =>
+                            change({ bank: { ...draft.bank, name: e.target.value } })
+                          }
+                        />
+                      </fieldset>
+                    ))}
+                </FormPanel>
+
+                <details className="panel more-rules group">
+                  <summary>
+                    <span className="min-w-0">
+                      <span className="panel-title block">{t('rules')}</span>
+                      <span className="panel-say block">{t('rulesHint')}</span>
+                    </span>
+                    <Icon
+                      name="down"
+                      className="size-6 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                    />
+                  </summary>
+                  <div className="form-panel mt-5">
+                    <h3 className="form-label">{t('genderMix')}</h3>
+                    <Choice
+                      name="genderMix"
+                      label={t('genderMix')}
+                      look="tiles"
+                      value={draft.gender || 'any'}
+                      onPick={(g) => change({ gender: g === 'any' ? '' : g })}
+                      options={(['any', 'mixed', 'men', 'women'] as const).map((g) => ({
+                        id: g,
+                        label: t(`gender.${g}`),
+                      }))}
+                    />
+                    <h3 className="form-label">{t('joinMode')}</h3>
+                    <Choice
+                      name="joinMode"
+                      label={t('joinMode')}
+                      look="tiles"
+                      value={draft.joinMode}
+                      onPick={(joinMode) => change({ joinMode })}
+                      options={(['instant', 'request'] as const).map((m) => ({
+                        id: m,
+                        label: t(`joinModes.${m}`),
+                        hint: t(`joinModeHints.${m}`),
+                      }))}
+                    />
+                    <h3 className="form-label">{t('visibility')}</h3>
+                    <Choice
+                      name="visibility"
+                      label={t('visibility')}
+                      look="tiles"
+                      value={draft.visibility}
+                      onPick={(visibility) => change({ visibility })}
+                      options={(['public', 'unlisted'] as const).map((v) => ({
+                        id: v,
+                        label: t(`visibilities.${v}`),
+                      }))}
+                    />
+                    <div>
+                      <label htmlFor="cutoff" className="form-label">
+                        {t('cutoff')}
+                      </label>
+                      <Count
+                        id="cutoff"
+                        value={draft.cutoff}
+                        onChange={(cutoff) => change({ cutoff })}
+                        min={0}
+                        max={limits.cutoffMax}
+                        less={t('fewer', { what: t('hours') })}
+                        more={t('more', { what: t('hours') })}
+                        describedBy="cutoff-hint"
+                      />
+                      <p id="cutoff-hint" className="field-hint">
+                        {t('cutoffHint')}
+                      </p>
+                    </div>
+                    {club && (
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={draft.forClub}
+                          onChange={(e) => change({ forClub: e.target.checked })}
+                        />
+                        {t('forClub', { club: club.name })}
+                      </label>
+                    )}
+                  </div>
+                </details>
+              </>
+            )}
+
+            {step === 'review' && (
+              <>
+                {refused && (
+                  <div role="alert" className="panel form-refused">
+                    <p>{message(refused)}</p>
+                    {REFUSED_AT[refused.code] && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-small"
+                        onClick={() => go(STEPS.indexOf(REFUSED_AT[refused.code]!), true)}
+                      >
+                        {t('putRight')}
+                      </button>
+                    )}
+                  </div>
+                )}
+                <section aria-label={t('preview')} className="form-preview">
+                  <GamePreview
+                    draft={draft}
+                    sportName={nameOf(draft.sport)}
+                    hasPositions={hasPositions}
+                    host={draft.forClub && club ? club.name : me}
+                    now={now}
+                  />
+                </section>
+                <section aria-label={t('answers')} className="panel">
+                  <ul className="form-answers">
+                    <Answer
+                      icon={<SportBall sport={draft.sport} size={28} />}
+                      label={t('review.sport')}
+                      value={`${sport?.label}, ${tMatch(`formats.${draft.format as 'fill_in'}`).toLocaleLowerCase()}`}
+                      onEdit={() => go(0, true)}
+                    />
+                    <Answer
+                      icon="day"
+                      label={t('steps.when')}
+                      value={t('review.time', {
+                        day,
+                        from: clock(draft.time.start),
+                        to: clock(endOf(draft.time)),
+                      })}
+                      onEdit={() => go(1, true)}
+                    />
+                    <Answer
+                      icon="place"
+                      label={t('steps.where')}
+                      value={draft.venue}
+                      onEdit={() => go(2, true)}
+                    />
+                    <Answer
+                      icon="level"
+                      label={t('steps.who')}
+                      value={t('review.who', { count: places.left, levels })}
+                      onEdit={() => go(3, true)}
+                    />
+                    <Answer
+                      icon="wallet"
+                      label={t('money')}
+                      value={
+                        price > 0
+                          ? t('review.price', { amount: formatVnd(price) })
+                          : t('review.free')
+                      }
+                      onEdit={() => go(3, true)}
+                    />
+                  </ul>
+                </section>
+                <div className="panel">
+                  <Field
+                    as="textarea"
+                    label={t('note')}
+                    hint={t('noteHint')}
+                    rows={2}
+                    maxLength={500}
+                    value={draft.note}
+                    onChange={(e) => change({ note: e.target.value })}
+                  />
                 </div>
-              )}
-              <section aria-label={t('preview')} className="form-preview">
-                <GamePreview
-                  draft={draft}
-                  sportName={nameOf(draft.sport)}
-                  hasPositions={hasPositions}
-                  host={draft.forClub && club ? club.name : me}
-                  now={now}
-                />
-              </section>
-              <section aria-label={t('answers')} className="panel">
-                <ul className="form-answers">
-                  <Answer
-                    icon={<SportBall sport={draft.sport} size={28} />}
-                    label={t('review.sport')}
-                    value={`${sport?.label}, ${tMatch(`formats.${draft.format as 'fill_in'}`).toLocaleLowerCase()}`}
-                    onEdit={() => go(0, true)}
-                  />
-                  <Answer
-                    icon="day"
-                    label={t('steps.when')}
-                    value={t('review.time', {
-                      day,
-                      from: clock(draft.time.start),
-                      to: clock(endOf(draft.time)),
-                    })}
-                    onEdit={() => go(1, true)}
-                  />
-                  <Answer
-                    icon="place"
-                    label={t('steps.where')}
-                    value={draft.venue}
-                    onEdit={() => go(2, true)}
-                  />
-                  <Answer
-                    icon="level"
-                    label={t('steps.who')}
-                    value={t('review.who', { count: places.left, levels })}
-                    onEdit={() => go(3, true)}
-                  />
-                  <Answer
-                    icon="wallet"
-                    label={t('money')}
-                    value={
-                      price > 0 ? t('review.price', { amount: formatVnd(price) }) : t('review.free')
-                    }
-                    onEdit={() => go(3, true)}
-                  />
-                </ul>
-              </section>
-              <div className="panel">
-                <Field
-                  as="textarea"
-                  label={t('note')}
-                  hint={t('noteHint')}
-                  rows={2}
-                  maxLength={500}
-                  value={draft.note}
-                  onChange={(e) => change({ note: e.target.value })}
-                />
-              </div>
-              <p className="form-after">{t('after')}</p>
-            </>
-          )}
+                <p className="form-after">{t('after')}</p>
+              </>
+            )}
+          </Suspense>
         </div>
         <Dock label={t('dock')}>
           {at > 0 && !editing && (
@@ -725,92 +713,5 @@ function Answer({
         {t('edit')}
       </button>
     </li>
-  )
-}
-
-/** The day and the hours: days that already hold something carry its ball. */
-function When({
-  draft,
-  busy,
-  month,
-  onMonth,
-  today,
-  lastDay,
-  nameOf,
-  onChange,
-  children,
-}: {
-  draft: GameDraft
-  busy: readonly Busy[]
-  month: string
-  onMonth: (month: string) => void
-  today: string
-  lastDay: string
-  nameOf: (sport: string) => string
-  onChange: (next: Partial<GameDraft>) => void
-  /** What is wrong with the time, or what it runs into. */
-  children: ReactNode
-}) {
-  const t = useTranslations('GameForm')
-  const tMatch = useTranslations('Match')
-  const locale = useLocale()
-  const tomorrow = shiftDay(today, 1)
-  // The next day off that is neither today nor tomorrow: Saturday, else Sunday.
-  const off = [2, 3, 4, 5, 6, 7]
-    .map((n) => shiftDay(today, n))
-    .find((d) => vnWeekday(dayStart(d)) >= 6)!
-  const soon = [
-    { id: today, label: tMatch('day.today') },
-    { id: tomorrow, label: tMatch('day.tomorrow') },
-    { id: off, label: formatWeekdayName(dayStart(off), locale) },
-  ]
-  const pick = (day: string) => {
-    onChange({ day })
-    onMonth(day.slice(0, 7))
-  }
-  const marks = new Map<string, DayMark>()
-  for (const { day } of busy) {
-    if (marks.has(day)) continue
-    const list = busy.filter((b) => b.day === day)
-    marks.set(day, {
-      sports: list.map((b) => b.sport),
-      label: t('busy', {
-        count: list.length,
-        what: list.map((b) => `${nameOf(b.sport)} ${hourOf(b.from)}`).join(', '),
-      }),
-    })
-  }
-  return (
-    <>
-      <Choice
-        name="soon"
-        label={t('soon')}
-        on="ground"
-        value={soon.some((s) => s.id === draft.day) ? draft.day : null}
-        onPick={pick}
-        options={soon}
-      />
-      <MonthSheet
-        month={month}
-        today={today}
-        chosen={draft.day}
-        marks={marks}
-        locale={locale}
-        min={today}
-        max={lastDay}
-        prev={
-          month > today.slice(0, 7) ? { onClick: () => onMonth(shiftMonth(month, -1)) } : undefined
-        }
-        next={
-          month < lastDay.slice(0, 7) ? { onClick: () => onMonth(shiftMonth(month, 1)) } : undefined
-        }
-        onPick={pick}
-      />
-      <Panel id="time" title={t('time')} say={t('timeHint')}>
-        <TimeDial sport={draft.sport} value={draft.time} onChange={(time) => onChange({ time })} />
-        <DayField value={draft.day} onChange={pick} min={today} max={lastDay} />
-        {children}
-      </Panel>
-    </>
   )
 }

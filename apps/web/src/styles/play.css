@@ -465,7 +465,8 @@
   width: 100%;
   height: 100%;
   fill: none;
-  stroke: hsl(var(--on-art) / 0.34);
+  /* Faint: words stand on these lines, and stay readable there (4.5:1). */
+  stroke: hsl(var(--on-art) / 0.2);
   stroke-width: 2.5;
 }
 .floor-lines [data-net] {
