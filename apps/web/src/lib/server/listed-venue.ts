@@ -1,10 +1,17 @@
 import 'server-only'
-import { DomainError, getVenueBySlug, venueStatusesById } from '@scm/core'
+import {
+  DomainError,
+  getVenueBySlug,
+  venueStatusBySlug,
+  venueStatusesById,
+  type VenueStatusById,
+} from '@scm/core'
 import { getTranslations } from 'next-intl/server'
 import { getDb } from './db'
 
 export type ListedVenue = {
   id: string
+  slug: string
   name: string
   address: string | null
   location: { lat: number; lng: number } | null
@@ -20,13 +27,25 @@ export async function loadListedVenue(id: string | undefined): Promise<ListedVen
   const db = await getDb()
   // Leaves out malformed and unpublished ones, and follows a merge.
   const [listed] = await venueStatusesById(db, [id])
-  if (!listed || listed.status === 'possibly_closed') return null
+  return listed ? describe(listed) : null
+}
+
+/** The same by its slug, which is all a search result says of itself. */
+export async function loadVenueBySlug(slug: string): Promise<ListedVenue | null> {
+  const listed = slug ? await venueStatusBySlug(await getDb(), slug) : null
+  return listed && describe(listed)
+}
+
+async function describe(listed: VenueStatusById): Promise<ListedVenue | null> {
+  if (listed.status === 'possibly_closed') return null
+  const db = await getDb()
   try {
     const v = await getVenueBySlug(db, listed.slug)
     const t = await getTranslations('VenueName.generated')
     const address = v.facts.find((f) => f.field === 'address')?.value
     return {
       id: listed.venueId,
+      slug: listed.slug,
       name: (v.name || (v.nameLabel ? t(v.nameLabel.key, v.nameLabel.params) : v.slug)).slice(
         0,
         NAME_MAX,

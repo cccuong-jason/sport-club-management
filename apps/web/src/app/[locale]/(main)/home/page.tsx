@@ -9,15 +9,14 @@ import { AnswerRow } from '@/components/home/AnswerRow'
 import { Countdown } from '@/components/home/Countdown'
 import { Me, Needs, Week, type NeedRow, type WeekDayView } from '@/components/home/HomeParts'
 import { Suggested } from '@/components/home/Suggested'
-import { AsideLink } from '@/components/layout/AsideLink'
+import { Stage } from '@/components/layout/parts'
 import { LocationGate } from '@/components/location/LocationGate'
 import { LocationLine } from '@/components/location/LocationLine'
 import { hasPlaceToTake } from '@/components/match/data'
-import { MatchCard } from '@/components/match/MatchCard'
+import { MatchCourtCard } from '@/components/match/MatchCard'
 import { NextMatchHero, type NextMatch } from '@/components/match/NextMatchHero'
 import { Shield } from '@/components/match/parts'
 import { ClubLink } from '@/components/shell/ClubLink'
-import { sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { suitGap } from '@/lib/finder'
 import { formatDayMonth, formatFullDate, formatTime, formatWeekday, givenName } from '@/lib/format'
@@ -38,6 +37,7 @@ import { loadOpenStrengths } from '@/lib/server/strengths'
 import { loadPreferences, suitLevelOf } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 import { sportArt } from '@/lib/sport-art'
+import { whenPhrase } from '@/lib/when'
 import { misfit, suggest, type Candidate } from '@/lib/suggest'
 import { WEEK_DAYS, buildWeek, dayStart, weekdayKey } from '@/lib/week'
 
@@ -85,11 +85,13 @@ export default async function HomePage() {
   const captain = captainOf(session)
   const [
     t,
+    tLead,
     tGames,
     tMatch,
     tSports,
     tShell,
     tCard,
+    tDays,
     locale,
     agenda,
     mine,
@@ -102,11 +104,13 @@ export default async function HomePage() {
     openStrengths,
   ] = await Promise.all([
     getTranslations('Home'),
+    getTranslations('Lead.home'),
     getTranslations('Games'),
     getTranslations('Match'),
     getTranslations('Sports'),
     getTranslations('Shell'),
     getTranslations('PlayerCard'),
+    getTranslations('Calendar.weekdays'),
     getLocale(),
     loadHomeAgenda(session, AGENDA_DAYS),
     loadMyGames(session),
@@ -140,6 +144,7 @@ export default async function HomePage() {
     i.kind === 'event' ? (i.startTime ?? '') : formatTime(i.startsAt, locale)
   const sportOf = (i: AgendaItem) => (i.kind === 'match' ? i.matchSport : i.sport)
   const dateOf = (d: Date) => `${formatWeekday(d, locale)} ${formatDayMonth(d, locale)}`
+  const shortDay = (d: Date) => `${tDays(weekdayKey(d))} ${formatDayMonth(d, locale)}`
   const whenOf = (i: AgendaItem) => [dateOf(i.startsAt), timeOf(i)].filter(Boolean).join(' ')
   const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(', ')
 
@@ -188,6 +193,7 @@ export default async function HomePage() {
           taken: next.taken,
           capacity: next.capacity,
           plays: next.place === 'confirmed',
+          hosts: next.place === null,
         }),
   }
 
@@ -203,7 +209,7 @@ export default async function HomePage() {
     now,
   }).map((n): NeedRow => {
     const link = (href: string, label: string, about: string) => (
-      <Link href={href} className="btn btn-secondary">
+      <Link href={href} className="btn btn-secondary btn-small">
         {label}
         <span className="sr-only">: {about}</span>
       </Link>
@@ -212,12 +218,14 @@ export default async function HomePage() {
       return {
         key: n.key,
         kind: n.kind,
+        day: shortDay(new Date(n.played.startsAt)),
+        over: true,
         sport: n.played.sport,
+        sportName: sportName(n.played.sport),
+        time: formatTime(new Date(n.played.startsAt), locale),
         title: t('needs.rateTitle'),
-        note: t('needs.played', {
-          sport: sportName(n.played.sport),
-          date: dateOf(new Date(n.played.startsAt)),
-        }),
+        about: sportName(n.played.sport),
+        place: '',
         action: link(
           `/games/strengths/${n.played.source}/${n.played.id}`,
           t('needs.rate'),
@@ -234,23 +242,27 @@ export default async function HomePage() {
       const start = new Date(game.startsAt)
       const when = joined(title, `${dateOf(start)} ${formatTime(start, locale)}`)
       const until = myPlace?.offerExpiresAt && new Date(myPlace.offerExpiresAt)
+      const row = {
+        key: n.key,
+        kind: n.kind,
+        day: shortDay(start),
+        sport: game.sport,
+        sportName: sportName(game.sport),
+        time: formatTime(start, locale),
+        about: title,
+        place: game.venue.name,
+      }
       return n.kind === 'offer'
         ? {
-            key: n.key,
-            kind: n.kind,
-            sport: game.sport,
+            ...row,
             title: until
               ? t('needs.offerUntil', { time: `${formatTime(until, locale)} ${dateOf(until)}` })
               : t('needs.offer'),
-            note: when,
             action: link(`/games/${game.id}`, t('needs.confirm'), when),
           }
         : {
-            key: n.key,
-            kind: n.kind,
-            sport: game.sport,
+            ...row,
             title: t('needs.requests', { count: pendingRequests }),
-            note: when,
             action: link(`/games/${game.id}`, t('needs.review'), when),
           }
     }
@@ -259,9 +271,16 @@ export default async function HomePage() {
     return {
       key: n.key,
       kind: n.kind,
+      day: shortDay(item.startsAt),
       sport: sportOf(item),
+      sportName: sportName(sportOf(item)),
+      time: timeOf(item),
       title: t(item.kind === 'match' ? 'needs.match' : 'needs.event', { title }),
-      note: joined(whenOf(item), placeOf(item)),
+      about:
+        item.kind === 'event'
+          ? tGames(`schedule.row.event.${item.eventType}`, { club: item.clubName ?? '' })
+          : tGames('schedule.row.match'),
+      place: placeOf(item) ?? tGames('schedule.row.noVenue'),
       action:
         item.kind === 'match' && item.attendance ? (
           <AnswerRow
@@ -274,7 +293,7 @@ export default async function HomePage() {
             clubId={item.clubId ?? ''}
             activeClubId={session.ctx?.clubId ?? null}
             href={item.href}
-            className="btn btn-secondary"
+            className="btn btn-secondary btn-small"
           >
             {t('needs.answer')}
             <span className="sr-only">: {title}</span>
@@ -294,22 +313,32 @@ export default async function HomePage() {
     const date = formatFullDate(at, locale)
     return {
       key: d.key,
-      weekday: i === 0 ? t('week.today') : t(`weekday.${weekdayKey(at)}`),
+      weekday: formatWeekday(at, locale),
+      today: i === 0,
       day: Number(d.key.slice(8)),
       say: first
         ? `${date}: ${items.map((x) => joined(timeOf(x), titleOf(x), placeOf(x), statusOf(x))).join('; ')}`
         : t('week.freeDay', { date }),
-      line: !first
-        ? t('week.free')
+      on: !first
+        ? null
         : several
           ? t('week.several', { count: items.length })
-          : joined(timeOf(first), placeOf(first)),
-      sport: first ? sportOf(first) : null,
+          : timeOf(first) || t('week.allDay'),
+      place: first && !several ? placeOf(first) : null,
       cancelled: first ? isCancelled(first) : false,
       href: !first ? `/games?day=${d.key}` : several ? '/games/mine' : first.href,
       clubId: first?.kind === 'event' && !several ? first.clubId : null,
     }
   })
+
+  // One that was called off leaves its day free.
+  const busy = days.filter((d) => d.on !== null && !d.cancelled).length
+  const weekSay =
+    busy === 0
+      ? tLead('weekFree')
+      : busy === days.length
+        ? tLead('weekFull')
+        : tLead('week', { count: busy })
 
   // ---- the player ----------------------------------------------------------------------------
 
@@ -354,10 +383,13 @@ export default async function HomePage() {
   const games = [...drawn, ...candidates.filter((c) => c.held)].map(
     ({ d, ...c }): Candidate & { card: React.ReactNode } => ({
       ...c,
-      card: <MatchCard d={d} now={now} />,
+      card: <MatchCourtCard d={d} now={now} />,
     }),
   )
   const anything = suggest(games, { sports, from: null, kept: [] }).length > 0
+
+  // One thing at a time on the sun: the next match while it waits, else the first of the others.
+  const heroWaits = hero?.attendance?.mine === 'pending' && hero.attendance.open
 
   return (
     <>
@@ -366,74 +398,86 @@ export default async function HomePage() {
           now={now}
           m={hero}
           figure={prefs?.figure}
-          greeting={t.rich('greetingNext', {
-            name,
-            time: () => <Countdown to={hero.startsAt.toISOString()} now={now.toISOString()} />,
-          })}
+          until={<Countdown to={hero.startsAt.toISOString()} now={now.toISOString()} />}
+          lead={tLead('lead', { name, when: whenPhrase(hero.startsAt, locale, now) })}
         />
       ) : (
-        <section
-          className="home-hello"
-          style={sportStyle(ownSport)}
-          aria-labelledby="hello"
-          data-hello
-        >
-          <Court sport={ownSport} />
-          <div>
-            <h1 id="hello" className="page-title">
-              {t('greeting', { name })}
-            </h1>
-            <p>{t('nextMatchEmpty')}</p>
-            <Link href="/games" className="btn btn-primary">
-              {tShell('actions.findGame')}
-            </Link>
-          </div>
-          <OwnFigure sport={ownSport} name={session.name} figure={prefs?.figure} />
-        </section>
-      )}
-      <Needs title={t('needs.title')} rows={needs} />
-      <div className="home" data-short={!last || undefined}>
-        <div className="home-main">
-          <Week title={t('week.title')} days={days} activeClubId={session.ctx?.clubId ?? null} />
-        </div>
-        <div className="home-side">
-          <Me
+        <div className="stage-group bleed" data-hello>
+          <Stage
             sport={ownSport}
-            name={session.name}
-            hasCard={own !== null}
-            line={joined(
-              ...(own?.profile.positions ?? []).map((p) => tCard(`positions.${p}`)),
-              level === null
-                ? null
-                : tCard('level.band', { band: levelName(level, tMatch).toLocaleLowerCase() }),
-            )}
-            last={
-              last && {
-                outcome: outcomeOf(last.ourScore, last.theirScore),
-                score: `${last.ourScore}:${last.theirScore}`,
-                teams: t('me.teams', {
-                  ours: last.ourName,
-                  theirs: last.theirName,
-                  date: formatDayMonth(last.startsAt, locale),
-                }),
-              }
+            picture={
+              <>
+                <Court sport={ownSport} />
+                <div className="stage-figure">
+                  <OwnFigure sport={ownSport} name={session.name} figure={prefs?.figure} />
+                </div>
+              </>
             }
-            streak={
-              streak > 0
-                ? {
-                    count: streak,
-                    line: nextMatchAt
-                      ? t('me.next', { day: dateOf(nextMatchAt), count: streak + 1 })
-                      : t('me.keep', { count: streak + 1 }),
-                  }
-                : null
-            }
+            title={t('greeting', { name })}
           />
+          <div className="panel next-match">
+            <p className="next-words lead">{tLead('empty')}</p>
+            <div className="next-actions">
+              <Link href="/games" className="btn btn-primary">
+                {tShell('actions.findGame')}
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="panels home">
+        <Needs
+          title={t('needs.title')}
+          text={tLead(needs.some((n) => !n.over) ? 'needs' : 'needsRate')}
+          rows={needs}
+          calm={heroWaits}
+        />
+        <Week
+          title={t('week.title')}
+          text={weekSay}
+          days={days}
+          activeClubId={session.ctx?.clubId ?? null}
+        />
+        <Me
+          name={session.name}
+          hasCard={own !== null}
+          line={joined(
+            ...(own?.profile.positions ?? []).map((p) => tCard(`positions.${p}`)),
+            level === null
+              ? null
+              : tCard('level.band', { band: levelName(level, tMatch).toLocaleLowerCase() }),
+          )}
+          last={
+            last && {
+              outcome: outcomeOf(last.ourScore, last.theirScore),
+              score: `${last.ourScore}:${last.theirScore}`,
+              teams: tLead('last', {
+                ours: last.ourName,
+                theirs: last.theirName,
+                date: formatDayMonth(last.startsAt, locale),
+              }),
+            }
+          }
+          streak={
+            streak > 0
+              ? {
+                  count: streak,
+                  line: nextMatchAt
+                    ? tLead('streakNext', {
+                        when: whenPhrase(nextMatchAt, locale, now),
+                        count: streak + 1,
+                      })
+                    : tLead('streakKeep', { count: streak + 1 }),
+                }
+              : null
+          }
+        >
           {clubs.length > 0 && (
-            <section aria-labelledby="teams" data-teams>
-              <h2 id="teams" className="section-title">
+            <section aria-labelledby="teams" className="panel" data-teams>
+              <h2 id="teams" className="panel-title">
                 {t('teams.title')}
               </h2>
+              <p className="panel-say">{tLead('teams')}</p>
               <ul className="home-teams">
                 {clubs.slice(0, TEAMS).map(({ ctx, clubName }) => {
                   const match = agenda.find(
@@ -449,7 +493,7 @@ export default async function HomePage() {
                         className="home-team"
                       >
                         <Shield name={clubName} className="w-9 text-sm" />
-                        <span className="needs-words">
+                        <span className="team-words">
                           <b>{clubName}</b>
                           <small>
                             {match
@@ -475,21 +519,23 @@ export default async function HomePage() {
                 })}
               </ul>
               {clubs.length > TEAMS && (
-                <p className="mt-3">
-                  <AsideLink href="/teams">{t('teams.all', { count: clubs.length })}</AsideLink>
-                </p>
+                <Link href="/teams" className="btn btn-secondary btn-small mt-3">
+                  {t('teams.all', { count: clubs.length })}
+                </Link>
               )}
             </section>
           )}
-        </div>
+        </Me>
         <section aria-labelledby="suggested" className="home-more" data-suggested>
-          <div className="home-head">
-            <h2 id="suggested" className="section-title">
+          <div className="ground-head">
+            <h2 id="suggested" className="panels-title">
               {t('suggested.title')}
             </h2>
-            <AsideLink href="/games">{t('suggested.all')}</AsideLink>
+            <Link href="/games" className="btn btn-secondary btn-small">
+              {t('suggested.all')}
+            </Link>
+            {anything && <p className="lead">{tLead('suggested')}</p>}
           </div>
-          {anything && <p className="home-lead">{t('suggested.lead')}</p>}
           <Suggested
             games={games}
             sports={sports}

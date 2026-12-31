@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasVietnamese } from '../../../tooling/vietnamese.mjs'
-import { msgRe, type Locale } from './messages'
+import { msg, msgRe, type Locale } from './messages'
 
 /** Test-only sign-in; see src/lib/server/test-auth.ts. */
 async function signIn(page: Page, next: string) {
@@ -14,7 +14,7 @@ const PAGES: Array<[path: string, heading: string | RegExp]> = [
   ['/team', /FC Ben Nghe/],
   ['/games', 'Games.title'],
   ['/games/mine', 'Games.mineTitle'],
-  ['/games/new', 'GameForm.pickSport'],
+  ['/games/new', 'GameForm.title.sport'],
   ['/profile/edit', /Tran Manager/],
   ['/teams', 'Teams.title'],
   ['/onboarding', 'Onboarding.title'],
@@ -40,8 +40,12 @@ for (const locale of ['vi', 'en'] as Locale[]) {
         }),
       ).toBeVisible()
       if (locale === 'en') {
-        // Seed data is ASCII, so any Vietnamese on an English page is untranslated copy.
-        const text = await page.locator('main').innerText()
+        // Seed data is ASCII, so any Vietnamese on an English page is untranslated copy; only the
+        // product's own name is the same in both.
+        const text = (await page.locator('main').innerText()).replaceAll(
+          msg('en', 'Brand.name'),
+          '',
+        )
         const offending = text.split('\n').filter((line) => hasVietnamese(line))
         expect(offending, `${path} shows Vietnamese in English`).toEqual([])
       }

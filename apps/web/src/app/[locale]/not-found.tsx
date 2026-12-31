@@ -11,7 +11,7 @@ export default async function NotFound() {
     getLocale(),
   ])
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-6">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-3">
       <Logo name={tBrand('name')} className="h-12" />
       <Lost title={t('title')} body={t('body')}>
         <Link href={`/${locale}`} className="btn btn-primary">

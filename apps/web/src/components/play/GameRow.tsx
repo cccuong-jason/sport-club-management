@@ -16,6 +16,7 @@ export function GameRow({
   place,
   status,
   off = false,
+  need,
   wrap = (row) => <div className="game-row">{row}</div>,
   children,
 }: {
@@ -34,20 +35,22 @@ export function GameRow({
   /** A `<Status>`. */
   status?: ReactNode
   off?: boolean
+  /** What it waits for, where the list is about that (Home). */
+  need?: string
   /** Its element must wear `className="game-row"`. */
   wrap?: (row: ReactNode) => ReactNode
   children?: ReactNode
 }) {
   return (
-    <li data-off={off || undefined}>
+    <li data-off={off || undefined} data-need={need}>
       {wrap(
         <>
           <CourtTile sport={sport} time={time} day={day} />
           <span className="game-row-words">
             <strong>{title}</strong>
             <span className="sr-only">{sportName}. </span>
-            <span>{kind}</span>
-            <span>{place}</span>
+            {kind && <span>{kind}</span>}
+            {place && <span>{place}</span>}
             {status}
           </span>
         </>,

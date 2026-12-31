@@ -125,7 +125,7 @@ The parts (`components/layout/parts.tsx`, `styles/layout.css`; all on `/gallery/
 
 | Part                                                                 | Use                                                                                             |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `Stage` | What the page is about, low and dark: court, giant time, a line, the day's sheet; back and share. |
+| `Stage` | What the page is about, low and dark: court, giant time, a line, the day's sheet; back and share. `picture`: a drawn court with who stands on it. |
 | `GroundHead` | The page's title on the ground, its lead sentence, one supporting button. |
 | `Panel` | One job, with one sentence (`text`). `page`: the first panel, with the page's title and lead. `tone="attention"` or `"past"`, `flush` for a map or picture. In a `.panels` stack.    |
 | `Dock`                                                               | The one main action, last in a `.with-dock`: a bar on a phone, a sticky side panel from 1024px. |
@@ -140,6 +140,15 @@ The parts (`components/layout/parts.tsx`, `styles/layout.css`; all on `/gallery/
   sentence is `whenPhrase` (`lib/when.ts`). Facts people compare (time, price, places left) stay large and apart.
 - **A day** is a sheet of a tear-off calendar (`DateBlock`): the week's dots from Monday, the weekday, the number. Today is tomato, a
   folded corner is a yes, a torn sheet is over or called off; the state is always in words too.
+- **Home**: the stage holds the time, the day's sheet and how long it still is as people say it (`untilOf`), beside the player;
+  the greeting, the opponent and the place are the first panel. The week is one strip of the calendar: the band with its dots,
+  a sheet with the time for a day with something on, only the number for a free one.
+- **A few games** (Home, the end of the first questions, the review of a new game) stand on their courts (`CourtCard`,
+  8.1): time, ball and line-up, one sentence, the venue, the levels and one button.
+- **Opening a game** is five steps over one draft (`components/games`): sport, date and time, venue, players and cost, review.
+  The steps are in the address (`?step=2`), so the browser's back button walks them; leaving with something said asks first;
+  "Edit" on the review comes straight back to it. What is wrong stands at the field, in words, and holds the step; a clash with
+  a game of one's own is only said.
 - **One picture a screen.** No balls or photographs in the rows of a list.
 
 - Full-width panel dashboards: use the viewport; add columns at 1600px and 1920px instead of
@@ -157,25 +166,23 @@ The parts (`components/layout/parts.tsx`, `styles/layout.css`; all on `/gallery/
 - **Cancelled:** the past's sand, the picture grey, a short word.
 - A field without data is left out; nothing stands in for it.
 
-### 5.2 Home (ADR 0062)
+### 5.2 Home (ADR 0062, 0078)
 
 The player's own page: "what about me?" and nothing that explains or sells the app. Every part is there only
-with real data. Two columns from 1100px that always end together: the side's panels grow, and what waits for
-the player stands over both. One column on a phone, the most urgent first. CSS in `styles/home.css`.
+with real data. A stage, then a panel per job, the most urgent first. CSS in `styles/home.css`.
 
-- **Hero** (`NextMatchHero`): the next agreed match on its sport's flat court, with the sport's kit: empty
-  until the viewer says they are coming. The player never covers a digit of the giant time (beside it on
-  a wide screen, above it on a phone). Under it the viewer's name and a countdown, then the match in a
-  sentence, shirts for who is going out of the players this pitch needs, and confirm, directions, absent.
-  With nothing coming up: a greeting beside the viewer in their own shirt (`OwnFigure`), and one button to Games.
-- **Waiting for you** (`Needs`): a soft row in the sport's tint per thing to do, one action each.
-- **Your week** (`Week`): seven days on a curved line, with the ball, time and place of the viewer's own
-  things. A free day is a dot and links to that day on Games.
-- **The player** (`Me`): the card in short on the sport's deep colour, the last result on tomato, the streak as
-  balls (five spots at most). **My teams**, four at most and each with its next match; a captain's open team matches there.
-- **Suggested**: three game cards at most, then the link to Games. Before a first
-  result there is little to say beside the week: it takes the whole width, and the player's panel stands
-  beside the three cards like a fourth.
+- **The next match** (`NextMatchHero`): on the stage the giant time, the viewer's name with a countdown and the
+  match, on their sport's drawn court. The kit there is empty until the viewer says they are coming, and never
+  covers a digit of the time. The panel over the stage's edge has the place, shirts for who is going out of the
+  players this pitch needs, and the answer: on the sun while it waits, confirm the main action; once they are going, directions.
+  With nothing coming up: a greeting, the viewer in their own shirt (`OwnFigure`), and one button to Games.
+- **Waiting for you** (`Needs`): a `GameRow` (the day and hour on the sport's court) and one supporting action per thing to do. The first is on the sun, unless the next
+  match is already: one sun panel a page.
+- **The week** (`Week`): seven days side by side, today on pale green, with the ball of the viewer's own things (time
+  and place too from 761px). A free day is a dot and links to that day on Games.
+- **The player** (`Me`): the card in short, the last result, the streak as balls (five spots at most) and **their teams**, four at
+  most and each with its next match; a captain's open team matches there. Panels in one row that end together.
+- **Suggested**: three game cards at most on the ground, and the link to Games.
 - **The location** (`components/location`): our sheet once, then a quiet line under the games. Distances
   say "from you", or "from <area>" for an area picked by hand.
 
@@ -194,9 +201,9 @@ CSS in `styles/schedule.css`.
   Of what waits, the first stands in full; the others are one line with their count that opens them, so the month stays in sight.
 - **Calendar**: the active club's events with the viewer's own matches and games. Days are Vietnam
   calendar days (`lib/month.ts`). On a phone a day shows the ball and the time only.
-- **Open a game**: the sport is picked by its ball; the card beside the form is the real card
-  (`GameCard`), fed from the form's own fields (`game-draft.ts`). Rules with good defaults are
-  folded at the end. The price is never on the card.
+- **Open a game**: a page about one thing. The stage changes with the sport, each question is a panel, a chosen answer
+  is dark green (pale green in the dark), and the dock says the price beside the one button. The real card (`GameCard`), fed from the form's own fields
+  (`game-draft.ts`), is under the dock from 1024px and at the end on a phone. Rules with good defaults are folded. The price is never on the card.
 
 ## 6. Motion
 
@@ -379,13 +386,14 @@ with nobody in it.
     (one real field).
   - The visibility rules are ADR 0039's.
 - **The first questions** (`/welcome`, `components/welcome`, `styles/welcome.css`, ADR 0064): one question per
-  screen on the floor of one dark court; the figure above it (beside it from 900px) is the progress, never a bar.
+  screen in a panel over the court's edge; the figure above it (beside it from 900px) is the progress, never a bar.
   Its court and pose change with every step, and each answer puts something on it. Choices are quiet blocks,
-  the chosen one inverted; how you play is told by the ball (`BallForce`), and the figure rests for that question. One main
-  button in sun yellow, "Next"; until there is an answer it is a quiet "Skip this one".
+  the chosen one dark green; how you play is told by the ball (`BallForce`), and the figure rests for that question. One main
+  button, "Next"; until there is an answer it is a quiet "Skip this one".
 - **The viewer's own figure** (`OwnFigure`): worn, with their given name on the chest, only on pages nobody else
   sees. The question mark is for a place that waits for somebody, not for somebody who is here.
-- **Team page** (`/onboarding`): two pictures to choose from (`TeamPicture`), then the form of one.
+- **Team page** (`/onboarding`): two panels with a picture to choose from (`TeamPicture`), then the form of one in a panel.
+- **Nothing there, or an error** (`Lost`): one panel in the middle with a picture, one main button and at most one beside it.
 - **Ball force** (`BallForce`, `styles/ball-force.css`, ADR 0066): how hard somebody plays is what the ball does, never
   a person: it lies still, bounces, flies out over the edge, or tears the picture's corner open. Not chosen is a large
   ball cut by the edge. Use it wherever a level is asked for. A shuttle leads with its cork, court lines never run

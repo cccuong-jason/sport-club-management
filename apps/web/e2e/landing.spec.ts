@@ -126,10 +126,19 @@ test('from a choice through sign-up to the game, and back to the same choices', 
   // The same choices start a game of their own.
   await page.goto('/vi/games/new?sport=badminton&area=phu-nhuan&level=2')
   await expect(page.locator('input[name=sport][value=badminton]')).toBeChecked()
-  await expect(page.locator('#venueAddress')).toHaveValue(
+  const next = page.locator('.dock .btn-primary')
+  await next.click()
+  await expect(page.locator('.month-sheet')).toBeVisible()
+  await next.click()
+  await expect(page.getByLabel(msg('vi', 'GameForm.venueAddress'))).toHaveValue(
     new RegExp(msg('vi', 'Landing.areas.phu-nhuan')),
   )
-  await expect(page.locator('#levelMin')).toHaveValue('2')
+  await page.getByLabel(msg('vi', 'GameForm.venueSearch'), { exact: true }).fill('E2E court')
+  await next.click()
+  await expect(page.locator('.level-pick [data-end="min"]')).toHaveAttribute(
+    'aria-valuetext',
+    msg('vi', 'Match.levels.2'),
+  )
 })
 
 test('several days, one of them far away, stay picked through sign-up to Games and back', async ({

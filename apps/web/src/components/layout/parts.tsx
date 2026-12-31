@@ -99,6 +99,7 @@ export function GroundHead({
 export function Stage({
   sport,
   off = false,
+  picture,
   back,
   action,
   day,
@@ -108,10 +109,12 @@ export function Stage({
   titleId,
   lead,
 }: {
-  /** A sport id; its picture and colour. */
-  sport: string
+  /** A sport id; its picture and colour. Null only with a `picture`. */
+  sport: string | null
   /** Called off or over: no colour left. */
   off?: boolean
+  /** On the player's own pages: a drawn `<Court>` and, in a `.stage-figure`, who stands on it. */
+  picture?: ReactNode
   back?: { href: string; label: string }
   /** One `.stage-button` on the right (share). */
   action?: ReactNode
@@ -129,10 +132,13 @@ export function Stage({
       aria-labelledby={titleId}
       data-detail={back ? '' : undefined}
       data-off={off || undefined}
+      data-drawn={picture ? '' : undefined}
+      data-stage={picture ? '' : undefined}
       style={sportStyle(sport)}
       className="stage bleed"
     >
-      {plate && (
+      {picture}
+      {!picture && plate && (
         <img
           src={plate.src}
           srcSet={plate.srcSet}

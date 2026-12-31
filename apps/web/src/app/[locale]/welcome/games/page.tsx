@@ -1,11 +1,11 @@
-import { Icon } from '@/components/icons/Icon'
 import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
+import { Fragment } from 'react'
 import { Court } from '@/components/brand/Court'
 import { OwnFigure } from '@/components/brand/OwnFigure'
 import type { Copy, Told } from '@/components/landing/view'
 import { hasPlaceToTake, type MatchCardData } from '@/components/match/data'
-import { MatchCard } from '@/components/match/MatchCard'
+import { MatchCourtCard } from '@/components/match/MatchCard'
 import { sportStyle } from '@/components/sport-art/SportArt'
 import { WelcomeGames } from '@/components/welcome/WelcomeGames'
 import { Link } from '@/i18n/routing'
@@ -103,7 +103,7 @@ export default async function WelcomeGamesPage() {
   return (
     <main className="welcome-end" style={sportStyle(sport)}>
       <WelcomeGames
-        games={drawn.map(({ d, ...g }) => ({ ...g, card: <MatchCard d={d} now={now} /> }))}
+        games={drawn.map(({ d, ...g }) => ({ ...g, card: <MatchCourtCard d={d} now={now} /> }))}
         sports={sports}
         level={level}
         areas={areas}
@@ -111,35 +111,25 @@ export default async function WelcomeGamesPage() {
         name={givenName(session.name)}
         locale={locale}
         figure={
-          <>
+          <Fragment key="figure">
             <Court sport={sport} />
-            <OwnFigure
-              sport={sport}
-              name={session.name}
-              figure={prefs.figure}
-              move="play"
-              className="welcome-own"
-            />
-          </>
+            <div className="stage-figure welcome-own">
+              <OwnFigure sport={sport} name={session.name} figure={prefs.figure} move="play" />
+            </div>
+          </Fragment>
         }
         offer={
           !card && (
-            <section aria-labelledby="card-offer">
-              <h2 id="card-offer" className="section-title">
+            <section key="card" aria-labelledby="card-offer" className="panel">
+              <h2 id="card-offer" className="panel-title">
                 {t('card')}
               </h2>
-              <p>{t('cardBody')}</p>
-              <Link href="/profile" className="welcome-open">
+              <p className="panel-text">{t('cardBody')}</p>
+              <Link href="/profile" className="btn btn-secondary btn-small">
                 {t('cardCta')}
               </Link>
             </section>
           )
-        }
-        home={
-          <Link href="/home" className="btn btn-primary">
-            {t('home')}
-            <Icon name="right" className="size-[1.125rem]" />
-          </Link>
         }
       />
     </main>

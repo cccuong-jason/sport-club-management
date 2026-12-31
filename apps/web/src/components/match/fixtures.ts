@@ -295,6 +295,7 @@ export function nextMatchSamples(now: Date): NextMatch[] {
       taken: 5,
       capacity: 6,
       plays: true,
+      hosts: false,
     },
   ]
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
-import { expectNoLines, expectSoft, expectTouchTargets } from './calm'
+import { expectNoLines, expectSoft, expectTeamWords, expectTouchTargets } from './calm'
 import { stubMapTiles } from './map-tiles'
 import { msg } from './messages'
 
@@ -61,14 +61,15 @@ test('four questions dress the figure, then real games; nothing says where they 
 
   await expect(question(page, 'play')).toBeFocused()
   // Nobody stands for a level: each answer is what the ball does, large at once and small on its button.
-  const force = page.locator('.welcome-force .force')
-  await expect(force).toHaveAttribute('data-level', '0')
+  const force = page.locator('.welcome-force .level-picture')
+  // Before an answer the ball rests.
+  await expect(force).toHaveAttribute('data-band', '1')
   await expect(page.locator('.welcome [data-p="body"]')).toHaveCount(0)
   for (const level of ['1', '3', '4', '2']) {
     const choice = page.getByRole('button', { name: vi(`Landing.levels.${level}`), exact: true })
-    await expect(choice.locator(`.force[data-level="${level}"]`)).toBeVisible()
+    await expect(choice.locator(`.level-picture[data-band="${level}"]`)).toBeVisible()
     await choice.click()
-    await expect(force).toHaveAttribute('data-level', level)
+    await expect(force).toHaveAttribute('data-band', level)
   }
   await expectGood(page)
   // Back is one question; a reload keeps every answer.
@@ -106,6 +107,7 @@ test('four questions dress the figure, then real games; nothing says where they 
   expect(await cards.count()).toBeGreaterThan(0)
   expect(await cards.count()).toBeLessThanOrEqual(3)
   await expect(cards.locator('.game-action').first()).toBeVisible()
+  await expect(page.locator('main .btn-primary')).toHaveCount(1)
   // Past the leave cut-off, that is on the button, in full, before anybody joins.
   const late = cards.locator('button.game-action [data-late]').first()
   await expect(late).toHaveText(vi('Match.card.leaveLate'))
@@ -116,8 +118,8 @@ test('four questions dress the figure, then real games; nothing says where they 
   // Home knows them now, asks nothing, and the location sheet stays away.
   await page.getByRole('link', { name: vi('Welcome.games.home') }).click()
   await expect(page.locator('main [data-hello]')).toContainText('Khoa')
-  await expect(page.locator('main .home-hello .p-name')).toHaveText('KHOA')
-  await expect(page.locator('main .home-hello .p-ask')).toHaveCount(0)
+  await expect(page.locator('main [data-hello] .stage-figure .p-name')).toHaveText('KHOA')
+  await expect(page.locator('main [data-hello] .stage-figure .p-ask')).toHaveCount(0)
   await expect(page.locator('main [data-welcome="change"]')).toBeVisible()
   await expect(page.getByRole('group', { name: vi('Home.suggested.sport') })).toHaveCount(0)
   await page.waitForTimeout(500)
@@ -222,7 +224,8 @@ test('who came for one thing goes straight there; Home invites once, quietly', a
   await expect(
     page.getByRole('heading', { level: 2, name: vi('Onboarding.options.player') }),
   ).toBeFocused()
-  await expect(page.locator('main .needs > li').first()).toBeVisible()
+  await expect(page.locator('main .join-rows > li').first()).toBeVisible()
+  await expectTeamWords(page, page.locator('main .join-rows'))
   await expectGood(page)
   await page.getByRole('button', { name: vi('Onboarding.search.back') }).click()
   await expect(find).toBeFocused()

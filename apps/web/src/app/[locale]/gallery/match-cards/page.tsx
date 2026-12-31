@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { Countdown } from '@/components/home/Countdown'
 import { Icon } from '@/components/icons/Icon'
 import {
   compactSamples,
@@ -23,6 +24,7 @@ import { formatFullDate, formatTime } from '@/lib/format'
 import { vnDayKey } from '@/lib/week'
 import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
+import { whenPhrase } from '@/lib/when'
 
 import { PlayParts } from './PlayParts'
 
@@ -132,7 +134,7 @@ async function Parts({ now }: { now: Date }) {
                 <p>{tMatch('status.cancelled')}</p>
               </div>
             </Panel>
-            <Panel title={t('parts.field')} text={tLead('create.lead')}>
+            <Panel title={t('parts.field')} text={tLead('home.lead')}>
               <label className="mt-3 grid gap-1.5 font-semibold">
                 {t('parts.field')}
                 <input className="field" placeholder={tSports('football')} />
@@ -216,13 +218,15 @@ async function Play({ dark, now }: { dark: boolean; now: Date }) {
 }
 
 async function Theme({ dark, now }: { dark: boolean; now: Date }) {
-  const [t, tSports, tGames, tMatch, tHome, tDetail] = await Promise.all([
+  const [t, tSports, tGames, tMatch, tHome, tDetail, tLeadHome, locale] = await Promise.all([
     getTranslations('Gallery'),
     getTranslations('Sports'),
     getTranslations('Games'),
     getTranslations('Match'),
     getTranslations('Home'),
     getTranslations('GameDetail'),
+    getTranslations('Lead.home'),
+    getLocale(),
   ])
   return (
     <section
@@ -246,7 +250,8 @@ async function Theme({ dark, now }: { dark: boolean; now: Date }) {
             <NextMatchHero
               key={i}
               now={now}
-              heading="h3"
+              until={<Countdown to={m.startsAt.toISOString()} now={now.toISOString()} />}
+              lead={tLeadHome('lead', { name: 'Lan', when: whenPhrase(m.startsAt, locale, now) })}
               m={{
                 ...m,
                 statusLabel:

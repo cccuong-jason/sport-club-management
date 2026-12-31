@@ -1,61 +1,95 @@
-import { Icon } from '@/components/icons/Icon'
 import { getTranslations } from 'next-intl/server'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Panel } from '@/components/layout/parts'
+import { GameRow } from '@/components/play/GameRow'
 import { ClubLink } from '@/components/shell/ClubLink'
-import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { STREAK_SPOTS } from '@/lib/last-match'
-import { sportArt } from '@/lib/sport-art'
 
 /*
  * The parts of the player's own page (ADR 0062), drawn by the server from words the page made.
  * Each is only there when it has something real to say.
  */
 
-/** A line of "Needs you": what it is about, and the one thing to do. */
+/** A row of "Needs you": its day and court, what it is about, and the one thing to do. */
 export type NeedRow = {
   key: string
   kind: string
+  /** "Sat 09/01", as short as in the schedule. */
+  day: string
   sport: string
+  sportName: string
+  /** Empty for an event without an hour. */
+  time: string
+  /** It has been played: the strengths of who was there. */
+  over?: boolean
+  /** What is asked. */
   title: string
-  note: string
+  /** What it is about: the game or the kind of match. Empty when the title says it all. */
+  about: string
+  place: string
   action: ReactNode
 }
 
-export function Needs({ title, rows }: { title: string; rows: NeedRow[] }) {
+/** What waits for the player: the first on the pale sun, unless their next match waits there already. */
+export function Needs({
+  title,
+  text,
+  rows,
+  calm,
+}: {
+  title: string
+  text: string
+  rows: NeedRow[]
+  calm?: boolean
+}) {
   if (rows.length === 0) return null
+  const list = (some: NeedRow[]) => (
+    <ul className="game-rows needs">
+      {some.map((r) => (
+        <GameRow
+          key={r.key}
+          need={r.kind}
+          sport={r.sport}
+          sportName={r.sportName}
+          time={r.time}
+          day={r.day}
+          title={r.title}
+          kind={r.about}
+          place={r.place}
+        >
+          <div className="needs-action">{r.action}</div>
+        </GameRow>
+      ))}
+    </ul>
+  )
+  const first = calm ? rows : rows.slice(0, 1)
   return (
-    <section aria-labelledby="needs" className="home-needs">
-      <h2 id="needs" className="section-title">
-        {title}
-      </h2>
-      <ul className="needs">
-        {rows.map((r) => (
-          <li key={r.key} style={sportStyle(r.sport)} data-need={r.kind}>
-            <SportBall sport={r.sport} size={52} />
-            <span className="needs-words">
-              <b>{r.title}</b>
-              <small>{r.note}</small>
-            </span>
-            {r.action}
-          </li>
-        ))}
-      </ul>
+    <section aria-labelledby="needs" className="panels">
+      <div className="panel" data-tone={calm ? undefined : 'attention'}>
+        <h2 id="needs" className="panel-title">
+          {title}
+        </h2>
+        <p className="panel-say">{text}</p>
+        {list(first)}
+      </div>
+      {rows.length > first.length && <div className="panel">{list(rows.slice(first.length))}</div>}
     </section>
   )
 }
 
 export type WeekDayView = {
   key: string
-  /** "Today" or the weekday. */
+  /** The weekday, short: seven stand side by side on a phone. */
   weekday: string
+  today: boolean
   day: number
   /** The whole day in words, for screen readers. */
   say: string
-  /** What stands under the date. */
-  line: string
-  /** The sport of what is on; null on a free day. */
-  sport: string | null
+  /** What is on: its time, or how many there are; null on a free day. */
+  on: string | null
+  /** Where, when it is one thing; a phone has no room for it. */
+  place: string | null
   cancelled: boolean
   /** Its own page, the schedule for several things, or Games for a free day. */
   href: string
@@ -63,81 +97,71 @@ export type WeekDayView = {
   clubId: string | null
 }
 
-/** How far each day hangs below the line's ends, in pixels. */
-const DIP = [0, 16, 25, 28, 25, 16, 0]
-
-/** Seven days on a curved line: a ball where the player has something on, a dot on a free day. */
+/**
+ * Seven days as one strip of a calendar (ADR 0078): the band with a dot a day, large and in the sun where
+ * the player has something on, and under it the days; one with something on is a tinted sheet with its time.
+ */
 export function Week({
   title,
+  text,
   days,
   activeClubId,
 }: {
   title: string
+  text: string
   days: WeekDayView[]
   activeClubId: string | null
 }) {
   return (
-    <section aria-labelledby="week">
-      <h2 id="week" className="section-title">
-        {title}
-      </h2>
-      <div className="week-scroll">
-        <div className="week-line">
-          <svg viewBox="0 0 700 44" preserveAspectRatio="none" aria-hidden>
-            <path d="M8 3Q350 60 692 3" />
-          </svg>
-          <ul className="week" data-week>
-            {days.map((d, i) => {
-              const body = (
-                <>
-                  <span className="sr-only">{d.say}</span>
-                  <span className="week-spot" aria-hidden>
-                    <i />
-                    {d.sport && <SportBall sport={d.sport} size={84} />}
-                  </span>
-                  <span className="week-name" aria-hidden>
-                    {d.weekday}
-                  </span>
-                  <b aria-hidden>{d.day}</b>
-                  <small aria-hidden>{d.line}</small>
-                </>
-              )
-              return (
-                <li
-                  key={d.key}
-                  style={{ '--dip': `${DIP[i]}px` } as CSSProperties}
-                  data-day={d.key}
-                  data-own={d.sport === null ? undefined : d.cancelled ? 'cancelled' : 'mine'}
+    <Panel id="week" title={title} text={text} className="home-week">
+      <ul className="week" data-week>
+        {days.map((d) => {
+          const body = (
+            <>
+              <span className="sr-only">{d.say}</span>
+              <span className="week-band" aria-hidden>
+                <i />
+                {d.weekday}
+              </span>
+              <b aria-hidden>{d.day}</b>
+              {d.on !== null && (
+                <small aria-hidden>
+                  {d.on}
+                  {d.place && <span>{d.place}</span>}
+                </small>
+              )}
+            </>
+          )
+          return (
+            <li
+              key={d.key}
+              data-day={d.key}
+              data-today={d.today || undefined}
+              data-own={d.on === null ? undefined : d.cancelled ? 'cancelled' : 'mine'}
+            >
+              {d.clubId ? (
+                <ClubLink
+                  clubId={d.clubId}
+                  activeClubId={activeClubId}
+                  href={d.href}
+                  className="week-day"
                 >
-                  {d.clubId ? (
-                    <ClubLink
-                      clubId={d.clubId}
-                      activeClubId={activeClubId}
-                      href={d.href}
-                      className="week-day"
-                    >
-                      {body}
-                    </ClubLink>
-                  ) : (
-                    <Link href={d.href} className="week-day">
-                      {body}
-                    </Link>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      </div>
-    </section>
+                  {body}
+                </ClubLink>
+              ) : (
+                <Link href={d.href} className="week-day">
+                  {body}
+                </Link>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </Panel>
   )
 }
 
-/** Who is asked for next: the shape of the thing, dashed. */
-const ASK = 'M-7 -5C-7 -14 8 -14 8 -5C8 1 0 1 0 8M0 17V17.1'
-
 export type MeProps = {
-  sport: string | null
   name: string
   /** They have a player card. */
   hasCard: boolean
@@ -148,55 +172,45 @@ export type MeProps = {
   last: { outcome: 'won' | 'drew' | 'lost'; score: string; teams: string } | null
 }
 
-/** The player: their card in short, their last result and their streak. */
-export async function Me({ sport, name, hasCard, line, streak, last }: MeProps) {
+/** The player in panels that end together: their card in short, their last result, their streak, their teams. */
+export async function Me({
+  name,
+  hasCard,
+  line,
+  streak,
+  last,
+  children,
+}: MeProps & { children?: ReactNode }) {
   const t = await getTranslations('Home.me')
   return (
-    <section aria-label={t('label')} className="me" data-me>
-      <Link href="/profile" className="me-card" style={sportStyle(sport)}>
-        {sport ? (
-          <SportBall sport={sport} size={220} />
-        ) : (
-          // No sport yet: any of them.
-          <span className="me-any" aria-hidden>
-            {['football', 'badminton', 'pickleball'].map((id) => (
-              <SportBall key={id} sport={id} size={150} />
-            ))}
-          </span>
-        )}
-        <b>{name}</b>
-        <span>{hasCard ? line : t('noCard')}</span>
-        <em>
-          {t(hasCard ? 'card' : 'create')}
-          <Icon name="right" />
-        </em>
+    <section aria-label={t('label')} className="home-me" data-me>
+      <Link href="/profile" className="panel me-card">
+        <b className="panel-title">{name}</b>
+        <span className="panel-text">{hasCard ? line : t('noCard')}</span>
+        <em className="btn btn-secondary btn-small">{t(hasCard ? 'card' : 'create')}</em>
       </Link>
       {last && (
-        <div className="me-last" data-last={last.outcome}>
-          <h2>{t(last.outcome)}</h2>
+        <div className="panel me-last" data-last={last.outcome}>
+          <h2 className="panel-title">{t(last.outcome)}</h2>
           <p className="me-score" data-score>
             {last.score}
           </p>
-          <p>{last.teams}</p>
+          <p className="panel-text">{last.teams}</p>
         </div>
       )}
       {streak && (
-        <div className="me-streak" data-streak={streak.count}>
-          <h2>{t('streak', { count: streak.count })}</h2>
-          <p>{streak.line}</p>
-          {sport && sportArt(sport).ball && (
-            <div className="me-balls" aria-hidden>
-              {Array.from({ length: Math.min(streak.count, STREAK_SPOTS - 1) }, (_, i) => (
-                <SportBall key={i} sport={sport} size={52} />
-              ))}
-              <svg viewBox="-50 -50 100 100" data-next-ball>
-                <circle r={46} strokeDasharray="7.6 6.85" />
-                <path d={ASK} />
-              </svg>
-            </div>
-          )}
+        <div className="panel me-streak" data-streak={streak.count}>
+          <h2 className="panel-title">{t('streak', { count: streak.count })}</h2>
+          <p className="panel-text">{streak.line}</p>
+          <div className="me-streak-dots" aria-hidden>
+            {Array.from({ length: Math.min(streak.count, STREAK_SPOTS - 1) }, (_, i) => (
+              <i key={i} />
+            ))}
+            <i data-next />
+          </div>
         </div>
       )}
+      {children}
     </section>
   )
 }

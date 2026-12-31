@@ -1,16 +1,13 @@
 'use server'
 
-import { DISCOVERY_LIMITS, VenueSearchQuery, type VenueSearchItem } from '@scm/contract'
-import { searchVenues } from '@scm/core'
 import { getTranslations } from 'next-intl/server'
 import { compactUnits } from '@/components/match/CompactVnd'
 import { trustKeyOf, type TrustKey } from '@/components/match/parts'
 import type { Point } from '@/lib/distance'
 import type { MapBox } from '@/lib/map-box'
 import { formatVndCompact } from '@/lib/money'
-import { getDb } from '@/lib/server/db'
 import { requireSession } from '@/lib/server/session'
-import { isAreaBox, readEnough } from '@/lib/venues-near'
+import { searchArea } from '@/lib/server/venues-near'
 
 export type VenueRow = {
   slug: string
@@ -28,33 +25,7 @@ export type VenueRow = {
  */
 export async function venuesInAreaAction(box: MapBox, q: string): Promise<VenueRow[]> {
   await requireSession()
-  const area = {
-    minLat: Number(box?.minLat),
-    minLng: Number(box?.minLng),
-    maxLat: Number(box?.maxLat),
-    maxLng: Number(box?.maxLng),
-  }
-  if (!isAreaBox(area)) return []
-  const name = String(q ?? '')
-    .trim()
-    .slice(0, DISCOVERY_LIMITS.queryMaxLength)
-  const db = await getDb()
-  const items: VenueSearchItem[] = []
-  let cursor: string | undefined
-  do {
-    const page = await searchVenues(
-      db,
-      VenueSearchQuery.parse({
-        ...area,
-        q: name || undefined,
-        sort: 'distance',
-        limit: DISCOVERY_LIMITS.pageMax,
-        cursor,
-      }),
-    )
-    items.push(...page.items)
-    cursor = page.nextCursor ?? undefined
-  } while (cursor && !readEnough(items.map((v) => v.distanceM / 1000)))
+  const items = await searchArea(box, { q })
 
   const [t, tName, tTrust, units] = await Promise.all([
     getTranslations('Venues'),
