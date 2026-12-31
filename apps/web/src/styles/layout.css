@@ -65,14 +65,14 @@
   font-weight: 800;
   color: hsl(var(--urgent));
 }
-.panel-note {
+.panel-text {
   font-family: var(--font-info), var(--font-body), sans-serif;
   font-size: 1rem;
   font-weight: 500;
   line-height: 1.4;
   color: hsl(var(--muted-foreground));
 }
-.panel[data-tone] .panel-note {
+.panel[data-tone] .panel-text {
   color: inherit;
 }
 /* The name of a group of panels, on the ground. */
@@ -407,7 +407,7 @@
     line-height: 1.2;
   }
   /* What the side panel says besides. */
-  .dock-more {
+  .dock .dock-more {
     display: none;
   }
 }
@@ -459,6 +459,10 @@
   }
   .stage[data-detail] > .stage-bar {
     padding: 1.25rem var(--edge) 0;
+  }
+  /* The dock beside the page shares it there. */
+  .stage-bar > :nth-child(2) {
+    display: none;
   }
   .stage-words {
     display: flex;

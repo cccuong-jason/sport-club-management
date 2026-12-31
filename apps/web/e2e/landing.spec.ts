@@ -119,7 +119,7 @@ test('from a choice through sign-up to the game, and back to the same choices', 
   // Signed up (Clerk is not part of this run): the return path is where they land.
   await signIn(page, 'e2e_member', back)
   await expect(page.locator('#game-title')).toBeVisible()
-  await page.locator('.hero-back').click()
+  await page.locator('.stage-bar a').click()
   await expect(page).toHaveURL(/\/vi\/games\?sport=badminton&area=phu-nhuan&level=2$/)
   await expect(page.locator('.games-map')).toBeVisible()
 
@@ -191,7 +191,7 @@ test('several days, one of them far away, stay picked through sign-up to Games a
   const join = (await answerOf(page, `/en?days=${far}`))!
   await page.goto(new URL(join, page.url()).searchParams.get('redirect_url')!)
   await expect(page.locator('#game-title')).toBeVisible()
-  await page.locator('.hero-back').click()
+  await page.locator('.stage-bar a').click()
   await expect(page).toHaveURL(new RegExp(`/en/games\\?day=${far}$`))
 })
 

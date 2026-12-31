@@ -295,7 +295,7 @@ body:has([data-hero]) .topbar-row {
 body:has([data-hero]) .topbar .topbar-icon {
   background: hsl(var(--on-art) / 0.16);
 }
-body:has([data-hero]) .topbar :is(.topbar-link, .topbar-icon):is(:hover, [data-state='open']) {
+body:has([data-hero]) .topbar .topbar-icon:is(:hover, [data-state='open']) {
   background: hsl(var(--on-art) / 0.24);
 }
 body:has([data-hero]) .topbar .topbar-link[aria-current] {

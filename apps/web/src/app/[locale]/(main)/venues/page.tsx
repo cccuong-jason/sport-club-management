@@ -1,7 +1,7 @@
 import { DISCOVERY_LIMITS } from '@scm/contract'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Art } from '@/components/art/Art'
-import { AsideLink, PageHeader } from '@/components/layout/page'
+import { PageHeader } from '@/components/layout/page'
 import { VenueFinder } from '@/components/venues/VenueFinder'
 import { redirect } from '@/i18n/routing'
 import { requireSession } from '@/lib/server/session'
@@ -26,14 +26,10 @@ export default async function VenuesPage({
   if ('lat' in sp || 'lng' in sp) {
     redirect({ href: { pathname: '/venues', query: q ? { q } : {} }, locale: await getLocale() })
   }
-  const [t, tMeet] = await Promise.all([getTranslations('Venues'), getTranslations('Meeting')])
+  const t = await getTranslations('Venues')
   return (
     <div className="space-y-10">
-      <PageHeader
-        title={t('title')}
-        subtitle={t('subtitle')}
-        aside={<AsideLink href="/venues/meet">{tMeet('link')}</AsideLink>}
-      />
+      <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <VenueFinder q={q} locating={<Art scene="locating" />} nothing={<Art scene="noGames" />} />
     </div>
   )

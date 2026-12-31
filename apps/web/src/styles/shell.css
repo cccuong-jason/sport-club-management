@@ -124,7 +124,8 @@
   border-radius: 0.9375rem;
 }
 .topbar-link:hover {
-  background: hsl(var(--stadium-raised));
+  text-decoration: underline;
+  text-underline-offset: 6px;
 }
 .topbar-icon:is(:hover, [data-state='open']) {
   background: color-mix(in srgb, hsl(var(--stadium-raised)) 88%, hsl(var(--foreground)));

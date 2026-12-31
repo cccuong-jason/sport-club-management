@@ -1,60 +1,49 @@
 import type { GamePlaceView, GameView } from '@scm/contract'
-import type { ReactNode } from 'react'
-import { Icon } from '@/components/icons/Icon'
-import { SolidIcon } from '@/components/icons/SolidIcon'
+import { venueStatusesById } from '@scm/core'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { CourtThing } from '@/components/art/CourtThing'
-import { figureOf } from '@/components/art/figures'
-import { seedOf } from '@/components/art/pick'
-import type { Moment } from '@/components/brand/moves'
-import { OwnFigure } from '@/components/brand/OwnFigure'
-import { Player } from '@/components/brand/Player'
+import type { ComponentProps, ReactNode } from 'react'
 import {
+  CancelGame,
   ConfirmButton,
   GameControls,
   JoinButton,
   LeaveButton,
   PlaceButtons,
-  ShareLink,
+  ShareButton,
 } from '@/components/games/GameButtons'
-import { PlaceTicket, type TicketBadge } from '@/components/games/GameTicket'
+import { JOIN_FORM } from '@/components/games/button-styles'
 import { PaymentQr } from '@/components/games/PaymentQr'
 import { VenueMap } from '@/components/games/VenueMap'
-import { labelClass, Section } from '@/components/layout/page'
-import { StatRow } from '@/components/layout/parts'
+import { Icon } from '@/components/icons/Icon'
+import { SolidIcon } from '@/components/icons/SolidIcon'
+import { labelClass } from '@/components/layout/page'
+import { Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
+import { initialOf, levelOf } from '@/components/match/card-text'
 import { fromGame } from '@/components/match/data'
 import { Distance } from '@/components/match/Distance'
-import { initialOf, levelOf, levelPhrase } from '@/components/match/card-text'
-import { LevelMark } from '@/components/match/LevelMark'
 import { ShirtLine } from '@/components/match/Shirts'
-import { Tag, type Tone } from '@/components/match/Tag'
-import { CourtLineUp } from '@/components/sport-art/CourtLineUp'
-import { sportStyle } from '@/components/sport-art/SportArt'
-import { SportHero } from '@/components/sport-art/SportHero'
 import { Link } from '@/i18n/routing'
+import { AREAS } from '@/lib/cities'
+import { gamesQuery, parseChoices } from '@/lib/finder'
+import { finderDays } from '@/lib/finder-days'
 import {
   formatDateTime,
   formatDayMonth,
   formatTime,
   formatVnd,
-  formatWeekday,
+  formatWeekdayName,
   givenName,
 } from '@/lib/format'
-import { dayWord } from '@/lib/kickoff'
-import { directionsUrl } from '@/lib/week'
-import { AREAS } from '@/lib/cities'
-import { gamesQuery, parseChoices } from '@/lib/finder'
-import { finderDays } from '@/lib/finder-days'
 import { dateStrip } from '@/lib/games-map'
-import { loadGame, viewerLevel } from '@/lib/server/games'
-import { getRouter } from '@/lib/server/map-api'
-import { STRIP_DAYS } from '@/lib/server/games-map'
-import { loadPreferences } from '@/lib/server/preferences'
-import { loadOpenStrengths } from '@/lib/server/strengths'
-import { requireSession } from '@/lib/server/session'
-import { venueStatusesById } from '@scm/core'
+import { dayWord } from '@/lib/kickoff'
 import { getDb } from '@/lib/server/db'
+import { loadGame, viewerLevel } from '@/lib/server/games'
+import { STRIP_DAYS } from '@/lib/server/games-map'
+import { getRouter } from '@/lib/server/map-api'
+import { requireSession } from '@/lib/server/session'
+import { loadOpenStrengths } from '@/lib/server/strengths'
+import { directionsUrl } from '@/lib/week'
 
 type Params = { gameId: string; locale: string }
 
@@ -65,21 +54,10 @@ export async function generateMetadata() {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-const STATE_TONE: Record<GamePlaceView['state'], Tone> = {
-  confirmed: 'ok',
-  offered: 'warn',
-  waitlisted: 'mute',
-  requested: 'mute',
-  left: 'mute',
-  removed: 'mute',
-  declined: 'mute',
-  lapsed: 'mute',
-  no_show: 'bad',
-}
-
 /**
- * One game individual players join (ADR 0053): the card, the viewer's place and what they can
- * do with it, the line-up for the people in the game, and the organiser's controls.
+ * One game individual players join (ADR 0053, 0078): the stage says when and what, a panel each for the
+ * viewer's place, the line-up, the venue, what to know before and the organiser's tools; the dock
+ * holds the one thing to do next.
  */
 export default async function GamePage({
   params,
@@ -101,7 +79,7 @@ export default async function GamePage({
   const found = await loadGame(session, gameId, shareToken)
   if (!found) notFound()
 
-  const [t, tMatch, tSports, tDeck, locale, venueStatus, level, prefs] = await Promise.all([
+  const [t, tMatch, tSports, tDeck, locale, venueStatus, level] = await Promise.all([
     getTranslations('GameDetail'),
     getTranslations('Match'),
     getTranslations('Sports'),
@@ -111,7 +89,6 @@ export default async function GamePage({
       ? venueStatusesById(await getDb(), [found.venue.venueId]).then((v) => v[0]?.status ?? null)
       : null,
     viewerLevel(session),
-    loadPreferences(session),
   ])
   // Somebody who has deleted their account left their place without a name (ADR 0069).
   const former = t('formerPlayer')
@@ -131,9 +108,6 @@ export default async function GamePage({
     : tMatch(`titles.${game.format}`, { host: card.hostName })
   const start = new Date(game.startsAt)
   const word = dayWord(start, now)
-  const day = word
-    ? tMatch(`day.${word}`)
-    : `${formatWeekday(start, locale)} ${formatDayMonth(start, locale)}`
   const sportKey = game.sport as Parameters<typeof tSports>[0]
   const { location } = game.venue
   const place = game.myPlace
@@ -150,252 +124,356 @@ export default async function GamePage({
     !organiser &&
     (!place || place.state === 'left' || place.state === 'lapsed')
   const time = formatTime(start, locale)
-  // Who stands on the court (ADR 0065): the viewer when they are in, the empty kit while a place is
-  // free, else a thing. Never somebody drawn who could be taken for a player of this game. The kit is
-  // the same element before and after joining, so the rig can play that moment; a figure the viewer
-  // chose comes in its place.
+  const end = new Date(game.endsAt)
   const cancelled = game.status === 'cancelled'
+  const over = cancelled || end <= now
   const isIn = place?.state === 'confirmed'
-  const chosen = figureOf(prefs?.figure) !== null
-  const figure =
-    cancelled || (!isIn && game.placesLeft <= 0) ? (
-      <CourtThing id={game.id} sport={game.sport} cancelled={cancelled} />
-    ) : isIn && chosen ? (
-      <OwnFigure sport={game.sport} figure={prefs?.figure} move="play" />
-    ) : (
-      <Player
-        key="player"
-        sport={game.sport}
-        moment={(seedOf(game.id) % 3) as Moment}
-        worn={isIn}
-        joins={!chosen && (mayJoin || isIn)}
-      />
+  const live = !over && !started
+  const venue = card.venue.name || tMatch('venueTbc')
+  // An unlisted game is reached through its link only: without the link's token there is nothing to share.
+  const token = game.shareToken ?? shareToken
+  const share =
+    live && (game.visibility !== 'unlisted' || token)
+      ? {
+          url: `/${locale}/games/${game.id}${game.visibility === 'unlisted' ? `?t=${encodeURIComponent(token!)}` : ''}`,
+          title,
+          label: t('actions.share'),
+          copied: t('copied'),
+        }
+      : null
+  // The way on our own map (ADR 0067), which also opens Google Maps.
+  const way =
+    location &&
+    (getRouter()
+      ? {
+          href: `/games?${new URLSearchParams({ to: game.id, ...(shareToken && { t: shareToken }) })}`,
+          own: true,
+        }
+      : { href: directionsUrl(location), own: false })
+  const directions = (className: string) =>
+    way && (
+      <Directions {...way} className={className}>
+        {t('directions')}
+      </Directions>
     )
+
+  // The one main action: what the viewer most likely came for, by where they stand.
+  const shareMain = share && <ShareButton {...share} className="btn btn-primary" />
+  const findGame = (
+    <Link href={`/games${back}`} className="btn btn-primary">
+      {t('actions.findGame')}
+    </Link>
+  )
+  const main = strengths ? (
+    <Link href={`/games/strengths/game/${game.id}`} className="btn btn-primary">
+      {strengths}
+    </Link>
+  ) : over ? (
+    findGame
+  ) : mayJoin ? (
+    <JoinButton gameId={game.id} label={joinLabel(game, t)} shareToken={shareToken} />
+  ) : place?.state === 'offered' ? (
+    <ConfirmButton gameId={game.id} label={t('actions.confirm')} />
+  ) : isIn && !organiser ? (
+    (directions('btn btn-primary') ?? shareMain)
+  ) : organiser ? (
+    (shareMain ?? directions('btn btn-primary'))
+  ) : place?.state === 'requested' || place?.state === 'waitlisted' ? (
+    share && <ShareButton {...share} className="btn btn-secondary" />
+  ) : (
+    findGame
+  )
+  const waysInDock = isIn && !organiser && !strengths && !over && way
+  const sharedInDock =
+    organiser || place?.state === 'requested' || place?.state === 'waitlisted' || (isIn && !way)
+  const positions = mayJoin ? openPositions(game, t, tMatch) : undefined
+  const people = [...game.places, ...(inLine(game) && game.myPlace ? [game.myPlace] : [])]
+  const requests = organiser && !cancelled ? people.filter((p) => p.state === 'requested') : []
 
   return (
     <>
-      <SportHero
+      <Stage
         sport={game.sport}
+        off={over}
+        back={{ href: `/games${back}`, label: t('back') }}
+        action={share && !sharedInDock && <ShareButton {...share} className="stage-button" icon />}
         kick={time}
-        figures={figure}
-        off={cancelled}
-        aria-labelledby="game-title"
-      >
-        <Link href={`/games${back}`} className="hero-back">
-          <Icon name="back" className="size-4" />
-          {t('back')}
-        </Link>
-        <h1 id="game-title" className="hero-title">
-          {title}
-        </h1>
-        <p className="hero-line">
-          {t.rich('hero.where', {
-            time,
-            day: day.toLocaleLowerCase(locale),
-            venue: () => (
-              <>
-                {card.venue.name || tMatch('venueTbc')}
-                {location && <Distance {...location} separator=", " />}
-              </>
-            ),
-          })}{' '}
-          {t('hero.what', {
-            sport: tSports.has(sportKey) ? tSports(sportKey) : game.sport,
-            format: tMatch(`formats.${game.format}`).toLocaleLowerCase(locale),
-            level: levelPhrase(card, tMatch),
-          })}{' '}
-          {organiser ? t('organiserSubtitle') : t('subtitle', { organiser: card.hostName })}
-        </p>
-        {/* The shirts of the card: who is going, and the viewer's own or next place. */}
-        <p className="hero-shirts">
-          <ShirtLine
-            places={{
-              taken: game.taken,
-              capacity: game.capacity,
-              mine:
-                place?.state === 'confirmed'
-                  ? 'in'
-                  : game.placesLeft > 0 && (mayJoin || place?.state === 'requested')
-                    ? 'next'
-                    : null,
-            }}
-            label={tMatch('card.places', { taken: game.taken, capacity: game.capacity })}
-            you={tDeck('you')}
-          />
-          <b aria-hidden>
-            {game.taken}/{game.capacity}
-          </b>
-        </p>
-        <div className="hero-actions">
-          {mayJoin && (
-            <JoinButton
-              gameId={game.id}
-              label={joinLabel(game, t)}
-              note={
-                game.placesLeft > 0
-                  ? tMatch('status.placesLeft', { count: game.placesLeft })
-                  : undefined
-              }
-              shareToken={shareToken}
-              positions={openPositions(game, t, tMatch)}
-            />
+        line={t('stageLine', {
+          day: word ? tMatch(`day.${word}`) : formatWeekdayName(start, locale),
+          date: formatDayMonth(start, locale),
+          minutes: Math.round((end.getTime() - start.getTime()) / 60_000),
+        })}
+        title={title}
+        titleId="game-title"
+      />
+      <div className="with-dock">
+        <div className="panels">
+          {over && (
+            <Panel id="over" tone="past" title={t(cancelled ? 'over.cancelled' : 'over.played')}>
+              <p>{t(cancelled ? 'closed.cancelled' : 'closed.over')}</p>
+            </Panel>
           )}
-          {location && getRouter() ? (
-            // The way on our own map (ADR 0067), which also opens Google Maps.
-            <Link
-              href={`/games?${new URLSearchParams({ to: game.id, ...(shareToken && { t: shareToken }) })}`}
-              className={mayJoin ? 'btn btn-secondary' : 'btn btn-primary'}
-            >
-              <Icon name="directions" className="size-[1.125rem]" />
-              {t('directions')}
-            </Link>
-          ) : (
-            location && (
-              <a
-                href={directionsUrl(location)}
-                target="_blank"
-                rel="noreferrer"
-                className={mayJoin ? 'btn btn-secondary' : 'btn btn-primary'}
-              >
-                <Icon name="directions" className="size-[1.125rem]" />
-                {t('directions')}
-              </a>
-            )
-          )}
-        </div>
-      </SportHero>
-      <div className="game-page" style={sportStyle(game.sport)}>
-        <div>
           <MyPlace
             game={game}
-            now={now}
+            started={started}
+            over={over}
             locale={locale}
             t={t}
             tMatch={tMatch}
-            strengths={strengths}
           />
-          {organiser && <OrganiserControls game={game} now={now} t={t} />}
-          <LineUp
-            game={game}
-            now={now}
-            t={t}
-            tMatch={tMatch}
-            mayJoin={mayJoin}
-            you={tDeck('you')}
-          />
-        </div>
-        <div>
-          <Before
-            game={game}
-            note={isTitle(card.note) ? null : card.note}
-            host={card.hostName}
-            level={levelOf(card, tMatch)}
-            when={t('timeValue', {
-              start: time,
-              end: formatTime(game.endsAt, locale),
-              day: `${formatWeekday(start, locale)} ${formatDayMonth(start, locale)}`,
-            })}
-            locale={locale}
-            t={t}
+          {requests.length > 0 && (
+            <Panel id="requests" tone="attention" title={t('requests', { count: requests.length })}>
+              <People game={game} people={requests} started={started} t={t} tMatch={tMatch} />
+            </Panel>
+          )}
+          <Panel
+            id="line-up"
+            title={t('lineUp')}
+            aside={
+              live &&
+              game.status === 'open' && (
+                <b className="panel-key">
+                  {game.placesLeft > 0
+                    ? tMatch('status.placesLeft', { count: game.placesLeft })
+                    : tMatch('status.full')}
+                </b>
+              )
+            }
           >
-            {location && (
-              <VenueMap
-                lat={location.lat}
-                lng={location.lng}
-                sport={game.sport}
-                label={t('mapLabel', { venue: card.venue.name || tMatch('venueTbc') })}
-              />
+            <ShirtLine
+              places={{ taken: game.taken, capacity: game.capacity, mine: isIn ? 'in' : null }}
+              label={t('placesValue', { taken: game.taken, capacity: game.capacity })}
+              you={tDeck('you')}
+              className="game-shirts"
+            />
+            <p className="panel-text">
+              {t('inCount', { count: game.taken })}. {levelOf(card, tMatch).say}.
+            </p>
+            {positions && positions.length > 0 && (
+              // The dock's button sends it: they are one form.
+              <label className="game-position">
+                {t('position')}
+                <select name="position" form={JOIN_FORM}>
+                  {positions.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
-          </Before>
+            {mayJoin && (game.joinMode === 'request' || game.placesLeft === 0) && (
+              <p className="panel-text mt-2">
+                {game.joinMode === 'request'
+                  ? t('requestHint')
+                  : t('fullHint', { count: game.waitlisted })}
+              </p>
+            )}
+            {!over && started && <p className="panel-text mt-2">{t('closed.started')}</p>}
+            {live && game.status === 'locked' && (
+              <p className="panel-text mt-2">{t('closed.locked')}</p>
+            )}
+          </Panel>
+          <div className="panels panels-pair">
+            <Panel id="venue" flush>
+              {location && (
+                <VenueMap
+                  lat={location.lat}
+                  lng={location.lng}
+                  sport={game.sport}
+                  label={t('mapLabel', { venue })}
+                />
+              )}
+              <div className="panel-in game-venue">
+                <div>
+                  <h2 id="venue" className="panel-title">
+                    {venue}
+                  </h2>
+                  <p className="panel-text">
+                    {game.venue.address ?? game.venue.district}
+                    {location && (
+                      <Distance
+                        {...location}
+                        long
+                        separator={game.venue.address || game.venue.district ? ', ' : ''}
+                      />
+                    )}
+                  </p>
+                </div>
+                {!over && !waysInDock && directions('btn btn-secondary btn-small')}
+              </div>
+            </Panel>
+            <Before
+              game={game}
+              note={isTitle(card.note) ? null : card.note}
+              host={card.hostName}
+              kind={`${tSports.has(sportKey) ? tSports(sportKey) : game.sport}, ${tMatch(`formats.${game.format}`).toLocaleLowerCase(locale)}`}
+              hours={t('hours', { start: time, end: formatTime(end, locale) })}
+              locale={locale}
+              t={t}
+            />
+          </div>
+          {organiser && <OrganiserTools game={game} live={live} t={t} />}
+          {people.length > requests.length && (
+            <Panel id="people" title={t('people')}>
+              <People
+                game={game}
+                people={people.filter((p) => !requests.includes(p))}
+                started={started}
+                t={t}
+                tMatch={tMatch}
+              />
+            </Panel>
+          )}
           {organiser && game.events.length > 0 && <Log game={game} locale={locale} t={t} />}
+          {/* What cannot be taken back, at the very end. */}
+          {live && isIn && !place.isOrganiser && (
+            <LeaveButton
+              gameId={game.id}
+              label={t('actions.leave')}
+              confirm={leaveConfirm(game, now, t)}
+              last
+            />
+          )}
+          {live && organiser && (game.status === 'open' || game.status === 'locked') && (
+            <CancelGame
+              gameId={game.id}
+              label={t('actions.cancel')}
+              message={t('cancelWarning', { count: game.taken + game.waitlisted })}
+              action={t('actions.cancelConfirm')}
+            />
+          )}
         </div>
+        <Dock
+          label={t('dock')}
+          fact={
+            over
+              ? undefined
+              : {
+                  value: game.pricePerPerson ? formatVnd(game.pricePerPerson) : t('priceFree'),
+                  label: t('priceLabel'),
+                }
+          }
+        >
+          {main}
+          {share && !sharedInDock && (
+            <ShareButton {...share} className="btn btn-secondary dock-more" />
+          )}
+        </Dock>
       </div>
     </>
   )
 }
 
-/** Short enough for the hero, on one line. */
+/** The way there: on our own map, or on Google Maps where our router does not run. */
+function Directions({
+  href,
+  own,
+  className,
+  children,
+}: {
+  href: string
+  own: boolean
+  className: string
+  children: ReactNode
+}) {
+  const inner = (
+    <>
+      <Icon name="directions" className="size-5" />
+      {children}
+    </>
+  )
+  return own ? (
+    <Link href={href} className={className}>
+      {inner}
+    </Link>
+  ) : (
+    <a href={href} target="_blank" rel="noreferrer" className={className}>
+      {inner}
+    </a>
+  )
+}
+
+/** A late leave counts on the player's record, so it asks once more. */
+const leaveConfirm = (game: GameView, now: Date, t: T) =>
+  now >= new Date(game.leaveFreeUntil) && !game.myPlace?.isOrganiser
+    ? { message: t('lateWarning'), action: t('actions.leaveAnyway') }
+    : null
+
+/** Short enough for the stage. */
 const isTitle = (note: string | null): note is string =>
   note !== null && note.length <= 60 && !note.includes('\n')
 
 type T = Awaited<ReturnType<typeof getTranslations<'GameDetail'>>>
 type TMatch = Awaited<ReturnType<typeof getTranslations<'Match'>>>
 
-/**
- * Who hosts it and how they keep their word, from when to when, the level in a whole sentence (the
- * card only has room for its mark), then price, join mode, leave cut-off, address and the organiser's words: what a player agrees to.
- */
+/** What a player agrees to: the leave rule, how one gets in, the hours, what kind of game, who hosts it. */
 function Before({
   game,
   note,
   host,
-  level,
-  when,
+  kind,
+  hours,
   locale,
   t,
-  children,
 }: {
   game: GameView
   note: string | null
   host: string
-  level: ReturnType<typeof levelOf>
-  when: string
+  kind: string
+  hours: string
   locale: string
   t: T
-  children: ReactNode
 }) {
   const record = game.hostReliability
-  const rows: [string, ReactNode][] = [
-    [
-      t('hostLabel'),
-      <span key="host" className="before-host">
-        <i aria-hidden>{initialOf(host)}</i>
-        <span>
-          <b>{host}</b>
-          <small data-host-record>
-            {record.kind === 'new'
-              ? t('hostRecord.new')
-              : t(`hostRecord.${record.kind}`, {
-                  hosted: record.hosted,
-                  percent: record.kind === 'rate' ? record.percent : 100,
-                })}
-          </small>
-        </span>
-      </span>,
-    ],
-    [t('timeLabel'), when],
-    [t('levelLabel'), <LevelMark key="level" kind={level.kind} label={level.say} />],
-    [t('priceLabel'), game.pricePerPerson ? formatVnd(game.pricePerPerson) : t('priceFree')],
-    [t('joinModeLabel'), t(`joinMode.${game.joinMode}`)],
-    [
-      t('leaveLabel'),
-      game.leaveCutoffHours === 0
-        ? t('leaveAnytime')
-        : t('leaveBefore', { time: formatDateTime(game.leaveFreeUntil, locale) }),
-    ],
+  const rows: { term: string; value: ReactNode; wide?: boolean }[] = [
+    {
+      term: t('leaveLabel'),
+      value:
+        game.leaveCutoffHours === 0
+          ? t('leaveAnytime')
+          : t('leaveBefore', { time: formatDateTime(game.leaveFreeUntil, locale) }),
+    },
+    { term: t('joinModeLabel'), value: t(`joinMode.${game.joinMode}`) },
+    { term: t('timeLabel'), value: hours },
+    { term: t('kindLabel'), value: kind },
   ]
   if (game.waitlisted > 0)
-    rows.push([t('waitlistLabel'), t('waitlistValue', { count: game.waitlisted })])
-  if (game.venue.address) rows.push([t('addressLabel'), game.venue.address])
+    rows.push({ term: t('waitlistLabel'), value: t('waitlistValue', { count: game.waitlisted }) })
+  rows.push({
+    term: t('hostLabel'),
+    wide: true,
+    value: (
+      <>
+        {host}
+        <small className="panel-text block" data-host-record>
+          {record.kind === 'new'
+            ? t('hostRecord.new')
+            : t(`hostRecord.${record.kind}`, {
+                hosted: record.hosted,
+                percent: record.kind === 'rate' ? record.percent : 100,
+              })}
+        </small>
+      </>
+    ),
+  })
   if (note)
-    rows.push([
-      t('hostSays', { host }),
-      <span key="note" className="whitespace-pre-line">
-        {note}
-      </span>,
-    ])
+    rows.push({
+      term: t('hostSays', { host }),
+      wide: true,
+      value: <span className="whitespace-pre-line">{note}</span>,
+    })
   return (
-    <Section id="before" title={t('before')}>
-      <dl className="before">
-        {rows.map(([term, value]) => (
-          <div key={term}>
-            <dt>{term}</dt>
-            <dd>{value}</dd>
+    <Panel id="before" title={t('before')}>
+      <dl className="facts">
+        {rows.map((r) => (
+          <div key={r.term} data-wide={r.wide}>
+            <dt>{r.term}</dt>
+            <dd>{r.value}</dd>
           </div>
         ))}
       </dl>
-      {children}
-    </Section>
+    </Panel>
   )
 }
 
@@ -407,52 +485,6 @@ function isEnded(s: GamePlaceView['state']): s is (typeof ENDED)[number] {
 function joinLabel(game: GameView, t: T) {
   if (game.joinMode === 'request') return t('actions.ask')
   return game.placesLeft > 0 ? t('actions.join') : t('actions.joinWaitlist')
-}
-
-/** The viewer's held place: state, payment and position. */
-function Ticket({
-  game,
-  place,
-  t,
-  tMatch,
-  children,
-}: {
-  game: GameView
-  place: NonNullable<GameView['myPlace']>
-  t: T
-  tMatch: TMatch
-  children: ReactNode
-}) {
-  const headline =
-    place.state === 'confirmed'
-      ? tMatch('status.joined')
-      : place.state === 'offered' || place.state === 'waitlisted' || place.state === 'requested'
-        ? tMatch(`status.${place.state}`)
-        : t(`state.${place.state}`)
-  const badges: TicketBadge[] = [
-    {
-      key: 'state',
-      tone: STATE_TONE[place.state],
-      label:
-        place.state === 'waitlisted'
-          ? t('state.waitlistedAt', { position: place.waitlistPosition ?? 1 })
-          : t(`state.${place.state}`),
-    },
-  ]
-  if (place.amountDue > 0 && place.state === 'confirmed')
-    badges.push(
-      place.paidAt
-        ? { key: 'paid', tone: 'ok', label: t('state.paid') }
-        : { key: 'paid', tone: 'warn', label: t('state.unpaid') },
-    )
-  if (place.position)
-    badges.push({ key: 'position', tone: 'mute', label: tMatch(`positions.${place.position}`) })
-  if (place.isOrganiser) badges.push({ key: 'organiser', tone: 'mute', label: t('organiserTag') })
-  return (
-    <PlaceTicket sport={game.sport} label={t('ticketLabel')} headline={headline} badges={badges}>
-      {children}
-    </PlaceTicket>
-  )
 }
 
 /** Positions to pick from when joining (fill-in by position). */
@@ -467,118 +499,83 @@ const openPositions = (game: GameView, t: T, tMatch: TMatch) =>
       }),
     }))
 
-/** The viewer's place: its state in words, and what they can do with it. */
-async function MyPlace({
+/** The viewer's place: its state in words, what they owe, and what they can do with it. */
+function MyPlace({
   game,
-  now,
+  started,
+  over,
   locale,
   t,
   tMatch,
-  strengths,
 }: {
   game: GameView
-  now: Date
+  started: boolean
+  over: boolean
   locale: string
   t: T
   tMatch: TMatch
-  /** Words of the way to the strengths page, while it is open. */
-  strengths: string | null
 }) {
   const place = game.myPlace
-  const started = new Date(game.startsAt).getTime() <= now.getTime()
-  const late = now.getTime() >= new Date(game.leaveFreeUntil).getTime()
-  const canJoin = game.status === 'open' && !started
-  const leaveConfirm = (taken: boolean) =>
-    taken && late && !place?.isOrganiser
-      ? { message: t('lateWarning'), action: t('actions.leaveAnyway') }
-      : null
-  const ended = place && isEnded(place.state) ? place.state : null
-  let body: ReactNode
-  if (!place || ended) {
-    const endedNote = ended ? <p className="text-sm">{t(`ended.${ended}`)}</p> : null
-    const closed = !canJoin && (
-      <p className="text-sm text-muted-foreground">
-        {game.status === 'cancelled'
-          ? t('closed.cancelled')
-          : started
-            ? t('closed.started')
-            : t('closed.locked')}
-      </p>
-    )
-    const mayRejoin = !place || place.state === 'left' || place.state === 'lapsed'
-    const hint =
-      !canJoin || !mayRejoin || game.viewerRole === 'organiser'
-        ? null
-        : game.joinMode === 'request'
-          ? t('requestHint')
-          : game.placesLeft === 0
-            ? t('fullHint', { count: game.waitlisted })
-            : null
-    const notPlaying = game.viewerRole === 'organiser' && !place ? t('organiserNotPlaying') : null
-    // An open game with room: the hero's button says it all.
-    if (!endedNote && !closed && !hint && !notPlaying) return null
-    body = (
-      <div className="place-panel space-y-2">
-        {endedNote}
-        {closed}
-        {[hint, notPlaying].map(
-          (line) =>
-            line && (
-              <p key={line} className="text-[0.9375rem]">
-                {line}
-              </p>
-            ),
-        )}
-      </div>
-    )
-  } else if (place.state === 'confirmed') {
-    body = (
-      <div className="space-y-3">
-        <Ticket game={game} place={place} t={t} tMatch={tMatch}>
-          {!started && game.status !== 'cancelled' && !place.isOrganiser && (
-            <LeaveButton gameId={game.id} label={t('actions.leave')} confirm={leaveConfirm(true)} />
-          )}
-        </Ticket>
+  if (!place) return null
+  const { state } = place
+  const position = place.position && tMatch(`positions.${place.position}`)
+  if (state === 'confirmed') {
+    // Over and nothing owed: there is nothing left to say.
+    if (over && (place.amountDue === 0 || game.status === 'cancelled')) return null
+    const owes = place.amountDue > 0 && !place.paidAt
+    return (
+      <Panel
+        id="my-place"
+        title={t('myPlace')}
+        aside={owes && <b className="panel-key">{t('state.unpaid')}</b>}
+      >
+        <p className="panel-text">
+          {[tMatch('status.joined'), position].filter(Boolean).join(', ')}.
+        </p>
         {place.amountDue > 0 && <Payment game={game} locale={locale} t={t} />}
-      </div>
+      </Panel>
     )
-  } else if (place.state === 'offered') {
-    body = (
-      <Ticket game={game} place={place} t={t} tMatch={tMatch}>
-        <p className="font-semibold">{t('mine.offered')}</p>
-        <p>{t('mine.offeredBy', { time: formatTime(place.offerExpiresAt!, locale) })}</p>
-        <div className="flex flex-wrap gap-2">
-          <ConfirmButton gameId={game.id} label={t('actions.confirm')} />
-          <LeaveButton gameId={game.id} label={t('actions.pass')} confirm={leaveConfirm(true)} />
-        </div>
-      </Ticket>
-    )
-  } else if (place.state === 'waitlisted') {
-    body = (
-      <Ticket game={game} place={place} t={t} tMatch={tMatch}>
-        <p>{t('mine.waitlistedHint')}</p>
-        <LeaveButton gameId={game.id} label={t('actions.leaveWaitlist')} confirm={null} />
-      </Ticket>
-    )
-  } else if (place.state === 'requested') {
-    body = (
-      <Ticket game={game} place={place} t={t} tMatch={tMatch}>
-        <p>{t('mine.requested')}</p>
-        <LeaveButton gameId={game.id} label={t('actions.withdraw')} confirm={null} />
-      </Ticket>
-    )
-  } else {
-    body = <p className="text-sm">{t('ended.no_show')}</p>
   }
+  if (over) return null
+  if (isEnded(state) || state === 'no_show')
+    return (
+      <Panel id="my-place" title={t('myPlace')}>
+        <p className="panel-text">{t(`ended.${state}`)}</p>
+      </Panel>
+    )
+  if (started) return null
+  const offered = state === 'offered'
   return (
-    <Section id="my-place" title={t('myPlace')}>
-      {body}
-      {strengths && (
-        <Link href={`/games/strengths/game/${game.id}`} className="btn btn-primary mt-4">
-          {strengths}
-        </Link>
-      )}
-    </Section>
+    <Panel id="my-place" title={t('myPlace')} tone={offered ? 'attention' : undefined}>
+      <p className="font-semibold">
+        {[
+          offered
+            ? t('mine.offered')
+            : state === 'waitlisted'
+              ? t('state.waitlistedAt', { position: place.waitlistPosition ?? 1 })
+              : tMatch('status.requested'),
+          position,
+        ]
+          .filter(Boolean)
+          .join(', ')}
+      </p>
+      <p className="panel-text mb-3">
+        {offered
+          ? t('mine.offeredBy', { time: formatTime(place.offerExpiresAt!, locale) })
+          : t(state === 'waitlisted' ? 'mine.waitlistedHint' : 'mine.requested')}
+      </p>
+      <LeaveButton
+        gameId={game.id}
+        label={t(
+          offered
+            ? 'actions.pass'
+            : state === 'waitlisted'
+              ? 'actions.leaveWaitlist'
+              : 'actions.withdraw',
+        )}
+        confirm={offered ? leaveConfirm(game, new Date(), t) : null}
+      />
+    </Panel>
   )
 }
 
@@ -587,13 +584,13 @@ function Payment({ game, locale, t }: { game: GameView; locale: string; t: T }) 
   const p = game.myPlace!
   if (p.paidAt)
     return (
-      <p className="flex items-center gap-2 text-sm">
+      <p className="mt-2 flex items-center gap-2 text-sm">
         <SolidIcon name="confirmed" className="size-4 shrink-0 text-success" />
         {t('paid', { amount: formatVnd(p.amountDue), time: formatDateTime(p.paidAt, locale) })}
       </p>
     )
   return (
-    <div className="flex flex-col gap-4 rounded-[1.75rem] bg-surface p-4 sm:flex-row sm:items-start">
+    <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
       {p.vietQr && (
         <PaymentQr payload={p.vietQr} label={t('qrLabel', { amount: formatVnd(p.amountDue) })} />
       )}
@@ -607,7 +604,7 @@ function Payment({ game, locale, t }: { game: GameView; locale: string; t: T }) 
             <div>
               <dt className={labelClass}>{t('pay.to')}</dt>
               <dd className="info-value">
-                {p.payee.accountName} ·{' '}
+                <span className="block">{p.payee.accountName}</span>
                 <span className="tabular-nums">{p.payee.accountNumber}</span>
               </dd>
             </div>
@@ -627,12 +624,10 @@ function Payment({ game, locale, t }: { game: GameView; locale: string; t: T }) 
   )
 }
 
-/** Lock, unlock, join mode, cancel and the share link: the organiser's game controls. */
-function OrganiserControls({ game, now, t }: { game: GameView; now: Date; t: T }) {
-  const started = new Date(game.startsAt).getTime() <= now.getTime()
-  const live = game.status === 'open' || game.status === 'locked'
+/** The organiser's counts, and locking, reopening and the way players get in. */
+function OrganiserTools({ game, live, t }: { game: GameView; live: boolean; t: T }) {
   const ops: { op: 'lock' | 'unlock' | 'requestMode' | 'instantMode'; label: string }[] = []
-  if (live && !started) {
+  if (live && (game.status === 'open' || game.status === 'locked')) {
     if (game.status === 'open') ops.push({ op: 'lock', label: t('actions.lock') })
     else ops.push({ op: 'unlock', label: t('actions.unlock') })
     ops.push(
@@ -643,50 +638,27 @@ function OrganiserControls({ game, now, t }: { game: GameView; now: Date; t: T }
   }
   // Core lists the other players; the organiser's own place comes as myPlace.
   const all = [...game.places, ...(game.myPlace ? [game.myPlace] : [])]
-  const requests = all.filter((p) => p.state === 'requested').length
-  const unpaid = all.filter((p) => p.state === 'confirmed' && p.paid === false).length
-  const shareUrl =
-    game.shareToken && game.visibility === 'unlisted'
-      ? `/games/${game.id}?t=${encodeURIComponent(game.shareToken)}`
-      : null
   return (
-    <Section id="organiser" title={t('organiser')}>
-      <div className="space-y-4">
-        {/* The organiser's counts, on neutral tiles (calm: the night surface is for matches). */}
-        <StatRow
-          label={t('boardLabel')}
-          stats={[
-            { label: t('state.confirmed'), value: `${game.taken}/${game.capacity}` },
-            { label: t('state.waitlisted'), value: game.waitlisted },
-            { label: t('boardRequests'), value: requests },
-            { label: t('state.unpaid'), value: unpaid },
-          ]}
-        />
-        {game.status === 'cancelled' ? (
-          <p className="text-sm text-muted-foreground">{t('closed.cancelled')}</p>
-        ) : (
-          <GameControls
-            gameId={game.id}
-            ops={ops}
-            cancel={
-              live && !started
-                ? {
-                    label: t('actions.cancel'),
-                    message: t('cancelWarning', { count: game.taken + game.waitlisted }),
-                    action: t('actions.cancelConfirm'),
-                  }
-                : null
-            }
-          />
-        )}
-        {shareUrl && (
-          <div className="space-y-1">
-            <p className="text-sm text-muted-foreground">{t('unlistedHint')}</p>
-            <ShareLink url={shareUrl} label={t('actions.copyLink')} copied={t('copied')} />
-          </div>
-        )}
-      </div>
-    </Section>
+    <Panel id="organiser" title={t('organiser')}>
+      <p className="panel-text mb-3">
+        {t('organiserSubtitle')}
+        {!game.myPlace && ` ${t('organiserNotPlaying')}`}
+        {game.visibility === 'unlisted' && ` ${t('unlistedHint')}`}
+      </p>
+      <StatRow
+        label={t('boardLabel')}
+        stats={[
+          { label: t('state.confirmed'), value: `${game.taken}/${game.capacity}` },
+          { label: t('state.waitlisted'), value: game.waitlisted },
+          { label: t('boardRequests'), value: all.filter((p) => p.state === 'requested').length },
+          {
+            label: t('state.unpaid'),
+            value: all.filter((p) => p.state === 'confirmed' && p.paid === false).length,
+          },
+        ]}
+      />
+      {ops.length > 0 && <GameControls gameId={game.id} ops={ops} />}
+    </Panel>
   )
 }
 
@@ -709,164 +681,87 @@ const ORDER: GamePlaceView['state'][] = [
 ]
 
 /**
- * The court with a shirt per place, then the people in the game. Core gives their names only to
- * someone in it or running it; anyone else sees the counts. The organiser also sees requests, payments and people who left. */
-function LineUp({
+ * The people in the game. Core gives their names only to someone in it or running it; anyone else
+ * sees the counts. The organiser also sees requests, payments and people who left.
+ */
+function People({
   game,
-  now,
+  people,
+  started,
   t,
   tMatch,
-  mayJoin,
-  you,
 }: {
   game: GameView
-  now: Date
+  people: GamePlaceView[]
+  started: boolean
   t: T
   tMatch: TMatch
-  /** The viewer could take a free place. */
-  mayJoin: boolean
-  /** The word on the viewer's shirt. */
-  you: string
 }) {
   const organiser = game.viewerRole === 'organiser'
-  const started = new Date(game.startsAt).getTime() <= now.getTime()
-  // Core lists the other players; the viewer's own place comes as myPlace.
-  const mine = inLine(game) ? game.myPlace : null
-  const people = [...game.places, ...(mine ? [mine] : [])].sort(
+  const mine = game.myPlace?.id
+  const sorted = [...people].sort(
     (a, b) =>
       ORDER.indexOf(a.state) - ORDER.indexOf(b.state) ||
       (a.waitlistPosition ?? 0) - (b.waitlistPosition ?? 0),
   )
-  const requests = people.filter((p) => p.state === 'requested').length
-  const label = t('placesValue', { taken: game.taken, capacity: game.capacity })
-  const state = game.myPlace?.state
   return (
-    <Section
-      id="line-up"
-      title={t('lineUpCount', { count: game.taken, capacity: game.capacity })}
-      aside={organiser && requests > 0 ? t('requests', { count: requests }) : undefined}
-    >
-      <div className="game-court">
-        <CourtLineUp
-          sport={game.sport}
-          capacity={game.capacity}
-          taken={game.taken}
-          you={
-            state === 'confirmed' || state === 'offered'
-              ? 'in'
-              : state === 'waitlisted' || state === 'requested'
-                ? 'waiting'
-                : null
+    <ul className="game-people" data-plain={organiser ? undefined : true}>
+      {sorted.map((p) => {
+        const ops: ComponentProps<typeof PlaceButtons>['ops'] = []
+        const who = { name: p.displayName }
+        if (organiser && game.status !== 'cancelled' && p.id !== mine) {
+          if (p.state === 'requested') {
+            ops.push({ op: 'accept', label: t('actions.accept'), aria: t('aria.accept', who) })
+            ops.push({ op: 'remove', label: t('actions.decline'), aria: t('aria.decline', who) })
+          } else if (['confirmed', 'offered', 'waitlisted'].includes(p.state)) {
+            if (p.state === 'confirmed' && p.paid === false)
+              ops.push({ op: 'paid', label: t('actions.markPaid'), aria: t('aria.markPaid', who) })
+            if (p.state === 'confirmed' && p.paid === true)
+              ops.push({
+                op: 'unpaid',
+                label: t('actions.markUnpaid'),
+                aria: t('aria.markUnpaid', who),
+              })
+            if (started && p.state === 'confirmed' && !p.isOrganiser)
+              ops.push({ op: 'noShow', label: t('actions.noShow'), aria: t('aria.noShow', who) })
+            if (!started && !p.isOrganiser)
+              ops.push({ op: 'remove', label: t('actions.remove'), aria: t('aria.remove', who) })
           }
-          youLabel={you}
-          initials={game.places
-            .filter((p) => p.state === 'confirmed')
-            .map((p) => initialOf(givenName(p.displayName)))}
-          label={label}
-        />
-      </div>
-      <ul className="people" data-plain={organiser ? undefined : true}>
-        {people.map((p) => {
-          const ops: {
-            op: 'accept' | 'remove' | 'paid' | 'unpaid' | 'noShow'
-            label: string
-            aria: string
-          }[] = []
-          const who = { name: p.displayName }
-          if (organiser && game.status !== 'cancelled' && p.id !== mine?.id) {
-            if (p.state === 'requested') {
-              ops.push({ op: 'accept', label: t('actions.accept'), aria: t('aria.accept', who) })
-              ops.push({ op: 'remove', label: t('actions.decline'), aria: t('aria.decline', who) })
-            } else if (['confirmed', 'offered', 'waitlisted'].includes(p.state)) {
-              if (p.state === 'confirmed' && p.paid === false)
-                ops.push({
-                  op: 'paid',
-                  label: t('actions.markPaid'),
-                  aria: t('aria.markPaid', who),
-                })
-              if (p.state === 'confirmed' && p.paid === true)
-                ops.push({
-                  op: 'unpaid',
-                  label: t('actions.markUnpaid'),
-                  aria: t('aria.markUnpaid', who),
-                })
-              if (started && p.state === 'confirmed' && !p.isOrganiser)
-                ops.push({ op: 'noShow', label: t('actions.noShow'), aria: t('aria.noShow', who) })
-              if (!started && !p.isOrganiser)
-                ops.push({ op: 'remove', label: t('actions.remove'), aria: t('aria.remove', who) })
-            }
-          }
-          return (
-            <li key={p.id}>
-              <span aria-hidden className="initial">
-                {initialOf(givenName(p.displayName))}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">
-                  {p.displayName}
-                  {(p.isOrganiser || p.id === mine?.id) && (
-                    <span className="info-label ml-2 text-muted-foreground">
-                      {[p.id === mine?.id && t('youTag'), p.isOrganiser && t('organiserTag')]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  )}
-                </p>
-                <ul className="mt-1 flex flex-wrap gap-1.5">
-                  <li>
-                    <Tag tone={STATE_TONE[p.state]}>
-                      {p.state === 'waitlisted'
-                        ? t('state.waitlistedAt', { position: p.waitlistPosition ?? 1 })
-                        : t(`state.${p.state}`)}
-                    </Tag>
-                  </li>
-                  {p.position && (
-                    <li>
-                      <Tag tone="mute">{tMatch(`positions.${p.position}`)}</Tag>
-                    </li>
-                  )}
-                  {p.late && (
-                    <li>
-                      <Tag tone="warn">{t('state.late')}</Tag>
-                    </li>
-                  )}
-                  {organiser && p.paid === true && (
-                    <li>
-                      <Tag tone="ok">{t('state.paid')}</Tag>
-                    </li>
-                  )}
-                  {organiser && p.paid === false && p.state === 'confirmed' && (
-                    <li>
-                      <Tag tone="mute">{t('state.unpaid')}</Tag>
-                    </li>
-                  )}
-                </ul>
-              </div>
-              {ops.length > 0 && <PlaceButtons gameId={game.id} placeId={p.id} ops={ops} />}
-            </li>
-          )
-        })}
-        {game.placesLeft > 0 && game.status === 'open' && !started && (
-          <li className="free">
+        }
+        const facts = [
+          p.id === mine && t('youTag'),
+          p.isOrganiser && t('organiserTag'),
+          // "In" is what the list says already.
+          p.state === 'waitlisted'
+            ? t('state.waitlistedAt', { position: p.waitlistPosition ?? 1 })
+            : p.state !== 'confirmed' && t(`state.${p.state}`),
+          p.position && tMatch(`positions.${p.position}`),
+          p.late && t('state.late'),
+          organiser && p.paid === true && t('state.paid'),
+          organiser && p.paid === false && p.state === 'confirmed' && t('state.unpaid'),
+        ].filter(Boolean)
+        return (
+          <li key={p.id}>
             <span aria-hidden className="initial">
-              +
+              {initialOf(givenName(p.displayName))}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-medium">{t('freePlaces', { count: game.placesLeft })}</p>
-              {mayJoin && <p className="text-sm text-muted-foreground">{t('couldBeYou')}</p>}
+              <p className="truncate font-semibold">{p.displayName}</p>
+              {facts.length > 0 && <p className="panel-text">{facts.join(', ')}</p>}
             </div>
+            {ops.length > 0 && <PlaceButtons gameId={game.id} placeId={p.id} ops={ops} />}
           </li>
-        )}
-      </ul>
-    </Section>
+        )
+      })}
+    </ul>
   )
 }
 
 /** The organiser's log of the game, newest first. */
 function Log({ game, locale, t }: { game: GameView; locale: string; t: T }) {
   return (
-    <Section id="log" title={t('log')}>
-      <ol className="space-y-1.5 info-label rounded-[1.75rem] bg-surface p-4">
+    <Panel id="log" title={t('log')}>
+      <ol className="info-label mt-2 space-y-1.5">
         {game.events.slice(0, 20).map((e) => (
           <li key={e.id} className="flex gap-3">
             <span className="w-32 shrink-0 text-muted-foreground">
@@ -874,11 +769,11 @@ function Log({ game, locale, t }: { game: GameView; locale: string; t: T }) {
             </span>
             <span>
               {t(`events.${e.kind}`, { name: e.playerName ?? '' })}
-              {e.late && ` · ${t('state.late')}`}
+              {e.late && `, ${t('state.late').toLocaleLowerCase(locale)}`}
             </span>
           </li>
         ))}
       </ol>
-    </Section>
+    </Panel>
   )
 }

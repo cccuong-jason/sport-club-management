@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Icon } from '@/components/icons/Icon'
 import { Link } from '@/i18n/routing'
-import { formatFullDate, formatWeekday } from '@/lib/format'
+import { formatFullDate, formatWeekday, formatWeekdayName } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { sportArt } from '@/lib/sport-art'
 import { vnDayKey } from '@/lib/week'
@@ -188,12 +188,25 @@ export function StatRow({
   )
 }
 
-/** The day of a row: the weekday over the date's number, the whole date for a screen reader. */
-export function DateBlock({ date, locale }: { date: Date; locale: string }) {
+/**
+ * The day of a row: the weekday (or `label`, "Today") over the date's number, the whole date for a
+ * screen reader.
+ */
+export function DateBlock({
+  date,
+  locale,
+  label,
+}: {
+  date: Date
+  locale: string
+  label?: string | null
+}) {
+  // An English weekday in full is wider than the block.
+  const weekday = locale === 'en' ? formatWeekday(date, locale) : formatWeekdayName(date, locale)
   return (
     <span className="date-block">
       <span className="sr-only">{formatFullDate(date, locale)}</span>
-      <span aria-hidden>{formatWeekday(date, locale)}</span>
+      <span aria-hidden>{label ?? weekday}</span>
       <b aria-hidden>{Number(vnDayKey(date).slice(8))}</b>
     </span>
   )
