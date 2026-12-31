@@ -38,8 +38,8 @@ export function AnswerRow({
   )
   return (
     <span className="needs-answer">
-      {button('going', 'btn-primary')}
-      {button('absent', 'btn-ghost')}
+      {button('going', 'btn-secondary')}
+      {button('absent', 'btn-quiet')}
     </span>
   )
 }

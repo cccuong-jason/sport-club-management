@@ -1,33 +1,11 @@
 'use client'
 
-import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
-import dynamic from 'next/dynamic'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, usePathname } from '@/i18n/routing'
+import type { ReactNode } from 'react'
 import { NotificationCenter } from '@/components/notifications/NotificationCenter'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import {
-  NAV,
-  activeTab,
-  visibleTabs,
-  type NavSection,
-  type NavTab,
-  type SectionId,
-  type TabId,
-} from '@/lib/nav'
-import { cn } from '@/lib/utils'
+import { Link } from '@/i18n/routing'
 import { AvatarMenu } from './AvatarMenu'
-
-const MobileNav = dynamic(
-  () => import(/* webpackChunkName: "menus" */ './MobileNav').then((m) => m.MobileNav),
-  { ssr: false },
-)
+import { SectionLinks } from './SectionLinks'
 
 export type ShellClub = {
   clubId: string
@@ -42,41 +20,19 @@ export type TopBarProps = {
   club: ShellClub | null
   /** Every club the player is an active member of. */
   clubs: ShellClub[]
-  counts: Partial<Record<TabId, number>>
   authMode: 'clerk' | 'test'
-  /** Each section's icon, drawn by the server so the icons stay out of the bundle. */
-  icons: Record<SectionId, ReactNode>
-  /** The logo, drawn by the server for the same reason; it carries the brand's name. */
+  /** The logo, drawn by the server so it stays out of the bundle; it carries the brand's name. */
   logo: ReactNode
 }
 
 /**
- * The top bar (DESIGN.md section 5): the brand on the left; the sections as plain words, the bell,
- * the menu button on phones and, always last, the avatar (whose menu switches teams). On a page
- * with a hero it lies over the picture and scrolls away with it (styles/sport-art.css); on a
- * plain page it takes the page's colour and stays. A second row of pages appears only for a
- * section with more than one.
+ * The top bar (DESIGN.md section 5): the brand, which is the way Home; from 1024px the five main
+ * places; the bell and, always last, the avatar (whose menu switches teams). On a page with a hero it
+ * lies over the picture and scrolls away with it (styles/hero.css); a page about one thing has its
+ * own back button instead on a phone (styles/layout.css).
  */
-export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: TopBarProps) {
+export function TopBar({ player, club, clubs, authMode, logo }: TopBarProps) {
   const t = useTranslations('Shell')
-  const pathname = usePathname() ?? '/'
-  const [sheetOpen, setSheetOpen] = useState(false)
-  const [navLoaded, setNavLoaded] = useState(false)
-  const menuButton = useRef<HTMLButtonElement>(null)
-  const current = activeTab(pathname)
-  const section = current?.section ?? NAV[0]!
-  const viewer = { hasClub: club !== null, isAdmin: club?.role === 'admin' }
-  const tabs = visibleTabs(section, viewer)
-  const tabLabel = (tab: NavTab) => t(`tabs.${tab.id}`)
-  const isCurrent = (tab: NavTab) => current?.tab.id === tab.id
-  const row = useRef<HTMLUListElement>(null)
-  const here = current?.tab.id
-  // On a narrow phone the row is longer than the screen: the current page's tab is always in sight.
-  useEffect(() => {
-    const tab = row.current?.querySelector<HTMLElement>('[aria-current]')
-    if (tab) row.current!.scrollLeft = tab.offsetLeft - row.current!.clientWidth / 2
-  }, [here])
-
   return (
     <header className="topbar">
       <a
@@ -90,37 +46,10 @@ export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: T
           <Link href="/home" className="topbar-brand">
             {logo}
           </Link>
-
-          <nav aria-label={t('sectionsLabel')} className="mr-3 hidden items-center gap-1 lg:flex">
-            {NAV.map((s) => (
-              <SectionMenu
-                key={s.id}
-                section={s}
-                tabs={visibleTabs(s, viewer)}
-                active={s.id === section.id}
-                label={t(`sections.${s.id}`)}
-                icon={icons[s.id]}
-                tabLabel={tabLabel}
-                isCurrent={isCurrent}
-              />
-            ))}
+          <nav aria-label={t('sectionsLabel')} className="topbar-nav">
+            <SectionLinks className="topbar-link" />
           </nav>
-
           <NotificationCenter triggerClassName="topbar-icon" />
-          <button
-            ref={menuButton}
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded={sheetOpen}
-            onClick={() => {
-              setNavLoaded(true)
-              setSheetOpen(true)
-            }}
-            className="topbar-icon lg:hidden"
-          >
-            <Icon name="menu" className="size-5" />
-            <span className="sr-only">{t('openMenu')}</span>
-          </button>
           <AvatarMenu
             player={player}
             clubs={clubs}
@@ -128,89 +57,8 @@ export function TopBar({ player, club, clubs, counts, authMode, icons, logo }: T
             authMode={authMode}
             buttonClassName="topbar-icon"
           />
-          {navLoaded && (
-            <MobileNav
-              open={sheetOpen}
-              onOpenChange={setSheetOpen}
-              viewer={viewer}
-              icons={icons}
-              currentTab={current?.tab.id ?? null}
-              returnFocus={menuButton}
-            />
-          )}
         </div>
       </div>
-
-      {tabs.length > 1 && (
-        <nav
-          aria-label={t('tabsLabel', { section: t(`sections.${section.id}`) })}
-          className="topbar-tabs"
-        >
-          <ul ref={row}>
-            {tabs.map((tab) => (
-              <li key={tab.id} className="flex">
-                <Link
-                  href={tab.href}
-                  aria-current={isCurrent(tab) ? 'page' : undefined}
-                  className="topbar-tab"
-                >
-                  {tabLabel(tab)}
-                  {counts[tab.id] !== undefined && (
-                    <span className="tabular-nums">{counts[tab.id]}</span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
     </header>
-  )
-}
-
-function SectionMenu({
-  section,
-  tabs,
-  active,
-  label,
-  icon,
-  tabLabel,
-  isCurrent,
-}: {
-  section: NavSection
-  tabs: NavTab[]
-  active: boolean
-  label: string
-  icon: ReactNode
-  tabLabel: (tab: NavTab) => string
-  isCurrent: (tab: NavTab) => boolean
-}) {
-  if (tabs.length <= 1) {
-    const only = tabs[0] ?? section.tabs[0]!
-    return (
-      <Link href={only.href} aria-current={active ? 'page' : undefined} className="topbar-link">
-        {icon}
-        {label}
-      </Link>
-    )
-  }
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger className="topbar-link" data-current={active || undefined}>
-        {icon}
-        {label}
-        <Icon name="down" className="size-3.5 opacity-70" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-52">
-        {tabs.map((tab) => (
-          <DropdownMenuItem key={tab.id} asChild>
-            <Link href={tab.href} className="cursor-pointer justify-between">
-              <span className={cn(isCurrent(tab) && 'font-bold')}>{tabLabel(tab)}</span>
-              {isCurrent(tab) && <Icon name="check" className="size-4 text-action-ink" />}
-            </Link>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }

@@ -9,10 +9,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
+        // The four looks of `.btn` (styles/match.css).
+        default: 'bg-main text-main-foreground hover:bg-main/90',
         destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-        outline: 'bg-surface-strong text-foreground hover:bg-surface-strong/70',
-        secondary: 'bg-surface-strong text-foreground hover:bg-surface-strong/70',
+        secondary: 'bg-support text-support-foreground hover:bg-support/80',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
         link: 'text-primary underline-offset-4 hover:underline',
       },

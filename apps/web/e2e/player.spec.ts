@@ -504,28 +504,20 @@ test('an admin edits a member in a dialog; Escape closes it', async ({ page }) =
   await expect(dialog).toHaveCount(0)
 })
 
-test('top bar: sections and sub-tabs navigate (sheet on phones)', async ({ page }, info) => {
+test('the five places navigate: a bar at the lower edge on phones, the header beside it', async ({
+  page,
+}) => {
   await signIn(page, 'e2e_admin', '/vi/home')
-  if (info.project.name === 'mobile-390') {
-    await page.getByRole('button', { name: vi('Shell.openMenu') }).click()
-    const sheet = page.getByRole('dialog')
-    await sheet.getByRole('link', { name: vi('Shell.tabs.gamesMine') }).click()
-  } else {
-    await page
-      .getByRole('navigation', { name: vi('Shell.sectionsLabel') })
-      .getByRole('button', { name: vi('Shell.sections.games') })
-      .click()
-    await page.getByRole('menuitem', { name: vi('Shell.tabs.gamesMine') }).click()
-  }
+  // One of the two is drawn; the other is out of reach for everybody.
+  const places = page.getByRole('navigation', { name: vi('Shell.sectionsLabel') })
+  await expect(places.getByRole('link')).toHaveText(
+    ['games', 'schedule', 'map', 'teams', 'card'].map((id) => vi(`Shell.sections.${id}`)),
+  )
+  await expect(places.locator('[aria-current]')).toHaveCount(0)
+  await places.getByRole('link', { name: vi('Shell.sections.schedule') }).click()
   await expect(page).toHaveURL(/\/games\/mine$/)
   await expect(h1(page, msgCountRe('vi', 'Games.mineHeadline', { days: 7 }))).toBeVisible()
-  const tabs = page.getByRole('navigation', {
-    name: vi('Shell.tabsLabel', { section: vi('Shell.sections.games') }),
-  })
-  await expect(tabs.getByRole('link', { name: vi('Shell.tabs.gamesMine') })).toHaveAttribute(
-    'aria-current',
-    'page',
-  )
+  await expect(places.locator('[aria-current]')).toHaveText(vi('Shell.sections.schedule'))
   // My games: what still needs an answer, and the match FC Thao Dien called off.
   await expect(page.locator('main')).toContainText(vi('Games.rsvp.none'))
   await expect(page.locator('main')).toContainText(vi('Games.matchStatus.cancelled_by_host'))
@@ -535,9 +527,16 @@ test('top bar: sections and sub-tabs navigate (sheet on phones)', async ({ page 
   expect(await cardTextContrast(page, '.agenda-row')).toEqual([])
   await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
-  await tabs.getByRole('link', { name: vi('Shell.tabs.gamesOpen') }).click()
+  await places.getByRole('link', { name: vi('Shell.sections.games') }).click()
   await expect(h1(page, viRe('Games.title'))).toBeVisible()
   await expectNoSeriousA11yViolations(page)
+  // What was in the menus is one step further: the other pages of a section, at the end of each.
+  await places.getByRole('link', { name: vi('Shell.sections.teams') }).click()
+  const more = page.getByRole('navigation', { name: vi('Shell.morePages') })
+  await expect(more.getByRole('link')).toHaveCount(8)
+  await more.getByRole('link', { name: vi('Shell.tabs.teamsFunds') }).click()
+  await expect(page).toHaveURL(/\/funds$/)
+  await expect(places.locator('[aria-current]')).toHaveText(vi('Shell.sections.teams'))
 })
 
 test('My teams opens another team and makes it the active club', async ({ page }) => {

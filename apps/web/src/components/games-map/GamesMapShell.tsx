@@ -529,7 +529,7 @@ export function GamesMapShell({
       className="bleed games-map"
       style={{
         ['--map-attrib-bottom' as string]: `${desktop ? (trip ? 16 : 84) : chromeBottom}px`,
-        ...(chromeTop !== null && { height: `calc(100dvh - ${chromeTop}px)` }),
+        ...(chromeTop !== null && { height: `calc(100dvh - ${chromeTop}px - var(--lower-bar))` }),
       }}
     >
       <div className="games-map-top">

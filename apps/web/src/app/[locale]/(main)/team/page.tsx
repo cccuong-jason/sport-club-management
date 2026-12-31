@@ -1,6 +1,6 @@
 import { Icon } from '@/components/icons/Icon'
 import { getTranslations } from 'next-intl/server'
-import { BigStats } from '@/components/layout/BigStats'
+import { Panel, StatRow } from '@/components/layout/parts'
 import { EmptyState, Section } from '@/components/layout/page'
 import { Art } from '@/components/art/Art'
 import { castFor } from '@/components/art/pick'
@@ -58,17 +58,17 @@ export default async function TeamPage() {
         <div className="hero-actions">
           {isAdmin ? (
             <>
-              <Link href="/games?for=team" className="btn btn-light">
+              <Link href="/games?for=team" className="btn btn-primary">
                 <Icon name="opponent" className="size-5" />
                 {t('hero.findOpponent')}
               </Link>
-              <a href="#add-member" className="btn btn-scrim">
+              <a href="#add-member" className="btn btn-secondary">
                 <Icon name="join" className="size-5" />
                 {t('hero.addMember')}
               </a>
             </>
           ) : (
-            <Link href="/events" className="btn btn-light">
+            <Link href="/events" className="btn btn-primary">
               <Icon name="day" className="size-5" />
               {tShell('actions.teamEvents')}
             </Link>
@@ -77,15 +77,16 @@ export default async function TeamPage() {
       </SportHero>
 
       <div className="space-y-12 pt-9">
-        <BigStats
-          sport={club.sport}
-          label={t('stats.label')}
-          stats={[
-            { label: t('stats.members', { count: active }), value: active },
-            { label: t('stats.upcoming', { count: team.upcoming }), value: team.upcoming },
-            ...(kept === null ? [] : [{ label: t('stats.kept'), value: `${kept}%` }]),
-          ]}
-        />
+        <Panel>
+          <StatRow
+            label={t('stats.label')}
+            stats={[
+              { label: t('stats.members', { count: active }), value: active },
+              { label: t('stats.upcoming', { count: team.upcoming }), value: team.upcoming },
+              ...(kept === null ? [] : [{ label: t('stats.kept'), value: `${kept}%` }]),
+            ]}
+          />
+        </Panel>
         <Section id="next" title={t('next.title')}>
           {team.next ? (
             <NextMatchPanel m={team.next} />

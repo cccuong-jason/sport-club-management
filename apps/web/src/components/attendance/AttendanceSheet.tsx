@@ -73,7 +73,7 @@ export function AttendanceSheet({ eventId, rows }: { eventId: string; rows: Shee
                       ? s === 'present'
                         ? 'border-action bg-action text-action-foreground'
                         : 'border-danger bg-danger text-danger-foreground'
-                      : 'bg-background hover:bg-muted',
+                      : 'bg-surface-raised hover:bg-muted',
                   )}
                 >
                   {t(`status.${s}`)}

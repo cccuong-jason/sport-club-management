@@ -29,7 +29,7 @@ function ClerkSignOutItem() {
 }
 
 /**
- * What stands in the avatar menu under the name: profile, teams, the team switcher (the top bar has
+ * What stands in the avatar menu under the name: Home, profile, teams, the team switcher (the top bar has
  * no team block), theme, language, sign out. Loaded when the menu is first reached (`AvatarMenu`).
  */
 export function AvatarMenuItems({
@@ -50,6 +50,12 @@ export function AvatarMenuItems({
 
   return (
     <>
+      <DropdownMenuItem asChild>
+        <Link href="/home" className="cursor-pointer">
+          <Icon name="day" className="size-4" />
+          {t('sections.home')}
+        </Link>
+      </DropdownMenuItem>
       <DropdownMenuItem asChild>
         <Link href="/profile" className="cursor-pointer">
           <Icon name="person" className="size-4" />

@@ -21,7 +21,7 @@ export function ActionButton({
   return (
     <Button
       size="sm"
-      variant="outline"
+      variant="secondary"
       {...props}
       disabled={pending || props.disabled}
       onClick={() => {

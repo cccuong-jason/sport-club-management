@@ -22,18 +22,24 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 
 | Token                                                        | Dark                               | Light                | Use                                                                                         |
 | ------------------------------------------------------------ | ---------------------------------- | -------------------- | ------------------------------------------------------------------------------------------- |
-| `--background`                                               | `#0c0d0f`                          | warm grey            | Page.                                                                                       |
-| `--surface`, `-raised`, `-strong`                            | `#15171a`, `#1c1f23`, `#272b31`    | white, then darker   | Tiles and cards; hover, selected and date blocks; secondary buttons and the active section. |
+| `--background` | `#0a120d` | sand `#e8e2cc` | The ground: darker than every panel. |
+| `--surface`, `-raised`, `-strong` | `#1b2820`, `#27362c`, `#304137` | white, `#f3efe0`, `#efebdb` | Panels; a well or a field in one; quiet buttons. |
 | `--foreground`, `--muted-foreground`                         | `#f3f2ee`, `#a3a7ad`               | ink, slate           | Text.                                                                                       |
 | `--faint`                                                    | `#6b7077`                          | mid grey             | **Marks only** (an empty seat): as text it fails AA.                                        |
-| `--action` / `-foreground`                                   | off-white / ink                    | ink / off-white      | The primary button and an active filter. Never a hue.                                       |
+| `--main` / `-foreground` | tomato `#d4380f` / white | same | **The one main action of a screen.** |
+| `--support` / `-foreground` | `#2f5233` / `#dcf0c8` | `#dfeacb` / `#143f1d` | An action that supports the panel it is in. |
+| `--attention` (+ `-well`, `-foreground`) | sun `#ffc93c` / ink | same | A panel that waits for the player; behind the player card. |
+| `--urgent` | `#ff9a7a` | `#c2330d` | One short urgent fact, as text on a panel or the dock only. |
+| `--past` (+ `-foreground`, `-date`) | `#33332a` | `#ddd6bd`, `#435148`, `#666d5c` | Over or called off. |
+| `--date`, `--stat`, `--dock`, `--nav*`, `--current` | per theme | per theme | A day's block, a big number, the dock, the five places, the place one is in. |
+| `--action` / `-foreground` | off-white / ink | ink / off-white | What is chosen or switched on (a filter). |
 | `--success`                                                  | `#3ecf8e`                          | deep green           | Fits, confirmed, places left.                                                               |
 | `--warning`                                                  | `#f0a83a`                          | deep amber           | Closing soon, something to do.                                                              |
 | `--danger` / `-foreground`                                   | `#ef5350`                          | deep red             | Cancelled; errors and destructive buttons.                                                  |
 | `--sport-<id>`                                               | one muted hue per sport            | same                 | The 3px bar on top of a card. No text on it, no meaning beyond the sport named beside it.   |
 | `--board` (+ `-foreground`, `-muted`)                        | black / off-white                  | same                 | The kick-off block.                                                                         |
 | `--crest-*`                                                  | steel                              | same                 | A team's crest.                                                                             |
-| `--stadium` (+ `-foreground`, `-muted`, `-raised`)           | surface                            | white                | The top bar and the phone menu.                                                             |
+| `--stadium` (+ `-foreground`, `-muted`, `-raised`)           | surface                            | white                | The top bar.                                                                                  |
 | `--court-<id>`                                               | the sport's hue, very deep         | its light tint       | The playing surface behind a card's content; text sits on it.                               |
 | `--court-band`, `--court-line`                               | white 2%, off-white 10%            | white 28%, white 85% | A surface's second tone and its lines.                                                      |
 | `--pitch*`, `--line`                                         | green / white                      | same                 | The brand's green and white.                                                                |
@@ -51,7 +57,8 @@ Rules:
   "can I play, must I act, is it off". Yellow (`--you`) is the viewer. Never colour as the only signal.
 - **Status text never sits on `--surface-strong`**: the red does not reach AA there. On a tint of
   itself (10%) and on the other surfaces it does.
-- **Tomato is for bands, kits and the logo**, never a page background or an ordinary button.
+- **One meaning per colour** (ADR 0078): never two `main` buttons on a screen. The brand's brighter tomato is for bands,
+  kits and the logo.
 - White text on a picture needs a shade of the sport's own deep colour under it, also over white
   court lines (4.5:1). Shadows are soft and mean "this lies on top".
 - shadcn aliases: `primary` = `action`, `destructive` = `danger`. Use the semantic names in new code.
@@ -102,20 +109,35 @@ what is drawn.
 - Mobile first. Design at 390px, then 1440px. No horizontal scroll at 390px.
 - Touch targets >= 44x44px. Primary actions reachable by thumb on mobile (bottom of the card or a
   sticky bar).
-- App shell (ADR 0051), no sidebar. One row (64px, `bg-stadium`): the brand (links to Home), the
-  section menus (Home, Games, Profile, Teams, Venues; the current one filled `bg-stadium-raised`),
-  then on the right only "Find a game" (primary), the bell and the avatar. No back/forward, no
-  team block: the avatar menu switches teams, and so does Teams. A row of pages under it only
-  when the section has more than one page, as flat filters on the page background (the current
-  one inverted), counts as plain text. Below 1024px the section menus fold into a left
-  sheet (loaded on first open). The navigation is data in `apps/web/src/lib/nav.ts`.
+- **Three levels at most** (ADR 0078): a stage, panels, a dock. One panel, one job; no outlines, dividers, chips
+  or "+N". Gap 12px on a phone, 16 to 20 from 1024px; text never touches a panel's edge.
+- **Buttons have fixed places**: the main action in the dock or right under what it acts on, a supporting one in
+  its panel, `danger` at the end of the page.
+- App shell, no sidebar. The brand (links to Home), from 1024px the five main places, then the bell and the avatar,
+  whose menu has Home, the account and the teams. On a phone the five places are a bar at the lower edge (76px). The other
+  pages of a section are a panel at the end of each of its pages (`SectionPages`). The navigation is data in
+  `apps/web/src/lib/nav.ts`.
+- A page about one thing (`Stage` with `back`) shows on a phone its own back button and its dock instead of both bars.
+  `--lower-bar` is the height either takes; anything fixed or as high as the screen counts with it.
+
+The parts (`components/layout/parts.tsx`, `styles/layout.css`; all on `/gallery/match-cards`):
+
+| Part | Use |
+| ---- | --- |
+| `Stage` | What the page is about: court, ball, giant time, a line, the title; back and share. |
+| `Panel` | One job. `tone="attention"` or `"past"`, `flush` for a map or picture. In a `.panels` stack. |
+| `Dock` | The one main action, last in a `.with-dock`: a bar on a phone, a sticky side panel from 1024px. |
+| `StatRow`, `DateBlock`, `Segmented` | Big numbers side by side; a day; one of two to four views. |
+| `.facts`, `.ground-head`, `.panels-title`, `.panel-key` | Terms and answers; the page's title on the ground; a group's name; an urgent fact. |
+| `.btn` + `-primary`, `-secondary`, `-quiet`, `-danger` (`btn-small`) | Main, supporting, aside, cannot be undone. The shadcn `Button` wears the same. |
+
 - Full-width panel dashboards: use the viewport; add columns at 1600px and 1920px instead of
   stretching. Grids start from `grid-cols-1` (minmax 0) so long text truncates instead of
   pushing the page wider. Long lists scroll inside their panel, never the page.
 
 ### 5.1 Soft shapes (player pages)
 
-- **Corners:** 18px buttons and fields (`--radius`), 26px game cards, 28px panels (`--radius-panel`),
+- **Corners:** 17px buttons, 18px fields (`--radius`), 24px panels (`--radius-panel`), 26px game cards,
   34px other cards (`--radius-card`), 44px the map. `e2e/calm.ts` (`expectSoft`) checks them.
 - **No outlines.** A group is a filled shape, apart from the next by space. Only form fields keep a border.
 - **No chips or badges on games.** A state is a sentence, a count or a shirt.

@@ -32,7 +32,7 @@ export function AssignPenaltyForm({ members }: { members: MemberOption[] }) {
           name="userId"
           required
           defaultValue=""
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+          className="flex h-10 w-full rounded-md border border-input bg-surface px-3 text-sm"
         >
           <option value="" disabled>
             {t('chooseMember')}

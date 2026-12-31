@@ -8,7 +8,7 @@
   position: relative;
   isolation: isolate;
   display: flex;
-  min-height: min(34rem, calc(100dvh - 9rem));
+  min-height: min(34rem, calc(100dvh - 7rem));
   flex-direction: column;
   color: hsl(var(--foreground));
   background: hsl(var(--wards-ground));
@@ -358,7 +358,7 @@
   }
   .meet {
     display: grid;
-    min-height: calc(100dvh - 3.75rem);
+    min-height: calc(100dvh - 4rem - var(--lower-bar));
     grid-template: 1fr / minmax(0, 1fr) 25rem;
   }
   .meet > :is(.ward-title, .meet-map) {

@@ -35,7 +35,7 @@ export function RsvpButtons({
         <Button
           key={value}
           type="button"
-          variant={optimistic === value ? 'default' : 'outline'}
+          variant={optimistic === value ? 'default' : 'secondary'}
           aria-pressed={optimistic === value}
           disabled={!open || pending}
           className="h-12"

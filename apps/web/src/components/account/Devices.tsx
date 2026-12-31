@@ -110,7 +110,7 @@ export default function Devices({
         {others.length > 1 && (
           <button
             type="button"
-            className="btn btn-ink panel-all"
+            className="btn btn-secondary panel-all"
             aria-disabled={task.busy}
             onClick={() =>
               void end(

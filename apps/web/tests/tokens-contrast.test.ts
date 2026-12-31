@@ -112,17 +112,39 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     const light = sport === 'futsal'
     expect(contrast(c(light ? 'brand-ink' : 'brand-cream'), ground)).toBeGreaterThanOrEqual(4.5)
     expect(contrast(c(light ? 'brand-ink' : 'brand-sun'), ground)).toBeGreaterThanOrEqual(4.5)
-    // The page is cream in the light theme.
-    const page = c(_name === 'light' ? 'brand-cream' : 'background')
-    for (const on of [page, c('surface')])
+    for (const on of [c('background'), c('surface')])
       expect(contrast(c(`number-${sport}`), on), 'number').toBeGreaterThanOrEqual(4.5)
   })
   test('words on the page of a profile, its accent, and the picker', () => {
-    const page = c(_name === 'light' ? 'brand-cream' : 'background')
+    const page = c('background')
     for (const text of ['foreground', 'muted-foreground', 'danger'])
       expect(contrast(c(text), page), text).toBeGreaterThanOrEqual(4.5)
     expect(contrast(c('brand-ink'), c('brand-sun'))).toBeGreaterThanOrEqual(4.5)
     expect(contrast(c('brand-sun'), c('field-football'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  test('one meaning per colour: buttons, panels, the dock and the navigation', () => {
+    for (const [text, on] of [
+      ['main-foreground', 'main'],
+      ['support-foreground', 'support'],
+      ['attention-foreground', 'attention'],
+      ['attention-foreground', 'attention-well'],
+      ['art-button-foreground', 'art-button'],
+      ['past-foreground', 'past'],
+      ['date-foreground', 'past-date'],
+      ['date-foreground', 'date'],
+      ['date-foreground', 'nav'],
+      ['nav-foreground', 'nav'],
+      ['nav-current', 'nav'],
+      ['current', 'stadium'],
+      // The urgent fact and the big numbers stand on a panel or the dock only.
+      ['urgent', 'surface'],
+      ['urgent', 'dock'],
+      ['stat', 'surface'],
+      ['foreground', 'dock'],
+      ['muted-foreground', 'dock'],
+    ] as const)
+      expect(contrast(c(text), c(on)), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5)
   })
 
   test('buttons, the top bar and the kick-off block', () => {

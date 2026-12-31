@@ -94,7 +94,7 @@ export default function MemberDialog({
           <button
             type="button"
             disabled={pending}
-            className="btn btn-ghost text-danger"
+            className="btn btn-quiet text-danger"
             onClick={() =>
               run(
                 () => removeMember(member.userId),

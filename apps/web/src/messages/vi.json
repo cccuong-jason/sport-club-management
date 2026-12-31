@@ -157,7 +157,7 @@
     "copyright": "© {brand}. Bảo lưu mọi quyền."
   },
   "Dates": {
-    "dateTime": "{time}\u00a0ngày\u00a0{date}"
+    "dateTime": "{time} ngày {date}"
   },
   "Common": {
     "save": "Lưu",
@@ -726,12 +726,10 @@
       "admin": "Quản trị",
       "member": "Thành viên"
     },
-    "openMenu": "Mở menu",
     "signOut": "Đăng xuất",
     "switchClub": "Đổi đội",
     "selected": "Đang chọn",
     "createOrJoin": "Tạo hoặc vào đội khác",
-    "menu": "Menu",
     "profile": "Hồ sơ",
     "language": {
       "label": "Ngôn ngữ",
@@ -741,12 +739,12 @@
     "sections": {
       "home": "Của tôi",
       "games": "Kèo",
-      "profile": "Hồ sơ",
+      "schedule": "Lịch",
+      "map": "Bản đồ",
       "teams": "Đội",
-      "venues": "Sân"
+      "card": "Thẻ"
     },
     "tabs": {
-      "home": "Của tôi",
       "gamesOpen": "Kèo đang mở",
       "gamesMine": "Lịch của tôi",
       "profileCard": "Thẻ người chơi",
@@ -761,7 +759,9 @@
       "teamsSeasons": "Mùa giải",
       "teamsFunds": "Quỹ đội",
       "teamsReports": "Báo cáo",
-      "venues": "Tìm sân"
+      "venues": "Tìm sân",
+      "mapMine": "Bản đồ của tôi",
+      "mapMeet": "Điểm hẹn giữa"
     },
     "actions": {
       "findGame": "Tìm kèo",
@@ -773,14 +773,14 @@
     },
     "skipToContent": "Bỏ qua, đến nội dung chính",
     "sectionsLabel": "Các mục",
-    "tabsLabel": "{section}: các trang",
     "accountMenu": "Tài khoản",
     "theme": {
       "label": "Giao diện",
       "dark": "Tối",
       "light": "Sáng",
       "system": "Theo thiết bị"
-    }
+    },
+    "morePages": "Trang khác"
   },
   "Profile": {
     "title": "Thông tin cá nhân",
@@ -1842,6 +1842,7 @@
     "light": "Giao diện sáng",
     "dark": "Giao diện tối",
     "sections": {
+      "parts": "Phần chung của trang",
       "people": "Kèo theo người",
       "team": "Kèo đội đấu đội (đội trưởng)",
       "states": "Trạng thái",
@@ -1859,6 +1860,14 @@
       "scenes": "Cảnh",
       "plays": "Hình ở trang đăng nhập",
       "icons": "Biểu tượng"
+    },
+    "parts": {
+      "panel": "Tấm",
+      "stats": "Con số",
+      "attention": "Chờ trả lời",
+      "past": "Đã qua hoặc đã huỷ",
+      "switch": "Chuyển mục",
+      "dock": "Thanh chính"
     }
   },
   "GameDetail": {

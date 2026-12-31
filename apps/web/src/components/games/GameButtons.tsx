@@ -80,7 +80,7 @@ export function JoinButton({
           </select>
         </label>
       )}
-      <button type="submit" disabled={pending} className="btn btn-light">
+      <button type="submit" disabled={pending} className="btn btn-primary">
         <Icon name="join" className="size-4" />
         {label}
         {note && <small>{note}</small>}

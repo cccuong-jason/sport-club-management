@@ -64,7 +64,7 @@ export function RequestList({
             </div>
             {isAdmin && open > 0 && (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 className="mt-3"
                 disabled={pending}
@@ -77,7 +77,7 @@ export function RequestList({
               {req.records.map((rec) => (
                 <li
                   key={rec.id}
-                  className="flex items-center justify-between gap-2 rounded-md border bg-background p-2 text-sm"
+                  className="flex items-center justify-between gap-2 rounded-md bg-surface-raised p-2 text-sm"
                 >
                   <span className={cn(rec.status !== 'unpaid' && 'text-muted-foreground')}>
                     {rec.name ?? tf('formerMember')}

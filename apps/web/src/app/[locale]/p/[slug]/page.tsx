@@ -81,7 +81,7 @@ export default async function PublicCardPage({ params }: Props) {
   type MedalId = keyof Messages['Profile']['card']['medal']
   return (
     <main id="main" className="page" style={groundStyle(sport)}>
-      <ProfileTop sport={sport} title={card.displayName} tabs={false} short />
+      <ProfileTop sport={sport} title={card.displayName} short />
       <Link href={`/${locale}`} className="public-brand">
         <Logo name={tBrand('name')} />
       </Link>

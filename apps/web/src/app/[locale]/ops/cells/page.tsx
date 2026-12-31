@@ -66,7 +66,7 @@ export default async function OpsCellsPage({ searchParams }: { searchParams: Sea
             ))}
           </select>
         </div>
-        <Button type="submit" variant="outline" size="sm">
+        <Button type="submit" variant="secondary" size="sm">
           {t('filters.apply')}
         </Button>
       </form>

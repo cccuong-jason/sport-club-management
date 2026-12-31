@@ -157,7 +157,7 @@
     "copyright": "© {brand}. All rights reserved."
   },
   "Dates": {
-    "dateTime": "{time}\u00a0on\u00a0{date}"
+    "dateTime": "{time} on {date}"
   },
   "Common": {
     "save": "Save",
@@ -726,12 +726,10 @@
       "admin": "Admin",
       "member": "Member"
     },
-    "openMenu": "Open menu",
     "signOut": "Sign out",
     "switchClub": "Switch team",
     "selected": "Selected",
     "createOrJoin": "Create or join another team",
-    "menu": "Menu",
     "profile": "Profile",
     "language": {
       "label": "Language",
@@ -741,12 +739,12 @@
     "sections": {
       "home": "My page",
       "games": "Games",
-      "profile": "Profile",
+      "schedule": "Schedule",
+      "map": "Map",
       "teams": "Teams",
-      "venues": "Venues"
+      "card": "Card"
     },
     "tabs": {
-      "home": "My page",
       "gamesOpen": "Open games",
       "gamesMine": "My games",
       "profileCard": "Player card",
@@ -761,7 +759,9 @@
       "teamsSeasons": "Seasons",
       "teamsFunds": "Club funds",
       "teamsReports": "Reports",
-      "venues": "Find a venue"
+      "venues": "Find a venue",
+      "mapMine": "My map",
+      "mapMeet": "Meet halfway"
     },
     "actions": {
       "findGame": "Find a game",
@@ -773,14 +773,14 @@
     },
     "skipToContent": "Skip to content",
     "sectionsLabel": "Sections",
-    "tabsLabel": "{section}: pages",
     "accountMenu": "Account",
     "theme": {
       "label": "Theme",
       "dark": "Dark",
       "light": "Light",
       "system": "Same as device"
-    }
+    },
+    "morePages": "Other pages"
   },
   "Profile": {
     "title": "Personal details",
@@ -1842,6 +1842,7 @@
     "light": "Light theme",
     "dark": "Dark theme",
     "sections": {
+      "parts": "Parts of a page",
       "people": "Games for players",
       "team": "Team matches (captains)",
       "states": "States",
@@ -1859,6 +1860,14 @@
       "scenes": "Scenes",
       "plays": "Sign-in banner",
       "icons": "Icons"
+    },
+    "parts": {
+      "panel": "Panel",
+      "stats": "Numbers",
+      "attention": "Needs an answer",
+      "past": "Over or called off",
+      "switch": "Switch",
+      "dock": "Dock"
     }
   },
   "GameDetail": {

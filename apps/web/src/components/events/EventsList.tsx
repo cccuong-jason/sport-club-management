@@ -147,20 +147,20 @@ export function EventsList({ events, isAdmin = false }: EventsListProps) {
                 </div>
               </CardContent>
               <CardFooter className="flex flex-wrap gap-2 pt-4 border-t">
-                <Button size="sm" asChild>
+                <Button variant="secondary" size="sm" asChild>
                   <Link href={`/events/${e.id}`}>{t('links.details')}</Link>
                 </Button>
                 {isAdmin && (
-                  <Button variant="outline" size="sm" asChild>
+                  <Button variant="secondary" size="sm" asChild>
                     <Link href={`/attendance/${e.id}`}>{t('links.attendance')}</Link>
                   </Button>
                 )}
                 {e.type === 'match' && (
                   <>
-                    <Button variant="outline" size="sm" asChild>
+                    <Button variant="secondary" size="sm" asChild>
                       <Link href={`/voting/${e.id}`}>{t('links.voting')}</Link>
                     </Button>
-                    <Button variant="outline" size="sm" asChild>
+                    <Button variant="secondary" size="sm" asChild>
                       <Link href={`/match-payments/${e.id}`}>{t('links.payments')}</Link>
                     </Button>
                   </>

@@ -21,7 +21,8 @@ import {
 import { PlaceTicket, type TicketBadge } from '@/components/games/GameTicket'
 import { PaymentQr } from '@/components/games/PaymentQr'
 import { VenueMap } from '@/components/games/VenueMap'
-import { labelClass, Section, Stat, StatGrid } from '@/components/layout/page'
+import { labelClass, Section } from '@/components/layout/page'
+import { StatRow } from '@/components/layout/parts'
 import { fromGame } from '@/components/match/data'
 import { Distance } from '@/components/match/Distance'
 import { initialOf, levelOf, levelPhrase } from '@/components/match/card-text'
@@ -243,7 +244,7 @@ export default async function GamePage({
             // The way on our own map (ADR 0067), which also opens Google Maps.
             <Link
               href={`/games?${new URLSearchParams({ to: game.id, ...(shareToken && { t: shareToken }) })}`}
-              className={mayJoin ? 'btn btn-scrim' : 'btn btn-light'}
+              className={mayJoin ? 'btn btn-secondary' : 'btn btn-primary'}
             >
               <Icon name="directions" className="size-[1.125rem]" />
               {t('directions')}
@@ -254,7 +255,7 @@ export default async function GamePage({
                 href={directionsUrl(location)}
                 target="_blank"
                 rel="noreferrer"
-                className={mayJoin ? 'btn btn-scrim' : 'btn btn-light'}
+                className={mayJoin ? 'btn btn-secondary' : 'btn btn-primary'}
               >
                 <Icon name="directions" className="size-[1.125rem]" />
                 {t('directions')}
@@ -652,12 +653,15 @@ function OrganiserControls({ game, now, t }: { game: GameView; now: Date; t: T }
     <Section id="organiser" title={t('organiser')}>
       <div className="space-y-4">
         {/* The organiser's counts, on neutral tiles (calm: the night surface is for matches). */}
-        <StatGrid label={t('boardLabel')}>
-          <Stat label={t('state.confirmed')} value={`${game.taken}/${game.capacity}`} />
-          <Stat label={t('state.waitlisted')} value={game.waitlisted} />
-          <Stat label={t('boardRequests')} value={requests} />
-          <Stat label={t('state.unpaid')} value={unpaid} />
-        </StatGrid>
+        <StatRow
+          label={t('boardLabel')}
+          stats={[
+            { label: t('state.confirmed'), value: `${game.taken}/${game.capacity}` },
+            { label: t('state.waitlisted'), value: game.waitlisted },
+            { label: t('boardRequests'), value: requests },
+            { label: t('state.unpaid'), value: unpaid },
+          ]}
+        />
         {game.status === 'cancelled' ? (
           <p className="text-sm text-muted-foreground">{t('closed.cancelled')}</p>
         ) : (

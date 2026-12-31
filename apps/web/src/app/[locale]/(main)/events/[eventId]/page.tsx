@@ -70,16 +70,16 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
 
       <div className="flex flex-wrap gap-2">
         {ctx.role === 'admin' && (
-          <Button variant="outline" asChild>
+          <Button variant="secondary" asChild>
             <Link href={`/attendance/${event.id}`}>{t('links.attendance')}</Link>
           </Button>
         )}
         {isMatch && (
           <>
-            <Button variant="outline" asChild>
+            <Button variant="secondary" asChild>
               <Link href={`/voting/${event.id}`}>{t('links.voting')}</Link>
             </Button>
-            <Button variant="outline" asChild>
+            <Button variant="secondary" asChild>
               <Link href={`/match-payments/${event.id}`}>{t('links.matchFee')}</Link>
             </Button>
           </>
