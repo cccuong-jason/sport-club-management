@@ -1751,6 +1751,12 @@
       "more": "Còn {count} buổi khác đang chờ bạn"
     }
   },
+  "GameParts": {
+    "waiting": "Đang chờ bạn",
+    "confirm": "Xác nhận",
+    "heldUntil": "Giữ đến {time}",
+    "several": "{count, plural, other {# kèo}}"
+  },
   "Match": {
     "formats": {
       "team_match": "Đội vs đội",

@@ -26,6 +26,7 @@ import { sportBar } from '@/lib/sport'
 import { cn } from '@/lib/utils'
 import { whenPhrase } from '@/lib/when'
 
+import { GameParts } from './GameParts'
 import { PlayParts } from './PlayParts'
 
 /*
@@ -212,6 +213,7 @@ async function Play({ dark, now }: { dark: boolean; now: Date }) {
           </ul>
         </Panel>
       </Block>
+      <GameParts now={now} />
       <PlayParts id={dark ? 'dark' : 'light'} today={vnDayKey(now)} />
     </>
   )

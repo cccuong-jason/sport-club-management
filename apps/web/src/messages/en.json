@@ -1751,6 +1751,12 @@
       "more": "{count, plural, one {# more is waiting for you} other {# more are waiting for you}}"
     }
   },
+  "GameParts": {
+    "waiting": "Waiting for you",
+    "confirm": "Confirm",
+    "heldUntil": "Held until {time}",
+    "several": "{count, plural, one {# game} other {# games}}"
+  },
   "Match": {
     "formats": {
       "team_match": "Team vs team",

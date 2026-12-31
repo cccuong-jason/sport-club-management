@@ -18,6 +18,9 @@
  *            white button
  *   tint-*, deep-*   a sport's pale card body and its deep colour; tone-foreground is the text on
  *            the deep colour
+ *   strong   the next game, the chosen day: a dark green tile with white words
+ *   next-*   Home's next game: the green field, the grass at its foot, its calendar page and that page's band
+ *   photo-shade   the one dark green over every sport's photo; shirt-free a place nobody has yet
  *   court-*  the drawn court of a line-up
  *   sport-*  a sport's mark on the map and in lists
  *   ground-*, floor-*, number-*  the top of a profile page and its numbers, by sport (ADR 0070)
@@ -75,6 +78,14 @@
   --sheet-foreground: 139.2 35.2% 13.9%;
   --past-sheet: 47.6 25.4% 73.7%;
   --past-number: 101.5 8.1% 30%;
+  --strong: 132.6 51.8% 16.3%;
+  --strong-foreground: 0 0% 100%;
+  --next-field: 140 55.3% 20.2%;
+  --next-grass: 135.7 48.1% 26.5%;
+  --next-page: 46 88.2% 93.3%;
+  --next-band: 136.2 56.9% 12.7%;
+  --photo-shade: 139.2 53.2% 9.2%;
+  --shirt-free: 46 27.8% 78.8%;
   --stat: 138.2 58.5% 26.5%;
   --dock: 0 0% 100%;
   --nav: 132.6 51.8% 16.3%;
@@ -411,6 +422,9 @@
   --past-foreground: 76.7 14.1% 74.9%;
   --past-date: 88 8.5% 34.7%;
   --date: 122.2 42% 30%;
+  --strong: 126 42% 27%;
+  --next-page: 45 47% 82%;
+  --shirt-free: 140 8% 38%;
   --card-stage: 137.8 38% 12%;
   --card-light: 120 26% 27%;
   --sheet: 45 47% 82%;

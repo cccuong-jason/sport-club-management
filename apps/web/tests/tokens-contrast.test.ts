@@ -174,6 +174,14 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
       ['stat', 'surface'],
       ['foreground', 'dock'],
       ['muted-foreground', 'dock'],
+      // The parts for games: a dark tile, the green field of the next game and its calendar page.
+      ['strong-foreground', 'strong'],
+      ['on-art', 'next-field'],
+      ['on-art', 'next-grass'],
+      ['on-art', 'next-band'],
+      ['sheet-foreground', 'next-page'],
+      ['sheet-muted', 'next-page'],
+      ['attention-foreground', 'attention'],
     ] as const)
       expect(contrast(c(text), c(on)), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5)
   })
