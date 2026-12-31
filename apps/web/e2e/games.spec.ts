@@ -57,7 +57,8 @@ test('the open games list shows games to join and offers to open one', async ({ 
     text += (await listedCards(page).allTextContents()).join()
   })
   // Games of individual players only: match posts between clubs show to captains (card v4).
-  expect(text).toContain('Tao Dan pitch 3')
+  // The number keeps to its name by a space that never breaks.
+  expect(text).toMatch(/Tao Dan pitch\s3/)
   // Match posts, and locked, cancelled and unlisted games, are not listed.
   for (const venue of [
     'District 3 sports hall',
