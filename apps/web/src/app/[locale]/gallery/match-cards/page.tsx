@@ -56,15 +56,23 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 /** The shared parts of a page (components/layout/parts), as a page about one thing uses them. */
 async function Parts({ now }: { now: Date }) {
-  const [t, tShell, tSports, tHome, tMatch, locale] = await Promise.all([
+  const [t, tLead, tShell, tSports, tHome, tMatch, locale] = await Promise.all([
     getTranslations('Gallery'),
+    getTranslations('Lead'),
     getTranslations('Shell'),
     getTranslations('Sports'),
     getTranslations('Home'),
     getTranslations('Match'),
     getLocale(),
   ])
-  const day = <DateBlock date={now} locale={locale} />
+  const sheet = (days: number, state?: 'accepted' | 'past') => (
+    <DateBlock
+      date={new Date(now.getTime() + days * 86_400_000)}
+      locale={locale}
+      now={now}
+      state={state}
+    />
+  )
   const views = (['gamesOpen', 'gamesMine', 'venues'] as const).map((id) => ({
     id,
     label: tShell(`tabs.${id}`),
@@ -75,6 +83,7 @@ async function Parts({ now }: { now: Date }) {
       <div data-gallery="parts" className="-mx-4 lg:-mx-6">
         <Stage
           sport="football"
+          day={<DateBlock large date={now} locale={locale} now={now} />}
           kick="07:00"
           line={formatFullDate(now, locale)}
           title={tSports('football')}
@@ -94,9 +103,10 @@ async function Parts({ now }: { now: Date }) {
                 ]}
               />
             </Panel>
-            <Panel tone="attention" title={t('parts.attention')}>
+            <Panel tone="attention" title={t('parts.attention')} text={tLead('schedule.waiting')}>
               <div className="mt-3 flex items-center gap-4">
-                {day}
+                {sheet(4)}
+                {sheet(6, 'accepted')}
                 <button type="button" className="btn btn-secondary flex-1">
                   {tHome('next.decline')}
                 </button>
@@ -112,9 +122,15 @@ async function Parts({ now }: { now: Date }) {
             </Panel>
             <Panel tone="past" title={t('parts.past')}>
               <div className="mt-3 flex items-center gap-4">
-                {day}
+                {sheet(-2, 'past')}
                 <p>{tMatch('status.cancelled')}</p>
               </div>
+            </Panel>
+            <Panel title={t('parts.field')} text={tLead('create.lead')}>
+              <label className="mt-3 grid gap-1.5 font-semibold">
+                {t('parts.field')}
+                <input className="field" placeholder={tSports('football')} />
+              </label>
             </Panel>
             <Panel title={t('parts.switch')}>
               <div className="mt-3">
