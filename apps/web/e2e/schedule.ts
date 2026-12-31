@@ -1,4 +1,7 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
+
+/** The words on screen; a pitch's number is tied to its name by a space that never breaks. */
+const words = async (at: Locator) => (await at.innerText()).replaceAll('\u00a0', ' ')
 
 /** Opens the day of the schedule that holds a text: this month first, then the next. */
 export async function openDayWith(page: Page, ...texts: string[]) {
@@ -14,7 +17,7 @@ export async function openDayWith(page: Page, ...texts: string[]) {
       .evaluateAll((all) => all.map((a) => a.getAttribute('href')!))
     for (const href of days) {
       await page.goto(href)
-      const day = await page.locator('.schedule-day').innerText()
+      const day = await words(page.locator('.schedule-day'))
       if (texts.every((t) => day.includes(t))) return
     }
   }
@@ -25,7 +28,7 @@ export async function openDayWith(page: Page, ...texts: string[]) {
 export async function openPageOf(page: Page, venue: string) {
   await openDayWith(page, venue)
   const open = page.locator('.schedule-day .open-game')
-  if (!(await open.innerText()).includes(venue))
+  if (!(await words(open)).includes(venue))
     await page
       .locator('.schedule-day .game-item', { hasText: venue })
       .locator('.game-press')

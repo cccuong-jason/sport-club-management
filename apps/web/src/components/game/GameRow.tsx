@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { SportBall } from '@/components/sport-art/SportArt'
+import { wholeName } from '@/lib/venue-name'
 
 /**
  * One game in a list: its ball, the hour with the date, the pitch, and on the right how many places are
@@ -76,7 +77,11 @@ export function GameRow({
           {title}
         </span>
       )}
-      {place && <span className="game-item-place">{place}</span>}
+      {place && (
+        <span className="game-item-place">
+          {typeof place === 'string' ? wholeName(place) : place}
+        </span>
+      )}
       {!action && distance && <span className="game-item-far">{distance}</span>}
       {note && <span className="game-item-note">{note}</span>}
       {action ? (

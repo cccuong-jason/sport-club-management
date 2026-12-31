@@ -9,6 +9,7 @@ import { formatDayMonth, formatTime, formatWeekdayName } from '@/lib/format'
 import { directionsUrl } from '@/lib/week'
 import { AnswerActions, AnswerProvider, TeamShirts, type Attendance } from './AnswerPanel'
 import { Distance } from './Distance'
+import { wholeName } from '@/lib/venue-name'
 
 export type NextMatch = {
   startsAt: Date
@@ -102,7 +103,7 @@ export async function NextMatchHero({
             <p className="game-place">
               <Icon name="place" upright />
               <span>
-                {m.venue.name ?? tMatch('venueTbc')}
+                {wholeName(m.venue.name ?? tMatch('venueTbc'))}
                 {m.venue.location && <Distance {...m.venue.location} separator=", " />}
               </span>
             </p>

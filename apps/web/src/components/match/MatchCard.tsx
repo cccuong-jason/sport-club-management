@@ -26,6 +26,7 @@ import { GameAction, type GameCount } from './GameAction'
 import { GameCard } from './GameCard'
 import { JoinButton, type JoinButtonProps } from './JoinButton'
 import { TrustMark, trustKeyOf } from './parts'
+import { wholeName } from '@/lib/venue-name'
 
 /*
  * The game card's data, words and action (ADR 0059; DESIGN.md section 9); GameCard draws it. Money
@@ -240,7 +241,7 @@ async function describe(
     ),
     venue: (
       <>
-        {venue}
+        {wholeName(venue)}
         {venueTrust && (
           <TrustMark
             trust={venueTrust}

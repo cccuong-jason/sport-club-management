@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Icon } from '@/components/icons/Icon'
 import { cn } from '@/lib/utils'
 import { PhotoHead } from './PhotoHead'
+import { wholeName } from '@/lib/venue-name'
 
 /**
  * One game opened in place (the chosen day of My schedule, the open game of Find a game): the photo with hour
@@ -43,7 +44,7 @@ export function OpenGame({
         <p className="game-place">
           <Icon name="place" upright />
           <span>
-            {place}
+            {typeof place === 'string' ? wholeName(place) : place}
             {distance}
           </span>
         </p>

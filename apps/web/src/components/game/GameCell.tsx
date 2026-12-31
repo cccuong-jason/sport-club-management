@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { SportBall } from '@/components/sport-art/SportArt'
+import { wholeName } from '@/lib/venue-name'
 
 /** What a cell says by its colour; the same is always in its `say`. */
 export type CellTone = 'plain' | 'next' | 'waiting' | 'past'
@@ -55,7 +56,11 @@ export function GameCell({
           <SportBall sport={game.sport} size={42} />
           <span>
             <strong>{game.time}</strong>
-            {game.count ? <small>{game.count}</small> : game.place && <em>{game.place}</em>}
+            {game.count ? (
+              <small>{game.count}</small>
+            ) : (
+              game.place && <em>{wholeName(game.place)}</em>
+            )}
           </span>
         </span>
       )}
