@@ -350,8 +350,6 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   field, game card, row, month, steps and time. Done in the gallery, on the schedule, one game, the games map, the venues,
   the calendar, the team and club pages, and the card and account pages, where a player now chooses who sees the card; Home, the
   first questions and opening a game in five steps are on `cccuong-jason/layout-start`.
-  Fourth round (owner, 1 Jan 2027): one set of parts in `components/game` for Home, the schedule and finding a game, with
-  little text and each fact once. The schedule, a month with its games in the days, is on `cccuong-jason/pages-4-schedule`.
 - **My map and a fair meeting point, server side** (`cccuong-jason/my-map-core`, ADR 0077). Wards really played in, for the player
   alone (`GET /v1/me/wards`), and the venue that is fair to two to four people with minutes from our router
   (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens (`cccuong-jason/my-map-ui`,
