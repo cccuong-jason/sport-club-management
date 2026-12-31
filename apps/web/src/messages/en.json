@@ -1644,7 +1644,7 @@
     },
     "empty": "No open games in the next 14 days.",
     "emptyTeam": "New games appear here when a team posts one.",
-    "mineTitle": "My games",
+    "mineTitle": "My schedule",
     "mineEmpty": "Nothing on your schedule in the next 30 days.",
     "versus": "Game vs {opponent}",
     "awaitingOpponent": "Game, waiting for an opponent",
@@ -1668,9 +1668,20 @@
     "emptyOpenOne": "Open a game, and players near you will see it.",
     "subtitleTeam": "Matches looking for an opponent that {team} can take.",
     "emptyBody": "New games appear here when someone posts one.",
-    "mineHeadline": "{count, plural, =0 {Nothing on in the next {days} days} one {# game in the next {days} days} other {# games in the next {days} days}}",
-    "mineLater": "Later",
-    "wholeMonth": "Whole month"
+    "wholeMonth": "Whole month",
+    "groups": {
+      "answer": "Waiting for your answer",
+      "accepted": "You are going",
+      "open": "Not settled yet",
+      "away": "Not going",
+      "cancelled": "Cancelled"
+    },
+    "answer": {
+      "yes": "Join",
+      "no": "Not going",
+      "confirm": "Confirm my place",
+      "open": "Answer"
+    }
   },
   "Match": {
     "formats": {
@@ -1873,9 +1884,7 @@
   "GameDetail": {
     "metaTitle": "Game",
     "back": "All open games",
-    "subtitle": "{organiser} runs it.",
     "organiserSubtitle": "You organise this game.",
-    "note": "From the organiser",
     "joinModeLabel": "Joining",
     "joinMode": {
       "instant": "Instant: first come, first served",
@@ -1905,13 +1914,14 @@
       "instantMode": "Let players join at once",
       "cancel": "Cancel the game",
       "cancelConfirm": "Yes, cancel it",
-      "copyLink": "Copy the invite link",
       "accept": "Accept",
       "decline": "Decline",
       "markPaid": "Paid",
       "markUnpaid": "Not paid",
       "noShow": "No-show",
-      "remove": "Remove"
+      "remove": "Remove",
+      "share": "Share the game",
+      "findGame": "Find another game"
     },
     "lateWarning": "The leave cut-off has passed: leaving now counts as a late leave on your reliability record.",
     "ended": {
@@ -1924,7 +1934,8 @@
     "closed": {
       "cancelled": "This game was cancelled.",
       "started": "This game has started.",
-      "locked": "The organiser locked the line-up: no new players."
+      "locked": "The organiser locked the line-up: no new players.",
+      "over": "This game has been played."
     },
     "requestHint": "The organiser accepts each player. You will hear back here and in your notifications.",
     "fullHint": "{count, plural, =0 {The game is full. Join the waitlist: if a place opens up, it is offered to you first.} other {The game is full and # are waiting. If a place opens up, it is offered in waitlist order.}}",
@@ -2002,21 +2013,12 @@
       "played": "Game played"
     },
     "youTag": "You",
-    "ticketLabel": "Your ticket",
     "boardLabel": "Game board",
     "boardRequests": "Requests",
-    "hero": {
-      "where": "{time} {day}, <venue></venue>.",
-      "what": "{sport}, {format}, {level}."
-    },
     "directions": "Directions",
     "before": "Before you go",
-    "addressLabel": "Address",
     "hostSays": "{host} says",
     "mapLabel": "Map around {venue}",
-    "lineUpCount": "{count, plural, =0 {Nobody in yet, {capacity} places} other {# of {capacity} are in}}",
-    "freePlaces": "{count, plural, one {# place still free} other {# places still free}}",
-    "couldBeYou": "One could be yours",
     "hostLabel": "Host",
     "hostRecord": {
       "rate": "{percent}% of {hosted} hosted games went ahead",
@@ -2024,9 +2026,17 @@
       "new": "New host: a record shows after 3 hosted games"
     },
     "timeLabel": "Time",
-    "timeValue": "{start} to {end}, {day}",
-    "levelLabel": "Level",
-    "formerPlayer": "Former player"
+    "formerPlayer": "Former player",
+    "kindLabel": "Kind of game",
+    "inCount": "{count, plural, =0 {Nobody in yet} other {# in}}",
+    "stageLine": "{day}, {date}, {minutes} minutes",
+    "hours": "{start} to {end}",
+    "people": "People in the game",
+    "dock": "Main action",
+    "over": {
+      "cancelled": "Cancelled",
+      "played": "Over"
+    }
   },
   "GameForm": {
     "title": "Open a game",
@@ -3233,7 +3243,6 @@
   },
   "MyMap": {
     "title": "My map",
-    "link": "My map",
     "wards": "{kind, select, ward {{count, plural, one {ward} other {wards}}} commune {{count, plural, one {commune} other {communes}}} other {wards}} visited",
     "played": "{count, plural, one {game played} other {games played}}",
     "games": "{count, plural, one {# game} other {# games}}",
@@ -3251,7 +3260,6 @@
   },
   "Meeting": {
     "title": "Meet halfway",
-    "link": "Meet halfway",
     "back": "Back to my map",
     "sport": "Sport",
     "mapLabel": "Map of where people set out and the venues found. The list says the same.",

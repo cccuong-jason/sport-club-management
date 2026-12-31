@@ -13,7 +13,7 @@ import {
 import { useAction } from '@/hooks/use-action'
 import { useRouter } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
-import { buttonStyles } from './button-styles'
+import { JOIN_FORM, buttonStyles } from './button-styles'
 
 /*
  * The buttons of a game's page (ADR 0053). Each calls one server action, shows its result as a
@@ -29,63 +29,64 @@ function useRun() {
   }
 }
 
-/** On the hero: join, ask to join or join the waitlist; a positioned fill-in asks for a position first. */
+/**
+ * In the dock: join, ask to join or join the waitlist. Where a position is asked for, its field stands in
+ * the line-up's panel and belongs to this form (`JOIN_FORM`).
+ */
 export function JoinButton({
   gameId,
   label,
-  note,
   shareToken,
-  positions,
 }: {
   gameId: string
   label: string
-  /** "3 places left", on the button's right. */
-  note?: string
   shareToken?: string
-  /** Open positions to pick from (fill-in by position), with their labels. */
-  positions?: { id: string; label: string }[]
 }) {
-  const t = useTranslations('GameDetail')
   const { pending, go } = useRun()
-  const [position, setPosition] = useState(positions?.[0]?.id ?? '')
   return (
     <form
-      className="hero-join"
-      action={() =>
-        go(async () => {
-          const r = await joinGameAction(gameId, { position, shareToken })
-          // Only a confirmed place: not a request, not the waitlist. Nothing waits for it.
-          if (r.success && r.code === 'gamesJoined')
-            void import('@/components/brand/rig').then(
-              (m) => m.celebrateJoin(),
-              () => {},
-            )
-          return r
-        })
+      id={JOIN_FORM}
+      action={(data) =>
+        go(() =>
+          joinGameAction(gameId, { position: String(data.get('position') ?? ''), shareToken }),
+        )
       }
     >
-      {positions && positions.length > 0 && (
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          {t('position')}
-          <select
-            value={position}
-            onChange={(e) => setPosition(e.target.value)}
-            className="h-[3.375rem] rounded-lg border-0 bg-surface px-3.5 text-base text-foreground focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-current"
-          >
-            {positions.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <button type="submit" disabled={pending} className="btn btn-primary">
-        <Icon name="join" className="size-4" />
+      <button type="submit" disabled={pending} className={buttonStyles.primary}>
         {label}
-        {note && <small>{note}</small>}
       </button>
     </form>
+  )
+}
+
+/** Asks once more before something that cannot be taken back. */
+function Sure({
+  message,
+  action,
+  keep,
+  pending,
+  onSure,
+  onKeep,
+}: {
+  message: string
+  action: string
+  keep: string
+  pending: boolean
+  onSure: () => void
+  onKeep: () => void
+}) {
+  return (
+    <div role="alert" className="panel space-y-3 text-foreground">
+      <p>{message}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={buttonStyles.quiet} onClick={onKeep}>
+          {keep}
+        </button>
+        <button type="button" disabled={pending} className={buttonStyles.danger} onClick={onSure}>
+          {action}
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -97,39 +98,34 @@ export function LeaveButton({
   gameId,
   label,
   confirm,
+  last = false,
 }: {
   gameId: string
   label: string
   /** Shown before leaving for real; null leaves at once. */
   confirm: { message: string; action: string } | null
+  /** At the end of the page, where giving up a place one has stands. */
+  last?: boolean
 }) {
   const t = useTranslations('GameDetail')
   const { pending, go } = useRun()
   const [asking, setAsking] = useState(false)
   if (asking && confirm)
     return (
-      <div role="alert" className="space-y-2 rounded-lg bg-warning/15 p-3">
-        <p className="text-sm">{confirm.message}</p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={pending}
-            className={buttonStyles.danger}
-            onClick={() => go(() => leaveGameAction(gameId))}
-          >
-            {confirm.action}
-          </button>
-          <button type="button" className={buttonStyles.secondary} onClick={() => setAsking(false)}>
-            {t('keepPlace')}
-          </button>
-        </div>
-      </div>
+      <Sure
+        message={confirm.message}
+        action={confirm.action}
+        keep={t('keepPlace')}
+        pending={pending}
+        onSure={() => go(() => leaveGameAction(gameId))}
+        onKeep={() => setAsking(false)}
+      />
     )
   return (
     <button
       type="button"
       disabled={pending}
-      className={buttonStyles.secondary}
+      className={cn(last ? buttonStyles.danger : buttonStyles.secondary, last && 'page-last')}
       onClick={() => (confirm ? setAsking(true) : go(() => leaveGameAction(gameId)))}
     >
       <Icon name="leave" className="size-4" />
@@ -175,7 +171,7 @@ export function PlaceButtons({
           aria-label={o.aria}
           disabled={pending}
           className={cn(
-            o.op === 'accept' || o.op === 'paid' ? buttonStyles.primary : buttonStyles.secondary,
+            o.op === 'accept' || o.op === 'paid' ? buttonStyles.secondary : buttonStyles.quiet,
             buttonStyles.small,
           )}
           onClick={() => go(() => placeAction(gameId, placeId, o.op))}
@@ -187,91 +183,112 @@ export function PlaceButtons({
   )
 }
 
-type GameOp = 'lock' | 'unlock' | 'cancel' | 'requestMode' | 'instantMode'
+type GameOp = 'lock' | 'unlock' | 'requestMode' | 'instantMode'
+const OP_ICON = {
+  lock: 'lock',
+  unlock: 'unlock',
+  requestMode: 'swap',
+  instantMode: 'swap',
+} as const
 
-/** The organiser's controls for the whole game; cancelling asks once more. */
+/** The organiser's controls for the whole game. */
 export function GameControls({
   gameId,
   ops,
-  cancel,
 }: {
   gameId: string
-  ops: { op: Exclude<GameOp, 'cancel'>; label: string }[]
-  cancel: { label: string; message: string; action: string } | null
+  ops: { op: GameOp; label: string }[]
 }) {
-  const t = useTranslations('GameDetail')
   const { pending, go } = useRun()
-  const [asking, setAsking] = useState(false)
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {ops.map((o) => (
-          <button
-            key={o.op}
-            type="button"
-            disabled={pending}
-            className={buttonStyles.secondary}
-            onClick={() => go(() => gameAction(gameId, o.op))}
-          >
-            {o.op === 'lock' ? (
-              <Icon name="lock" className="size-4" />
-            ) : o.op === 'unlock' ? (
-              <Icon name="unlock" className="size-4" />
-            ) : (
-              <Icon name="swap" className="size-4" />
-            )}
-            {o.label}
-          </button>
-        ))}
-        {cancel && !asking && (
-          <button type="button" className={buttonStyles.danger} onClick={() => setAsking(true)}>
-            <Icon name="cancelled" className="size-4" />
-            {cancel.label}
-          </button>
-        )}
-      </div>
-      {cancel && asking && (
-        <div role="alert" className="space-y-2 rounded-lg bg-danger/10 p-3">
-          <p className="text-sm">{cancel.message}</p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={pending}
-              className={buttonStyles.danger}
-              onClick={() => go(() => gameAction(gameId, 'cancel'))}
-            >
-              {cancel.action}
-            </button>
-            <button
-              type="button"
-              className={buttonStyles.secondary}
-              onClick={() => setAsking(false)}
-            >
-              {t('keepGame')}
-            </button>
-          </div>
-        </div>
-      )}
+    <div className="mt-4 flex flex-wrap gap-2">
+      {ops.map((o) => (
+        <button
+          key={o.op}
+          type="button"
+          disabled={pending}
+          className={cn(buttonStyles.secondary, buttonStyles.small)}
+          onClick={() => go(() => gameAction(gameId, o.op))}
+        >
+          <Icon name={OP_ICON[o.op]} className="size-4" />
+          {o.label}
+        </button>
+      ))}
     </div>
   )
 }
 
-/** Copies the game's share link (unlisted games are reached only through it). */
-export function ShareLink({ url, label, copied }: { url: string; label: string; copied: string }) {
-  const [done, setDone] = useState(false)
+/** Calls the whole game off, after asking once more. */
+export function CancelGame({
+  gameId,
+  label,
+  message,
+  action,
+}: {
+  gameId: string
+  label: string
+  message: string
+  action: string
+}) {
+  const t = useTranslations('GameDetail')
+  const { pending, go } = useRun()
+  const [asking, setAsking] = useState(false)
+  if (asking)
+    return (
+      <Sure
+        message={message}
+        action={action}
+        keep={t('keepGame')}
+        pending={pending}
+        onSure={() => go(() => gameAction(gameId, 'cancel'))}
+        onKeep={() => setAsking(false)}
+      />
+    )
   return (
     <button
       type="button"
-      className={buttonStyles.secondary}
-      onClick={() =>
-        void navigator.clipboard.writeText(url).then(() => {
-          setDone(true)
-          setTimeout(() => setDone(false), 2000)
-        })
-      }
+      className={cn(buttonStyles.danger, 'page-last')}
+      onClick={() => setAsking(true)}
     >
-      <Icon name="share" className="size-4" />
-      <span aria-live="polite">{done ? copied : label}</span>
+      <Icon name="cancelled" className="size-4" />
+      {label}
+    </button>
+  )
+}
+
+/** Hands the game's link to the phone's own share sheet; without one it copies the link. */
+export function ShareButton({
+  url,
+  title,
+  label,
+  copied,
+  icon = false,
+  className,
+}: {
+  /** A path of this site; the address in front of it is the browser's. */
+  url: string
+  title: string
+  label: string
+  copied: string
+  /** Only the icon, with the label for screen readers. */
+  icon?: boolean
+  className: string
+}) {
+  const [done, setDone] = useState(false)
+  const share = async () => {
+    const link = { title, url: new URL(url, location.origin).href }
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.(link))
+      return void navigator.share(link).catch(() => {}) // Closed without sharing.
+    await navigator.clipboard.writeText(link.url)
+    setDone(true)
+    setTimeout(() => setDone(false), 2000)
+  }
+  return (
+    <button type="button" className={className} onClick={() => void share().catch(() => {})}>
+      <Icon name={done ? 'check' : 'share'} className="size-5" />
+      <span aria-live="polite" className={icon ? 'sr-only' : undefined}>
+        {done ? copied : label}
+      </span>
     </button>
   )
 }

@@ -28,7 +28,10 @@ test('my map: the wards really played in, their games, and nobody else can keep 
 }) => {
   const seen = others(page)
   await open(page, 'e2e_walker', '/vi/games/mine')
-  await page.getByRole('link', { name: vi('MyMap.link') }).click()
+  await page
+    .getByRole('navigation', { name: vi('Shell.sectionsLabel') })
+    .getByRole('link', { name: vi('Shell.sections.map') })
+    .click()
   await expect(page.getByRole('heading', { level: 1, name: vi('MyMap.title') })).toBeVisible()
   const stats = page.locator('.stat-row > div')
   await expect(stats).toHaveText([
@@ -71,7 +74,7 @@ test('a meeting point by keyboard from the lists, then a game at that venue', as
     if (r.url().endsWith('/api/map/meeting-points')) asked.push(r.postData() ?? '')
   })
   await open(page, 'e2e_walker', '/vi/venues')
-  await page.getByRole('link', { name: vi('Meeting.link') }).click()
+  await page.getByRole('link', { name: vi('Shell.tabs.mapMeet') }).click()
   await expect(page.getByRole('heading', { level: 1, name: vi('Meeting.title') })).toBeVisible()
   await expect(page.locator('.flat-map canvas')).toBeVisible()
   await page.getByRole('combobox', { name: vi('Meeting.sport') }).selectOption(MEET_SPORT)

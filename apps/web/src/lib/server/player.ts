@@ -127,9 +127,6 @@ export type AgendaItem = {
     }
 )
 
-export const isCancelled = (i: AgendaItem) =>
-  i.kind === 'match' ? i.postState === 'cancelled' : i.kind === 'game' && i.cancelled
-
 const EVENTS_PER_CLUB = 8
 
 type Club = { clubId: string; clubName: string; sport: string }
