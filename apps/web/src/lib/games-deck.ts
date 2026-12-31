@@ -31,9 +31,11 @@ export type DeckGame = {
   amenities: readonly GameAmenity[]
   /** The game in words, for a browser without JavaScript. */
   plain: { name: string; venue: string; href: string | null }
-  /** The shared game card, drawn by the server with its action. */
+  /** The game's row in a list (`GameRow`): what kind of game, and when it ends. */
+  row: { kind: string; until: string }
+  /** The game on its court (ADR 0079), drawn by the server with its action. */
   card: ReactNode
-  /** The card's action alone, for the dock of a phone's sheet. */
+  /** The card's action alone, for the bar under the cards. */
   action: ReactNode
 }
 

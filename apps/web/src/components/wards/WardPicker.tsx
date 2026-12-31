@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AreaMark } from '@/components/games-map/AreaMark'
 import { Icon } from '@/components/icons/Icon'
+import { Field } from '@/components/play/Field'
 import { areasOf, fold, type AreaTile } from '@/lib/area-outline'
 import { drawn } from '@/lib/flat-map'
 import '@/styles/map-areas.css'
@@ -98,38 +99,33 @@ export function WardPicker({
             <Icon name="close" />
           </button>
         </div>
-        <label className="picker-field">
-          {t('name')}
-          <input
-            value={name}
-            maxLength={NAME_MAX}
-            placeholder={fallback}
-            autoComplete="off"
-            onChange={(e) => onName(e.target.value)}
-            className="field"
-          />
-        </label>
-        <label className="picker-field">
-          {tPicker('province')}
-          <select
-            value={province}
-            onChange={(e) => {
-              setQ('')
-              setAll(false)
-              onProvince(e.target.value)
-            }}
-            className="field"
-          >
-            {(provinces.length ? provinces.map((p) => p.provinceId as string) : [province])
-              .map((id) => ({ id, name: provinceName(id) }))
-              .sort((a, b) => by.compare(a.name, b.name))
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-          </select>
-        </label>
+        <Field
+          label={t('name')}
+          value={name}
+          maxLength={NAME_MAX}
+          placeholder={fallback}
+          autoComplete="off"
+          onChange={(e) => onName(e.target.value)}
+        />
+        <Field
+          as="select"
+          label={tPicker('province')}
+          value={province}
+          onChange={(e) => {
+            setQ('')
+            setAll(false)
+            onProvince(e.target.value)
+          }}
+        >
+          {(provinces.length ? provinces.map((p) => p.provinceId as string) : [province])
+            .map((id) => ({ id, name: provinceName(id) }))
+            .sort((a, b) => by.compare(a.name, b.name))
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+        </Field>
         <label className="area-search">
           <Icon name="search" className="size-5" />
           <input

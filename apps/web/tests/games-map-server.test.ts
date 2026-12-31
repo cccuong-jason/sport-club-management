@@ -102,6 +102,7 @@ describe('withHeld: held games on the game pins', () => {
     district: null,
     location: { lat: 10.8, lng: 106.68 },
     count: 1,
+    free: 0,
     sports: [{ sport: 'football', count: 1 }],
     fitsLevel: null,
     next: {
@@ -114,13 +115,17 @@ describe('withHeld: held games on the game pins', () => {
     },
   }
   test('at a place with a pin it adds one game and may become the next', () => {
-    const [p] = withHeld([pin], [game({ id: 'held', startsAt: at(5) })])
+    const [p] = withHeld([pin], [game({ id: 'held', startsAt: at(5), placesLeft: 2 })])
     expect(p!.count).toBe(2)
     expect(p!.sports).toEqual([
       { sport: 'football', count: 1 },
       { sport: 'volleyball', count: 1 },
     ])
     expect(p!.next.gameId).toBe('held')
+    // Only a game with a free place adds to the free ones.
+    expect(p!.free).toBe(1)
+    const [q] = withHeld([pin], [game({ id: 'held', startsAt: at(5), placesLeft: 0 })])
+    expect(q).toMatchObject({ count: 2, free: 0 })
   })
   test('elsewhere it gets a pin of its own; a game with no position gets none', () => {
     const own = game({

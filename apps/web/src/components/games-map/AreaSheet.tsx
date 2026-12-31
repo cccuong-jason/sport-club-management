@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import type { PlaceState } from '@scm/contract'
 import { Icon } from '@/components/icons/Icon'
-import { SportBall } from '@/components/sport-art/SportArt'
+import { GameRow } from '@/components/play/GameRow'
+import { Status, type StatusTone } from '@/components/play/Status'
+import { formatDayMonth } from '@/lib/format'
 import type { DeckGame } from '@/lib/games-deck'
 import { pinFor, type MapPin } from '@/lib/games-map'
 import type { MapArea } from '@/lib/server/map-area'
+import { weekdayKey } from '@/lib/week'
 import { AreaMark } from './AreaMark'
 import '@/styles/map-areas.css'
 
@@ -77,12 +80,13 @@ export async function AreaHead({
   )
 }
 
-const HELD_WORDS = {
-  confirmed: 'joined',
-  offered: 'offered',
-  waitlisted: 'waitlisted',
-  requested: 'requested',
-} as const satisfies Partial<Record<PlaceState, string>>
+const HELD: Partial<Record<PlaceState, readonly [StatusTone, 'joined' | HeldKey]>> = {
+  confirmed: ['ok', 'joined'],
+  offered: ['todo', 'offered'],
+  waitlisted: ['wait', 'waitlisted'],
+  requested: ['wait', 'requested'],
+}
+type HeldKey = 'offered' | 'waitlisted' | 'requested'
 
 /** The games inside a ward, soonest first, a row each. */
 export async function AreaGames({
@@ -96,42 +100,55 @@ export async function AreaGames({
   pins: readonly MapPin[]
   myPlaces: Record<string, PlaceState | null>
 }) {
-  const [t, tMatch] = await Promise.all([getTranslations('GamesMap'), getTranslations('Match')])
-  const side = (g: DeckGame) => {
-    const mine = myPlaces[g.id]
-    if (mine && mine in HELD_WORDS)
-      return tMatch(`status.${HELD_WORDS[mine as keyof typeof HELD_WORDS]}`)
-    if (g.kind === 'match') return t('area.seeksTeam')
+  const [t, tMatch, tRow, tDay, tSports, locale] = await Promise.all([
+    getTranslations('GamesMap'),
+    getTranslations('Match'),
+    getTranslations('Games.schedule.row'),
+    getTranslations('Calendar.weekdays'),
+    getTranslations('Sports'),
+    getLocale(),
+  ])
+  const sportOf = (id: string) => (tSports.has(id as 'football') ? tSports(id as 'football') : id)
+  const stateOf = (g: DeckGame): [StatusTone, string] => {
+    const place = myPlaces[g.id]
+    const mine = place && HELD[place]
+    if (mine) return [mine[0], tMatch(`status.${mine[1]}`)]
+    if (g.kind === 'match') return ['wait', t('area.seeksTeam')]
     const left = g.capacity === null ? 0 : g.capacity - g.taken
-    return left > 0 ? tMatch('status.placesLeft', { count: left }) : tMatch('status.full')
+    return left > 0
+      ? ['wait', tMatch('status.placesLeft', { count: left })]
+      : ['off', tMatch('status.full')]
   }
   return (
-    <ul aria-label={label} className="area-games">
+    <ul aria-label={label} className="game-rows area-games">
       {games.map((g) => {
         const pin = g.at && pinFor(pins, { venueId: g.venueId, location: g.at })
-        const row = (
-          <>
-            <SportBall sport={g.sport} size={54} />
-            <span>
-              <b>{g.time}</b> <strong>{g.day}</strong>
-              <small>{g.plain.venue}</small>
-            </span>
-            <em>{side(g)}</em>
-          </>
-        )
-        const opens = { 'data-game': g.id, 'data-place': pin?.key }
+        const at = new Date(g.startsAt)
+        const [tone, words] = stateOf(g)
+        const opens = { 'data-game': g.id, 'data-place': pin?.key, className: 'game-row' }
         return (
-          <li key={g.id}>
-            {g.plain.href ? (
-              <a href={g.plain.href} {...opens}>
-                {row}
-              </a>
-            ) : (
-              <button type="button" {...opens}>
-                {row}
-              </button>
-            )}
-          </li>
+          <GameRow
+            key={g.id}
+            sport={g.sport}
+            sportName={sportOf(g.sport)}
+            time={g.time}
+            day={`${tDay(weekdayKey(at))} ${formatDayMonth(at, locale)}`}
+            title={g.kind === 'match' ? g.host : tRow('gameOf', { host: g.host })}
+            kind={g.row.kind}
+            place={tRow('until', { place: g.plain.venue, time: g.row.until })}
+            status={<Status tone={tone}>{words}</Status>}
+            wrap={(row) =>
+              g.plain.href ? (
+                <a href={g.plain.href} {...opens}>
+                  {row}
+                </a>
+              ) : (
+                <button type="button" {...opens}>
+                  {row}
+                </button>
+              )
+            }
+          />
         )
       })}
     </ul>

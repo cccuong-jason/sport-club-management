@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { useTilt } from '@/components/match/CardRow'
 import type { DeckGame } from '@/lib/games-deck'
 
 /** After the last scroll event: long enough for a swipe to come to rest on a card. */
@@ -38,7 +37,6 @@ export function GameCarousel({
   label: string
 }) {
   const strip = useRef<HTMLUListElement>(null)
-  useTilt(strip)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -73,6 +71,8 @@ export function GameCarousel({
   return (
     <ul
       ref={strip}
+      // A card may hold nothing to press, so the strip itself can be scrolled from the keyboard.
+      tabIndex={0}
       aria-label={label}
       onScroll={settle}
       onPointerDown={byHand}

@@ -4,6 +4,7 @@ import { peekHeight, PEEK_PX, visibleHeight } from '@/components/games-map/Botto
 import { nearestSnap } from '@/components/games-map/SheetHandle'
 import {
   buildMapStyle,
+  keepImage,
   MAP_COLOR_TOKENS,
   MAP_HOSTS,
   tokenColor,
@@ -49,6 +50,23 @@ describe('map style', () => {
     const vi = JSON.stringify(buildMapStyle(colors, { locale: 'vi' }))
     expect(en).toContain('name:en')
     expect(vi).not.toContain('name:en')
+  })
+})
+
+describe('the room of the markers', () => {
+  test('it is the last layer, so it wins over every name, and it draws nothing', () => {
+    const style = buildMapStyle(colors, {
+      locale: 'vi',
+      keep: [{ at: [106.7, 10.78], image: keepImage([88, 115]).id }],
+    })
+    expect(style.layers.at(-1)).toMatchObject({ id: 'keep', type: 'symbol' })
+    expect(JSON.stringify(style.sources['keep'])).toContain('keep-88x115')
+    const { data } = keepImage([88, 115])
+    expect(data.data).toHaveLength(88 * 115 * 4)
+    expect(data.data.every((v) => v === 0)).toBe(true)
+  })
+  test('without markers there is no such layer', () => {
+    expect(buildMapStyle(colors, { locale: 'vi', keep: [] }).sources['keep']).toBeUndefined()
   })
 })
 
@@ -101,6 +119,8 @@ describe('bottom sheet stops', () => {
     expect(visibleHeight('peek', h)).toBe(PEEK_PX)
     expect(visibleHeight('half', h)).toBe(400)
     expect(visibleHeight('full', h)).toBe(728)
+    // Over the games' sports and search: as high as the map and what stands above it.
+    expect(visibleHeight('full', h, true, PEEK_PX, -92)).toBe(892)
   })
 
   test('a header of its own height moves the peek stop, with or without a card', () => {

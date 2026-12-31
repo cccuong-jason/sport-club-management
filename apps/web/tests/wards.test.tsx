@@ -85,23 +85,12 @@ describe('my map', () => {
   test('a ward shows its games from the list and from the map; the ward is in no address', async () => {
     played.mockResolvedValue({
       rows: [
-        {
-          key: 'game:1',
-          sport: 'football',
-          sportName: 'F',
-          venue: 'Hall',
-          date: 'd',
-          href: '/games/1',
-        },
-        {
-          key: 'match:2',
-          sport: 'football',
-          sportName: 'F',
-          venue: 'Pitch',
-          date: 'd',
-          href: null,
-        },
+        <li key="game:1">
+          <a href="/games/1">Hall</a>
+        </li>,
+        <li key="match:2">Pitch</li>,
       ],
+      count: 2,
       more: false,
     })
     page()
@@ -118,6 +107,18 @@ describe('my map', () => {
     expect(fetched.mock.calls.flat().join()).not.toContain('27002')
   })
 
+  test("says how much was played, under the page's own title", () => {
+    page()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('MyMap.title')
+    expect(screen.getByText('Lead.map.lead')).toBeInTheDocument()
+  })
+
+  test('games in no known ward only: no sentence about wards', () => {
+    page({ wards: [], games: 2 })
+    expect(screen.queryByText('Lead.map.lead')).toBeNull()
+    expect(screen.getByRole('region', { name: 'MyMap.without' })).toBeInTheDocument()
+  })
+
   test('games that do not load say so', async () => {
     played.mockRejectedValue(new Error('offline'))
     page()
@@ -127,7 +128,8 @@ describe('my map', () => {
 
   test('nothing played yet: an empty map and the way to a game', () => {
     page({ wards: [], games: 0, withoutWard: 0, kind: 'other' })
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('MyMap.emptyTitle')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('MyMap.title')
+    expect(screen.getByText('Lead.map.empty')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'MyMap.findGame' })).toHaveAttribute('href', '/games')
     expect(screen.queryByRole('list')).toBeNull()
   })
@@ -193,6 +195,8 @@ describe('a fair meeting point', () => {
     expect(screen.getByRole('link', { name: 'Meeting.open' }).getAttribute('href')).toMatch(
       /^\/games\?box=[\d.,]+&sport=football$/,
     )
+    // One main action on the page, whatever is known.
+    expect(document.querySelectorAll('.btn-primary')).toHaveLength(1)
     // Another proposal takes over the card.
     await userEvent.click(screen.getByRole('button', { name: /^Venue b.+/ }))
     expect(screen.getByRole('heading', { name: 'Venue b' })).toBeInTheDocument()
@@ -204,9 +208,10 @@ describe('a fair meeting point', () => {
     page()
     await pick(1, 'East')
     await pick(2, 'West')
-    expect(await screen.findByText('Meeting.byDistance')).toBeInTheDocument()
+    expect(await screen.findByText('Lead.meet.resultKm')).toBeInTheDocument()
     expect(screen.queryByText('Meeting.minutes')).toBeNull()
-    expect(screen.getAllByText('Meeting.about')).toHaveLength(2)
+    expect(screen.getAllByText(/^5[.,]4\s?km$/)).toHaveLength(2)
+    expect(screen.queryByText('Lead.meet.result')).toBeNull()
   })
 
   test('places on the map: tapped, dragged and moved by arrows, always rounded', async () => {

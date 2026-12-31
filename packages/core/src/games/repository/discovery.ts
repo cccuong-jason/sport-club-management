@@ -444,6 +444,7 @@ const PLACE_KEY = sql`(case when g.venue_id is not null then 'v:' || g.venue_id:
 type PinRow = {
   key: string
   n: number | string
+  free: number | string
   lat: number | string
   lng: number | string
   k_start: number | string
@@ -509,14 +510,15 @@ export async function searchOpenGamePins(
             (extract(epoch from s.starts_at) * 1000000)::bigint as k_start
           from s order by s.key, s.starts_at, s.id
         ), p as (
-          select nx.key, nx.next_id, nx.k_start, count(*) as n, avg(s.venue_lat) as lat,
+          select nx.key, nx.next_id, nx.k_start, count(*) as n,
+            count(*) filter (where s.taken < s.capacity) as free, avg(s.venue_lat) as lat,
             avg(s.venue_lng) as lng
           from nx join s on s.key = nx.key
           group by nx.key, nx.next_id, nx.k_start
         ), page as (
           select * from p ${after} order by p.k_start, p.next_id limit ${limit + 1}
         )
-        select page.key, page.n, page.lat, page.lng, page.k_start,
+        select page.key, page.n, page.free, page.lat, page.lng, page.k_start,
           (select json_agg(json_build_object('sport', x.sport, 'count', x.c) order by x.c desc, x.sport)
              from (select s.sport, count(*)::int as c from s where s.key = page.key group by s.sport) x
           ) as sports,
@@ -565,6 +567,7 @@ function toPin(r: PinRow, district: string | null): GamePlacePin {
     district,
     location: { lat: round6(toNum(r.lat)), lng: round6(toNum(r.lng)) },
     count: toNum(r.n),
+    free: toNum(r.free),
     sports: sports.map((s) => ({ sport: s.sport, count: toNum(s.count) })),
     fitsLevel: null,
     next: {

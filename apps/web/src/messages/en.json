@@ -630,10 +630,6 @@
   },
   "Calendar": {
     "title": "Calendar",
-    "previousMonth": "Previous month",
-    "nextMonth": "Next month",
-    "match": "Match",
-    "training": "Training",
     "weekdays": {
       "mon": "Mon",
       "tue": "Tue",
@@ -643,7 +639,6 @@
       "sat": "Sat",
       "sun": "Sun"
     },
-    "cancelled": "Cancelled",
     "previous": "Previous month",
     "next": "Next month",
     "today": "today",
@@ -664,7 +659,8 @@
       "minutes": "{minutes} minutes",
       "typeError": "Please write the time like 18:30.",
       "lengthError": "A game lasts from 30 minutes to {hours} hours, so please choose another end."
-    }
+    },
+    "count": "{count, plural, one {# session} other {# sessions}}"
   },
   "Reports": {
     "attendance": {
@@ -1758,7 +1754,8 @@
         "opponent": "Waiting for a team to accept",
         "settled": "The match is settled",
         "owed": "You have not paid {amount} yet",
-        "cancelled": "Cancelled"
+        "cancelled": "Cancelled",
+        "pending": "Not settled yet, waiting for an answer"
       },
       "more": "{count, plural, one {# more is waiting for you} other {# more are waiting for you}}"
     }
@@ -1781,8 +1778,8 @@
     "label": "{title}, {when}",
     "venueTbc": "Venue to be confirmed",
     "venueTrust": {
-      "verified": "Verified venue",
-      "multiSource": "Venue confirmed by several sources",
+      "verified": "This venue has been checked",
+      "multiSource": "Several sources give the same place for this venue",
       "possiblyClosed": "Venue may have closed"
     },
     "distance": "{distance} away",
@@ -1848,7 +1845,7 @@
       "places": "{taken} of {capacity} places taken",
       "people": "players",
       "teams": "teams",
-      "last": "Complete the team",
+      "last": "Join",
       "accept": "Take the match",
       "open": "Looking for a team",
       "level": {
@@ -1937,11 +1934,11 @@
   },
   "Venues": {
     "title": "Find a venue",
-    "subtitle": "Venues near you, and how sure we are about each one.",
     "query": "Venue name",
     "queryPlaceholder": "For example: Chao Lua",
     "useLocation": "Use my location",
     "locating": "Finding you...",
+    "loading": "Looking for venues...",
     "locationDenied": "We could not get your location. Allow location access and try again.",
     "search": "Search",
     "needLocationTitle": "Share your location to see venues near you",
@@ -1949,18 +1946,17 @@
     "results": "Near you",
     "count": "{count, plural, =0 {No venues} one {# venue} other {# venues}} within {km} km",
     "empty": "No venues found near you.",
-    "emptyBody": "Try a shorter name, or search without a name.",
-    "distance": "{km} km",
+    "emptyBody": "A shorter name may help you find the venue, or leave the name empty to see every venue nearby.",
     "priceFrom": "From {amount}",
     "perHour": "per hour",
     "perMatch": "per match",
     "lastVerified": "Checked {date}",
     "status": {
-      "verified": "Verified",
-      "multi_source": "Several sources agree",
-      "unverified": "Not verified yet",
-      "possibly_closed": "May have closed",
-      "owner_claimed": "Run by its owner"
+      "verified": "This venue has been checked, so you can safely plan to meet here.",
+      "multi_source": "Several sources give the same place for this venue, so it should be easy to find.",
+      "unverified": "Nobody has checked this venue yet, so ask before you bring everyone here.",
+      "possibly_closed": "This venue may have closed, so ask before you set out.",
+      "owner_claimed": "The owner of the venue keeps this information up to date."
     },
     "pitch": {
       "5": "5-a-side",
@@ -2331,12 +2327,10 @@
       "collapse": "Show more of the map"
     },
     "empty": {
-      "title": "No open games in this area",
       "titleDay": "No open games here on {day}",
       "zoomOut": "Zoom out",
       "allDays": "Show all 14 days",
-      "allSports": "Show all sports",
-      "body": "Games appear here as soon as a team posts one."
+      "allSports": "Show all sports"
     },
     "when": {
       "today": "Today",
@@ -2353,8 +2347,7 @@
       "moreShort": "More"
     },
     "header": {
-      "count": "{count, plural, =0 {No games here} one {#{plus} game in this area} other {#{plus} games in this area}}",
-      "short": "{count, plural, =0 {No games here} one {#{plus} game here} other {#{plus} games here}}"
+      "title": "{count, plural, =0 {No games here} other {Games here}}"
     },
     "filters": {
       "open": "Filters",
@@ -2369,7 +2362,6 @@
       "open": "Open in the list"
     },
     "deck": {
-      "hint": "Pick a sport to turn over its games one by one.",
       "games": "{count, plural, one {# game} other {# games}}",
       "gamesAtLeast": "{count}+ games",
       "capped": "The map counts the first {count} places here. Zoom in to see them all.",
@@ -2387,7 +2379,7 @@
     },
     "place": {
       "back": "Back",
-      "summary": "{count, plural, one {#{plus} game here} other {#{plus} games, each with its own host}}"
+      "summary": "{count, plural, one {#{plus} game} other {#{plus} games}}"
     },
     "whole": "Whole area",
     "level": {
@@ -2407,8 +2399,7 @@
         "commune": "{name} commune",
         "special_zone": "{name} special zone"
       },
-      "summary": "{count, plural, =0 {No games yet} one {#{plus} game} other {#{plus} games}}, {province}",
-      "summaryCity": "{count, plural, =0 {No games yet} one {#{plus} game} other {#{plus} games}}{count, plural, =0 {} other { in {units, plural, one {# {kind, select, ward {ward} commune {commune} other {place}}} other {# {kind, select, ward {wards} commune {communes} other {wards and communes}}}}}}",
+      "summaryCity": "{units, plural, =0 {No games yet} other {The games are in {units, plural, one {# {kind, select, ward {ward} commune {commune} other {place}}} other {# {kind, select, ward {wards} commune {communes} other {wards and communes}}}}.}}",
       "choose": "Choose a ward",
       "change": "Change area",
       "beside": "{kind, select, ward {Wards next to it} commune {Communes next to it} province {Provinces next to it} other {Wards and communes next to it}}",
@@ -2416,12 +2407,11 @@
       "drawnAlone": "The border of {name} is drawn on the map.",
       "noOutline": "The border of {name} is not on the map yet.",
       "games": "Games in {name}",
-      "seeksTeam": "Team wanted",
+      "seeksTeam": "Looking for a team to play",
       "whole": "See all of {name}",
       "empty": {
         "title": "No games in {name} yet",
-        "titleDay": "No games in {name} on {day}",
-        "body": "Games appear here as soon as someone posts one."
+        "titleDay": "No games in {name} on {day}"
       },
       "picker": {
         "title": "Area",
@@ -3386,11 +3376,7 @@
   },
   "MyMap": {
     "title": "My map",
-    "wards": "{count} {kind, select, ward {{count, plural, one {ward} other {wards}}} commune {{count, plural, one {commune} other {communes}}} other {wards}}",
-    "played": "{count, plural, one {# game played} other {# games played}}",
     "games": "{count, plural, one {# game} other {# games}}",
-    "emptyTitle": "An empty map",
-    "emptyBody": "After each game you play, the ward of its venue is filled here.",
     "findGame": "Find a game nearby",
     "mapLabel": "Map of the wards you played in. The list below says the same.",
     "loading": "Loading...",
@@ -3399,14 +3385,16 @@
     "without": "Ward not known",
     "withoutBody": "The venues of these games have no place on the map yet, so no ward is filled for them.",
     "withoutRow": "Venue without a known ward",
-    "private": "Only you can see this map. A game counts once it was played with you there."
+    "private": "Only you can see this map. A game is kept once it was played with you there.",
+    "game": "A game you joined",
+    "playedFor": "You played for {club}"
   },
   "Meeting": {
     "title": "Meet halfway",
+    "back": "Back to my map",
     "sport": "Sport",
     "mapLabel": "Map of where people set out and the venues found. The list says the same.",
     "start": "Where each person sets out",
-    "how": "Tap the map, or choose a ward from the list. Two to four people.",
     "choose": "Choose a ward",
     "near": "Near {area}",
     "spot": "A place picked on the map",
@@ -3418,24 +3406,23 @@
       "4": "Purple shirt"
     },
     "move": "{name}, {area}. Arrow keys move it, Enter chooses a ward.",
-    "minutes": "{count, plural, other {about # min}}",
-    "about": "about {what}",
+    "minutes": "{count, plural, other {# min}}",
     "longest": "Longest {far}",
-    "byRoute": "Motorbike time, without traffic.",
-    "byDistance": "Straight-line distance. Travel time is not available right now.",
+    "byRoute": "The time is for a motorbike and does not count traffic.",
     "working": "Working out the way...",
-    "none": "No {sport} venue near everybody yet.",
+    "none": "There is no {sport} venue near everybody yet, so one of the group could try another starting place.",
     "problem": {
       "ward_unplaced": "This area is not on the map yet. A ward beside it may do.",
-      "too_far_apart": "Two people are more than 80 km apart.",
+      "too_far_apart": "Two people are more than 80 km apart, so it is hard to find a venue in between.",
       "rate_limited": "Many requests within a minute. Please try again in a few minutes.",
       "failed": "The meeting point could not be worked out. Please try again."
     },
     "retry": "Try again",
+    "next": "Next step",
     "create": "Open a game here",
     "open": "{count, plural, one {# open game} other {# open games}}",
     "directions": "Directions",
-    "others": "Other venues that suit",
+    "others": "{count, select, 1 {Another venue} 2 {Two other venues} other {Other venues}}",
     "private": "Areas and names are not kept.",
     "picker": {
       "title": "Setting out from",
@@ -3537,16 +3524,23 @@
       "stage": "{when}, {minutes} minutes"
     },
     "games": {
-      "lead": "{count, plural, one {There is one open game around {area}, waiting for more people to come and play.} other {There are # open games around {area}, waiting for more people to come and play.}}",
-      "empty": "There are no games in this area yet. If you would like more people to play with, you can open the first one."
+      "lead": "{count, plural, one {There is one open game around {area}, waiting for more people to come and play.} other {There are #{plus} open games around {area}, waiting for more people to come and play.}}",
+      "empty": "There are no games in this area yet. If you would like more people to play with, you can open the first one.",
+      "here": "here",
+      "emptyFilter": "If you would like more people to play with, you can open the first one.",
+      "emptyArea": "If you would like more people to play with, you can open the first game here."
     },
     "map": {
-      "lead": "You have played {games, plural, one {one match} other {# matches}} in {wards, plural, one {one ward} other {# wards}}, and every place marks a day you spent playing.",
-      "empty": "You have not played a match yet, so the map has no wards to show."
+      "lead": "You have played {games, plural, one {one match} other {# matches}} in {wards, plural, one {one {kind, select, ward {ward} commune {commune} other {place}}} other {# {kind, select, ward {wards} commune {communes} other {wards and communes}}}}, and every place marks a day you spent playing.",
+      "empty": "You have not played a match yet, so the map has no wards to show.",
+      "openWard": "When you choose a place in the list, the games you played there open below it."
     },
     "meet": {
       "lead": "Everyone picks where they set off from, then the group finds a pitch in the middle so the trip is easier for all.",
-      "result": "The person who travels furthest will need {minutes, plural, one {one minute} other {# minutes}} to reach {venue}."
+      "result": "The person who travels furthest will need {minutes, plural, one {one minute} other {# minutes}} to reach {venue}.",
+      "resultKm": "The person farthest away is {far} from {venue} in a straight line, as travel time is not available right now.",
+      "tapMap": "You can also tap the map to choose where someone sets out.",
+      "othersNote": "{count, select, 1 {This venue is near the whole group too; choose it to see how far each person has it.} other {These venues are near the whole group too; choose one to see how far each person has it.}}"
     },
     "team": {
       "lead": "Your team has {members, plural, one {one member} other {# members}} and has played {played, plural, one {one match} other {# matches}}, with more games together still to come.",
@@ -3586,6 +3580,14 @@
     },
     "account": {
       "lead": "Here you can see how you sign in and which devices are in use."
+    },
+    "venues": {
+      "lead": "Type the name of a venue you remember, or use your location to see the ones closest to you."
+    },
+    "calendar": {
+      "lead": "Training and matches of {club} share one calendar with the games you joined, so you can easily see which days are still free.",
+      "day": "{when, select, past {{count, plural, =0 {You had no sessions that day.} one {You had one session that day.} other {You had {count} sessions that day.}}} today {{count, plural, =0 {You have no sessions today, so you still have time for a new game.} one {You have one session today.} other {You have {count} sessions today.}}} other {{count, plural, =0 {You have no sessions that day, so you still have time for a new game.} one {You have one session that day.} other {You have {count} sessions that day.}}}}",
+      "empty": "There is nothing on the calendar this month."
     }
   }
 }

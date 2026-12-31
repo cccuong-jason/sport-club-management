@@ -32,10 +32,11 @@ test('my map: the wards really played in, their games, and nobody else can keep 
     .getByRole('navigation', { name: vi('Shell.sectionsLabel') })
     .getByRole('link', { name: vi('Shell.sections.map') })
     .click()
+  await expect(page.getByRole('heading', { level: 1, name: vi('MyMap.title') })).toBeVisible()
+  // Seven played, one of them at a venue nobody can place.
   await expect(
-    page.getByRole('heading', { level: 1, name: vi('MyMap.wards', { count: 2, kind: 'ward' }) }),
+    page.getByText(vi('Lead.map.lead', { games: 6, wards: 2, kind: 'ward' })),
   ).toBeVisible()
-  await expect(page.getByText(vi('MyMap.played', { count: 7 }))).toBeVisible()
   await expect(page.locator('.flat-map canvas')).toBeVisible()
   await expect(page.getByRole('region', { name: vi('MyMap.without') })).toBeVisible()
 
@@ -59,7 +60,8 @@ test('my map: the wards really played in, their games, and nobody else can keep 
 
 test('my map before the first game leads to one', async ({ page }) => {
   await open(page, 'e2e_stay_home', '/vi/games/mine/map')
-  await expect(page.getByRole('heading', { level: 1, name: vi('MyMap.emptyTitle') })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: vi('MyMap.title') })).toBeVisible()
+  await expect(page.getByText(vi('Lead.map.empty'))).toBeVisible()
   await expectNoSeriousA11yViolations(page)
   await page.getByRole('link', { name: vi('MyMap.findGame') }).click()
   await expect(page).toHaveURL(/\/vi\/games(\?|$)/)
@@ -87,13 +89,13 @@ test('a meeting point by keyboard from the lists, then a game at that venue', as
     await expect(dialog).toHaveCount(0)
   }
   await choose(vi('Meeting.shirt.1'), 'Khoa', PHU_NHUAN.name)
-  await expect(page.getByText(vi('Meeting.how'))).toBeVisible()
+  await expect(page.getByText(vi('Lead.meet.lead'))).toBeVisible()
   await choose(vi('Meeting.shirt.2'), 'Linh', QUIET.name)
 
   const card = page.locator('.meet-card')
   await expect(card.getByRole('heading', { name: MEET_VENUES[0] })).toBeVisible()
-  await expect(card.getByText(vi('Meeting.byDistance'))).toBeVisible()
-  await expect(card.getByText(/ph\u00fat/)).toHaveCount(0)
+  await expect(card.locator('.lead')).toContainText(/\d km/)
+  await expect(card.getByText(/\d ph\u00fat/)).toHaveCount(0)
   await expect(card).toContainText(MEET_VENUES[1]!)
   await expect(card).toContainText(MEET_VENUES[2]!)
   await expect(card).not.toContainText('Rumoured')
@@ -106,7 +108,10 @@ test('a meeting point by keyboard from the lists, then a game at that venue', as
   await expectNoSeriousA11yViolations(page)
   expect(await sideScroll(page)).toBeLessThanOrEqual(0)
 
-  await card.getByRole('link', { name: vi('Meeting.create') }).click()
+  await page
+    .locator('.dock')
+    .getByRole('link', { name: vi('Meeting.create') })
+    .click()
   // The game's venue is its third step: the listed one, with its map and no address to write.
   const next = async (step: string) => {
     await page.locator('.dock').getByRole('button').last().click()
@@ -114,6 +119,10 @@ test('a meeting point by keyboard from the lists, then a game at that venue', as
       page.getByRole('heading', { level: 1, name: vi(`GameForm.title.${step}`) }),
     ).toBeVisible()
   }
+  // The first step is there, so that "Next" is the form's own and not a button of the page before.
+  await expect(
+    page.getByRole('heading', { level: 1, name: vi('GameForm.title.sport') }),
+  ).toBeVisible()
   await next('when')
   await next('where')
   const venue = page.getByLabel(vi('GameForm.venueSearch'), { exact: true })

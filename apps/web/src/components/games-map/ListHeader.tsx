@@ -67,7 +67,7 @@ export function PlaceHeader({
           className="btn btn-secondary min-h-11 shrink-0 px-3.5"
         >
           <Icon name="directions" className="size-4" />
-          <span className="max-xl:sr-only">{t('trip.open')}</span>
+          <span className="max-2xl:sr-only">{t('trip.open')}</span>
         </button>
       )}
       <button type="button" onClick={onBack} className="btn btn-secondary min-h-11 shrink-0 px-4">
@@ -78,17 +78,15 @@ export function PlaceHeader({
   )
 }
 
-/** The header over an area, one line: how many games are in view, the filters, and "create". */
+/** The header over an area, one line: whether there are games in view, the filters, and "create". */
 export function AreaHeader({
   inView,
-  atLeast,
   activeFilters,
   status,
   create,
   onFilters,
 }: {
   inView: number
-  atLeast: boolean
   activeFilters: number
   status: ReactNode
   /** The "create game" link; on a desktop it is beside the ball row instead. */
@@ -96,33 +94,24 @@ export function AreaHeader({
   onFilters: () => void
 }) {
   const t = useTranslations('GamesMap')
-  const count = { count: inView, plus: atLeast ? '+' : '' }
   return (
     <div className="flex h-full items-center gap-2">
       {/* The status line announces changes (role=status); this heading does not repeat them. */}
       <h2 tabIndex={-1} className="deck-title min-w-0 flex-1 outline-none">
-        <span className="lg:hidden">{t('header.short', count)}</span>
-        <span className="max-lg:hidden">{t('header.count', count)}</span>
+        {t('header.title', { count: inView })}
       </h2>
       {status}
       <button
         type="button"
         aria-haspopup="dialog"
         onClick={onFilters}
+        data-on={activeFilters > 0 || undefined}
         className="btn btn-secondary min-h-11 shrink-0 px-3.5"
       >
         <Icon name="settings" className="size-4" />
         <span className="max-lg:sr-only">{t('filters.open')}</span>
         {activeFilters > 0 && (
-          <>
-            <span
-              aria-hidden
-              className="info-value grid size-5 place-items-center rounded-md bg-foreground text-sm leading-none text-background"
-            >
-              {activeFilters}
-            </span>
-            <span className="sr-only">, {t('filters.active', { count: activeFilters })}</span>
-          </>
+          <span className="sr-only">, {t('filters.active', { count: activeFilters })}</span>
         )}
       </button>
       <span className="shrink-0 lg:hidden [&>a]:min-h-11">{create}</span>

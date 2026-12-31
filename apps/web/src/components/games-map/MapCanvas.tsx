@@ -23,7 +23,7 @@ import {
   type MapNode,
   type MarkerLook,
 } from '@/lib/map-clusters'
-import { buildMapStyle, readMapColors, type MapOverlay } from '@/lib/map-style'
+import { buildMapStyle, keepImage, readMapColors, type MapOverlay } from '@/lib/map-style'
 import type { DeckGame } from '@/lib/games-deck'
 import { outlineOf } from '@/lib/area-outline'
 import { besideEnd } from '@/lib/way-end'
@@ -427,6 +427,22 @@ export default function MapCanvas(props: MapCanvasProps) {
     [props.pins, zoomStep, look],
   )
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes])
+  // The city's name and the others give way to the markers.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    overlay.current.keep = nodes.map((n) => {
+      const [sports, total] =
+        n.kind === 'pin' ? [n.pin.sports.length, n.pin.count] : [n.sports.length, n.total]
+      const { w, h } = markerBox(sports, total, look, n.id === namedKey)
+      const size: [number, number] = [Math.ceil(w), Math.ceil(h)]
+      const image = keepImage(size)
+      // Before the style names it: a tile that misses an image does not ask again.
+      if (!map.hasImage(image.id)) map.addImage(image.id, image.data)
+      return { at: [n.location.lng, n.location.lat], image: image.id }
+    })
+    restyle()
+  }, [nodes, look, namedKey, ready])
   const fanOpen = fan !== null && byId.has(fan)
 
   // Esc folds the fan wherever focus is (inside it, the marker hands focus back itself).

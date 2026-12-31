@@ -214,3 +214,8 @@
     transition: none;
   }
 }
+/* On the map a supporting button is white, like the rest that lies on it. */
+.btn.map-whole {
+  color: hsl(var(--foreground));
+  background: hsl(var(--dock));
+}

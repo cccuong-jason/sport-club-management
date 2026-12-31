@@ -66,16 +66,17 @@ function WhoSwitch({
   links: readonly (readonly [GamesFor, { href: string; label: string }])[]
 }) {
   return (
-    <nav aria-label={label} className="who-switch">
-      <ul>
-        {links.map(([key, link]) => (
-          <li key={key}>
-            <a href={link.href} data-nav="for" aria-current={current === key ? 'page' : undefined}>
-              {link.label}
-            </a>
-          </li>
-        ))}
-      </ul>
+    <nav aria-label={label} className="segmented who-switch">
+      {links.map(([key, link]) => (
+        <a
+          key={key}
+          href={link.href}
+          data-nav="for"
+          aria-current={current === key ? 'page' : undefined}
+        >
+          {link.label}
+        </a>
+      ))}
     </nav>
   )
 }
@@ -124,12 +125,13 @@ export default async function OpenGamesPage({
       }
     : asked
   const now = new Date()
-  const [sports, locale, t, tSports, tGames] = await Promise.all([
+  const [sports, locale, t, tSports, tGames, tLead] = await Promise.all([
     loadSportIds(),
     getLocale(),
     getTranslations('GamesMap'),
     getTranslations('Sports'),
     getTranslations('Games'),
+    getTranslations('Lead.games'),
   ])
   const filters = parseFilters(params, sports, now, captainOf(session) !== null)
   const [area, target] = await Promise.all([
@@ -215,16 +217,14 @@ export default async function OpenGamesPage({
   async function drawArea() {
     const a = area!
     const names = await areaNames()
-    const count = data.pins.reduce((n, p) => n + p.count, 0)
-    const plus = data.capped ? '+' : ''
     const day = filters.day && (strip.find((d) => d.key === filters.day)?.label ?? filters.day)
     const city = a.kind === 'province'
     const kinds = new Set(a.neighbours.map((n) => n.kind))
-    let summary = t('area.summary', { count, plus, province: a.province })
+    let summary = a.province
     if (city) {
       const units = await countPerUnit(data.pins.map((p) => ({ at: p.location, sports: p.sports })))
       const kindsWithGames = await unitKinds(units.map((u) => u.code))
-      summary = t('area.summaryCity', { count, plus, units: units.length, kind: kindsWithGames })
+      summary = t('area.summaryCity', { units: units.length, kind: kindsWithGames })
     }
     // A ward's games fit a short list; more than a page of them, or a city's, are browsed by sport.
     const rows = !city && !data.more && !data.capped
@@ -254,7 +254,7 @@ export default async function OpenGamesPage({
               ? t('area.empty.titleDay', { name: a.title, day })
               : t('area.empty.title', { name: a.title })
           }
-          body={t('area.empty.body')}
+          body={tLead('emptyArea')}
         >
           {!city && (
             <a
@@ -292,7 +292,12 @@ export default async function OpenGamesPage({
           }))}
         >
           {!city && (
-            <button type="button" data-picker aria-haspopup="dialog" className="btn area-change">
+            <button
+              type="button"
+              data-picker
+              aria-haspopup="dialog"
+              className="btn btn-secondary area-change"
+            >
               {t('area.change')}
             </button>
           )}
@@ -367,9 +372,10 @@ export default async function OpenGamesPage({
                 ? t('empty.titleDay', {
                     day: strip.find((d) => d.key === filters.day)?.label ?? filters.day,
                   })
-                : t('empty.title')
+                : null
             }
-            body={t('empty.body')}
+            // With a filter on, the area may have games all the same.
+            body={tLead(filters.day || filters.sport ? 'emptyFilter' : 'empty')}
             zoomOut={{ href: href({ box: zoomedOut(view) }), label: t('empty.zoomOut') }}
             allDays={filters.day ? { href: href({ day: null }), label: t('empty.allDays') } : null}
             allSports={

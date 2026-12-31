@@ -132,6 +132,7 @@ export function curve(from: LatLng, to: LatLng): Position[] {
 const TOKENS = [
   'wards-ground',
   'wards-land',
+  'wards-line',
   'wards-1',
   'wards-2',
   'wards-3',
@@ -207,6 +208,18 @@ export function flatStyle(
     layers: [
       { id: 'ground', type: 'background', paint: { 'background-color': c['wards-ground'] } },
       {
+        // A province around is a drawing of a hundred steps: up close its edge is a kilometre or two off.
+        id: 'far-edge',
+        type: 'line',
+        source: 'land',
+        filter: ['==', ['get', 'far'], true],
+        layout: round,
+        paint: {
+          'line-color': c['wards-land'],
+          'line-width': ['interpolate', ['exponential', 2], ['zoom'], 8, 6, 14, 384],
+        },
+      },
+      {
         id: 'land',
         type: 'fill',
         source: 'land',
@@ -227,7 +240,7 @@ export function flatStyle(
         filter: ['==', ['get', 'far'], false],
         layout: round,
         paint: {
-          'line-color': c['wards-ground'],
+          'line-color': c['wards-line'],
           'line-width': zoomed([6, 0.5], [10, 2], [13, 4]),
         },
       },

@@ -337,12 +337,13 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 - **The new layout** (`cccuong-jason/new-layout`, parts in `cccuong-jason/new-layout-base`, ADR 0078). Holds the open web work
   of #94, #96, #101 and #102, which do not go live alone. Panels on a darker ground, one main action in a dock, five places
   instead of menus and tabs. First pages on it: one game and the schedule; then
-  (`cccuong-jason/layout-start`) Home, opening a game, the first questions, the way to a team, not found and errors. Not to be merged to `main` before the owner has seen it.
+  (`cccuong-jason/layout-start`) Home, opening a game, the first questions, the way to a team, not found and errors; and
+  (`cccuong-jason/layout-map`) games, my map, the meeting point and the venues. Not to be merged to `main` before the owner has seen it.
   Second round after the owner's look: a day as a calendar sheet, a lead sentence on every page, pale sun, one filled
-  field style (shared parts, the schedule and one game done).
+  field style (shared parts, the schedule, one game and the four finding pages done).
   Third round, the owner's choice of drawings (ADR 0079): nine shared parts in `components/play` for level, status, choice,
-  field, game card, row, month, steps and time. Done in the gallery, on the schedule and on one game; Home, the first
-  questions and opening a game in five steps are on `cccuong-jason/layout-start`; the other pages follow.
+  field, game card, row, month, steps and time. Done in the gallery, on the schedule, one game, the games map, the venues and
+  the calendar; Home, the first questions and opening a game in five steps are on `cccuong-jason/layout-start`; the other pages follow.
 - **My map and a fair meeting point, server side** (`cccuong-jason/my-map-core`, ADR 0077). Wards really played in, for the player
   alone (`GET /v1/me/wards`), and the venue that is fair to two to four people with minutes from our router
   (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens (`cccuong-jason/my-map-ui`,

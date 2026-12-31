@@ -2,6 +2,7 @@
 
 import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
+import { Field } from '@/components/play/Field'
 import { useEffect, type RefObject } from 'react'
 
 /*
@@ -52,24 +53,22 @@ export default function FiltersSheet({
             <Icon name="close" className="size-5" />
           </button>
         </div>
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-semibold">{t('days.label')}</span>
-          <select
-            value={day ?? ''}
-            onChange={(e) => {
-              onDay(e.target.value || null)
-              onClose()
-            }}
-            className="h-12 rounded-xl border-0 bg-surface-raised px-3 text-base"
-          >
-            <option value="">{t('days.all')}</option>
-            {days.map((d) => (
-              <option key={d.key} value={d.key}>
-                {d.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Field
+          as="select"
+          label={t('days.label')}
+          value={day ?? ''}
+          onChange={(e) => {
+            onDay(e.target.value || null)
+            onClose()
+          }}
+        >
+          <option value="">{t('days.all')}</option>
+          {days.map((d) => (
+            <option key={d.key} value={d.key}>
+              {d.label}
+            </option>
+          ))}
+        </Field>
         {(unplaced > 0 || more) && (
           <div className="flex flex-col gap-1 text-sm text-muted-foreground">
             {more && <p>{t('more')}</p>}
