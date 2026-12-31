@@ -2,9 +2,8 @@ import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { DomainError, getAttendanceSheet, getEvent } from '@scm/core'
 import { AttendanceSheet } from '@/components/attendance/AttendanceSheet'
-import { DateBlock, Panel, Stage } from '@/components/layout/parts'
+import { Panel, Stage } from '@/components/layout/parts'
 import { formatDate } from '@/lib/format'
-import { eventStart } from '@/lib/event-start'
 import { getDb } from '@/lib/server/db'
 import { requireAdmin } from '@/lib/server/session'
 
@@ -16,7 +15,6 @@ export default async function AttendancePage(props: { params: Promise<{ eventId:
     if (e instanceof DomainError && e.code === 'not_found') notFound()
     throw e
   })
-  const now = new Date()
   const [rows, t, locale] = await Promise.all([
     getAttendanceSheet(db, ctx, eventId),
     getTranslations('Attendance'),
@@ -26,19 +24,11 @@ export default async function AttendancePage(props: { params: Promise<{ eventId:
   return (
     <>
       <Stage
+        low
         sport={session.activeClub!.sport}
         back={{ href: `/events/${event.id}`, label: event.title }}
         line={formatDate(event.startsAt, locale, { weekday: true })}
         titleId="roll-title"
-        day={
-          <DateBlock
-            large
-            date={event.startsAt}
-            locale={locale}
-            now={now}
-            state={eventStart(event) < now ? 'past' : undefined}
-          />
-        }
       />
       {rows.length === 0 ? (
         <div className="panels">

@@ -45,6 +45,24 @@
   }
 }
 
+/* On a wide screen the side column holds the action and, under it, the club's other pages. */
+@media (min-width: 1024px) {
+  .team-page {
+    grid-template-rows: auto 1fr;
+  }
+  .team-page > .panels {
+    grid-row: 1 / span 2;
+  }
+  .team-page > .dock {
+    position: static;
+    grid-area: 1 / 2;
+  }
+  .team-page > .page-list {
+    grid-area: 2 / 2;
+    margin-top: 0;
+  }
+}
+
 /* ---- the shirts of a team ------------------------------------------------------------------- */
 
 .squad {
@@ -273,11 +291,6 @@ a.task-words:focus-visible {
   height: 100%;
   align-items: flex-start;
   gap: 1rem;
-  color: hsl(var(--foreground));
-  background: var(--tint);
-}
-.team-panel .panel-note {
-  color: inherit;
 }
 .team-panel > .sport-ball {
   width: 2.75rem;

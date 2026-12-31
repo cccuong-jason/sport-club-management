@@ -3429,7 +3429,10 @@
       "addTransaction": "Khoản này sẽ được tính ngay vào số dư quỹ của đội.",
       "createMonthly": "Mỗi thành viên đang hoạt động sẽ có một khoản cần nộp trong đợt này.",
       "penalty": "Người này sẽ thấy khoản phạt trong phần cần nộp của mình.",
-      "onDay": "{date}"
+      "onDay": "{date}",
+      "leadPlayed": "Đội của bạn có {members} thành viên và đã chơi {played} trận cùng nhau.",
+      "leadQuiet": "Đội của bạn có {members} thành viên và chưa chơi trận nào cùng nhau.",
+      "back": "Về trang đội"
     },
     "card": {
       "lead": "Đây là thẻ của bạn, nơi ghi lại những điểm nổi bật sau các trận đã chơi cùng đồng đội.",

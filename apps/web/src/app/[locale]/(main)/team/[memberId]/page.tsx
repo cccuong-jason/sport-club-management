@@ -118,6 +118,7 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
   return (
     <>
       <Stage
+        low
         sport={session.activeClub!.sport}
         back={{ href: '/team', label: t('back') }}
         line={session.activeClub!.clubName}

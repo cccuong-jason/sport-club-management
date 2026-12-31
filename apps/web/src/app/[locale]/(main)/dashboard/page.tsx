@@ -49,6 +49,7 @@ export default async function DashboardPage() {
   return (
     <div className="panels">
       <GroundHead
+        back={{ href: '/team', label: tl('back') }}
         title={t('title')}
         lead={
           next

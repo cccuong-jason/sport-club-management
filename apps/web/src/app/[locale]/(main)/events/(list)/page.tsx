@@ -24,6 +24,7 @@ export default async function EventsPage() {
   return (
     <div className="panels">
       <GroundHead
+        back={{ href: '/team', label: tl('back') }}
         title={t('title')}
         lead={
           next

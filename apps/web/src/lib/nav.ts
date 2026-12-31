@@ -1,7 +1,7 @@
 /**
  * The signed-in app's places (ADR 0051, 0078): five main ones, in the bar at a phone's lower edge
  * and in the header from 1024px. A section's further pages are listed at the end of its own pages
- * (`SectionPages`). Home is the logo. Pure data: the shell renders it, tests check it. Labels are
+ * (`SectionPages`), or on its `hub` alone. Home is the logo. Pure data: the shell renders it, tests check it. Labels are
  * `Shell.sections.<section>` and `Shell.tabs.<tab>` in the messages files.
  */
 
@@ -41,7 +41,12 @@ export type NavTab = {
 }
 
 /** A section opens at its first tab. */
-export type NavSection = { id: SectionId; tabs: readonly [NavTab, ...NavTab[]] }
+export type NavSection = {
+  id: SectionId
+  /** The one page that lists the others; they have a button back to it. Without it every page does. */
+  hub?: string
+  tabs: readonly [NavTab, ...NavTab[]]
+}
 
 export const NAV: readonly NavSection[] = [
   { id: 'games', tabs: [{ id: 'gamesOpen', href: '/games' }] },
@@ -56,6 +61,7 @@ export const NAV: readonly NavSection[] = [
   },
   {
     id: 'teams',
+    hub: '/team',
     tabs: [
       { id: 'teamsMine', href: '/teams', also: ['/onboarding'] },
       { id: 'teamsOverview', href: '/dashboard', club: true },
@@ -70,6 +76,7 @@ export const NAV: readonly NavSection[] = [
   },
   {
     id: 'card',
+    hub: '/profile',
     tabs: [
       { id: 'profileCard', href: '/profile' },
       { id: 'profileEdit', href: '/profile/edit' },

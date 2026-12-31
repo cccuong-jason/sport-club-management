@@ -148,6 +148,23 @@
   flex: 0 0 100%;
   padding-right: max(0px, 100% - 44rem);
 }
+.ground-head > h1 {
+  margin-right: auto;
+}
+.ground-back {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  margin-left: -0.375rem;
+  background: hsl(var(--surface));
+  border-radius: 0.9375rem;
+}
+.ground-back:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
 .ground-head h1 {
   font-family: var(--font-num), var(--font-body), sans-serif;
   font-size: 1.5rem;
@@ -407,6 +424,14 @@
   gap: 0.75rem;
   padding: 0.875rem 1rem;
 }
+/* A low one: back, and what the page belongs to. */
+.stage[data-low] {
+  min-height: 0;
+}
+.stage[data-low] > .stage-bar {
+  justify-content: flex-start;
+  padding-bottom: 2.25rem;
+}
 /* The page's back and share, on the picture. */
 .stage-button {
   display: inline-grid;
@@ -614,6 +639,16 @@
   .stage-bar > :nth-child(2) {
     display: none;
   }
+  .stage[data-low] {
+    min-height: 0;
+  }
+  .stage[data-low] > .stage-bar {
+    padding-bottom: 3.75rem;
+  }
+  .stage[data-low] > .stage-bar > .stage-line {
+    display: block;
+    order: 0;
+  }
   .stage-row {
     justify-content: flex-start;
     gap: 3.5rem;
@@ -708,18 +743,38 @@
     display: none;
   }
 }
-/* The other pages of a section, at the end of its pages. */
-.section-pages {
+/* The further pages of a section: icons in a line, no boxes. */
+.page-list {
   margin-top: 1.5rem;
 }
-.section-pages ul {
+.page-list ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
-  gap: 0.5rem;
-  margin-top: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr));
+  column-gap: 1rem;
+  margin-top: 0.5rem;
 }
-.section-pages .btn {
-  width: 100%;
+.page-list a {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.page-list a > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  color: hsl(var(--stat));
+}
+.page-list a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.page-list a:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  border-radius: 0.5rem;
 }
 /* On the gallery the dock is one part among others, and stays in its place. */
 [data-gallery='parts'] .dock {

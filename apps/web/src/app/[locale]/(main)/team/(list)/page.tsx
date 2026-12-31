@@ -2,11 +2,13 @@ import { getTranslations } from 'next-intl/server'
 import { Art } from '@/components/art/Art'
 import { castFor } from '@/components/art/pick'
 import { Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
+import { PageList } from '@/components/layout/PageList'
 import { Approve } from '@/components/team/MemberActions'
 import { NextMatchPanel } from '@/components/team/NextMatchPanel'
 import { TeamList } from '@/components/team/TeamList'
 import { Link } from '@/i18n/routing'
 import { isSport, percent } from '@/lib/format'
+import { NAV, visibleTabs } from '@/lib/nav'
 import { requireClub } from '@/lib/server/session'
 import { loadTeamPage } from '@/lib/server/team'
 
@@ -27,6 +29,7 @@ export default async function TeamPage() {
   ])
   const tl = await getTranslations('Lead.team')
   const club = session.activeClub!
+  const section = NAV.find((s) => s.id === 'teams')!
   const [first, second, third] = castFor(club.clubId, 3)
   const isAdmin = ctx.role === 'admin'
   const active = team.members.filter((m) => m.status === 'active').length
@@ -51,7 +54,7 @@ export default async function TeamPage() {
         }
         titleId="team-name"
       />
-      <div className="with-dock">
+      <div className="with-dock team-page">
         <div className="panels">
           {/* The lead says how many they are and have played; the numbers say the rest. */}
           <Panel
@@ -64,9 +67,13 @@ export default async function TeamPage() {
               </span>
             }
             text={
+              // Further matches are only spoken of when one is planned.
               team.played
-                ? tl('lead', { members: active, played: team.played })
-                : tl('leadNew', { members: active })
+                ? tl(team.upcoming ? 'lead' : 'leadPlayed', {
+                    members: active,
+                    played: team.played,
+                  })
+                : tl(team.upcoming ? 'leadNew' : 'leadQuiet', { members: active })
             }
           >
             {kept !== null && (
@@ -111,6 +118,13 @@ export default async function TeamPage() {
           )}
           <TeamList members={team.members} isAdmin={isAdmin} />
         </div>
+        <PageList
+          title={tShell('morePages')}
+          pages={visibleTabs(section, { hasClub: true, isAdmin })
+            // The list of teams is behind the button on the stage.
+            .filter((tab) => tab.href !== section.hub && tab.href !== '/teams')
+            .map(({ id, href }) => ({ id, href, label: tShell(`tabs.${id}`) }))}
+        />
         <Dock label={t('dock')}>
           <p className="dock-more panel-note mt-0">{t(`hero.${ctx.role}`)}</p>
           {isAdmin ? (

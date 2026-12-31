@@ -3429,7 +3429,10 @@
       "addTransaction": "This counts towards the team's balance right away.",
       "createMonthly": "Every active member gets one payment to make in this round.",
       "penalty": "This person will see the fine among the payments they owe.",
-      "onDay": "on {date}"
+      "onDay": "on {date}",
+      "leadPlayed": "Your team has {members, plural, one {one member} other {# members}} and has played {played, plural, one {one match} other {# matches}} together.",
+      "leadQuiet": "Your team has {members, plural, one {one member} other {# members}} and has not played a match together yet.",
+      "back": "Back to the team"
     },
     "card": {
       "lead": "This is your card, where the best moments of the matches you played with your teammates are kept.",

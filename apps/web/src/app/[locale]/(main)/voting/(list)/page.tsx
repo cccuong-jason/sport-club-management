@@ -39,6 +39,7 @@ export default async function VotingPage() {
   return (
     <div className="panels">
       <GroundHead
+        back={{ href: '/team', label: tl('back') }}
         title={t('title')}
         lead={tl(open ? 'voteOpen' : latest ? 'voteDone' : 'voteEmpty')}
       />

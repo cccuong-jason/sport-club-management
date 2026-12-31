@@ -8,7 +8,7 @@ import {
   matchResults,
 } from '@scm/core'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { DateBlock, Dock, Panel, Stage } from '@/components/layout/parts'
+import { Dock, Panel, Stage } from '@/components/layout/parts'
 import { AnnounceButton } from '@/components/voting/AnnounceButton'
 import { VotingForm } from '@/components/voting/VotingForm'
 import { formatDate } from '@/lib/format'
@@ -100,13 +100,11 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
   return (
     <>
       <Stage
+        low
         sport={session.activeClub!.sport}
         back={{ href: '/voting', label: t('title') }}
         line={formatDate(event.startsAt, locale, { weekday: true })}
         titleId="match-name"
-        day={
-          <DateBlock large date={event.startsAt} locale={locale} now={new Date()} state="past" />
-        }
       />
       {!voted ? (
         <VotingForm

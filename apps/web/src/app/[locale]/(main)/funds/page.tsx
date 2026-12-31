@@ -134,6 +134,7 @@ export default async function FundsPage() {
   return (
     <div className="panels">
       <GroundHead
+        back={{ href: '/team', label: tl('back') }}
         title={t('title')}
         lead={myDues.length > 0 ? tl('owed', { count: myDues.length }) : tl('funds')}
       />

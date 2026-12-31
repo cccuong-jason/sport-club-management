@@ -76,6 +76,7 @@ export default async function CalendarPage(props: { searchParams: Promise<{ m?: 
   return (
     <div className="panels">
       <GroundHead
+        back={{ href: '/team', label: tl('back') }}
         title={t('title')}
         lead={tl(count > 0 ? 'calendar' : 'calendarEmpty', { month: name, count })}
       />

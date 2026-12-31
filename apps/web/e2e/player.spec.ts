@@ -541,13 +541,19 @@ test('the five places navigate: a bar at the lower edge on phones, the header be
   await places.getByRole('link', { name: vi('Shell.sections.games') }).click()
   await expect(h1(page, viRe('Games.title'))).toBeVisible()
   await expectNoSeriousA11yViolations(page)
-  // What was in the menus is one step further: the other pages of a section, at the end of each.
+  // What was in the menus is one step further: a team's other pages, on the team's own page.
   await places.getByRole('link', { name: vi('Shell.sections.teams') }).click()
+  await page.getByRole('link', { name: vi('Teams.open', { team: 'FC Ben Nghe' }) }).click()
+  await expect(page).toHaveURL(/\/team$/)
   const more = page.getByRole('navigation', { name: vi('Shell.morePages') })
-  await expect(more.getByRole('link')).toHaveCount(8)
+  await expect(more.getByRole('link')).toHaveCount(7)
   await more.getByRole('link', { name: vi('Shell.tabs.teamsFunds') }).click()
   await expect(page).toHaveURL(/\/funds$/)
   await expect(places.locator('[aria-current]')).toHaveText(vi('Shell.sections.teams'))
+  // The others only lead back to it.
+  await expect(more).toHaveCount(0)
+  await page.getByRole('link', { name: vi('Lead.team.back') }).click()
+  await expect(page).toHaveURL(/\/team$/)
 })
 
 test('My teams opens another team and makes it the active club', async ({ page }) => {
@@ -557,7 +563,9 @@ test('My teams opens another team and makes it the active club', async ({ page }
   await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
   await page.getByRole('button', { name: vi('Teams.open', { team: 'Saigon Smash' }) }).click()
-  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(page).toHaveURL(/\/team$/)
+  // Without the top bar on a phone's team page, the menu is one page further.
+  await page.goto('/vi/dashboard')
   // The top bar has no team block: the avatar menu switches teams and shows the active one.
   await page.getByRole('button', { name: vi('Shell.accountMenu') }).click()
   await expect(page.getByRole('menuitemradio', { name: 'Saigon Smash' })).toHaveAttribute(

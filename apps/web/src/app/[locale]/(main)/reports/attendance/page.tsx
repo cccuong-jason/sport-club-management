@@ -7,7 +7,8 @@ import { requireAdmin } from '@/lib/server/session'
 export default async function AttendanceReportPage() {
   const { ctx } = await requireAdmin()
   const [report, t] = await Promise.all([
-    attendanceReport(await getDb(), ctx),
+    // Only what has been: an event to come has nobody to count yet.
+    attendanceReport(await getDb(), ctx, { to: new Date() }),
     getTranslations('Reports.attendance'),
   ])
   const tl = await getTranslations('Lead.team')
@@ -21,6 +22,7 @@ export default async function AttendanceReportPage() {
   return (
     <div className="panels">
       <GroundHead
+        back={{ href: '/team', label: tl('back') }}
         title={t('title')}
         lead={report.events > 0 ? tl('report', { events: report.events }) : tl('reportEmpty')}
       />

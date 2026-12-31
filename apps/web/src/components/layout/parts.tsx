@@ -72,10 +72,13 @@ export function Panel({
 
 /** The page's title on the ground, its lead sentence, and one supporting button on the right. */
 export function GroundHead({
+  back,
   title,
   lead,
   children,
 }: {
+  /** The page that led here. */
+  back?: { href: string; label: string }
   title: ReactNode
   /** The person's situation now, in one sentence. */
   lead?: ReactNode
@@ -83,6 +86,12 @@ export function GroundHead({
 }) {
   return (
     <div className="ground-head">
+      {back && (
+        <Link href={back.href} className="ground-back">
+          <Icon name="back" />
+          <span className="sr-only">{back.label}</span>
+        </Link>
+      )}
       <h1>{title}</h1>
       {children}
       {lead && <p className="lead">{lead}</p>}
@@ -100,6 +109,7 @@ export function GroundHead({
 export function Stage({
   sport,
   off = false,
+  low = false,
   back,
   action,
   figures,
@@ -114,6 +124,8 @@ export function Stage({
   sport: string
   /** Called off or over: no colour left. */
   off?: boolean
+  /** Only a bar with `back` and the `line`, for a page whose words all stand in its panels. */
+  low?: boolean
   back?: { href: string; label: string }
   /** One `.stage-button` on the right (share). */
   action?: ReactNode
@@ -133,6 +145,7 @@ export function Stage({
       aria-labelledby={titleId}
       data-detail={back ? '' : undefined}
       data-off={off || undefined}
+      data-low={low || undefined}
       data-figures={figures ? '' : undefined}
       style={figures ? { ...sportStyle(sport), ...groundStyle(sport) } : sportStyle(sport)}
       className="stage bleed"
@@ -160,26 +173,29 @@ export function Stage({
             <Icon name="back" />
             <span className="sr-only">{back.label}</span>
           </Link>
+          {low && line && <p className="stage-line">{line}</p>}
           {action}
         </div>
       )}
-      <div className="stage-row">
-        <div className="stage-words">
-          {kick !== undefined && (
-            <p className="stage-kick" data-kick>
-              {kick}
-            </p>
-          )}
-          {line && <p className="stage-line">{line}</p>}
-          {title && (
-            <h1 id={titleId} className="stage-title">
-              {title}
-            </h1>
-          )}
-          {lead && <p className="lead">{lead}</p>}
+      {!low && (
+        <div className="stage-row">
+          <div className="stage-words">
+            {kick !== undefined && (
+              <p className="stage-kick" data-kick>
+                {kick}
+              </p>
+            )}
+            {line && <p className="stage-line">{line}</p>}
+            {title && (
+              <h1 id={titleId} className="stage-title">
+                {title}
+              </h1>
+            )}
+            {lead && <p className="lead">{lead}</p>}
+          </div>
+          {day}
         </div>
-        {day}
-      </div>
+      )}
     </section>
   )
 }

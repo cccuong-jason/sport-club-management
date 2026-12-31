@@ -3,7 +3,7 @@ import { Art } from '@/components/art/Art'
 import { EmptyState } from '@/components/layout/page'
 import { GroundHead, Panel } from '@/components/layout/parts'
 import { ClubLink } from '@/components/shell/ClubLink'
-import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
+import { SportBall } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { isSport } from '@/lib/format'
 import { loadTeams } from '@/lib/server/player'
@@ -15,7 +15,7 @@ export async function generateMetadata() {
 }
 
 /**
- * My teams (ADR 0051): every team the player is on, a panel each in its sport's calm colour. Opening one makes
+ * My teams (ADR 0051): every team the player is on, a white panel each with its sport's ball. Opening one makes
  * it the active club for the Teams pages. Without a team: how to join or create one.
  */
 export default async function TeamsPage() {
@@ -58,11 +58,7 @@ export default async function TeamsPage() {
         <ul className="teams" aria-label={t('listTitle')}>
           {teams.map((team) => (
             <li key={team.clubId}>
-              <article
-                aria-label={team.clubName}
-                style={sportStyle(team.sport)}
-                className="panel team-panel"
-              >
+              <article aria-label={team.clubName} className="panel team-panel">
                 <SportBall sport={team.sport} size={44} />
                 <div className="min-w-0">
                   <h3>{team.clubName}</h3>
@@ -85,7 +81,7 @@ export default async function TeamsPage() {
                 <ClubLink
                   clubId={team.clubId}
                   activeClubId={activeClubId}
-                  href="/dashboard"
+                  href="/team"
                   className="team-cover"
                 >
                   <span className="sr-only">{t('open', { team: team.clubName })}</span>

@@ -30,6 +30,7 @@ export default async function SeasonsPage(props: { searchParams: Promise<{ seaso
   return (
     <div className="panels">
       <GroundHead
+        back={{ href: '/team', label: tl('back') }}
         title={t('title')}
         lead={
           selected

@@ -25,6 +25,7 @@ export default async function MatchPaymentsPage(props: { params: Promise<{ match
   return (
     <>
       <Stage
+        low
         sport={session.activeClub!.sport}
         back={{ href: `/events/${matchId}`, label: data.match.title }}
         line={data.match.title}
