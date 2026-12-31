@@ -1,5 +1,6 @@
 import type { getTranslations } from 'next-intl/server'
 import type { GamePosition, HostReliability } from '@scm/contract'
+import type { LevelBand } from '@/components/play/LevelPicture'
 import type { MatchCardData } from './data'
 
 /*
@@ -20,21 +21,30 @@ export function levelKind({ levelMin, levelMax, levelGap }: Levelled): LevelKind
   return levelGap === 0 ? 'fits' : levelGap > 0 ? 'stronger' : 'easier'
 }
 
-const levelNumbers = ({ levelMin: min, levelMax: max }: Levelled, t: MatchT) =>
-  min === max ? String(min) : t('card.level.range', { min, max })
+/** A stored level (1 to 5) by its name, never as a number (ADR 0079). */
+export const levelName = (band: number, t: MatchT) => t(`levels.${band as LevelBand}`)
+const inside = (band: number, t: MatchT) => levelName(band, t).toLocaleLowerCase()
+
+/** "Casual to strong", or the one level's name. */
+export const levelWords = (
+  { levelMin: min, levelMax: max }: Pick<Levelled, 'levelMin' | 'levelMax'>,
+  t: MatchT,
+) =>
+  min === max
+    ? levelName(min, t)
+    : t('card.level.range', { min: levelName(min, t), max: inside(max, t) })
 
 /** The mark's words and its whole sentence (`LevelMark`). */
 export function levelOf(d: Levelled, t: MatchT): { kind: LevelKind; label: string; say: string } {
   const kind = levelKind(d)
   const scale =
     d.levelMin === d.levelMax
-      ? t('card.level.one', { min: d.levelMin })
-      : t('card.level.span', { min: d.levelMin, max: d.levelMax })
-  const gap = Math.abs(d.levelGap ?? 0)
-  const say = t(`card.level.say.${kind}`, { scale, gap })
+      ? t('card.level.one', { min: inside(d.levelMin, t) })
+      : t('card.level.span', { min: inside(d.levelMin, t), max: inside(d.levelMax, t) })
+  const say = t(`card.level.say.${kind}`, { scale })
   return {
     kind,
-    label: kind === 'range' ? levelNumbers(d, t) : t(`card.level.${kind}`),
+    label: kind === 'range' ? levelWords(d, t) : t(`card.level.${kind}`),
     // The sentence may start with the scale, which is written to stand inside one.
     say: say.charAt(0).toLocaleUpperCase() + say.slice(1),
   }
@@ -44,7 +54,7 @@ export function levelOf(d: Levelled, t: MatchT): { kind: LevelKind; label: strin
 export function levelPhrase(d: Levelled, t: MatchT): string {
   const kind = levelKind(d)
   return kind === 'range'
-    ? t('card.level.phrase', { level: levelNumbers(d, t) })
+    ? t('card.level.phrase', { level: levelWords(d, t).toLocaleLowerCase() })
     : t(kind === 'any' ? 'card.level.say.any' : `card.level.${kind}`).toLocaleLowerCase()
 }
 

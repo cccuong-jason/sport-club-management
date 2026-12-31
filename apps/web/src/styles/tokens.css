@@ -257,6 +257,20 @@
   --number-table-tennis: var(--ground-table-tennis);
   --number-futsal: 202 65.2% 30.4%;
   --field-football: 126.6 47.8% 26.3%;
+  /* the court of a game card and of a row, one colour per sport under white words, in both themes; the
+     fold of what is chosen and its body; the heat behind a hard ball (ADR 0079) */
+  --play-football: 122.2 47.4% 22.4%;
+  --play-futsal: 202 65.2% 26%;
+  --play-volleyball: 35.9 78.1% 23%;
+  --play-basketball: 24.8 66.7% 27%;
+  --play-badminton: 170.3 52.5% 23.1%;
+  --play-pickleball: 209.3 50.6% 31.8%;
+  --play-tennis: 9.6 69.4% 26%;
+  --play-table-tennis: 216.2 55% 26%;
+  --play-other: 146.7 22.3% 23.7%;
+  --seat-taken: 11.7 95% 65%;
+  --seat-open: 47.5 52.2% 91%;
+  --seat-ask: 12.6 87.4% 40.6%;
   --medal-gold: 43.4 100% 61.8%;
   --medal-gold-shade: 42.3 78.8% 48%;
   --medal-silver: 198.5 15.7% 83.7%;
@@ -295,6 +309,11 @@
   --surface-raised: 47.4 44.2% 91.6%;
   --surface-strong: 47 37.7% 87.8%;
   --field: 47.4 44.2% 91.6%;
+  --chosen: 83.2 41.5% 79%;
+  --chosen-foreground: 132.6 51.8% 16.3%;
+  --field-focus: 81.3 42.5% 85.7%;
+  --force-air: 95.2 32.8% 52.5%;
+  --sheet-muted: 53.6 14.5% 36%;
   --lead: 136 11% 27%;
   --faint: 140 4.8% 49.4%; /* marks only, >= 3:1 */
 
@@ -432,6 +451,10 @@
   --surface-raised: 140 16.1% 18.2%;
   --surface-strong: 144.7 15% 22.2%;
   --field: 144.7 15% 22.2%;
+  --chosen: 126.9 27.1% 29%;
+  --chosen-foreground: 90 57.1% 90%;
+  --field-focus: 126.9 27.1% 25.3%;
+  --force-air: 95.2 32.8% 52.5%;
   --faint: 143.1 5.8% 44.1%;
 
   --tint-football: 123.3 20.4% 14%;

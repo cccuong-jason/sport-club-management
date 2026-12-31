@@ -16,16 +16,16 @@
     "lead": "Find football, badminton and pickleball games with a place left near you.",
     "signIn": "Sign in",
     "levels": {
-      "1": "New to it",
-      "2": "For fun",
+      "1": "New",
+      "2": "Casual",
       "3": "Regular",
       "4": "Strong"
     },
     "levelHints": {
       "1": "Just started, still learning the rules.",
-      "2": "Knows the game, plays for fun.",
-      "3": "On the court every week.",
-      "4": "Solid player, enjoys a tough match."
+      "2": "Knows the game and plays for fun.",
+      "3": "Plays every week and is fairly steady.",
+      "4": "Plays hard all game, tournament players too."
     },
     "cities": {
       "ho-chi-minh-city": "Ho Chi Minh City",
@@ -101,7 +101,7 @@
       "knowTitle": "Clear details before you join",
       "knowLead": "Places left, level and host are all shown on the card.",
       "knowLeft": "still open. Every shirt on the card is a real place.",
-      "knowLevel": "is the level the host is looking for, out of 5.",
+      "knowLevel": "is the level the host is looking for.",
       "knowHostWord": "Host history",
       "knowHost": "You can see whether the host often cancels games.",
       "openTitle": "No game that suits you? Open your own",
@@ -643,7 +643,28 @@
       "sat": "Sat",
       "sun": "Sun"
     },
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "previous": "Previous month",
+    "next": "Next month",
+    "today": "today",
+    "sheetTitle": "{month} {year}",
+    "typeLabel": "Date",
+    "typePlaceholder": "dd/mm/yyyy",
+    "typeError": "Please write the date like 02/01/2027.",
+    "rangeError": "Please choose a day from {from} to {to}.",
+    "dial": {
+      "half": "Half of the day",
+      "morning": "Morning",
+      "afternoon": "Afternoon and evening",
+      "start": "Start",
+      "end": "End",
+      "until": "until {time}",
+      "endValue": "{time}, {minutes} minutes",
+      "length": "Playing time",
+      "minutes": "{minutes} minutes",
+      "typeError": "Please write the time like 18:30.",
+      "lengthError": "A game lasts from 30 minutes to {hours} hours, so please choose another end."
+    }
   },
   "Reports": {
     "attendance": {
@@ -848,8 +869,8 @@
         "reliable25": "Reliable",
         "fairPlay20": "Fair play"
       },
-      "levelIs": "Level {band} out of 5",
-      "levelProvisional": "Level {band} out of 5, provisional",
+      "levelIs": "Level: {band}",
+      "levelProvisional": "Level: {band} (provisional)",
       "onlyYou": "Only you see it",
       "levelShared": "The data of your public card includes this level",
       "openPublic": "Open the public card"
@@ -1024,7 +1045,7 @@
       "punctualStreak": "On time for {count, plural, one {# match} other {# matches}} in a row"
     },
     "level": {
-      "band": "Level {band}",
+      "band": "{band} level",
       "provisional": "Provisional: a few more confirmed results are needed",
       "private": "Only you can see your level"
     },
@@ -1797,17 +1818,19 @@
         "stronger": "Stronger",
         "easier": "Easier",
         "any": "Anyone",
-        "range": "{min}–{max}",
-        "phrase": "level {level}",
-        "one": "level {min} of 5",
-        "span": "levels {min} to {max} of 5",
+        "range": "{min} to {max}",
+        "phrase": "{level} level",
+        "one": "the {min} level",
+        "span": "the {min} to {max} levels",
         "say": {
           "fits": "Fits you: {scale}",
-          "stronger": "{gap, plural, one {# level} other {# levels}} above yours: {scale}",
-          "easier": "{gap, plural, one {# level} other {# levels}} below yours: {scale}",
+          "stronger": "Above your level: {scale}",
+          "easier": "Below your level: {scale}",
           "any": "Anyone can play",
           "range": "{scale}"
-        }
+        },
+        "from": "From level",
+        "to": "To level"
       },
       "wanted": "Wanted",
       "host": {
@@ -1815,9 +1838,49 @@
         "onTime": "{percent}% on time",
         "neverCancelled": "Never cancelled"
       },
-      "awayFrom": "km from {area}"
+      "awayFrom": "km from {area}",
+      "when": "{day}, {minutes} minutes",
+      "levelFits": "These levels suit you.",
+      "levelStronger": "This game is above your current level.",
+      "levelEasier": "This game is below your current level.",
+      "say": {
+        "fill_in": "{joined, plural, =0 {The team is looking for {wanted}.} one {One player is in, and the team is looking for {wanted}.} other {# players are in, and the team is looking for {wanted}.}}",
+        "open": "{joined, plural, =0 {The game is waiting for its first players and has {left, plural, one {one place} other {# places}}.} one {One player is in, and the game is waiting for {left, plural, one {one more} other {# more}}.} other {# players are in, and the game is waiting for {left, plural, one {one more} other {# more}}.}}",
+        "full": "The game is full, but you can still join the waitlist.",
+        "locked": "The host has locked the line-up, so nobody else can join.",
+        "cancelled": "This game was cancelled and will not be played.",
+        "team": "{host} is waiting for a team to take this match.",
+        "teamFull": "{host} has found a team for this match."
+      },
+      "positionCount": "{count, plural, one {a {position}} other {# {position}s}}"
     },
-    "distanceFrom": "{distance} from {area}"
+    "distanceFrom": "{distance} from {area}",
+    "levels": {
+      "1": "New",
+      "2": "Casual",
+      "3": "Regular",
+      "4": "Strong",
+      "5": "Competitive"
+    },
+    "levelHints": {
+      "1": "Just started, still learning the rules.",
+      "2": "Knows the game and plays for fun.",
+      "3": "Plays every week and is fairly steady.",
+      "4": "Plays hard and keeps a high pace all game.",
+      "5": "Often plays in tournaments."
+    },
+    "seat": {
+      "taken": "Taken",
+      "open": "Free",
+      "count": "{taken} taken, {left} free",
+      "rival": "The other team",
+      "rivalOpen": "Looking for a team"
+    },
+    "steps": {
+      "label": "Steps",
+      "done": "{name}, done, press to look at it again",
+      "of": "Step {step} of {total}"
+    }
   },
   "Teams": {
     "title": "My teams",
@@ -1899,7 +1962,16 @@
       "past": "Over or called off",
       "switch": "Switch",
       "dock": "Dock",
-      "field": "Field"
+      "field": "Field",
+      "level": "Levels",
+      "status": "Status",
+      "choice": "Choice",
+      "court": "Game card",
+      "row": "Game row",
+      "month": "Month sheet",
+      "steps": "Steps",
+      "dial": "Playing time",
+      "alone": "A card alone on its screen"
     }
   },
   "GameDetail": {
@@ -2235,8 +2307,8 @@
     },
     "whole": "Whole area",
     "level": {
-      "1": "New to it",
-      "2": "For fun",
+      "1": "New",
+      "2": "Casual",
       "3": "Regular",
       "4": "Strong",
       "only": "Only games that suit “{level}”.",
@@ -3320,8 +3392,8 @@
       "leadOver": "This game has been played, and those who joined can still look back at it here.",
       "leadCancelled": "This game was cancelled and will not be played, but you can still find another one.",
       "sportOther": "sports",
-      "levelOne": "level {min}",
-      "levelRange": "levels {min} to {max}",
+      "levelOne": "the {min} level",
+      "levelRange": "the {min} to {max} levels",
       "levelAny": "any level",
       "fits": "This is about your level.",
       "stronger": "This is a little above your current level.",

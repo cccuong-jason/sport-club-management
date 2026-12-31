@@ -19,7 +19,7 @@ import { VenueMap } from '@/components/games/VenueMap'
 import { Icon } from '@/components/icons/Icon'
 import { SolidIcon } from '@/components/icons/SolidIcon'
 import { DateBlock, Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
-import { initialOf, levelKind } from '@/components/match/card-text'
+import { initialOf, levelKind, levelName } from '@/components/match/card-text'
 import { fromGame } from '@/components/match/data'
 import { Distance } from '@/components/match/Distance'
 import { ShirtLine } from '@/components/match/Shirts'
@@ -139,8 +139,11 @@ export default async function GamePage({
       min <= 1 && max >= 5
         ? tLead('levelAny')
         : min === max
-          ? tLead('levelOne', { min })
-          : tLead('levelRange', { min, max }),
+          ? tLead('levelOne', { min: levelName(min, tMatch).toLocaleLowerCase() })
+          : tLead('levelRange', {
+              min: levelName(min, tMatch).toLocaleLowerCase(),
+              max: levelName(max, tMatch).toLocaleLowerCase(),
+            }),
   }
   const lead = cancelled
     ? tLead('leadCancelled')
