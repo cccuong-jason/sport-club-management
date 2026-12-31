@@ -1848,7 +1848,6 @@
     "count": "{count, plural, =0 {No venues} one {# venue} other {# venues}} within {km} km",
     "empty": "No venues found near you.",
     "emptyBody": "A shorter name may help you find the venue, or leave the name empty to see every venue nearby.",
-    "distance": "{km} km",
     "priceFrom": "From {amount}",
     "perHour": "per hour",
     "perMatch": "per match",

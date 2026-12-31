@@ -1,12 +1,13 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from 'react'
 import { venuesInAreaAction, type VenueRow } from '@/app/[locale]/(main)/venues/actions'
 import { Icon } from '@/components/icons/Icon'
 import { Panel } from '@/components/layout/parts'
 import { LocationLine } from '@/components/location/LocationLine'
-import type { Point } from '@/lib/distance'
+import { formatKm, type Point } from '@/lib/distance'
+import { intlLocale } from '@/lib/format'
 import { areaBox, nearest, VENUES_NEAR } from '@/lib/venues-near'
 import { askPosition, useOrigin } from '@/lib/viewer-position'
 import '@/styles/venues.css'
@@ -27,6 +28,7 @@ export function VenueFinder({
   nothing: ReactNode
 }) {
   const t = useTranslations('Venues')
+  const intl = intlLocale(useLocale())
   const from = useOrigin()
   const field = useRef<HTMLInputElement>(null)
   const [q, setQ] = useState(initial)
@@ -135,7 +137,7 @@ export function VenueFinder({
                     {v.facts && <small>{v.facts}</small>}
                     <span className="venue-known">{v.known}</span>
                   </span>
-                  <span className="info-value">{t('distance', { km: v.km.toFixed(1) })}</span>
+                  <span className="info-value">{formatKm(v.km, intl)}</span>
                 </li>
               ))}
             </ul>

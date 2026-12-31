@@ -1848,7 +1848,6 @@
     "count": "{count, plural, =0 {Không có sân nào} other {# sân}} trong bán kính {km} km",
     "empty": "Không tìm thấy sân nào gần bạn.",
     "emptyBody": "Một tên ngắn hơn có thể giúp bạn tìm thấy sân, hoặc bạn để trống tên để xem mọi sân ở gần.",
-    "distance": "{km} km",
     "priceFrom": "Từ {amount}",
     "perHour": "mỗi giờ",
     "perMatch": "mỗi trận",

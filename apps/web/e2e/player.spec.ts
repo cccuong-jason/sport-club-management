@@ -592,7 +592,7 @@ test.describe('venues near the player (ADR 0062)', () => {
     await locate(page).click()
     const row = rows(page).filter({ hasText: 'Pitch Forty-Two' })
     await expect(row).toContainText(vi('Venues.status.multi_source'))
-    await expect(row).toContainText(vi('Venues.distance', { km: '0.5' }))
+    await expect(row).toContainText('0,5 km')
     await expect(page).toHaveURL(/\/vi\/venues$/)
     await expectNoLines(page)
     await expectSoft(page)
