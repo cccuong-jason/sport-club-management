@@ -1817,7 +1817,7 @@
       },
       "awayFrom": "km từ {area}"
     },
-    "distanceFrom": "cách {area} {distance}"
+    "distanceFrom": "{distance} từ {area}"
   },
   "Teams": {
     "title": "Đội của tôi",
@@ -3331,7 +3331,7 @@
       "lineupLocked": "Chủ kèo đã chốt đội hình với {joined} người, nên kèo không nhận thêm ai nữa.",
       "lineupOver": "Đã có {joined} người vào kèo này.",
       "waitlist": "Hiện có {count} người trong danh sách chờ.",
-      "venueFrom": "Sân nằm cách {area} {distance}.",
+      "venueFrom": "Từ {area} đến sân là {distance}.",
       "how": {
         "request": "Chủ kèo sẽ xem yêu cầu của bạn rồi báo lại.",
         "instant": "Ai vào kèo trước sẽ có chỗ trước."
