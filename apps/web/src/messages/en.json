@@ -336,7 +336,9 @@
     "cardPhotoReported": "Report sent.",
     "cardDesignLocked": "This design is not yours yet.",
     "strengthsSaved": "Saved.",
-    "strengthsClosed": "Choosing is closed, or you already chose for three people."
+    "strengthsClosed": "Choosing is closed, or you already chose for three people.",
+    "cardPublic": "Your card is public now.",
+    "cardPrivate": "Only you can see your card now."
   },
   "Notifications": {
     "title": "Notifications",
@@ -856,10 +858,6 @@
       "about": "About you",
       "name": "Full name",
       "birthday": "Date of birth",
-      "day": "Day",
-      "month": "Month",
-      "year": "Year",
-      "monthName": "{month, select, 1 {January} 2 {February} 3 {March} 4 {April} 5 {May} 6 {June} 7 {July} 8 {August} 9 {September} 10 {October} 11 {November} other {December}}",
       "phone": "Phone number",
       "phoneNote": "You and the admins of teams you joined or asked to join can see this number.",
       "position": "Position",
@@ -876,7 +874,10 @@
       "positionShare": "Let teammates see this position",
       "sports": "Sports",
       "picture": "Your photo",
-      "changes": "Changes"
+      "changes": "Changes",
+      "birthdayFormat": "day/month/year",
+      "birthdayHint": "Just type the numbers, for example 05/09/1998 for 5 September.",
+      "birthdayWrong": "This date is not right yet. Type the day, month and year, for example 05/09/1998 for 5 September."
     }
   },
   "Dashboard": {
@@ -963,7 +964,13 @@
       "rights": "You can download your data or delete your card at any time. When you delete it, the card picture is deleted and the strengths you chose for others remain only as anonymous totals.",
       "legalBasis": "We process this data with your consent, under the Personal Data Protection Law and Decree 13/2023/ND-CP.",
       "accept": "I agree, create my card",
-      "version": "Terms version {version}"
+      "version": "Terms version {version}",
+      "short": {
+        "data": "The card keeps your matches and results, no-shows and late cancellations, fair-play reports, chosen strengths and the card picture.",
+        "private": "Only you see the card until you want to share it.",
+        "rights": "This data is used only with your consent, and you can download it or delete the card at any time."
+      },
+      "whole": "Read the whole notice"
     },
     "visibility": {
       "private": "Private",
@@ -3206,7 +3213,23 @@
       "create": "Create a card",
       "open": "Choose strengths"
     },
-    "scoreTitle": "The score on the card"
+    "scoreTitle": "The score on the card",
+    "sees": {
+      "label": "Who can see the card",
+      "private": "Only me",
+      "public": "With the link",
+      "ask": "Make your card public?",
+      "others": "Anyone with the link can see this:",
+      "who": "Your name, card picture, position, city or province, and the month you joined",
+      "strengths": "The strengths teammates chose for you, and your medals",
+      "matches": "Your matches, how often you showed up, missed or cancelled late, and fair-play reports that were upheld",
+      "data": "Your {what, select, level {level} foot {preferred foot} other {level and preferred foot}}, in the data of the card",
+      "never": "Your email, phone number and date of birth are not part of the card.",
+      "back": "When you make it private again, the link stops working at once.",
+      "backKnown": "A link you sent before works again. When you make the card private again, it stops working at once.",
+      "yes": "Make it public",
+      "no": "Keep it private"
+    }
   },
   "WardMap": {
     "zoomIn": "Zoom in",

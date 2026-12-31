@@ -162,13 +162,11 @@
   font-family: var(--font-num), var(--font-body), sans-serif;
   font-weight: 800;
 }
-.form-date {
-  display: grid;
-  grid-template-columns: 1fr 1.2fr 0.9fr;
-  gap: 0.5rem;
+.form-born {
+  max-width: 14rem;
 }
-.form-date .field {
-  padding-inline: 0.75rem 0.375rem;
+.form-note[data-wrong] {
+  color: hsl(var(--danger));
 }
 .form-note {
   display: flex;
@@ -540,13 +538,6 @@
   .profile-portrait {
     width: 5.5rem;
     height: 6.25rem;
-  }
-  .form-date {
-    grid-template-columns: 1fr 1.15fr 0.9fr;
-    gap: 0.375rem;
-  }
-  .form-date .field {
-    padding-inline: 0.625rem 0.25rem;
   }
   .court-pick[data-rows='1'] .court-place {
     font-size: 0.75rem;

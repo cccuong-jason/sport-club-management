@@ -83,7 +83,9 @@ Wards are counted by `loadPlayedWards` (ADR 0077); while `map_areas` is empty no
 - Only the finished, cropped picture reaches us, at most 2 MB. The server decodes it and writes a new WebP file: no EXIF, place or time
   survives, and what is not a picture is refused. Pictures over 24 million pixels are refused.
 - The file has a random key that no answer contains. A picture is read through the card, so it is visible exactly as the card is.
-  A public one is cached for five minutes.
+  No cache keeps it (`private, no-store`), nor the public card itself: the owner can make the card private on the card page, and then both
+  are "not found" with the next request (changed on 2026-12-31; both were cached for five minutes). A picture somebody already saved or was
+  sent stays with them.
 - Replaced, removed and orphaned files are noted in `player_photo_deletions` in the same transaction and deleted right after it; what fails
   is tried again by the stats job. Deleting the card or the account takes this way too.
 - Any signed-in reader of a public card can report its picture. It is hidden from others **at once**, until an operator keeps or removes it.

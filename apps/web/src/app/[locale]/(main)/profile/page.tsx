@@ -13,6 +13,7 @@ import { OwnFigure } from '@/components/brand/OwnFigure'
 import { CardTexts } from '@/components/card/CardTexts'
 import { CardFlip, PlayerCard } from '@/components/card/PlayerCard'
 import { ShareButton } from '@/components/card/ShareButton'
+import { WhoSees } from '@/components/card/WhoSees'
 import { Icon } from '@/components/icons/Icon'
 import { Panel } from '@/components/layout/parts'
 import { CreateCardForm } from '@/components/profile/CreateCardForm'
@@ -98,7 +99,14 @@ export default async function ProfilePage({
         </div>
         <div className="panels">
           <Panel id="consent" title={tCard('consent.title')}>
-            <div className="card-terms">
+            <ul className="points">
+              <li>{tCard('consent.short.data')}</li>
+              <li>{tCard('consent.short.private')}</li>
+              <li>{tCard('consent.short.rights')}</li>
+            </ul>
+            {/* The whole notice, word for word as it was: what they agree to (ADR 0039). */}
+            <details className="card-terms">
+              <summary className="btn btn-quiet btn-small">{tCard('consent.whole')}</summary>
               <p>{tCard('consent.intro')}</p>
               <p>{tCard('consent.dataCollected')}</p>
               <p>{tCard('consent.ratings')}</p>
@@ -106,7 +114,7 @@ export default async function ProfilePage({
               <p>{tCard('consent.rights')}</p>
               <p>{tCard('consent.legalBasis')}</p>
               <p>{tCard('consent.version', { version: PLAYER_CARD_TERMS_VERSION })}</p>
-            </div>
+            </details>
           </Panel>
           <Panel id="create-card" title={t('create.title')} text={tl('create')}>
             <CreateCardForm
@@ -221,6 +229,9 @@ export default async function ProfilePage({
         </Numbers>
         {sport === LEVEL_SPORT && <Level card={card} />}
         <Panel id="who-sees" title={tc('whoSees')} text={tl(isPublic ? 'public' : 'private')}>
+          <CardTexts>
+            <WhoSees isPublic={isPublic} known={shareSlug !== null} data={inData(card)} />
+          </CardTexts>
           {isPublic && shareSlug && (
             <Link href={`/p/${shareSlug}`} className="btn btn-secondary btn-small mt-3">
               {tc('openPublic')}
@@ -230,6 +241,13 @@ export default async function ProfilePage({
       </div>
     </div>
   )
+}
+
+/** What the data of a public card holds and no page shows (`getPublicPlayerCard`). */
+function inData({ level, profile }: OwnPlayerCard) {
+  const foot = profile.preferredFoot !== null
+  if (level?.public) return foot ? 'both' : 'level'
+  return foot ? 'foot' : null
 }
 
 /** Wards are a help, not the page: without them the other numbers still show. */

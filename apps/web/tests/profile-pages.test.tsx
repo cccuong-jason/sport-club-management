@@ -13,7 +13,7 @@ import { ProfileForm } from '@/components/profile/ProfileForm'
 import { matchSign } from '@/components/profile/signs'
 import { SportThing } from '@/components/profile/SportThing'
 import { ICONS } from '@/components/icons/icons'
-import { birthdayOf } from '@/lib/birthday'
+import { birthdayFrom, typedBirthday } from '@/lib/birthday'
 import en from '@/messages/en.json'
 
 const updateProfile = vi.hoisted(() => vi.fn())
@@ -84,16 +84,35 @@ describe('every sport of a card', () => {
 })
 
 test.each([
-  [['', '', ''], null],
-  [['5', '9', '1998'], '1998-09-05'],
-  [['29', '2', '2000'], '2000-02-29'],
-  [['30', '2', '2000'], undefined],
-  [['5', '', '1998'], undefined],
-  [['5', '9', '98'], undefined],
-  [['1', '1', '1899'], undefined],
-  [['31', '12', '2026'], undefined],
-] as const)('a birthday from %j', ([d, m, y], expected) => {
-  expect(birthdayOf(d, m, y, new Date('2026-12-30T00:00:00Z'))).toBe(expected)
+  ['', null],
+  ['  ', null],
+  ['5/9/1998', '1998-09-05'],
+  ['29/02/2000', '2000-02-29'],
+  ['30/02/2000', undefined],
+  ['5//1998', undefined],
+  ['5/9/98', undefined],
+  ['01/01/1899', undefined],
+  ['31/12/2026', undefined],
+  ['1998-09-05', undefined],
+])('a birthday from %j', (text, expected) => {
+  expect(birthdayFrom(text, new Date('2026-12-30T00:00:00Z'))).toBe(expected)
+})
+
+test.each([
+  // One key after another, digits only.
+  ['05', '0', '05/'],
+  ['05/09', '05/0', '05/09/'],
+  ['05/09/1998', '05/09/199', '05/09/1998'],
+  // With their own signs, pasted at once, and as a browser fills it in.
+  ['5/', '5', '5/'],
+  ['5-9-1998', '', '5/9/1998'],
+  ['05//', '05/', '05/'],
+  ['05091998', '', '05/09/1998'],
+  ['1998-09-05', '', '05/09/1998'],
+  // Deleting adds nothing back.
+  ['05', '05/', '05'],
+])('typing %j after %j shows %j', (next, before, shown) => {
+  expect(typedBirthday(next, before)).toBe(shown)
 })
 
 const sport = (id: 'football' | 'volleyball', patch: Partial<CourtSport> = {}): CourtSport => {
@@ -162,24 +181,31 @@ describe('the information form', () => {
         sports={[sport('football', { saved: ['MID'] }), sport('volleyball', { saved: ['libero'] })]}
       />,
     )
-    const year = screen.getByLabelText('Profile.info.year')
-    expect(year).toHaveValue('1996')
-    expect(screen.getByLabelText('Profile.info.day')).toHaveValue('4')
-    await userEvent.clear(year)
-    await userEvent.type(year, '96')
+    const born = screen.getByLabelText('Profile.info.birthday')
+    expect(born).toHaveValue('04/05/1996')
+    const save = screen.getByRole('button', { name: 'Profile.info.save' })
+    await userEvent.clear(born)
+    await userEvent.type(born, '300299')
+    await userEvent.click(save)
+    // A day that never was is said at the field, and nothing is sent.
+    expect(updateProfile).not.toHaveBeenCalled()
+    expect(born).toHaveFocus()
+    expect(born).toBeInvalid()
+    expect(screen.getByRole('alert')).toHaveTextContent('Profile.info.birthdayWrong')
+    await userEvent.clear(born)
+    await userEvent.type(born, '06051996')
+    expect(born).toBeValid()
     await userEvent.click(screen.getByRole('radio', { name: 'FWD' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Profile.info.save' }))
+    await userEvent.click(save)
     const data = Object.fromEntries(updateProfile.mock.calls[0]![0] as FormData)
     expect(data).toMatchObject({
       name: 'Minh Khoa',
-      day: '4',
-      month: '5',
-      year: '96',
+      dateOfBirth: '06/05/1996',
       'position.football': 'FWD',
       'position.volleyball': 'libero',
     })
     expect(data).not.toHaveProperty('removeNote')
-    expect(year).toHaveValue('96')
+    expect(born).toHaveValue('06/05/1996')
     expect(screen.getByRole('link', { name: 'Profile.info.figureOpen' })).toHaveAttribute(
       'href',
       expect.stringContaining('/profile/figure'),

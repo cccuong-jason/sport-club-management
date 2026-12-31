@@ -336,7 +336,9 @@
     "cardPhotoReported": "Đã gửi báo cáo.",
     "cardDesignLocked": "Mẫu này chưa mở.",
     "strengthsSaved": "Đã ghi nhận.",
-    "strengthsClosed": "Phần chọn điểm mạnh đã đóng, hoặc bạn đã chọn đủ ba người."
+    "strengthsClosed": "Phần chọn điểm mạnh đã đóng, hoặc bạn đã chọn đủ ba người.",
+    "cardPublic": "Thẻ của bạn đã công khai.",
+    "cardPrivate": "Thẻ của bạn giờ chỉ mình bạn xem được."
   },
   "Notifications": {
     "title": "Thông báo",
@@ -856,10 +858,6 @@
       "about": "Về bạn",
       "name": "Họ và tên",
       "birthday": "Ngày sinh",
-      "day": "Ngày",
-      "month": "Tháng",
-      "year": "Năm",
-      "monthName": "Tháng {month}",
       "phone": "Số điện thoại",
       "phoneNote": "Bạn và quản trị viên của các đội bạn đã vào hoặc xin vào xem được số này.",
       "position": "Vị trí",
@@ -876,7 +874,10 @@
       "positionShare": "Cho đồng đội xem vị trí này",
       "sports": "Môn",
       "picture": "Ảnh của bạn",
-      "changes": "Thay đổi"
+      "changes": "Thay đổi",
+      "birthdayFormat": "ngày/tháng/năm",
+      "birthdayHint": "Bạn chỉ cần gõ số, ví dụ 05/09/1998.",
+      "birthdayWrong": "Ngày sinh này chưa đúng. Hãy gõ đủ ngày, tháng và năm, ví dụ 05/09/1998."
     }
   },
   "Dashboard": {
@@ -963,7 +964,13 @@
       "rights": "Bạn có thể tải dữ liệu của mình hoặc xóa thẻ bất cứ lúc nào. Khi xóa thẻ, ảnh thẻ được xóa và điểm mạnh bạn đã chọn cho người khác chỉ còn lại dưới dạng tổng ẩn danh.",
       "legalBasis": "Chúng tôi xử lý dữ liệu này khi có sự đồng ý của bạn, theo Luật Bảo vệ dữ liệu cá nhân và Nghị định 13/2023/NĐ-CP.",
       "accept": "Tôi đồng ý, tạo thẻ của tôi",
-      "version": "Phiên bản điều khoản {version}"
+      "version": "Phiên bản điều khoản {version}",
+      "short": {
+        "data": "Thẻ lưu trận và kết quả, những lần vắng hoặc hủy muộn, báo cáo fair-play, điểm mạnh được chọn và ảnh thẻ.",
+        "private": "Thẻ chỉ mình bạn xem được, cho đến khi bạn muốn chia sẻ.",
+        "rights": "Dữ liệu này chỉ được dùng khi bạn đồng ý, và bạn tải về hoặc xóa thẻ được bất cứ lúc nào."
+      },
+      "whole": "Đọc toàn bộ thông báo"
     },
     "visibility": {
       "private": "Riêng tư",
@@ -3206,7 +3213,23 @@
       "create": "Tạo thẻ",
       "open": "Chọn điểm mạnh"
     },
-    "scoreTitle": "Điểm trên thẻ"
+    "scoreTitle": "Điểm trên thẻ",
+    "sees": {
+      "label": "Ai xem được thẻ",
+      "private": "Chỉ mình tôi",
+      "public": "Ai có đường link",
+      "ask": "Công khai thẻ của bạn?",
+      "others": "Ai có đường link cũng xem được những điều sau:",
+      "who": "Tên, ảnh thẻ, vị trí, tỉnh/thành và tháng bạn tham gia",
+      "strengths": "Điểm mạnh đồng đội chọn cho bạn và các huy chương",
+      "matches": "Số trận, tỷ lệ giữ hẹn, những lần vắng hoặc hủy muộn, và báo cáo fair-play đã được chấp nhận",
+      "data": "{what, select, level {Trình độ} foot {Chân thuận} other {Trình độ và chân thuận}}, trong dữ liệu của thẻ",
+      "never": "Email, số điện thoại và ngày sinh của bạn không nằm trong thẻ.",
+      "back": "Khi bạn chuyển lại thành riêng tư, đường link ngừng hoạt động ngay.",
+      "backKnown": "Đường link bạn từng gửi sẽ mở lại được. Khi bạn chuyển lại thành riêng tư, nó ngừng hoạt động ngay.",
+      "yes": "Công khai",
+      "no": "Để riêng tư"
+    }
   },
   "WardMap": {
     "zoomIn": "Phóng to",

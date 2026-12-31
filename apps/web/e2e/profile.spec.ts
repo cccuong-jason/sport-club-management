@@ -104,26 +104,29 @@ test('information: a photo, a birthday that never was, and what was typed stays'
 }) => {
   await arrive(page, '/profile/edit')
   await page.getByLabel(I('phone')).fill('0900 000 002')
-  await page.getByLabel(I('day'), { exact: true }).selectOption('30')
-  await page.getByLabel(I('month'), { exact: true }).selectOption('2')
-  await page.getByLabel(I('year'), { exact: true }).fill('1999')
+  const born = page.getByLabel(I('birthday'), { exact: true })
+  // Digits alone: the slashes come by themselves.
+  await born.pressSequentially('30021999')
+  await expect(born).toHaveValue('30/02/1999')
   await page.getByRole('button', { name: I('save') }).click()
-  await expect(page.getByText(vi('Actions.profileBirthdayInvalid'))).toBeVisible()
+  await expect(page.getByText(I('birthdayWrong'))).toBeVisible()
+  await expect(born).toBeFocused()
+  await expectGood(page)
   await expect(page.getByLabel(I('phone'))).toHaveValue('0900 000 002')
-  await page.getByLabel(I('day'), { exact: true }).selectOption('27')
+  await born.fill('27/02/1999')
   await page.locator('input[name=avatar]').setInputFiles('public/sport/all-card-400.v1.webp')
   await expect(page.getByText(I('photoReady'))).toBeVisible()
   await page.getByRole('button', { name: I('save') }).click()
   await expect(page.getByText(vi('Actions.profileSaved')).first()).toBeVisible()
   await page.reload()
-  await expect(page.getByLabel(I('year'), { exact: true })).toHaveValue('1999')
+  await expect(born).toHaveValue('27/02/1999')
   await expect(page.locator('.profile-portrait img')).toBeVisible()
 })
 
 test('the avatar is the last thing in the bar, and a card that is not there is not found', async ({
   page,
 }) => {
-  await arrive(page, '/profile/account')
+  await arrive(page, '/home')
   const right = await page.evaluate(
     () =>
       [...document.querySelectorAll('.topbar-inner :is(button, a)')]
@@ -134,6 +137,58 @@ test('the avatar is the last thing in the bar, and a card that is not there is n
   expect(right).toContain(vi('Shell.accountMenu'))
   const r = await page.goto('/vi/p/aaaaaaaaaaaaa')
   expect(r!.status()).toBe(404)
+})
+
+test('public asks once and says what others see; private closes the link at once', async ({
+  page,
+  browser,
+}) => {
+  const S = (key: string) => vi(`Card.sees.${key}`)
+  await makeCard(page)
+  const who = page.getByRole('region', { name: vi('Profile.card.whoSees') })
+  const pick = (key: string) => who.getByRole('button', { name: S(key) })
+  await expect(pick('private')).toHaveAttribute('aria-pressed', 'true')
+  await pick('public').click()
+  const dialog = page.getByRole('dialog', { name: S('ask') })
+  await expect(dialog).toContainText(S('never'))
+  await expectNoSeriousA11yViolations(page)
+  await expectTouchTargets(page)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(pick('private')).toHaveAttribute('aria-pressed', 'true')
+  await pick('public').click()
+  await dialog.getByRole('button', { name: S('yes') }).click()
+  await expect(pick('public')).toHaveAttribute('aria-pressed', 'true')
+  await expect(who).toContainText(vi('Lead.card.public'))
+  await expectGood(page)
+  const link = await who
+    .getByRole('link', { name: vi('Profile.card.openPublic') })
+    .getAttribute('href')
+  // Somebody who is not signed in.
+  const other = await browser.newContext()
+  const guest = await other.newPage()
+  const seen = await guest.goto(link!)
+  expect(seen!.status()).toBe(200)
+  expect(seen!.headers()['cache-control']).toContain('no-store')
+  await pick('private').click()
+  await expect(pick('private')).toHaveAttribute('aria-pressed', 'true')
+  await expect(who).toContainText(vi('Lead.card.private'))
+  expect((await guest.reload())!.status()).toBe(404)
+  await other.close()
+})
+
+test('the notice before a card: three lines, and the whole text one press away', async ({
+  page,
+}) => {
+  await arrive(page, '/profile')
+  const C = (key: string) => vi(`PlayerCard.consent.${key}`)
+  const notice = page.getByRole('region', { name: C('title') })
+  await expect(notice.getByRole('listitem')).toHaveCount(3)
+  await expect(notice.getByText(C('legalBasis'))).toBeHidden()
+  await notice.getByText(C('whole')).click()
+  for (const key of ['intro', 'dataCollected', 'ratings', 'visibility', 'rights', 'legalBasis'])
+    await expect(notice.getByText(C(key), { exact: true })).toBeVisible()
+  await expectGood(page)
 })
 
 for (const width of [320, 360, 768]) {

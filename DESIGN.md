@@ -370,6 +370,10 @@ with nobody in it.
   - **The court picker** is a radio group on a drawn court, 44px targets at 320px; the words stand on the court's plain parts.
   - **Account**: a panel for the email, the ways in, this device, the others; deletion last. One form is open at a time, so there is one
     main button at most. A code has six boxes over one real field. The button that deletes is `btn-danger`, on its own page.
+  - **Who sees the card** is chosen on the card page, private or anybody with the link. Private is saved at once; public asks once and
+    lists what others will see, also what is only in the card's data (`WhoSees`, `GoPublic`).
+  - **A birth date** is one field, `dd/mm/yyyy` in both languages; the slashes come while typing. A wrong one is said at the field.
+  - **Before a card** the notice is three plain lines with the whole text under one button, above the button that agrees.
   - The visibility rules are ADR 0039's.
 - **The first questions** (`/welcome`, `components/welcome`, `styles/welcome.css`, ADR 0064): one question per
   screen on the floor of one dark court; the figure above it (beside it from 900px) is the progress, never a bar.
