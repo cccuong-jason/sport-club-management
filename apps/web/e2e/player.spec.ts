@@ -290,12 +290,33 @@ test('Home on a phone: the time left is one line, and nothing empty stands above
     return bar.y - bottom
   }
   await signIn(page, 'e2e_player', '/vi/home')
-  const lines = await page.locator('main .next-until').evaluate((e) => {
-    const words = document.createRange()
-    words.selectNodeContents(e)
-    return words.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize)
-  })
-  expect(lines).toBeLessThan(2)
+  const until = page.locator('main .next-until')
+  await expect(until).toBeVisible()
+  // Every wording, with a count of two figures, in the narrowest sheet as well.
+  const wordings = (['vi', 'en'] as const).flatMap((locale) => [
+    msg(locale, 'Home.until.tomorrow'),
+    ...(['days', 'hours', 'minutes'] as const).map((key) =>
+      msg(locale, `Home.until.${key}`, { count: 35 }),
+    ),
+  ])
+  for (const width of [390, 360, 320]) {
+    await page.setViewportSize({ width, height: 640 })
+    const broken = await until.evaluate((e, all) => {
+      const own = e.textContent
+      const wrong = [own!, ...all].filter((text) => {
+        e.textContent = text
+        const words = document.createRange()
+        words.selectNodeContents(e)
+        const lines =
+          words.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize)
+        return lines >= 2
+      })
+      e.textContent = own
+      return wrong
+    }, wordings)
+    expect(broken, `${width}px`).toEqual([])
+  }
+  await page.setViewportSize({ width: 360, height: 640 })
   // The page's own 24px, and the leading of one line.
   expect(await strip('main .home-foot a')).toBeLessThanOrEqual(30)
 })

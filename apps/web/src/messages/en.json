@@ -1612,12 +1612,10 @@
       "change": "Change sports and how you play"
     },
     "until": {
-      "days": "{count} days to go",
+      "days": "in {count} days",
       "tomorrow": "Tomorrow",
-      "nearHours": "{count, plural, one {Almost an hour} other {Almost # hours}}",
-      "overHours": "{count, plural, one {Just over an hour} other {Just over # hours}}",
-      "hours": "{count, plural, one {One hour} other {# hours}} to go",
-      "minutes": "{count, plural, one {One minute} other {# minutes}} to go"
+      "hours": "in {count, plural, one {# hour} other {# hours}}",
+      "minutes": "in {count, plural, one {# minute} other {# minutes}}"
     }
   },
   "Games": {

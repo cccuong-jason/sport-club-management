@@ -1612,12 +1612,10 @@
       "change": "Đổi môn và sức chơi"
     },
     "until": {
-      "days": "Còn {count} ngày",
+      "days": "{count} ngày nữa",
       "tomorrow": "Ngày mai",
-      "nearHours": "Gần {count} tiếng",
-      "overHours": "Hơn {count} tiếng",
-      "hours": "Còn {count} tiếng",
-      "minutes": "Còn {count} phút"
+      "hours": "{count} tiếng nữa",
+      "minutes": "{count} phút nữa"
     }
   },
   "Games": {

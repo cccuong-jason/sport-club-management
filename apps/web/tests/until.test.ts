@@ -12,8 +12,10 @@ test('time to go is said as people say it', () => {
   expect(until('2026-12-20T10:15')).toBe('minutes 45')
   expect(until('2026-12-20T18:30')).toBe('hours 9')
   expect(until('2026-12-20T18:34')).toBe('hours 9')
-  expect(until('2026-12-20T18:50')).toBe('overHours 9')
-  expect(until('2026-12-20T19:10')).toBe('nearHours 10')
+  expect(until('2026-12-20T18:50')).toBe('hours 9')
+  expect(until('2026-12-20T19:10')).toBe('hours 10')
+  expect(until('2026-12-20T18:59')).toBe('hours 9')
+  expect(until('2026-12-20T19:00')).toBe('hours 10')
   expect(until('2026-12-20T19:27')).toBe('hours 10')
 })
 
