@@ -113,9 +113,13 @@ describe('the art pack', () => {
 
   it('nobody stands for a level: the places that ask for one draw the ball', () => {
     const read = (f: string) => readFileSync(join(__dirname, '../src/components', f), 'utf8')
-    for (const f of ['landing/PickCard.tsx', 'welcome/Welcome.tsx'])
-      expect(read(f)).toContain('<BallForce')
-    expect(read('sport-art/BallForce.tsx')).not.toMatch(/@\/components\/(art|brand)/)
+    for (const [place, ball] of [
+      ['landing/PickCard.tsx', '<BallForce'],
+      ['welcome/Welcome.tsx', '<LevelPicture'],
+    ] as const)
+      expect(read(place)).toContain(ball)
+    for (const f of ['sport-art/BallForce.tsx', 'play/LevelPicture.tsx'])
+      expect(read(f)).not.toMatch(/@\/components\/(art|brand)/)
     expect(read('welcome/WelcomeFigure.tsx')).not.toMatch(/level/i)
   })
 
