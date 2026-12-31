@@ -116,8 +116,9 @@ what is drawn.
   its panel, `danger` at the end of the page.
 - App shell, no sidebar. The brand (links to Home), from 1024px the five main places, then the bell and the avatar,
   whose menu has Home, the account and the teams. On a phone the five places are a bar at the lower edge (76px). The other
-  pages of a section are a panel at the end of each of its pages (`SectionPages`). The navigation is data in
-  `apps/web/src/lib/nav.ts`.
+  pages of a section are one quiet list, an icon and words each (`PageList`), on the section's `hub` alone (the team page,
+  the card); the others have a button back to it. The map has no hub: the list is at the end of each of its pages. The
+  navigation is data in `apps/web/src/lib/nav.ts`.
 - A page about one thing (`Stage` with `back`) shows on a phone its own back button and its dock instead of both bars.
   `--lower-bar` is the height either takes; anything fixed or as high as the screen counts with it.
 
@@ -125,8 +126,8 @@ The parts (`components/layout/parts.tsx`, `styles/layout.css`; all on `/gallery/
 
 | Part                                                                 | Use                                                                                             |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `Stage` | What the page is about, low and dark: court, giant time, a line, the day's sheet; back and share. |
-| `GroundHead` | The page's title on the ground, its lead sentence, one supporting button. |
+| `Stage` | What the page is about, low and dark: court, giant time, a line, the day's sheet; back and share. `low`: only a bar, when all words stand in the panels. |
+| `GroundHead` | The page's title on the ground, its lead sentence, one supporting button, `back` to the hub. |
 | `Panel` | One job, with one sentence (`text`). `page`: the first panel, with the page's title and lead. `tone="attention"` or `"past"`, `flush` for a map or picture. In a `.panels` stack.    |
 | `Dock`                                                               | The one main action, last in a `.with-dock`: a bar on a phone, a sticky side panel from 1024px. |
 | `StatRow`, `DateBlock`, `Segmented` | Big numbers side by side; a day as a calendar sheet; one of two to four views. |
