@@ -263,22 +263,29 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
     or the kick-off time of an only game), with a halo of the map's ground. Three sizes, from 1, 8
     and 20 games (`markerBox`). No two ever overlap and nothing drawn over the map covers one when
     a view opens. The chosen place wears its name.
-  - Overview: a stack of overlapping bands in the sports' deep colours, the court's picture to the
-    right and the ball rising over the edge; the count and the soonest kick-off in words.
+  - The sports, the map and the list are three panels (ADR 0078). Overview: a band per sport in its deep
+    colour, apart by 12px, the court's picture and the ball on the right; the count and the soonest kick-off in words.
+  - One main action: "create game" until a game is open, then that game's own; with no games, the way on.
   - One by one: the rail (a stop per time, a ring per game with a segment per place, the host's
     initial and given name; the ball too when sports mix) over a carousel of cards. Rail, card and
     map always show the same game. Arrow keys move along the rail. On 1440 by 900 the whole card
-    fits under the rail; in a phone's sheet the chosen game's action is docked at the lower edge, as
-    one line without its shirts.
+    fits under the rail; in a phone's sheet the chosen game's action is a bar at the lower edge, as wide
+    as the sheet, and the card scrolls whole above it.
   - No chips and no "+N" marks: a free place is drawn as a free place.
   - Phones: the list is a sheet (peek 160 px, half, full; half is 62% while games are browsed). The
     filters sheet holds the day picker and the notes. Captains get "All / Per person / Team" as
-    plain links over the stack.
+    a segmented switch over the bands.
   - A chosen area (`styles/map-areas.css`, ADR 0067): its shape small and filled, its name big in the italic
     numeral face, how many games in words, then a row per game. Pickers draw areas by their real shape on
     filled tiles, the chosen one dark green with a yellow shape. From 1024px the panel floats over the map.
-  - The way to a pitch: a dark green card with the distance as the one huge number, the roads as a list, two
+  - The way to a pitch: a panel with the distance as the one huge number, the roads as a list, two
     filled buttons. The player is the blue dot; the middle of an area is a plain dark one.
+- The maps of wards (`components/wards/`, `styles/wards.css`; ADR 0077, 0078): pale green land with white borders
+  (`--wards-*`). My map: the map with its two numbers is one panel, each province another. The meeting point is a page about one
+  thing: the map stands in for the stage, a panel names the venue and how far the farthest person has it, the dock opens a
+  game there. What lies on a map (controls, names, the title) has the dock's colour.
+- Venues (`styles/venues.css`): the search is one panel, what it found another. The location is the main action until there is
+  one, then the search.
 - Game page (`styles/game-page.css`): the stage says when and what; then a panel each for the viewer's place, requests
   (organiser, on the sun), the line-up as shirts (taken tomato, the viewer's sun, free sand), the venue with its map, "before you
   go", the organiser's tools, the people and the log. Leaving and cancelling stand at the very end. The dock holds one action

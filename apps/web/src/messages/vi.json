@@ -3243,7 +3243,7 @@
   },
   "MyMap": {
     "title": "Bản đồ của tôi",
-    "wards": "{kind, select, ward {phường đã đến} commune {xã đã đến} other {phường, xã đã đến}}",
+    "wards": "{count, plural, other {{kind, select, ward {phường} commune {xã} other {phường, xã}} đã đến}}",
     "played": "{count, plural, other {trận đã chơi}}",
     "games": "{count, plural, other {# trận}}",
     "emptyTitle": "Bản đồ còn trống",

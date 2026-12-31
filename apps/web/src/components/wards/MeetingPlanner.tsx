@@ -2,11 +2,18 @@
 
 import type { MeetingInput, MeetingProposal, MeetingStart, MeetingView } from '@scm/contract'
 import { useLocale, useTranslations } from 'next-intl'
-import { lazy, Suspense, useEffect, useMemo, useState, type KeyboardEvent as KeyPress } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type KeyboardEvent as KeyPress,
+  type ReactNode,
+} from 'react'
 import { Icon } from '@/components/icons/Icon'
 import { Link } from '@/i18n/routing'
 import { Dock } from '@/components/layout/parts'
-import { SportBall } from '@/components/sport-art/SportArt'
 import { formatKm, formatKmNumber } from '@/lib/distance'
 import { around, curve, insideOf, shapeAt, type FlatToken, type FlatWay } from '@/lib/flat-map'
 import { intlLocale } from '@/lib/format'
@@ -64,7 +71,8 @@ export function MeetingPlanner({
   sport: first,
   province: firstProvince,
 }: {
-  sports: readonly { id: MeetingInput['sport']; label: string }[]
+  /** With the picture of its ball, drawn on the server. */
+  sports: readonly { id: MeetingInput['sport']; label: string; ball?: ReactNode }[]
   sport: MeetingInput['sport']
   province: string
 }) {
@@ -276,7 +284,7 @@ export function MeetingPlanner({
           <h1>{t('title')}</h1>
           <label className="meet-sport">
             <span className="sr-only">{t('sport')}</span>
-            <SportBall sport={sport} size={56} />
+            {sports.find((s) => s.id === sport)?.ball}
             <select value={sport} onChange={(e) => setSport(e.target.value as typeof sport)}>
               {sports.map((s) => (
                 <option key={s.id} value={s.id}>
