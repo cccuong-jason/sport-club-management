@@ -452,6 +452,22 @@ test('the search field finds a city and moves the map there', async ({ page }) =
   await expect(page.locator('.map-marker').first()).toBeVisible()
 })
 
+test('a city chosen before the list of areas has arrived is still chosen', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await page.route('**/api/map/areas', async (route) => {
+    await held
+    await route.fallback()
+  })
+  await signIn(page, `/vi/games?box=${DA_NANG}`)
+  await page.getByRole('combobox', { name: vi('GamesMap.search.label') }).click()
+  await page
+    .getByRole('option', { name: new RegExp(vi('SeoPages.provinces.ho-chi-minh-city')) })
+    .click()
+  release()
+  await expect(page).toHaveURL(/area=79/)
+})
+
 test('a city chosen while the map still loads stays chosen', async ({ page }) => {
   // The map's first look around is late: it must not search over what the player chose.
   let release = () => {}
