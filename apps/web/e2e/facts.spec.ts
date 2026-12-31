@@ -54,11 +54,7 @@ const slanted = (page: Page) =>
 /** Facts by what they are in the markup, and whether they use the information face. */
 const otherFaces = (page: Page) =>
   page.evaluate(() =>
-    [
-      ...document.querySelectorAll(
-        'main :is(td, th, .game-card-facts dd, .facts dd, .agenda-place)',
-      ),
-    ]
+    [...document.querySelectorAll('main :is(td, th, .game-card-facts dd, .facts dd)')]
       // The days of the landing's calendar are buttons, not facts.
       .filter((el) => !el.closest('[aria-labelledby^="cal-"]'))
       .filter((el) => !getComputedStyle(el).fontFamily.includes('Info Condensed'))

@@ -187,10 +187,10 @@ the player stands over both. One column on a phone, the most urgent first. CSS i
 
 CSS in `styles/schedule.css`.
 
-- **Schedule** (`/games/mine`, `AgendaList`, groups in `lib/agenda.ts`): the next thirty days by where each thing stands for
-  the player. First what waits for an answer: the soonest alone on the pale sun, its "Join" the page's main action, the
-  others in a panel under it with small supporting answers; then going, not settled, not going, and on the past's sand what was called off. From 1024px the sun panel stands on
-  the right. A row is the day's block, the time, the title, the place, and a state only where the group does not say it.
+- **Schedule** (`/games/mine`, `lib/agenda.ts`, `AgendaList`): the month as a calendar sheet with a ball for each game, and
+  the rows of the chosen day with one sentence about it (`?d=`, `?m=` turns the month). What waits for an answer in the next
+  thirty days stands on the pale sun on every day and month: above the sheet on a phone, under the day on the right from
+  1024px. A day without games says so and leads to the open games of that day.
 - **Calendar**: the active club's events with the viewer's own matches and games. Days are Vietnam
   calendar days (`lib/month.ts`). On a phone a day shows the ball and the time only.
 - **Open a game**: the sport is picked by its ball; the card beside the form is the real card
@@ -300,7 +300,7 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   one, then the search. What we know about a venue is a sentence about what it means for the player (`Venues.status`), never
   the name of a state.
 - Game page (`styles/game-page.css`): the stage says when, the first panel what and for whom; then a panel each for the viewer's place, requests
-  (organiser, on the sun), the line-up as shirts (taken tomato, the viewer's sun, free sand), the venue with its map, "before you
+  (organiser, on the sun), the line-up on the sport's court (taken tomato, the viewer's sun, free sand with "?"), the venue with its map, "before you
   go", the organiser's tools, the people and the log. Leaving and cancelling stand at the very end. The dock holds one action
   by where the viewer stands: join, confirm, directions, share (organiser), strengths, or another game when this one is over.
 - Empty states say what to do next, with one action and at most one scene (`EmptyState`). Errors say what happened and how to fix it,

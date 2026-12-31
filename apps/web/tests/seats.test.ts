@@ -54,4 +54,33 @@ describe('the shirts on a court', () => {
       capacity,
     ])
   })
+  test('the viewer has a shirt of their own, where they really play', () => {
+    const own = (x: Parameters<typeof seatsOf>[0]) =>
+      seatsOf(x).rows.map((r) => r.map((s) => (s.mine ? 'M' : s.open ? '?' : 'x')).join(''))
+    const positions = [
+      { position: 'gk' as const, taken: 1, capacity: 1 },
+      { position: 'df' as const, taken: 2, capacity: 2 },
+    ]
+    const fill = { format: 'fill_in', capacity: 3, taken: 3, positions }
+    expect(own({ ...fill, mine: { position: 'gk' } })).toEqual(['xx', 'M'])
+    const sides = [
+      { taken: 1, capacity: 2 },
+      { taken: 1, capacity: 2 },
+    ]
+    const doubles = { format: 'doubles', capacity: 4, taken: 2, sides }
+    expect(own({ ...doubles, mine: { side: 1 } })).toEqual(['M?', 'x?'])
+    expect(own({ format: 'open_session', capacity: 4, taken: 2, mine: {} })).toEqual(['xM??'])
+    expect(own({ format: 'open_session', capacity: 4, taken: 0, mine: {} })).toEqual(['????'])
+    // A group keeps its number beside the viewer's own shirt.
+    const many = [{ position: 'mf' as const, taken: 3, capacity: 6 }]
+    expect(
+      seatsOf({
+        format: 'fill_in',
+        capacity: 6,
+        taken: 3,
+        positions: many,
+        mine: { position: 'mf' },
+      }).rows[0]!.map((s) => s.count),
+    ).toEqual([2, 1, 3])
+  })
 })

@@ -19,10 +19,12 @@ import { VenueMap } from '@/components/games/VenueMap'
 import { Icon } from '@/components/icons/Icon'
 import { SolidIcon } from '@/components/icons/SolidIcon'
 import { DateBlock, Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
+import { Choice } from '@/components/play/Choice'
+import { LineUp, courtStyle } from '@/components/play/Court'
+import { Levels } from '@/components/play/LevelPicture'
 import { initialOf, levelKind, levelName } from '@/components/match/card-text'
 import { fromGame } from '@/components/match/data'
 import { Distance } from '@/components/match/Distance'
-import { ShirtLine } from '@/components/match/Shirts'
 import { Link } from '@/i18n/routing'
 import { AREAS } from '@/lib/cities'
 import { gamesQuery, parseChoices } from '@/lib/finder'
@@ -72,12 +74,11 @@ export default async function GamePage({
   const found = await loadGame(session, gameId, shareToken)
   if (!found) notFound()
 
-  const [t, tLead, tMatch, tSports, tDeck, locale, venueStatus, level] = await Promise.all([
+  const [t, tLead, tMatch, tSports, locale, venueStatus, level] = await Promise.all([
     getTranslations('GameDetail'),
     getTranslations('Lead.game'),
     getTranslations('Match'),
     getTranslations('Sports'),
-    getTranslations('GamesMap.deck'),
     getLocale(),
     found.venue.venueId
       ? venueStatusesById(await getDb(), [found.venue.venueId]).then((v) => v[0]?.status ?? null)
@@ -244,7 +245,13 @@ export default async function GamePage({
       />
       <div className="with-dock">
         <div className="panels">
-          <Panel page id="game-title" tone={over ? 'past' : undefined} title={title} text={lead} />
+          <Panel page id="game-title" tone={over ? 'past' : undefined} title={title} text={lead}>
+            {!over && (
+              <div className="game-levels">
+                <Levels sport={game.sport} min={min} max={max} />
+              </div>
+            )}
+          </Panel>
           <MyPlace
             game={game}
             started={started}
@@ -280,24 +287,30 @@ export default async function GamePage({
             }
             text={lineUpSay(game, { live, mayJoin }, tLead)}
           >
-            <ShirtLine
-              places={{ taken: game.taken, capacity: game.capacity, mine: isIn ? 'in' : null }}
-              label={t('placesValue', { taken: game.taken, capacity: game.capacity })}
-              you={tDeck('you')}
-              className="game-shirts"
-            />
+            <div className="game-court" style={courtStyle(game.sport)}>
+              <LineUp
+                sport={game.sport}
+                format={game.format}
+                capacity={game.capacity}
+                taken={game.taken}
+                positions={game.positions}
+                sides={game.sides}
+                mine={isIn ? place : null}
+              />
+            </div>
             {positions && positions.length > 0 && (
               // The dock's button sends it: they are one form.
-              <label className="game-position">
-                {t('position')}
-                <select name="position" className="field" form={JOIN_FORM}>
-                  {positions.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="game-position">
+                <h3>{t('position')}</h3>
+                <Choice
+                  name="position"
+                  form={JOIN_FORM}
+                  label={t('position')}
+                  options={positions}
+                  initial={positions[0]!.id}
+                  look="tiles"
+                />
+              </div>
             )}
           </Panel>
           <div className="panels panels-pair">
@@ -545,10 +558,8 @@ const openPositions = (game: GameView, t: T, tMatch: TMatch) =>
     ?.filter((p) => p.taken < p.capacity || game.placesLeft === 0)
     .map((p) => ({
       id: p.position,
-      label: t('positionLeft', {
-        position: tMatch(`positions.${p.position}`),
-        count: p.capacity - p.taken,
-      }),
+      label: tMatch(`positions.${p.position}`),
+      hint: tMatch('status.placesLeft', { count: Math.max(0, p.capacity - p.taken) }),
     }))
 
 /** The viewer's place: its state in words, what they owe, and what they can do with it. */

@@ -34,29 +34,45 @@ export function agendaGroup(item: AgendaItem): AgendaGroup {
   return item.status === 'confirmed' ? 'accepted' : 'open'
 }
 
+/** What the viewer goes to or may still go to: not called off and not declined. */
+export const isLive = (i: AgendaItem) => !['away', 'cancelled'].includes(agendaGroup(i))
+
+const DAY = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+
+/** A day key from the address, or null when there is no such day. */
+export const dayOf = (raw: string | undefined): string | null =>
+  raw && DAY.test(raw) && shiftDay(raw, 0) === raw ? raw : null
+
 /**
- * The schedule's lead sentence (a key of `Lead.schedule`): how many the coming seven days hold and
- * where the soonest of them stands. `first` is that one, for its day in words.
+ * The day a month opens on when nobody chose one: in this month today or the next day with something
+ * on, in another the first such day, and none at all in an empty month.
  */
-export function agendaLead(
+export function openingDay(
+  month: string,
+  today: string,
   items: readonly AgendaItem[],
-  now: Date,
-): {
-  key: 'lead' | 'leadReady' | 'leadOpen' | 'leadLater' | 'leadEmpty'
-  count: number
-  first: AgendaItem | null
-} {
-  // An event without a time counts as its whole day, one that has begun is no longer ahead.
-  const ahead = items.filter(
-    (i) =>
-      !['away', 'cancelled'].includes(agendaGroup(i)) &&
-      (i.startsAt >= now || (i.kind === 'event' && !i.startTime)),
+): string | null {
+  const days = items.filter(isLive).map((i) => vnDayKey(i.startsAt))
+  if (!today.startsWith(month)) return days.find((d) => d.startsWith(month)) ?? null
+  return days.find((d) => d >= today && d.startsWith(month)) ?? today
+}
+
+export type PartOfDay = 'morning' | 'noon' | 'afternoon' | 'evening'
+
+/**
+ * What a day holds, as the key of a sentence under `Lead.schedule.day`. Only what is agreed and played
+ * by the viewer is told as playing.
+ */
+export function daySay(
+  items: readonly AgendaItem[],
+): 'free' | 'off' | 'playOne' | 'playTwo' | 'playMany' | 'agreed' | 'open' {
+  if (items.length === 0) return 'free'
+  const live = items.filter(isLive)
+  if (live.length === 0) return 'off'
+  if (live.some((i) => agendaGroup(i) !== 'accepted')) return 'open'
+  const playing = live.every(
+    (i) => (i.kind !== 'game' || i.place !== null) && (i.kind !== 'event' || i.startTime),
   )
-  const end = shiftDay(vnDayKey(now), 7)
-  const week = ahead.filter((i) => vnDayKey(i.startsAt) < end)
-  const first = week[0] ?? ahead[0] ?? null
-  if (!first) return { key: 'leadEmpty', count: 0, first }
-  if (week.length === 0) return { key: 'leadLater', count: 0, first }
-  const key = { answer: 'lead', accepted: 'leadReady' }[agendaGroup(first) as string] ?? 'leadOpen'
-  return { key: key as 'lead' | 'leadReady' | 'leadOpen', count: week.length, first }
+  if (!playing) return 'agreed'
+  return live.length === 1 ? 'playOne' : live.length === 2 ? 'playTwo' : 'playMany'
 }

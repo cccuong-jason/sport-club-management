@@ -341,7 +341,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   Second round after the owner's look: a day as a calendar sheet, a lead sentence on every page, pale sun, one filled
   field style (shared parts, the schedule, one game and the four finding pages done).
   Third round, the owner's choice of drawings (ADR 0079): nine shared parts in `components/play` for level, status, choice,
-  field, game card, row, month, steps and time. Done in the gallery; the pages follow.
+  field, game card, row, month, steps and time. Done in the gallery, on the schedule and on one game; the other pages follow.
 - **My map and a fair meeting point, server side** (`cccuong-jason/my-map-core`, ADR 0077). Wards really played in, for the player
   alone (`GET /v1/me/wards`), and the venue that is fair to two to four people with minutes from our router
   (`POST /v1/map/meeting-points`). Migration 0077, grants only. The screens (`cccuong-jason/my-map-ui`,
