@@ -256,6 +256,37 @@ export function CancelGame({
   )
 }
 
+/** Copies a text somebody has to type elsewhere, such as the note of a transfer. */
+export function CopyButton({
+  text,
+  label,
+  aria,
+  copied,
+}: {
+  text: string
+  label: string
+  aria: string
+  copied: string
+}) {
+  const [done, setDone] = useState(false)
+  const copy = async () => {
+    await navigator.clipboard.writeText(text)
+    setDone(true)
+    setTimeout(() => setDone(false), 2000)
+  }
+  return (
+    <button
+      type="button"
+      aria-label={done ? undefined : aria}
+      className={cn(buttonStyles.secondary, buttonStyles.small)}
+      onClick={() => void copy().catch(() => {})}
+    >
+      {done && <Icon name="check" className="size-4" />}
+      <span aria-live="polite">{done ? copied : label}</span>
+    </button>
+  )
+}
+
 /** Hands the game's link to the phone's own share sheet; without one it copies the link. */
 export function ShareButton({
   url,

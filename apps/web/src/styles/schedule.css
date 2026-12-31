@@ -53,10 +53,7 @@
   height: 3rem;
   flex: none;
 }
-/* The first that waits for an answer is the largest thing on the page. */
-[data-tone='attention'] li:not(:first-child) .sport-ball {
-  display: none;
-}
+/* The soonest that waits for an answer is the largest thing on the page. */
 [data-tone='attention'] .agenda-row > .sport-ball {
   width: 4.25rem;
   height: 4.25rem;
@@ -95,7 +92,7 @@
   .schedule[data-waiting] > * {
     grid-column: 1;
   }
-  .schedule[data-waiting] > .panel {
+  .schedule[data-waiting] > .schedule-waiting {
     grid-column: 2;
     grid-row: 1 / span 4;
   }

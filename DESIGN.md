@@ -177,8 +177,8 @@ the player stands over both. One column on a phone, the most urgent first. CSS i
 CSS in `styles/schedule.css`.
 
 - **Schedule** (`/games/mine`, `AgendaList`, groups in `lib/agenda.ts`): the next thirty days by where each thing stands for
-  the player. First, on the sun, what waits for an answer, each with its two buttons and the soonest one's "Join" as the
-  page's main action; then going, not settled, not going, and on the past's sand what was called off. From 1024px the sun panel stands on
+  the player. First what waits for an answer: the soonest alone on the sun, its "Join" the page's main action, the
+  others in a panel under it with small supporting answers; then going, not settled, not going, and on the past's sand what was called off. From 1024px the sun panel stands on
   the right. A row is the day's block, the time, the title, the place, and a state only where the group does not say it.
 - **Calendar**: the active club's events with the viewer's own matches and games. Days are Vietnam
   calendar days (`lib/month.ts`). On a phone a day shows the ball and the time only.

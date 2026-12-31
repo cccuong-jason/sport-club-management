@@ -1671,6 +1671,7 @@
     "wholeMonth": "Cả tháng",
     "groups": {
       "answer": "Chờ bạn trả lời",
+      "answerMore": "Cũng chờ trả lời",
       "accepted": "Đã nhận lời",
       "open": "Chưa chốt",
       "away": "Không tham gia",
@@ -1885,7 +1886,7 @@
     "metaTitle": "Kèo",
     "back": "Tất cả kèo đang mở",
     "organiserSubtitle": "Bạn là người tổ chức kèo này.",
-    "joinModeLabel": "Tham gia",
+    "joinModeLabel": "Cách vào",
     "joinMode": {
       "instant": "Vào ngay: ai đến trước có chỗ trước",
       "request": "Người tổ chức duyệt từng người"
@@ -1954,7 +1955,10 @@
       "to": "Tài khoản",
       "reference": "Nội dung chuyển khoản",
       "auto": "Quét bằng ứng dụng ngân hàng. Khoản chuyển được ghi nhận tự động khi có đúng nội dung.",
-      "manual": "Quét bằng ứng dụng ngân hàng. Người tổ chức đánh dấu đã trả khi nhận được tiền."
+      "manual": "Quét bằng ứng dụng ngân hàng. Người tổ chức đánh dấu đã trả khi nhận được tiền.",
+      "copy": "Sao chép",
+      "copyLabel": "Sao chép nội dung chuyển khoản",
+      "copied": "Đã chép"
     },
     "organiser": "Công cụ người tổ chức",
     "cancelWarning": "{count, plural, =0 {Huỷ kèo này?} other {Huỷ kèo này? # người trong kèo sẽ được báo ngay.}}",

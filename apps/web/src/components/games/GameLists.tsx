@@ -48,20 +48,20 @@ function RowLink({
 
 /**
  * Rows of the schedule in a panel: the day, the time, the title, the place, and a state only where the
- * group's name does not say it. With `answer` each row has its two buttons under it, the soonest
- * one the page's main action.
+ * group's name does not say it. With `answer` each row has its two buttons under it: `main` is the
+ * page's main action, `small` the ones that can wait.
  */
 export async function AgendaList({
   items,
   activeClubId,
   now,
-  answer = false,
+  answer,
 }: {
   items: AgendaItem[]
   activeClubId: string | null
   /** Server clock, for "today" and "tomorrow". */
   now: Date
-  answer?: boolean
+  answer?: 'main' | 'small'
 }) {
   const [t, tHome, tMatch, tSports, locale] = await Promise.all([
     getTranslations('Games'),
@@ -86,7 +86,7 @@ export async function AgendaList({
 
   return (
     <ul className="agenda">
-      {items.map((item, i) => {
+      {items.map((item) => {
         const sportId = item.kind === 'match' ? item.matchSport : item.sport
         const sport = tSports.has(sportId as Parameters<typeof tSports>[0])
           ? tSports(sportId as Parameters<typeof tSports>[0])
@@ -123,7 +123,13 @@ export async function AgendaList({
               <SportBall sport={sportId} size={112} />
             </RowLink>
             {answer && (
-              <Answer item={item} title={title} activeClubId={activeClubId} main={i === 0} t={t} />
+              <Answer
+                item={item}
+                title={title}
+                activeClubId={activeClubId}
+                main={answer === 'main'}
+                t={t}
+              />
             )}
           </li>
         )
@@ -185,7 +191,7 @@ function Answer({
         clubId={item.clubId!}
         activeClubId={activeClubId}
         href={item.href}
-        className={main ? 'btn btn-primary' : 'btn btn-secondary'}
+        className={main ? 'btn btn-primary' : 'btn btn-secondary btn-small'}
       >
         {t('answer.open')}
         <span className="sr-only">: {title}</span>
