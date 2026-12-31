@@ -206,7 +206,12 @@ export async function cardTextContrast(page: Page, scope = CARDS): Promise<Contr
 /** Every text box on the match cards meets AA against the pixels drawn behind it. */
 export async function expectCardTextContrast(page: Page) {
   await page.evaluate(() => document.fonts.ready)
+  // A court card is taller than a phone's list, which would cut its picture: a tall window shows it whole.
+  const usual = page.viewportSize()!
+  await page.setViewportSize({ width: usual.width, height: 2000 })
   expect(await cardTextContrast(page)).toEqual([])
-  // The action of the chosen card, where a list keeps it in a bar of its own.
-  expect(await cardTextContrast(page, '.join-dock')).toEqual([])
+  await page.setViewportSize(usual)
+  // The action of the chosen card, where a list keeps it in a bar of its own. The camera has moved the
+  // cards, and the bar is another one until they rest.
+  await expect(async () => expect(await cardTextContrast(page, '.join-dock')).toEqual([])).toPass()
 }
