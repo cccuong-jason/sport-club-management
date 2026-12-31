@@ -11,7 +11,7 @@ import {
   expectClearOfPlayer,
 } from './calm'
 import { chooseGame, closeList, eachSport, listedCards, openList, openSport } from './map-list'
-import { openDayWith } from './schedule'
+import { openDayWith, openPageOf } from './schedule'
 
 // The player-first shell (ADR 0051). Copy comes from the messages files; names from the seed.
 const vi = (key: string, values?: Record<string, string | number>) => msg('vi', key, values)
@@ -546,26 +546,20 @@ test('the five places navigate: a bar at the lower edge on phones, the header be
   await expect(page).toHaveURL(/\/games\/mine$/)
   await expect(h1(page, viRe('Games.mineTitle'))).toBeVisible()
   await expect(places.locator('[aria-current]')).toHaveText(vi('Shell.sections.schedule'))
-  // The schedule: what still needs an answer, and the match FC Thao Dien called off.
-  const waiting = page.getByRole('region', { name: vi('Games.groups.answer') })
+  // The schedule counts what still needs an answer; the month is the page, so it is near the top.
+  const waiting = page.locator('main .number-press')
+  await expect(waiting).toContainText(vi('Games.schedule.tiles.waiting'))
+  const month = await page.locator('.schedule-month').boundingBox()
+  expect(month!.y).toBeLessThan(page.viewportSize()!.height * 0.35)
+  await waiting.click()
   await expect(
-    waiting.getByRole('button', { name: viRe('Games.answer.yes') }).first(),
+    page.locator('.schedule-day').getByRole('button', { name: viRe('Games.answer.yes') }),
   ).toBeVisible()
-  // The first that waits stands in full; the others are a line with their count, so the month is near.
-  await expect(waiting.getByRole('listitem')).toHaveCount(1)
-  const more = waiting.getByText(vi('Games.schedule.more', { count: 2 }), { exact: true })
-  await expect(more).toBeVisible()
-  if (page.viewportSize()!.width < 1024) {
-    const month = await page.locator('.month-sheet').boundingBox()
-    expect(month!.y).toBeLessThan(page.viewportSize()!.height * 0.7)
-  }
-  await more.click()
-  await expect(waiting.getByRole('listitem')).toHaveCount(3)
   await expect(page.locator('main .btn-primary')).toHaveCount(1)
   await expectNoLines(page)
   await noHorizontalScroll(page)
   await expectTouchTargets(page)
-  expect(await cardTextContrast(page, '.schedule .panel, .month-sheet')).toEqual([])
+  expect(await cardTextContrast(page, '.schedule .panel')).toEqual([])
   await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
   // The match FC Thao Dien called off stands on its own day.
@@ -891,12 +885,7 @@ test('the calendar shows the club month with the viewer own games, and moves by 
 
 /** A seeded game's page, by its venue. */
 async function openGame(page: Page, venue: string) {
-  await openDayWith(page, venue)
-  await page
-    .locator('main')
-    .getByRole('link', { name: new RegExp(venue) })
-    .first()
-    .click()
+  await openPageOf(page, venue)
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]{36}/)
   return page.locator('main .stage')
 }

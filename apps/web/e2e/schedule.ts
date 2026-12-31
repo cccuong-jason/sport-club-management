@@ -1,28 +1,17 @@
 import { expect, type Page } from '@playwright/test'
-import { msg } from './messages'
 
-/**
- * Turns the schedule's sheet to the day that holds a text: this month first, then the next. Days with
- * something on them say how many in their name, also when it was called off.
- */
+/** Opens the day of the schedule that holds a text: this month first, then the next. */
 export async function openDayWith(page: Page, ...texts: string[]) {
-  const said = msg('vi', 'Games.count', { count: 1 }).replace(/^\d+\s*/, '')
   for (const step of ['this', 'next']) {
     if (step === 'this') await page.goto('/vi/games/mine')
     else {
-      // Back to this month's sheet, and one leaf on.
+      // Back to this month's grid, and one month on.
       await page.goto('/vi/games/mine')
       await page.goto((await page.locator('[data-turn="right"]').getAttribute('href'))!)
     }
     const days = await page
-      .locator('.month-sheet a[data-day]')
-      .evaluateAll(
-        (all, word) =>
-          all
-            .filter((a) => a.getAttribute('aria-label')!.endsWith(` ${word}`))
-            .map((a) => a.getAttribute('href')!),
-        said,
-      )
+      .locator('.schedule-month a[data-day]:has(.sport-ball)')
+      .evaluateAll((all) => all.map((a) => a.getAttribute('href')!))
     for (const href of days) {
       await page.goto(href)
       const day = await page.locator('.schedule-day').innerText()
@@ -30,4 +19,17 @@ export async function openDayWith(page: Page, ...texts: string[]) {
     }
   }
   expect(null, `a day of the schedule with ${texts.join(' and ')}`).toBeTruthy()
+}
+
+/** From the schedule to the page of a game: its day, the game itself where the day has several, its title. */
+export async function openPageOf(page: Page, venue: string) {
+  await openDayWith(page, venue)
+  const open = page.locator('.schedule-day .open-game')
+  if (!(await open.innerText()).includes(venue))
+    await page
+      .locator('.schedule-day .game-item', { hasText: venue })
+      .locator('.game-press')
+      .click()
+  await expect(open).toContainText(venue)
+  await open.locator('.schedule-page').click()
 }

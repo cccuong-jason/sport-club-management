@@ -12,9 +12,10 @@ type Props = { title: string; main: boolean; id: string } & (
   { kind: 'match'; clubId: string } | { kind: 'event' } | { kind: 'place' }
 )
 
-/** Coming or not, on a row of the schedule: the answer is the action, and the row moves on. */
+/** Coming or not, on the schedule: the answer is the action, and the game's tone moves on. */
 export function ScheduleAnswer(props: Props) {
   const t = useTranslations('Games.answer')
+  const tParts = useTranslations('GameParts')
   const router = useRouter()
   const { run, pending } = useAction()
   const give = (yes: boolean) => {
@@ -42,10 +43,14 @@ export function ScheduleAnswer(props: Props) {
   )
   const offer = props.kind === 'place'
   return (
-    <div className="agenda-answer">
-      {button(true, t(offer ? 'confirm' : 'yes'), props.main ? 'btn-primary' : 'btn-secondary')}
+    <>
+      {button(
+        true,
+        offer ? tParts('confirm') : t('yes'),
+        props.main ? 'btn-primary' : 'btn-secondary',
+      )}
       {/* Giving back an offer may count as a late leave: its page says so first. */}
       {!offer && button(false, t('no'), 'btn-secondary')}
-    </div>
+    </>
   )
 }

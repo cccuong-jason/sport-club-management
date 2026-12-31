@@ -22,7 +22,6 @@ import {
 } from '@scm/core'
 import type {
   GamePlayerFormat,
-  GamePosition,
   MatchPitchType,
   MyGameItem,
   OwnPlayerCard,
@@ -119,7 +118,8 @@ export type AgendaItem = {
       note: string | null
       /** The viewer's place; null when they organise without playing. */
       place: PlaceState | null
-      position: GamePosition | null
+      /** Until when a place is held for the viewer. */
+      offerUntil: Date | null
       /** VND the viewer has not paid yet for a place they hold (a game's price never changes); 0 when nothing is owed. */
       owed: number
       cancelled: boolean
@@ -185,7 +185,7 @@ function gameItem({ game, myPlace }: MyGameItem): AgendaItem {
     hostName: game.club?.name ?? game.organiserName,
     note: game.note?.trim() || null,
     place: myPlace?.state ?? null,
-    position: myPlace?.position ?? null,
+    offerUntil: myPlace?.offerExpiresAt ? new Date(myPlace.offerExpiresAt) : null,
     owed: myPlace?.state === 'confirmed' && myPlace.paid === false ? game.pricePerPerson : 0,
     cancelled: game.status === 'cancelled',
     capacity: game.capacity,

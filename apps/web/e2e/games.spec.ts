@@ -4,7 +4,7 @@ import { msg, msgRe } from './messages'
 import { expectNoLines, expectTouchTargets } from './calm'
 import { expectCardTextContrast, cardTextContrast } from './card-contrast'
 import { chooseGame, eachSport, listedCards, openSport } from './map-list'
-import { openDayWith } from './schedule'
+import { openDayWith, openPageOf } from './schedule'
 
 // Games individual players join (ADR 0053). Games and people come from the e2e seed; copy from
 // the messages files. Each project signs in as its own joiner, so the two run side by side.
@@ -28,8 +28,7 @@ async function openFromFeed(page: Page, venue: string) {
 
 /** Opens one of the viewer's own games from their schedule: they are not in the feed of games to join. */
 async function openFromMine(page: Page, venue: string) {
-  await openDayWith(page, venue)
-  await page.locator('main a').filter({ hasText: venue }).first().click()
+  await openPageOf(page, venue)
   await expect(page).toHaveURL(/\/vi\/games\/[0-9a-f-]{36}$/)
 }
 
@@ -197,39 +196,49 @@ test('the organiser of a request-mode game sees requests and paid marks', async 
   await expect(ownAction.getByRole('button')).toHaveCount(0)
 })
 
-test('the schedule: what waits is always there, and a day of the month shows its games', async ({
+test('the schedule: the month holds its games, and a pressed day opens one of them', async ({
   page,
-}) => {
+}, info) => {
   await signIn(page, 'e2e_player', '/vi/games/mine')
   const main = page.locator('main')
-  const waiting = page.getByRole('region', { name: vi('Games.groups.answer') })
-  await expect(waiting).toContainText('An Phu pickleball courts')
-  await expect(waiting).toContainText(vi('Games.schedule.state.offer'))
-  await expect(main.locator('.month-sheet .folded')).toHaveCount(1)
+  const phone = info.project.name === 'mobile-390'
+  const day = page.locator('.schedule-day')
+  // A desktop keeps the grid at its full width until a day is pressed.
+  if (!phone) await expect(day).not.toBeVisible()
+  await expectNoLines(page)
+  await expectTouchTargets(page)
+  await expectNoSeriousA11yViolations(page)
+
+  // What waits is counted, and the count leads to the first of it.
+  await main.locator('.number-press').click()
+  await expect(page).toHaveURL(/[?&]g=[0-9a-f-]{36}#day$/)
+  await expect(day).toContainText('An Phu pickleball courts')
+  await expect(day.getByRole('button', { name: viRe('GameParts.confirm') }).first()).toBeVisible()
+  await expect(main.locator('.schedule-month [data-chosen][data-game="waiting"]')).toHaveCount(1)
   await expect(main.locator('.btn-primary')).toHaveCount(1)
   await expectNoLines(page)
   await expectTouchTargets(page)
   await expectNoSeriousA11yViolations(page)
 
-  // A request, a match called off, and a free day; the offer stays beside each of them.
+  // A request, a match called off, and a free day.
   await openDayWith(page, 'Le Van Tam pitch', vi('Games.schedule.state.requested'))
-  await expect(waiting).toBeVisible()
   await openDayWith(page, 'Ky Dong tennis courts', vi('Games.schedule.state.cancelled'))
-  await expect(waiting).toBeVisible()
-  const free = main
-    .locator('.month-sheet a[data-day]:not(:has(.sport-ball)):not([data-today])')
-    .last()
-  const day = await free.getAttribute('data-day')
+  await expectNoSeriousA11yViolations(page)
+  const free = main.locator('.schedule-month a[data-day]:not(:has(.sport-ball))').last()
+  const key = await free.getAttribute('data-day')
   // The arrow keys walk the days.
   await free.focus()
   await page.keyboard.press('ArrowLeft')
   await expect(free).not.toBeFocused()
   await free.press('Enter')
-  await expect(page).toHaveURL(new RegExp(`d=${day}$`))
-  await expect(waiting).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`d=${key}$`))
+  await expect(day).toContainText(vi('Games.schedule.freeDay'))
   await expectNoSeriousA11yViolations(page)
+  // Pressed again, the day closes.
+  await main.locator(`a[data-day="${key}"]`).click()
+  await expect(page).toHaveURL(/\?m=\d{4}-\d{2}$/)
 
-  await waiting.getByRole('link').filter({ hasText: 'An Phu pickleball courts' }).click()
+  await openFromMine(page, 'An Phu pickleball courts')
   await expect(myPlace(page)).toContainText(vi('GameDetail.mine.offered'))
   await expectOneMainAction(page, viRe('GameDetail.actions.confirm'))
 })

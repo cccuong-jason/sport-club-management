@@ -1693,13 +1693,9 @@
     "emptyOpenOne": "Open a game, and players near you will see it.",
     "subtitleTeam": "Matches looking for an opponent that {team} can take.",
     "emptyBody": "New games appear here when someone posts one.",
-    "groups": {
-      "answer": "Waiting for your answer"
-    },
     "answer": {
       "yes": "Join",
       "no": "Not going",
-      "confirm": "Confirm my place",
       "open": "Answer"
     },
     "schedule": {
@@ -1716,13 +1712,6 @@
           "open_session": "Open session",
           "fill_in": "A team short of players"
         },
-        "you": "{kind}, you play {position}",
-        "positions": {
-          "gk": "in goal",
-          "df": "in defence",
-          "mf": "in midfield",
-          "fw": "up front"
-        },
         "match": "A match between two teams",
         "event": {
           "training": "Training with {club}",
@@ -1734,7 +1723,6 @@
       "state": {
         "answer": "The team is waiting for your answer",
         "offer": "A place is kept for you, please confirm",
-        "going": "You are going",
         "place": "You have a place",
         "own": "You opened this game",
         "maybe": "You said maybe",
@@ -1748,7 +1736,14 @@
         "cancelled": "Cancelled",
         "pending": "Not settled yet, waiting for an answer"
       },
-      "more": "{count, plural, one {# more is waiting for you} other {# more are waiting for you}}"
+      "tiles": {
+        "games": "{count, plural, one {game} other {games}}",
+        "sports": "{count, plural, one {sport} other {sports}}",
+        "waiting": "waiting"
+      },
+      "upcoming": "Coming up",
+      "empty": "No games this month.",
+      "freeDay": "No games that day."
     }
   },
   "GameParts": {
@@ -3441,36 +3436,7 @@
   },
   "Lead": {
     "schedule": {
-      "month": "{when, select, past {In {month} you had {count, plural, one {one game or match} other {# games and matches}}.} this {You have {count, plural, one {one game or match} other {# games and matches}} this month. Pick a day to see what you play then.} other {In {month} you have {count, plural, one {one game or match} other {# games and matches}}. Pick a day to see what you play then.}}",
-      "monthEmpty": "{when, select, past {You had no games or matches in {month}.} this {You have no games or matches this month yet. We hope you soon have one to look forward to.} other {You have no games or matches in {month} yet.}}",
-      "waiting": "When you answer early, the team knows how many players are still missing and can plan the line-up more easily.",
-      "emptyNext": "Open games are looking for more players, and one of them may suit you.",
-      "day": {
-        "free": "{when, select, past {You had no game or match that day.} today {You have no game or match today, so there is still room for one.} other {You have no game or match that day, so there is still room for one.}}",
-        "off": "{when, select, past {You did not play that day: it was called off, or you said you could not come.} today {You are not playing today: it was called off, or you said you cannot come.} other {You are not playing that day: it was called off, or you said you cannot come.}}",
-        "playOne": "{when, select, past {You played {play} that day, {part}.} today {You play {play} today, {part}.} other {You play {play} that day, {part}.}}",
-        "playTwo": "{when, select, past {You played twice that day: {play} {part} and {play2} {part2}.} today {You play twice today: {play} {part} and {play2} {part2}.} other {You play twice that day: {play} {part} and {play2} {part2}.}}",
-        "playMany": "{when, select, past {You played {count} times that day, and the first began at {time}.} today {You play {count} times today, and the first begins at {time}.} other {You play {count} times that day, and the first begins at {time}.}}",
-        "agreed": "{when, select, past {You had {count, plural, one {one thing} other {# things}} on that day.} today {You have {count, plural, one {one thing} other {# things}} on today, all of it settled.} other {You have {count, plural, one {one thing} other {# things}} on that day, all of it settled.}}",
-        "open": "{when, select, past {You had {count, plural, one {one thing} other {# things}} on that day.} today {You have {count, plural, one {one thing on today, and it is not settled yet} other {# things on today, and not all of them are settled yet}}.} other {You have {count, plural, one {one thing on that day, and it is not settled yet} other {# things on that day, and not all of them are settled yet}}.}}"
-      },
-      "part": {
-        "morning": "in the morning",
-        "noon": "around noon",
-        "afternoon": "in the afternoon",
-        "evening": "in the evening"
-      },
-      "play": {
-        "football": "football",
-        "futsal": "futsal",
-        "basketball": "basketball",
-        "volleyball": "volleyball",
-        "badminton": "badminton",
-        "tennis": "tennis",
-        "pickleball": "pickleball",
-        "table_tennis": "table tennis",
-        "other": "sport"
-      }
+      "waiting": "When you answer early, the team knows how many players are still missing and can plan the line-up more easily."
     },
     "game": {
       "lead": "This {sport} game is {when} in {area}. It suits players of {level} who are looking forward to an enjoyable game.",

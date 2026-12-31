@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Icon } from '@/components/icons/Icon'
+import { cn } from '@/lib/utils'
 import { PhotoHead } from './PhotoHead'
 
 /**
@@ -14,6 +15,7 @@ export function OpenGame({
   count,
   note,
   heading: Heading = 'h3',
+  className,
   children,
   ...head
 }: Parameters<typeof PhotoHead>[0] & {
@@ -28,11 +30,13 @@ export function OpenGame({
   /** One short line: the levels, or how the game stands. */
   note?: ReactNode
   heading?: 'h2' | 'h3'
+  /** `panel`: a white panel of its own. */
+  className?: string
   /** One or two buttons. */
   children?: ReactNode
 }) {
   return (
-    <article className="open-game">
+    <article className={cn('open-game', className)}>
       <PhotoHead {...head} />
       <div className="open-game-in">
         <Heading>{title}</Heading>

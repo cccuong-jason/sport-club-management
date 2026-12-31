@@ -195,13 +195,15 @@ with real data. A stage, then a panel per job, the most urgent first. CSS in `st
 
 CSS in `styles/schedule.css`.
 
-- **Schedule** (`/games/mine`, `lib/agenda.ts`, `AgendaList`): the month as a calendar sheet with a ball for each game, and
-  the rows of the chosen day with one sentence about it (`?d=`, `?m=` turns the month). What waits for an answer in the next
-  thirty days stands on the pale sun on every day and month: above the sheet on a phone, under the day on the right from
-  1024px. A day without games says so and leads to the open games of that day.
-  Of what waits, the first stands in full; the others are one line with their count that opens them, so the month stays in sight.
-- **Calendar** (`/calendar`): the active club's events with the viewer's own matches and games, drawn as the schedule is: the
-  month sheet and the chosen day's rows (`?d=`, `?m=`). Days are Vietnam calendar days (`lib/month.ts`).
+- **Schedule** (`/games/mine`, `lib/agenda.ts`, `GameLists.tsx`; parts from `components/game`): the month's grid is the page. A
+  day with a game holds its ball, hour and, from 1024px, its venue (`GameCell`): the next game dark green, one that waits
+  yellow, the others pale green, what is over or called off on sand. Two or more games in a day: the first and the count.
+  Over the grid stand the month and three numbers; the one that waits (thirty days ahead) leads to the first of them.
+  A pressed day (`?d=`, `&g=` for one of its games) gets a green ring and opens as `OpenGame`: beside the grid from 1024px, which
+  is at full width until then, and under it on a phone, where the next day with a game is open from the start. Pressed again it
+  closes. A phone lists what is coming up under it. An empty day or month says so in one line with the way to the open games.
+- **Calendar** (`/calendar`): the active club's events with the viewer's own matches and games, as the month
+  sheet and the chosen day's rows (`?d=`, `?m=`). Days are Vietnam calendar days (`lib/month.ts`).
 - **Open a game**: a page about one thing. The stage changes with the sport, each question is a panel, a chosen answer
   is dark green (pale green in the dark), and the dock says the price beside the one button. The real card (`GameCard`), fed from the form's own fields
   (`game-draft.ts`), is under the dock from 1024px and at the end on a phone. Rules with good defaults are folded. The price is never on the card.

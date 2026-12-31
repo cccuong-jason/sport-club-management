@@ -1,16 +1,31 @@
+import type { ReactNode } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { AgendaList } from '@/components/games/GameLists'
+import { GameCell } from '@/components/game/GameCell'
+import { NumberTiles, type NumberTile } from '@/components/game/NumberTiles'
+import { AgendaList, OpenItem, openHref, useAgendaWords } from '@/components/games/GameLists'
 import { Icon } from '@/components/icons/Icon'
-import { GroundHead, Panel } from '@/components/layout/parts'
-import { MonthSheet, type DayMark } from '@/components/play/MonthSheet'
+import { DayKeys } from '@/components/play/DayKeys'
 import { Link } from '@/i18n/routing'
-import { agendaGroup, dayOf, daySay, isLive, openingDay } from '@/lib/agenda'
-import { formatDayMonth, formatMonth, formatTime, formatWeekdayName } from '@/lib/format'
-import { monthOf, shiftMonth } from '@/lib/month'
+import {
+  agendaGroup,
+  dayOf,
+  dayOrder,
+  dayTone,
+  idOf,
+  isCancelled,
+  isLive,
+  isOver,
+  nextItem,
+  openingDay,
+  sportOf,
+  startOf,
+} from '@/lib/agenda'
+import { formatDayMonth, formatFullDate, formatMonth, formatWeekdayName } from '@/lib/format'
+import { monthGrid, monthOf, shiftMonth } from '@/lib/month'
 import { loadAgendaBetween, type AgendaItem } from '@/lib/server/player'
 import { requireSession } from '@/lib/server/session'
-import { dayStart, shiftDay, vnDayKey } from '@/lib/week'
-import { partOfDay } from '@/lib/when'
+import { dayStart, shiftDay, vnDayKey, weekdayKey } from '@/lib/week'
 
 export async function generateMetadata() {
   const t = await getTranslations('Games')
@@ -19,30 +34,31 @@ export async function generateMetadata() {
 
 /** How far ahead an open question still belongs on the page, whatever month it shows. */
 const WAITING_DAYS = 30
-/** The sheet turns a year either way. */
+/** The page turns a year either way. */
 const MONTHS = 12
-
-const sportOf = (i: AgendaItem) => (i.kind === 'match' ? i.matchSport : i.sport)
+/** Rows under "Coming up", besides those that wait for an answer: these all stand there. */
+const UPCOMING = 4
 
 /**
- * The player's schedule across every team (ADR 0079): a month as a calendar sheet with a ball for each
- * game, and the rows of the chosen day (`?d=`, `?m=` turns the month). What waits for an answer stands
- * beside it on every day and month, never behind one.
+ * The player's schedule across every team (DECISIONS of 1 Jan 2027): the month's grid with the ball, the
+ * hour and the pitch in each day. A pressed day (`?d=`, `&g=` for one of its games) opens beside the grid,
+ * under it on a phone, where the next day with a game is open from the start. `?m=` turns the month.
  */
 export default async function SchedulePage({
   searchParams,
 }: {
-  searchParams: Promise<{ d?: string; m?: string }>
+  searchParams: Promise<{ d?: string; g?: string; m?: string }>
 }) {
-  const [session, { d, m }] = await Promise.all([requireSession(), searchParams])
+  const [session, { d, g, m }] = await Promise.all([requireSession(), searchParams])
   const now = new Date()
   const today = vnDayKey(now)
   const asked = dayOf(d)
   const month = asked?.slice(0, 7) ?? monthOf(m) ?? today.slice(0, 7)
-  const [t, tLead, tShell, locale, items, ahead] = await Promise.all([
+  const thisMonth = today.slice(0, 7)
+  const [t, tShell, tCal, locale, items, ahead] = await Promise.all([
     getTranslations('Games'),
-    getTranslations('Lead.schedule'),
-    getTranslations('Shell'),
+    getTranslations('Shell.actions'),
+    getTranslations('Calendar'),
     getLocale(),
     loadAgendaBetween(
       session,
@@ -51,131 +67,219 @@ export default async function SchedulePage({
     ),
     loadAgendaBetween(session, dayStart(today), dayStart(shiftDay(today, WAITING_DAYS))),
   ])
-  const list = { now, activeClubId: session.ctx?.clubId ?? null }
-  const waiting = ahead.filter((i) => agendaGroup(i) === 'answer')
   const live = items.filter(isLive)
+  const coming = ahead
+    .filter((i) => isLive(i) && !isOver(i, now))
+    .sort((a, b) => startOf(a).getTime() - startOf(b).getTime())
+  const waits = (i: AgendaItem) => agendaGroup(i) === 'answer'
+  const waiting = coming.filter(waits)
 
   const chosen = asked ?? openingDay(month, today, items)
-  const onDay = (day: string) => items.filter((i) => vnDayKey(i.startsAt) === day)
-  const marks = new Map<string, DayMark>()
-  for (const day of new Set(items.map((i) => vnDayKey(i.startsAt)))) {
-    const all = onDay(day)
-    marks.set(day, {
-      sports: all.filter(isLive).map(sportOf),
-      label: t('count', { count: all.length }),
-    })
-  }
-
-  const thisMonth = today.slice(0, 7)
-  const when = month === thisMonth ? 'this' : month < thisMonth ? 'past' : 'next'
-  const turn = (by: number) => {
-    const to = shiftMonth(month, by)
-    const free = to >= shiftMonth(thisMonth, -MONTHS) && to <= shiftMonth(thisMonth, MONTHS)
-    return free ? { href: `/games/mine?m=${to}` } : undefined
-  }
-  const name = formatMonth(dayStart(`${month}-01`), locale)
-
-  /** What the day holds, in a sentence. */
-  const say = (day: string, all: AgendaItem[]) => {
-    const [a, b] = all.filter(isLive)
-    const key = daySay(all)
-    const tense = day === today ? 'today' : day < today ? 'past' : 'next'
-    const play = (i: AgendaItem | undefined) =>
-      i ? tLead(`play.${sportOf(i)}` as 'play.other') : ''
-    const part = (i: AgendaItem | undefined) => (i ? tLead(`part.${partOfDay(startOf(i))}`) : '')
-    return tLead(`day.${key}`, {
-      when: tense,
-      count: all.filter(isLive).length,
-      time: a ? formatTime(startOf(a), locale) : '',
-      play: play(a),
-      part: part(a),
-      play2: play(b),
-      part2: part(b),
-    })
-  }
+  const onDay = (day: string) =>
+    dayOrder(
+      items.filter((i) => vnDayKey(i.startsAt) === day),
+      now,
+    )
   const rows = chosen ? onDay(chosen) : []
-  const find = chosen && chosen >= today && daySay(rows) === 'free'
+  const open = rows.find((i) => idOf(i) === g) ?? rows[0]
+  // Beside this month only: another one shows its own games.
+  let others = 0
+  const upcoming =
+    month === thisMonth
+      ? coming
+          .filter((i) => vnDayKey(i.startsAt) !== chosen)
+          .filter((i) => waits(i) || others++ < UPCOMING)
+      : []
+
+  const name = formatMonth(dayStart(`${month}-01`), locale)
+  const title = name.charAt(0).toLocaleUpperCase() + name.slice(1)
+  const year = month.slice(0, 4)
+  const turn = (by: number, icon: 'left' | 'right', label: string) => {
+    const to = shiftMonth(month, by)
+    if (to < shiftMonth(thisMonth, -MONTHS) || to > shiftMonth(thisMonth, MONTHS)) return null
+    return (
+      <Link href={`/games/mine?m=${to}`} scroll={false} data-turn={icon}>
+        <Icon name={icon} upright />
+        <span className="sr-only">{label}</span>
+      </Link>
+    )
+  }
+
+  const tiles: NumberTile[] = []
+  if (live.length > 0) {
+    const sports = new Set(live.map(sportOf)).size
+    tiles.push(
+      { value: live.length, label: t('schedule.tiles.games', { count: live.length }) },
+      { value: sports, label: t('schedule.tiles.sports', { count: sports }) },
+    )
+  }
+  if (waiting[0]) {
+    const first = openHref(waiting[0])
+    tiles.push({
+      value: waiting.length,
+      label: t('schedule.tiles.waiting'),
+      waiting: true,
+      press: (words) => (
+        <Link href={first} className="number-press">
+          {words}
+        </Link>
+      ),
+    })
+  }
 
   return (
-    <div className="schedule" data-waiting={waiting.length > 0 || undefined}>
-      <GroundHead
-        title={t('mineTitle')}
-        lead={tLead(live.length ? 'month' : 'monthEmpty', {
-          when,
-          month: name.charAt(0).toLocaleUpperCase() + name.slice(1),
-          count: live.length,
-        })}
-      />
-      {waiting.length > 0 && (
-        <Panel
-          id="answer"
-          tone="attention"
-          className="schedule-waiting"
-          title={t('groups.answer')}
-          text={tLead('waiting')}
-        >
-          <AgendaList {...list} items={waiting.slice(0, 1)} answer />
-          {/* The month comes first on a phone: the others are one line that always says how many. */}
-          {waiting.length > 1 && (
-            <details className="schedule-more">
-              <summary>
-                {t('schedule.more', { count: waiting.length - 1 })}
-                <Icon name="down" upright />
-              </summary>
-              <AgendaList {...list} items={waiting.slice(1)} answer main={false} />
-            </details>
-          )}
-        </Panel>
-      )}
-      <MonthSheet
-        large
+    <div className="schedule" data-open={asked ? '' : undefined}>
+      <header className="schedule-head">
+        <h1>
+          <span className="sr-only">{t('mineTitle')}: </span>
+          {title} {year !== today.slice(0, 4) && <small>{year}</small>}
+        </h1>
+        <div className="schedule-turns">
+          {turn(-1, 'left', tCal('previous'))}
+          {turn(1, 'right', tCal('next'))}
+        </div>
+        {tiles.length > 0 && <NumberTiles label={title} tiles={tiles} />}
+      </header>
+      <Month
         month={month}
+        title={title}
         today={today}
+        now={now}
         chosen={chosen}
-        marks={marks}
-        locale={locale}
-        prev={turn(-1)}
-        next={turn(1)}
-        hrefOf={(day) => `/games/mine?d=${day}`}
+        asked={asked}
+        next={nextItem(ahead, now)}
+        onDay={onDay}
       />
-      {chosen ? (
-        <Panel
-          id="day"
-          className="schedule-day"
-          title={t('schedule.dayTitle', {
-            weekday: formatWeekdayName(dayStart(chosen), locale),
-            day: Number(chosen.slice(8)),
-          })}
-          text={say(chosen, rows)}
-        >
-          {rows.length > 0 && <AgendaList {...list} items={rows} />}
-          {find && (
-            <Link
-              href={`/games?day=${chosen}`}
-              className={waiting.length ? 'btn btn-secondary' : 'btn btn-primary'}
-            >
-              {t('schedule.findOn', { date: formatDayMonth(dayStart(chosen), locale) })}
-            </Link>
+      {open ? (
+        <section id="day" className="schedule-day">
+          <OpenItem item={open} activeClubId={session.ctx?.clubId ?? null} now={now} />
+          {rows.length > 1 && (
+            <AgendaList items={rows.filter((i) => i !== open)} now={now} sameDay />
           )}
-        </Panel>
+        </section>
+      ) : asked ? (
+        <section id="day" className="schedule-day">
+          <Free
+            title={`${formatWeekdayName(dayStart(asked), locale)} ${formatDayMonth(dayStart(asked), locale)}`}
+            text={t('schedule.freeDay')}
+          >
+            {asked >= today && (
+              <Link href={`/games?day=${asked}`} className="btn btn-primary">
+                {t('schedule.findOn', { date: formatDayMonth(dayStart(asked), locale) })}
+              </Link>
+            )}
+          </Free>
+        </section>
       ) : (
-        when === 'next' && (
-          <Panel className="schedule-day" text={tLead('emptyNext')}>
-            <Link
-              href="/games"
-              className={waiting.length ? 'btn btn-secondary' : 'btn btn-primary'}
-            >
-              {tShell('actions.findGame')}
+        live.length === 0 && (
+          <Free text={t('schedule.empty')}>
+            <Link href="/games" className="btn btn-primary">
+              {tShell('findGame')}
             </Link>
-          </Panel>
+          </Free>
         )
+      )}
+      {upcoming.length > 0 && (
+        <section aria-labelledby="upcoming" className="schedule-next">
+          <h2 id="upcoming">{t('schedule.upcoming')}</h2>
+          <AgendaList items={upcoming} now={now} />
+        </section>
       )}
     </div>
   )
 }
 
-/** An event's own time; its date is stored at midnight. */
-function startOf(i: AgendaItem): Date {
-  if (i.kind !== 'event' || !i.startTime) return i.startsAt
-  return new Date(`${vnDayKey(i.startsAt)}T${i.startTime.slice(0, 5)}:00+07:00`)
+function Free({ title, text, children }: { title?: string; text: string; children?: ReactNode }) {
+  return (
+    <div className="panel schedule-free">
+      {title && <h2>{title}</h2>}
+      <p>{text}</p>
+      {children}
+    </div>
+  )
+}
+
+/** Every day with what is on it; a day of the month is a link that opens it, the open one closes it. */
+function Month({
+  month,
+  title,
+  today,
+  now,
+  chosen,
+  asked,
+  next,
+  onDay,
+}: {
+  month: string
+  title: string
+  today: string
+  now: Date
+  chosen: string | null
+  asked: string | null
+  next: AgendaItem | null
+  onDay: (day: string) => AgendaItem[]
+}) {
+  const t = useTranslations('Calendar')
+  const tParts = useTranslations('GameParts')
+  const tWeek = useTranslations('Home.week')
+  const locale = useLocale()
+  const words = useAgendaWords()
+  const days = monthGrid(month)
+  return (
+    <section aria-label={title} className="panel schedule-month">
+      <DayKeys>
+        <div className="schedule-grid">
+          {days.slice(0, 7).map((d) => (
+            <span key={d} aria-hidden>
+              {t(`weekdays.${weekdayKey(dayStart(d))}`)}
+            </span>
+          ))}
+          {days.map((day) => {
+            const number = Number(day.slice(8))
+            if (!day.startsWith(month)) return <GameCell key={day} day={number} outside />
+            const all = onDay(day)
+            const first = all[0]
+            return (
+              <GameCell
+                key={day}
+                day={number}
+                today={day === today}
+                chosen={day === chosen}
+                tone={dayTone(all, next, now)}
+                game={
+                  first && {
+                    sport: sportOf(first),
+                    time: words.time(first) || tWeek('allDay'),
+                    place: words.place(first),
+                    count: all.length > 1 ? tParts('several', { count: all.length }) : undefined,
+                    cancelled: isCancelled(first),
+                  }
+                }
+                say={[
+                  [formatFullDate(dayStart(day), locale), day === today && t('today')]
+                    .filter(Boolean)
+                    .join(', '),
+                  ...all.map((i) =>
+                    [words.time(i), words.sportName(i), words.place(i), words.stateOf(i, now)?.text]
+                      .filter(Boolean)
+                      .join(', '),
+                  ),
+                ].join('; ')}
+                press={(p) => (
+                  <Link
+                    href={day === asked ? `/games/mine?m=${month}` : `/games/mine?d=${day}`}
+                    scroll={false}
+                    prefetch={false}
+                    data-day={day}
+                    aria-current={day === asked ? 'date' : undefined}
+                    {...p}
+                  />
+                )}
+              />
+            )
+          })}
+        </div>
+      </DayKeys>
+    </section>
+  )
 }

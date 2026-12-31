@@ -266,8 +266,11 @@
   opacity: 0.55;
   filter: grayscale(0.6);
 }
-/* A small phone: the ball gives way first. */
+/* A small phone: the ball gives way first, and a long date beside a button breaks. */
 @container (max-width: 20.5rem) {
+  .game-item:has(.game-item-action) .game-item-when b + span {
+    white-space: normal;
+  }
   .game-item {
     column-gap: 0.5rem;
     padding-inline: 0.625rem;
@@ -395,10 +398,15 @@
   color: hsl(var(--attention-foreground));
   background: hsl(var(--attention));
 }
-.game-cell[data-game='next'],
-.game-cell[data-chosen] {
+.game-cell[data-game='next'] {
   color: hsl(var(--strong-foreground));
   background: hsl(var(--strong));
+}
+/* The open day: a green ring in the gap, and a light one between it and a dark tile. */
+.game-cell[data-chosen] {
+  box-shadow:
+    0 0 0 1px hsl(var(--surface)),
+    0 0 0 4px hsl(var(--success));
 }
 .game-cell[data-game='past'] {
   color: hsl(var(--muted-foreground));
@@ -432,8 +440,9 @@
   font-weight: 800;
   line-height: 1.1;
 }
-.game-cell[data-today]:not([data-game='next'], [data-chosen]) .game-cell-day {
-  color: hsl(var(--current));
+.game-cell[data-today]:not([data-game='next']) .game-cell-day {
+  /* A step darker (lighter in the dark) than the tomato alone: it also stands on sand and pale green. */
+  color: color-mix(in srgb, hsl(var(--current)) 80%, hsl(var(--foreground)));
 }
 @media (min-width: 1024px) {
   .game-cell {
@@ -487,6 +496,32 @@
   }
   .game-cell-day {
     font-size: 1.125rem;
+  }
+  /* Beside an open day a month's cell gets narrow: a smaller ball first, then the ball over the hour. */
+  .game-cell[data-month] {
+    container: month-cell / inline-size;
+  }
+  @container month-cell (max-width: 7.75rem) {
+    .game-cell[data-month] .game-cell-in {
+      padding: 0.5rem;
+    }
+    .game-cell[data-month] .game-cell-game {
+      gap: 0.25rem;
+    }
+    .game-cell[data-month] .game-cell-game img {
+      width: 1.875rem;
+    }
+    .game-cell[data-month] .game-cell-game strong {
+      font-size: 1.0625rem;
+    }
+  }
+  @container month-cell (max-width: 6rem) {
+    .game-cell[data-month] .game-cell-game {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .game-cell[data-month] .game-cell-game em {
+      display: none;
+    }
   }
 }
 
@@ -570,6 +605,27 @@
   color: hsl(var(--attention-foreground));
   background: hsl(var(--attention));
 }
+/* A tile that leads somewhere is pressed as a whole. */
+.number-tiles > li:has(> .number-press) {
+  padding: 0;
+}
+.number-press {
+  display: flex;
+  min-height: 2.75rem;
+  flex: 1;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.4375rem 0.75rem;
+  border-radius: inherit;
+}
+.number-press:hover {
+  background: hsl(var(--foreground) / 0.06);
+}
+.number-press:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
 .number-tiles b {
   font-family: var(--font-num), var(--font-body), sans-serif;
   font-size: 1.4375rem;
@@ -582,6 +638,9 @@
   }
   .number-tiles > li {
     flex: none;
+  }
+  .number-tiles > li:not(:has(> .number-press)),
+  .number-press {
     padding: 0.5rem 1.125rem;
   }
   .number-tiles b {

@@ -1693,13 +1693,9 @@
     "emptyOpenOne": "Hãy mở một kèo, người chơi gần bạn sẽ thấy.",
     "subtitleTeam": "Kèo đang tìm đối thủ mà {team} có thể nhận.",
     "emptyBody": "Kèo mới sẽ hiển thị tại đây khi có người đăng.",
-    "groups": {
-      "answer": "Chờ bạn trả lời"
-    },
     "answer": {
       "yes": "Tham gia",
       "no": "Vắng mặt",
-      "confirm": "Xác nhận chỗ",
       "open": "Trả lời"
     },
     "schedule": {
@@ -1716,13 +1712,6 @@
           "open_session": "Giao lưu",
           "fill_in": "Đội thiếu người"
         },
-        "you": "{kind}, bạn {position}",
-        "positions": {
-          "gk": "bắt gôn",
-          "df": "đá hậu vệ",
-          "mf": "đá tiền vệ",
-          "fw": "đá tiền đạo"
-        },
         "match": "Trận giữa hai đội",
         "event": {
           "training": "Buổi tập của {club}",
@@ -1734,7 +1723,6 @@
       "state": {
         "answer": "Đội đang chờ bạn trả lời",
         "offer": "Kèo đang giữ chỗ, chờ bạn xác nhận",
-        "going": "Bạn đã nhận lời",
         "place": "Bạn đã có chỗ",
         "own": "Bạn là người mở kèo",
         "maybe": "Bạn trả lời là có thể đến",
@@ -1748,7 +1736,14 @@
         "cancelled": "Đã huỷ",
         "pending": "Chưa chốt, đang chờ trả lời"
       },
-      "more": "Còn {count} buổi khác đang chờ bạn"
+      "tiles": {
+        "games": "{count, plural, other {buổi}}",
+        "sports": "{count, plural, other {môn}}",
+        "waiting": "chờ bạn"
+      },
+      "upcoming": "Sắp tới",
+      "empty": "Chưa có buổi nào trong tháng.",
+      "freeDay": "Chưa có buổi nào."
     }
   },
   "GameParts": {
@@ -3441,36 +3436,7 @@
   },
   "Lead": {
     "schedule": {
-      "month": "{when, select, past {{month} bạn đã có {count, plural, =1 {một buổi ra sân} other {# kèo và trận}}.} this {Tháng này bạn có {count, plural, =1 {một buổi ra sân} other {# kèo và trận}}. Bạn chọn một ngày để xem hôm đó mình chơi gì.} other {{month} bạn có {count, plural, =1 {một buổi ra sân} other {# kèo và trận}}. Bạn chọn một ngày để xem hôm đó mình chơi gì.}}",
-      "monthEmpty": "{when, select, past {{month} bạn không có kèo hay trận nào.} this {Tháng này bạn chưa có kèo hay trận nào. Mong sớm có một buổi ra sân để bạn trông đợi.} other {{month} bạn chưa có kèo hay trận nào.}}",
-      "waiting": "Khi bạn trả lời sớm, đội sẽ biết còn thiếu bao nhiêu người và dễ xếp đội hình hơn.",
-      "emptyNext": "Các kèo đang mở vẫn chờ thêm người, và biết đâu có một buổi hợp với bạn.",
-      "day": {
-        "free": "{when, select, past {Hôm đó bạn không có kèo hay trận nào.} today {Hôm nay bạn chưa có kèo hay trận nào, nên vẫn còn chỗ cho một buổi ra sân.} other {Hôm đó bạn chưa có kèo hay trận nào, nên vẫn còn chỗ cho một buổi ra sân.}}",
-        "off": "{when, select, today {Hôm nay} other {Hôm đó}} bạn không ra sân, vì buổi chơi đã huỷ hoặc bạn đã báo vắng.",
-        "playOne": "{when, select, today {Hôm nay} other {Hôm đó}} bạn {play} vào {part}.",
-        "playTwo": "{when, select, today {Hôm nay} other {Hôm đó}} bạn ra sân hai lần, {part} {play} và {part2} {play2}.",
-        "playMany": "{when, select, today {Hôm nay} other {Hôm đó}} bạn ra sân {count} lần, và lần đầu bắt đầu lúc {time}.",
-        "agreed": "{when, select, past {Hôm đó bạn đã có {count} buổi.} today {Hôm nay bạn có {count} buổi, và tất cả đều đã chốt.} other {Hôm đó bạn có {count} buổi, và tất cả đều đã chốt.}}",
-        "open": "{when, select, past {Hôm đó bạn đã có {count} buổi.} today {Hôm nay bạn có {count} buổi, nhưng vẫn có buổi chưa chốt.} other {Hôm đó bạn có {count} buổi, nhưng vẫn có buổi chưa chốt.}}"
-      },
-      "part": {
-        "morning": "buổi sáng",
-        "noon": "buổi trưa",
-        "afternoon": "buổi chiều",
-        "evening": "buổi tối"
-      },
-      "play": {
-        "football": "đá bóng",
-        "futsal": "đá futsal",
-        "basketball": "chơi bóng rổ",
-        "volleyball": "chơi bóng chuyền",
-        "badminton": "đánh cầu",
-        "tennis": "đánh quần vợt",
-        "pickleball": "chơi pickleball",
-        "table_tennis": "đánh bóng bàn",
-        "other": "chơi thể thao"
-      }
+      "waiting": "Khi bạn trả lời sớm, đội sẽ biết còn thiếu bao nhiêu người và dễ xếp đội hình hơn."
     },
     "game": {
       "lead": "Kèo {sport} này diễn ra {when} ở {area}, hợp với những ai chơi {level} và đang mong có một buổi ra sân vui vẻ.",

@@ -62,7 +62,7 @@ export default async function CalendarPage({
   const club = session.memberships.find((x) => x.clubId === ctx.clubId)?.clubName ?? ''
 
   return (
-    <div className="schedule">
+    <div className="team-calendar">
       <GroundHead
         back={{ href: '/team', label: tTeam('back') }}
         title={t('title')}
@@ -82,7 +82,7 @@ export default async function CalendarPage({
       {chosen ? (
         <Panel
           id="day"
-          className="schedule-day"
+          className="team-calendar-day"
           title={tGames('dayTitle', {
             weekday: formatWeekdayName(dayStart(chosen), locale),
             day: Number(chosen.slice(8)),
@@ -120,7 +120,7 @@ export default async function CalendarPage({
           )}
         </Panel>
       ) : (
-        <Panel className="schedule-day" text={tLead('empty')} />
+        <Panel className="team-calendar-day" text={tLead('empty')} />
       )}
     </div>
   )

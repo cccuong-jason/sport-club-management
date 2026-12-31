@@ -36,7 +36,7 @@ export function GameCell({
   today?: boolean
   /** A day of the month before or after. */
   outside?: boolean
-  /** Its panel is open. */
+  /** Its panel is open: a ring, so the colour still says how the day stands. */
   chosen?: boolean
   /** The whole cell in words, for screen readers; empty for a cell that has nothing to say. */
   say?: string
