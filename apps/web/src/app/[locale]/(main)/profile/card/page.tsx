@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { CardTexts } from '@/components/card/CardTexts'
 import { CARD_DEPTH } from '@scm/contract'
 import { LazyEditor } from '@/components/card/LazyEditor'
-import { PageHeader } from '@/components/layout/page'
+import { PageBar } from '@/components/profile/PageBar'
 import { redirect } from '@/i18n/routing'
 import { cardWords, loadOwnFace, ownFigure, photoAddress } from '@/lib/server/card'
 import { loadOwnCard } from '@/lib/server/player'
@@ -44,8 +44,8 @@ export default async function EditCardPage() {
     since: own.reputation.memberSince,
   })
   return (
-    <>
-      <PageHeader title={t('edit')} />
+    <div className="card-edit bleed">
+      <PageBar title={t('edit')} back={{ href: '/profile', label: t('edits.back') }} />
       <CardTexts>
         <LazyEditor
           card={{ ...card, figure: ownFigure(sport, prefs?.figure) }}
@@ -54,6 +54,6 @@ export default async function EditCardPage() {
           say={say}
         />
       </CardTexts>
-    </>
+    </div>
   )
 }

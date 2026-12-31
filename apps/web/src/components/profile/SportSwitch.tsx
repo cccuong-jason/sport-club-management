@@ -1,8 +1,11 @@
 import { Icon } from '@/components/icons/Icon'
-import { Link } from '@/i18n/routing'
-import { FlatBall } from './FlatBall'
+import { Segmented } from '@/components/layout/parts'
+import { SportBall } from '@/components/sport-art/SportArt'
 
-/** The player's sports as plain links, so the card of each has an address and needs no client code. */
+/**
+ * The player's sports over their card, as plain links, so the card of each has an address and needs no
+ * client code. Up to three stand in one row; from four on they are cells of equal size, four in a row.
+ */
 export function SportSwitch({
   label,
   sports,
@@ -16,35 +19,43 @@ export function SportSwitch({
   /** The way to another sport; null when there is none left. */
   add: string | null
 }) {
-  const many = sports.length + (add ? 1 : 0) > 4
   return (
-    <nav aria-label={label}>
-      <ul className="sport-switch" data-many={many || undefined}>
-        {sports.map((s) => (
-          <li key={s.id}>
-            <Link
-              href={`/profile?sport=${s.id}`}
-              scroll={false}
-              aria-current={s.id === current ? 'true' : undefined}
-            >
-              <FlatBall sport={s.id} />
-              <span>{s.name}</span>
-            </Link>
-          </li>
-        ))}
-        {add && (
-          <li>
-            <Link
-              href="/profile?add=1"
-              scroll={false}
-              aria-current={current === null ? 'true' : undefined}
-            >
-              <Icon name="plus" className="icon-add" />
-              <span>{add}</span>
-            </Link>
-          </li>
-        )}
-      </ul>
-    </nav>
+    <div
+      className="sport-switch"
+      data-many={sports.length > 3 || undefined}
+      data-add={add ? '' : undefined}
+    >
+      <Segmented
+        label={label}
+        on="attention"
+        current={current ?? 'add'}
+        options={[
+          ...sports.map((s) => ({
+            id: s.id,
+            href: `/profile?sport=${s.id}`,
+            label: (
+              <>
+                <SportBall sport={s.id} size={24} />
+                <span>{s.name}</span>
+              </>
+            ),
+          })),
+          ...(add
+            ? [
+                {
+                  id: 'add',
+                  href: '/profile?add=1',
+                  label: (
+                    <>
+                      <Icon name="plus" className="size-5" />
+                      <span className="sr-only">{add}</span>
+                    </>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
+    </div>
   )
 }

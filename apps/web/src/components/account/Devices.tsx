@@ -6,7 +6,7 @@ import type { AccountPort, Device } from './ports'
 import type { useProof } from './use-proof'
 import { useTask } from './use-task'
 
-/** Where the account is signed in. Loaded after the page: its list is asked for then anyway. */
+/** Where the account is signed in. Not a late chunk: each one costs every page some bytes of the runtime. */
 export default function Devices({
   port,
   guard,
@@ -15,6 +15,7 @@ export default function Devices({
   guard: ReturnType<typeof useProof>['guard']
 }) {
   const t = useTranslations('Account.page.devices')
+  const tl = useTranslations('Lead.account')
   const locale = useLocale()
   // Clerk answers this list from memory, so what was signed out is taken off here.
   const [list, setList] = useState<Device[] | null>(null)
@@ -47,7 +48,7 @@ export default function Devices({
   return (
     <>
       {here && (
-        <section aria-labelledby={hereId} className="profile-panel" data-kind="accent">
+        <section aria-labelledby={hereId} className="panel">
           <div className="this-device">
             {/* eslint-disable-next-line @next/next/no-img-element -- a small versioned SVG */}
             <img
@@ -58,7 +59,9 @@ export default function Devices({
               data-wide={here.mobile ? undefined : ''}
             />
             <div>
-              <h2 id={hereId}>{t('this')}</h2>
+              <h2 id={hereId} className="panel-title">
+                {t('this')}
+              </h2>
               <p className="device-name">{nameOf(here)}</p>
               {here.place && (
                 <p className="device-place">
@@ -70,36 +73,41 @@ export default function Devices({
           </div>
         </section>
       )}
-      <section aria-labelledby={othersId} className="profile-panel" data-kind="plain">
-        <h2 id={othersId}>{t('title')}</h2>
+      <section aria-labelledby={othersId} className="panel">
+        <h2 id={othersId} className="panel-title">
+          {t('title')}
+        </h2>
         {list === null ? (
-          !task.problem && <p className="panel-note">{t('loading')}</p>
+          !task.problem && <p className="panel-text">{t('loading')}</p>
         ) : others.length === 0 ? (
-          <p className="panel-note">{t('none')}</p>
+          <p className="panel-text">{t('none')}</p>
         ) : (
-          <ul>
-            {others.map((d) => (
-              <li key={d.id} className="panel-row">
-                <div>
-                  <b>{nameOf(d)}</b>
-                  <p>
-                    {[t('seen', { when: formatDateTime(d.seenAt, locale) }), d.place]
-                      .filter(Boolean)
-                      .join('. ')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  aria-disabled={task.busy}
-                  aria-label={t('endOne', { device: nameOf(d) })}
-                  onClick={() => void end([d.id], t('ended'))}
-                >
-                  {t('end')}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className="panel-say">{tl('devices')}</p>
+            <ul>
+              {others.map((d) => (
+                <li key={d.id} className="panel-row">
+                  <div>
+                    <b>{nameOf(d)}</b>
+                    <p>
+                      {[t('seen', { when: formatDateTime(d.seenAt, locale) }), d.place]
+                        .filter(Boolean)
+                        .join('. ')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-small"
+                    aria-disabled={task.busy}
+                    aria-label={t('endOne', { device: nameOf(d) })}
+                    onClick={() => void end([d.id], t('ended'))}
+                  >
+                    {t('end')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         {task.words}
         {list === null && task.problem && (

@@ -281,7 +281,7 @@ describe('own card routes', () => {
       PlayerProfileView,
     )
     const res = await call('GET', `/v1/player-cards/${pub.shareSlug}`)
-    expect(res.headers.get('cache-control')).toBe('public, max-age=300')
+    expect(res.headers.get('cache-control')).toBe('private, no-store')
     const card = await ok(res, PublicPlayerCard)
     expect(card).toMatchObject({ displayName: 'A1', level: null, strengths: [] })
     expect(card.og).toMatchObject({ path: `/p/${pub.shareSlug}`, imageUrl: null })
@@ -795,6 +795,14 @@ describe('the look of a card', () => {
       const res = await call('GET', card.face.photo!.path)
       expect(res.status).toBe(200)
       expect(res.headers.get('x-content-type-options')).toBe('nosniff')
+      expect(res.headers.get('cache-control')).toBe('private, no-store')
+      // Private takes the picture and the card away with the next request; the old link works after.
+      const see = (visibility: string) =>
+        call('POST', '/v1/me/player-profile/visibility', u, { visibility })
+      expect((await see('private')).status).toBe(200)
+      await problem(await call('GET', card.face.photo!.path), 404, 'not_found')
+      await problem(await call('GET', `/v1/player-cards/${shareSlug}`), 404, 'not_found')
+      expect((await ok(await see('public'), PlayerProfileView)).shareSlug).toBe(shareSlug)
 
       const report = `/v1/player-cards/${shareSlug}/photo/report`
       await problem(

@@ -3,12 +3,12 @@ import { getAccountDeletionPreview, type AccountBlocker } from '@scm/core'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AccountTexts } from '@/components/account/AccountTexts'
 import { ClerkDeleteAccount, FakeDeleteAccount } from '@/components/account/delete-hosts'
-import { ProfileTop } from '@/components/profile/ProfileTop'
+import { Panel } from '@/components/layout/parts'
+import { PageBar } from '@/components/profile/PageBar'
 import { Link } from '@/i18n/routing'
 import { isClerkConfigured } from '@/lib/clerk-env'
 import { formatDate, formatTime, formatVnd } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
-import { loadPlayerSports } from '@/lib/server/player-sports'
 import { requireSession } from '@/lib/server/session'
 
 export async function generateMetadata() {
@@ -20,10 +20,10 @@ export async function generateMetadata() {
 export default async function DeleteAccountPage() {
   const session = await requireSession()
   const p = await getAccountDeletionPreview(await getDb(), { userId: session.userId })
-  const [t, locale, { main }] = await Promise.all([
+  const [t, tl, locale] = await Promise.all([
     getTranslations('Account.delete'),
+    getTranslations('Lead.account'),
     getLocale(),
-    loadPlayerSports(session),
   ])
   const when = (d: Date) => `${formatTime(d, locale)}, ${formatDate(d, locale)}`
 
@@ -49,32 +49,29 @@ export default async function DeleteAccountPage() {
       label: t(b.kind === 'only_admin' ? 'blockers.openTeam' : 'blockers.openMatches'),
     }
   }
-  const back = (
-    <Link href="/profile/account" className="btn btn-secondary">
-      {t('back')}
-    </Link>
+  // With something to settle first, the first panel says what the situation is.
+  const bar = (
+    <PageBar
+      title={t('title')}
+      lead={p.blockers.length > 0 ? undefined : tl('deletePage')}
+      back={{ href: '/profile/account', label: t('back') }}
+    />
   )
 
   if (p.blockers.length > 0)
     return (
       <>
-        <ProfileTop sport={main} title={t('title')} />
-        <div className="profile-body">
-          <section aria-labelledby="first" className="profile-panel" data-kind="white">
-            <h2 id="first">{t('firstTitle')}</h2>
-            <p className="mt-2 max-w-prose text-muted-foreground">{t('firstBody')}</p>
-            <ul className="account-blockers">
-              {p.blockers.map(blocker).map((b) => (
-                <li key={b.key}>
-                  <p>{b.text}</p>
-                  <Link href={b.href} className="btn btn-secondary">
-                    {b.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <div>{back}</div>
+        {bar}
+        <div className="panels">
+          <Panel id="first" title={t('firstTitle')} tone="attention" text={t('firstBody')} />
+          {p.blockers.map(blocker).map((b) => (
+            <Panel key={b.key}>
+              <p>{b.text}</p>
+              <Link href={b.href} className="btn btn-secondary mt-3">
+                {b.label}
+              </Link>
+            </Panel>
+          ))}
         </div>
       </>
     )
@@ -106,25 +103,20 @@ export default async function DeleteAccountPage() {
   }
   return (
     <>
-      <ProfileTop sport={main} title={t('title')}>
-        <p className="profile-mail">{t('subtitle')}</p>
-      </ProfileTop>
-      <div className="delete-body profile-body">
-        <section aria-labelledby="goes" className="profile-panel" data-kind="white">
-          <h2 id="goes">{t('goesTitle')}</h2>
+      {bar}
+      <div className="panels delete-panels">
+        <Panel id="goes" title={t('goesTitle')}>
           {list(goes)}
-        </section>
-        <section aria-labelledby="stays" className="profile-panel" data-kind="plain">
-          <h2 id="stays">{t('staysTitle')}</h2>
+        </Panel>
+        <Panel id="stays" title={t('staysTitle')}>
           {list(stays)}
-        </section>
+        </Panel>
         {p.owed > 0 && (
-          <section aria-labelledby="owed" className="profile-panel" data-kind="accent">
-            <h2 id="owed">{t('owedTitle')}</h2>
-            <p className="mt-3 max-w-prose">{t('owed', { amount: formatVnd(p.owed) })}</p>
-          </section>
+          <Panel id="owed" title={t('owedTitle')} tone="attention">
+            <p className="mt-2 max-w-prose">{t('owed', { amount: formatVnd(p.owed) })}</p>
+          </Panel>
         )}
-        <div className="delete-end">
+        <Panel id="end" title={t('subtitle')} className="account-end">
           <AccountTexts>
             {isClerkConfigured() ? (
               <ClerkDeleteAccount {...props} />
@@ -132,8 +124,7 @@ export default async function DeleteAccountPage() {
               <FakeDeleteAccount {...props} />
             )}
           </AccountTexts>
-          {back}
-        </div>
+        </Panel>
       </div>
     </>
   )

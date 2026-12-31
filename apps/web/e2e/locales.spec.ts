@@ -15,7 +15,7 @@ const PAGES: Array<[path: string, heading: string | RegExp]> = [
   ['/games', 'Games.title'],
   ['/games/mine', 'Games.mineTitle'],
   ['/games/new', 'GameForm.title.sport'],
-  ['/profile/edit', /Tran Manager/],
+  ['/profile/edit', 'Profile.title'],
   ['/teams', 'Teams.title'],
   ['/onboarding', 'Onboarding.title'],
   ['/venues', 'Venues.title'],

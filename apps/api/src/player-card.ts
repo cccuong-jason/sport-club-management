@@ -193,8 +193,8 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
     getPublicPlayerCard: async (c) => {
       const p = r.getPublicPlayerCard.params.parse(c.req.param())
       const card = await getPublicPlayerCard(db(), p.slug, deps.now(), renderer, await rules())
-      // Shared links are hit by preview bots; a short cache keeps them cheap.
-      c.header('cache-control', 'public, max-age=300')
+      // Never kept on the way: a card that becomes private is gone with the next request.
+      c.header('cache-control', 'private, no-store')
       return send(c, PublicPlayerCard, card)
     },
     getOwnCardFace: async (c) =>
@@ -228,8 +228,7 @@ export function mountPlayerCardRoutes(app: Hono, deps: PlayerCardDeps) {
     },
     getPublicCardPhoto: async (c) => {
       const { slug } = r.getPublicCardPhoto.params.parse(c.req.param())
-      // As short as the card's own: a picture that is hidden or deleted is gone minutes later.
-      return picture(c, await getPublicCardPhoto(db(), storage(), slug), 'public, max-age=300')
+      return picture(c, await getPublicCardPhoto(db(), storage(), slug), 'private, no-store')
     },
     reportCardPhoto: async (c) => {
       const who = await caller(c)

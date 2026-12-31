@@ -3,8 +3,7 @@
 import { useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { createPlayerCard } from '@/app/[locale]/(main)/profile/actions'
-import { fieldClass } from '@/components/team/field'
-import { Label } from '@/components/ui/label'
+import { Field } from '@/components/play/Field'
 import { useAction } from '@/hooks/use-action'
 
 /**
@@ -32,38 +31,28 @@ export function CreateCardForm({
           () => router.refresh(),
         )
       }
-      className="space-y-5"
+      className="profile-form"
     >
       <input type="hidden" name="termsVersion" value={termsVersion} />
-      <div className="space-y-1.5">
-        <Label htmlFor="displayName">{t('displayName')}</Label>
-        <input
-          id="displayName"
+      <div className="form-fields">
+        <Field
+          label={t('displayName')}
           name="displayName"
           defaultValue={defaultName}
           required
           minLength={2}
           maxLength={40}
-          className={`${fieldClass} max-w-sm`}
         />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="homeProvince">{t('province')}</Label>
-        <select
-          id="homeProvince"
-          name="homeProvince"
-          defaultValue=""
-          className={`${fieldClass} max-w-sm`}
-        >
+        <Field as="select" label={t('province')} name="homeProvince" defaultValue="">
           <option value="">{t('provinceNone')}</option>
           {provinces.map((p) => (
             <option key={p.id} value={p.id}>
               {p.label}
             </option>
           ))}
-        </select>
+        </Field>
       </div>
-      <button type="submit" disabled={pending} className="btn btn-primary">
+      <button type="submit" disabled={pending} className="btn btn-primary mt-6 max-sm:w-full">
         {pending ? t('creating') : t('accept')}
       </button>
     </form>

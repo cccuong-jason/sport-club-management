@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { Art } from '@/components/art/Art'
 import { CardTexts } from '@/components/card/CardTexts'
 import { PickStrengths } from '@/components/card/PickStrengths'
-import { groundStyle } from '@/components/profile/ground'
+import { Panel } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { formatDayMonth, formatTime } from '@/lib/format'
 import { loadStrengths } from '@/lib/server/strengths'
@@ -42,33 +42,31 @@ export default async function StrengthsPage({
       : view.people.length === 0 || (view.peopleLeft === 0 && !chosen)
         ? 'nobody'
         : null
-  return (
-    <div className="strengths-page" style={groundStyle(view.sport)}>
-      {closed ? (
-        <>
-          <Art scene="bench" className="strengths-art" />
-          <h1 className="page-title">{t('title')}</h1>
-          <p className="mt-3">{t(closed)}</p>
-          <div className="card-buttons">
-            <Link href={closed === 'needCard' ? '/profile' : '/home'} className="btn btn-primary">
-              {t(closed === 'needCard' ? 'create' : 'done')}
-            </Link>
-          </div>
-        </>
-      ) : (
-        <CardTexts>
-          <PickStrengths
-            view={view}
-            clubId={clubId}
-            sent={<Art act="highFive" className="strengths-art" />}
-            skipped={<Art scene="bench" className="strengths-art" />}
-            until={{
-              time: view.closesAt ? formatTime(view.closesAt, locale) : '',
-              date: view.closesAt ? formatDayMonth(view.closesAt, locale) : '',
-            }}
-          />
-        </CardTexts>
-      )}
+  return closed ? (
+    <div className="panels strengths-done">
+      <Panel>
+        <Art scene="bench" className="strengths-art" />
+        <h1>{t('title')}</h1>
+        <p>{t(closed)}</p>
+        <div className="card-buttons">
+          <Link href={closed === 'needCard' ? '/profile' : '/home'} className="btn btn-primary">
+            {t(closed === 'needCard' ? 'create' : 'done')}
+          </Link>
+        </div>
+      </Panel>
     </div>
+  ) : (
+    <CardTexts>
+      <PickStrengths
+        view={view}
+        clubId={clubId}
+        sent={<Art act="highFive" className="strengths-art" />}
+        skipped={<Art scene="bench" className="strengths-art" />}
+        until={{
+          time: view.closesAt ? formatTime(view.closesAt, locale) : '',
+          date: view.closesAt ? formatDayMonth(view.closesAt, locale) : '',
+        }}
+      />
+    </CardTexts>
   )
 }

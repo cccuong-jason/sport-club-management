@@ -336,7 +336,9 @@
     "cardPhotoReported": "Đã gửi báo cáo.",
     "cardDesignLocked": "Mẫu này chưa mở.",
     "strengthsSaved": "Đã ghi nhận.",
-    "strengthsClosed": "Phần chọn điểm mạnh đã đóng, hoặc bạn đã chọn đủ ba người."
+    "strengthsClosed": "Phần chọn điểm mạnh đã đóng, hoặc bạn đã chọn đủ ba người.",
+    "cardPublic": "Thẻ của bạn đã công khai.",
+    "cardPrivate": "Thẻ của bạn giờ chỉ mình bạn xem được."
   },
   "Notifications": {
     "title": "Thông báo",
@@ -823,10 +825,6 @@
   "Profile": {
     "title": "Thông tin cá nhân",
     "cardTitle": "Thẻ người chơi",
-    "noCardSubtitle": "Tạo thẻ để lưu độ tin cậy, trình độ và điểm mạnh của bạn ở một chỗ.",
-    "visibilityPrivate": "Thẻ của bạn đang ở chế độ riêng tư: chỉ bạn xem được.",
-    "visibilityPublic": "Thẻ của bạn đang công khai: ai có đường link đều xem được.",
-    "levelNone": "Chưa có trình độ: sẽ hiện sau trận đầu tiên có kết quả được xác nhận.",
     "create": {
       "title": "Tạo thẻ của bạn",
       "displayName": "Tên trên thẻ",
@@ -837,23 +835,17 @@
     },
     "figure": {
       "title": "Hình của bạn",
-      "hint": "Chọn hình bạn thích, đổi lúc nào cũng được. Chỉ bạn thấy hình này.",
-      "done": "Về hồ sơ",
+      "done": "Về thẻ",
       "neutral": "Hình mặc định, áo cam",
-      "label": "Hình {number}, {kit, select, tomato {áo cam} cream {áo kem} sun {áo vàng} lime {áo xanh nõn chuối} sky {áo xanh da trời} pitch {áo xanh lá} plum {áo tím} other {áo đen}}{thing, select, ball {, có bóng} racket {, cầm vợt} paddle {, cầm vợt pickleball} tea {, cầm ly trà đá} other {}}"
+      "label": "Hình {number}, {kit, select, tomato {áo cam} cream {áo kem} sun {áo vàng} lime {áo xanh nõn chuối} sky {áo xanh da trời} pitch {áo xanh lá} plum {áo tím} other {áo đen}}{thing, select, ball {, có bóng} racket {, cầm vợt} paddle {, cầm vợt pickleball} tea {, cầm ly trà đá} other {}}",
+      "back": "Về thông tin"
     },
     "card": {
       "sports": "Môn của bạn",
       "add": "Thêm môn",
-      "addHint": "Môn được chọn sẽ có trên thẻ của bạn.",
       "back": "Về thẻ",
       "remove": "Bỏ {sport} khỏi thẻ",
       "matches": "{sport, select, football {Trận bóng đá} futsal {Trận futsal} basketball {Trận bóng rổ} volleyball {Trận bóng chuyền} badminton {Trận cầu lông} tennis {Trận quần vợt} pickleball {Trận pickleball} table_tennis {Trận bóng bàn} other {Trận đã chơi}}{count, plural, other {}}",
-      "attendance": "Có mặt {percent}% số trận đã nhận.",
-      "attendanceStreak": "Có mặt {percent}% số trận đã nhận, {streak} trận gần nhất không vắng trận nào.",
-      "attendanceAll": "Có mặt đủ cả {count} trận đã nhận.",
-      "attendanceNone": "Chưa có trận nào được xác nhận.",
-      "counting": "Số trận theo từng môn đang được tính.",
       "medals": "Huy chương",
       "medalAll": "tính mọi môn",
       "medal": {
@@ -868,9 +860,9 @@
       },
       "levelIs": "Trình độ: {band}",
       "levelProvisional": "Trình độ: {band} (tạm tính)",
-      "onlyYou": "Chỉ bạn xem được",
-      "levelShared": "Dữ liệu thẻ công khai của bạn có trình độ này",
-      "openPublic": "Mở thẻ công khai"
+      "openPublic": "Mở thẻ công khai",
+      "level": "Trình độ",
+      "whoSees": "Ai xem được thẻ"
     },
     "public": {
       "title": "Thẻ người chơi {name}",
@@ -884,27 +876,26 @@
       "about": "Về bạn",
       "name": "Họ và tên",
       "birthday": "Ngày sinh",
-      "day": "Ngày",
-      "month": "Tháng",
-      "year": "Năm",
-      "monthName": "Tháng {month}",
       "phone": "Số điện thoại",
       "phoneNote": "Bạn và quản trị viên của các đội bạn đã vào hoặc xin vào xem được số này.",
       "position": "Vị trí",
-      "positionNote": "Vị trí có trên thẻ. Đồng đội ở đội cùng môn cũng xem được.",
       "noPosition": "Không ghi vị trí",
       "several": "Đang lưu: {positions}. Một lựa chọn mới sẽ thay tất cả.",
       "oldNote": "Ghi chú vị trí trước đây: {text}",
       "oldNoteRemove": "Xóa ghi chú này",
       "figure": "Hình của bạn",
-      "figureBody": "Hình trên thẻ và các trang của bạn. Chỉ bạn xem được.",
       "figureOpen": "Đổi hình",
       "save": "Lưu thay đổi",
       "saving": "Đang lưu...",
       "email": "Email: {email}",
-      "positionPrivate": "Vị trí này hiện chỉ bạn xem được.",
+      "positionPrivate": "Hiện tại chỉ mình bạn xem được vị trí này.",
       "positionShare": "Cho đồng đội xem vị trí này",
-      "sports": "Môn"
+      "sports": "Môn",
+      "picture": "Ảnh của bạn",
+      "changes": "Thay đổi",
+      "birthdayFormat": "ngày/tháng/năm",
+      "birthdayHint": "Bạn chỉ cần gõ số, ví dụ 05/09/1998.",
+      "birthdayWrong": "Ngày sinh này chưa đúng. Hãy gõ đủ ngày, tháng và năm, ví dụ 05/09/1998."
     }
   },
   "Dashboard": {
@@ -986,7 +977,13 @@
       "rights": "Bạn có thể tải dữ liệu của mình hoặc xóa thẻ bất cứ lúc nào. Khi xóa thẻ, ảnh thẻ được xóa và điểm mạnh bạn đã chọn cho người khác chỉ còn lại dưới dạng tổng ẩn danh.",
       "legalBasis": "Chúng tôi xử lý dữ liệu này khi có sự đồng ý của bạn, theo Luật Bảo vệ dữ liệu cá nhân và Nghị định 13/2023/NĐ-CP.",
       "accept": "Tôi đồng ý, tạo thẻ của tôi",
-      "version": "Phiên bản điều khoản {version}"
+      "version": "Phiên bản điều khoản {version}",
+      "short": {
+        "data": "Thẻ lưu trận và kết quả, những lần vắng hoặc hủy muộn, báo cáo fair-play, điểm mạnh được chọn và ảnh thẻ.",
+        "private": "Thẻ chỉ mình bạn xem được, cho đến khi bạn muốn chia sẻ.",
+        "rights": "Dữ liệu này chỉ được dùng khi bạn đồng ý, và bạn tải về hoặc xóa thẻ được bất cứ lúc nào."
+      },
+      "whole": "Đọc toàn bộ thông báo"
     },
     "visibility": {
       "private": "Riêng tư",
@@ -2729,7 +2726,6 @@
       },
       "delete": {
         "title": "Xóa tài khoản",
-        "body": "Trang tiếp theo cho biết những gì bị xóa và những gì được giữ lại.",
         "open": "Xem trước"
       },
       "signIn": "Cách đăng nhập"
@@ -3269,20 +3265,19 @@
     "say": "Thẻ {sport} của {name}, mẫu {design}.",
     "sayScore": "Điểm {score}.",
     "sayNew": "Chưa có điểm.",
-    "flip": "Mặt sau của thẻ",
+    "flip": "Mặt sau",
     "present": "Có mặt đúng hẹn",
     "joined": "Tháng tham gia",
     "hint": "Điểm do người chơi cùng chọn.",
     "newNote": "Ba đồng đội đầu tiên chọn điểm mạnh cho bạn là thẻ có điểm.",
     "edit": "Sửa thẻ",
     "share": {
-      "open": "Ảnh để chia sẻ",
+      "open": "Chia sẻ thẻ",
       "title": "Ảnh thẻ",
       "shape": "Khổ ảnh",
       "tall": "Dọc 9:16",
       "square": "Vuông 1:1",
       "name": "Tên trên ảnh",
-      "note": "Ảnh không có sân, khu vực hay giờ chơi.",
       "send": "Chia sẻ",
       "save": "Tải ảnh",
       "making": "Đang tạo ảnh",
@@ -3302,7 +3297,6 @@
     },
     "edits": {
       "photo": "Ảnh",
-      "photoNote": "Ảnh được cắt ngay trên máy của bạn. Ảnh gốc không gửi đi.",
       "choose": "Chọn ảnh",
       "take": "Chụp ảnh",
       "remove": "Bỏ ảnh",
@@ -3322,12 +3316,14 @@
       "design": "Mẫu thẻ",
       "colour": "Màu",
       "ready_colour": "Màu có sẵn {number}",
-      "hue": "Sắc màu",
       "depth": "Độ đậm nhạt",
       "ownColour": "Màu của mẫu",
       "save": "Lưu thẻ",
       "saving": "Đang lưu",
-      "back": "Về thẻ"
+      "back": "Về thẻ",
+      "cardColour": "Màu thẻ",
+      "yourColour": "Màu riêng của bạn",
+      "undo": "Bỏ thay đổi"
     },
     "camera": {
       "title": "Chụp ảnh thẻ",
@@ -3342,15 +3338,11 @@
       "mate": "Đồng đội {number} trong {count}",
       "rival": "Đối thủ {number} trong {count}",
       "person": "Người chơi {number} trong {count}",
-      "max": "Chọn tối đa hai.",
-      "secret": "Không ai biết bạn chọn gì cho ai.",
       "skip": "Bỏ qua",
       "next": "Tiếp theo",
       "send": "Gửi",
       "sent": "Đã gửi",
-      "sentNote": "Bạn đã chọn điểm mạnh cho {count, plural, other {# người}}.",
       "skipped": "Đã bỏ qua",
-      "skippedNote": "Bạn quay lại được đến {time} ngày {date}.",
       "done": "Về trang của tôi",
       "again": "Xem lại lựa chọn",
       "closed": "Phần chọn điểm mạnh của trận này đã đóng.",
@@ -3359,6 +3351,23 @@
       "needCard": "Bạn cần có thẻ để chọn điểm mạnh cho người khác.",
       "create": "Tạo thẻ",
       "open": "Chọn điểm mạnh"
+    },
+    "scoreTitle": "Điểm trên thẻ",
+    "sees": {
+      "label": "Ai xem được thẻ",
+      "private": "Chỉ mình tôi",
+      "public": "Ai có đường link",
+      "ask": "Công khai thẻ của bạn?",
+      "others": "Ai có đường link cũng xem được những điều sau:",
+      "who": "Tên, ảnh thẻ, vị trí, tỉnh/thành và tháng bạn tham gia",
+      "strengths": "Điểm mạnh đồng đội chọn cho bạn và các huy chương",
+      "matches": "Số trận, tỷ lệ giữ hẹn, những lần vắng hoặc hủy muộn, và báo cáo fair-play đã được chấp nhận",
+      "data": "{what, select, level {Trình độ} foot {Chân thuận} other {Trình độ và chân thuận}}, trong dữ liệu của thẻ",
+      "never": "Email, số điện thoại và ngày sinh của bạn không nằm trong thẻ.",
+      "back": "Khi bạn chuyển lại thành riêng tư, đường link ngừng hoạt động ngay.",
+      "backKnown": "Đường link bạn từng gửi sẽ mở lại được. Khi bạn chuyển lại thành riêng tư, nó ngừng hoạt động ngay.",
+      "yes": "Công khai",
+      "no": "Để riêng tư"
     }
   },
   "WardMap": {
@@ -3607,16 +3616,39 @@
     "card": {
       "lead": "Đây là thẻ của bạn, nơi ghi lại những điểm nổi bật sau các trận đã chơi cùng đồng đội.",
       "score": "Con số này được tính từ những điểm mạnh mà đồng đội chọn cho bạn sau mỗi trận.",
-      "numbers": "Bạn đã chơi {games} trận và giữ đúng hẹn với đồng đội ở {rate} số trận.",
-      "new": "Thẻ của bạn chưa có điểm, nhưng sau vài buổi ra sân nữa đồng đội sẽ giúp bạn có những con số đầu tiên."
+      "numbers": "Bạn đã chơi <b>{games}</b> trận và giữ đúng hẹn với đồng đội ở <b>{rate}</b> số trận.",
+      "new": "Thẻ của bạn chưa có điểm, nhưng sau vài buổi ra sân nữa đồng đội sẽ giúp bạn có những con số đầu tiên.",
+      "none": "Bạn chưa có thẻ người chơi. Hãy đọc những điều dưới đây rồi tạo thẻ, để các trận của bạn bắt đầu được ghi lại.",
+      "played": "Bạn đã chơi <b>{games}</b> trận cùng đồng đội.",
+      "noMatches": "Bạn chưa có trận nào được xác nhận. Sau buổi ra sân đầu tiên, số trận và những lần giữ hẹn của bạn sẽ hiện ở đây.",
+      "counting": "Số trận theo từng môn vẫn đang được tính, nên con số này gồm mọi môn bạn chơi.",
+      "wards": "Những trận ấy đã đưa bạn đến <b>{wards}</b> phường.",
+      "wardsAll": "Tính cả các môn khác, bạn đã ra sân ở <b>{wards}</b> phường.",
+      "streak": "Trong {streak} trận gần nhất, bạn luôn có mặt như đã hẹn.",
+      "medals": "Mỗi huy chương ghi lại một chặng bạn đã đi qua trên sân.",
+      "level": "Trình độ này được tính từ kết quả các trận của bạn, và chỉ mình bạn xem được.",
+      "levelShared": "Trình độ này nằm trong dữ liệu của thẻ công khai, nên người khác cũng có thể xem được.",
+      "levelNone": "Trình độ của bạn sẽ hiện ở đây sau trận đầu tiên có kết quả được xác nhận.",
+      "private": "Thẻ của bạn đang ở chế độ riêng tư, nên chỉ mình bạn xem được.",
+      "public": "Thẻ của bạn đang công khai, nên ai có đường link cũng xem được.",
+      "addSport": "Hãy chọn môn bạn đang chơi, và môn ấy sẽ có một thẻ với những con số riêng.",
+      "create": "Bạn chọn tên hiện trên thẻ, còn các con số sẽ đến dần sau những trận bạn chơi.",
+      "theirs": "Đây là thẻ người chơi của {name}, nơi ghi lại những trận đã chơi cùng đồng đội.",
+      "theirNumbers": "{name} đã chơi <b>{games}</b> trận và giữ đúng hẹn với đồng đội ở <b>{rate}</b> số trận.",
+      "theirPlayed": "{name} đã chơi <b>{games}</b> trận cùng đồng đội.",
+      "theirNone": "{name} chưa có trận nào được xác nhận.",
+      "theirMedals": "Mỗi huy chương ghi lại một chặng đã đi qua trên sân."
     },
     "edit": {
       "photo": "Ảnh được cắt ngay trên thiết bị của bạn và ảnh gốc không được gửi đi, nên bạn có thể yên tâm chọn ảnh.",
       "design": "Các mẫu thẻ sẽ mở dần khi bạn chơi đủ số trận, để bạn chọn kiểu mình thích.",
-      "colour": "Bạn chọn màu thẻ hợp với mình để mỗi lần mở thẻ đều thấy thân quen."
+      "colour": "Bạn chọn màu thẻ hợp với mình để mỗi lần mở thẻ đều thấy thân quen.",
+      "share": "Ảnh này không cho biết sân, khu vực hay giờ chơi của bạn."
     },
     "strengths": {
-      "lead": "Câu trả lời của bạn được giữ kín: sau trận, hãy chọn tối đa hai điểm mạnh của {name} mà bạn đã thấy trên sân."
+      "lead": "Câu trả lời của bạn được giữ kín: sau trận, hãy chọn tối đa hai điểm mạnh của {name} mà bạn đã thấy trên sân.",
+      "sent": "Bạn đã chọn điểm mạnh cho {count, plural, other {# người}}, và không ai biết bạn chọn gì cho ai.",
+      "skipped": "Nếu đổi ý, bạn vẫn quay lại chọn được cho đến {time} ngày {date}."
     },
     "home": {
       "lead": "Chào {name}, {when} là buổi ra sân tiếp theo đang chờ bạn.",
@@ -3636,7 +3668,17 @@
       "suggested": "Những kèo này diễn ra trong tuần và vẫn đang chờ thêm người."
     },
     "account": {
-      "lead": "Tại đây, bạn xem cách đăng nhập và những thiết bị đang dùng."
+      "lead": "Tại đây, bạn xem cách đăng nhập và những thiết bị đang dùng.",
+      "details": "Đây là những thông tin giúp đội nhận ra bạn và liên lạc khi cần, và bạn đổi được bất cứ lúc nào.",
+      "about": "Tên này hiện trong các đội và những trận bạn tham gia.",
+      "position": "Hãy chọn nơi bạn thường đứng trên sân, để vị trí ấy hiện trên thẻ của bạn.",
+      "figure": "Hình này có trên thẻ và các trang của bạn, và chỉ mình bạn xem được.",
+      "pickFigure": "Hãy chọn hình bạn thích và đổi lúc nào cũng được, vì chỉ mình bạn thấy hình này.",
+      "email": "Các mã xác nhận được gửi đến email này khi tài khoản cần kiểm tra.",
+      "signIn": "Bạn vào tài khoản bằng những cách đã thiết lập ở đây.",
+      "devices": "Nếu thấy một thiết bị không quen, bạn nên đăng xuất thiết bị đó.",
+      "delete": "Trước khi bạn quyết định, trang tiếp theo sẽ cho biết những gì bị xóa và những gì được giữ lại.",
+      "deletePage": "Hãy xem những gì sẽ bị xóa và những gì được giữ lại trước khi bạn quyết định."
     },
     "venues": {
       "lead": "Bạn nhập tên một sân mình nhớ, hoặc dùng vị trí hiện tại để xem những sân ở gần nhất."

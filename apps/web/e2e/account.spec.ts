@@ -47,7 +47,7 @@ test('from the avatar menu; a new email is proved, saved here, and there after a
   page,
 }) => {
   await arrive(page, someone('mail'))
-  await page.goto('/vi/profile')
+  await page.goto('/vi/home')
   await page.getByRole('button', { name: msg('vi', 'Shell.accountMenu') }).click()
   await page.getByRole('menuitem', { name: msg('vi', 'Shell.tabs.profileAccount') }).click()
   await expect(page).toHaveURL('/vi/profile/account')

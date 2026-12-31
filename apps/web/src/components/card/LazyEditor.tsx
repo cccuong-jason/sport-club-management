@@ -7,6 +7,11 @@ export const LazyEditor = dynamic(
   () => import(/* webpackChunkName: "card" */ './CardEditor').then((m) => m.CardEditor),
   {
     ssr: false,
-    loading: () => <div className="card-editor-room" />,
+    loading: () => (
+      <div className="card-editor" aria-hidden>
+        <div className="card-editor-view" />
+        <div className="card-sheet" />
+      </div>
+    ),
   },
 )

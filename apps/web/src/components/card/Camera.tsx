@@ -96,16 +96,25 @@ export function Camera({
   }
 
   return (
-    <dialog ref={dialog} className="card-camera" aria-label={t('title')} onClose={onClose}>
+    <dialog
+      ref={dialog}
+      className="card-camera"
+      data-state={state}
+      aria-label={t('title')}
+      onClose={onClose}
+    >
       {state === 'refused' ? (
         <div className="card-camera-refused">
+          <h2 className="panel-title">{t('title')}</h2>
           <p role="alert">{t('refused')}</p>
-          <button type="button" className="btn btn-primary" onClick={onChoose}>
-            {tx('choose')}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
-            {t('close')}
-          </button>
+          <div className="card-buttons">
+            <button type="button" className="btn btn-primary" onClick={onChoose}>
+              {tx('choose')}
+            </button>
+            <button type="button" className="btn btn-quiet" onClick={onClose}>
+              {t('close')}
+            </button>
+          </div>
         </div>
       ) : (
         <>
@@ -128,11 +137,15 @@ export function Camera({
                 d={`M0 300L${CARD.width} 274V398Q300 412 286 414L16 434Q0 435 0 420Z`}
               />
             </svg>
+            {/* On the green of the shirt, where the card has the name. */}
+            <p role="status" className="card-camera-say">
+              {t(fits ? 'fits' : 'aim')}
+            </p>
           </div>
-          <p role="status" className="card-camera-say">
-            {t(fits ? 'fits' : 'aim')}
-          </p>
-          <div className="card-buttons justify-center">
+          <div className="card-camera-dock">
+            <button type="button" className="btn btn-quiet" onClick={onClose}>
+              {t('close')}
+            </button>
             <button
               type="button"
               className="btn btn-primary"
@@ -140,9 +153,6 @@ export function Camera({
               onClick={shoot}
             >
               {t('shoot')}
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={onClose}>
-              {t('close')}
             </button>
           </div>
         </>

@@ -48,7 +48,7 @@ HSL channel triplets in CSS variables, used through Tailwind (`bg-surface`, `tex
 | `--kit-*`, `--shorts-*`, `--skin-*`, `--hair`, `--ball-*`       | same                                | same                            | The drawn player only (section 9.1).                                                                                              |
 | `--map-veil`, `--map-area`, `--map-area-casing`                 | dim outside, border, its white edge | the same, for dark              | A chosen area and the way to a pitch (ADR 0067).                                                                                  |
 | `--map-*` (land, water, park, building, road, label, me ...)    | neutral greys, muted water          | near-black greys                | The Games map style only (`lib/map-style.ts`): muted so pins carry the status.                                                    |
-| `--ground-*`, `--floor-*`, `--number-*`                         | one set per sport                   | same; numbers darker            | The top of the profile pages, the floor under it, a coloured number on the page (ADR 0070). Futsal's ground is light: dark words. |
+| `--ground-*`, `--floor-*`, `--number-*` | one set per sport | same; numbers darker | The court picker's ground, its lines and the name of its sport (ADR 0070), and the ground under a team's people at play. Futsal's ground is light: dark words. |
 | `--chart-1..5`                                                  | pitch, action, teal, amber, danger  | same                            | Charts, in that order.                                                                                                            |
 
 Rules:
@@ -388,18 +388,27 @@ with nobody in it.
   A day in such a form is typed (`DateInput`, dd/mm/yyyy); no native date or time field. A new event has a page of its own
   (`/events/new`), because the month sheet and the time dial need the room.
   Money is on the fund page and the overview only.
-- **Profile pages** (`components/profile`, `styles/profile.css`, ADR 0070): the card, information, account, deletion and the
-  public card. One large colour area, the top in the sport's colour (`ProfileTop`), and one accent below; the rest is cream,
-  white panels and type. Sections differ by their structure, never by another background. Somebody at play stands on the
-  card only, a portrait on information only; position drawings only on the court picker and beside the position's name.
-  - **The card** is one sport at a time. Left: the matches, huge, one sentence, the medals. Right: the best skill, then the
-    shape with name and score at every corner. Fewer than three scores make no shape; what has no score is named, never 0. Never
-    two numbers of the same weight. A sport without ratings says so and shows only what is real.
-  - **The sports of a card** are equal cells in fours on a phone from five entries on; every ball has the room of the chosen one, so
-    choosing moves nothing. A medal for matches carries that sport's ball, the cup when all sports count. The city is its short name.
+- **Profile pages** (`components/profile`, `components/card`, `styles/profile.css`, `styles/card.css`, ADR 0070, 0076, 0078): the
+  card, information, account, deletion and the public card. Panels with one job each; the only colour area is the calm
+  stage behind the card (`.card-stage`: pale sun by day, deep green by night).
+  - **Their first line** is `PageBar`: the title, a white way back, one white action, and under it the page's lead sentence. With a way back it stands in for the top bar and
+    the five places on a phone. The card's own page has that stage and its title instead of the top bar, and keeps the five places.
+  - **The card** is one sport at a time, on the stage so that a card of any colour stands out. Under it one panel: share (main) and turn
+    (`CardFlip`, a checkbox that looks like a button). Then what the score is, the matches and the kept promises told in a sentence with
+    the two numbers marked, the medals, the level, who sees the card. A sentence that would be false at 0 is left out or has its own text.
+    What is not known is left out or said in words. Wards count all sports together, and say so where there are others.
+  - **The sports of a card** are a `Segmented` on the stage; from four on, equal cells in fours with the ball over the name.
+  - **The editor** fills a phone's screen: the card, a sheet with one of three parts, the dock with undo and save. Only the sheet
+    scrolls. The chosen design or colour stands on a short tomato base, as in the approved mockup.
   - **The court picker** is a radio group on a drawn court, 44px targets at 320px; the words stand on the court's plain parts.
-  - **Account**: a row for each way in, this device as the accent, deletion last. A new email turns the top into six code boxes
-    (one real field).
+  - **Account**: a panel for the email, the ways in, this device, the others; deletion last. One form is open at a time, so there is one
+    main button at most. A code has six boxes over one real field. The button that deletes is `btn-danger`, on its own page.
+  - **Who sees the card** is chosen on the card page, private or anybody with the link. Private is saved at once; public asks once and
+    lists what others will see, also what is only in the card's data (`WhoSees`, `GoPublic`).
+  - **A birth date** is one field, `dd/mm/yyyy` in both languages; the slashes come while typing. A wrong one is said at the field.
+  - **Before a card** the notice is three plain lines with the whole text under one button, above the button that agrees.
+  - **The level** is its name and the picture of the ball, never a number. Forms use the shared `Field` (label inside); the code in six
+    boxes and the button that shows a password are the account's own.
   - The visibility rules are ADR 0039's.
 - **The first questions** (`/welcome`, `components/welcome`, `styles/welcome.css`, ADR 0064): one question per
   screen in a panel over the court's edge; the figure above it (beside it from 900px) is the progress, never a bar.
