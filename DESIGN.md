@@ -383,6 +383,8 @@ with nobody in it.
     lists what others will see, also what is only in the card's data (`WhoSees`, `GoPublic`).
   - **A birth date** is one field, `dd/mm/yyyy` in both languages; the slashes come while typing. A wrong one is said at the field.
   - **Before a card** the notice is three plain lines with the whole text under one button, above the button that agrees.
+  - **The level** is its name and the picture of the ball, never a number. Forms use the shared `Field` (label inside); the code in six
+    boxes and the button that shows a password are the account's own.
   - The visibility rules are ADR 0039's.
 - **The first questions** (`/welcome`, `components/welcome`, `styles/welcome.css`, ADR 0064): one question per
   screen on the floor of one dark court; the figure above it (beside it from 900px) is the progress, never a bar.
