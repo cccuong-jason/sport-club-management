@@ -112,7 +112,9 @@ test('a player joins, pays by VietQR, leaves; then joins and leaves a waitlist',
   await dock(page)
     .getByRole('button', { name: viRe('GameDetail.actions.joinWaitlist') })
     .click()
-  await expect(myPlace(page)).toContainText(vi('Match.status.waitlisted'))
+  // Their number in the line, whichever it is: other tests queue for this game too.
+  const inLine = vi('GameDetail.state.waitlistedAt', { position: 0 }).replace('0', '\\d+')
+  await expect(myPlace(page)).toContainText(new RegExp(inLine))
   await myPlace(page)
     .getByRole('button', { name: vi('GameDetail.actions.leaveWaitlist') })
     .click()
