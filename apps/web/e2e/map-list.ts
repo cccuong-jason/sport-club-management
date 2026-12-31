@@ -17,59 +17,62 @@ export async function openList(page: Page) {
   await expect(handle).toHaveAttribute('aria-expanded', 'true')
 }
 
-/** The cards of the games being browsed, one sport or one place at a time (ADR 0060). */
-export const listedCards = (page: Page) => page.locator('main .carousel [data-match-card]')
+/** The games in the list: one open, the others as rows. */
+export const listedCards = (page: Page) =>
+  page.locator('main .game-list > li').filter({ visible: true })
+/** The one open game, with its actions. */
+export const openedGame = (page: Page) =>
+  page.locator('main .game-opened').filter({ visible: true })
 
-/**
- * Presses a band until its games are there: the list is on screen before its script has loaded,
- * and a press that early does nothing.
- */
-const openBand = (page: Page, band: Locator) =>
-  expect(async () => {
-    if ((await listedCards(page).count()) === 0) await band.click({ timeout: 1000 })
-    await expect(listedCards(page).first()).toBeVisible({ timeout: 1000 })
-  }).toPass({ timeout: 10_000 })
+/** The dock of sports on the map. */
+export const sportDock = (page: Page) =>
+  page.getByRole('navigation', { name: msg('vi', 'GamesMap.sports.label') })
 
-/** The list open on one sport: its band, then a card per game. */
+/** The list open on one sport, chosen in the dock. */
 export async function openSport(page: Page, sport: string) {
+  await closeList(page)
+  await sportDock(page).locator(`a[href*="sport=${sport}"]`).click()
+  await expect(page).toHaveURL(new RegExp(`sport=${sport}`))
   await openList(page)
-  await openBand(page, page.locator(`main .deck-band[data-sport="${sport}"]`).first())
+  await expect(listedCards(page).first()).toBeVisible()
 }
 
-/**
- * Chooses a listed game on the rail and gives back where its action is: in the bar under the cards,
- * at the lower edge of the list.
- */
+/** Opens a listed game in its place and gives it back, with its actions. */
 export async function chooseGame(page: Page, card: Locator) {
-  const id = await card.locator('xpath=ancestor::li[@data-card]').getAttribute('data-card')
-  const item = page.locator(`main .carousel > [data-card="${id}"]`)
-  // Cards still moving from an earlier scroll (the contrast camera's) choose the one they stop at.
+  const id = await card.evaluate(
+    (li: HTMLElement) =>
+      li.dataset.card ?? li.querySelector<HTMLElement>('[data-game]')!.dataset.game!,
+  )
+  const opened = page.locator(`main [data-card="${id}"]`)
+  // The list is on screen before its script has loaded: a press that early does nothing.
   await expect(async () => {
-    await page.locator(`main .rail [data-game="${id}"]`).click({ timeout: 1000 })
-    await expect(item).toHaveAttribute('aria-current', 'true', { timeout: 1000 })
+    if ((await opened.count()) === 0)
+      await page.locator(`main [data-game="${id}"]`).click({ timeout: 1000 })
+    await expect(opened).toBeVisible({ timeout: 1000 })
   }).toPass({ timeout: 10_000 })
-  return page.locator('main .join-dock')
+  return opened
 }
 
-/** Calls `check` with the cards of each sport in the list, one sport after the other. */
+/** Calls `check` with the list on each sport that has games, one after the other. */
 export async function eachSport(page: Page, check: (sport: string) => Promise<void>) {
-  await openList(page)
-  const bands = page.locator('main .deck-band')
-  await expect(bands.first()).toBeVisible()
-  for (let i = 0; i < (await bands.count()); i++) {
-    const sport = (await bands.nth(i).getAttribute('data-sport'))!
-    await openBand(page, bands.nth(i))
+  const links = sportDock(page).locator('li:not([data-none]) a[href*="sport="]')
+  await expect(links.first()).toBeAttached()
+  const sports = await links.evaluateAll((all) =>
+    all.map((a) => new URL((a as HTMLAnchorElement).href).searchParams.get('sport')!),
+  )
+  for (const sport of sports) {
+    await openSport(page, sport)
     await check(sport)
-    await page.getByRole('button', { name: msg('vi', 'GamesMap.place.back') }).click()
-    await expect(bands.first()).toBeVisible()
   }
 }
 
-/** Phones: back to the peeking sheet, so the map is in reach (a full sheet's tap wraps to peek). */
+/** Phones: down to the header, so the map is in reach (a full sheet's tap wraps to low). */
 export async function closeList(page: Page) {
   if ((page.viewportSize()?.width ?? 0) >= 1024) return
   const handle = page.getByRole('button', { name: msg('vi', 'GamesMap.sheet.handle') })
-  for (let i = 0; i < 3 && (await handle.getAttribute('aria-expanded')) === 'true'; i++)
-    await handle.click()
+  // Down a stop twice: ArrowDown never wraps.
+  await handle.focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
   await expect(handle).toHaveAttribute('aria-expanded', 'false')
 }

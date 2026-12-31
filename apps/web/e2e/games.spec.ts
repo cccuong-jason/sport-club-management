@@ -193,8 +193,8 @@ test('the organiser of a request-mode game sees requests and paid marks', async 
   const own = listedCards(page).filter({ hasText: 'Le Van Tam pitch' })
   await expect(own).toHaveCount(1)
   const ownAction = await chooseGame(page, own)
-  await expect(ownAction.locator('.game-action')).toBeVisible()
-  await expect(ownAction.getByRole('button')).toHaveCount(0)
+  await expect(ownAction.getByRole('heading')).toBeVisible()
+  await expect(ownAction.locator('.game-action')).toHaveCount(0)
 })
 
 test('the schedule: what waits is always there, and a day of the month shows its games', async ({
@@ -371,7 +371,7 @@ test('quick join from the card: a free game joins at once, undo gives the place 
   const joined = card.locator('[data-joined="confirmed"]')
   await expect(joined).toContainText(vi('Match.status.joined'))
   await expect(joined).toHaveAccessibleName(viRe('Match.viewGame'))
-  await expect(card.getByRole('button')).toHaveCount(0)
+  await expect(card.locator('button.game-action')).toHaveCount(0)
   // After a reload too: the feed keeps the games the viewer holds a place in.
   await page.reload()
   await openSport(page, 'football')

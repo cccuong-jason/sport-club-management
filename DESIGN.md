@@ -283,19 +283,19 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
     or the kick-off time of an only game), with a halo of the map's ground. Three sizes, from 1, 8
     and 20 games (`markerBox`). No two ever overlap and nothing drawn over the map covers one when
     a view opens. The chosen place wears its name.
-  - The sports, the map and the list are three panels (ADR 0078). Overview: the lead sentence, then a panel per sport on
-    one calm ground, whose small ball tells the sport; the count and the soonest kick-off in words. The rows of an area are
-    `GameRow`s, with the day on the court tile.
-  - One main action: "create game" until a game is open, then that game's own; with no games, the way on.
-  - One by one: the rail (a stop per time, a ring per game with a segment per place, the host's
-    initial and given name; the ball too when sports mix) over a carousel of cards. Rail, card and
-    map always show the same game. Arrow keys move along the rail. The card is the
-    court card (ADR 0079), taller than the list shows, so the chosen game's action is a bar at the list's
-    lower edge at every width, the cards carry none, and the card scrolls whole above it.
-  - No chips and no "+N" marks: a free place is drawn as a free place.
-  - Phones: the list is a sheet (peek 160 px, half, full; half is 62% while games are browsed). The
-    filters sheet holds the day picker and the notes. Captains get "All / Per person / Team" as
-    a segmented switch over the bands.
+  - The map fills the page under the top bar. On it lie the search, a dock of the sports at the left edge (ball, name, how
+    many games in view) and the list: a panel at the right from 1024px, a sheet from below on a phone. Nothing covers the credits.
+  - The dock lists the sports with games first and dims the others; a phone keeps those behind "More sports". It scrolls inside
+    itself, so the last sport is reachable in a low window.
+  - The list: how many games in one line, the next days, then every game soonest first (`components/game`): one open in its
+    place, the others rows. A row or a pin opens its game and closes the other, and the map goes there; "Whole area" on the
+    map, or moving it, lets go. No carousel.
+  - One main action: the open game's own; with no games, the way on. The open game has two buttons: join, and the way there.
+  - No chips and no "+N" marks.
+  - The phone's sheet has three stops: low (its header), half (the days and a game; how it opens) and full (up to the search,
+    first game open). Its handle is a button too, and the stops grow with the reader's text (`sheetStops`).
+  - The filters are links in a native `popover`: every day, "All / Per person / Team" for captains, the level. It opens
+    without any script, and its button is filled while it holds a filter the list does not show.
   - A chosen area (`styles/map-areas.css`, ADR 0067): its shape small and filled, its name big in the italic
     numeral face, how many games in words, then a row per game. Pickers draw areas by their real shape on
     filled tiles, the chosen one dark green with a yellow shape. From 1024px the panel floats over the map.

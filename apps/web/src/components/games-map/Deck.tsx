@@ -1,40 +1,37 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { moreGamesAction } from '@/app/[locale]/(main)/games/deck-actions'
-import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
-import { addCounts, deckStacks, mergeGames, type DeckGame, type DeckStack } from '@/lib/games-deck'
+import { GameRow } from '@/components/game/GameRow'
+import { Distance } from '@/components/match/Distance'
+import { byStart, mergeGames, type DeckGame } from '@/lib/games-deck'
 import { pinFor, type MapPin } from '@/lib/games-map'
 import { boxAround, inBox, type MapBox } from '@/lib/map-box'
-import { GameCarousel } from './GameCarousel'
-import { KickoffRail } from './KickoffRail'
 
 /*
- * The list of the Games page (ADR 0060; CSS in styles/games-deck.css). Over an area: a stack of
- * bands, one per sport. A sport, or a place on the map, opens its games one by one: a rail of
- * kick-offs and a card per game, in step, and the map flies to the chosen game's place.
+ * The list of Find a game (owner, 1 Jan 2027): every game in view, soonest first, one of them open in its
+ * place and the others as rows. A row or a pin opens its game and closes the other.
  *
- * The server sends the soonest page of games as plain data; later ones come through
- * moreGamesAction on demand. Counts come from the pins, so they hold for games the list has not
- * loaded. Its own chunk: rendered on the server, hydrated after the page.
+ * The server sends the soonest page of games, already drawn; later ones, and a place's that are not here
+ * yet, come through moreGamesAction. Its own chunk: rendered on the server, hydrated after the page.
  */
 
 export type DeckQuery = {
   box: string
   /** The chosen area, in place of the box. */
   area?: string | null
+  sport: string | null
   day: string | null
   for: string | null
   level?: number | null
 }
 
-/** What is browsed one game at a time: a place, or a sport in the view it was opened from. */
-export type Browse =
-  { kind: 'place'; pin: MapPin } | { kind: 'sport'; sport: string; view: MapBox | null }
+/** The game asked for: itself, or the soonest at a place on the map. */
+export type Opened = { key: string } | { game: string }
 
-type Extra = { games: DeckGame[]; until: Record<string, number> }
-const NO_EXTRA: Extra = { games: [], until: {} }
+type Extra = { games: DeckGame[]; until: number }
+const NO_EXTRA: Extra = { games: [], until: 0 }
 /** Around one place: its own games and nobody else's street. */
 const PLACE_HALF_DEG = 0.0005
 const boxParam = (b: MapBox) =>
@@ -44,39 +41,36 @@ export default function Deck({
   games,
   until,
   pins,
-  browse,
+  opened,
   view,
   query,
-  atLeast,
-  onSport,
-  onChoose,
   first,
-  onShow,
+  onOpen,
+  onTrip,
 }: {
   games: DeckGame[]
   /** How far `games` is complete (a kick-off); null when nothing comes after it. */
   until: string | null
   /** The places on the map; empty for the games with no position. */
   pins: MapPin[]
-  browse: Browse | null
+  opened: Opened | null
   /** The map's view; null shows everything loaded. */
   view: MapBox | null
   query: DeckQuery
-  /** The pins stopped at their limit, so a count is "at least". */
-  atLeast: boolean
-  onSport: (sport: string) => void
-  /** The player chose a game: its place on the map (null when it has none). */
-  onChoose: (pinKey: string | null) => void
-  /** The game a place opens on; else its soonest. */
-  first?: string
-  /** The game on show now, for the way to it. */
-  onShow?: (game: DeckGame) => void
+  /** Whether the first game is open while none is asked for; `wide`: only beside the map (before the
+   * browser has said how wide it is). */
+  first: boolean | 'wide'
+  /** The player chose a game: itself and its place on the map (null when it has none). */
+  onOpen: (game: string, pinKey: string | null) => void
+  onTrip: (game: DeckGame) => void
 }) {
+  const t = useTranslations('GamesMap')
   const queryKey = JSON.stringify(query)
   const [extras, setExtras] = useState<Record<string, Extra>>({})
   const extra = extras[queryKey] ?? NO_EXTRA
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
 
-  const all = useMemo(() => mergeGames(games, extra.games), [games, extra.games])
+  const all = useMemo(() => mergeGames(games, extra.games).sort(byStart), [games, extra.games])
   const pinOf = useMemo(
     () =>
       new Map(
@@ -84,180 +78,131 @@ export default function Deck({
       ),
     [all, pins],
   )
-  const inFrame = (box: MapBox | null) =>
-    addCounts((box ? pins.filter((p) => inBox(box, p.location)) : pins).map((p) => p.sports))
-  const within = (box: MapBox | null) => all.filter((g) => !box || !g.at || inBox(box, g.at))
+  const key = opened && 'key' in opened ? opened.key : null
+  const asked =
+    opened && all.find((g) => ('game' in opened ? g.id === opened.game : pinOf.get(g.id) === key))
 
-  if (!browse) {
-    const stacks = deckStacks(within(view), inFrame(view))
-    return stacks.length === 0 ? null : (
-      <ul className="deck">
-        {stacks.map((s) => (
-          <Band key={s.sport} stack={s} atLeast={atLeast} onOpen={() => onSport(s.sport)} />
-        ))}
-      </ul>
-    )
-  }
-
-  const place = browse.kind === 'place' ? browse.pin : null
-  const sport = browse.kind === 'sport' ? browse.sport : null
-  const series = `${place?.key ?? ''}|${sport ?? ''}`
   // The list is whole up to here; past it there may be games not loaded yet.
-  const completeTo = Math.max(
-    until === null ? Infinity : Date.parse(until),
-    extra.until[series] ?? 0,
+  const completeTo = Math.max(until === null ? Infinity : Date.parse(until), extra.until)
+  const inFrame = all.filter((g) => !view || !g.at || inBox(view, g.at))
+  const listed = all.filter(
+    (g) => g === asked || (inFrame.includes(g) && Date.parse(g.startsAt) <= completeTo),
   )
-  const listed = (
-    browse.kind === 'place'
-      ? all.filter((g) => pinOf.get(g.id) === browse.pin.key)
-      : within(browse.view).filter((g) => g.sport === sport)
-  )
-    .filter((g) => Date.parse(g.startsAt) <= completeTo)
-    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || (a.id < b.id ? -1 : 1))
-  const count =
-    browse.kind === 'place'
-      ? browse.pin.count
-      : (inFrame(browse.view).find((c) => c.sport === sport)?.count ?? 0)
+  const count = pins.reduce((n, p) => n + (!view || inBox(view, p.location) ? p.count : 0), 0)
+  const more = completeTo !== Infinity && count > listed.length
+  const current = asked ?? (first && !opened ? listed[0] : undefined)
 
-  const load = async () => {
-    const r = await moreGamesAction({
-      box: place ? boxParam(boxAround(place.location, PLACE_HALF_DEG)) : query.box,
-      area: place ? null : query.area,
-      sport,
-      day: query.day,
-      for: query.for,
-      level: query.level,
-      from: new Date(completeTo).toISOString(),
-    })
-    const to = r.until === null ? Infinity : Date.parse(r.until)
-    setExtras((e) => {
-      const was = e[queryKey] ?? NO_EXTRA
-      return {
-        ...e,
-        [queryKey]: {
-          games: mergeGames(was.games, r.games),
-          // A page that did not get past its start has nothing more to give here.
-          until: { ...was.until, [series]: to > completeTo ? to : Infinity },
-        },
-      }
-    })
-  }
-
-  return (
-    <Browser
-      key={`${series}|${first ?? ''}`}
-      first={first}
-      onShow={onShow}
-      games={listed}
-      more={count > listed.length && completeTo !== Infinity}
-      load={load}
-      onChoose={(id) => onChoose(pinOf.get(id) ?? null)}
-    />
-  )
-}
-
-/** One sport of the area: its ball on its pale colour, how many games and the soonest. */
-function Band({
-  stack: { sport, games, count },
-  atLeast,
-  onOpen,
-}: {
-  stack: DeckStack
-  atLeast: boolean
-  onOpen: () => void
-}) {
-  const t = useTranslations('GamesMap.deck')
-  const tSports = useTranslations('Sports')
-  const key = sport as Parameters<typeof tSports>[0]
-  const next = games[0]
-  const plus = atLeast ? '+' : ''
-  return (
-    <li className="deck-card" style={sportStyle(sport)}>
-      <button type="button" data-sport={sport} onClick={onOpen} className="deck-band">
-        <SportBall sport={sport} size={48} className="deck-ball" />
-        <strong>{tSports.has(key) ? tSports(key) : sport}</strong>
-        <span className="deck-band-line">
-          {next
-            ? t('bandFrom', {
-                count,
-                plus,
-                time: next.today ? next.time : `${next.time}, ${next.day}`,
-              })
-            : t('band', { count, plus })}
-        </span>
-      </button>
-    </li>
-  )
-}
-
-/** Games one by one: the rail and the cards share the chosen game. */
-function Browser({
-  games,
-  more,
-  load,
-  onChoose,
-  first,
-  onShow,
-}: {
-  games: DeckGame[]
-  first?: string
-  onShow?: (game: DeckGame) => void
-  more: boolean
-  load: () => Promise<void>
-  onChoose: (id: string) => void
-}) {
-  const t = useTranslations('GamesMap')
-  const [picked, setPicked] = useState<string | null>(first ?? null)
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const current = games.find((g) => g.id === picked) ?? games[0]
-  useEffect(() => {
-    if (current) onShow?.(current)
-  })
-
-  const loadMore = () => {
-    setBusy(true)
-    setFailed(false)
-    void load()
-      .catch(() => setFailed(true))
-      .finally(() => setBusy(false))
-  }
-  // At the last loaded game with more to come (or none loaded yet): fetch the next ones.
-  const atEnd = more && !busy && !failed && current?.id === games.at(-1)?.id
-  useEffect(() => {
-    if (atEnd) loadMore()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on reaching the end
-  }, [atEnd])
-
-  const pick = (id: string) => {
-    setPicked(id)
-    onChoose(id)
-  }
-  const words = busy ? t('deck.loading') : failed ? t('deck.loadFailed') : t('deck.load')
-
-  if (!current)
-    return (
-      <p role="status" className="py-6 text-[0.9375rem]">
-        {words}
-        {failed && (
-          <button type="button" onClick={loadMore} className="btn btn-secondary mt-3 w-full">
-            {t('retry')}
-          </button>
-        )}
-      </p>
+  const load = (place?: MapPin) => {
+    setState('busy')
+    void moreGamesAction({
+      ...query,
+      ...(place && { box: boxParam(boxAround(place.location, PLACE_HALF_DEG)), area: null }),
+      from: place ? null : new Date(completeTo).toISOString(),
+    }).then(
+      (r) => {
+        const to = r.until === null ? Infinity : Date.parse(r.until)
+        setExtras((e) => {
+          const was = e[queryKey] ?? NO_EXTRA
+          return {
+            ...e,
+            [queryKey]: {
+              games: mergeGames(was.games, r.games),
+              // A page that did not get past its start has nothing more to give here.
+              until: place ? was.until : to > completeTo ? to : Infinity,
+            },
+          }
+        })
+        setState('idle')
+      },
+      () => setState('failed'),
     )
+  }
+  // A place none of whose games is here yet, or a view with games but none loaded: fetch them.
+  const missing = key !== null && !asked ? pins.find((p) => p.key === key) : undefined
+  const wants = missing ? missing.key : more && listed.length === 0 ? queryKey : null
+  useEffect(() => {
+    if (wants !== null) load(missing)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each thing that is missing
+  }, [wants])
+
+  // Chosen on the map or in the list: the opened game comes into sight, and the keyboard goes to it.
+  const list = useRef<HTMLUListElement>(null)
+  const askedId = asked?.id
+  useEffect(() => {
+    if (!askedId) return
+    const item = list.current?.querySelector<HTMLElement>(`[data-card="${askedId}"]`)
+    const scroll = item?.closest<HTMLElement>('.deck-scroll')
+    if (!item || !scroll) return
+    item.focus({ preventScroll: true })
+    const [a, b] = [item.getBoundingClientRect(), scroll.getBoundingClientRect()]
+    if (a.top < b.top || a.bottom > b.bottom) scroll.scrollBy({ top: a.top - b.top - 4 })
+  }, [askedId, opened])
+
   return (
-    <div className="browser">
-      <KickoffRail
-        games={games}
-        current={current.id}
-        onPick={pick}
-        more={more ? { label: words, busy, onLoad: loadMore } : null}
-      />
-      <GameCarousel games={games} current={current.id} onPick={pick} label={t('deck.cards')} />
-      <div key={current.id} style={sportStyle(current.sport)} className="join-dock">
-        {current.action}
-      </div>
-    </div>
+    <>
+      {listed.length > 0 && (
+        <ul ref={list} className="game-list">
+          {listed.flatMap((g) => {
+            const open = g === current
+            return [
+              open && (
+                <li
+                  key={`open:${g.id}`}
+                  data-card={g.id}
+                  data-wide={first === 'wide' || undefined}
+                  tabIndex={-1}
+                  aria-label={g.plain.name}
+                  className="game-opened"
+                  onClick={(e) =>
+                    (e.target as HTMLElement).closest('[data-trip]') ? onTrip(g) : undefined
+                  }
+                >
+                  {g.open}
+                </li>
+              ),
+              (!open || first === 'wide') && (
+                <GameRow
+                  key={g.id}
+                  data-narrow={open}
+                  sport={g.sport}
+                  sportName={g.sportName}
+                  time={g.time}
+                  date={g.date}
+                  title={g.title}
+                  place={g.plain.venue}
+                  distance={g.at && <Distance {...g.at} />}
+                  left={g.left}
+                  waiting={g.waiting}
+                  press={(words) => (
+                    <button
+                      type="button"
+                      data-game={g.id}
+                      aria-expanded={false}
+                      onClick={() => onOpen(g.id, pinOf.get(g.id) ?? null)}
+                      className="game-press"
+                    >
+                      {words}
+                    </button>
+                  )}
+                />
+              ),
+            ]
+          })}
+        </ul>
+      )}
+      <p role="status" className={state === 'idle' ? 'sr-only' : 'deck-hint py-2'}>
+        {state === 'busy' ? t('deck.loading') : state === 'failed' ? t('deck.loadFailed') : ''}
+      </p>
+      {(more || state === 'failed') && (
+        <button
+          type="button"
+          disabled={state === 'busy'}
+          onClick={() => load(missing)}
+          className="btn btn-secondary mt-2 w-full"
+        >
+          {state === 'failed' ? t('retry') : t('loadMore')}
+        </button>
+      )}
+    </>
   )
 }

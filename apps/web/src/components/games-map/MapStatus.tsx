@@ -12,10 +12,8 @@ import { nearPick } from './locate'
  * when the view left the loaded box; and the location messages. Both are about the map, so they
  * ride in their own small chunk beside it.
  *
- * The status never covers a pin: what is in view is in the list header already, so at rest it is
- * only announced. "Search this area" and the other states show in the side list's header on a
- * desktop (`inline`), and on a phone in the strip under the search field and the chips, which
- * the map's camera keeps clear (`pill`).
+ * What is in view is in the list's header already, so at rest it is only announced. "Search this area" and
+ * the other states show on the map by the search field, in a strip the camera keeps clear.
  */
 
 type StatusProps = {
@@ -24,17 +22,9 @@ type StatusProps = {
   stale: boolean
   inView: number
   onSearchArea: () => void
-  variant: 'inline' | 'pill'
 }
 
-export function MapStatusLine({
-  pending,
-  wide,
-  stale,
-  inView,
-  onSearchArea,
-  variant,
-}: StatusProps) {
+export function MapStatusLine({ pending, wide, stale, inView, onSearchArea }: StatusProps) {
   const t = useTranslations('GamesMap')
   const searchArea = stale && !pending && !wide
   const text = pending
@@ -51,9 +41,7 @@ export function MapStatusLine({
           (atRest || searchArea) && 'sr-only',
           !atRest &&
             !searchArea &&
-            (variant === 'pill'
-              ? 'pointer-events-auto inline-flex min-h-9 items-center rounded-xl bg-surface px-3.5 text-sm shadow-float'
-              : 'shrink-0 text-sm text-muted-foreground'),
+            'pointer-events-auto inline-flex min-h-11 items-center rounded-xl bg-surface px-4 text-[0.9375rem] shadow-float',
         )}
       >
         {searchArea ? t('inView', { count: inView }) : text}
@@ -62,10 +50,7 @@ export function MapStatusLine({
         <button
           type="button"
           onClick={onSearchArea}
-          className={cn(
-            'btn min-h-11 shrink-0 px-4 text-[0.9375rem]',
-            variant === 'pill' ? 'btn-primary pointer-events-auto shadow-float' : 'btn-primary',
-          )}
+          className="btn btn-secondary pointer-events-auto min-h-11 shrink-0 px-4 text-[0.9375rem] shadow-float"
         >
           {t('searchArea')}
         </button>

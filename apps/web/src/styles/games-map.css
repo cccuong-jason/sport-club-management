@@ -24,7 +24,14 @@
   background: hsl(var(--surface) / 0.85);
   border-radius: 0.5rem;
 }
-/* Clear of the zoom buttons on the narrowest phones. */
+/* Clear of the zoom buttons: large text and narrow phones give it a second line. */
+.games-map .map-credit {
+  max-width: calc(100% - 4.5rem);
+  white-space: normal;
+}
+.games-map .map-credit a {
+  white-space: nowrap;
+}
 @media (max-width: 359.98px) {
   .map-credit {
     padding-inline: 0.25rem;

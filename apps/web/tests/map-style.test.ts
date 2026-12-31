@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { peekHeight, PEEK_PX, visibleHeight } from '@/components/games-map/BottomSheet'
+import { sheetStops } from '@/components/games-map/BottomSheet'
 import { nearestSnap } from '@/components/games-map/SheetHandle'
 import {
   buildMapStyle,
@@ -113,33 +113,36 @@ describe('what is drawn over the map (ADR 0067)', () => {
 })
 
 describe('bottom sheet stops', () => {
-  const h = 800
+  const stops = sheetStops(800)
 
-  test('peek, half and full heights', () => {
-    expect(visibleHeight('peek', h)).toBe(PEEK_PX)
-    expect(visibleHeight('half', h)).toBe(400)
-    expect(visibleHeight('full', h)).toBe(728)
-    // Over the games' sports and search: as high as the map and what stands above it.
-    expect(visibleHeight('full', h, true, PEEK_PX, -92)).toBe(892)
+  test('low shows the header, half the days and a game, full leaves the search in view', () => {
+    expect(stops).toEqual({ low: 80, half: 222, full: 724 })
   })
 
-  test('a header of its own height moves the peek stop, with or without a card', () => {
-    expect(peekHeight()).toBe(PEEK_PX)
-    expect(peekHeight(96)).toBe(PEEK_PX + 48)
-    expect(peekHeight(160, false)).toBe(196)
-    expect(visibleHeight('peek', h, false, 196)).toBe(196)
+  test('a higher header moves the low and half stops', () => {
+    expect(sheetStops(800, 160)).toEqual({ low: 192, half: 334, full: 724 })
+  })
+
+  test('an opened place takes more of a tall screen, and never more than the full sheet', () => {
+    expect(sheetStops(800, 48, true).half).toBe(496)
+    const small = sheetStops(300, 160, true)
+    expect(small.half).toBe(small.full)
+  })
+
+  test("the stops grow with the reader's text", () => {
+    expect(sheetStops(800, 48, false, 24)).toEqual({ low: 120, half: 333, full: 724 })
   })
 
   test('a slow drag lands on the nearest stop', () => {
-    expect(nearestSnap(150, h)).toBe('peek')
-    expect(nearestSnap(380, h)).toBe('half')
-    expect(nearestSnap(700, h)).toBe('full')
+    expect(nearestSnap(120, stops)).toBe('low')
+    expect(nearestSnap(300, stops)).toBe('half')
+    expect(nearestSnap(600, stops)).toBe('full')
   })
 
   test('a flick goes one stop in its direction', () => {
-    expect(nearestSnap(200, h, -1)).toBe('half')
-    expect(nearestSnap(450, h, -1)).toBe('full')
-    expect(nearestSnap(600, h, 1)).toBe('half')
-    expect(nearestSnap(300, h, 1)).toBe('peek')
+    expect(nearestSnap(100, stops, -1)).toBe('half')
+    expect(nearestSnap(300, stops, -1)).toBe('full')
+    expect(nearestSnap(600, stops, 1)).toBe('half')
+    expect(nearestSnap(200, stops, 1)).toBe('low')
   })
 })

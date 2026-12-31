@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
@@ -10,7 +10,7 @@ import {
   expectTeamWords,
   expectClearOfPlayer,
 } from './calm'
-import { chooseGame, closeList, eachSport, listedCards, openList, openSport } from './map-list'
+import { chooseGame, closeList, eachSport, listedCards, openSport } from './map-list'
 import { openDayWith } from './schedule'
 
 // The player-first shell (ADR 0051). Copy comes from the messages files; names from the seed.
@@ -35,25 +35,27 @@ test.beforeEach(async ({ page }) => {
 async function expectCardContentFits(page: Page, scope = page.locator('main')) {
   // Text measured in the fallback font is a different size.
   await page.evaluate(() => document.fonts.ready)
-  const spill = await scope.locator('.game-card, .court-card').evaluateAll((cards) =>
-    cards.map((card) => {
-      const box = card.getBoundingClientRect()
-      let worst = 0
-      for (const el of card.querySelectorAll('*')) {
-        if (
-          el.closest('.sr-only, dialog, .game-card-art, [data-shirts]') ||
-          // Cut short with an ellipsis on purpose: only the box that cuts counts.
-          (el.parentElement && getComputedStyle(el.parentElement).textOverflow === 'ellipsis') ||
-          getComputedStyle(el).position === 'absolute'
-        )
-          continue
-        const r = el.getBoundingClientRect()
-        if (r.width && r.height)
-          worst = Math.max(worst, r.bottom - box.bottom, r.right - box.right, box.left - r.left)
-      }
-      return worst
-    }),
-  )
+  const spill = await scope
+    .locator('.game-card, .court-card, .open-game, .game-item')
+    .evaluateAll((cards) =>
+      cards.map((card) => {
+        const box = card.getBoundingClientRect()
+        let worst = 0
+        for (const el of card.querySelectorAll('*')) {
+          if (
+            el.closest('.sr-only, dialog, .game-card-art, .photo-art, [data-shirts]') ||
+            // Cut short with an ellipsis on purpose: only the box that cuts counts.
+            (el.parentElement && getComputedStyle(el.parentElement).textOverflow === 'ellipsis') ||
+            getComputedStyle(el).position === 'absolute'
+          )
+            continue
+          const r = el.getBoundingClientRect()
+          if (r.width && r.height)
+            worst = Math.max(worst, r.bottom - box.bottom, r.right - box.right, box.left - r.left)
+        }
+        return worst
+      }),
+    )
   expect(spill.length).toBeGreaterThan(0)
   for (const s of spill) expect(s).toBeLessThanOrEqual(0.5)
 }
@@ -89,6 +91,11 @@ async function expectPlainCards(page: Page) {
     expect(actions).toBe(1)
     expect(buttons).toBe(0)
   }
+  await expectNoMoney(cards)
+}
+
+/** A price is said before joining and on the game's page, never on a card. */
+async function expectNoMoney(cards: Locator) {
   const unit = (key: string) => vi(key, { amount: '9' }).replace('9', '')
   const units = [unit('Money.thousands'), unit('Money.millions')].join('|')
   const money = new RegExp(`₫|\\d(${units})(?![\\p{L}])`, 'u')
@@ -441,7 +448,7 @@ test('a player joins a game; the price is said before, not on the card', async (
   await expect(page.getByText(vi('Actions.gamesJoined')).first()).toBeVisible()
   // It stays in the feed in its place, now "You're in" with the way to its page (#55), and
   // shows on the player's own schedule.
-  await expect(page.locator('main .join-dock [data-joined="confirmed"]')).toContainText(
+  await expect(page.locator('main .game-opened [data-joined="confirmed"]')).toContainText(
     vi('Match.status.joined'),
   )
   await page.goto('/vi/home')
@@ -706,7 +713,10 @@ async function expectListTouchTargets(page: Page) {
     .evaluate((list) =>
       [...list.querySelectorAll<HTMLElement>('a[href], button, select')]
         .filter((el) => {
-          const r = el.getBoundingClientRect()
+          // A row's button is as large as its row.
+          const r = (
+            el.classList.contains('game-press') ? el.closest('.game-item')! : el
+          ).getBoundingClientRect()
           // The sheet's handle is a full-width bar (24px, WCAG 2.5.8); sentence links are exempt.
           return (
             !el.hasAttribute('data-sheet-handle') &&
@@ -731,15 +741,19 @@ test('games to join are match cards on the map: places, clock, host, level; spor
   const said: string[] = []
   await eachSport(page, async (sport) => {
     const total = await cards.count()
-    // Each card has its time, its court with the places on it, and its levels by name.
-    await expect(cards.locator('[data-kickoff]')).toHaveCount(total)
-    await expect(cards.locator('.court-rows')).toHaveCount(total)
-    await expect(cards.locator('.levels')).toHaveCount(total)
+    expect(total).toBeGreaterThan(0)
+    // The first is open, with its places as shirts and its levels by name; the others are rows.
+    await expect(cards.locator('.open-game')).toHaveCount(1)
+    await expect(cards.locator('[data-game]')).toHaveCount(total - 1)
+    const levels = cards.locator('.open-game-note')
+    if ((await levels.count()) > 0) said.push((await levels.textContent())!)
     // No settled level here, so none claims a fit.
     await expect(main.getByText(vi('Match.card.levelFits'))).toHaveCount(0)
     for (const card of await cards.all()) {
       const text = (await card.textContent())!
-      expect(text.toLowerCase()).toContain(vi(`Sports.${sport}`).toLowerCase())
+      if (!(await card.getAttribute('data-card')))
+        expect(text.toLowerCase()).toContain(vi(`Sports.${sport}`).toLowerCase())
+      expect(text).toMatch(/\d{2}:\d{2}/)
       // The organiser is on the game's own page.
       expect(text).not.toMatch(/Organiser|Newcomer/)
       said.push(text)
@@ -756,12 +770,12 @@ test('games to join are match cards on the map: places, clock, host, level; spor
   await expectNoLines(page)
   await expectSoft(page)
   await expectListTouchTargets(page)
-  await expectPlainCards(page)
   await expectCardContentFits(page)
+  await expectNoMoney(page.locator('main .game-list'))
   await expectNoSeriousA11yViolations(page)
   await expectCardTextContrast(page)
 
-  // The map's sport chips filter the pins and the list, and keep the view.
+  // The dock's sports filter the pins and the list, and keep the view.
   await closeList(page)
   const filters = page.getByRole('navigation', { name: vi('GamesMap.sports.label') })
   await filters.getByRole('link', { name: viRe('Sports.football') }).click()
@@ -771,9 +785,7 @@ test('games to join are match cards on the map: places, clock, host, level; spor
     'aria-current',
     'page',
   )
-  // One sport left in the list; its games are still open one by one, or behind its band.
-  if ((await cards.count()) === 0) await expect(main.locator('.deck-band')).toHaveCount(1)
-  for (const text of await cards.allTextContents())
+  for (const text of await main.locator('.game-item').allTextContents())
     expect(text.toLowerCase()).toContain(vi('Sports.football').toLowerCase())
 })
 
@@ -781,7 +793,7 @@ test('a captain sees matches between teams on the map, on their own switch, and 
   page,
 }) => {
   await signIn(page, 'e2e_admin', '/vi/games')
-  await openList(page)
+  await page.getByRole('button', { name: viRe('GamesMap.filters.open') }).click()
   await page
     .getByRole('navigation', { name: vi('Games.filters.who') })
     .getByRole('link', { name: vi('Games.filters.forTeam') })
@@ -797,8 +809,8 @@ test('a captain sees matches between teams on the map, on their own switch, and 
   await noHorizontalScroll(page)
   await expectNoLines(page)
   await expectSoft(page)
-  await expectPlainCards(page)
   await expectCardContentFits(page)
+  await expectNoMoney(page.locator('main .game-list'))
   await expectNoSeriousA11yViolations(page)
   await expectCardTextContrast(page)
   // Taking a match always asks first; this run backs out.
