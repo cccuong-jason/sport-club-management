@@ -53,7 +53,6 @@ async function expectOneMainAction(page: Page, name: RegExp, dockName?: string) 
 
 test('the open games list shows games to join and offers to open one', async ({ page }) => {
   await signIn(page, 'e2e_player', '/vi/games')
-  const main = page.locator('main')
   let text = ''
   await eachSport(page, async () => {
     text += (await listedCards(page).allTextContents()).join()
