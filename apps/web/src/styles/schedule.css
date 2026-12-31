@@ -251,15 +251,8 @@ a.month-item:hover .month-item-title {
 
 /* A fieldset is as wide as its content by default, which would push a phone's page wider. */
 .sport-picks-group,
-.form-columns fieldset {
+.game-new fieldset {
   min-width: 0;
-}
-.form-title {
-  font-family: var(--font-num), var(--font-body), sans-serif;
-  font-size: 1.6875rem;
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
 }
 .form-label {
   display: block;
@@ -271,20 +264,45 @@ a.month-item:hover .month-item-title {
   font-size: 0.875rem;
   color: hsl(var(--muted-foreground));
 }
-.form-columns {
+/* The stage spans the page, the panels keep its column. */
+.game-new > .with-dock {
+  position: relative;
+  width: min(82.5rem, 100% - 2 * var(--page-x));
+  margin: -1.5rem auto 0;
+}
+.game-new .stage-words {
+  padding-top: 3.5rem;
+}
+.form-preview {
   display: grid;
-  gap: 2.75rem;
-  margin-top: 2.25rem;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+@media (max-width: 1023.98px) {
+  .sport-picks-group {
+    padding: 0.75rem;
+  }
+  .page:has(> .game-new) {
+    --page-x: 0.75rem;
+  }
+  .form-preview .game-card {
+    max-width: 24rem;
+  }
 }
 @media (min-width: 1024px) {
-  .form-columns {
-    grid-template-columns: minmax(0, 1fr) 21.25rem;
-    gap: 3.5rem;
-    align-items: start;
+  .game-new > .with-dock {
+    margin-top: -2.25rem;
   }
-  .form-preview {
+  /* The main action first, then the card it makes. */
+  .form-side {
     position: sticky;
-    top: 8.5rem;
+    top: 5.5rem;
+    display: flex;
+    flex-direction: column-reverse;
+    margin-top: -5.625rem;
+  }
+  .form-side > .dock {
+    position: static;
   }
 }
 
@@ -315,29 +333,28 @@ a.month-item:hover .month-item-title {
   color-scheme: dark;
 }
 
-/* The sports: each ball rests on its own colour and sticks out over the edge. */
+/* The sports, each with its ball; the chosen one is dark like every chosen answer. */
 .sport-picks {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 0.625rem;
-  padding-top: 1.75rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
 }
 .sport-pick {
   position: relative;
-  display: flex;
-  height: 7.375rem;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 0 0.5rem 0.875rem;
+  display: grid;
+  min-width: 0;
+  min-height: 5.5rem;
+  align-content: center;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.125rem;
+  font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1.2;
   text-align: center;
-  white-space: nowrap;
   cursor: pointer;
-  color: var(--tone);
-  background: var(--tint);
-  border-radius: 1.75rem;
-  transition: background-color 0.2s;
+  background: hsl(var(--surface-raised));
+  border-radius: var(--radius);
 }
 .sport-pick > input,
 .option > input {
@@ -348,38 +365,39 @@ a.month-item:hover .month-item-title {
   opacity: 0;
 }
 .sport-pick > .sport-ball {
-  position: absolute;
-  top: -1.75rem;
-  width: 5.5rem;
-  height: 5.5rem;
-  pointer-events: none;
-  filter: drop-shadow(0 10px 8px hsl(var(--shadow) / 0.2));
+  width: 3rem;
+  height: 3rem;
 }
-.sport-pick:has(:checked) {
-  color: hsl(var(--tone-foreground));
-  background: var(--tone);
+.sport-pick:has(:checked),
+.option:has(:checked) {
+  color: hsl(var(--date-foreground));
+  background: hsl(var(--nav));
+}
+.dark :is(.sport-pick, .option):has(:checked) {
+  color: hsl(var(--support));
+  background: hsl(var(--support-foreground));
 }
 .sport-pick:has(:focus-visible),
 .option:has(:focus-visible) {
   outline: 3px solid hsl(var(--ring));
   outline-offset: 2px;
 }
-@media (max-width: 1023px) {
+@media (max-width: 374px) {
   .sport-picks {
-    display: flex;
-    margin-inline: calc(-1 * var(--page-x));
-    /* Room for the balls and the focus ring: a scrolling row cuts what sticks out. */
-    padding: 2.5rem var(--page-x) 0.5rem;
-    overflow-x: auto;
-    scroll-padding-inline: var(--page-x);
-    scrollbar-width: none;
+    gap: 0.25rem;
   }
   .sport-pick {
-    flex: 0 0 7.5rem;
+    font-size: 0.75rem;
+    letter-spacing: -0.02em;
+  }
+}
+@media (min-width: 1024px) {
+  .sport-picks {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 }
 
-/* A choice in a group: a filled block, the chosen one inverted. */
+/* A choice in a group: a filled block. */
 .option {
   position: relative;
   display: inline-flex;
@@ -388,7 +406,7 @@ a.month-item:hover .month-item-title {
   padding: 0.5rem 1.125rem;
   font-weight: 500;
   cursor: pointer;
-  background: hsl(var(--surface));
+  background: hsl(var(--surface-raised));
   border-radius: var(--radius);
 }
 .option:hover {
@@ -398,10 +416,6 @@ a.month-item:hover .month-item-title {
   display: block;
   font-size: 0.875rem;
   font-weight: 400;
-}
-.option:has(:checked) {
-  color: hsl(var(--action-foreground));
-  background: hsl(var(--action));
 }
 .check {
   display: flex;
@@ -431,10 +445,10 @@ a.month-item:hover .month-item-title {
 }
 .stepper > button {
   display: grid;
-  width: 3.75rem;
-  height: 3.75rem;
+  width: 3rem;
+  height: 3rem;
   place-items: center;
-  background: hsl(var(--surface));
+  background: hsl(var(--surface-raised));
   border-radius: var(--radius);
 }
 .stepper > button:hover {
@@ -446,8 +460,8 @@ a.month-item:hover .month-item-title {
 }
 .stepper > input {
   width: 6.5rem;
-  height: 3.75rem;
-  font-size: 3.625rem;
+  height: 3rem;
+  font-size: 2.5rem;
   text-align: center;
   background: none;
   border-radius: var(--radius);

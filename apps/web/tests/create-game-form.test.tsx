@@ -52,7 +52,7 @@ const show = (over: Partial<Parameters<typeof CreateGameForm>[0]> = {}) =>
         { id: 'open_session', label: 'Open', hint: 'open hint' },
         { id: 'fill_in', label: 'Fill in', hint: 'fill hint' },
       ]}
-      kits={{}}
+      stages={{}}
       positions={[
         { id: 'gk', label: 'Keepers' },
         { id: 'fw', label: 'Forwards' },

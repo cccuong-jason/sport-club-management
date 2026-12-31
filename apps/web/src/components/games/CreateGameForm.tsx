@@ -2,20 +2,21 @@
 
 import { Icon } from '@/components/icons/Icon'
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { HostReliability } from '@scm/contract'
 import { createGameAction } from '@/app/[locale]/(main)/games/actions'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
+import { Dock } from '@/components/layout/parts'
 import { useActionToast } from '@/hooks/use-action'
 import { useRouter } from '@/i18n/routing'
+import { formatVnd } from '@/lib/format'
 import { readDraft, type GameDraft } from './game-draft'
 import { GamePreview } from './GamePreview'
 import { Stepper } from './Stepper'
 
 /*
- * The create-game form (ADR 0053) in the v11 look (styles/schedule.css): the sport as its ball,
- * plain questions, and beside them the card other players will see, kept up to date from the form
- * itself. Plain fields posted to one server action; what core refuses comes back as a code.
+ * The create-game form (ADR 0053, 0078; styles/schedule.css): the stage of the chosen sport, a panel per
+ * question, the card other players will see, kept up to date from the form itself, and the dock. Plain fields posted to one server action; what core refuses comes back as a code.
  */
 
 type Option = { id: string; label: string }
@@ -55,8 +56,8 @@ function Field({
 
 function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="space-y-4">
-      <h2 id={id} className="form-title">
+    <section aria-labelledby={id} className="panel space-y-4">
+      <h2 id={id} className="panel-title">
         {title}
       </h2>
       {children}
@@ -94,7 +95,7 @@ export function CreateGameForm({
   sports,
   formats,
   positions,
-  kits,
+  stages,
   limits,
   defaultDate,
   defaultSport = sports[0]?.id ?? '',
@@ -110,8 +111,8 @@ export function CreateGameForm({
   sports: (Option & { formats: string[]; positions: boolean })[]
   formats: (Option & { hint: string })[]
   positions: Option[]
-  /** The empty kit on its court, by sport. */
-  kits: Record<string, ReactNode>
+  /** The page's stage, by sport: its title and who plays it. */
+  stages: Record<string, ReactNode>
   limits: {
     capacityMin: number
     capacityMax: number
@@ -136,6 +137,7 @@ export function CreateGameForm({
   now: number
 }) {
   const t = useTranslations('GameForm')
+  const tGame = useTranslations('GameDetail')
   const show = useActionToast()
   const router = useRouter()
   const form = useRef<HTMLFormElement>(null)
@@ -208,36 +210,29 @@ export function CreateGameForm({
         if (!pending) void submit(new FormData(e.currentTarget))
       }}
       onChange={read}
+      className="game-new bleed"
     >
-      <fieldset className="sport-picks-group">
-        <legend className="sr-only">{t('sport')}</legend>
-        <div className="sport-picks">
-          {sports.map((s) => (
-            <label key={s.id} className="sport-pick" style={sportStyle(s.id)}>
-              <input
-                type="radio"
-                name="sport"
-                value={s.id}
-                defaultChecked={s.id === defaultSport}
-              />
-              <SportBall sport={s.id} size={88} />
-              <span>{s.label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <div
-        key={`kit-${sport}`}
-        className="kit-stage"
-        style={sportStyle(sport)}
-        aria-hidden
-        data-stage
-      >
-        {kits[sport]}
-      </div>
+      <Fragment key={sport}>{stages[sport]}</Fragment>
+      <div className="with-dock">
+        <div className="panels">
+          <fieldset className="panel sport-picks-group">
+            <legend className="sr-only">{t('sport')}</legend>
+            <div className="sport-picks">
+              {sports.map((s) => (
+                <label key={s.id} className="sport-pick" style={sportStyle(s.id)}>
+                  <input
+                    type="radio"
+                    name="sport"
+                    value={s.id}
+                    defaultChecked={s.id === defaultSport}
+                  />
+                  <SportBall sport={s.id} size={88} />
+                  <span>{s.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
-      <div className="form-columns">
-        <div className="min-w-0 space-y-10">
           <Part id="where" title={t('sections.where')}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1.4fr_1fr_1fr]">
               <Field id="date" label={t('date')} className="col-span-2 sm:col-span-1">
@@ -442,7 +437,7 @@ export function CreateGameForm({
               />
             </Field>
             {price > 0 && !hasAccount && (
-              <fieldset className="space-y-4 rounded-[1.75rem] bg-surface-raised p-5">
+              <fieldset className="space-y-4">
                 <legend className="sr-only">{t('account')}</legend>
                 <div>
                   <p aria-hidden className="font-semibold">
@@ -497,13 +492,13 @@ export function CreateGameForm({
           </Part>
 
           <details
-            className="more-rules group"
+            className="panel more-rules group"
             // A field that is wrong must be seen: the browser cannot point into a closed part.
             onInvalidCapture={(e) => (e.currentTarget.open = true)}
           >
             <summary>
               <span className="min-w-0">
-                <span className="form-title block">{t('sections.rules')}</span>
+                <span className="panel-title block">{t('sections.rules')}</span>
                 <span className="form-hint block">{t('rulesHint')}</span>
               </span>
               <Icon
@@ -560,27 +555,31 @@ export function CreateGameForm({
               )}
             </div>
           </details>
-
-          <button
-            type="submit"
-            disabled={pending}
-            className="btn btn-primary min-h-16 w-full text-lg"
-          >
-            {pending ? t('creating') : t('submit')}
-          </button>
         </div>
-
-        <section aria-labelledby="preview" className="form-preview">
-          <h2 id="preview" className="form-title mb-4">
-            {t('preview')}
-          </h2>
-          <GamePreview
-            draft={draft}
-            sportName={current?.label ?? sport}
-            host={forClub && club ? { ...me, name: club.name } : me}
-            now={now}
-          />
-        </section>
+        <div className="form-side">
+          <section aria-labelledby="preview" className="form-preview">
+            <h2 id="preview" className="panels-title">
+              {t('preview')}
+            </h2>
+            <GamePreview
+              draft={draft}
+              sportName={current?.label ?? sport}
+              host={forClub && club ? { ...me, name: club.name } : me}
+              now={now}
+            />
+          </section>
+          <Dock
+            label={tGame('dock')}
+            fact={{
+              value: price > 0 ? formatVnd(price) : tGame('priceFree'),
+              label: tGame('priceLabel'),
+            }}
+          >
+            <button type="submit" disabled={pending} className="btn btn-primary">
+              {pending ? t('creating') : t('submit')}
+            </button>
+          </Dock>
+        </div>
       </div>
     </form>
   )

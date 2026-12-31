@@ -85,6 +85,7 @@ test('a week day leads to its own page, a free one to Games', () => {
   const day = (over: Partial<WeekDayView>): WeekDayView => ({
     key: '2026-12-24',
     weekday: 'Thu',
+    today: false,
     day: 24,
     say: 'Free',
     line: 'Free',

@@ -106,6 +106,7 @@ test('four questions dress the figure, then real games; nothing says where they 
   expect(await cards.count()).toBeGreaterThan(0)
   expect(await cards.count()).toBeLessThanOrEqual(3)
   await expect(cards.locator('.game-action').first()).toBeVisible()
+  await expect(page.locator('main .btn-primary')).toHaveCount(1)
   // Past the leave cut-off, that is on the button, in full, before anybody joins.
   const late = cards.locator('button.game-action [data-late]').first()
   await expect(late).toHaveText(vi('Match.card.leaveLate'))
@@ -116,8 +117,8 @@ test('four questions dress the figure, then real games; nothing says where they 
   // Home knows them now, asks nothing, and the location sheet stays away.
   await page.getByRole('link', { name: vi('Welcome.games.home') }).click()
   await expect(page.locator('main [data-hello]')).toContainText('Khoa')
-  await expect(page.locator('main .home-hello .p-name')).toHaveText('KHOA')
-  await expect(page.locator('main .home-hello .p-ask')).toHaveCount(0)
+  await expect(page.locator('main [data-hello] .stage-figure .p-name')).toHaveText('KHOA')
+  await expect(page.locator('main [data-hello] .stage-figure .p-ask')).toHaveCount(0)
   await expect(page.locator('main [data-welcome="change"]')).toBeVisible()
   await expect(page.getByRole('group', { name: vi('Home.suggested.sport') })).toHaveCount(0)
   await page.waitForTimeout(500)

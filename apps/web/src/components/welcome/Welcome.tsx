@@ -42,7 +42,7 @@ import type FigureStepType from './FigureStep'
 import { WelcomeFigure } from './WelcomeFigure'
 
 /*
- * The first questions (ADR 0064): one at a time under the figure they dress. The address holds the
+ * The first questions (ADR 0064, 0078): one at a time in a panel under the figure they dress. The address holds the
  * step, so Back goes back one question; answers wait in this tab and are saved at the end or on
  * "Later". Where they play is said to this device only.
  */
@@ -329,7 +329,7 @@ export function Welcome(props: WelcomeProps) {
       </div>
 
       <form
-        className="welcome-ask"
+        className="panel welcome-ask"
         onSubmit={(e) => {
           e.preventDefault()
           onward()
@@ -374,7 +374,7 @@ export function Welcome(props: WelcomeProps) {
           <div className="welcome-where">
             <button
               type="button"
-              className="btn welcome-quiet"
+              className="btn btn-secondary"
               aria-disabled={note === 'asking' || undefined}
               onClick={() => note !== 'asking' && nearMe()}
             >
@@ -463,7 +463,7 @@ export function Welcome(props: WelcomeProps) {
 
         <button
           type="submit"
-          className={answered || last ? 'btn welcome-go' : 'btn welcome-quiet'}
+          className={answered || last ? 'btn btn-primary' : 'btn btn-quiet'}
           aria-disabled={saving || undefined}
         >
           {t(last ? (saving ? 'name.finishing' : 'name.finish') : answered ? 'next' : 'skip')}
@@ -488,7 +488,7 @@ export function Welcome(props: WelcomeProps) {
             {t('team')}
           </Link>
         )}
-        {step === 'where' && drawn && <small className="welcome-credit">{t('where.credit')}</small>}
+        {drawn && <small className="welcome-credit">{t('where.credit')}</small>}
       </form>
     </main>
   )

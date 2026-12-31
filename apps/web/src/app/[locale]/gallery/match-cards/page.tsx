@@ -163,7 +163,6 @@ async function Theme({ dark, now }: { dark: boolean; now: Date }) {
             <NextMatchHero
               key={i}
               now={now}
-              heading="h3"
               m={{
                 ...m,
                 statusLabel:

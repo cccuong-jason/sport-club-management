@@ -73,7 +73,7 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
             </span>
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-secondary btn-small"
               disabled={joining}
               onClick={() =>
                 start(async () => {
@@ -88,12 +88,8 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
           </li>
         ))}
       </ul>
-      {!searching && results.length === 0 && (
-        <p className="rounded-panel bg-surface p-5" role="status">
-          {t('empty')}
-        </p>
-      )}
-      <button type="button" className="btn btn-secondary justify-self-start" onClick={onBack}>
+      {!searching && results.length === 0 && <p role="status">{t('empty')}</p>}
+      <button type="button" className="btn btn-quiet justify-self-start" onClick={onBack}>
         {t('back')}
       </button>
     </div>

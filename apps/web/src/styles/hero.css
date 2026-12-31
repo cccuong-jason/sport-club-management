@@ -185,39 +185,9 @@
   letter-spacing: -0.03em;
   line-height: 1.1;
 }
-.hero-hello {
-  margin-bottom: 0.25rem;
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
 .hero-line {
   margin-top: 0.375rem;
   font-size: 1.03125rem;
-}
-/* A shirt for each player of the side, the count and the viewer's own answer. */
-.hero-shirts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem 0.625rem;
-  margin-top: 0.625rem;
-  font-family: var(--font-info), var(--font-body), sans-serif;
-  font-size: 1.0625rem;
-  font-weight: 500;
-}
-.hero-shirts > b {
-  font-weight: 600;
-}
-.hero-state {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-weight: 600;
-  color: hsl(var(--you));
-}
-.hero-state svg {
-  width: 1.125rem;
-  height: 1.125rem;
 }
 .hero-actions {
   display: flex;
@@ -381,32 +351,5 @@ body:has([data-hero]) .topbar :focus-visible {
     height: auto;
     padding: 1.25rem 1.75rem;
     clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
-  }
-}
-
-/* ---- the kit of the chosen sport (new game) -------------------------------------------------- */
-
-.kit-stage {
-  --horizon: 74%;
-  position: relative;
-  isolation: isolate;
-  height: 9.5rem;
-  margin-top: 1rem;
-  overflow: hidden;
-  border-radius: var(--radius-card);
-}
-.kit-stage > .player {
-  position: absolute;
-  bottom: 0.75rem;
-  left: 50%;
-  height: 7.25rem;
-  translate: -50%;
-}
-@media (min-width: 761px) {
-  .kit-stage {
-    height: 11rem;
-  }
-  .kit-stage > .player {
-    height: 9.5rem;
   }
 }

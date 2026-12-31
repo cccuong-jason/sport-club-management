@@ -85,7 +85,7 @@ export function Suggested({
           ))}
         </CardRow>
       ) : (
-        <p className="rounded-panel bg-surface px-5 py-5">{t('none')}</p>
+        <p className="panel">{t('none')}</p>
       )}
     </>
   )

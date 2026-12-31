@@ -5,11 +5,18 @@ import type { ReactNode } from 'react'
 import { CourtThing } from '@/components/art/CourtThing'
 import { OwnFigure } from '@/components/brand/OwnFigure'
 import { Player } from '@/components/brand/Player'
-import { SportHero } from '@/components/sport-art/SportHero'
+import { Court } from '@/components/brand/Court'
+import { Stage } from '@/components/layout/parts'
 import { formatDayMonth, formatTime } from '@/lib/format'
 import { dayWord } from '@/lib/kickoff'
 import { directionsUrl, vnWeekday, weekdayKey } from '@/lib/week'
-import { AnswerActions, AnswerProvider, TeamShirts, type Attendance } from './AnswerPanel'
+import {
+  AnswerActions,
+  AnswerPanel,
+  AnswerProvider,
+  TeamShirts,
+  type Attendance,
+} from './AnswerPanel'
 import { Distance } from './Distance'
 import { ShirtLine } from './Shirts'
 
@@ -47,16 +54,15 @@ export type NextMatch = {
 )
 
 /**
- * Home's opener (ADR 0059, 0062): the viewer's next agreed match on its own sport's picture. The giant
- * kick-off time is decoration: the sentence under it says the time again. A
- * part without data stays out: directions need the pitch's coordinates.
+ * Home's opener (ADR 0062, 0078): the viewer's next agreed match. The stage says when and what,
+ * with the viewer on their sport's court; the panel under it says where, who is coming, and holds
+ * the answer. A part without data stays out: directions need the pitch's coordinates.
  */
 export async function NextMatchHero({
   m,
   now,
   greeting,
   figure = null,
-  heading: Heading = 'h1',
 }: {
   m: NextMatch
   now: Date
@@ -64,8 +70,6 @@ export async function NextMatchHero({
   greeting?: ReactNode
   /** The figure the viewer chose for themselves; null for the neutral one. */
   figure?: number | null
-  /** The gallery shows several on one page. */
-  heading?: 'h1' | 'h3'
 }) {
   const [t, tHome, tMatch, locale] = await Promise.all([
     getTranslations('Home.hero'),
@@ -86,96 +90,96 @@ export async function NextMatchHero({
   const venue = m.venue.name ?? tMatch('venueTbc')
   const directions = m.venue.location && directionsUrl(m.venue.location)
 
+  const states = {
+    pending: (
+      <span className="next-state">
+        <Icon upright name="wait" />
+        {tHome('next.pending')}
+      </span>
+    ),
+    going: (
+      <span className="next-state">
+        <Icon upright name="confirmed" />
+        {tHome('next.youGo')}
+      </span>
+    ),
+    absent: (
+      <span className="next-state">
+        <Icon upright name="cancelled" />
+        {tHome('next.absent')}
+      </span>
+    ),
+  }
+  // The empty kit is the viewer's own place until they say they are coming, or one still free.
+  const plays = m.kind === 'game' ? m.plays : m.attendance?.mine === 'going'
+
   return (
     <AnswerProvider attendance={m.attendance}>
-      <SportHero
-        sport={m.sport}
-        kick={time}
-        // The empty kit is the viewer's own place until they say they are coming, or one still free.
-        figures={
-          (m.kind === 'game' ? m.plays : m.attendance?.mine === 'going') ? (
-            <OwnFigure key="player" sport={m.sport} figure={figure} move="play" />
-          ) : m.kind === 'game' && m.taken >= m.capacity ? (
-            <CourtThing id={`${m.title} ${m.startsAt.toISOString()}`} sport={m.sport} />
-          ) : (
-            <Player key="player" sport={m.sport} />
-          )
-        }
-        aria-label={tHome('nextMatch')}
-      >
-        <div data-focal>
-          {greeting && (
-            <p className="hero-hello" data-hello>
-              {greeting}
-            </p>
-          )}
-          <Heading className="hero-title">
-            {m.kind === 'match'
-              ? t('against', { day, opponent: m.opponent })
-              : t('game', { day, title: m.title })}
-          </Heading>
-          <p className="hero-line">
-            {m.kind === 'match'
-              ? t.rich('with', { time, team: m.ownTeam, venue: () => venue })
-              : t.rich('hosted', { time, host: m.hostName, venue: () => venue })}
-            {m.venue.location && <Distance {...m.venue.location} separator=", " long />}
-          </p>
-          {m.kind === 'game' ? (
-            <p className="hero-shirts" data-status>
-              <ShirtLine
-                places={{
-                  taken: m.taken,
-                  capacity: m.capacity,
-                  mine: m.plays ? 'in' : null,
-                }}
-                label={tMatch('card.places', { taken: m.taken, capacity: m.capacity })}
-                you={t('you')}
-              />
-              <b>{t('goingOf', { count: m.taken, size: m.capacity })}</b>
-              <span className="hero-state">
-                <Icon upright name="confirmed" />
-                {m.statusLabel}
-              </span>
-            </p>
-          ) : (
-            m.attendance && (
-              <TeamShirts
-                size={m.sideSize}
-                states={{
-                  pending: (
-                    <span className="hero-state">
-                      <Icon upright name="wait" />
-                      {tHome('next.pending')}
-                    </span>
-                  ),
-                  going: (
-                    <span className="hero-state">
-                      <Icon upright name="confirmed" />
-                      {tHome('next.youGo')}
-                    </span>
-                  ),
-                  absent: (
-                    <span className="hero-state">
-                      <Icon upright name="cancelled" />
-                      {tHome('next.absent')}
-                    </span>
-                  ),
-                }}
-              />
-            )
-          )}
-          {m.organiserNote && (
-            <p className="hero-line break-words" data-organiser-note>
-              {m.organiserNote}
-            </p>
-          )}
-          <AnswerActions
-            directions={directions}
-            confirmIcon={<Icon name="check" className="size-[1.125rem]" />}
-            directionsIcon={<Icon name="directions" className="size-[1.125rem]" />}
+      <section aria-label={tHome('nextMatch')} className="bleed">
+        <div className="stage-group" data-focal>
+          <Stage
+            sport={m.sport}
+            picture={
+              <>
+                <Court sport={m.sport} />
+                <div className="stage-figure">
+                  {plays ? (
+                    <OwnFigure key="player" sport={m.sport} figure={figure} move="play" />
+                  ) : m.kind === 'game' && m.taken >= m.capacity ? (
+                    <CourtThing id={`${m.title} ${m.startsAt.toISOString()}`} sport={m.sport} />
+                  ) : (
+                    <Player key="player" sport={m.sport} />
+                  )}
+                </div>
+              </>
+            }
+            kick={time}
+            line={greeting && <span data-hello>{greeting}</span>}
+            title={
+              m.kind === 'match'
+                ? t('against', { day, opponent: m.opponent })
+                : t('game', { day, title: m.title })
+            }
           />
+          <AnswerPanel>
+            <div className="next-words">
+              <p className="font-semibold">
+                {m.kind === 'match'
+                  ? t.rich('with', { time, team: m.ownTeam, venue: () => venue })
+                  : t.rich('hosted', { time, host: m.hostName, venue: () => venue })}
+                {m.venue.location && <Distance {...m.venue.location} separator=", " long />}
+              </p>
+              {m.kind === 'game' ? (
+                <p className="next-shirts" data-status>
+                  <ShirtLine
+                    places={{ taken: m.taken, capacity: m.capacity, mine: m.plays ? 'in' : null }}
+                    label={tMatch('card.places', { taken: m.taken, capacity: m.capacity })}
+                    you={t('you')}
+                    className="game-shirts"
+                  />
+                  <b>{t('goingOf', { count: m.taken, size: m.capacity })}</b>
+                  <span className="next-state">
+                    <Icon upright name="confirmed" />
+                    {m.statusLabel}
+                  </span>
+                </p>
+              ) : (
+                m.attendance && <TeamShirts size={m.sideSize} states={states} />
+              )}
+              {m.organiserNote && (
+                <p className="panel-text break-words" data-organiser-note>
+                  {m.organiserNote}
+                </p>
+              )}
+            </div>
+            <AnswerActions
+              directions={directions}
+              confirmIcon={<Icon name="check" className="size-[1.125rem]" />}
+              directionsIcon={<Icon name="directions" className="size-[1.125rem]" />}
+            />
+          </AnswerPanel>
         </div>
-      </SportHero>
+      </section>
     </AnswerProvider>
   )
 }

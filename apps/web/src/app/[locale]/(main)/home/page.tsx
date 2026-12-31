@@ -8,7 +8,7 @@ import { AnswerRow } from '@/components/home/AnswerRow'
 import { Countdown } from '@/components/home/Countdown'
 import { Me, Needs, Week, type NeedRow, type WeekDayView } from '@/components/home/HomeParts'
 import { Suggested } from '@/components/home/Suggested'
-import { AsideLink } from '@/components/layout/AsideLink'
+import { Stage } from '@/components/layout/parts'
 import { LocationGate } from '@/components/location/LocationGate'
 import { LocationLine } from '@/components/location/LocationLine'
 import { hasPlaceToTake } from '@/components/match/data'
@@ -16,7 +16,6 @@ import { MatchCard } from '@/components/match/MatchCard'
 import { NextMatchHero, type NextMatch } from '@/components/match/NextMatchHero'
 import { Shield } from '@/components/match/parts'
 import { ClubLink } from '@/components/shell/ClubLink'
-import { sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { suitGap } from '@/lib/finder'
 import { formatDayMonth, formatFullDate, formatTime, formatWeekday, givenName } from '@/lib/format'
@@ -38,7 +37,7 @@ import { loadPreferences, suitLevelOf } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 import { sportArt } from '@/lib/sport-art'
 import { misfit, suggest, type Candidate } from '@/lib/suggest'
-import { WEEK_DAYS, buildWeek, dayStart, weekdayKey } from '@/lib/week'
+import { WEEK_DAYS, buildWeek, dayStart } from '@/lib/week'
 
 export async function generateMetadata() {
   const t = await getTranslations('Shell.sections')
@@ -202,7 +201,7 @@ export default async function HomePage() {
     now,
   }).map((n): NeedRow => {
     const link = (href: string, label: string, about: string) => (
-      <Link href={href} className="btn btn-secondary">
+      <Link href={href} className="btn btn-secondary btn-small">
         {label}
         <span className="sr-only">: {about}</span>
       </Link>
@@ -273,7 +272,7 @@ export default async function HomePage() {
             clubId={item.clubId ?? ''}
             activeClubId={session.ctx?.clubId ?? null}
             href={item.href}
-            className="btn btn-secondary"
+            className="btn btn-secondary btn-small"
           >
             {t('needs.answer')}
             <span className="sr-only">: {title}</span>
@@ -293,7 +292,8 @@ export default async function HomePage() {
     const date = formatFullDate(at, locale)
     return {
       key: d.key,
-      weekday: i === 0 ? t('week.today') : t(`weekday.${weekdayKey(at)}`),
+      weekday: formatWeekday(at, locale),
+      today: i === 0,
       day: Number(d.key.slice(8)),
       say: first
         ? `${date}: ${items.map((x) => joined(timeOf(x), titleOf(x), placeOf(x), statusOf(x))).join('; ')}`
@@ -358,6 +358,9 @@ export default async function HomePage() {
   )
   const anything = suggest(games, { sports, from: null, kept: [] }).length > 0
 
+  // One thing at a time on the sun: the next match while it waits, else the first of the others.
+  const heroWaits = hero?.attendance?.mine === 'pending' && hero.attendance.open
+
   return (
     <>
       {hero ? (
@@ -371,64 +374,65 @@ export default async function HomePage() {
           })}
         />
       ) : (
-        <section
-          className="home-hello"
-          style={sportStyle(ownSport)}
-          aria-labelledby="hello"
-          data-hello
-        >
-          <Court sport={ownSport} />
-          <div>
-            <h1 id="hello" className="page-title">
-              {t('greeting', { name })}
-            </h1>
-            <p>{t('nextMatchEmpty')}</p>
-            <Link href="/games" className="btn btn-primary">
-              {tShell('actions.findGame')}
-            </Link>
-          </div>
-          <OwnFigure sport={ownSport} name={session.name} figure={prefs?.figure} />
-        </section>
-      )}
-      <Needs title={t('needs.title')} rows={needs} />
-      <div className="home" data-short={!last || undefined}>
-        <div className="home-main">
-          <Week title={t('week.title')} days={days} activeClubId={session.ctx?.clubId ?? null} />
-        </div>
-        <div className="home-side">
-          <Me
+        <div className="stage-group bleed" data-hello>
+          <Stage
             sport={ownSport}
-            name={session.name}
-            hasCard={own !== null}
-            line={joined(
-              ...(own?.profile.positions ?? []).map((p) => tCard(`positions.${p}`)),
-              level === null ? null : tCard('level.band', { band: level }),
-            )}
-            last={
-              last && {
-                outcome: outcomeOf(last.ourScore, last.theirScore),
-                score: `${last.ourScore}:${last.theirScore}`,
-                teams: t('me.teams', {
-                  ours: last.ourName,
-                  theirs: last.theirName,
-                  date: formatDayMonth(last.startsAt, locale),
-                }),
-              }
+            picture={
+              <>
+                <Court sport={ownSport} />
+                <div className="stage-figure">
+                  <OwnFigure sport={ownSport} name={session.name} figure={prefs?.figure} />
+                </div>
+              </>
             }
-            streak={
-              streak > 0
-                ? {
-                    count: streak,
-                    line: nextMatchAt
-                      ? t('me.next', { day: dateOf(nextMatchAt), count: streak + 1 })
-                      : t('me.keep', { count: streak + 1 }),
-                  }
-                : null
-            }
+            title={t('greeting', { name })}
           />
+          <div className="panel next-match">
+            <p className="next-words font-semibold">{t('nextMatchEmpty')}</p>
+            <div className="next-actions">
+              <Link href="/games" className="btn btn-primary">
+                {tShell('actions.findGame')}
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="panels home">
+        <Needs title={t('needs.title')} rows={needs} calm={heroWaits} />
+        <Week title={t('week.title')} days={days} activeClubId={session.ctx?.clubId ?? null} />
+        <Me
+          sport={ownSport}
+          name={session.name}
+          hasCard={own !== null}
+          line={joined(
+            ...(own?.profile.positions ?? []).map((p) => tCard(`positions.${p}`)),
+            level === null ? null : tCard('level.band', { band: level }),
+          )}
+          last={
+            last && {
+              outcome: outcomeOf(last.ourScore, last.theirScore),
+              score: `${last.ourScore}:${last.theirScore}`,
+              teams: t('me.teams', {
+                ours: last.ourName,
+                theirs: last.theirName,
+                date: formatDayMonth(last.startsAt, locale),
+              }),
+            }
+          }
+          streak={
+            streak > 0
+              ? {
+                  count: streak,
+                  line: nextMatchAt
+                    ? t('me.next', { day: dateOf(nextMatchAt), count: streak + 1 })
+                    : t('me.keep', { count: streak + 1 }),
+                }
+              : null
+          }
+        >
           {clubs.length > 0 && (
-            <section aria-labelledby="teams" data-teams>
-              <h2 id="teams" className="section-title">
+            <section aria-labelledby="teams" className="panel" data-teams>
+              <h2 id="teams" className="panel-title">
                 {t('teams.title')}
               </h2>
               <ul className="home-teams">
@@ -472,21 +476,25 @@ export default async function HomePage() {
                 })}
               </ul>
               {clubs.length > TEAMS && (
-                <p className="mt-3">
-                  <AsideLink href="/teams">{t('teams.all', { count: clubs.length })}</AsideLink>
-                </p>
+                <Link href="/teams" className="btn btn-secondary btn-small mt-3">
+                  {t('teams.all', { count: clubs.length })}
+                </Link>
               )}
             </section>
           )}
-        </div>
+        </Me>
         <section aria-labelledby="suggested" className="home-more" data-suggested>
-          <div className="home-head">
-            <h2 id="suggested" className="section-title">
-              {t('suggested.title')}
-            </h2>
-            <AsideLink href="/games">{t('suggested.all')}</AsideLink>
+          <div className="ground-head">
+            <div>
+              <h2 id="suggested" className="panels-title">
+                {t('suggested.title')}
+              </h2>
+              {anything && <p className="home-lead">{t('suggested.lead')}</p>}
+            </div>
+            <Link href="/games" className="btn btn-secondary btn-small">
+              {t('suggested.all')}
+            </Link>
           </div>
-          {anything && <p className="home-lead">{t('suggested.lead')}</p>}
           <Suggested
             games={games}
             sports={sports}

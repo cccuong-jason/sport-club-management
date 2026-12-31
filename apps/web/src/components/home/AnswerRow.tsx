@@ -30,7 +30,7 @@ export function AnswerRow({
             () => router.refresh(),
           )
       }}
-      className={`btn ${look}`}
+      className={`btn btn-small ${look}`}
     >
       {t(state)}
       <span className="sr-only">: {title}</span>
@@ -39,7 +39,7 @@ export function AnswerRow({
   return (
     <span className="needs-answer">
       {button('going', 'btn-secondary')}
-      {button('absent', 'btn-quiet')}
+      {button('absent', 'btn-secondary')}
     </span>
   )
 }

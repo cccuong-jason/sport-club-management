@@ -51,21 +51,22 @@ async function expectCardContentFits(page: Page, scope = page.locator('main')) {
   for (const s of spill) expect(s).toBeLessThanOrEqual(0.5)
 }
 
-/** On a wide screen both of Home's columns end together, and the cards keep their usual gap. */
+/** On a wide screen the panels about the player end together, and the cards keep their usual gap. */
 async function expectFullColumns(page: Page) {
   if ((page.viewportSize()?.width ?? 0) < 1400) return
   const { ends, gaps } = await page.locator('main .home').evaluate((home) => {
     const cards = [...home.querySelectorAll('.home-more .card-row > li')].map((e) =>
       e.getBoundingClientRect(),
     )
-    const end = (of: string) =>
-      Math.max(...[...home.querySelectorAll(of)].map((e) => e.getBoundingClientRect().bottom))
+    const ends = [...home.querySelectorAll('.home-me > *')].map(
+      (e) => e.getBoundingClientRect().bottom,
+    )
     return {
-      ends: end('.home-side > * > *') - end('.home-more'),
+      ends: Math.max(...ends) - Math.min(...ends),
       gaps: cards.slice(1).map((c, i) => c.left - cards[i]!.right),
     }
   })
-  expect(Math.abs(ends)).toBeLessThan(40)
+  expect(ends).toBeLessThan(1)
   expect(gaps.length).toBeGreaterThan(0)
   for (const gap of gaps) expect(gap).toBeLessThanOrEqual(21)
 }
@@ -113,6 +114,12 @@ test("signing in lands on the player's own page: next match, what waits, week, t
   )
 
   await expectClearOfPlayer(page)
+  // While it waits, the match alone is on the sun, and its answer is the page's one main action.
+  await expect(main.locator('[data-tone=attention]')).toHaveCount(1)
+  await expect(main.locator('.btn-primary')).toHaveCount(1)
+  await expect(next.locator('[data-tone=attention] .btn-primary')).toHaveText(
+    vi('Home.next.confirm'),
+  )
   // What waits for the admin, one action each: another match, a training, requests to their game.
   const needs = main.getByRole('region', { name: vi('Home.needs.title') })
   await expect(needs.locator('[data-need=match]')).toContainText('FC Thao Dien')
@@ -175,7 +182,7 @@ test('nothing coming up: one way to find a game, and the last match leads to rat
   await signIn(page, `e2e_rater_${info.project.name}`, '/vi/home')
   const main = page.locator('main')
   await expect(main.locator('[data-hello]').getByRole('link')).toHaveAttribute('href', /\/games$/)
-  await expect(main.locator('[data-hero]')).toHaveCount(0)
+  await expect(main.locator('[data-focal]')).toHaveCount(0)
   await expect(main.locator('[data-week] [data-own]')).toHaveCount(0)
   await expect(main.locator('[data-me] [data-last=lost] [data-score]')).toHaveText('1:2')
   await expectFullColumns(page)
@@ -249,8 +256,8 @@ test('answering for the next match shows at once, and undo takes it back', async
   await expect(card.locator('[data-answer=pending]')).toContainText(vi('Home.next.pending'))
 })
 
-test("the hero's player moves, and stands still under reduced motion", async ({ page }) => {
-  const shirt = page.locator('main .hero-figures [data-p=shirt]')
+test("the stage's player moves, and stands still under reduced motion", async ({ page }) => {
+  const shirt = page.locator('main .stage-figure [data-p=shirt]')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await signIn(page, 'e2e_admin', '/vi/home')
   await page.waitForLoadState('networkidle')
@@ -261,7 +268,7 @@ test("the hero's player moves, and stands still under reduced motion", async ({ 
   await page.reload()
   await expect.poll(() => shirt.getAttribute('d')).not.toBe(still)
   // Nobody is in the kit until the viewer says they are coming.
-  await expect(page.locator('main .hero-figures [data-player]')).toHaveAttribute('data-wear', '0')
+  await expect(page.locator('main .stage-figure [data-player]')).toHaveAttribute('data-wear', '0')
 })
 
 test('an address that leads nowhere is a 404 in the same language, with a way home', async ({
@@ -373,7 +380,7 @@ test('a player without a team: games to join, no team matches; team pages send t
   page,
 }) => {
   await signIn(page, 'e2e_player', '/vi/home')
-  await expect(page.locator('main [data-hero]')).toBeVisible()
+  await expect(page.locator('main [data-focal]')).toBeVisible()
   await expect(page.locator('main [data-captain]')).toHaveCount(0)
   await expectFullColumns(page)
   await expectSoft(page)

@@ -220,6 +220,7 @@ test('a player opens a free game and lands on its organiser view', async ({ page
   expect(await cardTextContrast(page, '.sport-pick')).toEqual([])
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   expect(wide).toBeLessThanOrEqual(0)
+  await expectOneMainAction(page, viRe('GameForm.submit'))
 
   // The card other players will see follows the form.
   const preview = page.getByRole('region', { name: vi('GameForm.preview') })

@@ -75,33 +75,40 @@ export async function expectTouchTargets(page: Page) {
   expect(small).toEqual([])
 }
 
-/** Nothing of the hero's player lies over the giant time, nor over the page tabs. */
+/** Nothing of the stage's or the hero's player lies over the giant time, nor over the page tabs. */
 export async function expectClearOfPlayer(page: Page) {
-  const covered = await page.locator('[data-hero]:has([data-kick])').evaluateAll((heroes) =>
-    heroes.flatMap((hero) => {
-      const words = [hero.querySelector('[data-kick]')!, ...document.querySelectorAll('.topbar a')]
-      const parts = [
-        ...hero.querySelectorAll('.hero-figures [data-p=body], .hero-figures [data-p=ball]'),
-      ]
-      return words.flatMap((word) => {
-        const range = document.createRange()
-        range.selectNodeContents(word)
-        const w = range.getBoundingClientRect()
-        // Without the line's own air above and below the digits.
-        const air = w.height * 0.14
-        return parts
-          .map((p) => p.getBoundingClientRect())
-          .filter(
-            (p) =>
-              w.width > 0 &&
-              p.left < w.right &&
-              p.right > w.left &&
-              p.top < w.bottom - air &&
-              p.bottom > w.top + air,
-          )
-          .map((p) => `${word.textContent}: ${Math.round(p.left)},${Math.round(p.top)}`)
-      })
-    }),
-  )
+  const covered = await page
+    .locator(':is([data-hero], .stage[data-drawn]):has([data-kick])')
+    .evaluateAll((heroes) =>
+      heroes.flatMap((hero) => {
+        const words = [
+          hero.querySelector('[data-kick]')!,
+          ...document.querySelectorAll('.topbar a'),
+        ]
+        const parts = [
+          ...hero.querySelectorAll(
+            ':is(.hero-figures, .stage-figure) :is([data-p=body], [data-p=ball])',
+          ),
+        ]
+        return words.flatMap((word) => {
+          const range = document.createRange()
+          range.selectNodeContents(word)
+          const w = range.getBoundingClientRect()
+          // Without the line's own air above and below the digits.
+          const air = w.height * 0.14
+          return parts
+            .map((p) => p.getBoundingClientRect())
+            .filter(
+              (p) =>
+                w.width > 0 &&
+                p.left < w.right &&
+                p.right > w.left &&
+                p.top < w.bottom - air &&
+                p.bottom > w.top + air,
+            )
+            .map((p) => `${word.textContent}: ${Math.round(p.left)},${Math.round(p.top)}`)
+        })
+      }),
+    )
   expect(covered).toEqual([])
 }

@@ -66,6 +66,17 @@ export function AnswerProvider({
   )
 }
 
+/** The panel under Home's stage: on the sun while the viewer has not answered. */
+export function AnswerPanel({ children }: { children: ReactNode }) {
+  const ctx = useContext(AnsweringContext)
+  const waits = ctx?.mine === 'pending' && ctx.attendance.open
+  return (
+    <div className="panel next-match" data-tone={waits ? 'attention' : undefined}>
+      {children}
+    </div>
+  )
+}
+
 /**
  * The viewer's team as shirts: who is going, the places still open on this pitch, and the
  * viewer's own, which glows until they answer. The server draws a line per answer; this picks
@@ -86,7 +97,7 @@ export function TeamShirts({
   const words = size === null ? t('going', { count }) : t('goingOf', { count, size })
   const waits = mine === 'pending' && a.open
   return (
-    <p className="hero-shirts">
+    <p className="next-shirts">
       <ShirtLine
         places={{
           taken: count,
@@ -95,6 +106,7 @@ export function TeamShirts({
         }}
         label={words}
         you={t('you')}
+        className="game-shirts"
       />
       <b data-going aria-hidden>
         {words}
@@ -104,7 +116,10 @@ export function TeamShirts({
   )
 }
 
-/** The buttons under the next match: going, directions, absent. */
+/**
+ * The buttons of the next match: going, directions, absent. The answer is the page's main action until it
+ * is given; then the way there is.
+ */
 export function AnswerActions({
   directions,
   directionsIcon,
@@ -135,10 +150,15 @@ export function AnswerActions({
     </button>
   )
   return (
-    <div className="hero-actions">
+    <div className="next-actions">
       {canAnswer && button('going', mine === 'going' ? t('going') : t('confirm'), 'btn-primary')}
       {directions && (
-        <a href={directions} target="_blank" rel="noreferrer" className="btn btn-secondary">
+        <a
+          href={directions}
+          target="_blank"
+          rel="noreferrer"
+          className={cn('btn', canAnswer && mine !== 'going' ? 'btn-secondary' : 'btn-primary')}
+        >
           {directionsIcon}
           {t('directions')}
         </a>

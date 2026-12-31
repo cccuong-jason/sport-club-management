@@ -1,11 +1,10 @@
 import { GAME_LIMITS, GAME_POSITIONS } from '@scm/contract'
 import { getTranslations } from 'next-intl/server'
-import { Fragment } from 'react'
 import { Court } from '@/components/brand/Court'
 import { Art } from '@/components/art/Art'
 import { castFor } from '@/components/art/pick'
 import { CreateGameForm } from '@/components/games/CreateGameForm'
-import { AsideLink } from '@/components/layout/AsideLink'
+import { Stage } from '@/components/layout/parts'
 import { AREAS } from '@/lib/cities'
 import { bandsOf, parseLevel } from '@/lib/finder'
 import { loadHostRecord, loadPaymentAccount, viewerLevel } from '@/lib/server/games'
@@ -84,60 +83,66 @@ export default async function NewGamePage({
   const areaName = area && tPlace(`areas.${area.id}` as 'areas.quan-1')
   const asked = parseLevel(levelId)
   return (
-    <div>
-      <AsideLink href="/games">{t('back')}</AsideLink>
-      <h1 className="page-title mb-6 mt-4">{t('pickSport')}</h1>
-      <CreateGameForm
-        sports={playable.map((s) => ({
-          id: s.id,
-          label: tSports.has(s.id as SportKey) ? tSports(s.id as SportKey) : s.id,
-          formats: s.formats.filter((f) => f === 'open_session' || f === 'fill_in'),
-          // A pitch has positions; courts and nets do not.
-          positions: s.id === 'football' || s.id === 'futsal',
-        }))}
-        formats={[
-          {
-            id: 'open_session',
-            label: tMatch('formats.open_session'),
-            hint: t('formatHint.open_session'),
-          },
-          { id: 'fill_in', label: tMatch('formats.fill_in'), hint: t('formatHint.fill_in') },
-        ]}
-        positions={GAME_POSITIONS.map((p) => ({ id: p, label: t(`positionNames.${p}`) }))}
-        // Drawn by the server, so the drawing stays out of the form's bundle.
-        kits={Object.fromEntries(
-          playable.map((s) => [
-            s.id,
-            <Fragment key={s.id}>
-              <Court sport={s.id} />
-              <Art sport={s.id} who={castFor(`new ${s.id}`)[0]!} />
-            </Fragment>,
-          ]),
-        )}
-        limits={{
-          capacityMin: GAME_LIMITS.capacityMin,
-          capacityMax: GAME_LIMITS.capacityMax,
-          positionMax: GAME_LIMITS.positionMax,
-          cutoffMax: GAME_LIMITS.leaveCutoffMaxHours,
-          cutoffDefault: GAME_LIMITS.leaveCutoffDefaultHours,
-          priceMax: GAME_LIMITS.pricePerPersonMax,
-        }}
-        defaultDate={defaultDay(date, now)}
-        defaultSport={playable.find((s) => s.id === (sport ?? saved?.sports[0]))?.id}
-        venue={venue && { id: venue.id, name: venue.name }}
-        defaultAddress={
-          venue?.address ??
-          (area && area.city !== 'elsewhere'
-            ? `${areaName}, ${tPlace(`cities.${area.city}`)}`
-            : areaName)
-        }
-        defaultBands={asked ? bandsOf(asked) : undefined}
-        hasAccount={account !== null}
-        me={{ name: session.name, reliability }}
-        club={club}
-        level={level}
-        now={now.getTime()}
-      />
-    </div>
+    <CreateGameForm
+      sports={playable.map((s) => ({
+        id: s.id,
+        label: tSports.has(s.id as SportKey) ? tSports(s.id as SportKey) : s.id,
+        formats: s.formats.filter((f) => f === 'open_session' || f === 'fill_in'),
+        // A pitch has positions; courts and nets do not.
+        positions: s.id === 'football' || s.id === 'futsal',
+      }))}
+      formats={[
+        {
+          id: 'open_session',
+          label: tMatch('formats.open_session'),
+          hint: t('formatHint.open_session'),
+        },
+        { id: 'fill_in', label: tMatch('formats.fill_in'), hint: t('formatHint.fill_in') },
+      ]}
+      positions={GAME_POSITIONS.map((p) => ({ id: p, label: t(`positionNames.${p}`) }))}
+      // Drawn by the server, so the drawing stays out of the form's bundle.
+      stages={Object.fromEntries(
+        playable.map((s) => [
+          s.id,
+          <Stage
+            key={s.id}
+            sport={s.id}
+            back={{ href: '/games', label: t('back') }}
+            picture={
+              <>
+                <Court sport={s.id} />
+                <div className="stage-figure">
+                  <Art sport={s.id} who={castFor(`new ${s.id}`)[0]!} />
+                </div>
+              </>
+            }
+            title={t('pickSport')}
+          />,
+        ]),
+      )}
+      limits={{
+        capacityMin: GAME_LIMITS.capacityMin,
+        capacityMax: GAME_LIMITS.capacityMax,
+        positionMax: GAME_LIMITS.positionMax,
+        cutoffMax: GAME_LIMITS.leaveCutoffMaxHours,
+        cutoffDefault: GAME_LIMITS.leaveCutoffDefaultHours,
+        priceMax: GAME_LIMITS.pricePerPersonMax,
+      }}
+      defaultDate={defaultDay(date, now)}
+      defaultSport={playable.find((s) => s.id === (sport ?? saved?.sports[0]))?.id}
+      venue={venue && { id: venue.id, name: venue.name }}
+      defaultAddress={
+        venue?.address ??
+        (area && area.city !== 'elsewhere'
+          ? `${areaName}, ${tPlace(`cities.${area.city}`)}`
+          : areaName)
+      }
+      defaultBands={asked ? bandsOf(asked) : undefined}
+      hasAccount={account !== null}
+      me={{ name: session.name, reliability }}
+      club={club}
+      level={level}
+      now={now.getTime()}
+    />
   )
 }
