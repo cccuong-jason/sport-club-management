@@ -1,12 +1,12 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { SCORING, listSeasons, seasonStandings } from '@scm/core'
+import { GroundHead, Panel, Segmented } from '@/components/layout/parts'
+import { SheetButton } from '@/components/layout/Sheet'
 import { CreateSeasonForm } from '@/components/seasons/CreateSeasonForm'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Link } from '@/i18n/routing'
+import { SeasonPicker } from '@/components/seasons/SeasonPicker'
 import { formatDate, intlLocale } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
-import { cn } from '@/lib/utils'
 
 export default async function SeasonsPage(props: { searchParams: Promise<{ season?: string }> }) {
   const { season: seasonParam } = await props.searchParams
@@ -14,96 +14,96 @@ export default async function SeasonsPage(props: { searchParams: Promise<{ seaso
   const db = await getDb()
   const seasons = await listSeasons(db, ctx)
   const selected = seasons.find((s) => s.id === seasonParam) ?? null
-  const rows = await seasonStandings(db, ctx, selected?.id ?? null)
-  const t = await getTranslations('Seasons')
-  const locale = await getLocale()
+  const [rows, t, locale] = await Promise.all([
+    seasonStandings(db, ctx, selected?.id ?? null),
+    getTranslations('Seasons'),
+    getLocale(),
+  ])
+  const tl = await getTranslations('Lead.team')
   const fmt = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 2 })
+  const options = [
+    { id: '', label: t('all'), href: '/seasons' },
+    ...seasons.map((s) => ({ id: s.id, label: s.name, href: `/seasons?season=${s.id}` })),
+  ]
+  const picker = { label: t('chooseSeason'), options, current: selected?.id ?? '' }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold leading-tight tracking-tight">{t('title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t('scoring', {
-            first: SCORING.placement[1],
-            second: SCORING.placement[2],
-            third: SCORING.placement[3],
-            present: SCORING.attendance.present,
-            divisor: SCORING.seasonAttendanceDivisor,
-          })}
-        </p>
-      </div>
-
-      {ctx.role === 'admin' && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">{t('createTitle')}</CardTitle>
-          </CardHeader>
-          <CardContent>
+    <div className="panels">
+      <GroundHead
+        back={{ href: '/team', label: tl('back') }}
+        title={t('title')}
+        lead={
+          selected
+            ? tl('season', {
+                from: formatDate(selected.startDate, locale),
+                to: formatDate(selected.endDate, locale),
+              })
+            : tl('seasonsAll')
+        }
+      >
+        {ctx.role === 'admin' && (
+          <SheetButton label={t('createTitle')} title={t('createTitle')} text={tl('createSeason')}>
             <CreateSeasonForm />
-          </CardContent>
-        </Card>
-      )}
-
-      <nav className="flex flex-wrap gap-2" aria-label={t('chooseSeason')}>
-        {[{ id: '', name: t('all') }, ...seasons].map((s) => (
-          <Link
-            key={s.id || 'all'}
-            href={s.id ? `/seasons?season=${s.id}` : '/seasons'}
-            aria-current={(selected?.id ?? '') === s.id ? 'page' : undefined}
-            className={cn(
-              'rounded-full border px-3 py-1.5 text-sm',
-              (selected?.id ?? '') === s.id
-                ? 'border-action bg-action text-action-foreground'
-                : 'hover:bg-muted',
-            )}
-          >
-            {s.name}
-          </Link>
-        ))}
-      </nav>
-      {selected && (
-        <p className="info-label text-muted-foreground">
-          {formatDate(selected.startDate, locale)} – {formatDate(selected.endDate, locale)}
-        </p>
-      )}
-
-      <Card>
-        <CardContent className="overflow-x-auto p-0">
-          {rows.length === 0 ? (
-            <p className="p-6 text-muted-foreground">{t('noMembers')}</p>
-          ) : (
-            <table className="info-table w-full">
-              <thead className="border-b bg-muted/50 text-left">
-                <tr>
-                  <th className="px-3 py-2 font-semibold">#</th>
-                  <th className="px-3 py-2 font-semibold">{t('columns.player')}</th>
-                  <th className="px-3 py-2 text-right font-semibold">{t('columns.mvp')}</th>
-                  <th className="px-3 py-2 text-right font-semibold">{t('columns.present')}</th>
-                  <th className="px-3 py-2 text-right font-semibold">{t('columns.attendance')}</th>
-                  <th className="px-3 py-2 text-right font-semibold">{t('columns.total')}</th>
+          </SheetButton>
+        )}
+      </GroundHead>
+      <Panel>
+        {seasons.length > 0 && (
+          <div className="mb-3">
+            {options.length <= 3 ? <Segmented {...picker} /> : <SeasonPicker {...picker} />}
+          </div>
+        )}
+        {rows.length === 0 ? (
+          <p className="panel-note mt-0">{t('noMembers')}</p>
+        ) : (
+          <table className="info-table club-table">
+            <thead>
+              <tr>
+                <th data-words>#</th>
+                <th data-words>{t('columns.player')}</th>
+                <th data-part>{t('columns.mvp')}</th>
+                <th data-part>{t('columns.present')}</th>
+                <th data-part>{t('columns.attendance')}</th>
+                <th>{t('columns.total')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={r.userId}>
+                  <td data-words data-big>
+                    {i + 1}
+                  </td>
+                  <td data-words>
+                    {r.name}
+                    <small>
+                      {t('parts', {
+                        mvp: r.mvpPoints,
+                        present: r.present,
+                        attendance: fmt.format(r.attendancePoints),
+                      })}
+                    </small>
+                  </td>
+                  <td data-part>{r.mvpPoints}</td>
+                  <td data-part>{r.present}</td>
+                  <td data-part>{fmt.format(r.attendancePoints)}</td>
+                  <td data-big>{fmt.format(r.total)}</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y">
-                {rows.map((r, i) => (
-                  <tr key={r.userId}>
-                    <td className="px-3 py-2 font-semibold">{i + 1}</td>
-                    <td className="px-3 py-2 font-medium">{r.name}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.mvpPoints}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.present}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {fmt.format(r.attendancePoints)}
-                    </td>
-                    <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                      {fmt.format(r.total)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
+      <Panel
+        id="scoring"
+        title={t('scoringTitle')}
+        text={t('scoring', {
+          first: SCORING.placement[1],
+          second: SCORING.placement[2],
+          third: SCORING.placement[3],
+          present: SCORING.attendance.present,
+          divisor: SCORING.seasonAttendanceDivisor,
+        })}
+      />
     </div>
   )
 }

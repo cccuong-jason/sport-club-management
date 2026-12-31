@@ -1,33 +1,26 @@
 'use client'
 
+import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Segmented } from '@/components/layout/parts'
 
-interface Props {
-  overview: React.ReactNode
-  monthly: React.ReactNode
-  penalties: React.ReactNode
-}
+const VIEWS = ['overview', 'monthly', 'penalties'] as const
+type View = (typeof VIEWS)[number]
 
-export function FundsTabs({ overview, monthly, penalties }: Props) {
+/** The three views of the fund; each is a stack of panels. */
+export function FundsTabs(props: Record<View, ReactNode>) {
   const t = useTranslations('Funds.tabs')
+  const tFunds = useTranslations('Funds')
+  const [view, setView] = useState<View>('overview')
   return (
-    <Tabs defaultValue="overview" className="space-y-4">
-      {/* On a narrow phone the three share the width and a long word takes two lines. */}
-      <TabsList className="h-auto max-w-full [&>button]:min-w-0 [&>button]:whitespace-normal">
-        <TabsTrigger value="overview">{t('overview')}</TabsTrigger>
-        <TabsTrigger value="monthly">{t('monthly')}</TabsTrigger>
-        <TabsTrigger value="penalties">{t('penalties')}</TabsTrigger>
-      </TabsList>
-      <TabsContent value="overview" className="space-y-4">
-        {overview}
-      </TabsContent>
-      <TabsContent value="monthly" className="space-y-4">
-        {monthly}
-      </TabsContent>
-      <TabsContent value="penalties" className="space-y-4">
-        {penalties}
-      </TabsContent>
-    </Tabs>
+    <>
+      <Segmented
+        label={tFunds('title')}
+        options={VIEWS.map((id) => ({ id, label: t(id) }))}
+        current={view}
+        onPick={setView}
+      />
+      {props[view]}
+    </>
   )
 }

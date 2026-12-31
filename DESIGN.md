@@ -116,8 +116,9 @@ what is drawn.
   its panel, `danger` at the end of the page.
 - App shell, no sidebar. The brand (links to Home), from 1024px the five main places, then the bell and the avatar,
   whose menu has Home, the account and the teams. On a phone the five places are a bar at the lower edge (76px). The other
-  pages of a section are a panel at the end of each of its pages (`SectionPages`). The navigation is data in
-  `apps/web/src/lib/nav.ts`.
+  pages of a section are one quiet list, an icon and words each (`PageList`), on the section's `hub` alone (the team page,
+  the card); the others have a button back to it. The map has no hub: the list is at the end of each of its pages. The
+  navigation is data in `apps/web/src/lib/nav.ts`.
 - A page about one thing (`Stage` with `back`) shows on a phone its own back button and its dock instead of both bars.
   `--lower-bar` is the height either takes; anything fixed or as high as the screen counts with it.
 
@@ -125,8 +126,8 @@ The parts (`components/layout/parts.tsx`, `styles/layout.css`; all on `/gallery/
 
 | Part                                                                 | Use                                                                                             |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `Stage` | What the page is about, low and dark: court, giant time, a line, the day's sheet; back and share. `picture`: a drawn court with who stands on it. |
-| `GroundHead` | The page's title on the ground, its lead sentence, one supporting button. |
+| `Stage` | What the page is about, low and dark: court, giant time, a line, the day's sheet; back and share. `picture`: a drawn court with who stands on it. `low`: only a bar, when all words stand in the panels. |
+| `GroundHead` | The page's title on the ground, its lead sentence, one supporting button, `back` to the hub. |
 | `Panel` | One job, with one sentence (`text`). `page`: the first panel, with the page's title and lead. `tone="attention"` or `"past"`, `flush` for a map or picture. In a `.panels` stack.    |
 | `Dock`                                                               | The one main action, last in a `.with-dock`: a bar on a phone, a sticky side panel from 1024px. |
 | `StatRow`, `DateBlock`, `Segmented` | Big numbers side by side; a day as a calendar sheet; one of two to four views. |
@@ -376,11 +377,17 @@ with nobody in it.
 
 ### Teams, profile and landing (`styles/people.css`)
 
-- **Team**: a short hero (name, sport, the viewer's role), two or three big numbers (members, matches
-  coming up, matches kept), the next match and the members in one grid. No money: the fund is on the
-  fund page. It says how many are going and who; it never says "out of", picks no
-  squad, and shows "not answered" or "not coming" only to the person it is about (ADR 0056). Edits
-  open in a native dialog, loaded when first opened.
+- **Team and club pages** (`styles/club.css`): the team page has three people at play instead of a court picture (`Stage`
+  with `figures` and no words); its first panel carries the name, one sentence with the members and matches played, and two
+  numbers (matches coming up, matches kept). Then the next match and the members, a shirt each with an initial or their
+  picture; a check mark says who is going. An event's day is a `DateBlock`; its hour counts, not the morning of its day
+  (`lib/event-start.ts`). It never says "out of", picks no squad, and
+  shows "not answered" or "not coming" only to the person it is about (ADR 0056). A shirt opens the member's page, where an
+  admin edits, approves and, at its end, removes. Whatever makes something new is a supporting button that opens a
+  `SheetButton` with a `SheetForm` (`components/layout/Sheet.tsx`); its main button is the only one while it is open.
+  A day in such a form is typed (`DateInput`, dd/mm/yyyy); no native date or time field. A new event has a page of its own
+  (`/events/new`), because the month sheet and the time dial need the room.
+  Money is on the fund page and the overview only.
 - **Profile pages** (`components/profile`, `styles/profile.css`, ADR 0070): the card, information, account, deletion and the
   public card. One large colour area, the top in the sport's colour (`ProfileTop`), and one accent below; the rest is cream,
   white panels and type. Sections differ by their structure, never by another background. Somebody at play stands on the

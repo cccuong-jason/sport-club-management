@@ -32,7 +32,7 @@ test('team list shows members without contact details', async ({ page }) => {
   await signIn(page, 'e2e_admin')
   await page.goto('/vi/team')
   const members = page.getByRole('region', { name: vi('Team.list.title'), exact: true })
-  await expect(members.getByRole('heading', { name: 'Nguyen Van An' })).toBeVisible()
+  await expect(members.getByRole('link', { name: /Nguyen Van An/ })).toBeVisible()
   await expect(page.locator('main')).not.toContainText('@e2e.test')
   await expectNoSeriousA11yViolations(page)
 })
@@ -41,29 +41,29 @@ test('admin creates an event; a member RSVPs to it', async ({ page, browser }, i
   const title = `Friendly ${info.project.name}`
   await signIn(page, 'e2e_admin')
   await open(page, '/events', viRe('Events.title'))
-  await page.getByLabel(vi('Events.form.eventTitle')).fill(title)
-  await page.getByLabel(vi('Events.form.type')).selectOption('match')
-  await page.getByLabel(vi('Events.form.date')).fill('2027-02-06')
-  await page.getByLabel(vi('Events.form.location')).fill('Tao Dan pitch')
-  await page.getByLabel(vi('Events.form.fee')).fill('120.000')
-  await page.getByRole('button', { name: vi('Events.form.submit') }).click()
+  await expectNoSeriousA11yViolations(page)
+  await page.getByRole('link', { name: vi('Events.form.title') }).click()
+  const form = page.locator('main form')
+  await form.getByLabel(vi('Events.form.eventTitle')).fill(title)
+  await form.locator('label', { hasText: vi('Events.type.match') }).click()
+  await expect(form.getByRole('radio', { name: vi('Events.type.match') })).toBeChecked()
+  // The day can be typed as well as picked on the sheet.
+  await form.getByLabel(vi('Calendar.typeLabel'), { exact: true }).fill('06/02/2027')
+  await form.getByRole('textbox', { name: vi('Events.form.location') }).fill('Tao Dan pitch')
+  await form.getByLabel(vi('Events.form.fee')).fill('120.000')
+  await form.getByRole('button', { name: vi('Events.form.submit') }).click()
   await expect(page.getByText(vi('Actions.eventsCreated'))).toBeVisible()
   await expect(page.getByText(title)).toBeVisible()
 
   const member = await browser.newPage({ viewport: page.viewportSize() ?? undefined })
   await signIn(member, 'e2e_member', '/vi/events')
-  await member
-    .locator('.flex-col', { hasText: title })
-    .filter({ has: member.getByRole('link', { name: vi('Events.links.details') }) })
-    .last()
-    .getByRole('link', { name: vi('Events.links.details') })
-    .click()
-  await expect(member.getByText(title).first()).toBeVisible()
-  await expect(
-    member.getByText(vi('Events.matchFee', { amount: formatVnd(120_000) }), { exact: false }),
-  ).toBeVisible()
+  await member.locator('main').getByRole('link', { name: title }).click()
+  await expect(member.getByRole('heading', { level: 1, name: title })).toBeVisible()
+  await expect(member.locator('.panel', { hasText: title })).toContainText(formatVnd(120_000))
   await member.getByRole('button', { name: vi('Events.rsvp.yes') }).click()
-  await expect(member.getByText(vi('Events.rsvpCounts', { yes: 1, maybe: 0, no: 0 }))).toBeVisible()
+  const answers = member.getByRole('region', { name: vi('Events.responses') })
+  await expect(answers.locator('dd')).toHaveText(['1', '0', '0'])
+  await expect(answers.getByRole('listitem')).toContainText('Nguyen Van An')
 
   // The new-event notification is stored as a key + params and rendered in the reader's locale.
   await member.goto('/en/events')
@@ -79,7 +79,7 @@ test('admin creates an event; a member RSVPs to it', async ({ page, browser }, i
 test('funds: admin marks monthly dues paid; balance updates', async ({ page }) => {
   await signIn(page, 'e2e_admin')
   await open(page, '/funds', viRe('Funds.title'))
-  await page.getByRole('tab', { name: vi('Funds.tabs.monthly') }).click()
+  await page.getByRole('button', { name: vi('Funds.tabs.monthly') }).click()
   const fund = page.getByRole('region', { name: 'December 2026 fund' })
   await expect(fund).toContainText(formatVnd(200_000))
   await fund
@@ -87,7 +87,7 @@ test('funds: admin marks monthly dues paid; balance updates', async ({ page }) =
     .first()
     .click()
   await expect(page.getByText(vi('Actions.fundsMarkedPaid'))).toBeVisible()
-  await page.getByRole('tab', { name: vi('Funds.tabs.overview') }).click()
+  await page.getByRole('button', { name: vi('Funds.tabs.overview') }).click()
   await expect(page.locator('main')).toContainText(formatVnd(200_000))
 })
 
@@ -116,8 +116,12 @@ test('member opens a past match from voting and reports the match fee', async ({
 })
 
 test('a member cannot open admin-only screens', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
   await signIn(page, 'e2e_member', '/vi/reports/attendance')
   await expect(page).toHaveURL(/\/dashboard$/)
+  // Sent on before the page is drawn, not by a page that breaks first.
+  expect(errors).toEqual([])
 })
 
 test('no horizontal scroll on the dashboard', async ({ page }) => {

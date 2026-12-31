@@ -20,7 +20,7 @@ row of text tabs plus a menu button. It was not clear at a glance what a page is
 - **Buttons have fixed places.** The main action is in the dock at a phone's lower edge, or right under what it acts on. From
   1024px the same dock is a sticky panel on the right.
 - **Five places** in a bar at a phone's lower edge and in the header from 1024px: games, schedule, map, teams, card. Home is
-  the logo and the first item of the avatar's menu. A section's other pages are a panel at the end of each of its pages. A
+  the logo and the first item of the avatar's menu. A section's other pages are a quiet list on its main page (at first on each of its pages). A
   page about one thing shows a back button and its dock instead of both bars.
 - The parts live once: `components/layout/parts.tsx` and `styles/layout.css`, shown on `/gallery/match-cards`. The older
   button looks (light, scrim, tone, ghost, ink, outline) are gone.

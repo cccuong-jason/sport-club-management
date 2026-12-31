@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { sportStyle } from '@/components/sport-art/SportArt'
 import { Icon } from '@/components/icons/Icon'
+import { groundStyle } from '@/components/profile/ground'
 import { Link } from '@/i18n/routing'
 import { formatFullDate, formatWeekdayName } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -71,10 +72,13 @@ export function Panel({
 
 /** The page's title on the ground, its lead sentence, and one supporting button on the right. */
 export function GroundHead({
+  back,
   title,
   lead,
   children,
 }: {
+  /** The page that led here. */
+  back?: { href: string; label: string }
   title: ReactNode
   /** The person's situation now, in one sentence. */
   lead?: ReactNode
@@ -82,6 +86,12 @@ export function GroundHead({
 }) {
   return (
     <div className="ground-head">
+      {back && (
+        <Link href={back.href} className="ground-back">
+          <Icon name="back" />
+          <span className="sr-only">{back.label}</span>
+        </Link>
+      )}
       <h1>{title}</h1>
       {children}
       {lead && <p className="lead">{lead}</p>}
@@ -100,8 +110,10 @@ export function Stage({
   sport,
   off = false,
   picture,
+  low = false,
   back,
   action,
+  figures,
   day,
   kick,
   line,
@@ -115,9 +127,13 @@ export function Stage({
   off?: boolean
   /** On the player's own pages: a drawn `<Court>` and, in a `.stage-figure`, who stands on it. */
   picture?: ReactNode
+  /** Only a bar with `back` and the `line`, for a page whose words all stand in its panels. */
+  low?: boolean
   back?: { href: string; label: string }
   /** One `.stage-button` on the right (share). */
   action?: ReactNode
+  /** Drawn people (a team) on the sport's flat ground, instead of its court and ball. */
+  figures?: ReactNode
   /** A `<DateBlock large />`. */
   day?: ReactNode
   kick?: ReactNode
@@ -134,11 +150,13 @@ export function Stage({
       data-off={off || undefined}
       data-drawn={picture ? '' : undefined}
       data-stage={picture ? '' : undefined}
-      style={sportStyle(sport)}
+      data-low={low || undefined}
+      data-figures={figures ? '' : undefined}
+      style={figures && sport ? { ...sportStyle(sport), ...groundStyle(sport) } : sportStyle(sport)}
       className="stage bleed"
     >
       {picture}
-      {!picture && plate && (
+      {!picture && !figures && plate && (
         <img
           src={plate.src}
           srcSet={plate.srcSet}
@@ -150,32 +168,40 @@ export function Stage({
           className="stage-picture"
         />
       )}
+      {figures && (
+        <div className="stage-figures" aria-hidden>
+          {figures}
+        </div>
+      )}
       {back && (
         <div className="stage-bar">
           <Link href={back.href} className="stage-button">
             <Icon name="back" />
             <span className="sr-only">{back.label}</span>
           </Link>
+          {low && line && <p className="stage-line">{line}</p>}
           {action}
         </div>
       )}
-      <div className="stage-row">
-        <div className="stage-words">
-          {kick !== undefined && (
-            <p className="stage-kick" data-kick>
-              {kick}
-            </p>
-          )}
-          {line && <p className="stage-line">{line}</p>}
-          {title && (
-            <h1 id={titleId} className="stage-title">
-              {title}
-            </h1>
-          )}
-          {lead && <p className="lead">{lead}</p>}
+      {!low && (
+        <div className="stage-row">
+          <div className="stage-words">
+            {kick !== undefined && (
+              <p className="stage-kick" data-kick>
+                {kick}
+              </p>
+            )}
+            {line && <p className="stage-line">{line}</p>}
+            {title && (
+              <h1 id={titleId} className="stage-title">
+                {title}
+              </h1>
+            )}
+            {lead && <p className="lead">{lead}</p>}
+          </div>
+          {day}
         </div>
-        {day}
-      </div>
+      )}
     </section>
   )
 }

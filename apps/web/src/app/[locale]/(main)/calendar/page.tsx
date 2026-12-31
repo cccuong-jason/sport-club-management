@@ -29,9 +29,10 @@ export default async function CalendarPage({
   const today = vnDayKey(new Date())
   const asked = dayOf(d)
   const month = asked?.slice(0, 7) ?? monthOf(m) ?? today.slice(0, 7)
-  const [t, tLead, tGames, tSports, locale, items] = await Promise.all([
+  const [t, tLead, tTeam, tGames, tSports, locale, items] = await Promise.all([
     getTranslations('Calendar'),
     getTranslations('Lead.calendar'),
+    getTranslations('Lead.team'),
     getTranslations('Games.schedule'),
     getTranslations('Sports'),
     getLocale(),
@@ -62,7 +63,11 @@ export default async function CalendarPage({
 
   return (
     <div className="schedule">
-      <GroundHead title={t('title')} lead={tLead('lead', { club })} />
+      <GroundHead
+        back={{ href: '/team', label: tTeam('back') }}
+        title={t('title')}
+        lead={tLead('lead', { club })}
+      />
       <MonthSheet
         large
         month={month}
