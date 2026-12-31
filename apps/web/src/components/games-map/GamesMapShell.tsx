@@ -510,7 +510,8 @@ export function GamesMapShell({
                   <MapStatusLine
                     pending={pending}
                     wide={wide}
-                    stale={stale}
+                    // At an opened game the map went there itself: nothing to search again.
+                    stale={stale && !open}
                     inView={inView}
                     onSearchArea={() => view && go({ box: view })}
                   />

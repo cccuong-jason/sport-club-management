@@ -69,10 +69,10 @@ test('the open games list shows games to join and offers to open one', async ({ 
     'Phu Lam beach volleyball',
   ])
     expect(text).not.toContain(venue)
-  await expect(main.getByRole('link', { name: vi('GamesMap.create') }).first()).toHaveAttribute(
-    'href',
-    '/vi/games/new',
-  )
+  // In the list's line on a phone, in the top bar on a desktop.
+  await expect(
+    page.getByRole('link', { name: vi('GamesMap.create') }).filter({ visible: true }),
+  ).toHaveAttribute('href', '/vi/games/new')
   await expectNoSeriousA11yViolations(page)
 })
 

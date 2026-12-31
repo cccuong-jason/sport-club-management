@@ -581,6 +581,11 @@ test('a row and a pin open their game and close the other; the way back is on th
   // The map went to its place, which wears its name.
   const name = page.locator('.map-marker [data-named]')
   await expect(name).toHaveText('Thu Duc sports hall')
+  await expect(page.getByRole('button', { name: vi('GamesMap.searchArea') })).toHaveCount(0)
+  // "Create a game" stands once on the page: in the list's line on a phone, else in the top bar.
+  await expect(
+    page.getByRole('link', { name: vi('GamesMap.create'), exact: true }).filter({ visible: true }),
+  ).toHaveCount(1)
   await expectNoSeriousA11yViolations(page)
 
   // The map as it was, by its own button.

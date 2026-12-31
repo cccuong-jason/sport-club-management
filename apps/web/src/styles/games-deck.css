@@ -289,6 +289,12 @@
     display: none;
   }
 }
+/* A desktop has it in the bar at the top. */
+@media (min-width: 1024px) {
+  .list-header .btn {
+    display: none;
+  }
+}
 /* The open game's own button: what it does, in the shape of the button beside it. */
 .game-opened .open-game-actions .game-action {
   --tone: hsl(var(--main));
