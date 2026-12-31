@@ -206,7 +206,8 @@ describe('strengths after a game', () => {
     await userEvent.click(next())
     expect(pickStrengths).toHaveBeenCalledWith('game', 'g', null, 'An', ['finishing'])
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Binh')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    // The focus follows in an effect, which a slow machine runs a moment later.
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
     // It cannot be pressed until what was sent has settled, a moment after the next name shows.
     const skip = screen.getByRole('button', { name: /strengths\.skip$/ })
     await waitFor(() => expect(skip).toBeEnabled())
