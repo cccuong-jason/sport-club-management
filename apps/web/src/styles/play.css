@@ -369,7 +369,9 @@
   min-height: 4.1rem;
   flex: none;
   margin: -1.85rem -1rem -0.5rem;
-  padding: 1.85rem 1rem 0.5rem;
+  padding: 1.85rem 0 0.5rem 0.75rem;
+  /* The browser draws its arrow at the inner edge of the border, whatever the padding. */
+  border-right: 1rem solid transparent;
   cursor: pointer;
 }
 .field-value ::placeholder {
