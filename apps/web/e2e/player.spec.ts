@@ -501,7 +501,7 @@ test('an admin edits a member on their page, in a dialog; Escape closes it', asy
   await expectNoLines(page)
   await expectTouchTargets(page)
   await expectNoSeriousA11yViolations(page)
-  await page.getByRole('button', { name: `${vi('Team.card.edit')}: Bui Hai` }).click()
+  await page.getByRole('button', { name: new RegExp(`^${vi('Team.card.edit')}.*Bui Hai$`) }).click()
   const dialog = page.getByRole('dialog', { name: vi('Team.card.editTitle') })
   await expect(dialog.getByLabel(vi('Team.card.name'))).toHaveValue('Bui Hai')
   await expectNoSeriousA11yViolations(page)

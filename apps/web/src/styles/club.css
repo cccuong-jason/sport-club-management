@@ -62,7 +62,23 @@
     height: 11.75rem;
   }
   .stage[data-figures] {
-    --floor: 72%;
+    --floor: 13rem;
+  }
+  /* A long name wraps before the first of them. */
+  .stage[data-figures] .stage-words {
+    max-width: min(26rem, 33vw);
+  }
+}
+
+/* The side panel stands close: smaller, and over its upper edge. */
+@media (min-width: 1024px) and (max-width: 1439.98px) {
+  .stage[data-figures] {
+    --floor: 9.375rem;
+  }
+  .stage-figures {
+    top: 1.25rem;
+    width: 19.5rem;
+    height: 8.5rem;
   }
 }
 
