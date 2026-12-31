@@ -448,7 +448,7 @@ export default async function HomePage() {
             <div className="panel home-none">
               <p>{t('suggested.none')}</p>
               <Link href="/games/new" className="btn btn-secondary">
-                {tGames('create')}
+                {tShell('actions.createGame')}
               </Link>
             </div>
           }
