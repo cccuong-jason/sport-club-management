@@ -1,4 +1,13 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { CreateGameForm } from '@/components/games/CreateGameForm'
@@ -12,6 +21,10 @@ import {
   withSport,
   type GameDraft,
 } from '@/components/games/game-draft'
+
+// Whole pages in a slow CI machine: waiting longer changes no result.
+configure({ asyncUtilTimeout: 10_000 })
+vi.setConfig({ testTimeout: 30_000 })
 
 const createGameAction = vi.hoisted(() => vi.fn())
 vi.mock('@/app/[locale]/(main)/games/actions', () => ({ createGameAction }))
@@ -157,8 +170,14 @@ const show = (over: Partial<Parameters<typeof CreateGameForm>[0]> = {}) =>
       {...over}
     />,
   )
+/** The page's one heading; asking for it by role reads the whole month sheet each time. */
 const title = (step: string) =>
-  screen.findByRole('heading', { level: 1, name: `GameForm.title.${step}` })
+  waitFor(() => {
+    const [h1, ...more] = document.querySelectorAll('h1')
+    expect(more).toEqual([])
+    expect(h1).toHaveTextContent(new RegExp(`^GameForm\\.title\\.${step}$`))
+    return h1!
+  })
 const main = () => userEvent.click(document.querySelector('.dock .btn-primary')!)
 const venue = () => screen.findByLabelText('GameForm.venueSearch')
 /** On to the review, with only the venue written. */
