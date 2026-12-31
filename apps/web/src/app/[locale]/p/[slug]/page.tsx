@@ -2,17 +2,17 @@ import type { Metadata } from 'next'
 import type { Messages } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
-import { cache } from 'react'
+import { cache, type ReactNode } from 'react'
 import { DomainError, getPublicPlayerCard } from '@scm/core'
 import { Logo } from '@/components/brand/Logo'
 import { CardTexts } from '@/components/card/CardTexts'
 import { CardFlip, PlayerCard } from '@/components/card/PlayerCard'
 import { ReportPhoto } from '@/components/card/ReportPhoto'
-import { Panel, StatRow } from '@/components/layout/parts'
+import { Panel } from '@/components/layout/parts'
 import { Medals } from '@/components/profile/Medals'
 import { PageBar } from '@/components/profile/PageBar'
 import Link from 'next/link'
-import { intlLocale, percent } from '@/lib/format'
+import { percent } from '@/lib/format'
 import { cardWords, neutralFigure, photoAddress } from '@/lib/server/card'
 import { getDb } from '@/lib/server/db'
 import { areaNames } from '@/lib/server/map-area'
@@ -50,10 +50,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function PublicCardPage({ params }: Props) {
   const card = await loadCard((await params).slug)
-  const [t, tc, tk, areas, tBrand, locale] = await Promise.all([
+  const [t, tc, tk, tl, areas, tBrand, locale] = await Promise.all([
     getTranslations('Profile.public'),
     getTranslations('Profile.card'),
     getTranslations('Card'),
+    getTranslations('Lead.card'),
     areaNames(),
     getTranslations('Brand'),
     getLocale(),
@@ -78,6 +79,12 @@ export default async function PublicCardPage({ params }: Props) {
     since: r.memberSince,
   })
   const session = face.photo ? await getSession() : null
+  const b = (chunks: ReactNode) => <b>{chunks}</b>
+  const told = {
+    name: card.displayName,
+    games: r.matchesPlayed,
+    b,
+  }
   type MedalId = keyof Messages['Profile']['card']['medal']
   return (
     <main id="main" className="page">
@@ -87,7 +94,7 @@ export default async function PublicCardPage({ params }: Props) {
             <Link href={`/${locale}`} className="public-brand">
               <Logo name={tBrand('name')} />
             </Link>
-            <PageBar title={card.displayName} />
+            <PageBar title={card.displayName} lead={tl('theirs', { name: card.displayName })} />
             <PlayerCard {...drawn} back />
           </section>
           <Panel className="card-actions">
@@ -95,25 +102,17 @@ export default async function PublicCardPage({ params }: Props) {
           </Panel>
         </div>
         <div className="panels">
-          <Panel>
-            <StatRow
-              label={tc('numbers')}
-              stats={[
-                {
-                  label: t('matches', { count: r.matchesPlayed }),
-                  value: r.matchesPlayed.toLocaleString(intlLocale(locale)),
-                },
-                ...(rate === null ? [] : [{ label: tc('present'), value: `${rate}%` }]),
-              ]}
-            />
-            {(rate === null || r.showUpStreak > 1) && (
-              <p className="panel-text stat-note">
-                {rate === null ? tc('attendanceNone') : tc('streak', { streak: r.showUpStreak })}
-              </p>
-            )}
+          <Panel id="played" title={t('matches', { count: r.matchesPlayed })}>
+            <p className="panel-say told">
+              {r.matchesPlayed === 0
+                ? tl('theirNone', { name: card.displayName })
+                : rate === null
+                  ? tl.rich('theirPlayed', told)
+                  : tl.rich('theirNumbers', { ...told, rate: `${rate}%` })}
+            </p>
           </Panel>
           {r.badges.length > 0 && (
-            <Panel id="medals" title={tc('medals')}>
+            <Panel id="medals" title={tc('medals')} text={tl('theirMedals')}>
               <Medals
                 medals={r.badges.map(({ id }) => ({
                   id,

@@ -345,13 +345,15 @@ with nobody in it.
   squad, and shows "not answered" or "not coming" only to the person it is about (ADR 0056). Edits
   open in a native dialog, loaded when first opened.
 - **Profile pages** (`components/profile`, `components/card`, `styles/profile.css`, `styles/card.css`, ADR 0070, 0076, 0078): the
-  card, information, account, deletion and the public card. Panels with one job each; the only colour area is the sun behind the card.
-  - **Their first line** is `PageBar`: the title, a white way back, one white action. With a way back it stands in for the top bar and
-    the five places on a phone. The card's own page has the sun and its title instead of the top bar, and keeps the five places.
-  - **The card** is one sport at a time, on the sun so that a card of any colour stands out. Under it one panel: share (main) and turn
-    (`CardFlip`, a checkbox that looks like a button). Then the numbers as a `StatRow`, the medals, the level, who sees the card.
+  card, information, account, deletion and the public card. Panels with one job each; the only colour area is the calm
+  stage behind the card (`.card-stage`: pale sun by day, deep green by night).
+  - **Their first line** is `PageBar`: the title, a white way back, one white action, and under it the page's lead sentence. With a way back it stands in for the top bar and
+    the five places on a phone. The card's own page has that stage and its title instead of the top bar, and keeps the five places.
+  - **The card** is one sport at a time, on the stage so that a card of any colour stands out. Under it one panel: share (main) and turn
+    (`CardFlip`, a checkbox that looks like a button). Then what the score is, the matches and the kept promises told in a sentence with
+    the two numbers marked, the medals, the level, who sees the card. A sentence that would be false at 0 is left out or has its own text.
     What is not known is left out or said in words. Wards count all sports together, and say so where there are others.
-  - **The sports of a card** are a `Segmented` on the sun; from four on, equal cells in fours with the ball over the name.
+  - **The sports of a card** are a `Segmented` on the stage; from four on, equal cells in fours with the ball over the name.
   - **The editor** fills a phone's screen: the card, a sheet with one of three parts, the dock with undo and save. Only the sheet
     scrolls. The chosen design or colour stands on a short tomato base, as in the approved mockup.
   - **The court picker** is a radio group on a drawn court, 44px targets at 320px; the words stand on the court's plain parts.

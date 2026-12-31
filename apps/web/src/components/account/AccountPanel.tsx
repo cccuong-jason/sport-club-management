@@ -61,6 +61,7 @@ const again = (code: string) => ({ error: { code } })
 
 function EmailPart({ account, port, guard, form, setForm }: PartProps & Form) {
   const t = useTranslations('Account.page.email')
+  const tl = useTranslations('Lead.account')
   const tf = useTranslations('Account.fields')
   const waiting = account.others.find((e) => !e.verified) ?? null
   const extra = account.others.filter((e) => e.verified)
@@ -163,6 +164,7 @@ function EmailPart({ account, port, guard, form, setForm }: PartProps & Form) {
       )}
       {step.kind === 'closed' && (
         <>
+          <p className="panel-say mt-2">{tl('email')}</p>
           {task.words}
           {waiting && (
             <Other
@@ -429,6 +431,7 @@ export function AccountPanel({
   notice?: ReactNode
 }) {
   const t = useTranslations('Account.page')
+  const tl = useTranslations('Lead.account')
   const deleteId = useId()
   const { account, port } = hooks.useAccount()
   const { guard, dialog } = useProof(port, signInHref)
@@ -450,6 +453,7 @@ export function AccountPanel({
         <EmailPart {...part} />
         <section className="panel">
           <h2 className="panel-title">{t('signIn')}</h2>
+          <p className="panel-say">{tl('signIn')}</p>
           <PasswordPart {...part} forgotHref={forgotHref} />
           <GooglePart {...part} path={path} />
         </section>
@@ -472,7 +476,7 @@ export function AccountPanel({
               {t('delete.open')}
             </Link>
           </div>
-          <p className="panel-text mt-2">{t('delete.body')}</p>
+          <p className="panel-say">{tl('delete')}</p>
         </section>
       </div>
       {dialog}

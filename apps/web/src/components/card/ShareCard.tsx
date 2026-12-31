@@ -10,6 +10,7 @@ import { SHAPES, sharePicture, type Shape } from './share-picture'
 /** The dialog that makes a picture of the card and hands it on. */
 export function ShareCard({ card, onClose }: { card: CardView; onClose: () => void }) {
   const t = useTranslations('Card.share')
+  const tl = useTranslations('Lead.edit')
   const dialog = useRef<HTMLDialogElement>(null)
   const [shape, setShape] = useState<Shape>('tall')
   const [named, setNamed] = useState(true)
@@ -83,7 +84,7 @@ export function ShareCard({ card, onClose }: { card: CardView; onClose: () => vo
         />
         {t('name')}
       </label>
-      <p className="panel-text">{t('note')}</p>
+      <p className="panel-say">{tl('share')}</p>
       <div className="card-buttons">
         {canSend && (
           <button

@@ -35,9 +35,9 @@ async function makeCard(page: Page, city?: string) {
   await expect(page.getByRole('heading', { name: vi('Profile.create.title') })).toHaveCount(0)
   // Nothing is made up for somebody new: no matches, no score, no level.
   await expect(page.locator('.card-stage[data-sport="football"]')).toBeVisible()
-  await expect(page.locator('main')).toContainText(vi('Profile.card.attendanceNone'))
-  await expect(page.locator('main')).toContainText(vi('Card.sayNew'))
-  await expect(page.locator('main')).toContainText(vi('Profile.levelNone'))
+  await expect(page.locator('main')).toContainText(vi('Lead.card.noMatches'))
+  await expect(page.locator('main')).toContainText(vi('Lead.card.new'))
+  await expect(page.locator('main')).toContainText(vi('Lead.card.levelNone'))
 }
 
 test('a sport is added, gets a position on its court, and has a card of its own', async ({
@@ -54,7 +54,7 @@ test('a sport is added, gets a position on its court, and has a card of its own'
   // The card they had stays; volleyball's has no number yet.
   await expect(page.getByRole('link', { name: vi('Sports.football') })).toBeVisible()
   await expect(page.locator('.pcard-front .card-num')).toHaveText('?')
-  await expect(page.locator('main')).not.toContainText(vi('Profile.levelNone'))
+  await expect(page.locator('main')).not.toContainText(vi('Lead.card.levelNone'))
   await expectGood(page)
 
   await page.goto('/vi/profile/edit')

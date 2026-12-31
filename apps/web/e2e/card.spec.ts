@@ -118,7 +118,7 @@ test('a colour is picked, kept, and given back; a design has to be earned', asyn
   await part('colour')
   // The card is in sight while its colour is changed.
   await expect(page.locator('.card-editor-view .pcard')).toBeInViewport({ ratio: 1 })
-  await expect(page.getByRole('slider', { name: E('hue') })).toBeInViewport()
+  await expect(page.getByRole('slider', { name: E('yourColour') })).toBeInViewport()
   await page.getByRole('radio', { name: vi('Card.edits.ready_colour', { number: 6 }) }).check({
     force: true,
   })
@@ -127,7 +127,7 @@ test('a colour is picked, kept, and given back; a design has to be earned', asyn
   await page.getByRole('button', { name: E('undo') }).click()
   expect(await base()).toBe(own)
   await expect(page.getByRole('button', { name: E('undo') })).toBeDisabled()
-  await page.getByRole('slider', { name: E('hue') }).fill('300')
+  await page.getByRole('slider', { name: E('yourColour') }).fill('300')
   const picked = await base()
   expect(picked).not.toBe(own)
   await part('design')

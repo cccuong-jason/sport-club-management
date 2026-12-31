@@ -76,6 +76,7 @@ export function CardEditor({
 }) {
   const t = useTranslations('Card')
   const tx = useTranslations('Card.edits')
+  const tl = useTranslations('Lead.edit')
   const toast = useActionToast()
   const router = useRouter()
   const [design, setDesign] = useState<CardDesign>(face.design)
@@ -262,7 +263,7 @@ export function CardEditor({
           options={PARTS.map((id) => ({ id, label: tx(id) }))}
         />
         <section aria-label={tx('photo')} hidden={part !== 'photo'}>
-          <p className="panel-text">{tx('photoNote')}</p>
+          <p className="panel-say">{tl('photo')}</p>
           <input
             ref={file}
             type="file"
@@ -344,6 +345,7 @@ export function CardEditor({
 
         <fieldset hidden={part !== 'design'}>
           <legend className="sr-only">{tx('design')}</legend>
+          <p className="panel-say">{tl('design')}</p>
           <div className="card-designs">
             {face.designs.map((d) => (
               <label key={d.id} data-locked={d.earned ? undefined : ''}>
@@ -388,6 +390,7 @@ export function CardEditor({
               {tx('ownColour')}
             </button>
           </div>
+          <p className="panel-say">{tl('colour')}</p>
           <div className="card-colours">
             {READY_COLOURS.map((c, i) => (
               <label key={c.hue} style={swatch(coloursOf(design, card.sport, c))}>
@@ -401,9 +404,8 @@ export function CardEditor({
               </label>
             ))}
           </div>
-          <h2 className="panel-title mt-5">{tx('yourColour')}</h2>
           <label className="card-range">
-            {tx('hue')}
+            {tx('yourColour')}
             <input
               type="range"
               min={0}

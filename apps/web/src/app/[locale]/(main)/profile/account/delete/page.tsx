@@ -20,7 +20,11 @@ export async function generateMetadata() {
 export default async function DeleteAccountPage() {
   const session = await requireSession()
   const p = await getAccountDeletionPreview(await getDb(), { userId: session.userId })
-  const [t, locale] = await Promise.all([getTranslations('Account.delete'), getLocale()])
+  const [t, tl, locale] = await Promise.all([
+    getTranslations('Account.delete'),
+    getTranslations('Lead.account'),
+    getLocale(),
+  ])
   const when = (d: Date) => `${formatTime(d, locale)}, ${formatDate(d, locale)}`
 
   const blocker = (b: AccountBlocker) => {
@@ -45,16 +49,21 @@ export default async function DeleteAccountPage() {
       label: t(b.kind === 'only_admin' ? 'blockers.openTeam' : 'blockers.openMatches'),
     }
   }
-  const bar = <PageBar title={t('title')} back={{ href: '/profile/account', label: t('back') }} />
+  // With something to settle first, the first panel says what the situation is.
+  const bar = (
+    <PageBar
+      title={t('title')}
+      lead={p.blockers.length > 0 ? undefined : tl('deletePage')}
+      back={{ href: '/profile/account', label: t('back') }}
+    />
+  )
 
   if (p.blockers.length > 0)
     return (
       <>
         {bar}
         <div className="panels">
-          <Panel id="first" title={t('firstTitle')} tone="attention">
-            <p className="panel-text mt-2">{t('firstBody')}</p>
-          </Panel>
+          <Panel id="first" title={t('firstTitle')} tone="attention" text={t('firstBody')} />
           {p.blockers.map(blocker).map((b) => (
             <Panel key={b.key}>
               <p>{b.text}</p>

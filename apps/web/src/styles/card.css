@@ -139,6 +139,19 @@
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
+.page-bar + .lead {
+  max-width: 44rem;
+  margin: -0.375rem 0.375rem 0.875rem;
+}
+.card-stage .page-bar + .lead {
+  margin-inline: 0;
+}
+/* By night the switch and the buttons on the green stage are green too. */
+.dark :is(.card-stage, .card-edit) {
+  --attention-support: var(--support);
+  --attention-support-foreground: var(--support-foreground);
+  --attention-well: 138 42% 7%;
+}
 .bar-button {
   display: inline-grid;
   width: 2.75rem;
@@ -157,8 +170,8 @@
   outline-offset: -4px;
 }
 :is(.card-stage, .card-edit) .bar-button {
-  color: hsl(var(--art-button-foreground));
-  background: hsl(var(--art-button));
+  color: hsl(var(--attention-foreground));
+  background: hsl(var(--attention-support));
 }
 dialog .bar-button {
   background: hsl(var(--surface-strong));
@@ -176,17 +189,12 @@ dialog .bar-button {
 
 /* ---- the page of a card --------------------------------------------------------------------- */
 
-/* The card lies on the sun, so that a card of any colour stands out. */
+/* The card stands in a soft light on a quiet ground, so that a card of any colour stands out. */
 .card-stage {
   display: flex;
   min-width: 0;
   flex-direction: column;
   padding: 0.875rem 1rem 2.125rem;
-  color: hsl(var(--attention-foreground));
-  background: linear-gradient(
-    hsl(var(--attention)) 60%,
-    color-mix(in srgb, hsl(var(--attention)) 62%, hsl(var(--attention-well))) 60%
-  );
 }
 .card-stage .page-bar {
   margin: 0 0 0.875rem;
@@ -260,9 +268,15 @@ dialog .bar-button {
 .card-actions > .btn-primary {
   flex: 1.35;
 }
-.stat-note {
-  margin-top: 0.75rem;
-  text-align: center;
+/* Numbers told in a sentence: they stand out of it. */
+.told b {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.1875rem;
+  font-weight: 900;
+  color: hsl(var(--stat));
+}
+.told + .told {
+  margin-top: 0.375rem;
 }
 .card-terms {
   display: grid;
@@ -312,7 +326,7 @@ dialog .bar-button {
 @media (min-width: 1024px) {
   .card-page {
     display: grid;
-    grid-template-columns: 26rem minmax(0, 1fr);
+    grid-template-columns: minmax(24rem, 6fr) minmax(0, 7fr);
     align-items: start;
     gap: 1.25rem;
   }
@@ -331,7 +345,10 @@ dialog .bar-button {
     border-radius: var(--radius-panel);
   }
   .card-stage .pcard {
-    max-width: 19rem;
+    max-width: 18.5rem;
+  }
+  .card-stage {
+    padding: 1.5rem 1.75rem 2.25rem;
   }
 }
 
@@ -367,10 +384,12 @@ dialog .bar-button {
   min-width: 0;
   flex-direction: column;
   color: hsl(var(--attention-foreground));
-  background: linear-gradient(
-    color-mix(in srgb, hsl(var(--attention)) 80%, white) 16rem,
-    color-mix(in srgb, hsl(var(--attention)) 86%, hsl(var(--attention-well))) 16rem
-  );
+  background: radial-gradient(
+      ellipse 62% 13rem at 50% 14rem,
+      hsl(var(--card-light)),
+      hsl(var(--card-light) / 0)
+    )
+    hsl(var(--card-stage));
 }
 .card-edit > .page-bar {
   margin: 0;
@@ -473,10 +492,12 @@ dialog .bar-button {
   .card-editor-view {
     padding: 1.75rem 0 2.25rem;
     color: hsl(var(--attention-foreground));
-    background: linear-gradient(
-      hsl(var(--attention)) 62%,
-      color-mix(in srgb, hsl(var(--attention)) 62%, hsl(var(--attention-well))) 62%
-    );
+    background: radial-gradient(
+        ellipse 62% 55% at 50% 50%,
+        hsl(var(--card-light)),
+        hsl(var(--card-light) / 0)
+      )
+      hsl(var(--card-stage));
     border-radius: var(--radius-panel);
   }
   .card-sheet {
@@ -629,7 +650,7 @@ dialog .bar-button {
 }
 .card-range {
   display: flex;
-  max-width: 26rem;
+  max-width: 34rem;
   flex-direction: column;
   gap: 0.25rem;
   margin-top: 0.75rem;
@@ -841,6 +862,10 @@ dialog .bar-button {
   color: hsl(var(--date-foreground));
   background: hsl(var(--nav));
 }
+.dark .strengths-skills button[aria-pressed='true'] {
+  color: hsl(var(--support-foreground));
+  background: hsl(var(--support));
+}
 .strengths-skills button:focus-visible {
   outline: 3px solid currentColor;
   outline-offset: -5px;
@@ -878,6 +903,13 @@ dialog .bar-button {
     gap: 0.25rem;
     padding-inline: 0.25rem;
     font-size: 0.875rem;
+  }
+  .sport-switch[data-many] .segmented {
+    gap: 0.125rem;
+  }
+  .sport-switch[data-many] .segmented > * {
+    padding-inline: 0;
+    font-size: 0.75rem;
   }
 }
 @media (min-width: 1024px) {

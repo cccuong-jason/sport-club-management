@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl'
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
-import { fieldClass } from '@/components/team/field'
 import type { AccountProblem } from '@/lib/clerk-errors'
 import { CODE_LENGTH, tidyCode } from '@/lib/reset-steps'
 
@@ -70,7 +69,7 @@ export function EmailField({
         autoComplete={autoComplete}
         autoCapitalize="none"
         spellCheck={false}
-        className={fieldClass}
+        className="field"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -108,7 +107,7 @@ export function CodeField({
       autoCapitalize="none"
       spellCheck={false}
       placeholder={free || boxes ? undefined : '0'.repeat(CODE_LENGTH)}
-      className={boxes ? undefined : free ? fieldClass : `${fieldClass} account-code`}
+      className={boxes ? undefined : free ? 'field' : 'field account-code'}
       value={value}
       onChange={(e) => onChange(free ? e.target.value : tidyCode(e.target.value))}
     />
@@ -159,7 +158,7 @@ export function PasswordField({
           autoComplete={autoComplete}
           autoCapitalize="none"
           spellCheck={false}
-          className={fieldClass}
+          className="field"
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />

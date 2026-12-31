@@ -24,17 +24,22 @@ type Position = keyof Messages['PlayerCard']['positions']
 /** What the player says about themselves (ADR 0070). */
 export default async function EditProfilePage() {
   const session = await requireSession()
-  const [p, { main, sports }, prefs, t, tSports, tPosition] = await Promise.all([
+  const [p, { main, sports }, prefs, t, tl, tSports, tPosition] = await Promise.all([
     getOwnProfile(await getDb(), { userId: session.userId }),
     loadPlayerSports(session),
     loadPreferences(session),
     getTranslations('Profile'),
+    getTranslations('Lead.account'),
     getTranslations('Sports'),
     getTranslations('PlayerCard.positions'),
   ])
   return (
     <>
-      <PageBar title={t('title')} back={{ href: '/profile', label: t('card.back') }} />
+      <PageBar
+        title={t('title')}
+        lead={tl('details')}
+        back={{ href: '/profile', label: t('card.back') }}
+      />
       <ProfileForm
         user={{
           name: p.name,

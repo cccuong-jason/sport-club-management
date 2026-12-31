@@ -14,14 +14,14 @@ import { CardTexts } from '@/components/card/CardTexts'
 import { CardFlip, PlayerCard } from '@/components/card/PlayerCard'
 import { ShareButton } from '@/components/card/ShareButton'
 import { Icon } from '@/components/icons/Icon'
-import { Panel, StatRow } from '@/components/layout/parts'
+import { Panel } from '@/components/layout/parts'
 import { CreateCardForm } from '@/components/profile/CreateCardForm'
 import { FlatBall } from '@/components/profile/FlatBall'
 import { Medals, type Medal } from '@/components/profile/Medals'
 import { PageBar } from '@/components/profile/PageBar'
 import { SportSwitch } from '@/components/profile/SportSwitch'
 import { Link } from '@/i18n/routing'
-import { intlLocale, percent } from '@/lib/format'
+import { percent } from '@/lib/format'
 import { cardWords, loadOwnFace, ownFigure, photoAddress } from '@/lib/server/card'
 import { areaNames } from '@/lib/server/map-area'
 import { getDb } from '@/lib/server/db'
@@ -56,6 +56,7 @@ export default async function ProfilePage({
     t,
     tc,
     tk,
+    tl,
     tCard,
     tProvince,
     tSports,
@@ -70,6 +71,7 @@ export default async function ProfilePage({
     getTranslations('Profile'),
     getTranslations('Profile.card'),
     getTranslations('Card'),
+    getTranslations('Lead.card'),
     getTranslations('PlayerCard'),
     getTranslations('SeoPages.provinces'),
     getTranslations('Sports'),
@@ -90,7 +92,7 @@ export default async function ProfilePage({
       <div className="card-page">
         <div className="card-side">
           <section className="card-stage bleed" data-sport={sport}>
-            <PageBar title={tk('title')} />
+            <PageBar title={tk('title')} lead={tl('none')} />
             <OwnFigure sport={sport} figure={prefs?.figure} move="play" />
           </section>
         </div>
@@ -106,7 +108,7 @@ export default async function ProfilePage({
               <p>{tCard('consent.version', { version: PLAYER_CARD_TERMS_VERSION })}</p>
             </div>
           </Panel>
-          <Panel id="create-card" title={t('create.title')}>
+          <Panel id="create-card" title={t('create.title')} text={tl('create')}>
             <CreateCardForm
               defaultName={session.name}
               termsVersion={PLAYER_CARD_TERMS_VERSION}
@@ -128,6 +130,7 @@ export default async function ProfilePage({
     <section className="card-stage bleed" data-sport={adding ? undefined : sport}>
       <PageBar
         title={tk('title')}
+        lead={adding ? undefined : tl('lead')}
         action={
           <Link href="/profile/card" className="bar-button">
             <Icon name="edit" />
@@ -150,8 +153,7 @@ export default async function ProfilePage({
       <div className="card-page">
         <div className="card-side">{stage()}</div>
         <div className="panels">
-          <Panel id="add-sport" title={tc('add')}>
-            <p className="panel-text">{tc('addHint')}</p>
+          <Panel id="add-sport" title={tc('add')} text={tl('addSport')}>
             <ul className="sport-choices">
               {missing.map((id) => (
                 <li key={id}>
@@ -203,6 +205,11 @@ export default async function ProfilePage({
         </Panel>
       </div>
       <div className="panels">
+        <Panel
+          id="score"
+          title={tk('scoreTitle')}
+          text={tl(drawn.card.score === null ? 'new' : 'score')}
+        />
         <Numbers userId={session.userId} card={card} view={view} sports={sports} main={main}>
           {canRemove && (
             <form action={removeSport.bind(null, sport)}>
@@ -213,8 +220,7 @@ export default async function ProfilePage({
           )}
         </Numbers>
         {sport === LEVEL_SPORT && <Level card={card} />}
-        <Panel id="who-sees" title={tc('whoSees')}>
-          <p className="panel-text">{t(isPublic ? 'visibilityPublic' : 'visibilityPrivate')}</p>
+        <Panel id="who-sees" title={tc('whoSees')} text={tl(isPublic ? 'public' : 'private')}>
           {isPublic && shareSlug && (
             <Link href={`/p/${shareSlug}`} className="btn btn-secondary btn-small mt-3">
               {tc('openPublic')}
@@ -235,7 +241,7 @@ async function countWards(userId: string): Promise<number> {
   }
 }
 
-/** What is known of this sport, in big numbers, and the medals. */
+/** What is known of this sport, as sentences with the numbers in them, and the medals. */
 async function Numbers({
   userId,
   card,
@@ -249,20 +255,19 @@ async function Numbers({
   view: PlayerSportView
   sports: PlayerSportView[]
   main: string
-  /** Under the numbers. */
+  /** Under the sentences. */
   children?: ReactNode
 }) {
   const r = card.reputation
-  const [tc, locale, wards] = await Promise.all([
+  const [tc, tl, wards] = await Promise.all([
     getTranslations('Profile.card'),
-    getLocale(),
+    getTranslations('Lead.card'),
     r.matchesPlayed > 0 ? countWards(userId) : 0,
   ])
   // The job that counts by sport has not come by yet: the total is known, its parts are not.
   const counting = r.matchesPlayed > 0 && sports.every((s) => s.matchesPlayed === 0)
   const count = counting ? r.matchesPlayed : view.matchesPlayed
   const rate = percent(view.showUpRate)
-  const number = (n: number) => n.toLocaleString(intlLocale(locale))
   // Wards are counted over all sports together, and say so where there are others.
   const allSports = sports.filter((s) => s.matchesPlayed > 0).some((s) => s !== view)
   const medal = (id: string): Medal => ({
@@ -276,39 +281,31 @@ async function Numbers({
     ...view.badges.map((id) => ({ ...medal(id), sport: view.sport })),
     ...overall.map((b) => ({ ...medal(b.id), note: tc('medalAll') })),
   ]
-  const note = counting
-    ? tc('counting')
-    : rate === null
-      ? tc('attendanceNone')
-      : view.showUpStreak > 1
-        ? tc('streak', { streak: view.showUpStreak })
-        : null
+  const b = (chunks: ReactNode) => <b>{chunks}</b>
   return (
     <>
-      <Panel>
-        <StatRow
-          label={tc('numbers')}
-          stats={[
-            {
-              label: tc('matches', { sport: counting ? 'other' : view.sport, count }),
-              value: number(count),
-            },
-            ...(wards > 0
-              ? [
-                  {
-                    label: tc(allSports ? 'wardsAll' : 'wards', { count: wards }),
-                    value: number(wards),
-                  },
-                ]
-              : []),
-            ...(rate === null ? [] : [{ label: tc('present'), value: `${rate}%` }]),
-          ]}
-        />
-        {note && <p className="panel-text stat-note">{note}</p>}
+      <Panel id="played" title={tc('matches', { sport: counting ? 'other' : view.sport, count })}>
+        <p className="panel-say told">
+          {count === 0
+            ? tl('noMatches')
+            : rate === null
+              ? tl.rich('played', { games: count, b })
+              : tl.rich('numbers', { games: count, rate: `${rate}%`, b })}
+        </p>
+        {counting && <p className="panel-say told">{tl('counting')}</p>}
+        {/* At a full rate the streak would say the same once more. */}
+        {!counting && rate !== null && rate < 100 && view.showUpStreak > 1 && (
+          <p className="panel-say told">{tl('streak', { streak: view.showUpStreak })}</p>
+        )}
+        {wards > 0 && (
+          <p className="panel-say told">
+            {tl.rich(allSports ? 'wardsAll' : 'wards', { wards, b })}
+          </p>
+        )}
         {children}
       </Panel>
       {medals.length > 0 && (
-        <Panel id="medals" title={tc('medals')}>
+        <Panel id="medals" title={tc('medals')} text={tl('medals')}>
           <Medals medals={medals} label={tc('medals')} />
         </Panel>
       )}
@@ -317,7 +314,10 @@ async function Numbers({
 }
 
 async function Level({ card }: { card: OwnPlayerCard }) {
-  const [t, tc] = await Promise.all([getTranslations('Profile'), getTranslations('Profile.card')])
+  const [tl, tc] = await Promise.all([
+    getTranslations('Lead.card'),
+    getTranslations('Profile.card'),
+  ])
   const { level } = card
   return (
     <Panel
@@ -327,12 +327,11 @@ async function Level({ card }: { card: OwnPlayerCard }) {
           ? tc(level.provisional ? 'levelProvisional' : 'levelIs', { band: level.band })
           : tc('level')
       }
-    >
-      <p className="panel-text">
-        {level
-          ? tc(level.public && card.profile.visibility === 'public' ? 'levelShared' : 'onlyYou')
-          : t('levelNone')}
-      </p>
-    </Panel>
+      text={
+        !level
+          ? tl('levelNone')
+          : tl(level.public && card.profile.visibility === 'public' ? 'levelShared' : 'level')
+      }
+    />
   )
 }

@@ -36,6 +36,7 @@ export function PickStrengths({
 }) {
   const t = useTranslations('Card')
   const ts = useTranslations('Card.strengths')
+  const tl = useTranslations('Lead.strengths')
   const message = useActionMessage()
   const [people, setPeople] = useState(view.people)
   const [left, setLeft] = useState(view.peopleLeft)
@@ -72,7 +73,7 @@ export function PickStrengths({
         <Panel>
           {count ? sent : skipped}
           <h1>{ts(count ? 'sent' : 'skipped')}</h1>
-          <p>{count ? ts('sentNote', { count }) : ts('skippedNote', until)}</p>
+          <p>{count ? tl('sent', { count }) : tl('skipped', until)}</p>
           <div className="card-buttons">
             <Link href="/home" className="btn btn-primary">
               {ts('done')}
@@ -124,9 +125,7 @@ export function PickStrengths({
       <div className="with-dock">
         <div className="panels">
           <Panel id="strengths" title={ts('title')}>
-            <p className="panel-text">
-              {ts('max')} {ts('secret')}
-            </p>
+            <p className="panel-say">{tl('lead', { name: person.displayName })}</p>
             <div role="group" aria-labelledby="strengths" className="strengths-skills">
               {view.skills.map((s) => (
                 <button

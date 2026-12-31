@@ -15,6 +15,7 @@ export default function Devices({
   guard: ReturnType<typeof useProof>['guard']
 }) {
   const t = useTranslations('Account.page.devices')
+  const tl = useTranslations('Lead.account')
   const locale = useLocale()
   // Clerk answers this list from memory, so what was signed out is taken off here.
   const [list, setList] = useState<Device[] | null>(null)
@@ -81,29 +82,32 @@ export default function Devices({
         ) : others.length === 0 ? (
           <p className="panel-text">{t('none')}</p>
         ) : (
-          <ul>
-            {others.map((d) => (
-              <li key={d.id} className="panel-row">
-                <div>
-                  <b>{nameOf(d)}</b>
-                  <p>
-                    {[t('seen', { when: formatDateTime(d.seenAt, locale) }), d.place]
-                      .filter(Boolean)
-                      .join('. ')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-small"
-                  aria-disabled={task.busy}
-                  aria-label={t('endOne', { device: nameOf(d) })}
-                  onClick={() => void end([d.id], t('ended'))}
-                >
-                  {t('end')}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className="panel-say">{tl('devices')}</p>
+            <ul>
+              {others.map((d) => (
+                <li key={d.id} className="panel-row">
+                  <div>
+                    <b>{nameOf(d)}</b>
+                    <p>
+                      {[t('seen', { when: formatDateTime(d.seenAt, locale) }), d.place]
+                        .filter(Boolean)
+                        .join('. ')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-small"
+                    aria-disabled={task.busy}
+                    aria-label={t('endOne', { device: nameOf(d) })}
+                    onClick={() => void end([d.id], t('ended'))}
+                  >
+                    {t('end')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         {task.words}
         {list === null && task.problem && (

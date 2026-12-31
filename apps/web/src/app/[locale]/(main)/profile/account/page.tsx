@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AccountTexts } from '@/components/account/AccountTexts'
 import { ClerkAccountPanel, FakeAccountPanel } from '@/components/account/account-hosts'
+import { GroundHead } from '@/components/layout/parts'
 import { isClerkConfigured } from '@/lib/clerk-env'
 import { syncEmail } from '@/lib/server/account'
 import { getDb } from '@/lib/server/db'
@@ -16,7 +17,11 @@ export default async function AccountPage() {
   const session = await requireSession()
   // The address may have changed at the provider since the last visit. The page does not depend on it.
   const { taken } = await syncEmail(await getDb(), session).catch(() => ({ taken: false }))
-  const [t, locale] = await Promise.all([getTranslations('Account.page'), getLocale()])
+  const [t, tl, locale] = await Promise.all([
+    getTranslations('Account.page'),
+    getTranslations('Lead.account'),
+    getLocale(),
+  ])
   const path = `/${locale}/profile/account`
   const props = {
     notice: taken && (
@@ -30,9 +35,7 @@ export default async function AccountPage() {
   }
   return (
     <>
-      <div className="ground-head">
-        <h1>{t('title')}</h1>
-      </div>
+      <GroundHead title={t('title')} lead={tl('lead')} />
       <AccountTexts>
         {isClerkConfigured() ? <ClerkAccountPanel {...props} /> : <FakeAccountPanel {...props} />}
       </AccountTexts>

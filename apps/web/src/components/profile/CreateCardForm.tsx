@@ -44,14 +44,14 @@ export function CreateCardForm({
           required
           minLength={2}
           maxLength={40}
-          className="form-field"
+          className="field"
         />
       </div>
       <div className="max-w-md">
         <label htmlFor="homeProvince" className="form-label">
           {t('province')}
         </label>
-        <select id="homeProvince" name="homeProvince" defaultValue="" className="form-field">
+        <select id="homeProvince" name="homeProvince" defaultValue="" className="field">
           <option value="">{t('provinceNone')}</option>
           {provinces.map((p) => (
             <option key={p.id} value={p.id}>

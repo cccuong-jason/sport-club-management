@@ -34,6 +34,7 @@ export function ProfileForm({ user, sports, figure }: ProfileFormProps) {
   const [picked, setPicked] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const t = useTranslations('Profile.info')
+  const tl = useTranslations('Lead.account')
   const show = useActionToast()
   const id = useId()
   const [year = '', month = '', day = ''] = user.dateOfBirth?.split('-') ?? []
@@ -78,11 +79,12 @@ export function ProfileForm({ user, sports, figure }: ProfileFormProps) {
           <h2 id={`${id}-about`} className="panel-title">
             {t('about')}
           </h2>
+          <p className="panel-say">{tl('about')}</p>
           <label className="form-label" htmlFor={`${id}-name`}>
             {t('name')}
           </label>
           <input
-            className="form-field"
+            className="field"
             id={`${id}-name`}
             name="name"
             autoComplete="name"
@@ -94,7 +96,7 @@ export function ProfileForm({ user, sports, figure }: ProfileFormProps) {
             <legend className="form-label">{t('birthday')}</legend>
             <div className="form-date">
               <select
-                className="form-field"
+                className="field"
                 name="day"
                 aria-label={t('day')}
                 defaultValue={String(Number(day) || '')}
@@ -105,7 +107,7 @@ export function ProfileForm({ user, sports, figure }: ProfileFormProps) {
                 ))}
               </select>
               <select
-                className="form-field"
+                className="field"
                 name="month"
                 aria-label={t('month')}
                 defaultValue={String(Number(month) || '')}
@@ -118,7 +120,7 @@ export function ProfileForm({ user, sports, figure }: ProfileFormProps) {
                 ))}
               </select>
               <input
-                className="form-field"
+                className="field"
                 name="year"
                 aria-label={t('year')}
                 placeholder={t('year')}
@@ -133,7 +135,7 @@ export function ProfileForm({ user, sports, figure }: ProfileFormProps) {
             {t('phone')}
           </label>
           <input
-            className="form-field"
+            className="field"
             id={`${id}-phone`}
             name="phoneNumber"
             type="tel"
@@ -151,6 +153,7 @@ export function ProfileForm({ user, sports, figure }: ProfileFormProps) {
           <h2 id={`${id}-position`} className="panel-title">
             {t('position')}
           </h2>
+          <p className="panel-say">{tl('position')}</p>
           <CourtPicker sports={sports} />
           {user.position && (
             <div className="mt-4">
@@ -172,7 +175,7 @@ export function ProfileForm({ user, sports, figure }: ProfileFormProps) {
               {t('figureOpen')}
             </Link>
           </div>
-          <p className="panel-text mt-2">{t('figureBody')}</p>
+          <p className="panel-say">{tl('figure')}</p>
         </section>
       </div>
       <Dock label={t('changes')}>

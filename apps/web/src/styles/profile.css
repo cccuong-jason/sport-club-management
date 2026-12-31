@@ -135,7 +135,7 @@
   height: 7.25rem;
   flex: none;
   overflow: hidden;
-  background: hsl(var(--attention));
+  background: hsl(var(--card-stage));
   border-radius: 1.25rem;
 }
 .profile-portrait > img,
@@ -162,28 +162,12 @@
   font-family: var(--font-num), var(--font-body), sans-serif;
   font-weight: 800;
 }
-.form-field {
-  width: 100%;
-  height: 3.5rem;
-  padding-inline: 1rem;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  color: hsl(var(--foreground));
-  background: hsl(var(--surface-strong));
-  border-radius: 1rem;
-}
-.form-field:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-}
-.form-field[aria-invalid='true'] {
-  outline: 2px solid hsl(var(--danger));
-}
 .form-date {
   display: grid;
   grid-template-columns: 1fr 1.2fr 0.9fr;
   gap: 0.5rem;
 }
-.form-date .form-field {
+.form-date .field {
   padding-inline: 0.75rem 0.375rem;
 }
 .form-note {
@@ -423,13 +407,8 @@
 .panel :is(.account-problem, .account-done, .account-step) {
   margin-top: 0.875rem;
 }
-/* Fields on a panel have no outline, as on the information page. */
-.panel .account-field input {
-  background: hsl(var(--surface-strong));
-  border: 0;
-}
 .ground-head:has(+ .account-page) {
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.875rem;
 }
 .account-mail {
   display: flex;
@@ -566,7 +545,7 @@
     grid-template-columns: 1fr 1.15fr 0.9fr;
     gap: 0.375rem;
   }
-  .form-date .form-field {
+  .form-date .field {
     padding-inline: 0.625rem 0.25rem;
   }
   .court-pick[data-rows='1'] .court-place {

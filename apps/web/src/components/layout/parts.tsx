@@ -1,26 +1,33 @@
 /* eslint-disable @next/next/no-img-element -- the files are already sized, versioned and immutable; next/image would add client JS and a resize step for nothing */
 import type { ReactNode } from 'react'
-import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
+import { sportStyle } from '@/components/sport-art/SportArt'
 import { Icon } from '@/components/icons/Icon'
 import { Link } from '@/i18n/routing'
-import { formatFullDate, formatWeekday, formatWeekdayName } from '@/lib/format'
+import { formatFullDate, formatWeekdayName } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { sportArt } from '@/lib/sport-art'
-import { vnDayKey } from '@/lib/week'
+import { vnDayKey, vnWeekday } from '@/lib/week'
+import en from '@/messages/en.json'
+import vi from '@/messages/vi.json'
 
 /*
  * The shared parts of a page (DESIGN.md section 5, ADR 0078; CSS in styles/layout.css): `Stage`,
- * `Panel`, `Dock`, and in them `StatRow`, `DateBlock` and `Segmented`. Buttons are `.btn` with one of
- * four looks (styles/match.css). No server or client code: words come in as props.
+ * `GroundHead`, `Panel`, `Dock`, and in them `StatRow`, `DateBlock` and `Segmented`. Buttons are `.btn`
+ * with one of four looks (styles/match.css), a field is `.field`. No server or client code: words come
+ * in as props. A page has one lead sentence, under its title; a panel with a title has one sentence of
+ * its own (`text`), unless that would only repeat what is in it.
  */
 
 /**
  * One panel, one job. `tone`: `attention` waits for the player, `past` is over or called off. `flush`
- * lets a picture fill it; its words then stand in a `.panel-in`.
+ * lets a picture fill it; its words then stand in a `.panel-in`. With `page` it is the first panel of a
+ * page about one thing: its title is the page's, its `text` the lead sentence.
  */
 export function Panel({
   id,
   title,
+  text,
+  page = false,
   aside,
   tone,
   flush,
@@ -30,6 +37,9 @@ export function Panel({
   /** With a title: the id of its heading, which names the panel. */
   id?: string
   title?: ReactNode
+  /** Under the title: what the panel is for, or what happens next. */
+  text?: ReactNode
+  page?: boolean
   /** On the title's right: a `.panel-key` (one short urgent fact) or a small supporting button. */
   aside?: ReactNode
   tone?: 'attention' | 'past'
@@ -37,6 +47,7 @@ export function Panel({
   className?: string
   children?: ReactNode
 }) {
+  const Heading = page ? 'h1' : 'h2'
   return (
     <section
       aria-labelledby={title && id ? id : undefined}
@@ -46,31 +57,56 @@ export function Panel({
     >
       {title && (
         <div className="panel-head">
-          <h2 id={id} className="panel-title">
+          <Heading id={id} className={page ? 'panel-title page-name' : 'panel-title'}>
             {title}
-          </h2>
+          </Heading>
           {aside}
         </div>
       )}
+      {text && <p className={page ? 'lead' : 'panel-say'}>{text}</p>}
       {children}
     </section>
   )
 }
 
+/** The page's title on the ground, its lead sentence, and one supporting button on the right. */
+export function GroundHead({
+  title,
+  lead,
+  children,
+}: {
+  title: ReactNode
+  /** The person's situation now, in one sentence. */
+  lead?: ReactNode
+  children?: ReactNode
+}) {
+  return (
+    <div className="ground-head">
+      <h1>{title}</h1>
+      {children}
+      {lead && <p className="lead">{lead}</p>}
+    </div>
+  )
+}
+
 /**
- * What the page is about, edge to edge at its top: the sport's court and ball, the giant time (the one
- * slanted text of the page), a line and the title. With `back` it is a page about one thing: on a
- * phone it stands in for the top bar and the navigation. Panels after it (`.panels` or `.with-dock`) overlap it.
+ * What the page is about, edge to edge at its top, low and dark: the sport's court, the giant time (the
+ * one slanted text of the page), a line, and the day's sheet. With `back` it is a page about one thing:
+ * on a phone it stands in for the top bar and the navigation. Panels after it (`.panels` or
+ * `.with-dock`) overlap it. A game's title and lead stand in the first panel (`Panel page`); then leave
+ * `title` out here and give `titleId`, the id of that heading.
  */
 export function Stage({
   sport,
   off = false,
   back,
   action,
+  day,
   kick,
   line,
   title,
   titleId,
+  lead,
 }: {
   /** A sport id; its picture and colour. */
   sport: string
@@ -79,10 +115,13 @@ export function Stage({
   back?: { href: string; label: string }
   /** One `.stage-button` on the right (share). */
   action?: ReactNode
+  /** A `<DateBlock large />`. */
+  day?: ReactNode
   kick?: ReactNode
   line?: ReactNode
-  title: ReactNode
+  title?: ReactNode
   titleId?: string
+  lead?: ReactNode
 }) {
   const { plate } = sportArt(sport)
   return (
@@ -105,7 +144,6 @@ export function Stage({
           className="stage-picture"
         />
       )}
-      <SportBall sport={sport} size={220} />
       {back && (
         <div className="stage-bar">
           <Link href={back.href} className="stage-button">
@@ -115,16 +153,22 @@ export function Stage({
           {action}
         </div>
       )}
-      <div className="stage-words">
-        {kick !== undefined && (
-          <p className="stage-kick" data-kick>
-            {kick}
-          </p>
-        )}
-        {line && <p className="stage-line">{line}</p>}
-        <h1 id={titleId} className="stage-title">
-          {title}
-        </h1>
+      <div className="stage-row">
+        <div className="stage-words">
+          {kick !== undefined && (
+            <p className="stage-kick" data-kick>
+              {kick}
+            </p>
+          )}
+          {line && <p className="stage-line">{line}</p>}
+          {title && (
+            <h1 id={titleId} className="stage-title">
+              {title}
+            </h1>
+          )}
+          {lead && <p className="lead">{lead}</p>}
+        </div>
+        {day}
       </div>
     </section>
   )
@@ -178,27 +222,83 @@ export function StatRow({
   )
 }
 
+/** The seven days of the week as dots, Monday first, `date`'s own larger; inside an `svg`. */
+export function DayDots({ date }: { date: Date }) {
+  return (
+    <>
+      <path className="sheet-dots" d="M14 9.5H56.1" />
+      <circle className="sheet-dot" cx={7 + 7 * vnWeekday(date)} cy="9.5" r="2.9" />
+    </>
+  )
+}
+
 /**
- * The day of a row: the weekday (or `label`, "Today") over the date's number, the whole date for a
- * screen reader.
+ * A day as a sheet of a tear-off calendar: a band with the week's dots and the weekday's name, and the
+ * number. Today's band is tomato, a corner folds up where the viewer has said yes (`accepted`), what is
+ * over or called off (`past`) is torn off. The state is also in words beside it: here is only the date.
  */
 export function DateBlock({
   date,
   locale,
-  label,
+  now,
+  state,
+  large = false,
 }: {
   date: Date
   locale: string
-  label?: string | null
+  /** The server's clock: which day is today. */
+  now: Date
+  state?: 'accepted' | 'past'
+  /** On a stage. */
+  large?: boolean
 }) {
-  // An English weekday in full is wider than the block.
-  const weekday = locale === 'en' ? formatWeekday(date, locale) : formatWeekdayName(date, locale)
+  const past = state === 'past'
+  const today = !past && vnDayKey(date) === vnDayKey(now)
+  const number = Number(vnDayKey(date).slice(8))
+  const word = !today
+    ? formatWeekdayName(date, locale)
+    : locale === 'en'
+      ? en.Dates.today
+      : vi.Dates.today
   return (
-    <span className="date-block">
-      <span className="sr-only">{formatFullDate(date, locale)}</span>
-      <span aria-hidden>{label ?? weekday}</span>
-      <b aria-hidden>{Number(vnDayKey(date).slice(8))}</b>
-    </span>
+    <svg
+      role="img"
+      aria-label={formatFullDate(date, locale)}
+      viewBox="2 0 69 84"
+      data-day={past ? 'past' : today ? 'today' : undefined}
+      className={large ? 'date-block date-block-large' : 'date-block'}
+    >
+      {past ? (
+        <path
+          className="sheet"
+          d="M4 14Q4 2 16 2H54Q66 2 66 14V70L60 74 54 69 47 75 40 71 33 77 26 72 19 78 12 74 4 79Z"
+        />
+      ) : (
+        <>
+          <path className="sheet-3" d="M7 20H69V72Q69 76 65 76.5L12 82Q7 82.5 7 78Z" />
+          <path className="sheet-2" d="M5.5 18H67.5V70Q67.5 74 63.5 74.5L10 80.4Q5.5 81 5.5 76Z" />
+          <path
+            className="sheet"
+            d={
+              state === 'accepted'
+                ? 'M4 14Q4 2 16 2H54Q66 2 66 14V54L47 74.3 9 78.6Q4 79 4 74Z'
+                : 'M4 14Q4 2 16 2H54Q66 2 66 14V68Q66 72 62 72.6L9 78.6Q4 79 4 74Z'
+            }
+          />
+          {state === 'accepted' && (
+            <path className="sheet-fold" d="M66 54L47 74.3Q49 61 52 58 56 54.5 66 54Z" />
+          )}
+        </>
+      )}
+      <path className="sheet-band" d="M4 14Q4 2 16 2H54Q66 2 66 14V31H4Z" />
+      <DayDots date={date} />
+      <text className="sheet-weekday" data-long={word.length > 8 || undefined} x="35" y="25.5">
+        {word}
+      </text>
+      <text className="sheet-number" x={state !== 'accepted' ? 35 : number > 9 ? 28.5 : 32} y="63">
+        {number}
+      </text>
+    </svg>
   )
 }
 
