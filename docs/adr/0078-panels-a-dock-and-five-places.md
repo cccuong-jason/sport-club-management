@@ -32,3 +32,13 @@ row of text tabs plus a menu button. It was not clear at a glance what a page is
 - The section menus, the row of tabs and the phone's menu sheet are gone, and with them some client code on every
   signed-in page.
 - One tap more to a club's page from another section: the team first, then its page.
+
+## Addendum, 31 December 2026: sentences and calmer colour
+
+The owner found the first pages all buttons and pictures, and dazzling.
+
+- A day is a sheet of a tear-off calendar instead of a green square.
+- Every page has one lead sentence and every panel with a heading one short sentence (`Lead` in the messages files).
+- `attention` is a pale sun (a deep, warm panel in the dark). Full sun only in small things. Stages are lower and
+  darker and have no ball; lists have no pictures in their rows. A game's title stands in its first panel.
+- Every form field has one filled look, `.field`.
