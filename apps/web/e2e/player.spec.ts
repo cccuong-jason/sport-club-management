@@ -528,6 +528,8 @@ test('the five places navigate: a bar at the lower edge on phones, the header be
   await expect(
     waiting.getByRole('button', { name: viRe('Games.answer.yes') }).first(),
   ).toBeVisible()
+  // The soonest alone stands on the sun; the others wait in the panel under it.
+  await expect(waiting.getByRole('listitem')).toHaveCount(1)
   await expect(page.locator('main .btn-primary')).toHaveCount(1)
   await expect(page.locator('main')).toContainText(vi('Games.matchStatus.cancelled_by_host'))
   await expectNoLines(page)

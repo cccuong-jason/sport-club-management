@@ -6,6 +6,7 @@ import { confirmPlaceAction } from '@/app/[locale]/(main)/games/actions'
 import { answerMatchAttendance } from '@/app/[locale]/(main)/matches/actions'
 import { useAction } from '@/hooks/use-action'
 import { useRouter } from '@/i18n/routing'
+import { cn } from '@/lib/utils'
 
 type Props = { title: string; main: boolean; id: string } & (
   { kind: 'match'; clubId: string } | { kind: 'event' } | { kind: 'place' }
@@ -33,7 +34,7 @@ export function ScheduleAnswer(props: Props) {
             () => router.refresh(),
           )
       }}
-      className={`btn ${look}`}
+      className={cn('btn', look, !props.main && 'btn-small')}
     >
       {label}
       <span className="sr-only">: {props.title}</span>
