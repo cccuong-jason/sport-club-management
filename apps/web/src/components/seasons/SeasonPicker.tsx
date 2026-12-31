@@ -1,6 +1,6 @@
 'use client'
 
-import { fieldClass } from '@/components/team/field'
+import { Field } from '@/components/play/Field'
 import { useRouter } from '@/i18n/routing'
 
 /** More seasons than a row of views has room for. */
@@ -15,10 +15,10 @@ export function SeasonPicker({
 }) {
   const router = useRouter()
   return (
-    <select
-      aria-label={label}
+    <Field
+      as="select"
+      label={label}
       value={current}
-      className={fieldClass}
       onChange={(e) => {
         const next = options.find((o) => o.id === e.target.value)
         if (next) router.push(next.href)
@@ -29,6 +29,6 @@ export function SeasonPicker({
           {o.label}
         </option>
       ))}
-    </select>
+    </Field>
   )
 }

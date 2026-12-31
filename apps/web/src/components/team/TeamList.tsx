@@ -5,10 +5,10 @@ import { useTranslations } from 'next-intl'
 import { Icon } from '@/components/icons/Icon'
 import { Panel } from '@/components/layout/parts'
 import { SheetButton } from '@/components/layout/Sheet'
+import { Field } from '@/components/play/Field'
 import { AddMemberForm } from '@/components/team/AddMemberForm'
 import { Link } from '@/i18n/routing'
 import { shortNames } from '@/lib/squad'
-import { fieldClass } from './field'
 import type { TeamMember } from './types'
 
 /** Captains first, then who is going; names keep core's order. */
@@ -59,14 +59,15 @@ export function TeamList({ members, isAdmin }: { members: TeamMember[]; isAdmin:
       }
     >
       {all.length >= SEARCH_FROM && (
-        <input
-          type="search"
-          aria-label={t('list.searchLabel')}
-          placeholder={t('list.searchPlaceholder')}
-          className={`${fieldClass} mt-3`}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <div className="mt-3">
+          <Field
+            type="search"
+            label={t('list.searchLabel')}
+            placeholder={t('list.searchPlaceholder')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
       )}
       {people.length > 0 ? (
         <ul className="squad">

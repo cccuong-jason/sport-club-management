@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { submitVote } from '@/app/[locale]/(main)/voting/actions'
 import { Dock, Panel } from '@/components/layout/parts'
-import { fieldClass } from '@/components/team/field'
+import { Field } from '@/components/play/Field'
 import { useActionToast } from '@/hooks/use-action'
 
 interface Props {
@@ -77,23 +77,30 @@ export function VotingForm({ matchId, members, head, children }: Props) {
               title={title}
               aside={<span className="info-value">{t('rankPoints', { points })}</span>}
             >
-              <select
-                aria-label={`${title}: ${t('pickPlayer')}`}
-                value={vote.playerId}
-                className={`${fieldClass} mt-3`}
-                onChange={(e) => set(rank, { playerId: e.target.value })}
-              >
-                <option value="">{t('pickPlaceholder')}</option>
-                {members.map((m) => (
-                  <option
-                    key={m.userId}
-                    value={m.userId}
-                    disabled={pickedElsewhere(rank, m.userId)}
-                  >
-                    {m.name} {pickedElsewhere(rank, m.userId) ? t('alreadyPicked') : ''}
-                  </option>
-                ))}
-              </select>
+              <div className="mt-3">
+                <Field
+                  as="select"
+                  label={
+                    <>
+                      {t('pickPlayer')}
+                      <span className="sr-only">: {title}</span>
+                    </>
+                  }
+                  value={vote.playerId}
+                  onChange={(e) => set(rank, { playerId: e.target.value })}
+                >
+                  <option value="">{t('pickPlaceholder')}</option>
+                  {members.map((m) => (
+                    <option
+                      key={m.userId}
+                      value={m.userId}
+                      disabled={pickedElsewhere(rank, m.userId)}
+                    >
+                      {m.name} {pickedElsewhere(rank, m.userId) ? t('alreadyPicked') : ''}
+                    </option>
+                  ))}
+                </Field>
+              </div>
               {vote.playerId && (
                 <fieldset className="mt-4 min-w-0">
                   <legend className="panel-note mt-0">{t('reasonQuestion')}</legend>
@@ -115,13 +122,14 @@ export function VotingForm({ matchId, members, head, children }: Props) {
                       </label>
                     ))}
                   </div>
-                  <input
-                    aria-label={t('other')}
-                    placeholder={t('otherPlaceholder')}
-                    value={vote.other}
-                    className={`${fieldClass} mt-2`}
-                    onChange={(e) => set(rank, { other: e.target.value })}
-                  />
+                  <div className="mt-2">
+                    <Field
+                      label={t('other')}
+                      placeholder={t('otherPlaceholder')}
+                      value={vote.other}
+                      onChange={(e) => set(rank, { other: e.target.value })}
+                    />
+                  </div>
                 </fieldset>
               )}
             </Panel>

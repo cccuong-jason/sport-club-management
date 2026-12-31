@@ -420,29 +420,32 @@
       "matchFee": "Match fee"
     },
     "list": {
-      "search": "Search events...",
+      "search": "Search events",
       "typePlaceholder": "Event type",
       "allTypes": "All",
       "upcoming": "Upcoming",
       "past": "Past",
       "empty": "No events found.",
-      "morePast": "{count, plural, one {Show # more past event} other {Show # more past events}}"
+      "morePast": "{count, plural, one {Show # more past event} other {Show # more past events}}",
+      "searchHint": "Name or place"
     },
     "form": {
       "title": "Create event",
       "eventTitle": "Title",
-      "eventTitlePlaceholder": "e.g. Friendly vs FC Ben Nghe",
+      "eventTitlePlaceholder": "e.g. Sunday friendly",
       "type": "Type",
-      "date": "Date",
-      "start": "Start",
-      "end": "End",
       "location": "Location",
       "locationPlaceholder": "Pitch or address",
       "season": "Season (optional)",
       "noSeason": "No season",
-      "fee": "Match fee per player (VND, matches only)",
+      "fee": "Fee per person (optional)",
       "feePlaceholder": "e.g. 100000",
-      "submit": "Create event"
+      "submit": "Create event",
+      "time": "Start and end",
+      "where": "Place and costs",
+      "needTitle": "Please give this event a name.",
+      "needPlace": "Please write the name of the pitch or an address.",
+      "feeError": "Please write only the amount, for example 100000."
     },
     "until": "until {time}"
   },
@@ -479,7 +482,7 @@
       },
       "rankPoints": "{points, plural, one {# point} other {# points}}",
       "pickPlayer": "Pick a player",
-      "pickPlaceholder": "Select player...",
+      "pickPlaceholder": "Nobody chosen yet",
       "alreadyPicked": "(already picked)",
       "reasonQuestion": "Why did you pick this player?",
       "reasons": {
@@ -544,7 +547,7 @@
       "type": "Type",
       "date": "Date",
       "category": "Category",
-      "categoryPlaceholder": "e.g. Pitch fee, water, shirts",
+      "categoryPlaceholder": "e.g. Pitch fee, water",
       "member": "Member (for income)",
       "noMember": "No member",
       "note": "Note",
@@ -3504,7 +3507,10 @@
       "onDay": "on {date}",
       "leadPlayed": "Your team has {members, plural, one {one member} other {# members}} and has played {played, plural, one {one match} other {# matches}} together.",
       "leadQuiet": "Your team has {members, plural, one {one member} other {# members}} and has not played a match together yet.",
-      "back": "Back to the team"
+      "back": "Back to the team",
+      "dayTaken": "The team already has {what} on this day. You can still add another event.",
+      "eventTime": "Drag the ball to the start, then the other end to when it finishes.",
+      "eventWhere": "A clear address helps everyone get to the right place on time."
     },
     "card": {
       "lead": "This is your card, where the best moments of the matches you played with your teammates are kept.",

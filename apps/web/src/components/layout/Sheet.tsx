@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { DayField } from '@/components/play/DayField'
 import { useActionMessage, useActionToast } from '@/hooks/use-action'
 import type { ActionResult } from '@/lib/action-result'
 
@@ -94,6 +95,9 @@ export function SheetForm({
       onSubmit={(e) => {
         e.preventDefault()
         const form = e.currentTarget
+        // A day that cannot be read is said at its field; without it the form would go off undated.
+        const wrong = form.querySelector<HTMLElement>('[aria-invalid="true"]')
+        if (wrong) return wrong.focus()
         const data = new FormData(form)
         setError(null)
         start(async () => {
@@ -126,7 +130,7 @@ export function SheetForm({
   )
 }
 
-/** A field with its name over it. `half` puts two side by side. */
+/** The filled block of every form (`components/play/Field`) around a field of a sheet. `half` puts two side by side. */
 export function Field({
   label,
   half,
@@ -137,9 +141,36 @@ export function Field({
   children: ReactNode
 }) {
   return (
-    <label className="sheet-field" data-half={half || undefined}>
+    <label className="field-block" data-half={half || undefined}>
       <span>{label}</span>
-      {children}
+      <span className="field-value">{children}</span>
     </label>
+  )
+}
+
+/** A day of a form, typed as dd/mm/yyyy in every browser; the form gets "2027-01-02", or nothing. */
+export function DateInput({
+  name,
+  label,
+  half,
+  required,
+}: {
+  name: string
+  label: string
+  half?: boolean
+  required?: boolean
+}) {
+  const [day, setDay] = useState<string | null>(null)
+  return (
+    <div data-half={half || undefined}>
+      <DayField
+        required={required}
+        label={label}
+        value={day}
+        onChange={setDay}
+        onClear={() => setDay(null)}
+      />
+      <input type="hidden" name={name} value={day ?? ''} />
+    </div>
   )
 }

@@ -41,11 +41,13 @@ test('admin creates an event; a member RSVPs to it', async ({ page, browser }, i
   const title = `Friendly ${info.project.name}`
   await signIn(page, 'e2e_admin')
   await open(page, '/events', viRe('Events.title'))
-  await page.getByRole('button', { name: vi('Events.form.title') }).click()
-  const form = page.getByRole('dialog', { name: vi('Events.form.title') })
+  await page.getByRole('link', { name: vi('Events.form.title') }).click()
+  const form = page.locator('main form')
   await form.getByLabel(vi('Events.form.eventTitle')).fill(title)
-  await form.getByLabel(vi('Events.form.type')).selectOption('match')
-  await form.getByLabel(vi('Events.form.date')).fill('2027-02-06')
+  await form.getByText(vi('Events.type.match'), { exact: true }).click()
+  await expect(form.getByRole('radio', { name: vi('Events.type.match') })).toBeChecked()
+  // The day can be typed as well as picked on the sheet.
+  await form.getByLabel(vi('Calendar.typeLabel'), { exact: true }).fill('06/02/2027')
   await form.getByLabel(vi('Events.form.location')).fill('Tao Dan pitch')
   await form.getByLabel(vi('Events.form.fee')).fill('120.000')
   await form.getByRole('button', { name: vi('Events.form.submit') }).click()

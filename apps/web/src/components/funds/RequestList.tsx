@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { markRecordAsPaid, sendReminders, waive } from '@/app/[locale]/(main)/funds/actions'
 import { Icon } from '@/components/icons/Icon'
 import { Panel } from '@/components/layout/parts'
+import { Status } from '@/components/play/Status'
 import { useAction } from '@/hooks/use-action'
 import { formatDate, formatVnd } from '@/lib/format'
 import type { FundRequest } from './types'
@@ -85,15 +86,12 @@ export function RequestList({
                     </button>
                   </span>
                 ) : (
-                  <span
-                    className={
-                      rec.status === 'unpaid'
-                        ? 'info-label text-danger'
-                        : 'info-label text-muted-foreground'
-                    }
+                  <Status
+                    tone={rec.status === 'unpaid' ? 'todo' : rec.status === 'paid' ? 'ok' : 'off'}
+                    icon={rec.status === 'unpaid' ? 'wallet' : undefined}
                   >
                     {t(`status.${rec.status}`)}
-                  </span>
+                  </Status>
                 )}
               </li>
             )

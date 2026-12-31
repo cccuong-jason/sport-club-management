@@ -368,6 +368,8 @@ with nobody in it.
   shows "not answered" or "not coming" only to the person it is about (ADR 0056). A shirt opens the member's page, where an
   admin edits, approves and, at its end, removes. Whatever makes something new is a supporting button that opens a
   `SheetButton` with a `SheetForm` (`components/layout/Sheet.tsx`); its main button is the only one while it is open.
+  A day in such a form is typed (`DateInput`, dd/mm/yyyy); no native date or time field. A new event has a page of its own
+  (`/events/new`), because the month sheet and the time dial need the room.
   Money is on the fund page and the overview only.
 - **Profile pages** (`components/profile`, `styles/profile.css`, ADR 0070): the card, information, account, deletion and the
   public card. One large colour area, the top in the sport's colour (`ProfileTop`), and one accent below; the rest is cream,

@@ -1,6 +1,5 @@
 import { useTranslations } from 'next-intl'
 import { Field } from '@/components/layout/Sheet'
-import { fieldClass } from '@/components/team/field'
 
 /** Integer VND input. Accepts "150000", "150.000" or "150,000". */
 export function MoneyField({ label, half }: { label?: string; half?: boolean }) {
@@ -14,7 +13,6 @@ export function MoneyField({ label, half }: { label?: string; half?: boolean }) 
         placeholder={t('placeholder')}
         pattern="[0-9.,\s]+"
         required
-        className={fieldClass}
       />
     </Field>
   )

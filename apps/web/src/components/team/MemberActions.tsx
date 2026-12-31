@@ -14,7 +14,6 @@ import { Field, SheetForm } from '@/components/layout/Sheet'
 import { useActionToast } from '@/hooks/use-action'
 import { useRouter } from '@/i18n/routing'
 import type { ActionResult } from '@/lib/action-result'
-import { fieldClass } from './field'
 import type { TeamMember } from './types'
 
 type Who = { userId: string; name: string }
@@ -134,7 +133,7 @@ export function MemberForm({
     <SheetForm action={updateMemberDetails} submit={t('save')}>
       <input type="hidden" name="userId" value={member.userId} />
       <Field label={t('name')}>
-        <input name="name" defaultValue={member.name} required className={fieldClass} />
+        <input name="name" defaultValue={member.name} required />
       </Field>
       {member.ownPosition ? (
         <>
@@ -147,7 +146,6 @@ export function MemberForm({
             name="position"
             defaultValue={member.position ?? ''}
             placeholder={t('positionPlaceholder')}
-            className={fieldClass}
           />
         </Field>
       )}

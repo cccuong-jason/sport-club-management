@@ -1,9 +1,12 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { ScheduleAnswer } from '@/components/games/ScheduleAnswer'
-import { DateBlock, Panel } from '@/components/layout/parts'
+import { Panel } from '@/components/layout/parts'
+import { GameRow } from '@/components/play/GameRow'
+import { Status } from '@/components/play/Status'
 import { Link } from '@/i18n/routing'
-import { formatTime } from '@/lib/format'
+import { formatDayMonth, formatTime, isSport } from '@/lib/format'
 import { kickoffCountdown } from '@/lib/kickoff'
+import { weekdayKey } from '@/lib/week'
 import type { TeamNextMatch } from '@/lib/server/team'
 
 /**
@@ -21,11 +24,14 @@ export async function NextMatchPanel({
   members: number
 }) {
   const now = new Date()
-  const [t, tl, tDay, tMatch, locale] = await Promise.all([
+  const [t, tl, tDay, tMatch, tSports, tDays, tEvents, locale] = await Promise.all([
     getTranslations('Team.next'),
     getTranslations('Lead.team'),
     getTranslations('Match.day'),
     getTranslations('Match'),
+    getTranslations('Sports'),
+    getTranslations('Calendar.weekdays'),
+    getTranslations('Events'),
     getLocale(),
   ])
   const c = kickoffCountdown(m.startsAt, now)
@@ -50,26 +56,28 @@ export async function NextMatchPanel({
         )
       }
     >
-      <div className="agenda">
-        <Link href="/games/mine" className="agenda-row" data-next-match>
-          <DateBlock
-            date={m.startsAt}
-            locale={locale}
-            now={now}
-            state={m.mine === 'going' ? 'accepted' : undefined}
-          />
-          <span className="agenda-text">
-            <span className="agenda-time">{formatTime(m.startsAt, locale)}</span>
-            <span className="agenda-title">{title}</span>
-            <span className="agenda-place">{m.venue ?? tMatch('venueTbc')}</span>
-            {m.mine && m.mine !== 'pending' && (
-              <span className="agenda-state" data-mine={m.mine}>
-                {t(`mine.${m.mine}`)}
-              </span>
-            )}
-          </span>
-        </Link>
-      </div>
+      <ul className="game-rows">
+        <GameRow
+          sport={m.sport}
+          sportName={isSport(m.sport) ? tSports(m.sport) : m.sport}
+          time={formatTime(m.startsAt, locale)}
+          day={`${tDays(weekdayKey(m.startsAt))} ${formatDayMonth(m.startsAt, locale)}`}
+          title={title}
+          kind={tEvents('type.match')}
+          place={m.venue ?? tMatch('venueTbc')}
+          status={
+            m.mine &&
+            m.mine !== 'pending' && (
+              <Status tone={m.mine === 'going' ? 'ok' : 'off'}>{t(`mine.${m.mine}`)}</Status>
+            )
+          }
+          wrap={(row) => (
+            <Link href="/games/mine" className="game-row" data-next-match>
+              {row}
+            </Link>
+          )}
+        />
+      </ul>
       {m.mine === 'pending' && (
         // The page's main action stands in the dock.
         <ScheduleAnswer kind="match" clubId={clubId} id={m.id} title={title} main={false} />

@@ -420,29 +420,32 @@
       "matchFee": "Phí trận"
     },
     "list": {
-      "search": "Tìm kiếm sự kiện...",
+      "search": "Tìm kiếm sự kiện",
       "typePlaceholder": "Loại sự kiện",
       "allTypes": "Tất cả",
       "upcoming": "Sắp tới",
       "past": "Đã qua",
       "empty": "Không tìm thấy sự kiện nào.",
-      "morePast": "{count, plural, other {Xem thêm # sự kiện đã qua}}"
+      "morePast": "{count, plural, other {Xem thêm # sự kiện đã qua}}",
+      "searchHint": "Tên hoặc địa điểm"
     },
     "form": {
       "title": "Tạo sự kiện",
       "eventTitle": "Tiêu đề",
       "eventTitlePlaceholder": "VD: Giao hữu với FC Bến Nghé",
       "type": "Loại",
-      "date": "Ngày",
-      "start": "Bắt đầu",
-      "end": "Kết thúc",
       "location": "Địa điểm",
       "locationPlaceholder": "Sân hoặc địa chỉ",
       "season": "Mùa giải (tuỳ chọn)",
       "noSeason": "Không thuộc mùa giải",
-      "fee": "Phí trận mỗi người (VND, chỉ với trận đấu)",
+      "fee": "Phí mỗi người (tuỳ chọn)",
       "feePlaceholder": "VD: 100000",
-      "submit": "Tạo sự kiện"
+      "submit": "Tạo sự kiện",
+      "time": "Giờ bắt đầu và kết thúc",
+      "where": "Địa điểm và chi phí",
+      "needTitle": "Bạn đặt tên cho buổi này nhé.",
+      "needPlace": "Bạn viết tên sân hoặc địa chỉ nhé.",
+      "feeError": "Bạn chỉ viết số tiền nhé, ví dụ 100000."
     },
     "until": "đến {time}"
   },
@@ -479,7 +482,7 @@
       },
       "rankPoints": "{points} điểm",
       "pickPlayer": "Chọn cầu thủ",
-      "pickPlaceholder": "Chọn cầu thủ...",
+      "pickPlaceholder": "Chưa chọn ai",
       "alreadyPicked": "(đã chọn)",
       "reasonQuestion": "Vì sao bạn chọn cầu thủ này?",
       "reasons": {
@@ -3504,7 +3507,10 @@
       "onDay": "{date}",
       "leadPlayed": "Đội của bạn có {members} thành viên và đã chơi {played} trận cùng nhau.",
       "leadQuiet": "Đội của bạn có {members} thành viên và chưa chơi trận nào cùng nhau.",
-      "back": "Về trang đội"
+      "back": "Về trang đội",
+      "dayTaken": "Ngày này đội đã có {what}. Bạn vẫn có thể thêm một buổi nữa.",
+      "eventTime": "Bạn kéo quả bóng tới giờ bắt đầu, rồi kéo đầu kia để chọn lúc kết thúc.",
+      "eventWhere": "Địa chỉ rõ ràng giúp mọi người tới đúng sân và đúng giờ."
     },
     "card": {
       "lead": "Đây là thẻ của bạn, nơi ghi lại những điểm nổi bật sau các trận đã chơi cùng đồng đội.",

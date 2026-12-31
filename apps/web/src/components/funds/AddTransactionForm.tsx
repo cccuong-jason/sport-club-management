@@ -2,8 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { addTransaction } from '@/app/[locale]/(main)/funds/actions'
-import { Field, SheetForm } from '@/components/layout/Sheet'
-import { fieldClass } from '@/components/team/field'
+import { DateInput, Field, SheetForm } from '@/components/layout/Sheet'
 import { MoneyField } from './MoneyField'
 import type { MemberOption } from './types'
 
@@ -13,20 +12,18 @@ export function AddTransactionForm({ members }: { members: MemberOption[] }) {
   return (
     <SheetForm action={addTransaction} submit={tf('submit')}>
       <Field label={tf('type')} half>
-        <select name="type" className={fieldClass} defaultValue="contribution">
+        <select name="type" defaultValue="contribution">
           <option value="contribution">{t('income')}</option>
           <option value="expense">{t('expense')}</option>
         </select>
       </Field>
-      <Field label={tf('date')} half>
-        <input name="date" type="date" className={fieldClass} />
-      </Field>
+      <DateInput name="date" label={tf('date')} half />
       <MoneyField />
       <Field label={tf('category')}>
-        <input name="category" placeholder={tf('categoryPlaceholder')} className={fieldClass} />
+        <input name="category" placeholder={tf('categoryPlaceholder')} />
       </Field>
       <Field label={tf('member')}>
-        <select name="memberId" className={fieldClass} defaultValue="">
+        <select name="memberId" defaultValue="">
           <option value="">{tf('noMember')}</option>
           {members.map((m) => (
             <option key={m.userId} value={m.userId}>
@@ -36,7 +33,7 @@ export function AddTransactionForm({ members }: { members: MemberOption[] }) {
         </select>
       </Field>
       <Field label={tf('note')}>
-        <input name="reason" className={fieldClass} />
+        <input name="reason" />
       </Field>
     </SheetForm>
   )

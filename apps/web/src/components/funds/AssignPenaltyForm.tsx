@@ -2,8 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { assignPenalty } from '@/app/[locale]/(main)/funds/actions'
-import { Field, SheetForm } from '@/components/layout/Sheet'
-import { fieldClass } from '@/components/team/field'
+import { DateInput, Field, SheetForm } from '@/components/layout/Sheet'
 import { MoneyField } from './MoneyField'
 import type { MemberOption } from './types'
 
@@ -12,7 +11,7 @@ export function AssignPenaltyForm({ members }: { members: MemberOption[] }) {
   return (
     <SheetForm action={assignPenalty} submit={t('submit')}>
       <Field label={t('member')}>
-        <select name="userId" required defaultValue="" className={fieldClass}>
+        <select name="userId" required defaultValue="">
           <option value="" disabled>
             {t('chooseMember')}
           </option>
@@ -24,12 +23,10 @@ export function AssignPenaltyForm({ members }: { members: MemberOption[] }) {
         </select>
       </Field>
       <Field label={t('reason')}>
-        <input name="reason" placeholder={t('reasonPlaceholder')} required className={fieldClass} />
+        <input name="reason" placeholder={t('reasonPlaceholder')} required />
       </Field>
       <MoneyField />
-      <Field label={t('dueDate')}>
-        <input name="dueDate" type="date" className={fieldClass} />
-      </Field>
+      <DateInput name="dueDate" label={t('dueDate')} />
     </SheetForm>
   )
 }

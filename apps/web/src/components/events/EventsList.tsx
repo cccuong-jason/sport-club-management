@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Panel, Segmented } from '@/components/layout/parts'
-import { fieldClass } from '@/components/team/field'
+import { Field } from '@/components/play/Field'
 import { EventRow } from './EventRow'
 
 export interface EventListItem {
@@ -24,9 +24,12 @@ const PAST_FIRST = 8
 /** What is coming up, soonest first, then what is over, latest first; found by words and by kind. */
 export function EventsList({
   events,
+  sport,
   now,
 }: {
   events: EventListItem[]
+  /** The club's. */
+  sport: string
   /** The server's clock (ISO), so both sides agree on what is over. */
   now: string
 }) {
@@ -48,20 +51,21 @@ export function EventsList({
   const upcoming = found.filter((e) => e.date >= now)
   const past = found.filter((e) => e.date < now).reverse()
   const rows = (list: EventListItem[]) => (
-    <ul className="agenda">
+    <ul className="game-rows">
       {list.map((e) => (
-        <li key={e.id}>
-          <EventRow
-            href={`/events/${e.id}`}
-            startsAt={new Date(e.date)}
-            time={e.startTime}
-            title={e.title}
-            place={e.location || t('locationUnknown')}
-            note={t(`type.${e.type}`)}
-            locale={locale}
-            now={new Date(now)}
-          />
-        </li>
+        <EventRow
+          key={e.id}
+          href={`/events/${e.id}`}
+          sport={sport}
+          type={e.type}
+          startsAt={new Date(e.date)}
+          startTime={e.startTime}
+          endTime={e.endTime}
+          title={e.title}
+          place={e.location}
+          locale={locale}
+          now={new Date(now)}
+        />
       ))}
     </ul>
   )
@@ -70,11 +74,10 @@ export function EventsList({
     <>
       {events.length > 0 && (
         <Panel>
-          <input
+          <Field
             type="search"
-            aria-label={t('list.search')}
-            placeholder={t('list.search')}
-            className={fieldClass}
+            label={t('list.search')}
+            placeholder={t('list.searchHint')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />

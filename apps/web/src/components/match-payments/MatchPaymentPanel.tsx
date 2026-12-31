@@ -9,11 +9,10 @@ import {
 } from '@/app/[locale]/(main)/match-payments/actions'
 import { Panel } from '@/components/layout/parts'
 import { Field } from '@/components/layout/Sheet'
-import { fieldClass } from '@/components/team/field'
+import { Status, type StatusTone } from '@/components/play/Status'
 import { useActionToast } from '@/hooks/use-action'
 import type { ActionResult } from '@/lib/action-result'
 import { formatDateTime, formatVnd } from '@/lib/format'
-import { cn } from '@/lib/utils'
 
 export type PaymentItem = {
   id: string
@@ -25,6 +24,13 @@ export type PaymentItem = {
   reference: string | null
   adminNote: string | null
   requestedAt: string | null
+}
+
+const LOOK: Record<PaymentItem['status'], { tone: StatusTone; icon?: 'wallet' }> = {
+  pending: { tone: 'wait' },
+  paid: { tone: 'ok' },
+  overdue: { tone: 'todo', icon: 'wallet' },
+  rejected: { tone: 'todo' },
 }
 
 export function MatchPaymentPanel({
@@ -70,15 +76,10 @@ export function MatchPaymentPanel({
                 inputMode="numeric"
                 defaultValue={fee ?? mine?.amount ?? ''}
                 required
-                className={fieldClass}
               />
             </Field>
             <Field label={t('referenceLabel')}>
-              <input
-                name="reference"
-                placeholder={t('referencePlaceholder')}
-                className={fieldClass}
-              />
+              <input name="reference" placeholder={t('referencePlaceholder')} />
             </Field>
             <button
               type="submit"
@@ -143,15 +144,7 @@ export function MatchPaymentPanel({
                       </button>
                     </span>
                   ) : (
-                    <span
-                      className={cn(
-                        'info-label',
-                        p.status === 'paid' && 'text-success',
-                        p.status === 'rejected' && 'text-danger',
-                      )}
-                    >
-                      {t(`status.${p.status}`)}
-                    </span>
+                    <Status {...LOOK[p.status]}>{t(`status.${p.status}`)}</Status>
                   )}
                 </li>
               )

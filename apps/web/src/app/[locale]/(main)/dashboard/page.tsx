@@ -21,7 +21,7 @@ import { requireClub } from '@/lib/server/session'
 
 /** The club at a glance: what the viewer owes, what is next, then the fund and who came. */
 export default async function DashboardPage() {
-  const { ctx } = await requireClub()
+  const { session, ctx } = await requireClub()
   const db = await getDb()
   const now = new Date()
   const [t, tf, tShell, locale, summary, members, days, recent, transactions, dues] =
@@ -94,19 +94,21 @@ export default async function DashboardPage() {
           }
         >
           {upcoming.length > 0 && (
-            <ul className="agenda">
+            <ul className="game-rows">
               {upcoming.slice(0, 4).map((e) => (
-                <li key={e.id}>
-                  <EventRow
-                    href={`/events/${e.id}`}
-                    startsAt={e.startsAt}
-                    time={e.startTime}
-                    title={e.title}
-                    place={e.location}
-                    locale={locale}
-                    now={now}
-                  />
-                </li>
+                <EventRow
+                  key={e.id}
+                  href={`/events/${e.id}`}
+                  sport={session.activeClub!.sport}
+                  type={e.type}
+                  startsAt={e.startsAt}
+                  startTime={e.startTime}
+                  endTime={e.endTime}
+                  title={e.title}
+                  place={e.location}
+                  locale={locale}
+                  now={now}
+                />
               ))}
             </ul>
           )}

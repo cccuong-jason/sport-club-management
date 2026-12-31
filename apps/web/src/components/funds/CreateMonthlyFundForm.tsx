@@ -2,8 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { createMonthlyFund } from '@/app/[locale]/(main)/funds/actions'
-import { Field, SheetForm } from '@/components/layout/Sheet'
-import { fieldClass } from '@/components/team/field'
+import { DateInput, Field, SheetForm } from '@/components/layout/Sheet'
 import { MoneyField } from './MoneyField'
 
 export function CreateMonthlyFundForm() {
@@ -11,12 +10,10 @@ export function CreateMonthlyFundForm() {
   return (
     <SheetForm action={createMonthlyFund} submit={t('submit')}>
       <Field label={t('title')}>
-        <input name="title" placeholder={t('titlePlaceholder')} required className={fieldClass} />
+        <input name="title" placeholder={t('titlePlaceholder')} required />
       </Field>
       <MoneyField label={t('perMember')} />
-      <Field label={t('dueDate')}>
-        <input name="dueDate" type="date" className={fieldClass} />
-      </Field>
+      <DateInput name="dueDate" label={t('dueDate')} />
     </SheetForm>
   )
 }

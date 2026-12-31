@@ -9,7 +9,7 @@ import { requireClub } from '@/lib/server/session'
 
 /** The matches played, latest first; the latest waits for the viewer until they have voted. */
 export default async function VotingPage() {
-  const { ctx } = await requireClub()
+  const { session, ctx } = await requireClub()
   const db = await getDb()
   const now = new Date()
   const matches = (await listEvents(db, ctx, { type: 'match', to: now }))
@@ -26,13 +26,18 @@ export default async function VotingPage() {
   const rest = open ? matches.slice(1) : matches
   const row = (m: EventSummary) => (
     <EventRow
+      key={m.id}
       href={`/voting/${m.id}`}
+      sport={session.activeClub!.sport}
+      type={m.type}
       startsAt={eventStart(m)}
-      time={m.startTime}
+      startTime={m.startTime}
+      endTime={m.endTime}
       title={m.title}
       place={m.location}
       locale={locale}
       now={now}
+      off={false}
     />
   )
 
@@ -45,7 +50,7 @@ export default async function VotingPage() {
       />
       {open && (
         <Panel id="open" title={t('latest')} tone="attention">
-          <div className="agenda">{row(open)}</div>
+          <ul className="game-rows">{row(open)}</ul>
           <div className="panel-act">
             <Link href={`/voting/${open.id}`} className="btn btn-primary">
               {t('open')}
@@ -55,11 +60,7 @@ export default async function VotingPage() {
       )}
       {rest.length > 0 && (
         <Panel id="played" title={t(open ? 'earlier' : 'played')} text={tl('votePlayed')}>
-          <ul className="agenda">
-            {rest.map((m) => (
-              <li key={m.id}>{row(m)}</li>
-            ))}
-          </ul>
+          <ul className="game-rows">{rest.map(row)}</ul>
         </Panel>
       )}
       <Panel id="how" title={t('how')} text={t('subtitle')} />
