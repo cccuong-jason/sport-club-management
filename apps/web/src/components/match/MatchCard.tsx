@@ -331,7 +331,11 @@ export async function CalmMatchCard({ d, now }: Pick<CardProps, 'd' | 'now'>) {
       place={
         <>
           {c.venue}
-          {c.district && <>, {c.district}</>}
+          {c.district && (
+            <>
+              , <span className="whitespace-nowrap">{c.district}</span>
+            </>
+          )}
           {d.venue.location && <Distance {...d.venue.location} separator=", " long />}
         </>
       }
