@@ -161,7 +161,7 @@ test('the organiser of a request-mode game sees requests and paid marks', async 
   await signIn(page, 'e2e_admin', '/vi/games/mine')
   await openFromMine(page, 'Le Van Tam pitch')
   const main = page.locator('main')
-  await expect(main).toContainText(vi('Lead.game.tools'))
+  await expect(main).toContainText(vi('GameDetail.organiserNotPlaying'))
   // How many wait is in the panel's sentence.
   await expect(page.getByRole('region', { name: vi('GameDetail.requests') })).toContainText(
     vi('Lead.game.organiser', { count: 2 }),
