@@ -145,6 +145,7 @@ describe('mergePins', () => {
     district: null,
     location: at,
     count: sports.reduce((n, [, c]) => n + c, 0),
+    free: 1,
     sports: sports.map(([sport, count]) => ({ sport, count })),
     fitsLevel: null,
     next: {
@@ -198,6 +199,8 @@ describe('mergePins', () => {
       key: 'p:1',
       venueName: 'Pitch',
       count: 5,
+      // Both matches look for a team; of the three games one has a free place.
+      free: 3,
       games: 3,
       fitsLevel: true,
       sports: [

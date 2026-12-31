@@ -73,7 +73,7 @@ export function VenueFinder({
   const venues = found && nearest(found.from, found.venues)
   // A search by name alone does not look for the player again.
   const busy = asking || (loading && !found)
-  // One main action: the location first, then the search it makes possible.
+  // One action at a time: the location first, then the search it makes possible.
   return (
     <div className="panels venue-page">
       <Panel>
@@ -87,20 +87,21 @@ export function VenueFinder({
             className="field"
             placeholder={t('queryPlaceholder')}
           />
-          {from && (
+          {from ? (
             <button type="submit" className="btn btn-primary">
               {t('search')}
             </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void locate()}
+              disabled={busy}
+              className="btn btn-primary"
+            >
+              <Icon name="nearMe" className="size-5" />
+              {asking ? t('locating') : t('useLocation')}
+            </button>
           )}
-          <button
-            type="button"
-            onClick={() => void locate()}
-            disabled={busy}
-            className={from ? 'btn btn-secondary' : 'btn btn-primary'}
-          >
-            <Icon name="nearMe" className="size-5" />
-            {asking ? t('locating') : t('useLocation')}
-          </button>
           {denied && (
             <p role="alert" className="text-danger">
               {t('locationDenied')}

@@ -58,7 +58,15 @@ export type MapOverlay = {
   area?: Pick<AreaOutline, 'polygons' | 'around'> | null
   /** [lng, lat], along the roads. */
   line?: RouteView['line'] | null
+  /** The room each marker takes, by its `keepImage`: the map's own names stay out of it. */
+  keep?: { at: [number, number]; image: string }[]
 }
+
+/** A clear picture of a marker's size, for `keep`. */
+export const keepImage = ([width, height]: [number, number]) => ({
+  id: `keep-${width}x${height}`,
+  data: { width, height, data: new Uint8Array(width * height * 4) },
+})
 
 type Geo = Extract<GeoJSONSourceSpecification['data'], { type: 'Feature' }>
 const geojson = (geometry: Geo['geometry']): GeoJSONSourceSpecification => ({
@@ -79,7 +87,7 @@ const EVERYWHERE = [
 /** The overlay's sources and layers: everything but the area dimmed, its neighbours' faint lines, its border. */
 function overlayOf(
   c: MapColors,
-  { area, line }: MapOverlay,
+  { area, line, keep }: MapOverlay,
 ): Pick<StyleSpecification, 'sources' | 'layers'> {
   const sources: StyleSpecification['sources'] = {}
   const layers: StyleSpecification['layers'] = []
@@ -130,6 +138,26 @@ function overlayOf(
         'circle-stroke-color': c.area,
         'circle-stroke-width': 5,
       },
+    })
+  }
+  if (keep?.length) {
+    sources['keep'] = {
+      type: 'geojson',
+      data: {
+        type: 'FeatureCollection',
+        features: keep.map(({ at, image }) => ({
+          type: 'Feature',
+          properties: { image },
+          geometry: { type: 'Point', coordinates: at },
+        })),
+      },
+    }
+    // The last layer has the first claim to its room.
+    layers.push({
+      id: 'keep',
+      type: 'symbol',
+      source: 'keep',
+      layout: { 'icon-image': ['get', 'image'], 'icon-allow-overlap': true },
     })
   }
   return { sources, layers }
@@ -369,6 +397,10 @@ export function buildMapStyle(
             [6, 11],
             [12, 15],
           ]),
+          // Beside a marker that stands on it, rather than under it.
+          'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
+          'text-radial-offset': 3,
+          'text-justify': 'auto',
         },
         paint: {
           'text-color': c.label,

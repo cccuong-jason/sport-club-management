@@ -384,6 +384,7 @@ export function GamesMapShell({
   const filterView = !area && view && boxContains(loadedBox, view) ? view : null
   const pinsInView = filterView ? pins.filter((p) => inBox(filterView, p.location)) : pins
   const inView = pinsInView.reduce((n, p) => n + p.count, 0)
+  const free = pinsInView.reduce((n, p) => n + p.free, 0)
   const wide = !area && view !== null && tooWide(view, maxBoxDeg)
   // Away from the area altogether, the way on is to search here.
   const stale =
@@ -655,11 +656,11 @@ export function GamesMapShell({
             <>
               {who}
               {inView === 0 && !pending ? empty : null}
-              {/* It says people are waited for: not when every game listed is full. */}
-              {inView > 0 && games.some((g) => g.capacity === null || g.taken < g.capacity) && (
+              {/* It says people are waited for, so it counts the games with a free place. */}
+              {free > 0 && (
                 <p className="lead">
                   {tLead('lead', {
-                    count: inView,
+                    count: free,
                     plus: capped ? '+' : '',
                     area: area?.label ?? tLead('here'),
                   })}
