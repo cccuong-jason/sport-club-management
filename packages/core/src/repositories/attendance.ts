@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { withClub, type Database, type Tx } from '../db/client'
 import { attendance, clubMembers, events, users } from '../db/schema'
 import type { ClubContext } from '../domain/context'
@@ -12,6 +12,18 @@ export type AttendanceRow = {
   photoKey: string | null
   status: AttendanceStatus | null
 }
+
+/**
+ * When an event starts. `starts_at` holds its day only (midnight UTC, 07:00 in Vietnam) and `start_time`
+ * the hour in Vietnam. Without an hour that can be read, it counts until the day is over.
+ */
+const eventStart = sql`(
+  (${events.startsAt} at time zone 'Asia/Ho_Chi_Minh')::date
+  + coalesce(substring(${events.startTime} from '^(?:[01][0-9]|2[0-3]):[0-5][0-9]'), '23:59')::time
+) at time zone 'Asia/Ho_Chi_Minh'`
+
+const startedBy = (at: Date) => sql`${eventStart} <= ${at.toISOString()}::timestamptz`
+const startsFrom = (at: Date) => sql`${eventStart} >= ${at.toISOString()}::timestamptz`
 
 async function assertEvent(tx: Tx, clubId: string, eventId: string) {
   const [e] = await tx
@@ -115,7 +127,7 @@ export type AttendanceReportRow = {
   unexpected: number
 }
 
-/** Per-member counts over a date range, active members only. */
+/** Per-member counts of the events that start in a range (by their hour), active members only. */
 export async function attendanceReport(
   db: Database,
   ctx: ClubContext,
@@ -124,8 +136,8 @@ export async function attendanceReport(
   return withClub(db, ctx, async (tx) => {
     const inRange = and(
       eq(events.clubId, ctx.clubId),
-      range.from ? gte(events.startsAt, range.from) : undefined,
-      range.to ? lte(events.startsAt, range.to) : undefined,
+      range.from ? startsFrom(range.from) : undefined,
+      range.to ? startedBy(range.to) : undefined,
     )
     const [{ n } = { n: 0 }] = await tx
       .select({ n: sql<number>`count(*)::int` })
@@ -173,7 +185,7 @@ export type EventAttendance = {
   marked: number
 }
 
-/** Present/marked counts for the most recent past events, oldest first. */
+/** Present/marked counts for the latest events that have started, oldest first. */
 export async function recentEventAttendance(
   db: Database,
   ctx: ClubContext,
@@ -193,9 +205,9 @@ export async function recentEventAttendance(
         attendance,
         and(eq(attendance.eventId, events.id), eq(attendance.clubId, events.clubId)),
       )
-      .where(and(eq(events.clubId, ctx.clubId), lte(events.startsAt, opts.now ?? new Date())))
-      .groupBy(events.id, events.title, events.startsAt)
-      .orderBy(desc(events.startsAt))
+      .where(and(eq(events.clubId, ctx.clubId), startedBy(opts.now ?? new Date())))
+      .groupBy(events.id)
+      .orderBy(desc(eventStart), desc(events.id))
       .limit(Math.min(opts.limit ?? 5, 20))
     return rows.reverse()
   })

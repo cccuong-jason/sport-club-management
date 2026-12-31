@@ -6,7 +6,7 @@ import { requireAdmin } from '@/lib/server/session'
 
 export default async function AttendanceReportPage() {
   const { ctx } = await requireAdmin()
-  const report = await attendanceReport(await getDb(), ctx)
+  const report = await attendanceReport(await getDb(), ctx, { to: new Date() })
   const rows = report.rows
     .map((r) => {
       const marked = r.present + r.absent + r.unexpected
