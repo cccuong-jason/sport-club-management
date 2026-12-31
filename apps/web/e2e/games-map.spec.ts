@@ -643,6 +643,9 @@ test('a phone shows a whole game at once: time, free places, venue and levels ov
   page,
 }, info) => {
   test.skip(info.project.name !== 'mobile-390', 'a phone')
+  // Every game of two sports, one press each: more than the usual time, and no scroll to wait for.
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await signIn(page, '/vi/games')
   for (const sport of ['football', 'badminton']) {
     await openSport(page, sport)
