@@ -583,7 +583,7 @@ test('the five places navigate: a bar at the lower edge on phones, the header be
   await expect(page).toHaveURL(/\/funds$/)
   await expect(places.locator('[aria-current]')).toHaveText(vi('Shell.sections.teams'))
   // The others only lead back to it.
-  await expect(more).toHaveCount(0)
+  await expect(others).toHaveCount(0)
   await page.getByRole('link', { name: vi('Lead.team.back') }).click()
   await expect(page).toHaveURL(/\/team$/)
 })
@@ -883,6 +883,10 @@ test('the calendar shows the club month with the viewer own games, and moves by 
   await page.getByRole('link', { name: vi('Calendar.previous') }).click()
   await expect(page).toHaveURL(/m=2026-12$/)
   await expect(page.getByRole('link', { name: /Fitness training/ })).toHaveCount(0)
+  // The way back is to the team's page, where the team's other pages are listed.
+  await expect(page.getByRole('navigation', { name: vi('Shell.morePages') })).toHaveCount(0)
+  await page.getByRole('link', { name: vi('Lead.team.back') }).click()
+  await expect(page).toHaveURL(/\/team$/)
 })
 
 /** A seeded game's page, by its venue. */
