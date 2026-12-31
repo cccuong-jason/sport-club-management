@@ -7,9 +7,10 @@
 /* ---- a team's stage: three of its people on the sport's flat ground ------------------------- */
 
 .stage[data-figures] {
-  --floor: 62%;
+  /* Their feet stand on the floor's edge. */
+  --feet: 4rem;
   color: hsl(var(--on-ground));
-  background: linear-gradient(var(--g) var(--floor), var(--f) 0);
+  background: linear-gradient(0deg, var(--f) var(--feet), var(--g) 0);
 }
 .stage[data-figures]::before {
   content: none;
@@ -17,11 +18,11 @@
 .stage-figures {
   position: absolute;
   z-index: -1;
-  top: 3.5rem;
-  right: 0.5rem;
-  left: 0.5rem;
+  right: 0.75rem;
+  bottom: calc(var(--feet) - 0.5rem);
+  left: 4rem;
   display: flex;
-  height: 9.25rem;
+  height: 7.75rem;
   justify-content: space-between;
 }
 .stage-figures > .player {
@@ -32,53 +33,15 @@
   width: 100%;
   height: 100%;
 }
-@media (max-width: 1023.98px) {
-  .stage[data-figures] {
-    /* Where the feet stand, whatever the length of the name under them. */
-    background: linear-gradient(var(--g) 11.5rem, var(--f) 0);
-  }
-  .stage[data-figures] .stage-words {
-    display: flex;
-    flex-direction: column;
-    margin-top: 0;
-    padding-top: 8.25rem;
-  }
-  .stage[data-figures] .stage-line {
-    order: 1;
-  }
-  .stage[data-figures] .stage-title {
-    font-size: 2.125rem;
-  }
-}
 @media (min-width: 1024px) {
-  .stage[data-figures] .stage-title {
-    font-size: 3rem;
+  .stage[data-figures] {
+    --feet: 4.75rem;
   }
   .stage-figures {
-    top: 1.75rem;
     right: auto;
-    left: 38%;
-    width: 27rem;
-    height: 11.75rem;
-  }
-  .stage[data-figures] {
-    --floor: 13rem;
-  }
-  /* A long name wraps before the first of them. */
-  .stage[data-figures] .stage-words {
-    max-width: min(26rem, 33vw);
-  }
-}
-
-/* The side panel stands close: smaller, and over its upper edge. */
-@media (min-width: 1024px) and (max-width: 1439.98px) {
-  .stage[data-figures] {
-    --floor: 9.375rem;
-  }
-  .stage-figures {
-    top: 1.25rem;
-    width: 19.5rem;
-    height: 8.5rem;
+    left: max(8rem, calc((100% - 82.5rem) / 2 + 7rem));
+    width: 23rem;
+    height: 9.25rem;
   }
 }
 
@@ -268,10 +231,6 @@ a.task-words:focus-visible {
     width: 100%;
   }
 }
-/* On the sun the urgent red is not read well enough. */
-[data-tone='attention'] .panel-key {
-  color: inherit;
-}
 /* What cannot be taken back, after everything else. */
 .page-end {
   display: flex;
@@ -306,26 +265,21 @@ a.task-words:focus-visible {
 .team-panel {
   position: relative;
   isolation: isolate;
+  display: flex;
   height: 100%;
+  align-items: flex-start;
+  gap: 1rem;
+  color: hsl(var(--foreground));
+  background: var(--tint);
 }
-.team-panel > .sport-court {
-  position: relative;
-  inset: auto;
-  z-index: auto;
-  display: block;
-  height: 5.75rem;
-  border-radius: 0;
+.team-panel .panel-note {
+  color: inherit;
 }
 .team-panel > .sport-ball {
-  position: absolute;
-  top: 2.25rem;
-  right: 1.25rem;
-  width: 5.25rem;
-  height: 5.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
   object-fit: contain;
-}
-.team-panel .panel-in {
-  padding-right: 7.25rem;
 }
 .team-panel h3 {
   font-family: var(--font-num), var(--font-body), sans-serif;
@@ -463,6 +417,7 @@ a.task-words:focus-visible {
 .sheet-dialog .sheet-form,
 .sheet-form {
   display: grid;
+  margin-top: 1rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.875rem 0.625rem;
 }
@@ -591,7 +546,7 @@ a.task-words:focus-visible {
   background: hsl(var(--surface));
 }
 /* The browser's own mark touches the field's edge. */
-:is(.panel, .sheet-dialog) select {
+select.field {
   padding-right: 2.5rem;
   appearance: none;
   background-image:

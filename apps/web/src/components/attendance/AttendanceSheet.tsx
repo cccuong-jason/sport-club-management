@@ -12,9 +12,18 @@ export type SheetRow = { userId: string; name: string; status: Status | null }
 const STATUSES: Status[] = ['present', 'absent', 'unexpected']
 
 /** The roll call: the counts, a row for each member, and everybody present at once in the dock. */
-export function AttendanceSheet({ eventId, rows }: { eventId: string; rows: SheetRow[] }) {
+export function AttendanceSheet({
+  eventId,
+  lead,
+  rows,
+}: {
+  eventId: string
+  lead: string
+  rows: SheetRow[]
+}) {
   const [pending, startTransition] = useTransition()
   const t = useTranslations('Attendance')
+  const tl = useTranslations('Lead.team')
   const show = useActionToast()
   const [optimistic, apply] = useOptimistic(
     rows,
@@ -39,8 +48,8 @@ export function AttendanceSheet({ eventId, rows }: { eventId: string; rows: Shee
   return (
     <div className="with-dock">
       <div className="panels">
-        <Panel>
-          <div aria-live="polite">
+        <Panel page id="roll-title" title={t('title')} text={lead}>
+          <div aria-live="polite" className="mt-4">
             <StatRow
               label={t('title')}
               stats={[
@@ -50,7 +59,7 @@ export function AttendanceSheet({ eventId, rows }: { eventId: string; rows: Shee
             />
           </div>
         </Panel>
-        <Panel id="roll" title={t('people')}>
+        <Panel id="roll" title={t('people')} text={tl('rollCallAll', { button: t('allPresent') })}>
           <ul className="roll">
             {optimistic.map((r) => (
               <li key={r.userId}>

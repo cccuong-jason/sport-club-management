@@ -157,7 +157,27 @@
     "copyright": "© {brand}. All rights reserved."
   },
   "Dates": {
-    "dateTime": "{time} on {date}"
+    "dateTime": "{time} on {date}",
+    "today": "Today",
+    "this": {
+      "morning": "this morning",
+      "noon": "at midday today",
+      "afternoon": "this afternoon",
+      "evening": "this evening"
+    },
+    "next": {
+      "morning": "tomorrow morning",
+      "noon": "at midday tomorrow",
+      "afternoon": "tomorrow afternoon",
+      "evening": "tomorrow evening"
+    },
+    "on": {
+      "morning": "on {weekday} morning",
+      "noon": "at midday on {weekday}",
+      "afternoon": "on {weekday} afternoon",
+      "evening": "on {weekday} evening"
+    },
+    "dated": "{when}, {date}"
   },
   "Common": {
     "save": "Save",
@@ -1889,7 +1909,8 @@
       "attention": "Needs an answer",
       "past": "Over or called off",
       "switch": "Switch",
-      "dock": "Dock"
+      "dock": "Dock",
+      "field": "Field"
     }
   },
   "GameDetail": {
@@ -3313,6 +3334,126 @@
       "name": "Name on the shirt",
       "noOutlines": "The wards of this province have no outlines on the map yet.",
       "remove": "Remove {name}"
+    }
+  },
+  "Lead": {
+    "schedule": {
+      "lead": "{count, plural, one {You have one match in the coming week. It is {when} and is still waiting for your answer.} other {You have # matches in the coming week, and the next one, {when}, is still waiting for your answer.}}",
+      "leadReady": "{count, plural, one {You have one match in the coming week, and your teammates will meet you there {when}.} other {You have # matches in the coming week, and your teammates will meet you at the next one {when}.}}",
+      "leadEmpty": "There are no matches on your schedule for the next 30 days. We hope you soon have a game to look forward to.",
+      "waiting": "When you answer early, the team knows how many players are still missing and can plan the line-up more easily.",
+      "accepted": "You have said yes to these matches, so the team is keeping a place for you in the line-up.",
+      "cancelled": "You are free again {when}, so there is still time to find another game."
+    },
+    "game": {
+      "lead": "This {sport} game is {when} in {area}. It suits players of {level} who are looking forward to an enjoyable game.",
+      "lineup": "{joined, plural, one {One player has} other {# players have}} joined, and only {left, plural, one {one more is} other {# more are}} needed for a full line-up.",
+      "lineupFull": "The game is full, but you can still join the waitlist. If a place opens up, the host invites people in order.",
+      "venue": "The pitch is {distance} from you.",
+      "beforeApprove": "The host will look at your request and get back to you. If your plans change, you can still leave the game until {leaveBy}.",
+      "beforeOpen": "Places go to whoever joins first. If your plans change, you can still leave the game until {leaveBy}.",
+      "requested": "Your request to join is waiting for the organiser, so your place is not confirmed yet.",
+      "unpaid": "Your payment has not been marked as received yet. Please scan the QR code with your banking app; the organiser marks it as paid when the money arrives.",
+      "organiser": "{count, plural, one {One request is waiting for your answer, and your reply tells the player whether they have a place.} other {# requests are waiting for your answer, and each reply tells a player whether they have a place.}}"
+    },
+    "games": {
+      "lead": "{count, plural, one {There is one open game around {area}, waiting for more people to come and play.} other {There are # open games around {area}, waiting for more people to come and play.}}",
+      "empty": "There are no games in this area yet. If you would like more people to play with, you can open the first one."
+    },
+    "map": {
+      "lead": "You have played {games, plural, one {one match} other {# matches}} in {wards, plural, one {one ward} other {# wards}}, and every place marks a day you spent playing.",
+      "empty": "You have not played a match yet, so the map has no wards to show."
+    },
+    "meet": {
+      "lead": "Everyone picks where they set off from, then the group finds a pitch in the middle so the trip is easier for all.",
+      "result": "The person who travels furthest will need {minutes, plural, one {one minute} other {# minutes}} to reach {venue}."
+    },
+    "team": {
+      "lead": "Your team has {members, plural, one {one member} other {# members}} and has played {played, plural, one {one match} other {# matches}}, with more games together still to come.",
+      "next": "{accepted, plural, one {One player has} other {# players have}} said yes to the next match, and the remaining answers will make the line-up clearer.",
+      "members": "You can invite more players to the team so they can join its matches.",
+      "leadNew": "Your team has {members, plural, one {one member} other {# members}} and is looking forward to its first match together.",
+      "nextAll": "{accepted, plural, one {The one player of the team has} other {All # players of the team have}} said yes to the next match, so the line-up is clear.",
+      "nextNone": "Nobody has said yes to the next match yet, so the team is waiting for the first answers.",
+      "nextEmpty": "The team has no match coming up. Once one is agreed, its time and pitch appear here so everyone can plan for it.",
+      "people": "These are the people you play with. Select a shirt to learn more about that person.",
+      "requests": "{count, plural, one {One person is} other {# people are}} waiting for your answer to join or leave the team.",
+      "person": "{name} joined the team on {date} and is now {role, select, admin {an admin} other {a member}}.",
+      "self": "You joined the team on {date} and are now {role, select, admin {an admin} other {a member}}.",
+      "personWaits": "{name} is waiting for an answer from the team's admins.",
+      "rights": "Admins create events, keep the fund and look after the member list together with you.",
+      "teams": "{count, plural, one {You play with one team, and its schedule, fund and teammates are all in one place.} other {You play with # teams, each with its own schedule, fund and teammates.}}",
+      "teamsWaiting": "The team's admins have your request and will answer it.",
+      "overview": "The team has {members, plural, one {one member} other {# members}} and {count, plural, one {one event coming up, which is {when}} other {# events coming up, the next one {when}}}.",
+      "overviewQuiet": "The team has {members, plural, one {one member} other {# members}} and no events coming up yet.",
+      "owed": "You have {count, plural, one {one payment} other {# payments}} still open. Once the money arrives, an admin marks it as paid.",
+      "events": "The team has {count, plural, one {one event coming up, and it is {when}} other {# events coming up, and the next one is {when}}}.",
+      "eventsEmpty": "The team has no events coming up. When a new one is planned, its time and place appear here.",
+      "upcoming": "Select an event to see its details and tell the team whether you are coming.",
+      "past": "These events are over, and the details of each one are kept for the team.",
+      "came": "Each bar shows how many people came to a recent session.",
+      "balance": "This is what the team has now, after all the income and expenses recorded so far.",
+      "event": "This {type, select, match {match} other {training session}} is {when} at {place}, and the team hopes to see you there.",
+      "eventNoPlace": "This {type, select, match {match} other {training session}} is {when}, and the place will follow later.",
+      "eventOver": "This {type, select, match {match} other {training session}} took place {when} at {place}.",
+      "eventOverNoPlace": "This {type, select, match {match} other {training session}} took place {when}.",
+      "answered": "{answer, select, yes {The team knows you are coming.} no {The team knows you cannot make it.} other {The team knows you are not sure yet.}} If your plans change, you can change your answer here.",
+      "responses": "These answers tell the whole team how many people to expect.",
+      "calendar": "In {month}, the calendar has {count, plural, one {one session} other {# sessions}} of your team and your own.",
+      "calendarEmpty": "In {month}, there is nothing on your calendar yet.",
+      "seasonsAll": "This table adds up everyone's vote points and attendance so far.",
+      "season": "This season runs from {from} to {to}, and the table adds up everyone's vote points and attendance.",
+      "voteOpen": "The team's latest match is waiting for your vote on its three best players.",
+      "voteDone": "You have voted for the latest match, and the results are on the page of each match.",
+      "voteEmpty": "After the team's first match, you will choose its three best players here.",
+      "votePlayed": "Select a match to vote or to look back at its results.",
+      "vote": "Choose the three teammates who you think played best in this match.",
+      "voted": "Thank you for voting. The results change as more teammates vote.",
+      "ballots": "Only admins see this list, so please keep it to yourself for your teammates.",
+      "funds": "You have nothing left to pay, and this is how the team's fund is doing.",
+      "transactions": "Every income and expense is recorded here so the whole team can follow it.",
+      "contributors": "These people have put the most into the team's fund.",
+      "paid": "{paid, plural, =0 {None of the {total} people have paid yet.} one {One of the {total} people has paid.} other {# of the {total} people have paid.}}",
+      "paidBy": "{paid, plural, =0 {None of the {total} people have paid yet, and it is due on {date}.} one {One of the {total} people has paid, and it is due on {date}.} other {# of the {total} people have paid, and it is due on {date}.}}",
+      "report": "Across {events, plural, one {one team event} other {# team events}}, this table shows how regularly each member comes.",
+      "reportEmpty": "Once the team has had its first event, this table will show how regularly each member comes.",
+      "rollCall": "Record who came to {title}; every choice is saved right away.",
+      "rollCallAll": "If the whole team came, the “{button}” button records everyone at once.",
+      "fee": "After you transfer the money for {title}, report it here so an admin can confirm it.",
+      "feeSent": "You have reported your payment for {title}, and an admin will confirm it once the money shows up.",
+      "feePaid": "Your payment for {title} is confirmed. Thank you for chipping in with the team.",
+      "feeReport": "The exact transfer note helps an admin find your payment faster.",
+      "feeConfirm": "Once you see the money, confirm it so the sender can stop wondering.",
+      "addMember": "This person appears in the list right away and gets into the team by signing in with the email you enter.",
+      "editMember": "The name and position here are shown to everyone in the team.",
+      "createEvent": "The whole team will see this event on the schedule and answer whether they can come.",
+      "createSeason": "Everything that takes place between these dates counts towards the season's table.",
+      "addTransaction": "This counts towards the team's balance right away.",
+      "createMonthly": "Every active member gets one payment to make in this round.",
+      "penalty": "This person will see the fine among the payments they owe."
+    },
+    "card": {
+      "lead": "This is your card, where the best moments of the matches you played with your teammates are kept.",
+      "score": "This number comes from the strengths your teammates pick for you after each match.",
+      "numbers": "You have played {games, plural, one {one match} other {# matches}} and kept your word to your teammates in {rate} of them.",
+      "new": "Your card has no score yet, but after a few more matches your teammates will help you get your first numbers."
+    },
+    "edit": {
+      "photo": "The photo is cropped on your own device and the original is never sent, so you can pick one without worry.",
+      "design": "More card designs open up as you play enough matches, so you can choose the one you like.",
+      "colour": "Choose a card colour that suits you, so the card feels like yours every time you open it."
+    },
+    "strengths": {
+      "lead": "Your answer stays private: after the match, pick up to two strengths of {name} that you saw on the pitch."
+    },
+    "home": {
+      "lead": "Hi {name}, your next game is {when}."
+    },
+    "create": {
+      "lead": "Open a new game to find more people to play with."
+    },
+    "account": {
+      "lead": "Here you can see how you sign in and which devices are in use."
     }
   }
 }

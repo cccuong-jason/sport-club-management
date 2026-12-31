@@ -1,6 +1,6 @@
 import { Icon } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { Panel } from '@/components/layout/parts'
+import { GroundHead, Panel } from '@/components/layout/parts'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { formatFullDate, intlLocale } from '@/lib/format'
@@ -45,6 +45,9 @@ export default async function CalendarPage(props: { searchParams: Promise<{ m?: 
     timeZone: 'UTC',
   }).format(new Date(`${month}-01T00:00:00Z`))
 
+  const tl = await getTranslations('Lead.team')
+  const count = items.filter((i) => !i.cancelled && vnDayKey(i.startsAt).startsWith(month)).length
+
   const words = (i: MonthItem) => (
     <>
       <SportBall sport={i.sport} size={44} />
@@ -72,9 +75,10 @@ export default async function CalendarPage(props: { searchParams: Promise<{ m?: 
 
   return (
     <div className="panels">
-      <div className="ground-head">
-        <h1>{t('title')}</h1>
-      </div>
+      <GroundHead
+        title={t('title')}
+        lead={tl(count > 0 ? 'calendar' : 'calendarEmpty', { month: name, count })}
+      />
       <Panel className="month-panel">
         <div className="month-head">
           {step(-1, t('previousMonth'))}

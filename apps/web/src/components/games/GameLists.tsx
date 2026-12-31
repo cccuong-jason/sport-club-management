@@ -5,10 +5,9 @@ import { DateBlock } from '@/components/layout/parts'
 import { ClubLink } from '@/components/shell/ClubLink'
 import { SportBall } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
-import { isCancelled } from '@/lib/agenda'
+import { agendaGroup, isCancelled } from '@/lib/agenda'
 import { SHOW_DEPOSIT } from '@/lib/features'
 import { formatTime } from '@/lib/format'
-import { dayWord } from '@/lib/kickoff'
 import type { AgendaItem } from '@/lib/server/player'
 import { ScheduleAnswer } from './ScheduleAnswer'
 
@@ -101,7 +100,7 @@ export async function AgendaList({
                 : t('awaitingOpponent')
         const time = item.kind === 'event' ? item.startTime : formatTime(item.startsAt, locale)
         const where = item.kind === 'event' ? item.location : item.venue
-        const word = dayWord(item.startsAt, now)
+        const group = agendaGroup(item)
         const state = stateOf(item)
         return (
           <li key={item.key}>
@@ -109,7 +108,10 @@ export async function AgendaList({
               <DateBlock
                 date={item.startsAt}
                 locale={locale}
-                label={word && tMatch(`day.${word}`)}
+                now={now}
+                state={
+                  group === 'cancelled' ? 'past' : group === 'accepted' ? 'accepted' : undefined
+                }
               />
               <span className="agenda-text">
                 {time && <span className="agenda-time">{time}</span>}

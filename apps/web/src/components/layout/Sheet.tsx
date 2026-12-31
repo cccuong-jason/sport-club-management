@@ -9,12 +9,15 @@ import type { ActionResult } from '@/lib/action-result'
 export function SheetButton({
   label,
   title,
+  text,
   className = 'btn btn-secondary btn-small',
   children,
 }: {
   /** What the button says; an icon may stand before the words. */
   label: ReactNode
   title: string
+  /** One sentence under the title: what happens with it. */
+  text?: ReactNode
   className?: string
   children: ReactNode
 }) {
@@ -30,7 +33,7 @@ export function SheetButton({
         {label}
       </button>
       {open && (
-        <Sheet title={title} onClose={() => setOpen(false)}>
+        <Sheet title={title} text={text} onClose={() => setOpen(false)}>
           {children}
         </Sheet>
       )}
@@ -40,10 +43,12 @@ export function SheetButton({
 
 function Sheet({
   title,
+  text,
   onClose,
   children,
 }: {
   title: string
+  text?: ReactNode
   onClose: () => void
   children: ReactNode
 }) {
@@ -55,9 +60,10 @@ function Sheet({
   }, [])
   return (
     <dialog ref={dialog} aria-labelledby={id} className="sheet-dialog" onClose={onClose}>
-      <h2 id={id} className="panel-title mb-4">
+      <h2 id={id} className="panel-title">
         {title}
       </h2>
+      {text && <p className="panel-say">{text}</p>}
       {children}
     </dialog>
   )

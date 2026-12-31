@@ -19,6 +19,8 @@ export default async function MatchPaymentsPage(props: { params: Promise<{ match
   const paid = data.payments.filter((p) => p.status === 'paid')
   const collected = paid.reduce((n, p) => n + p.amount, 0)
   const t = await getTranslations('MatchPayments')
+  const tl = await getTranslations('Lead.team')
+  const mine = data.payments.find((p) => p.userId === ctx.userId)?.status
 
   return (
     <>
@@ -26,11 +28,18 @@ export default async function MatchPaymentsPage(props: { params: Promise<{ match
         sport={session.activeClub!.sport}
         back={{ href: `/events/${matchId}`, label: data.match.title }}
         line={data.match.title}
-        title={t('title')}
+        titleId="fee-title"
       />
       <div className="panels">
-        <Panel>
-          <div data-sums>
+        <Panel
+          page
+          id="fee-title"
+          title={t('title')}
+          text={tl(mine === 'paid' ? 'feePaid' : mine === 'pending' ? 'feeSent' : 'fee', {
+            title: data.match.title,
+          })}
+        >
+          <div data-sums className="mt-4">
             <StatRow
               label={t('title')}
               stats={[

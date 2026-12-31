@@ -8,7 +8,7 @@ import {
   matchResults,
 } from '@scm/core'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { Dock, Panel, Stage } from '@/components/layout/parts'
+import { DateBlock, Dock, Panel, Stage } from '@/components/layout/parts'
 import { AnnounceButton } from '@/components/voting/AnnounceButton'
 import { VotingForm } from '@/components/voting/VotingForm'
 import { formatDate } from '@/lib/format'
@@ -37,14 +37,17 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
   const nameOf = new Map(members.map((m) => [m.userId, m.name]))
   for (const r of results?.ranking ?? []) nameOf.set(r.playerId, r.name)
 
+  const tl = await getTranslations('Lead.team')
   const canAnnounce = isAdmin && !!results && results.ranking.length > 0
   const after = (
     <>
       {results && (
-        <Panel id="results" title={t('results', { count: results.ballots })}>
-          {results.ranking.length === 0 ? (
-            <p className="panel-note mt-1">{t('noVotes')}</p>
-          ) : (
+        <Panel
+          id="results"
+          title={t('results', { count: results.ballots })}
+          text={results.ranking.length === 0 ? t('noVotes') : t('scoringRule')}
+        >
+          {results.ranking.length > 0 && (
             <ol className="tasks">
               {results.ranking.map((r, i) => (
                 <li key={r.playerId}>
@@ -60,7 +63,6 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
               ))}
             </ol>
           )}
-          <p className="panel-note mt-3">{t('scoringRule')}</p>
           {canAnnounce && !voted && (
             <div className="panel-act">
               <AnnounceButton matchId={matchId} main={false} />
@@ -69,7 +71,7 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
         </Panel>
       )}
       {isAdmin && ballots.length > 0 && (
-        <Panel id="ballots" title={t('ballotsTitle')}>
+        <Panel id="ballots" title={t('ballotsTitle')} text={tl('ballots')}>
           <ul className="tasks">
             {ballots.map((b) => (
               <li key={b.voterId}>
@@ -91,17 +93,25 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
     </>
   )
 
+  const head = (
+    <Panel page id="match-name" title={event.title} text={tl(voted ? 'voted' : 'vote')} />
+  )
+
   return (
     <>
       <Stage
         sport={session.activeClub!.sport}
         back={{ href: '/voting', label: t('title') }}
         line={formatDate(event.startsAt, locale, { weekday: true })}
-        title={event.title}
+        titleId="match-name"
+        day={
+          <DateBlock large date={event.startsAt} locale={locale} now={new Date()} state="past" />
+        }
       />
       {!voted ? (
         <VotingForm
           matchId={matchId}
+          head={head}
           members={members
             .filter((m) => m.userId !== ctx.userId)
             .map((m) => ({ userId: m.userId, name: m.name }))}
@@ -110,13 +120,19 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
         </VotingForm>
       ) : canAnnounce ? (
         <div className="with-dock">
-          <div className="panels">{after}</div>
+          <div className="panels">
+            {head}
+            {after}
+          </div>
           <Dock label={t('announce')}>
             <AnnounceButton matchId={matchId} main />
           </Dock>
         </div>
       ) : (
-        <div className="panels">{after}</div>
+        <div className="panels">
+          {head}
+          {after}
+        </div>
       )}
     </>
   )

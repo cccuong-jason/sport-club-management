@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { hasVoted, listEvents, type EventSummary } from '@scm/core'
 import { EventRow } from '@/components/events/EventRow'
-import { Panel } from '@/components/layout/parts'
+import { GroundHead, Panel } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
@@ -17,6 +17,8 @@ export default async function VotingPage() {
     getTranslations('Voting'),
     getLocale(),
   ])
+  const tl = await getTranslations('Lead.team')
+  const now = new Date()
   const open = latest && !voted ? latest : null
   const rest = open ? matches.slice(1) : matches
   const row = (m: EventSummary) => (
@@ -27,14 +29,16 @@ export default async function VotingPage() {
       title={m.title}
       place={m.location}
       locale={locale}
+      now={now}
     />
   )
 
   return (
     <div className="panels">
-      <div className="ground-head">
-        <h1>{t('title')}</h1>
-      </div>
+      <GroundHead
+        title={t('title')}
+        lead={tl(open ? 'voteOpen' : latest ? 'voteDone' : 'voteEmpty')}
+      />
       {open && (
         <Panel id="open" title={t('latest')} tone="attention">
           <div className="agenda">{row(open)}</div>
@@ -46,7 +50,7 @@ export default async function VotingPage() {
         </Panel>
       )}
       {rest.length > 0 && (
-        <Panel id="played" title={t(open ? 'earlier' : 'played')}>
+        <Panel id="played" title={t(open ? 'earlier' : 'played')} text={tl('votePlayed')}>
           <ul className="agenda">
             {rest.map((m) => (
               <li key={m.id}>{row(m)}</li>
@@ -54,14 +58,7 @@ export default async function VotingPage() {
           </ul>
         </Panel>
       )}
-      {matches.length === 0 && (
-        <Panel>
-          <p className="panel-note mt-0">{t('noMatches')}</p>
-        </Panel>
-      )}
-      <Panel id="how" title={t('how')}>
-        <p className="panel-note mt-1">{t('subtitle')}</p>
-      </Panel>
+      <Panel id="how" title={t('how')} text={t('subtitle')} />
     </div>
   )
 }

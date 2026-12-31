@@ -22,6 +22,7 @@ const TEE = 'M14 4 4 11l5 9 4-2.5V42h20V17.5l4 2.5 5-9-10-7c-2 5-16 5-18 0Z'
 /** The team's people, a shirt each; one opens the person's page, where an admin changes things. */
 export function TeamList({ members, isAdmin }: { members: TeamMember[]; isAdmin: boolean }) {
   const t = useTranslations('Team')
+  const tl = useTranslations('Lead.team')
   const [search, setSearch] = useState('')
   const q = search.trim().toLowerCase()
   const all = members
@@ -39,10 +40,12 @@ export function TeamList({ members, isAdmin }: { members: TeamMember[]; isAdmin:
     <Panel
       id="members"
       title={t('list.title')}
+      text={tl(isAdmin ? 'members' : 'people')}
       aside={
         isAdmin && (
           <SheetButton
             title={t('add.title')}
+            text={tl('addMember')}
             label={
               <>
                 <Icon name="plus" className="size-[1.1875rem]" />

@@ -157,7 +157,27 @@
     "copyright": "© {brand}. Bảo lưu mọi quyền."
   },
   "Dates": {
-    "dateTime": "{time} ngày {date}"
+    "dateTime": "{time} ngày {date}",
+    "today": "Hôm nay",
+    "this": {
+      "morning": "sáng nay",
+      "noon": "trưa nay",
+      "afternoon": "chiều nay",
+      "evening": "tối nay"
+    },
+    "next": {
+      "morning": "sáng mai",
+      "noon": "trưa mai",
+      "afternoon": "chiều mai",
+      "evening": "tối mai"
+    },
+    "on": {
+      "morning": "sáng {weekday}",
+      "noon": "trưa {weekday}",
+      "afternoon": "chiều {weekday}",
+      "evening": "tối {weekday}"
+    },
+    "dated": "{when} {date}"
   },
   "Common": {
     "save": "Lưu",
@@ -1889,7 +1909,8 @@
       "attention": "Chờ trả lời",
       "past": "Đã qua hoặc đã huỷ",
       "switch": "Chuyển mục",
-      "dock": "Thanh chính"
+      "dock": "Thanh chính",
+      "field": "Ô nhập"
     }
   },
   "GameDetail": {
@@ -3313,6 +3334,126 @@
       "name": "Tên trên áo",
       "noOutlines": "Tỉnh, thành phố này chưa có ranh giới phường, xã trên bản đồ.",
       "remove": "Bỏ {name}"
+    }
+  },
+  "Lead": {
+    "schedule": {
+      "lead": "Tuần tới bạn có {count} trận, và trận gần nhất vào {when} vẫn đang chờ câu trả lời của bạn.",
+      "leadReady": "Tuần tới bạn có {count} trận, và đồng đội sẽ gặp bạn ở trận gần nhất vào {when}.",
+      "leadEmpty": "Trong 30 ngày tới, lịch của bạn chưa có trận nào. Mong sớm có một buổi ra sân để bạn trông đợi.",
+      "waiting": "Khi bạn trả lời sớm, đội sẽ biết còn thiếu bao nhiêu người và dễ xếp đội hình hơn.",
+      "accepted": "Bạn đã nhận lời cho các trận này, nên đội giữ chỗ cho bạn trong đội hình.",
+      "cancelled": "Lịch của bạn đã trống lại vào {when}, nên bạn vẫn kịp tìm một kèo khác cho mình."
+    },
+    "game": {
+      "lead": "Kèo {sport} này diễn ra {when} ở {area}, hợp với những ai chơi {level} và đang mong có một buổi ra sân vui vẻ.",
+      "lineup": "Đã có {joined} người vào kèo, chỉ cần thêm {left} người nữa là đội hình đủ để bắt đầu.",
+      "lineupFull": "Kèo đã đủ người, nhưng bạn vẫn có thể vào danh sách chờ. Nếu có chỗ trống, chủ kèo sẽ mời người theo thứ tự.",
+      "venue": "Sân nằm cách chỗ bạn {distance}.",
+      "beforeApprove": "Chủ kèo sẽ xem yêu cầu của bạn rồi báo lại. Bạn vẫn rời kèo được cho đến hết {leaveBy} nếu lịch thay đổi.",
+      "beforeOpen": "Ai vào kèo trước sẽ có chỗ trước. Nếu lịch thay đổi, bạn vẫn rời kèo được cho đến hết {leaveBy}.",
+      "requested": "Yêu cầu vào kèo của bạn đang chờ người tổ chức duyệt, nên chỗ của bạn chưa được xác nhận.",
+      "unpaid": "Khoản tiền của bạn chưa được ghi nhận là đã trả. Hãy quét mã QR bằng ứng dụng ngân hàng; người tổ chức sẽ đánh dấu đã trả khi nhận được tiền.",
+      "organiser": "Có {count} yêu cầu đang chờ bạn trả lời, và mỗi phản hồi giúp người chơi biết mình có chỗ hay chưa."
+    },
+    "games": {
+      "lead": "Có {count} kèo đang mở quanh {area}, chờ thêm người cùng ra sân.",
+      "empty": "Khu vực này chưa có kèo nào. Nếu muốn có thêm người cùng chơi, bạn có thể mở kèo đầu tiên."
+    },
+    "map": {
+      "lead": "Bạn đã chơi {games} trận ở {wards} phường, và mỗi nơi đều ghi dấu một buổi ra sân của bạn.",
+      "empty": "Bạn chưa chơi trận nào nên bản đồ chưa có phường nào để ghi lại."
+    },
+    "meet": {
+      "lead": "Mỗi người chọn nơi xuất phát của mình, rồi cả nhóm tìm một sân ở giữa để quãng đường dễ thu xếp hơn.",
+      "result": "Người đi xa nhất trong nhóm sẽ mất {minutes} phút để tới {venue}."
+    },
+    "team": {
+      "lead": "Đội của bạn có {members} thành viên và đã chơi {played} trận, cùng chờ những buổi ra sân tiếp theo.",
+      "next": "Đã có {accepted} người nhận lời cho trận tới, còn những câu trả lời khác sẽ giúp đội hình rõ hơn.",
+      "members": "Bạn có thể mời thêm người chơi vào đội để cùng tham gia các trận.",
+      "leadNew": "Đội của bạn có {members} thành viên và đang chờ trận đầu tiên cùng nhau.",
+      "nextAll": "Cả {accepted} người trong đội đều đã nhận lời cho trận tới, nên đội hình đã rõ.",
+      "nextNone": "Chưa có ai nhận lời cho trận tới, nên đội đang chờ những câu trả lời đầu tiên.",
+      "nextEmpty": "Đội chưa có trận nào sắp tới. Khi một trận được chốt, giờ và sân sẽ hiện ở đây để mọi người cùng sắp xếp.",
+      "people": "Đây là những người cùng bạn ra sân. Bấm vào một chiếc áo để biết thêm về người đó.",
+      "requests": "Có {count} người đang chờ bạn trả lời để vào hoặc rời đội.",
+      "person": "{name} vào đội từ {date} và hiện là {role, select, admin {quản trị viên} other {thành viên}} của đội.",
+      "self": "Bạn vào đội từ {date} và hiện là {role, select, admin {quản trị viên} other {thành viên}} của đội.",
+      "personWaits": "{name} đang chờ quản trị viên của đội trả lời.",
+      "rights": "Quản trị viên cùng bạn tạo sự kiện, ghi quỹ và chăm lo danh sách thành viên.",
+      "teams": "{count, plural, one {Bạn đang chơi cùng một đội, nơi có lịch, quỹ và đồng đội của bạn.} other {Bạn đang chơi cùng # đội, và mỗi đội có lịch, quỹ và đồng đội riêng.}}",
+      "teamsWaiting": "Quản trị viên của đội đang xem yêu cầu của bạn và sẽ trả lời bạn.",
+      "overview": "Đội có {members} thành viên và {count} sự kiện sắp tới, gần nhất là {when}.",
+      "overviewQuiet": "Đội có {members} thành viên và chưa có sự kiện nào sắp tới.",
+      "owed": "Bạn còn {count} khoản chưa nộp cho quỹ. Khi nhận được tiền, quản trị viên sẽ ghi nhận cho bạn.",
+      "events": "Đội có {count} sự kiện sắp tới, và buổi gần nhất là {when}.",
+      "eventsEmpty": "Đội chưa có sự kiện nào sắp tới. Khi có buổi mới, giờ và sân sẽ hiện ở đây.",
+      "upcoming": "Bấm vào một buổi để xem chi tiết và cho đội biết bạn có đến không.",
+      "past": "Những buổi này đã qua, và thông tin của từng buổi vẫn được giữ lại cho đội.",
+      "came": "Mỗi thanh cho biết có bao nhiêu người đã đến một buổi gần đây.",
+      "balance": "Đây là số tiền đội đang có, sau những khoản thu và chi đã được ghi.",
+      "event": "{type, select, match {Trận đấu} other {Buổi tập}} này diễn ra {when} ở {place}, và đội mong gặp bạn trên sân.",
+      "eventNoPlace": "{type, select, match {Trận đấu} other {Buổi tập}} này diễn ra {when}, còn địa điểm sẽ được báo sau.",
+      "eventOver": "{type, select, match {Trận đấu} other {Buổi tập}} này đã diễn ra {when} ở {place}.",
+      "eventOverNoPlace": "{type, select, match {Trận đấu} other {Buổi tập}} này đã diễn ra {when}.",
+      "answered": "{answer, select, yes {Đội đã biết bạn sẽ đến.} no {Đội đã biết bạn không đến được buổi này.} other {Đội đã biết bạn chưa chắc chắn.}} Nếu kế hoạch thay đổi, bạn đổi câu trả lời ngay tại đây.",
+      "responses": "Những câu trả lời này giúp cả đội biết buổi ra sân sẽ đông đến đâu.",
+      "calendar": "Trong {month}, lịch có {count} buổi của đội và của riêng bạn.",
+      "calendarEmpty": "Trong {month}, lịch của bạn chưa có buổi nào.",
+      "seasonsAll": "Bảng này cộng điểm bình chọn và số lần có mặt của mọi người từ trước đến nay.",
+      "season": "Mùa này diễn ra từ {from} đến {to}, và bảng cộng điểm bình chọn với số lần có mặt của mọi người.",
+      "voteOpen": "Trận gần nhất của đội đang chờ lá phiếu của bạn để chọn ra ba người nổi bật.",
+      "voteDone": "Bạn đã bình chọn cho trận gần nhất, và kết quả nằm trong trang của từng trận.",
+      "voteEmpty": "Sau trận đầu tiên của đội, bạn sẽ chọn ba người nổi bật nhất tại đây.",
+      "votePlayed": "Bấm vào một trận để bình chọn hoặc xem lại kết quả.",
+      "vote": "Hãy chọn ba đồng đội mà bạn thấy chơi hay nhất trong trận này.",
+      "voted": "Cảm ơn bạn đã bình chọn. Kết quả sẽ thay đổi khi có thêm phiếu của đồng đội.",
+      "ballots": "Chỉ quản trị viên thấy danh sách này, nên bạn hãy giữ kín giúp đồng đội.",
+      "funds": "Bạn không còn khoản nào cần nộp, và đây là tình hình quỹ của đội.",
+      "transactions": "Mỗi khoản thu hoặc chi được ghi ở đây để cả đội cùng theo dõi.",
+      "contributors": "Những người này đã góp nhiều nhất cho quỹ của đội.",
+      "paid": "{paid, plural, =0 {Chưa có ai nộp khoản này trong số {total} người.} other {Đã có # trong số {total} người nộp khoản này.}}",
+      "paidBy": "{paid, plural, =0 {Chưa có ai nộp khoản này trong số {total} người, và hạn nộp là {date}.} other {Đã có # trong số {total} người nộp khoản này, và hạn nộp là {date}.}}",
+      "report": "Qua {events} sự kiện của đội, bảng này cho biết mỗi thành viên có mặt thường xuyên đến đâu.",
+      "reportEmpty": "Sau khi đội có sự kiện đầu tiên, bảng này sẽ cho biết mỗi thành viên có mặt thường xuyên đến đâu.",
+      "rollCall": "Bạn ghi lại những ai đã đến {title}, và mỗi lựa chọn được lưu ngay.",
+      "rollCallAll": "Nếu cả đội đều đến, nút “{button}” sẽ ghi cho mọi người cùng một lúc.",
+      "fee": "Sau khi chuyển tiền cho {title}, bạn báo lại ở đây để quản trị viên ghi nhận.",
+      "feeSent": "Bạn đã báo chuyển tiền cho {title}, và quản trị viên sẽ xác nhận khi thấy khoản này.",
+      "feePaid": "Khoản của bạn cho {title} đã được ghi nhận. Cảm ơn bạn đã góp cùng đội.",
+      "feeReport": "Ghi đúng nội dung chuyển khoản sẽ giúp quản trị viên tìm thấy khoản của bạn nhanh hơn.",
+      "feeConfirm": "Khi thấy tiền đã về, bạn xác nhận để người gửi yên tâm.",
+      "addMember": "Người này sẽ có trong danh sách ngay, và vào được đội khi đăng nhập bằng email bạn ghi.",
+      "editMember": "Tên và vị trí ở đây hiện với tất cả mọi người trong đội.",
+      "createEvent": "Cả đội sẽ thấy buổi này trong lịch và trả lời có đến được không.",
+      "createSeason": "Những buổi diễn ra trong khoảng ngày này sẽ được tính vào bảng của mùa.",
+      "addTransaction": "Khoản này sẽ được tính ngay vào số dư quỹ của đội.",
+      "createMonthly": "Mỗi thành viên đang hoạt động sẽ có một khoản cần nộp trong đợt này.",
+      "penalty": "Người này sẽ thấy khoản phạt trong phần cần nộp của mình."
+    },
+    "card": {
+      "lead": "Đây là thẻ của bạn, nơi ghi lại những điểm nổi bật sau các trận đã chơi cùng đồng đội.",
+      "score": "Con số này được tính từ những điểm mạnh mà đồng đội chọn cho bạn sau mỗi trận.",
+      "numbers": "Bạn đã chơi {games} trận và giữ đúng hẹn với đồng đội ở {rate} số trận.",
+      "new": "Thẻ của bạn chưa có điểm, nhưng sau vài buổi ra sân nữa đồng đội sẽ giúp bạn có những con số đầu tiên."
+    },
+    "edit": {
+      "photo": "Ảnh được cắt ngay trên thiết bị của bạn và ảnh gốc không được gửi đi, nên bạn có thể yên tâm chọn ảnh.",
+      "design": "Các mẫu thẻ sẽ mở dần khi bạn chơi đủ số trận, để bạn chọn kiểu mình thích.",
+      "colour": "Bạn chọn màu thẻ hợp với mình để mỗi lần mở thẻ đều thấy thân quen."
+    },
+    "strengths": {
+      "lead": "Câu trả lời của bạn được giữ kín: sau trận, hãy chọn tối đa hai điểm mạnh của {name} mà bạn đã thấy trên sân."
+    },
+    "home": {
+      "lead": "Chào {name}, {when} là buổi ra sân tiếp theo đang chờ bạn."
+    },
+    "create": {
+      "lead": "Mở một kèo mới để tìm thêm người chơi cùng bạn."
+    },
+    "account": {
+      "lead": "Tại đây, bạn xem cách đăng nhập và những thiết bị đang dùng."
     }
   }
 }

@@ -25,6 +25,7 @@ export default async function TeamPage() {
     getTranslations('Teams'),
     loadTeamPage(ctx),
   ])
+  const tl = await getTranslations('Lead.team')
   const club = session.activeClub!
   const [first, second, third] = castFor(club.clubId, 3)
   const isAdmin = ctx.role === 'admin'
@@ -48,26 +49,45 @@ export default async function TeamPage() {
             <Art sport={club.sport} who={third!} after={1.4} />
           </>
         }
-        title={club.clubName}
         titleId="team-name"
-        line={isSport(club.sport) ? tSports(club.sport) : club.sport}
       />
       <div className="with-dock">
         <div className="panels">
-          <Panel>
-            <StatRow
-              label={t('stats.label')}
-              stats={[
-                { label: t('stats.members', { count: active }), value: active },
-                team.played === null
-                  ? { label: t('stats.upcoming', { count: team.upcoming }), value: team.upcoming }
-                  : { label: t('stats.played', { count: team.played }), value: team.played },
-                ...(kept === null ? [] : [{ label: t('stats.kept'), value: `${kept}%` }]),
-              ]}
-            />
+          {/* The lead says how many they are and have played; the numbers say the rest. */}
+          <Panel
+            page
+            id="team-name"
+            title={club.clubName}
+            aside={
+              <span className="info-label">
+                {isSport(club.sport) ? tSports(club.sport) : club.sport}
+              </span>
+            }
+            text={
+              team.played
+                ? tl('lead', { members: active, played: team.played })
+                : tl('leadNew', { members: active })
+            }
+          >
+            {kept !== null && (
+              <div className="mt-4">
+                <StatRow
+                  label={t('stats.label')}
+                  stats={[
+                    { label: t('stats.upcoming', { count: team.upcoming }), value: team.upcoming },
+                    { label: t('stats.kept'), value: `${kept}%` },
+                  ]}
+                />
+              </div>
+            )}
           </Panel>
           {waiting.length > 0 && (
-            <Panel id="requests" title={t('list.waiting')} tone="attention">
+            <Panel
+              id="requests"
+              title={t('list.waiting')}
+              tone="attention"
+              text={tl('requests', { count: waiting.length })}
+            >
               <ul className="tasks">
                 {waiting.map((m) => (
                   <li key={m.userId}>
@@ -85,11 +105,9 @@ export default async function TeamPage() {
             </Panel>
           )}
           {team.next ? (
-            <NextMatchPanel m={team.next} clubId={club.clubId} />
+            <NextMatchPanel m={team.next} clubId={club.clubId} members={active} />
           ) : (
-            <Panel id="next" title={t('next.title')}>
-              <p className="panel-note mt-1">{t('next.empty')}</p>
-            </Panel>
+            <Panel id="next" title={t('next.title')} text={tl('nextEmpty')} />
           )}
           <TeamList members={team.members} isAdmin={isAdmin} />
         </div>

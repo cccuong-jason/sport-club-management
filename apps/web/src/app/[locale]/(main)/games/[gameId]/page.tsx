@@ -18,7 +18,7 @@ import { PaymentQr } from '@/components/games/PaymentQr'
 import { VenueMap } from '@/components/games/VenueMap'
 import { Icon } from '@/components/icons/Icon'
 import { SolidIcon } from '@/components/icons/SolidIcon'
-import { Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
+import { DateBlock, Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
 import { initialOf, levelOf } from '@/components/match/card-text'
 import { fromGame } from '@/components/match/data'
 import { Distance } from '@/components/match/Distance'
@@ -197,6 +197,15 @@ export default async function GamePage({
         off={over}
         back={{ href: `/games${back}`, label: t('back') }}
         action={share && !sharedInDock && <ShareButton {...share} className="stage-button" icon />}
+        day={
+          <DateBlock
+            large
+            date={start}
+            locale={locale}
+            now={now}
+            state={over ? 'past' : isIn ? 'accepted' : undefined}
+          />
+        }
         kick={time}
         line={t('stageLine', {
           day: word ? tMatch(`day.${word}`) : formatWeekdayName(start, locale),
@@ -253,7 +262,7 @@ export default async function GamePage({
               // The dock's button sends it: they are one form.
               <label className="game-position">
                 {t('position')}
-                <select name="position" form={JOIN_FORM}>
+                <select name="position" className="field" form={JOIN_FORM}>
                   {positions.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}

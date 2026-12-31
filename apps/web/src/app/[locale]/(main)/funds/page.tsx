@@ -15,7 +15,7 @@ import { categoryLabel } from '@/components/funds/category'
 import { TransactionRows } from '@/components/funds/TransactionRows'
 import { RequestList } from '@/components/funds/RequestList'
 import type { FundRequest } from '@/components/funds/types'
-import { Panel } from '@/components/layout/parts'
+import { GroundHead, Panel } from '@/components/layout/parts'
 import { SheetButton } from '@/components/layout/Sheet'
 import { formatDate, formatVnd } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
@@ -50,6 +50,7 @@ export default async function FundsPage() {
   const t = await getTranslations('Funds')
   const locale = await getLocale()
 
+  const tl = await getTranslations('Lead.team')
   const rows = transactions.map((tx) => ({
     id: tx.id,
     title:
@@ -78,8 +79,8 @@ export default async function FundsPage() {
           </ul>
         </Panel>
       )}
-      <Panel id="balance" title={t('balance')}>
-        <p className="fund-sum">{formatVnd(summary.balance)}</p>
+      <Panel id="balance" title={t('balance')} text={tl('balance')}>
+        <p className="fund-sum mt-2">{formatVnd(summary.balance)}</p>
         <dl className="facts">
           <div>
             <dt>{t('totalIn')}</dt>
@@ -95,24 +96,27 @@ export default async function FundsPage() {
         <Panel
           id="transactions"
           title={t('recentTitle')}
+          text={rows.length > 0 ? tl('transactions') : t('noTransactions')}
           aside={
             isAdmin && (
-              <SheetButton label={t('recordTitle')} title={t('recordTitle')}>
+              <SheetButton
+                label={t('recordTitle')}
+                title={t('recordTitle')}
+                text={tl('addTransaction')}
+              >
                 <AddTransactionForm members={memberOptions} />
               </SheetButton>
             )
           }
         >
-          {rows.length === 0 ? (
-            <p className="panel-note mt-1">{t('noTransactions')}</p>
-          ) : (
-            <TransactionRows rows={rows} />
-          )}
+          {rows.length > 0 && <TransactionRows rows={rows} />}
         </Panel>
-        <Panel id="contributors" title={t('topContributors')}>
-          {summary.topContributors.length === 0 ? (
-            <p className="panel-note mt-1">{t('noContributors')}</p>
-          ) : (
+        <Panel
+          id="contributors"
+          title={t('topContributors')}
+          text={summary.topContributors.length > 0 ? tl('contributors') : t('noContributors')}
+        >
+          {summary.topContributors.length > 0 && (
             <ol className="tasks">
               {summary.topContributors.map((c) => (
                 <li key={c.userId}>
@@ -129,9 +133,10 @@ export default async function FundsPage() {
 
   return (
     <div className="panels">
-      <div className="ground-head">
-        <h1>{t('title')}</h1>
-      </div>
+      <GroundHead
+        title={t('title')}
+        lead={myDues.length > 0 ? tl('owed', { count: myDues.length }) : tl('funds')}
+      />
       <FundsTabs
         overview={overview}
         monthly={
@@ -140,6 +145,7 @@ export default async function FundsPage() {
               <SheetButton
                 label={t('monthlyForm.open')}
                 title={t('monthlyForm.open')}
+                text={tl('createMonthly')}
                 className="btn btn-secondary ground-act"
               >
                 <CreateMonthlyFundForm />
@@ -154,6 +160,7 @@ export default async function FundsPage() {
               <SheetButton
                 label={t('penaltyForm.submit')}
                 title={t('penaltyForm.submit')}
+                text={tl('penalty')}
                 className="btn btn-secondary ground-act"
               >
                 <AssignPenaltyForm members={memberOptions} />

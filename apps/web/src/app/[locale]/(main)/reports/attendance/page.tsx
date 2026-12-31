@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { attendanceReport } from '@scm/core'
-import { Panel } from '@/components/layout/parts'
+import { GroundHead, Panel } from '@/components/layout/parts'
 import { getDb } from '@/lib/server/db'
 import { requireAdmin } from '@/lib/server/session'
 
@@ -10,6 +10,7 @@ export default async function AttendanceReportPage() {
     attendanceReport(await getDb(), ctx),
     getTranslations('Reports.attendance'),
   ])
+  const tl = await getTranslations('Lead.team')
   const rows = report.rows
     .map((r) => {
       const marked = r.present + r.absent + r.unexpected
@@ -19,11 +20,11 @@ export default async function AttendanceReportPage() {
 
   return (
     <div className="panels">
-      <div className="ground-head">
-        <h1>{t('title')}</h1>
-      </div>
+      <GroundHead
+        title={t('title')}
+        lead={report.events > 0 ? tl('report', { events: report.events }) : tl('reportEmpty')}
+      />
       <Panel>
-        <p className="panel-note mt-0">{t('summary', { events: report.events })}</p>
         {rows.length === 0 ? (
           <p className="panel-note mt-0">{t('empty')}</p>
         ) : (

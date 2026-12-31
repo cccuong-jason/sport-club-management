@@ -12,6 +12,7 @@ export function EventRow({
   place,
   note,
   locale,
+  now,
 }: {
   href: string
   startsAt: Date
@@ -21,10 +22,16 @@ export function EventRow({
   /** One more word: what kind of day it is. */
   note?: ReactNode
   locale: string
+  now: Date
 }) {
   return (
     <Link href={href} className="agenda-row">
-      <DateBlock date={startsAt} locale={locale} />
+      <DateBlock
+        date={startsAt}
+        locale={locale}
+        now={now}
+        state={startsAt < now ? 'past' : undefined}
+      />
       <span className="agenda-text">
         {time && <span className="agenda-time">{time}</span>}
         <span className="agenda-title">{title}</span>

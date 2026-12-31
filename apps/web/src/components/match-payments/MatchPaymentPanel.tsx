@@ -43,6 +43,7 @@ export function MatchPaymentPanel({
   const [pending, start] = useTransition()
   const mine = payments.find((p) => p.userId === currentUserId)
   const t = useTranslations('MatchPayments')
+  const tl = useTranslations('Lead.team')
   const locale = useLocale()
   const show = useActionToast()
   const run = (fn: () => Promise<ActionResult>) =>
@@ -53,7 +54,7 @@ export function MatchPaymentPanel({
   return (
     <>
       {mine?.status !== 'paid' && (
-        <Panel id="report" title={t('reportTitle')}>
+        <Panel id="report" title={t('reportTitle')} text={tl('feeReport')}>
           <form
             action={(fd) => run(() => markPaid(matchId, fd))}
             className="sheet-form mt-3 max-w-xl"
@@ -90,10 +91,16 @@ export function MatchPaymentPanel({
           </form>
         </Panel>
       )}
-      <Panel id="payments" title={t('listTitle')}>
-        {payments.length === 0 ? (
-          <p className="panel-note mt-1">{t('empty')}</p>
-        ) : (
+      <Panel
+        id="payments"
+        title={t('listTitle')}
+        text={
+          payments.length === 0
+            ? t('empty')
+            : isAdmin && payments.some((p) => p.status === 'pending') && tl('feeConfirm')
+        }
+      >
+        {payments.length > 0 && (
           <ul className="tasks">
             {payments.map((p) => {
               const name = p.name ?? t('formerMember')

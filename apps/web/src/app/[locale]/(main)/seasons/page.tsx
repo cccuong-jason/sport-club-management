@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { SCORING, listSeasons, seasonStandings } from '@scm/core'
-import { Panel, Segmented } from '@/components/layout/parts'
+import { GroundHead, Panel, Segmented } from '@/components/layout/parts'
 import { SheetButton } from '@/components/layout/Sheet'
 import { CreateSeasonForm } from '@/components/seasons/CreateSeasonForm'
 import { SeasonPicker } from '@/components/seasons/SeasonPicker'
@@ -19,6 +19,7 @@ export default async function SeasonsPage(props: { searchParams: Promise<{ seaso
     getTranslations('Seasons'),
     getLocale(),
   ])
+  const tl = await getTranslations('Lead.team')
   const fmt = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 2 })
   const options = [
     { id: '', label: t('all'), href: '/seasons' },
@@ -28,24 +29,28 @@ export default async function SeasonsPage(props: { searchParams: Promise<{ seaso
 
   return (
     <div className="panels">
-      <div className="ground-head">
-        <h1>{t('title')}</h1>
+      <GroundHead
+        title={t('title')}
+        lead={
+          selected
+            ? tl('season', {
+                from: formatDate(selected.startDate, locale),
+                to: formatDate(selected.endDate, locale),
+              })
+            : tl('seasonsAll')
+        }
+      >
         {ctx.role === 'admin' && (
-          <SheetButton label={t('createTitle')} title={t('createTitle')}>
+          <SheetButton label={t('createTitle')} title={t('createTitle')} text={tl('createSeason')}>
             <CreateSeasonForm />
           </SheetButton>
         )}
-      </div>
+      </GroundHead>
       <Panel>
         {seasons.length > 0 && (
           <div className="mb-3">
             {options.length <= 3 ? <Segmented {...picker} /> : <SeasonPicker {...picker} />}
           </div>
-        )}
-        {selected && (
-          <p className="panel-note mt-0">
-            {formatDate(selected.startDate, locale)} – {formatDate(selected.endDate, locale)}
-          </p>
         )}
         {rows.length === 0 ? (
           <p className="panel-note mt-0">{t('noMembers')}</p>
@@ -87,17 +92,17 @@ export default async function SeasonsPage(props: { searchParams: Promise<{ seaso
           </table>
         )}
       </Panel>
-      <Panel id="scoring" title={t('scoringTitle')}>
-        <p className="panel-note mt-1">
-          {t('scoring', {
-            first: SCORING.placement[1],
-            second: SCORING.placement[2],
-            third: SCORING.placement[3],
-            present: SCORING.attendance.present,
-            divisor: SCORING.seasonAttendanceDivisor,
-          })}
-        </p>
-      </Panel>
+      <Panel
+        id="scoring"
+        title={t('scoringTitle')}
+        text={t('scoring', {
+          first: SCORING.placement[1],
+          second: SCORING.placement[2],
+          third: SCORING.placement[3],
+          present: SCORING.attendance.present,
+          divisor: SCORING.seasonAttendanceDivisor,
+        })}
+      />
     </div>
   )
 }

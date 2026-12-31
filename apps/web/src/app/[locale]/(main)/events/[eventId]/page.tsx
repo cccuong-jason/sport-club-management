@@ -2,9 +2,10 @@ import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { DomainError, getEvent, listRsvps } from '@scm/core'
 import { RsvpButtons } from '@/components/events/RsvpButtons'
-import { Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
+import { DateBlock, Dock, Panel, Stage, StatRow } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { formatDate, formatVnd } from '@/lib/format'
+import { whenPhrase } from '@/lib/when'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
 
@@ -26,9 +27,11 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
     getTranslations('MatchPayments'),
     getLocale(),
   ])
+  const tl = await getTranslations('Lead')
+  const now = new Date()
   const isAdmin = ctx.role === 'admin'
   const isMatch = event.type === 'match'
-  const over = event.startsAt < new Date()
+  const over = event.startsAt < now
   const canAnswer = event.rsvpOpen && !over
 
   const links = [
@@ -39,59 +42,60 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
   const main = over ? (links.find((l) => l.id !== 'fee') ?? null) : null
   const others = links.filter((l) => l !== main)
 
-  const facts = [
-    { label: t('form.type'), value: t(`detailType.${event.type}`) },
-    event.matchFee !== null && {
-      label: t('links.matchFee'),
-      value: tFee('perPerson', { fee: formatVnd(event.matchFee) }),
-    },
-    {
-      label: t('form.location'),
-      value: event.location ?? t('locationUnknown'),
-      wide: event.matchFee !== null,
-    },
-  ].filter((f) => f !== false)
+  const words = {
+    type: event.type,
+    when: whenPhrase(event.startsAt, locale, now),
+    place: event.location ?? '',
+  }
+  const lead = event.location
+    ? tl(over ? 'team.eventOver' : 'team.event', words)
+    : tl(over ? 'team.eventOverNoPlace' : 'team.eventNoPlace', words)
 
   const panels = (
     <div className="panels">
+      <Panel page id="event-title" title={event.title} text={lead}>
+        {event.matchFee !== null && (
+          <dl className="facts">
+            <div>
+              <dt>{t('links.matchFee')}</dt>
+              <dd>{tFee('perPerson', { fee: formatVnd(event.matchFee) })}</dd>
+            </div>
+          </dl>
+        )}
+        {others.length > 0 && (
+          <div className="panel-act">
+            {others.map((l) => (
+              <Link key={l.id} href={l.href} className="btn btn-secondary btn-small">
+                {l.label}
+              </Link>
+            ))}
+          </div>
+        )}
+      </Panel>
       {(canAnswer || !over) && (
         <Panel
           id="rsvp"
           title={t('rsvpTitle')}
+          text={
+            !canAnswer
+              ? t('rsvpClosed')
+              : event.myRsvp
+                ? tl('team.answered', { answer: event.myRsvp })
+                : tl('schedule.waiting')
+          }
           tone={canAnswer && !event.myRsvp ? 'attention' : undefined}
         >
-          {canAnswer ? (
-            <RsvpButtons eventId={event.id} current={event.myRsvp} />
-          ) : (
-            <p className="panel-note mt-1">{t('rsvpClosed')}</p>
-          )}
+          {canAnswer && <RsvpButtons eventId={event.id} current={event.myRsvp} />}
         </Panel>
       )}
-      <div className="panels panels-pair">
-        <Panel id="facts" title={t('facts')}>
-          <dl className="facts">
-            {facts.map((f) => (
-              <div key={f.label} data-wide={('wide' in f && f.wide) || undefined}>
-                <dt>{f.label}</dt>
-                <dd>{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-          {others.length > 0 && (
-            <div className="panel-act">
-              {others.map((l) => (
-                <Link key={l.id} href={l.href} className="btn btn-secondary btn-small">
-                  {l.label}
-                </Link>
-              ))}
-            </div>
-          )}
-        </Panel>
-        <Panel id="responses" title={t('responses')}>
-          {rsvps.length === 0 ? (
-            <p className="panel-note mt-1">{t('noResponses')}</p>
-          ) : (
-            <>
+      <Panel
+        id="responses"
+        title={t('responses')}
+        text={rsvps.length === 0 ? t('noResponses') : !over && tl('team.responses')}
+      >
+        {rsvps.length > 0 && (
+          <>
+            <div className="mt-3">
               <StatRow
                 label={t('responses')}
                 stats={(['yes', 'maybe', 'no'] as const).map((s) => ({
@@ -99,20 +103,18 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
                   value: event.rsvpCounts[s],
                 }))}
               />
-              <ul className="tasks">
-                {rsvps.map((r) => (
-                  <li key={r.userId}>
-                    <span className="min-w-0 flex-1 font-medium">{r.name}</span>
-                    <span className="info-label text-muted-foreground">
-                      {t(`rsvp.${r.status}`)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </Panel>
-      </div>
+            </div>
+            <ul className="tasks">
+              {rsvps.map((r) => (
+                <li key={r.userId}>
+                  <span className="min-w-0 flex-1 font-medium">{r.name}</span>
+                  <span className="info-label text-muted-foreground">{t(`rsvp.${r.status}`)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Panel>
     </div>
   )
 
@@ -129,8 +131,16 @@ export default async function EventDetail(props: { params: Promise<{ eventId: st
         ]
           .filter(Boolean)
           .join(', ')}
-        title={event.title}
         titleId="event-title"
+        day={
+          <DateBlock
+            large
+            date={event.startsAt}
+            locale={locale}
+            now={now}
+            state={over ? 'past' : event.myRsvp === 'yes' ? 'accepted' : undefined}
+          />
+        }
       />
       {main ? (
         <div className="with-dock">

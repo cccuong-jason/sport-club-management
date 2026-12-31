@@ -1,9 +1,9 @@
 import { getTranslations } from 'next-intl/server'
 import { Art } from '@/components/art/Art'
 import { EmptyState } from '@/components/layout/page'
-import { Panel } from '@/components/layout/parts'
+import { GroundHead, Panel } from '@/components/layout/parts'
 import { ClubLink } from '@/components/shell/ClubLink'
-import { SportBall, SportCourt, sportStyle } from '@/components/sport-art/SportArt'
+import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { isSport } from '@/lib/format'
 import { loadTeams } from '@/lib/server/player'
@@ -15,7 +15,7 @@ export async function generateMetadata() {
 }
 
 /**
- * My teams (ADR 0051): every team the player is on, a panel each under its sport's court. Opening one makes
+ * My teams (ADR 0051): every team the player is on, a panel each in its sport's calm colour. Opening one makes
  * it the active club for the Teams pages. Without a team: how to join or create one.
  */
 export default async function TeamsPage() {
@@ -26,6 +26,7 @@ export default async function TeamsPage() {
     getTranslations('Sports'),
     loadTeams(session),
   ])
+  const tl = await getTranslations('Lead.team')
   const activeClubId = session.ctx?.clubId ?? null
   const waiting = session.memberships.filter(
     (m) => m.status === 'pending_approval' || m.status === 'leaving',
@@ -34,14 +35,16 @@ export default async function TeamsPage() {
 
   return (
     <div className="panels">
-      <div className="ground-head">
-        <h1>{t('title')}</h1>
+      <GroundHead
+        title={t('title')}
+        lead={teams.length > 0 && tl('teams', { count: teams.length })}
+      >
         {teams.length > 0 && (
           <Link href="/onboarding" className="btn btn-secondary btn-small">
             {tShell('actions.joinTeam')}
           </Link>
         )}
-      </div>
+      </GroundHead>
       {teams.length === 0 ? (
         <Panel>
           <EmptyState
@@ -58,12 +61,10 @@ export default async function TeamsPage() {
               <article
                 aria-label={team.clubName}
                 style={sportStyle(team.sport)}
-                data-flush
                 className="panel team-panel"
               >
-                <SportCourt sport={team.sport} />
-                <SportBall sport={team.sport} size={84} />
-                <div className="panel-in">
+                <SportBall sport={team.sport} size={44} />
+                <div className="min-w-0">
                   <h3>{team.clubName}</h3>
                   <p className="panel-note mt-0">
                     {[
@@ -95,7 +96,7 @@ export default async function TeamsPage() {
         </ul>
       )}
       {waiting.length > 0 && (
-        <Panel id="waiting" title={t('waitingTitle')}>
+        <Panel id="waiting" title={t('waitingTitle')} text={tl('teamsWaiting')}>
           <ul className="tasks">
             {waiting.map((m) => (
               <li key={m.clubId}>

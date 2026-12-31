@@ -21,6 +21,7 @@ export function RequestList({
   const { pending, run } = useAction()
   const t = useTranslations('Funds.requests')
   const tf = useTranslations('Funds')
+  const tl = useTranslations('Lead.team')
   const locale = useLocale()
   if (requests.length === 0)
     return (
@@ -40,17 +41,14 @@ export function RequestList({
         id={`fund-${req.id}`}
         title={title}
         aside={<b className="info-value">{formatVnd(req.amount)}</b>}
+        text={tl(req.dueDate ? 'paidBy' : 'paid', {
+          paid,
+          total: req.records.length,
+          date: req.dueDate ? formatDate(req.dueDate, locale) : '',
+        })}
       >
-        <p className="panel-note mt-0">
-          {[
-            t('paidCount', { paid, total: req.records.length }),
-            req.dueDate && tf('due', { date: formatDate(req.dueDate, locale) }),
-          ]
-            .filter(Boolean)
-            .join(', ')}
-        </p>
         <span
-          className="bar mt-2"
+          className="bar mt-3"
           role="progressbar"
           aria-valuenow={pct}
           aria-valuemin={0}

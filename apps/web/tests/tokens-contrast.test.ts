@@ -134,6 +134,16 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
       ['date-foreground', 'past-date'],
       ['date-foreground', 'date'],
       ['date-foreground', 'nav'],
+      ['sheet-foreground', 'sheet'],
+      ['past-number', 'past-sheet'],
+      ['lead', 'surface'],
+      ['lead', 'background'],
+      ['foreground', 'field'],
+      ['muted-foreground', 'field'],
+      ['attention-support-foreground', 'attention-support'],
+      ['urgent', 'attention'],
+      ['attention-foreground', 'card-stage'],
+      ['attention-foreground', 'card-light'],
       ['nav-foreground', 'nav'],
       ['nav-current', 'nav'],
       ['current', 'stadium'],
@@ -219,7 +229,8 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
 
   test('marks and focus rings', () => {
     expect(contrast(c('faint'), c('surface'))).toBeGreaterThanOrEqual(3)
-    expect(contrast(c('input'), c('surface'))).toBeGreaterThanOrEqual(3)
+    for (const on of ['surface', 'field'])
+      expect(contrast(c('input'), c(on)), `a field's line on ${on}`).toBeGreaterThanOrEqual(3)
     expect(contrast(c('ring'), c('background'))).toBeGreaterThanOrEqual(3)
   })
 })

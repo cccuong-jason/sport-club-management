@@ -12,6 +12,8 @@ interface Props {
   matchId: string
   /** Active members the voter may pick (already excludes the voter). */
   members: Array<{ userId: string; name: string }>
+  /** The page's first panel: the match and what is asked. */
+  head: React.ReactNode
   /** What else the page shows, under the three places. */
   children?: React.ReactNode
 }
@@ -28,7 +30,7 @@ type Pick = { playerId: string; reasons: string[]; other: string }
 const NOBODY: Pick = { playerId: '', reasons: [], other: '' }
 
 /** Three places, a panel each; the reasons are asked once somebody is picked. The dock sends the vote. */
-export function VotingForm({ matchId, members, children }: Props) {
+export function VotingForm({ matchId, members, head, children }: Props) {
   const t = useTranslations('Voting.form')
   const show = useActionToast()
   const [votes, setVotes] = useState<Record<Rank, Pick>>({
@@ -64,6 +66,7 @@ export function VotingForm({ matchId, members, children }: Props) {
   return (
     <div className="with-dock">
       <div className="panels">
+        {head}
         {RANKS.map(([rank, points]) => {
           const vote = votes[rank]
           const title = t(`rank.${rank}`)
@@ -124,9 +127,7 @@ export function VotingForm({ matchId, members, children }: Props) {
             </Panel>
           )
         })}
-        <Panel id="rules" title={t('rules')}>
-          <p className="panel-note mt-1">{t('note')}</p>
-        </Panel>
+        <Panel id="rules" title={t('rules')} text={t('note')} />
         {children}
       </div>
       <Dock label={t('title')}>

@@ -25,6 +25,7 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
     getLocale(),
     ownPositionLabel(),
   ])
+  const tl = await getTranslations('Lead.team')
   const isAdmin = ctx.role === 'admin'
   const isSelf = member.userId === ctx.userId
   const waits = member.status === 'pending_approval' || member.status === 'leaving'
@@ -33,7 +34,6 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
   // Contact details reach admins only (core returns null for everyone else).
   const facts = [
     { label: t('position'), value: ownPosition(member) ?? member.position, wide: false },
-    { label: t('since'), value: formatDate(member.joinedAt, locale), wide: false },
     { label: t('phone'), value: member.phoneNumber, wide: false },
     { label: t('email'), value: member.email, wide: true },
   ].filter((f) => f.value)
@@ -41,6 +41,7 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
   const edit = (className: string) => (
     <SheetButton
       title={tTeam('card.editTitle')}
+      text={tl('editMember')}
       className={className}
       label={
         <>
@@ -56,36 +57,51 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
   )
   const panels = (
     <div className="panels">
-      {isAdmin && waits && (
-        <Panel id="status" title={tTeam(`status.${member.status}`)} tone="attention">
-          <p className="panel-note mt-0">{t(member.status === 'leaving' ? 'leaving' : 'asking')}</p>
-        </Panel>
-      )}
-      <Panel id="details" title={t('details')}>
+      <Panel
+        page
+        id="member-name"
+        title={member.name}
+        text={
+          member.status === 'active'
+            ? tl(isSelf ? 'self' : 'person', {
+                name: member.name,
+                date: formatDate(member.joinedAt, locale),
+                role: member.role,
+              })
+            : waits && tl('personWaits', { name: member.name })
+        }
+      >
         {photo && (
           // eslint-disable-next-line @next/next/no-img-element -- a small file of our own storage
           <img src={photo} alt="" className="member-photo" />
         )}
-        <dl className="facts">
-          {facts.map((f) => (
-            <div key={f.label} data-wide={f.wide || undefined}>
-              <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
-            </div>
-          ))}
-        </dl>
+        {facts.length > 0 && (
+          <dl className="facts">
+            {facts.map((f) => (
+              <div key={f.label} data-wide={f.wide || undefined}>
+                <dt>{f.label}</dt>
+                <dd>{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {isAdmin && waits && <div className="panel-act">{edit('btn btn-secondary btn-small')}</div>}
       </Panel>
+      {isAdmin && waits && (
+        <Panel
+          id="status"
+          title={tTeam(`status.${member.status}`)}
+          tone="attention"
+          text={t(member.status === 'leaving' ? 'leaving' : 'asking')}
+        />
+      )}
       {isAdmin && !isSelf && member.status === 'active' && (
         <Panel
           id="rights"
           title={t('rights')}
           aside={<ChangeRole member={{ ...who, role: member.role }} />}
-        >
-          <p className="panel-note mt-0">
-            {t(member.role === 'admin' ? 'roleAdmin' : 'roleMember')}
-          </p>
-        </Panel>
+          text={tl('rights')}
+        />
       )}
       {isAdmin && !isSelf && (
         <div className="page-end">
@@ -105,8 +121,7 @@ export default async function MemberProfile(props: { params: Promise<{ memberId:
       <Stage
         sport={session.activeClub!.sport}
         back={{ href: '/team', label: t('back') }}
-        line={t(member.role === 'admin' ? 'roleAdmin' : 'roleMember')}
-        title={member.name}
+        line={session.activeClub!.clubName}
         titleId="member-name"
       />
       {isAdmin ? (

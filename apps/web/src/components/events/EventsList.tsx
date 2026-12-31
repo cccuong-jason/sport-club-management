@@ -31,6 +31,7 @@ export function EventsList({
   now: string
 }) {
   const t = useTranslations('Events')
+  const tl = useTranslations('Lead.team')
   const locale = useLocale()
   const [search, setSearch] = useState('')
   const [type, setType] = useState<(typeof TYPES)[number]>('all')
@@ -58,6 +59,7 @@ export function EventsList({
             place={e.location || t('locationUnknown')}
             note={t(`type.${e.type}`)}
             locale={locale}
+            now={new Date(now)}
           />
         </li>
       ))}
@@ -66,39 +68,41 @@ export function EventsList({
 
   return (
     <>
-      <Panel>
-        <input
-          type="search"
-          aria-label={t('list.search')}
-          placeholder={t('list.search')}
-          className={fieldClass}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <div className="mt-3">
-          <Segmented
-            label={t('list.typePlaceholder')}
-            options={TYPES.map((id) => ({
-              id,
-              label: id === 'all' ? t('list.allTypes') : t(`type.${id}`),
-            }))}
-            current={type}
-            onPick={setType}
-          />
-        </div>
-      </Panel>
-      {found.length === 0 && (
+      {events.length > 0 && (
         <Panel>
-          <p className="panel-note mt-0">{t(events.length === 0 ? 'list.none' : 'list.empty')}</p>
+          <input
+            type="search"
+            aria-label={t('list.search')}
+            placeholder={t('list.search')}
+            className={fieldClass}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <div className="mt-3">
+            <Segmented
+              label={t('list.typePlaceholder')}
+              options={TYPES.map((id) => ({
+                id,
+                label: id === 'all' ? t('list.allTypes') : t(`type.${id}`),
+              }))}
+              current={type}
+              onPick={setType}
+            />
+          </div>
+        </Panel>
+      )}
+      {found.length === 0 && events.length > 0 && (
+        <Panel>
+          <p className="panel-note mt-0">{t('list.empty')}</p>
         </Panel>
       )}
       {upcoming.length > 0 && (
-        <Panel id="upcoming" title={t('list.upcoming')}>
+        <Panel id="upcoming" title={t('list.upcoming')} text={tl('upcoming')}>
           {rows(upcoming)}
         </Panel>
       )}
       {past.length > 0 && (
-        <Panel id="past" title={t('list.past')} tone="past">
+        <Panel id="past" title={t('list.past')} tone="past" text={tl('past')}>
           {rows(allPast ? past : past.slice(0, PAST_FIRST))}
           {!allPast && past.length > PAST_FIRST && (
             <div className="panel-act">
