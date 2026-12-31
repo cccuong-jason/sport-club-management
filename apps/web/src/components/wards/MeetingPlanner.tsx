@@ -25,7 +25,9 @@ import { Shirt } from './Shirt'
 import { provinceBox, useLand, type Land } from './use-land'
 
 const FlatMap = lazy(() => import('./FlatMap'))
-const loadPicker = () => import('./WardPicker').then((m) => ({ default: m.WardPicker }))
+// In one file with what the games page opens on a tap: every page's loader names each file.
+const loadPicker = () =>
+  import(/* webpackChunkName: "asked" */ './WardPicker').then((m) => ({ default: m.WardPicker }))
 const WardPicker = lazy(loadPicker)
 
 /*
