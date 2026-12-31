@@ -3,6 +3,8 @@
 import { PlayedGamesQuery } from '@scm/contract'
 import { listPlayedGames } from '@scm/core'
 import { getLocale, getTranslations } from 'next-intl/server'
+import type { ReactNode } from 'react'
+import { DateBlock } from '@/components/layout/parts'
 import { formatDate } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
 import { requireSession } from '@/lib/server/session'
@@ -12,7 +14,8 @@ export type PlayedRow = {
   venue: string
   /** The sport and the day in numbers: its sheet has no month. */
   facts: string
-  at: string
+  /** The day's sheet, drawn here: its code would cost the page more than the rows. */
+  sheet: ReactNode
   /** The page of a game people joined one by one; a club match has none here. */
   href: string | null
 }
@@ -32,6 +35,7 @@ export async function playedGamesAction(
     getLocale(),
     getTranslations('Sports'),
   ])
+  const now = new Date()
   return {
     rows: list.items.map((g) => ({
       key: `${g.kind}:${g.id}`,
@@ -40,7 +44,7 @@ export async function playedGamesAction(
         t.has(g.sport as 'football') ? t(g.sport as 'football') : g.sport,
         formatDate(g.startsAt, locale),
       ].join(', '),
-      at: new Date(g.startsAt).toISOString(),
+      sheet: <DateBlock date={new Date(g.startsAt)} locale={locale} now={now} state="past" />,
       href: g.kind === 'game' ? `/games/${g.id}` : null,
     })),
     more: list.more,

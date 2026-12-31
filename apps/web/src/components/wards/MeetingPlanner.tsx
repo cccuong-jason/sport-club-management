@@ -21,11 +21,12 @@ import { boxAround, roundCoord, type LatLng } from '@/lib/map-box'
 import { directionsUrl } from '@/lib/week'
 import '@/styles/wards.css'
 import { OsmCredit } from './OsmCredit'
-import { WardPicker } from './WardPicker'
 import { Shirt } from './Shirt'
 import { provinceBox, useLand, type Land } from './use-land'
 
 const FlatMap = lazy(() => import('./FlatMap'))
+const loadPicker = () => import('./WardPicker').then((m) => ({ default: m.WardPicker }))
+const WardPicker = lazy(loadPicker)
 
 /*
  * A fair meeting point (ADR 0077). Each person is a shirt with a ward or a place on the map, rounded to
@@ -100,7 +101,11 @@ export function MeetingPlanner({
   const [dragged, setDragged] = useState<{ who: number; at: LatLng } | null>(null)
   const [mounted, setMounted] = useState(false)
   const [failed, setFailed] = useState(false)
-  useEffect(() => setMounted(true), [])
+  useEffect(() => {
+    setMounted(true)
+    // Fetched once the page stands, so it is there when somebody taps; a failure is tried again then.
+    loadPicker().catch(() => undefined)
+  }, [])
   const land = useLand(provinces)
   const units = useMemo(() => land.filter((a) => a.kind !== 'province'), [land])
 
@@ -432,26 +437,28 @@ export function MeetingPlanner({
         </Dock>
       </div>
       {chosen && (
-        <WardPicker
-          name={chosen.name}
-          fallback={t(`shirt.${chosen.who}`)}
-          province={province}
-          chosen={chosen.start?.ward ?? null}
-          onName={(name) =>
-            setPeople((all) => all.map((p) => (p.who === chosen.who ? { ...p, name } : p)))
-          }
-          onProvince={(id) => {
-            setProvince(id)
-            setProvinces((all) => (all.includes(id) ? all : [...all, id]))
-          }}
-          onPick={(ward, label) => place(chosen.who, inWard(ward, label))}
-          onRemove={
-            people.length > MIN
-              ? () => setPeople((all) => all.filter((p) => p.who !== chosen.who))
-              : null
-          }
-          onClose={() => setPicking(null)}
-        />
+        <Suspense fallback={null}>
+          <WardPicker
+            name={chosen.name}
+            fallback={t(`shirt.${chosen.who}`)}
+            province={province}
+            chosen={chosen.start?.ward ?? null}
+            onName={(name) =>
+              setPeople((all) => all.map((p) => (p.who === chosen.who ? { ...p, name } : p)))
+            }
+            onProvince={(id) => {
+              setProvince(id)
+              setProvinces((all) => (all.includes(id) ? all : [...all, id]))
+            }}
+            onPick={(ward, label) => place(chosen.who, inWard(ward, label))}
+            onRemove={
+              people.length > MIN
+                ? () => setPeople((all) => all.filter((p) => p.who !== chosen.who))
+                : null
+            }
+            onClose={() => setPicking(null)}
+          />
+        </Suspense>
       )}
     </div>
   )

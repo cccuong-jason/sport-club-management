@@ -6,7 +6,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { playedGamesAction, type PlayedRow } from '@/app/[locale]/(main)/games/mine/map/actions'
 import { AreaMark } from '@/components/games-map/AreaMark'
 import { Icon } from '@/components/icons/Icon'
-import { DateBlock, GroundHead, Panel } from '@/components/layout/parts'
+import { GroundHead, Panel } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { around, drawn, insideOf, shapeAt, stepOf, type FlatLand } from '@/lib/flat-map'
 import { intlLocale } from '@/lib/format'
@@ -48,8 +48,7 @@ export function MyMap({
 }) {
   const t = useTranslations('MyMap')
   const tLead = useTranslations('Lead.map')
-  const locale = useLocale()
-  const intl = intlLocale(locale)
+  const intl = intlLocale(useLocale())
   const [open, setOpen] = useState<string | null>(null)
   const [list, setList] = useState<Games>('loading')
   const [failed, setFailed] = useState(false)
@@ -146,12 +145,7 @@ export function MyMap({
                 {list.rows.map((g) => {
                   const inside = (
                     <>
-                      <DateBlock
-                        date={new Date(g.at)}
-                        locale={locale}
-                        now={new Date()}
-                        state="past"
-                      />
+                      {g.sheet}
                       <span>
                         <b>{g.venue}</b>
                         {g.facts}
