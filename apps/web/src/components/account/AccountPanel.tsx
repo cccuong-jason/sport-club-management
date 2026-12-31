@@ -13,8 +13,7 @@ import type { Account, AccountHooks, AccountPort, EmailAddress } from './ports'
 import { useProof } from './use-proof'
 import { useTask } from './use-task'
 
-// In the chunk of the bar's menus: a chunk of its own costs every page some bytes of the runtime.
-const Devices = lazy(() => import(/* webpackChunkName: "menus" */ './Devices'))
+const Devices = lazy(() => import('./Devices'))
 
 /** One form is open at a time, so the page has one main button at most. */
 type Open = 'email' | 'password' | null
