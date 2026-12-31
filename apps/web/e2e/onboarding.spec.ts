@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
-import { expectNoLines, expectSoft, expectTouchTargets } from './calm'
+import { expectNoLines, expectSoft, expectTeamWords, expectTouchTargets } from './calm'
 import { stubMapTiles } from './map-tiles'
 import { msg } from './messages'
 
@@ -224,7 +224,8 @@ test('who came for one thing goes straight there; Home invites once, quietly', a
   await expect(
     page.getByRole('heading', { level: 2, name: vi('Onboarding.options.player') }),
   ).toBeFocused()
-  await expect(page.locator('main .needs > li').first()).toBeVisible()
+  await expect(page.locator('main .join-rows > li').first()).toBeVisible()
+  await expectTeamWords(page, page.locator('main .join-rows'))
   await expectGood(page)
   await page.getByRole('button', { name: vi('Onboarding.search.back') }).click()
   await expect(find).toBeFocused()

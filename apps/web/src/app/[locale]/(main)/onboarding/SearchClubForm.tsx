@@ -62,10 +62,10 @@ export function SearchClubForm({ onBack }: { onBack: () => void }) {
           ))}
         </select>
       </div>
-      <ul className="needs join-rows" aria-busy={searching}>
+      <ul className="join-rows" aria-busy={searching}>
         {results.map((c) => (
           <li key={c.id}>
-            <span className="needs-words">
+            <span className="team-words">
               <b>{c.name}</b>
               <small>{isSport(c.sport) ? tSport(c.sport) : c.sport}</small>
             </span>

@@ -493,7 +493,7 @@ export default async function HomePage() {
                         className="home-team"
                       >
                         <Shield name={clubName} className="w-9 text-sm" />
-                        <span className="needs-words">
+                        <span className="team-words">
                           <b>{clubName}</b>
                           <small>
                             {match

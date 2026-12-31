@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 /*
  * The rules every player page keeps (DESIGN.md sections 5 and 9), measured on the page.
@@ -111,4 +111,29 @@ export async function expectClearOfPlayer(page: Page) {
       }),
     )
   expect(covered).toEqual([])
+}
+
+/** A team's name stands on its own line and what is said about it under the name, on every width. */
+export async function expectTeamWords(page: Page, list: Locator) {
+  const size = page.viewportSize()!
+  for (const width of [320, 360, 390, 1440]) {
+    await page.setViewportSize({ width, height: size.height })
+    const rows = await list.locator('.team-words').evaluateAll((all) =>
+      all.map((row) => {
+        const name = row.querySelector('b')!.getBoundingClientRect()
+        const line = row.querySelector('small')!.getBoundingClientRect()
+        return {
+          said: row.textContent,
+          below: line.top - name.bottom,
+          aside: line.left - name.left,
+        }
+      }),
+    )
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row.below, `${width}px: ${row.said}`).toBeGreaterThanOrEqual(-1)
+      expect(Math.abs(row.aside), `${width}px: ${row.said}`).toBeLessThan(1)
+    }
+  }
+  await page.setViewportSize(size)
 }

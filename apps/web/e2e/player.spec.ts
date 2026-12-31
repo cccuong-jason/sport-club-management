@@ -3,7 +3,13 @@ import { expectNoSeriousA11yViolations } from './a11y'
 import { stubMapTiles } from './map-tiles'
 import { msg, msgRe } from './messages'
 import { expectCardTextContrast, cardTextContrast } from './card-contrast'
-import { expectNoLines, expectSoft, expectTouchTargets, expectClearOfPlayer } from './calm'
+import {
+  expectNoLines,
+  expectSoft,
+  expectTouchTargets,
+  expectTeamWords,
+  expectClearOfPlayer,
+} from './calm'
 import { chooseGame, closeList, eachSport, listedCards, openList, openSport } from './map-list'
 import { openDayWith } from './schedule'
 
@@ -167,6 +173,7 @@ test("signing in lands on the player's own page: next match, what waits, week, t
   const teams = main.getByRole('region', { name: vi('Home.teams.title') })
   await expect(teams.getByRole('listitem')).toHaveCount(2)
   await expect(teams).toContainText('Tan Dinh United')
+  await expectTeamWords(page, teams)
   await expect(teams.locator('[data-captain]')).toHaveAttribute('href', /\/games\?for=team$/)
   // Three games at most, with a place for the player, never a queue; the rest is in Games.
   const suggested = main.getByRole('region', { name: vi('Home.suggested.title') })
