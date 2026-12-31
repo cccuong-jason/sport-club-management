@@ -1,5 +1,6 @@
 import { Icon } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { GroundHead, Panel } from '@/components/layout/parts'
 import { SportBall, sportStyle } from '@/components/sport-art/SportArt'
 import { Link } from '@/i18n/routing'
 import { formatFullDate, intlLocale } from '@/lib/format'
@@ -44,6 +45,9 @@ export default async function CalendarPage(props: { searchParams: Promise<{ m?: 
     timeZone: 'UTC',
   }).format(new Date(`${month}-01T00:00:00Z`))
 
+  const tl = await getTranslations('Lead.team')
+  const count = items.filter((i) => !i.cancelled && vnDayKey(i.startsAt).startsWith(month)).length
+
   const words = (i: MonthItem) => (
     <>
       <SportBall sport={i.sport} size={44} />
@@ -59,73 +63,72 @@ export default async function CalendarPage(props: { searchParams: Promise<{ m?: 
     </>
   )
 
-  return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h1 className="page-title">{t('title')}</h1>
-        <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
-          <Link
-            href={`/calendar?m=${shiftMonth(month, -1)}`}
-            aria-label={t('previousMonth')}
-            className="btn btn-secondary px-4"
-          >
-            <Icon name="left" className="size-5" />
-          </Link>
-          <h2 className="font-heading min-w-44 text-center text-xl first-letter:uppercase">
-            {name}
-          </h2>
-          <Link
-            href={`/calendar?m=${shiftMonth(month, 1)}`}
-            aria-label={t('nextMonth')}
-            className="btn btn-secondary px-4"
-          >
-            <Icon name="right" className="size-5" />
-          </Link>
-        </div>
-      </div>
+  const step = (delta: 1 | -1, label: string) => (
+    <Link
+      href={`/calendar?m=${shiftMonth(month, delta)}`}
+      aria-label={label}
+      className="btn btn-secondary btn-small"
+    >
+      <Icon name={delta < 0 ? 'left' : 'right'} className="size-5" />
+    </Link>
+  )
 
-      <div className="month-week" aria-hidden>
-        {WEEKDAYS.map((w) => (
-          <span key={w}>{t(`weekdays.${w}`)}</span>
-        ))}
-      </div>
-      <ol className="month">
-        {days.map((day) => {
-          const own = byDay.get(day) ?? []
-          return (
-            <li
-              key={day}
-              data-outside={!day.startsWith(month) || undefined}
-              aria-current={day === today ? 'date' : undefined}
-              className={cn('month-day', own.length === 0 && 'month-day-free')}
-            >
-              <span aria-hidden className="month-number">
-                {Number(day.slice(8))}
-              </span>
-              <span className="sr-only">{formatFullDate(dayStart(day), locale)}</span>
-              {own.length > 0 && (
-                <ul>
-                  {own.map((i) => (
-                    <li
-                      key={i.key}
-                      style={sportStyle(i.sport)}
-                      data-cancelled={i.cancelled || undefined}
-                    >
-                      {i.href ? (
-                        <Link href={i.href} className="month-item">
-                          {words(i)}
-                        </Link>
-                      ) : (
-                        <span className="month-item">{words(i)}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          )
-        })}
-      </ol>
+  return (
+    <div className="panels">
+      <GroundHead
+        back={{ href: '/team', label: tl('back') }}
+        title={t('title')}
+        lead={tl(count > 0 ? 'calendar' : 'calendarEmpty', { month: name, count })}
+      />
+      <Panel className="month-panel">
+        <div className="month-head">
+          {step(-1, t('previousMonth'))}
+          <h2 className="panel-title">{name}</h2>
+          {step(1, t('nextMonth'))}
+        </div>
+        <div className="month-week" aria-hidden>
+          {WEEKDAYS.map((w) => (
+            <span key={w}>{t(`weekdays.${w}`)}</span>
+          ))}
+        </div>
+        <ol className="month">
+          {days.map((day) => {
+            const own = byDay.get(day) ?? []
+            return (
+              <li
+                key={day}
+                data-outside={!day.startsWith(month) || undefined}
+                aria-current={day === today ? 'date' : undefined}
+                className={cn('month-day', own.length === 0 && 'month-day-free')}
+              >
+                <span aria-hidden className="month-number">
+                  {Number(day.slice(8))}
+                </span>
+                <span className="sr-only">{formatFullDate(dayStart(day), locale)}</span>
+                {own.length > 0 && (
+                  <ul>
+                    {own.map((i) => (
+                      <li
+                        key={i.key}
+                        style={sportStyle(i.sport)}
+                        data-cancelled={i.cancelled || undefined}
+                      >
+                        {i.href ? (
+                          <Link href={i.href} className="month-item">
+                            {words(i)}
+                          </Link>
+                        ) : (
+                          <span className="month-item">{words(i)}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </Panel>
     </div>
   )
 }

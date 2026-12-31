@@ -1,7 +1,4 @@
 {
   "$comment": "Known first-load JS debt in KB (gzip). Entries may only go down; delete a route once it meets its budget.",
-  "routes": {
-    "/[locale]/(main)/events": 243,
-    "/[locale]/(main)/voting/[matchId]": 246
-  }
+  "routes": {}
 }

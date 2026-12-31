@@ -399,63 +399,55 @@
   },
   "Events": {
     "title": "Sự kiện",
-    "subtitle": "Trận đấu và buổi tập của CLB.",
-    "back": "← Sự kiện",
     "type": {
       "match": "Trận đấu",
       "training": "Tập luyện"
     },
-    "detailType": {
-      "match": "Trận đấu",
-      "training": "Buổi tập"
-    },
     "locationUnknown": "Chưa xác định",
-    "matchFee": "Phí trận: {amount} / người",
     "rsvpTitle": "Bạn có tham gia?",
     "rsvpClosed": "Sự kiện đã đóng đăng ký.",
-    "rsvpCounts": "{yes} tham gia · {maybe} chưa chắc · {no} vắng",
     "rsvpGroup": "Phản hồi tham gia",
     "rsvp": {
       "yes": "Tham gia",
       "maybe": "Chưa chắc",
       "no": "Vắng"
     },
-    "responses": "Phản hồi ({count})",
+    "responses": "Câu trả lời",
     "noResponses": "Chưa có ai phản hồi.",
     "links": {
-      "details": "Chi tiết",
       "attendance": "Điểm danh",
       "voting": "Bình chọn MVP",
-      "payments": "Thanh toán",
       "matchFee": "Phí trận"
     },
     "list": {
-      "search": "Tìm kiếm sự kiện...",
+      "search": "Tìm kiếm sự kiện",
       "typePlaceholder": "Loại sự kiện",
-      "allTypes": "Tất cả loại",
-      "statusPlaceholder": "Trạng thái",
-      "allTime": "Tất cả thời gian",
+      "allTypes": "Tất cả",
       "upcoming": "Sắp tới",
       "past": "Đã qua",
-      "empty": "Không tìm thấy sự kiện nào."
+      "empty": "Không tìm thấy sự kiện nào.",
+      "morePast": "{count, plural, other {Xem thêm # sự kiện đã qua}}",
+      "searchHint": "Tên hoặc địa điểm"
     },
     "form": {
       "title": "Tạo sự kiện",
       "eventTitle": "Tiêu đề",
       "eventTitlePlaceholder": "VD: Giao hữu với FC Bến Nghé",
       "type": "Loại",
-      "date": "Ngày",
-      "start": "Bắt đầu",
-      "end": "Kết thúc",
       "location": "Địa điểm",
       "locationPlaceholder": "Sân hoặc địa chỉ",
       "season": "Mùa giải (tuỳ chọn)",
       "noSeason": "Không thuộc mùa giải",
-      "fee": "Phí trận mỗi người (VND, chỉ với trận đấu)",
+      "fee": "Phí mỗi người (tuỳ chọn)",
       "feePlaceholder": "VD: 100000",
       "submit": "Tạo sự kiện",
-      "submitting": "Đang tạo..."
-    }
+      "time": "Giờ bắt đầu và kết thúc",
+      "where": "Địa điểm và chi phí",
+      "needTitle": "Bạn đặt tên cho buổi này nhé.",
+      "needPlace": "Bạn viết tên sân hoặc địa chỉ nhé.",
+      "feeError": "Bạn chỉ viết số tiền nhé, ví dụ 100000."
+    },
+    "until": "đến {time}"
   },
   "Attendance": {
     "title": "Điểm danh",
@@ -464,16 +456,15 @@
     "status": {
       "present": "Có mặt",
       "absent": "Vắng",
-      "unexpected": "Vắng không báo"
+      "unexpected": "Không báo"
     },
-    "counts": "{present} có mặt · {absent} vắng · {unexpected} vắng không báo · {unmarked} chưa điểm danh",
-    "rowGroup": "Điểm danh {name}"
+    "rowGroup": "Điểm danh {name}",
+    "unmarked": "Chưa ghi",
+    "people": "Thành viên"
   },
   "Voting": {
     "title": "Bình chọn MVP",
     "subtitle": "Chọn 3 cầu thủ xuất sắc nhất sau mỗi trận. Phiếu được mã hoá; đồng đội không thấy bạn bầu ai.",
-    "noMatches": "Chưa có trận đấu nào đã diễn ra.",
-    "back": "← Bình chọn MVP",
     "results": "Kết quả ({count} phiếu)",
     "noVotes": "Chưa có phiếu bầu.",
     "points": "{total} điểm",
@@ -483,18 +474,17 @@
     "announce": "Công bố kết quả",
     "form": {
       "title": "Bình chọn MVP",
-      "description": "Vui lòng bình chọn cho 3 cầu thủ xuất sắc nhất trận đấu.",
-      "note": "Lưu ý: Bạn không thể tự bầu chọn cho chính mình và mỗi cầu thủ chỉ được chọn cho một hạng mục.",
+      "note": "Bạn không thể tự chọn mình, và mỗi cầu thủ chỉ được chọn cho một hạng.",
       "rank": {
         "first": "MVP Hạng 1",
         "second": "MVP Hạng 2",
         "third": "MVP Hạng 3"
       },
-      "rankPoints": "({points} điểm)",
-      "pickPlayer": "Chọn cầu thủ *",
-      "pickPlaceholder": "Chọn cầu thủ...",
+      "rankPoints": "{points} điểm",
+      "pickPlayer": "Chọn cầu thủ",
+      "pickPlaceholder": "Chưa chọn ai",
       "alreadyPicked": "(đã chọn)",
-      "reasonQuestion": "Lý do bạn chọn cầu thủ này cho {rank}? *",
+      "reasonQuestion": "Vì sao bạn chọn cầu thủ này?",
       "reasons": {
         "defending": "Phòng ngự chắc chắn (cản phá, cắt bóng, phá bóng giải nguy, tranh chấp tay đôi) | Hậu vệ",
         "saves": "Cứu thua xuất sắc | Thủ môn",
@@ -503,16 +493,23 @@
         "playmaking": "Đam mê kiến tạo (Tạo ra nhiều cơ hội thành bàn, kiến tạo thành bàn)",
         "scoring": "Nòng súng chủ lực (Ghi nhiều bàn thắng giúp đội chiến thắng)"
       },
-      "other": "Mục khác:",
+      "other": "Lý do khác",
       "otherPlaceholder": "Nhập lý do khác...",
-      "submit": "Gửi Bình Chọn",
+      "submit": "Gửi bình chọn",
       "confirmTitle": "Xác nhận bình chọn",
-      "confirmDescription": "Bạn có chắc chắn muốn gửi bình chọn này không? Bạn sẽ không thể thay đổi sau khi gửi.",
-      "cancel": "Hủy",
-      "confirm": "Xác nhận & Gửi",
+      "confirmDescription": "Gửi rồi thì không đổi được nữa.",
+      "cancel": "Huỷ",
+      "confirm": "Gửi",
       "pickThree": "Hãy chọn đủ 3 cầu thủ",
-      "distinct": "Mỗi hạng phải là một cầu thủ khác nhau"
-    }
+      "distinct": "Mỗi hạng phải là một cầu thủ khác nhau",
+      "rules": "Lưu ý"
+    },
+    "latest": "Trận gần nhất",
+    "open": "Bình chọn",
+    "earlier": "Các trận trước",
+    "played": "Các trận đã đá",
+    "how": "Cách bình chọn",
+    "places": "Hạng 1: {first}, hạng 2: {second}, hạng 3: {third}"
   },
   "Funds": {
     "title": "Quỹ đội",
@@ -539,7 +536,7 @@
     },
     "tabs": {
       "overview": "Tổng quan",
-      "monthly": "Quỹ hàng tháng",
+      "monthly": "Hàng tháng",
       "penalties": "Tiền phạt"
     },
     "money": {
@@ -569,7 +566,8 @@
       "titlePlaceholder": "VD: Quỹ tháng 12/2026",
       "perMember": "Mỗi người (VND)",
       "dueDate": "Hạn nộp",
-      "submit": "Tạo đợt thu cho cả đội"
+      "submit": "Tạo đợt thu cho cả đội",
+      "open": "Tạo đợt thu"
     },
     "requests": {
       "status": {
@@ -577,7 +575,6 @@
         "paid": "Đã nộp",
         "waived": "Được miễn"
       },
-      "paidCount": "{paid}/{total} đã nộp",
       "progress": "Tiến độ thu {title}",
       "remind": "Nhắc {count} người chưa nộp",
       "markPaid": "Đã nộp",
@@ -587,7 +584,6 @@
   "MatchPayments": {
     "title": "Phí trận",
     "perPerson": "{fee} / người",
-    "summary": "{count} đã xác nhận · đã thu {collected}",
     "status": {
       "pending": "Chờ xác nhận",
       "paid": "Đã xác nhận",
@@ -604,11 +600,15 @@
     "formerMember": "Thành viên cũ",
     "confirm": "Xác nhận",
     "reject": "Từ chối",
-    "rejectPrompt": "Lý do từ chối?"
+    "rejectPrompt": "Lý do từ chối?",
+    "reportTitle": "Báo đã chuyển tiền",
+    "listTitle": "Đã báo nộp",
+    "fee": "mỗi người",
+    "collected": "{count, plural, other {đã thu từ # người}}"
   },
   "Seasons": {
-    "title": "Mùa giải & bảng xếp hạng",
-    "scoring": "Điểm = điểm MVP (hạng 1/2/3 = {first}/{second}/{third}) + điểm chuyên cần (có mặt = {present} ÷ {divisor}).",
+    "title": "Mùa giải",
+    "scoring": "Điểm MVP (hạng 1, 2, 3 được {first}, {second}, {third} điểm) cộng điểm chuyên cần (mỗi lần có mặt được {present} điểm, chia {divisor}).",
     "createTitle": "Tạo mùa giải",
     "chooseSeason": "Chọn mùa giải",
     "all": "Tất cả",
@@ -626,7 +626,9 @@
       "start": "Bắt đầu",
       "end": "Kết thúc",
       "submit": "Tạo mùa giải"
-    }
+    },
+    "scoringTitle": "Cách tính điểm",
+    "parts": "MVP {mvp}, có mặt {present}, chuyên cần {attendance}"
   },
   "Calendar": {
     "title": "Lịch",
@@ -669,7 +671,6 @@
   "Reports": {
     "attendance": {
       "title": "Báo cáo điểm danh",
-      "summary": "{events} sự kiện · thành viên đang hoạt động của CLB",
       "empty": "Chưa có dữ liệu.",
       "columns": {
         "member": "Thành viên",
@@ -677,7 +678,9 @@
         "absent": "Vắng",
         "unexpected": "Vắng không báo",
         "rate": "Tỉ lệ"
-      }
+      },
+      "parts": "Có mặt {present}, vắng {absent}, vắng không báo {unexpected}",
+      "unmarked": "Chưa điểm danh lần nào"
     }
   },
   "Team": {
@@ -695,7 +698,6 @@
       "approveLeave": "Duyệt rời đội",
       "revokeAdmin": "Bỏ quyền quản trị",
       "grantAdmin": "Cấp quyền quản trị",
-      "editLabel": "Sửa thông tin {name}",
       "editTitle": "Sửa thông tin thành viên",
       "name": "Họ và tên",
       "position": "Vị trí",
@@ -703,14 +705,15 @@
       "save": "Lưu",
       "removeLabel": "Xoá {name} khỏi CLB",
       "confirmRemove": "Xoá {name} khỏi CLB?",
-      "positionOwn": "Vị trí do thành viên tự chọn: {position}"
+      "positionOwn": "Vị trí do thành viên tự chọn: {position}",
+      "edit": "Sửa thông tin"
     },
     "list": {
       "title": "Thành viên",
       "searchLabel": "Tìm thành viên",
       "searchPlaceholder": "Tìm kiếm thành viên...",
-      "pending": "Yêu cầu tham gia",
-      "noMatch": "Không có thành viên nào khớp."
+      "noMatch": "Không có thành viên nào khớp.",
+      "waiting": "Chờ bạn duyệt"
     },
     "add": {
       "title": "Thêm thành viên mới",
@@ -724,22 +727,21 @@
     },
     "profile": {
       "back": "Thành viên",
-      "roleAdmin": "Quản trị viên",
-      "roleMember": "Thành viên",
-      "joined": "tham gia {date}",
       "position": "Vị trí",
       "email": "Email",
-      "phone": "Điện thoại"
+      "phone": "Điện thoại",
+      "asking": "Muốn vào đội.",
+      "leaving": "Muốn rời đội.",
+      "rights": "Quyền trong đội"
     },
     "hero": {
       "findOpponent": "Tìm đối thủ",
-      "addMember": "Thêm thành viên",
+      "addMember": "Thêm người",
       "admin": "Bạn là quản trị.",
       "member": "Bạn là thành viên."
     },
     "stats": {
       "label": "Đội qua các con số",
-      "members": "{count, plural, other {thành viên}}",
       "upcoming": "{count, plural, other {trận sắp tới}}",
       "kept": "đúng hẹn"
     },
@@ -747,20 +749,19 @@
       "title": "Trận tới",
       "against": "Gặp {opponent}",
       "noOpponent": "Chưa chốt đối thủ",
-      "going": "{count, plural, =0 {Chưa ai xác nhận} other {# người đi}}",
-      "schedule": "Xem lịch của tôi",
-      "empty": "Chưa chốt trận nào.",
       "mine": {
         "going": "Bạn đi trận này",
-        "pending": "Bạn chưa xác nhận",
         "absent": "Bạn báo vắng"
-      }
+      },
+      "days": "{count, plural, other {Còn # ngày}}",
+      "hours": "{count, plural, other {Còn # giờ}}"
     },
     "attendance": {
       "going": "Đi trận tới",
       "pending": "Chưa trả lời",
       "absent": "Báo vắng"
-    }
+    },
+    "dock": "Việc của đội"
   },
   "Shell": {
     "roles": {
@@ -912,24 +913,17 @@
   },
   "Dashboard": {
     "title": "Tổng quan",
-    "greeting": "Chào {name}.",
     "balance": "Số dư quỹ",
-    "activeMembers": "Thành viên hoạt động",
-    "upcomingEvents": "Sự kiện sắp tới",
-    "nextEvent": "Gần nhất: {date}",
     "youOwe": "Bạn cần nộp",
-    "dueCount": "{count} khoản",
-    "noDues": "Không còn khoản nào",
     "recentAttendance": "Có mặt ở các buổi gần đây",
     "noPastEvents": "Chưa có buổi nào đã diễn ra.",
     "attendanceChartLabel": "Số người có mặt theo buổi",
     "upcoming": "Sắp tới",
     "noSchedule": "Chưa có lịch.",
-    "createEvent": "Tạo sự kiện",
-    "recentTransactions": "Giao dịch gần đây",
     "noTransactions": "Chưa có giao dịch.",
     "expense": "Chi",
-    "income": "Thu"
+    "income": "Thu",
+    "openDues": "Xem khoản cần nộp"
   },
   "Onboarding": {
     "title": "Đội của bạn",
@@ -1924,7 +1918,6 @@
   },
   "Teams": {
     "title": "Đội của tôi",
-    "subtitle": "Các đội bạn đang chơi. Mở một đội để quản lý lịch, thành viên và quỹ.",
     "listTitle": "Các đội",
     "active": "Đang chọn",
     "open": "Mở {team}",
@@ -3506,7 +3499,73 @@
     "team": {
       "lead": "Đội của bạn có {members} thành viên và đã chơi {played} trận, cùng chờ những buổi ra sân tiếp theo.",
       "next": "Đã có {accepted} người nhận lời cho trận tới, còn những câu trả lời khác sẽ giúp đội hình rõ hơn.",
-      "members": "Bạn có thể mời thêm người chơi vào đội để cùng tham gia các trận."
+      "members": "Bạn có thể mời thêm người chơi vào đội để cùng tham gia các trận.",
+      "leadNew": "Đội của bạn có {members} thành viên và đang chờ trận đầu tiên cùng nhau.",
+      "nextAll": "Cả {accepted} người trong đội đều đã nhận lời cho trận tới, nên đội hình đã rõ.",
+      "nextNone": "Chưa có ai nhận lời cho trận tới, nên đội đang chờ những câu trả lời đầu tiên.",
+      "nextEmpty": "Đội chưa có trận nào sắp tới. Khi một trận được chốt, giờ và sân sẽ hiện ở đây để mọi người cùng sắp xếp.",
+      "people": "Đây là những người cùng bạn ra sân. Bấm vào một chiếc áo để biết thêm về người đó.",
+      "requests": "Có {count} người đang chờ bạn trả lời để vào hoặc rời đội.",
+      "person": "{name} vào đội từ {date} và hiện là {role, select, admin {quản trị viên} other {thành viên}} của đội.",
+      "self": "Bạn vào đội từ {date} và hiện là {role, select, admin {quản trị viên} other {thành viên}} của đội.",
+      "personWaits": "{name} đang chờ quản trị viên của đội trả lời.",
+      "rights": "Quản trị viên cùng bạn tạo sự kiện, ghi quỹ và chăm lo danh sách thành viên.",
+      "teams": "{count, plural, one {Bạn đang chơi cùng một đội, nơi có lịch, quỹ và đồng đội của bạn.} other {Bạn đang chơi cùng # đội, và mỗi đội có lịch, quỹ và đồng đội riêng.}}",
+      "teamsWaiting": "Quản trị viên của đội đang xem yêu cầu của bạn và sẽ trả lời bạn.",
+      "overview": "Đội có {members} thành viên và {count} sự kiện sắp tới, gần nhất là {when}.",
+      "overviewQuiet": "Đội có {members} thành viên và chưa có sự kiện nào sắp tới.",
+      "owed": "Bạn còn {count} khoản chưa nộp cho quỹ. Khi nhận được tiền, quản trị viên sẽ ghi nhận cho bạn.",
+      "events": "Đội có {count} sự kiện sắp tới, và buổi gần nhất là {when}.",
+      "eventsEmpty": "Đội chưa có sự kiện nào sắp tới. Khi có buổi mới, giờ và sân sẽ hiện ở đây.",
+      "upcoming": "Bấm vào một buổi để xem chi tiết và cho đội biết bạn có đến không.",
+      "past": "Những buổi này đã qua, và thông tin của từng buổi vẫn được giữ lại cho đội.",
+      "came": "Mỗi thanh cho biết có bao nhiêu người đã đến một buổi gần đây.",
+      "balance": "Đây là số tiền đội đang có, sau những khoản thu và chi đã được ghi.",
+      "event": "{type, select, match {Trận đấu} other {Buổi tập}} này diễn ra {when} ở {place}, và đội mong gặp bạn trên sân.",
+      "eventNoPlace": "{type, select, match {Trận đấu} other {Buổi tập}} này diễn ra {when}, còn địa điểm sẽ được báo sau.",
+      "eventOver": "{type, select, match {Trận đấu} other {Buổi tập}} này đã diễn ra {when} ở {place}.",
+      "eventOverNoPlace": "{type, select, match {Trận đấu} other {Buổi tập}} này đã diễn ra {when}.",
+      "answered": "{answer, select, yes {Đội đã biết bạn sẽ đến.} no {Đội đã biết bạn không đến được buổi này.} other {Đội đã biết bạn chưa chắc chắn.}} Nếu kế hoạch thay đổi, bạn đổi câu trả lời ngay tại đây.",
+      "responses": "Những câu trả lời này giúp cả đội biết buổi ra sân sẽ đông đến đâu.",
+      "calendar": "Trong {month}, lịch có {count} buổi của đội và của riêng bạn.",
+      "calendarEmpty": "Trong {month}, lịch của bạn chưa có buổi nào.",
+      "seasonsAll": "Bảng này cộng điểm bình chọn và số lần có mặt của mọi người từ trước đến nay.",
+      "season": "Mùa này diễn ra từ {from} đến {to}, và bảng cộng điểm bình chọn với số lần có mặt của mọi người.",
+      "voteOpen": "Trận gần nhất của đội đang chờ lá phiếu của bạn để chọn ra ba người nổi bật.",
+      "voteDone": "Bạn đã bình chọn cho trận gần nhất, và kết quả nằm trong trang của từng trận.",
+      "voteEmpty": "Sau trận đầu tiên của đội, bạn sẽ chọn ba người nổi bật nhất tại đây.",
+      "votePlayed": "Bấm vào một trận để bình chọn hoặc xem lại kết quả.",
+      "vote": "Hãy chọn ba đồng đội mà bạn thấy chơi hay nhất trong trận này.",
+      "voted": "Cảm ơn bạn đã bình chọn. Kết quả sẽ thay đổi khi có thêm phiếu của đồng đội.",
+      "ballots": "Chỉ quản trị viên thấy danh sách này, nên bạn hãy giữ kín giúp đồng đội.",
+      "funds": "Bạn không còn khoản nào cần nộp, và đây là tình hình quỹ của đội.",
+      "transactions": "Mỗi khoản thu hoặc chi được ghi ở đây để cả đội cùng theo dõi.",
+      "contributors": "Những người này đã góp nhiều nhất cho quỹ của đội.",
+      "paid": "{paid, plural, =0 {Chưa có ai nộp khoản này trong số {total} người.} other {Đã có # trong số {total} người nộp khoản này.}}",
+      "paidBy": "{paid, plural, =0 {Chưa có ai nộp khoản này trong số {total} người, và hạn nộp là {date}.} other {Đã có # trong số {total} người nộp khoản này, và hạn nộp là {date}.}}",
+      "report": "Qua {events} sự kiện của đội, bảng này cho biết mỗi thành viên có mặt thường xuyên đến đâu.",
+      "reportEmpty": "Sau khi đội có sự kiện đầu tiên, bảng này sẽ cho biết mỗi thành viên có mặt thường xuyên đến đâu.",
+      "rollCall": "Bạn ghi lại những ai đã đến {title}, và mỗi lựa chọn được lưu ngay.",
+      "rollCallAll": "Nếu cả đội đều đến, nút “{button}” sẽ ghi cho mọi người cùng một lúc.",
+      "fee": "Sau khi chuyển tiền cho {title}, bạn báo lại ở đây để quản trị viên ghi nhận.",
+      "feeSent": "Bạn đã báo chuyển tiền cho {title}, và quản trị viên sẽ xác nhận khi thấy khoản này.",
+      "feePaid": "Khoản của bạn cho {title} đã được ghi nhận. Cảm ơn bạn đã góp cùng đội.",
+      "feeReport": "Ghi đúng nội dung chuyển khoản sẽ giúp quản trị viên tìm thấy khoản của bạn nhanh hơn.",
+      "feeConfirm": "Khi thấy tiền đã về, bạn xác nhận để người gửi yên tâm.",
+      "addMember": "Người này sẽ có trong danh sách ngay, và vào được đội khi đăng nhập bằng email bạn ghi.",
+      "editMember": "Tên và vị trí ở đây hiện với tất cả mọi người trong đội.",
+      "createEvent": "Cả đội sẽ thấy buổi này trong lịch và trả lời có đến được không.",
+      "createSeason": "Những buổi diễn ra trong khoảng ngày này sẽ được tính vào bảng của mùa.",
+      "addTransaction": "Khoản này sẽ được tính ngay vào số dư quỹ của đội.",
+      "createMonthly": "Mỗi thành viên đang hoạt động sẽ có một khoản cần nộp trong đợt này.",
+      "penalty": "Người này sẽ thấy khoản phạt trong phần cần nộp của mình.",
+      "onDay": "{date}",
+      "leadPlayed": "Đội của bạn có {members} thành viên và đã chơi {played} trận cùng nhau.",
+      "leadQuiet": "Đội của bạn có {members} thành viên và chưa chơi trận nào cùng nhau.",
+      "back": "Về trang đội",
+      "dayTaken": "Ngày này đội đã có {what}. Bạn vẫn có thể thêm một buổi nữa.",
+      "eventTime": "Bạn kéo quả bóng tới giờ bắt đầu, rồi kéo đầu kia để chọn lúc kết thúc.",
+      "eventWhere": "Địa chỉ rõ ràng giúp mọi người tới đúng sân và đúng giờ."
     },
     "card": {
       "lead": "Đây là thẻ của bạn, nơi ghi lại những điểm nổi bật sau các trận đã chơi cùng đồng đội.",

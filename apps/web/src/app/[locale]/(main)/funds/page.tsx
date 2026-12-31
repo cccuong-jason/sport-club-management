@@ -1,4 +1,3 @@
-import { Icon } from '@/components/icons/Icon'
 import { getLocale, getTranslations } from 'next-intl/server'
 import {
   fundSummary,
@@ -13,13 +12,14 @@ import { AssignPenaltyForm } from '@/components/funds/AssignPenaltyForm'
 import { CreateMonthlyFundForm } from '@/components/funds/CreateMonthlyFundForm'
 import { FundsTabs } from '@/components/funds/FundsTabs'
 import { categoryLabel } from '@/components/funds/category'
+import { TransactionRows } from '@/components/funds/TransactionRows'
 import { RequestList } from '@/components/funds/RequestList'
 import type { FundRequest } from '@/components/funds/types'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { GroundHead, Panel } from '@/components/layout/parts'
+import { SheetButton } from '@/components/layout/Sheet'
 import { formatDate, formatVnd } from '@/lib/format'
 import { getDb } from '@/lib/server/db'
 import { requireClub } from '@/lib/server/session'
-import { cn } from '@/lib/utils'
 
 const toView = (r: PaymentRequestView): FundRequest => ({
   id: r.id,
@@ -50,156 +50,123 @@ export default async function FundsPage() {
   const t = await getTranslations('Funds')
   const locale = await getLocale()
 
-  const overview = (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="bg-pitch text-pitch-foreground">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="info-label text-[0.9375rem] tracking-normal">
-              {t('balance')}
-            </CardTitle>
-            <Icon upright name="wallet" className="h-4 w-4" />
-          </CardHeader>
-          <CardContent>
-            <p className="info-value text-3xl">{formatVnd(summary.balance)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="info-label text-[0.9375rem] tracking-normal">
-              {t('totalIn')}
-            </CardTitle>
-            <Icon upright name="in" className="h-4 w-4 text-success" />
-          </CardHeader>
-          <CardContent>
-            <p className="info-value text-2xl">{formatVnd(summary.totalIn)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="info-label text-[0.9375rem] tracking-normal">
-              {t('totalOut')}
-            </CardTitle>
-            <Icon upright name="out" className="h-4 w-4 text-danger" />
-          </CardHeader>
-          <CardContent>
-            <p className="info-value text-2xl">{formatVnd(summary.totalOut)}</p>
-          </CardContent>
-        </Card>
-      </div>
+  const tl = await getTranslations('Lead.team')
+  const rows = transactions.map((tx) => ({
+    id: tx.id,
+    title:
+      tx.reason ??
+      categoryLabel(tx.category, t) ??
+      (tx.type === 'expense' ? t('expense') : t('income')),
+    note: [formatDate(tx.occurredOn, locale), tx.memberName].filter(Boolean).join(', '),
+    expense: tx.type === 'expense',
+    sum: formatVnd(tx.amount),
+  }))
 
+  const overview = (
+    <div className="panels">
       {myDues.length > 0 && (
-        <Card className="border-danger/40">
-          <CardHeader>
-            <CardTitle className="text-lg">{t('myDues')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="info-label divide-y">
-              {myDues.map((d) => (
-                <li key={d.recordId} className="flex justify-between py-2">
-                  <span>
-                    {d.title}
-                    {d.dueDate && (
-                      <span className="text-muted-foreground">
-                        {' · '}
-                        {t('due', { date: formatDate(d.dueDate, locale) })}
-                      </span>
-                    )}
-                  </span>
-                  <span className="info-value">{formatVnd(d.amount)}</span>
+        <Panel id="dues" title={t('myDues')} tone="attention">
+          <ul className="tasks">
+            {myDues.map((d) => (
+              <li key={d.recordId}>
+                <span className="task-words">
+                  <b>{d.title || t('categories.penalty')}</b>
+                  {d.dueDate && <span>{t('due', { date: formatDate(d.dueDate, locale) })}</span>}
+                </span>
+                <span className="task-end">{formatVnd(d.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      <Panel id="balance" title={t('balance')} text={tl('balance')}>
+        <p className="fund-sum mt-2">{formatVnd(summary.balance)}</p>
+        <dl className="facts">
+          <div>
+            <dt>{t('totalIn')}</dt>
+            <dd>{formatVnd(summary.totalIn)}</dd>
+          </div>
+          <div>
+            <dt>{t('totalOut')}</dt>
+            <dd>{formatVnd(summary.totalOut)}</dd>
+          </div>
+        </dl>
+      </Panel>
+      <div className="panels panels-pair">
+        <Panel
+          id="transactions"
+          title={t('recentTitle')}
+          text={rows.length > 0 ? tl('transactions') : t('noTransactions')}
+          aside={
+            isAdmin && (
+              <SheetButton
+                label={t('recordTitle')}
+                title={t('recordTitle')}
+                text={tl('addTransaction')}
+              >
+                <AddTransactionForm members={memberOptions} />
+              </SheetButton>
+            )
+          }
+        >
+          {rows.length > 0 && <TransactionRows rows={rows} />}
+        </Panel>
+        <Panel
+          id="contributors"
+          title={t('topContributors')}
+          text={summary.topContributors.length > 0 ? tl('contributors') : t('noContributors')}
+        >
+          {summary.topContributors.length > 0 && (
+            <ol className="tasks">
+              {summary.topContributors.map((c) => (
+                <li key={c.userId}>
+                  <span className="min-w-0 flex-1 font-medium">{c.name}</span>
+                  <span className="task-end">{formatVnd(c.total)}</span>
                 </li>
               ))}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
-
-      {isAdmin && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">{t('recordTitle')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <AddTransactionForm members={memberOptions} />
-          </CardContent>
-        </Card>
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-lg">{t('recentTitle')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {transactions.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('noTransactions')}</p>
-            ) : (
-              <ul className="info-label divide-y">
-                {transactions.map((tx) => (
-                  <li key={tx.id} className="flex items-center justify-between gap-2 py-2">
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">
-                        {tx.reason ??
-                          categoryLabel(tx.category, t) ??
-                          (tx.type === 'expense' ? t('expense') : t('income'))}
-                      </p>
-                      <p className="text-muted-foreground">
-                        {formatDate(tx.occurredOn, locale)}
-                        {tx.memberName ? ` · ${tx.memberName}` : ''}
-                      </p>
-                    </div>
-                    <span
-                      className={cn(
-                        'info-value shrink-0',
-                        tx.type === 'expense' ? 'text-danger' : 'text-success',
-                      )}
-                    >
-                      {tx.type === 'expense' ? '−' : '+'}
-                      {formatVnd(tx.amount)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">{t('topContributors')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {summary.topContributors.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('noContributors')}</p>
-            ) : (
-              <ol className="space-y-2 text-sm">
-                {summary.topContributors.map((c) => (
-                  <li key={c.userId} className="flex justify-between">
-                    <span>{c.name}</span>
-                    <span className="info-value">{formatVnd(c.total)}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </CardContent>
-        </Card>
+            </ol>
+          )}
+        </Panel>
       </div>
     </div>
   )
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold leading-tight tracking-tight">{t('title')}</h1>
+    <div className="panels">
+      <GroundHead
+        back={{ href: '/team', label: tl('back') }}
+        title={t('title')}
+        lead={myDues.length > 0 ? tl('owed', { count: myDues.length }) : tl('funds')}
+      />
       <FundsTabs
         overview={overview}
         monthly={
-          <div className="space-y-4">
-            {isAdmin && <CreateMonthlyFundForm />}
+          <div className="panels">
+            {isAdmin && (
+              <SheetButton
+                label={t('monthlyForm.open')}
+                title={t('monthlyForm.open')}
+                text={tl('createMonthly')}
+                className="btn btn-secondary ground-act"
+              >
+                <CreateMonthlyFundForm />
+              </SheetButton>
+            )}
             <RequestList requests={monthly.map(toView)} isAdmin={isAdmin} empty={t('noMonthly')} />
           </div>
         }
         penalties={
-          <div className="space-y-4">
-            {isAdmin && <AssignPenaltyForm members={memberOptions} />}
+          <div className="panels">
+            {isAdmin && (
+              <SheetButton
+                label={t('penaltyForm.submit')}
+                title={t('penaltyForm.submit')}
+                text={tl('penalty')}
+                className="btn btn-secondary ground-act"
+              >
+                <AssignPenaltyForm members={memberOptions} />
+              </SheetButton>
+            )}
             <RequestList
               requests={penalties.map(toView)}
               isAdmin={isAdmin}

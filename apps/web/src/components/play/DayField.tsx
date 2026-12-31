@@ -9,15 +9,20 @@ import { Field } from './Field'
 export function DayField({
   value,
   onChange,
+  onClear,
   min,
   max,
   label,
+  required,
 }: {
   value: string | null
   onChange: (day: string) => void
+  /** With it the day may be left out. */
+  onClear?: () => void
   min?: string
   max?: string
   label?: string
+  required?: boolean
 }) {
   const t = useTranslations('Calendar')
   const written = value ? writeDay(value) : ''
@@ -30,6 +35,10 @@ export function DayField({
 
   const settle = () => {
     if (text.trim() === written) return setError(null)
+    if (onClear && !text.trim()) {
+      setError(null)
+      return onClear()
+    }
     const day = parseDay(text)
     if (!day) return setError(t('typeError'))
     if ((min && day < min) || (max && day > max))
@@ -42,6 +51,7 @@ export function DayField({
     <Field
       label={label ?? t('typeLabel')}
       value={text}
+      required={required}
       inputMode="numeric"
       autoComplete="off"
       placeholder={t('typePlaceholder')}

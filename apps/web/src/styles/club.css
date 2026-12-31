@@ -1,0 +1,582 @@
+/*
+ * The team and club pages on the shared parts (styles/layout.css; ADR 0078): the team's own stage,
+ * its shirts, rows of people and money, tables without lines, the forms in a sheet. Colours are
+ * tokens (tokens.css).
+ */
+
+/* ---- a team's stage: three of its people on the sport's flat ground ------------------------- */
+
+.stage[data-figures] {
+  /* Their feet stand on the floor's edge. */
+  --feet: 4rem;
+  color: hsl(var(--on-ground));
+  background: linear-gradient(0deg, var(--f) var(--feet), var(--g) 0);
+}
+.stage[data-figures]::before {
+  content: none;
+}
+.stage-figures {
+  position: absolute;
+  z-index: -1;
+  right: 0.75rem;
+  bottom: calc(var(--feet) - 0.5rem);
+  left: 4rem;
+  display: flex;
+  height: 7.75rem;
+  justify-content: space-between;
+}
+.stage-figures > .player {
+  width: 33%;
+  height: 100%;
+}
+.stage-figures > .player > svg {
+  width: 100%;
+  height: 100%;
+}
+@media (min-width: 1024px) {
+  .stage[data-figures] {
+    --feet: 4.75rem;
+  }
+  .stage-figures {
+    right: auto;
+    left: max(8rem, calc((100% - 82.5rem) / 2 + 7rem));
+    width: 23rem;
+    height: 9.25rem;
+  }
+}
+
+/* On a wide screen the side column holds the action and, under it, the club's other pages. */
+@media (min-width: 1024px) {
+  .team-page {
+    grid-template-rows: auto 1fr;
+  }
+  .team-page > .panels {
+    grid-row: 1 / span 2;
+  }
+  .team-page > .dock {
+    position: static;
+    grid-area: 1 / 2;
+  }
+  .team-page > .page-list {
+    grid-area: 2 / 2;
+    margin-top: 0;
+  }
+}
+
+/* ---- the shirts of a team ------------------------------------------------------------------- */
+
+.squad {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr));
+  gap: 0.875rem 0.25rem;
+  margin-top: 0.875rem;
+}
+.squad-one {
+  display: grid;
+  min-width: 0;
+  min-height: 2.75rem;
+  justify-items: center;
+  align-content: start;
+  gap: 0.25rem;
+  text-align: center;
+  border-radius: 0.875rem;
+}
+.squad-one:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.squad-mark {
+  position: relative;
+  display: block;
+  width: 3.125rem;
+  height: 3.125rem;
+}
+.squad-mark > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 1.0625rem;
+}
+.squad-mark > svg {
+  width: 100%;
+  height: 100%;
+}
+.squad-mark > svg > path {
+  fill: hsl(var(--brand-tomato));
+}
+.squad-mark > svg > text {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: hsl(var(--brand-cream));
+}
+.squad-one[data-away] .squad-mark > svg > path {
+  fill: hsl(var(--past-date));
+}
+.squad-going {
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  place-items: center;
+  color: hsl(var(--date-foreground));
+  background: hsl(var(--date));
+  border-radius: 50%;
+}
+.squad-going > svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+  stroke-width: 3.5;
+}
+.squad-mark > .squad-going {
+  position: absolute;
+  right: -0.125rem;
+  bottom: 0;
+  box-shadow: 0 0 0 2px hsl(var(--surface));
+}
+.squad-name {
+  white-space: nowrap;
+  max-width: calc(100% + 0.25rem);
+  margin-inline: -0.125rem;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+.squad-state {
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  color: hsl(var(--muted-foreground));
+}
+.squad-key {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}
+@media (min-width: 1024px) {
+  .squad {
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  }
+  .squad-mark {
+    width: 3.75rem;
+    height: 3.75rem;
+  }
+  .squad-name {
+    font-size: 0.9375rem;
+  }
+}
+.member-photo {
+  width: 5.5rem;
+  height: 5.5rem;
+  margin: 0.625rem 0 0.25rem;
+  object-fit: cover;
+  border-radius: var(--radius-panel);
+}
+
+/* ---- rows ------------------------------------------------------------------------------------- */
+
+/* Somebody or something to answer: the words on the left, the buttons on the right. */
+.tasks {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.tasks > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+}
+.task-words {
+  display: grid;
+  min-width: 0;
+  min-height: 2.75rem;
+  flex: 1 1 8rem;
+  align-content: center;
+}
+.task-words > b {
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.task-words > span {
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: hsl(var(--muted-foreground));
+}
+[data-tone] .task-words > span {
+  color: inherit;
+}
+a.task-words:hover > b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+a.task-words:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+.task-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+/* A sum or a state at the end of a row. */
+.task-end {
+  font-family: var(--font-info), var(--font-body), sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.panel-act {
+  margin-top: 0.875rem;
+}
+.panel-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+@media (max-width: 699.98px) {
+  .panel-act > .btn-primary {
+    width: 100%;
+  }
+}
+/* Rows keep their distance from the sentence over them. */
+.panel-say + .agenda {
+  margin-top: 0.75rem;
+}
+/* What cannot be taken back, after everything else. */
+.page-end {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.25rem;
+}
+
+/* One big number of a page: a balance, what is owed. */
+.fund-sum {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 2.125rem;
+  font-weight: 900;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.panel:not([data-tone]) .fund-sum {
+  color: hsl(var(--stat));
+}
+/* Sums are longer than counts. */
+.stat-row[data-sums] dd,
+[data-sums] > .stat-row dd {
+  font-size: min(1.375rem, 5.6vw);
+}
+
+/* ---- my teams -------------------------------------------------------------------------------------- */
+
+.teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.team-panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  height: 100%;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.team-panel > .sport-ball {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  object-fit: contain;
+}
+.team-panel h3 {
+  font-family: var(--font-num), var(--font-body), sans-serif;
+  font-size: 1.375rem;
+  font-weight: 900;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.team-cover {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: var(--radius-panel);
+}
+.team-cover:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: -5px;
+}
+@media (min-width: 700px) {
+  .teams {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+@media (min-width: 1200px) {
+  .teams {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---- tables ------------------------------------------------------------------------------------------ */
+
+.club-table {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+.club-table :is(th, td) {
+  padding: 0.5rem 0 0.5rem 0.75rem;
+  text-align: right;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.club-table :is(th, td):first-child {
+  padding-left: 0;
+}
+.club-table [data-words] {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.club-table th {
+  color: hsl(var(--muted-foreground));
+  vertical-align: bottom;
+}
+.club-table [data-big] {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+/* On a phone the parts of a sum stand in words under the name. */
+.club-table small {
+  display: block;
+  font-size: 0.9375rem;
+  color: hsl(var(--muted-foreground));
+}
+@media (max-width: 699.98px) {
+  .club-table [data-part] {
+    display: none;
+  }
+}
+@media (min-width: 700px) {
+  .club-table small {
+    display: none;
+  }
+}
+
+/* A bar for each session, and how many came. */
+.bars {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+.bars > li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 1.75rem;
+  align-items: center;
+  gap: 0.625rem;
+}
+.bar {
+  display: block;
+  height: 0.875rem;
+  overflow: hidden;
+  background: hsl(var(--surface-strong));
+  border-radius: 0.4375rem;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  background: hsl(var(--stat));
+  border-radius: inherit;
+}
+
+/* ---- the calendar in its panel ------------------------------------------------------------------------ */
+
+.month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+}
+.month-head .panel-title {
+  text-align: center;
+}
+.month-head .panel-title::first-letter {
+  text-transform: uppercase;
+}
+.month-head .btn {
+  width: 2.75rem;
+  padding: 0;
+}
+.month-panel .month-day {
+  background: hsl(var(--surface-raised));
+}
+.month-panel .month-day[data-outside] {
+  background: none;
+}
+@media (max-width: 1023.98px) {
+  .month-panel {
+    padding: 1rem 0.625rem;
+  }
+}
+
+/* ---- forms in a sheet ------------------------------------------------------------------------------------ */
+
+/* Also in the dock, whose own forms are plain. */
+.sheet-dialog .sheet-form,
+.sheet-form {
+  display: grid;
+  margin-top: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem 0.625rem;
+}
+.sheet-form > * {
+  grid-column: 1 / -1;
+}
+.sheet-form > [data-half] {
+  grid-column: auto;
+}
+/* A whole date needs its room. */
+@media (max-width: 359px) {
+  .sheet-form > [data-half] {
+    grid-column: 1 / -1;
+  }
+}
+.sheet-actions {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 0.625rem;
+  margin-top: 0.375rem;
+}
+
+/* The two sheets under the month need their room before the next panel. */
+.new-event-when .month-sheet {
+  margin-bottom: 0.5625rem;
+}
+@media (min-width: 1024px) {
+  .new-event-when,
+  .new-event-when > .panels {
+    align-items: start;
+    align-content: start;
+  }
+  .new-event-when {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- the vote ---------------------------------------------------------------------------------------------- */
+
+.reasons {
+  display: grid;
+  margin-top: 0.75rem;
+}
+.reasons label {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.375rem;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.reasons input[type='checkbox'] {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  accent-color: hsl(var(--stat));
+}
+@media (min-width: 1024px) {
+  .reasons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+}
+
+/* ---- while it loads ------------------------------------------------------------------------------------------ */
+
+.panel-wait {
+  height: 8.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel-wait {
+    animation: panel-wait 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes panel-wait {
+    to {
+      opacity: 0.55;
+    }
+  }
+}
+
+/* ---- the answer to an event ------------------------------------------------------------------------------------ */
+
+.rsvp {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+.rsvp > :first-child {
+  grid-column: 1 / -1;
+}
+@media (min-width: 700px) {
+  .rsvp {
+    grid-template-columns: 1.6fr 1fr 1fr;
+    max-width: 40rem;
+  }
+  .rsvp > :first-child {
+    grid-column: auto;
+  }
+}
+/* A button alone on the ground, before the panels it adds to. */
+.ground-act {
+  justify-self: start;
+  background: hsl(var(--surface));
+  color: hsl(var(--support-foreground));
+}
+
+/* ---- the roll call ---------------------------------------------------------------------------------------------- */
+
+.roll {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+.roll > li {
+  display: grid;
+  gap: 0.375rem;
+}
+@media (min-width: 700px) {
+  .roll > li {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    align-items: center;
+    gap: 1rem;
+  }
+}
+
+/* The three views of a page stand on the ground: a panel's colour, or they would not be seen. */
+.panels > .segmented {
+  background: hsl(var(--surface));
+}
+/* The browser's own mark touches the field's edge. */
+select.field,
+.field-value > select {
+  padding-right: 2.5rem;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, hsl(var(--foreground)) 50%),
+    linear-gradient(135deg, hsl(var(--foreground)) 50%, transparent 50%);
+  background-repeat: no-repeat;
+  background-position:
+    right 1.375rem center,
+    right 1rem center;
+  background-size: 0.375rem 0.375rem;
+}

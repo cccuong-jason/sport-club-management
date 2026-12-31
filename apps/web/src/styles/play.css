@@ -730,6 +730,10 @@
 [data-off] > .game-row strong {
   color: hsl(var(--muted-foreground));
 }
+/* On the grey of what is over, the muted words would be too pale. */
+.panel[data-tone='past'] [data-off] > .game-row strong {
+  color: inherit;
+}
 
 /* ---- the month sheet -------------------------------------------------------------------------------------- */
 

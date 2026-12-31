@@ -485,21 +485,26 @@ test('a team page says who is going and never who is not', async ({ page }) => {
   await expect(
     members.locator('[data-attendance="pending"], [data-attendance="absent"]'),
   ).toHaveCount(0)
+  await expect(page.locator('main .btn-primary')).toHaveCount(1)
+  await expectNoLines(page)
   await noHorizontalScroll(page)
   await expectTouchTargets(page)
-  expect(await cardTextContrast(page, '.hero')).toEqual([])
+  expect(await cardTextContrast(page, '.stage')).toEqual([])
   expect(await cardTextContrast(page, '.topbar')).toEqual([])
   await expectNoSeriousA11yViolations(page)
 })
 
-test('an admin edits a member in a dialog; Escape closes it', async ({ page }) => {
+test('an admin edits a member on their page, in a dialog; Escape closes it', async ({ page }) => {
   await signIn(page, 'e2e_admin', '/vi/team')
-  await page
-    .getByRole('button', { name: vi('Team.card.editLabel', { name: 'Bui Hai' }), exact: true })
-    .click()
+  await page.getByRole('link', { name: /Bui Hai/ }).click()
+  await expect(h1(page, /Bui Hai/)).toBeVisible()
+  await expect(page.getByRole('button', { name: vi('Team.card.grantAdmin') })).toBeVisible()
+  await expectNoLines(page)
+  await expectTouchTargets(page)
+  await expectNoSeriousA11yViolations(page)
+  await page.getByRole('button', { name: new RegExp(`^${vi('Team.card.edit')}.*Bui Hai$`) }).click()
   const dialog = page.getByRole('dialog', { name: vi('Team.card.editTitle') })
   await expect(dialog.getByLabel(vi('Team.card.name'))).toHaveValue('Bui Hai')
-  await expect(dialog.getByRole('button', { name: vi('Team.card.grantAdmin') })).toBeVisible()
   await expectNoSeriousA11yViolations(page)
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
@@ -538,13 +543,19 @@ test('the five places navigate: a bar at the lower edge on phones, the header be
   await places.getByRole('link', { name: vi('Shell.sections.games') }).click()
   await expect(h1(page, viRe('Games.title'))).toBeVisible()
   await expectNoSeriousA11yViolations(page)
-  // What was in the menus is one step further: the other pages of a section, at the end of each.
+  // What was in the menus is one step further: a team's other pages, on the team's own page.
   await places.getByRole('link', { name: vi('Shell.sections.teams') }).click()
+  await page.getByRole('link', { name: vi('Teams.open', { team: 'FC Ben Nghe' }) }).click()
+  await expect(page).toHaveURL(/\/team$/)
   const more = page.getByRole('navigation', { name: vi('Shell.morePages') })
-  await expect(more.getByRole('link')).toHaveCount(8)
+  await expect(more.getByRole('link')).toHaveCount(7)
   await more.getByRole('link', { name: vi('Shell.tabs.teamsFunds') }).click()
   await expect(page).toHaveURL(/\/funds$/)
   await expect(places.locator('[aria-current]')).toHaveText(vi('Shell.sections.teams'))
+  // The others only lead back to it.
+  await expect(more).toHaveCount(0)
+  await page.getByRole('link', { name: vi('Lead.team.back') }).click()
+  await expect(page).toHaveURL(/\/team$/)
 })
 
 test('My teams opens another team and makes it the active club', async ({ page }) => {
@@ -554,7 +565,9 @@ test('My teams opens another team and makes it the active club', async ({ page }
   await expectSoft(page)
   await expectNoSeriousA11yViolations(page)
   await page.getByRole('button', { name: vi('Teams.open', { team: 'Saigon Smash' }) }).click()
-  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(page).toHaveURL(/\/team$/)
+  // Without the top bar on a phone's team page, the menu is one page further.
+  await page.goto('/vi/dashboard')
   // The top bar has no team block: the avatar menu switches teams and shows the active one.
   await page.getByRole('button', { name: vi('Shell.accountMenu') }).click()
   await expect(page.getByRole('menuitemradio', { name: 'Saigon Smash' })).toHaveAttribute(
@@ -870,28 +883,33 @@ test('nobody drawn stands on a game, and one called off has no colour left (ADR 
   await expect(page.locator('main .btn-primary')).toHaveText(vi('GameDetail.actions.findGame'))
 })
 
-test('three of the team do three things with one ball at most, all clear of the slanted edge', async ({
+test('three of the team do three things with one ball at most, clear of the words and the dock', async ({
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await signIn(page, 'e2e_admin', '/vi/team')
-  const hero = page.locator('.hero-team')
-  await expect(hero.locator('.who')).toHaveCount(3)
-  expect(await hero.locator('.hero-figures svg > [data-l]:not(.who)').count()).toBeLessThan(2)
+  const stage = page.locator('.stage')
+  await expect(stage.locator('.who')).toHaveCount(3)
+  expect(await stage.locator('.stage-figures svg > [data-l]:not(.who)').count()).toBeLessThan(2)
   for (const width of info.project.name === 'mobile-390' ? [390, 320] : [1440, 1024]) {
     await page.setViewportSize({ width, height: 844 })
-    const room = await hero.evaluate((el) => {
-      const h = el.getBoundingClientRect()
-      const [, right] = getComputedStyle(el).clipPath.match(/100% calc\(100% - ([\d.]+)px\)/) ?? []
-      if (!right) throw new Error(`no slanted edge: ${getComputedStyle(el).clipPath}`)
-      return [...el.querySelectorAll('.hero-figures [data-l]')].map((e) => {
-        const r = e.getBoundingClientRect()
-        const edge = h.bottom - (Number(right) * (r.right - h.left)) / h.width
-        // To the slanted edge under it, and to either side of the screen.
-        return Math.min(edge - r.bottom, h.right - r.right, r.left - h.left)
+    const bad = await stage.evaluate((el) => {
+      const box = (e: Element) => e.getBoundingClientRect()
+      const h = box(el)
+      const others = [...document.querySelectorAll('.stage-title, .stage-line, .dock, .panel')]
+      return [...el.querySelectorAll('.stage-figures [data-l]')].flatMap((e) => {
+        const r = box(e)
+        const out = r.left < h.left + 3 || r.right > h.right - 3 || r.bottom > h.bottom - 3
+        const over = others.filter((o) => {
+          const b = box(o)
+          return (
+            r.left < b.right && b.left < r.right && r.top < b.bottom - 4 && b.top + 4 < r.bottom
+          )
+        })
+        return [...(out ? ['out of the stage'] : []), ...over.map((o) => o.className)]
       })
     })
-    for (const r of room) expect(r, `${width}`).toBeGreaterThan(3)
+    expect(bad, `${width}`).toEqual([])
   }
 })
 

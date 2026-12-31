@@ -79,6 +79,7 @@ export async function loadTeamPage(ctx: ClubContext) {
     members,
     next,
     upcoming: agreed.length,
+    played: reputation?.reliability.matches ?? null,
     noShowRate: reputation?.reliability.noShowRate ?? null,
   }
 }

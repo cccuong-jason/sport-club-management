@@ -1,65 +1,7 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EventsList } from '@/components/events/EventsList'
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children }: { children: React.ReactNode }) => <article>{children}</article>,
-  CardHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  CardTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
-  CardDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  CardContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  CardFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}))
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({
-    asChild,
-    children,
-  }: {
-    asChild?: boolean
-    children: React.ReactElement | React.ReactNode
-  }) => (asChild ? children : <button type="button">{children}</button>),
-}))
-
-vi.mock('@/components/ui/input', () => ({
-  Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
-}))
-
-vi.mock('@/components/ui/select', async () => {
-  const ReactModule = await vi.importActual<typeof React>('react')
-  const SelectContext = ReactModule.createContext<{
-    value: string
-    onValueChange?: (value: string) => void
-  }>({ value: 'all' })
-
-  return {
-    Select: ({
-      value,
-      onValueChange,
-      children,
-    }: {
-      value: string
-      onValueChange?: (value: string) => void
-      children: React.ReactNode
-    }) => (
-      <SelectContext.Provider value={{ value, onValueChange }}>
-        <div>{children}</div>
-      </SelectContext.Provider>
-    ),
-    SelectTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-    SelectValue: ({ placeholder }: { placeholder: string }) => <span>{placeholder}</span>,
-    SelectContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-    SelectItem: ({ value, children }: { value: string; children: React.ReactNode }) => {
-      const context = ReactModule.useContext(SelectContext)
-      return (
-        <button type="button" onClick={() => context.onValueChange?.(value)}>
-          {children}
-        </button>
-      )
-    },
-  }
-})
 
 const events = [
   {
@@ -82,22 +24,18 @@ const events = [
   },
 ]
 
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] }).setSystemTime(new Date('2026-03-20T00:00:00.000Z'))
-})
+const now = '2026-03-20T00:00:00.000Z'
 
-afterEach(() => {
-  vi.useRealTimers()
-})
-
-test('filters events by search term, type, and status', async () => {
+test('what is coming up stands before what is over; words and kind narrow both', async () => {
   const user = userEvent.setup()
-  render(<EventsList events={events} />)
+  render(<EventsList events={events} sport="football" now={now} />)
 
-  expect(screen.getByText('Morning Training')).toBeInTheDocument()
-  expect(screen.getByText('Cup Match')).toBeInTheDocument()
+  const upcoming = screen.getByRole('region', { name: 'Events.list.upcoming' })
+  expect(within(upcoming).getByText('Morning Training')).toBeInTheDocument()
+  const past = screen.getByRole('region', { name: 'Events.list.past' })
+  expect(within(past).getByText('Cup Match')).toBeInTheDocument()
 
-  await user.type(screen.getByPlaceholderText('Events.list.search'), 'cup')
+  await user.type(screen.getByLabelText('Events.list.search'), 'cup')
   expect(screen.queryByText('Morning Training')).not.toBeInTheDocument()
   expect(screen.getByText('Cup Match')).toBeInTheDocument()
 
@@ -105,20 +43,22 @@ test('filters events by search term, type, and status', async () => {
   expect(screen.getByText('Events.list.empty')).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Events.list.allTypes' }))
-  await user.click(screen.getByRole('button', { name: 'Events.list.past' }))
   expect(screen.getByText('Cup Match')).toBeInTheDocument()
 })
 
-test('shows match-specific actions and fallback location text', () => {
-  render(<EventsList events={[{ ...events[1], location: undefined }]} />)
+test('a row opens its event and says when the place is not known', () => {
+  render(
+    <EventsList events={[{ ...events[1]!, location: undefined }]} sport="football" now={now} />,
+  )
+  expect(screen.getByRole('link', { name: /Cup Match/ })).toHaveAttribute('href', '/events/2')
+  expect(screen.getByText(/Events.locationUnknown/)).toBeInTheDocument()
+})
 
-  expect(screen.getByRole('link', { name: 'Events.links.voting' })).toHaveAttribute(
-    'href',
-    '/voting/2',
-  )
-  expect(screen.getByRole('link', { name: 'Events.links.payments' })).toHaveAttribute(
-    'href',
-    '/match-payments/2',
-  )
-  expect(screen.getByText('Events.locationUnknown')).toBeInTheDocument()
+test('a long past is shown in part until asked for', async () => {
+  const user = userEvent.setup()
+  const many = Array.from({ length: 12 }, (_, i) => ({ ...events[1]!, id: String(i) }))
+  render(<EventsList events={many} sport="football" now={now} />)
+  expect(screen.getAllByRole('link')).toHaveLength(8)
+  await user.click(screen.getByRole('button', { name: 'Events.list.morePast' }))
+  expect(screen.getAllByRole('link')).toHaveLength(12)
 })
