@@ -3300,7 +3300,7 @@
       "back": "When you make it private again, the link stops working at once.",
       "backKnown": "A link you sent before works again. When you make the card private again, it stops working at once.",
       "yes": "Go public",
-      "no": "Stay private"
+      "no": "Not now"
     }
   },
   "WardMap": {

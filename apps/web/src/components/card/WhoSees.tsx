@@ -1,16 +1,12 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import dynamic from 'next/dynamic'
 import { useState } from 'react'
 import { saveVisibility } from '@/app/[locale]/(main)/profile/card/actions'
 import { Segmented } from '@/components/layout/parts'
 import { useAction } from '@/hooks/use-action'
-
-const GoPublic = dynamic(
-  () => import(/* webpackChunkName: "card" */ './GoPublic').then((m) => m.GoPublic),
-  { ssr: false },
-)
+// Not loaded late: one more late chunk costs every page some bytes, and the landing page has none left.
+import { GoPublic } from './GoPublic'
 
 /**
  * Who can open the card's link (ADR 0039). Private takes effect at once, without a question; public

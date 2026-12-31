@@ -343,6 +343,7 @@ async function Level({ card }: { card: OwnPlayerCard }) {
   return (
     <Panel
       id="level"
+      className="level-panel"
       title={
         level
           ? tc(level.provisional ? 'levelProvisional' : 'levelIs', {
