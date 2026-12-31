@@ -2,18 +2,17 @@
 
 import '@/styles/account.css'
 import { useTranslations } from 'next-intl'
-import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { checkNewEmailAction, syncEmailAction } from '@/app/[locale]/(main)/profile/account/actions'
 import { Icon } from '@/components/icons/Icon'
 import { Link } from '@/i18n/routing'
 import { accountProblem } from '@/lib/clerk-errors'
 import { CODE_LENGTH, PASSWORD_MIN, RESEND_WAIT_MS } from '@/lib/reset-steps'
+import Devices from './Devices'
 import { AccountName, CodeField, EmailField, PasswordField, Resend, useRefused } from './fields'
 import type { Account, AccountHooks, AccountPort, EmailAddress } from './ports'
 import { useProof } from './use-proof'
 import { useTask } from './use-task'
-
-const Devices = lazy(() => import('./Devices'))
 
 /** One form is open at a time, so the page has one main button at most. */
 type Open = 'email' | 'password' | null
@@ -457,16 +456,7 @@ export function AccountPanel({
           <PasswordPart {...part} forgotHref={forgotHref} />
           <GooglePart {...part} path={path} />
         </section>
-        <Suspense
-          fallback={
-            <section className="panel">
-              <h2 className="panel-title">{t('devices.title')}</h2>
-              <p className="panel-text">{t('devices.loading')}</p>
-            </section>
-          }
-        >
-          <Devices port={port} guard={guard} />
-        </Suspense>
+        <Devices port={port} guard={guard} />
         <section aria-labelledby={deleteId} className="panel account-end">
           <div className="panel-head">
             <h2 id={deleteId} className="panel-title">

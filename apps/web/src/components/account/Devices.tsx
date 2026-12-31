@@ -6,7 +6,7 @@ import type { AccountPort, Device } from './ports'
 import type { useProof } from './use-proof'
 import { useTask } from './use-task'
 
-/** Where the account is signed in. Loaded after the page: its list is asked for then anyway. */
+/** Where the account is signed in. Not a late chunk: each one costs every page some bytes of the runtime. */
 export default function Devices({
   port,
   guard,
