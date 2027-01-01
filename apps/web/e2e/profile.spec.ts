@@ -28,7 +28,7 @@ async function expectGood(page: Page) {
   await expectNoSeriousA11yViolations(page)
 }
 async function makeCard(page: Page, city?: string) {
-  await arrive(page, '/profile')
+  await arrive(page, '/profile?create=1')
   await expectGood(page)
   if (city) await page.getByLabel(vi('Profile.create.province')).selectOption(city)
   await page.getByRole('button', { name: vi('Profile.create.accept') }).click()
@@ -180,7 +180,7 @@ test('public asks once and says what others see; private closes the link at once
 test('the notice before a card: three lines, and the whole text one press away', async ({
   page,
 }) => {
-  await arrive(page, '/profile')
+  await arrive(page, '/profile?create=1')
   const C = (key: string) => vi(`PlayerCard.consent.${key}`)
   const notice = page.getByRole('region', { name: C('title') })
   await expect(notice.getByRole('listitem')).toHaveCount(3)

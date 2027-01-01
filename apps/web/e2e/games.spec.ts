@@ -261,7 +261,7 @@ test('the schedule: the month holds its games, and a pressed day opens one of th
   await expect(free).not.toBeFocused()
   await free.press('Enter')
   await expect(page).toHaveURL(new RegExp(`d=${key}$`))
-  await expect(day).toContainText(vi('Games.schedule.freeDay'))
+  await expect(day).toContainText(vi('States.empty.day'))
   await expectNoSeriousA11yViolations(page)
   // Pressed again, the day closes.
   await main.locator(`a[data-day="${key}"]`).click()

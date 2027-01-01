@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { GameCell } from '@/components/game/GameCell'
 import { NumberTiles, type NumberTile } from '@/components/game/NumberTiles'
 import { AgendaList, OpenItem, openHref, useAgendaWords } from '@/components/games/GameLists'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { Icon } from '@/components/icons/Icon'
 import { DayKeys } from '@/components/play/DayKeys'
 import { Link } from '@/i18n/routing'
@@ -55,9 +55,9 @@ export default async function SchedulePage({
   const asked = dayOf(d)
   const month = asked?.slice(0, 7) ?? monthOf(m) ?? today.slice(0, 7)
   const thisMonth = today.slice(0, 7)
-  const [t, tShell, tCal, locale, items, ahead] = await Promise.all([
+  const [t, tEmpty, tCal, locale, items, ahead] = await Promise.all([
     getTranslations('Games'),
-    getTranslations('Shell.actions'),
+    getTranslations('States.empty'),
     getTranslations('Calendar'),
     getLocale(),
     loadAgendaBetween(
@@ -90,6 +90,9 @@ export default async function SchedulePage({
           .filter((i) => vnDayKey(i.startsAt) !== chosen)
           .filter((i) => waits(i) || others++ < UPCOMING)
       : []
+
+  // A month with nothing on it, and nothing coming: no grid of empty days.
+  const nothing = !asked && items.length === 0 && coming.length === 0
 
   const name = formatMonth(dayStart(`${month}-01`), locale)
   const title = name.charAt(0).toLocaleUpperCase() + name.slice(1)
@@ -140,16 +143,18 @@ export default async function SchedulePage({
         </div>
         {tiles.length > 0 && <NumberTiles label={title} tiles={tiles} />}
       </header>
-      <Month
-        month={month}
-        title={title}
-        today={today}
-        now={now}
-        chosen={chosen}
-        asked={asked}
-        next={nextItem(ahead, now)}
-        onDay={onDay}
-      />
+      {!nothing && (
+        <Month
+          month={month}
+          title={title}
+          today={today}
+          now={now}
+          chosen={chosen}
+          asked={asked}
+          next={nextItem(ahead, now)}
+          onDay={onDay}
+        />
+      )}
       {open ? (
         <section id="day" className="schedule-day">
           <OpenItem item={open} activeClubId={session.ctx?.clubId ?? null} now={now} />
@@ -159,24 +164,26 @@ export default async function SchedulePage({
         </section>
       ) : asked ? (
         <section id="day" className="schedule-day">
-          <Free
-            title={`${formatWeekdayName(dayStart(asked), locale)} ${formatDayMonth(dayStart(asked), locale)}`}
-            text={t('schedule.freeDay')}
+          <EmptyState
+            size="small"
+            state="day"
+            kick={`${formatWeekdayName(dayStart(asked), locale)} ${formatDayMonth(dayStart(asked), locale)}`}
+            title={tEmpty('day')}
           >
             {asked >= today && (
-              <Link href={`/games?day=${asked}`} className="btn btn-primary">
-                {t('schedule.findOn', { date: formatDayMonth(dayStart(asked), locale) })}
+              <Link href={`/games?day=${asked}`} className="state-btn">
+                {tEmpty('findGame')}
               </Link>
             )}
-          </Free>
+          </EmptyState>
         </section>
       ) : (
         live.length === 0 && (
-          <Free text={t('schedule.empty')}>
-            <Link href="/games" className="btn btn-primary">
-              {tShell('findGame')}
+          <EmptyState size={nothing ? 'page' : 'small'} state="day" title={tEmpty('day')}>
+            <Link href="/games" className="state-btn">
+              {tEmpty('findGame')}
             </Link>
-          </Free>
+          </EmptyState>
         )
       )}
       {upcoming.length > 0 && (
@@ -185,16 +192,6 @@ export default async function SchedulePage({
           <AgendaList items={upcoming} now={now} />
         </section>
       )}
-    </div>
-  )
-}
-
-function Free({ title, text, children }: { title?: string; text: string; children?: ReactNode }) {
-  return (
-    <div className="panel schedule-free">
-      {title && <h2>{title}</h2>}
-      <p>{text}</p>
-      {children}
     </div>
   )
 }

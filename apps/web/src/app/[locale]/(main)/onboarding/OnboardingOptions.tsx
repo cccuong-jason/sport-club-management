@@ -9,12 +9,14 @@ type Mode = 'join' | 'create'
 
 /** Two ways to a team, then the form of the one they chose, under its own heading. */
 export function OnboardingOptions({
+  initial,
   pictures,
 }: {
+  initial: Mode | null
   /** Drawn by the server, so the drawings stay out of the bundle. */
   pictures: Record<Mode, ReactNode>
 }) {
-  const [mode, setMode] = useState<Mode | null>(null)
+  const [mode, setMode] = useState(initial)
   const last = useRef<Mode | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const buttons = useRef<Partial<Record<Mode, HTMLButtonElement | null>>>({})

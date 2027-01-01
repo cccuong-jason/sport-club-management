@@ -319,6 +319,16 @@
   --flat-shade: 26.8 76% 9.8%;
   --flat-number: 125.1 48.8% 23.7%;
   --flat-window: 42.2 100% 78.8%;
+  /* the second tone under an empty state (ADR 0083), and the grounds only those have */
+  --flat-turf: 127.5 49.4% 34.9%;
+  --flat-teal: 179.1 40.9% 68.8%;
+  --flat-teal-deep: 178.4 34.6% 58%;
+  --flat-blue-light: 215.7 61.6% 43.9%;
+  --flat-violet: 259.4 47.4% 41%;
+  --flat-violet-light: 259.2 42.1% 49.4%;
+  --flat-tomato-deep: 11.5 83.6% 42.9%;
+  --flat-sea: 170.8 68% 24.5%;
+  --flat-sea-light: 171.7 65.2% 30.4%;
   --wall-football: 130.4 54.7% 26.9%;
   --wall-badminton: 10.1 73.2% 38%;
   --wall-pickleball: 216 68.3% 35.9%;

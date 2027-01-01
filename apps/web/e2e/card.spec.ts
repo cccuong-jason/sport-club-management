@@ -13,7 +13,7 @@ async function newCard(page: Page) {
   const who = `card_${test.info().project.name}_${run}_${++count}`.toLowerCase()
   await page.request.get(`/api/test-auth?as=${who}`, { maxRedirects: 0 })
   await page.request.post(`/api/test-auth/account?email=${who}%40example.com`)
-  await page.goto('/vi/profile')
+  await page.goto('/vi/profile?create=1')
   await page.getByRole('button', { name: vi('Profile.create.accept') }).click()
   await expect(page.locator('.pcard')).toBeVisible()
 }

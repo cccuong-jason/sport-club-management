@@ -165,7 +165,7 @@ export function GamesMapShell({
   maxBoxDeg: number
   /** The "create game" link (server-rendered), in the list header. */
   create: ReactNode
-  /** Shown when no game is in view (see MapFilters' EmptyArea). */
+  /** Shown when no game is in view (components/layout/EmptyState). */
   empty: ReactNode
   /** The list for a browser without JavaScript. */
   plainList: ReactNode
@@ -293,12 +293,6 @@ export function GamesMapShell({
   const onNavClick = (e: React.MouseEvent) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
     const target = e.target as HTMLElement
-    if (target.closest('[data-map-zoom-out]')) {
-      e.preventDefault()
-      autoSearch.current = true
-      mapApi.current?.zoomBy(-2)
-      return
-    }
     if (target.closest('[data-picker]')) return setPicking(true)
     const a = target.closest<HTMLAnchorElement>('a[data-nav]')
     if (!a) return
@@ -307,7 +301,8 @@ export function GamesMapShell({
     a.closest<HTMLElement>('[popover]')?.hidePopover()
     // A link changes one filter (its data-nav); the other may have changed since it rendered.
     const params = new URL(a.href).searchParams
-    const field = a.dataset.nav as 'day' | 'sport' | 'area' | 'for' | 'level'
+    const field = a.dataset.nav as 'day' | 'sport' | 'area' | 'for' | 'level' | 'all'
+    if (field === 'all') return go({ sport: null, day: null, for: null, level: null })
     const value = params.get(field)
     go({ [field]: field === 'level' ? Number(value) : value })
   }
@@ -395,8 +390,10 @@ export function GamesMapShell({
   const openPlace = (key: string) => openGame({ key }, key, 'half')
   const fromList = (game: string, key: string | null) => openGame({ game }, key, 'full')
 
-  // Nothing here: on a phone the sheet stands higher, with the ways out.
-  const none = inView === 0 && !pending
+  // Nothing at all: on a phone the sheet stands higher, with the way out. Games without a place on the map are
+  // games: then the list begins with them, and nothing says that there are none.
+  const onlyApart = inView === 0 && apart.length > 0
+  const none = inView === 0 && !pending && !onlyApart
   const header = area ? (
     <>
       <h1 className="sr-only">{title}</h1>
@@ -408,6 +405,8 @@ export function GamesMapShell({
       <h1 className="sr-only">{title}</h1>
       <ListHeader
         count={inView}
+        apart={apart.length}
+        silent={none}
         atLeast={capped}
         view={filterView ?? viewBox}
         active={activeFilters}
@@ -429,8 +428,8 @@ export function GamesMapShell({
   const headPx = !area ? HEAD_PX : city ? 160 : 96
   const phone = layout === 'phone'
   // A high sheet lies over the sports: they cannot be reached under it.
-  const tall = phone && (open !== null || none)
-  const under = phone && (snap === 'full' || (tall && snap === 'half'))
+  const tall = !phone ? 0 : none ? 0.74 : open ? 0.62 : 0
+  const under = phone && (snap === 'full' || (tall > 0 && snap === 'half'))
   const chromeBottom = desktop ? 16 : Math.min(sheetPx, 460) + 12
   // Rows only in a half-open sheet; pulled up, or beside the map, the first game is open.
   const first = layout === null ? ('wide' as const) : desktop || snap === 'full'
@@ -552,8 +551,9 @@ export function GamesMapShell({
             <Suspense fallback={null}>
               <Deck {...list} games={games} until={until} pins={pins} view={filterView} />
               {apart.length > 0 && (
-                <section aria-labelledby="games-apart" className="mt-5">
-                  <h3 id="games-apart" className="deck-title">
+                <section aria-labelledby="games-apart" className={onlyApart ? undefined : 'mt-5'}>
+                  {/* Alone, the header over the list says it. */}
+                  <h3 id="games-apart" className={onlyApart ? 'sr-only' : 'deck-title'}>
                     {t('elsewhere')}
                   </h3>
                   <Deck

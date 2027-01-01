@@ -67,29 +67,6 @@ export async function AreaHead({
   )
 }
 
-/** Nobody plays here yet: what will happen, and where else to look. */
-export function NoGames({
-  figure,
-  title,
-  body,
-  children,
-}: {
-  figure: ReactNode
-  title: string
-  body: string
-  /** The ways on: links and the way to create a game. */
-  children: ReactNode
-}) {
-  return (
-    <div className="area-none">
-      {figure}
-      <h3>{title}</h3>
-      <p>{body}</p>
-      <div>{children}</div>
-    </div>
-  )
-}
-
 /** The areas next to this one, the longest border first, and the way to any other. */
 export async function AreaBeside({
   title,
