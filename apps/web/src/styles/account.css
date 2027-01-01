@@ -171,3 +171,27 @@
     flex-direction: row;
   }
 }
+
+/*
+ * The account page is upright (owner, 2 Jan 2027): Saira 800, nothing leaning, 14px corners on what is pressed
+ * and 24px on panels. The rest of the app follows in its own change.
+ */
+.account-page {
+  --radius: var(--corner-control);
+}
+.account-page .btn {
+  border-radius: var(--corner-control);
+}
+.page-bar:has(~ .account-page) h1,
+.account-page :is(.panel-title, .device-name, .panel-row :is(h3, b)) {
+  font-family: 'Saira', var(--font-body), sans-serif;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.account-page :is(.panel-title, .device-name) {
+  font-size: 1.25rem;
+  text-wrap: balance;
+}
+.account-page .this-device > img {
+  rotate: none;
+}

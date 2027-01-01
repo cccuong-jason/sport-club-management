@@ -95,7 +95,7 @@ test('the small size: one part of a page', async ({ page }) => {
   await page.getByRole('button', { name: vi('Notifications.title') }).click()
   const news = state(page, 'news', 'small')
   await expectState(news, E('news'))
-  await expect(news.locator('a, button')).toHaveCount(0)
+  // What it offers under the line: e2e/push.spec.ts.
 })
 
 test('without a network a page says so, with its picture, and comes back', async ({

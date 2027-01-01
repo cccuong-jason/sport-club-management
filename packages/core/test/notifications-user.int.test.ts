@@ -20,6 +20,7 @@ import {
   listVenueFollows,
   registerPushSubscription,
   unfollowVenue,
+  findPushSubscription,
   unregisterPushSubscription,
   updateNotificationPreferences,
   monotonicUuidv7 as uuidv7,
@@ -178,6 +179,12 @@ describe('push subscriptions', () => {
     const b = await registerPushSubscription(t.db, { userId: bob }, { endpoint, keys })
     expect(b.id).not.toBe(a.id)
     expect(b.created).toBe(true)
+    // Each finds only their own registration of that browser.
+    expect(await findPushSubscription(t.db, { userId: alice }, endpoint)).toBe(a.id)
+    expect(await findPushSubscription(t.db, { userId: bob }, endpoint)).toBe(b.id)
+    await unregisterPushSubscription(t.db, { userId: alice }, a.id)
+    expect(await findPushSubscription(t.db, { userId: alice }, endpoint)).toBeNull()
+    expect(await findPushSubscription(t.db, { userId: bob }, endpoint)).toBe(b.id)
   })
 
   test('unregister: own only; someone else’s or unknown is not found; malformed is not found', async () => {

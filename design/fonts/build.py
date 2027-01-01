@@ -4,7 +4,7 @@
   python design/fonts/build.py <folder with the TTF files> apps/web/src/styles/fonts [face ...]
 
 The TTF files are Nunito[wght].ttf, BeVietnamPro-{Regular,Medium,SemiBold,Bold}.ttf,
-IBMPlexSansCondensed-{Medium,SemiBold}.ttf and Saira-Italic[wdth,wght].ttf from
+IBMPlexSansCondensed-{Medium,SemiBold}.ttf and Saira{,-Italic}[wdth,wght].ttf from
 https://github.com/google/fonts (ofl/nunito, ofl/bevietnampro, ofl/ibmplexsanscondensed, ofl/saira). Each weight becomes two files: Latin with Vietnamese,
 and `-ext` with the other Latin letters. `fonts.css` declares the same ranges. The files are cached
 for a year: a new build gets a new VERSION, here and in fonts.css.
@@ -56,9 +56,14 @@ FACES = {
     "info-condensed-500": "IBMPlexSansCondensed-Medium.ttf",
     "info-condensed-600": "IBMPlexSansCondensed-SemiBold.ttf",
     "saira-900-italic": "Saira-Italic[wdth,wght].ttf",
+    "saira-800": "Saira[wdth,wght].ttf",
 }
 # What the design uses of a variable font: a range, or one value, which makes it a plain font.
-AXES = {"nunito-800-900": {"wght": (800, 900)}, "saira-900-italic": {"wght": 900, "wdth": 100}}
+AXES = {
+    "nunito-800-900": {"wght": (800, 900)},
+    "saira-900-italic": {"wght": 900, "wdth": 100},
+    "saira-800": {"wght": 800, "wdth": 100},
+}
 RENAMED = {"info-condensed-500": "Medium", "info-condensed-600": "SemiBold"}
 
 

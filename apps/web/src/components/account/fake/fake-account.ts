@@ -1,3 +1,4 @@
+import { endPush } from '@/components/notifications/end-push'
 import type { Account, AccountPort, Device, EmailAddress, Proof, ProofWay } from '../ports'
 import { clerkRefusal, FAKE_CODE, FAKE_OLD_CODE } from './fake-sign-in'
 
@@ -165,6 +166,7 @@ export class FakeAccount implements AccountPort {
     },
   }
   signOut = async (path: string) => {
+    await endPush()
     this.calls.push('sign out')
     await this.tell({ sign_out: '1' })
     sessionStorage.removeItem(KEY)

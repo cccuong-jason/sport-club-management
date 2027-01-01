@@ -400,6 +400,28 @@
   "Notifications": {
     "title": "Thông báo",
     "markAllRead": "Đánh dấu đã đọc",
+    "unread": "Chưa đọc:",
+    "push": {
+      "title": "Thông báo trên thiết bị này",
+      "turnOn": "Bật thông báo",
+      "say": "Nhắc giờ chơi và các thay đổi của kèo, của đội.",
+      "on": "Thông báo đang bật trên thiết bị này.",
+      "blocked": {
+        "browser": "Trình duyệt đang chặn thông báo. Hãy mở biểu tượng cạnh địa chỉ trang, chọn Thông báo, rồi cho phép.",
+        "safari": "Safari đang chặn thông báo. Hãy mở Cài đặt của Safari, chọn Trang web, Thông báo, rồi cho phép trang này.",
+        "ios": "Thông báo đang bị chặn. Hãy mở Cài đặt của máy, chọn Thông báo, {brand}, rồi cho phép."
+      },
+      "unsupported": "Trình duyệt này chưa nhận được thông báo.",
+      "homeScreen": "Trên iPhone và iPad, hãy thêm trang này vào màn hình chính trước: chọn Chia sẻ, rồi Thêm vào MH chính. Sau đó mở trang từ màn hình chính.",
+      "failed": "Chưa thực hiện được. Hãy thử lại sau ít phút.",
+      "test": "Gửi thông báo thử",
+      "tested": {
+        "sent": "Thông báo thử đã được gửi.",
+        "gone": "Thiết bị này không còn nhận thông báo. Hãy bật lại.",
+        "wait": "Bạn đã thử nhiều lần. Hãy đợi vài phút.",
+        "failed": "Chưa gửi được. Hãy thử lại sau ít phút."
+      }
+    },
     "messages": {
       "pushTest": "Thông báo thử: thiết bị này nhận được thông báo",
       "legacy": "Thông báo cũ",
@@ -441,7 +463,8 @@
       "gameRemoved": "Người tổ chức đã đưa bạn ra khỏi kèo tại {venue}",
       "gameChanged": "Trận tại {venue} đã thay đổi{time, select, 1 { (giờ mới)} other {}}{place, select, 1 { (sân mới)} other {}}",
       "gameCancelled": "Người tổ chức đã huỷ trận tại {venue}",
-      "gamePaymentReminder": "Nhớ chuyển {amount} cho người tổ chức trận tại {venue}"
+      "gamePaymentReminder": "Nhớ chuyển {amount} cho người tổ chức trận tại {venue}",
+      "gameStartingSoon": "Trận sắp tới tại {venue}, {startsAt}"
     }
   },
   "Sports": {

@@ -55,7 +55,7 @@ export function TopBar({ player, club, clubs, authMode, logo }: TopBarProps) {
               {t('actions.createGame')}
             </Link>
           )}
-          <NotificationCenter triggerClassName="topbar-icon" />
+          <NotificationCenter triggerClassName="topbar-icon" clubs={clubs} />
           <AvatarMenu
             player={player}
             clubs={clubs}

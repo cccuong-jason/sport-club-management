@@ -89,7 +89,7 @@ describe('service worker', () => {
         options: {
           body: 'Hello',
           tag: `n:${NID}`,
-          data: { link: '/vi/matches/1', notificationId: NID, clubId: CLUB },
+          data: { link: '/vi/matches/1', notificationId: NID },
         },
       },
     ])
@@ -109,13 +109,21 @@ describe('service worker', () => {
       '/api/push/render',
       `/api/notifications/${NID}/receipt`,
     ])
-    expect(sw.calls[1]!.body).toEqual({ clubId: CLUB })
   })
 
-  it('posts no receipt for a notification without a club', async () => {
+  it('posts a receipt for a notification without a club too', async () => {
     const sw = load()
     await sw.push(payload({ receipt: true, clubId: null }))
-    expect(sw.calls.map((c) => c.path)).toEqual(['/api/push/render'])
+    expect(sw.calls.at(-1)!.path).toBe(`/api/notifications/${NID}/receipt`)
+  })
+
+  it('without a link of its own, a click asks the server where it leads', async () => {
+    const sw = load()
+    await sw.push(payload({ link: null }))
+    await sw.dispatch('notificationclick', {
+      notification: { close: vi.fn(), data: sw.shown[0]!.options.data },
+    })
+    expect(sw.opened).toEqual([`https://app.example.test/api/notifications/${NID}/open`])
   })
 
   it('falls back to the host name when the text cannot be fetched', async () => {

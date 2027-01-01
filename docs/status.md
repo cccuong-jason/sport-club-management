@@ -205,6 +205,15 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **One inbox for a person, and a reminder before a game** (`cccuong-jason/my-notifications`, ADR 0086, migrations 0082-0083).
+  API, core and worker only. `/v1/me/notifications` with read, read-all and receipt, for people with and without a club;
+  each row has `clubId` and `gameId`. The host and confirmed players are reminded 2 hours before a game, or at 20:00 the
+  evening before when that falls at night, and again when the game moves to a new time.
+- **The bell for everybody and a switch for push** (`cccuong-jason/web-push-switch`, ADR 0088, stacked on empty-states with
+  my-notifications merged in). The bell shows the personal inbox, a tap opens the game or the club; push is turned on from the empty bell
+  or in the account's settings, with a test. The web needs the three `VAPID_*` values. Do not merge before the owner looked. Next: a
+  screen for which messages arrive (the API has the preferences).
+
 - **The landing as a changing room and a lit city** (`cccuong-jason/landing5`, ADR 0081). The approved prototype as the real
   page: three questions in a bar, the number of games and their lit courts, a panel per sport, and motion loaded after the page.
   Saira and the flat colours are tokens for the app pages that follow. Do not merge before the owner looked.
@@ -216,14 +225,15 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   questions. Two more sections (numbers, a comparison) are not chosen yet; they have to fit in the landing's 120 KB.
 - **Empty states** (`cccuong-jason/empty-states`, ADR 0083, stacked on landing7). One component in two sizes for every page
   without content, an offline page kept by the service worker, and "create a game here" from an area of the map. Do not merge before the
-  owner looked. Open: a switch for push notifications in the web app, for the button of the empty notifications.
+  owner looked. The button of the empty notifications comes with ADR 0088.
   Saira and the flat colours are tokens for the app pages that follow. The sections are independent: the owner wants the page to
   read as one story later, with more sections after the city. Do not merge before the owner looked.
+
 - **Push to the mobile app** (`cccuong-jason/mobile-push`, ADR 0082, migrations 0080-0081). API, core and worker only.
   - Channel `mobile_push` beside `web_push`; `POST /v1/me/devices`, `DELETE /v1/me/devices/{deviceId}` and
     `POST /v1/me/devices/test`; FCM HTTP v1 for Android, iOS devices are stored only.
   - Off until the owner sets `FCM_SERVICE_ACCOUNT_JSON`. The Vietnamese push texts need the owner's reading.
-  - Open: a player without a club has no API route that lists their notifications.
+  - The missing route for a player without a club comes with ADR 0086.
 
 - **Overture Places as a venue source** (`cccuong-jason/overture-places`, ADR 0073, migrations 0075-0076; the owner judges a
   sample first). A monthly import of names, phones and websites for seven sports, off and on

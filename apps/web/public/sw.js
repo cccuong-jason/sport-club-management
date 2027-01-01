@@ -120,21 +120,24 @@ async function onPush(event) {
   await self.registration.showNotification(title, {
     body,
     tag: p.tag,
-    data: { link: p.link, notificationId: p.notificationId, clubId: p.clubId },
+    data: { link: p.link, notificationId: p.notificationId },
   })
-  if (p.receipt === true && typeof p.clubId === 'string') {
-    await post(`/api/notifications/${encodeURIComponent(p.notificationId)}/receipt`, {
-      clubId: p.clubId,
-    })
+  if (p.receipt === true) {
+    await post(`/api/notifications/${encodeURIComponent(p.notificationId)}/receipt`, {})
   }
 }
 
 async function onClick(event) {
   event.notification.close()
-  const link = event.notification.data && event.notification.data.link
+  const { link, notificationId: id } = event.notification.data || {}
   // Only same-origin paths: a payload never sends the reader elsewhere.
   const target =
-    typeof link === 'string' && link.startsWith('/') && !link.startsWith('//') ? link : '/'
+    typeof link === 'string' && link.startsWith('/') && !link.startsWith('//')
+      ? link
+      : // The server knows whether it is about a game or a club, and marks it read (ADR 0088).
+        typeof id === 'string'
+        ? `/api/notifications/${encodeURIComponent(id)}/open`
+        : '/'
   const url = new URL(target, self.location.origin).href
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
   for (const w of windows) {

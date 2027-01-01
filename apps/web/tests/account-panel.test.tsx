@@ -21,6 +21,7 @@ const actions = vi.hoisted(() => ({
   finishDeletionAction: vi.fn(),
 }))
 vi.mock('@/app/[locale]/(main)/profile/account/actions', () => actions)
+vi.mock('@/app/[locale]/(main)/notifications/push-actions', () => ({ turnPushOff: vi.fn() }))
 
 const go = vi.fn()
 const P = 'Account.page'

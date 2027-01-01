@@ -404,6 +404,8 @@
   --radius: 1.125rem;
   --radius-card: 2.125rem;
   --radius-panel: 1.5rem;
+  /* What is pressed, in the upright style: 14px, as in the mobile app (ADR 0088). Its panels are --radius-panel. */
+  --corner-control: 0.875rem;
 
   /* motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

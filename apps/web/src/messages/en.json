@@ -400,6 +400,28 @@
   "Notifications": {
     "title": "Notifications",
     "markAllRead": "Mark all as read",
+    "unread": "Unread:",
+    "push": {
+      "title": "Notifications on this device",
+      "turnOn": "Turn on notifications",
+      "say": "Reminders before a game, and changes to your games and teams.",
+      "on": "Notifications are on for this device.",
+      "blocked": {
+        "browser": "The browser blocks notifications. Open the icon next to the page address, choose Notifications, and allow them.",
+        "safari": "Safari blocks notifications. Open its Settings, choose Websites, Notifications, and allow this site.",
+        "ios": "Notifications are blocked. Open the Settings app, choose Notifications, {brand}, and allow them."
+      },
+      "unsupported": "This browser cannot receive notifications.",
+      "homeScreen": "On iPhone and iPad, add this page to the home screen first: choose Share, then Add to Home Screen. Then open it from the home screen.",
+      "failed": "That did not work. Please try again in a few minutes.",
+      "test": "Send a test",
+      "tested": {
+        "sent": "The test was sent.",
+        "gone": "This device no longer receives notifications. Turn them on again.",
+        "wait": "You have tried several times. Please wait a few minutes.",
+        "failed": "It was not sent. Please try again in a few minutes."
+      }
+    },
     "messages": {
       "pushTest": "Test notification: notifications reach this device",
       "legacy": "Older notification",
@@ -441,7 +463,8 @@
       "gameRemoved": "The organiser removed you from the game at {venue}",
       "gameChanged": "The game at {venue} was updated{time, select, 1 { (new time)} other {}}{place, select, 1 { (new venue)} other {}}",
       "gameCancelled": "The organiser cancelled the game at {venue}",
-      "gamePaymentReminder": "Remember to pay {amount} to the organiser of the game at {venue}"
+      "gamePaymentReminder": "Remember to pay {amount} to the organiser of the game at {venue}",
+      "gameStartingSoon": "Your game at {venue}, {startsAt}"
     }
   },
   "Sports": {
