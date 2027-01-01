@@ -75,12 +75,15 @@ export async function expectTouchTargets(page: Page) {
   expect(small).toEqual([])
 }
 
-/** Nothing of the stage's or the hero's player lies over the giant time, nor over the page tabs. */
+/**
+ * Nothing of the stage's or the hero's player lies over the giant time, nor over the page tabs. Where they come to rest:
+ * a player moves when first seen, and waits in the middle of it while out of view.
+ */
 export async function expectClearOfPlayer(page: Page) {
-  const covered = await page
-    .locator(':is([data-hero], .next-game, .stage[data-drawn]):has([data-kick])')
-    .evaluateAll((heroes) =>
-      heroes.flatMap((hero) => {
+  const heroes = page.locator(':is([data-hero], .next-game, .stage[data-drawn]):has([data-kick])')
+  const coveredNow = () =>
+    heroes.evaluateAll((all) =>
+      all.flatMap((hero, index) => {
         const words = [
           hero.querySelector('[data-kick]')!,
           ...document.querySelectorAll('.topbar a'),
@@ -106,11 +109,18 @@ export async function expectClearOfPlayer(page: Page) {
                 p.top < w.bottom - air &&
                 p.bottom > w.top + air,
             )
-            .map((p) => `${word.textContent}: ${Math.round(p.left)},${Math.round(p.top)}`)
+            .map((p) => ({
+              index,
+              what: `${word.textContent}: ${Math.round(p.left)},${Math.round(p.top)}`,
+            }))
         })
       }),
     )
-  expect(covered).toEqual([])
+  await expect(async () => {
+    const covered = await coveredNow()
+    if (covered[0]) await heroes.nth(covered[0].index).scrollIntoViewIfNeeded()
+    expect(covered.map((c) => c.what)).toEqual([])
+  }).toPass({ timeout: 15_000 })
 }
 
 /** A team's name stands on its own line and what is said about it under the name, on every width. */

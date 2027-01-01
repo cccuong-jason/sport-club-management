@@ -512,26 +512,53 @@ test('a sport gives the wall its colour and the bench its balls; a finger still 
 })
 
 test('only the pictures that are needed are loaded', async ({ page }) => {
-  const files: string[] = []
-  page.on('request', (r) => {
-    const name = /\/landing\/(.+)\.v1\.webp/.exec(r.url())?.[1]
-    if (name) files.push(name)
+  const pictureOf = (url: string) => /\/landing\/(.+)\.v1\.webp/.exec(url)?.[1]
+  const asked = new Set<string>()
+  // What came over the network. A picture out of the browser's own memory is a request too, of no bytes.
+  const downloads: string[] = []
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Network.enable')
+  const names = new Map<string, string>()
+  cdp.on('Network.requestWillBeSent', ({ requestId, request }) => {
+    const name = pictureOf(request.url)
+    if (!name) return
+    asked.add(name)
+    names.set(requestId, name)
+  })
+  cdp.on('Network.loadingFinished', ({ requestId, encodedDataLength }) => {
+    const name = names.get(requestId)
+    if (name && encodedDataLength > 0) downloads.push(name)
+  })
+  // Memory is cleaned up between "decoded" and "drawn", as happens on a slow machine: the browser then asks again.
+  await page.exposeFunction('cleanUp', () => cdp.send('HeapProfiler.collectGarbage'))
+  await page.addInitScript(() => {
+    const decode = HTMLImageElement.prototype.decode
+    const later = () =>
+      new Promise<void>((done) => {
+        const { cleanUp } = window as unknown as { cleanUp: () => Promise<void> }
+        setTimeout(() => void cleanUp().then(() => setTimeout(done, 60)), 30)
+      })
+    HTMLImageElement.prototype.decode = function () {
+      return decode.call(this).then(later)
+    }
   })
   await page.goto('/vi?sport=badminton')
   await moving(page)
   const form = page.viewportSize()!.width > 900 ? 'wide' : 'tall'
   const other = form === 'wide' ? 'tall' : 'wide'
+  const sheet = form === 'wide' ? 'turn-badminton' : 'turn-badminton-small'
+  const files = [...asked]
   expect(files.filter((f) => f.includes(other))).toEqual([])
   expect(files).toContain(`room-${form}-lit`)
   // One sport's sheet and no picture of a ball before the eye that nobody asked for.
-  expect(files.filter((f) => f.startsWith('turn-'))).toEqual([
-    form === 'wide' ? 'turn-badminton' : 'turn-badminton-small',
-  ])
+  expect(files.filter((f) => f.startsWith('turn-'))).toEqual([sheet])
   // The two that lie between sections come when they are near.
   const between = ['close-tennis', 'close-football']
   expect(files.filter((f) => f.startsWith('close-') && !between.includes(f))).toEqual([])
-  // Nothing twice.
-  expect(new Set(files).size).toBe(files.length)
+  // Nothing is downloaded twice, and the sheet really was.
+  await page.waitForLoadState('networkidle')
+  expect(downloads).toContain(sheet)
+  expect(downloads.filter((f, i) => downloads.indexOf(f) !== i)).toEqual([])
 })
 
 test('text is the largest paint, no large picture is waited for; no spare fonts', async ({
