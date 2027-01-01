@@ -70,7 +70,7 @@ written by third parties. **Verdict:** use / ask (permission first) / no.
 
 The project owner told us on 2 January 2027 that they have permission from sporta.vn, alodatlich.com
 and thegioithethao.vn. We have not seen its text. What we take from it is in
-[ADR 0087](../adr/0087-venues-of-every-sport.md).
+[ADR 0089](../adr/0089-venues-of-every-sport.md).
 
 Two things seen on the pages themselves:
 
