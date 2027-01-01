@@ -5,6 +5,7 @@ import { useEffects } from './use-effects'
 
 const LOAD = {
   features: () => import('./effects/features').then((m) => m.startFeatures),
+  handoff: () => import('./effects/handoff').then((m) => m.startHandoff),
   showcase: () => import('./effects/showcase').then((m) => m.startShowcase),
 }
 

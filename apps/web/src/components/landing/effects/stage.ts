@@ -43,9 +43,10 @@ export function whileSeen(
   signal: AbortSignal,
   frame: ((now: number, dt: number) => void) | null,
   seen?: () => void,
-): { readonly inView: boolean } {
+): { readonly inView: boolean; hold(on: boolean): void } {
   let inView = false
   let enough = false
+  let held = false
   let asked = 0
   let last = 0
   const tick = (now: number) => {
@@ -55,7 +56,7 @@ export function whileSeen(
     frame!(now, dt)
   }
   const wake = () => {
-    const run = frame !== null && inView && !document.hidden
+    const run = frame !== null && inView && !held && !document.hidden
     if (run && !asked) {
       last = performance.now()
       asked = requestAnimationFrame(tick)
@@ -83,6 +84,11 @@ export function whileSeen(
   return {
     get inView() {
       return inView
+    },
+    /** Stands still until it is let go: what a pause button does. */
+    hold(on) {
+      held = on
+      wake()
     },
   }
 }

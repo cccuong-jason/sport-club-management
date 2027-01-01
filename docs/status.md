@@ -213,7 +213,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   last call and a foot with links. New sections go between the features and the
   sports, and between the sports and the questions (`story` and `end` in `app/[locale]/page.tsx`).
 - **Venue photographs and the wall of screens** (`cccuong-jason/landing7`, ADR 0081, stacked on landing6), between the sports and the
-  questions. Two more sections (numbers, a comparison) are not chosen yet; they have to fit in the landing's 120 KB.
+  questions. One more section (numbers) is not chosen yet; it has to fit in the landing's 120 KB.
+- **The comparison** (`cccuong-jason/landing8`, ADR 0084, stacked on landing7): five jobs go over to the app, then eight sports are
+  played. Do not merge before the owner looked. The numbers go before it.
 - **Overture Places as a venue source** (`cccuong-jason/overture-places`, ADR 0073, migrations 0075-0076; the owner judges a
   sample first). A monthly import of names, phones and websites for seven sports, off and on
   probation: nothing of it is published. It only fills what no other source states, and it is one

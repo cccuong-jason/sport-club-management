@@ -83,6 +83,27 @@
       "screens": "Các màn hình của {brand}",
       "stop": "Dừng chuyển động"
     },
+    "handoff": {
+      "title": "Bạn đang ôm\nquá nhiều việc",
+      "then": "Còn bạn,\nchỉ việc chơi",
+      "jobs": {
+        "ask": "Hỏi từng người",
+        "count": "Đếm lại",
+        "venue": "Tìm sân",
+        "standIn": "Tìm người thay",
+        "paid": "Nhớ ai đã trả"
+      },
+      "done": {
+        "ask": "Tự vào kèo",
+        "count": "Đủ 10 người",
+        "venue": "Đã chọn sân",
+        "standIn": "Có người thay",
+        "paid": "Đã ghi ai trả"
+      },
+      "tally": "{brand} lo {n}/5",
+      "all": "Xong cả 5 việc",
+      "stop": "Dừng hình năm việc"
+    },
     "ui": {
       "partSport": "Môn",
       "partDay": "Ngày",

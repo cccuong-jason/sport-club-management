@@ -83,6 +83,27 @@
       "screens": "Screens of {brand}",
       "stop": "Stop the motion"
     },
+    "handoff": {
+      "title": "You are carrying\ntoo many jobs",
+      "then": "Now you\njust play",
+      "jobs": {
+        "ask": "Ask everyone",
+        "count": "Count again",
+        "venue": "Find a venue",
+        "standIn": "Find a stand-in",
+        "paid": "Recall who paid"
+      },
+      "done": {
+        "ask": "They join",
+        "count": "10 players in",
+        "venue": "Venue chosen",
+        "standIn": "Stand-in found",
+        "paid": "Payments noted"
+      },
+      "tally": "{brand}: {n} of 5",
+      "all": "All 5 jobs done",
+      "stop": "Stop the picture of the five jobs"
+    },
     "ui": {
       "partSport": "Sport",
       "partDay": "Day",

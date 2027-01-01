@@ -2,6 +2,7 @@
 
 - `build.py` cuts the finished renders into `apps/web/public/landing`. Its docstring says how to run it.
 - `build_story.py` does the same for the sections after the city.
+- `build_handoff.mjs` cuts the strips of poses of the comparison (ADR 0084).
 - `build_photos.py` cuts the venue photographs; their licence is in `docs/third-party.md`.
 - The phone screens are the app itself: `apps/web/e2e/landing-screens.ts` takes them from a seeded build.
 - `blender/` holds the scenes the renders were made with (Blender 4, headless), kept as they were used. They read and write a
