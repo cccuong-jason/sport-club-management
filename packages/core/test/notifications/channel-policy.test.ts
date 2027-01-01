@@ -60,7 +60,7 @@ describe('channel policy table', () => {
     ])
     for (const [key, p] of Object.entries(CHANNEL_POLICY)) {
       expect(Boolean(p.sms), key).toBe(p.criticality === 'critical')
-      expect(p.primary[0], key).toBe('web_push')
+      expect(p.primary.slice(0, 2), key).toEqual(['web_push', 'mobile_push'])
       expect(p.primary, key).not.toContain('sms')
     }
     expect(CHANNEL_POLICY.matchDepositDueSoon.sms).toEqual({
@@ -76,8 +76,8 @@ describe('channel policy table', () => {
     expect(criticalityOf('digest')).toBe('low')
   })
 
-  test('only web push acknowledges', () => {
-    expect(ACKNOWLEDGING_CHANNELS).toEqual(['web_push'])
+  test('only push acknowledges, in the browser and in the app', () => {
+    expect(ACKNOWLEDGING_CHANNELS).toEqual(['web_push', 'mobile_push'])
   })
 })
 
@@ -90,6 +90,19 @@ describe('routeDeliveries', () => {
         notBefore: new Date(DAY.getTime() + 10 * MIN),
         fallbackWhen: 'unacknowledged',
       },
+    ])
+  })
+
+  test('the app counts as push: SMS is the fallback, and someone with both gets both', () => {
+    const channels = (reach: ExternalChannelKind[]) =>
+      routeDeliveries(input({ reachable: new Set(reach) })).map((d) => [d.channel, d.fallbackWhen])
+    expect(channels(['mobile_push', 'sms'])).toEqual([
+      ['mobile_push', null],
+      ['sms', 'unacknowledged'],
+    ])
+    expect(channels(['web_push', 'mobile_push'])).toEqual([
+      ['web_push', null],
+      ['mobile_push', null],
     ])
   })
 
@@ -264,7 +277,9 @@ describe('routeDeliveries', () => {
           const sms = out.find((d) => d.channel === 'sms')
           if (sms) {
             expect(criticalityOf(key)).toBe('critical')
-            expect(sms.fallbackWhen !== null).toBe(channels.includes('web_push'))
+            expect(sms.fallbackWhen !== null).toBe(
+              channels.includes('web_push') || channels.includes('mobile_push'),
+            )
           }
           for (const d of out) if (d.channel !== 'sms') expect(d.fallbackWhen).toBeNull()
         },
@@ -329,13 +344,13 @@ describe('push traits', () => {
     expect(pushUrgency('low', true)).toBe('high')
   })
 
-  test('TTL: the ceiling without expiry, until expiry within it, at least a minute', () => {
+  test('TTL: the ceiling without expiry, until expiry within it, never past it', () => {
     expect(pushTtlSeconds(null, NOW)).toBe(24 * 3600)
     expect(pushTtlSeconds(null, NOW, 'critical')).toBe(PUSH_TRAITS.critical.maxTtlSeconds)
     expect(pushTtlSeconds(null, NOW, 'low')).toBe(3 * 24 * 3600)
     expect(pushTtlSeconds(new Date(NOW.getTime() + 3600_000), NOW, 'critical')).toBe(3600)
     expect(pushTtlSeconds(new Date(NOW.getTime() + 10 * 3600_000), NOW, 'critical')).toBe(4 * 3600)
-    expect(pushTtlSeconds(new Date(NOW.getTime() + 10_000), NOW)).toBe(60)
-    expect(pushTtlSeconds(new Date(NOW.getTime() - 10_000), NOW)).toBe(60)
+    expect(pushTtlSeconds(new Date(NOW.getTime() + 10_000), NOW)).toBe(10)
+    expect(pushTtlSeconds(new Date(NOW.getTime() - 10_000), NOW)).toBe(0)
   })
 })

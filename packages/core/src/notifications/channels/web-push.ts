@@ -1,4 +1,5 @@
 import type { WebPushPayload } from '@scm/contract'
+import { isPermanentFailure } from '../domain/backoff'
 import { pushTtlSeconds, pushUrgency } from '../domain/channel-policy'
 import type {
   ChannelResult,
@@ -154,13 +155,7 @@ export function fanoutResult(f: PushFanout): ChannelResult {
   if (f.misconfigured) return { ok: false, code: 'channel_not_configured', ...extra }
   if (f.delivered.length > 0) return { ok: true, providerMessageId: null, ...extra }
   // Prefer a failure worth retrying over a permanent one; with none left, the address is gone.
-  const retryable = f.failures.find(
-    (x) =>
-      !x.ok &&
-      x.code !== 'rejected' &&
-      x.code !== 'invalid_address' &&
-      x.code !== 'payload_too_large',
-  )
+  const retryable = f.failures.find((x) => !x.ok && !isPermanentFailure(x.code))
   if (retryable && !retryable.ok) return { ...retryable, ...extra }
   if (f.failures[0] && !f.failures[0].ok) return { ...f.failures[0], ...extra }
   return { ok: false, code: 'subscription_gone', ...extra }

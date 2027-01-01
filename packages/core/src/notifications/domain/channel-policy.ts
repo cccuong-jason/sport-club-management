@@ -11,8 +11,9 @@ import type { RULE_MESSAGE_KEYS } from './rules'
 import { releaseAfterQuietHours } from './time'
 
 /*
- * Channel routing (ADR 0030, owner decision 2026-12-04). In-app always. Web push is the
- * primary out-of-app channel; email is optional. SMS costs money and carries only critical
+ * Channel routing (ADR 0030, owner decision 2026-12-04). In-app always. Push is the
+ * primary out-of-app channel, in the browser and in the mobile app (ADR 0082; a person who has
+ * both gets both); email is optional. SMS costs money and carries only critical
  * messages: as a fallback when the push was not acknowledged in time, or at once when the
  * recipient has no push channel. Quiet hours hold every channel back except for
  * time-critical messages. Cost guards (SMS per user and per day) are enforced at send time.
@@ -30,11 +31,19 @@ export type KeyPolicy = {
 }
 
 const MINUTE = 60_000
-const normal: KeyPolicy = { criticality: 'normal', primary: ['web_push', 'email'], sms: null }
-const low: KeyPolicy = { criticality: 'low', primary: ['web_push', 'email'], sms: null }
+const normal: KeyPolicy = {
+  criticality: 'normal',
+  primary: ['web_push', 'mobile_push', 'email'],
+  sms: null,
+}
+const low: KeyPolicy = {
+  criticality: 'low',
+  primary: ['web_push', 'mobile_push', 'email'],
+  sms: null,
+}
 const critical = (afterMinutes: number): KeyPolicy => ({
   criticality: 'critical',
-  primary: ['web_push', 'email'],
+  primary: ['web_push', 'mobile_push', 'email'],
   sms: { afterMs: afterMinutes * MINUTE, when: 'unacknowledged' },
 })
 
@@ -88,7 +97,7 @@ export const CHANNEL_POLICY: Record<(typeof RULE_MESSAGE_KEYS)[number], KeyPolic
 }
 
 /** Messages that reach a device first: a receipt from it can cancel an SMS fallback. */
-export const ACKNOWLEDGING_CHANNELS: readonly ExternalChannelKind[] = ['web_push']
+export const ACKNOWLEDGING_CHANNELS: readonly ExternalChannelKind[] = ['web_push', 'mobile_push']
 
 /** The policy of a message key; keys without one (older notifications) are `normal`. */
 export function policyFor(messageKey: string): KeyPolicy {
@@ -178,7 +187,7 @@ export function fallbackDecision(input: {
   return { send: true }
 }
 
-/** Web push delivery traits per criticality (RFC 8030 Urgency, TTL ceiling in seconds). */
+/** Push delivery traits per criticality (RFC 8030 Urgency, TTL ceiling in seconds). */
 export const PUSH_TRAITS: Record<
   NotificationCriticality,
   { urgency: 'high' | 'normal' | 'low'; maxTtlSeconds: number }
@@ -197,9 +206,9 @@ export function pushUrgency(
 }
 
 /**
- * Push TTL in seconds: until the message stops being useful, within the criticality's
- * ceiling, never under a minute (push services drop a TTL-0 message unless the device is
- * online right now).
+ * Push TTL in seconds: until the message stops being useful, within the criticality's ceiling.
+ * Never longer, not even by seconds: an offer that is over must not reach a phone that comes
+ * online late. At 0 a push service delivers now or not at all.
  */
 export function pushTtlSeconds(
   expiresAt: Date | null,
@@ -208,5 +217,5 @@ export function pushTtlSeconds(
 ): number {
   const max = PUSH_TRAITS[criticality].maxTtlSeconds
   if (!expiresAt) return max
-  return Math.max(60, Math.min(max, Math.floor((expiresAt.getTime() - now.getTime()) / 1000)))
+  return Math.max(0, Math.min(max, Math.floor((expiresAt.getTime() - now.getTime()) / 1000)))
 }
