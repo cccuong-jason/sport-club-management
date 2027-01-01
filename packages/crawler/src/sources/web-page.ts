@@ -1,7 +1,7 @@
 import { CrawlError } from '../errors'
 import { detectPublishedAt, findPriceBoardImages } from '../html'
 import type { Http } from '../http'
-import { robotsChecker } from '../robots'
+import { robotsChecker, type RobotsCache } from '../robots'
 import type { FetchContext, RawDocument, SourceAdapter } from './types'
 
 /*
@@ -23,17 +23,15 @@ export type WebPageOptions = {
   maxImageBytes: number
 }
 
-/** robots.txt checks per Http (one cache per job's request function). */
+/**
+ * robots.txt checks for one source. Every job has its own Http, but the answers are shared: read
+ * per job, each page would cost the site a second request.
+ */
 export function robotsGate(respect: boolean, agent: string) {
-  const checkers = new WeakMap<Http, (url: string) => Promise<void>>()
+  const cache: RobotsCache = new Map()
   return (http: Http, url: string): Promise<void> => {
     if (!respect) return Promise.resolve()
-    let check = checkers.get(http)
-    if (!check) {
-      check = robotsChecker(http, agent)
-      checkers.set(http, check)
-    }
-    return check(url)
+    return robotsChecker(http, agent, undefined, cache)(url)
   }
 }
 

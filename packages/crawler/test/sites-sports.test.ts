@@ -260,6 +260,28 @@ describe('alodatlich', () => {
     ).rejects.toMatchObject({ code: 'robots_disallowed' })
   })
 
+  test('robots.txt is read once for all jobs of a source, and again after a failure', async () => {
+    let robots = 0
+    const f = fakeFetch((url) => {
+      if (!url.endsWith('/robots.txt')) return html('<html></html>')
+      robots++
+      return new Response('User-agent: *\nAllow: /', { status: robots === 1 ? 503 : 200 })
+    })
+    const source = adapter('alodatlich')
+    // Every job has its own request function.
+    const job = () =>
+      source.discover({
+        http: testHttp(f),
+        area: findArea(areas, 'ca-mau')!,
+        now,
+        keywords: [],
+      } as unknown as DiscoverContext)
+    await expect(job()).rejects.toMatchObject({ retryable: true })
+    await job()
+    await job()
+    expect(robots).toBe(2)
+  })
+
   test('reads sports, courts and the pin', () => {
     const { clean, r } = detail(
       'alodatlich',

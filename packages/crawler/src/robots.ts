@@ -73,9 +73,16 @@ export function isAllowed(robots: Robots, agent: string, pathWithQuery: string):
   return best ? best.allow : true
 }
 
-/** Fetches and caches robots.txt per origin for the life of the checker. */
-export function robotsChecker(http: Http, agent: string, ttlMs = 6 * 3_600_000) {
-  const cache = new Map<string, { at: number; robots: Robots | 'deny' }>()
+/** robots.txt answers per origin; a refusal or a failure is never kept. */
+export type RobotsCache = Map<string, { at: number; robots: Robots | 'deny' }>
+
+/** Fetches and caches robots.txt per origin, for the life of `cache`. */
+export function robotsChecker(
+  http: Http,
+  agent: string,
+  ttlMs = 6 * 3_600_000,
+  cache: RobotsCache = new Map(),
+) {
   return async function assertAllowed(url: string): Promise<void> {
     const u = new URL(url)
     let entry = cache.get(u.origin)
