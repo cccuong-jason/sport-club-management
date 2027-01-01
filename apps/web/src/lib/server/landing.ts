@@ -4,8 +4,9 @@ import {
   GAME_PLAYER_FORMATS,
   OpenFeedQuery,
   type GamePublic,
+  type PublicStats,
 } from '@scm/contract'
-import { searchOpenFeed } from '@scm/core'
+import { getPublicStats, searchOpenFeed } from '@scm/core'
 import { unstable_cache } from 'next/cache'
 import type { FinderSport } from '@/lib/finder'
 import { finderDays } from '@/lib/finder-days'
@@ -140,5 +141,20 @@ export async function loadLandingDays(
   } catch (err) {
     console.error('[landing] games of a day', err)
     return { games: [], read: [] }
+  }
+}
+
+/** The same three counts for every visitor; counted again at most every ten minutes, behind a visit. */
+const publicStats = unstable_cache(async () => getPublicStats(await getDb()), ['landing-stats'], {
+  revalidate: 600,
+})
+
+/** The counts of `GET /v1/stats` (ADR 0085); null when they cannot be read, and the next visit asks again. */
+export async function loadLandingStats(): Promise<PublicStats | null> {
+  try {
+    return await publicStats()
+  } catch (err) {
+    console.error('[landing] numbers', err)
+    return null
   }
 }

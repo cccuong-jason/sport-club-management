@@ -25,6 +25,7 @@ import { meRoutes } from './me'
 import { scheduleRoutes } from './schedule-routes'
 import { seoPageRoutes } from './seo-pages-routes'
 import { opsPortalRoutes } from './ops-portal-routes'
+import { publicStatsRoutes } from './public-stats'
 
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
@@ -77,6 +78,7 @@ export const routes = {
   ...resultDisputeRoutes,
   ...discoveryRoutes,
   ...areaRoutes,
+  ...publicStatsRoutes,
   ...meetingPointRoutes,
   ...playedWardsRoutes,
   ...gameRoutes,

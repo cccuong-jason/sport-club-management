@@ -6,6 +6,7 @@ import { AREAS } from '@/lib/cities'
 import { bandsOf, parseLevel } from '@/lib/finder'
 import { loadPaymentAccount } from '@/lib/server/games'
 import { loadAgendaBetween, loadSports } from '@/lib/server/player'
+import { loadMapArea, type MapArea } from '@/lib/server/map-area'
 import { loadPreferences } from '@/lib/server/preferences'
 import { requireSession } from '@/lib/server/session'
 import { loadListedVenue } from '@/lib/server/listed-venue'
@@ -22,6 +23,12 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
 function defaultDay(asked: string | undefined, today: string, last: string): string {
   // Strings compare as dates: both are yyyy-mm-dd.
   return asked && DAY.test(asked) && asked >= today && asked <= last ? asked : shiftDay(today, 1)
+}
+
+/** "Go Vap, Ho Chi Minh City" in Vietnamese, as addresses are. */
+async function addressOf({ kind, name, provinceId }: MapArea) {
+  const t = await getTranslations({ locale: 'vi', namespace: 'SeoPages.provinces' })
+  return kind === 'province' ? t(provinceId) : `${name}, ${t(provinceId)}`
 }
 
 /**
@@ -66,6 +73,8 @@ export default async function NewGamePage({
       : null
   // Addresses are written in Vietnamese in either language, and core reads the district from them.
   const area = AREAS.find((a) => a.id === areaId)
+  // Or the ward or province the map showed (ADR 0067), by its code.
+  const onMap = area ? null : await loadMapArea(areaId)
   const tPlace = await getTranslations({ locale: 'vi', namespace: 'Landing' })
   const areaName = area && tPlace(`areas.${area.id}` as 'areas.quan-1')
   const asked = parseLevel(levelId)
@@ -92,11 +101,11 @@ export default async function NewGamePage({
       defaultDate={defaultDay(date, today, lastDay)}
       defaultSport={playable.find((s) => s.id === (sport ?? saved?.sports[0]))?.id}
       venue={venue && { slug: venue.slug, name: venue.name, at: venue.location }}
-      area={area ? { lat: area.lat, lng: area.lng } : null}
+      area={area ? { lat: area.lat, lng: area.lng } : (onMap?.centre ?? null)}
       defaultAddress={
         area && area.city !== 'elsewhere'
           ? `${areaName}, ${tPlace(`cities.${area.city}`)}`
-          : (areaName ?? undefined)
+          : (areaName ?? (onMap ? await addressOf(onMap) : undefined))
       }
       defaultBands={asked ? bandsOf(asked) : undefined}
       // Only its end reaches the browser.

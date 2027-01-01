@@ -83,6 +83,13 @@
       "screens": "Screens of {brand}",
       "stop": "Stop the motion"
     },
+    "numbers": {
+      "label": "In numbers",
+      "games": "games finished",
+      "provinces": "provinces and cities",
+      "sports": "sports to play",
+      "venues": "venues on the map"
+    },
     "handoff": {
       "title": "You are carrying\ntoo many jobs",
       "then": "Now you\njust play",
@@ -421,7 +428,6 @@
   "Notifications": {
     "title": "Notifications",
     "markAllRead": "Mark all as read",
-    "empty": "No notifications yet",
     "messages": {
       "pushTest": "Test notification: notifications reach this device",
       "legacy": "Older notification",
@@ -546,7 +552,6 @@
     "title": "MVP vote",
     "subtitle": "Pick the 3 best players after each match. Ballots are encrypted; teammates cannot see who you voted for.",
     "results": "Results ({count, plural, one {# ballot} other {# ballots}})",
-    "noVotes": "No votes yet.",
     "points": "{total, plural, one {# point} other {# points}}",
     "scoringRule": "1st = 3 points, 2nd = 2 points, 3rd = 1 point. Ties are broken by the number of 1st places, then 2nd, then 3rd.",
     "ballotsTitle": "Ballot details (admins only)",
@@ -600,7 +605,6 @@
     "due": "due {date}",
     "recordTitle": "Record income / expense",
     "recentTitle": "Recent transactions",
-    "noTransactions": "No transactions yet.",
     "income": "Income",
     "expense": "Expense",
     "topContributors": "Top contributors",
@@ -1685,7 +1689,7 @@
       "all": "{count, plural, one {See the only game} other {See all # games}}",
       "allOpen": "All games",
       "sport": "Favourite sport",
-      "none": "No game has a place left this week.",
+      "none": "No free places this week",
       "choose": "Choose sports and area",
       "change": "Change sports and how you play"
     },
@@ -1715,8 +1719,6 @@
       "eleven_a_side": "11-a-side",
       "futsal": "Futsal"
     },
-    "empty": "No open games in the next 14 days.",
-    "emptyTeam": "New games appear here when a team posts one.",
     "mineTitle": "My schedule",
     "versus": "Game vs {opponent}",
     "awaitingOpponent": "Game, waiting for an opponent",
@@ -1737,9 +1739,7 @@
     },
     "filterCount": "{count, plural, one {# game} other {# games}}",
     "create": "Open a game",
-    "emptyOpenOne": "Open a game, and players near you will see it.",
     "subtitleTeam": "Matches looking for an opponent that {team} can take.",
-    "emptyBody": "New games appear here when someone posts one.",
     "answer": {
       "yes": "Join",
       "no": "Not going",
@@ -1747,7 +1747,6 @@
     },
     "schedule": {
       "dayTitle": "{weekday} {day}",
-      "findOn": "Find a game on {date}",
       "row": {
         "gameOf": "{host}'s game",
         "versus": "{club} v {opponent}",
@@ -1788,9 +1787,7 @@
         "sports": "{count, plural, one {sport} other {sports}}",
         "waiting": "waiting"
       },
-      "upcoming": "Coming up",
-      "empty": "No games this month.",
-      "freeDay": "No games that day."
+      "upcoming": "Coming up"
     }
   },
   "GameParts": {
@@ -1962,8 +1959,6 @@
     "listTitle": "Teams",
     "active": "Selected",
     "open": "Open {team}",
-    "emptyTitle": "You are not on a team yet",
-    "emptyBody": "Join your team to see its schedule, funds and votes, or create one and invite your players. Games and your player card work without a team.",
     "waitingTitle": "Requests",
     "pending": "Waiting for approval",
     "leaving": "Leaving",
@@ -1983,8 +1978,6 @@
     "needLocationBody": "It is used for this search only and is not stored.",
     "results": "Near you",
     "count": "{count, plural, =0 {No venues} one {# venue} other {# venues}} within {km} km",
-    "empty": "No venues found near you.",
-    "emptyBody": "A shorter name may help you find the venue, or leave the name empty to see every venue nearby.",
     "priceFrom": "From {amount}",
     "perHour": "per hour",
     "perMatch": "per match",
@@ -2025,6 +2018,7 @@
       "cast": "Cast",
       "acts": "Acts",
       "scenes": "Scenes",
+      "empty": "Nothing to show",
       "plays": "Sign-in banner",
       "icons": "Icons"
     },
@@ -2365,12 +2359,6 @@
       "expand": "Show more of the list",
       "collapse": "Show more of the map"
     },
-    "empty": {
-      "titleDay": "No open games here on {day}",
-      "zoomOut": "Zoom out",
-      "allDays": "Show all 14 days",
-      "allSports": "Show all sports"
-    },
     "when": {
       "today": "Today",
       "tonight": "Tonight",
@@ -2386,7 +2374,8 @@
     },
     "header": {
       "near": "{count, plural, =0 {No games near you} one {#{plus} game near you} other {#{plus} games near you}}",
-      "here": "{count, plural, =0 {No games here} one {#{plus} game here} other {#{plus} games here}}"
+      "here": "{count, plural, =0 {No games here} one {#{plus} game here} other {#{plus} games here}}",
+      "apart": "{count, plural, one {# game not on the map} other {# games not on the map}}"
     },
     "filters": {
       "open": "Filters",
@@ -2427,11 +2416,6 @@
       "drawn": "The border of {name} is drawn on the map. Next to it: {beside}.",
       "drawnAlone": "The border of {name} is drawn on the map.",
       "noOutline": "The border of {name} is not on the map yet.",
-      "whole": "See all of {name}",
-      "empty": {
-        "title": "No games in {name} yet",
-        "titleDay": "No games in {name} on {day}"
-      },
       "picker": {
         "title": "Area",
         "close": "Close",
@@ -2490,16 +2474,38 @@
   },
   "States": {
     "loading": "Loading, just a moment.",
-    "notFound": {
-      "title": "We could not find this page",
-      "body": "It has moved, it is closed, or you cannot see it.",
-      "home": "Go home",
-      "games": "Find a game"
-    },
     "error": {
       "title": "Something went wrong on this page",
       "body": "Please try again. What you saved is safe.",
       "retry": "Try again"
+    },
+    "empty": {
+      "games": "No games yet",
+      "search": "No games like that yet",
+      "place": "{area} has no games yet",
+      "day": "Nothing planned yet",
+      "teams": "You are not on a team yet",
+      "card": "You have no player card yet",
+      "fund": "The fund has no entries yet",
+      "votes": "No votes yet",
+      "news": "No notifications yet",
+      "offline": "You are offline",
+      "cancelled": "This game was cancelled",
+      "lost": "There is no such page",
+      "venues": "No venues found",
+      "seeAll": "See all games",
+      "createHere": "Create a game here",
+      "findGame": "Find a game",
+      "createTeam": "Create a team",
+      "joinTeam": "Find my team",
+      "createCard": "Create a card",
+      "addFirst": "Add the first entry",
+      "addEntry": "Add an entry",
+      "vote": "Vote",
+      "retry": "Try again",
+      "another": "Find another game",
+      "home": "Go home",
+      "allVenues": "See all venues"
     }
   },
   "Location": {
@@ -3479,7 +3485,6 @@
       "leadNoArea": "This {sport} game is {when}. It suits players of {level} who are looking forward to an enjoyable game.",
       "leadStarted": "The game is being played right now, so nobody else can join.",
       "leadOver": "This game has been played, and those who joined can still look back at it here.",
-      "leadCancelled": "This game was cancelled and will not be played, but you can still find another one.",
       "sportOther": "sports",
       "levelOne": "the {min} level",
       "levelRange": "the {min} to {max} levels",
@@ -3524,9 +3529,6 @@
       "peopleTools": "Here you can follow each person's place and payment.",
       "log": "Every change to the game is noted here, with the newest at the top.",
       "stage": "{when}, {minutes} minutes"
-    },
-    "games": {
-      "empty": "You can open a game here."
     },
     "map": {
       "lead": "You have played {games, plural, one {one match} other {# matches}} in {wards, plural, one {one {kind, select, ward {ward} commune {commune} other {place}}} other {# {kind, select, ward {wards} commune {communes} other {wards and communes}}}}, and every place marks a day you spent playing.",
@@ -3575,7 +3577,6 @@
       "season": "This season runs from {from} to {to}, and the table adds up everyone's vote points and attendance.",
       "voteOpen": "The team's latest match is waiting for your vote on its three best players.",
       "voteDone": "You have voted for the latest match, and the results are on the page of each match.",
-      "voteEmpty": "After the team's first match, you will choose its three best players here.",
       "votePlayed": "Select a match to vote or to look back at its results.",
       "vote": "Choose the three teammates who you think played best in this match.",
       "voted": "Thank you for voting. The results change as more teammates vote.",
@@ -3664,8 +3665,7 @@
     },
     "calendar": {
       "lead": "Training and matches of {club} share one calendar with the games you joined, so you can easily see which days are still free.",
-      "day": "{when, select, past {{count, plural, =0 {You had no sessions that day.} one {You had one session that day.} other {You had {count} sessions that day.}}} today {{count, plural, =0 {You have no sessions today, so you still have time for a new game.} one {You have one session today.} other {You have {count} sessions today.}}} other {{count, plural, =0 {You have no sessions that day, so you still have time for a new game.} one {You have one session that day.} other {You have {count} sessions that day.}}}}",
-      "empty": "There is nothing on the calendar this month."
+      "day": "{when, select, past {{count, plural, =0 {You had no sessions that day.} one {You had one session that day.} other {You had {count} sessions that day.}}} today {{count, plural, =0 {You have no sessions today, so you still have time for a new game.} one {You have one session today.} other {You have {count} sessions today.}}} other {{count, plural, =0 {You have no sessions that day, so you still have time for a new game.} one {You have one session that day.} other {You have {count} sessions that day.}}}}"
     }
   }
 }

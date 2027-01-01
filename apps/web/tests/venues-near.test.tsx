@@ -104,7 +104,7 @@ describe('VenueFinder', () => {
   async function open(q = '') {
     vi.resetModules()
     const { VenueFinder } = await import('@/components/venues/VenueFinder')
-    render(<VenueFinder q={q} locating={null} nothing={null} />)
+    render(<VenueFinder q={q} locating={null} />)
   }
   const press = () => userEvent.click(screen.getByRole('button', { name: /useLocation/ }))
 

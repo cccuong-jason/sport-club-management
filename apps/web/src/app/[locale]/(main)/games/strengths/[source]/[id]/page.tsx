@@ -49,7 +49,10 @@ export default async function StrengthsPage({
         <h1>{t('title')}</h1>
         <p>{t(closed)}</p>
         <div className="card-buttons">
-          <Link href={closed === 'needCard' ? '/profile' : '/home'} className="btn btn-primary">
+          <Link
+            href={closed === 'needCard' ? '/profile?create=1' : '/home'}
+            className="btn btn-primary"
+          >
             {t(closed === 'needCard' ? 'create' : 'done')}
           </Link>
         </div>

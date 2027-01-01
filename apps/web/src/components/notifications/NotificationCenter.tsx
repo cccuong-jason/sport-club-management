@@ -1,10 +1,9 @@
 'use client'
 
-import { LazyArt } from '@/components/art/LazyArt'
 import { Icon } from '@/components/icons/Icon'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
   getNotifications,
@@ -18,11 +17,17 @@ import { formatRelative } from '@/lib/format'
 import { messageValues } from '@/lib/message-values'
 import type { NotificationKey } from '@/lib/action-result'
 
+// Seldom seen, so not in every page's first load.
+const EmptyState = lazy(() =>
+  import('@/components/layout/EmptyState').then((m) => ({ default: m.EmptyState })),
+)
+
 export function NotificationCenter({ triggerClassName }: { triggerClassName?: string } = {}) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [isOpen, setIsOpen] = useState(false)
   const t = useTranslations('Notifications')
+  const tEmpty = useTranslations('States.empty')
   const locale = useLocale()
 
   /** Stored keys from an older release fall back to a generic line. */
@@ -81,10 +86,10 @@ export function NotificationCenter({ triggerClassName }: { triggerClassName?: st
         </div>
         <div className="max-h-[300px] overflow-y-auto">
           {notifications.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 p-5 text-center text-sm text-muted-foreground">
-              <LazyArt scene="quiet" />
-              {t('empty')}
-            </div>
+            // No button: this app has no switch for notifications yet.
+            <Suspense fallback={<p className="p-5">{tEmpty('news')}</p>}>
+              <EmptyState size="small" heading="p" state="news" title={tEmpty('news')} />
+            </Suspense>
           ) : (
             <div className="grid gap-1">
               {notifications.map((notification) => (

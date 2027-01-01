@@ -8,7 +8,7 @@ import { stubMapTiles } from './map-tiles'
  */
 
 const WIDTHS = [320, 360]
-const PUBLIC = ['', '/sign-in', '/sign-up', '/forgot-password', '/no-such-page/at-all']
+const PUBLIC = ['', '/sign-in', '/sign-up', '/forgot-password', '/no-such-page/at-all', '/offline']
 const SIGNED_IN = [
   '/home',
   '/games',
@@ -31,6 +31,7 @@ const SIGNED_IN = [
   '/profile/account',
   '/profile/account/delete',
 ]
+const EMPTY = ['/teams', '/games/mine', '/events', '/calendar', '/voting', '/funds', '/profile']
 
 /** How far the page can be moved sideways at each width, by address. */
 async function sideways(page: Page, paths: readonly string[]) {
@@ -61,6 +62,9 @@ for (const locale of ['vi', 'en'] as const) {
     const wide = await sideways(page, at(PUBLIC))
     await page.goto(`/api/test-auth?as=e2e_admin&next=/${locale}/home`)
     wide.push(...(await sideways(page, at(SIGNED_IN))))
+    // The same pages with nothing on them (ADR 0083).
+    await page.goto(`/api/test-auth?as=e2e_quiet&next=/${locale}/home`)
+    wide.push(...(await sideways(page, at(EMPTY))))
     expect(wide).toEqual([])
   })
 

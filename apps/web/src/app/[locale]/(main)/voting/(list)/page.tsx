@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { hasVoted, listEvents, type EventSummary } from '@scm/core'
 import { EventRow } from '@/components/events/EventRow'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { GroundHead, Panel } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { eventStart } from '@/lib/event-start'
@@ -46,7 +47,7 @@ export default async function VotingPage() {
       <GroundHead
         back={{ href: '/team', label: tl('back') }}
         title={t('title')}
-        lead={tl(open ? 'voteOpen' : latest ? 'voteDone' : 'voteEmpty')}
+        lead={latest && tl(open ? 'voteOpen' : 'voteDone')}
       />
       {open && (
         <Panel id="open" title={t('latest')} tone="attention">
@@ -63,7 +64,12 @@ export default async function VotingPage() {
           <ul className="game-rows">{rest.map(row)}</ul>
         </Panel>
       )}
-      <Panel id="how" title={t('how')} text={t('subtitle')} />
+      {latest ? (
+        <Panel id="how" title={t('how')} text={t('subtitle')} />
+      ) : (
+        // No match to vote on yet, so no button.
+        <EmptyState state="votes" title={(await getTranslations('States.empty'))('votes')} />
+      )}
     </div>
   )
 }

@@ -8,6 +8,7 @@ import {
   matchResults,
 } from '@scm/core'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { Dock, Panel, Stage } from '@/components/layout/parts'
 import { AnnounceButton } from '@/components/voting/AnnounceButton'
 import { VotingForm } from '@/components/voting/VotingForm'
@@ -38,31 +39,40 @@ export default async function MatchVotingPage(props: { params: Promise<{ matchId
   for (const r of results?.ranking ?? []) nameOf.set(r.playerId, r.name)
 
   const tl = await getTranslations('Lead.team')
+  const tEmpty = await getTranslations('States.empty')
   const canAnnounce = isAdmin && !!results && results.ranking.length > 0
   const after = (
     <>
-      {results && (
+      {results && results.ranking.length === 0 && (
+        // Only an admin sees this, before the first ballot: their own is the way on.
+        <EmptyState size="small" state="votes" title={tEmpty('votes')}>
+          {!voted && (
+            <a href="#vote-first" className="state-btn">
+              {tEmpty('vote')}
+            </a>
+          )}
+        </EmptyState>
+      )}
+      {results && results.ranking.length > 0 && (
         <Panel
           id="results"
           title={t('results', { count: results.ballots })}
-          text={results.ranking.length === 0 ? t('noVotes') : t('scoringRule')}
+          text={t('scoringRule')}
         >
-          {results.ranking.length > 0 && (
-            <ol className="tasks">
-              {results.ranking.map((r, i) => (
-                <li key={r.playerId}>
-                  <span className="numerals w-6 text-xl">{i + 1}</span>
-                  <span className="task-words">
-                    <b>{r.name}</b>
-                    <span>
-                      {t('places', { first: r.firsts, second: r.seconds, third: r.thirds })}
-                    </span>
+          <ol className="tasks">
+            {results.ranking.map((r, i) => (
+              <li key={r.playerId}>
+                <span className="numerals w-6 text-xl">{i + 1}</span>
+                <span className="task-words">
+                  <b>{r.name}</b>
+                  <span>
+                    {t('places', { first: r.firsts, second: r.seconds, third: r.thirds })}
                   </span>
-                  <span className="task-end">{t('points', { total: r.total })}</span>
-                </li>
-              ))}
-            </ol>
-          )}
+                </span>
+                <span className="task-end">{t('points', { total: r.total })}</span>
+              </li>
+            ))}
+          </ol>
           {canAnnounce && !voted && (
             <div className="panel-act">
               <AnnounceButton matchId={matchId} main={false} />

@@ -1090,6 +1090,28 @@ await addMemberByEmail(
   { name: 'Tran Manager', email: 'admin@e2e.test', position: null },
 )
 
+// A club where nothing has happened, for the empty states (ADR 0083): one who runs it and one who does not.
+const quiet = await upsertUserFromIdentity(db, {
+  clerkId: 'e2e_quiet',
+  email: 'quiet@e2e.test',
+  name: 'Ho Quiet',
+})
+const quietClub = await createClub(
+  db,
+  { userId: quiet.id },
+  { name: 'Quiet Eleven', sport: 'football' },
+)
+await addMemberByEmail(
+  db,
+  { clubId: quietClub.clubId, userId: quiet.id, role: 'admin' },
+  { name: 'Do Quiet Member', email: 'quiet-member@e2e.test', position: null },
+)
+await upsertUserFromIdentity(db, {
+  clerkId: 'e2e_quiet_member',
+  email: 'quiet-member@e2e.test',
+  name: 'Do Quiet Member',
+})
+
 // A player with no club: Home, Games and Profile must work without one.
 await upsertUserFromIdentity(db, {
   clerkId: 'e2e_player',

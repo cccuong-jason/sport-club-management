@@ -70,23 +70,25 @@ test('a ward: only the games inside its border, its shape, its neighbours', asyn
 
 test('an area without games says so and leads on', async ({ page }) => {
   await open(page, `/vi/games?area=${QUIET.code}`)
-  await expect(
-    page.getByRole('heading', { name: vi('GamesMap.area.empty.title', { name: QUIET.name }) }),
-  ).toBeAttached()
-  const whole = page.getByRole('link', {
-    name: vi('GamesMap.area.whole', { name: vi('GamesMap.area.short.ho-chi-minh-city') }),
-  })
-  await expect(whole).toHaveAttribute('href', new RegExp(`area=${CITY}`))
-  // A phone's sheet has no room for the drawing: the main way on is above the lower bar.
-  const phone = page.viewportSize()!.width < 1024
-  await expect(page.locator('.area-none .scene')).toBeVisible({ visible: !phone })
-  if (phone)
+  const empty = page.locator('.state[data-state="place"]')
+  await expect(empty.getByRole('heading')).toHaveText(
+    vi('States.empty.place', { area: QUIET.name }),
+  )
+  const create = empty.getByRole('link', { name: vi('States.empty.createHere') })
+  await expect(create).toBeInViewport()
+  if (page.viewportSize()!.width < 1024)
     await expect(async () => {
-      const main = (await whole.boundingBox())!
+      const main = (await create.boundingBox())!
       const bar = (await page.locator('.bottom-nav').boundingBox())!
       expect(main.y + main.height).toBeLessThanOrEqual(bar.y)
     }).toPass({ timeout: 5000 })
   await expectNoSeriousA11yViolations(page)
+  // "Here" is kept: the new game starts in this ward.
+  await create.click()
+  await expect(page).toHaveURL(new RegExp(`/games/new\\?area=${QUIET.code}$`))
+  const form = await page.request.get(page.url())
+  // The address the venue step opens with.
+  expect(await form.text()).toMatch(new RegExp(`defaultAddress[^}]{0,8}${QUIET.name}, `))
 })
 
 test('a city, then a ward of it from the picker, by keyboard; Back undoes it', async ({ page }) => {

@@ -1,6 +1,4 @@
-import type { ReactNode } from 'react'
 import { Icon } from '@/components/icons/Icon'
-import { Link } from '@/i18n/routing'
 import { FILTERS_ID } from './FiltersButton'
 
 /*
@@ -51,57 +49,6 @@ export function FiltersSheet({
           </ul>
         </nav>
       ))}
-    </div>
-  )
-}
-
-/**
- * No game in view: zoom out (a link to a wider box; the map island zooms instead), drop the
- * day or the sport, or create a game.
- */
-export function EmptyArea({
-  figure,
-  title,
-  body,
-  zoomOut,
-  allDays,
-  allSports,
-  create,
-}: {
-  /** A drawing over the words. */
-  figure: ReactNode
-  /** Only what the list's heading does not say: which day is empty. */
-  title: string | null
-  body: string
-  zoomOut: { href: string; label: string }
-  allDays: { href: string; label: string } | null
-  allSports: { href: string; label: string } | null
-  create: { href: string; label: string }
-}) {
-  const secondary = 'btn btn-secondary'
-  return (
-    <div className="map-empty">
-      {figure}
-      {title && <p className="deck-title whitespace-normal">{title}</p>}
-      <p className="lead">{body}</p>
-      <div>
-        <Link href={create.href} className="btn btn-primary">
-          {create.label}
-        </Link>
-        <a href={zoomOut.href} data-map-zoom-out className={secondary}>
-          {zoomOut.label}
-        </a>
-        {allDays && (
-          <a href={allDays.href} data-nav="day" className={secondary}>
-            {allDays.label}
-          </a>
-        )}
-        {allSports && (
-          <a href={allSports.href} data-nav="sport" className={secondary}>
-            {allSports.label}
-          </a>
-        )}
-      </div>
     </div>
   )
 }
