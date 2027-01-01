@@ -54,6 +54,11 @@ export type MatcherConfig = {
   coarseDistance: DistanceStep[]
   pitchTypes: { disjoint: number; equal: number }
   ward: { same: number; different: number }
+  /**
+   * Same house number, street and province, for a pair without two pins and with a strong
+   * distinctive name (`name.coarseStrong`); the ward then says nothing (ADR 0089).
+   */
+  sameStreetAddress: number
   /** Both listed separately by one directory or website. */
   sameSourceFamily: number
   /** Both state pitch counts of 2 or more (ADR 0048). */
@@ -94,7 +99,7 @@ export type MatcherConfig = {
 }
 
 export const DEFAULT_MATCHER_CONFIG: MatcherConfig = {
-  version: 'er-v3',
+  version: 'er-v4',
   bias: -4,
   name: {
     pivot: 0.35,
@@ -126,6 +131,7 @@ export const DEFAULT_MATCHER_CONFIG: MatcherConfig = {
   ],
   pitchTypes: { disjoint: -1.5, equal: 0.5 },
   ward: { same: 1, different: -2 },
+  sameStreetAddress: 2.5,
   sameSourceFamily: -2,
   pitchCount: { same: 1, different: -1 },
   bands: { autoMerge: 4, review: -1.5, ingestHold: 1 },

@@ -52,6 +52,8 @@ export const VenueMatchFeatures = z.object({
    */
   pitchTypesAdjacent: z.boolean().default(false),
   ward: WardMatch,
+  /** Same house number, street and province. Absent on pairs scored before ADR 0089. */
+  sameStreetAddress: z.boolean().default(false),
   /** Both are listed separately by one directory (one listing per venue). */
   sameSourceFamily: z.boolean(),
   /**

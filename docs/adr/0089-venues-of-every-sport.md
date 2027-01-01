@@ -46,6 +46,11 @@ We have not seen the text of it, so nothing more is claimed here.
   sport, every listing with a name and no sport counts as saying "football", as old and as sure as
   its name. It is computed with the facts, not stored as an observation.
 
+- Most venues of the directories have no map pin, and a name alone never merges. The same house
+  number, street and province under nearly the same name now counts as being at the same place
+  (`er-v4`). Ward and district are left out of that comparison, because sources mix the units of
+  before and after July 2025.
+
 ### 3. The sport comes from evidence
 
 A sport is what the page states: its sport field, its courts or its booking line. The name counts

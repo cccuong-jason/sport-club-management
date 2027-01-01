@@ -16,6 +16,7 @@ import {
   rootOf,
   scorePair,
   snapshotEntity,
+  streetKeyOf,
   wardKeyOf,
   type MatchEntity,
   type MergeLogEvent,
@@ -633,5 +634,55 @@ describe('matcher config store form', () => {
     expect(MatcherConfigSchema.parse(DEFAULT_MATCHER_CONFIG_JSON)).toEqual(
       DEFAULT_MATCHER_CONFIG_JSON,
     )
+  })
+})
+
+describe('the same front door (ADR 0089)', () => {
+  const at = (...addresses: string[]) => ({ addresses })
+  const same = [
+    '66B Trieu Khuc, Phuong Thanh Liet, Thanh pho Ha Noi (Thanh Xuan cu)',
+    '66b P. Trieu Khuc, Phuong Thanh Xuan Bac, Quan Thanh Xuan, Ha Noi, Viet Nam',
+  ] as const
+
+  test('the key is number, street and province, whatever the ward', () => {
+    expect(same.map(streetKeyOf)).toEqual(['66b|trieu khuc|ha noi', '66b|trieu khuc|ha noi'])
+    expect(streetKeyOf('Hall 2, 12 Duong Le Loi, Q.1, TP.HCM')).toBe('12|le loi|ho chi minh')
+    for (const a of ['Trieu Khuc, Ha Noi', '12/3 Le Loi, Ha Noi', '12 Le Loi', '']) {
+      expect(streetKeyOf(a)).toBeNull()
+    }
+  })
+
+  test('without pins it joins one name in two wards, and nothing less', () => {
+    const score = (a: Partial<MatchEntity>, b: Partial<MatchEntity>) => scorePair(feat(a, b))
+    expect(score(at(same[0]), at(same[1]))).toMatchObject({ band: 'auto_merge', vetoes: [] })
+    // Same name, another number, street or province.
+    for (const other of [
+      '68 Trieu Khuc, Ha Noi',
+      '66B Le Loi, Ha Noi',
+      '66B Trieu Khuc, Da Nang',
+    ]) {
+      expect(score(at(same[0]), at(other)).band).not.toBe('auto_merge')
+    }
+    // Another name at the same door, and sibling halls.
+    expect(score(at(same[0]), { ...at(same[1]), names: ['Lotus'] }).band).not.toBe('auto_merge')
+    const halls = score(
+      { ...at(same[0]), names: ['Hoa Mai 1'] },
+      { ...at(same[1]), names: ['Hoa Mai 2'] },
+    )
+    expect(halls.band).not.toBe('auto_merge')
+    // Two pins decide by themselves.
+    const pins = feat(
+      { ...at(same[0]), location: north(0) },
+      { ...at(same[1]), location: north(900) },
+    )
+    expect(scorePair(pins).band).not.toBe('auto_merge')
+  })
+
+  test('the address alone brings a pair up for scoring', () => {
+    const list = [
+      prepareEntity(entity({ id: 'a', names: ['Hoa'], ...at(same[0]) })),
+      prepareEntity(entity({ id: 'b', names: ['Lan'], ...at(same[1]) })),
+    ]
+    expect(blockPairs(list).stats.byKind).toEqual({ cell: 0, phone: 0, name: 0, street: 1 })
   })
 })

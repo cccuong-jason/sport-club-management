@@ -1,5 +1,6 @@
 import { isPreciseLocation, type LocationValue } from '@scm/contract'
 import { normalizeVenueName, normalizeWebsite, toE164 } from '../../venue-truth/domain/normalize'
+import { streetKeyOf } from './street'
 import { wardKeyOf } from './ward'
 
 /**
@@ -37,6 +38,8 @@ export type PreparedEntity = {
   location: { lat: number; lng: number; radiusM: number; precise: boolean } | null
   pitchTypes: Set<string>
   wards: Set<string>
+  /** House number, street and province of its addresses (ADR 0089). */
+  streets: Set<string>
   websites: Set<string>
   /** Website hosts that identify one venue (not platforms like facebook.com). */
   ownDomains: Set<string>
@@ -95,6 +98,7 @@ export function prepareEntity(e: MatchEntity): PreparedEntity {
     [...websites].map((w) => w.split('/')[0]!).filter((h) => h.includes('.') && !isPlatform(h)),
   )
   const wards = new Set(e.addresses.map(wardKeyOf).filter((w): w is string => w !== null))
+  const streets = new Set(e.addresses.map(streetKeyOf).filter((s): s is string => s !== null))
   return {
     id: e.id,
     nameKeys,
@@ -116,6 +120,7 @@ export function prepareEntity(e: MatchEntity): PreparedEntity {
       : null,
     pitchTypes: new Set(e.pitchTypes.map(String)),
     wards,
+    streets,
     websites,
     ownDomains,
     listingFamilies: new Set(e.sourceFamilies.filter((f) => LISTING_FAMILY.test(f))),

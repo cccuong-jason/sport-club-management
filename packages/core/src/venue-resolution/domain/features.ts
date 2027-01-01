@@ -89,6 +89,7 @@ export function pairFeatures(a: PreparedEntity, b: PreparedEntity): VenueMatchFe
         : intersects(a.wards, b.wards)
           ? 'same'
           : 'different',
+    sameStreetAddress: intersects(a.streets, b.streets),
     sameSourceFamily: intersects(a.listingFamilies, b.listingFamilies),
     pitchCount: pitchCountMatch(a.pitchCounts, b.pitchCounts),
   }

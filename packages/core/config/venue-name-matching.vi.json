@@ -115,5 +115,17 @@
   "wardAbbreviations": ["p", "f", "x", "tt"],
   "districtMarkers": ["quan", "huyen", "thi xa", "district"],
   "districtAbbreviations": ["q", "h", "tx"],
-  "wardStreetPrefixes": ["xa lo"]
+  "wardStreetPrefixes": ["xa lo"],
+  "streetWords": ["duong", "pho", "d", "p", "street"],
+  "provinceWords": ["tinh", "thanh pho", "tp", "t"],
+  "provinceAliases": {
+    "hcm": "ho chi minh",
+    "tphcm": "ho chi minh",
+    "tp hcm": "ho chi minh",
+    "ho chi minh city": "ho chi minh",
+    "sai gon": "ho chi minh",
+    "hn": "ha noi",
+    "hanoi": "ha noi"
+  },
+  "countryWords": ["viet nam", "vietnam", "vn"]
 }

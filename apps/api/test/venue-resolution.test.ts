@@ -121,7 +121,7 @@ describe('venue match review queue', () => {
     const page = VenueMatchPairList.parse(await res.json())
     expect(page.items).toHaveLength(1)
     expect(page.nextCursor).not.toBeNull()
-    expect(page.items[0]).toMatchObject({ band: 'review', status: 'open', matcherVersion: 'er-v3' })
+    expect(page.items[0]).toMatchObject({ band: 'review', status: 'open', matcherVersion: 'er-v4' })
     expect(page.items[0]!.contributions.bias).toBe(-4)
   })
 

@@ -11,6 +11,7 @@ import { geohashEncode, geohashNeighbourhood } from './geohash'
  *   - a geohash cell or a neighbouring one (precision 6, about 1.2 x 0.6 km; coarse pins use
  *     precision 5, about 4.9 km, since their true spot can be kilometres away);
  *   - a phone number (a number on more than `maxPhoneBlock` venues is a call centre: skipped);
+ *   - the same house number, street and province (ADR 0089), capped like phone numbers;
  *   - a distinctive normalized-name token (a token on more than `maxNameBlock` venues is too
  *     common: skipped). Name-token pairs with precise pins far apart are dropped before scoring.
  *
@@ -22,7 +23,7 @@ export type BlockingStats = {
   entities: number
   pairs: number
   /** Pairs found per block kind (a pair found by two kinds counts in both). */
-  byKind: { cell: number; phone: number; name: number }
+  byKind: { cell: number; phone: number; name: number; street: number }
   oversizedPhoneBlocks: number
   oversizedNameBlocks: number
   /** Name-token pairs dropped because their precise pins are far apart. */
@@ -42,7 +43,7 @@ export function blockPairs(
   const stats: BlockingStats = {
     entities: entities.length,
     pairs: 0,
-    byKind: { cell: 0, phone: 0, name: 0 },
+    byKind: { cell: 0, phone: 0, name: 0, street: 0 },
     oversizedPhoneBlocks: 0,
     oversizedNameBlocks: 0,
     farNamePairs: 0,
@@ -100,6 +101,18 @@ export function blockPairs(
     }
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) add(list[i]!, list[j]!, 'phone')
+    }
+  }
+
+  // Street addresses.
+  const streets = new Map<string, PreparedEntity[]>()
+  for (const e of entities) {
+    for (const s of e.streets) streets.set(s, [...(streets.get(s) ?? []), e])
+  }
+  for (const list of streets.values()) {
+    if (list.length > b.maxPhoneBlock) continue
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) add(list[i]!, list[j]!, 'street')
     }
   }
 

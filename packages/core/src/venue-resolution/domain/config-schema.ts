@@ -43,6 +43,7 @@ export const MatcherConfigSchema = z
     coarseDistance: stepsSchema,
     pitchTypes: z.strictObject({ disjoint: logOdds, equal: logOdds }),
     ward: z.strictObject({ same: logOdds, different: logOdds }),
+    sameStreetAddress: logOdds,
     sameSourceFamily: logOdds,
     pitchCount: z
       .strictObject({ same: logOdds, different: logOdds })

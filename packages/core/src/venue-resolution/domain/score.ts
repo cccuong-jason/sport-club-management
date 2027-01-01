@@ -30,7 +30,8 @@ export const logistic = (x: number) => 1 / (1 + Math.exp(-x))
  * - no_identity: neither a shared number, a shared website nor a strong name (>= 0.6);
  * - generic_name: one name is only generic words and no number or website is shared;
  * - no_geography: the pair lacks two pins and shares neither a number nor a website: a name
- *   alone never merges (ADR 0048).
+ *   alone never merges (ADR 0048). Under a strong name the same house number and street
+ *   counts as geography (ADR 0089).
  */
 export function scorePair(
   f: VenueMatchFeatures,
@@ -72,7 +73,9 @@ export function scorePair(
     if (f.pitchTypeOverlap === 0 && !f.pitchTypesAdjacent) c.pitchTypes = cfg.pitchTypes.disjoint
     else if (f.pitchTypeOverlap === 1) c.pitchTypes = cfg.pitchTypes.equal
   }
-  if (f.ward === 'same') c.ward = cfg.ward.same
+  const sameDoor = f.sameStreetAddress && f.distanceM === null && strongName
+  if (sameDoor) c.streetAddress = cfg.sameStreetAddress
+  else if (f.ward === 'same') c.ward = cfg.ward.same
   else if (f.ward === 'different') c.ward = cfg.ward.different
   if (f.sameSourceFamily) c.sameSourceFamily = cfg.sameSourceFamily
   if (f.pitchCount === 'same') c.pitchCount = cfg.pitchCount.same
@@ -95,7 +98,7 @@ export function scorePair(
   const identity = f.sharedPhone || f.sharedWebsite || (!f.genericName && f.nameSimilarity >= 0.6)
   if (!identity) vetoes.push('no_identity')
   if (f.genericName && !f.sharedPhone && !f.sharedWebsite) vetoes.push('generic_name')
-  if (cfg.vetoes.requireGeographyOrContact && f.distanceM === null && !contact) {
+  if (cfg.vetoes.requireGeographyOrContact && f.distanceM === null && !contact && !sameDoor) {
     vetoes.push('no_geography')
   }
 
