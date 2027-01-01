@@ -93,6 +93,7 @@ export const CHANNEL_POLICY: Record<(typeof RULE_MESSAGE_KEYS)[number], KeyPolic
   gameChanged: normal,
   gameCancelled: normal,
   gamePaymentReminder: normal,
+  gameStartingSoon: normal,
   digest: low,
 }
 
