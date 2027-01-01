@@ -34,7 +34,9 @@ opaque token, and Android shows a message without running the app, so the text m
   message gives a neutral text. The Vietnamese file is the second exception to ADR 0013 after the one of ADR 0032, for
   the same reason: no client renders this text.
 - **Data** beside the text: `type` (the message key), `notificationId`, and `gameId` or `clubId` when there is one. The
-  Android notification channel is `games`.
+  Android notification channel is `games`. No data key is ever named `body`, which the app's push library parses in its own way.
+- **Sign-out**: the app deletes the FCM token on the phone and does not call `DELETE`. The row stays until the next send,
+  which FCM answers with `UNREGISTERED`, or until it is 60 days old.
 - **A push never outlives its message.** The lifetime given to a push service had a floor of 60 seconds, so an offer of
   a place could still arrive up to a minute after `confirmBy`. The floor is gone, for web push too.
 
@@ -48,6 +50,8 @@ opaque token, and Android shows a message without running the app, so the text m
   or tapped. Until then the SMS fallback of a critical club message still goes out after its wait.
 - The worker needs the service account before the app registers devices. Otherwise a critical message first waits for a
   push that cannot be sent.
+- Between a sign-out and the next send the row still counts as push, so the first critical message after it goes out by
+  SMS only after the usual wait.
 - A new message key needs a text in both files; a test fails without one.
 - Somebody without a club gets pushes about games but has no API route to list them (`/v1/clubs/{clubId}/notifications`
   needs a membership). Not solved here.

@@ -525,12 +525,13 @@ export type WebPushPayload = z.infer<typeof WebPushPayload>
 /**
  * The `data` of a push to the mobile app: strings only, next to the finished text. `type` is the
  * message key. `clubId` is there when the notification belongs to a club, whose routes then read
- * and acknowledge it.
+ * and acknowledge it. Never add a key named `body`: the app's push library (expo-notifications)
+ * parses it in a way of its own. Title and text are in FCM's `notification` block.
  */
 export const MobilePushData = z.object({
   type: z.string(),
-  notificationId: z.string(),
-  gameId: z.string().optional(),
-  clubId: z.string().optional(),
+  notificationId: Id,
+  gameId: Id.optional(),
+  clubId: Id.optional(),
 })
 export type MobilePushData = z.infer<typeof MobilePushData>

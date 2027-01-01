@@ -17,6 +17,7 @@ import {
   fcmClient,
   LOCK_SCREEN_PARAMS,
   mobilePushChannel,
+  mobilePushData,
   planEvent,
   PUSH_TEST_MESSAGE_KEY,
   pushTtlSeconds,
@@ -431,6 +432,15 @@ describe('lock-screen texts', () => {
         for (const attendance of ['going', 'pending'] as const) {
           const key = rule.messageKey(p, club, attendance)
           const params = { ...rule.params(p, club, names), ...PRIVATE }
+          const data = mobilePushData({
+            messageKey: key,
+            notificationId: PLACE,
+            params,
+            clubId: club,
+          })
+          // Strict: no key beyond the contract's (never `body`), strings only, real ids.
+          expect(MobilePushData.strict().parse(data), key).toEqual(data)
+          if (code.startsWith('game.')) expect(data.gameId, key).toBeDefined()
           for (const [locale, other] of [
             ['vi', viJson.messages.other],
             ['en', enJson.messages.other],

@@ -46,7 +46,15 @@ test('a device view drops a token that slips in', () => {
 test('push data is strings only, and a game or club id only when there is one', () => {
   const data = { type: 'gameCancelled', notificationId: '01900000-0000-7000-8000-000000000001' }
   expect(MobilePushData.parse(data)).toEqual(data)
-  expect(MobilePushData.safeParse({ ...data, gameId: 7 }).success).toBe(false)
+  for (const gameId of [7, 'game-7'])
+    expect(MobilePushData.safeParse({ ...data, gameId }).success).toBe(false)
+  // expo-notifications parses a data key named `body` in a way of its own.
+  expect(Object.keys(MobilePushData.shape).sort()).toEqual([
+    'clubId',
+    'gameId',
+    'notificationId',
+    'type',
+  ])
 })
 
 test('the channel and the three routes are in the OpenAPI document', () => {
