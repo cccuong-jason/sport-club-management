@@ -356,6 +356,9 @@ importers:
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@electric-sql/pglite@0.6.1)(@opentelemetry/api@1.10.0)(pg@8.23.1)(postgres@3.4.10)
+      intl-messageformat:
+        specifier: 12.2.1
+        version: 12.2.1
       postgres:
         specifier: 3.4.10
         version: 3.4.10

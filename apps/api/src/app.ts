@@ -40,7 +40,7 @@ export type AppDeps = MatchDeps &
   Pick<DiscoveryDeps, 'limiters'> &
   Pick<AreaDeps, 'router' | 'routeLimiter' | 'meetingLimiter'> &
   Pick<VerificationDeps, 'messenger' | 'otp' | 'claimCodeSecret'> &
-  Pick<NotificationDeps, 'vapidPublicKey' | 'webPush' | 'sms' | 'testPushLimiter'> &
+  Pick<NotificationDeps, 'vapidPublicKey' | 'webPush' | 'fcm' | 'sms' | 'testPushLimiter'> &
   Pick<InquiryAgentDeps, 'killSwitch'> &
   Pick<MeDeps, 'phone'> &
   Pick<PlayerCardDeps, 'storage' | 'cardLimiters'> &
@@ -123,6 +123,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
   mountNotificationRoutes(app, {
     ...resolved,
     webPush: deps.webPush,
+    fcm: deps.fcm,
     sms: deps.sms,
     testPushLimiter: deps.testPushLimiter,
   })

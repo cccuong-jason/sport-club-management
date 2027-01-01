@@ -2,6 +2,7 @@ import { ExternalChannelKind, type DeliveryStatus, type NotificationCategory } f
 import { and, asc, desc, eq, inArray, isNull, lt, lte, ne, or, sql } from 'drizzle-orm'
 import type { Database, Tx } from '../../db/client'
 import {
+  mobileDevices,
   notificationDeliveries,
   notificationDeliveryAttempts,
   notificationRateWindows,
@@ -350,6 +351,19 @@ async function claimNext(
     .from(users)
     .where(eq(users.id, row.recipientId))
   const push = channel === 'web_push' ? await pushTargets(tx, row.recipientId) : []
+  const devices =
+    channel === 'mobile_push'
+      ? await tx
+          .select({
+            id: mobileDevices.id,
+            platform: mobileDevices.platform,
+            token: mobileDevices.token,
+            locale: mobileDevices.locale,
+          })
+          .from(mobileDevices)
+          .where(eq(mobileDevices.userId, row.recipientId))
+          .orderBy(desc(mobileDevices.lastSeenAt))
+      : []
 
   const attempt = row.attempts + 1
   const [claimed] = await tx
@@ -393,6 +407,7 @@ async function claimNext(
         email: contact?.email ?? null,
         phone: contact?.phone ?? null,
         push,
+        devices,
       },
     },
   }
@@ -514,16 +529,15 @@ async function settle(
       deliveryId: row.id,
     })
   }
+  const addresses = channel === 'mobile_push' ? mobileDevices : pushSubscriptions
   if (outcome.goneSubscriptionIds?.length) {
-    await tx
-      .delete(pushSubscriptions)
-      .where(inArray(pushSubscriptions.id, outcome.goneSubscriptionIds))
+    await tx.delete(addresses).where(inArray(addresses.id, outcome.goneSubscriptionIds))
   }
   if (outcome.deliveredSubscriptionIds?.length) {
     await tx
-      .update(pushSubscriptions)
+      .update(addresses)
       .set({ lastSuccessAt: finishedAt })
-      .where(inArray(pushSubscriptions.id, outcome.deliveredSubscriptionIds))
+      .where(inArray(addresses.id, outcome.deliveredSubscriptionIds))
   }
   return step.status === 'pending' ? 'retried' : step.status
 }
