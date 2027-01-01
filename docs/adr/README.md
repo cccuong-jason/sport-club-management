@@ -88,6 +88,7 @@ supersedes the old one and update the old one's status line.
 | 0082 | [Push to the mobile app](0082-push-to-the-mobile-app.md) | Proposed |
 | 0083 | [Empty states are one picture, one line and one button; the offline page is kept on the device](0083-empty-states-and-the-offline-page.md) | Proposed |
 | 0086 | [One inbox for a person, and a reminder before a game](0086-one-inbox-for-a-person-and-a-reminder-before-a-game.md) | Proposed |
+| 0088 | [The bell is a person's inbox, and push is turned on per browser](0088-a-switch-for-push-in-the-web-app.md) | Proposed |
 
 Template:
 

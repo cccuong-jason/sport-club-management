@@ -1574,6 +1574,36 @@ await seedWards(db)
 // The venue search read model (Venues page).
 await refreshVenueSearch(db, venueActor, { all: true })
 
+// The bell (ADR 0086): somebody in two clubs, with news of both and of a game. One person per project: reading
+// changes it. Written as rows: dispatching the seed's own events would put something into everybody's bell.
+const { $client: pg } = db as unknown as {
+  $client: { query(text: string, values: unknown[]): Promise<unknown> }
+}
+for (const project of ['mobile-390', 'desktop-1440']) {
+  const reader = await upsertUserFromIdentity(db, {
+    clerkId: `e2e_bell_${project}`,
+    email: `bell-${project}@e2e.test`,
+    name: 'Vu Bell Reader',
+  })
+  const clubOf = (name: string) =>
+    createClub(db, { userId: reader.id }, { name: `${name} ${project}`, sport: 'badminton' })
+  const [early, late] = [await clubOf('Early Birds'), await clubOf('Night Owls')]
+  const opponent = 'Saigon Smash'
+  const game = { gameId: joinedGame.id, venue: 'Hall 3' }
+  const startsAt = evening(2).toISOString()
+  for (const [minutes, club, key, params, category, read] of [
+    [4, null, 'gameStartingSoon', { ...game, startsAt }, 'reminders', false],
+    [50, late.clubId, 'matchAccepted', { opponent, venue: 'Hall 1' }, 'matches', false],
+    [200, null, 'gameChanged', { ...game, time: 1, place: 0 }, 'matches', false],
+    [1500, early.clubId, 'fundsReminder', { title: 'Hall', amount: 120_000 }, 'payments', true],
+  ] as const)
+    await pg.query(
+      `insert into notifications (id, recipient_id, club_id, message_key, params, category, created_at, read_at)
+       values (gen_random_uuid(), $1, $2, $3, $4, $5, now() - $6 * interval '1 minute', $7)`,
+      [reader.id, club, key, JSON.stringify(params), category, minutes, read ? new Date() : null],
+    )
+}
+
 const check = await resolveClubContext(db, { userId: ids[0]! })
 if (check.ctx?.clubId !== clubId) throw new Error('seed: member has no active club')
 // Flush PGlite to disk before the web server opens the same directory.

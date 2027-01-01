@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
+import { createECDH } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const PORT = Number(process.env.E2E_PORT ?? 3100)
@@ -11,7 +12,13 @@ const dataDir = fileURLToPath(new URL('../../.data/', import.meta.url))
  * Self-contained server for e2e: a seeded PGlite database and test sign-in
  * (lib/server/test-auth.ts). Clerk must not be configured for this run.
  */
+const vapid = createECDH('prime256v1')
+vapid.generateKeys()
 const serverEnv = {
+  // New keys for every run: the switch for push is shown, and its pushes reach nobody.
+  VAPID_PUBLIC_KEY: vapid.getPublicKey('base64url'),
+  VAPID_PRIVATE_KEY: vapid.getPrivateKey('base64url').padStart(43, 'A'),
+  VAPID_SUBJECT: 'mailto:e2e@example.com',
   DATABASE_URL: `pglite://${dataDir}e2e-db`,
   LOCAL_UPLOADS_DIR: `${dataDir}e2e-uploads`,
   SCM_TEST_AUTH: '1',

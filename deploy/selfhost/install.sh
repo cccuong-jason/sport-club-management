@@ -408,7 +408,7 @@ todo optional worker.env CRAWL_S3_ENDPOINT 'R2 for raw crawl documents (with the
 todo optional web.env R2_ENDPOINT 'R2 for uploads (with the other R2_*); empty: local disk'
 todo optional backup.env BACKUP_S3_BUCKET 'R2 copy of the nightly dumps (with the other BACKUP_S3_*)'
 todo optional worker.env ANTHROPIC_API_KEY 'LLM extraction and the judge'
-todo optional api.env VAPID_PUBLIC_KEY 'web push (npx web-push generate-vapid-keys; same in worker.env)'
+todo optional api.env VAPID_PUBLIC_KEY 'web push (npx web-push generate-vapid-keys; same in worker.env and web.env)'
 todo optional api.env FCM_SERVICE_ACCOUNT_JSON 'push to the mobile app (Firebase service account; same in worker.env)'
 echo "  [required] GitHub repository variables NEXT_PUBLIC_APP_URL=${WEB_URL:-<site origin>},"
 echo "             NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in,"

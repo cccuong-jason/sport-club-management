@@ -40,10 +40,12 @@ const COLUMNS = {
   createdAt: notifications.createdAt,
 }
 
-const toView = (row: Omit<NotificationView, 'gameId'>): NotificationView => {
-  const { gameId } = row.params
-  return { ...row, gameId: typeof gameId === 'string' && isUuid(gameId) ? gameId : null }
-}
+const gameIdOf = ({ gameId }: NotificationParams) =>
+  typeof gameId === 'string' && isUuid(gameId) ? gameId : null
+const toView = (row: Omit<NotificationView, 'gameId'>): NotificationView => ({
+  ...row,
+  gameId: gameIdOf(row.params),
+})
 
 /**
  * Notifies members of the context club. `'members'` means every active member
@@ -118,16 +120,24 @@ export async function listMyNotifications(
   })
 }
 
-/** Marks one of the acting user's own notifications as read. Idempotent: the first read time stays. */
-export async function markNotificationRead(db: Database, ctx: InboxContext, id: string) {
+/**
+ * Marks one of the acting user's own notifications as read, and says what it is about. Idempotent:
+ * the first read time stays.
+ */
+export async function markNotificationRead(
+  db: Database,
+  ctx: InboxContext,
+  id: string,
+): Promise<Pick<NotificationView, 'clubId' | 'gameId'>> {
   const nid = assertId(id, 'Notification')
-  await withInbox(db, ctx, async (tx) => {
+  return withInbox(db, ctx, async (tx) => {
     const r = await tx
       .update(notifications)
       .set({ readAt: sql`coalesce(${notifications.readAt}, now())` })
       .where(and(inboxOf(tx, ctx), eq(notifications.id, nid)))
-      .returning({ id: notifications.id })
-    if (r.length === 0) throw notFound('Notification')
+      .returning({ clubId: notifications.clubId, params: notifications.params })
+    if (!r[0]) throw notFound('Notification')
+    return { clubId: r[0].clubId, gameId: gameIdOf(r[0].params) }
   })
 }
 

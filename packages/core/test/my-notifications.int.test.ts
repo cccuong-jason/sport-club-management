@@ -136,12 +136,19 @@ describe('the inbox of a person', () => {
   })
 
   test('read one, a receipt, read all: across clubs, and only one’s own', async () => {
-    await markNotificationRead(t.db, { userId: ann }, ids.b!)
+    expect(await markNotificationRead(t.db, { userId: ann }, ids.b!)).toEqual({
+      clubId: clubB,
+      gameId: null,
+    })
     await acknowledgeNotification(t.db, { userId: ann }, ids.a!)
     await acknowledgeNotification(t.db, { userId: ann }, ids.game!)
     const unread = await listNotificationsPage(t.db, { userId: ann }, { unreadOnly: true })
     expect(unread.items.map((n) => n.id)).toEqual([ids.game, ids.a])
     expect(await markAllNotificationsRead(t.db, { userId: ann })).toBe(2)
+    expect(await markNotificationRead(t.db, { userId: ann }, ids.game!)).toEqual({
+      clubId: null,
+      gameId: GAME,
+    })
     expect(await markAllNotificationsRead(t.db, { userId: ann })).toBe(0)
     expect((await listNotificationsPage(t.db, { userId: ben })).unread).toBe(2)
   })

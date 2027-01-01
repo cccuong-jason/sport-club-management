@@ -420,6 +420,7 @@ export function AccountPanel({
   signInHref,
   forgotHref,
   notice,
+  push,
 }: {
   hooks: AccountHooks
   /** This page, to come back to. */
@@ -428,6 +429,8 @@ export function AccountPanel({
   forgotHref: string
   /** Something to know before anything else on the page. */
   notice?: ReactNode
+  /** Push on this device; none when the server cannot send any. */
+  push?: ReactNode
 }) {
   const t = useTranslations('Account.page')
   const tl = useTranslations('Lead.account')
@@ -457,6 +460,7 @@ export function AccountPanel({
           <GooglePart {...part} path={path} />
         </section>
         <Devices port={port} guard={guard} />
+        {push}
         <section aria-labelledby={deleteId} className="panel account-end">
           <div className="panel-head">
             <h2 id={deleteId} className="panel-title">

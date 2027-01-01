@@ -319,6 +319,8 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
 - Empty states (`EmptyState`, `styles/states.css`, ADR 0083) are one object on one colour, one short line in the display face and one
   button that only shows to who may use it; `page` for a whole page, `small` for one panel, one plain line inside a list. Errors say what happened and how to fix it,
   in red, next to the field.
+- Upright style (owner, 2 Jan 2027): Saira 800 upright, straight sides, `--corner-control` (14px) on controls, `--radius-panel`
+  (24px) on panels, as in the mobile app. So far the bell's list and the account page (`styles/notifications.css`, ADR 0088).
 - No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or
   nothing.
 

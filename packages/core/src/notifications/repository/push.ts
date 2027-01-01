@@ -61,3 +61,23 @@ export async function unregisterPushSubscription(
     if (r.length === 0) throw notFound('Push subscription')
   })
 }
+
+/**
+ * The caller's registration of this browser, or null. A browser can hold a subscription that
+ * belongs to somebody who signed in on it before: that is not the caller's.
+ */
+export async function findPushSubscription(
+  db: Database,
+  ctx: UserContext,
+  endpoint: string,
+): Promise<string | null> {
+  return withUser(db, ctx, async (tx) => {
+    const [row] = await tx
+      .select({ id: pushSubscriptions.id })
+      .from(pushSubscriptions)
+      .where(
+        and(eq(pushSubscriptions.userId, ctx.userId), eq(pushSubscriptions.endpoint, endpoint)),
+      )
+    return row?.id ?? null
+  })
+}

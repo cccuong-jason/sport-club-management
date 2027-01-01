@@ -1,0 +1,197 @@
+/*
+ * The bell's list and the switch for push (ADR 0088), in the upright style: Saira 800, straight sides, 14px corners
+ * on what is pressed and 24px on panels, as in the mobile app. Loaded with the list or the switch, not with every page.
+ * 'Saira' by name: the face that stands in for it in --font-display leans.
+ */
+
+.inbox {
+  display: flex;
+  max-height: min(34rem, calc(100svh - 6rem));
+  flex-direction: column;
+}
+.inbox-head {
+  display: flex;
+  min-height: 3.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+  padding: 0.375rem 0.5rem 0.25rem 1.25rem;
+}
+.inbox-head > h2 {
+  font-family: 'Saira', var(--font-body), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.inbox-all {
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+  border-radius: var(--corner-control);
+}
+.inbox-all:hover {
+  color: hsl(var(--foreground));
+}
+.inbox > ul {
+  display: grid;
+  min-height: 0;
+  gap: 0.25rem;
+  padding: 0 0.5rem 0.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.inbox-row {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 2.75rem;
+  gap: 0.25rem;
+  padding: 0.75rem 2rem 0.75rem 0.75rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  border-radius: var(--corner-control);
+}
+.inbox-row:hover {
+  background: hsl(var(--surface-raised));
+}
+.inbox-row[data-unread] {
+  background: hsl(var(--surface-strong));
+}
+.inbox-row[data-unread]::after {
+  content: '';
+  position: absolute;
+  top: 1.125rem;
+  right: 0.75rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: hsl(var(--main));
+  border-radius: 50%;
+}
+.inbox-text {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+[data-unread] > .inbox-text {
+  font-weight: 600;
+}
+.inbox-when {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: hsl(var(--muted-foreground));
+}
+:is(.inbox-all, .inbox-row):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+/* ---- without any: upright, and its one action in the colour of a main action ------------------ */
+
+.inbox .state-words > p:not(.state-kick, .inbox-say) {
+  font-family: 'Saira', var(--font-body), sans-serif;
+  font-size: 1.5rem;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.inbox .state {
+  --press: var(--main);
+  --press-words: var(--main-foreground);
+  overflow-y: auto;
+}
+.inbox .state .state-btn {
+  font-family: 'Saira', var(--font-body), sans-serif;
+  font-size: 1.0625rem;
+  font-style: normal;
+  font-weight: 800;
+  padding-inline: 1rem;
+  clip-path: none;
+  border-radius: var(--corner-control);
+}
+.inbox .state .state-words > .inbox-say {
+  font-family: var(--font-body), sans-serif;
+  font-size: 0.9375rem;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.inbox-say:not(:empty) {
+  margin-top: 0.5rem;
+}
+
+/* ---- in the account's settings ---------------------------------------------------------------- */
+
+.push-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.push-row > div {
+  min-width: 0;
+  max-width: 40rem;
+}
+.push-panel > .btn {
+  margin-top: 1rem;
+}
+.push-said:not(:empty) {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+/* The whole square is pressed, the switch is what is seen of it. */
+.push-switch {
+  display: grid;
+  min-width: 3.5rem;
+  min-height: 2.75rem;
+  flex: none;
+  place-items: center;
+  cursor: pointer;
+}
+.push-switch > input {
+  position: relative;
+  width: 3.5rem;
+  height: 2rem;
+  appearance: none;
+  cursor: pointer;
+  background: hsl(var(--muted-foreground));
+  border-radius: var(--corner-control);
+  transition: background-color 0.2s;
+}
+.push-switch > input::after {
+  content: '';
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: hsl(var(--surface));
+  border-radius: 0.5rem;
+  transition: translate 0.2s var(--ease-out);
+}
+.push-switch > input:checked {
+  background: hsl(var(--main));
+}
+.push-switch > input:checked::after {
+  background: hsl(var(--main-foreground));
+  translate: 1.5rem;
+}
+.push-switch > input:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .push-switch > input,
+  .push-switch > input::after {
+    transition: none;
+  }
+}
+@media (min-width: 1024px) {
+  .account-page > .push-panel {
+    grid-column: 1 / -1;
+  }
+}

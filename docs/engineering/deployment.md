@@ -524,7 +524,8 @@ Fill in with an editor (`nano ~/scm-prod/api.env`):
 | `worker.env` | `CRAWLER_CONTACT_URL`, `OVERPASS_URL` | recommended |
 | `worker.env` | `ANTHROPIC_API_KEY` (or the `LLM_*` set, ADR 0045) | optional |
 | `worker.env`, `web.env`, `backup.env` | R2 (11.3) | optional |
-| `api.env`, `worker.env` | `VAPID_*`, `FCM_SERVICE_ACCOUNT_JSON`, `ESMS_*`, `SMS_*`, `SENTRY_DSN` | optional |
+| `api.env`, `worker.env`, `web.env` | `VAPID_*` (the same three values; web push, ADR 0088) | optional |
+| `api.env`, `worker.env` | `FCM_SERVICE_ACCOUNT_JSON`, `ESMS_*`, `SMS_*`, `SENTRY_DSN` | optional |
 
 **GitHub repository variables** (Settings, Secrets and variables, Actions, Variables; public
 values only): `NEXT_PUBLIC_APP_URL` (the site origin the installer printed),
