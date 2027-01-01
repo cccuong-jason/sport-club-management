@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
+  impliedFootball,
   isFootball,
   sportOfPrice,
   venueSportInfo,
@@ -54,4 +55,56 @@ test('venueSportInfo: one entry per sport, null for what nobody says', () => {
     { sport: 'pickleball', courts: 4, surface: null, cover: 'covered', hours },
     { sport: 'tennis', courts: null, surface: 'clay', cover: null, hours: null },
   ])
+})
+
+describe('impliedFootball', () => {
+  const at = (source: string, sourceRef: string, field: string, value: unknown) => ({
+    source,
+    sourceRef,
+    field,
+    value,
+    factKey: '',
+  })
+  const badminton = { sport: 'badminton', attr: 'offered', value: true }
+
+  test('nobody names a sport: nothing to add', () => {
+    expect(impliedFootball([at('osm', 'way/1', 'name', 'Old Pitch')])).toEqual([])
+  })
+
+  test('a listing without a sport says football once another listing names one', () => {
+    const out = impliedFootball([
+      at('osm', 'way/1', 'name', 'Old Pitch'),
+      at('directory_site', 'https://example.vn/a', 'name', 'Old Pitch Badminton'),
+      at('directory_site', 'https://example.vn/a', 'sport', badminton),
+    ])
+    expect(out).toEqual([
+      {
+        source: 'osm',
+        sourceRef: 'way/1',
+        field: 'sport',
+        factKey: 'football|offered',
+        value: { sport: 'football', attr: 'offered', value: true },
+      },
+    ])
+  })
+
+  test('a badminton hall never becomes a football venue through a geocoder or a player', () => {
+    expect(
+      impliedFootball([
+        at('directory_site', 'https://example.vn/a', 'name', 'Shuttle Hall'),
+        at('directory_site', 'https://example.vn/a', 'sport', badminton),
+        at('geocoder', 'g1', 'name', 'Shuttle Hall'),
+      ]),
+    ).toEqual([])
+  })
+
+  test('a price for another sport names that sport', () => {
+    expect(
+      impliedFootball([
+        at('osm', 'way/1', 'sport', badminton),
+        at('web_page', 'https://example.vn/b', 'name', 'Court B'),
+        at('web_page', 'https://example.vn/b', 'price', { sport: 'tennis' }),
+      ]),
+    ).toEqual([])
+  })
 })

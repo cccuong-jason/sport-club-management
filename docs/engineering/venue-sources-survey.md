@@ -1,0 +1,88 @@
+# Venue sources for eight sports: survey (2 January 2027)
+
+Scope: football, futsal, badminton, pickleball, tennis, basketball, volleyball, table tennis, in
+Vietnam. robots.txt and terms were read on 2 January 2027 with the crawler's own user agent. The
+rules are those of ADR [0020](../adr/0020-crawl-sources-and-terms.md),
+[0035](../adr/0035-crawler-vietnam-scope-and-keyless-sources.md) (a site that refuses AI crawlers
+is a no) and [0058](../adr/0058-multi-sport-venues-exa-and-extraction-v2.md).
+
+**Numbers:** "read" was counted in the data itself, "sitemap" is the number of venue pages a site
+lists (an upper bound, other sports and old entries included), "none" means we found no list.
+**Grade:** A = surveyed or official, B = the venue or a platform it deals with, C = copied or
+written by third parties. **Verdict:** use / ask (permission first) / no.
+
+## Open data
+
+| Source | Sports | Venues | Licence | robots.txt | How | Fresh | Grade | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [OpenStreetMap, Geofabrik extract](https://download.geofabrik.de/asia/vietnam.html) | all | read: 2,434 (2,092 football, 342 others); 2,626 more courts have no name | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | disallows the file; read as a dataset download (ADR 0038, owner) | open file, in use (`osm_extract`) | daily | A for place and sport, weak on phone and price | **use** |
+| [Overture Places](https://docs.overturemaps.org/guides/places/) | 7, no futsal | read: 2,203 (football 1,254, badminton 414, pickleball 359, tennis 160, basketball 47, volleyball 13, table tennis 12) | [per record](https://docs.overturemaps.org/attribution/): CDLA-Permissive-2.0, Apache-2.0, CC0 | dataset download | open file, in use (`overture`, off, probation) | monthly | B | **use**, on probation until judged |
+| [Foursquare OS Places](https://huggingface.co/datasets/foursquare/fsq-os-places) | all | not read | Apache-2.0 | n/a | file behind a login and a contact form | monthly | B | **no**: owner's decision, 2 Jan 2027 |
+| [Wikidata](https://query.wikidata.org/) | stadiums | read: 62 sports venues, 43 with a point | CC0 | allowed | public query | slow | A | **no**: big stadiums, golf and race tracks only |
+| [Long An sports facilities](https://data.tayninh.gov.vn/dataset/danh-sach-cong-trinh-th-thao) | tennis, halls | read: 9 | CC BY | dump allowed, `/api/` not | CSV | 2023 | A | **no**: nine rows, one names a sport of ours |
+| [Tay Ninh licensed sports businesses](https://data.tayninh.gov.vn/dataset/kinhdoanh_hd_tdtt) | mixed | read: about 50 rows, few of our sports | none stated | allowed | XLSX | May 2026 | B | **ask**: no licence, company names, no points |
+| [Can Tho, sports](https://data.cantho.gov.vn/dataset/1694) | - | business figures | non-commercial | none | XLSX | 2026 | - | **no**: licence |
+| Hai Phong portal, data.gov.vn, 60 other provincial portals | - | none | - | - | - | - | - | none found: no list of venues, or no answer |
+
+## Official bodies
+
+| Source | Result | Verdict |
+| --- | --- | --- |
+| [Sports administration](https://tdtt.gov.vn/), [tennis](https://vtf.org.vn/), [volleyball](https://vfv.org.vn/) and [professional basketball](https://vba.vn/) bodies | news, rules and fixtures; no venue list found in their menus and sitemaps | no list |
+| Provincial sports departments | procedures for the business licence, no public list of licence holders found by search | worth asking: each department holds that list |
+| Universities, district sports centres | single pages and PDFs, no common list | later, page by page through `web_page` |
+
+## Booking sites and directories
+
+| Source | Sports | Venues | Terms | robots.txt | How | Grade | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [onto.vn](https://onto.vn/san) | football, badminton, pickleball, tennis, basketball, volleyball, table tennis | sitemap: 119 | none found | allows `/san/`, `/field-booking/` by name | schema.org page: name, point, address, sports, lowest price | B | **use**, on probation |
+| [pickleballplus.vn](https://pickleballplus.vn/) | pickleball | sitemap: 355 | none found | allows | schema.org page, in use | B | **use** |
+| [zidosport.com](https://zidosport.com/vi/terms) | 5 of ours, also gyms | sitemap: 2,551, roughly half of our sports by name | booking rules only, nothing on reading or reuse | allows | schema.org page, in use; Ha Noi, HCMC, Quang Ngai | B-C: the site calls most entries unverified | **use** |
+| [toplist.vn](https://toplist.vn/) | badminton, tennis, pickleball besides football | 8 more articles found | none found | empty | article list, in use for football | C | **use** as is; 8 articles are not worth more code |
+| [datsan.com.vn](https://datsan.com.vn/dieu-khoan) | pickleball, badminton, football, tennis | read: 235 | nothing on reading or reuse | allows `/san/` | page text, no point | C: "taken from public sources" | **no**: a copy, no witness of its own |
+| [mia.vn](https://mia.vn/robots.txt) | badminton, pickleball, tennis | 41 articles | none found | allows, AI crawlers by name | article text | C | later, through `web_page` |
+| [alosan.vn](https://alosan.vn/robots.txt) | badminton, tennis, football | sitemap: 456 | none found | allows | venue and list pages answered 504 again, as in December | B | **ask**: cannot be read |
+| [thegioithethao.vn](https://thegioithethao.vn/dieu-khoan-su-dung) | all | sitemap: about 3,000 | **forbids unauthorised commercial use; all content is theirs** | allows | in use for football | B | **use**: permission stated by the project owner on 2 Jan 2027 |
+| [sporta.vn](https://sporta.vn/dieu-khoan-su-dung) | all but table tennis and futsal | sitemap: 3,770 | **forbids copying or reuse without consent** | allows | page with point, address, sport | B | **use**: permission stated by the project owner on 2 Jan 2027 |
+| [alodatlich.com](https://alodatlich.com/robots.txt) | all | sitemap: 3,184 | none found | **refuses AI crawlers** by name, `use=reference`; open to others but for closed paths | page with point, address, sports, courts | B | **use**: permission stated by the project owner on 2 Jan 2027 |
+| [hisport.vn](https://www.hisport.vn/robots.txt) | badminton, pickleball | sitemap: 13 | - | **refuses AI crawlers** | - | B | no |
+| [pickcourt.com](https://www.pickcourt.com/dieu-khoan-su-dung) | badminton, pickleball | few | **forbids scraping**; partly copied from alobo | allows | - | C | no |
+| [tim-san.com](https://tim-san.com/dieu-khoan-su-dung) | all | - | **forbids bots and scripts** | none | - | - | no |
+| [courtsoftheworld.com](https://www.courtsoftheworld.com/terms/) | basketball | "50+" | **forbids scraping and bulk copies** | allows | - | B | ask |
+| [reclub.co](https://reclub.co/terms-of-service) | racket sports | - | **forbids scrapers**; has a partner programme | allows | - | B | ask |
+| [angloinfo.com](https://www.angloinfo.com/robots.txt), picki.vn | mixed | few | - | **refuse AI crawlers** | - | C | no |
+| pickleheads.com, playtomic.io, foody.vn, trangvangvietnam.com, pickoland.com | - | - | - | answered 403 | - | - | no |
+| playpickleball.com, bongban.vn | - | no list for Vietnam found | - | allows | - | - | no list |
+| lool.vn, racketgo.com, alobo.vn, thepicklebase.com, sanbong.vn, thethaophui.com | - | - | refused on 23 Dec 2026 (ADR 0058) | - | - | - | no |
+| Google Maps, Facebook groups, Zalo | - | - | terms; owner's hard limit | - | - | - | no |
+
+## What ODbL means for our data
+
+- Show "(c) OpenStreetMap contributors" with a link wherever OSM facts appear.
+- Our venues are matched and merged with OSM, so we treat the merged venue facts as a derivative
+  database: if used in public, that database must be available under the ODbL to those who ask.
+- It covers venue facts, not accounts, games or clubs.
+- Every observation keeps its `source` and `origin`, so each source's part can be given out or
+  removed by itself. This is our reading, not legal advice (ADR 0073, section 4).
+
+## Permission
+
+The project owner told us on 2 January 2027 that they have permission from sporta.vn, alodatlich.com
+and thegioithethao.vn. We have not seen its text. What we take from it is in
+[ADR 0087](../adr/0087-venues-of-every-sport.md).
+
+Two things seen on the pages themselves:
+
+- sporta.vn and alodatlich.com show a venue's phone number only after signing in. sporta.vn also has
+  the number in the page's description. Neither is read.
+- Many addresses on sporta.vn start with a Google Maps plus code. Part of its list probably comes
+  from Google Maps. The owner may want to ask sporta.vn where its data is from.
+
+## Worth asking, best first
+
+1. alosan.vn: 456 pages, allowed but its server fails.
+2. Provincial sports departments: lists of licensed sports businesses.
+3. courtsoftheworld.com (basketball) and reclub.co (partner programme).
+
+Nobody has been contacted by us.

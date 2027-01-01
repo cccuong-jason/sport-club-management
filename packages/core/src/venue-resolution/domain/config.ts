@@ -10,7 +10,10 @@
 export type DistanceStep = { maxM: number; logOdds: number }
 
 export type MatcherConfig = {
-  /** Bumped whenever a number below changes; stored with every scored pair and label. */
+  /**
+   * Bumped whenever a number below or the words of config/venue-name-matching.vi.json change;
+   * stored with every scored pair and label.
+   */
   version: string
   /** Prior log-odds that two venues in one block are the same. */
   bias: number
@@ -91,7 +94,7 @@ export type MatcherConfig = {
 }
 
 export const DEFAULT_MATCHER_CONFIG: MatcherConfig = {
-  version: 'er-v2',
+  version: 'er-v3',
   bias: -4,
   name: {
     pivot: 0.35,

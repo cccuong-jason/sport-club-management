@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2027-01-01_
+_Last updated: 2027-01-02_
 
 ## Where we are
 
@@ -205,6 +205,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **Venues of every sport** (ADR 0087): survey of sources for eight sports
+  (`docs/engineering/venue-sources-survey.md`); a place with football and another sport is one venue
+  that keeps both; sporta.vn, alodatlich.com and onto.vn come as sources that stay off until measured.
 - **Push to the mobile app** (`cccuong-jason/mobile-push`, ADR 0082, migrations 0080-0081). API, core and worker only.
   - Channel `mobile_push` beside `web_push`; `POST /v1/me/devices`, `DELETE /v1/me/devices/{deviceId}` and
     `POST /v1/me/devices/test`; FCM HTTP v1 for Android, iOS devices are stored only.
@@ -873,7 +876,6 @@ These are outside the code and need the owner's accounts or authority:
     role "Firebase Cloud Messaging API Admin"; its JSON on one line as `FCM_SERVICE_ACCOUNT_JSON` in `worker.env` and
     `api.env`, before the app registers devices. Later an APNs account for iOS. Read the texts in
     `packages/core/config/push-messages.vi.json`.
-
 ## Next
 
 1. Match-card gallery and team-match cards on Games and Home (ADR 0051, PR #51), on the sports
