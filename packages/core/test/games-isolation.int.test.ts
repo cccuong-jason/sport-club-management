@@ -263,6 +263,7 @@ const cases: Record<string, () => Promise<void>> = {
       lapsed: 0,
       movedUp: 0,
       reminded: 0,
+      startingSoon: 0,
       played: 0,
     })
   },

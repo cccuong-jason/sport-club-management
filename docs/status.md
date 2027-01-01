@@ -205,11 +205,16 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **One inbox for a person, and a reminder before a game** (`cccuong-jason/my-notifications`, ADR 0086, migrations 0082-0083).
+  API, core and worker only. `/v1/me/notifications` with read, read-all and receipt, for people with and without a club;
+  each row has `clubId` and `gameId`. The host and confirmed players are reminded 2 hours before a game, or at 20:00 the
+  evening before when that falls at night, and again when the game moves to a new time. Next: the web bell on it and a switch for web push.
+
 - **Push to the mobile app** (`cccuong-jason/mobile-push`, ADR 0082, migrations 0080-0081). API, core and worker only.
   - Channel `mobile_push` beside `web_push`; `POST /v1/me/devices`, `DELETE /v1/me/devices/{deviceId}` and
     `POST /v1/me/devices/test`; FCM HTTP v1 for Android, iOS devices are stored only.
   - Off until the owner sets `FCM_SERVICE_ACCOUNT_JSON`. The Vietnamese push texts need the owner's reading.
-  - Open: a player without a club has no API route that lists their notifications.
+  - The missing route for a player without a club comes with ADR 0086.
 
 - **Overture Places as a venue source** (`cccuong-jason/overture-places`, ADR 0073, migrations 0075-0076; the owner judges a
   sample first). A monthly import of names, phones and websites for seven sports, off and on

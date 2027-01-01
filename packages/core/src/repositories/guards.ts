@@ -2,9 +2,11 @@ import { DomainError, type ClubContext } from '../domain/context'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+export const isUuid = (id: unknown): id is string => typeof id === 'string' && UUID.test(id)
+
 /** Ids from clients are untrusted; a malformed id is simply "not found". */
 export function assertId(id: unknown, what = 'Resource'): string {
-  if (typeof id !== 'string' || !UUID.test(id)) throw notFound(what)
+  if (!isUuid(id)) throw notFound(what)
   return id
 }
 
