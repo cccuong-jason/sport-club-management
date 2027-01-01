@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { findArea, loadAreas, type Area } from '../src/area'
+import { parseAddress } from '../src/normalize/address'
 import { loadRegistryConfig } from '../src/registry'
 import { directoryAdapter } from '../src/sources/directory'
 import type { DiscoverContext, FetchRef } from '../src/sources/types'
@@ -144,5 +145,116 @@ describe('pickleballplus', () => {
       { sport: 'pickleball', attr: 'cover', value: 'covered' },
     ])
     expect(values(c, 'parking')).toEqual([true])
+  })
+})
+
+describe('sporta', () => {
+  const from = (url: string, name: string) => detail('sporta', `https://www.sporta.vn${url}`, name)
+
+  test('reads every former province of an area and the district others share', async () => {
+    const list = site('sporta-listing')
+    const { paths, r } = await discover('sporta', findArea(areas, 'an-giang')!, (p) =>
+      p === '/san-the-thao/an-giang' ? list : p.includes('page=2') ? '<html></html>' : null,
+    )
+    expect(paths).toEqual([
+      '/san-the-thao/an-giang',
+      '/san-the-thao/an-giang?page=2',
+      '/san-the-thao/kien-giang',
+      '/san-the-thao/tay-ninh/chau-thanh',
+    ])
+    expect(r.refs).toHaveLength(3)
+  })
+
+  test('takes the sport from the page, and no phone number: the site shows it after sign-in', () => {
+    const { clean, r } = from('/san/san-bong-chuyen-thay-giao', 'sporta-detail')
+    expect(clean).not.toMatch(/0903111222|description/)
+    const c = r.candidates[0]!
+    expect(values(c, 'phone')).toEqual([])
+    expect(values(c, 'sport')).toEqual([{ sport: 'volleyball', attr: 'offered', value: true }])
+    expect(values(c, 'location')).toMatchObject([{ lat: 9.9510214, lng: 106.2647295 }])
+    // 05:00-24:00 is what the site writes when nobody gave hours.
+    expect(values(c, 'opening_hours')).toEqual([])
+    expect(SITE_PARSERS.sporta!.sanitize!(clean)).toBe(clean)
+  })
+
+  test('a district name of several provinces: the pin counts, the province does not', () => {
+    const { clean, r } = from('/san/san-bong-da-mini-can-dang', 'sporta-detail-shared-district')
+    const [address] = values(r.candidates[0]!, 'address') as string[]
+    expect(parseAddress(address!).provinceId).toBeNull()
+    const noPin = clean.replace(/"geo":\{[^}]*\},?/, '')
+    const doc = stored({
+      source: 'directory_site',
+      sourceRef: 'https://www.sporta.vn/san/x',
+      url: 'https://www.sporta.vn/san/x',
+      kind: 'html',
+      contentType: 'text/html',
+      bytes: new TextEncoder().encode(noPin),
+      httpStatus: 200,
+      fetchedAt: now().toISOString(),
+      publishedAt: null,
+    })
+    expect(adapter('sporta').map(doc)!.skipped).toEqual(['ambiguous_district'])
+  })
+})
+
+describe('alodatlich', () => {
+  test('lists a province page by page', async () => {
+    const list = site('alodatlich-listing')
+    const { paths, r } = await discover('alodatlich', findArea(areas, 'ca-mau')!, (p) =>
+      p === '/ca-mau' ? list : '<html></html>',
+    )
+    expect(paths).toEqual(['/ca-mau', '/ca-mau?page=2'])
+    expect(r.refs).toHaveLength(3)
+  })
+
+  test('robots.txt still applies to this source, whatever permission it has', async () => {
+    const f = fakeFetch((url) =>
+      url.endsWith('/robots.txt')
+        ? new Response('User-agent: *\nAllow: /\n\nUser-agent: *\nDisallow: /ca-mau')
+        : html(site('alodatlich-listing')),
+    )
+    const ctx = { http: testHttp(f), area: findArea(areas, 'ca-mau')!, now, keywords: [] }
+    await expect(
+      adapter('alodatlich').discover(ctx as unknown as DiscoverContext),
+    ).rejects.toMatchObject({ code: 'robots_disallowed' })
+  })
+
+  test('reads sports, courts and the pin', () => {
+    const { clean, r } = detail(
+      'alodatlich',
+      'https://alodatlich.com/dia-diem/x',
+      'alodatlich-detail',
+    )
+    const c = r.candidates[0]!
+    expect(values(c, 'sport')).toEqual([
+      { sport: 'basketball', attr: 'offered', value: true },
+      { sport: 'basketball', attr: 'courts', value: 1 },
+      { sport: 'pickleball', attr: 'offered', value: true },
+      { sport: 'pickleball', attr: 'courts', value: 2 },
+    ])
+    expect(values(c, 'location')).toMatchObject([{ lat: 10.7112805, lng: 106.7374258 }])
+    expect(clean).not.toMatch(/maps\.app|description/)
+    expect(SITE_PARSERS.alodatlich!.sanitize!(clean)).toBe(clean)
+  })
+})
+
+describe('onto', () => {
+  test('keeps the venues of the area out of the national lists', async () => {
+    const list = site('onto-listing')
+    const { paths, r } = await discover('onto', findArea(areas, 'ha-noi')!, (p) =>
+      p === '/san/pickleball' ? list : null,
+    )
+    expect(paths).toHaveLength(7)
+    expect(r.refs).toHaveLength(2)
+    expect(r.skipped).toEqual(['outside_area', 'outside_area', 'outside_area'])
+  })
+
+  test('reads the sports the page states; "from X an hour" is not a price', () => {
+    const url =
+      'https://onto.vn/field-booking/fc81adf2-e2c9-4117-827d-65b503b35d7a/the-dropzone-pickleball'
+    const c = detail('onto', url, 'onto-detail').r.candidates[0]!
+    expect(values(c, 'sport')).toEqual([{ sport: 'pickleball', attr: 'offered', value: true }])
+    expect(values(c, 'location')).toHaveLength(1)
+    expect(values(c, 'price')).toEqual([])
   })
 })

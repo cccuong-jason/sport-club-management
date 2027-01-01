@@ -108,6 +108,15 @@ describe('classify', () => {
       football: false,
     })
     expect(classify({ leisure: 'sports_centre' })).toEqual({ role: 'centre', football: false })
+    const hall = { leisure: 'sports_hall', name: 'Hall 9', sport: 'badminton' }
+    expect(classify(hall)).toEqual({ role: 'centre', football: false })
+    expect(classify({ ...hall, leisure: 'stadium', sport: 'soccer;volleyball' })).toEqual({
+      role: 'centre',
+      football: true,
+    })
+    expect(classify({ club: 'sport', name: 'Club 9', sport: 'tennis' })?.role).toBe('centre')
+    expect(classify({ leisure: 'sports_hall', sport: 'badminton' })).toBeNull()
+    expect(classify({ leisure: 'stadium', name: 'Stadium 9', sport: 'soccer' })).toBeNull()
   })
   test('anything else is not a venue', () => {
     expect(classify({ leisure: 'park', sport: 'soccer' })).toBeNull()

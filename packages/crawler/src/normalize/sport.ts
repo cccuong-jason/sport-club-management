@@ -29,9 +29,15 @@ const RULES = Object.entries(S.words).map(([sport, words]) => {
 /** A hotel is not a pitch: its word ends with the one for a pitch. */
 const NOT_SPORTS = new RegExp(bounded(S.notSports), 'g')
 
+/**
+ * A bridge called Long ("C\u1ea7u Long Bi\u00ean"): with its marks it is not the word for
+ * badminton, without them it reads the same. Only text written with marks can tell.
+ */
+const BRIDGE_LONG = /(?<!\p{L})c\u1ea7u\s+long(?!\p{L})/giu
+
 /** Sports a text names, in order of mention, each once. */
 export function detectSports(raw: string): VenueSport[] {
-  let s = fold(raw).replace(NOT_SPORTS, '#')
+  let s = fold(raw.normalize('NFC').replace(BRIDGE_LONG, '#')).replace(NOT_SPORTS, '#')
   const found: { at: number; sport: VenueSport }[] = []
   for (const r of RULES) {
     // Blanked out at the same length, so positions hold and "table tennis" is not tennis.

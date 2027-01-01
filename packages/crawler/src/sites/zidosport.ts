@@ -1,10 +1,9 @@
-import { jsonLd, pageTitle } from '../html'
-import { isCrawlError } from '../errors'
+import { pageTitle } from '../html'
 import { pageToCandidates } from '../extract/to-candidates'
 import { detectSports } from '../normalize/sport'
-import type { FetchRef, MapResult } from '../sources/types'
-import { asInt, placeKey } from './common'
-import { hasNextPage } from './thegioithethao'
+import type { MapResult } from '../sources/types'
+import { placeKey } from './common'
+import { walkLists } from './lists'
 import { onlyStructured, readVenueLd } from './structured'
 import type { SiteParser } from './types'
 
@@ -20,8 +19,6 @@ export const ZIDOSPORT_EXTRACTOR = 'site-zidosport-v1'
 const DETAIL = /^\/vi\/venues\/[^/]+\.html$/
 /** The site's sport slugs that are ours too (it also lists gyms, yoga, billiards...). */
 const SPORT_SLUGS = ['badminton', 'pickleball', 'tennis', 'table_tennis', 'football']
-
-type Cursor = { list: number; page: number }
 
 export const zidosportParser: SiteParser = {
   id: 'zidosport',
@@ -39,27 +36,7 @@ export const zidosportParser: SiteParser = {
         ? ctx.area.localities.map((l) => `${slug}/${placeKey(l).replace(/\s+/g, '-')}`)
         : [slug]
     const lists = SPORT_SLUGS.flatMap((s) => places.map((p) => `/vi/venues/${s}/${p}`))
-    const maxPages = asInt(site.settings.maxListPages, 40)
-    const start = (ctx.cursor ?? { list: 0, page: 1 }) as Cursor
-    const refs: FetchRef[] = []
-    for (let i = start.list; i < lists.length; i++) {
-      for (let page = i === start.list ? start.page : 1; page <= maxPages; page++) {
-        const url = `${site.baseUrl.replace(/\/$/, '')}${lists[i]}${page > 1 ? `?page=${page}` : ''}`
-        let res: { html: string; url: string }
-        try {
-          res = await site.get(ctx.http, url)
-        } catch (e) {
-          if (isCrawlError(e) && e.code === 'not_found') break // no venue of this sport here
-          throw e
-        }
-        const found = listed(res.html).map((u) => ({ source: site.sourceId, ref: u, url: u }))
-        refs.push(...found)
-        const more = found.length > 0 && hasNextPage(res.html, page)
-        await ctx.checkpoint?.(more ? { list: i, page: page + 1 } : { list: i + 1, page: 1 }, found)
-        if (!more) break
-      }
-    }
-    return { refs, documents: [] }
+    return walkLists(ctx, site, lists, DETAIL)
   },
 
   map(doc): MapResult | null {
@@ -91,12 +68,3 @@ export const sportFacts = (sport: string) => ({
   pitchSizes: [],
   prices: [],
 })
-
-function listed(html: string): string[] {
-  const urls = jsonLd(html)
-    .filter((o) => o['@type'] === 'ItemList' && Array.isArray(o.itemListElement))
-    .flatMap((o) => o.itemListElement as { url?: unknown }[])
-    .map((i) => i.url)
-    .filter((u): u is string => typeof u === 'string' && URL.canParse(u))
-  return [...new Set(urls)].filter((u) => DETAIL.test(new URL(u).pathname))
-}

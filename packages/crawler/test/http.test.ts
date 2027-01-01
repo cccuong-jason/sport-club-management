@@ -169,6 +169,10 @@ Disallow:
       code: 'upstream_error',
       retryable: true,
     })
+    expect(await code(make(403)('https://a.test/x'))).toEqual({
+      code: 'upstream_denied',
+      retryable: false,
+    })
     const deny = make(200, 'User-agent: *\nDisallow: /')
     expect(await code(deny('https://a.test/x'))).toEqual({
       code: 'robots_disallowed',

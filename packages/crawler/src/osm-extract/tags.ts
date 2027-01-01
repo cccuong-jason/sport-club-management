@@ -11,6 +11,9 @@ import { courtSportsOf } from './courts'
  *           or when a football pitch lies inside it (decided later, by geometry), so every
  *           centre is kept as a possible parent.
  *
+ *           So is a named sports hall, stadium or sports club whose sport tag names one of the
+ *           other sports (ADR 0089); a stadium for football alone is not a pitch to rent.
+ *
  *   court   leisure=pitch for one of the other sports (courts.ts, ADR 0058): never part of a
  *           football venue's pitches.
  *
@@ -93,6 +96,14 @@ export function classify(
     const football =
       hasFootballSport(tags) || (sports.length === 0 && nameSaysFootball(tags, phrases))
     return { role: 'centre', football }
+  }
+  const hall =
+    leisure === 'sports_hall' ||
+    leisure === 'stadium' ||
+    tags.building === 'sports_hall' ||
+    tags.club === 'sport'
+  if (hall && sportsOf(tags).length && namesOf(tags).length && courtSportsOf(tags).length) {
+    return { role: 'centre', football: hasFootballSport(tags) }
   }
   return null
 }

@@ -93,7 +93,7 @@
   },
   "placeholders": {
     "$comment": "Folded words in the names of demo entries, and the sample phone numbers they carry.",
-    "names": ["demo", "san test", "test san", "san mau", "sample"],
+    "names": ["demo", "test", "san mau", "sample"],
     "phones": ["0901234567", "0912345678", "0123456789", "0987654321"]
   },
   "contactOnly": ["lien he", "goi de biet gia", "call", "contact", "thoa thuan"],

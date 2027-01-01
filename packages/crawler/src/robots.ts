@@ -5,7 +5,8 @@ import type { Http } from './http'
  * robots.txt (RFC 9309), the parts that matter for a polite crawler: groups by
  * user-agent, Allow/Disallow with the longest match winning, '*' and '$'
  * patterns. A missing robots.txt (404) allows everything; a server error
- * disallows (the RFC's "assume complete disallow" for 5xx).
+ * disallows (the RFC's "assume complete disallow" for 5xx), and so does a site that refuses to
+ * show us its robots.txt (401, 403): a refusal is an answer (ADR 0089).
  */
 
 type Rule = { allow: boolean; pattern: string }
@@ -84,10 +85,10 @@ export function robotsChecker(http: Http, agent: string, ttlMs = 6 * 3_600_000) 
         const res = await http(`${u.origin}/robots.txt`, { countsAsPage: false, maxBytes: 500_000 })
         robots = parseRobots(res.text())
       } catch (e) {
-        if (e instanceof CrawlError && (e.code === 'not_found' || e.code === 'upstream_denied')) {
+        if (e instanceof CrawlError && e.code === 'not_found') {
           robots = { groups: [] } // no robots.txt: everything allowed
-        } else if (e instanceof CrawlError && e.retryable) {
-          throw e // try again later rather than guess
+        } else if (e instanceof CrawlError && (e.retryable || e.code === 'upstream_denied')) {
+          throw e // a refusal stops the source; the rest is tried again rather than guessed
         } else {
           robots = 'deny'
         }
