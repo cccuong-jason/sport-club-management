@@ -1,0 +1,149 @@
+{
+  "$comment": "Texts of push messages to the mobile app (ADR 0082), ICU messages by message key. They show on a locked screen: no amounts, payment references, contacts or names of other players. Only the params in LOCK_SCREEN_PARAMS reach a text. `other` is shown when a message has no text here or cannot be shown. Keep both languages in step.",
+  "messages": {
+    "matchAccepted": {
+      "title": "Match confirmed",
+      "body": "With {opponent} at {venue}, {startsAt}"
+    },
+    "matchDepositReceived": {
+      "title": "Deposit received",
+      "body": "Match with {opponent} at {venue}"
+    },
+    "matchDepositConfirmed": {
+      "title": "Deposit confirmed",
+      "body": "Match with {opponent} at {venue}"
+    },
+    "matchCancelled": {
+      "title": "Match cancelled",
+      "body": "With {opponent} at {venue}, {startsAt}"
+    },
+    "matchExpired": {
+      "title": "Match post expired",
+      "body": "No opponent for {venue}"
+    },
+    "matchResultConfirmed": {
+      "title": "Result confirmed",
+      "body": "Match with {opponent}: {ourScore} - {theirScore}"
+    },
+    "matchNoShowConfirmed": {
+      "title": "No-show recorded",
+      "body": "{absentSide, select, us {Your team} other {{opponent}}}, match at {venue}"
+    },
+    "matchDepositDueSoon": {
+      "title": "Deposit due soon",
+      "body": "Match with {opponent}, due {depositDueAt}"
+    },
+    "matchStartingSoon": {
+      "title": "Match starting soon",
+      "body": "With {opponent} at {venue}, {startsAt}"
+    },
+    "matchStartingSoonUnanswered": {
+      "title": "Match starting soon",
+      "body": "With {opponent} at {venue}, {startsAt}. Your team is waiting for your answer"
+    },
+    "matchResultConfirmationDue": {
+      "title": "Result to confirm",
+      "body": "Match with {opponent}"
+    },
+    "matchAttendanceReminder": {
+      "title": "Your team is waiting for your answer",
+      "body": "Match with {opponent} at {venue}, {startsAt}"
+    },
+    "venueStatusChanged": {
+      "title": "Venue update",
+      "body": "{venue}: {to, select, verified {now verified} multi_source {confirmed by several sources} possibly_closed {may have closed} owner_claimed {claimed by its owner} other {status changed}}"
+    },
+    "venueUnnamedStatusChanged": {
+      "title": "Venue update",
+      "body": "{labelKey, select, inLocality {Football pitch in {place}} other {Football pitch near {place}}}: {to, select, verified {now verified} multi_source {confirmed by several sources} possibly_closed {may have closed} owner_claimed {claimed by its owner} other {status changed}}"
+    },
+    "obligationOverdue": {
+      "title": "News from your club",
+      "body": "Details are in the app"
+    },
+    "settlementOverdueDebtor": {
+      "title": "News for your club",
+      "body": "Details are in the app"
+    },
+    "settlementOverdueCreditor": {
+      "title": "News for your club",
+      "body": "Details are in the app"
+    },
+    "playerRatingInvite": {
+      "title": "Choose strengths",
+      "body": "For people from your match against {opponent} at {venue}"
+    },
+    "matchResultDisputeDecided": {
+      "title": "Decision on a result",
+      "body": "Match with {opponent}. Details are in the app"
+    },
+    "matchResultDisputeVoidDecided": {
+      "title": "Decision on a result",
+      "body": "Match with {opponent}. Details are in the app"
+    },
+    "matchResultDisputeAppealed": {
+      "title": "Appeal on a result",
+      "body": "Match with {opponent} at {venue}"
+    },
+    "matchVoided": {
+      "title": "Result voided",
+      "body": "Match with {opponent} at {venue}"
+    },
+    "gameJoined": {
+      "title": "Someone joined",
+      "body": "Your game at {venue}, {startsAt}"
+    },
+    "gameJoinedWaitlist": {
+      "title": "Someone joined the waitlist",
+      "body": "Your game at {venue}, {startsAt}"
+    },
+    "gameJoinRequested": {
+      "title": "Someone asked to join",
+      "body": "Your game at {venue}, {startsAt}"
+    },
+    "gameRequestAccepted": {
+      "title": "You are in",
+      "body": "Game at {venue}, {startsAt}"
+    },
+    "gameRequestWaitlisted": {
+      "title": "You are on the waitlist",
+      "body": "Game at {venue}, {startsAt}"
+    },
+    "gameWaitlistMovedUp": {
+      "title": "A place opened up for you",
+      "body": "Game at {venue}. Confirm before {confirmBy}"
+    },
+    "gameRequestDeclined": {
+      "title": "Request declined",
+      "body": "Game at {venue}, {startsAt}"
+    },
+    "gameRemoved": {
+      "title": "You are no longer in the game",
+      "body": "Game at {venue}, {startsAt}"
+    },
+    "gameChanged": {
+      "title": "Game updated",
+      "body": "At {venue}, {startsAt}{time, select, 1 { (new time)} other {}}{place, select, 1 { (new venue)} other {}}"
+    },
+    "gameCancelled": {
+      "title": "Game cancelled",
+      "body": "At {venue}, {startsAt}"
+    },
+    "gamePaymentReminder": {
+      "title": "About your next game",
+      "body": "At {venue}, {startsAt}. Details are in the app"
+    },
+    "digest": {
+      "title": "{count, plural, one {# new update} other {# new updates}}",
+      "body": "{category, select, matches {About matches} payments {About your club} reminders {Reminders} venues {About venues} club {From your club} other {Details are in the app}}"
+    },
+    "pushTest": {
+      "title": "Test notification",
+      "body": "Notifications reach this device"
+    },
+    "other": {
+      "title": "New notification",
+      "body": "Details are in the app"
+    }
+  }
+}

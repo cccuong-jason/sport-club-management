@@ -285,11 +285,12 @@ export type NotificationCategory = z.infer<typeof NotificationCategory>
 
 /**
  * Where a notification goes. `in_app` is the notification record itself (the inbox) and is
- * always on; the others are copies sent through a provider. Web push is the primary
- * out-of-app channel; SMS carries critical messages only (ADR 0030). Zalo is not a player
- * channel (owner decision, 2026-12-04).
+ * always on; the others are copies sent through a provider. Push is the primary out-of-app
+ * channel, to browsers (`web_push`) and to the mobile app (`mobile_push`, ADR 0082); SMS carries
+ * critical messages only (ADR 0030). Zalo is not a player channel (owner decision, 2026-12-04).
+ * Channels are added over time: a client ignores the ones it does not know.
  */
-export const NotificationChannelKind = z.enum(['in_app', 'web_push', 'sms', 'email'])
+export const NotificationChannelKind = z.enum(['in_app', 'web_push', 'mobile_push', 'sms', 'email'])
 export type NotificationChannelKind = z.infer<typeof NotificationChannelKind>
 
 export const ExternalChannelKind = NotificationChannelKind.exclude(['in_app'])
@@ -370,7 +371,7 @@ export type DeliveryErrorCode = z.infer<typeof DeliveryErrorCode>
 export const NotificationErrorCode = z.enum([
   'preferences_version_conflict',
   'not_following',
-  /** A test push was asked for but the caller has no push subscription. */
+  /** A test push was asked for but the caller has no push subscription (or no device). */
   'no_push_subscription',
 ])
 export type NotificationErrorCode = z.infer<typeof NotificationErrorCode>
@@ -438,7 +439,10 @@ export const ChannelPreference = z
 export type ChannelPreference = z.infer<typeof ChannelPreference>
 
 export const NotificationPreferences = z.object({
-  /** One entry per category x external channel pair (SMS only where it exists). In-app is always on. */
+  /**
+   * One entry per category x external channel pair (SMS only where it exists). In-app is always
+   * on. Skip entries of a channel you do not know: new channels are added here.
+   */
   channels: z.array(ChannelPreference),
   /** Interrupting channels wait until the end of quiet hours (time zone Asia/Ho_Chi_Minh). */
   quietHours: QuietHours.nullable(),
@@ -489,11 +493,11 @@ export const VenueFollowList = z.object({ items: z.array(VenueFollowView) })
 
 /** Result of a test push to the caller's own devices. */
 export const PushTestResult = z.object({
-  /** Subscriptions tried (one per browser). */
+  /** Subscriptions or devices of the caller (one per browser, or per installed app). */
   devices: z.number().int().nonnegative(),
   /** Accepted by the push service. */
   delivered: z.number().int().nonnegative(),
-  /** Gone (404/410) and deleted. */
+  /** Gone, and deleted. */
   removed: z.number().int().nonnegative(),
 })
 export type PushTestResult = z.infer<typeof PushTestResult>
@@ -517,3 +521,17 @@ export const WebPushPayload = z.object({
   receipt: z.boolean(),
 })
 export type WebPushPayload = z.infer<typeof WebPushPayload>
+
+/**
+ * The `data` of a push to the mobile app: strings only, next to the finished text. `type` is the
+ * message key. `clubId` is there when the notification belongs to a club, whose routes then read
+ * and acknowledge it. Never add a key named `body`: the app's push library (expo-notifications)
+ * parses it in a way of its own. Title and text are in FCM's `notification` block.
+ */
+export const MobilePushData = z.object({
+  type: z.string(),
+  notificationId: Id,
+  gameId: Id.optional(),
+  clubId: Id.optional(),
+})
+export type MobilePushData = z.infer<typeof MobilePushData>
