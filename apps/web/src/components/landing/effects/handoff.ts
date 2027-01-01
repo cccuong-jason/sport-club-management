@@ -166,9 +166,7 @@ export function startHandoff(section: HTMLElement, calm: boolean): { stop(): voi
     calm ? null : strip('hug'),
     strip('free'),
     // The list ends in faces of the system, and one that this machine lacks is an error: no reason to stay away.
-    document.fonts
-      .load(`italic 900 40px ${scene.font}`, scene.words.jobs.join(''))
-      .catch(() => null),
+    document.fonts.load(`800 40px ${scene.font}`, scene.words.jobs.join('')).catch(() => null),
   ])
     .then(() => {
       if (signal.aborted) return

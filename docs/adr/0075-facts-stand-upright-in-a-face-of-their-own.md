@@ -3,7 +3,7 @@
 - Status: Proposed (owner approved the comparison, 31 Dec 2026)
 - Date: 2026-12-31
 - Builds on: ADR 0059 (the visual system), 0066 (the picker card), 0070 (profile pages)
-- Amended by: [0081](0081-the-landing-is-a-changing-room-and-a-lit-city.md) (the landing's display face leans as a whole)
+- Amended by: [0081](0081-the-landing-is-a-changing-room-and-a-lit-city.md) (the landing's display face leaned as a whole), until [0087](0087-the-common-flat-style-stands-upright.md) set it upright
 
 ## Context
 

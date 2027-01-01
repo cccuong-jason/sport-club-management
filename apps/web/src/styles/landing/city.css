@@ -110,7 +110,7 @@
   line-height: 1.25;
   color: hsl(var(--flat-ink));
   background: hsl(var(--flat-paper));
-  border-radius: 0.875rem;
+  border-radius: var(--flat-corner-large);
   opacity: 0;
   transform: translateX(-50%);
   transition: opacity 0.12s;
@@ -133,8 +133,7 @@
   flex: none;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 2.25rem;
-  font-style: italic;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
 }
 .lp-card > p {
@@ -280,9 +279,8 @@
   .lp-city .lp-say {
     width: 100%;
     min-height: 262px;
-    padding: 4.5rem 1rem 3rem;
+    padding: 4.5rem 1rem 1.75rem;
     background: hsl(var(--flat-pitch));
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), 0 100%);
   }
   .lp-city h2 {
     font-size: min(3.375rem, 13.8vw);

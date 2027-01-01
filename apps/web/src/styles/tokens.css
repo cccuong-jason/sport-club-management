@@ -412,6 +412,9 @@
   --radius: 1.125rem;
   --radius-card: 2.125rem;
   --radius-panel: 1.5rem;
+  /* The common flat style (ADR 0087): what is pressed, and a bar or panel. */
+  --flat-corner: 12px;
+  --flat-corner-large: 16px;
 
   /* motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

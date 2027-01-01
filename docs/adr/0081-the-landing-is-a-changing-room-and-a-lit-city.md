@@ -2,6 +2,7 @@
 
 - Status: Proposed (the owner approved the prototype of the whole page; the built page waits for the owner's look)
 - Date: 2027-01-01
+- Superseded in part by: [0087](0087-the-common-flat-style-stands-upright.md) (the slanted buttons and the leaning display face)
 - Builds on: ADR 0013 (messages), 0055 (location privacy), 0063 (the finder's logic and its address), 0061 (the logo)
 - Replaces: in [0063](0063-the-landing-finds-your-game.md) everything one sees (the drawn city with pins, the cards, the answer
   strip, the trays); in [0066](0066-ball-force-and-one-picker-card.md) the landing's picker card, sheets and calendar. The questions of `/welcome` keep

@@ -36,7 +36,7 @@
   height: 27.5rem;
   color: hsl(var(--on-art));
   background: hsl(var(--door));
-  border-radius: 1.625rem;
+  border-radius: var(--flat-corner-large);
   container-type: inline-size;
 }
 .lp-panel:is([data-sport='badminton'], [data-sport='futsal']) {
@@ -57,8 +57,7 @@
   left: min(1.5rem, 8cqw);
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: min(2.375rem, 14cqw);
-  font-style: italic;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -126,7 +125,6 @@
     --ground: 66px;
     --tear: 34px;
     height: 246px;
-    border-radius: 1.25rem;
   }
   .lp-panel > b {
     bottom: 0.5rem;

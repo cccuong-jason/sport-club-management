@@ -181,7 +181,7 @@ build time or at runtime.
 font name "Plex". Cut files are a modified version, so ours carry another name inside and out; the licence with IBM's
 copyright is `InfoCondensed-OFL.txt`.
 
-**Saira** (`--font-display`, ADR 0081) is one cut, weight 900 italic at normal width, of
+**Saira** (`--font-display`, ADR 0087) is one cut, weight 800 upright at normal width, of
 [`google/fonts`](https://github.com/google/fonts/tree/main/ofl/saira), SIL Open Font License 1.1, no reserved font name. The licence
 is `Saira-OFL.txt`.
 

@@ -1,5 +1,5 @@
 /*
- * The empty states (ADR 0083; components/layout/EmptyState): one colour in two flat tones with a slanted ground
+ * The empty states (ADR 0083; components/layout/EmptyState): one colour in two flat tones with a level ground
  * line, the same in both themes. The room decides the form, not the screen: a list beside the map is as narrow as a phone.
  */
 
@@ -60,7 +60,9 @@
   flex: 1;
   flex-direction: column;
   padding: 1.5rem 1.625rem 2rem;
-  background: linear-gradient(172deg, hsl(var(--field)) 0 46%, hsl(var(--ground)) 46.2%);
+  /* The ground line is level and crosses no word: above them here, below them where they stand beside the object. */
+  --line: 48%;
+  background: linear-gradient(hsl(var(--field)) 0 var(--line), hsl(var(--ground)) var(--line));
 }
 .state-field > img {
   width: 100%;
@@ -85,9 +87,8 @@
 .state-words > :is(h1, h2, h3, p:not(.state-kick)) {
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: clamp(2rem, 12.3cqw, 3.5rem);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1.08;
+  font-weight: 800;
+  line-height: 1.12;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
@@ -104,19 +105,18 @@
   place-items: center;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 1.375rem;
-  font-style: italic;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.2;
   text-align: center;
   color: hsl(var(--press-words));
   background: hsl(var(--press));
-  clip-path: polygon(0.8125rem 0, 100% 0, calc(100% - 0.8125rem) 100%, 0 100%);
+  border-radius: var(--flat-corner);
   transition: background-color 0.15s;
 }
 .state-btn:hover {
   background: color-mix(in srgb, hsl(var(--press)) 86%, hsl(var(--field)));
 }
-/* An outline outside a cut shape is cut away with it: it stands inside. */
+/* The ring stands inside, where its colour is sure to be seen on every ground. */
 .state-btn:focus-visible {
   outline: 3px solid hsl(var(--press-words));
   outline-offset: -6px;
@@ -138,6 +138,7 @@
 
 @container (min-width: 40rem) {
   [data-size='page'] > .state-field {
+    --line: 74%;
     display: grid;
     min-height: min(34rem, 62svh);
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -178,7 +179,7 @@
 }
 [data-size='small'] .state-words > :is(h1, h2, h3, p:not(.state-kick)) {
   font-size: clamp(1.5rem, 7.4cqw, 2rem);
-  line-height: 1.1;
+  line-height: 1.12;
 }
 [data-size='small'] .state-btn {
   min-height: 2.875rem;
@@ -207,7 +208,7 @@
   flex-direction: column;
 }
 .state-alone > :first-child {
-  height: 3rem;
+  height: min(3rem, 16vw);
   margin: 0.75rem auto;
 }
 .state-alone > .state {

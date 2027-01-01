@@ -80,7 +80,7 @@ what is drawn.
 | Role    | Family                                                                                               | Use                                                                     |
 | ------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Display | **Nunito** 800/900 (`--font-num`, `.numerals`, `.page-title`, `.section-title`)                      | Headings, the brand, times and numbers.                                 |
-| Landing | **Saira** 900 italic (`font-display`, `--font-display`)                                             | The common flat style (ADR 0081): headings, buttons, names, numbers.    |
+| Landing | **Saira** 800 upright (`font-display`, `--font-display`)                                            | The common flat style (ADR 0081, 0087): headings, buttons, numbers.     |
 | Body    | **Be Vietnam Pro** 400/500/600/700 (`font-sans`, `--font-body`)                                      | Paragraphs, buttons, fields, empty states, titles of games.             |
 | Facts   | **Info Condensed** 500/600 (`font-info`, `--font-info`, `.info-label`, `.info-value`, `.info-table`) | Labels and values, second lines, counts, table cells, notes about data. |
 
@@ -433,9 +433,10 @@ with nobody in it.
 - **Nothing there, or an error** (`Lost`): one panel in the middle with a picture, one main button and at most one beside it.
 - **Ball force** (`LevelPicture`, ADR 0066): how hard somebody plays is what the ball does, never a person: it lies still,
   bounces, flies, or tears the corner open. Use it wherever a level is asked for.
-- **The common flat style** (ADR 0081; tokens `--flat-*`, `--wall-*`, `--font-display`): three hard tones, no gradients, no shadow
-  on a panel, a dry-brush edge only where light meets shade. Pictures break out of a flat rounded panel. Buttons are slanted. Only
-  the landing so far; the app follows in later PRs.
+- **The common flat style** (ADR 0081, 0087; tokens `--flat-*`, `--wall-*`, `--font-display`): three hard tones, no gradients, no shadow
+  on a panel, a dry-brush edge only where light meets shade. Pictures break out of a flat rounded panel. Everything
+  stands straight: what is pressed has corners of 12 px (`--flat-corner`), a bar or panel 16 px (`--flat-corner-large`), a line in
+  a panel is level, letters are upright. The landing and the empty states so far; the app follows in later PRs.
 - **Landing** (`components/landing`, `styles/landing/*.css`, loaded by that page only, ADR 0063, 0081): find a game that suits.
   Header, changing room, city and sport panels are independent sections: own component, stylesheet and effects, order
   only in `Finder.tsx`. Little text. Every answer is a link. The number is the real number of games; a court is an

@@ -37,9 +37,8 @@
   margin-bottom: 0.625rem;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 1.375rem;
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1;
+  font-weight: 800;
+  line-height: 1.12;
   color: hsl(var(--flat-sun));
 }
 .lp-foot nav > a {
@@ -99,5 +98,11 @@
   .lp-foot > div:last-child {
     margin-top: 1.5rem;
     font-size: 0.8125rem;
+  }
+}
+/* Very large text on a small screen: two columns would cut the longest words. */
+@media (max-width: 14em) {
+  .lp-foot > div:first-of-type {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -205,6 +205,9 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
+- **The landing stands upright** (`cccuong-jason/landing10`, ADR 0087, stacked on landing9): Saira 800 upright in place of 900 italic,
+  straight edges and rounded corners on the landing and the empty states. The approved movements and the tilted wall stay. Waits for the
+  owner's look.
 - **Three numbers on the landing** (`cccuong-jason/landing9`, ADR 0085, migration 0082, stacked on landing8 with the empty states merged
   in). `GET /v1/stats` counts finished games, venues on the map and provinces; the band shows games from 50 on, provinces below.
 - **The landing as a changing room and a lit city** (`cccuong-jason/landing5`, ADR 0081). The approved prototype as the real

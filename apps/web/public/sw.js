@@ -38,7 +38,7 @@ async function keepOffline() {
     ...found(all, /(\/states\/[\w.-]+\.webp)/g, self.location.origin),
     // The display face in Vietnamese and English; the other faces fall back to the system's.
     ...styles.flatMap((s) =>
-      found(s.text, /url\(["']?([^"')]*(?:saira-900-italic|be-vietnam-pro-600)\.v[^"')]*)/g, s.url),
+      found(s.text, /url\(["']?([^"')]*(?:saira-800|be-vietnam-pro-600)\.v[^"')]*)/g, s.url),
     ),
   ]
   await Promise.all([

@@ -1,5 +1,5 @@
 /*
- * What the landing's sections share (ADR 0081): the slanted button, a section with a scene behind its words. Every section has its own file beside this one and can be moved or taken away. Names start
+ * What the landing's sections share (ADR 0081): the button, a section with a scene behind its words. Every section has its own file beside this one and can be moved or taken away. Names start
  * with `lp-`: stylesheets are global.
  */
 
@@ -22,17 +22,16 @@ html:has(.landing-page) {
 .lp-btn {
   display: inline-grid;
   min-height: 3rem;
-  padding: 0.25rem 1.75rem;
+  padding: 0.25rem 1.5rem;
   place-items: center;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 1.125rem;
-  font-style: italic;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.2;
   text-align: center;
   color: hsl(var(--flat-ink));
   background: hsl(var(--flat-paper));
-  clip-path: polygon(0.8125rem 0, 100% 0, calc(100% - 0.8125rem) 100%, 0 100%);
+  border-radius: var(--flat-corner);
   transition: background 0.15s;
 }
 .lp-btn:hover {
@@ -45,7 +44,7 @@ html:has(.landing-page) {
 .lp-btn[data-tone='pitch']:hover {
   background: hsl(var(--flat-pitch-deep));
 }
-/* An outline outside a cut shape is cut away with it: it stands inside. */
+/* The ring stands inside, where its colour is sure to be seen: what is around differs from section to section. */
 .landing-page :is(.lp-btn, .lp-go, .lp-lang a, .lp-head nav a, .lp-part > summary):focus-visible {
   outline-color: hsl(var(--flat-ink));
   outline-offset: -6px;
@@ -82,7 +81,7 @@ html:has(.landing-page) {
   place-items: center;
   color: hsl(var(--on-art));
   background: hsl(var(--flat-ink));
-  clip-path: polygon(0.5625rem 0, 100% 0, calc(100% - 0.5625rem) 100%, 0 100%);
+  border-radius: var(--flat-corner);
 }
 .lp-stop[hidden] {
   display: none;
@@ -121,9 +120,9 @@ html:has(.landing-page) {
 .lp-sports h2 {
   text-wrap: balance;
   font-family: var(--font-display), var(--font-body), sans-serif;
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1;
+  font-weight: 800;
+  /* The marks of a line stay clear of the line above it. */
+  line-height: 1.12;
   letter-spacing: 0;
 }
 /*
