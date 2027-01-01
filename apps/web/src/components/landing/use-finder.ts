@@ -6,6 +6,7 @@ import type { Point } from '@/lib/distance'
 import {
   choicesQuery,
   findGames,
+  inCity,
   isRead,
   newGameQuery,
   signInHref,
@@ -131,6 +132,7 @@ export function useFinder(props: FinderProps) {
     nearMe: ready ? nearMe : null,
     ready,
     until,
+    empty: !props.failed && until === null && cutAt === null && !games.some((g) => inCity(g, city)),
     // A list that was cut knows its games and not how many more there are.
     whole: until === null || (choices.days.length > 0 && choices.days.every(known)),
     choose,

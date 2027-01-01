@@ -108,6 +108,7 @@
       "courts": "Courts with a game",
       "create": "Open a game",
       "seeAll": "See all games",
+      "none": "No games yet",
       "noneYet": "No game found yet",
       "lookedTo": "We have looked at the games up to {day}.",
       "failed": "The games did not load",

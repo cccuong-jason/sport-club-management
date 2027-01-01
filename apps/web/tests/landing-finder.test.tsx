@@ -191,11 +191,12 @@ test('two football games: only the phone, with one football court, needs the lin
   expect(within(city()).getByRole('link', { name: ui.seeAll })).toHaveAttribute('data-tall', 'true')
 })
 
-test('no game: the number says so, and the way on is a game of their own, filled in', async () => {
+test('no game for a choice: words say so, never a zero, and the way on is a game of their own, filled in', async () => {
   render(<Finder {...props()} />)
   await pick('sport', 'Tennis')
   await pick('day', new RegExp(`Full ${DAYS[0]}`))
-  expect(count()).toBe('0')
+  expect(count()).toBeNull()
+  expect(screen.getByRole('heading', { name: ui.noneYet })).toBeInTheDocument()
   expect(city()).toHaveAttribute('data-state', 'none')
   expect(card()).toBeNull()
   expect(within(city()).getByRole('link', { name: ui.create })).toHaveAttribute(
@@ -259,11 +260,11 @@ test('a list that was cut never says "none", and asks the server for the day or 
   expect(screen.getByRole('heading', { name: ui.noneYet })).toBeInTheDocument()
   expect(city()).toHaveTextContent(ui.lookedTo.replace('{day}', 'Friday'))
 
-  // Read, and nothing there: now it may say so, and nothing is asked twice.
+  // Read, and nothing there: nothing is asked twice.
   replace.mockReset()
   const answered = { ...NO_CHOICES, days: [DAYS[1]!] }
   rerender(<Finder {...props({ ...cut, choices: answered, read: [DAYS[1]!] })} />)
-  expect(count()).toBe('0')
+  expect(city()).not.toHaveTextContent('Friday')
   await pick('day', new RegExp(`Full ${DAYS[1]}`))
   expect(replace).not.toHaveBeenCalled()
   await pick('sport', 'Tennis')
@@ -276,7 +277,11 @@ test('another city keeps the question open and brings its own areas', async () =
   expect(part('area')).toHaveAttribute('open')
   expect(said('area')).toBe(cities['ha-noi'])
   expect(location.search).toBe('?city=ha-noi')
-  expect(count()).toBe('0')
+  // No game in the whole city: other words, and as large as a number's.
+  expect(count()).toBeNull()
+  const none = screen.getByRole('heading', { name: ui.none })
+  expect(none).not.toHaveAttribute('data-words')
+  expect(within(city()).getByRole('link', { name: ui.create })).toBeInTheDocument()
   await pick('area', areas['ba-dinh'])
   expect(part('area')).not.toHaveAttribute('open')
   expect(said('area')).toBe(areas['ba-dinh'])

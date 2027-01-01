@@ -97,6 +97,7 @@ export function Finder(props: FinderProps) {
           lit={lit}
           shown={shown}
           onShow={setAsked}
+          empty={finder.empty}
           whole={finder.whole}
           lookedTo={finder.until?.label ?? null}
           failed={props.failed}

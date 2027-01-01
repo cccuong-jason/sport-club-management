@@ -108,6 +108,7 @@
       "courts": "Các sân đang có kèo",
       "create": "Tạo kèo",
       "seeAll": "Xem tất cả kèo",
+      "none": "Chưa có kèo nào",
       "noneYet": "Chưa thấy kèo phù hợp",
       "lookedTo": "Chúng tôi mới xem các kèo đến {day}.",
       "failed": "Chưa tải được kèo",

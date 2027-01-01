@@ -35,6 +35,9 @@ const city = (page: Page) => page.locator('#city')
 /** The open card of the city. */
 const card = (page: Page) => city(page).locator('.lp-card[data-show]')
 const count = (page: Page) => city(page).locator('[data-count]')
+/** Without a game there are words in the place of the number. */
+const total = async (page: Page) =>
+  (await count(page).count()) ? Number(await count(page).textContent()) : 0
 type Part = 'sport' | 'day' | 'area'
 const part = (page: Page, name: Part) => page.locator(`.lp-part[data-part=${name}]`)
 /** Open a question of the bar, then press an answer. */
@@ -105,7 +108,7 @@ test('the words are readable on the pictures behind them, in both themes', async
 
 test('landing shows open games and leads to sign-up; the language links work', async ({ page }) => {
   await page.goto('/vi')
-  await expect(count(page)).not.toHaveText('0')
+  await expect(count(page)).toHaveText(/^[1-9]/)
   // Every open game leads a visitor to sign-up, never to a join action.
   const cards = city(page).locator('.lp-card a')
   expect(await cards.count()).toBeGreaterThan(0)
@@ -144,7 +147,7 @@ test('the number is the number of games, and as many courts are lit as the rule 
     'volleyball',
   ]) {
     await page.goto(`/vi?sport=${sport}`)
-    const games = Number(await count(page).textContent())
+    const games = await total(page)
     sum += games
     const courts = ['football', 'futsal'].includes(sport) ? 2 : 1
     await expect(city(page).locator('.lp-court[data-lit]')).toHaveCount(Math.min(games, courts))
@@ -159,6 +162,15 @@ test('the number is the number of games, and as many courts are lit as the rule 
       )
   }
   expect(sum).toBe(all)
+})
+
+test('a city without games says so in words, and offers to open one', async ({ page }) => {
+  await page.goto('/vi?city=ha-noi')
+  await expect(page.locator('#city-title')).toHaveText(msg('vi', 'Landing.ui.none'))
+  await expect(count(page)).toHaveCount(0)
+  await expect(
+    city(page).getByRole('link', { name: msg('vi', 'Landing.ui.create') }),
+  ).toHaveAttribute('href', /games%2Fnew/)
 })
 
 test('from a choice through sign-up to the game, and back to the same choices', async ({
