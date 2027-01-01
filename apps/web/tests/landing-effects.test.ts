@@ -19,6 +19,7 @@ import {
   wordsFor,
   type Space,
 } from '@/components/landing/effects/balls'
+import { STRIPS, stripFile, type StripId } from '@/components/landing/effects/handoff-art'
 import { turned } from '@/components/landing/effects/turning'
 import { FINDER_SPORTS } from '@/lib/finder'
 
@@ -54,6 +55,7 @@ const arts: story.Art[] = [
 ]
 const storyFiles = [
   ...new Set([
+    ...(Object.keys(STRIPS) as StripId[]).map(stripFile),
     ...arts.flatMap((a) => [a.src, ...(a.srcSet?.split(', ').map((s) => s.split(' ')[0]!) ?? [])]),
     ...(['wide', 'tall'] as const).flatMap((f) => [story.pitchPicture(f), story.nightPicture(f)]),
     ...['brush-edge', 'crowd', 'crowd-small', 'sideline', 'gym'].map(

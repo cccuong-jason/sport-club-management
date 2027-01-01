@@ -9,6 +9,7 @@ import '@/styles/landing/features.css'
 import '@/styles/landing/sports.css'
 import '@/styles/landing/gallery.css'
 import '@/styles/landing/showcase.css'
+import '@/styles/landing/handoff.css'
 import '@/styles/landing/questions.css'
 import '@/styles/landing/last-call.css'
 import '@/styles/landing/foot.css'
@@ -23,6 +24,7 @@ import { Finder, type FinderProps } from '@/components/landing/Finder'
 import { toView } from '@/components/landing/finder-view'
 import { Footer } from '@/components/landing/Footer'
 import { Gallery } from '@/components/landing/Gallery'
+import { Handoff } from '@/components/landing/Handoff'
 import { LandingHeader } from '@/components/landing/LandingHeader'
 import { LastCall } from '@/components/landing/LastCall'
 import { Questions } from '@/components/landing/Questions'
@@ -152,6 +154,8 @@ export default async function LandingPage({ params, searchParams }: Props) {
           <>
             <Gallery />
             <Showcase />
+            {/* The numbers come here, before the comparison (ADR 0084). */}
+            <Handoff />
             <Questions />
             <LastCall />
           </>

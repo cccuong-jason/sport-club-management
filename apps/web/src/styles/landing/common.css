@@ -69,6 +69,41 @@ html:has(.landing-page) {
   }
 }
 
+/* ---- stops what moves by itself ---- */
+
+.lp-stop {
+  position: absolute;
+  z-index: 4;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  color: hsl(var(--on-art));
+  background: hsl(var(--flat-ink));
+  clip-path: polygon(0.5625rem 0, 100% 0, calc(100% - 0.5625rem) 100%, 0 100%);
+}
+.lp-stop[hidden] {
+  display: none;
+}
+.landing-page .lp-stop:focus-visible {
+  outline-color: hsl(var(--flat-sun));
+  outline-offset: -5px;
+}
+/* Two bars, or a triangle: what a press does. */
+.lp-stop > i {
+  width: 0.875rem;
+  height: 1rem;
+  border: solid currentcolor;
+  border-width: 0 0.25rem;
+}
+.lp-stop[aria-pressed='true'] > i {
+  background: currentcolor;
+  border: 0;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
 /* ---- a section with a scene ------------------------------------------------------------------- */
 
 .lp-section {

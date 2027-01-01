@@ -15,6 +15,7 @@ const SECTIONS = [
   '.lp-features',
   '.lp-gallery',
   '.lp-showcase',
+  '.lp-handoff',
   '.lp-questions',
   '.lp-last',
   '.lp-foot',
@@ -273,7 +274,7 @@ test('no photograph is in both the gallery and the wall, or seen twice at a time
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.reload()
   await scrollInto(page, '#showcase')
-  await expect(page.locator('.lp-stop')).toBeVisible()
+  await expect(page.locator('.lp-showcase .lp-stop')).toBeVisible()
   const twice = await page.evaluate(async () => {
     const found = new Set<string>()
     for (let step = 0; step < 40; step++) {
@@ -365,7 +366,7 @@ test('without motion, and without code, everything stands open and can be read',
     ).toBe(0)
     await expect(p.locator('.lp-clock')).toBeHidden()
     // The wall is full and at rest, so there is nothing to stop.
-    await expect(p.locator('.lp-stop')).toBeHidden()
+    for (const stop of await p.locator('.lp-stop').all()) await expect(stop).toBeHidden()
     const rest = await places(p, '.lp-column, .lp-band')
     await p.waitForTimeout(200)
     expect(await places(p, '.lp-column, .lp-band')).toEqual(rest)
@@ -401,4 +402,102 @@ test('the foot leads only to pages that are there', async ({ page }) => {
     expect(new URL(answer.url()).pathname, next).toMatch(new RegExp(`^${next.split('?')[0]}`))
     await page.context().clearCookies()
   }
+})
+
+/* ---- five jobs, then eight sports (ADR 0084) ---- */
+
+const handoff = (page: Page) => page.locator('.lp-handoff')
+const JOBS = ['ask', 'count', 'venue', 'standIn', 'paid'] as const
+/** Goes to the section with the browser's clock in our hands; `after` lets that many seconds of it go by. */
+async function toHandoff(page: Page, path = '/vi') {
+  await page.clock.install()
+  await page.goto(path)
+  await page.clock.runFor(500)
+  await scrollInto(page, '#handoff')
+  await expect(async () => {
+    await page.clock.runFor(100)
+    await expect(handoff(page)).toHaveAttribute('data-live', /./, { timeout: 200 })
+  }).toPass()
+  return async (seconds: number) => {
+    for (let s = 0; s < seconds; s += 0.5) {
+      await page.clock.runFor(500)
+      await page.evaluate(() => undefined)
+    }
+  }
+}
+const ink = (page: Page) =>
+  page.locator('.lp-handoff > canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL('image/png'))
+
+test('five jobs go over, then the sports are played, until the button stops them', async ({
+  page,
+}) => {
+  const strips: string[] = []
+  page.on('request', (r) => {
+    const name = /\/landing\/play-(.+)\.v\d+\.avif/.exec(r.url())?.[1]
+    if (name) strips.push(name)
+  })
+  const after = await toHandoff(page)
+  await expect(handoff(page)).toHaveAttribute('data-scene', 'jobs')
+  // The sports wait for the first box.
+  expect([...strips].sort()).toEqual(['free', 'hug'])
+  const title = page.locator('#handoff-title')
+  const then = page.locator('.lp-then')
+  await expect(title).toHaveCSS('opacity', '1')
+  await expect(then).toHaveCSS('opacity', '0')
+  await expect(async () => {
+    await after(2)
+    await expect(handoff(page)).toHaveAttribute('data-scene', 'play', { timeout: 200 })
+  }).toPass()
+  await expect(title).toHaveCSS('opacity', '0')
+  await expect(then).toHaveCSS('opacity', '1')
+  await expect.poll(() => new Set(strips).size).toBe(10)
+
+  const stop = handoff(page).getByRole('button', { name: msg('vi', 'Landing.handoff.stop') })
+  const box = (await stop.boundingBox())!
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+  await stop.focus()
+  await page.keyboard.press('Enter')
+  await expect(stop).toHaveAttribute('aria-pressed', 'true')
+  const at = await ink(page)
+  await after(1)
+  expect(await ink(page)).toBe(at)
+  await page.keyboard.press('Enter')
+  await after(1)
+  expect(await ink(page)).not.toBe(at)
+  // Out of view it stands still too.
+  await scrollInto(page, '.lp-foot')
+  await after(0.5)
+  const away = await ink(page)
+  await after(1)
+  expect(await ink(page)).toBe(away)
+})
+
+test('the five jobs are text: for a screen reader, without motion and without code', async ({
+  page,
+  browser,
+}) => {
+  await still(page)
+  await page.goto('/vi')
+  await scrollInto(page, '#handoff')
+  await expect(handoff(page)).toHaveAttribute('data-live', 'still')
+  const bare = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: page.viewportSize()!,
+  })
+  for (const p of [page, await bare.newPage()]) {
+    if (p !== page) await p.goto(new URL('/vi', page.url()).href)
+    const section = p.locator('.lp-handoff')
+    await expect(section.getByRole('heading', { level: 2 })).toHaveCount(1)
+    for (const key of ['title', 'then'] as const)
+      await expect(
+        section.getByText(msg('vi', `Landing.handoff.${key}`).split('\n')[0]!),
+      ).toHaveCSS('opacity', '1')
+    for (const [i, id] of JOBS.entries())
+      await expect(section.getByRole('listitem').nth(i)).toHaveText(
+        `${msg('vi', `Landing.handoff.jobs.${id}`)}: ${msg('vi', `Landing.handoff.done.${id}`)}`,
+      )
+    await expect(section.locator('button')).toBeHidden()
+  }
+  await expect(page.locator('.lp-handoff > canvas')).toHaveAttribute('aria-hidden', 'true')
+  await bare.close()
 })

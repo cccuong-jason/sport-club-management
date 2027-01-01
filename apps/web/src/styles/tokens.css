@@ -319,6 +319,19 @@
   --flat-shade: 26.8 76% 9.8%;
   --flat-number: 125.1 48.8% 23.7%;
   --flat-window: 42.2 100% 78.8%;
+  /* the flat picture of the comparison (ADR 0084): walls with their shade, and the skin of a crowd */
+  --flat-turf: 127.5 49.4% 34.9%;
+  --flat-turf-shade: 128.4 50.3% 30.8%;
+  --flat-teal: 179.1 40.9% 68.8%;
+  --flat-teal-shade: 179.2 37.2% 62.5%;
+  --flat-sea: 170.8 68% 24.5%;
+  --flat-sea-shade: 171 68.2% 21%;
+  --flat-sand-shade: 47 32.2% 77.5%;
+  --flat-violet: 259.4 47.4% 41%;
+  --flat-tomato-deep: 11.5 83.6% 42.9%;
+  --flat-skin-a: 24.7 43.3% 51.6%;
+  --flat-skin-b: 23.1 41.7% 39%;
+  --flat-skin-c: 25.9 58.9% 63.7%;
   --wall-football: 130.4 54.7% 26.9%;
   --wall-badminton: 10.1 73.2% 38%;
   --wall-pickleball: 216 68.3% 35.9%;
