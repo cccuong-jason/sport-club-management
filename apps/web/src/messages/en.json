@@ -124,7 +124,7 @@
       "fromMe": "you"
     },
     "team": {
-      "short": "One player\nstill missing",
+      "short": "One player\nmissing",
       "full": "The team\nis full"
     },
     "after": {
@@ -142,12 +142,12 @@
         "cta": "See the games"
       },
       "create": {
-        "title": "Open a game to find players",
+        "title": "Open your own game",
         "body": "You choose the sport, time and venue, and people looking for a game can see yours.",
         "cta": "Open a game"
       },
       "calendar": {
-        "title": "One calendar for every sport",
+        "title": "One shared calendar",
         "body": "All your games are in one calendar. Those waiting for your answer are yellow.",
         "cta": "Open the calendar"
       },

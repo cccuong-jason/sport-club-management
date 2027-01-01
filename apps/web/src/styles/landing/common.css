@@ -84,6 +84,7 @@ html:has(.landing-page) {
 .lp-say :is(h1, h2),
 .lp-features h2,
 .lp-sports h2 {
+  text-wrap: balance;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-style: italic;
   font-weight: 900;

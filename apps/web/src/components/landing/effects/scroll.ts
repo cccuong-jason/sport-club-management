@@ -1,6 +1,6 @@
 /** The scenes that the scroll tells: the same condition stands in styles/landing. A still page has none of it. */
 export const SCENES =
-  '(scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 36em)'
+  '(scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em)'
 
 /** Three steps less hard at both ends. */
 export const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)

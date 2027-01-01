@@ -111,6 +111,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 0;
   border-radius: 1.875rem;
 }
 
@@ -128,7 +129,7 @@
   }
 }
 
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 36em) {
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
   .lp-features {
     height: 470svh;
   }
@@ -251,7 +252,7 @@
     transform: translateX(calc((1 - var(--w)) * 190%));
   }
 }
-@media (max-width: 56.25em) and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 36em) {
+@media (max-width: 56.25em) and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
   .lp-features li {
     height: auto;
     flex: calc(1 + var(--w) * 5.6) 1 0;
@@ -274,5 +275,53 @@
   }
   .lp-phone {
     left: 2.125rem;
+  }
+}
+
+/* A low window, or very large text: every door stands open and its words have a place of their own. */
+@media (max-height: 39.99em) and (max-width: 75em) {
+  .lp-features ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-height: 39.99em) and (max-width: 56.25em) {
+  .lp-features li {
+    display: flex;
+    height: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1rem 1rem 0;
+  }
+  .lp-features .lp-place > i {
+    clip-path: none;
+  }
+  .lp-kit {
+    display: none;
+  }
+  .lp-features h3 {
+    order: 1;
+  }
+  .lp-features h3 > a,
+  .lp-more,
+  .lp-more > .lp-btn,
+  .lp-phone {
+    position: relative;
+    inset: auto;
+    width: auto;
+  }
+  .lp-more {
+    order: 2;
+  }
+  .lp-more > p {
+    margin-bottom: 0.75rem;
+  }
+  .lp-phone {
+    width: min(100%, 320px);
+    height: auto;
+    max-height: 420px;
+    order: 3;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
   }
 }

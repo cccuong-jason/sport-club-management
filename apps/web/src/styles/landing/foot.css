@@ -62,6 +62,9 @@
 .lp-foot > div:last-child span {
   display: inline-block;
 }
+.lp-foot > div:last-child > button {
+  flex: none;
+}
 
 @media (max-width: 73.75em) {
   .lp-foot > div:first-of-type {

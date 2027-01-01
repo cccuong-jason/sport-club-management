@@ -35,9 +35,13 @@ def wide(im: Image.Image, width: int) -> Image.Image:
 
 
 # The places.
-for short, form in (("d", "wide"), ("ph", "tall")):
-    copy(f"{short}-pitch", f"pitch-{form}")
-    copy(f"{short}-night", f"night-{form}")
+copy("d-pitch", "pitch-wide")
+copy("d-night", "night-wide")
+copy("ph-night", "night-tall")
+# Two more lights hang in its upper corners, where a tablet has the heading: plain sky there.
+tall = read("ph-pitch")
+tall.paste(tall.getpixel((468, 10)), (0, 0, tall.width, 420))
+save(tall, "pitch-tall", 84)
 copy("side", "sideline")
 copy("gym", "gym")
 copy("edge", "brush-edge")

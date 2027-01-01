@@ -439,7 +439,9 @@ with nobody in it.
   Header, changing room, city and sport panels are independent sections: own component, stylesheet and effects, order
   only in `Finder.tsx`. Little text. Every answer is a link. The number is the real number of games; a court is an
   illustration, so its card names the area. No "none" when the list was cut. No translations or auth in the client. Nobody's name on a card.
-  A ball never covers the small lead text.
+  A ball never covers the small lead text. The sections after the city tell one evening: a shirt flies to its team and the clock in the
+  bar follows the scroll. Two scenes stay while the page scrolls on, at 60 frames a second, and no text changes its lines
+  while they move. With less motion, no code or a window lower than 40em they are still, complete and open.
 
 ## 10. Checklist before handing off UI
 

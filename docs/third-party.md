@@ -201,7 +201,8 @@ is `Saira-OFL.txt`.
 `design/maps/build.mjs` from OpenStreetMap ward outlines and OpenFreeMap water tiles (ODbL 1.0, schema
 (c) OpenMapTiles). It is a produced work, used by the first questions (`/welcome`). The landing's city
 at night is a render whose river and streets come from the same data, so that page shows
-"© OpenMapTiles © OpenStreetMap" on the picture, with a link (ADR 0081).
+"© OpenMapTiles © OpenStreetMap" on the picture, with a link (ADR 0081). One of the landing's
+phone screens shows the app's own map, with its credit in the picture; the foot repeats it.
 
 ## maplibre-gl (map renderer) and OpenFreeMap (tiles), `apps/web` only
 

@@ -7,6 +7,8 @@ import { msg } from './messages'
 
 const DOORS = ['find', 'create', 'calendar', 'team'] as const
 const QUESTIONS = ['cost', 'alone', 'leave', 'names', 'position', 'where'] as const
+/** What a heading shows: its other words are not displayed. */
+const shown = { useInnerText: true }
 const SECTIONS = ['.lp-team', '.lp-after', '.lp-features', '.lp-questions', '.lp-last', '.lp-foot']
 
 const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
@@ -64,6 +66,7 @@ test('the shirt leaves its hook, waits by the game and makes the team complete',
   await scrollInto(page, '#team', 0.1)
   await expect(team.getByRole('heading')).toHaveText(
     msg('vi', 'Landing.team.short').replace('\n', ' '),
+    shown,
   )
   // Time and place are those of the game the city shows.
   const time = (await page.locator('.lp-card[data-show] > b').textContent())!
@@ -71,6 +74,7 @@ test('the shirt leaves its hook, waits by the game and makes the team complete',
   await scrollInto(page, '#team', 0.6)
   await expect(team.getByRole('heading')).toHaveText(
     msg('vi', 'Landing.team.full').replace('\n', ' '),
+    shown,
   )
   await expect(shirt).toHaveCSS('opacity', '0')
   await expect(team.locator('.lp-squad [data-who=m]')).toHaveCSS('opacity', '1')
@@ -115,7 +119,10 @@ test('the scroll opens one door after another, a press goes to one, and no words
     await page.keyboard.press('Enter')
     await expect(button(page, id)).toHaveAttribute('aria-expanded', 'true')
     await expect(page.locator('[data-door] [aria-expanded=true]')).toHaveCount(1)
-    const more = door(page, id).getByRole('link', { name: msg('vi', `Landing.features.${id}.cta`) })
+    const more = door(page, id).getByRole('link', {
+      name: msg('vi', `Landing.features.${id}.cta`),
+      exact: true,
+    })
     await expect(more).toBeInViewport({ ratio: 1 })
     // The next thing the keyboard reaches is what the door holds, and it is on the screen.
     await expect
@@ -146,13 +153,19 @@ test('without motion, and without code, everything stands open and can be read',
     if (p !== page) await p.goto(new URL('/vi', page.url()).href)
     await expect(p.locator('#team').getByRole('heading')).toHaveText(
       msg('vi', 'Landing.team.full').replace('\n', ' '),
+      shown,
     )
     for (const id of DOORS) {
       await expect(p.getByText(msg('vi', `Landing.features.${id}.body`))).toBeVisible()
       await expect(door(p, id).locator('.lp-phone')).toBeVisible()
     }
     await expect(p.locator('.lp-pc li').first()).not.toBeEmpty()
-    await expect(p.locator('.lp-waiting')).toBeVisible({ visible: false })
+    // No shirt flies: none is there, or it is not drawn.
+    expect(
+      await p
+        .locator('.lp-waiting')
+        .evaluateAll((all) => all.filter((el) => getComputedStyle(el).opacity !== '0').length),
+    ).toBe(0)
     await expect(p.locator('.lp-clock')).toBeHidden()
   }
   await bare.close()

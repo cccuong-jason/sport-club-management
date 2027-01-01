@@ -126,7 +126,7 @@
   content: '';
   background: hsl(var(--main));
   border-radius: inherit;
-  clip-path: polygon(0 0, 100% 0, 100% 52%, 0 68%);
+  clip-path: polygon(0 0, 100% 0, 100% 52%, 0 65%);
 }
 .lp-pc img {
   position: absolute;
@@ -135,12 +135,12 @@
   width: auto;
   max-width: none;
   height: 27.5rem;
-  clip-path: polygon(0 0, 100% 0, 100% 82%, 0 97%);
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 0 94.3%);
   transform: translateX(-50%);
 }
 .lp-pc b {
   position: absolute;
-  bottom: 8.875rem;
+  bottom: 8.375rem;
   left: 1.625rem;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 3.875rem;
@@ -230,7 +230,7 @@
     height: 21.875rem;
   }
   .lp-pc b {
-    bottom: 8rem;
+    bottom: 7.125rem;
     font-size: 2.875rem;
   }
   .lp-pc ol {

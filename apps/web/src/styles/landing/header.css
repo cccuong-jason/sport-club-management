@@ -97,6 +97,18 @@
   outline-offset: -3px;
 }
 
+.lp-head > .lp-btn {
+  white-space: nowrap;
+}
+@media (max-width: 82em) {
+  .lp-head > nav {
+    gap: 0;
+    margin-left: 1rem;
+  }
+  .lp-head > nav a {
+    padding-inline: 0.875rem;
+  }
+}
 @media (max-width: 73.75em) {
   .lp-head > nav {
     gap: 0;
@@ -160,7 +172,7 @@
   text-align: center;
   color: hsl(var(--flat-sun));
 }
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 36em) and (min-width: 20em) {
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) and (min-width: 20em) {
   .lp-clock {
     display: block;
   }
@@ -176,7 +188,7 @@
   }
 }
 
-@media (max-width: 56.25em) and (min-width: 20em) and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 36em) {
+@media (max-width: 56.25em) and (min-width: 20em) and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 40em) {
   .lp-head .lp-logo:has(~ .lp-clock) {
     margin-right: 0.5rem;
   }
