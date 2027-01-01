@@ -12,6 +12,7 @@ import { syncVenuePage, type VenuePageSync } from '../../seo/repository/pages'
 import {
   canonicalJson,
   computeVenueTruth,
+  impliedFootball,
   normalizeVenueName,
   type SourceContext,
   type VenueTruth,
@@ -91,7 +92,7 @@ export async function recomputeVenue(
     .where(or(eq(observations.venueId, venueId), inArray(observations.venueId, members)))
 
   const truth = computeVenueTruth(
-    obs,
+    [...obs, ...impliedFootball(obs)],
     { ...venue, closureHints: closure?.possiblyClosed ?? false, sources },
     now,
     cfg,

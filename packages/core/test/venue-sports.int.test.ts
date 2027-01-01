@@ -206,3 +206,25 @@ describe('coverage per sport', () => {
     await denied(withCrawler(t.db, (tx) => tx.execute(sql`select 1 from coverage_sport_stats`)))
   })
 })
+
+test('a football venue that also has badminton courts is one venue with both sports', async () => {
+  const before = candidate('San bong Hoa Mai', 3_600, [])
+  const pitch: VenueCandidate = {
+    ...before,
+    source: 'osm',
+    sourceRef: 'way/77',
+    observations: before.observations.map((o) => ({
+      ...o,
+      source: 'osm' as const,
+      sourceRef: 'way/77',
+    })),
+  }
+  const courts = candidate('San cau long Hoa Mai', 3_620, [
+    { field: 'sport', value: { sport: 'badminton', attr: 'offered', value: true } },
+  ])
+  const a = await ingestCandidate(t.db, service, pitch, { now: NOW })
+  const b = await ingestCandidate(t.db, service, courts, { now: NOW })
+  expect(b.venueId).toBe(a.venueId)
+  const v = await getVenueBySlug(t.db, a.slug!)
+  expect(v.sports.map((x) => x.sport)).toEqual(['football', 'badminton'])
+})
