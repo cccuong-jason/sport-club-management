@@ -1585,15 +1585,23 @@ for (const project of ['mobile-390', 'desktop-1440']) {
     email: `bell-${project}@e2e.test`,
     name: 'Vu Bell Reader',
   })
-  const clubOf = (name: string) =>
-    createClub(db, { userId: reader.id }, { name: `${name} ${project}`, sport: 'badminton' })
-  const [early, late] = [await clubOf('Early Birds'), await clubOf('Night Owls')]
+  const clubOf = (name: string, sport: 'badminton' | 'tennis') =>
+    createClub(db, { userId: reader.id }, { name, sport })
+  const early = await clubOf('Early Birds', 'badminton')
+  const late = await clubOf('Night Owls', 'tennis')
   const opponent = 'Saigon Smash'
   const game = { gameId: joinedGame.id, venue: 'Hall 3' }
   const startsAt = evening(2).toISOString()
   for (const [minutes, club, key, params, category, read] of [
     [4, null, 'gameStartingSoon', { ...game, startsAt }, 'reminders', false],
-    [50, late.clubId, 'matchAccepted', { opponent, venue: 'Hall 1' }, 'matches', false],
+    [
+      50,
+      late.clubId,
+      'matchAccepted',
+      { opponent, venue: 'Hall 1', depositDue: 0 },
+      'matches',
+      false,
+    ],
     [200, null, 'gameChanged', { ...game, time: 1, place: 0 }, 'matches', false],
     [1500, early.clubId, 'fundsReminder', { title: 'Hall', amount: 120_000 }, 'payments', true],
   ] as const)

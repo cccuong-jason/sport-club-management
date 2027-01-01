@@ -182,11 +182,15 @@
 .account-page .btn {
   border-radius: var(--corner-control);
 }
-.account-page :is(.panel-title, .device-name) {
+.page-bar:has(~ .account-page) h1,
+.account-page :is(.panel-title, .device-name, .panel-row :is(h3, b)) {
   font-family: 'Saira', var(--font-body), sans-serif;
-  font-size: 1.25rem;
   font-weight: 800;
   line-height: 1.3;
+}
+.account-page :is(.panel-title, .device-name) {
+  font-size: 1.25rem;
+  text-wrap: balance;
 }
 .account-page .this-device > img {
   rotate: none;

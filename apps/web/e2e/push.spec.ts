@@ -13,7 +13,12 @@ import { msg } from './messages'
 const vi = (key: string, values?: Record<string, string | number>) => msg('vi', key, values)
 const P = (key: string) => vi(`Notifications.push.${key}`)
 
-async function signIn(page: Page, as: string, path: string) {
+/** `isNew`: somebody who was never here, so the identity provider's stand-in needs an address for them. */
+async function signIn(page: Page, as: string, path: string, isNew = false) {
+  if (isNew) {
+    await page.request.get(`/api/test-auth?as=${as}`, { maxRedirects: 0 })
+    await page.request.post(`/api/test-auth/account?email=${as}@example.com`)
+  }
   await page.goto(`/api/test-auth?as=${as}&next=${encodeURIComponent(`/vi${path}`)}`)
 }
 let count = 0
@@ -110,7 +115,7 @@ test('from the empty bell to on; the settings say the same, send a test and turn
   page,
 }) => {
   await fakeBrowser(page, { permission: 'default', answer: 'granted' })
-  await signIn(page, someone(), '/home')
+  await signIn(page, someone(), '/home', true)
   await openBell(page)
   const on = bell(page).getByRole('button', { name: P('turnOn') })
   await expect(on).toBeVisible()
@@ -144,18 +149,18 @@ test('on is this person on this device: somebody else who signs in has it off', 
   page,
 }) => {
   await fakeBrowser(page, { permission: 'granted', answer: 'granted' })
-  await signIn(page, someone(), '/profile/account')
+  await signIn(page, someone(), '/profile/account', true)
   const knob = panel(page).getByRole('switch')
   await knob.click()
   await expect(knob).toBeChecked()
-  await signIn(page, someone(), '/profile/account')
+  await signIn(page, someone(), '/profile/account', true)
   await expect(knob).toBeVisible()
   await expect(knob).not.toBeChecked()
 })
 
 test('refused: it says where to allow it, and has no switch', async ({ page }) => {
   await fakeBrowser(page, { permission: 'default', answer: 'denied' })
-  await signIn(page, someone(), '/profile/account')
+  await signIn(page, someone(), '/profile/account', true)
   await panel(page).getByRole('switch').click()
   // The phone's browser here calls itself an iPhone.
   await expect(panel(page)).toContainText(
@@ -171,7 +176,7 @@ test('without push in the browser: why, and no button', async ({ page }) => {
   await page.addInitScript(() => {
     Reflect.deleteProperty(window, 'PushManager')
   })
-  await signIn(page, someone(), '/home')
+  await signIn(page, someone(), '/home', true)
   await openBell(page)
   const phone = test.info().project.name === 'mobile-390'
   await expect(bell(page)).toContainText(P(phone ? 'homeScreen' : 'unsupported'))
@@ -183,7 +188,6 @@ test('a push that arrives is shown in the reader’s language; its tap leads to 
   page,
   context,
 }) => {
-  await context.grantPermissions(['notifications'])
   const who = `e2e_bell_${test.info().project.name}`
   await signIn(page, who, '/home')
   const cdp = await context.newCDPSession(page)
@@ -194,6 +198,18 @@ test('a push that arrives is shown in the reader’s language; its tap leads to 
   )
   await cdp.send('ServiceWorker.enable')
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  // A headless browser shows no notification, so the worker notes what it would show.
+  const worker = context.serviceWorkers()[0]!
+  await worker.evaluate(() => {
+    const scope = self as unknown as {
+      shown: string[][]
+      registration: { showNotification: (title: string, o: { body: string }) => Promise<void> }
+    }
+    scope.shown = []
+    scope.registration.showNotification = async (title, { body }) => {
+      scope.shown.push([title, body])
+    }
+  })
   const notificationId = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b'
   await cdp.send('ServiceWorker.deliverPushMessage', {
     origin: new URL(page.url()).origin,
@@ -211,13 +227,7 @@ test('a push that arrives is shown in the reader’s language; its tap leads to 
       receipt: false,
     }),
   })
-  const shown = () =>
-    page.evaluate(async () =>
-      (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [
-        n.title,
-        n.body,
-      ]),
-    )
+  const shown = () => worker.evaluate(() => (self as unknown as { shown: string[][] }).shown)
   await expect.poll(shown).toEqual([[vi('Brand.name'), vi('Notifications.messages.pushTest')]])
 
   // Where a tap leads (public/sw.js opens this address): a test goes home, somebody else's too.

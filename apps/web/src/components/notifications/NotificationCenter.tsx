@@ -61,6 +61,8 @@ export function NotificationCenter({
       <PopoverContent
         aria-label={t('title')}
         align="end"
+        // Under the bar, whose white would hide its corners.
+        sideOffset={18}
         collisionPadding={12}
         className="w-96 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-panel border-0 p-0"
       >
