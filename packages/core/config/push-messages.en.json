@@ -133,6 +133,10 @@
       "title": "About your next game",
       "body": "At {venue}, {startsAt}. Details are in the app"
     },
+    "gameStartingSoon": {
+      "title": "Upcoming game",
+      "body": "At {venue}, {startsAt}"
+    },
     "digest": {
       "title": "{count, plural, one {# new update} other {# new updates}}",
       "body": "{category, select, matches {About matches} payments {About your club} reminders {Reminders} venues {About venues} club {From your club} other {Details are in the app}}"

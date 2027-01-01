@@ -52,6 +52,7 @@ import {
   sideOf,
   slotState,
   slotsFor,
+  startReminderAt,
 } from '../domain/rules'
 import { withGameUser } from './tx'
 
@@ -163,6 +164,7 @@ type GameEventCode =
   | 'game.changed'
   | 'game.cancelled'
   | 'game.payment_reminder'
+  | 'game.starting_soon'
 
 /** One outbox event about a game, addressed to `userIds` (in the caller's transaction). */
 export async function publishGameEvent(
@@ -621,6 +623,7 @@ export async function createGame(
         payeeBankBin: payee?.bankBin ?? null,
         payeeAccountNumber: payee?.accountNumber ?? null,
         payeeAccountName: payee?.accountName ?? null,
+        reminderAt: startReminderAt(startsAt, now),
         createdAt: now,
       })
       .returning()
@@ -689,6 +692,9 @@ export async function updateGame(
         if (now.getTime() >= g.startsAt.getTime()) throw new GameError('game_started')
         assertTimes(startsAt, endsAt, now)
         Object.assign(set, { startsAt, endsAt })
+        if (startsAt.getTime() !== g.startsAt.getTime()) {
+          set.reminderAt = startReminderAt(startsAt, now)
+        }
         changes.add('time')
       }
     }
