@@ -1,6 +1,7 @@
 import { loadAreas } from '../area'
 import { pageToCandidates } from '../extract/to-candidates'
 import { findElement, innerText, jsonLd } from '../html'
+import { parseAddress } from '../normalize/address'
 import { detectSports } from '../normalize/sport'
 import type { MapResult } from '../sources/types'
 import { placeKey } from './common'
@@ -78,14 +79,20 @@ export const sportaParser: SiteParser = {
     const skip = (reason: string) => ({ candidates: [], followUps: [], skipped: [reason] })
     if (!ld || !v) return skip('not_a_venue_page')
     const said = innerText(findElement(html, { tag: 'p', id: /^sports$/ })).replace(/_/g, ' ')
-    const sports = detectSports(`${v.name}\n${said}`)
+    // The description also names what is next door, so it only speaks when the name does not.
+    const named = detectSports(v.name)
+    const sports = named.length ? named : detectSports(said)
     if (sports.length === 0) return skip('no_supported_sport')
     const a = (ld.address ?? {}) as Record<string, unknown>
     const locality = typeof a.addressLocality === 'string' ? a.addressLocality : ''
+    // Street lines often hold the whole present address, then the former units in brackets.
+    const street = typeof a.streetAddress === 'string' ? a.streetAddress : ''
+    const whole = street.replace(/\s*\([^()]*\)\s*$/, '')
     let address = v.address
-    if (locality && isShared(locality)) {
+    if (parseAddress(whole).provinceId) address = whole
+    else if (locality && isShared(locality)) {
       if (!v.location) return skip('ambiguous_district')
-      address = [a.streetAddress, locality].filter((x) => typeof x === 'string' && x).join(', ')
+      address = [street, locality].filter(Boolean).join(', ')
     }
     const hours = typeof ld.openingHours === 'string' ? ld.openingHours : ''
     const range = /^Mo-Su (\d\d:\d\d-\d\d:\d\d)$/.exec(hours)?.[1]

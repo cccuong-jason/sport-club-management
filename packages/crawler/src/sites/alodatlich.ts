@@ -1,5 +1,5 @@
 import { pageToCandidates } from '../extract/to-candidates'
-import { findElement, innerText, jsonLd, pageTitle } from '../html'
+import { findElement, innerText, jsonLd } from '../html'
 import { detectSports, findCourtCounts } from '../normalize/sport'
 import type { MapResult } from '../sources/types'
 import { provinceSlugs, walkLists } from './lists'
@@ -35,11 +35,13 @@ function facts(html: string): string {
   const kept = findElement(html, { tag: 'p', id: /^facts$/ })
   if (kept) return kept
   const at = pin(html)
+  // "<name> / book <sports> / site": the middle part is what the venue takes bookings for. Read
+  // from the title itself, since the site's name is what its meta tags give.
+  const title = innerText(findElement(html, { tag: 'title' })).split(' \u00b7 ')
+  const sports = title.length > 2 ? detectSports(title.at(-2)!) : []
   const said = jsonLd(html).find((o) => o['@type'] === 'SportsActivityLocation')?.description
   const counts = typeof said === 'string' ? [...findCourtCounts(said)] : []
-  return at || counts.length
-    ? `<p id="facts">${JSON.stringify({ at, counts }).replace(/</g, '')}</p>`
-    : ''
+  return at || sports.length ? `<p id="facts">${JSON.stringify({ at, sports, counts })}</p>` : ''
 }
 
 export const alodatlichParser: SiteParser = {
@@ -70,14 +72,14 @@ export const alodatlichParser: SiteParser = {
     const v = readVenueLd(html)
     const skip = (reason: string) => ({ candidates: [], followUps: [], skipped: [reason] })
     if (!v) return skip('not_a_venue_page')
-    // "<name> / book <sports> / site": the middle part is what the venue takes bookings for.
-    const sports = detectSports((pageTitle(html) ?? '').split(' \u00b7 ')[1] ?? '')
-    if (sports.length === 0) return skip('no_supported_sport')
     const raw = innerText(findElement(html, { tag: 'p', id: /^facts$/ }))
     const f = (raw ? JSON.parse(raw) : {}) as {
       at?: { lat: number; lng: number } | null
+      sports?: string[]
       counts?: [string, number][]
     }
+    const sports = f.sports ?? []
+    if (sports.length === 0) return skip('no_supported_sport')
     const counts = new Map(f.counts ?? [])
     const venue = {
       ...v,
