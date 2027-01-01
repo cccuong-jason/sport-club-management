@@ -232,7 +232,7 @@ const bit = (i: number) => BITS[((i % BITS.length) + BITS.length) % BITS.length]
 
 type Pen = ReturnType<typeof penOf>
 function penOf({ c, font, colours, strips }: Scene) {
-  const face = (size: number) => (c.font = `italic 900 ${size}px ${font}`)
+  const face = (size: number) => (c.font = `800 ${size}px ${font}`)
   const bar = (x: number, y: number, w: number, h: number, f: Colour) => {
     c.fillStyle = colours[f]
     c.fillRect(x, y, w, h)
@@ -264,7 +264,7 @@ function penOf({ c, font, colours, strips }: Scene) {
   /** The size at which `words` fit in `w`. */
   const fit = (words: string, w: number, size: number) =>
     Math.min(size, (size * w) / width(words, size))
-  /** A slanted label around the middle `x`, never past the edges `lo` and `hi`. */
+  /** A label around the middle `x`, never past the edges `lo` and `hi`. */
   const label = (
     words: string,
     x: number,
@@ -277,16 +277,11 @@ function penOf({ c, font, colours, strips }: Scene) {
   ) => {
     const z = fit(words, (hi - lo) / 1.35, size)
     const half = width(words, z) / 2 + z * 0.75
-    const [at, h, lean] = [clamp(x, lo + half, hi - half), z * 0.86, z * 0.28]
-    shape(
-      [
-        [at - half + lean, y - h],
-        [at + half, y - h],
-        [at + half - lean, y + h],
-        [at - half, y + h],
-      ],
-      on,
-    )
+    const [at, h] = [clamp(x, lo + half, hi - half), z * 0.86]
+    c.beginPath()
+    c.roundRect(at - half, y - h, half * 2, h * 2, Math.min(14, h / 2))
+    c.fillStyle = colours[on]
+    c.fill()
     say(words, at, y + z * 0.05, z, f)
   }
   /** One pose of a strip with the person's ground at x, y. */

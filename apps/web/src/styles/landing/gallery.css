@@ -5,7 +5,6 @@
 
 .lp-gallery {
   --high: max(20.625rem, 23vw);
-  --slant: 2.75rem;
   --run: max(13.5rem, 15vw);
   padding-block: clamp(5.5rem, 8vw, 7.5rem) clamp(5.5rem, 7.6vw, 6.875rem);
   background: hsl(var(--flat-pitch-deep));
@@ -16,13 +15,13 @@
   margin-bottom: 2.75rem;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: clamp(2.75rem, 4.9vw, 5.5rem);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1.02;
+  font-weight: 800;
+  line-height: 1.12;
   text-wrap: balance;
 }
 .lp-band {
   display: flex;
+  gap: 1rem;
   width: max-content;
   height: var(--high);
   transform: translateX(calc(-1 * var(--run)));
@@ -36,10 +35,7 @@
   max-width: none;
   height: 100%;
   flex: none;
-  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
-}
-.lp-band > img + img {
-  margin-left: calc(1rem - var(--slant));
+  border-radius: var(--flat-corner-panel);
 }
 
 @supports (animation-timeline: view()) {

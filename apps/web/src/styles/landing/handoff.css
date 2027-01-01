@@ -25,9 +25,8 @@
   width: fit-content;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: clamp(2.375rem, 4.9vw, 5.25rem);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1.03;
+  font-weight: 800;
+  line-height: 1.12;
 }
 .lp-pairs {
   display: grid;
@@ -46,7 +45,6 @@
   bottom: 24px;
   width: 48px;
   height: 48px;
-  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
 }
 .lp-handoff > .lp-stop > i {
   width: 14px;

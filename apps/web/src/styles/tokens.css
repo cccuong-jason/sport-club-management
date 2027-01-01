@@ -412,6 +412,11 @@
   --radius: 1.125rem;
   --radius-card: 2.125rem;
   --radius-panel: 1.5rem;
+  /* The corners of the common flat style, as in the mobile app (ADR 0087): what is pressed, a bar with such things in
+     it, a panel. */
+  --flat-corner: 14px;
+  --flat-corner-bar: 20px;
+  --flat-corner-panel: 24px;
 
   /* motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

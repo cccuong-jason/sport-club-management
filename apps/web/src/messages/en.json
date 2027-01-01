@@ -469,7 +469,8 @@
       "gameRemoved": "The organiser removed you from the game at {venue}",
       "gameChanged": "The game at {venue} was updated{time, select, 1 { (new time)} other {}}{place, select, 1 { (new venue)} other {}}",
       "gameCancelled": "The organiser cancelled the game at {venue}",
-      "gamePaymentReminder": "Remember to pay {amount} to the organiser of the game at {venue}"
+      "gamePaymentReminder": "Remember to pay {amount} to the organiser of the game at {venue}",
+      "gameStartingSoon": "Your game at {venue}, {startsAt}"
     }
   },
   "Sports": {

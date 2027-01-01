@@ -190,9 +190,9 @@ describe('without a network (ADR 0083)', () => {
     '/vi/offline': '<link href="/_next/static/css/a.css"/><img src="/states/offline.v1.webp"/>',
     '/en/offline': '<link href="/_next/static/css/a.css"/><img src="/states/offline.v1.webp"/>',
     '/_next/static/css/a.css':
-      '@font-face{src:url(/_next/static/media/saira-900-italic.v1.woff2)}@font-face{src:url(/other.woff2)}',
+      '@font-face{src:url(/_next/static/media/saira-800.v1.woff2)}@font-face{src:url(/other.woff2)}',
     '/states/offline.v1.webp': 'picture',
-    '/_next/static/media/saira-900-italic.v1.woff2': 'face',
+    '/_next/static/media/saira-800.v1.woff2': 'face',
   }
   function loadOffline(down = false) {
     const listeners = new Map<string, Listener>()

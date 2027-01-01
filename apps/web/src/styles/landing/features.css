@@ -40,9 +40,11 @@
   min-width: 0;
   color: hsl(var(--on-art));
   background: hsl(var(--door));
-  border-radius: 1.625rem;
+  border-radius: var(--flat-corner-panel);
   /* The things break out at the top, nothing else does. */
-  clip-path: inset(-7.5rem -3.75rem 0 -3.75rem round 0 0 1.625rem 1.625rem);
+  clip-path: inset(
+    -7.5rem -3.75rem 0 -3.75rem round 0 0 var(--flat-corner-panel) var(--flat-corner-panel)
+  );
 }
 .lp-features li[data-door='find'] {
   --door: var(--flat-pitch);
@@ -78,9 +80,8 @@
   width: 13.25rem;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 2.625rem;
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1.02;
+  font-weight: 800;
+  line-height: 1.12;
   transform: translateY(calc(var(--lift) * -9.5rem)) scale(calc(0.66 + var(--lift) * 0.34));
   transform-origin: 0 100%;
 }
@@ -174,7 +175,10 @@
     width: calc((1 + var(--more)) * var(--unit));
     height: 100%;
     background: none;
-    clip-path: inset(-7.5rem calc(var(--cut) - 3.75rem) 0 -3.75rem round 0 0 1.625rem 1.625rem);
+    clip-path: inset(
+      -7.5rem calc(var(--cut) - 3.75rem) 0 -3.75rem round 0 0 var(--flat-corner-panel)
+        var(--flat-corner-panel)
+    );
     transform: translateX(var(--at));
   }
   .lp-features li:not(:first-child) {
@@ -192,7 +196,7 @@
   }
   .lp-features .lp-place {
     background: hsl(var(--door));
-    clip-path: inset(0 var(--cut) 0 0 round 1.625rem);
+    clip-path: inset(0 var(--cut) 0 0 round var(--flat-corner-panel));
   }
   .lp-features .lp-place > img {
     transform: translateX(calc(var(--cut) / -2));
@@ -258,19 +262,13 @@
   }
   .lp-features li {
     height: 29.375rem;
-    border-radius: 1.125rem;
-    clip-path: inset(0 round 1.125rem);
+    clip-path: inset(0 round var(--flat-corner-panel));
   }
   .lp-features .lp-place > i {
     top: 0;
     bottom: 0;
     height: auto;
-    clip-path: polygon(
-      0 0,
-      100% 0,
-      100% calc(100% - var(--w) * 74%),
-      0 calc(100% - var(--w) * 58%)
-    );
+    clip-path: inset(0 0 calc(var(--w) * 64%));
     mask: none;
   }
   .lp-features h3 > a {
@@ -281,6 +279,12 @@
     font-size: min(1.8125rem, 7.2vw);
     transform: scale(calc(0.8 + var(--w) * 0.2));
     transform-origin: 0 0;
+  }
+  /* As high as a finger. */
+  .lp-features h3 > a::before {
+    position: absolute;
+    content: '';
+    inset: -0.5rem -2.5rem;
   }
   .lp-more {
     top: 3.375rem;
@@ -336,7 +340,7 @@
     --open: calc((1 + var(--more) * var(--w)) * var(--unit));
     width: 100%;
     height: calc((1 + var(--more)) * var(--unit));
-    clip-path: inset(0 0 var(--cut) 0 round 1.125rem);
+    clip-path: inset(0 0 var(--cut) 0 round var(--flat-corner-panel));
     transform: translateY(var(--at));
   }
   .lp-features .lp-place {
@@ -346,12 +350,7 @@
     transform: none;
   }
   .lp-features .lp-place > i {
-    clip-path: polygon(
-      0 0,
-      100% 0,
-      100% calc(var(--open) * (1 - var(--w) * 0.74)),
-      0 calc(var(--open) * (1 - var(--w) * 0.58))
-    );
+    clip-path: inset(0 0 calc(100% - var(--open) * (1 - var(--w) * 0.64)));
     transform: none;
   }
   .lp-features h3 > a::before {

@@ -32,15 +32,14 @@
   place-items: center;
   font-size: 1.125rem;
   white-space: nowrap;
-  clip-path: polygon(0.6875rem 0, 100% 0, calc(100% - 0.6875rem) 100%, 0 100%);
+  border-radius: var(--flat-corner);
   transition:
     background 0.15s,
     color 0.15s;
 }
 .landing-page :is(.lp-head, .lp-menu) nav a {
   font-family: var(--font-display), var(--font-body), sans-serif;
-  font-style: italic;
-  font-weight: 900;
+  font-weight: 800;
 }
 .lp-head > nav a:hover {
   color: hsl(var(--flat-ink));
@@ -49,7 +48,7 @@
 .lp-lang {
   display: flex;
   background: hsl(var(--flat-bar));
-  clip-path: polygon(0.6875rem 0, 100% 0, calc(100% - 0.6875rem) 100%, 0 100%);
+  border-radius: var(--flat-corner);
 }
 .lp-lang a {
   display: grid;
@@ -58,6 +57,7 @@
   place-items: center;
   font-size: 1rem;
   font-weight: 600;
+  border-radius: inherit;
 }
 .lp-lang a:hover {
   background: hsl(var(--flat-bar-hover));
@@ -82,7 +82,6 @@
   width: 1.625rem;
   height: 4px;
   background: hsl(var(--on-art));
-  transform: skewX(-14deg);
 }
 .lp-burger[data-open] > i {
   transform: translateY(9px) rotate(45deg);
@@ -145,7 +144,7 @@
   .lp-head .lp-btn {
     min-height: clamp(44px, 12vw, 2.75rem);
     padding-block: 0;
-    padding-inline: min(1.25rem, 5.5vw);
+    padding-inline: min(1rem, 4.4vw);
     font-size: min(1rem, 4.6vw);
     white-space: nowrap;
   }
@@ -165,8 +164,7 @@
   min-width: 2.9em;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 1.875rem;
-  font-style: italic;
-  font-weight: 900;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   text-align: center;
@@ -231,7 +229,7 @@ html:has(.lp-menu[open]) {
   width: fit-content;
   padding-block: 0.625rem;
   font-size: min(2.625rem, 11vw);
-  line-height: 1.1;
+  line-height: 1.12;
   animation: lp-in 0.3s cubic-bezier(0.15, 1.3, 0.4, 1) both;
 }
 .lp-menu nav a:nth-child(2) {

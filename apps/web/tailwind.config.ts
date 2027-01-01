@@ -90,7 +90,7 @@ export default {
         sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
         // Nunito, extra bold: headings, times and big numerals.
         heading: ['var(--font-num)', 'var(--font-body)', 'sans-serif'],
-        // The common style's display face (ADR 0081): Saira, black and leaning.
+        // The common style's display face (ADR 0081, 0087): Saira, upright.
         display: ['var(--font-display)', 'var(--font-body)', 'sans-serif'],
         // Facts: labels, values, counts, table cells. Never slanted.
         info: ['var(--font-info)', 'var(--font-body)', 'sans-serif'],

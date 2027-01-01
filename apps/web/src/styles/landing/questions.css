@@ -17,9 +17,8 @@
 .lp-questions h2 {
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: clamp(2.75rem, 4.6vw, 4.875rem);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1;
+  font-weight: 800;
+  line-height: 1.12;
 }
 .lp-roll {
   --drift: -0.12;
@@ -35,7 +34,7 @@
 }
 .lp-answers > details {
   background: hsl(var(--flat-paper));
-  border-radius: 1.125rem;
+  border-radius: var(--flat-corner-bar);
   transition: background 0.15s;
 }
 .lp-answers > details[open] {
@@ -50,11 +49,10 @@
   padding: 1.125rem 1.5rem;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 1.5625rem;
-  font-style: italic;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.2;
   cursor: pointer;
-  border-radius: inherit;
+  border-radius: var(--flat-corner-bar);
   list-style: none;
 }
 .lp-answers summary::-webkit-details-marker {

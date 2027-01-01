@@ -19,7 +19,7 @@ be real, and a small number of games does not speak for the product yet.
   two clubs counts once both agreed and nobody called it off or stayed away; one person who runs both clubs is not two. The stored
   status `played` is not asked for, because the sweeper writes it later.
 - **Venues** are the rows the map's search shows when nobody filters it, with its own list of statuses, so the two cannot drift apart.
-- **Who counts:** the role `scm_player_stats`, which reads games across clubs already, with three more column grants (migration 0082). It was
+- **Who counts:** the role `scm_player_stats`, which reads games across clubs already, with three more column grants (migration 0084). It was
   for work about one player; it may now also count.
 - **From 50 finished games on** the band says so; below that the provinces stand there (`GAMES_FROM` in `lib/landing-numbers.ts`). If
   the counts cannot be read, the page says what the code knows: sports and provinces. Never a zero, never an error.
