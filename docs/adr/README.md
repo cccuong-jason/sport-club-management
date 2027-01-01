@@ -85,8 +85,8 @@ supersedes the old one and update the old one's status line.
 | 0079 | [One set of parts for playing: level, time, day, place](0079-one-set-of-parts-for-playing.md) | Accepted |
 | 0080 | [Few words, each fact once, one calendar page per game](0080-few-words-and-each-fact-once.md) | Accepted |
 | 0081 | [The landing is a changing room and a lit city, and the common flat style](0081-the-landing-is-a-changing-room-and-a-lit-city.md) | Proposed |
-| 0084 | [The landing hands over five jobs, in a flat picture drawn on a canvas](0084-the-landing-hands-over-five-jobs.md) | Proposed |
 | 0082 | [Push to the mobile app](0082-push-to-the-mobile-app.md) | Proposed |
+| 0084 | [The landing hands over five jobs, in a flat picture drawn on a canvas](0084-the-landing-hands-over-five-jobs.md) | Proposed |
 
 Template:
 
