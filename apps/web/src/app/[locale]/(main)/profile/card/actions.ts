@@ -10,6 +10,7 @@ import {
   reportCardPhoto,
   setCardLook,
   setCardPhoto,
+  setCardVisibility,
 } from '@scm/core'
 import { playerCardRules } from '@/lib/server/player'
 import { fail, personAction, type ActionResult } from '@/lib/server/action'
@@ -51,6 +52,15 @@ export async function saveCard(
     await personAction((db, user) => setCardLook(db, user, look, new Date(), rules), {
       success: 'cardSaved',
       problems: { design_not_earned: 'cardDesignLocked' },
+    }),
+  )
+}
+
+/** Shows the card to anybody with its link, or to nobody but its owner. Core checks the value. */
+export async function saveVisibility(visibility: 'public' | 'private'): Promise<ActionResult> {
+  return shown(
+    await personAction((db, user) => setCardVisibility(db, user, { visibility }), {
+      success: visibility === 'public' ? 'cardPublic' : 'cardPrivate',
     }),
   )
 }

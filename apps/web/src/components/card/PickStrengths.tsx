@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { pickStrengths } from '@/app/[locale]/(main)/games/strengths/actions'
 import { useActionMessage } from '@/hooks/use-action'
+import { Dock, Panel, Stage } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { skillArt } from './art'
 
@@ -35,6 +36,7 @@ export function PickStrengths({
 }) {
   const t = useTranslations('Card')
   const ts = useTranslations('Card.strengths')
+  const tl = useTranslations('Lead.strengths')
   const message = useActionMessage()
   const [people, setPeople] = useState(view.people)
   const [left, setLeft] = useState(view.peopleLeft)
@@ -42,10 +44,14 @@ export function PickStrengths({
   const [on, setOn] = useState<Skill[]>(view.people[0]?.skills ?? [])
   const [problem, setProblem] = useState<string | null>(null)
   const [pending, start] = useTransition()
-  const title = useRef<HTMLHeadingElement>(null)
+  const root = useRef<HTMLDivElement>(null)
   const moved = useRef(false)
+  // The next person's name takes the focus, so it is read out.
   useEffect(() => {
-    if (moved.current) title.current?.focus()
+    const title = root.current?.querySelector('h1')
+    if (!moved.current || !title) return
+    title.tabIndex = -1
+    title.focus()
   }, [at])
 
   /** With everybody chosen for whom one may, only those already chosen are left to change. */
@@ -63,27 +69,27 @@ export function PickStrengths({
   if (!person) {
     const count = people.filter((p) => p.skills.length > 0).length
     return (
-      <div className="strengths-done">
-        {count ? sent : skipped}
-        <h1 ref={title} tabIndex={-1} className="page-title">
-          {ts(count ? 'sent' : 'skipped')}
-        </h1>
-        <p>{count ? ts('sentNote', { count }) : ts('skippedNote', until)}</p>
-        <div className="card-buttons">
-          <Link href="/home" className="btn btn-primary">
-            {ts('done')}
-          </Link>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => {
-              setAt(0)
-              setOn(people[0]?.skills ?? [])
-            }}
-          >
-            {ts('again')}
-          </button>
-        </div>
+      <div ref={root} className="panels strengths-done">
+        <Panel>
+          {count ? sent : skipped}
+          <h1>{ts(count ? 'sent' : 'skipped')}</h1>
+          <p>{count ? tl('sent', { count }) : tl('skipped', until)}</p>
+          <div className="card-buttons">
+            <Link href="/home" className="btn btn-primary">
+              {ts('done')}
+            </Link>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setAt(0)
+                setOn(people[0]?.skills ?? [])
+              }}
+            >
+              {ts('again')}
+            </button>
+          </div>
+        </Panel>
       </div>
     )
   }
@@ -102,9 +108,11 @@ export function PickStrengths({
     })
 
   return (
-    <div className="strengths">
-      <p className="text-muted-foreground">
-        {ts(
+    <div ref={root} className="profile-page">
+      <Stage
+        sport={view.sport}
+        back={{ href: '/home', label: ts('done') }}
+        line={ts(
           person.relation === 'teammate'
             ? 'mate'
             : person.relation === 'opponent'
@@ -112,49 +120,52 @@ export function PickStrengths({
               : 'person',
           say,
         )}
-      </p>
-      <h1 ref={title} tabIndex={-1} className="page-title">
-        {person.displayName}
-      </h1>
-      <fieldset>
-        <legend className="section-title">{ts('title')}</legend>
-        <p>
-          {ts('max')} {ts('secret')}
-        </p>
-        <div className="strengths-skills">
-          {view.skills.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={on.includes(s)}
-              onClick={() => setOn(toggle(on, s))}
-            >
-              <svg aria-hidden viewBox="0 0 216 216">
-                <use href={skillArt(view.sport, s)} width="216" height="216" />
-              </svg>
-              {t(`skill.${s}`, { sport: view.sport })}
-            </button>
-          ))}
+        title={person.displayName}
+      />
+      <div className="with-dock">
+        <div className="panels">
+          <Panel id="strengths" title={ts('title')}>
+            <p className="panel-say">{tl('lead', { name: person.displayName })}</p>
+            <div role="group" aria-labelledby="strengths" className="strengths-skills">
+              {view.skills.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={on.includes(s)}
+                  onClick={() => setOn(toggle(on, s))}
+                >
+                  <svg aria-hidden viewBox="0 0 216 216">
+                    <use href={skillArt(view.sport, s)} width="216" height="216" />
+                  </svg>
+                  {t(`skill.${s}`, { sport: view.sport })}
+                </button>
+              ))}
+            </div>
+            {problem && (
+              <p role="alert" className="card-problem">
+                {problem}
+              </p>
+            )}
+          </Panel>
         </div>
-      </fieldset>
-      {problem && <p role="alert">{problem}</p>}
-      <div className="card-buttons">
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={pending || on.length === 0}
-          onClick={next}
-        >
-          {ts(last ? 'send' : 'next')}
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={pending}
-          onClick={() => go(people, left)}
-        >
-          {ts('skip')}
-        </button>
+        <Dock label={ts('open')}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={pending}
+            onClick={() => go(people, left)}
+          >
+            {ts('skip')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={pending || on.length === 0}
+            onClick={next}
+          >
+            {ts(last ? 'send' : 'next')}
+          </button>
+        </Dock>
       </div>
     </div>
   )

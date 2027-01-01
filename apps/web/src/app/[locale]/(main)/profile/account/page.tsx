@@ -1,10 +1,10 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AccountTexts } from '@/components/account/AccountTexts'
 import { ClerkAccountPanel, FakeAccountPanel } from '@/components/account/account-hosts'
+import { PageBar } from '@/components/profile/PageBar'
 import { isClerkConfigured } from '@/lib/clerk-env'
 import { syncEmail } from '@/lib/server/account'
 import { getDb } from '@/lib/server/db'
-import { loadPlayerSports } from '@/lib/server/player-sports'
 import { requireSession } from '@/lib/server/session'
 
 export async function generateMetadata() {
@@ -17,17 +17,16 @@ export default async function AccountPage() {
   const session = await requireSession()
   // The address may have changed at the provider since the last visit. The page does not depend on it.
   const { taken } = await syncEmail(await getDb(), session).catch(() => ({ taken: false }))
-  const [t, locale, { main }] = await Promise.all([
+  const [t, tl, tp, locale] = await Promise.all([
     getTranslations('Account.page'),
+    getTranslations('Lead.account'),
+    getTranslations('Profile.card'),
     getLocale(),
-    loadPlayerSports(session),
   ])
   const path = `/${locale}/profile/account`
   const props = {
-    name: session.name,
-    sport: main,
     notice: taken && (
-      <p role="alert" className="account-notice">
+      <p role="alert" className="panel account-notice">
         {t('outOfStep')}
       </p>
     ),
@@ -36,8 +35,15 @@ export default async function AccountPage() {
     forgotHref: `/${locale}/forgot-password?redirect_url=${encodeURIComponent(path)}`,
   }
   return (
-    <AccountTexts>
-      {isClerkConfigured() ? <ClerkAccountPanel {...props} /> : <FakeAccountPanel {...props} />}
-    </AccountTexts>
+    <>
+      <PageBar
+        title={t('title')}
+        lead={tl('lead')}
+        back={{ href: '/profile', label: tp('back') }}
+      />
+      <AccountTexts>
+        {isClerkConfigured() ? <ClerkAccountPanel {...props} /> : <FakeAccountPanel {...props} />}
+      </AccountTexts>
+    </>
   )
 }

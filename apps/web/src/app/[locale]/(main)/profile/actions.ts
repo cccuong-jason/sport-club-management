@@ -12,7 +12,7 @@ import {
   updateOwnProfile,
   upsertPlayerProfile,
 } from '@scm/core'
-import { birthdayOf } from '@/lib/birthday'
+import { birthdayFrom } from '@/lib/birthday'
 import { fail, str, type ActionResult } from '@/lib/server/action'
 import { getDb } from '@/lib/server/db'
 import { requireSession } from '@/lib/server/session'
@@ -41,11 +41,7 @@ async function changedPositions(formData: FormData, userId: string) {
 export async function updateProfile(formData: FormData): Promise<ActionResult> {
   const session = await requireSession()
   const db = await getDb()
-  const dateOfBirth = birthdayOf(
-    str(formData, 'day'),
-    str(formData, 'month'),
-    str(formData, 'year'),
-  )
+  const dateOfBirth = birthdayFrom(str(formData, 'dateOfBirth'))
   if (dateOfBirth === undefined) return fail('profileBirthdayInvalid')
   try {
     const positions = await changedPositions(formData, session.userId)

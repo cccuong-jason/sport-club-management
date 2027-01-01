@@ -336,7 +336,9 @@
     "cardPhotoReported": "Report sent.",
     "cardDesignLocked": "This design is not yours yet.",
     "strengthsSaved": "Saved.",
-    "strengthsClosed": "Choosing is closed, or you already chose for three people."
+    "strengthsClosed": "Choosing is closed, or you already chose for three people.",
+    "cardPublic": "Your card is public now.",
+    "cardPrivate": "Only you can see your card now."
   },
   "Notifications": {
     "title": "Notifications",
@@ -826,10 +828,6 @@
   "Profile": {
     "title": "Personal details",
     "cardTitle": "Player card",
-    "noCardSubtitle": "Create your card to keep your reliability, level and strengths in one place.",
-    "visibilityPrivate": "Your card is private: only you can see it.",
-    "visibilityPublic": "Your card is public: anyone with its link can see it.",
-    "levelNone": "No level yet: it appears after your first confirmed result.",
     "create": {
       "title": "Create your card",
       "displayName": "Name on the card",
@@ -840,23 +838,17 @@
     },
     "figure": {
       "title": "Your figure",
-      "hint": "Pick the one you like and change it any time. Only you see it.",
-      "done": "Back to profile",
+      "done": "Back to the card",
       "neutral": "The default figure, orange shirt",
-      "label": "Figure {number}, {kit, select, tomato {orange shirt} cream {cream shirt} sun {yellow shirt} lime {lime shirt} sky {blue shirt} pitch {green shirt} plum {purple shirt} other {black shirt}}{thing, select, ball {, ball} racket {, racket} paddle {, paddle} tea {, iced tea} other {}}"
+      "label": "Figure {number}, {kit, select, tomato {orange shirt} cream {cream shirt} sun {yellow shirt} lime {lime shirt} sky {blue shirt} pitch {green shirt} plum {purple shirt} other {black shirt}}{thing, select, ball {, ball} racket {, racket} paddle {, paddle} tea {, iced tea} other {}}",
+      "back": "Back to your details"
     },
     "card": {
       "sports": "Your sports",
       "add": "Add a sport",
-      "addHint": "The sport you choose is added to your card.",
       "back": "Back to the card",
       "remove": "Take {sport} off the card",
       "matches": "{sport, select, football {Football} futsal {Futsal} basketball {Basketball} volleyball {Volleyball} badminton {Badminton} tennis {Tennis} pickleball {Pickleball} table_tennis {Table tennis} other {Confirmed}} {count, plural, one {match} other {matches}}",
-      "attendance": "Present at {percent}% of accepted matches.",
-      "attendanceStreak": "Present at {percent}% of accepted matches, and at each of the last {streak}.",
-      "attendanceAll": "Present at all {count} accepted matches.",
-      "attendanceNone": "No confirmed match yet.",
-      "counting": "Matches are being counted by sport.",
       "medals": "Medals",
       "medalAll": "all sports",
       "medal": {
@@ -871,9 +863,9 @@
       },
       "levelIs": "Level: {band}",
       "levelProvisional": "Level: {band} (provisional)",
-      "onlyYou": "Only you see it",
-      "levelShared": "The data of your public card includes this level",
-      "openPublic": "Open the public card"
+      "openPublic": "Open the public card",
+      "level": "Level",
+      "whoSees": "Who can see the card"
     },
     "public": {
       "title": "Player card of {name}",
@@ -887,27 +879,26 @@
       "about": "About you",
       "name": "Full name",
       "birthday": "Date of birth",
-      "day": "Day",
-      "month": "Month",
-      "year": "Year",
-      "monthName": "{month, select, 1 {January} 2 {February} 3 {March} 4 {April} 5 {May} 6 {June} 7 {July} 8 {August} 9 {September} 10 {October} 11 {November} other {December}}",
       "phone": "Phone number",
       "phoneNote": "You and the admins of teams you joined or asked to join can see this number.",
       "position": "Position",
-      "positionNote": "The position is on your card. Teammates in a team of that sport see it too.",
       "noPosition": "No position",
       "several": "Saved: {positions}. A new choice replaces them all.",
       "oldNote": "Earlier position note: {text}",
       "oldNoteRemove": "Delete this note",
       "figure": "Your figure",
-      "figureBody": "The figure on your card and your own pages. Only you see it.",
       "figureOpen": "Change figure",
       "save": "Save changes",
       "saving": "Saving...",
       "email": "Email: {email}",
-      "positionPrivate": "Only you see this position now.",
+      "positionPrivate": "For now only you see this position.",
       "positionShare": "Let teammates see this position",
-      "sports": "Sports"
+      "sports": "Sports",
+      "picture": "Your photo",
+      "changes": "Changes",
+      "birthdayFormat": "day/month/year",
+      "birthdayHint": "Just type the numbers, for example 05/09/1998 for 5 September.",
+      "birthdayWrong": "This date is not right yet. Type the day, month and year, for example 05/09/1998 for 5 September."
     }
   },
   "Dashboard": {
@@ -994,7 +985,13 @@
       "rights": "You can download your data or delete your card at any time. When you delete it, the card picture is deleted and the strengths you chose for others remain only as anonymous totals.",
       "legalBasis": "We process this data with your consent, under the Personal Data Protection Law and Decree 13/2023/ND-CP.",
       "accept": "I agree, create my card",
-      "version": "Terms version {version}"
+      "version": "Terms version {version}",
+      "short": {
+        "data": "The card keeps your matches and results, no-shows and late cancellations, fair-play reports, chosen strengths and the card picture.",
+        "private": "Only you see the card until you want to share it.",
+        "rights": "This data is used only with your consent, and you can download it or delete the card at any time."
+      },
+      "whole": "Read the whole notice"
     },
     "visibility": {
       "private": "Private",
@@ -2702,7 +2699,6 @@
       },
       "delete": {
         "title": "Delete the account",
-        "body": "The next page says what goes and what stays.",
         "open": "Preview"
       },
       "signIn": "Ways to sign in"
@@ -3242,20 +3238,19 @@
     "say": "{sport} card of {name}, design {design}.",
     "sayScore": "Score {score}.",
     "sayNew": "No score yet.",
-    "flip": "Back of the card",
+    "flip": "Back",
     "present": "Showed up",
     "joined": "Joined",
     "hint": "Fellow players choose the scores.",
     "newNote": "The card has a score once three people you played with chose your strengths.",
     "edit": "Edit card",
     "share": {
-      "open": "Picture to share",
+      "open": "Share card",
       "title": "Card picture",
       "shape": "Shape",
       "tall": "Tall 9:16",
       "square": "Square 1:1",
       "name": "Name on the picture",
-      "note": "The picture has no venue, area or time.",
       "send": "Share",
       "save": "Download",
       "making": "Making the picture",
@@ -3275,7 +3270,6 @@
     },
     "edits": {
       "photo": "Picture",
-      "photoNote": "The picture is cropped on your device. The original is never sent.",
       "choose": "Choose a picture",
       "take": "Take a picture",
       "remove": "Remove picture",
@@ -3295,12 +3289,14 @@
       "design": "Design",
       "colour": "Colour",
       "ready_colour": "Ready colour {number}",
-      "hue": "Hue",
       "depth": "Depth",
       "ownColour": "The design’s colour",
       "save": "Save card",
       "saving": "Saving",
-      "back": "Back to the card"
+      "back": "Back to the card",
+      "cardColour": "Card colour",
+      "yourColour": "Your own colour",
+      "undo": "Undo changes"
     },
     "camera": {
       "title": "Card picture",
@@ -3315,15 +3311,11 @@
       "mate": "Teammate {number} of {count}",
       "rival": "Opponent {number} of {count}",
       "person": "Player {number} of {count}",
-      "max": "Choose up to two.",
-      "secret": "Nobody learns what you chose for whom.",
       "skip": "Skip",
       "next": "Next",
       "send": "Send",
       "sent": "Sent",
-      "sentNote": "You chose strengths for {count, plural, one {# person} other {# people}}.",
       "skipped": "Skipped",
-      "skippedNote": "You can come back until {time} on {date}.",
       "done": "To my page",
       "again": "Look at the choices again",
       "closed": "Choosing strengths is closed for this match.",
@@ -3332,6 +3324,23 @@
       "needCard": "You need a card to choose strengths for others.",
       "create": "Create a card",
       "open": "Choose strengths"
+    },
+    "scoreTitle": "The score on the card",
+    "sees": {
+      "label": "Who can see the card",
+      "private": "Only me",
+      "public": "With the link",
+      "ask": "Make your card public?",
+      "others": "Anyone with the link can see this:",
+      "who": "Your name, card picture, position, city or province, and the month you joined",
+      "strengths": "The strengths teammates chose for you, and your medals",
+      "matches": "Your matches, how often you showed up, missed or cancelled late, and fair-play reports that were upheld",
+      "data": "Your {what, select, level {level} foot {preferred foot} other {level and preferred foot}}, in the data of the card",
+      "never": "Your email, phone number and date of birth are not part of the card.",
+      "back": "When you make it private again, the link stops working at once.",
+      "backKnown": "A link you sent before works again. When you make the card private again, it stops working at once.",
+      "yes": "Go public",
+      "no": "Not now"
     }
   },
   "WardMap": {
@@ -3512,16 +3521,39 @@
     "card": {
       "lead": "This is your card, where the best moments of the matches you played with your teammates are kept.",
       "score": "This number comes from the strengths your teammates pick for you after each match.",
-      "numbers": "You have played {games, plural, one {one match} other {# matches}} and kept your word to your teammates in {rate} of them.",
-      "new": "Your card has no score yet, but after a few more matches your teammates will help you get your first numbers."
+      "numbers": "You have played {games, plural, one {<b>one</b> match} other {<b>#</b> matches}} and kept your word to your teammates in <b>{rate}</b> of them.",
+      "new": "Your card has no score yet, but after a few more matches your teammates will help you get your first numbers.",
+      "none": "You do not have a player card yet. Read what follows and create one, so your matches start to be kept.",
+      "played": "You have played {games, plural, one {<b>one</b> match} other {<b>#</b> matches}} with your teammates.",
+      "noMatches": "You have no confirmed match yet. After your first one, your matches and how often you showed up will appear here.",
+      "counting": "Matches are still being counted by sport, so this number covers every sport you play.",
+      "wards": "Those matches took you to {wards, plural, one {<b>one</b> ward} other {<b>#</b> wards}}.",
+      "wardsAll": "With your other sports, you have played in {wards, plural, one {<b>one</b> ward} other {<b>#</b> wards}}.",
+      "streak": "In your last {streak} matches you were always there, as promised.",
+      "medals": "Each medal marks a stretch of the way you have come on the pitch.",
+      "level": "This level is worked out from the results of your matches, and only you see it.",
+      "levelShared": "This level is part of the data of your public card, so others can see it too.",
+      "levelNone": "Your level will appear here after your first match with a confirmed result.",
+      "private": "Your card is private, so only you can see it.",
+      "public": "Your card is public, so anyone with its link can see it.",
+      "addSport": "Choose a sport you play, and it gets a card with numbers of its own.",
+      "create": "You choose the name on the card, and the numbers come with the matches you play.",
+      "theirs": "This is the player card of {name}, where the matches played with teammates are kept.",
+      "theirNumbers": "{name} has played {games, plural, one {<b>one</b> match} other {<b>#</b> matches}} and showed up as promised in <b>{rate}</b> of them.",
+      "theirPlayed": "{name} has played {games, plural, one {<b>one</b> match} other {<b>#</b> matches}} with teammates.",
+      "theirNone": "{name} has no confirmed match yet.",
+      "theirMedals": "Each medal marks a stretch of the way on the pitch."
     },
     "edit": {
       "photo": "The photo is cropped on your own device and the original is never sent, so you can pick one without worry.",
       "design": "More card designs open up as you play enough matches, so you can choose the one you like.",
-      "colour": "Choose a card colour that suits you, so the card feels like yours every time you open it."
+      "colour": "Choose a card colour that suits you, so the card feels like yours every time you open it.",
+      "share": "This picture does not tell your venue, your area or when you play."
     },
     "strengths": {
-      "lead": "Your answer stays private: after the match, pick up to two strengths of {name} that you saw on the pitch."
+      "lead": "Your answer stays private: after the match, pick up to two strengths of {name} that you saw on the pitch.",
+      "sent": "You chose strengths for {count, plural, one {# person} other {# people}}, and nobody learns what you chose for whom.",
+      "skipped": "If you change your mind, you can come back until {time} on {date}."
     },
     "home": {
       "lead": "Hi {name}, your next game is {when}."
@@ -3530,7 +3562,17 @@
       "lead": "Open a new game to find more people to play with."
     },
     "account": {
-      "lead": "Here you can see how you sign in and which devices are in use."
+      "lead": "Here you can see how you sign in and which devices are in use.",
+      "details": "These details help your team know you and reach you when needed, and you can change them any time.",
+      "about": "This name appears in your teams and in the matches you join.",
+      "position": "Choose where you usually play, so the position shows on your card.",
+      "figure": "This figure is on your card and your own pages, and only you see it.",
+      "pickFigure": "Pick the figure you like and change it any time, since only you see it.",
+      "email": "Codes are sent to this email when the account needs a check.",
+      "signIn": "You get into your account by the ways that are set up here.",
+      "devices": "If you see a device you do not know, it is best to sign it out.",
+      "delete": "Before you decide, the next page tells you what goes and what stays.",
+      "deletePage": "Please look at what goes and what stays before you decide."
     }
   }
 }

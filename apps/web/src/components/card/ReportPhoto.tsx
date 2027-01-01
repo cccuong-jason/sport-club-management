@@ -20,9 +20,14 @@ export function ReportPhoto({ slug, label }: { slug: string; label: string }) {
   const message = useActionMessage()
   const [pending, start] = useTransition()
   const [said, setSaid] = useState<string | null>(null)
-  if (said) return <p role="status">{said}</p>
+  if (said)
+    return (
+      <p role="status" className="panel">
+        {said}
+      </p>
+    )
   return (
-    <details className="card-report">
+    <details className="panel card-report">
       <summary>{label}</summary>
       <form
         action={(form) =>
@@ -41,8 +46,8 @@ export function ReportPhoto({ slug, label }: { slug: string; label: string }) {
             </label>
           ))}
         </fieldset>
-        <p className="text-muted-foreground">{t('note')}</p>
-        <button type="submit" className="btn btn-secondary" disabled={pending}>
+        <p className="panel-text">{t('note')}</p>
+        <button type="submit" className="btn btn-secondary btn-small" disabled={pending}>
           {t('send')}
         </button>
       </form>

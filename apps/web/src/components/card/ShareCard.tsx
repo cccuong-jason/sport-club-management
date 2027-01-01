@@ -2,12 +2,15 @@
 
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from '@/components/icons/Icon'
+import { Segmented } from '@/components/layout/parts'
 import type { CardView } from './art'
 import { SHAPES, sharePicture, type Shape } from './share-picture'
 
 /** The dialog that makes a picture of the card and hands it on. */
 export function ShareCard({ card, onClose }: { card: CardView; onClose: () => void }) {
   const t = useTranslations('Card.share')
+  const tl = useTranslations('Lead.edit')
   const dialog = useRef<HTMLDialogElement>(null)
   const [shape, setShape] = useState<Shape>('tall')
   const [named, setNamed] = useState(true)
@@ -39,9 +42,12 @@ export function ShareCard({ card, onClose }: { card: CardView; onClose: () => vo
   const canSend = ready && navigator.canShare?.({ files: [ready.file] })
   return (
     <dialog ref={dialog} className="card-share" aria-labelledby="share-title" onClose={onClose}>
-      <h2 id="share-title" className="section-title">
-        {t('title')}
-      </h2>
+      <div className="page-bar">
+        <h2 id="share-title">{t('title')}</h2>
+        <button type="button" className="bar-button" aria-label={t('close')} onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </div>
       <div className="card-share-view" data-shape={shape} aria-busy={made === null}>
         {ready ? (
           /* eslint-disable-next-line @next/next/no-img-element -- made on this device */
@@ -55,16 +61,20 @@ export function ShareCard({ card, onClose }: { card: CardView; onClose: () => vo
           <p role="status">{t(made === 'failed' ? 'failed' : 'making')}</p>
         )}
       </div>
-      <fieldset className="card-shapes">
-        <legend className="sr-only">{t('shape')}</legend>
-        {(Object.keys(SHAPES) as Shape[]).map((s) => (
-          <label key={s}>
-            <input type="radio" name="shape" checked={shape === s} onChange={() => setShape(s)} />
-            <span aria-hidden data-shape={s} />
-            {t(s)}
-          </label>
-        ))}
-      </fieldset>
+      <Segmented
+        label={t('shape')}
+        current={shape}
+        onPick={setShape}
+        options={(Object.keys(SHAPES) as Shape[]).map((id) => ({
+          id,
+          label: (
+            <>
+              <span aria-hidden className="card-shape" data-shape={id} />
+              {t(id)}
+            </>
+          ),
+        }))}
+      />
       <label className="card-switch">
         <input
           type="checkbox"
@@ -74,7 +84,7 @@ export function ShareCard({ card, onClose }: { card: CardView; onClose: () => vo
         />
         {t('name')}
       </label>
-      <p className="text-muted-foreground">{t('note')}</p>
+      <p className="panel-say">{tl('share')}</p>
       <div className="card-buttons">
         {canSend && (
           <button
@@ -94,9 +104,6 @@ export function ShareCard({ card, onClose }: { card: CardView; onClose: () => vo
             {t('save')}
           </a>
         )}
-        <button type="button" className="btn btn-quiet" onClick={onClose}>
-          {t('close')}
-        </button>
       </div>
     </dialog>
   )

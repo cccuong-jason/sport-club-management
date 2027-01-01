@@ -71,7 +71,7 @@ test('the earlier words go only when asked', async () => {
 })
 
 test('nothing is written for a day that never was, or another sport’s position', async () => {
-  expect(await updateProfile(form({ day: '30', month: '2', year: '2000' }))).toEqual({
+  expect(await updateProfile(form({ dateOfBirth: '30/02/2000' }))).toEqual({
     success: false,
     code: 'profileBirthdayInvalid',
   })

@@ -12,9 +12,11 @@ import { isClerkConfigured } from '@/lib/clerk-env'
  * heavier (0.6 KB, `pnpm size`).
  */
 export async function AccountTexts({ children }: { children: ReactNode }) {
-  const { Account, Actions } = await getMessages()
+  const { Account, Actions, Lead } = await getMessages()
   const content = (
-    <NextIntlClientProvider messages={{ Account, Actions }}>{children}</NextIntlClientProvider>
+    <NextIntlClientProvider messages={{ Account, Actions, Lead: { account: Lead.account } }}>
+      {children}
+    </NextIntlClientProvider>
   )
   return isClerkConfigured() ? <ClerkProvider>{content}</ClerkProvider> : content
 }

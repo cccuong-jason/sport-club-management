@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { AccountTexts } from '@/components/account/AccountTexts'
 import { ClerkProblemActions, FakeProblemActions } from '@/components/account/delete-hosts'
 import { Logo } from '@/components/brand/Logo'
-import { ProfileTop } from '@/components/profile/ProfileTop'
+import { PageBar } from '@/components/profile/PageBar'
 import { AppProviders } from '@/components/providers/AppProviders'
 import { Link } from '@/i18n/routing'
 import { isClerkConfigured } from '@/lib/clerk-env'
@@ -33,12 +33,12 @@ export default async function AccountProblemPage({
   return (
     <AppProviders>
       <main id="main" className="page">
-        <ProfileTop sport="football" title={t(`${problem}.title`)} />
         <Link href="/" className="public-brand">
           <Logo name={tBrand('name')} />
         </Link>
-        <div className="profile-body">
-          <div className="account-step">
+        <PageBar title={t(`${problem}.title`)} />
+        <div className="panels">
+          <div className="panel account-step">
             <p>{t(`${problem}.body`)}</p>
             <AccountTexts>
               {isClerkConfigured() ? (

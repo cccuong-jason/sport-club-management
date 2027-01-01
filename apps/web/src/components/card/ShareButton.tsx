@@ -1,7 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { CardView } from './art'
 
 const ShareCard = dynamic(
@@ -9,12 +9,12 @@ const ShareCard = dynamic(
   { ssr: false },
 )
 
-export function ShareButton({ card, label }: { card: CardView; label: string }) {
+export function ShareButton({ card, children }: { card: CardView; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
-        {label}
+        {children}
       </button>
       {open && <ShareCard card={card} onClose={() => setOpen(false)} />}
     </>

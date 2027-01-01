@@ -32,7 +32,8 @@ import {
 } from 'react'
 import { removeCardPhoto, saveCard } from '@/app/[locale]/(main)/profile/card/actions'
 import { useActionToast } from '@/hooks/use-action'
-import { Link, useRouter } from '@/i18n/routing'
+import { Dock, Segmented } from '@/components/layout/parts'
+import { useRouter } from '@/i18n/routing'
 import { cutOut, finish, goodCut, openFile, type Opened } from '@/lib/card-photo/prepare'
 import { frontOf, type CardView } from './art'
 import { Camera } from './Camera'
@@ -75,6 +76,7 @@ export function CardEditor({
 }) {
   const t = useTranslations('Card')
   const tx = useTranslations('Card.edits')
+  const tl = useTranslations('Lead.edit')
   const toast = useActionToast()
   const router = useRouter()
   const [design, setDesign] = useState<CardDesign>(face.design)
@@ -211,7 +213,17 @@ export function CardEditor({
     })
   }
 
-  const own = coloursOf(design, card.sport, null)
+  /** Back to the card as it is saved. */
+  const undo = () => {
+    turn.current++
+    setNote(null)
+    setPlace(null)
+    setDraft(null)
+    setDesign(face.design)
+    setColour(face.colour)
+  }
+  const changed = draft !== null || design !== face.design || colour !== face.colour
+
   const hue = colour?.hue ?? 145
   const depth = colour?.depth ?? 42
   const swatch = (c: { base: string; field: string }) =>
@@ -243,19 +255,15 @@ export function CardEditor({
         </div>
       </div>
 
-      <fieldset className="card-steps">
-        <legend className="sr-only">{t('edit')}</legend>
-        {PARTS.map((id) => (
-          <label key={id}>
-            <input type="radio" name="part" checked={part === id} onChange={() => setPart(id)} />
-            {tx(id)}
-          </label>
-        ))}
-      </fieldset>
-
-      <div className="card-editor-parts">
+      <div className="card-sheet">
+        <Segmented
+          label={t('edit')}
+          current={part}
+          onPick={setPart}
+          options={PARTS.map((id) => ({ id, label: tx(id) }))}
+        />
         <section aria-label={tx('photo')} hidden={part !== 'photo'}>
-          <p className="text-muted-foreground">{tx('photoNote')}</p>
+          <p className="panel-say">{tl('photo')}</p>
           <input
             ref={file}
             type="file"
@@ -269,7 +277,7 @@ export function CardEditor({
               if (picked) void begin(() => openFile(picked))
             }}
           />
-          <div className="card-buttons">
+          <div className="card-buttons" data-pair="">
             <button
               type="button"
               className="btn btn-secondary"
@@ -280,11 +288,6 @@ export function CardEditor({
             <button type="button" className="btn btn-secondary" onClick={() => setCamera(true)}>
               {tx('take')}
             </button>
-            {(draft || card.photo) && (
-              <button type="button" className="btn btn-quiet" disabled={pending} onClick={remove}>
-                {tx('remove')}
-              </button>
-            )}
           </div>
           <p role="status" className="card-note">
             {note ? tx(note) : face.photoHidden && !draft ? tx('hidden') : ''}
@@ -318,20 +321,31 @@ export function CardEditor({
                   }
                 />
               </label>
-              <p className="text-muted-foreground">{tx('drag')}</p>
+              <p className="panel-text">{tx('drag')}</p>
               <button
                 type="button"
-                className="btn btn-quiet self-start"
+                className="btn btn-quiet btn-small self-start"
                 onClick={() => setPlace(firstPlace(size, draft.face, room))}
               >
                 {tx('again')}
               </button>
             </div>
           )}
+          {(draft || card.photo) && (
+            <button
+              type="button"
+              className="btn btn-quiet btn-small mt-3"
+              disabled={pending}
+              onClick={remove}
+            >
+              {tx('remove')}
+            </button>
+          )}
         </section>
 
         <fieldset hidden={part !== 'design'}>
           <legend className="sr-only">{tx('design')}</legend>
+          <p className="panel-say">{tl('design')}</p>
           <div className="card-designs">
             {face.designs.map((d) => (
               <label key={d.id} data-locked={d.earned ? undefined : ''}>
@@ -365,16 +379,19 @@ export function CardEditor({
 
         <fieldset hidden={part !== 'colour'}>
           <legend className="sr-only">{tx('colour')}</legend>
+          <div className="panel-head">
+            <h2 className="panel-title">{tx('cardColour')}</h2>
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              aria-pressed={colour === null}
+              onClick={() => setColour(null)}
+            >
+              {tx('ownColour')}
+            </button>
+          </div>
+          <p className="panel-say">{tl('colour')}</p>
           <div className="card-colours">
-            <label style={swatch(own)}>
-              <input
-                type="radio"
-                name="colour"
-                aria-label={tx('ownColour')}
-                checked={colour === null}
-                onChange={() => setColour(null)}
-              />
-            </label>
             {READY_COLOURS.map((c, i) => (
               <label key={c.hue} style={swatch(coloursOf(design, card.sport, c))}>
                 <input
@@ -388,7 +405,7 @@ export function CardEditor({
             ))}
           </div>
           <label className="card-range">
-            {tx('hue')}
+            {tx('yourColour')}
             <input
               type="range"
               min={0}
@@ -409,27 +426,26 @@ export function CardEditor({
               onChange={(e) => setColour({ hue, depth: Number(e.target.value) })}
             />
           </label>
-          {colour && (
-            <button type="button" className="btn btn-quiet mt-3" onClick={() => setColour(null)}>
-              {tx('ownColour')}
-            </button>
-          )}
         </fieldset>
-
-        <div className="card-buttons card-save">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={pending || note === 'working'}
-            onClick={save}
-          >
-            {tx(pending ? 'saving' : 'save')}
-          </button>
-          <Link href="/profile" className="btn btn-secondary">
-            {tx('back')}
-          </Link>
-        </div>
       </div>
+      <Dock label={t('edit')}>
+        <button
+          type="button"
+          className="btn btn-secondary card-undo"
+          disabled={pending || !changed}
+          onClick={undo}
+        >
+          {tx('undo')}
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={pending || note === 'working'}
+          onClick={save}
+        >
+          {tx(pending ? 'saving' : 'save')}
+        </button>
+      </Dock>
       {camera && (
         <Camera
           onPicture={(opened) => void begin(() => opened)}
