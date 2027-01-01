@@ -79,13 +79,12 @@ async function cli(argv: string[], api?: (url: URL) => Response) {
 const RUN = ['--source', 'vmito', '--dry-run']
 
 describe('games command', () => {
-  test('prints cleaned games with our own label, and says the source is off', async () => {
+  test('prints cleaned games with our own label', async () => {
     const r = await cli(RUN)
     expect(r.code).toBe(0)
     expect(r.out).not.toContain('secret')
     expect(r.report()).toMatchObject({
       dryRun: true,
-      enabled: false,
       requests: 2,
       stopReason: null,
       counts: {

@@ -18,8 +18,6 @@ export const GameSource = z.strictObject({
   /** Shown as the credit next to a game. */
   name: z.string().min(1).max(60),
   parser: z.enum(['vmito']),
-  /** Off unless the owner says otherwise. A dry run may read a source that is off. */
-  enabled: z.boolean().default(false),
   description: z.string().max(400).default(''),
   baseUrl: z.url({ protocol: /^https$/ }),
   termsUrl: z.url({ protocol: /^https$/ }),

@@ -26,6 +26,7 @@ import * as opsPortalSchema from '../src/db/ops-portal-schema'
 import * as crawlVerificationSchema from '../src/db/crawl-verification-schema'
 import * as gamesSchema from '../src/db/games-schema'
 import * as areasSchema from '../src/db/areas-schema'
+import * as externalGamesSchema from '../src/db/external-games-schema'
 import * as crawlerSchema from '../src/db/crawler-schema'
 import * as inquiryAgentSchema from '../src/db/inquiry-agent-schema'
 import * as socialSchema from '../src/db/social-schema'
@@ -72,6 +73,7 @@ const modules = [
   crawlVerificationSchema,
   gamesSchema,
   areasSchema,
+  externalGamesSchema,
 ]
 const exported = modules.flatMap((mod) => Object.values(mod) as unknown[])
 const tables = [...new Set(exported.filter((x): x is PgTable => is(x, PgTable)))]

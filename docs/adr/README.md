@@ -77,7 +77,7 @@ supersedes the old one and update the old one's status line.
 | 0071 | [Ratings and levels for each sport](0071-ratings-and-levels-for-each-sport.md) | Superseded by 0076 |
 | 0072 | [Session tokens from the native app](0072-session-tokens-from-the-native-app.md) | Accepted |
 | 0073 | [Overture Places as a venue source, on probation](0073-overture-places-source.md) | Accepted |
-| 0074 | [Open games listed on other sites: facts only, dry run only](0074-open-games-from-other-sites.md) | Proposed |
+| 0074 | [Open games listed on other sites: facts only, behind one switch](0074-open-games-from-other-sites.md) | Accepted |
 | 0075 | [Facts stand upright, in a face of their own](0075-facts-stand-upright-in-a-face-of-their-own.md) | Proposed |
 | 0076 | [Strengths, designs and the look of a player card](0076-strengths-designs-and-the-look-of-a-player-card.md) | Accepted |
 | 0077 | [My map, and a fair meeting point](0077-my-map-and-a-fair-meeting-point.md) | Accepted |

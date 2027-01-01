@@ -19,6 +19,8 @@ export type GameRunOptions = {
   previous?: readonly ExternalGame[]
   /** Lowers the source's request limit, never raises it. */
   maxRequests?: number
+  /** Default: the generic client without a contact address. */
+  userAgent?: string
   now?: () => Date
   sleep?: (ms: number) => Promise<void>
 }
@@ -28,15 +30,28 @@ export type GameRun = {
   games: ExternalGame[]
   /** Requests sent, robots.txt included. */
   requests: number
+  /**
+   * The site turned us away: 401, 403, 429, a challenge, or robots.txt refuses the page. Do not
+   * come back soon.
+   */
+  refused: boolean
   /** Why the run ended early (upstream_denied, upstream_busy, budget_requests...), or null. */
   stopReason: string | null
   /** Listed games left out, by reason code. */
   skipped: Record<string, number>
   /** Games of `previous` that are no longer kept, by reason code. */
   dropped: Record<string, number>
+  /** URLs of `previous` whose own page is missing, moved or says the game is not open. */
+  gone: string[]
 }
 
 const PAGE_BYTES = 4_000_000
+
+/** What a known game's own page must say before the game counts as gone. An odd page is no proof. */
+const GONE = new Set(['gone', 'not_open', 'private', 'reposted', 'started'])
+
+/** Marks of a "prove you are human" page. Looked for only where a page could not be read. */
+const CHALLENGE = /\/cdn-cgi\/challenge-platform|cf-chl|captcha/i
 
 const route = urlRouter(loadRegistryConfig(), [])
 
@@ -50,12 +65,25 @@ function assertOwnHost(source: GameSource, url: string) {
  * request limit, no redirect followed (its target would skip the checks), and nothing more once
  * the site refused (401, 403), throttled (429) or failed.
  */
-function guardedHttp(source: GameSource, o: GameRunOptions, counter: { sent: number }): Http {
+function guardedHttp(
+  source: GameSource,
+  o: GameRunOptions,
+  counter: { sent: number; refused: boolean },
+): Http {
   const max = Math.min(o.maxRequests ?? source.maxRequestsPerRun, source.maxRequestsPerRun)
   const http = createHttp({
-    fetch: (url, init) => o.fetch(url, { ...init, redirect: 'manual' }),
+    fetch: async (url, init) => {
+      const res = await o.fetch(url, { ...init, redirect: 'manual' })
+      if ([401, 403, 429].includes(res.status)) counter.refused = true
+      if (res.headers.get('cf-mitigated') === 'challenge') {
+        counter.refused = true
+        await res.body?.cancel()
+        return new Response(null, { status: 403 })
+      }
+      return res
+    },
     limiter: memoryHostLimiter(),
-    userAgent: userAgent(),
+    userAgent: o.userAgent ?? userAgent(),
     hostIntervalsMs: { default: source.rateLimitMs },
     timeoutMs: 30_000,
     maxBytes: PAGE_BYTES,
@@ -102,7 +130,7 @@ const parserOf = (source: GameSource): GameParser => {
 
 export async function runGameSource(source: GameSource, o: GameRunOptions): Promise<GameRun> {
   const now = o.now ?? (() => new Date())
-  const counter = { sent: 0 }
+  const counter = { sent: 0, refused: false }
   const http = guardedHttp(source, o, counter)
   const robots = robotsChecker(http, userAgent().split('/')[0]!)
   const parser = parserOf(source)
@@ -110,9 +138,11 @@ export async function runGameSource(source: GameSource, o: GameRunOptions): Prom
     source: source.id,
     games: [],
     requests: 0,
+    refused: false,
     stopReason: null,
     skipped: {},
     dropped: {},
+    gone: [],
   }
 
   const read = async (url: string, parse: (html: string) => GamePage): Promise<GamePage> => {
@@ -123,7 +153,16 @@ export async function runGameSource(source: GameSource, o: GameRunOptions): Prom
       throw new CrawlError('outside_allowed_paths', false)
     }
     await robots(url)
-    return parse((await http(url)).text())
+    const html = (await http(url)).text()
+    try {
+      return parse(html)
+    } catch (e) {
+      if (isCrawlError(e) && e.code === 'page_changed' && CHALLENGE.test(html)) {
+        counter.refused = true
+        throw new CrawlError('upstream_denied', false)
+      }
+      throw e
+    }
   }
 
   /** By source URL, so a game listed twice is one game. */
@@ -158,12 +197,18 @@ export async function runGameSource(source: GameSource, o: GameRunOptions): Prom
       }
       previous.delete(url)
       const still = page.games.find((x) => x.sourceUrl === url)
-      if (still) found.set(url, still)
-      else count(run.dropped, page.skipped[0] ?? 'gone')
+      if (still) {
+        found.set(url, still)
+        continue
+      }
+      const why = page.skipped[0] ?? 'gone'
+      count(run.dropped, why)
+      if (GONE.has(why)) run.gone.push(url)
     }
   } catch (e) {
     if (!isCrawlError(e)) throw e
     run.stopReason = e.code
+    run.refused = counter.refused || e.code === 'robots_disallowed'
   }
   // A game we could not ask about may be gone: better to lose it than to send people there.
   const unchecked = [...previous.keys()].filter((url) => !found.has(url)).length

@@ -22,6 +22,7 @@ export const ENV_SOURCES: Record<Service | 'shared', string[]> = {
     'packages/core/scripts/db-check.ts',
     'packages/core/scripts/db-bootstrap.ts',
     'packages/core/scripts/staff.ts',
+    'packages/core/scripts/external-games.ts',
   ],
 }
 

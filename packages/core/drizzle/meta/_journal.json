@@ -575,6 +575,20 @@
       "when": 1798823045663,
       "tag": "0081_mobile_push_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1798833107220,
+      "tag": "0083_external_games",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798833108424,
+      "tag": "0084_external_games_rls",
+      "breakpoints": true
     }
   ]
 }

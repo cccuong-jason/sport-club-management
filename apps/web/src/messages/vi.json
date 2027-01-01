@@ -1430,7 +1430,8 @@
         "scheduler": "Lịch chạy công việc",
         "result_disputes": "Tranh chấp kết quả: thời hạn kháng nghị",
         "phone_verification": "Xác minh số điện thoại: thời hạn mã, số lần thử và hạn mức",
-        "seo_pages": "Trang SEO: đường dẫn, lập chỉ mục và độ tin cậy"
+        "seo_pages": "Trang SEO: đường dẫn, lập chỉ mục và độ tin cậy",
+        "external_games": "Trận từ trang khác: đọc và hiển thị"
       },
       "defaults": "Mặc định",
       "status": {

@@ -1,11 +1,10 @@
 {
-  "$comment": "Sites whose public pages list open games (ADR 0074). Not in config/sources.json: those rows are copied into the crawl_sources table and feed venues. A source stays off until the owner turns it on, and for now only the dry-run command reads it. deniedPaths repeats what robots.txt refuses, as a second wall next to the live check. settings hold the site's fixed codes; level names are the site's own words, from the lowest level to the highest.",
+  "$comment": "Sites whose public pages list open games (ADR 0074). Not in config/sources.json: those rows are copied into the crawl_sources table and feed venues. Reading them is switched on and off in the config store (module external_games), not here. deniedPaths repeats what robots.txt refuses, as a second wall next to the live check. settings hold the site's fixed codes; level names are the site's own words, from the lowest level to the highest.",
   "sources": [
     {
       "id": "vmito",
       "name": "Vmito",
       "parser": "vmito",
-      "enabled": false,
       "description": "vmito.com open games (badminton first). The public listing page holds only the soonest games in its HTML; the rest loads through an undocumented API, which we do not call.",
       "baseUrl": "https://vmito.com",
       "termsUrl": "https://vmito.com/vi/terms",

@@ -1,5 +1,5 @@
 import type { JobName, JobRunStatus } from '@scm/contract'
-import { and, asc, desc, eq, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, sql } from 'drizzle-orm'
 import type { Database } from '../../db/client'
 import { jobRuns, scheduledJobs } from '../../db/schema-ops'
 import { jobHealth, type EffectiveJob } from '../domain/jobs'
@@ -211,6 +211,27 @@ export async function finishJobRun(db: Database, f: FinishedRun): Promise<{ held
       .returning({ job: scheduledJobs.job })
     return { held: rows.length === 1 }
   })
+}
+
+/** Whether a logged run of the job that started after `since` reported this counter above zero. */
+export async function jobReported(
+  db: Database,
+  q: { job: JobName; counter: string; since: Date },
+): Promise<boolean> {
+  const rows = await withOpsRole(db, 'scm_scheduler', (tx) =>
+    tx
+      .select({ id: jobRuns.id })
+      .from(jobRuns)
+      .where(
+        and(
+          eq(jobRuns.job, q.job),
+          gt(jobRuns.startedAt, q.since),
+          sql`(${jobRuns.result} ->> ${q.counter}::text)::numeric > 0`,
+        ),
+      )
+      .limit(1),
+  )
+  return rows.length > 0
 }
 
 export type JobRunDto = {
