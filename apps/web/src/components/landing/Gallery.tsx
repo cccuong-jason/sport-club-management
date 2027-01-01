@@ -3,13 +3,14 @@ import { Picture } from './Picture'
 import { PHOTOS } from './story-art'
 
 const BANDS = [
-  ['net', 'volley', 'bad', 'top', 'hoop', 'tennis'],
-  ['hall', 'clay', 'goal', 'futsal', 'pickle', 'green'],
+  ['net', 'top', 'bad', 'tennis'],
+  ['hall', 'clay', 'goal', 'green'],
 ] as const
 
 /**
  * Two bands of venue photographs that pass each other with the scroll (ADR 0081; styles/landing/gallery.css moves them,
  * no code does). They are illustrations, so nothing names them: none is said to be a venue in our list.
+ * The wall right below (Showcase) has photographs of its own.
  */
 export async function Gallery() {
   const t = await getTranslations('Landing.gallery')

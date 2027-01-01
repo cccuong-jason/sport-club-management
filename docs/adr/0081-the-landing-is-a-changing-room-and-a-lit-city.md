@@ -45,7 +45,8 @@ the foot end it.
   demonstration: nothing is saved or sent, and no face belongs to a word.
 - **The features' phone screens are the app itself**, taken from a seeded build by `e2e/landing-screens.ts`.
 - **Venue photographs are illustrations.** Two bands pass each other with the scroll, moved by the stylesheet alone. Nothing names them,
-  and nothing says that they are venues in our list.
+  and nothing says that they are venues in our list. Eight are in the bands and four others in the wall below: none is
+  in both, or seen twice at a time.
 - **A wall of the app's own screens** runs for ever, faster with the scroll. A button stops it, and it rests when it is not seen. Without
   motion or code it is a full, still wall without the button.
 - **The scroll is never taken over.** Two sections stay while the page scrolls on (`position: sticky`), and a door that is

@@ -7,11 +7,12 @@ import { PHOTOS, screenArt } from './story-art'
 
 type Tile = { screen: Parameters<typeof screenArt>[0] } | { photo: keyof typeof PHOTOS }
 
+/** No photograph of the gallery above, and none twice. */
 const COLUMNS: Tile[][] = [
-  [{ screen: 'find' }, { photo: 'top' }, { screen: 'when' }, { photo: 'pickle' }],
-  [{ screen: 'home' }, { photo: 'bad' }, { screen: 'calendar' }, { photo: 'net' }],
-  [{ photo: 'futsal' }, { screen: 'create' }, { photo: 'hall' }, { screen: 'card' }],
-  [{ screen: 'team' }, { photo: 'clay' }, { screen: 'map' }, { photo: 'volley' }],
+  [{ screen: 'find' }, { photo: 'volley' }, { screen: 'when' }],
+  [{ screen: 'home' }, { screen: 'calendar' }, { photo: 'hoop' }],
+  [{ screen: 'create' }, { photo: 'futsal' }, { screen: 'card' }],
+  [{ screen: 'team' }, { screen: 'map' }, { photo: 'pickle' }],
 ]
 
 /**
@@ -47,7 +48,7 @@ export async function Showcase() {
                   <Picture
                     key={tile.photo}
                     art={PHOTOS[tile.photo]}
-                    sizes="(max-width: 56.25em) 260px, max(200px, 17vw)"
+                    sizes="(max-width: 56.25em) 260px, max(240px, 17vw)"
                     className="lp-print"
                   />
                 ),

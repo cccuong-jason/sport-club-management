@@ -1,10 +1,11 @@
 /*
  * A wall of the app's screens (ADR 0081; components/landing/Showcase, effects/showcase.ts). One round of every column
- * is longer than the wall is high, so it is full also when nothing moves.
+ * is longer than the wall is high, so it is full also when nothing moves, and no photograph is
+ * seen twice at a time.
  */
 
 .lp-showcase {
-  --tile: max(12.5rem, 16.6vw);
+  --tile: max(15rem, 16.6vw);
   --gap: 1.25rem;
   display: flex;
   min-height: clamp(43.75rem, 100svh, 56.25rem);
@@ -53,7 +54,7 @@
   --up: 41rem;
 }
 .lp-column:nth-child(2) {
-  --up: 46rem;
+  --up: 43rem;
 }
 .lp-column:nth-child(3) {
   --up: 38rem;

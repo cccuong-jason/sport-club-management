@@ -6,7 +6,7 @@
 .lp-gallery {
   --high: max(20.625rem, 23vw);
   --slant: 2.75rem;
-  --run: max(16.25rem, 18vw);
+  --run: max(13.5rem, 15vw);
   padding-block: clamp(5.5rem, 8vw, 7.5rem) clamp(5.5rem, 7.6vw, 6.875rem);
   background: hsl(var(--flat-pitch-deep));
   view-timeline: --lp-gallery;

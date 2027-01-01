@@ -258,6 +258,42 @@ test('the wall of screens runs until the button stops it, and never touches the 
   expect(covered).toBe(0)
 })
 
+test('no photograph is in both the gallery and the wall, or seen twice at a time', async ({
+  page,
+}) => {
+  await still(page)
+  await page.goto('/vi')
+  const files = (css: string) =>
+    page.locator(css).evaluateAll((all) => all.map((i) => i.getAttribute('src')))
+  const photos = [...(await files('.lp-band img')), ...(await files('.lp-print'))]
+  expect(photos).toHaveLength(12)
+  expect(new Set(photos).size).toBe(12)
+
+  // With motion, the wall repeats its columns without an end.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.reload()
+  await scrollInto(page, '#showcase')
+  await expect(page.locator('.lp-stop')).toBeVisible()
+  const twice = await page.evaluate(async () => {
+    const found = new Set<string>()
+    for (let step = 0; step < 40; step++) {
+      scrollBy({ top: step % 2 ? 60 : -60, behavior: 'instant' })
+      await new Promise((r) => setTimeout(r, 100))
+      const seen = new Map<string, Element>()
+      for (let y = 4; y < innerHeight; y += 16)
+        for (let x = 4; x < innerWidth; x += 16) {
+          const tile = document.elementsFromPoint(x, y).find((e) => e.matches('.lp-print'))
+          if (!tile) continue
+          const src = tile.getAttribute('src')!
+          if (seen.has(src) && seen.get(src) !== tile) found.add(src)
+          seen.set(src, tile)
+        }
+    }
+    return [...found]
+  })
+  expect(twice).toEqual([])
+})
+
 test('the two bands of photographs pass each other with the scroll, and name no venue', async ({
   page,
 }) => {
