@@ -274,7 +274,7 @@ test('no photograph is in both the gallery and the wall, or seen twice at a time
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.reload()
   await scrollInto(page, '#showcase')
-  await expect(page.locator('.lp-stop')).toBeVisible()
+  await expect(page.locator('.lp-showcase .lp-stop')).toBeVisible()
   const twice = await page.evaluate(async () => {
     const found = new Set<string>()
     for (let step = 0; step < 40; step++) {

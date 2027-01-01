@@ -736,6 +736,21 @@ export function drawHandoff(s: Scene, t: number) {
   const label = clamp(W * 0.051, 20, 32) * Math.min(1.5, s.text)
   const low = floor + (H - floor) * 0.55
 
+  // Boxes and their tower stay clear of the title: below it, or beside it.
+  const grow = small ? 1 : 1.14
+  const px = W * (small ? mix(0.29, 0.46, wide) : mix(0.51, 0.46, wide))
+  const px0 = W * (small ? 0.29 : 0.51)
+  const most = Math.min(W * (small ? 0.44 : 0.19), H * 0.285)
+  const beside = px0 - most * grow * 0.56 > title.right + 16
+  // With less motion the boxes are at the other side already, and only the person is below the title.
+  const tower = s.calm ? 2.1 : 0.99 + 0.315 * grow * JOBS + 0.1
+  const m = Math.max(60, beside ? most : Math.min(most, (floor - title.bottom - 24) / tower))
+  const waving = () => {
+    const free = t - DONE + 0.55
+    const hop = s.calm ? 0 : Math.abs(Math.sin(free * 5)) * Math.exp(-free * 1.3) * m * 0.14
+    pen.person('free', t * 7, px, floor + m * 0.03 - hop, m)
+  }
+
   if (turn >= 0) {
     const n = Math.floor((t - PLAY) / EACH)
     const u = (t - PLAY) / EACH - n
@@ -746,6 +761,8 @@ export function drawHandoff(s: Scene, t: number) {
         pen.bar(0, 0, W, H, 'teal')
         pen.bar(0, floor, W, H - floor, 'sea')
         pen.bar(0, floor, W, line, 'paper')
+        // They wave until the first court has passed over them.
+        waving()
       }
     }
     play(pen, s, n, u, came, PW, floor)
@@ -763,15 +780,6 @@ export function drawHandoff(s: Scene, t: number) {
     return
   }
 
-  // Boxes and their tower stay clear of the title: below it, or beside it.
-  const grow = small ? 1 : 1.14
-  const px = W * (small ? mix(0.29, 0.46, wide) : mix(0.51, 0.46, wide))
-  const px0 = W * (small ? 0.29 : 0.51)
-  const most = Math.min(W * (small ? 0.44 : 0.19), H * 0.285)
-  const beside = px0 - most * grow * 0.56 > title.right + 16
-  // With less motion the boxes are at the other side already, and only the person is below the title.
-  const tower = s.calm ? 2.1 : 0.99 + 0.315 * grow * JOBS + 0.1
-  const m = Math.max(60, beside ? most : Math.min(most, (floor - title.bottom - 24) / tower))
   const S = m * grow
   const up = S * 0.315
   const bx = W * ((small ? 0.78 : 0.83) - half) + edge
@@ -787,11 +795,8 @@ export function drawHandoff(s: Scene, t: number) {
 
   const gone = (i: number) => share((t - leaves(i)) / FLY)
   const left = words.jobs.filter((_, i) => gone(i) < 0.12).length
-  const free = t - DONE + 0.55
-  if (free > 0) {
-    const hop = s.calm ? 0 : Math.abs(Math.sin(free * 5)) * Math.exp(-free * 1.3) * m * 0.14
-    pen.person('free', t * 7, px, floor + m * 0.03 - hop, m)
-  } else pen.person('hug', t * (3 + left * 0.9), px, floor + m * 0.03, m)
+  if (t > DONE - 0.55) waving()
+  else pen.person('hug', t * (3 + left * 0.9), px, floor + m * 0.03, m)
   if (!open) return
 
   const sway = (i: number) => Math.sin(t * 2.3 - i * 0.33)
