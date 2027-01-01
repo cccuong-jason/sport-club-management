@@ -211,7 +211,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - Off until the owner sets `FCM_SERVICE_ACCOUNT_JSON`. The Vietnamese push texts need the owner's reading.
   - Open: a player without a club has no API route that lists their notifications.
 
-- **Open games from other sites** (`cccuong-jason/external-games`, ADR 0074, migrations 0083-0084). API, core and worker only.
+- **Open games from other sites** (`cccuong-jason/external-games`, ADR 0074, migrations 0084-0085). API, core and worker only.
   - The worker reads the public list of vmito.com every 30 minutes into `external_games`; `GET /v1/external-games` shows them. Facts only, never a
     title or a person, and apart from our own games. The public page holds the 12 soonest games.
   - Off until the owner runs `external-games on`. Permission stated by the owner on 2 Jan 2027; its text is not in the repo.

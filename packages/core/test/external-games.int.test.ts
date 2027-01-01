@@ -272,11 +272,11 @@ describe('our venue', () => {
     const hash = 'a'.repeat(64)
     await t.client.query(
       `insert into venue_pages (venue_id, digest, placement_input, province_id, province_basis,
-         ward_slug, ward_name, content_changed_at, indexable, independent_sources, updated_at)
-       values ($1, $2, $2, $3, 'address', 'go-vap', 'Go Vap', now(), true, 1, now())
+         ward_slug, ward_name, ward_basis, content_changed_at, indexable, independent_sources, updated_at)
+       values ($1, $2, $2, $3, 'address', 'go-vap', 'Go Vap', 'address', now(), true, 1, now())
        on conflict (venue_id) do update set province_id = excluded.province_id,
          province_basis = excluded.province_basis, ward_slug = excluded.ward_slug,
-         ward_name = excluded.ward_name`,
+         ward_name = excluded.ward_name, ward_basis = excluded.ward_basis`,
       [id, hash, province],
     )
   }
