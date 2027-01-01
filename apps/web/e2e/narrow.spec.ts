@@ -62,7 +62,7 @@ for (const locale of ['vi', 'en'] as const) {
     const wide = await sideways(page, at(PUBLIC))
     await page.goto(`/api/test-auth?as=e2e_admin&next=/${locale}/home`)
     wide.push(...(await sideways(page, at(SIGNED_IN))))
-    // The same pages with nothing on them (ADR 0082).
+    // The same pages with nothing on them (ADR 0083).
     await page.goto(`/api/test-auth?as=e2e_quiet&next=/${locale}/home`)
     wide.push(...(await sideways(page, at(EMPTY))))
     expect(wide).toEqual([])

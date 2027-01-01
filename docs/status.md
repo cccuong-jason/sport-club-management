@@ -214,7 +214,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   sports, and between the sports and the questions (`story` and `end` in `app/[locale]/page.tsx`).
 - **Venue photographs and the wall of screens** (`cccuong-jason/landing7`, ADR 0081, stacked on landing6), between the sports and the
   questions. Two more sections (numbers, a comparison) are not chosen yet; they have to fit in the landing's 120 KB.
-- **Empty states** (`cccuong-jason/empty-states`, ADR 0082, stacked on landing7). One component in two sizes for every page
+- **Empty states** (`cccuong-jason/empty-states`, ADR 0083, stacked on landing7). One component in two sizes for every page
   without content, an offline page kept by the service worker, and "create a game here" from an area of the map. Do not merge before the
   owner looked. Open: a switch for push notifications in the web app, for the button of the empty notifications.
   Saira and the flat colours are tokens for the app pages that follow. The sections are independent: the owner wants the page to

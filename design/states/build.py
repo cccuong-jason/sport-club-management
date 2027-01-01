@@ -1,4 +1,4 @@
-"""Cuts the pictures of the empty states (ADR 0082) for the web. Nothing in the app's build runs it.
+"""Cuts the pictures of the empty states (ADR 0083) for the web. Nothing in the app's build runs it.
 
   pip install pillow
   python design/states/build.py <folder of the renders> apps/web/public/states

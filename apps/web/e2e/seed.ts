@@ -1090,7 +1090,7 @@ await addMemberByEmail(
   { name: 'Tran Manager', email: 'admin@e2e.test', position: null },
 )
 
-// A club where nothing has happened, for the empty states (ADR 0082): one who runs it and one who does not.
+// A club where nothing has happened, for the empty states (ADR 0083): one who runs it and one who does not.
 const quiet = await upsertUserFromIdentity(db, {
   clerkId: 'e2e_quiet',
   email: 'quiet@e2e.test',

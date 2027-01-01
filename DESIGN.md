@@ -316,7 +316,7 @@ Measured on a mid-range Android over 4G, p75 of real users (field) and Lighthous
   (organiser, on the sun), the line-up on the sport's court (taken tomato, the viewer's sun, free sand with "?"), the venue with its map, "before you
   go", the organiser's tools, the people and the log. Leaving and cancelling stand at the very end. The dock holds one action
   by where the viewer stands: join, confirm, directions, share (organiser), strengths, or another game when this one is over.
-- Empty states (`EmptyState`, `styles/states.css`, ADR 0082) are one object on one colour, one short line in the display face and one
+- Empty states (`EmptyState`, `styles/states.css`, ADR 0083) are one object on one colour, one short line in the display face and one
   button that only shows to who may use it; `page` for a whole page, `small` for one panel, one plain line inside a list. Errors say what happened and how to fix it,
   in red, next to the field.
 - No invented content: no fake KPIs, no sample testimonials, no "500+ clubs". Real numbers or

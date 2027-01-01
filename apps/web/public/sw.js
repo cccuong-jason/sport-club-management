@@ -2,7 +2,7 @@
 /*
  * Service worker. It holds no copy.
  *
- * Without a network (ADR 0082) a page that cannot be fetched is answered with /<locale>/offline, kept with its styles,
+ * Without a network (ADR 0083) a page that cannot be fetched is answered with /<locale>/offline, kept with its styles,
  * picture and typeface. Nothing else is ever answered from the cache: no page of a person is kept.
  *
  * Web push (ADR 0030, 0041): the sentence comes from /api/push/render in the reader's locale. When the

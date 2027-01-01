@@ -1,4 +1,4 @@
-# 0082. Empty states are one picture, one line and one button; the offline page is kept on the device
+# 0083. Empty states are one picture, one line and one button; the offline page is kept on the device
 
 - Status: Proposed (the owner approved the style; the built pages wait for the owner's look)
 - Date: 2027-01-02

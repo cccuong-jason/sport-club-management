@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { msg } from './messages'
 
-/* The empty states (ADR 0082), for a club where nothing has happened and for who may not act in it. */
+/* The empty states (ADR 0083), for a club where nothing has happened and for who may not act in it. */
 
 const vi = (key: string, values?: Record<string, string | number>) => msg('vi', key, values)
 const E = (key: string) => vi(`States.empty.${key}`)

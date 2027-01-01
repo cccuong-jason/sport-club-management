@@ -285,7 +285,7 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
     expect(contrast(c('ring'), c('background'))).toBeGreaterThanOrEqual(3)
   })
 
-  test('the empty states read on both of their tones (ADR 0082)', () => {
+  test('the empty states read on both of their tones (ADR 0083)', () => {
     const paper = ['flat-pitch', 'flat-turf', 'flat-blue', 'flat-blue-light', 'flat-violet']
     for (const on of [...paper, 'flat-violet-light', 'flat-sea', 'flat-sea-light'])
       expect(contrast(c('flat-paper'), c(on)), on).toBeGreaterThanOrEqual(4.5)

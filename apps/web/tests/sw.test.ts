@@ -184,7 +184,7 @@ describe('service worker', () => {
   })
 })
 
-describe('without a network (ADR 0082)', () => {
+describe('without a network (ADR 0083)', () => {
   const ORIGIN = 'https://app.example.test'
   const files: Record<string, string> = {
     '/vi/offline': '<link href="/_next/static/css/a.css"/><img src="/states/offline.v1.webp"/>',

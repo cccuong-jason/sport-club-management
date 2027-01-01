@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import '@/styles/states.css'
 
 /*
- * Nothing to show (ADR 0082): one object on one colour, one short line, one button under it. The colours of each
+ * Nothing to show (ADR 0083): one object on one colour, one short line, one button under it. The colours of each
  * state are in styles/states.css, the files are cut by design/states/build.py. No server or client code, and no
  * router: the page for a wrong address and the one without a network show it too.
  */
