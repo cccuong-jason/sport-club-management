@@ -432,8 +432,30 @@ test('phone: the fan chip sits above the map attribution and the sheet', async (
   expect(c.y + c.height).toBeLessThanOrEqual(sheet.y)
 })
 
-test('no games in view: one line and one way on, above the lower bar', async ({ page }) => {
+test('only games without a place on the map: the list begins with them, and nothing says none', async ({
+  page,
+}) => {
   await signIn(page, `/vi/games?box=${DA_NANG}`)
+  const apart = list(page).getByRole('region', { name: vi('GamesMap.elsewhere') })
+  const games = apart.locator('.game-item')
+  await expect(games.first()).toBeInViewport()
+  const heading = list(page).getByRole('heading', { level: 2 })
+  await expect(heading).toHaveText(vi('GamesMap.header.apart', { count: await games.count() }))
+  await expect(heading).toBeInViewport()
+  await expect(list(page).locator('.state')).toHaveCount(0)
+  for (const none of [vi('States.empty.games'), vi('GamesMap.header.here', { count: 0, plus: '' })])
+    await expect(list(page)).not.toContainText(none)
+  await expectNoSeriousA11yViolations(page)
+})
+
+test('no games at all: one line and one way on, above the lower bar', async ({ page }) => {
+  // Runs no team, so the matches without a place are not in their list either.
+  await signIn(page, `/vi/games?box=${DA_NANG}`, 'e2e_player')
+  // The picture says it; the small title is only read aloud.
+  const heading = list(page).getByRole('heading', { level: 2 })
+  await expect(heading).toHaveText(vi('GamesMap.header.here', { count: 0, plus: '' }))
+  expect((await heading.boundingBox())!.width).toBeLessThanOrEqual(1)
+  await expect(list(page).getByRole('region', { name: vi('GamesMap.elsewhere') })).toHaveCount(0)
   const empty = list(page).locator('.state[data-state="games"]')
   await expect(empty.getByRole('heading')).toHaveText(vi('States.empty.games'))
   const create = empty.getByRole('link')

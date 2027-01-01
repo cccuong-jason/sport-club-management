@@ -257,6 +257,10 @@
   place-items: center;
   border-radius: 0.875rem;
 }
+/* Where the picture speaks, the line has no words: the filters keep their place. */
+.list-header > .sr-only + .filters-button {
+  margin-left: auto;
+}
 .filters-button:hover {
   background: hsl(var(--surface-raised));
 }

@@ -390,8 +390,10 @@ export function GamesMapShell({
   const openPlace = (key: string) => openGame({ key }, key, 'half')
   const fromList = (game: string, key: string | null) => openGame({ game }, key, 'full')
 
-  // Nothing here: on a phone the sheet stands higher, with the ways out.
-  const none = inView === 0 && !pending
+  // Nothing at all: on a phone the sheet stands higher, with the way out. Games without a place on the map are
+  // games: then the list begins with them, and nothing says that there are none.
+  const onlyApart = inView === 0 && apart.length > 0
+  const none = inView === 0 && !pending && !onlyApart
   const header = area ? (
     <>
       <h1 className="sr-only">{title}</h1>
@@ -403,6 +405,8 @@ export function GamesMapShell({
       <h1 className="sr-only">{title}</h1>
       <ListHeader
         count={inView}
+        apart={apart.length}
+        silent={none}
         atLeast={capped}
         view={filterView ?? viewBox}
         active={activeFilters}
@@ -547,8 +551,9 @@ export function GamesMapShell({
             <Suspense fallback={null}>
               <Deck {...list} games={games} until={until} pins={pins} view={filterView} />
               {apart.length > 0 && (
-                <section aria-labelledby="games-apart" className="mt-5">
-                  <h3 id="games-apart" className="deck-title">
+                <section aria-labelledby="games-apart" className={onlyApart ? undefined : 'mt-5'}>
+                  {/* Alone, the header over the list says it. */}
+                  <h3 id="games-apart" className={onlyApart ? 'sr-only' : 'deck-title'}>
                     {t('elsewhere')}
                   </h3>
                   <Deck
