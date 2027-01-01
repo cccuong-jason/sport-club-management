@@ -6,7 +6,7 @@ import type { Http } from './http'
  * user-agent, Allow/Disallow with the longest match winning, '*' and '$'
  * patterns. A missing robots.txt (404) allows everything; a server error
  * disallows (the RFC's "assume complete disallow" for 5xx), and so does a site that refuses to
- * show us its robots.txt (401, 403): a refusal is an answer (ADR 0087).
+ * show us its robots.txt (401, 403): a refusal is an answer (ADR 0089).
  */
 
 type Rule = { allow: boolean; pattern: string }

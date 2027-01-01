@@ -227,7 +227,7 @@ describe('thegioithethao', () => {
     expect(f.opening_hours).toHaveLength(1)
     expect(f.parking).toEqual([true])
     expect(f.price).toBeUndefined() // "contact us"
-    expect(f.photo).toBeUndefined() // venue facts only (ADR 0087)
+    expect(f.photo).toBeUndefined() // venue facts only (ADR 0089)
     expect(c.observations.every((o) => o.extractor === 'site-thegioithethao-v1')).toBe(true)
   })
 

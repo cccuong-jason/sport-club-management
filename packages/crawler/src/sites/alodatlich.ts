@@ -9,7 +9,7 @@ import { sportFacts } from './zidosport'
 
 /*
  * alodatlich.com: a booking platform (permission stated by the project owner on 2 Jan 2027,
- * ADR 0087). Its robots.txt refuses AI crawlers by name, which ADR 0035 reads as "no"; this
+ * ADR 0089). Its robots.txt refuses AI crawlers by name, which ADR 0035 reads as "no"; this
  * source is the one exception, and robots.txt still applies to our crawler, closed paths
  * included. Listings per province, venue pages with a SportsActivityLocation. Contact numbers
  * are behind a sign-in and are never read.

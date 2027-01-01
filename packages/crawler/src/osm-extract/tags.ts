@@ -12,7 +12,7 @@ import { courtSportsOf } from './courts'
  *           centre is kept as a possible parent.
  *
  *           So is a named sports hall, stadium or sports club whose sport tag names one of the
- *           other sports (ADR 0087); a stadium for football alone is not a pitch to rent.
+ *           other sports (ADR 0089); a stadium for football alone is not a pitch to rent.
  *
  *   court   leisure=pitch for one of the other sports (courts.ts, ADR 0058): never part of a
  *           football venue's pitches.

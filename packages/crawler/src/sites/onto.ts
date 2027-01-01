@@ -10,7 +10,7 @@ import { sportFacts } from './zidosport'
 
 /*
  * onto.vn: a booking platform (robots.txt allows /san and /field-booking/, no terms page found;
- * checked 2027-01-02, ADR 0087). One list per sport for the whole country, with addresses; a
+ * checked 2027-01-02, ADR 0089). One list per sport for the whole country, with addresses; a
  * venue page names its sports, pin and address. "From X an hour" is no price of any hour, so
  * no price is read.
  */

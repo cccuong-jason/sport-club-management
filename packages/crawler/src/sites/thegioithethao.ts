@@ -14,10 +14,10 @@ import type { SiteParser } from './types'
 
 /*
  * thegioithethao.vn: a sports-venue directory with a listing per sport (permission stated by
- * the project owner on 2 Jan 2027, ADR 0087; server-rendered HTML, robots.txt allows the
+ * the project owner on 2 Jan 2027, ADR 0089; server-rendered HTML, robots.txt allows the
  * listing and detail pages). Discovery reads each sport's listing filtered by province (`city_id`, the site's own ids for the 63 former
  * provinces), page by page; detail pages hold the address, opening hours, pitches with
- * their size and amenities; photos are not read (ADR 0087). The site's own hotlines appear on every page and are not
+ * their size and amenities; photos are not read (ADR 0089). The site's own hotlines appear on every page and are not
  * venue phones, so no phone is read. Prices are usually "contact us" and are then skipped.
  */
 

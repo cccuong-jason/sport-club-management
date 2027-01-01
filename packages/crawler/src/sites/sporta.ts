@@ -12,7 +12,7 @@ import { sportFacts } from './zidosport'
 
 /*
  * sporta.vn: a venue directory of every province (permission stated by the project owner on
- * 2 Jan 2027, ADR 0087). Listings per former province, venue pages with a SportsActivityLocation.
+ * 2 Jan 2027, ADR 0089). Listings per former province, venue pages with a SportsActivityLocation.
  *
  * - The page says a phone number is shown after signing in, yet the description repeats it. It
  *   is not ours to take: the description is dropped and only the sports it names are kept.

@@ -48,7 +48,7 @@ describe('registry config', () => {
       const a = sources[d.id]!.availability()
       if (d.enabled) expect(a).toEqual({ enabled: true })
       else {
-        // Built, and off until its accuracy is measured (ADR 0087).
+        // Built, and off until its accuracy is measured (ADR 0089).
         if (d.settings.parser) {
           expect(a).toEqual({ enabled: false, code: 'source_disabled' })
           expect(d.trust).toBe('probation')
