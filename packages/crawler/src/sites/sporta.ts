@@ -1,11 +1,11 @@
 import { loadAreas } from '../area'
 import { pageToCandidates } from '../extract/to-candidates'
 import { findElement, innerText, jsonLd } from '../html'
-import { parseAddress } from '../normalize/address'
 import { detectSports } from '../normalize/sport'
 import type { MapResult } from '../sources/types'
 import { placeKey } from './common'
 import { provinceSlugs, walkLists } from './lists'
+import { pinContradicts, statedProvince } from './place'
 import { onlyStructured, readVenueLd } from './structured'
 import type { SiteParser } from './types'
 import { sportFacts } from './zidosport'
@@ -22,6 +22,26 @@ import { sportFacts } from './zidosport'
 
 export const SPORTA_EXTRACTOR = 'site-sporta-v1'
 const DETAIL = /^\/san\/[a-z0-9-]+$/
+/**
+ * Spots the site gives to three or more unrelated venues (84 pages on 2 Jan 2027, up to 17 on
+ * one spot): a default, not where the venue is. To 4 decimals, about 11 m.
+ */
+const DEFAULT_PINS = new Set([
+  '21.0245,105.8412',
+  '10.7820,106.6931',
+  '20.4737,106.0229',
+  '21.0295,105.7914',
+  '10.7984,106.6647',
+  '16.0678,108.2208',
+  '21.0041,105.8056',
+  '10.7789,106.6492',
+  '16.0119,108.2396',
+  '10.8620,106.7842',
+  '10.8486,106.7721',
+  '21.0392,105.8663',
+  '10.8492,106.6502',
+  '16.0483,108.2126',
+])
 /** The site's value for "nobody said". */
 const DEFAULT_HOURS = '05:00-24:00'
 
@@ -88,17 +108,23 @@ export const sportaParser: SiteParser = {
     // Street lines often hold the whole present address, then the former units in brackets.
     const street = typeof a.streetAddress === 'string' ? a.streetAddress : ''
     const whole = street.replace(/\s*\([^()]*\)\s*$/, '')
+    const at = v.location
+    const isDefault = at && DEFAULT_PINS.has(`${at.lat.toFixed(4)},${at.lng.toFixed(4)}`)
+    const location = isDefault ? null : at
     let address = v.address
-    if (parseAddress(whole).provinceId) address = whole
+    if (statedProvince(whole)) address = whole
     else if (locality && isShared(locality)) {
-      if (!v.location) return skip('ambiguous_district')
       address = [street, locality].filter(Boolean).join(', ')
     }
+    // Without a pin only a province by name places a venue: district names repeat.
+    if (!location && !statedProvince(address ?? '')) return skip('ambiguous_district')
+    if (pinContradicts(address ?? '', location)) return skip('pin_contradicts_address')
     const hours = typeof ld.openingHours === 'string' ? ld.openingHours : ''
     const range = /^Mo-Su (\d\d:\d\d-\d\d:\d\d)$/.exec(hours)?.[1]
     const venue = {
       ...v,
       address,
+      location,
       phones: [],
       openingHours: range && range !== DEFAULT_HOURS ? range.replace('-', ' - ') : null,
       confidence: 0.55,

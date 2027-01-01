@@ -195,6 +195,47 @@ describe('sporta', () => {
     })
     expect(adapter('sporta').map(doc)!.skipped).toEqual(['ambiguous_district'])
   })
+
+  describe('a pin that cannot be the venue', () => {
+    const page = (street: string, lat: number, lng: number) => {
+      const ld = {
+        '@type': 'SportsActivityLocation',
+        name: 'San bong Hoa Mai',
+        address: { streetAddress: street, addressLocality: '', addressRegion: '' },
+        geo: { '@type': 'GeoCoordinates', latitude: lat, longitude: lng },
+      }
+      const url = 'https://www.sporta.vn/san/x'
+      const html = `<script type="application/ld+json">${JSON.stringify(ld)}</script>`
+      return adapter('sporta').map(
+        stored({
+          source: 'directory_site',
+          sourceRef: url,
+          url,
+          kind: 'html',
+          contentType: 'text/html',
+          bytes: new TextEncoder().encode(html),
+          httpStatus: 200,
+          fetchedAt: now().toISOString(),
+          publishedAt: null,
+        }),
+      )!
+    }
+
+    test('the spot the site gives to many venues is no pin; the address stays', () => {
+      const r = page('12 Le Loi, Ha Noi', 21.02451, 105.84118)
+      expect(values(r.candidates[0]!, 'location')).toEqual([])
+      expect(values(r.candidates[0]!, 'address')).toHaveLength(1)
+      expect(page('12 Le Loi', 21.02451, 105.84118).skipped).toEqual(['ambiguous_district'])
+    })
+
+    test('a page whose province is far from its pin is not read', () => {
+      const quangNgai = [15.1114, 108.7943] as const
+      expect(page('12 Le Loi, Yen Bai', ...quangNgai).skipped).toEqual(['pin_contradicts_address'])
+      // A district name alone is a guess, so the pin stands.
+      expect(page('12 Le Loi, Dong Da', ...quangNgai).candidates).toHaveLength(1)
+      expect(page('12 Le Loi, Quang Ngai', ...quangNgai).candidates).toHaveLength(1)
+    })
+  })
 })
 
 describe('alodatlich', () => {
