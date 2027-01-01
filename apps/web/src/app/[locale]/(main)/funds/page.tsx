@@ -15,6 +15,7 @@ import { categoryLabel } from '@/components/funds/category'
 import { TransactionRows } from '@/components/funds/TransactionRows'
 import { RequestList } from '@/components/funds/RequestList'
 import type { FundRequest } from '@/components/funds/types'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { GroundHead, Panel } from '@/components/layout/parts'
 import { SheetButton } from '@/components/layout/Sheet'
 import { formatDate, formatVnd } from '@/lib/format'
@@ -62,7 +63,26 @@ export default async function FundsPage() {
     sum: formatVnd(tx.amount),
   }))
 
-  const overview = (
+  const tEmpty = await getTranslations('States.empty')
+  const noEntry = rows.length === 0
+  const none = (size: 'page' | 'small') => (
+    <EmptyState size={size} state="fund" title={tEmpty('fund')}>
+      {isAdmin && (
+        <SheetButton
+          label={tEmpty(size === 'page' ? 'addFirst' : 'addEntry')}
+          title={t('recordTitle')}
+          text={tl('addTransaction')}
+          className="state-btn"
+        >
+          <AddTransactionForm members={memberOptions} />
+        </SheetButton>
+      )}
+    </EmptyState>
+  )
+  const nothing = noEntry && myDues.length === 0
+  const overview = nothing ? (
+    none('page')
+  ) : (
     <div className="panels">
       {myDues.length > 0 && (
         <Panel id="dues" title={t('myDues')} tone="attention">
@@ -93,24 +113,28 @@ export default async function FundsPage() {
         </dl>
       </Panel>
       <div className="panels panels-pair">
-        <Panel
-          id="transactions"
-          title={t('recentTitle')}
-          text={rows.length > 0 ? tl('transactions') : t('noTransactions')}
-          aside={
-            isAdmin && (
-              <SheetButton
-                label={t('recordTitle')}
-                title={t('recordTitle')}
-                text={tl('addTransaction')}
-              >
-                <AddTransactionForm members={memberOptions} />
-              </SheetButton>
-            )
-          }
-        >
-          {rows.length > 0 && <TransactionRows rows={rows} />}
-        </Panel>
+        {noEntry ? (
+          none('small')
+        ) : (
+          <Panel
+            id="transactions"
+            title={t('recentTitle')}
+            text={tl('transactions')}
+            aside={
+              isAdmin && (
+                <SheetButton
+                  label={t('recordTitle')}
+                  title={t('recordTitle')}
+                  text={tl('addTransaction')}
+                >
+                  <AddTransactionForm members={memberOptions} />
+                </SheetButton>
+              )
+            }
+          >
+            <TransactionRows rows={rows} />
+          </Panel>
+        )}
         <Panel
           id="contributors"
           title={t('topContributors')}
@@ -136,7 +160,7 @@ export default async function FundsPage() {
       <GroundHead
         back={{ href: '/team', label: tl('back') }}
         title={t('title')}
-        lead={myDues.length > 0 ? tl('owed', { count: myDues.length }) : tl('funds')}
+        lead={!nothing && (myDues.length > 0 ? tl('owed', { count: myDues.length }) : tl('funds'))}
       />
       <FundsTabs
         overview={overview}

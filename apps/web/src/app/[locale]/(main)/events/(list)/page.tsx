@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { listEvents } from '@scm/core'
 import { EventsList } from '@/components/events/EventsList'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { GroundHead } from '@/components/layout/parts'
 import { Link } from '@/i18n/routing'
 import { formatDate } from '@/lib/format'
@@ -14,6 +15,7 @@ export default async function EventsPage() {
   const db = await getDb()
   const [events, t] = await Promise.all([listEvents(db, ctx), getTranslations('Events')])
   const [tl, locale, now] = [await getTranslations('Lead.team'), await getLocale(), new Date()]
+  const tEmpty = await getTranslations('States.empty')
   const ahead = events.map((e) => ({ ...e, start: eventStart(e) })).filter((e) => e.start >= now)
   const next = ahead.sort((a, b) => a.start.getTime() - b.start.getTime())[0]
   return (
@@ -29,28 +31,38 @@ export default async function EventsPage() {
                   ? whenPhrase(next.start, locale, now)
                   : tl('onDay', { date: formatDate(next.start, locale, { weekday: true }) }),
               })
-            : tl('eventsEmpty')
+            : events.length > 0 && tl('eventsEmpty')
         }
       >
-        {ctx.role === 'admin' && (
+        {ctx.role === 'admin' && events.length > 0 && (
           <Link href="/events/new" className="btn btn-secondary btn-small">
             {t('form.title')}
           </Link>
         )}
       </GroundHead>
-      <EventsList
-        sport={session.activeClub!.sport}
-        now={now.toISOString()}
-        events={events.map((e) => ({
-          id: e.id,
-          title: e.title,
-          type: e.type,
-          date: eventStart(e).toISOString(),
-          startTime: e.startTime,
-          endTime: e.endTime,
-          location: e.location,
-        }))}
-      />
+      {events.length === 0 ? (
+        <EmptyState state="day" title={tEmpty('day')}>
+          {ctx.role === 'admin' && (
+            <Link href="/events/new" className="state-btn">
+              {t('form.title')}
+            </Link>
+          )}
+        </EmptyState>
+      ) : (
+        <EventsList
+          sport={session.activeClub!.sport}
+          now={now.toISOString()}
+          events={events.map((e) => ({
+            id: e.id,
+            title: e.title,
+            type: e.type,
+            date: eventStart(e).toISOString(),
+            startTime: e.startTime,
+            endTime: e.endTime,
+            location: e.location,
+          }))}
+        />
+      )}
     </div>
   )
 }

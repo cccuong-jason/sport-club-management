@@ -30,7 +30,7 @@ export default async function VenuesPage({
   return (
     <div className="panels">
       <GroundHead title={t('title')} lead={tLead('lead')} />
-      <VenueFinder q={q} locating={<Art scene="locating" />} nothing={<Art scene="noGames" />} />
+      <VenueFinder q={q} locating={<Art scene="locating" />} />
     </div>
   )
 }

@@ -396,7 +396,7 @@
   background: hsl(var(--attention-support));
 }
 
-/* ---- one panel alone: not found, an error ------------------------------------------------------ */
+/* ---- one panel alone: an error ----------------------------------------------------------------- */
 
 .lost {
   display: grid;

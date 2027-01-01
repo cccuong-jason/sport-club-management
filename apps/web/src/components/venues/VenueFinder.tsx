@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from 'react'
 import { venuesInAreaAction, type VenueRow } from '@/app/[locale]/(main)/venues/actions'
 import { Icon } from '@/components/icons/Icon'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { Panel } from '@/components/layout/parts'
 import { LocationLine } from '@/components/location/LocationLine'
 import { Field } from '@/components/play/Field'
@@ -22,14 +23,13 @@ import '@/styles/venues.css'
 export function VenueFinder({
   q: initial,
   locating,
-  nothing,
 }: {
   q: string
-  /** Drawn scenes for the two empty states, rendered on the server. */
+  /** A drawn scene while there is no place to look around, rendered on the server. */
   locating: ReactNode
-  nothing: ReactNode
 }) {
   const t = useTranslations('Venues')
+  const tEmpty = useTranslations('States.empty')
   const intl = intlLocale(useLocale())
   const from = useOrigin()
   const field = useRef<HTMLInputElement>(null)
@@ -64,6 +64,12 @@ export function VenueFinder({
   const submit = (e: FormEvent) => {
     e.preventDefault()
     search()
+  }
+  /** Every venue around, whatever its name. */
+  const all = () => {
+    if (field.current) field.current.value = ''
+    search()
+    field.current?.focus()
   }
   const locate = async () => {
     search()
@@ -111,38 +117,36 @@ export function VenueFinder({
         {from?.area && <LocationLine />}
       </Panel>
 
-      {venues ? (
+      {venues?.length === 0 ? (
+        <EmptyState size="small" heading="p" state="search" title={tEmpty('venues')}>
+          {found?.q && (
+            <button type="button" className="state-btn" onClick={all}>
+              {tEmpty('allVenues')}
+            </button>
+          )}
+        </EmptyState>
+      ) : venues ? (
         <Panel
           id="venues"
           title={t('results')}
           aside={
-            venues.length > 0 && (
-              <span className="panel-note">
-                {t('count', { count: venues.length, km: VENUES_NEAR.radiusKm })}
-              </span>
-            )
+            <span className="panel-note">
+              {t('count', { count: venues.length, km: VENUES_NEAR.radiusKm })}
+            </span>
           }
         >
-          {venues.length === 0 ? (
-            <div className="venue-none">
-              {nothing}
-              <p className="panel-title">{t('empty')}</p>
-              {found?.q && <p className="panel-note">{t('emptyBody')}</p>}
-            </div>
-          ) : (
-            <ul className="venue-rows">
-              {venues.map((v) => (
-                <li key={v.slug} data-venue>
-                  <span>
-                    <b>{v.name}</b>
-                    {v.facts && <small>{v.facts}</small>}
-                    <Status tone={v.tone}>{v.known}</Status>
-                  </span>
-                  <span className="info-value">{formatKm(v.km, intl)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="venue-rows">
+            {venues.map((v) => (
+              <li key={v.slug} data-venue>
+                <span>
+                  <b>{v.name}</b>
+                  {v.facts && <small>{v.facts}</small>}
+                  <Status tone={v.tone}>{v.known}</Status>
+                </span>
+                <span className="info-value">{formatKm(v.km, intl)}</span>
+              </li>
+            ))}
+          </ul>
         </Panel>
       ) : (
         <Panel>

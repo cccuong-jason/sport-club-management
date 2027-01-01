@@ -257,6 +257,10 @@
   place-items: center;
   border-radius: 0.875rem;
 }
+/* Where the picture speaks, the line has no words: the filters keep their place. */
+.list-header > .sr-only + .filters-button {
+  margin-left: auto;
+}
 .filters-button:hover {
   background: hsl(var(--surface-raised));
 }
@@ -383,37 +387,5 @@
     padding: 1.5rem;
     margin: auto;
     border-radius: 1.625rem;
-  }
-}
-
-/* ---- no games ---------------------------------------------------------------------------------- */
-
-/* One main button on a screen: the header's own steps back. */
-.games-map:has(.map-empty) .list-header .btn {
-  display: none;
-}
-.map-empty {
-  display: grid;
-  justify-items: start;
-  gap: 0.5rem;
-  padding: 0.5rem 0 1rem;
-}
-.map-empty > :last-child {
-  display: flex;
-  width: 100%;
-  flex-wrap: wrap;
-  gap: 0.625rem;
-  margin-top: 0.5rem;
-}
-.map-empty .btn {
-  flex: 1 1 auto;
-}
-.map-empty .btn-primary {
-  flex-basis: 100%;
-}
-/* A phone's half-open sheet has no room for the drawing: the bar below would cut it. */
-@media (max-width: 1023.98px) {
-  .map-empty > :first-child {
-    display: none;
   }
 }

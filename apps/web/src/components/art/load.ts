@@ -8,14 +8,9 @@ import type { Shown } from './shown'
  */
 
 const SCENES: Partial<Record<string, () => Promise<Picture>>> = {
-  noGames: () => import(/* webpackChunkName: "seek" */ './scenes/noGames').then((m) => m.noGames()),
   bench: () => import('./scenes/bench').then((m) => m.bench()),
-  teamIdle: () => import('./scenes/teamIdle').then((m) => m.teamIdle()),
   locating: () =>
     import(/* webpackChunkName: "seek" */ './scenes/locating').then((m) => m.locating()),
-  quiet: () => import('./scenes/quiet').then((m) => m.quiet()),
-  notFound: () =>
-    import(/* webpackChunkName: "lost" */ './scenes/notFound').then((m) => m.notFound()),
   error: () => import(/* webpackChunkName: "lost" */ './scenes/error').then((m) => m.error()),
 }
 const ACTS: Partial<Record<string, () => Promise<Act>>> = {

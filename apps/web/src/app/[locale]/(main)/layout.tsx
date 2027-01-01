@@ -2,6 +2,7 @@ import { Icon } from '@/components/icons/Icon'
 import { getTranslations } from 'next-intl/server'
 import { Logo } from '@/components/brand/Logo'
 import { AppProviders } from '@/components/providers/AppProviders'
+import { ServiceWorker } from '@/components/shell/ServiceWorker'
 import { KitIcon } from '@/components/shell/KitIcon'
 import { BottomNav } from '@/components/shell/SectionLinks'
 import { SectionPages } from '@/components/shell/SectionPages'
@@ -33,6 +34,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
 
   return (
     <AppProviders>
+      <ServiceWorker />
       <div className="flex min-h-screen flex-col">
         <TopBar
           player={{ name: session.name, email: session.email, photoUrl: session.photoUrl }}

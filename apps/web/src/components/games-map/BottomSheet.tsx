@@ -24,16 +24,16 @@ export const HEAD_PX = 48
 const FULL_GAP_PX = 76
 
 /**
- * How much of the sheet shows at each stop. `headPx` is the header's height; `tall` is a higher half, with
- * an opened game under the map's chosen place. Sizes grow with the reader's text (`rem`, 16 usually).
+ * How much of the sheet shows at each stop. `headPx` is the header's height; `tall` is the least share of
+ * the map's view a higher half takes: an opened game under its place, or an empty list with its way on. Sizes grow with the reader's text (`rem`, 16 usually).
  */
-export function sheetStops(containerPx: number, headPx = HEAD_PX, tall = false, rem = 16): Stops {
+export function sheetStops(containerPx: number, headPx = HEAD_PX, tall = 0, rem = 16): Stops {
   const full = Math.max(240, containerPx - FULL_GAP_PX)
   const px = (n: number) => Math.min(full, Math.round((n * rem) / 16))
   return {
     low: px(24 + headPx + 8),
     // The days, and one game.
-    half: Math.max(px(24 + headPx + 150), tall ? Math.round(containerPx * 0.62) : 0),
+    half: Math.max(px(24 + headPx + 150), Math.round(containerPx * tall)),
     full,
   }
 }
@@ -46,7 +46,7 @@ export function BottomSheet({
   header,
   children,
   desktop,
-  tall = false,
+  tall = 0,
   headPx = HEAD_PX,
   onVisibleChange,
 }: {
@@ -57,7 +57,7 @@ export function BottomSheet({
   header: ReactNode
   children: ReactNode
   desktop: boolean
-  tall?: boolean
+  tall?: number
   /** The header's own height, when it is not the usual. */
   headPx?: number
   /** Visible height of the sheet, for the map's padding and floating controls. */

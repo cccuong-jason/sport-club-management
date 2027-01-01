@@ -124,13 +124,13 @@ describe('bottom sheet stops', () => {
   })
 
   test('an opened place takes more of a tall screen, and never more than the full sheet', () => {
-    expect(sheetStops(800, 48, true).half).toBe(496)
-    const small = sheetStops(300, 160, true)
+    expect(sheetStops(800, 48, 0.62).half).toBe(496)
+    const small = sheetStops(300, 160, 0.62)
     expect(small.half).toBe(small.full)
   })
 
   test("the stops grow with the reader's text", () => {
-    expect(sheetStops(800, 48, false, 24)).toEqual({ low: 120, half: 333, full: 724 })
+    expect(sheetStops(800, 48, 0, 24)).toEqual({ low: 120, half: 333, full: 724 })
   })
 
   test('a slow drag lands on the nearest stop', () => {
