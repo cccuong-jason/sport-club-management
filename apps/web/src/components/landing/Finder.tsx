@@ -1,13 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CityBox } from '@/lib/cities'
+import { lightCourts, type CourtId } from '@/lib/courts'
 import type { Choices, CityId } from '@/lib/finder'
 import { CitySection, type CityWords } from './City'
 import { Hero, type HeroWords } from './Hero'
 import { Panels } from './Panels'
+import { Seam } from './Seam'
+import { Shown } from './ShownGame'
+import { useEffects } from './use-effects'
 import { plain, useFinder } from './use-finder'
-import type { AreaView, Copy, DayView, GameView } from './view'
+import { areaOf, type AreaView, type Copy, type DayView, type GameView } from './view'
 
 /** How far a list goes, and that day in words. */
 type Until = { at: string; label: string } | null
@@ -36,16 +40,26 @@ export type FinderProps = {
   copy: Copy
   ui: HeroWords & CityWords
   sportsTitle: string
+  /** Between the city and the sports, and after them: sections the server draws. */
+  story?: ReactNode
+  end?: ReactNode
 }
 
 /**
- * The sections that find a game (ADR 0063, 0081). They share what was chosen (`useFinder`) and nothing else: each
- * has its own stylesheet and effects, so this is the one place that knows their order.
+ * The landing from top to bottom (ADR 0063, 0081). The sections that find a game share what was chosen (`useFinder`)
+ * and the game the city shows, and nothing else: each has its own stylesheet and effects, so this is the
+ * one place that knows their order.
  */
 export function Finder(props: FinderProps) {
   const finder = useFinder(props)
   const { choices, city, link, hrefOf, choose } = finder
   const [searches, setSearches] = useState(0)
+  const [asked, setAsked] = useState<CourtId | null>(null)
+  const lit = useMemo(() => lightCourts(finder.fit), [finder.fit])
+  const shown = asked && lit.has(asked) ? asked : ([...lit.keys()][0] ?? null)
+  const game = shown && lit.get(shown)
+  const main = useRef<HTMLElement>(null)
+  useEffects(main, () => import('./effects/journey').then((m) => m.startJourney))
   const toCity = () => {
     const section = document.getElementById('city')
     section?.scrollIntoView()
@@ -55,57 +69,65 @@ export function Finder(props: FinderProps) {
   const answer = `${hrefOf({})}#city`
 
   return (
-    <main className="landing">
-      <Hero
-        title={props.title}
-        lead={props.lead}
-        choices={choices}
-        city={city}
-        cities={props.cities}
-        areas={props.areas.filter((a) => a.city === city)}
-        sports={props.sports}
-        days={props.days}
-        week={props.week}
-        busy={finder.busy}
-        known={finder.known}
-        near={finder.near}
-        note={finder.note}
-        onNear={finder.nearMe}
-        link={link}
-        answer={answer}
-        onSearch={toCity}
-        ui={props.ui}
-      />
-      <CitySection
-        games={finder.fit}
-        whole={finder.whole}
-        lookedTo={finder.until?.label ?? null}
-        failed={props.failed}
-        level={choices.level && props.level}
-        areas={props.areas}
-        gameHref={finder.gameHref}
-        again={answer}
-        createHref={finder.createHref}
-        allHref={finder.allHref}
-        link={link}
-        searches={searches}
-        ready={finder.ready}
-        copy={props.copy}
-        ui={props.ui}
-      />
-      <Panels
-        title={props.sportsTitle}
-        names={props.sports}
-        link={(sport) => ({
-          href: `${hrefOf({ sport })}#city`,
-          onClick: (e) => {
-            if (!plain(e)) return
-            e.preventDefault()
-            choose({ sport })
-            toCity()
-          },
-        })}
-      />
-    </main>
+    <Shown.Provider value={game ? `${game.time}, ${areaOf(game, props.areas, props.copy)}` : null}>
+      <main ref={main} className="landing">
+        <Hero
+          title={props.title}
+          lead={props.lead}
+          choices={choices}
+          city={city}
+          cities={props.cities}
+          areas={props.areas.filter((a) => a.city === city)}
+          sports={props.sports}
+          days={props.days}
+          week={props.week}
+          busy={finder.busy}
+          known={finder.known}
+          near={finder.near}
+          note={finder.note}
+          onNear={finder.nearMe}
+          link={link}
+          answer={answer}
+          onSearch={toCity}
+          ui={props.ui}
+        />
+        <Seam ball="tennis" />
+        <CitySection
+          games={finder.fit}
+          lit={lit}
+          shown={shown}
+          onShow={setAsked}
+          whole={finder.whole}
+          lookedTo={finder.until?.label ?? null}
+          failed={props.failed}
+          level={choices.level && props.level}
+          areas={props.areas}
+          gameHref={finder.gameHref}
+          again={answer}
+          createHref={finder.createHref}
+          allHref={finder.allHref}
+          link={link}
+          searches={searches}
+          ready={finder.ready}
+          copy={props.copy}
+          ui={props.ui}
+        />
+        {props.story}
+        <Panels
+          title={props.sportsTitle}
+          names={props.sports}
+          link={(sport) => ({
+            href: `${hrefOf({ sport })}#city`,
+            onClick: (e) => {
+              if (!plain(e)) return
+              e.preventDefault()
+              choose({ sport })
+              toCity()
+            },
+          })}
+        />
+        {props.end}
+      </main>
+    </Shown.Provider>
   )
 }

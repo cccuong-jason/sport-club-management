@@ -1,0 +1,278 @@
+/*
+ * What the app does, in four doors (ADR 0081; components/landing/Features, effects/features.ts). `--w` says how far a
+ * door is open. Texts keep their width, so nothing changes its lines while a door moves. Without motion all
+ * four stand open.
+ */
+
+.lp-features {
+  overflow: visible;
+  background: hsl(var(--flat-dusk));
+}
+.lp-features > .lp-hold {
+  display: flex;
+  flex-direction: column;
+  padding: 6.25rem var(--lp-edge) 2.125rem;
+  isolation: isolate;
+}
+.lp-features .lp-crowd {
+  z-index: -1;
+  top: 4.5rem;
+  height: 20.625rem;
+  filter: brightness(0.34);
+}
+.lp-features h2 {
+  font-size: clamp(2.5rem, 4.3vw, 4.75rem);
+}
+.lp-features ul {
+  display: grid;
+  gap: 5rem 0.875rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 5.5rem;
+}
+.lp-features li {
+  --w: 1;
+  --ground: calc(11.125rem + var(--w) * 11rem);
+  position: relative;
+  height: 37.5rem;
+  min-width: 0;
+  color: hsl(var(--on-art));
+  background: hsl(var(--door));
+  border-radius: 1.625rem;
+  /* The things break out at the top, nothing else does. */
+  clip-path: inset(-7.5rem -3.75rem 0 -3.75rem round 0 0 1.625rem 1.625rem);
+}
+.lp-features li[data-door='find'] {
+  --door: var(--flat-pitch);
+}
+.lp-features li[data-door='create'] {
+  --door: var(--flat-blue);
+}
+.lp-features li[data-door='calendar'] {
+  --door: var(--flat-sun);
+  color: hsl(var(--flat-ink));
+}
+.lp-features li[data-door='team'] {
+  --door: var(--wall-tennis);
+}
+.lp-kit {
+  position: absolute;
+  z-index: 2;
+  top: -3.5rem;
+  left: calc(50% - var(--w) * 20%);
+  width: auto;
+  max-width: calc(96% + var(--w) * 3.75rem);
+  height: calc(100% - 6.75rem - var(--w) * 11rem);
+  object-fit: contain;
+  object-position: 50% 100%;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.lp-features h3 > a {
+  position: absolute;
+  z-index: 4;
+  bottom: 1.5rem;
+  left: 1.625rem;
+  width: 13.25rem;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 2.625rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.02;
+  transform: translateY(calc(var(--w) * -9.5rem)) scale(calc(0.66 + var(--w) * 0.34));
+  transform-origin: 0 100%;
+}
+.lp-more {
+  position: absolute;
+  z-index: 5;
+  bottom: 1.5rem;
+  left: 1.625rem;
+  width: 17rem;
+  opacity: calc(var(--w) * 3 - 2);
+  transform: translateY(calc((1 - var(--w)) * 2.5rem));
+}
+.lp-more > p {
+  min-height: 4.75rem;
+  margin-bottom: 0.875rem;
+}
+.lp-phone {
+  position: absolute;
+  z-index: 3;
+  right: 1.625rem;
+  bottom: -1px;
+  height: 88%;
+  max-height: 37.5rem;
+  padding: 0.5625rem;
+  aspect-ratio: 390 / 800;
+  overflow: hidden;
+  background: hsl(var(--flat-room));
+  border-radius: 2.375rem;
+}
+.lp-phone > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 1.875rem;
+}
+
+@media (min-width: 56.26em) and (max-width: 75em) {
+  .lp-features li {
+    height: 33rem;
+  }
+  .lp-features .lp-phone {
+    right: 1rem;
+    max-height: 27rem;
+    border-radius: 1.75rem;
+  }
+  .lp-features .lp-phone > img {
+    border-radius: 1.25rem;
+  }
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 36em) {
+  .lp-features {
+    height: 470svh;
+  }
+  .lp-features ul {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    gap: 0.875rem;
+    margin-top: clamp(4rem, 10svh, 6.5rem);
+  }
+  .lp-features li {
+    height: auto;
+    flex: calc(1 + var(--w) * 2.7) 1 0;
+  }
+  .lp-features li:not(:first-child) {
+    --w: 0;
+  }
+  /* The whole closed door is there to press. */
+  .lp-features h3 > a::before {
+    position: absolute;
+    bottom: -2.5rem;
+    left: -2.5rem;
+    width: 24rem;
+    height: 60rem;
+    content: '';
+  }
+  .lp-phone {
+    visibility: hidden;
+    transform: translateY(calc((1 - var(--w)) * 190%)) rotate(calc((1 - var(--w)) * 14deg));
+  }
+  .lp-features li:is(:first-child:not([style]), [data-moving]) > .lp-phone {
+    visibility: visible;
+  }
+}
+
+@media (max-width: 56.25em) {
+  .lp-features > .lp-hold {
+    padding: 4.625rem 0.75rem 0.75rem;
+  }
+  .lp-features h2 {
+    font-size: min(2.125rem, 8.8vw);
+  }
+  .lp-features .lp-crowd {
+    top: 3.75rem;
+    height: 12.5rem;
+    background-size: auto 16.25rem;
+  }
+  .lp-features ul {
+    flex-direction: column;
+    gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 0.875rem;
+  }
+  .lp-features li {
+    height: 29.375rem;
+    border-radius: 1.125rem;
+    clip-path: inset(0 round 1.125rem);
+  }
+  .lp-features .lp-place > i {
+    top: 0;
+    bottom: 0;
+    height: auto;
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - var(--w) * 74%),
+      0 calc(100% - var(--w) * 58%)
+    );
+    mask: none;
+  }
+  .lp-features h3 > a {
+    top: 0.875rem;
+    bottom: auto;
+    left: 1rem;
+    width: calc(100% - 2rem);
+    font-size: min(1.8125rem, 7.2vw);
+    transform: scale(calc(0.8 + var(--w) * 0.2));
+    transform-origin: 0 0;
+  }
+  .lp-more {
+    top: 3.375rem;
+    right: 1rem;
+    bottom: 0.875rem;
+    left: 1rem;
+    width: auto;
+    pointer-events: none;
+  }
+  .lp-more > p {
+    min-height: 0;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  .lp-more > .lp-btn {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    pointer-events: auto;
+  }
+  .lp-phone {
+    top: 8rem;
+    right: auto;
+    bottom: auto;
+    left: 0.875rem;
+    height: 26.25rem;
+    max-height: none;
+    padding: 0.4375rem;
+    border-radius: 1.875rem;
+  }
+  .lp-phone > img {
+    border-radius: 1.5rem;
+  }
+  .lp-kit {
+    top: auto;
+    right: -4px;
+    bottom: 2.875rem;
+    left: auto;
+    max-width: 56%;
+    height: 15rem;
+    transform: translateX(calc((1 - var(--w)) * 190%));
+  }
+}
+@media (max-width: 56.25em) and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 36em) {
+  .lp-features li {
+    height: auto;
+    flex: calc(1 + var(--w) * 5.6) 1 0;
+  }
+  .lp-features h3 > a::before {
+    height: 12rem;
+    bottom: auto;
+    top: -2.5rem;
+    width: 120%;
+  }
+  .lp-phone {
+    transform: translateY(calc((1 - var(--w)) * 130%));
+  }
+}
+@media (min-width: 37.5em) and (max-width: 56.25em) {
+  .lp-kit {
+    right: 6%;
+    bottom: 1.875rem;
+    height: 66%;
+  }
+  .lp-phone {
+    left: 2.125rem;
+  }
+}

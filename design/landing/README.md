@@ -1,10 +1,14 @@
 # The landing's pictures (ADR 0081)
 
 - `build.py` cuts the finished renders into `apps/web/public/landing`. Its docstring says how to run it.
+- `build_story.py` does the same for the sections after the city.
+- The four phone screens are the app itself: `apps/web/e2e/landing-screens.ts` takes them from a seeded build.
 - `blender/` holds the scenes the renders were made with (Blender 4, headless), kept as they were used. They read and write a
   scratch folder (`/tmp/v25`): change that path to run them again.
   - `balls2.py`, `bat1.py`, `bat16.py`: a ball, or the bat, in 16 turns. `big.py`, `big9.py`: one large picture of it.
   - `city2.py`: the city and its courts, lit and dark. `layer2.py`: the changing room and its shirts.
+  - `art.py`: the team, the people of the last call and the things in the features' panels. `bg.py`: the pitches,
+    the courts behind the panels, the sideline and the hall.
   - `fig.py`, `rig.py`, `cast.py`: the players. `lib.py`, `tf.py`: shared parts. The `.sh` files run them in a row.
 
-A new render gets a new `VERSION` in `build.py` and in `apps/web/src/components/landing/art.ts`.
+A new render gets a new `VERSION` in its script and in `apps/web/src/components/landing/art.ts` or `story-art.ts`.

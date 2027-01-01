@@ -29,7 +29,7 @@ export function startPanels(section: HTMLElement, calm: boolean): { stop(): void
   const change = () => {
     // Three further each time, so the change wanders over the wall.
     const panel = panels[(turn += 3) % panels.length]!
-    const players = [...panel.querySelectorAll('img')]
+    const players = [...panel.querySelectorAll<HTMLImageElement>(':scope > img')]
     const held = panel.matches(':hover, :focus-visible')
     if (held || players.length < 2 || !players.every((p) => p.complete && p.naturalWidth)) return
     panel.toggleAttribute('data-turned')

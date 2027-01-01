@@ -1,6 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Logo } from '@/components/brand/Logo'
-import { routing } from '@/i18n/locales'
 import {
   choicesQuery,
   newGameQuery,
@@ -9,6 +8,7 @@ import {
   welcomeHref,
   type Choices,
 } from '@/lib/finder'
+import { Languages } from './Languages'
 import { Menu } from './Menu'
 
 /**
@@ -17,10 +17,9 @@ import { Menu } from './Menu'
  * that the finder keeps up to date with what was chosen.
  */
 export async function LandingHeader({ choices = NO_CHOICES }: { choices?: Choices }) {
-  const [t, tBrand, tLanguage, locale] = await Promise.all([
+  const [t, tBrand, locale] = await Promise.all([
     getTranslations('Landing'),
     getTranslations('Brand'),
-    getTranslations('Shell.language'),
     getLocale(),
   ])
   const query = choicesQuery(choices)
@@ -36,23 +35,7 @@ export async function LandingHeader({ choices = NO_CHOICES }: { choices?: Choice
       <a href={signInHref(locale, '/teams')}>{t('nav.teams')}</a>
     </>
   )
-  const languages = (
-    <div className="lp-lang" role="group" aria-label={tLanguage('label')}>
-      {routing.locales.map((l) => (
-        <a
-          key={l}
-          href={`/${l}${query}`}
-          lang={l}
-          hrefLang={l}
-          data-follows="choices"
-          aria-current={locale === l || undefined}
-        >
-          <span aria-hidden>{l.toUpperCase()}</span>
-          <span className="sr-only">{tLanguage(l)}</span>
-        </a>
-      ))}
-    </div>
-  )
+  const languages = await Languages({ query })
   const logo = (
     // A plain link: a fresh page, without what was chosen.
     <a href={`/${locale}`} className="lp-logo">
@@ -68,6 +51,8 @@ export async function LandingHeader({ choices = NO_CHOICES }: { choices?: Choice
     <header className="lp-head">
       {logo}
       <nav aria-label={t('nav.label')}>{links}</nav>
+      {/* The hour of the story below (effects/journey.ts), not the time: a picture, shown while it runs. */}
+      <span className="lp-clock" aria-hidden />
       {languages}
       {signIn}
       <Menu

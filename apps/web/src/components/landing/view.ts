@@ -94,3 +94,7 @@ export function reasonsOf(j: Judged<Told>, { copy, areas, choices, mine, locale 
     return { ok: false, text, about: r.not }
   })
 }
+
+/** Where a game is, in words, as far as a visitor may know it. */
+export const areaOf = (g: GameView, areas: readonly AreaView[], copy: Copy): string =>
+  areas.find((a) => a.id === g.area)?.label ?? g.district ?? copy.notPlace

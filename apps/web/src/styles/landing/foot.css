@@ -1,0 +1,100 @@
+/* The landing's foot: the city's roofs, four groups of links (ADR 0081; components/landing/Footer). */
+
+.lp-foot {
+  position: relative;
+  z-index: 2;
+  margin-top: -1px;
+  padding: 5.25rem var(--lp-edge) 1.5rem;
+  color: hsl(var(--on-art));
+  background: hsl(var(--flat-ink));
+}
+.lp-foot > svg {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 150px;
+  fill: hsl(var(--flat-window));
+  pointer-events: none;
+  transform: translateY(-99%);
+}
+.lp-foot > svg > :first-child {
+  fill: hsl(var(--flat-ink));
+}
+.lp-foot > div:first-of-type {
+  display: grid;
+  align-items: start;
+  gap: 2rem;
+  grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr)) auto;
+}
+.lp-foot .logo {
+  width: auto;
+  max-width: 100%;
+  height: 3.25rem;
+}
+.lp-foot h2 {
+  margin-bottom: 0.625rem;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.375rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  color: hsl(var(--flat-sun));
+}
+.lp-foot nav > a {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+}
+.lp-foot nav > a:hover {
+  color: hsl(var(--flat-sun));
+}
+.lp-foot > div:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
+  font-size: 0.9375rem;
+  color: hsl(var(--flat-mist));
+}
+.lp-foot > div:last-child span {
+  display: inline-block;
+}
+
+@media (max-width: 73.75em) {
+  .lp-foot > div:first-of-type {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .lp-foot .logo {
+    grid-column: 1 / 4;
+  }
+  .lp-foot .lp-lang {
+    grid-row: 1;
+    grid-column: 4;
+    justify-self: end;
+  }
+}
+@media (max-width: 56.25em) {
+  .lp-foot {
+    padding: 2.75rem 1rem 1.625rem;
+  }
+  .lp-foot > div:first-of-type {
+    gap: 1.75rem 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lp-foot .logo {
+    grid-column: 1 / -1;
+    height: 2.625rem;
+  }
+  .lp-foot .lp-lang {
+    grid-row: auto;
+    grid-column: 1;
+    justify-self: start;
+  }
+  .lp-foot > div:last-child {
+    margin-top: 1.5rem;
+    font-size: 0.8125rem;
+  }
+}

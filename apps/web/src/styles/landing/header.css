@@ -147,6 +147,44 @@
   }
 }
 
+/* The story's clock (effects/journey.ts): it keeps its place, and shows only while it runs. */
+.lp-clock {
+  display: none;
+  min-width: 2.9em;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.875rem;
+  font-style: italic;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+  color: hsl(var(--flat-sun));
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 36em) and (min-width: 20em) {
+  .lp-clock {
+    display: block;
+  }
+}
+@media (max-width: 73.75em) {
+  .lp-clock {
+    font-size: 1.3125rem;
+  }
+}
+@media (max-width: 56.25em) {
+  .lp-clock {
+    font-size: min(1.3125rem, 5vw);
+  }
+}
+
+@media (max-width: 56.25em) and (min-width: 20em) and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 36em) {
+  .lp-head .lp-logo:has(~ .lp-clock) {
+    margin-right: 0.5rem;
+  }
+  .lp-head > .lp-clock {
+    margin-right: auto;
+  }
+}
+
 /* ---- the menu --------------------------------------------------------------------------------------- */
 
 .lp-menu {
