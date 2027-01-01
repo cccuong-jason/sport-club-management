@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { Problem, PublicStats } from '@scm/contract'
+import type * as Core from '@scm/core'
 import { getPublicStats, type Database } from '@scm/core'
 import { createApp } from '../src/app'
 import { STATS_CACHE } from '../src/public-stats'
@@ -8,7 +9,7 @@ import { fixedWindowLimiter } from '../src/rate-limit'
 /* GET /v1/stats (ADR 0085): what is counted is tested in packages/core; here, who gets it and how long it is kept. */
 
 vi.mock('@scm/core', async (real) => ({
-  ...(await real<typeof import('@scm/core')>()),
+  ...(await real<typeof Core>()),
   getPublicStats: vi.fn<typeof getPublicStats>(),
 }))
 const count = vi.mocked(getPublicStats)
