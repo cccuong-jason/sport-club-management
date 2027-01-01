@@ -89,7 +89,8 @@ what is drawn.
   a name needs one. `design/fonts/build.py` builds them.
 - Facts are always upright, labels 15px and values 17px (ADR 0075). Info Condensed is IBM Plex Sans Condensed, cut and renamed
   because its name is reserved.
-- At most one slanted text on a screen or card: its biggest number or its title. The logo, court cuts and icons of navigation
+- At most one slanted text on a screen or card: its biggest number or its title. On the landing the display face leans instead, and
+  nothing else (ADR 0081). The logo, court cuts and icons of navigation
   and actions keep their lean; an icon beside a fact is upright (`<Icon upright>`).
 - 12px is the floor, on cards too. Body is 14-16px / 1.5 in the app, 16px / 1.6 on public pages.
 - App scale: a hero title 27-44px, a section title 27px, 34px from 761px, a card's time 46px.

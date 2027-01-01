@@ -297,3 +297,10 @@
     margin-top: 0.75rem;
   }
 }
+/* Very large text on a small screen: a tall card of an upper court stands under its ball, off the words. */
+@media (max-width: 17em) and (max-aspect-ratio: 1) {
+  .lp-spot:is([data-pin='badminton'], [data-pin='pickleball']) > .lp-card {
+    top: calc(var(--r) * var(--u) + 0.75rem);
+    bottom: auto;
+  }
+}

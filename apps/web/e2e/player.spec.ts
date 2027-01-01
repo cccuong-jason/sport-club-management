@@ -989,7 +989,11 @@ test('the same person is never drawn twice on a screen', async ({ page }) => {
       return seen.filter((c, i) => seen.indexOf(c) !== i)
     })
   await page.goto('/vi')
-  await expect(page.locator('.know-line .who').first()).toBeVisible()
+  // The landing's people are pictures: one per sport, each another one.
+  const players = page.locator('.lp-panel img[src*="/player-"]')
+  await expect(players).toHaveCount(8)
+  const pictures = await players.evaluateAll((all) => all.map((e) => e.getAttribute('src')))
+  expect(new Set(pictures).size).toBe(pictures.length)
   expect(await twice()).toEqual([])
   for (const [as, path] of [
     ['e2e_admin', '/vi/team'],

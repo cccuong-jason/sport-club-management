@@ -21,6 +21,8 @@ shared tokens from the start.
 - Pictures break out of a flat rounded panel. Buttons are slanted (`clip-path`).
 - Tokens `--flat-*` and `--wall-*` (`styles/tokens.css`), the same in both themes. The main action stays `--main`.
 - Display face: **Saira**, one cut (900, italic), token `--font-display`. Self-hosted, OFL 1.1. Only the landing uses it for now.
+  It leans as a whole, so the rule of [0075](0075-facts-stand-upright-in-a-face-of-their-own.md), one slanted text per page, does not hold for the landing. There only this
+  face leans: lead text, labels and the facts on a card stay upright. The rule holds for every other page.
 
 ### Independent sections
 
