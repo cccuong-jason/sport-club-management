@@ -412,7 +412,8 @@
     --ax: 0.2;
   }
 }
-@media (max-width: 22em) {
+/* The longest name of a sport has to fit in a third of the bar. */
+@media (max-width: 24em) {
   .lp-part > summary {
     padding-inline: 0.25rem;
   }
