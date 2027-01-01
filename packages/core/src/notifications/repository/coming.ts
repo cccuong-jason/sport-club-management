@@ -21,10 +21,14 @@ export async function comingTo(tx: Tx, gameId: string, startsAt: string): Promis
   return new Set([g.organiserId, ...places.map((p) => p.userId)])
 }
 
-/** Who was reminded of this game before, at whatever time it was planned for then. */
+/**
+ * Who was reminded of this game at this start before. A game that moved reminds them again of its new
+ * start; one that moved back to a start they were told about does not.
+ */
 export async function alreadyReminded(
   tx: Tx,
   gameId: string,
+  startsAt: string,
   userIds: string[],
 ): Promise<Set<string>> {
   if (userIds.length === 0) return new Set()
@@ -37,6 +41,8 @@ export async function alreadyReminded(
         isNull(notifications.clubId),
         eq(notifications.messageKey, 'gameStartingSoon'),
         sql`${notifications.params} ->> 'gameId' = ${gameId}`,
+        // Both are the event's own ISO string (`gameParams` passes it on as it is).
+        sql`${notifications.params} ->> 'startsAt' = ${startsAt}`,
       ),
     )
   return new Set(rows.map((r) => r.userId))
