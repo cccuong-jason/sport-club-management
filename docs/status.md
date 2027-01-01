@@ -881,6 +881,7 @@ These are outside the code and need the owner's accounts or authority:
     role "Firebase Cloud Messaging API Admin"; its JSON on one line as `FCM_SERVICE_ACCOUNT_JSON` in `worker.env` and
     `api.env`, before the app registers devices. Later an APNs account for iOS. Read the texts in
     `packages/core/config/push-messages.vi.json`.
+
 ## Next
 
 1. Match-card gallery and team-match cards on Games and Home (ADR 0051, PR #51), on the sports
