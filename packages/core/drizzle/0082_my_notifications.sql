@@ -1,0 +1,5 @@
+ALTER TABLE "domain_events" DROP CONSTRAINT "domain_events_code_ck";--> statement-breakpoint
+ALTER TABLE "games" ADD COLUMN "reminder_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "notifications_inbox_idx" ON "notifications" USING btree ("recipient_id","created_at","id");--> statement-breakpoint
+CREATE INDEX "games_reminder_idx" ON "games" USING btree ("reminder_at") WHERE "games"."reminder_at" is not null;--> statement-breakpoint
+ALTER TABLE "domain_events" ADD CONSTRAINT "domain_events_code_ck" CHECK (code in ('match.accepted', 'match.deposit_paid', 'match.cancelled', 'match.expired', 'match.result_confirmed', 'match.deposit_due_soon', 'match.starting_soon', 'match.result_confirmation_due', 'match.attendance_reminder', 'venue.status_changed', 'obligation.overdue', 'settlement.obligation_overdue', 'player.rating_invite', 'match.result_dispute_decided', 'match.result_dispute_appealed', 'match.voided', 'venue.page_changed', 'venue.merged', 'game.joined', 'game.request_accepted', 'game.waitlist_moved_up', 'game.removed', 'game.changed', 'game.cancelled', 'game.payment_reminder', 'game.starting_soon'));

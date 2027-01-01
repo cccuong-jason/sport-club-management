@@ -72,7 +72,7 @@ counts as off. Turned with `external-games on | off | status` (worker image) or 
 
 ### Storage
 
-Table `external_games` (migrations 0084 and 0085), one row per source URL. It has a column for each fact above, our venue, the province id for the
+Table `external_games` (migrations 0085 and 0086), one row per source URL. It has a column for each fact above, our venue, the province id for the
 filter, and `read_at`: when the source last said the game is open. There is no column for anything else, and the strict schema is checked again
 right before the insert. `scm_crawler` (worker only) writes, `scm_app` reads, no other role has a right. Nothing joins it with `games`: a test
 fails when other code of core names the table.

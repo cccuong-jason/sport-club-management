@@ -1,10 +1,10 @@
-import { and, count, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { withClub, type Database, type Tx } from '../db/client'
 import { clubMembers, notifications } from '../db/schema'
 import { DomainError, type ClubContext } from '../domain/context'
 import { inboxOf, withInbox, type InboxContext } from '../notifications/repository/inbox'
 import { decodeCursor, encodeCursor } from '../notifications/domain/cursor'
-import { assertId, notFound } from './guards'
+import { assertId, isUuid, notFound } from './guards'
 
 export type NotificationType = (typeof notifications.$inferSelect)['type']
 
@@ -13,6 +13,10 @@ export type NotificationParams = Record<string, string | number>
 
 export type NotificationView = {
   id: string
+  /** The club it belongs to; null for the person's own (ADR 0053). */
+  clubId: string | null
+  /** The game it is about, when there is one. */
+  gameId: string | null
   type: NotificationType
   /** Null for notifications written before categories existed (ADR 0029). */
   category: string | null
@@ -22,6 +26,23 @@ export type NotificationView = {
   link: string | null
   readAt: Date | null
   createdAt: Date
+}
+
+const COLUMNS = {
+  id: notifications.id,
+  clubId: notifications.clubId,
+  type: notifications.type,
+  category: notifications.category,
+  messageKey: notifications.messageKey,
+  params: notifications.params,
+  link: notifications.link,
+  readAt: notifications.readAt,
+  createdAt: notifications.createdAt,
+}
+
+const toView = (row: Omit<NotificationView, 'gameId'>): NotificationView => {
+  const { gameId } = row.params
+  return { ...row, gameId: typeof gameId === 'string' && isUuid(gameId) ? gameId : null }
 }
 
 /**
@@ -82,18 +103,9 @@ export async function listMyNotifications(
   opts: { limit?: number } = {},
 ): Promise<{ items: NotificationView[]; unread: number }> {
   return withInbox(db, ctx, async (tx) => {
-    const mine = and(inboxOf(ctx), eq(notifications.recipientId, ctx.userId))
+    const mine = inboxOf(tx, ctx)
     const items = await tx
-      .select({
-        id: notifications.id,
-        type: notifications.type,
-        category: notifications.category,
-        messageKey: notifications.messageKey,
-        params: notifications.params,
-        link: notifications.link,
-        readAt: notifications.readAt,
-        createdAt: notifications.createdAt,
-      })
+      .select(COLUMNS)
       .from(notifications)
       .where(mine)
       .orderBy(desc(notifications.createdAt))
@@ -102,7 +114,7 @@ export async function listMyNotifications(
       .select({ n: count() })
       .from(notifications)
       .where(and(mine, isNull(notifications.readAt)))
-    return { items, unread: u?.n ?? 0 }
+    return { items: items.map(toView), unread: u?.n ?? 0 }
   })
 }
 
@@ -113,30 +125,26 @@ export async function markNotificationRead(db: Database, ctx: InboxContext, id: 
     const r = await tx
       .update(notifications)
       .set({ readAt: sql`coalesce(${notifications.readAt}, now())` })
-      .where(
-        and(inboxOf(ctx), eq(notifications.recipientId, ctx.userId), eq(notifications.id, nid)),
-      )
+      .where(and(inboxOf(tx, ctx), eq(notifications.id, nid)))
       .returning({ id: notifications.id })
     if (r.length === 0) throw notFound('Notification')
   })
 }
 
-/** Marks all of the acting user's notifications in this club as read. Nobody else's. */
+/** Marks all of the acting user's notifications in this inbox as read. Nobody else's. */
 export async function markAllNotificationsRead(db: Database, ctx: InboxContext): Promise<number> {
   return withInbox(db, ctx, async (tx) => {
     const r = await tx
       .update(notifications)
       .set({ readAt: new Date() })
-      .where(
-        and(inboxOf(ctx), eq(notifications.recipientId, ctx.userId), isNull(notifications.readAt)),
-      )
+      .where(and(inboxOf(tx, ctx), isNull(notifications.readAt)))
       .returning({ id: notifications.id })
     return r.length
   })
 }
 
 /**
- * A page of the acting user's notifications in this club, newest first, with
+ * A page of the acting user's notifications in this inbox, newest first, with
  * a keyset cursor (created_at, id) and the unread count. A cursor that this
  * code did not make is a validation error.
  */
@@ -151,28 +159,18 @@ export async function listNotificationsPage(
     throw new DomainError('validation_failed', 'Invalid cursor')
   }
   return withInbox(db, ctx, async (tx) => {
-    const mine = and(inboxOf(ctx), eq(notifications.recipientId, ctx.userId))
+    const mine = inboxOf(tx, ctx)
     const rows = await tx
-      .select({
-        id: notifications.id,
-        type: notifications.type,
-        category: notifications.category,
-        messageKey: notifications.messageKey,
-        params: notifications.params,
-        link: notifications.link,
-        readAt: notifications.readAt,
-        createdAt: notifications.createdAt,
-      })
+      .select(COLUMNS)
       .from(notifications)
       .where(
         and(
           mine,
           opts.unreadOnly ? isNull(notifications.readAt) : undefined,
           cursor
-            ? or(
-                lt(notifications.createdAt, cursor.createdAt),
-                and(eq(notifications.createdAt, cursor.createdAt), lt(notifications.id, cursor.id)),
-              )
+            ? // The cursor holds milliseconds, the column microseconds: compare with the row itself,
+              // or rows written in the same millisecond would be skipped.
+              sql`(${notifications.createdAt}, ${notifications.id}) < (coalesce((select c.created_at from notifications c where c.id = ${cursor.id}), ${cursor.createdAt.toISOString()}::timestamptz), ${cursor.id}::uuid)`
             : undefined,
         ),
       )
@@ -185,7 +183,7 @@ export async function listNotificationsPage(
       .from(notifications)
       .where(and(mine, isNull(notifications.readAt)))
     return {
-      items,
+      items: items.map(toView),
       unread: u?.n ?? 0,
       nextCursor: rows.length > limit && last ? encodeCursor(last) : null,
     }

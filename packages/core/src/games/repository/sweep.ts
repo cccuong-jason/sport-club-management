@@ -15,6 +15,8 @@ export type GameSweepResult = {
   movedUp: number
   /** Payment reminders sent. */
   reminded: number
+  /** Games whose host and players were reminded that they start soon. */
+  startingSoon: number
   /** Games marked played. */
   played: number
 }
@@ -25,7 +27,9 @@ export type GameSweepResult = {
  *
  * 1. Offers past their confirm deadline lapse; the place passes to the next in line.
  * 2. Unpaid confirmed players of a priced game are reminded once, 24 h before kick-off.
- * 3. Open or locked games that have ended become played; their confirmed players' records
+ * 3. The host and the confirmed players are reminded of the game at its `reminder_at` (ADR 0086).
+ *    Who took their place after that moment is not.
+ * 4. Open or locked games that have ended become played; their confirmed players' records
  *    (ADR 0039) are recomputed.
  */
 export async function runGameSweep(
@@ -34,7 +38,7 @@ export async function runGameSweep(
 ): Promise<GameSweepResult> {
   const now = opts.now ?? new Date()
   const limit = opts.limit ?? 200
-  const out: GameSweepResult = { lapsed: 0, movedUp: 0, reminded: 0, played: 0 }
+  const out: GameSweepResult = { lapsed: 0, movedUp: 0, reminded: 0, startingSoon: 0, played: 0 }
 
   // 1. Lapsed offers, one transaction per game.
   const expired = await withGameSystem(db, (tx) =>
@@ -133,7 +137,52 @@ export async function runGameSweep(
     })
   }
 
-  // 3. Played.
+  // 3. Reminders before the start.
+  const starting = await withGameSystem(db, (tx) =>
+    tx
+      .select({ id: games.id })
+      .from(games)
+      .where(
+        and(
+          lte(games.reminderAt, now),
+          inArray(games.status, ['open', 'locked']),
+          gt(games.startsAt, now),
+        ),
+      )
+      .orderBy(asc(games.reminderAt), asc(games.id))
+      .limit(limit),
+  )
+  for (const { id } of starting) {
+    await withGameSystem(db, async (tx) => {
+      const g = await lockGame(tx, id)
+      if (!g?.reminderAt || g.reminderAt > now || g.startsAt <= now) return
+      if (g.status !== 'open' && g.status !== 'locked') return
+      const players = await tx
+        .select({ userId: gamePlaces.userId })
+        .from(gamePlaces)
+        .where(
+          and(
+            eq(gamePlaces.gameId, g.id),
+            eq(gamePlaces.state, 'confirmed'),
+            lte(gamePlaces.confirmedAt, g.reminderAt),
+          ),
+        )
+      await tx.update(games).set({ reminderAt: null }).where(eq(games.id, g.id))
+      await publishGameEvent(
+        tx,
+        g,
+        'game.starting_soon',
+        {},
+        [g.organiserId, ...players.map((p) => p.userId)],
+        `game.starting_soon:${g.id}:${g.startsAt.getTime()}`,
+        now,
+        null,
+      )
+      out.startingSoon++
+    })
+  }
+
+  // 4. Played.
   const ended = await withGameSystem(db, (tx) =>
     tx
       .select({ id: games.id })

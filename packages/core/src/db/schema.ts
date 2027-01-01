@@ -437,6 +437,8 @@ export const notifications = pgTable(
   },
   (t) => [
     index('notifications_recipient_idx').on(t.clubId, t.recipientId, t.createdAt),
+    // A person's whole inbox, with and without a club (ADR 0086).
+    index('notifications_inbox_idx').on(t.recipientId, t.createdAt, t.id),
     unique('notifications_id_club_key').on(t.id, t.clubId),
     uniqueIndex('notifications_dedupe_idx')
       .on(t.clubId, t.recipientId, t.dedupeKey)
