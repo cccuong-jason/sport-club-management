@@ -133,6 +133,10 @@
       "title": "Nhắc về trận sắp tới",
       "body": "Tại {venue}, {startsAt}. Chi tiết có trong ứng dụng"
     },
+    "gameStartingSoon": {
+      "title": "Trận sắp tới",
+      "body": "Tại {venue}, {startsAt}"
+    },
     "digest": {
       "title": "{count, plural, other {# cập nhật mới}}",
       "body": "{category, select, matches {Về trận đấu} payments {Về đội của bạn} reminders {Nhắc nhở} venues {Về sân bóng} club {Từ đội} other {Chi tiết có trong ứng dụng}}"

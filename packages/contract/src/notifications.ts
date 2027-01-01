@@ -42,6 +42,7 @@ export const DomainEventCode = z.enum([
   'game.changed',
   'game.cancelled',
   'game.payment_reminder',
+  'game.starting_soon',
 ])
 export type DomainEventCode = z.infer<typeof DomainEventCode>
 
@@ -250,6 +251,8 @@ export const DomainEventParams = {
     amount: z.number().int().positive(),
     paymentRef: z.string().min(4).max(25),
   }),
+  /** The game is about to start (ADR 0086): to its host and its confirmed players. */
+  'game.starting_soon': GameRef,
 } satisfies Record<DomainEventCode, z.ZodObject>
 
 export type DomainEventParamsOf<C extends DomainEventCode> = z.infer<(typeof DomainEventParams)[C]>
@@ -360,7 +363,10 @@ export const DeliveryErrorCode = z.enum([
   'acknowledged',
   /** A fallback that was not needed: the primary channel delivered it. */
   'primary_delivered',
-  /** The recipient answered `absent` for the match before the message went out (ADR 0056). */
+  /**
+   * The recipient is no longer coming: they answered `absent` for the match (ADR 0056), or left the
+   * game, or it was cancelled or moved (ADR 0086), before the message went out.
+   */
   'recipient_absent',
   /** Cost guards (ADR 0030): the recipient's SMS for the local day, or everyone's. */
   'sms_user_cap',
@@ -415,6 +421,18 @@ export const NotificationPage = z.object({
   nextCursor: z.string().nullable(),
 })
 export type NotificationPage = z.infer<typeof NotificationPage>
+
+/** A row of the caller's own inbox: every club's and their own, so it says what it is about. */
+export const MyNotificationItem = NotificationItem.extend({
+  /** The club it belongs to; null for the person's own (games). */
+  clubId: Id.nullable(),
+  /** The game it is about, to open on a tap; null when it is about something else. */
+  gameId: Id.nullable(),
+})
+export type MyNotificationItem = z.infer<typeof MyNotificationItem>
+
+export const MyNotificationPage = NotificationPage.extend({ items: z.array(MyNotificationItem) })
+export type MyNotificationPage = z.infer<typeof MyNotificationPage>
 
 export const MarkAllReadResponse = z.object({ updated: z.number().int().nonnegative() })
 
@@ -524,8 +542,8 @@ export type WebPushPayload = z.infer<typeof WebPushPayload>
 
 /**
  * The `data` of a push to the mobile app: strings only, next to the finished text. `type` is the
- * message key. `clubId` is there when the notification belongs to a club, whose routes then read
- * and acknowledge it. Never add a key named `body`: the app's push library (expo-notifications)
+ * message key. `notificationId` is the `id` of the row in `/v1/me/notifications`, whose routes read
+ * and acknowledge it. `clubId` is there when the notification belongs to a club. Never add a key named `body`: the app's push library (expo-notifications)
  * parses it in a way of its own. Title and text are in FCM's `notification` block.
  */
 export const MobilePushData = z.object({

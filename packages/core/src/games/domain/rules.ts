@@ -7,6 +7,8 @@ import {
   type GameStatus,
 } from '@scm/contract'
 import type { GameSlot } from '../../db/games-schema'
+import { DEFAULT_QUIET_HOURS } from '../../notifications/domain/preferences'
+import { inQuietHours, VN_OFFSET_MINUTES } from '../../notifications/domain/time'
 
 /*
  * Rules of games individual players join (ADR 0053). Pure; one place, so the API, the docs and
@@ -24,6 +26,10 @@ export const GAME_RULES = {
   shortWindowWithinHours: 6,
   /** Unpaid confirmed players of a priced game are reminded this long before kick-off. */
   paymentReminderBeforeHours: 24,
+  /** The host and confirmed players are reminded of the game this long before it starts... */
+  startReminderBeforeHours: 2,
+  /** ...or, when that is at night, at this hour (Vietnam time) the evening before (ADR 0086). */
+  startReminderEveningHour: 20,
   /** The organiser may mark no-shows for this long after the game ended. */
   noShowWindowHours: 48,
   /** Reference prefix of game payments (ADR 0022 format: GP + 8 symbols + check). */
@@ -115,6 +121,22 @@ export function confirmDeadline(now: Date, startsAt: Date): Date {
       ? GAME_RULES.shortConfirmWindowMinutes
       : GAME_RULES.confirmWindowMinutes
   return new Date(Math.min(now.getTime() + window * MINUTE_MS, startsAt.getTime()))
+}
+
+/**
+ * When the reminder of a game goes out (ADR 0086): 2 hours before the start, or at the last 20:00
+ * before that moment when it falls in the default quiet hours. The same moment for everybody in
+ * the game. Null when it has passed already: a game made or moved later than that gets none.
+ */
+export function startReminderAt(startsAt: Date, now: Date): Date | null {
+  const at = new Date(startsAt.getTime() - GAME_RULES.startReminderBeforeHours * HOUR_MS)
+  let fire = at
+  if (inQuietHours(at, DEFAULT_QUIET_HOURS)) {
+    const day = 24 * HOUR_MS
+    const evening = GAME_RULES.startReminderEveningHour * HOUR_MS - VN_OFFSET_MINUTES * MINUTE_MS
+    fire = new Date(Math.floor((at.getTime() - evening) / day) * day + evening)
+  }
+  return fire.getTime() > now.getTime() ? fire : null
 }
 
 /** Leaving after this instant is a late leave. */

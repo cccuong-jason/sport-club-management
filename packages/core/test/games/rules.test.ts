@@ -7,6 +7,7 @@ import {
   isLateLeave,
   leaveFreeUntil,
   slotsFor,
+  startReminderAt,
   slotState,
 } from '../../src/games/domain/rules'
 
@@ -152,5 +153,31 @@ describe('game input', () => {
   })
   test('a game lasts at most 6 hours', () => {
     expect(GameInput.safeParse({ ...base, endsAt: '2027-06-03T17:01:00Z' }).success).toBe(false)
+  })
+})
+
+describe('startReminderAt: 2 hours before, or 20:00 the evening before the night', () => {
+  const long = new Date('2027-01-01T00:00:00Z')
+  test.each([
+    ['an evening game', '2027-06-05T20:00', '2027-06-05T18:00'],
+    ['06:00: the evening before', '2027-06-05T06:00', '2027-06-04T20:00'],
+    ['08:59: 06:59 is still night', '2027-06-05T08:59', '2027-06-04T20:00'],
+    ['09:00: 07:00 is not', '2027-06-05T09:00', '2027-06-05T07:00'],
+    ['23:59: 21:59 is not night yet', '2027-06-05T23:59', '2027-06-05T21:59'],
+    ['midnight: 20:00 of the same evening', '2027-06-06T00:00', '2027-06-05T20:00'],
+    ['01:30: 23:30 belongs to that evening too', '2027-06-06T01:30', '2027-06-05T20:00'],
+    ['02:00: across the date line of the day', '2027-06-06T02:00', '2027-06-05T20:00'],
+  ])('%s', (_name, starts, fires) => {
+    const local = (s: string) => new Date(`${s}:00+07:00`)
+    expect(startReminderAt(local(starts), long)).toEqual(local(fires))
+  })
+
+  test('none when that moment has passed, or is now', () => {
+    const starts = new Date('2027-06-05T20:00:00+07:00')
+    expect(startReminderAt(starts, new Date('2027-06-05T17:59:59+07:00'))).not.toBeNull()
+    expect(startReminderAt(starts, new Date('2027-06-05T18:00:00+07:00'))).toBeNull()
+    // A 06:00 game made at 21:00 the evening before is too late for 20:00.
+    const early = new Date('2027-06-05T06:00:00+07:00')
+    expect(startReminderAt(early, new Date('2027-06-04T21:00:00+07:00'))).toBeNull()
   })
 })

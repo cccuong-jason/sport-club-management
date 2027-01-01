@@ -126,6 +126,8 @@ export const games = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::uuid[]`),
+    /** When the reminder before the game goes out; null once sent, or when there is none (ADR 0086). */
+    reminderAt: ts('reminder_at'),
     cancelNote: text('cancel_note'),
     lockedAt: ts('locked_at'),
     cancelledAt: ts('cancelled_at'),
@@ -145,6 +147,9 @@ export const games = pgTable(
     index('games_sweep_idx')
       .on(t.endsAt)
       .where(sql`${t.status} in ('open', 'locked')`),
+    index('games_reminder_idx')
+      .on(t.reminderAt)
+      .where(sql`${t.reminderAt} is not null`),
     index('games_members_idx').using('gin', t.memberIds),
     check('games_status_ck', sql.raw(`status in (${list(GAME_STATUSES)})`)),
     check('games_visibility_ck', sql.raw(`visibility in (${list(GAME_VISIBILITIES)})`)),

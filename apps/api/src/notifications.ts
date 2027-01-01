@@ -3,6 +3,7 @@ import type { z } from 'zod'
 import {
   DeviceView,
   MarkAllReadResponse,
+  MyNotificationPage,
   NotificationPage,
   NotificationPreferences,
   PushSubscriptionView,
@@ -85,7 +86,7 @@ function send<S extends z.ZodType>(c: Context, schema: S, value: unknown, status
 const honoPath = (path: string) => path.replace(/\{(\w+)\}/g, ':$1')
 
 /**
- * Notifications API (ADR 0029): the caller's inbox per club, their
+ * Notifications API (ADR 0029, 0086): the caller's inbox, whole and per club, their
  * preferences and push subscriptions, and the venues a club follows.
  * Everything is scoped to the caller: user-owned rows by user id (RLS on
  * app.user_id), club-owned rows by the club in the path (not a member: 404).
@@ -164,6 +165,28 @@ export function mountNotificationRoutes(app: Hono, deps: NotificationDeps) {
     markAllNotificationsRead: async (c) => {
       const { ctx } = await club(c, r.markAllNotificationsRead)
       return send(c, MarkAllReadResponse, { updated: await markAllNotificationsRead(db(), ctx) })
+    },
+    // The same functions without a club: everything that is the caller's (ADR 0086).
+    listMyNotifications: async (c) => {
+      const me = await user(c)
+      const q = r.listMyNotifications.query.parse(c.req.query())
+      return send(c, MyNotificationPage, await listNotificationsPage(db(), me, q))
+    },
+    markMyNotificationRead: async (c) => {
+      const me = await user(c)
+      const p = r.markMyNotificationRead.params.parse(c.req.param())
+      await markNotificationRead(db(), me, p.notificationId)
+      return c.body(null, 204)
+    },
+    markAllMyNotificationsRead: async (c) => {
+      const me = await user(c)
+      return send(c, MarkAllReadResponse, { updated: await markAllNotificationsRead(db(), me) })
+    },
+    acknowledgeMyNotification: async (c) => {
+      const me = await user(c)
+      const p = r.acknowledgeMyNotification.params.parse(c.req.param())
+      await acknowledgeNotification(db(), me, p.notificationId)
+      return c.body(null, 204)
     },
     getNotificationPreferences: async (c) => {
       const me = await user(c)
