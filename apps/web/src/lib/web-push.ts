@@ -97,3 +97,25 @@ export async function unsubscribe(
   }
   return 'off'
 }
+
+/** How long a sign-out waits for push to end. */
+export const END_LIMIT_MS = 3000
+
+/**
+ * Ends whatever subscription this browser holds, made with our key or an older one, here and at the server. For
+ * a sign-out, so it never throws and is over after `END_LIMIT_MS`. Each side is tried even when the other fails:
+ * one of them is enough for nothing to arrive.
+ */
+export async function endSubscription(remove: (endpoint: string) => Promise<void>): Promise<void> {
+  const end = async () => {
+    const registration = await navigator.serviceWorker?.getRegistration()
+    const s = await registration?.pushManager?.getSubscription()
+    if (s) await Promise.allSettled([s.unsubscribe(), remove(s.endpoint)])
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limit = new Promise<void>((done) => {
+    timer = setTimeout(done, END_LIMIT_MS)
+  })
+  await Promise.race([end().catch(() => undefined), limit])
+  clearTimeout(timer)
+}

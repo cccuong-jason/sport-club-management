@@ -1,5 +1,6 @@
 import { useClerk } from '@clerk/nextjs'
 import { useEffect, useMemo, useState } from 'react'
+import { endPush } from '@/components/notifications/end-push'
 import type { Account, AccountHooks, AccountPort, Device, Proof, ProofWay } from './ports'
 
 /*
@@ -190,7 +191,10 @@ function portOf(clerk: Clerk): AccountPort {
           )
         }),
     },
-    signOut: (path) => clerk.signOut({ redirectUrl: path }),
+    signOut: async (path) => {
+      await endPush()
+      await clerk.signOut({ redirectUrl: path })
+    },
   }
 }
 

@@ -158,7 +158,7 @@
   height: 2rem;
   appearance: none;
   cursor: pointer;
-  background: hsl(var(--muted-foreground));
+  background: hsl(var(--faint));
   border-radius: var(--corner-control);
   transition: background-color 0.2s;
 }
@@ -173,11 +173,12 @@
   border-radius: 0.5rem;
   transition: translate 0.2s var(--ease-out);
 }
+/* Green is on; the red-orange is for a screen's one main action only. */
 .push-switch > input:checked {
-  background: hsl(var(--main));
+  background: hsl(var(--flat-pitch));
 }
 .push-switch > input:checked::after {
-  background: hsl(var(--main-foreground));
+  background: hsl(var(--flat-paper));
   translate: 1.5rem;
 }
 .push-switch > input:focus-visible {

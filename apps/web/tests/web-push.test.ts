@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { permissionPlace, readPushState, subscribe, unsubscribe } from '@/lib/web-push'
+import {
+  END_LIMIT_MS,
+  endSubscription,
+  permissionPlace,
+  readPushState,
+  subscribe,
+  unsubscribe,
+} from '@/lib/web-push'
 
 /* What a browser can do with push, on fakes of its parts (lib/web-push.ts). */
 
@@ -171,4 +178,57 @@ it('turning it off ends it here first, then at the server', async () => {
   expect(remove).toHaveBeenCalledWith('https://push.example/1')
   expect(await unsubscribe(KEY, remove)).toBe('off')
   expect(remove).toHaveBeenCalledOnce()
+})
+
+describe('at a sign-out', () => {
+  const broken = async () => {
+    throw new Error('broken')
+  }
+
+  it('ends it here and at the server, also one made with an older key', async () => {
+    browser(CHROME, 'granted')
+    const s = (held = subscriptionWith([9, 9, 9]))
+    const remove = vi.fn(async () => undefined)
+    await endSubscription(remove)
+    expect(s.unsubscribe).toHaveBeenCalledOnce()
+    expect(remove).toHaveBeenCalledWith('https://push.example/1')
+  })
+
+  it('without push, or without a subscription, there is nothing to do', async () => {
+    const remove = vi.fn(async () => undefined)
+    browser(CHROME, null)
+    await endSubscription(remove)
+    browser(CHROME, 'granted')
+    await endSubscription(remove)
+    expect(remove).not.toHaveBeenCalled()
+  })
+
+  it('one side fails: the other is still tried, and nothing is thrown', async () => {
+    browser(CHROME, 'granted')
+    const s = (held = subscriptionWith([1, 2, 3]))
+    await endSubscription(broken)
+    expect(s.unsubscribe).toHaveBeenCalled()
+
+    held = subscriptionWith([1, 2, 3])
+    held.unsubscribe.mockImplementation(broken)
+    const remove = vi.fn(async () => undefined)
+    await endSubscription(remove)
+    expect(remove).toHaveBeenCalled()
+  })
+
+  it('no answer: it stops waiting', async () => {
+    vi.useFakeTimers()
+    try {
+      browser(CHROME, 'granted')
+      held = subscriptionWith([1, 2, 3])
+      const over = vi.fn()
+      void endSubscription(() => new Promise(() => undefined)).then(over)
+      await vi.advanceTimersByTimeAsync(END_LIMIT_MS - 1)
+      expect(over).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(over).toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

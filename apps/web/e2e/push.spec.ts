@@ -158,6 +158,24 @@ test('on is this person on this device: somebody else who signs in has it off', 
   await expect(knob).not.toBeChecked()
 })
 
+test('signing out ends it, in the browser and at the server', async ({ page }) => {
+  await fakeBrowser(page, { permission: 'granted', answer: 'granted' })
+  const who = someone()
+  await signIn(page, who, '/profile/account', true)
+  const knob = panel(page).getByRole('switch')
+  await knob.click()
+  await expect(knob).toBeChecked()
+  await page.getByRole('button', { name: vi('Account.page.password.change') }).click()
+  await page.getByRole('button', { name: vi('Account.page.password.forgot') }).click()
+  await expect(page).toHaveURL(/forgot-password/)
+  expect(await page.evaluate(() => sessionStorage.getItem('push'))).toBeNull()
+  // The browser given its subscription back: the server no longer knows it.
+  await page.evaluate(() => sessionStorage.setItem('push', 'yes'))
+  await signIn(page, who, '/profile/account')
+  await expect(knob).toBeVisible()
+  await expect(knob).not.toBeChecked()
+})
+
 test('refused: it says where to allow it, and has no switch', async ({ page }) => {
   await fakeBrowser(page, { permission: 'default', answer: 'denied' })
   await signIn(page, someone(), '/profile/account', true)

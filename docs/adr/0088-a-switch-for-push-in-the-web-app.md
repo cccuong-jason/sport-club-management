@@ -24,6 +24,9 @@ to a browser, but no screen let a person turn it on, and a tap on a push led now
   address bar, Safari on a Mac, the iPhone's settings), not supported, and Safari on an iPhone outside the home screen.
 - **Turning it off** ends the subscription in the browser first, then deletes it at the server. If the server cannot be reached,
   what it still has reaches nobody, and the next send deletes it (410).
+- **Signing out ends it too** (the owner's decision, 2 Jan 2027), from the avatar menu and from every sign-out of the account pages, just
+  before the session goes. Browser and server are tried side by side, one is enough. A failure, or three seconds without an answer,
+  does not hold up the sign-out.
 - **The test** is `sendTestPush` of ADR 0030, with the same budget as the API's route: five in ten minutes, counted together. It goes
   to all of the person's browsers.
 - **Keys:** the web server reads the three `VAPID_*` values of the API and the worker. Only the public one goes to a browser. Without all
@@ -37,9 +40,8 @@ to a browser, but no screen let a person turn it on, and a tap on a push led now
 ## Consequences
 
 - New VAPID keys turn push off for everybody until they turn it on again: a subscription is bound to its key.
-- When somebody signs out, the browser keeps its subscription. A push that arrives then shows the product's name and no text, because the
-  text needs a session. If somebody else is signed in on it, they would read its sentence until they turn push on for themselves.
-  Ending the subscription at sign-out would cost every page some bytes and is left for later.
+- A session that ends without a sign-out on this browser (it ran out, or another device ended it) leaves the subscription. A push then
+  shows the product's name and no text, because the text needs a session.
 - What kinds of messages arrive is not chosen here; the API has preferences per category, the web has no screen for them yet.
 
 ## Alternatives considered

@@ -52,6 +52,7 @@ const clerk = {
   },
 }
 vi.mock('@clerk/nextjs', () => ({ useClerk: () => clerk }))
+vi.mock('@/app/[locale]/(main)/notifications/push-actions', () => ({ turnPushOff: vi.fn() }))
 
 const open = () => renderHook(() => clerkAccount.useAccount()).result
 beforeEach(() => {

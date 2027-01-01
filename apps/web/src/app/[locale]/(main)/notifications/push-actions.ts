@@ -10,7 +10,7 @@ import {
 } from '@scm/core'
 import { PushSubscriptionInput } from '@scm/contract'
 import { getDb } from '@/lib/server/db'
-import { requireSession } from '@/lib/server/session'
+import { getSession, requireSession } from '@/lib/server/session'
 import { webPushConfig } from '@/lib/server/web-push'
 
 /* Push to this browser (ADR 0030, 0088). `endpoint` is the browser's own address at its push service. */
@@ -34,8 +34,11 @@ export async function turnPushOn(subscription: unknown): Promise<boolean> {
   return true
 }
 
+/** Nothing, and no redirect, for somebody whose session is over: a sign-out calls this too. */
 export async function turnPushOff(endpoint: string): Promise<void> {
-  const [user, db] = [await userOf(), await getDb()]
+  const session = await getSession()
+  if (!session) return
+  const [user, db] = [{ userId: session.userId }, await getDb()]
   const id = await findPushSubscription(db, user, String(endpoint))
   if (!id) return
   await unregisterPushSubscription(db, user, id).catch((e: unknown) => {

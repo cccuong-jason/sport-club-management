@@ -4,6 +4,7 @@ import { Icon } from '@/components/icons/Icon'
 import { useClerk } from '@clerk/nextjs'
 import { useLocale, useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
+import { endPush } from '@/components/notifications/end-push'
 import { Link, usePathname, useRouter } from '@/i18n/routing'
 import { setClubContextAction } from '@/app/[locale]/(main)/settings/actions'
 import {
@@ -21,7 +22,10 @@ function ClerkSignOutItem() {
   const { signOut } = useClerk()
   const t = useTranslations('Shell')
   return (
-    <DropdownMenuItem onClick={() => signOut({ redirectUrl: '/' })} className="cursor-pointer">
+    <DropdownMenuItem
+      onClick={() => void endPush().then(() => signOut({ redirectUrl: '/' }))}
+      className="cursor-pointer"
+    >
       <Icon name="leave" className="size-4" />
       {t('signOut')}
     </DropdownMenuItem>
