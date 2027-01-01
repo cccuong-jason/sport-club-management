@@ -29,6 +29,7 @@ import { resolvePreferences, type ResolvedPreferences } from '../domain/preferen
 import { reminderChanges, type ReminderChanges } from '../domain/reminders'
 import { ruleFor, type NotificationRule } from '../domain/rules'
 import type { Recipient, StoredEvent } from '../domain/types'
+import { alreadyReminded, comingTo } from './coming'
 import { withNotifier } from './tx'
 
 export const NOTIFICATIONS_CONSUMER = 'notifications'
@@ -126,7 +127,7 @@ async function loadMatchAnswers(tx: Tx, event: StoredEvent): Promise<MatchAnswer
 export async function resolveRecipients(
   tx: Tx,
   event: StoredEvent,
-  rule: Pick<NotificationRule, 'recipients' | 'mutedForAbsent'>,
+  rule: Pick<NotificationRule, 'recipients' | 'mutedForAbsent' | 'onlyWhileComing'>,
 ): Promise<Recipient[]> {
   const params = event.params as Record<string, unknown>
   const audience = new Set(event.audienceClubIds)
@@ -166,9 +167,15 @@ export async function resolveRecipients(
           .from(games)
           .where(eq(games.id, event.subjectId))
         if (!g) break
-        const allowed = new Set([g.organiserId, ...g.memberIds])
+        const allowed = rule.onlyWhileComing
+          ? await comingTo(tx, event.subjectId, str(params.startsAt) ?? '')
+          : new Set([g.organiserId, ...g.memberIds])
+        const had = rule.onlyWhileComing
+          ? await alreadyReminded(tx, event.subjectId, ids)
+          : new Set<string>()
         for (const userId of [...new Set(ids)].sort()) {
-          if (allowed.has(userId)) out.push({ clubId: null, userId, role: 'member' })
+          if (allowed.has(userId) && !had.has(userId))
+            out.push({ clubId: null, userId, role: 'member' })
         }
         break
       }

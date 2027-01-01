@@ -158,4 +158,5 @@ export const SAMPLE_PARAMS: Record<DomainEventCode, unknown> = {
     amount: 60_000,
     paymentRef: 'GP7K3M9QXA5',
   },
+  'game.starting_soon': gameRef,
 }

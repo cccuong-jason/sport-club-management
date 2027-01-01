@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import {
   MarkAllReadResponse,
+  MyNotificationPage,
   NotificationPage,
   NotificationPreferences,
   Problem,
@@ -232,6 +233,76 @@ describe('inbox', () => {
       400,
       'validation_failed',
     )
+  })
+})
+
+describe('the whole inbox', () => {
+  const mine = '/v1/me/notifications'
+  const GAME = '77777777-7777-4777-8777-777777777777'
+  let solo: string
+
+  beforeAll(async () => {
+    const [u] = await db
+      .insert(schema.users)
+      .values({ name: 'Solo', email: 'solo@example.test' })
+      .returning({ id: schema.users.id })
+    solo = u!.id
+    for (const recipientId of [solo, beta.member]) {
+      await db.insert(schema.notifications).values({
+        id: uuidv7(),
+        clubId: null,
+        recipientId,
+        messageKey: 'gameStartingSoon',
+        params: { gameId: GAME, venue: 'Hall 3', startsAt: '2027-07-01T11:00:00.000Z' },
+        category: 'reminders',
+        createdAt: new Date(Date.UTC(2027, 6, 1)),
+      })
+    }
+    await seedNotification(beta.id, beta.member, Date.UTC(2027, 6, 2))
+  })
+  const page = async (user: string, query = '') => {
+    const res = await call('GET', `${mine}${query}`, user)
+    expect(res.status).toBe(200)
+    return MyNotificationPage.parse(await res.json())
+  }
+
+  test('without a club: list, receipt, read, by the id of the row', async () => {
+    const p = await page(solo)
+    expect(p).toMatchObject({ unread: 1, nextCursor: null })
+    const [n] = p.items
+    expect(n).toMatchObject({ clubId: null, gameId: GAME, messageKey: 'gameStartingSoon' })
+    expect((await call('POST', `${mine}/${n!.id}/receipt`, solo)).status).toBe(204)
+    expect((await page(solo)).unread).toBe(1)
+    for (let i = 0; i < 2; i++)
+      expect((await call('POST', `${mine}/${n!.id}/read`, solo)).status).toBe(204)
+    expect((await page(solo)).unread).toBe(0)
+    expect((await page(solo, '?unreadOnly=true')).items).toEqual([])
+  })
+
+  test('with a club: both kinds in one list, newest first, in pages; read all', async () => {
+    const p1 = await page(beta.member, '?limit=1')
+    expect(p1.items).toMatchObject([{ clubId: beta.id, gameId: null }])
+    const p2 = await page(beta.member, `?limit=1&cursor=${p1.nextCursor}`)
+    expect(p2.items).toMatchObject([{ clubId: null, gameId: GAME }])
+    const all = await call('POST', `${mine}/read-all`, beta.member)
+    expect(await all.json()).toEqual({ updated: 2 })
+    expect((await page(beta.member)).unread).toBe(0)
+    // The club's list keeps its shape: no clubId, no gameId.
+    const res = await call('GET', inbox(beta), beta.member)
+    const club = (await res.json()) as { items: object[] }
+    expect(club.items[0]).not.toHaveProperty('clubId')
+    expect(club.items[0]).not.toHaveProperty('gameId')
+  })
+
+  test('somebody else’s: 404 and unchanged; bad ids and queries: 400', async () => {
+    const theirs = await seedNotification(alpha.id, alpha.admin, Date.UTC(2027, 6, 3))
+    for (const user of [solo, alpha.member, beta.admin])
+      for (const action of ['read', 'receipt'])
+        await problem(await call('POST', `${mine}/${theirs}/${action}`, user), 404, 'not_found')
+    expect((await page(alpha.admin)).items[0]).toMatchObject({ id: theirs, readAt: null })
+    await problem(await call('POST', `${mine}/nope/read`, solo), 400, 'validation_failed')
+    await problem(await call('GET', `${mine}?limit=101`, solo), 400, 'validation_failed')
+    await problem(await call('GET', `${mine}?cursor=Zm9v`, solo), 400, 'validation_failed')
   })
 })
 

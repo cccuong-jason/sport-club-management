@@ -3,6 +3,7 @@ import { Id, Problem } from './common'
 import { DeviceInput, DeviceView } from './devices'
 import {
   MarkAllReadResponse,
+  MyNotificationPage,
   NotificationListQuery,
   NotificationPage,
   NotificationPreferences,
@@ -19,6 +20,7 @@ import { SmsWebhookAck, SmsWebhookParams, SmsWebhookQuery } from './sms'
 
 const ClubParams = z.object({ clubId: Id })
 const NotificationParams = z.object({ clubId: Id, notificationId: Id })
+const MyNotificationParams = z.object({ notificationId: Id })
 const SubscriptionParams = z.object({ subscriptionId: Id })
 const DeviceParams = z.object({ deviceId: Id })
 const VenueFollowParams = z.object({ clubId: Id, venueId: Id })
@@ -68,6 +70,57 @@ export const notificationRoutes = {
     responses: {
       200: { description: 'How many changed', schema: MarkAllReadResponse },
       ...clubProblems,
+    },
+  },
+  listMyNotifications: {
+    method: 'get',
+    path: '/v1/me/notifications',
+    operationId: 'listMyNotifications',
+    summary:
+      "All of the caller's notifications, their own (games) and those of every club they are in, newest first, with the unread count",
+    tags: ['notifications'],
+    auth: 'user',
+    query: NotificationListQuery,
+    responses: { 200: { description: 'A page', schema: MyNotificationPage }, ...userProblems },
+  },
+  markMyNotificationRead: {
+    method: 'post',
+    path: '/v1/me/notifications/{notificationId}/read',
+    operationId: 'markMyNotificationRead',
+    summary: 'Mark one of the caller’s notifications read, with or without a club (idempotent)',
+    tags: ['notifications'],
+    auth: 'user',
+    params: MyNotificationParams,
+    responses: {
+      204: { description: 'Read' },
+      404: problem('Not found or not yours (`not_found`)'),
+      ...userProblems,
+    },
+  },
+  markAllMyNotificationsRead: {
+    method: 'post',
+    path: '/v1/me/notifications/read-all',
+    operationId: 'markAllMyNotificationsRead',
+    summary: "Mark all of the caller's notifications read, with and without a club (idempotent)",
+    tags: ['notifications'],
+    auth: 'user',
+    responses: {
+      200: { description: 'How many changed', schema: MarkAllReadResponse },
+      ...userProblems,
+    },
+  },
+  acknowledgeMyNotification: {
+    method: 'post',
+    path: '/v1/me/notifications/{notificationId}/receipt',
+    operationId: 'acknowledgeMyNotification',
+    summary: 'The push was shown on a device: a pending SMS fallback is skipped (idempotent)',
+    tags: ['notifications'],
+    auth: 'user',
+    params: MyNotificationParams,
+    responses: {
+      204: { description: 'Recorded' },
+      404: problem('Not found or not yours (`not_found`)'),
+      ...userProblems,
     },
   },
   getNotificationPreferences: {

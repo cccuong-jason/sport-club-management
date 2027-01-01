@@ -32,6 +32,7 @@ import type {
   OutboundNotification,
   PushTarget,
 } from '../channels/types'
+import { comingTo } from './coming'
 import { withNotifier } from './tx'
 
 /** Same club, where null (a person's own notification) equals null. */
@@ -160,11 +161,32 @@ async function fallbackNotNeeded(
 }
 
 /**
+ * A reminder of a game that waited (quiet hours, a retry) while the person left, or the game was
+ * cancelled or moved (ADR 0086).
+ */
+async function gameReminderIsOver(tx: Tx, row: DeliveryRow): Promise<boolean> {
+  if (row.category !== 'reminders') return false
+  const [e] = await tx
+    .select({ gameId: domainEvents.subjectId, params: domainEvents.params })
+    .from(notifications)
+    .innerJoin(domainEvents, eq(domainEvents.id, notifications.eventId))
+    .where(
+      and(
+        eq(notifications.id, row.notificationId),
+        isNull(notifications.clubId),
+        eq(domainEvents.code, 'game.starting_soon'),
+      ),
+    )
+  if (!e) return false
+  return !(await comingTo(tx, e.gameId, String(e.params.startsAt))).has(row.recipientId)
+}
+
+/**
  * The recipient answered `absent` for the match after this message was queued (held by quiet
  * hours, an SMS fallback, a retry), and it is a reminder absent members do not get (ADR 0056).
  */
 async function recipientIsAbsent(tx: Tx, row: DeliveryRow): Promise<boolean> {
-  if (row.clubId === null) return false
+  if (row.clubId === null) return gameReminderIsOver(tx, row)
   const rows = await tx
     .select({ userId: matchAttendance.userId })
     .from(notifications)

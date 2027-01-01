@@ -441,7 +441,8 @@
       "gameRemoved": "Người tổ chức đã đưa bạn ra khỏi kèo tại {venue}",
       "gameChanged": "Trận tại {venue} đã thay đổi{time, select, 1 { (giờ mới)} other {}}{place, select, 1 { (sân mới)} other {}}",
       "gameCancelled": "Người tổ chức đã huỷ trận tại {venue}",
-      "gamePaymentReminder": "Nhớ chuyển {amount} cho người tổ chức trận tại {venue}"
+      "gamePaymentReminder": "Nhớ chuyển {amount} cho người tổ chức trận tại {venue}",
+      "gameStartingSoon": "Trận sắp tới tại {venue}, {startsAt}"
     }
   },
   "Sports": {
