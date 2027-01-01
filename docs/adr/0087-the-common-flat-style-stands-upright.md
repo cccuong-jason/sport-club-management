@@ -15,9 +15,10 @@ together uncomfortable and chose the upright style for the web, as in the mobile
 - **Letters.** Saira upright at weight 800 replaces weight 900 italic. One cut, two files as before (`saira-800`): 23 KB in
   place of 25 KB. Nothing on the landing or in an empty state is italic. Titles have a line height of 1.12, so that the
   marks of Vietnamese stay clear of the line above.
-- **Corners.** What is pressed has 12 px (`--flat-corner`), a bar or a panel 16 px (`--flat-corner-large`). Pixels, not rem:
-  with large letters a button would become a pill. The frames of phone screens keep the corners of a phone, and an empty
-  state those of the app's panels beside it (`--radius-panel`).
+- **Corners, the sizes of the mobile app.** What is pressed has 14 px (`--flat-corner`); a bar with such things in it, the search, the
+  game ticket or a question, 20 px (`--flat-corner-bar`); a panel or photograph 24 px (`--flat-corner-panel`). Pixels, not rem: with
+  large letters a button would become a pill. They are tokens, so that the app's pages can take them later. Only the frames of phone
+  screens keep the corners of a phone.
 - **No slanted cut.** Buttons, choices, language switch, search bar, photographs, the player card, the feature panels on a
   phone and the city's words have straight, level edges. The search bar is one white bar with the red button in it, 6 px
   from its edge.

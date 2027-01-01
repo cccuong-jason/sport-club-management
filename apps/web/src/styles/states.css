@@ -14,7 +14,7 @@
   flex-direction: column;
   overflow: hidden;
   color: hsl(var(--words));
-  border-radius: var(--radius-panel);
+  border-radius: var(--flat-corner-panel);
   container-type: inline-size;
 }
 .state:is([data-state='search'], [data-state='fund']) {

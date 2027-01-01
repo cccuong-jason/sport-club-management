@@ -36,7 +36,7 @@
   height: 27.5rem;
   color: hsl(var(--on-art));
   background: hsl(var(--door));
-  border-radius: var(--flat-corner-large);
+  border-radius: var(--flat-corner-panel);
   container-type: inline-size;
 }
 .lp-panel:is([data-sport='badminton'], [data-sport='futsal']) {

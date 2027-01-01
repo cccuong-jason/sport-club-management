@@ -119,7 +119,7 @@
   margin-top: calc(var(--out) - 0.25rem);
   color: hsl(var(--flat-ink));
   background: hsl(var(--flat-sun));
-  border-radius: var(--flat-corner-large);
+  border-radius: var(--flat-corner-panel);
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition: transform 0.18s ease-out;
 }
@@ -131,7 +131,7 @@
   height: var(--line);
   content: '';
   background: hsl(var(--main));
-  border-radius: var(--flat-corner-large) var(--flat-corner-large) 0 0;
+  border-radius: var(--flat-corner-panel) var(--flat-corner-panel) 0 0;
 }
 .lp-pc img {
   position: absolute;

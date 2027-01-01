@@ -279,7 +279,7 @@ function penOf({ c, font, colours, strips }: Scene) {
     const half = width(words, z) / 2 + z * 0.75
     const [at, h] = [clamp(x, lo + half, hi - half), z * 0.86]
     c.beginPath()
-    c.roundRect(at - half, y - h, half * 2, h * 2, Math.min(12, h / 2))
+    c.roundRect(at - half, y - h, half * 2, h * 2, Math.min(14, h / 2))
     c.fillStyle = colours[on]
     c.fill()
     say(words, at, y + z * 0.05, z, f)

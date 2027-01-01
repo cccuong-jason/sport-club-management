@@ -110,7 +110,7 @@
   line-height: 1.25;
   color: hsl(var(--flat-ink));
   background: hsl(var(--flat-paper));
-  border-radius: var(--flat-corner-large);
+  border-radius: var(--flat-corner-bar);
   opacity: 0;
   transform: translateX(-50%);
   transition: opacity 0.12s;

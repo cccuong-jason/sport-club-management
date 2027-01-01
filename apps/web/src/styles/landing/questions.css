@@ -34,7 +34,7 @@
 }
 .lp-answers > details {
   background: hsl(var(--flat-paper));
-  border-radius: var(--flat-corner-large);
+  border-radius: var(--flat-corner-bar);
   transition: background 0.15s;
 }
 .lp-answers > details[open] {
@@ -52,7 +52,7 @@
   font-weight: 800;
   line-height: 1.2;
   cursor: pointer;
-  border-radius: var(--flat-corner-large);
+  border-radius: var(--flat-corner-bar);
   list-style: none;
 }
 .lp-answers summary::-webkit-details-marker {

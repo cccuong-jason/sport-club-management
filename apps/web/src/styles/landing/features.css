@@ -40,10 +40,10 @@
   min-width: 0;
   color: hsl(var(--on-art));
   background: hsl(var(--door));
-  border-radius: var(--flat-corner-large);
+  border-radius: var(--flat-corner-panel);
   /* The things break out at the top, nothing else does. */
   clip-path: inset(
-    -7.5rem -3.75rem 0 -3.75rem round 0 0 var(--flat-corner-large) var(--flat-corner-large)
+    -7.5rem -3.75rem 0 -3.75rem round 0 0 var(--flat-corner-panel) var(--flat-corner-panel)
   );
 }
 .lp-features li[data-door='find'] {
@@ -176,8 +176,8 @@
     height: 100%;
     background: none;
     clip-path: inset(
-      -7.5rem calc(var(--cut) - 3.75rem) 0 -3.75rem round 0 0 var(--flat-corner-large)
-        var(--flat-corner-large)
+      -7.5rem calc(var(--cut) - 3.75rem) 0 -3.75rem round 0 0 var(--flat-corner-panel)
+        var(--flat-corner-panel)
     );
     transform: translateX(var(--at));
   }
@@ -196,7 +196,7 @@
   }
   .lp-features .lp-place {
     background: hsl(var(--door));
-    clip-path: inset(0 var(--cut) 0 0 round var(--flat-corner-large));
+    clip-path: inset(0 var(--cut) 0 0 round var(--flat-corner-panel));
   }
   .lp-features .lp-place > img {
     transform: translateX(calc(var(--cut) / -2));
@@ -262,7 +262,7 @@
   }
   .lp-features li {
     height: 29.375rem;
-    clip-path: inset(0 round var(--flat-corner-large));
+    clip-path: inset(0 round var(--flat-corner-panel));
   }
   .lp-features .lp-place > i {
     top: 0;
@@ -340,7 +340,7 @@
     --open: calc((1 + var(--more) * var(--w)) * var(--unit));
     width: 100%;
     height: calc((1 + var(--more)) * var(--unit));
-    clip-path: inset(0 0 var(--cut) 0 round var(--flat-corner-large));
+    clip-path: inset(0 0 var(--cut) 0 round var(--flat-corner-panel));
     transform: translateY(var(--at));
   }
   .lp-features .lp-place {
