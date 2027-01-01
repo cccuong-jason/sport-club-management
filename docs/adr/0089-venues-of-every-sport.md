@@ -1,4 +1,4 @@
-# 0087. Venues of every sport: sources with permission, one venue per place
+# 0089. Venues of every sport: sources with permission, one venue per place
 
 - Status: Accepted for the rules; each new source stays off until its accuracy is measured
 - Date: 2027-01-02

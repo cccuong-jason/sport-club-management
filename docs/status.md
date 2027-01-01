@@ -205,7 +205,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 ## In progress
 
-- **Venues of every sport** (ADR 0087): survey of sources for eight sports
+- **Venues of every sport** (ADR 0089): survey of sources for eight sports
   (`docs/engineering/venue-sources-survey.md`); a place with football and another sport is one venue
   that keeps both; sporta.vn, alodatlich.com and onto.vn come as sources that stay off until measured.
 - **Push to the mobile app** (`cccuong-jason/mobile-push`, ADR 0082, migrations 0080-0081). API, core and worker only.

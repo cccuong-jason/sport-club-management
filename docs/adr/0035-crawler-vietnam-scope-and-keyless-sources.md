@@ -157,7 +157,7 @@ other sources.
 Terms pages, read on the same day: toplist.vn carries a copyright notice and no clause about
 automated access that we found. **Corrected 2 January 2027:** this said the same of
 thegioithethao.vn, but its terms forbid commercial use without authorisation. It is read on the
-basis of permission stated by the project owner on 2 Jan 2027 (ADR 0087). datsan247.com's terms forbid unlawful copying,
+basis of permission stated by the project owner on 2 Jan 2027 (ADR 0089). datsan247.com's terms forbid unlawful copying,
 use and distribution of the platform's content and marks. We take facts (name, address, phone,
 price, hours, map pin, pitch types) and at most 5 photo URLs per venue as low-confidence
 observations: links, not copies. We never store their descriptions, and snapshots stay
