@@ -1431,7 +1431,8 @@
         "scheduler": "Job schedules",
         "result_disputes": "Result disputes: appeal window",
         "phone_verification": "Phone verification: code lifetime, attempts and budgets",
-        "seo_pages": "SEO pages: slugs, indexing and trust"
+        "seo_pages": "SEO pages: slugs, indexing and trust",
+        "external_games": "Games from other sites: read and show them"
       },
       "defaults": "Defaults",
       "status": {

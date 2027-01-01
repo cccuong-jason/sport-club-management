@@ -1,7 +1,7 @@
-# 0074. Open games listed on other sites: facts only, dry run only
+# 0074. Open games listed on other sites: facts only, behind one switch
 
-- Status: Proposed (owner task of 31 Dec 2026; nothing is stored or shown until the owner decides)
-- Date: 2026-12-31
+- Status: Accepted (2 Jan 2027; proposed 31 Dec 2026). Basis: permission stated by the project owner on 2 Jan 2027. We have not seen its text
+- Date: 2026-12-31, storage and route 2027-01-02
 - Builds on: [0020](0020-crawl-sources-and-terms.md) (identity, pacing, terms),
   [0035](0035-crawler-vietnam-scope-and-keyless-sources.md) (source registry, blocked hosts),
   [0058](0058-multi-sport-venues-exa-and-extraction-v2.md) (sport ids)
@@ -41,11 +41,10 @@ extra key is an error. The parser names the keys it reads and drops the others b
 
 ### How we read
 
-`config/game-sources.json` is a file of its own: rows of `config/sources.json` are copied into `crawl_sources` and feed venues. A source is
-**off** by default. The schema refuses a source faster than one request per 3 seconds or bigger than 60 requests per run.
+`config/game-sources.json` is a file of its own: rows of `config/sources.json` are copied into `crawl_sources` and feed venues. The schema refuses a source faster than one request per 3 seconds or bigger than 60 requests per run.
 
 Requests use the crawler's HTTP client, User-Agent and robots check, behind one more guard: only the source's own host, no blocked host, only
-the allowed paths, the refused paths also written in the config, no redirect followed. The first 401, 403, 429 or server failure ends the run.
+the allowed paths, the refused paths also written in the config, no redirect followed. The first 401, 403, 429, challenge or server failure ends the run.
 
 ### Gone and started
 
@@ -65,10 +64,44 @@ for other sports only by 0.8. Below 0.6 there is no match, and two venues within
 
 `--dry-run` is required and is the only mode. The command opens no database.
 
+### The switch
+
+One value, `enabled` of the config module `external_games` (ADR 0044), off by default. Off means both: the worker asks the site nothing, and the
+route shows no game from its next answer on. The route reads the switch on every request and no cache keeps an answer. A value we cannot read
+counts as off. Turned with `external-games on | off | status` (worker image) or on the config page of the ops portal; both are audited.
+
+### Storage
+
+Table `external_games` (migrations 0085 and 0086), one row per source URL. It has a column for each fact above, our venue, the province id for the
+filter, and `read_at`: when the source last said the game is open. There is no column for anything else, and the strict schema is checked again
+right before the insert. `scm_crawler` (worker only) writes, `scm_app` reads, no other role has a right. Nothing joins it with `games`: a test
+fails when other code of core names the table.
+
+### The job
+
+`external_games_refresh`, every 30 minutes. It first deletes the games that are over, then reads when the switch is on.
+
+- **Why 30 minutes.** A run is two requests, plus one for each stored game no longer on the list: about 100 a day, far below the limits. The
+  twelve games of 2 Jan reached three days ahead, so the list moves slowly. What changes fast is free places and a game being closed, and half an hour is
+  a fair age for those.
+- **90 minutes is the limit.** A game is shown until 90 minutes after its last good check, so two runs in a row may fail. Then it is hidden; the
+  row stays and comes back with the next good check.
+- **What deletes a row.** Its end, or its own page: missing, moved, closed or private. A page we cannot read proves nothing and deletes nothing.
+- **Turned away** (401, 403, 429, a challenge, or robots.txt): no request for 24 hours.
+- **Trouble there is no failure here.** Such a run succeeds and says so in its counters (`refused`, `paused`, `stopped.<reason>`). A failed job
+  turns `/health/jobs` to 503, and the worker's health check and a deploy with it.
+
+### The route
+
+`GET /v1/external-games`: public, read only, the rate limit of the other public searches, cursor pages, filters `sport`, `province`, `from`, `to`. An item
+is an `ExternalGame` with `id`, `readAt` and `venueSlug` (a sure match in the same province, else null). Started games are left out. The games are not
+in our feed, map pins, calendar or counts, and there is no way to join one: the link goes to the source.
+
 ## Consequences
 
-- One run is two requests and at most 12 games. To see more we need the site's permission or an official feed; asking is the better way.
-- **Before switching it on** the owner decides: whether showing these games is a commercial use the terms forbid (ask the site), how the
-  credit and the link look, and how often to run.
+- One run sees at most 12 games. The permission does not change that: we do not call the undocumented API. An official feed would give all games,
+  cancellations at once, and a format that does not break with the page.
+- **Before switching it on** the owner should have the permission in writing, covering storage and display: the terms forbid unauthorised
+  commercial use. How the credit and the link look is decided with the screens, which do not exist yet.
 - A changed page ends the run with `page_changed`, not with an empty list.
 - A venue can be named after a person. That is the business's public name, and it is kept.

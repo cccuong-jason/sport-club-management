@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2027-01-01_
+_Last updated: 2027-01-02_
 
 ## Where we are
 
@@ -216,6 +216,12 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   - Off until the owner sets `FCM_SERVICE_ACCOUNT_JSON`. The Vietnamese push texts need the owner's reading.
   - The missing route for a player without a club comes with ADR 0086.
 
+- **Open games from other sites** (`cccuong-jason/external-games`, ADR 0074, migrations 0085-0086). API, core and worker only.
+  - The worker reads the public list of vmito.com every 30 minutes into `external_games`; `GET /v1/external-games` shows them. Facts only, never a
+    title or a person, and apart from our own games. The public page holds the 12 soonest games.
+  - Off until the owner runs `external-games on`. Permission stated by the owner on 2 Jan 2027; its text is not in the repo.
+  - Next: the owner picks the look, with the credit and the link to the source.
+
 - **Overture Places as a venue source** (`cccuong-jason/overture-places`, ADR 0073, migrations 0075-0076; the owner judges a
   sample first). A monthly import of names, phones and websites for seven sports, off and on
   probation: nothing of it is published. It only fills what no other source states, and it is one
@@ -367,9 +373,6 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   stacked on it; owner reviews) are `/games/mine/map` and `/venues/meet`, on a plain map of our own outlines without tiles.
 - **Facts stand upright** (`cccuong-jason/info-font`, ADR 0075; owner reviews). Labels, values, table cells and notes about data use
   Info Condensed, a face of their own, always upright. A page or a card slants one text at most: its biggest number or its title.
-- **Open games from other sites** (`cccuong-jason/partner-games`, ADR 0074, proposed). A dry-run command reads the public list of open games on
-  vmito.com: sport, time, venue, area, level, price and free places, never a title or a person. The source is off, nothing is stored and no
-  screen shows it. The public page holds the 12 soonest games only. Next is the owner's call: ask the site for permission or a feed first.
 - **Session tokens from the native app** (`cccuong-jason/native-session-tokens`, ADR 0072). The API takes a bearer token without an
   `azp` claim; one that names an origin off the list is still refused. Not tried with a token of a real app.
 - **The first questions** (`cccuong-jason/onboarding`, ADR 0064, stacked on the landing's PR; owner reviews). `/welcome`

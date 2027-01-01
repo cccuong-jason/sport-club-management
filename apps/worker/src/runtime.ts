@@ -62,6 +62,7 @@ import {
   judgePacing,
   llmProviderFromEnv,
 } from './crawl-verification'
+import { externalGamesHandler } from './external-games'
 import { exaMeter, extractorFromEnv } from './extraction'
 import { geocodeHandlers, geocoderFromEnv } from './geocode'
 import { coreJobHandlers, retentionArchiveFromEnv } from './jobs'
@@ -439,6 +440,13 @@ export async function createRuntime(env: WorkerEnv, opts: RuntimeOptions = {}) {
             overture_refresh: overtureRefreshHandler({ rows, datasets, areas, pipeline }),
           }
         : {}),
+      external_games_refresh: externalGamesHandler({
+        db,
+        fetch: fetchFn,
+        userAgent: ua,
+        areas,
+        sleep: opts.sleep,
+      }),
       social_retention: socialRetentionHandler({
         db,
         retentionDays: env.SOCIAL_SNAPSHOT_RETENTION_DAYS,

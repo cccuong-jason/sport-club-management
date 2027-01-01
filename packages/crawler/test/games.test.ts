@@ -90,9 +90,8 @@ const only = (over: Record<string, unknown>) =>
   parser.listing(listing(session('aaaaaaaaaa1', over)), NOW)
 
 describe('game sources config', () => {
-  test('every source is off, polite, and small', () => {
+  test('every source is polite and small', () => {
     for (const s of loadGameSources()) {
-      expect(s.enabled).toBe(false)
       expect(s.rateLimitMs).toBeGreaterThanOrEqual(3_000)
       expect(s.maxRequestsPerRun).toBeLessThanOrEqual(60)
     }
@@ -248,7 +247,12 @@ describe('runGameSource', () => {
   test('robots.txt decides', async () => {
     const f = fakeFetch(() => html('User-agent: *\nDisallow: /vi/sessions'))
     const r = await runGameSource(source, { fetch: f, now: () => NOW, sleep: async () => {} })
-    expect(r).toMatchObject({ games: [], requests: 1, stopReason: 'robots_disallowed' })
+    expect(r).toMatchObject({
+      games: [],
+      requests: 1,
+      stopReason: 'robots_disallowed',
+      refused: true,
+    })
   })
 
   test.each([
@@ -267,6 +271,61 @@ describe('runGameSource', () => {
     )
     expect(later.calls).toHaveLength(3)
     expect(later.r).toMatchObject({ games: [], stopReason: code, dropped: { unchecked: 2 } })
+  })
+
+  test.each([
+    ['401', () => new Response('', { status: 401 }), 'upstream_denied', true],
+    ['429', () => new Response('', { status: 429 }), 'upstream_busy', true],
+    [
+      'a challenge behind a 503',
+      () => new Response('x', { status: 503, headers: { 'cf-mitigated': 'challenge' } }),
+      'upstream_denied',
+      true,
+    ],
+    [
+      'a challenge that says 200',
+      () => html('<script src="/cdn-cgi/challenge-platform/x.js"></script>'),
+      'upstream_denied',
+      true,
+    ],
+    ['a failure of the site', () => new Response('', { status: 503 }), 'upstream_busy', false],
+    ['a changed page', () => html('<html></html>'), 'page_changed', false],
+  ])('says whether the site turned us away: %s', async (_n, answer, stopReason, refused) => {
+    const { r, calls } = await run(answer, { previous: [known('aaaaaaaaaa1')] })
+    expect(r).toMatchObject({ games: [], gone: [], stopReason, refused })
+    expect(calls).toHaveLength(2)
+  })
+
+  test('marks of a challenge on a page we can read are no challenge', async () => {
+    const { r } = await run(() =>
+      html(
+        `<script src="/cdn-cgi/challenge-platform/x.js"></script>${listing(session('aaaaaaaaaa1'))}`,
+      ),
+    )
+    expect(r).toMatchObject({ refused: false, stopReason: null })
+    expect(r.games).toHaveLength(1)
+  })
+
+  test('a known game counts as gone only when its own page says so', async () => {
+    const odd = page('initialSession', { id: 'bbbbbbbbbb2' })
+    const { r } = await run(
+      (url) =>
+        url === LIST
+          ? html(listing())
+          : url.endsWith('1')
+            ? new Response('', { status: 404 })
+            : html(odd),
+      { previous: [known('aaaaaaaaaa1'), known('bbbbbbbbbb2')] },
+    )
+    expect(r.gone).toEqual([gameUrl('aaaaaaaaaa1')])
+    expect(r.dropped).toEqual({ gone: 1, unreadable: 1 })
+  })
+
+  test('the client may say how to reach us', async () => {
+    const userAgent = 'example-crawler/1.0 (+https://example.test/bot)'
+    const { calls } = await run(() => html(listing()), { userAgent })
+    for (const c of calls)
+      expect((c.init!.headers as Record<string, string>)['user-agent']).toBe(userAgent)
   })
 
   test('drops games that started, are gone or closed; keeps the others with fresh facts', async () => {
@@ -292,6 +351,7 @@ describe('runGameSource', () => {
     })
     expect(r.stopReason).toBeNull()
     expect(r.dropped).toEqual({ gone: 2, not_open: 1, started: 1 })
+    expect(r.gone).toEqual(['bbbbbbbbbb2', 'cccccccccc3', 'eeeeeeeeee5'].map((id) => gameUrl(id)))
     expect(r.games.map((g) => [g.sourceUrl, g.freePlaces])).toEqual([
       [gameUrl('aaaaaaaaaa1'), 11],
       [gameUrl('dddddddddd4'), 1],

@@ -589,6 +589,20 @@
       "when": 1798832073300,
       "tag": "0083_my_notifications_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1798837177019,
+      "tag": "0085_external_games",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798837178019,
+      "tag": "0086_external_games_rls",
+      "breakpoints": true
     }
   ]
 }

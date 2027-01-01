@@ -285,6 +285,7 @@ describe('worker env', () => {
         'crawl_run_requests',
         'crawl_verification_judge',
         'discovery_refresh',
+        'external_games_refresh',
         'game_sweep',
         'player_stats_refresh',
         'rate_limit_cleanup',

@@ -19,6 +19,7 @@ import * as playerSports from '../src/db/player-sports-schema'
 import * as playerStrengths from '../src/db/player-strengths-schema'
 import * as gamesSchema from '../src/db/games-schema'
 import * as areasSchema from '../src/db/areas-schema'
+import * as externalGamesSchema from '../src/db/external-games-schema'
 import * as venueClosure from '../src/db/venue-closure-schema'
 import * as resultDispute from '../src/db/result-dispute-schema'
 import * as phoneVerification from '../src/db/phone-verification-schema'
@@ -66,6 +67,7 @@ const modules = {
   ...playerStrengths,
   ...gamesSchema,
   ...areasSchema,
+  ...externalGamesSchema,
   ...venueClosure,
   ...resultDispute,
   ...phoneVerification,

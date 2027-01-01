@@ -10,6 +10,7 @@ import { mountAreaRoutes, type AreaDeps } from './areas'
 import { disabledAuthenticator } from './auth'
 import { mountDiscoveryRoutes, type DiscoveryDeps } from './discovery'
 import { mountInquiryAgentRoutes, type InquiryAgentDeps } from './inquiry-agent'
+import { mountExternalGameRoutes } from './external-games'
 import { mountGameRoutes } from './games'
 import { mountMatchRoutes, type MatchDeps } from './matches'
 import { mountMeRoutes, type MeDeps } from './me'
@@ -106,6 +107,7 @@ export function createApp(deps: Partial<AppDeps> = {}) {
   })
   mountDiscoveryRoutes(app, { ...resolved, limiters: deps.limiters })
   mountGameRoutes(app, { ...resolved, limiters: deps.limiters })
+  mountExternalGameRoutes(app, { ...resolved, limiters: deps.limiters })
   mountAreaRoutes(app, {
     ...resolved,
     limiters: deps.limiters,

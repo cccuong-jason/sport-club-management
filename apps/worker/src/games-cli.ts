@@ -22,8 +22,7 @@ import { z } from 'zod'
 
 /*
  * games --source <id> --dry-run: reads one site's public list of open games and prints the
- * cleaned facts (ADR 0074). It opens no database and there is no other mode: storing or showing
- * these games is a later decision of the owner.
+ * cleaned facts (ADR 0074). It opens no database: the job external_games_refresh stores them.
  */
 
 export const GAMES_HELP = `Usage: games --source <id> --dry-run [options]
@@ -55,8 +54,6 @@ type ListedGame = ExternalGame & { label: string; venue: ExternalGameVenueMatch 
 
 export type GamesReport = Omit<GameRun, 'games'> & {
   dryRun: true
-  /** Whether the source is switched on in the config (a dry run reads it either way). */
-  enabled: boolean
   fetchedAt: string
   counts: {
     games: number
@@ -177,7 +174,8 @@ export async function gamesMain(argv: string[], io: Io, deps: GamesCliDeps = {})
     }
     const source = (deps.sources ?? loadGameSources()).find((s) => s.id === args.source)
     if (!source) throw new UsageError('--source: not a game source')
-    if (!args['dry-run']) throw new UsageError('only --dry-run exists: nothing stores these games')
+    if (!args['dry-run'])
+      throw new UsageError('only --dry-run exists: a job of the worker stores the games')
     const max = args['max-requests'] === undefined ? undefined : Number(args['max-requests'])
     if (max !== undefined && (!Number.isInteger(max) || max < 1)) {
       throw new UsageError('--max-requests must be a positive integer')
@@ -226,7 +224,6 @@ export async function gamesMain(argv: string[], io: Io, deps: GamesCliDeps = {})
     const report: GamesReport = {
       ...run,
       dryRun: true,
-      enabled: source.enabled,
       fetchedAt: now().toISOString(),
       counts: {
         games: games.length,

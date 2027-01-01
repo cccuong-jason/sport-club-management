@@ -9,6 +9,7 @@
 #   db-check              report missing extensions, roles and migrations (exit 1 on a problem)
 #   db-bootstrap ...      grant roles to service logins (docs/engineering/deployment.md)
 #   staff ...             ops portal staff roles, e.g. staff grant --email a@b.vn --role admin
+#   external-games ...    games from other sites: external-games on | off | status
 #   browser-check         launch the bundled Chromium once and exit
 #   anything else         run as a command (node, sh, ...)
 set -eu
@@ -30,6 +31,7 @@ case "$cmd" in
   db-check) run_ts /repo/packages/core/scripts/db-check.ts "$@" ;;
   db-bootstrap) run_ts /repo/packages/core/scripts/db-bootstrap.ts "$@" ;;
   staff) run_ts /repo/packages/core/scripts/staff.ts "$@" ;;
+  external-games) run_ts /repo/packages/core/scripts/external-games.ts "$@" ;;
   browser-check)
     exec node --input-type=module -e "
       const { chromium } = await import('playwright-core')

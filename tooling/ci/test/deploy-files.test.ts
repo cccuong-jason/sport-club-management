@@ -74,6 +74,7 @@ describe('Dockerfile', () => {
       'db-check',
       'db-bootstrap',
       'staff',
+      'external-games',
       'browser-check',
     ]) {
       expect(entry).toMatch(new RegExp(`^ {2}${cmd}\\)`, 'm'))
@@ -465,7 +466,15 @@ describe('web image build (ADR 0049)', () => {
 
 describe('env files made from the templates (empty NAME= lines)', () => {
   it('the deploy-time scripts treat an empty URL as unset, not as the value', () => {
-    for (const f of ['migrate', 'db-bootstrap', 'db-check', 'db-export', 'db-import', 'staff']) {
+    for (const f of [
+      'migrate',
+      'db-bootstrap',
+      'db-check',
+      'db-export',
+      'db-import',
+      'staff',
+      'external-games',
+    ]) {
       const src = read(`packages/core/scripts/${f}.ts`)
       expect(src, f).not.toMatch(/process\.env\.\w+ \?\? process\.env\./)
     }

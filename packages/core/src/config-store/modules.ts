@@ -13,6 +13,7 @@ import {
   ResultDisputeConfig,
 } from '../matches/domain/result-dispute'
 import { DEFAULT_SCHEDULER_CONFIG, SchedulerConfigSchema } from '../ops/domain/scheduler-config'
+import { DEFAULT_EXTERNAL_GAMES_CONFIG, ExternalGamesConfigSchema } from '../external-games/config'
 import { SEO_PAGE_RULES, SeoPageRulesSchema } from '../seo/domain/config'
 import {
   DEFAULT_PHONE_VERIFICATION_CONFIG,
@@ -128,6 +129,13 @@ export const CONFIG_MODULES = {
     schema: SeoPageRulesSchema,
     defaults: SEO_PAGE_RULES,
     liveConsumers: [],
+  }),
+  // Games from other sites (ADR 0074): one switch for reading and showing them.
+  external_games: module({
+    id: 'external_games',
+    schema: ExternalGamesConfigSchema,
+    defaults: DEFAULT_EXTERNAL_GAMES_CONFIG,
+    liveConsumers: ['external_games_refresh', 'api_external_games'],
   }),
   scheduler: module({
     id: 'scheduler',

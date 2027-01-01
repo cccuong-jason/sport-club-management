@@ -33,6 +33,7 @@ export default defineConfig({
     './src/db/crawl-verification-schema.ts',
     './src/db/games-schema.ts',
     './src/db/areas-schema.ts',
+    './src/db/external-games-schema.ts',
   ],
   out: './drizzle',
   dbCredentials: { url: process.env.DATABASE_URL ?? 'postgres://localhost:5432/scm' },

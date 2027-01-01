@@ -260,6 +260,16 @@ export const OPS_JOBS: Record<JobName, OpsJobDefinition> = {
     logNoop: false,
     catchUp: false,
   },
+  // Open games from other sites (ADR 0074): deletes the ones that are over, then reads the
+  // sources while the switch (config module external_games) is on.
+  external_games_refresh: {
+    name: 'external_games_refresh',
+    cron: '*/30 * * * *',
+    staleAfterSeconds: 2 * HOUR,
+    leaseTtlSeconds: 10 * MINUTE,
+    logNoop: false,
+    catchUp: false,
+  },
 }
 
 export const JOB_NAMES = JobName.options

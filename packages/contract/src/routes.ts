@@ -11,6 +11,7 @@ import { areaRoutes } from './areas-routes'
 import { meetingPointRoutes } from './meeting-point'
 import { playedWardsRoutes } from './played-wards'
 import { discoveryRoutes } from './discovery-routes'
+import { externalGameRoutes } from './external-games-routes'
 import { gameRoutes } from './games-routes'
 import { notificationRoutes } from './notification-routes'
 import { opsRoutes } from './ops-routes'
@@ -80,6 +81,7 @@ export const routes = {
   ...meetingPointRoutes,
   ...playedWardsRoutes,
   ...gameRoutes,
+  ...externalGameRoutes,
   ...notificationRoutes,
   ...opsRoutes,
   ...socialRoutes,

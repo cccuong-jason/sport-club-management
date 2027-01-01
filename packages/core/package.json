@@ -30,7 +30,8 @@
     "db:export": "tsx --env-file-if-exists=../../.env.local scripts/db-export.ts",
     "db:import": "tsx --env-file-if-exists=../../.env.local scripts/db-import.ts",
     "bench:crawl": "tsx scripts/bench-crawl.ts",
-    "staff": "tsx --env-file-if-exists=../../.env.local scripts/staff.ts"
+    "staff": "tsx --env-file-if-exists=../../.env.local scripts/staff.ts",
+    "external-games": "tsx --env-file-if-exists=../../.env.local scripts/external-games.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",
