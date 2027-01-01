@@ -136,6 +136,7 @@ export type CityWords = PinWords &
     | 'open'
     | 'create'
     | 'seeAll'
+    | 'none'
     | 'noneYet'
     | 'lookedTo'
     | 'failed'
@@ -158,6 +159,8 @@ export function CitySection(props: {
   lit: ReadonlyMap<CourtId, GameView>
   shown: CourtId | null
   onShow: (id: CourtId | null) => void
+  /** The city has no game at all, whatever was chosen. */
+  empty: boolean
   /** No list was cut: the number is the whole number. */
   whole: boolean
   /** How far the games were looked at, in words, when it was cut. */
@@ -194,6 +197,8 @@ export function CitySection(props: {
   const count = `${games.length}${whole ? '' : '+'}`
   const noun = games.length === 1 && whole ? ui.gamesOne : ui.gamesMany
   const none = games.length === 0
+  // A number is never 0: words say it.
+  const words = failed ? ui.failed : none ? (props.empty ? ui.none : ui.noneYet) : null
   const state = failed ? 'failed' : none ? 'none' : 'some'
   const unlit = games.length - lit.size
 
@@ -216,12 +221,8 @@ export function CitySection(props: {
       />
       <div className="lp-veil" aria-hidden />
       <div className="lp-say">
-        <h2 id="city-title" tabIndex={-1} data-words={failed || (none && !whole) || undefined}>
-          {failed ? (
-            ui.failed
-          ) : none && !whole ? (
-            ui.noneYet
-          ) : (
+        <h2 id="city-title" tabIndex={-1} data-words={(words && !props.empty) || undefined}>
+          {words ?? (
             <>
               <b data-count>{count}</b> {noun} <br />
               {ui.open}
@@ -283,7 +284,7 @@ export function CitySection(props: {
         )}
       </div>
       <p className="sr-only" role="status">
-        {ready && !failed && `${count} ${noun} ${ui.open}`}
+        {ready && !failed && (words ?? `${count} ${noun} ${ui.open}`)}
       </p>
       <a className="lp-credit" href="https://www.openstreetmap.org/copyright">
         <span>{ui.credit}</span>

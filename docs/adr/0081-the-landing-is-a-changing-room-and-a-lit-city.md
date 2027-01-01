@@ -44,6 +44,11 @@ the foot end it.
   place left (the shown one before the others), or are left out. The strengths are a
   demonstration: nothing is saved or sent, and no face belongs to a word.
 - **The features' phone screens are the app itself**, taken from a seeded build by `e2e/landing-screens.ts`.
+- **Venue photographs are illustrations.** Two bands pass each other with the scroll, moved by the stylesheet alone. Nothing names them,
+  and nothing says that they are venues in our list. Eight are in the bands and four others in the wall below: none is
+  in both, or seen twice at a time.
+- **A wall of the app's own screens** runs for ever, faster with the scroll. A button stops it, and it rests when it is not seen. Without
+  motion or code it is a full, still wall without the button.
 - **The scroll is never taken over.** Two sections stay while the page scrolls on (`position: sticky`), and a door that is
   closed is `hidden="until-found"`: out of the keyboard's way, and still found by the browser's own search.
 - **Without motion, without code or on a very low window** there are no such scenes: the team is complete, all four doors stand open.

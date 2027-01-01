@@ -271,7 +271,7 @@ export type Found<G> = {
 }
 
 /** Which games a city shows: its own, and those of which nobody knows the city. Null: all. */
-const inCity = (game: Findable, city: CityId | null) =>
+export const inCity = (game: Findable, city: CityId | null) =>
   city === null || game.city === city || game.city === null
 
 const NEAR_SHOWN = 4

@@ -1,0 +1,74 @@
+/*
+ * Venue photographs in two bands (ADR 0081; components/landing/Gallery). The browser itself moves them with the
+ * scroll, against each other; where it cannot, or with less motion, they stand still.
+ */
+
+.lp-gallery {
+  --high: max(20.625rem, 23vw);
+  --slant: 2.75rem;
+  --run: max(13.5rem, 15vw);
+  padding-block: clamp(5.5rem, 8vw, 7.5rem) clamp(5.5rem, 7.6vw, 6.875rem);
+  background: hsl(var(--flat-pitch-deep));
+  view-timeline: --lp-gallery;
+}
+.lp-gallery h2 {
+  padding-inline: var(--lp-edge);
+  margin-bottom: 2.75rem;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: clamp(2.75rem, 4.9vw, 5.5rem);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.lp-band {
+  display: flex;
+  width: max-content;
+  height: var(--high);
+  transform: translateX(calc(-1 * var(--run)));
+}
+.lp-band + .lp-band {
+  margin-top: 1rem;
+  margin-left: -2.5rem;
+}
+.lp-band > img {
+  width: auto;
+  max-width: none;
+  height: 100%;
+  flex: none;
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+}
+.lp-band > img + img {
+  margin-left: calc(1rem - var(--slant));
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lp-band {
+      animation: lp-pass linear both;
+      animation-timeline: --lp-gallery;
+    }
+    .lp-band + .lp-band {
+      animation-direction: reverse;
+    }
+  }
+}
+@keyframes lp-pass {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-2 * var(--run)));
+  }
+}
+
+@media (max-width: 56.25em) {
+  .lp-gallery {
+    --high: max(13.75rem, 30vw);
+    padding-block: 4.5rem;
+  }
+  .lp-gallery h2 {
+    margin-bottom: 2rem;
+    font-size: min(2.625rem, 10.6vw);
+  }
+}

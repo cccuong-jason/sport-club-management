@@ -47,7 +47,8 @@ const arts: story.Art[] = [
   ...PANELS.map(({ sport }) => story.placeArt(sport)),
   ...Object.values(story.KIT),
   ...story.LAST,
-  ...(['find', 'create', 'calendar', 'team'] as const).flatMap((f) =>
+  ...Object.values(story.PHOTOS),
+  ...(['find', 'create', 'calendar', 'team', 'home', 'when', 'card', 'map'] as const).flatMap((f) =>
     ['vi', 'en'].map((l) => story.screenArt(f, l)),
   ),
 ]

@@ -9,7 +9,16 @@ const DOORS = ['find', 'create', 'calendar', 'team'] as const
 const QUESTIONS = ['cost', 'alone', 'leave', 'names', 'position', 'where'] as const
 /** What a heading shows: its other words are not displayed. */
 const shown = { useInnerText: true }
-const SECTIONS = ['.lp-team', '.lp-after', '.lp-features', '.lp-questions', '.lp-last', '.lp-foot']
+const SECTIONS = [
+  '.lp-team',
+  '.lp-after',
+  '.lp-features',
+  '.lp-gallery',
+  '.lp-showcase',
+  '.lp-questions',
+  '.lp-last',
+  '.lp-foot',
+]
 
 const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
 const door = (page: Page, id: (typeof DOORS)[number]) => page.locator(`[data-door=${id}]`)
@@ -206,6 +215,106 @@ test('no words of a door lie over each other or over its phone, in any step of t
     }
 })
 
+/** Where the wall's columns and the gallery's bands stand now. */
+const places = (page: Page, css: string) =>
+  page.locator(css).evaluateAll((all) => all.map((el) => getComputedStyle(el).transform))
+
+test('the wall of screens runs until the button stops it, and never touches the words', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  const stop = page.getByRole('button', { name: msg('vi', 'Landing.showcase.stop') })
+  await scrollInto(page, '#showcase')
+  await expect(stop).toBeVisible()
+  await expect(stop).toHaveAttribute('aria-pressed', 'false')
+  const box = (await stop.boundingBox())!
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+  const before = await places(page, '.lp-column')
+  await expect.poll(() => places(page, '.lp-column')).not.toEqual(before)
+  await stop.focus()
+  await page.keyboard.press('Enter')
+  await expect(stop).toHaveAttribute('aria-pressed', 'true')
+  const at = await places(page, '.lp-column')
+  await page.mouse.wheel(0, 60)
+  await page.waitForTimeout(300)
+  expect(await places(page, '.lp-column')).toEqual(at)
+  await page.keyboard.press('Enter')
+  await expect.poll(() => places(page, '.lp-column')).not.toEqual(at)
+  // A tile lies askew: what is drawn at the words' corners tells, not its box.
+  const covered = await page.evaluate(() => {
+    const say = document.querySelector('.lp-showcase > .lp-say')!
+    return [...say.children].flatMap((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return [...range.getClientRects()].flatMap((r) =>
+        [r.left, r.right].flatMap((x) =>
+          [r.top, r.bottom].flatMap((y) =>
+            document.elementsFromPoint(x, y).filter((e) => e.closest('.lp-column')),
+          ),
+        ),
+      )
+    }).length
+  })
+  expect(covered).toBe(0)
+})
+
+test('no photograph is in both the gallery and the wall, or seen twice at a time', async ({
+  page,
+}) => {
+  await still(page)
+  await page.goto('/vi')
+  const files = (css: string) =>
+    page.locator(css).evaluateAll((all) => all.map((i) => i.getAttribute('src')))
+  const photos = [...(await files('.lp-band img')), ...(await files('.lp-print'))]
+  expect(photos).toHaveLength(12)
+  expect(new Set(photos).size).toBe(12)
+
+  // With motion, the wall repeats its columns without an end.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.reload()
+  await scrollInto(page, '#showcase')
+  await expect(page.locator('.lp-stop')).toBeVisible()
+  const twice = await page.evaluate(async () => {
+    const found = new Set<string>()
+    for (let step = 0; step < 40; step++) {
+      scrollBy({ top: step % 2 ? 60 : -60, behavior: 'instant' })
+      await new Promise((r) => setTimeout(r, 100))
+      const seen = new Map<string, Element>()
+      for (let y = 4; y < innerHeight; y += 16)
+        for (let x = 4; x < innerWidth; x += 16) {
+          const tile = document.elementsFromPoint(x, y).find((e) => e.matches('.lp-print'))
+          if (!tile) continue
+          const src = tile.getAttribute('src')!
+          if (seen.has(src) && seen.get(src) !== tile) found.add(src)
+          seen.set(src, tile)
+        }
+    }
+    return [...found]
+  })
+  expect(twice).toEqual([])
+})
+
+test('the two bands of photographs pass each other with the scroll, and name no venue', async ({
+  page,
+}) => {
+  await page.goto('/vi')
+  const gallery = page.locator('#gallery')
+  await expect(gallery).toHaveText(msg('vi', 'Landing.gallery.title'))
+  for (const alt of await gallery
+    .locator('img')
+    .evaluateAll((all) => all.map((i) => i.getAttribute('alt'))))
+    expect(alt).toBe('')
+  const shift = () =>
+    gallery
+      .locator('.lp-band')
+      .evaluateAll((all) => all.map((el) => new DOMMatrix(getComputedStyle(el).transform).e))
+  await scrollInto(page, '#gallery', 0)
+  const [a, b] = await shift()
+  await page.evaluate(() => scrollBy({ top: 250, behavior: 'instant' }))
+  await expect.poll(async () => (await shift())[0]).toBeLessThan(a! - 20)
+  expect((await shift())[1]).toBeGreaterThan(b! + 20)
+})
+
 test('nothing shifts in the layout while the page scrolls by', async ({ page }) => {
   await page.goto('/vi')
   await expect(page.locator('.lp-waiting')).toBeAttached()
@@ -255,6 +364,11 @@ test('without motion, and without code, everything stands open and can be read',
         .evaluateAll((all) => all.filter((el) => getComputedStyle(el).opacity !== '0').length),
     ).toBe(0)
     await expect(p.locator('.lp-clock')).toBeHidden()
+    // The wall is full and at rest, so there is nothing to stop.
+    await expect(p.locator('.lp-stop')).toBeHidden()
+    const rest = await places(p, '.lp-column, .lp-band')
+    await p.waitForTimeout(200)
+    expect(await places(p, '.lp-column, .lp-band')).toEqual(rest)
   }
   await bare.close()
 })

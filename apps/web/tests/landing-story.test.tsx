@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { along, clock, storyTime } from '@/components/landing/effects/journey'
+import { after } from '@/components/landing/effects/showcase'
 import { openAt, restOf } from '@/components/landing/effects/features'
 import { lacksOne } from '@/components/landing/view'
 import { Strengths } from '@/components/landing/Strengths'
@@ -39,6 +40,16 @@ describe('the game the team scene names', () => {
     expect(lacksOne(game('shown', 2), [game('shown', 2), game('other', 3)])).toBeNull()
   })
   test('none without games', () => expect(lacksOne(null, [])).toBeNull())
+})
+
+describe('the wall of screens', () => {
+  test('a column runs up or down, faster with the scroll, and stays within one round', () => {
+    expect(after(0, 24, 0, 1, 1000)).toBe(24)
+    expect(after(0, 24, 100, 1, 1000)).toBe(124)
+    expect(after(0, -30, 100, 1, 1000)).toBe(870)
+    expect(after(990, 24, 0, 1, 1000)).toBe(14)
+  })
+  test('without a size yet it stands at the start', () => expect(after(5, 24, 0, 1, 0)).toBe(0))
 })
 
 describe('the clock of the story', () => {

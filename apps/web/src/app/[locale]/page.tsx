@@ -7,6 +7,8 @@ import '@/styles/landing/team.css'
 import '@/styles/landing/after.css'
 import '@/styles/landing/features.css'
 import '@/styles/landing/sports.css'
+import '@/styles/landing/gallery.css'
+import '@/styles/landing/showcase.css'
 import '@/styles/landing/questions.css'
 import '@/styles/landing/last-call.css'
 import '@/styles/landing/foot.css'
@@ -20,10 +22,12 @@ import { Features } from '@/components/landing/Features'
 import { Finder, type FinderProps } from '@/components/landing/Finder'
 import { toView } from '@/components/landing/finder-view'
 import { Footer } from '@/components/landing/Footer'
+import { Gallery } from '@/components/landing/Gallery'
 import { LandingHeader } from '@/components/landing/LandingHeader'
 import { LastCall } from '@/components/landing/LastCall'
 import { Questions } from '@/components/landing/Questions'
 import { Seam } from '@/components/landing/Seam'
+import { Showcase } from '@/components/landing/Showcase'
 import { Team } from '@/components/landing/Team'
 import type { AreaView, Copy, DayView } from '@/components/landing/view'
 import { routing } from '@/i18n/locales'
@@ -146,6 +150,8 @@ export default async function LandingPage({ params, searchParams }: Props) {
         }
         end={
           <>
+            <Gallery />
+            <Showcase />
             <Questions />
             <LastCall />
           </>

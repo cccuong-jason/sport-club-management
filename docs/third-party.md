@@ -204,6 +204,17 @@ at night is a render whose river and streets come from the same data, so that pa
 "© OpenMapTiles © OpenStreetMap" on the picture, with a link (ADR 0081). One of the landing's
 phone screens shows the app's own map, with its credit in the picture; the foot repeats it.
 
+## Venue photographs (Unsplash), `apps/web`
+
+The landing's two bands and its wall of screens show twelve photographs from [Unsplash](https://unsplash.com), under the
+[Unsplash licence](https://unsplash.com/license): free to use and change, also commercially, no credit needed; not to be sold
+unchanged or collected into a rival service. The page shows no credit line (owner decision, 1 Jan 2027).
+
+- Files: `apps/web/public/landing/photo-*.webp`, cut by `design/landing/build_photos.py`, which holds the id of every photo.
+- They are illustrations. The page never says or suggests that one is a venue in our list.
+- Each was looked at in full size. Left out of the first choice: `1434648957308-5e6a859697e8` (sponsor boards, a club's name, faces),
+  `1771909720886-a90afd1b37f5` (a sponsor's banner with portraits), `1553627220-92f0446b6a5f` (a brand on the ball).
+
 ## maplibre-gl (map renderer) and OpenFreeMap (tiles), `apps/web` only
 
 |              |                                                                                                                                                                                                                                                              |

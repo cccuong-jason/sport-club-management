@@ -73,6 +73,16 @@
     "sports": {
       "title": "Tuần sau bạn chơi môn gì?"
     },
+    "gallery": {
+      "title": "Sân nào cũng chờ bạn"
+    },
+    "showcase": {
+      "title": "Ứng dụng\nđang chạy thật",
+      "body": "Bạn mở bằng trình duyệt trên điện thoại hoặc máy tính, không cần cài đặt.",
+      "cta": "Mở {brand}",
+      "screens": "Các màn hình của {brand}",
+      "stop": "Dừng chuyển động"
+    },
     "ui": {
       "partSport": "Môn",
       "partDay": "Ngày",
@@ -98,6 +108,7 @@
       "courts": "Các sân đang có kèo",
       "create": "Tạo kèo",
       "seeAll": "Xem tất cả kèo",
+      "none": "Chưa có kèo nào",
       "noneYet": "Chưa thấy kèo phù hợp",
       "lookedTo": "Chúng tôi mới xem các kèo đến {day}.",
       "failed": "Chưa tải được kèo",

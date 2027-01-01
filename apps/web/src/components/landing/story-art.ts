@@ -45,8 +45,28 @@ export const LAST = [
   { row: 'near', name: 'leap', ...art('last-leap', 430, 760, 236) },
 ] as const
 
+/** Photographs of venues, cut by design/landing/build_photos.py. Illustrations: none of them is a venue in our list. */
+const photo = (name: string, height: number) => art(`photo-${name}`, 960, height, 640)
+export const PHOTOS = {
+  net: photo('net', 600),
+  volley: photo('volley', 640),
+  bad: photo('bad', 600),
+  top: photo('top', 640),
+  hoop: photo('hoop', 640),
+  tennis: photo('tennis', 565),
+  hall: photo('hall', 600),
+  clay: photo('clay', 600),
+  goal: photo('goal', 600),
+  futsal: photo('futsal', 640),
+  green: photo('green', 565),
+  pickle: photo('pickle', 640),
+} as const
+
 /** A screen of this app, taken by e2e/landing-screens.ts from the seeded build. */
-export const screenArt = (feature: keyof typeof KIT, locale: string): Art => ({
+export const screenArt = (
+  feature: keyof typeof KIT | 'home' | 'when' | 'card' | 'map',
+  locale: string,
+): Art => ({
   src: `/landing/screen-${feature}-${locale}.v1.webp`,
   width: 585,
   height: 1200,
