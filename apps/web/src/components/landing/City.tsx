@@ -1,13 +1,13 @@
 /* eslint-disable @next/next/no-img-element -- the files are already sized, versioned and immutable: next/image would add code and a resize step for nothing */
 'use client'
 
-import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { COURTS, lightCourts, WIDE_ONLY, type CourtId } from '@/lib/courts'
+import { useRef, type ReactNode } from 'react'
+import { COURTS, WIDE_ONLY, type CourtId } from '@/lib/courts'
 import { ballPicture, CITY, cityPicture, type Form } from './art'
 import { both, Plate } from './Scene'
 import { useChange, useEffects } from './use-effects'
 import type { Link } from './use-finder'
-import { fill, type AreaView, type Copy, type GameView } from './view'
+import { areaOf, fill, type AreaView, type Copy, type GameView } from './view'
 
 /*
  * The city at night (ADR 0081; CSS in styles/landing/city.css, motion in effects/city.ts): a court with a game is
@@ -72,8 +72,7 @@ function CityScene({
               const open = game !== undefined && shown === id
               let card: ReactNode = null
               if (game) {
-                const area =
-                  areas.find((a) => a.id === game.area)?.label ?? game.district ?? copy.notPlace
+                const area = areaOf(game, areas, copy)
                 const left = placesLeft(game.left, words)
                 card = (
                   <>
@@ -155,6 +154,10 @@ export type CityWords = PinWords &
 export function CitySection(props: {
   /** The games that fit, soonest first. */
   games: readonly GameView[]
+  /** The courts they light, and the one whose card is open. */
+  lit: ReadonlyMap<CourtId, GameView>
+  shown: CourtId | null
+  onShow: (id: CourtId | null) => void
   /** No list was cut: the number is the whole number. */
   whole: boolean
   /** How far the games were looked at, in words, when it was cut. */
@@ -175,19 +178,16 @@ export function CitySection(props: {
   copy: Copy
   ui: CityWords
 }) {
-  const { games, whole, failed, level, areas, gameHref, link, ready, copy, ui } = props
+  const { games, lit, whole, failed, level, areas, gameHref, link, ready, copy, ui } = props
   const section = useRef<HTMLElement>(null)
   const { current: effects } = useEffects(
     section,
     () => import('./effects/city').then((m) => m.startCity),
     true,
   )
-  const [asked, setAsked] = useState<CourtId | null>(null)
-  const lit = useMemo(() => lightCourts(games), [games])
-  const shown = asked && lit.has(asked) ? asked : ([...lit.keys()][0] ?? null)
   // Other courts answer: they light one by one.
   useChange([...lit].map(([id, g]) => id + g.id).join() + props.searches, () => {
-    setAsked(null)
+    props.onShow(null)
     effects.current?.light()
   })
 
@@ -207,8 +207,8 @@ export function CitySection(props: {
     >
       <CityScene
         lit={lit}
-        shown={shown}
-        onShow={setAsked}
+        shown={props.shown}
+        onShow={props.onShow}
         href={gameHref}
         areas={areas}
         copy={copy}
@@ -273,8 +273,7 @@ export function CitySection(props: {
               {games.slice(0, LISTED).map((g) => (
                 <li key={g.id}>
                   <a href={gameHref(g)}>
-                    <b>{g.time}</b> {g.when}, {g.sportName},{' '}
-                    {areas.find((a) => a.id === g.area)?.label ?? g.district ?? copy.notPlace},{' '}
+                    <b>{g.time}</b> {g.when}, {g.sportName}, {areaOf(g, areas, copy)},{' '}
                     {placesLeft(g.left, ui)}
                   </a>
                 </li>

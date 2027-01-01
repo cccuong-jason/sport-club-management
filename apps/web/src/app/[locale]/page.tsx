@@ -2,16 +2,29 @@ import '@/styles/landing/common.css'
 import '@/styles/landing/header.css'
 import '@/styles/landing/room.css'
 import '@/styles/landing/city.css'
+import '@/styles/landing/story.css'
+import '@/styles/landing/team.css'
+import '@/styles/landing/after.css'
+import '@/styles/landing/features.css'
 import '@/styles/landing/sports.css'
+import '@/styles/landing/questions.css'
+import '@/styles/landing/last-call.css'
+import '@/styles/landing/foot.css'
 import type { Metadata } from 'next'
 import { auth } from '@clerk/nextjs/server'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
+import { AfterGame } from '@/components/landing/AfterGame'
+import { Features } from '@/components/landing/Features'
 import { Finder, type FinderProps } from '@/components/landing/Finder'
 import { toView } from '@/components/landing/finder-view'
 import { Footer } from '@/components/landing/Footer'
 import { LandingHeader } from '@/components/landing/LandingHeader'
+import { LastCall } from '@/components/landing/LastCall'
+import { Questions } from '@/components/landing/Questions'
+import { Seam } from '@/components/landing/Seam'
+import { Team } from '@/components/landing/Team'
 import type { AreaView, Copy, DayView } from '@/components/landing/view'
 import { routing } from '@/i18n/locales'
 import { AREAS, DRAWN } from '@/lib/cities'
@@ -123,6 +136,20 @@ export default async function LandingPage({ params, searchParams }: Props) {
         copy={copy}
         ui={ui}
         sportsTitle={t('sports.title')}
+        story={
+          <>
+            <Seam ball="football" />
+            <Team />
+            <AfterGame />
+            <Features />
+          </>
+        }
+        end={
+          <>
+            <Questions />
+            <LastCall />
+          </>
+        }
       />
       <Footer />
     </div>

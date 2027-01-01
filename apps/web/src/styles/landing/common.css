@@ -1,6 +1,5 @@
 /*
- * What the landing's sections share (ADR 0081): the slanted button, a section with a scene behind its words, and the
- * foot. Every section has its own file beside this one and can be moved or taken away. Names start
+ * What the landing's sections share (ADR 0081): the slanted button, a section with a scene behind its words. Every section has its own file beside this one and can be moved or taken away. Names start
  * with `lp-`: stylesheets are global.
  */
 
@@ -83,7 +82,9 @@ html:has(.landing-page) {
   z-index: 3;
 }
 .lp-say :is(h1, h2),
+.lp-features h2,
 .lp-sports h2 {
+  text-wrap: balance;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-style: italic;
   font-weight: 900;
@@ -121,28 +122,6 @@ html:has(.landing-page) {
   width: 100%;
   max-width: none;
   height: 100%;
-}
-
-/* ---- foot --------------------------------------------------------------------------------------- */
-
-.lp-foot {
-  padding: 2.5rem var(--lp-edge) 1.5rem;
-  font-size: 1rem;
-  font-weight: 400;
-}
-.lp-foot > .logo {
-  width: 100%;
-  height: auto;
-}
-.lp-foot > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.5rem;
-  margin-top: 1.25rem;
-}
-.lp-foot > div > :first-child {
-  margin-right: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

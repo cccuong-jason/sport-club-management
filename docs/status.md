@@ -207,6 +207,11 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 
 - **The landing as a changing room and a lit city** (`cccuong-jason/landing5`, ADR 0081). The approved prototype as the real
   page: three questions in a bar, the number of games and their lit courts, a panel per sport, and motion loaded after the page.
+  Saira and the flat colours are tokens for the app pages that follow. Do not merge before the owner looked.
+- **The rest of the landing** (`cccuong-jason/landing6`, ADR 0081, stacked on landing5). One evening told by the scroll: a team
+  that becomes complete, strengths on the player card, four doors with the app's own screens, sports on their courts, questions, a
+  last call and a foot with links. Four more sections are being designed; they go between the features and the
+  sports, and between the sports and the questions (`story` and `end` in `app/[locale]/page.tsx`).
   Saira and the flat colours are tokens for the app pages that follow. The sections are independent: the owner wants the page to
   read as one story later, with more sections after the city. Do not merge before the owner looked.
 - **Push to the mobile app** (`cccuong-jason/mobile-push`, ADR 0082, migrations 0080-0081). API, core and worker only.

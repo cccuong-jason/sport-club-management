@@ -118,6 +118,7 @@ test('landing shows open games and leads to sign-up; the language links work', a
   const menu = page.getByRole('button', { name: msg('vi', 'Landing.nav.open') })
   if (await menu.isVisible()) await menu.click()
   await page
+    .locator('.lp-head')
     .getByRole('link', { name: msgRe('vi', 'Shell.language.en') })
     .filter({ visible: true })
     .click()
@@ -514,7 +515,9 @@ test('only the pictures that are needed are loaded', async ({ page }) => {
   expect(files.filter((f) => f.startsWith('turn-'))).toEqual([
     form === 'wide' ? 'turn-badminton' : 'turn-badminton-small',
   ])
-  expect(files.filter((f) => f.startsWith('close-'))).toEqual([])
+  // The two that lie between sections come when they are near.
+  const between = ['close-tennis', 'close-football']
+  expect(files.filter((f) => f.startsWith('close-') && !between.includes(f))).toEqual([])
   // Nothing twice.
   expect(new Set(files).size).toBe(files.length)
 })

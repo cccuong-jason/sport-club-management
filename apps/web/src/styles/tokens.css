@@ -294,12 +294,16 @@
   /* the common flat style (ADR 0081), the same in both themes: three hard tones, no gradients. `flat-sand` is
      the light ground; the main action is `main`. `flat-room` and `flat-night` lie behind the two scenes,
      `flat-bar` is a quiet part of the ink bar, `flat-number` a number on a shirt, `flat-window` a lit window;
-     `wall-*` is the changing room's wall in the colour of a sport's court. */
+     `flat-dusk` and
+     `flat-grass` are the ground under the later sections, `flat-cream` the hall's wall, `flat-mist` small print on
+     ink, `flat-sun-deep` an empty line on the card; `wall-*` is the changing room's wall in the colour of a sport's court. */
   --flat-pitch: 130.4 54.7% 26.9%;
   --flat-pitch-deep: 125.2 50% 18%;
   --flat-tomato: 11.7 81.7% 50.8%;
   --flat-main-deep: 12.3 89.7% 38.2%;
   --flat-sun: 43.7 100% 56.1%;
+  --flat-sun-deep: 43.3 89.9% 46.3%;
+  --flat-grass: 128.4 52.5% 35.5%;
   --flat-blue: 216 68.3% 35.9%;
   --flat-sand: 47.1 37.8% 85.5%;
   --flat-paper: 46.7 100% 98.2%;
@@ -308,6 +312,9 @@
   --flat-bar: 143.5 21.1% 21.4%;
   --flat-bar-hover: 143.6 18.7% 29.4%;
   --flat-night: 150 60% 5.9%;
+  --flat-dusk: 150 44.4% 7.1%;
+  --flat-cream: 41.5 61.9% 91.8%;
+  --flat-mist: 138.5 10.2% 75.1%;
   --flat-room: 152.3 68.4% 3.7%;
   --flat-shade: 26.8 76% 9.8%;
   --flat-number: 125.1 48.8% 23.7%;

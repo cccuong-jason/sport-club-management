@@ -1,6 +1,6 @@
 # 0081. The landing is a changing room and a lit city, and the common flat style
 
-- Status: Proposed (the owner approved the prototype; the built page waits for the owner's look)
+- Status: Proposed (the owner approved the prototype of the whole page; the built page waits for the owner's look)
 - Date: 2027-01-01
 - Builds on: ADR 0013 (messages), 0055 (location privacy), 0063 (the finder's logic and its address), 0061 (the logo)
 - Replaces: in [0063](0063-the-landing-finds-your-game.md) everything one sees (the drawn city with pins, the cards, the answer
@@ -26,9 +26,31 @@ shared tokens from the start.
 
 ### Independent sections
 
-Header, changing room, city and sport panels each have their own component, stylesheet (`styles/landing/<section>.css`)
+Every section has their own component, stylesheet (`styles/landing/<section>.css`)
 and effects file. They share the choices (`useFinder`) and nothing else. `Finder.tsx` is the one place that knows their
-order, so a section can be moved, joined or added.
+order, so a section can be moved, joined or added. The sections that ask nothing are drawn by the server and handed to it.
+
+### One story
+
+After the city the page goes on as one evening (added 2027-01-01): a team one player short becomes complete, team-mates choose
+strengths after the game, the app shows what else it does, and the eight sports ask about next week. Questions, a last call and
+the foot end it.
+
+- **One shirt** with a question mark flies from its hook to the card of the game the city shows, and fills the gap in the team
+  (`effects/journey.ts`). It is the only thing that crosses sections; its places are measured, never written down.
+- **The clock** in the top bar is a picture of that evening, hidden from screen readers and absent without the scenes. It
+  goes by the hour of the game the team scene names, and by 19:00 without one.
+- **No invented facts.** The team's time and place are those of a game with exactly one
+  place left (the shown one before the others), or are left out. The strengths are a
+  demonstration: nothing is saved or sent, and no face belongs to a word.
+- **The features' phone screens are the app itself**, taken from a seeded build by `e2e/landing-screens.ts`.
+- **The scroll is never taken over.** Two sections stay while the page scrolls on (`position: sticky`), and a door that is
+  closed is `hidden="until-found"`: out of the keyboard's way, and still found by the browser's own search.
+- **Without motion, without code or on a very low window** there are no such scenes: the team is complete, all four doors stand open.
+  One media condition says so, in the stylesheets and in `effects/scroll.ts`.
+- A section keeps its own colours in both themes.
+- The 16 players stand only in the sports' panels; the last call has six other people.
+- The project is non-profit and takes no money: the questions and the foot say so.
 
 ### The choices
 

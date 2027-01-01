@@ -1,0 +1,190 @@
+/*
+ * What the landing's later sections share (ADR 0081): the torn edge to the next section, the stands, the light, things
+ * that drift with the scroll, and the one shirt on its way (effects/journey.ts).
+ */
+
+/* The next section's colour tears into this one. */
+.lp-section[id='city'],
+.lp-after,
+.lp-sports {
+  --edge: clamp(3.375rem, 8vw, 7.5rem);
+}
+.lp-section[id='city']::before,
+.lp-after::after,
+.lp-sports::after {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: var(--edge);
+  content: '';
+  background: hsl(var(--next));
+  mask: url('/landing/brush-edge.v1.webp') 50% 0 / auto 100% repeat-x;
+  pointer-events: none;
+}
+.lp-section[id='city'] {
+  --next: var(--flat-night);
+}
+.lp-after {
+  --next: var(--flat-dusk);
+}
+.lp-sports {
+  --next: var(--flat-cream);
+}
+
+.lp-crowd {
+  position: absolute;
+  right: -4%;
+  left: -4%;
+  background: url('/landing/crowd.v1.webp') 50% 0 / auto 25rem repeat-x;
+  pointer-events: none;
+}
+.lp-beams {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.lp-beams > path {
+  fill: hsl(var(--flat-window));
+  opacity: 0.06;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: lp-sweep 9s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+.lp-beams[data-seen] > path {
+  animation-play-state: running;
+}
+.lp-beams > path:nth-child(2) {
+  animation-delay: -5s;
+  animation-duration: 12s;
+}
+.lp-beams > path:nth-child(3) {
+  animation-delay: -9s;
+  animation-duration: 15s;
+}
+@keyframes lp-sweep {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+
+/* A court behind a panel. `--ground`: how high the panel's own colour stands under the words, with a torn upper edge. */
+.lp-place {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.lp-place > img {
+  position: absolute;
+  top: -6%;
+  left: 0;
+  width: 100%;
+  max-width: none;
+  height: 112%;
+  object-fit: cover;
+}
+.lp-place > i {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  left: -1px;
+  height: var(--ground);
+  background: hsl(var(--door));
+  mask:
+    url('/landing/brush-edge.v1.webp') 30% 0 / auto var(--tear, 3.875rem) repeat-x,
+    linear-gradient(hsl(var(--flat-ink)), hsl(var(--flat-ink))) 0
+      calc(var(--tear, 3.875rem) - 1px) / 100% 100% no-repeat;
+}
+
+/* The shirt on its way from the hook to the team. */
+.lp-waiting {
+  position: fixed;
+  z-index: 15;
+  top: 0;
+  left: 0;
+  max-width: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.lp-room[data-away] .lp-shirt[data-waiting] {
+  visibility: hidden;
+}
+
+/* A large ball over the line between two sections. */
+.lp-seam {
+  position: relative;
+  z-index: 12;
+  height: 0;
+  pointer-events: none;
+}
+.lp-seam > img {
+  position: absolute;
+}
+.lp-seam[data-ball='tennis'] > img {
+  --drift: 0.35;
+  top: -5vw;
+  right: -5vw;
+  width: 20vw;
+}
+.lp-seam[data-ball='football'] > img {
+  --drift: 0.5;
+  top: -17vw;
+  left: -7vw;
+  width: 24vw;
+}
+.lp-seam > img,
+.lp-row,
+.lp-gym,
+.lp-roll {
+  height: auto;
+}
+
+/*
+ * Depth: a layer with `--drift` comes up faster (above 0) or slower (below 0) than the page. The browser does it by
+ * itself where it can; elsewhere the layer stands still.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lp-seam > img,
+    .lp-row,
+    .lp-roll {
+      --way: calc(var(--drift) * (50vh + 50%));
+      animation: lp-drift linear both;
+      animation-timeline: view();
+    }
+    .lp-room .lp-stage {
+      animation: lp-sink linear both;
+      animation-range: 0 100vh;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes lp-drift {
+  from {
+    translate: 0 var(--way);
+    rotate: var(--roll, 0deg);
+  }
+  to {
+    translate: 0 calc(-1 * var(--way));
+    rotate: calc(-1 * var(--roll, 0deg));
+  }
+}
+@keyframes lp-sink {
+  to {
+    translate: 0 30vh;
+  }
+}
+
+@media (max-width: 56.25em) {
+  .lp-crowd {
+    background-image: url('/landing/crowd-small.v1.webp');
+  }
+}

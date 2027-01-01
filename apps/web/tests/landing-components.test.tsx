@@ -49,12 +49,21 @@ test("the phone's menu is a dialog with every link and both languages; a link cl
   expect(close).toHaveBeenCalledTimes(2)
 })
 
-test('the footer has the way in for a team, the theme switch and no dead or mail link', async () => {
+test('the footer leads to what there is, has the theme switch and no dead or mail link', async () => {
   render(await Footer())
-  expect(screen.getByRole('link', { name: 'Landing.teams.cta' })).toHaveAttribute(
-    'href',
-    expect.stringContaining('/sign-up?redirect_url='),
-  )
+  for (const [name, path] of [
+    ['Landing.nav.create', '/vi/games/new'],
+    ['Landing.foot.calendar', '/vi/games/mine'],
+    ['Landing.nav.map', '/vi/venues'],
+    ['Landing.foot.meet', '/vi/venues/meet'],
+    ['Landing.nav.teams', '/vi/teams'],
+    ['Landing.foot.attendance', '/vi/reports/attendance'],
+    ['Landing.foot.funds', '/vi/funds'],
+    ['Landing.foot.card', '/vi/profile/card'],
+  ] as const)
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', signIn(path))
+  expect(screen.getByRole('link', { name: 'Landing.nav.find' })).toHaveAttribute('href', '/vi#city')
+  expect(screen.getByRole('link', { name: 'Landing.foot.faq' })).toHaveAttribute('href', '#faq')
   expect(screen.getByRole('button', { name: 'Shell.theme.label' })).toBeInTheDocument()
   expect(document.querySelector('a[href^="mailto:"], a[href="#"]')).toBeNull()
 })

@@ -1,0 +1,244 @@
+/* Strengths that team-mates chose land on the player card (ADR 0081; components/landing/AfterGame, Strengths). */
+
+.lp-after {
+  display: grid;
+  min-height: max(100svh, 47.5rem);
+  align-content: center;
+  align-items: center;
+  gap: 1.625rem 2.5rem;
+  grid-template:
+    'say card' auto
+    'skills card' auto / 1.25fr 1fr;
+  padding: 6.875rem var(--lp-edge) 9.375rem;
+  background: hsl(var(--flat-grass));
+}
+.lp-sideline {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url('/landing/sideline.v1.webp') 50% 100% / cover;
+}
+.lp-after > .lp-crowd {
+  z-index: -1;
+  top: 11.875rem;
+  height: 20.625rem;
+  filter: brightness(0.38);
+}
+.lp-after > .lp-beams {
+  z-index: -1;
+}
+.lp-after > .lp-say {
+  grid-area: say;
+}
+.lp-after h2 {
+  font-size: clamp(2.75rem, 4.5vw, 4.875rem);
+}
+.lp-after .lp-say > p {
+  max-width: 30ch;
+  margin-top: 1.125rem;
+}
+.lp-mates {
+  display: flex;
+  margin-top: 2.75rem;
+}
+.lp-mates > i {
+  width: 8.625rem;
+  height: 7.375rem;
+  margin-right: -0.625rem;
+  overflow: hidden;
+  background: hsl(var(--flat-pitch));
+  clip-path: polygon(1.25rem 0, 100% 0, calc(100% - 1.25rem) 100%, 0 100%);
+}
+.lp-mates > i:nth-child(even) {
+  background: hsl(var(--flat-pitch-deep));
+}
+.lp-mates img {
+  width: 8.625rem;
+  height: 8.625rem;
+}
+
+.lp-strengths {
+  display: contents;
+}
+.lp-skills {
+  z-index: 2;
+  display: grid;
+  align-self: start;
+  grid-area: skills;
+  grid-template-columns: repeat(3, max-content);
+  gap: 0.75rem 0.5rem;
+}
+.lp-skills > button,
+.lp-fly {
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.625rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.lp-skills > button {
+  min-height: 3.625rem;
+  padding-inline: 1.875rem;
+  color: hsl(var(--on-art));
+  background: hsl(var(--flat-pitch));
+  clip-path: polygon(0.875rem 0, 100% 0, calc(100% - 0.875rem) 100%, 0 100%);
+  transition: background 0.15s;
+}
+.lp-skills > button:enabled:hover {
+  background: hsl(var(--flat-pitch-deep));
+}
+.lp-skills > button[aria-pressed='true'] {
+  color: hsl(var(--flat-ink));
+  background: hsl(var(--flat-sun));
+}
+.landing-page .lp-skills > button:focus-visible {
+  outline: 3px solid currentcolor;
+  outline-offset: -6px;
+}
+.lp-fly {
+  position: fixed;
+  z-index: 14;
+  color: hsl(var(--flat-sun));
+  pointer-events: none;
+}
+
+.lp-pc {
+  z-index: 2;
+  width: min(25rem, 100%);
+  grid-area: card;
+  justify-self: center;
+  perspective: 1100px;
+}
+.lp-pc > div {
+  position: relative;
+  height: 33.75rem;
+  margin-top: 3.75rem;
+  color: hsl(var(--flat-ink));
+  background: hsl(var(--flat-sun));
+  border-radius: 1.75rem;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.18s ease-out;
+}
+.lp-pc > div::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: hsl(var(--main));
+  border-radius: inherit;
+  clip-path: polygon(0 0, 100% 0, 100% 52%, 0 65%);
+}
+.lp-pc img {
+  position: absolute;
+  top: -4rem;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: 27.5rem;
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 0 94.3%);
+  transform: translateX(-50%);
+}
+.lp-pc b {
+  position: absolute;
+  bottom: 8.375rem;
+  left: 1.625rem;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 3.875rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+}
+.lp-pc ol {
+  position: absolute;
+  right: 1.625rem;
+  bottom: 1.5rem;
+  left: 1.625rem;
+  display: grid;
+  gap: 2px;
+}
+.lp-pc li {
+  position: relative;
+  height: 2.125rem;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.5625rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 2.125rem;
+  white-space: nowrap;
+}
+.lp-pc li:empty::before {
+  position: absolute;
+  top: 0.875rem;
+  left: 0;
+  width: 9.375rem;
+  height: 0.5rem;
+  content: '';
+  background: hsl(var(--flat-sun-deep));
+  transform: skewX(-20deg);
+}
+.lp-pc li[data-landed] {
+  animation: lp-slam 0.3s cubic-bezier(0.15, 1.3, 0.4, 1);
+}
+
+@media (max-width: 73.75em) {
+  .lp-skills > button {
+    padding-inline: 1.25rem;
+    font-size: 1.25rem;
+  }
+}
+@media (max-width: 56.25em) {
+  .lp-after {
+    gap: 1.25rem;
+    grid-template: 'say' auto 'skills' auto 'card' auto / minmax(0, 1fr);
+    padding: 4.5rem var(--lp-edge) 6.875rem;
+  }
+  .lp-after > .lp-crowd {
+    top: 3.75rem;
+  }
+  .lp-after h2 {
+    font-size: min(2.625rem, 10.8vw);
+  }
+  .lp-after .lp-say > p {
+    margin-top: 0.5rem;
+    font-size: 1rem;
+  }
+  .lp-mates {
+    display: none;
+  }
+  .lp-skills {
+    grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr));
+    gap: 0.5rem 2px;
+  }
+  .lp-skills > button {
+    min-height: 2.875rem;
+    padding-inline: 0.25rem;
+    font-size: 1.0625rem;
+    clip-path: polygon(0.5625rem 0, 100% 0, calc(100% - 0.5625rem) 100%, 0 100%);
+  }
+  .lp-fly {
+    font-size: 1.125rem;
+  }
+  .lp-pc {
+    width: min(20rem, 100%);
+  }
+  .lp-pc > div {
+    height: 28.125rem;
+    margin-top: 2.75rem;
+  }
+  .lp-pc img {
+    top: -3.125rem;
+    height: 21.875rem;
+  }
+  .lp-pc b {
+    bottom: 7.125rem;
+    font-size: 2.875rem;
+  }
+  .lp-pc ol {
+    bottom: 1.25rem;
+  }
+  .lp-pc li {
+    height: 1.9375rem;
+    font-size: 1.375rem;
+    line-height: 1.9375rem;
+  }
+}

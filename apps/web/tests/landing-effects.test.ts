@@ -11,6 +11,7 @@ import {
   TALL,
   turnSheet,
 } from '@/components/landing/art'
+import * as story from '@/components/landing/story-art'
 import {
   KINDS,
   makeBall,
@@ -34,6 +35,31 @@ const run = (balls: ReturnType<typeof makeBall>[], seconds: number, each?: () =>
     each?.()
   }
 }
+/** Every picture of the later sections, with its small one, and those the stylesheets name. */
+const arts: story.Art[] = [
+  story.TEAM,
+  story.YOU.m,
+  story.YOU.w,
+  story.ON_CARD.m,
+  story.ON_CARD.w,
+  story.WAITING_SHIRT,
+  ...story.MATES,
+  ...PANELS.map(({ sport }) => story.placeArt(sport)),
+  ...Object.values(story.KIT),
+  ...story.LAST,
+  ...(['find', 'create', 'calendar', 'team'] as const).flatMap((f) =>
+    ['vi', 'en'].map((l) => story.screenArt(f, l)),
+  ),
+]
+const storyFiles = [
+  ...new Set([
+    ...arts.flatMap((a) => [a.src, ...(a.srcSet?.split(', ').map((s) => s.split(' ')[0]!) ?? [])]),
+    ...(['wide', 'tall'] as const).flatMap((f) => [story.pitchPicture(f), story.nightPicture(f)]),
+    ...['brush-edge', 'crowd', 'crowd-small', 'sideline', 'gym'].map(
+      (n) => `/landing/${n}.v1.webp`,
+    ),
+  ]),
+]
 const overWords = (b: { x: number; y: number; r: number }) => {
   const w = space.words!
   const x = Math.max(w.left, Math.min(b.x, w.right))
@@ -109,12 +135,20 @@ describe('the files of the landing', () => {
     ]),
     '/landing/brush-spot.v1.webp',
     '/landing/brush-wipe.v1.webp',
+    ...storyFiles,
   ]
   test('each one that is named is there, and nothing else is', () => {
     for (const f of named) expect(existsSync(join(root, f)), f).toBe(true)
     expect(readdirSync(join(root, 'landing')).sort()).toEqual(
       named.map((f) => f.split('/').at(-1)).sort(),
     )
+  })
+  test('a picture of the story is as large as its room on the page', async () => {
+    const { default: sharp } = await import('sharp')
+    for (const a of arts) {
+      const { width, height } = await sharp(join(root, a.src)).metadata()
+      expect([width, height], a.src).toEqual([a.width, a.height])
+    }
   })
   test('the first screen of a phone is light', () => {
     const first = [

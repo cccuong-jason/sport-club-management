@@ -1,0 +1,22 @@
+'use client'
+
+import { useMemo } from 'react'
+import { useEffects } from './use-effects'
+
+const LOAD = {
+  features: () => import('./effects/features').then((m) => m.startFeatures),
+}
+
+/** Starts the motion of a section that the server drew, when it is near. Draws nothing. */
+export function SceneEffects({ section }: { section: keyof typeof LOAD }) {
+  const ref = useMemo(
+    () => ({
+      get current() {
+        return document.getElementById(section)
+      },
+    }),
+    [section],
+  )
+  useEffects(ref, LOAD[section], true)
+  return null
+}

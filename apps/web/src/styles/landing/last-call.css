@@ -1,0 +1,162 @@
+/* Come and play (ADR 0081; components/landing/LastCall). Six people who stand nowhere else on the page. */
+
+.lp-last {
+  min-height: max(92svh, 700px);
+  background: hsl(var(--flat-night));
+}
+.lp-last .lp-crowd {
+  top: calc(420 * var(--u));
+  height: calc(246 * var(--u));
+  background-size: auto calc(380 * var(--u));
+  filter: brightness(0.74);
+}
+.lp-last > .lp-crowd {
+  display: none;
+}
+.lp-row {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+.lp-row > img {
+  position: absolute;
+  bottom: 0;
+  width: auto;
+  max-width: none;
+}
+.lp-row[data-row='far'] {
+  --drift: -0.16;
+  bottom: 31%;
+}
+.lp-row[data-row='mid'] {
+  --drift: -0.07;
+  bottom: 15%;
+}
+.lp-row[data-row='near'] {
+  --drift: 0.06;
+  bottom: 9%;
+}
+.lp-row > [data-who='wave'] {
+  left: 59%;
+  height: 24svh;
+  filter: brightness(0.5);
+}
+.lp-row > [data-who='dive'] {
+  bottom: 16svh;
+  left: 66%;
+  height: 17svh;
+  filter: brightness(0.5);
+}
+.lp-row > [data-who='dash'] {
+  left: 35%;
+  height: 38svh;
+  filter: brightness(0.78);
+}
+.lp-row > [data-who='lunge'] {
+  left: 62%;
+  height: 32svh;
+  filter: brightness(0.78);
+}
+.lp-row > [data-who='wheel'] {
+  left: 48%;
+  height: 52svh;
+}
+.lp-row > [data-who='leap'] {
+  left: 73%;
+  height: 56svh;
+}
+.lp-last > .lp-say {
+  width: fit-content;
+  padding: 15svh var(--lp-edge) 6rem;
+}
+.lp-last h2 {
+  font-size: clamp(3.375rem, 6.6vw, 7.375rem);
+}
+.lp-last .lp-say > p {
+  max-width: 26ch;
+  margin-top: 1.125rem;
+  font-size: 1.3125rem;
+}
+.lp-last .lp-say > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.875rem;
+}
+.lp-last .lp-btn {
+  min-height: 4.5rem;
+  padding-inline: 2.75rem;
+  font-size: 1.625rem;
+}
+.lp-btn[data-tone='main'] {
+  color: hsl(var(--on-art));
+  background: hsl(var(--main));
+}
+.lp-btn[data-tone='main']:hover {
+  background: hsl(var(--flat-main-deep));
+}
+.landing-page .lp-btn[data-tone='main']:focus-visible {
+  outline-color: hsl(var(--on-art));
+}
+
+@media (max-width: 56.25em) and (max-aspect-ratio: 1) {
+  .lp-last .lp-crowd {
+    top: calc(900 * var(--u));
+    height: calc(262 * var(--u));
+    background-size: auto calc(420 * var(--u));
+  }
+}
+@media (max-width: 56.25em) {
+  .lp-last > .lp-say {
+    width: auto;
+    padding: 4.5rem 1rem 55svh;
+  }
+  .lp-last h2 {
+    font-size: min(3rem, 12.3vw);
+  }
+  .lp-last .lp-say > p {
+    margin-top: 0.625rem;
+    font-size: 1rem;
+  }
+  .lp-last .lp-say > div {
+    margin-top: 1rem;
+  }
+  .lp-last .lp-btn {
+    min-height: 3.625rem;
+    flex: 1;
+    padding-inline: 0.75rem;
+    font-size: 1.3125rem;
+  }
+  .lp-row {
+    right: -20%;
+    left: -60%;
+  }
+  .lp-row[data-row='far'] {
+    bottom: 30%;
+  }
+  .lp-row[data-row='mid'] {
+    bottom: 17%;
+  }
+  .lp-row[data-row='near'] {
+    bottom: 10%;
+  }
+  .lp-row > [data-who='wave'] {
+    height: 17svh;
+  }
+  .lp-row > [data-who='dive'] {
+    bottom: 12svh;
+    height: 11svh;
+  }
+  .lp-row > [data-who='dash'] {
+    height: 25svh;
+  }
+  .lp-row > [data-who='lunge'] {
+    height: 21svh;
+  }
+  .lp-row > [data-who='wheel'] {
+    height: 36svh;
+  }
+  .lp-row > [data-who='leap'] {
+    height: 40svh;
+  }
+}

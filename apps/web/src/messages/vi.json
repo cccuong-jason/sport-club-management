@@ -71,7 +71,7 @@
       "close": "Đóng menu"
     },
     "sports": {
-      "title": "Chọn môn của bạn"
+      "title": "Tuần sau bạn chơi môn gì?"
     },
     "ui": {
       "partSport": "Môn",
@@ -123,11 +123,84 @@
       "notEasier": "Nhẹ hơn bạn một chút",
       "fromMe": "chỗ bạn"
     },
-    "teams": {
-      "body": "Bạn đã có đội? Quản lý lịch, điểm danh và quỹ đội tại đây.",
-      "cta": "Quản lý đội"
+    "team": {
+      "short": "Còn thiếu\nmột người",
+      "full": "Đủ người\nrồi"
     },
-    "copyright": "© {brand}. Bảo lưu mọi quyền."
+    "after": {
+      "title": "Đồng đội chọn\nđiểm mạnh\ncủa bạn",
+      "body": "Những điểm được chọn sẽ hiện trên thẻ người chơi của bạn.",
+      "label": "Điểm mạnh",
+      "you": "Bạn"
+    },
+    "features": {
+      "title": "Nhiều buổi chơi, cùng một nơi",
+      "screen": "Màn hình {feature}",
+      "find": {
+        "title": "Tìm kèo gần bạn",
+        "body": "Bản đồ cho bạn xem kèo còn chỗ, giờ chơi, trình độ và khoảng cách.",
+        "cta": "Xem kèo"
+      },
+      "create": {
+        "title": "Tạo kèo khi thiếu người",
+        "body": "Bạn chọn môn, giờ và sân để người tìm kèo thấy buổi chơi của bạn.",
+        "cta": "Tạo kèo"
+      },
+      "calendar": {
+        "title": "Lịch chung cho mọi môn",
+        "body": "Mọi buổi chơi đều có trong một lịch. Buổi chờ bạn trả lời được tô vàng.",
+        "cta": "Mở lịch"
+      },
+      "team": {
+        "title": "Quản lý đội",
+        "body": "Bạn xem lịch tập, điểm danh và quỹ đội ở cùng một chỗ.",
+        "cta": "Xem đội"
+      }
+    },
+    "faq": {
+      "title": "Câu hỏi\nthường gặp",
+      "cost": {
+        "q": "Dùng {brand} có mất phí không?",
+        "a": "Không, {brand} là dự án phi lợi nhuận. Nếu buổi chơi chia tiền sân, kèo sẽ ghi rõ số tiền."
+      },
+      "alone": {
+        "q": "Tôi đi một mình có vào kèo được không?",
+        "a": "Được. Mỗi kèo cho biết còn bao nhiêu chỗ và chủ kèo đang tìm người ở trình độ nào."
+      },
+      "leave": {
+        "q": "Bận đột xuất thì rời kèo thế nào?",
+        "a": "Mỗi kèo có hạn rời kèo. Bạn rời trước hạn thì không ảnh hưởng đến hồ sơ. Rời sau hạn sẽ được ghi là rời sát giờ."
+      },
+      "names": {
+        "q": "Người khác có thấy tên tôi không?",
+        "a": "Người chưa vào kèo chỉ thấy tên chủ kèo. Những người chơi cùng kèo thì thấy tên nhau. Thẻ người chơi của bạn riêng tư cho đến khi bạn muốn chia sẻ."
+      },
+      "position": {
+        "q": "Vị trí của tôi có bị lưu lại không?",
+        "a": "Không. Vị trí được làm tròn ngay trên máy của bạn. Máy chủ {brand} chỉ nhận vị trí đã làm tròn khi bạn tìm quanh đây, xem đường đi hoặc tìm điểm hẹn, và không lưu lại."
+      },
+      "where": {
+        "q": "Tôi tìm kèo được ở những đâu?",
+        "a": "Bạn có thể tìm kèo ở TP.HCM, Hà Nội, Đà Nẵng, Hải Phòng, Cần Thơ và Huế."
+      }
+    },
+    "last": {
+      "title": "Tối nay mình\nra sân nhé",
+      "body": "Có thể một kèo gần bạn đang thiếu đúng một người."
+    },
+    "foot": {
+      "play": "Chơi",
+      "calendar": "Lịch chơi",
+      "venues": "Sân",
+      "meet": "Điểm hẹn giữa",
+      "team": "Đội",
+      "attendance": "Điểm danh",
+      "funds": "Quỹ đội",
+      "card": "Thẻ người chơi",
+      "faq": "Câu hỏi thường gặp",
+      "about": "© {brand}, dự án thể thao phi lợi nhuận.",
+      "map": "Bản đồ © OpenMapTiles © OpenStreetMap"
+    }
   },
   "Dates": {
     "dateTime": "{time} ngày {date}",
