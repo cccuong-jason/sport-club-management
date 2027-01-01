@@ -1,5 +1,5 @@
 /**
- * Takes the four screens that the landing's features show (ADR 0081), in both languages, from a running build
+ * Takes the screens that the landing's features and its wall show (ADR 0081), in both languages, from a running build
  * with the e2e seed: the same app, with players and clubs that the seed made up. Run it again when one of these
  * pages changes its look, with a new version in the name here and in components/landing/story-art.ts. The seed
  * counts its next game from now: about ten in the morning gives the evening a game.
@@ -19,13 +19,21 @@ const SCREENS = [
   { name: 'create', as: 'e2e_player', path: '/games/new' },
   { name: 'calendar', as: 'e2e_player', path: '/games/mine' },
   { name: 'team', as: 'e2e_admin', path: '/team' },
+  { name: 'home', as: 'e2e_player', path: '/home' },
+  // The second step of a new game: the day.
+  { name: 'when', as: 'e2e_player', path: '/games/new', next: true },
+  { name: 'card', as: 'e2e_admin', path: '/profile' },
+  { name: 'map', as: 'e2e_player', path: '/venues' },
 ]
+/** Only these, when some are named: `ONLY=home,when`. */
+const only = process.env.ONLY?.split(',')
 
 async function main() {
   mkdirSync(OUT, { recursive: true })
   const browser = await chromium.launch()
   for (const locale of ['vi', 'en'])
-    for (const { name, as, path } of SCREENS) {
+    for (const { name, as, path, next: goOn } of SCREENS) {
+      if (only && !only.includes(name)) continue
       const context = await browser.newContext({
         viewport: { width: 390, height: 800 },
         deviceScaleFactor: 1.5,
@@ -43,8 +51,9 @@ async function main() {
       await page.goto(`${BASE}/api/test-auth?as=${as}&next=${next}`)
       await page.waitForLoadState('networkidle')
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
+      if (goOn) await page.locator('button[type=submit]').click()
       // The map draws its last tiles after the network is quiet.
-      await page.waitForTimeout(name === 'find' ? 4000 : 800)
+      await page.waitForTimeout(name === 'find' || name === 'map' ? 4000 : 800)
       const file = join(OUT, `screen-${name}-${locale}.${VERSION}.webp`)
       const { size } = await sharp(await page.screenshot())
         .webp({ quality: 78, effort: 6 })

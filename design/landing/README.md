@@ -2,7 +2,8 @@
 
 - `build.py` cuts the finished renders into `apps/web/public/landing`. Its docstring says how to run it.
 - `build_story.py` does the same for the sections after the city.
-- The four phone screens are the app itself: `apps/web/e2e/landing-screens.ts` takes them from a seeded build.
+- `build_photos.py` cuts the venue photographs; their licence is in `docs/third-party.md`.
+- The phone screens are the app itself: `apps/web/e2e/landing-screens.ts` takes them from a seeded build.
 - `blender/` holds the scenes the renders were made with (Blender 4, headless), kept as they were used. They read and write a
   scratch folder (`/tmp/v25`): change that path to run them again.
   - `balls2.py`, `bat1.py`, `bat16.py`: a ball, or the bat, in 16 turns. `big.py`, `big9.py`: one large picture of it.

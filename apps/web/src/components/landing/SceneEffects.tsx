@@ -5,6 +5,7 @@ import { useEffects } from './use-effects'
 
 const LOAD = {
   features: () => import('./effects/features').then((m) => m.startFeatures),
+  showcase: () => import('./effects/showcase').then((m) => m.startShowcase),
 }
 
 /** Starts the motion of a section that the server drew, when it is near. Draws nothing. */

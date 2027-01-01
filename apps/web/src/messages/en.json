@@ -73,6 +73,16 @@
     "sports": {
       "title": "What do you play next week?"
     },
+    "gallery": {
+      "title": "Every court is waiting for you"
+    },
+    "showcase": {
+      "title": "The app is\nalready running",
+      "body": "You open it in the browser on a phone or a computer. There is nothing to install.",
+      "cta": "Open {brand}",
+      "screens": "Screens of {brand}",
+      "stop": "Stop the motion"
+    },
     "ui": {
       "partSport": "Sport",
       "partDay": "Day",

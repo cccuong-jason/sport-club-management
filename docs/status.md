@@ -210,8 +210,10 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
   Saira and the flat colours are tokens for the app pages that follow. Do not merge before the owner looked.
 - **The rest of the landing** (`cccuong-jason/landing6`, ADR 0081, stacked on landing5). One evening told by the scroll: a team
   that becomes complete, strengths on the player card, four doors with the app's own screens, sports on their courts, questions, a
-  last call and a foot with links. Four more sections are being designed; they go between the features and the
+  last call and a foot with links. New sections go between the features and the
   sports, and between the sports and the questions (`story` and `end` in `app/[locale]/page.tsx`).
+- **Venue photographs and the wall of screens** (`cccuong-jason/landing7`, ADR 0081, stacked on landing6), between the sports and the
+  questions. Two more sections (numbers, a comparison) are not chosen yet; they have to fit in the landing's 120 KB.
 - **Overture Places as a venue source** (`cccuong-jason/overture-places`, ADR 0073, migrations 0075-0076; the owner judges a
   sample first). A monthly import of names, phones and websites for seven sports, off and on
   probation: nothing of it is published. It only fills what no other source states, and it is one
