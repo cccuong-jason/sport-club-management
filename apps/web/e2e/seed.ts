@@ -70,6 +70,7 @@ import {
   type MatchPostInput,
 } from '@scm/contract'
 import { AREAS } from './areas'
+import { ALMOST_IN_HOURS, GAME_TIMES, TRAINING_IN_DAYS, inHours, vnDay, vnHour } from './seed-times'
 import { seedWards } from './wards'
 import { migratePglite } from '@scm/core/migrate'
 import { createPgliteDatabase } from '@scm/core/pglite'
@@ -126,7 +127,7 @@ await markAllAttendance(db, ctx, past.id, 'present')
 await createEvent(db, ctx, {
   title: 'Fitness training',
   type: 'training',
-  date: '2027-01-09',
+  date: vnDay(Date.now(), TRAINING_IN_DAYS),
   startTime: '18:00',
   endTime: '19:30',
   location: 'Hoa Lu pitch',
@@ -320,12 +321,7 @@ const HOUR = 3_600_000
 const nowMs = Date.now()
 const hoursFrom = (h: number) => new Date(nowMs + h * HOUR)
 /** An evening start in Vietnam (19:00), `days` local days from today. */
-const evening = (days: number) => {
-  const local = new Date(nowMs + 7 * HOUR + days * 24 * HOUR)
-  return new Date(
-    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 12, 0, 0),
-  )
-}
+const evening = (days: number) => vnHour(nowMs, days, 19)
 const person = async (key: string, name: string) =>
   (await upsertUserFromIdentity(db, { clerkId: `e2e_${key}`, email: `${key}@e2e.test`, name })).id
 const rivalClub = async (key: string, name: string) => {
@@ -477,11 +473,7 @@ const H = 3_600_000
 const NOW = Date.now()
 const at = (hours: number) => new Date(NOW + hours * H)
 /** A whole hour in Vietnam time, `days` from today (19 = 19:00 local). */
-const kickoff = (days: number, localHour: number) => {
-  const d = new Date(NOW + days * 24 * H)
-  d.setUTCHours(localHour - 7, 0, 0, 0)
-  return d
-}
+const kickoff = (days: number, localHour: number) => vnHour(NOW, days, localHour)
 
 const rivalAdmin = await upsertUserFromIdentity(db, {
   clerkId: 'e2e_rival',
@@ -1053,11 +1045,7 @@ const client = (db as unknown as { $client: PgliteClient }).$client
 type PgliteClient = { query(q: string, params: unknown[]): Promise<unknown> }
 for (const g of GAMES) {
   // Kick-offs fall on the half hour, as real bookings do.
-  const HALF = 30 * 60_000
-  const start =
-    g.inHours !== undefined
-      ? new Date(Math.ceil(at(g.inHours).getTime() / HALF) * HALF)
-      : kickoff(g.day![0], g.day![1])
+  const start = g.inHours !== undefined ? inHours(NOW, g.inHours) : kickoff(g.day![0], g.day![1])
   const host = hostCtx[g.host]!
   const post = await createMatchPost(db, host, {
     sport: g.sport ?? 'football',
@@ -1184,14 +1172,11 @@ await setOrganiserPaymentAccount(
   { userId: organiserId },
   account('0011005550001', 'HOANG ORGANISER'),
 )
-const HALF_HOUR = 30 * 60_000
-const slot = (hours: number) => new Date(Math.ceil(at(hours).getTime() / HALF_HOUR) * HALF_HOUR)
 const game = async (
   organiser: string,
-  hours: number,
+  start: Date,
   input: Omit<Parameters<typeof createGame>[2], 'startsAt' | 'endsAt'>,
 ) => {
-  const start = slot(hours)
   return createGame(db, { userId: organiser }, {
     ...input,
     startsAt: start.toISOString(),
@@ -1202,7 +1187,7 @@ const join = (userId: string, gameId: string, position?: 'gk' | 'df' | 'mf' | 'f
   joinGame(db, { userId }, gameId, position ? { position } : {})
 
 // Open: an evening session with plenty of room (the e2e join flow uses it).
-const openGame = await game(organiserId, 50, {
+const openGame = await game(organiserId, kickoff(...GAME_TIMES.open), {
   sport: 'football',
   format: 'open_session',
   venueName: 'Tao Dan pitch 3',
@@ -1220,7 +1205,7 @@ const openGame = await game(organiserId, 50, {
 for (const p of pickup.slice(0, 4)) await join(p, openGame.id)
 
 // Free and open, far from its leave cut-off: quick join from the card joins at once.
-const freeGame = await game(organiserId, 60, {
+const freeGame = await game(organiserId, kickoff(...GAME_TIMES.free), {
   sport: 'football',
   format: 'open_session',
   venueName: 'Thong Nhat futsal court',
@@ -1235,7 +1220,7 @@ const freeGame = await game(organiserId, 60, {
 for (const p of pickup.slice(0, 3)) await join(p, freeGame.id)
 
 // Almost full: a fill-in by position kicking off in a few hours (inside the leave cut-off).
-const almost = await game(organiserId, 9, {
+const almost = await game(organiserId, inHours(NOW, ALMOST_IN_HOURS), {
   sport: 'football',
   format: 'fill_in',
   venueName: 'Phu Tho pitch 7',
@@ -1259,7 +1244,7 @@ await join(pickup[5]!, almost.id, 'df')
 await join(maiId, almost.id, 'mf')
 
 // Full with a waitlist: badminton doubles practice, organiser plays.
-const full = await game(organiserId, 28, {
+const full = await game(organiserId, kickoff(...GAME_TIMES.full), {
   sport: 'badminton',
   format: 'open_session',
   venueName: 'Nguyen Du badminton hall',
@@ -1275,7 +1260,7 @@ const full = await game(organiserId, 28, {
 for (const p of pickup.slice(0, 5)) await join(p, full.id)
 
 // A move-up awaiting confirmation: Mai waited, a player left, the place is offered to her.
-const moveUp = await game(organiserId, 30, {
+const moveUp = await game(organiserId, kickoff(...GAME_TIMES.moveUp), {
   sport: 'pickleball',
   format: 'open_session',
   venueName: 'An Phu pickleball courts',
@@ -1290,7 +1275,7 @@ await join(pickup[10]!, moveUp.id)
 await leaveGame(db, { userId: pickup[6]! }, moveUp.id)
 
 // Locked: the organiser closed the line-up.
-const locked = await game(organiserId, 74, {
+const locked = await game(organiserId, kickoff(...GAME_TIMES.locked), {
   sport: 'volleyball',
   format: 'open_session',
   venueName: 'Ky Hoa volleyball court',
@@ -1303,7 +1288,7 @@ for (const p of pickup.slice(0, 5)) await join(p, locked.id)
 await lockGameLineup(db, { userId: organiserId }, locked.id)
 
 // Cancelled: Mai had a place; it stays in her history.
-const cancelled = await game(organiserId, 98, {
+const cancelled = await game(organiserId, kickoff(...GAME_TIMES.cancelled), {
   sport: 'tennis',
   format: 'open_session',
   venueName: 'Ky Dong tennis courts',
@@ -1317,7 +1302,7 @@ await cancelGame(db, { userId: organiserId }, cancelled.id, { note: 'Court close
 
 // Request mode: the club admin accepts each player; two are paid up, one is not, two wait.
 await setOrganiserPaymentAccount(db, { userId: admin.id }, account('0011001234567', 'TRAN MANAGER'))
-const request = await game(admin.id, 148, {
+const request = await game(admin.id, kickoff(...GAME_TIMES.request), {
   sport: 'football',
   format: 'open_session',
   venueName: 'Le Van Tam pitch',
@@ -1338,7 +1323,7 @@ for (const id of asked.slice(0, 2))
   await setGamePlacePaid(db, { userId: admin.id }, request.id, id, true)
 
 // Mai organises a free, unlisted volleyball game (share link only).
-const unlistedGame = await game(maiId, 76, {
+const unlistedGame = await game(maiId, kickoff(...GAME_TIMES.unlisted), {
   sport: 'volleyball',
   format: 'open_session',
   venueName: 'Phu Lam beach volleyball',
@@ -1387,7 +1372,7 @@ const MAP_GAMES: {
     // Kick-off in 4.5 hours: the 3-hour cut-off is 1.5 hours away.
     host: 'sgtennis',
     sport: 'tennis',
-    start: new Date(Math.ceil(at(4.5).getTime() / (30 * 60_000)) * 30 * 60_000),
+    start: inHours(NOW, 4.5),
     venueName: 'District 7 tennis courts',
     at: near(HCMC, -0.045, 0.02),
     levels: [2, 4],
@@ -1474,7 +1459,7 @@ for (const g of MAP_GAMES) {
   })
   await openMatchPost(db, host, post.id)
 }
-const both = await game(organiserId, 32, {
+const both = await game(organiserId, kickoff(...GAME_TIMES.both), {
   sport: 'football',
   format: 'open_session',
   venueName: 'Go Vap community pitch',
@@ -1486,7 +1471,7 @@ const both = await game(organiserId, 32, {
   levelMax: 4,
 })
 console.log(`e2e seed: game at a match pitch ${both.id}`)
-await game(organiserId, 80, {
+await game(organiserId, kickoff(...GAME_TIMES.riverside), {
   sport: 'pickleball',
   format: 'open_session',
   venueName: 'Saigon Riverside court 3',
@@ -1498,7 +1483,7 @@ await game(organiserId, 80, {
 // A game a player joined that the organiser then locked: it stays on that player's map until
 // kick-off (owner, 23 Dec 2026), and on nobody else's.
 const holderId = await pickupPerson('map_holder', 'Tran Holder')
-const heldLocked = await game(organiserId, 44, {
+const heldLocked = await game(organiserId, kickoff(...GAME_TIMES.heldLocked), {
   sport: 'volleyball',
   format: 'open_session',
   venueName: 'Phu Nhuan volleyball court',

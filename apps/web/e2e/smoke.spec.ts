@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { vnDay } from './seed-times'
 import { expectNoSeriousA11yViolations } from './a11y'
 import { formatVnd } from '../src/lib/money'
 import { msg, msgRe } from './messages'
@@ -48,7 +49,8 @@ test('admin creates an event; a member RSVPs to it', async ({ page, browser }, i
   await form.locator('label', { hasText: vi('Events.type.match') }).click()
   await expect(form.getByRole('radio', { name: vi('Events.type.match') })).toBeChecked()
   // The day can be typed as well as picked on the sheet.
-  await form.getByLabel(vi('Calendar.typeLabel'), { exact: true }).fill('06/02/2027')
+  const day = vnDay(Date.now(), 36).split('-').reverse().join('/')
+  await form.getByLabel(vi('Calendar.typeLabel'), { exact: true }).fill(day)
   await form.getByRole('textbox', { name: vi('Events.form.location') }).fill('Tao Dan pitch')
   await form.getByLabel(vi('Events.form.fee')).fill('120.000')
   await form.getByRole('button', { name: vi('Events.form.submit') }).click()

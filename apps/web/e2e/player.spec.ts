@@ -5,6 +5,7 @@ import { msg, msgRe } from './messages'
 import { expectCardTextContrast, cardTextContrast } from './card-contrast'
 import { expectNoLines, expectSoft, expectTouchTargets, expectClearOfPlayer } from './calm'
 import { chooseGame, closeList, eachSport, listedCards, openSport } from './map-list'
+import { TRAINING_IN_DAYS, vnDay } from './seed-times'
 import { openDayWith, openPageOf } from './schedule'
 
 // The player-first shell (ADR 0051). Copy comes from the messages files; names from the seed.
@@ -908,8 +909,10 @@ test('the match-card gallery shows every card and state', async ({ page }) => {
 test('the calendar shows the club month with the viewer own games, and moves by month', async ({
   page,
 }) => {
-  // A fixed month: the seeded training of 9 January 2027.
-  await signIn(page, 'e2e_admin', '/vi/calendar?d=2027-01-09')
+  // The month of the seeded training.
+  const day = vnDay(Date.now(), TRAINING_IN_DAYS)
+  const before = new Date(Date.parse(`${day.slice(0, 7)}-01`) - 1).toISOString().slice(0, 7)
+  await signIn(page, 'e2e_admin', `/vi/calendar?d=${day}`)
   await expect(h1(page, viRe('Calendar.title'))).toBeVisible()
   const training = page.getByRole('link', { name: /Fitness training/ })
   await expect(training).toHaveAttribute('href', /\/vi\/events\/[0-9a-f-]{36}$/)
@@ -919,7 +922,7 @@ test('the calendar shows the club month with the viewer own games, and moves by 
   await expectNoSeriousA11yViolations(page)
   expect(await cardTextContrast(page, '.month-sheet, .game-row')).toEqual([])
   await page.getByRole('link', { name: vi('Calendar.previous') }).click()
-  await expect(page).toHaveURL(/m=2026-12$/)
+  await expect(page).toHaveURL(new RegExp(`m=${before}$`))
   await expect(page.getByRole('link', { name: /Fitness training/ })).toHaveCount(0)
   // The way back is to the team's page, where the team's other pages are listed.
   await expect(page.getByRole('navigation', { name: vi('Shell.morePages') })).toHaveCount(0)
