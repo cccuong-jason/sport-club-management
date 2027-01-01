@@ -32,6 +32,7 @@
 .lp-features li {
   --w: 1;
   /* The words take turns: the text is gone before the title comes down to its place, and the other way round. */
+  --side: 1.625rem;
   --lift: min(1, var(--w) / 0.84);
   --ground: calc(11.125rem + var(--w) * 11rem);
   position: relative;
@@ -73,7 +74,7 @@
   position: absolute;
   z-index: 4;
   bottom: 1.5rem;
-  left: 1.625rem;
+  left: var(--side);
   width: 13.25rem;
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-size: 2.625rem;
@@ -87,7 +88,7 @@
   position: absolute;
   z-index: 5;
   bottom: 1.5rem;
-  left: 1.625rem;
+  left: var(--side);
   width: 17rem;
   opacity: calc((var(--w) - 0.86) / 0.14);
   transform: translateY(calc((1 - var(--w)) * 2.5rem));
@@ -119,18 +120,21 @@
 
 @media (min-width: 56.26em) and (max-width: 75em) {
   .lp-features li {
+    --side: 1rem;
     height: 33rem;
   }
   .lp-features h3 > a {
-    left: 1rem;
-    font-size: 2.25rem;
+    font-size: min(2.25rem, 3.2vw);
   }
   .lp-more {
-    left: 1rem;
+    width: min(17rem, 26.5vw);
+  }
+  .lp-more > p {
+    font-size: 1rem;
   }
   .lp-features .lp-phone {
     right: 1rem;
-    max-height: 27rem;
+    max-height: min(27rem, 35vw);
     border-radius: 1.75rem;
   }
   .lp-features .lp-phone > img {
@@ -212,7 +216,7 @@
   }
   /* As wide as a closed door has room for, at the size it has there: its lines never change. */
   .lp-features h3 > a {
-    width: min(13.25rem, calc((var(--unit) - 2.125rem) / 0.66));
+    width: min(13.25rem, calc((var(--unit) - var(--side) - 0.5rem) / 0.66));
   }
   /* The whole closed door is there to press. */
   .lp-features h3 > a::before {

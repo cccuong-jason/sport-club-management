@@ -147,7 +147,7 @@ test('no words of a door lie over each other or over its phone, in any step of t
 }, { project }) => {
   test.skip(project.name !== 'desktop-1440', 'sets its own sizes')
   test.slow()
-  for (const width of [1100, 1280, 1440])
+  for (const width of [920, 1100, 1280, 1440])
     for (const locale of ['vi', 'en']) {
       await page.setViewportSize({ width, height: 800 })
       await page.goto(`/${locale}`)
