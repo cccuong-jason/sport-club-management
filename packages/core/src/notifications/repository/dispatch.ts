@@ -171,7 +171,7 @@ export async function resolveRecipients(
           ? await comingTo(tx, event.subjectId, str(params.startsAt) ?? '')
           : new Set([g.organiserId, ...g.memberIds])
         const had = rule.onlyWhileComing
-          ? await alreadyReminded(tx, event.subjectId, ids)
+          ? await alreadyReminded(tx, event.subjectId, str(params.startsAt) ?? '', ids)
           : new Set<string>()
         for (const userId of [...new Set(ids)].sort()) {
           if (allowed.has(userId) && !had.has(userId))

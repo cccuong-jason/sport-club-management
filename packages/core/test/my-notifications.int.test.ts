@@ -259,30 +259,76 @@ describe('the reminder before a game', () => {
     expect(await who(g.id)).toEqual(people(host, p[0]!))
   })
 
+  const moveTo = (gameId: string, s: string, now: Date) =>
+    updateGame(
+      t.db,
+      { userId: host },
+      gameId,
+      {
+        startsAt: local(s).toISOString(),
+        endsAt: new Date(local(s).getTime() + 3_600_000).toISOString(),
+      },
+      now,
+    )
+  /** Who was reminded of the game at this start. */
+  const whoAt = async (gameId: string, s: string) =>
+    (await reminded(gameId))
+      .filter((r) => r.n.params?.startsAt === local(s).toISOString())
+      .map((r) => r.who)
+      .sort()
+
   test('a changed time moves it', async () => {
     const g = await make(local('08T20:00'))
     await join(0, g.id)
-    const move = (s: string, now: Date) =>
-      updateGame(
-        t.db,
-        { userId: host },
-        g.id,
-        {
-          startsAt: local(s).toISOString(),
-          endsAt: new Date(local(s).getTime() + 3_600_000).toISOString(),
-        },
-        now,
-      )
-    await move('09T20:00', local('08T12:00'))
+    await moveTo(g.id, '09T20:00', local('08T12:00'))
     await run(local('08T18:00'))
     expect(await who(g.id)).toEqual([])
     await run(local('09T18:00'))
     expect(await who(g.id)).toEqual(people(host, p[0]!))
-    // Moved again after it went out: once per person. Only somebody new to it gets one.
-    await join(1, g.id, local('09T18:05'))
-    await move('10T20:00', local('09T18:10'))
-    await run(local('10T18:00'))
-    expect(await who(g.id)).toEqual(people(host, p[0]!, p[1]!))
+  })
+
+  test('moved after it went out: a new one for the new start, once, to who is still in', async () => {
+    const g = await make(local('16T20:00'))
+    await join(0, g.id)
+    await join(1, g.id)
+    await run(local('16T18:00'))
+    expect(await whoAt(g.id, '16T20:00')).toEqual(people(host, p[0]!, p[1]!))
+    await join(2, g.id, local('16T18:05'))
+    await moveTo(g.id, '17T20:00', local('16T18:10'))
+    await leaveGame(t.db, { userId: p[1]! }, g.id, local('16T18:20'))
+    await run(local('17T17:59'))
+    expect(await whoAt(g.id, '17T20:00')).toEqual([])
+    await run(local('17T18:00'))
+    await run(local('17T18:01'))
+    expect(await whoAt(g.id, '17T20:00')).toEqual(people(host, p[0]!, p[2]!))
+    expect(await whoAt(g.id, '16T20:00')).toHaveLength(3)
+  })
+
+  test('moved when the new moment has passed: no second one', async () => {
+    const g = await make(local('18T20:00'))
+    await join(0, g.id)
+    await run(local('18T18:00'))
+    await moveTo(g.id, '18T20:30', local('18T18:40'))
+    await run(local('18T18:41'))
+    await run(local('18T20:00'))
+    expect(await who(g.id)).toEqual(people(host, p[0]!))
+    expect(await whoAt(g.id, '18T20:30')).toEqual([])
+  })
+
+  test('moved away and back to a start they were told about: once for that start', async () => {
+    const g = await make(local('20T21:00'))
+    await join(0, g.id)
+    await run(local('20T19:00'))
+    await moveTo(g.id, '21T21:00', local('20T19:10'))
+    await moveTo(g.id, '20T21:00', local('20T19:20'))
+    // Its moment has passed; even if the sweep looked at it again, nobody is told twice.
+    await t.raw
+      .update(games)
+      .set({ reminderAt: local('20T19:30') })
+      .where(eq(games.id, g.id))
+    await run(local('20T19:30'))
+    expect(await whoAt(g.id, '20T21:00')).toEqual(people(host, p[0]!))
+    expect(await who(g.id)).toHaveLength(2)
   })
 
   test('a time moved between the sweep and the dispatch does not use up the reminder', async () => {

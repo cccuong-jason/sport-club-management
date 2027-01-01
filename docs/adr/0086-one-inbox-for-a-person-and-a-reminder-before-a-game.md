@@ -39,8 +39,10 @@ player that a game starts soon: only club matches had that.
 - **Kept on the game:** `games.reminder_at` is set when the game is made and when its start changes, and cleared when
   the reminder is sent. The game sweep (every minute) publishes one `game.starting_soon` event per game.
   `scheduled_reminders` was not used: it is filled by events, and making a game publishes none.
-- **Once per person and game.** The dispatcher leaves out who was reminded of this game before. When a game moves after
-  its reminder, only players who have not had one get it; the others have the message about the change.
+- **Once per person, game and start time.** The dispatcher leaves out who was reminded of this game at this start. When a
+  game moves after its reminder, everybody still in it is reminded again before the new start (the owner's decision,
+  2 Jan 2027). Moved back to a start they were already told about, they are not. When the new moment has already passed,
+  nobody is: the message about the change says it.
 - **Checked again on the way.** The dispatcher, and the sender for a push that waited, ask whether the game is still on
   at that time and the person still in it. Otherwise nothing goes out (`recipient_absent`).
 - **Category `reminders`,** like `match.starting_soon`: it is sent by the clock. `matches` is for what somebody did, and

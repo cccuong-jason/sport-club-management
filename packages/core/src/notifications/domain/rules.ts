@@ -51,7 +51,7 @@ export type NotificationRule<C extends DomainEventCode = DomainEventCode> = {
   mutedForAbsent?: true
   /**
    * A reminder of a game (ADR 0086): only to the host and who holds a confirmed place, once per
-   * person, and only while the game is on at the time it names.
+   * person and start time, and only while the game is on at that time.
    */
   onlyWhileComing?: true
   /** Goes out during quiet hours (deadline reminders, a cancellation hours before kick-off). */

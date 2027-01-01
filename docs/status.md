@@ -208,7 +208,7 @@ previous one, with migrations regenerated so `0000`-`0010` apply in order on a f
 - **One inbox for a person, and a reminder before a game** (`cccuong-jason/my-notifications`, ADR 0086, migrations 0082-0083).
   API, core and worker only. `/v1/me/notifications` with read, read-all and receipt, for people with and without a club;
   each row has `clubId` and `gameId`. The host and confirmed players are reminded 2 hours before a game, or at 20:00 the
-  evening before when that falls at night. Next: the web bell on it and a switch for web push.
+  evening before when that falls at night, and again when the game moves to a new time. Next: the web bell on it and a switch for web push.
 
 - **The landing as a changing room and a lit city** (`cccuong-jason/landing5`, ADR 0081). The approved prototype as the real
   page: three questions in a bar, the number of games and their lit courts, a panel per sport, and motion loaded after the page.
